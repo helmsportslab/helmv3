@@ -1,0 +1,75 @@
+name: ios-verify
+
+on:
+  pull_request:
+    paths:
+      - "ios/**"
+      - "capacitor.config.ts"
+      - "src/lib/native/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tools/ios/**"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  verify:
+    # Use the newest macOS image that has Xcode 26 or later. If the label below does not exist
+    # yet on your plan, fall back to macos-latest and select Xcode in the step after checkout.
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      HELM_REPO: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: npm
+
+      - name: Tools
+        run: brew install jq swiftlint xcbeautify maestro
+
+      - name: Dependencies
+        run: npm ci
+
+      - name: Python venv for the visual diff
+        run: tools/ios/bin/helm-ios setup
+
+      - name: Doctor
+        run: tools/ios/bin/helm-ios doctor
+
+      - name: Verify
+        run: tools/ios/bin/helm-ios verify --ci
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-verify
+          retention-days: 14
+          path: |
+            .helm/ios/report.md
+            .helm/ios/verify.json
+            .helm/ios/shots
+            .helm/ios/diffs
+            .helm/ios/flows
+            .helm/ios/*.xcresult
+
+      - name: Comment the report on the PR
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f .helm/ios/report.md ]; then
+            gh pr comment "${{ github.event.pull_request.number }}" --body-file .helm/ios/report.md --edit-last \
+              || gh pr comment "${{ github.event.pull_request.number }}" --body-file .helm/ios/report.md
+          fi

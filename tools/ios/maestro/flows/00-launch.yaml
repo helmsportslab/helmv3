@@ -1,0 +1,9 @@
+appId: ${APP_ID}
+name: Cold launch shows the app, not the offline page
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    notVisible: ".*(offline|Can.t connect|could not load).*"
+    timeout: 20000
+- takeScreenshot: 00-launch

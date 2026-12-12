@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# helm-ios: one entry point for building, verifying and shipping the Helm iOS shell.
+set -euo pipefail
+
+SELF="${BASH_SOURCE[0]}"
+while [ -L "$SELF" ]; do
+  d="$(cd "$(dirname "$SELF")" && pwd)"
+  SELF="$(readlink "$SELF")"
+  case "$SELF" in /*) ;; *) SELF="$d/$SELF" ;; esac
+done
+export HELM_KIT_DIR="${HELM_KIT_DIR:-$(cd "$(dirname "$SELF")/.." && pwd)}"
+
+usage() {
+  cat <<'EOF'
+helm-ios <command> [options]
+
+Setup
+  setup            create the Python venv used by the visual diff (Pillow)
+  doctor [--json|--brief]   verify the Mac, Xcode, simulator, MCP servers and tools
+
+Inner loop (agents run these)
+  lint             SwiftLint + swift-format over the native code
+  build            xcodebuild for the simulator, install, launch (HELM_CAP_SYNC=1 to cap sync first)
+  shots            screenshot matrix: routes x appearance x text size
+  diff [--update]  compare shots with committed baselines (or accept them)
+  flows            Maestro flows against the booted simulator
+  a11y             XCUITest accessibility audit (needs the HelmUITests target)
+  perf [secs]      Instruments Animation Hitches trace (real iPhone: set HELM_PERF_DEVICE)
+  review           App Store preflight (privacy manifest, entitlements, 4.2 signals)
+  verify [--quick|--ci|--perf]   run everything above in order, write report.md + verify.json
+
+Shipping (human-gated)
+  release [--dry-run]   archive, export and upload to TestFlight.
+                        Refuses unless HELM_CONFIRM_RELEASE=yes is set by a person.
+
+Other
+  report           print the last report.md
+  clean            remove .helm/ios
+EOF
+}
+
+cmd="${1:-help}"
+[ $# -gt 0 ] && shift
+lib="$HELM_KIT_DIR/lib"
+
+case "$cmd" in
+  setup)    exec bash "$lib/setup.sh" "$@" ;;
+  doctor)   exec bash "$lib/doctor.sh" "$@" ;;
+  lint)     exec bash "$lib/lint.sh" "$@" ;;
+  build)    exec bash "$lib/build.sh" "$@" ;;
+  shots)    exec bash "$lib/shots.sh" "$@" ;;
+  diff)     exec bash "$lib/diff.sh" "$@" ;;
+  flows)    exec bash "$lib/flows.sh" "$@" ;;
+  a11y)     exec bash "$lib/a11y.sh" "$@" ;;
+  perf)     exec bash "$lib/perf.sh" "$@" ;;
+  review)   exec bash "$lib/review.sh" "$@" ;;
+  verify)   exec bash "$lib/verify.sh" "$@" ;;
+  release)  exec bash "$lib/release.sh" "$@" ;;
+  report)   cat "${HELM_OUT:-.helm/ios}/report.md" ;;
+  clean)    rm -rf "${HELM_OUT:-.helm/ios}" ;;
+  help|-h|--help) usage ;;
+  *) usage >&2; exit 64 ;;
+esac

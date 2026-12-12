@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Builds the app for the simulator, installs and launches it.
+# cap sync rewrites tracked files under ios/, so it runs only with HELM_CAP_SYNC=1.
+# shellcheck source=common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+step "build"
+init_out
+have xcodebuild || die "xcodebuild not found (this runs on a Mac with Xcode)"
+
+UDID="$(sim_boot)"
+DD="$HELM_OUT/derived"
+RB="$HELM_OUT/build.xcresult"
+LOG="$HELM_OUT/build.log"
+rm -rf "$RB"
+
+if [ "${HELM_CAP_SYNC:-0}" = 1 ] && [ -x "$HELM_REPO/node_modules/.bin/cap" ]; then
+  say "cap sync ios"
+  # Pass the preview host through to capacitor.config.ts (ticket H-003 makes it read this).
+  ( cd "$HELM_REPO" && CAPACITOR_SERVER_URL="${HELM_SERVER_URL:-}" node_modules/.bin/cap sync ios ) >"$HELM_OUT/cap-sync.log" 2>&1 \
+    || { tail -20 "$HELM_OUT/cap-sync.log"; record build fail "cap sync failed (see cap-sync.log)"; exit 1; }
+fi
+
+fmt() { if have xcbeautify; then xcbeautify --quiet; else cat; fi; }
+
+set +e
+xcodebuild \
+  -project "$HELM_REPO/$HELM_PROJECT" \
+  -scheme "$HELM_SCHEME" \
+  -configuration Debug \
+  -destination "id=$UDID" \
+  -derivedDataPath "$DD" \
+  -resultBundlePath "$RB" \
+  build 2>&1 | tee "$LOG" | fmt
+rc=${PIPESTATUS[0]}
+set -e
+
+warnings="$(grep -c 'warning:' "$LOG" || true)"
+if [ "$rc" -ne 0 ]; then
+  record build fail "xcodebuild exited $rc; errors: $(grep -m5 'error:' "$LOG" | tr '\n' ' ')"
+  exit 1
+fi
+
+APP="$(find "$DD/Build/Products" -maxdepth 2 -name '*.app' -path '*iphonesimulator*' | head -1)"
+[ -n "$APP" ] || { record build fail "no .app produced"; exit 1; }
+BID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
+printf '%s' "$BID" > "$HELM_OUT/bundle_id"
+
+xcrun simctl install "$UDID" "$APP"
+xcrun simctl launch --terminate-running-process "$UDID" "$BID" >/dev/null
+record build ok "$BID built and launched on $HELM_SIM_NAME; $warnings compiler warnings"

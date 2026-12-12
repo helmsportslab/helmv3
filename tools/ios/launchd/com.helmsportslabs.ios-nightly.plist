@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.helmsportslabs.ios-nightly</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>-lc</string>
+    <string>cd "__REPO__" &amp;&amp; git fetch --quiet origin main &amp;&amp; git checkout --quiet --detach origin/main &amp;&amp; npm ci --silent &amp;&amp; tools/ios/bin/helm-ios verify --ci</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key><integer>3</integer>
+    <key>Minute</key><integer>10</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>__HOME__/Library/Logs/helm-ios-nightly.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/Library/Logs/helm-ios-nightly.log</string>
+  <key>RunAtLoad</key>
+  <false/>
+</dict>
+</plist>

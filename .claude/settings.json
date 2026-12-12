@@ -3,30 +3,43 @@
   "permissions": {
     "allow": [
       "Bash",
-      "Read",
+      "Bash(tools/ios/bin/helm-ios a11y:*)",
+      "Bash(tools/ios/bin/helm-ios build:*)",
+      "Bash(tools/ios/bin/helm-ios doctor:*)",
+      "Bash(tools/ios/bin/helm-ios flows:*)",
+      "Bash(tools/ios/bin/helm-ios lint:*)",
+      "Bash(tools/ios/bin/helm-ios perf:*)",
+      "Bash(tools/ios/bin/helm-ios report:*)",
+      "Bash(tools/ios/bin/helm-ios review:*)",
+      "Bash(tools/ios/bin/helm-ios shots:*)",
+      "Bash(tools/ios/bin/helm-ios verify:*)",
+      "Bash(xcrun simctl:*)",
       "Edit",
-      "Write",
-      "MultiEdit",
-      "NotebookEdit",
       "Glob",
       "Grep",
+      "MultiEdit",
+      "NotebookEdit",
+      "Read",
       "WebFetch",
       "WebSearch",
+      "Write",
       "mcp__7524981b-0003-40de-9f86-c5275420784a",
-      "mcp__fba2ada3-c190-4053-b91a-3e81f5296483",
-      "mcp__playwright",
-      "mcp__claude_ai_Vercel",
+      "mcp__chrome-devtools",
       "mcp__claude_ai_Sentry",
+      "mcp__claude_ai_Supabase",
+      "mcp__claude_ai_Vercel",
+      "mcp__e139bbde-4728-4ed3-977f-7b1b22f4b69c",
+      "mcp__fba2ada3-c190-4053-b91a-3e81f5296483",
+      "mcp__next-devtools",
+      "mcp__playwright",
+      "mcp__playwright-test",
       "mcp__playwright-webkit",
       "mcp__playwright-webkit-coach",
-      "mcp__safari-native",
-      "mcp__chrome-devtools",
-      "mcp__next-devtools",
-      "mcp__playwright-test",
-      "mcp__claude_ai_Supabase",
-      "mcp__e139bbde-4728-4ed3-977f-7b1b22f4b69c"
+      "mcp__safari-native"
     ],
-    "deny": [],
+    "deny": [
+      "Bash(tools/ios/bin/helm-ios release:*)"
+    ],
     "ask": [
       "mcp__claude_ai_Vercel__request_promote",
       "mcp__claude_ai_Vercel__request_rollback",
@@ -80,6 +93,14 @@
             "timeout": 60
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/tools/ios/claude/hooks/session-doctor.sh"
+          }
+        ]
       }
     ],
     "WorktreeCreate": [
@@ -114,6 +135,24 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/tools/ios/claude/hooks/guard-release.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/tools/ios/claude/hooks/protect-paths.sh"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -124,6 +163,15 @@
             "type": "command",
             "command": "test -f \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/deps-hygiene.mjs || exit 0; node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/deps-hygiene.mjs",
             "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/tools/ios/claude/hooks/swift-lint-on-edit.sh"
           }
         ]
       }
