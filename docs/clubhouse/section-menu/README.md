@@ -6,6 +6,8 @@ the other sections, and the dock. No gloss, no sheen, no glass sweeps.
 
 - Live prototype (owner-only link): https://claude.ai/artifact/XPXAPYDpUfZSdjLk7becP9 (version 1797119087-eaf6).
   A copy of its HTML is in `prototype/index.html`; the screenshots and font it loads live with the artifact, not here.
+- Motion: the card cascade and the figure count-up on open are kept by Nick's decision on 2026-12-12, although the
+  kit's motion rules ban both; MOTION.md says how to add them as named exceptions. Reduce Motion still fades only.
 - Status: **proposal, not built.** Nothing under `src/` changed. The components in `components/` are written against
   the Clubhouse kit (`src/clubhouse/ui`, `styles/tokens.css`, `lib/motion.ts`) so they can be moved in as they are,
   once the open decisions are settled.

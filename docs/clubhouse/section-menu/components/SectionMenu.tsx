@@ -5,6 +5,9 @@
  * drawn-back page, with the Up next card, four big tiles, the list and More. Draws what menu-data.ts decides; owns only
  * open/close, focus, the swipe-to-close gesture and the arrival marks.
  *
+ * Motion: the card cascade and the figure count-up on open are kept by owner decision (2026-12-12) although
+ * lib/motion.ts bans routine staggers and count-ups; add them there as named exceptions for this menu when built.
+ *
  * Kit reuse: Icon (Lucide at the Clubhouse stroke), Badge (new `menu` tone), DigitRoll (a figure that changes while
  * open), lib/motion.ts for every duration and spring, lib/reduced-motion.ts for the three motion modes, lib/press.ts
  * for the press (the shell's useChPress already covers anchors with .ch-smenu-tile / .ch-smenu-row once they are in
@@ -12,13 +15,13 @@
  *
  * Proposal: not compiled. Paths are as they would be under src/clubhouse/shell/.
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { Icon } from '../ui/Icon';
 import { Badge } from '../ui/Badge';
 import { DigitRoll } from '../ui/DigitRoll';
-import { CH_SHEET, CH_RUBBER_BAND, CH_DUR_MS } from '../lib/motion';
+import { CH_SHEET, CH_RUBBER_BAND, CH_DUR_MS, CH_EASE_OUT, chBezier } from '../lib/motion';
 import { useChMotionMode } from '../lib/reduced-motion';
 import { CoachHelmGlyph } from './CoachHelmGlyph';
 import type { ChNavItem } from './nav';
@@ -36,6 +39,10 @@ export interface UpNext {
 }
 
 const DRAG_SLOP = 6; // px, = --ch-menu-drag-slop
+/** Count-up on open (owner decision 2026-12-12; a named exception to lib/motion.ts's count-up ban when built). */
+const COUNTUP_START_MS = 120; // = --ch-menu-countup-start
+const CASCADE_STEP_MS = 35; // = --ch-menu-cascade-step
+const step = (i: number) => ({ '--i': i }) as CSSProperties;
 
 export function SectionMenu({
   open,
@@ -148,14 +155,14 @@ export function SectionMenu({
           <UpNextCard next={upNext} onGo={onClose} />
 
           <div className="ch-smenu-tiles">
-            {tiles.map((t) => (
-              <Link key={t.id} href={t.href} className="ch-smenu-tile" aria-label={t.name} onClick={onClose}>
+            {tiles.map((t, i) => (
+              <Link key={t.id} href={t.href} className="ch-smenu-tile ch-smenu-step" style={step(i + 1)} aria-label={t.name} onClick={onClose}>
                 <span className="ch-smenu-tile__head">
                   <span className="ch-smenu-tile__well">{glyph(t.id, 21)}</span>
                 </span>
                 <span className="ch-smenu-tile__label">{t.label}</span>
                 <span className="ch-smenu-tile__fig ch-num">
-                  {/^\d+(\.\d+)?$/.test(t.figure) ? <DigitRoll value={Number(t.figure)} point={t.figure.includes('.')} /> : t.figure}
+                  {/^\d+(\.\d+)?$/.test(t.figure) ? <Figure text={t.figure} open={open} index={i} motion={mode} /> : t.figure}
                   {t.unit && <small>{t.unit}</small>}
                 </span>
                 <span className="ch-smenu-tile__line" data-hot={t.hot}>{t.line}</span>
@@ -163,7 +170,7 @@ export function SectionMenu({
             ))}
           </div>
 
-          <nav className="ch-smenu-list" aria-label="More sections">
+          <nav className="ch-smenu-list ch-smenu-step" style={step(tiles.length + 1)} aria-label="More sections">
             {[...rows, ...(more ? folded : [])].map((r) => (
               <Link key={r.id} href={r.href} className="ch-smenu-row" aria-label={r.name} onClick={onClose}>
                 <span className="ch-smenu-row__well">{glyph(r.id, 17)}</span>
@@ -207,7 +214,7 @@ function Trail({ trail }: { trail: MenuRow['trail'] }) {
 function UpNextCard({ next, onGo }: { next: UpNext; onGo: () => void }) {
   const left = useCountdown(next.startsAt);
   return (
-    <Link href={next.href} className="ch-smenu-next" onClick={onGo}>
+    <Link href={next.href} className="ch-smenu-next ch-smenu-step" style={step(0)} onClick={onGo}>
       <span className="ch-smenu-next__eyebrow">
         <span>{next.eyebrow}</span>
         {left && <span className="ch-smenu-next__pill ch-num" aria-label={`Starts ${left}`}><span key={left} data-tick="true">{left}</span></span>}
@@ -245,4 +252,33 @@ function useCountdown(startsAt: number | null): string | null {
     return `in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
   return `in ${Math.ceil(ms / 60e3)} min`;
+}
+
+/**
+ * A tile's numeric figure. As the menu opens (full motion only) it counts up over the reveal beat on the ease-out
+ * curve: whole numbers from 0, decimals from 90% of the value, keeping their decimal places. After that, a change
+ * while the menu is open rolls the changed digits with DigitRoll, as the kit does everywhere else.
+ */
+function Figure({ text, open, index, motion }: { text: string; open: boolean; index: number; motion: 'full' | 'fade' | 'off' }) {
+  const value = Number(text);
+  const places = text.includes('.') ? text.split('.')[1].length : 0;
+  const [shown, setShown] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open || motion !== 'full') return setShown(null);
+    const from = places ? value * 0.9 : 0;
+    const ease = chBezier(CH_EASE_OUT);
+    const delay = COUNTUP_START_MS + index * CASCADE_STEP_MS;
+    let raf = 0;
+    const t0 = performance.now() + delay;
+    setShown(from.toFixed(places));
+    const tick = (now: number) => {
+      const p = Math.min(1, Math.max(0, (now - t0) / CH_DUR_MS.reveal));
+      setShown(p >= 1 ? null : (from + (value - from) * ease(p)).toFixed(places));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- runs per open, not per value change
+  if (shown !== null) return <span aria-hidden="true">{shown}</span>;
+  return <DigitRoll value={value} point={places > 0} />;
 }

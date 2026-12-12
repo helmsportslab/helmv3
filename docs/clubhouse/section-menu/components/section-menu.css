@@ -30,16 +30,20 @@
   transition: transform var(--ch-menu-in-dur) var(--ch-menu-in-ease);
 }
 
-/* Content rides with the panel as one group, starting a little further left (parallax, no stagger). */
-.ch-smenu__content {
+/* Cascade (owner decision 2026-12-12, an exception to lib/motion.ts's stagger ban): each card (.ch-smenu-step, its
+   order in --i) slides in from a little further left, one after another, once the panel is under way. On close every
+   card fades quickly together, with no reverse cascade. */
+.ch-smenu-step {
   transform: translateX(calc(var(--ch-menu-content-lead) * -1));
   opacity: 0;
   transition: opacity var(--ch-dur-press) var(--ch-ease-out), transform 0s linear var(--ch-menu-out-dur);
 }
-.ch-smenu[data-open='true'] .ch-smenu__content {
+.ch-smenu[data-open='true'] .ch-smenu-step {
   transform: none;
   opacity: 1;
-  transition: transform var(--ch-menu-in-dur) var(--ch-menu-in-ease), opacity 0s;
+  transition:
+    transform var(--ch-menu-in-dur) var(--ch-menu-in-ease) calc(var(--ch-menu-cascade-start) + var(--i, 0) * var(--ch-menu-cascade-step)),
+    opacity var(--ch-menu-in-dur) var(--ch-menu-in-ease) calc(var(--ch-menu-cascade-start) + var(--i, 0) * var(--ch-menu-cascade-step));
 }
 
 /* The page behind draws back and dims (the PhoneUnderlay idea, mirrored). Applied to the shell's canvas wrapper. */
@@ -268,8 +272,8 @@
   .ch-smenu__panel,
   .ch-smenu[data-open='true'] .ch-smenu__panel { transform: none; opacity: 0; transition: opacity var(--ch-dur-crossfade-rm) linear; }
   .ch-smenu[data-open='true'] .ch-smenu__panel { opacity: 1; }
-  .ch-smenu__content,
-  .ch-smenu[data-open='true'] .ch-smenu__content { transform: none; opacity: 1; transition: none; }
+  .ch-smenu-step,
+  .ch-smenu[data-open='true'] .ch-smenu-step { transform: none; opacity: 1; transition: none; }
   .ch-canvas[data-smenu='open'] { transform: none; transition: filter var(--ch-dur-crossfade-rm) linear; }
   .ch-menubtn__lines i { transition: none; }
   .ch-smenu [data-arrived='true'] { animation: ch-fade var(--ch-dur-crossfade-rm) linear; /* ch-fade: controls.css */ }

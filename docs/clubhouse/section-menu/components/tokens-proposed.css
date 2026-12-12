@@ -40,6 +40,9 @@
   --ch-menu-page-scale: 0.965;
   --ch-menu-page-dim: 0.9;
   --ch-menu-content-lead: 16px;
+  --ch-menu-cascade-start: 150ms;   /* owner decision 2026-12-12: cascade kept */
+  --ch-menu-cascade-step: 35ms;
+  --ch-menu-countup-start: 120ms;   /* owner decision 2026-12-12: count-up kept */
   --ch-menu-drag-slop: 6px;
   --ch-menu-drag-page-follow: 0.24;
 }

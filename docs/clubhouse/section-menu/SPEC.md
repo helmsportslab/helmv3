@@ -73,8 +73,8 @@ Each tile: a 34pt forest well with the section's glyph, the section's label, one
 | Rounds | player | `74.2` | `Your average · −2.8` | never; a round in progress overrides: figure `Hole 7`, line `Resume round`, hot | Rounds; `shell.roundInProgress` for the override | `No rounds yet` |
 | Team Hub | player | `1` (count) with unit `post` / `posts` | `From Coach Maya` (newest unread's author) | count > 0 | `badgeCount(hub)`: announcements + tasks + travel + overdue tasks | Figure `0`, line `All caught up` |
 
-Figures roll to a new value only when the value changes while the menu is open (see MOTION.md, "figure change"); they
-never count up from zero on open.
+Numeric figures count up as the menu opens, and roll to a new value when it changes while the menu is open (MOTION.md,
+"figure count-up on open" and "figure change"). Under Reduce Motion they are drawn at once.
 
 ### 3.3 List rows
 
