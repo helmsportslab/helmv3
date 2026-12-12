@@ -51,6 +51,6 @@ Everything lands in `.helm/ios/`: `report.md`, `verify.json`, `shots/`, `diffs/`
 
 - `doctor` and `verify --quick` run. The app builds and launches.
 - `verify --quick` fails on lint only: existing findings in `ios/App/App` Swift. `ios/.swift-format` sets 4-space indentation to match the code.
-- `build` leaves tracked files alone. `HELM_CAP_SYNC=1` runs `cap sync` first, which rewrites files under `ios/App/App/`.
+- `build` runs `cap update ios` (a clean install does not compile without it) and leaves tracked files alone. `HELM_CAP_SYNC=1` runs `cap sync` instead, which rewrites files under `ios/App/App/`.
 - `perf` skips on the simulator (Instruments does not support hitches there). The real-device path is untested.
 - Not run yet: `shots`, `diff`, `flows`, `a11y`, archive and upload.

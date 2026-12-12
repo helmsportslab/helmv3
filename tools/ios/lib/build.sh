@@ -14,11 +14,15 @@ RB="$HELM_OUT/build.xcresult"
 LOG="$HELM_OUT/build.log"
 rm -rf "$RB"
 
-if [ "${HELM_CAP_SYNC:-0}" = 1 ] && [ -x "$HELM_REPO/node_modules/.bin/cap" ]; then
-  say "cap sync ios"
-  # Pass the preview host through to capacitor.config.ts (ticket H-003 makes it read this).
-  ( cd "$HELM_REPO" && CAPACITOR_SERVER_URL="${HELM_SERVER_URL:-}" node_modules/.bin/cap sync ios ) >"$HELM_OUT/cap-sync.log" 2>&1 \
-    || { tail -20 "$HELM_OUT/cap-sync.log"; record build fail "cap sync failed (see cap-sync.log)"; exit 1; }
+# A clean install's plugins fetch Capacitor from GitHub while the app uses the copy in node_modules,
+# and SwiftPM refuses two. `cap update` rewrites the plugin manifests and leaves tracked files alone.
+# `cap sync` also copies web assets and config over tracked files, so it is opt-in.
+if [ -x "$HELM_REPO/node_modules/.bin/cap" ]; then
+  if [ "${HELM_CAP_SYNC:-0}" = 1 ]; then cap_task=sync; else cap_task=update; fi
+  say "cap $cap_task ios"
+  # capacitor.config.ts takes a local dev server from CAP_SERVER_URL.
+  ( cd "$HELM_REPO" && CAP_SERVER_URL="${HELM_SERVER_URL:-}" node_modules/.bin/cap "$cap_task" ios ) >"$HELM_OUT/cap-sync.log" 2>&1 \
+    || { tail -20 "$HELM_OUT/cap-sync.log"; record build fail "cap $cap_task failed (see cap-sync.log)"; exit 1; }
 fi
 
 fmt() { if have xcbeautify; then xcbeautify --quiet; else cat; fi; }
