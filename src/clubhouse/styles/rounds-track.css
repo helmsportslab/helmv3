@@ -829,13 +829,15 @@ path.ch-rt-map__shot {
   font-style: normal;
   color: var(--ch-text-tertiary);
 }
+/* The choice well is the one toggle's well (ui/Segmented's, #2918), so a tracking choice reads as the same control; on a
+   phone the keys stand apart for a thumb on the course (owner 2026-10-18, below). */
 .ch-rt-seg {
   display: flex;
   gap: 4px;
   padding: 4px;
   border-radius: var(--ch-radius-lg);
-  background: linear-gradient(180deg, #edeae1, #f2efe7);
-  box-shadow: inset 0 1px 2px rgb(28 25 18 / 0.12);
+  background: var(--ch-well-bg);
+  box-shadow: var(--ch-well-shadow);
 }
 .ch-rt-seg--grid {
   display: grid;
@@ -877,7 +879,7 @@ path.ch-rt-map__shot {
   box-shadow: var(--ch-seg-on-shadow);
 }
 .ch-rt-seg button[aria-checked='true'] em {
-  color: rgb(244 241 232 / 0.8);
+  color: var(--ch-on-green-ink-soft);
 }
 
 /* The approach miss grid, from behind the green */
@@ -2139,16 +2141,9 @@ path.ch-rt-map__shot {
   background: var(--ch-ivory-200);
 }
 /* The choice wells: recessed below the panel, the options lit ink on them. */
-:where(html[data-fw-theme='dark']) .ch-rt-seg,
 :where(html[data-fw-theme='dark']) .ch-rt-amiss {
   background: var(--ch-well-soft-bg);
   box-shadow: var(--ch-well-soft-shadow);
-}
-:where(html[data-fw-theme='dark']) .ch-rt-seg button[aria-checked='true'] {
-  background: linear-gradient(180deg, var(--ch-green-fill-500), var(--ch-green-fill-600));
-  color: var(--ch-on-green-ink);
-  box-shadow:
-    var(--ch-elevation-flat);
 }
 :where(html[data-fw-theme='dark']) .ch-rt-amiss button {
   background: rgb(255 255 255 / 0.05);
@@ -3341,14 +3336,6 @@ path.ch-rt-map__shot {
   .ch-rt-seg button.is-rare {
     background: transparent;
     color: var(--ch-ink-600);
-  }
-  .ch-rt-seg button[aria-checked='true'] {
-    background: var(--ch-green-800);
-    color: var(--ch-on-green-ink);
-    box-shadow: var(--ch-elevation-flat);
-  }
-  .ch-rt-seg button[aria-checked='true'] em {
-    color: var(--ch-on-green-ink-soft);
   }
   .ch-rt-amiss {
     background: var(--ch-ivory-150);

@@ -119,16 +119,19 @@
   --ch-warning-100: #faf0dc;
   --ch-danger-600: #b03a2e;
   --ch-danger-100: #fbe9e6;
-  /* CONS-1: the destructive key's fill (white words at 5:1 on the top stop, 4.6:1 on the hover's), its ring, and its
-     hover's top stop. */
-  --ch-danger-fill-top: #c0463a;
-  --ch-danger-fill-bottom: #a5352a;
+  /* CONS-1, #2919: the destructive key is one solid fill, as the primary is (DESIGN_LANGUAGE §9): no gradient and no lit
+     rim (§4). Hover lightens the fill one step and press deepens it. White words: 6.7:1 on the fill, 6.0:1 on the hover,
+     7.7:1 pressed. */
+  --ch-danger-bg: #a5352a;
+  --ch-danger-bg-hover: #b03a2e;
   --ch-danger-ring: #8e2c22;
-  --ch-danger-hover: #c84d40;
   --ch-danger-press: #962f25;
   --ch-danger-ink: #fff;
-  /* The danger key's ring, top light and red cast (CONS-1). */
-  --ch-danger-elevation: 0 0 0 1px var(--ch-danger-ring), inset 0 1px 0 rgb(255 255 255 / 0.2), 0 4px 10px -4px rgb(142 44 34 / 0.45);
+  /* The ink key's edge and cast, and the avatar coin's contact shadow under its ring (#2919: flat, no lit rim). */
+  --ch-ink-key-elevation: 0 0 0 1px #0f0e0c, 0 1px 2px rgb(0 0 0 / 0.2), 0 4px 10px -6px rgb(0 0 0 / 0.4);
+  --ch-avatar-contact: 0 1px 2px rgb(28 25 18 / 0.14);
+  /* The danger key's ring and red cast (CONS-1). */
+  --ch-danger-elevation: 0 0 0 1px var(--ch-danger-ring), 0 4px 10px -4px rgb(142 44 34 / 0.45);
   --ch-info-600: #2d5c77;
   --ch-info-100: #e6eef3;
   /* Scoring (MOTION-AND-VISUAL 4.7, Nick 15 Nov 2026): under par is the gain, green; red is for errors only. Every under-par
@@ -1005,6 +1008,8 @@
   --ch-switch-on-bg: var(--ch-green-600);
   --ch-switch-on-shadow: inset 0 0 0 1px rgb(4 30 18 / 0.2), inset 0 1px 2px rgb(4 30 18 / 0.2);
   --ch-switch-thumb-bg: #fff;
+  /* The slider's thumb (#2919): a flat disc on the raised face, never a white bead. */
+  --ch-slider-thumb-bg: var(--ch-raised-bg);
   --ch-switch-thumb-shadow: 0 0 0 0.5px rgb(28 25 18 / 0.12), 0 1px 2px rgb(28 25 18 / 0.18),
     0 3px 8px -2px rgb(28 25 18 / 0.2);
   /* Underline tabs, one language for every page's tab row (the profile's .ch-tab-t, the Hub's .ch-hb-tabs; visual pass
@@ -1307,8 +1312,14 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-warning-100: #2e2414;
   --ch-danger-600: #ef8576;
   --ch-danger-100: #35191a;
-  /* At night the key keeps its red; the ring turns to a light coral so its edge holds on the dark cards. */
+  /* At night the key keeps its red, a step deeper so it does not glow on the dark cards (#2919: it had no night value); the
+     ring turns to a light coral so its edge holds, and the cast is the night's black. White words: 7.7:1 on the fill, 6.7:1
+     on the hover, 9.0:1 pressed. */
+  --ch-danger-bg: #962f25;
+  --ch-danger-bg-hover: #a5352a;
+  --ch-danger-press: #852920;
   --ch-danger-ring: rgb(239 133 118 / 0.45);
+  --ch-danger-elevation: 0 0 0 1px var(--ch-danger-ring), 0 4px 10px -4px rgb(0 0 0 / 0.5);
   --ch-info-600: #86b6d4;
   --ch-info-100: #172632;
   --ch-score-over-bg: #272c27;
@@ -1459,6 +1470,8 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-switch-on-bg: #2e8459;
   --ch-switch-on-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3);
   --ch-switch-thumb-bg: #f4eedd;
+  /* At night the thumb stays light, as the switch's does, so it holds on the dark track. */
+  --ch-slider-thumb-bg: var(--ch-switch-thumb-bg);
   --ch-switch-thumb-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.4), 0 3px 8px -2px rgb(0 0 0 / 0.45);
   /* The tab bar at night: the light green (7:1 on the workspace). The deep fill was 2.99:1 there, under the 3:1 a tab
      indicator needs; the chosen label takes the same light green. */

@@ -127,7 +127,7 @@ const RAW_SHADOW: Record<string, number> = {
   'styles/coachhelm-profile.css': 5,
   'styles/coachhelm-standing.css': 1,
   'styles/coachhelm.css': 1,
-  'styles/controls.css': 6,
+  'styles/controls.css': 4,
   'styles/home.css': 8,
   'styles/hub.css': 3,
   'styles/messages.css': 7,
@@ -135,23 +135,20 @@ const RAW_SHADOW: Record<string, number> = {
   'styles/qualifiers.css': 7,
   'styles/recruiting.css': 1,
   'styles/roster.css': 6,
-  'styles/rounds-setup.css': 17,
-  'styles/rounds-track.css': 15,
+  'styles/rounds-setup.css': 15,
+  'styles/rounds-track.css': 14,
   'styles/rounds.css': 19,
   'styles/settings.css': 3,
   'styles/shell.css': 14,
-  'styles/stats.css': 30,
-  'styles/ui.css': 15,
+  'styles/stats.css': 28,
+  'styles/ui.css': 13,
 };
 
 /** Raw drop shadows per stylesheet on 2026-10-24 (row 40): tinted lifts under green and ink surfaces. Only falls. */
 const RAW_DROP: Record<string, number> = {
   'styles/auth.css': 2,
   'styles/classes.css': 1,
-  'styles/controls.css': 2,
   'styles/onboard.css': 6,
-  'styles/rounds-setup.css': 1,
   'styles/settings.css': 1,
   'styles/shell.css': 1,
-  'styles/ui.css': 1,
 };

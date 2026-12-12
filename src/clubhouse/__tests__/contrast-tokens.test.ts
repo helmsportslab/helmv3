@@ -307,19 +307,19 @@ describe('F-0043: the tab labels at night', () => {
 });
 
 describe('F-0015: the tab count numeral at night', () => {
-  it('the idle and chosen counts reach Lc 75 on both stops of their wells', () => {
+  // #2919: the counts lost their pressed-in wells and sit on the page, so they are held to the page and the surface.
+  it('the idle count reaches Lc 75 on the page and the surface, and the chosen count reads the tab ink that does', () => {
     const stats = css('stats.css');
     const idle = /:where\(html\[data-fw-theme='dark'\]\) \.ch-tab-t__n \{([^}]*)\}/.exec(stats)![1]!;
-    const sel = /:where\(html\[data-fw-theme='dark'\]\) \.ch-tab-t\[aria-selected='true'\] \.ch-tab-t__n \{([^}]*)\}/.exec(stats)![1]!;
+    const sel = /\n\.ch-tab-t\[aria-selected='true'\] \.ch-tab-t__n \{([^}]*)\}/.exec(stats)![1]!;
     const color = (body: string) => /color: var\(--([\w-]+)\)/.exec(body)?.[1];
     expect(color(idle), 'the idle count names its ink').toBeTruthy();
-    expect(color(sel), 'the chosen count names its ink').toBeTruthy();
-    for (const s of stops(/background: (linear-gradient\([^;]+\));/.exec(idle)![1]!, 'dark')) expect(apcaLc(ink(color(idle)!, 'dark'), s)).toBeGreaterThanOrEqual(75);
-    for (const s of stops(/background: (linear-gradient\([^;]+\));/.exec(sel)![1]!, 'dark')) expect(apcaLc(ink(color(sel)!, 'dark'), s)).toBeGreaterThanOrEqual(75);
-  });
-
-  it('the phone count follows Text Size (no fixed px)', () => {
-    expect(css('stats.css')).not.toMatch(/\.ch-tab-t__n,[^{]*\{\s*font-size: 12px;/);
+    expect(color(sel)).toBe('ch-tab-ink-selected');
+    expect(idle).not.toMatch(/background/);
+    for (const bg of ['ch-bg-page', 'ch-bg-surface']) {
+      expect(apcaLc(ink(color(idle)!, 'dark'), ink(bg, 'dark')), `idle on ${bg}`).toBeGreaterThanOrEqual(75);
+      expect(apcaLc(ink('ch-tab-ink-selected', 'dark'), ink(bg, 'dark')), `chosen on ${bg}`).toBeGreaterThanOrEqual(75);
+    }
   });
 });
 

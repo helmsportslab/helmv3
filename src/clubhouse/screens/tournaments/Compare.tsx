@@ -2,14 +2,14 @@
 
 import { ArrowLeftRight, Plus, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { haptic } from '../../lib/haptics';
 import { useChReducedMotion } from '../../lib/reduced-motion';
-import { tabListKeys } from '../../lib/tabs';
 import { useRefresh } from '../../lib/use-refresh';
 import { Button, IconButton } from '../../ui/Button';
 import { InlineNotice } from '../../ui/Notices';
 import { Modal } from '../../ui/Modal';
+import { Segmented } from '../../ui/Segmented';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
 import { useHScroll, useKeepInView } from '../../ui/use-hscroll';
 import { CompareBlocks, CompareGrid } from './compare/CompareGrid';
@@ -153,12 +153,8 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
     const d = base();
     commit({ A: d.a, B: d.b });
   };
-  const pickGroup = (id: string) => {
-    if (id !== group) haptic('select');
-    commit({ group: id });
-  };
-  const ids = GROUPS.map((g) => g.id);
-  const groupKeys = tabListKeys(ids, group, pickGroup, (id) => `ch-tour-cmp-tab-${id}`);
+  // The groups' Segmented ticks its own press.
+  const pickGroup = (id: string) => commit({ group: id });
   const groupRow = useRef<HTMLDivElement>(null);
   const groupEdges = useHScroll<HTMLDivElement>(groupRow);
   useKeepInView(groupRow, '[aria-selected="true"]', group, useChReducedMotion());
@@ -218,16 +214,17 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
         </p>
       ) : (
       <>
-      {/* The well holds still; the row inside it scrolls and fades at the edge that hides a group, so a word is never cut
-          with no sign of more, and the chosen group is always whole (ui/use-hscroll.ts). */}
-      <div className="ch-tour-cmp-groups">
-        <div ref={groupEdges} className="ch-tour-cmp-groups__row ch-hscroll" role="tablist" aria-label="Metric group">
-          {GROUPS.map((g) => (
-            <button data-ctl="CTL-P016-005" key={g.id} type="button" role="tab" id={`ch-tour-cmp-tab-${g.id}`} aria-selected={group === g.id} aria-controls="ch-tour-cmp-panel" tabIndex={group === g.id ? 0 : -1} onClick={() => pickGroup(g.id)} onKeyDown={(e: KeyboardEvent<HTMLElement>) => groupKeys(e)}>
-              {g.label}
-            </button>
-          ))}
-        </div>
+      {/* The metric groups: the one toggle in its tab-list form (#2918). Six groups run past a phone's width, so the row
+          scrolls and fades at the edge that hides a group, and the chosen group is always whole (ui/use-hscroll.ts). */}
+      <div ref={groupEdges} className="ch-tour-cmp-groups ch-hscroll">
+        <Segmented
+          label="Metric group"
+          size="sm"
+          value={group}
+          onChange={pickGroup}
+          panel={() => 'ch-tour-cmp-panel'}
+          options={GROUPS.map((g) => ({ value: g.id, id: `ch-tour-cmp-tab-${g.id}`, label: g.label }))}
+        />
       </div>
       <div role="tabpanel" id="ch-tour-cmp-panel" aria-labelledby={`ch-tour-cmp-tab-${group}`}>
         {phone ? (

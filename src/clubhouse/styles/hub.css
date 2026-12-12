@@ -917,27 +917,6 @@
   flex-direction: column;
   gap: 16px;
 }
-.ch-hb-aud {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.ch-hb-aud button {
-  height: 34px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-flat);
-  font: var(--ch-type-footnote);
-  color: var(--ch-text-primary);
-  cursor: pointer;
-}
-.ch-hb-aud button[aria-checked='true'] {
-  background: var(--ch-green-800);
-  box-shadow: none;
-  color: var(--ch-on-fill-100);
-}
 /* CH-10208: the roster didn't load; the reason and Try again sit on one line. */
 .ch-hb-roster {
   display: flex;
@@ -2080,7 +2059,6 @@ html[data-fw-theme='dark'] .ch-hb-rsvp__d {
 }
 html[data-fw-theme='dark'] .ch-hb-check,
 html[data-fw-theme='dark'] .ch-hb-drop > span,
-html[data-fw-theme='dark'] .ch-hb-aud button[aria-checked='true'],
 html[data-fw-theme='dark'] .ch-hb-dp__ck,
 html[data-fw-theme='dark'] .ch-hb-steps li.is-on {
   color: var(--ch-on-green-ink);
@@ -2113,7 +2091,6 @@ html[data-fw-theme='dark'] .ch-hb-drop.is-over {
   border-color: var(--ch-green-600);
 }
 html[data-fw-theme='dark'] .ch-hb-drop > span,
-html[data-fw-theme='dark'] .ch-hb-aud button[aria-checked='true'],
 html[data-fw-theme='dark'] .ch-hb-dp__row[aria-pressed='true'] .ch-hb-dp__ck,
 html[data-fw-theme='dark'] .ch-hb-steps li.is-on {
   background: var(--ch-green-fill-700);
@@ -2395,12 +2372,10 @@ html[data-fw-theme='dark'] .ch-hb-chip {
 /* Phone: touch areas reach 44 x 44 without changing how they are drawn (W4b, 2026-10-19). */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-hb-chip,
-  .ch-hb-aud button,
   .ch-hb-picks button {
     position: relative;
   }
   .ch-hb-chip::after,
-  .ch-hb-aud button::after,
   .ch-hb-picks button::after {
     content: '';
     position: absolute;

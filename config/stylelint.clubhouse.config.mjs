@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 // Deliberately bounded: doctrine, naming and motion tokens remain in check.mjs.
 // Do not add a broad recommended preset and then suppress existing findings.
 export default {
@@ -18,7 +21,8 @@ export default {
  * config/clubhouse/css-ratchet.json (`npm run clubhouse:css`), and a file may not hold more than its record.
  *
  * - raw-radius: a border-radius that is not a --ch-radius-* step (0, 50% and the global keywords are shapes, not radii).
- * - raw-shadow: a box-shadow with a layer that is not a --ch-* token (none and the no-op 0 0 0 0 transparent are fine).
+ * - raw-shadow: a box-shadow with a layer that is not a design token, one defined in tokens.css or auth-tokens.css (none
+ *   and the no-op 0 0 0 0 transparent are fine; a variable the page defines counts by what it holds, #2920).
  * - raw-motion: a raw duration (ms or s) or a cubic-bezier() outside tokens.css and motion.css.
  * - keyframes: an @keyframes outside motion.css.
  * - raw-type (dsx-07): a `font` or `font-size` that reads no --ch-type-* token (a literal weight or size). New text
@@ -46,11 +50,39 @@ export function radiusIsToken(value) {
     .every((part) => SHAPE_WORDS.test(part));
 }
 
-/** True when every layer of a box-shadow is a --ch-* token, or the value is none or the no-op. */
-export function shadowIsToken(value, comma) {
+/**
+ * The design tokens: the custom properties defined in tokens.css and auth-tokens.css, the only names a shadow may read as a
+ * token (#2920). A `--ch-*` variable a page stylesheet defines for itself is not one: its value is whatever the page wrote.
+ */
+export function designTokens(dir = join(dirname(fileURLToPath(import.meta.url)), '../src/clubhouse/styles')) {
+  const names = new Set();
+  for (const f of ['tokens.css', 'auth-tokens.css']) {
+    const path = join(dir, f);
+    if (!existsSync(path)) continue;
+    for (const m of readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--ch-[\w-]+)\s*:/g)) names.add(m[1]);
+  }
+  return names;
+}
+let TOKENS;
+const tokenNames = () => (TOKENS ??= designTokens());
+
+/**
+ * True when every layer of a box-shadow is a design token, or the value is none or the no-op. A layer may also read a
+ * variable the same stylesheet defines (`local`, name to value) when that variable's own layers pass, so an alias of an
+ * elevation is still a token; a page-local variable holding a raw shadow is not (#2920: the route that hid 57 of them).
+ */
+export function shadowIsToken(value, comma, { tokens = tokenNames(), local = new Map(), seen = new Set() } = {}) {
   const v = value.trim();
   if (/^(?:none|inherit|initial|unset|revert|revert-layer|0 0 0 0 transparent)$/i.test(v)) return true;
-  return comma(v).every((layer) => /^var\(--ch-[\w-]+\)$/.test(layer.trim()) || /^0 0 0 0 transparent$/i.test(layer.trim()));
+  return comma(v).every((layer) => {
+    const l = layer.trim();
+    if (/^0 0 0 0 transparent$/i.test(l)) return true;
+    const m = /^var\((--ch-[\w-]+)\)$/.exec(l);
+    if (!m) return false;
+    if (tokens.has(m[1])) return true;
+    if (!local.has(m[1]) || seen.has(m[1])) return false;
+    return shadowIsToken(local.get(m[1]), comma, { tokens, local, seen: new Set([...seen, m[1]]) });
+  });
 }
 
 /**

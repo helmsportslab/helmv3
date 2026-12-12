@@ -2821,6 +2821,18 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/screens/coachhelm/chat/DigestCard.tsx",
+      "group": "screens",
+      "exports": [
+        "AskDigestCard"
+      ],
+      "styles": [
+        "src/clubhouse/styles/coachhelm-ask-v2.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/screens/coachhelm/chat/EarlierMessages.tsx",
       "group": "screens",
       "exports": [
@@ -3044,6 +3056,34 @@
         "RecruitBody",
         "RoundNoteBody",
         "TaskBody"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/coachhelm-ask-cards.css",
+        "src/clubhouse/styles/goals.css",
+        "src/clubhouse/styles/home.css",
+        "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/messages-details.css",
+        "src/clubhouse/styles/messages-inbox.css",
+        "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-desk.css",
+        "src/clubhouse/styles/ui.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/screens/coachhelm/chat/cards/bodies-player.tsx",
+      "group": "screens",
+      "exports": [
+        "AckBody",
+        "ReplyBody"
       ],
       "styles": [
         "src/clubhouse/styles/base.css",
@@ -7934,6 +7974,8 @@
         "src/clubhouse/styles/settings.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-compare.css",
+        "src/clubhouse/styles/tournaments-desk.css",
         "src/clubhouse/styles/whats-new.css"
       ],
       "examples": [],
@@ -10182,6 +10224,8 @@
         "src/clubhouse/styles/shell.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-compare.css",
+        "src/clubhouse/styles/tournaments-desk.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/tournaments-import.css",
         "src/clubhouse/styles/tournaments-lineup.css",
@@ -10691,7 +10735,6 @@
         "src/clubhouse/styles/base.css",
         "src/clubhouse/styles/calendar.css",
         "src/clubhouse/styles/class-awareness.css",
-        "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
@@ -15197,6 +15240,7 @@
         "src/clubhouse/styles/settings.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-compare.css",
         "src/clubhouse/styles/tournaments-desk.css",
         "src/clubhouse/styles/tournaments-review.css",
         "src/clubhouse/styles/ui.css",
@@ -15283,19 +15327,6 @@
         "Slider"
       ],
       "fixture": "Shared gallery example"
-    },
-    {
-      "file": "src/clubhouse/ui/SpanSwitch.tsx",
-      "group": "ui",
-      "exports": [
-        "SpanSwitch"
-      ],
-      "styles": [
-        "src/clubhouse/styles/controls.css",
-        "src/clubhouse/styles/home.css"
-      ],
-      "examples": [],
-      "fixture": "Contextual module"
     },
     {
       "file": "src/clubhouse/ui/Spinner.tsx",
@@ -15439,7 +15470,6 @@
       "styles": [
         "src/clubhouse/styles/base.css",
         "src/clubhouse/styles/component-playground.css",
-        "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/settings.css",
         "src/clubhouse/styles/shell.css",
         "src/clubhouse/styles/stats-redesign.css",
@@ -18024,6 +18054,8 @@
       "classes": [
         "ch-ak-board",
         "ch-ak-cscope",
+        "ch-ak-digest",
+        "ch-ak-digest__foot",
         "ch-ak-draftwords",
         "ch-ak-evlink",
         "ch-ak-goal",
@@ -18038,6 +18070,7 @@
         "ch-ak-knows__err",
         "ch-ak-leaf",
         "ch-ak-leaf__head",
+        "ch-ak-leaf__meta",
         "ch-ak-live",
         "ch-ak-lock",
         "ch-ak-lu",
@@ -18072,6 +18105,7 @@
         "ch-ak-tk",
         "ch-ak-top",
         "ch-ak-turn",
+        "ch-ak-verified",
         "ch-ak-vis",
         "ch-ak-wk",
         "ch-ak-wl",
@@ -20194,7 +20228,6 @@
         "ch-hs-ld__why",
         "ch-iconbtn",
         "ch-input",
-        "ch-inset",
         "ch-lgr__row",
         "ch-menu",
         "ch-menu__caption",
@@ -20920,7 +20953,6 @@
         "ch-hb-ann__margin",
         "ch-hb-ann__wait",
         "ch-hb-attach",
-        "ch-hb-aud",
         "ch-hb-bento",
         "ch-hb-board",
         "ch-hb-board__f",
@@ -24458,7 +24490,6 @@
         "ch-rsu-note",
         "ch-rsu-opt",
         "ch-rsu-opts",
-        "ch-rsu-par",
         "ch-rsu-ph",
         "ch-rsu-pick",
         "ch-rsu-psec",
@@ -27853,23 +27884,18 @@
           "scope": "[data-ui='clubhouse']"
         },
         {
-          "name": "--ch-danger-fill-top",
-          "value": "#c0463a",
+          "name": "--ch-danger-bg",
+          "value": "#a5352a",
           "scope": "[data-ui='clubhouse']"
         },
         {
-          "name": "--ch-danger-fill-bottom",
-          "value": "#a5352a",
+          "name": "--ch-danger-bg-hover",
+          "value": "#b03a2e",
           "scope": "[data-ui='clubhouse']"
         },
         {
           "name": "--ch-danger-ring",
           "value": "#8e2c22",
-          "scope": "[data-ui='clubhouse']"
-        },
-        {
-          "name": "--ch-danger-hover",
-          "value": "#c84d40",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -27883,8 +27909,18 @@
           "scope": "[data-ui='clubhouse']"
         },
         {
+          "name": "--ch-ink-key-elevation",
+          "value": "0 0 0 1px #0f0e0c, 0 1px 2px rgb(0 0 0 / 0.2), 0 4px 10px -6px rgb(0 0 0 / 0.4)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-avatar-contact",
+          "value": "0 1px 2px rgb(28 25 18 / 0.14)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-danger-elevation",
-          "value": "0 0 0 1px var(--ch-danger-ring), inset 0 1px 0 rgb(255 255 255 / 0.2), 0 4px 10px -4px rgb(142 44 34 / 0.45)",
+          "value": "0 0 0 1px var(--ch-danger-ring), 0 4px 10px -4px rgb(142 44 34 / 0.45)",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -30458,6 +30494,11 @@
           "scope": "[data-ui='clubhouse']"
         },
         {
+          "name": "--ch-slider-thumb-bg",
+          "value": "var(--ch-raised-bg)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-switch-thumb-shadow",
           "value": "0 0 0 0.5px rgb(28 25 18 / 0.12), 0 1px 2px rgb(28 25 18 / 0.18),\n    0 3px 8px -2px rgb(28 25 18 / 0.2)",
           "scope": "[data-ui='clubhouse']"
@@ -31473,8 +31514,28 @@
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
+          "name": "--ch-danger-bg",
+          "value": "#962f25",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-danger-bg-hover",
+          "value": "#a5352a",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-danger-press",
+          "value": "#852920",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-danger-ring",
           "value": "rgb(239 133 118 / 0.45)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-danger-elevation",
+          "value": "0 0 0 1px var(--ch-danger-ring), 0 4px 10px -4px rgb(0 0 0 / 0.5)",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
@@ -32035,6 +32096,11 @@
         {
           "name": "--ch-switch-thumb-bg",
           "value": "#f4eedd",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-slider-thumb-bg",
+          "value": "var(--ch-switch-thumb-bg)",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
@@ -33196,6 +33262,7 @@
       "file": "src/clubhouse/styles/tournaments-compare.css",
       "classes": [
         "ch-avatar",
+        "ch-seg",
         "ch-tour-cmp",
         "ch-tour-cmp-block",
         "ch-tour-cmp-block__ab",
@@ -33218,7 +33285,6 @@
         "ch-tour-cmp-foot",
         "ch-tour-cmp-gap",
         "ch-tour-cmp-groups",
-        "ch-tour-cmp-groups__row",
         "ch-tour-cmp-hd",
         "ch-tour-cmp-hd__ab",
         "ch-tour-cmp-link",
@@ -33304,6 +33370,7 @@
       "classes": [
         "ch-num",
         "ch-sec__head",
+        "ch-seg",
         "ch-tour-desk",
         "ch-tour-desk-ct",
         "ch-tour-desk-ct__alts",
@@ -33355,7 +33422,6 @@
         "ch-tour-desk-sc",
         "ch-tour-desk-side",
         "ch-tour-desk-tabs",
-        "ch-tour-desk-tabs__bar",
         "ch-tour-desk-tabs__n",
         "ch-tour-desk-tools",
         "ch-tour-desk-warn",
@@ -34279,7 +34345,7 @@
         },
         {
           "name": "--ch-ui-x3",
-          "value": "inset 0 0 0 var(--ch-hairline-w) rgb(0 0 0 / 0.1), inset 0 var(--ch-hairline-w) 0 rgb(255 255 255 / 0.16)",
+          "value": "inset 0 0 0 var(--ch-hairline-w) rgb(0 0 0 / 0.1)",
           "scope": "[data-ui='clubhouse']"
         },
         {

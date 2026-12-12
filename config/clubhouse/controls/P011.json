@@ -112,7 +112,6 @@
   {"id":"CTL-P011-108","page":"P011","file":"src/clubhouse/screens/rounds/setup/CoursePicker.tsx","element":"button","label":null,"labelTemplate":"{name} {{place}|} {join}","description":"\"{name} {{place}|} {join}\" button: runs onCourse","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick, onPointerDown"},
   {"id":"CTL-P011-109","page":"P011","file":"src/clubhouse/screens/rounds/setup/CoursePicker.tsx","element":"BackLink","label":"Courses","description":"\"Courses\" link: runs onBack","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, onClick"},
   {"id":"CTL-P011-110","page":"P011","file":"src/clubhouse/screens/rounds/setup/CoursePicker.tsx","element":"button","label":null,"labelTemplate":"Play the {name} tees{, {toLocaleString} yards|}{, not ready yet|}","description":"\"Play the {name} tees{, {toLocaleString} yards|}{, not ready yet|}\" button: runs onPick","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
-  {"id":"CTL-P011-111","page":"P011","file":"src/clubhouse/screens/rounds/setup/HoleConfig.tsx","element":"button","label":null,"labelTemplate":"{p}","description":"\"{p}\" button: runs set","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P011-112","page":"P011","file":"src/clubhouse/screens/rounds/setup/RoundSetup.tsx","element":"Link","label":"Rounds","description":"\"Rounds\" link: opens a page chosen at run time (backHref)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, href"},
   {"id":"CTL-P011-113","page":"P011","file":"src/clubhouse/screens/rounds/setup/RoundSetup.tsx","element":"button","label":"Change course","description":"\"Change course\" button: runs setPicker","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P011-114","page":"P011","file":"src/clubhouse/screens/rounds/setup/RoundSetup.tsx","element":"button","label":"Browse courses","description":"\"Browse courses\" button: runs setPicker","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
@@ -180,5 +179,7 @@
   {"id":"CTL-P011-176","page":"P011","file":"src/clubhouse/screens/rounds/setup/RoundEntrySkeleton.tsx","element":"button","label":"Start round","description":"\"Start round\" button","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-11407","via":"button"},
   {"id":"CTL-P011-177","page":"P011","file":"src/clubhouse/screens/rounds/RoundsLibrary.tsx","element":"button","label":null,"labelTemplate":"Actions for the round at {course}","description":"\"Actions for the round at {course}\" button: runs ctx.openSheet","role":"player","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
  ],
- "tombstones": []
+ "tombstones": [
+  {"id":"CTL-P011-111","file":"src/clubhouse/screens/rounds/setup/HoleConfig.tsx","label":"{p}","removedAt":"2026-12-12"}
+ ]
 }

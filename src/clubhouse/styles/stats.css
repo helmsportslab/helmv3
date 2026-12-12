@@ -1342,14 +1342,12 @@
   border-radius: var(--ch-radius-sm);
   font: var(--ch-type-12-strong);
   font-variant-numeric: tabular-nums;
+  /* Plain secondary ink (#2919): the pressed-in lozenge with a white lip is gone. */
   color: var(--ch-text-secondary);
-  background: linear-gradient(180deg, #ddd8cc, #e8e4da);
-  box-shadow: inset 0 1px 2px rgb(28 25 18 / 0.18), inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline), 0 1px 0 #fff;
 }
 .ch-tab-t[aria-selected='true'] .ch-tab-t__n {
-  color: var(--ch-green-800);
-  background: linear-gradient(180deg, #d3e3d7, #e3ede5);
-  box-shadow: inset 0 1px 2px rgb(11 58 37 / 0.22), inset 0 0 0 1px rgb(21 90 57 / 0.16), 0 1px 0 #fff;
+  /* The chosen tab's own ink, which holds on the page at night too (F-0043). */
+  color: var(--ch-tab-ink-selected);
 }
 .ch-pf-early {
   display: flex;
@@ -4068,16 +4066,8 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   box-shadow: 0 0 0 1px rgb(107 187 140 / 0.22);
 }
 :where(html[data-fw-theme='dark']) .ch-tab-t__n {
-  /* Primary ink on the night well (F-0015: secondary was Lc 72). */
+  /* Primary ink at night (F-0015: secondary was Lc 72). */
   color: var(--ch-text-primary);
-  background: linear-gradient(180deg, var(--ch-ivory-200), var(--ch-ivory-150));
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
-}
-:where(html[data-fw-theme='dark']) .ch-tab-t[aria-selected='true'] .ch-tab-t__n {
-  /* The forest ink, pale mint at night (Lc 84); green-700 was Lc 61 (F-0015). */
-  color: var(--ch-forest-800);
-  background: linear-gradient(180deg, var(--ch-green-100), var(--ch-green-50));
-  box-shadow: inset 0 0 0 1px rgb(107 187 140 / 0.22);
 }
 :where(html[data-fw-theme='dark']) .ch-pf-bar,
 :where(html[data-fw-theme='dark']) .ch-cmp__bar {

@@ -2,18 +2,17 @@
 
 import { ArrowRight, ArrowUpRight, ClipboardCheck, Flag, GitCompare, Link2, Radio, Table2, Upload, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { Section } from '../../ui/Section';
+import { Segmented } from '../../ui/Segmented';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
 import { TrustChip } from '../../ui/TrustChip';
 import { useHScroll, useKeepInView } from '../../ui/use-hscroll';
 import { haptic } from '../../lib/haptics';
 import { useChReducedMotion } from '../../lib/reduced-motion';
-import { useSlidePlate } from '../../lib/slide-plate';
-import { tabListKeys } from '../../lib/tabs';
 import { useRefresh } from '../../lib/use-refresh';
 import { deskRows, roundSets, type DeskRow, type HoleCardRow } from './desk-model';
 import { EvidenceDrawer, type DeskEvidence } from './EvidenceDrawer';
@@ -96,9 +95,11 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
     setState(s);
     router.replace(deskHref(paths, e.id, s), { scroll: false });
   };
-  const pickTab = (t: ChTourDeskTab) => {
+  // The sections' Segmented ticks its own press; the head's keys that open a section tick here.
+  const pickTab = (t: ChTourDeskTab) => move({ tab: t });
+  const openTab = (t: ChTourDeskTab) => {
     if (t !== tab) haptic('select');
-    move({ tab: t });
+    pickTab(t);
   };
 
   const rows = useMemo(() => deskRows(e, data.players), [e, data.players]);
@@ -150,9 +151,9 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
       case 'live':
         return { label: 'Follow live', icon: Radio, href: paths.live(e.id) };
       case 'review':
-        return { label: 'Open review', icon: ClipboardCheck, onClick: () => pickTab('review') };
+        return { label: 'Open review', icon: ClipboardCheck, onClick: () => openTab('review') };
       default:
-        return { label: 'Compare', icon: GitCompare, onClick: () => pickTab('compare') };
+        return { label: 'Compare', icon: GitCompare, onClick: () => openTab('compare') };
     }
   })();
   const actions = (
@@ -361,42 +362,37 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
 }
 
 /**
- * The tab strip (a scroller on the phone). Real tabs: each controls its panel, the arrows move between them. Where the
- * strip runs past the screen it fades at that edge, never cutting a word with no sign of more, and the chosen tab is
- * always whole and clear of the fade (ui/use-hscroll.ts, as Team Hub's strip).
+ * The sections: the one toggle in its tab-list form (DESIGN_LANGUAGE §9; #2918), each section a tab that controls its panel,
+ * one Tab stop, the arrows (and Home, End) moving the choice. Six sections on a live event run past a phone's width, so on a
+ * phone the well sits in a scroller that fades at the edge it hides and keeps the chosen tab whole (ui/use-hscroll.ts).
  */
 function DeskTabs({ tabs, tab, onPick, reviewCount }: { tabs: readonly ChTourDeskTab[]; tab: ChTourDeskTab; onPick: (t: ChTourDeskTab) => void; reviewCount: number }) {
-  const keys = tabListKeys(tabs, tab, onPick, (t) => `ch-tour-desk-tab-${t}`);
   const row = useRef<HTMLDivElement>(null);
   const edges = useHScroll<HTMLDivElement>(row);
   const reduced = useChReducedMotion();
   useKeepInView(row, '[aria-selected="true"]', tab, reduced);
-  // L2 (motion audit 2026-12-03): the underline slides from the tab it left to the one chosen (base beat, iOS curve);
-  // under Reduce Motion it fades in at its new place.
-  useSlidePlate(row, '[aria-selected="true"] > .ch-tour-desk-tabs__bar', tab, { reduced, tween: 'thumb' });
   return (
-    <div ref={edges} className="ch-hscroll ch-tour-desk-tabs" role="tablist" aria-label="Event sections">
-      {tabs.map((t) => (
-        <button data-ctl="CTL-P016-021"
-          key={t}
-          type="button"
-          role="tab"
-          id={`ch-tour-desk-tab-${t}`}
-          aria-selected={tab === t}
-          aria-controls={`ch-tour-desk-panel-${t}`}
-          tabIndex={tab === t ? 0 : -1}
-          onClick={() => onPick(t)}
-          onKeyDown={(ev: KeyboardEvent<HTMLElement>) => keys(ev)}
-        >
-          {TAB_LABEL[t]}
-          {t === 'review' && reviewCount > 0 && (
-            <span className="ch-tour-desk-tabs__n ch-num" aria-hidden="true">
-              {reviewCount}
-            </span>
-          )}
-          {tab === t && <span className="ch-tour-desk-tabs__bar" aria-hidden="true" />}
-        </button>
-      ))}
+    <div ref={edges} className="ch-hscroll ch-tour-desk-tabs">
+      <Segmented<ChTourDeskTab>
+        label="Event sections"
+        value={tab}
+        onChange={onPick}
+        panel={(t) => `ch-tour-desk-panel-${t}`}
+        options={tabs.map((t) => ({
+          value: t,
+          id: `ch-tour-desk-tab-${t}`,
+          label: (
+            <>
+              {TAB_LABEL[t]}
+              {t === 'review' && reviewCount > 0 && (
+                <span className="ch-tour-desk-tabs__n ch-num" aria-hidden="true">
+                  {reviewCount}
+                </span>
+              )}
+            </>
+          ),
+        }))}
+      />
     </div>
   );
 }

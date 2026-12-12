@@ -11,7 +11,7 @@
   "coachhelm-profile.css": 11,
   "coachhelm-standing.css": 3,
   "coachhelm.css": 24,
-  "controls.css": 45,
+  "controls.css": 28,
   "hero-tones.css": 16,
   "home.css": 86,
   "hub.css": 44,
@@ -23,12 +23,12 @@
   "quick-chat.css": 26,
   "recruiting.css": 7,
   "roster.css": 34,
-  "rounds-setup.css": 86,
-  "rounds-track.css": 87,
+  "rounds-setup.css": 77,
+  "rounds-track.css": 83,
   "rounds.css": 97,
   "settings.css": 9,
   "shell.css": 81,
   "stats-redesign.css": 3,
-  "stats.css": 143,
-  "ui.css": 124
+  "stats.css": 133,
+  "ui.css": 109
 }
