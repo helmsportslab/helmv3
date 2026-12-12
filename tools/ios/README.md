@@ -42,7 +42,8 @@ Everything lands in `.helm/ios/`: `report.md`, `verify.json`, `shots/`, `diffs/`
 
 ## Guardrails
 
-- Agents cannot ship: a hook blocks `helm-ios release`, `HELM_CONFIRM_RELEASE`, `git push`, `-exportArchive`, altool, fastlane upload lanes, merges and production deploys.
+- Agents cannot ship: a hook blocks `helm-ios release`, `HELM_CONFIRM_RELEASE`, `-exportArchive`, altool, fastlane upload lanes, GitHub releases and production deploys.
+- Agents may push `agent/*` and `chore/*` branches to `origin` and merge `agent/*` pull requests. Force, delete, `main` and option-laden pushes, `--admin` merges and `pr:land --any-branch` are blocked (`claude/hooks/guard-git.py`; tests in `claude/hooks/__tests__/`).
 - Release needs a passing `verify` for the exact commit, a clean tree, and an App Store Connect key. In CI it also needs a human approval on the `testflight` environment.
 - Agents cannot edit `project.pbxproj`, signing files, `.env` files or visual baselines.
 

@@ -47,6 +47,8 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `.claude/rules/code-review-tooling.md` | current | - | - | - | - |
 | `.claude/rules/database.md` | current | - | - | - | - |
 | `.claude/rules/design-system.md` | current | - | - | - | - |
+| `.claude/rules/ios.md` | current | - | - | - | - |
+| `.claude/rules/native-feel.md` | current | - | - | - | - |
 | `.claude/rules/quality-gates.md` | current | - | - | - | - |
 | `.claude/rules/shipping.md` | current | - | - | - | - |
 | `AGENTS.md` | current | yes | - | - | - |
@@ -59,15 +61,19 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 
 | Path | Lifecycle | Routed | AUTOGEN | Authority? | Dead |
 | --- | --- | --- | --- | --- | --- |
+| `.claude/agents/app-reviewer.md` | current | - | - | - | - |
 | `.claude/agents/clubhouse-design-reviewer.md` | current | - | - | - | - |
 | `.claude/agents/code-reviewer.md` | current | - | - | - | - |
 | `.claude/agents/db-migration-reviewer.md` | current | - | - | yes | - |
 | `.claude/agents/helm-reader.md` | current | - | - | - | - |
 | `.claude/agents/helm-worker.md` | current | - | - | - | - |
+| `.claude/agents/hig-critic.md` | current | - | - | - | - |
+| `.claude/agents/perf.md` | current | - | - | - | - |
 | `.claude/agents/playwright-test-generator.md` | current | - | - | - | - |
 | `.claude/agents/playwright-test-healer.md` | current | - | - | - | - |
 | `.claude/agents/playwright-test-planner.md` | current | - | - | - | - |
 | `.claude/agents/security-reviewer.md` | current | - | - | yes | - |
+| `.claude/agents/sim-qa.md` | current | - | - | - | - |
 | `.claude/agents/verifier.md` | current | - | - | - | - |
 | `.claude/commands/cleanup-db.md` | current | - | - | - | - |
 | `.claude/commands/gates.md` | current | - | - | - | - |
@@ -75,6 +81,8 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `.claude/commands/land.md` | current | - | - | yes | - |
 | `.claude/commands/status.md` | current | - | - | - | - |
 | `.claude/commands/worktree.md` | current | - | - | yes | - |
+| `.claude/skills/ios-verify/SKILL.md` | current | - | - | - | - |
+| `.claude/skills/ship-testflight/SKILL.md` | current | - | - | - | - |
 
 ### `CURRENT_FEATURE`
 
@@ -172,6 +180,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | Path | Lifecycle | Routed | AUTOGEN | Authority? | Dead |
 | --- | --- | --- | --- | --- | --- |
 | `.agents/skills/apple-appstore-reviewer/SKILL.md` | current | - | - | - | - |
+| `.claude/agents/native-designer.md` | current | - | - | - | - |
 | `design/refresh/DESIGN_LANGUAGE.md` | current | - | yes | - | - |
 | `docs/CONTROL_PLANE_ENFORCEMENT.md` | generated | - | yes | yes | - |
 | `docs/TOOL_AUTHORITY_MATRIX.md` | generated | - | yes | - | - |
@@ -216,6 +225,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `memory/context/golfhelm-database.md` | generated | yes | yes | yes | - |
 | `memory/glossary.md` | current | yes | yes | yes | - |
 | `memory/projects/golfhelm.md` | current | yes | yes | - | - |
+| `tools/ios/claude/agents/native-designer.md` | current | - | - | - | - |
 
 ### `PROCESS_CONTRACT`
 
@@ -580,6 +590,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `supabase/demo/README.md` | current | - | - | yes | - |
 | `supabase/functions/README.md` | current | - | - | - | - |
 | `supabase/rollbacks/README.md` | current | - | - | - | - |
+| `tools/ios/README.md` | current | - | - | - | - |
 
 ### `ARCHIVE`
 
@@ -2751,6 +2762,7 @@ them would bury everything above.
 | `docs/operations/context/TELEMETRY_BASELINE.md` | current | - | - | yes | - |
 | `docs/operations/context/TOOLS_AND_SERVICES_REGISTRY.md` | current | - | - | yes | 5 |
 | `docs/seed/BASEBALLHELM_DEMO_DATA_CONTRACT.md` | current | - | - | yes | - |
+| `ios/CLAUDE.md` | current | - | - | - | - |
 | `ios/appstore/RELEASE_CANDIDATE_2.0-9.md` | current | yes | - | - | - |
 | `ios/appstore/REVIEW_NOTES_2.0-9.md` | current | - | - | - | - |
 | `ios/appstore/SUBMISSION.md` | current | - | - | - | 1 |
@@ -2764,3 +2776,12 @@ them would bury everything above.
 | `src/lib/coachhelm/v3/chat/tasks/INVENTORY.md` | current | - | - | - | - |
 | `src/test/SKIPPED.md` | current | - | - | yes | 9 |
 | `supabase/migrations/HELD.md` | current | - | - | yes | 10 |
+| `tools/ios/claude/CLAUDE.md` | current | - | - | - | - |
+| `tools/ios/claude/agents/app-reviewer.md` | current | - | - | - | - |
+| `tools/ios/claude/agents/hig-critic.md` | current | - | - | - | - |
+| `tools/ios/claude/agents/perf.md` | current | - | - | - | - |
+| `tools/ios/claude/agents/sim-qa.md` | current | - | - | - | - |
+| `tools/ios/claude/rules/ios.md` | current | - | - | - | - |
+| `tools/ios/claude/rules/native-feel.md` | current | - | - | - | - |
+| `tools/ios/claude/skills/ios-verify/SKILL.md` | current | - | - | - | - |
+| `tools/ios/claude/skills/ship-testflight/SKILL.md` | current | - | - | - | - |

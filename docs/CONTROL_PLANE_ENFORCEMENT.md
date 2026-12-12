@@ -40,20 +40,24 @@ asserted here — see `.claude/rules/database.md`.
 | SessionStart | `(all tools)` | `.claude/hooks/session-context.sh` | yes | no — records/reports only |
 | SessionStart | `(all tools)` | `.claude/hooks/stamp-workspace.mjs` | yes | no — records/reports only |
 | SessionStart | `(all tools)` | `.claude/hooks/deps-hygiene.mjs` | yes | no — records/reports only |
+| SessionStart | `(all tools)` | `(inline)` | n/a | no — records/reports only |
 | WorktreeCreate | `(all tools)` | `.claude/hooks/worktree-create.mjs` | yes | no — records/reports only |
 | WorktreeRemove | `(all tools)` | `.claude/hooks/worktree-remove.mjs` | yes | no — records/reports only |
 | PreToolUse | `mcp__.*\|Bash\|WebFetch` | `.claude/hooks/no-prod-in-audit.mjs` | yes | yes |
+| PreToolUse | `Bash` | `(inline)` | n/a | yes |
+| PreToolUse | `Edit\|Write\|MultiEdit` | `(inline)` | n/a | yes |
 | PostToolUse | `Bash` | `.claude/hooks/deps-hygiene.mjs` | yes | no — records/reports only |
+| PostToolUse | `Edit\|Write\|MultiEdit` | `(inline)` | n/a | no — records/reports only |
 
-Exactly one hook can refuse a tool call: `no-prod-in-audit.mjs` under matcher `mcp__.*|Bash|WebFetch`. Every other wired hook observes.
+3 hooks can refuse a tool call.
 
 ## Permission rules
 
 | Kind | Count |
 | --- | --- |
-| `permissions.deny` total | 0 |
+| `permissions.deny` total | 1 |
 | …covering `mcp__` | 0 |
-| …covering `Bash(` | 0 |
+| …covering `Bash(` | 1 |
 | …other | 0 |
 
 Deny rules fire even under `bypassPermissions`, and a project-scope
@@ -66,7 +70,7 @@ This table reports hard refusal only; an UNENFORCED row does not grant task auth
 
 | Claim | Mechanism | Config location | How observed |
 | --- | --- | --- | --- |
-| A write into the canonical checkout via Write/Edit/MultiEdit is refused | NONE | — | NOT A GOAL — AGENTS.md allows authorized edits in canonical; parallel sessions use worktrees |
+| A write into the canonical checkout via Write/Edit/MultiEdit is refused | PreToolUse hook `?` | .claude/settings.json → hooks.PreToolUse | WIRED — matcher covers the tool names; exercised in src/test/hooks/ |
 | A write into the canonical checkout via Bash is refused | NONE | — | UNENFORCED — authorized edits are allowed in the owned checkout |
 | Destructive SQL (DROP TABLE / TRUNCATE / unqualified DELETE) is refused before it runs | NONE | — | UNENFORCED — guard-sql.sh was deleted 2026-08-27 |
 | An MCP tool call can be refused by a hook | no-prod-in-audit.mjs | .claude/settings.json | WIRED |

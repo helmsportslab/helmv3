@@ -7,15 +7,20 @@ Repo-local commands, agents, and skills — one line each, from each entry's own
 
 | Name | Type | When to use |
 | --- | --- | --- |
+| `app-reviewer` | Agent | Assesses App Store rejection risk for the Helm iOS app against the review guidelines, especially 4.2 minimum functionality for web-wrapper apps, privacy, push, and account rules. Use before… |
 | `clubhouse-design-reviewer` | Agent | Evidence-driven premium Clubhouse review across coach/player, semantic materials, composition, complete interaction states and native ergonomics. Read-only; does not certify a release from… |
 | `code-reviewer` | Agent | Fresh-context correctness review of a Helm diff before PR or landing — logic errors, broken caller/callee contracts, missed call sites, Supabase query shape, loading/empty/error states, and… |
 | `db-migration-reviewer` | Agent | Independent review of Supabase schema, RLS, function, trigger, grant, or migration changes before they reach the shared production database (Golf, Baseball, Lift Lab). Use for a migration or policy… |
 | `helm-reader` | Agent | Helm investigator (reports, never edits) whose answers are cited (file:line) and labelled verified vs inferred, checked against live truth (database.ts, generated docs, code and tests, live SQL). Use… |
 | `helm-worker` | Agent | Delegated implementer for a bounded Helm slice — a clearly scoped change on named files or in a worktree, often run in parallel with other work. Implements, runs the checks that fit the change, and… |
+| `hig-critic` | Agent | Reviews Helm iOS screenshots against Apple's Human Interface Guidelines and the repo's native-feel rules, and scores them. Use after helm-ios shots or verify, on the changed screens. Read-only. |
+| `native-designer` | Agent | Specs a native iOS surface for the Helm shell (tab bar, sheet, menu, widget, Live Activity, notification) as a product designer would, with states, motion, haptics, accessibility and the bridge… |
+| `perf` | Agent | Reads Instruments hitch traces and the Xcode Organizer data for Helm iOS and explains where frames are dropped and why (main-thread work, layout, WebView, bridge chatter). Use after helm-ios perf or… |
 | `playwright-test-generator` | Agent | Use this agent when you need to create automated browser tests using Playwright Examples: &lt;example&gt;Context: User wants to generate a test for the test plan item. &lt;test-suite&gt;&lt;!--… |
 | `playwright-test-healer` | Agent | Use this agent when you need to debug and fix failing Playwright tests |
 | `playwright-test-planner` | Agent | Use this agent when you need to create comprehensive test plan for a web application or website |
 | `security-reviewer` | Agent | Security review of Helm changes touching auth, roles, RLS, service-role use, PII (including minors' data), server-to-client data exposure, API routes, webhooks, storage, or secrets. Use when a diff… |
+| `sim-qa` | Agent |  |
 | `verifier` | Agent | Independent check that a completion claim is true — reads the diff and runs the fitting gates itself instead of trusting the implementer's summary. Use before reporting a risky, broad, schema, auth,… |
 | `/cleanup-db` | Command | Report (never change) Supabase tables and columns with no references in code, SQL, or infra |
 | `/gates` | Command | Run the checks relevant to the changed behavior and report real exit codes |
@@ -35,6 +40,8 @@ Repo-local commands, agents, and skills — one line each, from each entry's own
 | `helm-sentry` | Skill | Investigate a Sentry issue, alert email, production error, or a 'what is breaking' question for Helm Sports Labs (org helm-xs). Use whenever the request points at a Sentry issue id/link, a paging… |
 | `helm-supabase` | Skill | Traps and tooling for any Supabase/Postgres work in this repo — key precedence, the 1,000-row PostgREST cap, the .in() URL-length limit, applied-vs-recorded migrations, and connected database access.… |
 | `helm-tools` | Skill | Which tools this repo gives an agent and how to use each: browsers (Playwright WebKit, Chromium, Apple's Safari MCP, Simulator, the real iPhone), databases (which Supabase project every connector… |
+| `ios-verify` | Skill |  |
+| `ship-testflight` | Skill | Prepare a TestFlight build of the Helm iOS app and hand the final upload command to the person. Use only when the user asks to ship, release or send a build to TestFlight. |
 | `supabase` | Skill | Use when doing ANY task involving Supabase. Triggers: Supabase products (Database, Auth, Edge Functions, Realtime, Storage, Vectors, Cron, Queues); client libraries and SSR integrations (supabase-js,… |
 | `supabase-postgres-best-practices` | Skill | Postgres best practices maintained by Supabase, for Postgres running anywhere. Load this skill BEFORE writing or changing anything that lives in a Postgres database: creating or altering tables and… |
 | `ux-check` | Skill | Four UI/UX workflows that use the newest parts of next-devtools, Chrome DevTools MCP 1.15 and Playwright together — while building a screen, reviewing it with Nick through DevTools comments, an… |

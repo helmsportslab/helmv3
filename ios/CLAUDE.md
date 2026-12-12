@@ -28,7 +28,7 @@ Artifacts land in `.helm/ios/` (`report.md`, `shots/`, `diffs/`). Open the scree
 
 ## Never
 
-- Run `helm-ios release`, set `HELM_CONFIRM_RELEASE`, upload to App Store Connect, or push. Tell the person it is ready.
+- Run `helm-ios release`, set `HELM_CONFIRM_RELEASE`, or upload to App Store Connect. Tell the person it is ready. Pushing `agent/*` and `chore/*` branches is fine; `main`, force and delete pushes are blocked.
 - Edit `project.pbxproj` by hand. Use Xcode (MCP) or ask.
 - Add a dependency without checking the repo's npm minimum release age and asking first.
 - Put Liquid Glass on content. Glass is for controls and chrome only.
