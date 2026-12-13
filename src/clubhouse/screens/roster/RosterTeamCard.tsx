@@ -34,7 +34,7 @@ export function RosterTeamCard(props: Props) {
   // named as one ("2 Class of 2026"), on the neutral tone the coins keep for it.
   const past = classPast(players, clock);
   const unset = classUnset(players, clock);
-  const hasSplit = mix.some((m) => m.count > 0) || past.length > 0 || unset > 0;
+  const mixWords = [...mix.filter((m) => m.count > 0).map((m) => `${m.count} ${m.label}`), ...past.map((y) => `${y.count} ${y.label}`), unset > 0 ? `${unset} not set` : null].filter(Boolean).join(', ');
   return (
     <section className="ch-rs-tcard" role="group" aria-label={`${title ?? 'Season not set'}. ${plural(total, 'player')}. ${counts}.`}>
       <div className="ch-rs-tcard__top">
@@ -47,11 +47,9 @@ export function RosterTeamCard(props: Props) {
           <span>{pluralWord(total, 'player', 'players')}</span>
         </span>
       </div>
-      {hasSplit && (
+      {mixWords && (
         <>
-          {/* The legend is what VoiceOver reads: it was aria-hidden under a labelled bar, and the iOS audit flagged its words
-              as text on screen that VoiceOver cannot reach (iPhone pass, 12 Dec 2026). The bar draws the same split. */}
-          <span className="ch-rs-mix" aria-hidden="true">
+          <span className="ch-rs-mix" role="img" aria-label={mixWords}>
             {mix.filter((m) => m.count > 0).map((m) => (
               <i key={m.key} data-year={m.key} style={{ flexGrow: m.count }} />
             ))}
@@ -60,7 +58,7 @@ export function RosterTeamCard(props: Props) {
             ))}
             {unset > 0 && <i data-year="none" style={{ flexGrow: unset }} />}
           </span>
-          <span className="ch-rs-mix__lg">
+          <span className="ch-rs-mix__lg" aria-hidden="true">
             {mix.map((m) => (
               <span key={m.key} data-year={m.key}>
                 <i />

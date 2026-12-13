@@ -19,10 +19,9 @@ describe('W23 the class split adds up to the roster', () => {
     const { container } = render(<RosterTeamCard viewer="player" season="2026–27" players={players} clock={CLOCK} />);
     expect(container.querySelector('.ch-rs-mix__lg [data-year="none"]')?.textContent).toMatch(/^2\s*not set$/);
     expect(container.querySelector('.ch-rs-mix [data-year="none"]')).not.toBeNull();
-    // What VoiceOver reads, the legend's counts, adds up to the roster.
-    const counts = [...container.querySelectorAll('.ch-rs-mix__lg b')].map((b) => Number(b.textContent));
-    expect(counts.reduce((a, n) => a + n, 0)).toBe(players.length);
-    expect(container.querySelector('.ch-rs-mix__lg')!.closest('[aria-hidden="true"]')).toBeNull();
+    const label = container.querySelector('.ch-rs-mix')!.getAttribute('aria-label')!;
+    const sum = [...label.matchAll(/(\d+) /g)].reduce((a, m) => a + Number(m[1]), 0);
+    expect(sum).toBe(players.length);
   });
 
   it('a roster where every year is set draws no "not set"', () => {

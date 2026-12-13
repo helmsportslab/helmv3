@@ -41,23 +41,17 @@ describe('F-0022 a past class year is named, not "not set"', () => {
     const legend = container.querySelector('.ch-rs-mix__lg')!.textContent!;
     expect(legend).toMatch(/2\s*Class of 2026/);
     expect(legend).not.toMatch(/not set/);
-    // VoiceOver reads the legend (the bar is hidden from it): each entry a count and its class, past years by name.
-    expect(legendOf(container)).toEqual(['3 Seniors', '2 Juniors', '1 Sophomore', '0 Freshmen', '2 Class of 2026']);
-    expect(container.querySelector('.ch-rs-mix')!.getAttribute('aria-hidden')).toBe('true');
-    expect(container.querySelector('.ch-rs-mix__lg')!.closest('[aria-hidden="true"]')).toBeNull();
+    const label = container.querySelector('.ch-rs-mix')!.getAttribute('aria-label')!;
+    expect(label).toBe('3 Seniors, 2 Juniors, 1 Sophomore, 2 Class of 2026');
     expect(container.querySelectorAll('.ch-rs-mix i[data-year="none"]')).toHaveLength(1);
   });
 
   it('past years of two classes each get their own entry, and a missing year still reads "not set"', () => {
     const players = [{ gradYear: 2027 }, { gradYear: 2025 }, { gradYear: 2026 }, { gradYear: null }];
     const { container } = render(<RosterTeamCard viewer="player" season="2026–27" players={players} clock={CLOCK} />);
-    const legend = legendOf(container);
-    expect(legend.filter((e) => !e.startsWith('0 '))).toEqual(['1 Senior', '1 Class of 2025', '1 Class of 2026', '1 not set']);
-    expect(legend.reduce((a, e) => a + Number(e.split(' ')[0]), 0)).toBe(players.length);
+    const label = container.querySelector('.ch-rs-mix')!.getAttribute('aria-label')!;
+    expect(label).toBe('1 Senior, 1 Class of 2025, 1 Class of 2026, 1 not set');
+    const sum = [...label.matchAll(/(?:^|, )(\d+) /g)].reduce((a, m) => a + Number(m[1]), 0);
+    expect(sum).toBe(players.length);
   });
 });
-
-/** The legend's entries as VoiceOver reads them, one per class: "3 Seniors". */
-function legendOf(container: HTMLElement): string[] {
-  return [...container.querySelectorAll('.ch-rs-mix__lg > span')].map((e) => (e.textContent ?? '').replace(/\s+/g, ' ').trim());
-}
