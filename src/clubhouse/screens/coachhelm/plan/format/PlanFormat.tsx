@@ -17,6 +17,8 @@ import { plural } from '../../../../lib/plural';
 import { chReport } from '../../../../lib/track';
 import { useUndoWindow } from '../useUndoWindow';
 import { RefreshNotice } from '../../../../ui/RefreshNotice';
+import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
+import { AI_CONSENT_NOT_READ } from '@/lib/coachhelm/ai-consent';
 
 export type FormatView =
   | { k: 'empty' }
@@ -88,10 +90,14 @@ export function PlanFormat({ teamId = '', initial = { k: 'empty' }, current = 'G
   const deskInput = useRef<HTMLInputElement>(null);
   const phone = useChPhone();
   const router = useRouter();
+  const consent = useCoachHelmConsent();
   const undoOpen = useUndoWindow(view.k === 'set' ? view.until : null);
   const openUpload = () => (phone ? setSheet(true) : deskInput.current?.click());
   const pick = async (file: File) => {
     setSheet(false);
+    // App Store 5.1.2(i): the sample is read by Anthropic's model, so the coach says yes first (the shell's consent sheet).
+    // Not now sends nothing, not even the upload.
+    if (consent && !(await consent.ensure())) return setView({ k: 'failed', message: AI_CONSENT_NOT_READ });
     setView({ k: 'reading', file: file.name, meta: `${file.type.includes('pdf') ? 'PDF' : 'File'} · 1 page` });
     const up = await uploadGolfDocument(file, teamId);
     if (!up.success || !up.file_url) return setView({ k: 'failed', message: 'That file didn’t upload. Try again.' });
@@ -109,7 +115,11 @@ export function PlanFormat({ teamId = '', initial = { k: 'empty' }, current = 'G
     }
     lastSample.current = documentId;
     const res = await readPlanFormat(documentId);
-    if (!res.success) return setView({ k: 'failed', message: res.error });
+    if (!res.success) {
+      // The server holds no grant (withdrawn in another tab): forget this tab's, so the next try asks again.
+      if (res.kind === 'consent') consent?.forget();
+      return setView({ k: 'failed', message: res.kind === 'consent' ? AI_CONSENT_NOT_READ : res.error });
+    }
     setView({ k: 'found', file: file.name, documentId, sections: res.sections });
   };
   const onFile = (e: ChangeEvent<HTMLInputElement>) => {

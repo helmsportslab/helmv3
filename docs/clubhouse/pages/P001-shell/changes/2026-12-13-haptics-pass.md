@@ -25,6 +25,9 @@ Held items: none
   outcomes only for a write the person made; a destructive warning on its
   confirm, never as the question opens.
 
+- CoachHelm consent sheet (from #2988): an Allow that did not save plays the
+  error haptic, not a warning; an Allow that saved plays success.
+
 ### Verification
 
 - Unit and guard tests (motion-haptics, haptic-grammar and the Clubhouse suite).

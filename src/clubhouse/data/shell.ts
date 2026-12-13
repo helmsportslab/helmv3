@@ -47,6 +47,12 @@ export interface ChShellData {
    */
   demo?: boolean;
   /**
+   * The signed-in person's answer to CoachHelm's consent sheet (lib/coachhelm/ai-consent.ts): granted, declined, or never
+   * asked (null). Read from the account's metadata by the dashboard layout, server side; the shell's consent gate starts
+   * from it. The chat route checks the stored answer itself on every request.
+   */
+  aiConsent?: 'granted' | 'declined' | null;
+  /**
    * The phone section menu (docs/clubhouse/section-menu): `extra` carries the reads the shell does not make yet (next
    * event, averages, newest insight; PLACEMENT.md step 4): the preview's fixtures fill it, the live loader leaves it out
    * and the menu draws SPEC 3's fallbacks.

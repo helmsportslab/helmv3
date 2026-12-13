@@ -24,6 +24,9 @@ Held items: none
   outcomes only for a write the person made; a destructive warning on its
   confirm, never as the question opens.
 
+- Privacy (CoachHelm and Anthropic, from #2988): a Withdraw that did not save
+  plays the error haptic, not a warning; a Withdraw that saved plays success.
+
 ### Verification
 
 - Unit and guard tests (motion-haptics, haptic-grammar and the Clubhouse suite).

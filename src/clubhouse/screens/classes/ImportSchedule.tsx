@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, CircleAlert, CloudOff, FileQuestion, FileWarning, FileX, Lightbulb, Pencil, SearchX, Sparkles, Trash2, Upload, WifiOff, TriangleAlert } from 'lucide-react';
+import { Check, CircleAlert, CloudOff, FileQuestion, FileWarning, FileX, Lightbulb, Pencil, SearchX, ShieldCheck, Sparkles, Trash2, Upload, WifiOff, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -35,6 +35,8 @@ import { Tooltip } from '../../ui/Tooltip';
 import { screenFile, type ChReadFail, type ChReadResult, type ChReadSource } from './import-read';
 import { plural, pluralWord } from '../../lib/plural';
 import { Textarea } from '../../ui/Input';
+import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
+import { AI_CONSENT_NOT_READ } from '@/lib/coachhelm/ai-consent';
 
 type Step = 'pick' | 'reading' | 'review' | 'error';
 
@@ -55,6 +57,7 @@ const FAIL: Record<ChReadFail, { icon: LucideIcon; title: string; code: string; 
   none: { icon: SearchX, title: 'No classes found', code: 'CH-12114', body: "We read it but couldn’t find course codes or times. Try pasting your schedule text." },
   offline: { icon: WifiOff, title: 'You’re offline', code: 'CH-12901', body: 'Reading a screenshot needs a connection. Reconnect and try again, or paste the text, which works offline.' },
   empty: { icon: SearchX, title: 'Nothing to read', code: 'CH-12110', body: 'Paste your schedule text first.' },
+  consent: { icon: ShieldCheck, title: 'Not read', code: 'CH-12205', body: AI_CONSENT_NOT_READ },
 };
 
 /**
@@ -94,6 +97,7 @@ export function ImportSchedule({
   week: ChWeek;
 }) {
   const hours = useChClock();
+  const consent = useCoachHelmConsent();
   const [was, setWas] = useState(false);
   const [step, setStep] = useState<Step>('pick');
   const [tab, setTab] = useState<Tab>('file');
@@ -150,6 +154,9 @@ export function ImportSchedule({
       if (!s.ok) return failWith(s.kind);
       // A screenshot is read on the server; a PDF or a text file is read here.
       if (s.kind === 'image' && isOffline()) return failWith('offline');
+      // App Store 5.1.2(i): a screenshot is read by Anthropic's model, so the person says yes first (the shell's consent
+      // sheet). Not now sends nothing; a PDF, a TXT file and pasted text are read on the device and never ask.
+      if (s.kind === 'image' && consent && !(await consent.ensure())) return failWith('consent');
     }
     const mine = ++token.current;
     setStep('reading');
@@ -178,6 +185,8 @@ export function ImportSchedule({
     const held = shownAt.current ? READ_MIN_MS - (Date.now() - shownAt.current) : 0;
     if (held > 0) await new Promise((r) => window.setTimeout(r, held));
     if (token.current !== mine) return;
+    // The server holds no grant (withdrawn in another tab): forget this tab's, so Try again asks again.
+    if (!result.ok && result.kind === 'consent') consent?.forget();
     if (result.ok) {
       setRows(result.rows);
       setFound(result.rows.length);
@@ -277,7 +286,7 @@ export function ImportSchedule({
               <b>{FAIL[fail.kind].title}</b>
               <p>{fail.message}</p>
               <div className="ch-cl-err__a">
-                {fail.kind === 'offline' && last.current ? (
+                {(fail.kind === 'offline' || fail.kind === 'consent') && last.current ? (
                   <Button data-ctl="CTL-P012-038" variant="primary" onClick={() => void run(last.current!)}>
                     Try again
                   </Button>

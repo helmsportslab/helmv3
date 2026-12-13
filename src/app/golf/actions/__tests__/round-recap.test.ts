@@ -79,6 +79,17 @@ const mockRpc = vi.fn(async (_name: string, args: { p_round_id: string; p_recap:
   return { data: persistError ? null : { success: true }, error: persistError };
 });
 
+// The person these requests are about has allowed CoachHelm to send to Anthropic (App Store 5.1.2(i)). The gate itself
+// is tested in compose-consent.test.ts and in the "without the player's consent" cases of round-recap.test.ts and
+// round-review-narrative.test.ts.
+const consent = vi.hoisted(() => ({ player: true, asked: [] as string[] }));
+vi.mock('@/lib/coachhelm/ai-consent-admin', () => ({
+  composeSubjectConsented: async () => consent.player,
+  playerHasAiConsent: async (playerId: string) => {
+    consent.asked.push(playerId);
+    return consent.player;
+  },
+}));
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(async () => ({ from: mockFrom, rpc: mockRpc, auth: { getUser: mockGetUser } })),
 }));
@@ -347,5 +358,54 @@ describe('generateRoundRecap — is_test rounds (OD-03)', () => {
     mockRound = { ...baseRound, is_test: false, ai_recap: 'Already generated.' };
 
     await expect(generateRoundRecap('round-1')).resolves.toEqual({ recap: 'Already generated.', cached: true });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// App Store 5.1.2(i): the model sees the player's round, so the player decides, whoever opened it. Without their grant
+// the recap is the template, nothing is sent and nothing is stored, so the first view after they allow it writes the
+// model's recap.
+// ---------------------------------------------------------------------------
+describe("generateRoundRecap — without the player's consent", () => {
+  beforeEach(() => {
+    mockStats = { scoring_average: 72.8, best_round: 69, rounds_played: 20 };
+    mockRound = { ...baseRound, holes_played: 18, total_score: 74, score_to_par: 2, front_nine: 37, back_nine: 37 };
+    persistedRecap = null;
+    persistError = null;
+    composeMock.mockClear();
+    mockRpc.mockClear();
+    consent.asked.length = 0;
+  });
+
+  it('no grant: the template, no model call, no write', async () => {
+    consent.player = false;
+    try {
+      const result = await generateRoundRecap('round-1');
+      expect(composeMock).not.toHaveBeenCalled();
+      expect(mockRpc).not.toHaveBeenCalled();
+      expect(result.cached).toBe(false);
+      expect(result.recap).toMatch(/74/);
+      expect(consent.asked).toEqual(['player-1']);
+    } finally {
+      consent.player = true;
+    }
+  });
+
+  it('a grant: the model path runs and the recap is stored', async () => {
+    const result = await generateRoundRecap('round-1');
+    expect(composeMock).toHaveBeenCalledTimes(1);
+    expect(mockRpc).toHaveBeenCalledWith('save_round_ai_recap', expect.objectContaining({ p_round_id: 'round-1' }));
+    expect(result.cached).toBe(false);
+  });
+
+  it('a stored recap is still served without asking (it was written under a grant, or before this gate)', async () => {
+    mockRound = { ...mockRound!, ai_recap: 'Already generated.' };
+    consent.player = false;
+    try {
+      await expect(generateRoundRecap('round-1')).resolves.toEqual({ recap: 'Already generated.', cached: true });
+      expect(consent.asked).toEqual([]);
+    } finally {
+      consent.player = true;
+    }
   });
 });

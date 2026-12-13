@@ -12,6 +12,7 @@ import { enforceMetricAttributeAllowlist } from '@/lib/observability/metrics';
 import { enforceLogAttributeAllowlist } from '@/lib/observability/structured-log';
 import { createRepeatErrorSampler } from '@/lib/observability/repeat-error-sampler';
 import { uiSurfaceForPath } from '@/lib/observability/ui-surface';
+import { isNativeAppBrowser } from '@/lib/observability/native-app-ua';
 
 /**
  * MAC-12 (production audit 2026-11-15): the same error sent on every render or retry rate limited the Sentry tunnel
@@ -61,6 +62,8 @@ const isDev = process.env.NODE_ENV === 'development';
 // sample rates, ignoreErrors, tracePropagationTargets) are computed by a pure
 // function so they can be unit-tested without booting the SDK — see
 // src/lib/sentry-client-options.ts / src/lib/__tests__/sentry-client-options.test.ts.
+// The iOS app's web view, by the marker it appends to its user agent (capacitor.config.ts).
+const nativeAppShell = isNativeAppBrowser();
 const clientOptions = buildClientSentryOptions(
   {
     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
@@ -83,6 +86,8 @@ const clientOptions = buildClientSentryOptions(
       process.env.NEXT_PUBLIC_SENTRY_REPLAY_SESSION_SAMPLE_RATE,
   },
   typeof window === 'undefined' ? undefined : window.location.hostname,
+  // The iOS app records no session replay (App Store 5.1.2): its screens carry team messages and player data.
+  { nativeApp: nativeAppShell },
 );
 
 Sentry.init({
@@ -107,7 +112,8 @@ Sentry.init({
     // deliberate choice; `mask` additionally covers roster/recruiting
     // containers by a stable `data-sentry-mask` attribute as defense in
     // depth if `maskAllText` is ever narrowed later.
-    ...(!isDev ? [Sentry.replayIntegration({
+    // Not in the iOS app at all (App Store 5.1.2): no recorder is loaded there, whatever the sample rates say.
+    ...(!isDev && !nativeAppShell ? [Sentry.replayIntegration({
       maskAllText: true,
       maskAllInputs: true,
       blockAllMedia: false,

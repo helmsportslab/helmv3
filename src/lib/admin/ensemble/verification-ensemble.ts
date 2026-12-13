@@ -62,6 +62,7 @@ import { classifyProviderFault } from '@/lib/admin/provider-fault';
 import { describeError } from '@/lib/utils/describe-error';
 import { deriveRcaCategory } from '@/lib/admin/rca-category';
 import { buildRcaContextText, type RcaAnalysis, type RcaSourceContext } from '@/lib/admin/rca';
+import { redactDiagnosticText } from '@/lib/admin/redact-diagnostic-text';
 
 /** Same model resolution path Diagnose already uses — this module invents
  *  no new provider or account. */
@@ -169,7 +170,7 @@ async function runRole(
       model: resolveModelProvider(deps.model),
       output: Output.object({ schema: roleSchema }),
       instructions: ROLE_PROMPTS[role],
-      prompt,
+      prompt: redactDiagnosticText(prompt),
       experimental_telemetry: { isEnabled: true, functionId: `admin.ensemble.${role}`, recordInputs: false, recordOutputs: false },
     });
     recordAi({
@@ -220,7 +221,7 @@ async function runJudge(
       output: Output.object({ schema: judgeSchema }),
       instructions:
         'You are the JUDGE in a verification ensemble. Synthesize the reviewer findings below into a final ACCEPT/REJECT verdict on the HEALER\'s analysis, with reasons. REJECT if any reviewer found a real problem the analysis does not address. You never propose a fix — only a verdict on the one given.',
-      prompt,
+      prompt: redactDiagnosticText(prompt),
       experimental_telemetry: { isEnabled: true, functionId: 'admin.ensemble.judge', recordInputs: false, recordOutputs: false },
     });
     recordAi({
@@ -267,7 +268,9 @@ export async function runVerificationEnsemble(
     };
   }
 
-  const contextText = buildRcaContextText(context);
+  // Emails and row ids out before any model sees it (redact-diagnostic-text.ts). The healer's analysis and the reviewers'
+  // findings are redacted again inside each prompt, since a model can echo an identifier back.
+  const contextText = redactDiagnosticText(buildRcaContextText(context));
   const deps: RoleCallDeps = { model: ENSEMBLE_MODEL };
 
   const adversary = await runRole('adversary', contextText, healerAnalysis, deps);
