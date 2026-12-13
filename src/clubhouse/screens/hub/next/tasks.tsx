@@ -1,0 +1,318 @@
+"use client";
+
+/**
+ * Team Hub "Next up", Tasks (docs/clubhouse/team-hub SPEC 7). Coach: the board's three figures and its track, then each
+ * task with its done meter, expanding to who hasn't done it and Delete. Player: To do (overdue first, then by due) and
+ * Done; a tick says "… done" (useTaskSave's toast) and the row moves.
+ */
+import { CircleCheck, ClipboardList, Trash2, ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { ChHubTask } from "../../../data/hub";
+import { Button } from "../../../ui/Button";
+import { EmptyState } from "../../../ui/States";
+import { Icon } from "../../../ui/Icon";
+import { InlineNotice } from "../../../ui/Notices";
+import { ListPresence, PresenceRow } from "../../../ui/ListPresence";
+import { useChReducedMotion } from "../../../lib/reduced-motion";
+import { notDoneBy } from "../../../lib/hub-tab-logic";
+import { untouchedLine } from "../hub-summary";
+import { HubCard, HubFailed, HubQuiet, HubStep } from "./cards";
+import { HubFigure } from "./HubFigure";
+import { TaskTick } from "./home";
+import type { HubNextProps } from "./types";
+
+function dueWords(
+  t: ChHubTask,
+  done: boolean,
+): { text: string; warn: boolean } {
+  if (done) return { text: "Done", warn: false };
+  if (t.status === "overdue")
+    return { text: `Overdue · ${t.due ?? ""}`.trim(), warn: true };
+  return { text: t.due ?? "No date", warn: false };
+}
+
+function Board({ p }: { p: HubNextProps }) {
+  const f = p.figures;
+  if (!f) return null;
+  const total = f.done + f.left;
+  const line = untouchedLine(f);
+  return (
+    <HubCard title="This season’s tasks" id="ch-hn-board">
+      <div className="ch-hn-sum">
+        <span>
+          <HubFigure value={f.open} order={0} />
+          <span>open</span>
+        </span>
+        <span className={f.overdue ? "is-warn" : undefined}>
+          <HubFigure value={f.overdue} order={0} />
+          <span>overdue</span>
+        </span>
+        <span>
+          <HubFigure value={f.complete} order={0} />
+          <span>complete</span>
+        </span>
+      </div>
+      {total > 0 && (
+        <>
+          <p className="ch-hn-meta ch-num">
+            Player assignments: {f.done} of {total} done
+          </p>
+          <span className="ch-hn-track" aria-hidden="true">
+            <i style={{ transform: `scaleX(${f.done / total})` }} />
+          </span>
+        </>
+      )}
+      {line ? <p className="ch-hn-meta is-warn">{line}</p> : null}
+    </HubCard>
+  );
+}
+
+function CoachRow({
+  t,
+  p,
+  names,
+  open,
+  onOpen,
+}: {
+  t: ChHubTask;
+  p: HubNextProps;
+  names: string[] | undefined;
+  open: boolean;
+  onOpen: () => void;
+}) {
+  const done = p.taskDone(t);
+  const due = dueWords(t, done);
+  const row = useRef<HTMLDivElement>(null);
+  const reduced = useChReducedMotion();
+  useEffect(() => {
+    if (p.taskToFocus !== t.id) return;
+    row.current?.scrollIntoView?.({
+      block: "center",
+      behavior: reduced ? "auto" : "smooth",
+    });
+    p.onTaskFocused();
+    // Once, when a link names this task.
+  }, [p.taskToFocus]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <PresenceRow
+      as="div"
+      ref={row}
+      className={"ch-hn-trow" + (open ? " is-open" : "")}
+    >
+      <button
+        data-ctl="CTL-P010-094"
+        type="button"
+        className="ch-hn-row"
+        aria-expanded={open}
+        onClick={onOpen}
+      >
+        <span className="ch-hn-row__b">
+          <b>{t.title}</b>
+          <span className={due.warn ? "is-warn" : undefined}>{due.text}</span>
+        </span>
+        {t.done ? (
+          <span className="ch-hn-meter ch-num">
+            <span className="ch-hn-meter__bar" aria-hidden="true">
+              <i
+                style={{
+                  transform: `scaleX(${t.done[1] ? t.done[0] / t.done[1] : 0})`,
+                }}
+              />
+            </span>
+            {t.done[0]} of {t.done[1]}
+          </span>
+        ) : null}
+        <Icon icon={ChevronDown} size={16} className="ch-hn-cv" />
+      </button>
+      <div className="ch-hn-more" data-open={open || undefined}>
+        <div>
+          {open && (
+            <div className="ch-hn-det">
+              {t.detail ? <p className="ch-hn-meta">{t.detail}</p> : null}
+              {names && names.length ? (
+                <>
+                  <span className="ch-hn-k">Not done yet</span>
+                  <p className="ch-hn-names-line">{names.join(", ")}</p>
+                </>
+              ) : t.done && t.done[0] >= t.done[1] ? (
+                <p className="ch-hn-meta">Everyone has done it.</p>
+              ) : null}
+              {p.onDeleteTask ? (
+                <Button
+                  data-ctl="CTL-P010-095"
+                  size="sm"
+                  variant="ghost"
+                  leftIcon={Trash2}
+                  onClick={() => p.onDeleteTask!(t)}
+                >
+                  Delete task
+                </Button>
+              ) : null}
+            </div>
+          )}
+        </div>
+      </div>
+    </PresenceRow>
+  );
+}
+
+function PlayerRow({ t, p }: { t: ChHubTask; p: HubNextProps }) {
+  const done = p.taskDone(t);
+  const due = dueWords(t, done);
+  return (
+    <PresenceRow as="div" className={"ch-hn-qi" + (done ? " is-done" : "")}>
+      <TaskTick
+        t={t}
+        done={done}
+        pending={p.taskPending(t)}
+        onToggle={p.onToggle}
+      />
+      <span className="ch-hn-row__b">
+        <b>{t.title}</b>
+        {t.detail ? <span>{t.detail}</span> : null}
+      </span>
+      <span className={"ch-hn-st ch-num" + (due.warn ? " is-warn" : "")}>
+        {due.text}
+      </span>
+    </PresenceRow>
+  );
+}
+
+export function HubTasks({ p }: { p: HubNextProps }) {
+  const coach = p.data.role === "coach";
+  const [open, setOpen] = useState<string | null>(p.taskToFocus);
+  const notice = p.taskGone ? (
+    <InlineNotice
+      code="CH-10390"
+      title="That task was removed"
+      body={
+        coach
+          ? "It’s no longer on the team’s list."
+          : "It’s no longer on your list."
+      }
+    />
+  ) : null;
+  if (p.data.tasks.error)
+    return (
+      <HubFailed
+        title="Tasks"
+        id="ch-hn-tasks"
+        code="CH-10203"
+        what="tasks"
+        covered={p.covered}
+      />
+    );
+  const rows = p.tasks.rows;
+  if (!rows.length) {
+    return (
+      <div className="ch-hn-stack">
+        {notice}
+        <EmptyState
+          size="page"
+          icon={ClipboardList}
+          code="CH-10303"
+          shape="rows"
+          shapeCount={3}
+          title={coach ? "No tasks assigned" : "No tasks right now"}
+          body={
+            coach
+              ? "Assign a task and see who has done it."
+              : "Tasks your coaches assign show here with their due date."
+          }
+          secondaryAction={
+            coach && p.onAssign ? (
+              <Button data-ctl="CTL-P010-096" onClick={p.onAssign}>
+                Assign a task
+              </Button>
+            ) : undefined
+          }
+        />
+      </div>
+    );
+  }
+  if (coach) {
+    const names = notDoneBy(p.data.ledger);
+    return (
+      <div className="ch-hn-stack">
+        {notice}
+        <HubStep order={0}>
+          <Board p={p} />
+        </HubStep>
+        <HubStep order={1}>
+          <HubCard
+            title="Tasks"
+            id="ch-hn-tasklist"
+            aside={
+              p.tasks.total != null && p.tasks.total > rows.length ? (
+                <span className="ch-hn-aside ch-num">
+                  {rows.length} of {p.tasks.total}
+                </span>
+              ) : null
+            }
+          >
+            <ListPresence>
+              {rows.map((t) => (
+                <CoachRow
+                  key={t.id}
+                  t={t}
+                  p={p}
+                  names={names.get(t.id)}
+                  open={open === t.id}
+                  onOpen={() => setOpen(open === t.id ? null : t.id)}
+                />
+              ))}
+            </ListPresence>
+          </HubCard>
+        </HubStep>
+      </div>
+    );
+  }
+  const rank = (t: ChHubTask) => (t.status === "overdue" ? 0 : 1);
+  const todo = rows
+    .filter((t) => !p.taskDone(t))
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"),
+    );
+  const done = rows.filter((t) => p.taskDone(t));
+  return (
+    <div className="ch-hn-stack">
+      {notice}
+      <HubStep order={0}>
+        <HubCard
+          title="To do"
+          id="ch-hn-todo"
+          aside={
+            todo.length ? (
+              <span className="ch-hn-aside ch-num">{todo.length}</span>
+            ) : null
+          }
+        >
+          {todo.length ? (
+            <ListPresence>
+              {todo.map((t) => (
+                <PlayerRow key={t.id} t={t} p={p} />
+              ))}
+            </ListPresence>
+          ) : (
+            <HubQuiet icon={CircleCheck}>
+              All done. You’ve finished every task your coaches assigned.
+            </HubQuiet>
+          )}
+        </HubCard>
+      </HubStep>
+      {done.length > 0 && (
+        <HubStep order={1}>
+          <HubCard title="Done" id="ch-hn-done">
+            <ListPresence>
+              {done.map((t) => (
+                <PlayerRow key={t.id} t={t} p={p} />
+              ))}
+            </ListPresence>
+          </HubCard>
+        </HubStep>
+      )}
+    </div>
+  );
+}

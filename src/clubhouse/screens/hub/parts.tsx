@@ -256,7 +256,7 @@ const ATTACHMENT_SKELETON_MAX = 4;
  * getPreviewUrl). The count is a disclosure; the list is read the first time it opens, and a failed read says so with a
  * Try again in place.
  */
-function Attachments({ a, files }: { a: ChHubAnnouncement; files: ChHubAttachments }) {
+export function Attachments({ a, files }: { a: ChHubAnnouncement; files: ChHubAttachments }) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<AttachmentsState>({ status: 'idle' });
   const load = async () => {

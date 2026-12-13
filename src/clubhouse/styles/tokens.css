@@ -1857,3 +1857,61 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
     --ch-type-caption: 600 calc(12 * var(--ch-type-k))/calc(16 * var(--ch-type-k)) var(--ch-font-sans);
   }
 }
+
+/*
+ * Team Hub "Next up" (docs/clubhouse/team-hub, behind clubhouse_team_hub_next): the redesign's own palette, from its
+ * prototype. Only .ch-hn reads these. Brass text is #644813 (7.9:1 on the card), not the prototype's #7a5a1c (5.9:1),
+ * which stays a fill (SPEC 1).
+ */
+[data-ui='clubhouse'] {
+  /* The trip countdown figure (SPEC 3.1): past the hero step, as the prototype draws it; the phone's is a step down. */
+  --ch-type-hn-count: 700 calc(64 * var(--ch-type-k))/calc(58 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-hn-count-phone: 700 calc(44 * var(--ch-type-k))/calc(42 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-hn-card: #fffdf8;
+  --ch-hn-line: rgb(28 25 18 / 0.09);
+  --ch-hn-hair: rgb(28 25 18 / 0.08);
+  --ch-hn-fill: rgb(28 25 18 / 0.05);
+  --ch-hn-shadow: 0 0 0 0.5px rgb(28 25 18 / 0.09), 0 1px 2px rgb(30 32 22 / 0.06), 0 8px 24px -12px rgb(30 40 26 / 0.1);
+  --ch-hn-ink: #16150f;
+  --ch-hn-ink-2: #3b3832;
+  --ch-hn-ink-3: #58544c;
+  --ch-hn-forest: #14512f;
+  --ch-hn-forest-ink: #f6f1e4;
+  --ch-hn-forest-ink-2: #d7e6da;
+  --ch-hn-forest-ink-3: #cfe3d4;
+  --ch-hn-forest-line: rgb(255 255 255 / 0.18);
+  --ch-hn-forest-fill: rgb(255 255 255 / 0.12);
+  --ch-hn-forest-shadow: 0 1px 2px rgb(0 0 0 / 0.14), 0 18px 40px -22px rgb(10 50 28 / 0.6);
+  --ch-hn-countdown: #ecd9a6;
+  --ch-hn-accent: #14512f;
+  --ch-hn-brass: #644813;
+  --ch-hn-brass-bg: #f1e6c8;
+  --ch-hn-well: #e6efe7;
+  --ch-hn-well-ink: #14512f;
+  --ch-hn-warn: #8a2f12;
+  --ch-hn-warn-bg: #f7e5db;
+  --ch-hn-chip: #f1ede2;
+  /* The in-tab cascade (CH_HUB_NEXT in lib/motion.ts): the CSS copies. */
+  --ch-hn-rise-start: 60ms;
+  --ch-hn-rise-step: 40ms;
+}
+
+html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+  --ch-hn-card: #262b27;
+  --ch-hn-line: rgb(255 255 255 / 0.08);
+  --ch-hn-hair: rgb(255 255 255 / 0.08);
+  --ch-hn-fill: rgb(255 255 255 / 0.06);
+  --ch-hn-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.45);
+  --ch-hn-ink: #f3f0e7;
+  --ch-hn-ink-2: #d9d5ca;
+  --ch-hn-ink-3: #b9b5aa;
+  --ch-hn-forest: #1a5a39;
+  --ch-hn-accent: #8fd3a9;
+  --ch-hn-brass: #e3c27c;
+  --ch-hn-brass-bg: #3a3220;
+  --ch-hn-well: rgb(124 199 155 / 0.15);
+  --ch-hn-well-ink: #a9e2bf;
+  --ch-hn-warn: #f2ab90;
+  --ch-hn-warn-bg: rgb(242 171 144 / 0.13);
+  --ch-hn-chip: rgb(255 255 255 / 0.07);
+}

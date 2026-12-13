@@ -77,6 +77,8 @@ const STATUSES = /^(todo|doing|done|blocked \(.+\))$/;
  * CONS-35: a z-index is a ladder step (tokens.css --ch-z-*), a step plus or minus 1 to 5, or a local -1 to 5 inside
  * one component. A literal off the ladder stacks against nothing named, so its order breaks silently.
  */
+/** Files allowed a count-up, each by a named owner decision (see the scan below). */
+const COUNT_UP_EXCEPTIONS = new Set(['src/clubhouse/screens/hub/next/HubFigure.tsx']);
 const Z_OK = /^(?:var\(--ch-z-[a-z]+\)|calc\(var\(--ch-z-[a-z]+\) [+-] [1-5]\)|-?[0-5]|auto|inherit)$/;
 /**
  * CONS-32: a card, panel or tile takes its corner from the radius scale (var(--ch-radius-*)), or none, a pill (999px)
@@ -152,7 +154,9 @@ export function checkSource(file, raw) {
   scan(/text-transform:\s*uppercase|\buppercase\b|tracking-(wide|wider|widest)/g, 'tracked or uppercase text is banned');
   scan(/staggerChildren|delayChildren|staggerDirection|\bstagger\(/g, 'staggers are banned (the first-paint reveal is .ch-reveal)');
   scan(/--ch-dur-(instant|slow)\b|--ch-press-scale|CH_PRESS_SCALE/g, 'retired motion token (D-64): use press, quick, base, release or reveal');
-  scan(/count-?up|CountUp|useCountUp|animateNumber|useMotionValue\(.*\)\s*.*toFixed/gi, 'count-up animation is banned');
+  // A named exception (owner decision 2026-12-13, docs/clubhouse/team-hub/MOTION.md 4; lib/motion.ts CH_HUB_NEXT): Team
+  // Hub's figures count as their tab opens. That file alone; every other surface keeps the ban.
+  if (!COUNT_UP_EXCEPTIONS.has(file)) scan(/count-?up|CountUp|useCountUp|animateNumber|useMotionValue\(.*\)\s*.*toFixed/gi, 'count-up animation is banned');
 
   if (ext === '.css') {
     if (!file.endsWith('tokens.css')) {

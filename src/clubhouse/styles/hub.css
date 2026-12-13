@@ -4121,3 +4121,29 @@ html[data-fw-theme='dark'] .ch-hw--dark {
     background: CanvasText;
   }
 }
+
+/* Team Hub "Next up" (clubhouse_team_hub_next, docs/clubhouse/team-hub SPEC 2). */
+/* The tab badges (SPEC 2): a figure after the name, in the accent (brass-red when late), on the phone too: "Next up" has
+   no strip above to say it, so the phone’s dot above becomes the figure again. */
+.ch-hb.is-next .ch-hb-seg__n {
+  inline-size: auto;
+  min-inline-size: 0;
+  block-size: auto;
+  margin: 0;
+  margin-inline-start: 6px;
+  padding: 0;
+  background: none;
+  overflow: visible;
+  text-indent: 0;
+  align-self: center;
+  color: var(--ch-hn-accent);
+  font: var(--ch-type-12-strong);
+  font-weight: var(--ch-fw-700);
+  line-height: var(--ch-lead-tight);
+}
+.ch-hb.is-next .ch-hb-seg__n.is-warn {
+  background: none;
+  color: var(--ch-hn-warn);
+}
+.ch-hb.is-next [aria-selected='true'] .ch-hb-seg__n,
+.ch-hb.is-next [aria-selected='true'] .ch-hb-seg__n.is-warn { color: inherit; }

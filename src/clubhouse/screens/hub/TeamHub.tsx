@@ -30,6 +30,8 @@ import { Announcement, Documents, NewAnnouncementLine, Tasks, TripPass, Updates 
 import { FilesTile, PostTile, QueueTile, TasksTile, TripTile, WaitingOn, WeekTile } from './widgets';
 import { AssignSheet, ComposeSheet, ConfirmDelete, TripSheet, type ChAnnouncementEdit } from './sheets';
 import { TripEditSheet } from './trip-edit';
+import { HubNext } from './next/HubNext';
+import { hubTabBadges, hubTabDir } from '../../lib/hub-tab-logic';
 import { uploadRefusal } from './upload-rules';
 import { LIVE_HUB_WRITES, type ChHubWrites } from './writes';
 import { useToast } from '../../ui/Toast';
@@ -120,8 +122,11 @@ export function TeamHub({
   viewerName,
   focusTask,
   focusTrip,
+  nextUp = false,
 }: {
   data: ChTeamHub;
+  /** Team Hub "Next up" (clubhouse_team_hub_next, off): the redesigned tab bodies, badges and slide. */
+  nextUp?: boolean;
   writes?: ChHubWrites;
   initialTab?: ChHubTab;
   viewerName: string;
@@ -152,6 +157,8 @@ export function TeamHub({
   const tripFocused = () => setTripToFocus(null);
   // The thumb moves on the press (CH-10602, now ui/Segmented's); the panel renders just behind it.
   const shownTab = useDeferredValue(tab);
+  // "Next up" slides the panel the way the tabs were travelled (MOTION 2): right of the old tab, in from the right.
+  const [tabDir, setTabDir] = useState<1 | -1>(1);
   const reduced = useChReducedMotion();
   const [replies, setReplies] = useState(() => new Map<string, ChRsvp>());
   const [acked, setAcked] = useState(() => new Set<string>());
@@ -455,6 +462,9 @@ export function TeamHub({
   };
   const strip = hubStrip(summary);
   const attention = tabAttention(summary);
+  const nextBadges = nextUp
+    ? hubTabBadges({ role: data.role, announcements: anns, annError: data.announcements.error, isAcked, tasks: tasks.rows, taskError: data.tasks.error, isDone: taskDone })
+    : null;
   const figures = coach && !data.tasks.error ? taskFigures(tasks.rows, taskDone) : null;
   // The page is empty only when every read answered and every one was empty: a failed read (updates included) shows its
   // own notice, and an update to read is something to show.
@@ -498,6 +508,7 @@ export function TeamHub({
     // Leaving the tab a link named a missing task or trip on forgets the link, and its notice with it (GAP-S-26).
     if (tab === 'tasks' && taskGone) setTaskToFocus(null);
     if (tab === 'travel' && tripGone) setTripToFocus(null);
+    setTabDir(hubTabDir(tab, t, data.role));
     setTab(t);
   };
   const pick = (t: ChHubTab) => {
@@ -595,7 +606,7 @@ export function TeamHub({
   );
 
   return (
-    <main className={'ch-hb' + (phone ? ' is-phone' : '')} aria-labelledby="ch-hb-title" data-canopy={phone ? undefined : ''}>
+    <main className={'ch-hb' + (phone ? ' is-phone' : '') + (nextUp ? ' is-next' : '')} aria-labelledby="ch-hb-title" data-canopy={phone ? undefined : ''}>
       {phone && !coach && <PhoneTop start title="Team Hub" heading={false} />}
       {/* B10.1: a coach's create action is the top bar's plus, following the tab as the desktop head's primary does
           (a post, a trip, a task, a document; none on a tab whose read failed). The glyph is the plus on every tab
@@ -615,7 +626,8 @@ export function TeamHub({
             {primary.label}
           </Button>
         )}
-        <HubStrip items={strip} onOpen={onStrip} />
+        {/* "Next up" carries these figures in Waiting on and Your queue (SPEC 3.2). */}
+        {!nextUp && <HubStrip items={strip} onOpen={onStrip} />}
       </header>
 
       <PageRefreshNotice parts={failedParts} />
@@ -638,15 +650,23 @@ export function TeamHub({
           options={HUB_TABS[data.role].map(([k, l]) => ({
             value: k,
             id: `ch-hb-tab-${k}`,
+            // "Next up" has no strip to say the figures, so the tab says its own: "Tasks, 2" (SCREENS 3).
+            aria: nextBadges?.[k] ? `${phone ? (HUB_TAB_SHORT[k] ?? l) : l}, ${nextBadges[k]!.count}` : undefined,
             label: (
               <>
                 {phone ? (HUB_TAB_SHORT[k] ?? l) : l}
                 {/* The same figures the strip says, drawn on the tab; a screen reader gets them from the strip. */}
-                {(attention[k] ?? 0) > 0 && (
-                  <span className={'ch-hb-seg__n ch-num' + (k === 'tasks' ? ' is-warn' : '')} aria-hidden="true">
-                    {attention[k]}
-                  </span>
-                )}
+                {nextBadges
+                  ? nextBadges[k] && (
+                      <span className={'ch-hb-seg__n ch-num' + (nextBadges[k]!.late || (coach && k === 'tasks') ? ' is-warn' : '')} aria-hidden="true">
+                        {nextBadges[k]!.count > 99 ? '99+' : nextBadges[k]!.count}
+                      </span>
+                    )
+                  : (attention[k] ?? 0) > 0 && (
+                      <span className={'ch-hb-seg__n ch-num' + (k === 'tasks' ? ' is-warn' : '')} aria-hidden="true">
+                        {attention[k]}
+                      </span>
+                    )}
               </>
             ),
           }))}
@@ -654,9 +674,59 @@ export function TeamHub({
       </div>
 
       {/* The tab's panel swaps behind the thumb that already moved (CH-10603). */}
-      <Swap swapKey={shownTab}>
+      <Swap swapKey={shownTab} kind={nextUp ? 'slide' : 'settle'} dir={tabDir}>
         <div role="tabpanel" id={`ch-hb-panel-${shownTab}`} aria-labelledby={`ch-hb-tab-${shownTab}`} className="ch-hb-panel">
-          {shownTab === 'home' &&
+          {nextUp ? (
+            <HubNext
+              data={data}
+              tab={shownTab}
+              phone={phone}
+              covered={covered}
+              go={pick}
+              nothing={nothing}
+              anns={anns}
+              featured={featured}
+              isAcked={isAcked}
+              ackPending={ackPending}
+              onAck={onAck}
+              onCompose={coach ? () => setCompose(true) : undefined}
+              onEditPost={coach ? setEditing : undefined}
+              onDeletePost={coach ? (x) => askDelete({ kind: 'ann', a: x }) : undefined}
+              attachments={attachments}
+              tasks={tasks}
+              figures={figures}
+              taskDone={taskDone}
+              taskPending={taskPending}
+              onToggle={onToggle}
+              onAssign={coach ? () => setAssign(true) : undefined}
+              onDeleteTask={coach ? (t) => askDelete({ kind: 'task', t }) : undefined}
+              taskToFocus={taskToFocus}
+              onTaskFocused={taskFocused}
+              taskGone={taskGone}
+              tripRows={tripRows}
+              upcoming={upcoming}
+              tripToFocus={tripToFocus}
+              onTripFocused={tripFocused}
+              tripGone={tripGone}
+              onPlanTrip={coach ? planTrip : undefined}
+              onEditTrip={coach ? setEditingTrip : undefined}
+              onDeleteTrip={coach ? (t) => askDelete({ kind: 'trip', t }) : undefined}
+              replies={replies}
+              replyPending={replyPending}
+              onReply={onReply}
+              queue={queue}
+              docs={docs}
+              opening={opening}
+              uploading={uploading || upload.pending}
+              onOpen={onOpen}
+              onUpload={onUpload}
+              onDeleteFile={coach ? (f) => askDelete({ kind: 'file', f }) : undefined}
+              docsPicker={docsPicker}
+              readUpdates={readUpdates}
+              onOpenUpdate={onOpenUpdate}
+            />
+          ) : null}
+          {!nextUp && shownTab === 'home' &&
             (nothing && !data.week.error && data.week.days.every((d) => !d.events.length) ? (
               <EmptyState
                 size="page"
@@ -745,7 +815,7 @@ export function TeamHub({
               </div>
             ))}
 
-          {shownTab === 'ann' && (
+          {!nextUp && shownTab === 'ann' && (
             <SectionBoundary surface="hub.announcements" label="Announcements" code="CH-10205">
               {/* The tab's own heading, so each post's h3 sits under an h2, not straight under the page's h1 (F-0063). */}
               <h2 className="ch-sr-only">Announcements</h2>
@@ -764,7 +834,7 @@ export function TeamHub({
             </SectionBoundary>
           )}
 
-          {shownTab === 'travel' && (
+          {!nextUp && shownTab === 'travel' && (
             <SectionBoundary surface="hub.travel" label="Travel" code="CH-10205">
               <div className="ch-hb-travel">
                 {tripGone && <InlineNotice code="CH-10391" title="That trip isn’t here" body="It may have been removed, or it’s too far past to show in Team Hub." />}
@@ -786,13 +856,13 @@ export function TeamHub({
             </SectionBoundary>
           )}
 
-          {shownTab === 'docs' && (
+          {!nextUp && shownTab === 'docs' && (
             <SectionBoundary surface="hub.documents" label="Documents" code="CH-10205">
               <Documents role={data.role} data={docs} opening={opening} uploading={uploading || upload.pending} onOpen={onOpen} onUpload={onUpload} onDelete={(f) => askDelete({ kind: 'file', f })} covered={covered} picker={docsPicker} />
             </SectionBoundary>
           )}
 
-          {shownTab === 'tasks' && (
+          {!nextUp && shownTab === 'tasks' && (
             <SectionBoundary surface="hub.tasks" label="Tasks" code="CH-10205">
               <div className={'ch-hb-list' + (coach ? ' is-board' : '')}>
                 {taskGone && <InlineNotice code="CH-10390" title="That task was removed" body={coach ? 'It’s no longer on the team’s list.' : 'It’s no longer on your list.'} />}

@@ -856,7 +856,7 @@ them would bury everything above.
 | `docs/clubhouse/CATALOG_TEMPLATE.md` | current | - | - | - | - |
 | `docs/clubhouse/CHANGELOG.md` | current | - | - | yes | 1 |
 | `docs/clubhouse/CHECKLIST_TEMPLATE.md` | current | - | - | - | - |
-| `docs/clubhouse/DESIGN_RULES.md` | current | - | - | - | - |
+| `docs/clubhouse/DESIGN_RULES.md` | current | - | - | - | 1 |
 | `docs/clubhouse/GO-LIVE-RUNBOOK.md` | current | - | - | - | - |
 | `docs/clubhouse/MOBILE.md` | current | - | - | - | - |
 | `docs/clubhouse/PAGE_PERFORMANCE.md` | current | - | - | - | - |
@@ -1113,6 +1113,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-11-chreport-object-message.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-12-one-toggle-flat-controls.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-12-shadow-variable-ratchet.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-13-team-hub-kit.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/CAPABILITIES.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/LOOK.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/MOTION.md` | current | - | - | - | - |
@@ -2111,6 +2112,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-10-readable-first.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-10-sections-segmented.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-12-one-toggle.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P010-hub/changes/2026-12-13-team-hub-next-up.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P011-rounds/DESIGN.md` | current | - | - | - | - |

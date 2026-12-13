@@ -394,3 +394,19 @@ export function chSwap(direction: 1 | -1, reduced = false) {
     transition: chTween('base', reduced),
   } as const;
 }
+
+/**
+ * Named exceptions (owner decision 2026-12-13, docs/clubhouse/team-hub/MOTION.md 3 and 4; behind clubhouse_team_hub_next):
+ * Team Hub's "Next up" tabs, and only they, keep two motions the vocabulary above bans. A tab's cards rise in as it opens
+ * (10px, 60 ms after the panel, then 40 ms apart, at most 8 steps, over 460 ms on the iOS curve), and its named figures
+ * (Waiting on, the read margin, the Tasks board, the trip countdown and travelers) count up from 0 over the reveal beat,
+ * and move old to new over the marks beat when they change in place. Reduce Motion gets fades only; Animations off,
+ * nothing. scripts/clubhouse/check.mjs allows the count in screens/hub/next/HubFigure.tsx alone.
+ */
+export const CH_HUB_NEXT = {
+  riseStartMs: 60,
+  riseStepMs: 40,
+  riseMs: 460,
+  riseMaxSteps: 8,
+  risePx: 10,
+} as const;
