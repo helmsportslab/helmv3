@@ -270,7 +270,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `design/refresh/messages/02-PLAN.md` | current | - | - | - | - |
 | `design/refresh/practice-plan/02-PLAN.md` | current | - | - | - | 5 |
 | `design/refresh/practice-plan/COACHHELM_PRACTICE_PLAN.md` | current | - | - | - | - |
-| `design/refresh/prerequisites/N-00-practice-plan-builder.md` | current | - | - | yes | 13 |
+| `design/refresh/prerequisites/N-00-practice-plan-builder.md` | current | - | - | yes | 14 |
 | `design/refresh/stats-home/02-PLAN.md` | current | - | - | - | - |
 | `docs/ai-system/CONTROL_PLANE_IMPLEMENTATION_PLAN_2026-09-03.md` | current | yes | - | yes | 14 |
 | `docs/ai-system/HANDOFF_BRIDGE_CONTROL_PLANE_2026-09-03.md` | current | - | - | yes | 2 |
@@ -808,7 +808,7 @@ them would bury everything above.
 | `design/refresh/practice-plan/07-MOTION.md` | current | - | - | - | - |
 | `design/refresh/practice-plan/08-ACCEPTANCE.md` | current | - | - | - | - |
 | `design/refresh/practice-plan/capture/contrast-table.md` | current | - | - | - | - |
-| `design/refresh/prerequisites/N-10-documents.md` | current | - | - | yes | 26 |
+| `design/refresh/prerequisites/N-10-documents.md` | current | - | - | yes | 27 |
 | `design/refresh/prerequisites/PRACTICE_DESIGN_SPEC.md` | current | - | - | yes | - |
 | `design/refresh/prerequisites/changelog/N-00.md` | current | - | - | yes | 1 |
 | `design/refresh/prerequisites/changelog/N-10.md` | current | - | - | - | - |
@@ -1119,6 +1119,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-12-one-toggle-flat-controls.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-12-section-menu-kit.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-12-shadow-variable-ratchet.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-13-section-strip-retired.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-13-team-hub-kit.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/CAPABILITIES.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/LOOK.md` | current | - | - | - | - |
@@ -1199,7 +1200,7 @@ them would bury everything above.
 | `docs/clubhouse/notifications/DATA-CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/notifications/MOTION.md` | current | - | - | - | - |
 | `docs/clubhouse/notifications/OPEN-DECISIONS.md` | current | - | - | - | - |
-| `docs/clubhouse/notifications/PLACEMENT.md` | current | - | - | - | 1 |
+| `docs/clubhouse/notifications/PLACEMENT.md` | current | - | - | - | 2 |
 | `docs/clubhouse/notifications/SCREENS.md` | current | - | - | - | - |
 | `docs/clubhouse/notifications/SPEC.md` | current | - | - | yes | - |
 | `docs/clubhouse/numbers/2026-11-07-why-cole-disagreed.md` | current | - | - | - | - |
@@ -1340,6 +1341,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-11-held-row-off-in-preview.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-12-bell-one-at-a-time.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-12-section-menu.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-13-redesigns-replace.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P002-home/DESIGN.md` | current | - | - | - | - |
@@ -1628,6 +1630,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-10-readable-first.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-10-verdicts-flag-removed.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-12-flat-tab-counts.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P004-stats-team/changes/2026-12-13-section-strip-retired.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P005-stats-player/DESIGN.md` | current | - | - | - | - |
@@ -1727,6 +1730,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-10-readable-first.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-10-verdicts-flag-removed.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-12-flat-tab-counts.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P005-stats-player/changes/2026-12-13-section-strip-retired.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P006-calendar/DESIGN.md` | current | - | - | - | - |
@@ -2126,6 +2130,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-10-readable-first.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-10-sections-segmented.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-12-one-toggle.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P010-hub/changes/2026-12-13-next-up-replaces.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-13-team-hub-next-up.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CONTRACT.md` | current | - | - | yes | - |
