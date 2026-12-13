@@ -885,7 +885,7 @@
     "name": "OPENING_MORE_SWIPING_THE_SHEET_AWAY",
     "chCode": "CH-1704",
     "meaning": "Opening the account sheet; swiping it away",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {
@@ -1028,7 +1028,7 @@
     "name": "THE_PHONE_TAB_BAR_LISTS_THE_ROLES",
     "chCode": "CH-1808",
     "meaning": "The phone section strip (section-strip.md) lists the role's sections, the old tabs first (coach: Home, CoachHelm, Calendar, Stats; player: Home, CoachHelm, Rounds, Team Hub; D-66), then the sidebar's order, then Settings and the Account pill; the current one is `aria-current`; a pill with a count is named with it (\"Messages 3 new\"). Shut, it is hidden and inert",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {
@@ -1215,7 +1215,7 @@
     "name": "ON_THE_PHONE_THE_SECTIONS_NAME_IN",
     "chCode": "CH-1816",
     "meaning": "On the phone the section's name in the top bar is the section switcher: a button with a chevron (`aria-expanded`, `aria-controls=\"ch-strip\"`) that opens the section strip, with a dot and a spoken note while another section has something new; on a section's own page a pull down on the bar draws the strip and a sideways swipe steps to the next section",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {
@@ -1257,9 +1257,9 @@
     "category": 19,
     "item": 1,
     "name": "PHONE_CHROME",
-    "meaning": "On a phone the sidebar gives way to the section strip: the role's first sections (coach Home, CoachHelm, Calendar, Stats; player Home, CoachHelm, Rounds, Team Hub), then the rest in sidebar order, then Settings, each only once its screen is rebuilt for the role. There is no bottom tab bar.",
+    "meaning": "On a phone the sidebar gives way to the section menu (docs/clubhouse/section-menu): the top bar's menu button opens the role's four tiles, then the rest as rows, then Account. There is no bottom tab bar.",
     "status": "implemented",
-    "where": "src/clubhouse/shell/SectionStrip.tsx#SectionStrip; src/clubhouse/shell/nav.ts#phoneSectionsFor; src/clubhouse/styles/shell.css",
+    "where": "src/clubhouse/shell/SectionMenu.tsx#SectionMenu; src/clubhouse/shell/menu-data.ts; src/clubhouse/shell/nav.ts#phoneSectionsFor; src/clubhouse/styles/shell.css",
     "tests": [
       "src/clubhouse/__tests__/shell.test.tsx"
     ]
@@ -13049,8 +13049,8 @@
     "item": 2,
     "name": "NO_UPDATES",
     "chCode": "CH-10302",
-    "meaning": "No updates",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-13, with the old Updates tab) No updates: \"Nothing new\"",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {

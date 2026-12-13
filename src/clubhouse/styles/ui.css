@@ -411,7 +411,8 @@
   border-radius: var(--ch-radius-full);
   background: var(--ch-menu-badge-bg);
   color: var(--ch-menu-badge-ink);
-  font: var(--ch-type-12-strong);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
   font-variant-numeric: tabular-nums;
 }
 .ch-badge__dot {

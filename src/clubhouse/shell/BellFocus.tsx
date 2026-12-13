@@ -568,8 +568,8 @@ function FullView({
         style={{ top, ['--ch-bf-x-top' as string]: `${top}px`, ['--ch-bf-x-card' as string]: `${cardH}px` }}
         onPointerDown={onPointerDown}
       >
-        <div className="ch-bf-x__grab" aria-hidden="true">
-          <i />
+        <div className="ch-bf-x__pull" aria-hidden="true">
+          <span className="ch-grab" />
         </div>
         <div className="ch-bf-x__head">
           <BellAvatar sender={sender} kind={item.category} size={44} />

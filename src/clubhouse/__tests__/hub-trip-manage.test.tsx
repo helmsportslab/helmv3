@@ -79,9 +79,27 @@ function show(data: ChTeamHub = PREVIEW_HUB_COACH, w: ChHubWrites = writes()) {
 
 type User = ReturnType<typeof userEvent.setup>;
 const code = (c: string) => document.querySelector(`[data-ch-code="${c}"]`);
-const openMenu = async (user: User, trip: string, item: string) => {
-  await user.click(screen.getByRole('button', { name: `More for ${trip}` }));
-  await user.click(await screen.findByRole('menuitem', { name: item }));
+/** The trip Travel shows in forest (SPEC 5): the one Edit trip opens. */
+const shownTrip = () => document.querySelector('.ch-hn-focal [id^="ch-hn-trip-"]')?.textContent ?? null;
+/** Opens a trip on Travel from Later trips, unless it is the one shown. */
+const showTrip = async (user: User, trip: string) => {
+  if (shownTrip() === trip) return;
+  const later = screen.getByRole('heading', { name: 'Later trips' }).closest('section')!;
+  await user.click(within(later).getByRole('button', { name: new RegExp(`^${trip}`) }));
+  await waitFor(() => expect(shownTrip()).toBe(trip));
+};
+/** Edit trip: open the trip, then its forest card's Edit trip. */
+const openEdit = async (user: User, trip: string) => {
+  await showTrip(user, trip);
+  await user.click(within(document.querySelector<HTMLElement>('.ch-hn-focal')!).getByRole('button', { name: 'Edit trip' }));
+};
+/** Delete: a trip in Later trips carries its own Delete; the shown one is reached by opening another. */
+const openDelete = async (user: User, trip: string) => {
+  if (shownTrip() === trip) {
+    const later = screen.getByRole('heading', { name: 'Later trips' }).closest('section')!;
+    await user.click(within(later).getAllByRole('button').find((b) => !b.getAttribute('aria-label'))!);
+  }
+  await user.click(screen.getByRole('button', { name: `Delete ${trip}` }));
 };
 const editSheet = async () => within(await screen.findByRole('dialog', { name: 'Edit trip' }));
 /** A date field set the way a person picks one: the value changes and the change is announced. */
@@ -98,27 +116,34 @@ beforeEach(() => {
   for (const f of Object.values(travel)) f.mockReset();
 });
 
-describe('Team Hub · Travel · who gets the menu', () => {
-  it('a coach has Edit trip and Delete trip on every trip', async () => {
+describe('Team Hub · Travel · who can edit and delete', () => {
+  it('a coach can edit and delete every trip: the shown one has Edit trip, each later one its Delete', async () => {
     const { user } = show();
-    expect(screen.getByRole('button', { name: `More for ${CFI}` })).toBeTruthy();
-    expect(screen.getByRole('button', { name: `More for ${SEA}` })).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: `More for ${SEA}` }));
-    expect(await screen.findByRole('menuitem', { name: 'Edit trip' })).toBeTruthy();
-    expect(screen.getByRole('menuitem', { name: 'Delete trip' })).toBeTruthy();
+    for (const [trip, other] of [[CFI, SEA], [SEA, CFI]] as const) {
+      await showTrip(user, trip);
+      expect(within(document.querySelector<HTMLElement>('.ch-hn-focal')!).getByRole('button', { name: 'Edit trip' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: `Delete ${other}` })).toBeTruthy();
+    }
   });
 
-  it('a player has no menu on a trip', () => {
+  it('a coach can delete a trip that is the only one', () => {
+    show({ ...PREVIEW_HUB_COACH, trips: { rows: PREVIEW_HUB_COACH.trips.rows.filter((t) => t.name === CFI), error: false } });
+    expect(screen.getByRole('button', { name: `Delete ${CFI}` })).toBeTruthy();
+  });
+
+  it('a player can neither edit nor delete a trip', () => {
     show(PREVIEW_HUB_PLAYER);
-    expect(screen.getByText(SEA)).toBeTruthy();
+    expect(screen.getAllByText(SEA).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: /^More for / })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Delete / })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Edit/ })).toBeNull();
   });
 });
 
 describe('Team Hub · Travel · CH-10504 CH-10009 Delete a trip (D2)', () => {
   it('CH-10504 asks first with a warning, names the trip, says what goes with it, and Cancel (focused) sends nothing', async () => {
     const { user, w } = show();
-    await openMenu(user, SEA, 'Delete trip');
+    await openDelete(user, SEA);
     expect(hapticSpy).toHaveBeenCalledWith('warning');
     const ask = await screen.findByRole('alertdialog', { name: `Delete “${SEA}”?` });
     expect(code('CH-10504')).toBe(ask);
@@ -128,12 +153,12 @@ describe('Team Hub · Travel · CH-10504 CH-10009 Delete a trip (D2)', () => {
     await waitFor(() => expect(document.activeElement).toBe(within(ask).getByRole('button', { name: 'Cancel' })));
     await user.click(within(ask).getByRole('button', { name: 'Cancel' }));
     expect(w.deleteTrip).not.toHaveBeenCalled();
-    expect(screen.getByText(SEA)).toBeTruthy();
+    expect(screen.getAllByText(SEA).length).toBeGreaterThan(0);
   });
 
   it('Delete calls deleteTrip with the trip, the trip leaves the page at once, and the page reads again', async () => {
     const { user, w } = show();
-    await openMenu(user, SEA, 'Delete trip');
+    await openDelete(user, SEA);
     await user.click(within(await screen.findByRole('alertdialog', { name: /^Delete “.+”\?$/ })).getByRole('button', { name: 'Delete trip' }));
 
     await waitFor(() => expect(w.deleteTrip).toHaveBeenCalledWith('sea'));
@@ -143,20 +168,20 @@ describe('Team Hub · Travel · CH-10504 CH-10009 Delete a trip (D2)', () => {
     expect(hapticSpy).toHaveBeenCalledWith('success');
     expect(router.refresh).toHaveBeenCalled();
     // The other trip is untouched.
-    expect(screen.getByText(CFI)).toBeTruthy();
+    expect(screen.getAllByText(CFI).length).toBeGreaterThan(0);
   });
 
   it('CH-10009 a refused delete says so with the reason, keeps the trip, and Retry sends it again', async () => {
     const deleteTrip = vi.fn().mockImplementationOnce(() => Promise.resolve({ success: false, error: 'Not authorized for this team' })).mockImplementationOnce(ok);
     const { user } = show(PREVIEW_HUB_COACH, writes({ deleteTrip }));
-    await openMenu(user, SEA, 'Delete trip');
+    await openDelete(user, SEA);
     await user.click(within(await screen.findByRole('alertdialog', { name: /^Delete “.+”\?$/ })).getByRole('button', { name: 'Delete trip' }));
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toMatch(/Couldn’t delete Seahawk Intercollegiate/);
     expect(alert.textContent).toMatch(/Not authorized for this team/);
     expect(code('CH-10009')).not.toBeNull();
-    expect(screen.getByText(SEA)).toBeTruthy();
+    expect(screen.getAllByText(SEA).length).toBeGreaterThan(0);
     expect(hapticSpy).toHaveBeenCalledWith('error');
     expect(track.chReport).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ action: 'hub.delete' }));
 
@@ -169,17 +194,21 @@ describe('Team Hub · Travel · CH-10504 CH-10009 Delete a trip (D2)', () => {
 
   it('deleting the next trip promotes the one after it', async () => {
     const { user } = show();
-    await openMenu(user, CFI, 'Delete trip');
+    await openDelete(user, CFI);
     await user.click(within(await screen.findByRole('alertdialog', { name: /^Delete “.+”\?$/ })).getByRole('button', { name: 'Delete trip' }));
     await waitFor(() => expect(screen.queryByText(CFI)).toBeNull());
-    expect(screen.getByText(SEA)).toBeTruthy();
+    expect(shownTrip()).toBe(SEA);
+    // Home's focal card counts down to the one after it now.
+    await user.click(screen.getByRole('tab', { name: 'Home' }));
+    await waitFor(() => expect(shownTrip()).toBe(SEA));
+    expect(screen.queryByText(CFI)).toBeNull();
   });
 });
 
 describe('Team Hub · Travel · CH-10013 CH-10103 CH-10104 CH-10105 CH-10106 Edit a trip (D2)', () => {
   it('opens on the trip as saved, dates and times included', async () => {
     const { user } = show();
-    await openMenu(user, SEA, 'Edit trip');
+    await openEdit(user, SEA);
     const d = await editSheet();
     expect((d.getByLabelText('Trip') as HTMLInputElement).value).toBe(SEA);
     expect((d.getByLabelText('Where') as HTMLInputElement).value).toBe('Country Club of Landfall · Wilmington, NC');
@@ -197,7 +226,7 @@ describe('Team Hub · Travel · CH-10013 CH-10103 CH-10104 CH-10105 CH-10106 Edi
 
   it('Save calls editTrip with every field, then closes, says so and reads the page again', async () => {
     const { user, w } = show();
-    await openMenu(user, SEA, 'Edit trip');
+    await openEdit(user, SEA);
     const d = await editSheet();
     await user.clear(d.getByLabelText('Hotel Optional'));
     await user.type(d.getByLabelText('Hotel Optional'), 'Hotel Ballast Wilmington');
@@ -228,7 +257,7 @@ describe('Team Hub · Travel · CH-10013 CH-10103 CH-10104 CH-10105 CH-10106 Edi
 
   it('a wrong date and a wrong time can be fixed: the changed values are what is sent', async () => {
     const { user, w } = show();
-    await openMenu(user, CFI, 'Edit trip');
+    await openEdit(user, CFI);
     const d = await editSheet();
     fireDate(d.getByLabelText('Departs') as HTMLInputElement, '2026-11-04');
     const leaveAt = d.getByLabelText('Departure time') as HTMLInputElement;
@@ -240,7 +269,7 @@ describe('Team Hub · Travel · CH-10013 CH-10103 CH-10104 CH-10105 CH-10106 Edi
   it('CH-10013 a refused save shows the reason, keeps the sheet with what was typed, and Retry sends it again', async () => {
     const editTrip = vi.fn().mockImplementationOnce(() => Promise.resolve({ success: false, error: 'Invalid travel itinerary data. Please check your inputs.' })).mockImplementationOnce(ok);
     const { user } = show(PREVIEW_HUB_COACH, writes({ editTrip }));
-    await openMenu(user, SEA, 'Edit trip');
+    await openEdit(user, SEA);
     const d = await editSheet();
     await user.clear(d.getByLabelText('Trip'));
     await user.type(d.getByLabelText('Trip'), 'Seahawk Classic');
@@ -264,7 +293,7 @@ describe('Team Hub · Travel · CH-10013 CH-10103 CH-10104 CH-10105 CH-10106 Edi
 
   it('CH-10103 CH-10104 CH-10105 CH-10106 a trip needs a name, a place and a leaving day, and the return cannot be before it; nothing is sent until it does', async () => {
     const { user, w } = show();
-    await openMenu(user, SEA, 'Edit trip');
+    await openEdit(user, SEA);
     const d = await editSheet();
     await user.clear(d.getByLabelText('Trip'));
     await user.type(d.getByLabelText('Trip'), 'Ab');
@@ -292,12 +321,12 @@ describe('Team Hub · Travel · CH-10013 CH-10103 CH-10104 CH-10105 CH-10106 Edi
 
   it('opening a different trip starts from that trip, not the last one', async () => {
     const { user } = show();
-    await openMenu(user, SEA, 'Edit trip');
+    await openEdit(user, SEA);
     let d = await editSheet();
     expect((d.getByLabelText('Trip') as HTMLInputElement).value).toBe(SEA);
     await user.click(d.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit trip' })).toBeNull());
-    await openMenu(user, CFI, 'Edit trip');
+    await openEdit(user, CFI);
     d = await editSheet();
     expect((d.getByLabelText('Trip') as HTMLInputElement).value).toBe(CFI);
     expect((d.getByLabelText('Hotel Optional') as HTMLInputElement).value).toBe('Mid Pines Inn');

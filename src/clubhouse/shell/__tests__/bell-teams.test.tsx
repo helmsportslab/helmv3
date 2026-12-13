@@ -99,11 +99,15 @@ describe('another team’s notification', () => {
     expect(within(card('Message from Ava')).queryByText(/Golf/)).toBeNull();
   });
 
-  it('names its team on the phone’s cards too', async () => {
+  // The phone bell is the one-at-a-time sheet (BellSheet): it opens on Focus, one card at a time, and All is its list of
+  // every row. Another team's row names its team there, as the desktop list does.
+  it('names its team on the phone’s rows too', async () => {
     phone.on = true;
     const u = userEvent.setup();
     openBell();
-    await showAll(u);
+    await u.click(screen.getByRole('button', { name: /Notifications/ }));
+    await u.click(await screen.findByRole('button', { name: /^All$/ }));
+    await screen.findByText('Message from Ava');
     expect(within(card('Message from Cole Bennett')).getByText('Demo University Golf')).toBeTruthy();
     expect(within(card('Message from Samanyu')).queryByText(GUILFORD.name)).toBeNull();
   });

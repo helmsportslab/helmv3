@@ -12,8 +12,8 @@ import { phoneSectionsFor, type ChNavItem, type ChRole } from './nav';
 /**
  * The phone section menu's state (docs/clubhouse/section-menu), shared by the top bar's menu button and the panel: open
  * or shut, and what the menu shows (menu-data.ts), built once here so the button's dot and the panel agree. `enabled`
- * is the clubhouse_section_menu flag as the shell read it: off, nothing renders and the section strip is the phone's
- * switcher as before. The menu closes on any route change (SPEC 5).
+ * is false only outside the provider (the dev preview's bare pieces, tests): the menu is the phone's one section
+ * switcher. The menu closes on any route change (SPEC 5).
  */
 export interface ChSectionMenuModel {
   upNext: MenuUpNext;
@@ -27,13 +27,16 @@ export interface ChSectionMenuModel {
 
 export interface ChSectionMenu {
   enabled: boolean;
+  /** The signed-in role and the address, for the panel's links and the sections it keeps warm. */
+  role: ChRole;
+  pathname: string;
   open: boolean;
   setOpen: (open: boolean) => void;
   toggle: () => void;
   model: ChSectionMenuModel | null;
 }
 
-const Ctx = createContext<ChSectionMenu>({ enabled: false, open: false, setOpen: () => {}, toggle: () => {}, model: null });
+const Ctx = createContext<ChSectionMenu>({ enabled: false, role: 'coach', pathname: '', open: false, setOpen: () => {}, toggle: () => {}, model: null });
 
 export function useSectionMenu(): ChSectionMenu {
   return useContext(Ctx);
@@ -88,7 +91,8 @@ export function useSectionMenuPull(bar: RefObject<HTMLElement | null>, on: boole
 export const SECTION_MENU_ID = 'ch-smenu';
 
 export function SectionMenuProvider({ role, shell, pathname, children }: { role: ChRole; shell: ChShellData; pathname: string; children: ReactNode }) {
-  const enabled = shell.sectionMenu?.on === true;
+  // The menu is the phone's section switcher (owner, 13 Dec 2026: no flag); the CSS draws it below 820px only.
+  const enabled = true;
   const [open, setOpenState] = useState(false);
   const setOpen = useCallback((next: boolean) => setOpenState(enabled && next), [enabled]);
   const toggle = useCallback(() => setOpenState((o) => enabled && !o), [enabled]);
@@ -104,6 +108,6 @@ export function SectionMenuProvider({ role, shell, pathname, children }: { role:
     const rows = menuRows(role, items, shell, badges, extra);
     return { upNext: menuUpNext(role, extra, now, shell.timezone), tiles, rows: rows.visible, folded: rows.folded, items, waiting: menuWaiting(tiles, rows) };
   }, [enabled, role, items, shell, badges, open]); // eslint-disable-line react-hooks/exhaustive-deps -- `open` refreshes the clock
-  const value = useMemo(() => ({ enabled, open: enabled && open, setOpen, toggle, model }), [enabled, open, setOpen, toggle, model]);
+  const value = useMemo(() => ({ enabled, role, pathname, open: enabled && open, setOpen, toggle, model }), [enabled, role, pathname, open, setOpen, toggle, model]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

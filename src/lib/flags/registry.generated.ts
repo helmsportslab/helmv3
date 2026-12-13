@@ -12,55 +12,5 @@
 import type { FlagDefinition } from './types';
 
 export const FLAG_REGISTRY: readonly FlagDefinition[] = [
-  {
-    feature_id: "clubhouse_bell_focus",
-    owner: "clubhouse",
-    purpose: "The phone bell's one-at-a-time sheet (docs/clubhouse/notifications): the bell opens on one card at a time, swipe left to mark read, right to keep until tomorrow, More for the full view, All for the briefing list, in place of the stacks. Off everywhere until Nick says otherwise.",
-    type: "release",
-    status: "active",
-    created_at: "2026-12-12",
-    expires_at: "2027-03-31",
-    default: false,
-    environment: {
-      production: false,
-      preview: false,
-      development: false,
-    },
-    kill_switch_behavior: null,
-    cleanup_plan: "When the one-at-a-time sheet replaces the stacks for everyone, bake it on and delete BellStacks' phone path, notification-stacks' stack rules and this flag in the same PR.",
-  },
-  {
-    feature_id: "clubhouse_section_menu",
-    owner: "clubhouse",
-    purpose: "The phone's section menu (docs/clubhouse/section-menu): the top bar's menu button opens a panel with Up next, four live tiles and the section list, in place of the section strip. Off everywhere until Nick says otherwise.",
-    type: "release",
-    status: "active",
-    created_at: "2026-12-12",
-    expires_at: "2027-03-31",
-    default: false,
-    environment: {
-      production: false,
-      preview: false,
-      development: false,
-    },
-    kill_switch_behavior: null,
-    cleanup_plan: "When the menu replaces the strip for everyone (PLACEMENT.md build order step 5), bake it on, delete SectionStrip and this flag in the same PR.",
-  },
-  {
-    feature_id: "clubhouse_team_hub_next",
-    owner: "clubhouse",
-    purpose: "Team Hub's \"Next up\" redesign (docs/clubhouse/team-hub, owner pick 2026-12-13) in place of today's tab bodies, until it is checked on a real iPhone.",
-    type: "release",
-    status: "active",
-    created_at: "2026-12-13",
-    expires_at: "2027-03-31",
-    default: false,
-    environment: {
-      production: false,
-      preview: false,
-      development: false,
-    },
-    kill_switch_behavior: null,
-    cleanup_plan: "Once the owner has seen it live, turn it on, then delete the flag and the old tab bodies (widgets.tsx tiles, band.tsx strip) in one PR.",
-  },
+
 ] as const;

@@ -8,7 +8,7 @@ import type { ChHubWrites } from '../screens/hub/writes';
 const wait = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 400));
 
 /** Team Hub with fake writes for the dev preview: each lands after a beat, or fails (`?state=failwrites`). Nothing reaches the server. */
-export function PreviewHub({ data, state, tab, nextUp = false }: { data: ChTeamHub; state?: string; tab?: string; /** `&hub=next`: Team Hub "Next up" (clubhouse_team_hub_next). */ nextUp?: boolean }) {
+export function PreviewHub({ data, state, tab }: { data: ChTeamHub; state?: string; tab?: string }) {
   const fail = state === 'failwrites';
   const writes = useMemo<ChHubWrites>(() => {
     const r = () => wait(fail ? { success: false, error: 'Preview: this save is set to fail.' } : { success: true });
@@ -34,5 +34,5 @@ export function PreviewHub({ data, state, tab, nextUp = false }: { data: ChTeamH
       deleteDocument: r,
     };
   }, [fail]);
-  return <TeamHub data={data} writes={writes} initialTab={parseHubTab(tab, data.role)} viewerName={data.role === 'coach' ? 'Maya Reyes' : 'Theo Marchetti'} nextUp={nextUp} />;
+  return <TeamHub data={data} writes={writes} initialTab={parseHubTab(tab, data.role)} viewerName={data.role === 'coach' ? 'Maya Reyes' : 'Theo Marchetti'} />;
 }

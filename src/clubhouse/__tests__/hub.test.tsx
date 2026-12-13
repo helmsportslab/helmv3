@@ -107,7 +107,9 @@ function show(data: ChTeamHub, w: ChHubWrites = writes(), tab?: ChHubTab) {
   );
   return w;
 }
-const tab = (name: string) => userEvent.setup().click(screen.getByRole('tab', { name }));
+/** A tab by its word: a tab with a figure says it after a comma ("Tasks, 2"; "Next up" has no strip to say it). */
+const tabName = (name: string) => new RegExp(`^${name}(, \\d+)?$`);
+const tab = (name: string) => userEvent.setup().click(screen.getByRole('tab', { name: tabName(name) }));
 
 describe('Team Hub · a new address on the same page (Simulator, 2026-10-14)', () => {
   it('a new ?tab= while Team Hub is open moves to that tab; it stood on its first tab', () => {
@@ -121,9 +123,9 @@ describe('Team Hub · a new address on the same page (Simulator, 2026-10-14)', (
       </LazyMotion>
     );
     const { rerender } = render(tree('ann'));
-    expect(screen.getByRole('tab', { name: 'Announcements' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: tabName('Announcements') }).getAttribute('aria-selected')).toBe('true');
     rerender(tree('tasks'));
-    expect(screen.getByRole('tab', { name: 'Tasks' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: tabName('Tasks') }).getAttribute('aria-selected')).toBe('true');
   });
 });
 const dialogOpen = () => document.querySelector('dialog[open]') !== null;
@@ -189,8 +191,7 @@ describe('Team Hub · player', () => {
   it('CH-10410 a failed completion restores a loaded completed task that was already reopened this visit', async () => {
     const user = userEvent.setup();
     const w = show(PREVIEW_HUB_PLAYER, writes({ completeTask: refuse() }), 'tasks');
-    // A loaded completed task sits in the collapsed Done section (GAP-H-16).
-    await user.click(screen.getByRole('button', { name: 'Done (1)' }));
+    // A loaded completed task sits in the Done section (GAP-H-16, SPEC 7).
     const schedule = () => screen.getByRole('button', { name: /^Upload class schedule/ });
     await user.click(schedule());
     await waitFor(() => expect(schedule()).toHaveAttribute('aria-pressed', 'false'));
@@ -329,28 +330,30 @@ describe('Team Hub · player', () => {
     expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull();
   });
 
-  it('100101 Home: the trip counting down, the queue of what is asked, the week, the latest post, Updates and files', () => {
+  it('100101 Home: the trip counting down, the queue of what is asked, the week, the latest post with its updates and newest file', () => {
     show(PREVIEW_HUB_PLAYER);
     expect(screen.getByRole('heading', { level: 1, name: 'Team Hub' })).toBeTruthy();
     // A player is never shown their own role (wave 7); since W20 neither is the coach (100101 below).
     expect(screen.queryByText('Player view')).toBeNull();
     expect(document.querySelector('.ch-hb-role')).toBeNull();
-    // A tab that asks for something carries its figure (aria-hidden: the strip says it to a screen reader).
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Home', 'Announcements1', 'Travel', 'Documents', 'Tasks1']);
-    expect(screen.getByRole('tab', { name: 'Announcements' })).toBeTruthy();
-    const trip = screen.getByRole('region', { name: 'Next trip' });
-    expect(within(trip).getByText('20')).toBeTruthy();
+    // A tab that asks for something carries its figure, drawn aria-hidden and said in the tab's name.
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Home', 'Announcements1', 'Travel', 'Documents', 'Tasks3']);
+    expect(screen.getByRole('tab', { name: 'Announcements, 1' })).toBeTruthy();
+    const trip = screen.getByRole('region', { name: 'Carolina Fall Invitational' });
+    expect(within(trip).getByText('Next trip')).toBeTruthy();
+    expect(within(trip).getByRole('img', { name: '20' })).toBeTruthy();
     expect(within(trip).getByText('days to go')).toBeTruthy();
     expect(within(trip).getByText('You’re traveling')).toBeTruthy();
-    // Two events to accept and three open tasks; the post waiting on them is in its own tile.
+    // Two events to accept and three open tasks; the post waiting on them is in its own card.
     const queue = screen.getByRole('region', { name: 'Your queue' });
     expect(within(queue).getByText('5 to do')).toBeTruthy();
     expect(within(queue).getByRole('button', { name: 'Accept Team dinner' })).toBeTruthy();
-    expect(within(queue).getByRole('button', { name: 'Show all 5' })).toBeTruthy();
-    expect(within(screen.getByRole('region', { name: 'Latest post' })).getByRole('button', { name: 'Got it' })).toBeTruthy();
+    const post = screen.getByRole('region', { name: 'Latest post' });
+    expect(within(post).getByRole('button', { name: 'Got it' })).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'Next 7 days' })).getByText('Short-game block')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Updates' })).toBeTruthy();
-    expect(within(screen.getByRole('region', { name: 'Files' })).getByText('Pairings and tee times')).toBeTruthy();
+    // SPEC 3.4: the newest three updates and a player's newest file are folded into Latest post.
+    expect(post.querySelectorAll('.ch-hn-upd li')).toHaveLength(3);
+    expect(within(post).getByText('Files').closest('button')!.textContent).toContain('Pairings and tee times');
     // RSVPs are no longer Home's centre: no RSVP section, no band.
     expect(screen.queryByRole('heading', { name: 'Your RSVPs' })).toBeNull();
   });
@@ -451,11 +454,11 @@ describe('Team Hub · player', () => {
     expect(code('CH-10301')!.textContent).toMatch(/Nothing on the calendar in the next 7 days/);
   });
 
-  it('CH-10302 CH-10303 CH-10304 CH-10307 CH-10308 each empty tab says what fills it', async () => {
-    // An event this week keeps Home from being the empty page, so each tile's own empty shows.
+  it('CH-10303 CH-10304 CH-10307 CH-10308 each empty tab says what fills it', async () => {
+    // An event this week keeps Home from being the empty page, so each card's own empty shows. ("Next up" folds the
+    // updates into Latest post, SPEC 3.4: no updates means no updates list, so CH-10302's "Nothing new" is gone.)
     const d = { ...PREVIEW_HUB_PLAYER_EMPTY, week: PREVIEW_HUB_PLAYER.week };
     show(d);
-    expect(code('CH-10302')).not.toBeNull();
     // Nothing asked of the player: the queue says so.
     expect(code('CH-10303')!.textContent).toMatch(/Nothing is asked of you/);
     await tab('Tasks');
@@ -482,106 +485,86 @@ describe('Team Hub · player', () => {
 });
 
 describe('Team Hub · coach', () => {
-  it('the acknowledgement count opens who hasn’t acknowledged yet; without the names it stays a count', async () => {
-    const user = userEvent.setup();
+  it('the read margin names who hasn’t acknowledged yet; without the names it stays a count', () => {
     show(PREVIEW_HUB_COACH, writes(), 'ann');
-    const count = screen.getByRole('button', { name: '5 of 6 acknowledged' });
-    expect(count.getAttribute('aria-expanded')).toBe('false');
-    await user.click(count);
-    expect(count.getAttribute('aria-expanded')).toBe('true');
-    expect(document.getElementById(count.getAttribute('aria-controls')!)?.textContent).toBe('Not yetJonah Okafor');
+    let margin = screen.getByRole('complementary', { name: 'Who has read it' });
+    expect(within(margin).getByRole('img', { name: '5 of 6' })).toBeTruthy();
+    expect(within(margin).getByText('1 player hasn’t yet')).toBeTruthy();
+    expect([...margin.querySelectorAll('.ch-hn-names li')].map((li) => li.textContent)).toEqual(['Jonah Okafor']);
     cleanup();
     const rows = PREVIEW_HUB_COACH.announcements.rows.map((a) => ({ ...a, notAcked: null }));
     show({ ...PREVIEW_HUB_COACH, announcements: { ...PREVIEW_HUB_COACH.announcements, rows } }, writes(), 'ann');
-    expect(screen.queryByRole('button', { name: '5 of 6 acknowledged' })).toBeNull();
-    expect(screen.getByText('5 of 6 acknowledged')).toBeTruthy();
+    margin = screen.getByRole('complementary', { name: 'Who has read it' });
+    expect(margin.querySelector('.ch-hn-names')).toBeNull();
+    expect(within(margin).getByRole('img', { name: '5 of 6' })).toBeTruthy();
+    expect(within(margin).getByText('1 player hasn’t yet')).toBeTruthy();
   });
 
   it('CH-10008 several files dropped at once land with one toast that counts them; one file keeps its own name', async () => {
     const user = userEvent.setup();
     show(PREVIEW_HUB_COACH, writes(), 'docs');
-    const input = document.querySelector('.ch-hb-docs input[type="file"]') as HTMLInputElement;
+    const input = document.querySelector('.ch-hn input[type="file"]') as HTMLInputElement;
     await user.upload(input, [new File(['x'], 'A.pdf', { type: 'application/pdf' }), new File(['x'], 'B.pdf', { type: 'application/pdf' }), new File(['x'], 'C.pdf', { type: 'application/pdf' })]);
     await screen.findByText('3 files shared with the team');
     expect(screen.queryByText('A.pdf shared with the team')).toBeNull();
     expect(screen.queryByText('B.pdf shared with the team')).toBeNull();
   });
 
-  it('100101 Home: the trip, the week with replies as counts, who owes what, the newest post’s receipts and the tasks', async () => {
-    const user = userEvent.setup();
+  it('100101 Home: the trip, the week with replies as counts, who owes what, and the newest post’s receipts', async () => {
     show(PREVIEW_HUB_COACH);
     // W20 (12 Nov): no "Coach view" chip over the title; the coach knows whose page it is.
     expect(screen.queryByText('Coach view')).toBeNull();
     expect(document.querySelector('.ch-hb-role')).toBeNull();
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Home', 'Announcements1', 'Travel', 'Documents', 'Tasks1']);
-    expect(within(screen.getByRole('region', { name: 'Next trip' })).getByText('5 players traveling')).toBeTruthy();
-    // The week opens on today; a day with an event that asks players to accept shows who hasn't (owner, 2026-12-03).
+    expect(within(screen.getByRole('region', { name: 'Carolina Fall Invitational' })).getByText('5 players traveling')).toBeTruthy();
+    // A day with an event that asks players to accept shows who hasn't (owner, 2026-12-03), never going/maybe/can't.
     const week = screen.getByRole('region', { name: 'Next 7 days' });
-    await user.click(within(week).getByRole('button', { name: 'Wed 15: 1 event' }));
-    expect(hapticSpy).toHaveBeenCalledWith('select');
-    expect(within(week).getByText(/^1 not accepted/)).toBeTruthy();
-    expect(within(week).getByText(/4 accepted · 1 not accepted · 1 answered before/)).toBeTruthy();
-    expect(within(week).queryByText(/going|maybe|can’t/)).toBeNull();
+    const prep = [...week.querySelectorAll('.ch-hn-ev')].find((e) => e.textContent?.includes('Course prep'))!;
+    expect(prep.querySelector('.ch-hn-meter')!.textContent).toBe('1 not accepted');
+    expect(week.textContent).not.toMatch(/going|maybe|can’t/);
     const post = screen.getByRole('region', { name: 'Latest post' });
-    expect(within(post).getByText('of 6 acknowledged')).toBeTruthy();
-    // The chip shows the initials, so its name starts with them (label in name, dsx-09).
-    await user.click(within(post).getByRole('button', { name: 'JO, Jonah Okafor' }));
-    expect(within(post).getByText('Jonah Okafor hasn’t acknowledged it yet.')).toBeTruthy();
+    expect(within(post).getByText('5 of 6 acknowledged')).toBeTruthy();
+    // The faces of who hasn't yet are drawn beside the count, hidden from a screen reader (the count says it).
+    expect(post.querySelector('.ch-hn-faces')?.getAttribute('aria-hidden')).toBe('true');
+    expect(post.querySelector('.ch-hn-faces')?.textContent).toBe('JO');
     expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull();
-    // MAC-20: the count is the row's words, not an image inside its button.
-    expect(within(screen.getByRole('region', { name: 'Tasks' })).getByRole('button', { name: /, 3 of 5 done$/ })).toBeTruthy();
+    // Tasks are the Tasks tab's (SPEC 9.2: TasksTile retires); each row says its done count.
+    expect(screen.queryByRole('region', { name: 'Tasks' })).toBeNull();
     await tab('Tasks');
-    expect(screen.getAllByLabelText('3 of 5 done').length).toBeGreaterThan(0);
+    const waiver = screen.getAllByText('Sign travel waiver').map((e) => e.closest('.ch-hn-trow')).find(Boolean)!;
+    expect(waiver.querySelector('.ch-hn-meter')!.textContent).toBe('3 of 5');
   });
 
-  it('100101 Waiting on: whoever owes the most first, a heading sorts, a name opens what they owe', async () => {
+  it('100101 Waiting on: whoever owes the most first, and a name opens what they owe', async () => {
     const user = userEvent.setup();
     show(PREVIEW_HUB_COACH);
     const owe = screen.getByRole('region', { name: 'Waiting on' });
     // W22 (12 Nov): "6 of 6 owe something" flagged everyone, because replies due count and they are not late. The
-    // heading counts who has a late task (here one overdue task no one has finished).
-    expect(within(owe).getByText('6 with a late task')).toBeTruthy();
+    // heading counts who has a late task.
+    expect(within(owe).getByText('6 players with a late task')).toBeTruthy();
     expect(within(owe).queryByText(/owe something/)).toBeNull();
-    const names = () => within(owe).getAllByRole('rowheader').map((r) => r.textContent);
-    expect(names()[0]).toBe('Jonah Okafor');
-    await user.click(within(owe).getByRole('button', { name: /^Rounds/ }));
-    expect(within(owe).getByRole('columnheader', { name: /Rounds/ }).getAttribute('aria-sort')).toBe('ascending');
-    expect(names()[0]).toBe('Jonah Okafor');
-    await user.click(within(owe).getByRole('button', { name: /^Rounds/ }));
-    expect(names()[0]).toBe('Sofia Alvarez');
-    await user.click(within(owe).getByRole('button', { name: 'Player' }));
-    expect(names()[0]).toBe('Ava Lindqvist');
-    const jonah = within(owe).getByRole('button', { name: 'Jonah Okafor' });
+    const names = [...owe.querySelectorAll('li.ch-hn-owe .ch-hn-row__b > b')].map((b) => b.textContent);
+    expect(names[0]).toBe('Jonah Okafor');
+    const jonah = within(owe).getByRole('button', { name: /^Jonah Okafor/ });
+    expect(jonah.textContent).toContain('2 to accept · 1 post · 3 tasks · 1 late');
     expect(jonah.getAttribute('aria-expanded')).toBe('false');
     await user.click(jonah);
     expect(jonah.getAttribute('aria-expanded')).toBe('true');
-    expect(within(owe).getByText('Recovery nine')).toBeTruthy();
-    expect(within(owe).getByText('Pairings and tee times for Thursday')).toBeTruthy();
-    expect(within(owe).getByText('34 rounds in 30 days · 5 of 6 played in the last 14')).toBeTruthy();
-    await user.click(within(owe).getByRole('button', { name: /Announcements/ }));
-    expect(screen.getByRole('tab', { name: 'Announcements' }).getAttribute('aria-selected')).toBe('true');
+    const owed = [...owe.querySelectorAll('.ch-hn-owed li')].map((li) => li.textContent);
+    expect(owed).toContain('To accept: Recovery nine');
+    expect(owed).toContain('Post: Pairings and tee times for Thursday');
+    // A late task is said in words and drawn in the warn tone, never red.
+    const late = owe.querySelector('.ch-hn-owed li.is-warn')!;
+    expect(late.textContent).toMatch(/ · late$/);
   });
 
-  // W22 (12 Nov): cells read as one figure: "1 late 3" (1 late of 3 tasks) and "none in 14 days 0". Each cell is one
-  // figure now, its meaning in its heading: late tasks have a column of their own, and rounds are only the count.
-  it('W22 Waiting on: one figure a cell, its meaning in the heading, Late a column of its own', async () => {
-    const user = userEvent.setup();
-    show(PREVIEW_HUB_COACH);
-    const owe = screen.getByRole('region', { name: 'Waiting on' });
-    expect(within(owe).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Player', 'To accept', 'Posts', 'Tasks', 'Late', 'Rounds 30 d']);
-    const jonah = within(owe).getByRole('rowheader', { name: 'Jonah Okafor' }).closest('tr')!;
-    const cells = [...jonah.querySelectorAll('td')].map((td) => td.textContent);
-    expect(cells).toEqual(['2', '1', '3', '1', '0']);
-    for (const c of cells) expect(c).toMatch(/^\d+$/);
-    await user.click(within(owe).getByRole('button', { name: /^Late/ }));
-    expect(within(owe).getByRole('columnheader', { name: /Late/ }).getAttribute('aria-sort')).toBe('descending');
-    await user.click(within(owe).getByRole('button', { name: 'Jonah Okafor' }));
-    expect(owe.querySelector('.ch-hw-led__more > td')?.getAttribute('colspan')).toBe('6');
-  });
-
-  it('W22 Waiting on says nothing is late when nothing is', () => {
+  // W22 (12 Nov): "late" is its own fact; nobody is flagged when nothing is late.
+  it('W22 Waiting on flags no one as late when nothing is', () => {
     show({ ...PREVIEW_HUB_COACH, ledger: PREVIEW_HUB_COACH.ledger!.map((r) => ({ ...r, tasks: r.tasks?.map((t) => ({ ...t, late: false })) ?? null })) });
-    expect(within(screen.getByRole('region', { name: 'Waiting on' })).getByText('Nothing late')).toBeTruthy();
+    const owe = screen.getByRole('region', { name: 'Waiting on' });
+    expect(within(owe).queryByText(/with a late task/)).toBeNull();
+    expect(owe.querySelector('.ch-hn-row__b .is-warn')).toBeNull();
+    expect(owe.textContent).not.toMatch(/\blate\b/);
   });
 
   it('CH-10101 CH-10109 CH-10102 CH-10402 101201 posting: a headline, a message (the server requires one), an audience; the post keeps its text when it fails (CH-10005)', async () => {
@@ -673,11 +656,15 @@ describe('Team Hub · coach', () => {
   });
 
   it('CH-10208 CH-1209 the team list beside another failed read: the page notice names both and no second notice is drawn', () => {
-    show({ ...PREVIEW_HUB_COACH, players: [], playersError: true, updates: { rows: [], error: true } });
+    // A roster that failed leaves the ledger empty too (loadTeamHub).
+    show({ ...PREVIEW_HUB_COACH, players: [], playersError: true, ledger: [], updates: { rows: [], error: true } });
     expect(code('CH-1209')!.textContent).toMatch(/Updates and the team list didn’t load/);
-    expect(code('CH-10208')).toBeNull();
-    // Waiting on keeps its heading and says why it is empty, without a notice of its own.
-    expect(within(screen.getByRole('region', { name: 'Waiting on' })).getByText(/once the team list loads/)).toBeTruthy();
+    // Waiting on keeps its heading and says the team list didn't load (SPEC 8), without a Try again of its own; the page
+    // draws no second team-list notice under its head.
+    const owe = screen.getByRole('region', { name: 'Waiting on' });
+    expect(owe.textContent).toMatch(/Couldn’t load the team list/);
+    expect(within(owe).queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect([...document.querySelectorAll('[data-ch-code="CH-10208"]')].filter((e) => !owe.contains(e))).toHaveLength(0);
   });
 
   it('CH-10208 a player never gets the team-list notice, and a coach whose roster loaded does not either', () => {
@@ -950,7 +937,7 @@ describe('Team Hub · coach', () => {
     let release: (v: { success: boolean }) => void = () => {};
     const up = vi.fn(() => new Promise<{ success: boolean }>((r) => (release = r)));
     show(PREVIEW_HUB_COACH, writes({ uploadDocument: up }), 'docs');
-    const input = document.querySelector('.ch-hb-docs input[type="file"]') as HTMLInputElement;
+    const input = document.querySelector('.ch-hn input[type="file"]') as HTMLInputElement;
     await user.upload(input, new File(['x'], 'Local rules.pdf', { type: 'application/pdf' }));
     await expectCode('CH-10401', /Uploading/);
     expect(up).toHaveBeenCalledWith(expect.objectContaining({ teamId: 't1', folder: null }));
@@ -962,7 +949,7 @@ describe('Team Hub · coach', () => {
     const user = userEvent.setup();
     const w = show(PREVIEW_HUB_COACH, writes({ deleteDocument: refuse() }), 'ann');
     await user.click(screen.getAllByRole('button', { name: /More for Short-game block/ })[0]!);
-    await user.click(await screen.findByRole('menuitem', { name: 'Delete announcement' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     expect(hapticSpy).toHaveBeenCalledWith('warning');
     await expectCode('CH-10501', /acknowledgements go with it\. This can’t be undone\./);
     // NP-05: an alert that names the item, its focus on Cancel so Enter never deletes.
@@ -970,10 +957,9 @@ describe('Team Hub · coach', () => {
     await waitFor(() => expect(document.activeElement).toBe(within(ask).getByRole('button', { name: 'Cancel' })));
     await user.click(within(ask).getByRole('button', { name: 'Cancel' }));
     await tab('Tasks');
-    await user.click(screen.getByRole('button', { name: 'More for Sign travel waiver' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Delete task' }));
+    await deleteTaskRow(user, 'Sign travel waiver');
     await expectCode('CH-10502', /players’ lists, done or not\. This can’t be undone\./);
-    await user.click(screen.getByRole('button', { name: 'Delete task' }));
+    await user.click(await confirmButton('Delete task'));
     expect(w.deleteTask).toHaveBeenCalledWith('t1');
     await waitFor(() => expect(screen.queryByText('Sign travel waiver')).toBeNull());
     await tab('Documents');
@@ -989,16 +975,16 @@ describe('Team Hub · coach', () => {
   it('CH-10504 CH-10009 CH-10013 deleting a trip asks first; a refusal keeps it; a refused edit keeps the sheet', async () => {
     const user = userEvent.setup();
     const w = show(PREVIEW_HUB_COACH, writes({ deleteTrip: refuse(), editTrip: refuse() }), 'travel');
-    await user.click(screen.getByRole('button', { name: 'More for Seahawk Intercollegiate' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Delete trip' }));
+    // A later trip carries its own Delete; Edit trip is on the trip Travel shows (SPEC 5).
+    await user.click(screen.getByRole('button', { name: 'Delete Seahawk Intercollegiate' }));
     await expectCode('CH-10504', /expenses and budgets are deleted with it/);
     expect(w.deleteTrip).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Delete trip' }));
+    await user.click(await confirmButton('Delete trip'));
     await expectCode('CH-10009', /Couldn’t delete Seahawk Intercollegiate/);
     expect(screen.getByText('Seahawk Intercollegiate')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    await user.click(screen.getByRole('button', { name: 'More for Seahawk Intercollegiate' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Edit trip' }));
+    await user.click(screen.getByRole('button', { name: /^Seahawk Intercollegiate/ }));
+    await user.click(within(document.querySelector<HTMLElement>('.ch-hn-focal')!).getByRole('button', { name: 'Edit trip' }));
     await user.click(within(await screen.findByRole('dialog', { name: 'Edit trip' })).getByRole('button', { name: 'Save changes' }));
     await expectCode('CH-10013', /Couldn’t update Seahawk Intercollegiate/);
     expect(w.editTrip).toHaveBeenCalledWith(expect.objectContaining({ id: 'sea', departDate: '2026-11-14', departTime: '11:00', returnDate: '2026-11-16' }));
@@ -1015,7 +1001,8 @@ describe('Team Hub · coach', () => {
 
   it('CH-10201 the coach’s failed reads', () => {
     show(PREVIEW_HUB_COACH_FAILED);
-    expect(code('CH-10201')!.textContent).toMatch(/The next 7 days didn’t load/);
+    // SPEC 8's words: "Couldn't load {what}."
+    expect(code('CH-10201')!.textContent).toMatch(/Couldn’t load the next 7 days/);
   });
 
   it('CH-10309 no team: coach and player each get their own words', async () => {
@@ -1168,7 +1155,8 @@ describe('Team Hub · the loader', () => {
   it('C-20 a capped task list says so', () => {
     const rows = PREVIEW_HUB_COACH.tasks.rows;
     show({ ...PREVIEW_HUB_COACH, tasks: { rows, error: false, total: rows.length + 40 } }, writes(), 'tasks');
-    expect(screen.getByText(`Showing the ${rows.length} latest due of ${rows.length + 40} tasks.`)).toBeTruthy();
+    // The list's heading says how many of how many it shows.
+    expect(within(screen.getByRole('region', { name: 'Tasks' })).getByText(`${rows.length} of ${rows.length + 40}`)).toBeTruthy();
   });
 
   it('a coach’s RSVPs section lists only this week’s events that require an RSVP; the trip builder still sees every event (owner, 2026-10-08)', async () => {
@@ -1338,6 +1326,15 @@ const openRowMenu = async (user: User, name: RegExp | string, item: string) => {
   await user.click(screen.getAllByRole('button', { name })[0]!);
   await user.click(await screen.findByRole('menuitem', { name: item }));
 };
+/** A coach's task row opens to its Delete task ("Next up" Tasks, SPEC 7); the question that follows asks with its own. */
+const deleteTaskRow = async (user: User, title: string) => {
+  const row = screen.getAllByText(title).map((e) => e.closest<HTMLElement>('.ch-hn-trow')).find(Boolean)!;
+  if (row.querySelector(':scope > button')!.getAttribute('aria-expanded') !== 'true') await user.click(row.querySelector<HTMLElement>(':scope > button')!);
+  await user.click(within(row).getByRole('button', { name: 'Delete task' }));
+};
+/** A post's title on Announcements: the lead post's heading or an earlier post's title line ("Next up", SPEC 4). */
+const postTitle = (name: string) => screen.queryAllByText(name).find((e) => e.matches('.ch-hn-post__t, .ch-hn-op__t') && !e.closest('[data-leaving]')) ?? null;
+const confirmButton = async (name: string) => within(await screen.findByRole('alertdialog')).getByRole('button', { name });
 const reopen = async (user: User, opener: string, dialogName: string, field: string) => {
   await user.click(screen.getByRole('button', { name: opener }));
   return (within(await screen.findByRole('dialog', { name: dialogName })).getByRole('textbox', { name: field }) as HTMLInputElement).value;
@@ -1523,7 +1520,7 @@ const scenarios: Scenario[] = [
     failed: /Couldn’t upload Local rules\.pdf/,
     done: 'Local rules.pdf shared with the team',
     drive: async (user) => {
-      await user.upload(document.querySelector('.ch-hb-docs input[type="file"]') as HTMLInputElement, new File(['x'], 'Local rules.pdf', { type: 'application/pdf' }));
+      await user.upload(document.querySelector('.ch-hn input[type="file"]') as HTMLInputElement, new File(['x'], 'Local rules.pdf', { type: 'application/pdf' }));
     },
     notYet: () => expect(router.refresh).not.toHaveBeenCalled(),
     landed: async () => {
@@ -1541,7 +1538,7 @@ const scenarios: Scenario[] = [
     failed: /Couldn’t save the announcement/,
     done: `Saved “${SHORT_GAME_EDITED}”`,
     drive: async (user) => {
-      await openRowMenu(user, new RegExp(`More for ${SHORT_GAME}`), 'Edit announcement');
+      await openRowMenu(user, new RegExp(`More for ${SHORT_GAME}`), 'Edit');
       const d = within(await screen.findByRole('dialog', { name: 'Edit announcement' }));
       await user.clear(d.getByRole('textbox', { name: 'Headline' }));
       await user.type(d.getByRole('textbox', { name: 'Headline' }), SHORT_GAME_EDITED);
@@ -1551,13 +1548,13 @@ const scenarios: Scenario[] = [
       // The words stay in the sheet, and the card still says what was posted.
       expect(dialogOpen()).toBe(true);
       expect((screen.getByRole('textbox', { name: 'Headline' }) as HTMLInputElement).value).toBe(SHORT_GAME_EDITED);
-      expect(screen.queryByRole('heading', { level: 3, name: SHORT_GAME_EDITED })).toBeNull();
+      expect(postTitle(SHORT_GAME_EDITED)).toBeNull();
       expect(router.refresh).not.toHaveBeenCalled();
     },
     landed: async () => {
       await waitFor(() => expect(dialogOpen()).toBe(false));
-      expect(screen.getByRole('heading', { level: 3, name: SHORT_GAME_EDITED })).toBeTruthy();
-      expect(screen.queryByRole('heading', { level: 3, name: SHORT_GAME })).toBeNull();
+      expect(postTitle(SHORT_GAME_EDITED)).not.toBeNull();
+      expect(postTitle(SHORT_GAME)).toBeNull();
       await refreshed();
     },
   },
@@ -1570,17 +1567,17 @@ const scenarios: Scenario[] = [
     failed: new RegExp(`Couldn’t delete “${SHORT_GAME}”`),
     done: `Deleted “${SHORT_GAME}”`,
     drive: async (user) => {
-      await openRowMenu(user, new RegExp(`More for ${SHORT_GAME}`), 'Delete announcement');
+      await openRowMenu(user, new RegExp(`More for ${SHORT_GAME}`), 'Delete');
       await user.click(screen.getByRole('button', { name: 'Delete announcement' }));
     },
     notYet: () => {
       expect(dialogOpen()).toBe(true);
-      expect(screen.getByRole('heading', { level: 3, name: SHORT_GAME })).toBeTruthy();
+      expect(postTitle(SHORT_GAME)).not.toBeNull();
       expect(router.refresh).not.toHaveBeenCalled();
     },
     landed: async () => {
       await waitFor(() => expect(dialogOpen()).toBe(false));
-      expect(screen.queryByRole('heading', { level: 3, name: SHORT_GAME })).toBeNull();
+      expect(postTitle(SHORT_GAME)).toBeNull();
       await refreshed();
     },
   },
@@ -1593,8 +1590,8 @@ const scenarios: Scenario[] = [
     failed: /Couldn’t delete Sign travel waiver/,
     done: 'Deleted Sign travel waiver',
     drive: async (user) => {
-      await openRowMenu(user, 'More for Sign travel waiver', 'Delete task');
-      await user.click(screen.getByRole('button', { name: 'Delete task' }));
+      await deleteTaskRow(user, 'Sign travel waiver');
+      await user.click(await confirmButton('Delete task'));
     },
     notYet: () => {
       expect(dialogOpen()).toBe(true);
@@ -1684,7 +1681,7 @@ describe('Team Hub · every write, by the button and by the failure toast’s Re
       .mockResolvedValueOnce({ success: false, error: 'nope' })
       .mockImplementationOnce(() => new Promise<{ success: boolean }>((r) => (release = r)));
     show(PREVIEW_HUB_COACH, writes({ uploadDocument: up }), 'docs');
-    await user.upload(document.querySelector('.ch-hb-docs input[type="file"]') as HTMLInputElement, new File(['x'], 'Local rules.pdf', { type: 'application/pdf' }));
+    await user.upload(document.querySelector('.ch-hn input[type="file"]') as HTMLInputElement, new File(['x'], 'Local rules.pdf', { type: 'application/pdf' }));
     await expectCode('CH-10008');
     expect(code('CH-10401')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
@@ -1896,8 +1893,9 @@ describe('Team Hub · roles, states and layout', () => {
     expect(screen.queryByRole('button', { name: /^Accept / })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull();
     await tab('Tasks');
-    expect(screen.getAllByLabelText('3 of 5 done').length).toBeGreaterThan(0);
+    expect(screen.getByText('3 of 5')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Sign travel waiver' })).toBeNull();
+    expect(screen.queryByRole('button', { pressed: false })).toBeNull();
   });
 
   it('CH-10202 CH-10306 CH-10305 100410 the page is empty only when every read answered and was empty: a failed Updates read still says so, and an update to read is shown', () => {
@@ -1981,7 +1979,7 @@ describe('Team Hub · roles, states and layout', () => {
     expect(tabs.map((t) => t.tabIndex)).toEqual(tabs.map((_, i) => (i === 0 ? 0 : -1)));
     tabs[0]!.focus();
     await user.keyboard('{ArrowRight}');
-    expect(selected()).toBe(screen.getByRole('tab', { name: 'Announcements' }));
+    expect(selected()).toBe(screen.getByRole('tab', { name: tabName('Announcements') }));
     expect(document.activeElement).toBe(selected());
     expect(hapticSpy).toHaveBeenCalledWith('select');
     await user.keyboard('{End}');
@@ -2029,9 +2027,9 @@ describe('Team Hub · premium pass (P010)', () => {
     const user = userEvent.setup();
     window.history.replaceState(null, '', '/golf/dashboard/team-hub');
     show(PREVIEW_HUB_COACH);
-    await user.click(screen.getByRole('tab', { name: 'Travel' }));
+    await user.click(screen.getByRole('tab', { name: tabName('Travel') }));
     await waitFor(() => expect(window.location.search).toBe('?tab=travel'));
-    await user.click(screen.getByRole('tab', { name: 'Home' }));
+    await user.click(screen.getByRole('tab', { name: tabName('Home') }));
     await waitFor(() => expect(window.location.search).toBe(''));
   });
 
@@ -2039,10 +2037,10 @@ describe('Team Hub · premium pass (P010)', () => {
     const user = userEvent.setup();
     show(PREVIEW_HUB_COACH);
     expect(screen.getByRole('button', { name: 'New announcement' })).toBeTruthy();
-    await user.click(screen.getByRole('tab', { name: 'Travel' }));
+    await user.click(screen.getByRole('tab', { name: tabName('Travel') }));
     expect(screen.getAllByRole('button', { name: 'Plan a trip' })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'New announcement' })).toBeNull();
-    await user.click(screen.getByRole('tab', { name: 'Tasks' }));
+    await user.click(screen.getByRole('tab', { name: tabName('Tasks') }));
     expect(screen.getByRole('button', { name: 'Assign a task' })).toBeTruthy();
     cleanup();
     show({ ...PREVIEW_HUB_COACH, trips: { rows: [], error: true } }, writes(), 'travel');
@@ -2057,18 +2055,24 @@ describe('Team Hub · premium pass (P010)', () => {
     expect(key.tabIndex).toBe(0);
   });
 
-  it('A1 A3 the next trip is the paper pass; announcements read as an edited page with the coach’s read margin', async () => {
+  it('A1 A3 the next trip is the forest card; announcements read as an edited page with the coach’s read margin', async () => {
     const user = userEvent.setup();
     show(PREVIEW_HUB_COACH, writes(), 'travel');
-    const passes = document.querySelectorAll('.ch-hb-pass');
-    expect(passes[0]!.classList.contains('is-next')).toBe(true);
-    expect([...passes].slice(1).some((p) => p.classList.contains('is-next'))).toBe(false);
-    // D4: the big pass doesn't repeat Departs and Stay beside its plan.
-    expect(within(passes[0] as HTMLElement).queryByText('Departs')).toBeNull();
-    await user.click(screen.getByRole('tab', { name: 'Announcements' }));
-    const anns = document.querySelectorAll('.ch-hb-ann');
-    expect(anns[0]!.classList.contains('is-lead')).toBe(true);
-    expect(anns[1]!.classList.contains('is-older')).toBe(true);
+    // One forest card, the trip Travel opens on (the next, or the one opened last this visit, SPEC 5); the other trip
+    // is a plain row under Later trips.
+    const focal = document.querySelectorAll('.ch-hn-focal');
+    expect(focal).toHaveLength(1);
+    const shown = focal[0]!.querySelector('[id^="ch-hn-trip-"]')!.textContent!;
+    expect(['Carolina Fall Invitational', 'Seahawk Intercollegiate']).toContain(shown);
+    const other = shown === 'Carolina Fall Invitational' ? 'Seahawk Intercollegiate' : 'Carolina Fall Invitational';
+    expect(within(screen.getByRole('region', { name: 'Later trips' })).getByText(other)).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Later trips' })).queryByText(shown)).toBeNull();
+    await user.click(screen.getByRole('tab', { name: tabName('Announcements') }));
+    // The lead post, then the earlier posts as a list; the coach's read margin beside the lead.
+    const lead = document.querySelector('.ch-hn-post')!;
+    expect(lead.classList.contains('has-margin')).toBe(true);
+    expect(document.querySelectorAll('.ch-hn-op')).toHaveLength(2);
+    expect(lead.compareDocumentPosition(document.querySelector('.ch-hn-op')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('complementary', { name: 'Who has read it' }).textContent).toMatch(/of/);
   });
 });
@@ -2124,18 +2128,18 @@ describe('Team Hub · phone', () => {
     const owe = screen.getByRole('region', { name: 'Waiting on' });
     expect(within(owe).queryByRole('table')).toBeNull();
     const jonah = within(owe).getByRole('button', { name: /^Jonah Okafor/ });
-    expect(jonah.textContent).toMatch(/2 to accept · 1 post · 3 tasks, 1 late/);
+    expect(jonah.textContent).toMatch(/2 to accept · 1 post · 3 tasks · 1 late/);
     await user.click(jonah);
-    expect(within(owe).getByText('Recovery nine')).toBeTruthy();
-    cleanup();
-    show({ ...PREVIEW_HUB_COACH, rsvps: { ...PREVIEW_HUB_COACH.rsvps, rows: PREVIEW_HUB_COACH.rsvps.rows.map((r) => ({ ...r, counts: { going: 0, maybe: 0, no: 0, none: 0 } })) } });
-    await user.click(screen.getByRole('button', { name: 'Wed 15: 1 event' }));
-    expect(screen.getAllByText('No one invited').length).toBeGreaterThan(0);
+    expect(within(owe).getByText('To accept: Recovery nine')).toBeTruthy();
+    // The cards stack in Home's order: the focal card, Waiting on, the next 7 days, the latest post (SPEC 3).
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.querySelector('.ch-hn-cols')).toBeNull();
+    expect([...panel.querySelectorAll('.ch-hn-stack > *')].map((c) => c.querySelector('h2, .ch-hn-kick')?.textContent)).toEqual(['Next trip', 'Waiting on', 'Next 7 days', 'Latest post']);
   });
 
   it('F-53 an event no one is invited to draws no empty reply bar', () => {
     show({ ...PREVIEW_HUB_COACH, rsvps: { ...PREVIEW_HUB_COACH.rsvps, rows: PREVIEW_HUB_COACH.rsvps.rows.map((r) => ({ ...r, counts: { going: 0, maybe: 0, no: 0, none: 0 } })) } });
-    expect(document.querySelectorAll('.ch-hb-rsvp__bar')).toHaveLength(0);
+    expect(screen.getByRole('region', { name: 'Next 7 days' }).querySelectorAll('.ch-hn-meter')).toHaveLength(0);
   });
 });
 
@@ -2268,8 +2272,10 @@ describe('Team Hub · Edit an announcement', () => {
   it('101501 an edit starts from the post, offers only headline, message and acknowledgement, and sends the post’s id, the new words and its urgency as posted; the card shows it at once', async () => {
     const user = userEvent.setup();
     const w = show(PREVIEW_HUB_COACH, writes(), 'ann');
-    expect(screen.getByRole('button', { name: '5 of 6 acknowledged' })).toBeTruthy();
-    await openRowMenu(user, /More for Pairings and tee times for Thursday/, 'Edit announcement');
+    const margin = () => screen.getByRole('complementary', { name: 'Who has read it' });
+    expect(within(margin()).getByText('Acknowledged')).toBeTruthy();
+    expect(within(margin()).getByRole('img', { name: '5 of 6' })).toBeTruthy();
+    await openRowMenu(user, /More for Pairings and tee times for Thursday/, 'Edit');
     const dialog = within(await screen.findByRole('dialog', { name: 'Edit announcement' }));
     const headline = () => dialog.getByRole('textbox', { name: 'Headline' }) as HTMLInputElement;
     const message = () => dialog.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
@@ -2300,8 +2306,9 @@ describe('Team Hub · Edit an announcement', () => {
     // The card says what was saved: the headline, the message, and read (not acknowledged) receipts.
     expect(screen.getByRole('heading', { level: 3, name: 'Tee times moved to 8:50' })).toBeTruthy();
     expect(screen.getByText('Warm-up at 7:40.')).toBeTruthy();
-    expect(screen.getByText('5 of 6 read')).toBeTruthy();
-    expect(screen.queryByText('5 of 6 acknowledged')).toBeNull();
+    expect(within(margin()).getByText('Read')).toBeTruthy();
+    expect(within(margin()).queryByText('Acknowledged')).toBeNull();
+    expect(within(margin()).getByRole('img', { name: '5 of 6' })).toBeTruthy();
     expect(router.refresh).toHaveBeenCalled();
   });
 
@@ -2315,7 +2322,7 @@ describe('Team Hub · Edit an announcement', () => {
     await user.click(dialog.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(dialogOpen()).toBe(false));
 
-    await openRowMenu(user, /More for Pairings and tee times for Thursday/, 'Edit announcement');
+    await openRowMenu(user, /More for Pairings and tee times for Thursday/, 'Edit');
     dialog = within(await screen.findByRole('dialog', { name: 'Edit announcement' }));
     const headline = () => dialog.getByRole('textbox', { name: 'Headline' }) as HTMLInputElement;
     await user.type(headline(), ' (moved)');
@@ -2328,7 +2335,7 @@ describe('Team Hub · Edit an announcement', () => {
     await user.click(dialog.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(dialogOpen()).toBe(false));
 
-    await openRowMenu(user, /More for Pairings and tee times for Thursday/, 'Edit announcement');
+    await openRowMenu(user, /More for Pairings and tee times for Thursday/, 'Edit');
     dialog = within(await screen.findByRole('dialog', { name: 'Edit announcement' }));
     expect(headline().value).toBe('Pairings and tee times for Thursday');
     await user.click(dialog.getByRole('button', { name: 'Cancel' }));
@@ -2342,7 +2349,7 @@ describe('Team Hub · Edit an announcement', () => {
     let release: (v: { success: boolean }) => void = () => {};
     const save = vi.fn(() => new Promise<{ success: boolean }>((r) => (release = r)));
     show(PREVIEW_HUB_COACH, writes({ editAnnouncement: save }), 'ann');
-    await openRowMenu(user, new RegExp(`More for ${SHORT_GAME}`), 'Edit announcement');
+    await openRowMenu(user, new RegExp(`More for ${SHORT_GAME}`), 'Edit');
     const dialog = within(await screen.findByRole('dialog', { name: 'Edit announcement' }));
     // A post that asks for no acknowledgement opens with the switch off, and is saved as it was.
     expect((dialog.getByRole('switch', { name: 'Ask players to acknowledge' }) as HTMLInputElement).checked).toBe(false);
@@ -2901,12 +2908,12 @@ function showFocus(data: ChTeamHub, opts: { tab?: ChHubTab; focusTask?: string; 
 describe('GAP-S-26 · a link to a removed task or trip says so', () => {
   it('a task that is gone: its tab opens with "That task was removed"', async () => {
     const { user } = showFocus(PREVIEW_HUB_PLAYER, { focusTask: 'gone' });
-    expect(screen.getByRole('tab', { name: 'Tasks', selected: true })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: tabName('Tasks'), selected: true })).toBeTruthy();
     expect(code('CH-10390')!.textContent).toContain('That task was removed');
     expect(code('CH-10390')!.textContent).toContain('It’s no longer on your list.');
     // Leaving the tab forgets the link.
-    await user.click(screen.getByRole('tab', { name: 'Home' }));
-    await user.click(screen.getByRole('tab', { name: 'Tasks' }));
+    await user.click(screen.getByRole('tab', { name: tabName('Home') }));
+    await user.click(screen.getByRole('tab', { name: tabName('Tasks') }));
     expect(code('CH-10390')).toBeNull();
   });
 

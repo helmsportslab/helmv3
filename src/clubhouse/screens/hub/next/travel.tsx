@@ -1,61 +1,37 @@
-"use client";
+'use client';
 
 /**
  * Team Hub "Next up", Travel (docs/clubhouse/team-hub SPEC 5): the chosen trip in forest, its itinerary (three facts and
  * the day by day), the travelers (coach), and the later trips. The trip opened is remembered for the visit.
  */
-import {
-  Bed,
-  Bus,
-  ChevronRight,
-  Clock,
-  Plane,
-  Trash2,
-  Users,
-} from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import type { ChHubTrip, ChHubTripEvent } from "../../../data/hub";
-import { Button } from "../../../ui/Button";
-import { EmptyState } from "../../../ui/States";
-import { Icon } from "../../../ui/Icon";
-import { InlineNotice } from "../../../ui/Notices";
-import { haptic } from "../../../lib/haptics";
-import { useChReducedMotion } from "../../../lib/reduced-motion";
-import { HubCard, HubFailed, HubSquare, HubStep } from "./cards";
-import { HubFigure } from "./HubFigure";
-import { TripFocal } from "./home";
-import type { HubNextProps } from "./types";
+import { Bed, Bus, ChevronRight, Clock, Plane, Trash2, Users } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import type { ChHubTrip, ChHubTripEvent } from '../../../data/hub';
+import { Button } from '../../../ui/Button';
+import { EmptyState } from '../../../ui/States';
+import { Icon } from '../../../ui/Icon';
+import { InlineNotice } from '../../../ui/Notices';
+import { haptic } from '../../../lib/haptics';
+import { plural } from '../../../lib/plural';
+import { useChReducedMotion } from '../../../lib/reduced-motion';
+import { HubCard, HubFailed, HubSquare, HubStep } from './cards';
+import { HubFigure } from './HubFigure';
+import { TripFocal } from './home';
+import type { HubNextProps } from './types';
 
 /** The trip's calendar days from the trip builder's events (coach today; OPEN-DECISIONS 9 widens it to players). */
-function tripDays(
-  t: ChHubTrip,
-  events: ReadonlyArray<ChHubTripEvent>,
-): Array<{ date: string; label: string; rows: ChHubTripEvent[] }> {
+function tripDays(t: ChHubTrip, events: ReadonlyArray<ChHubTripEvent>): Array<{ date: string; label: string; rows: ChHubTripEvent[] }> {
   if (!t.departDate) return [];
   const end = t.returnDate ?? t.departDate;
-  const inSpan = events.filter(
-    (e) => e.date <= end && (e.endDate ?? e.date) >= t.departDate!,
-  );
+  const inSpan = events.filter((e) => e.date <= end && (e.endDate ?? e.date) >= t.departDate!);
   const byDay = new Map<string, ChHubTripEvent[]>();
   for (const e of inSpan) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
-  return [...byDay.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, rows]) => ({ date, label: rows[0]!.label, rows }));
+  return [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, rows]) => ({ date, label: rows[0]!.label, rows }));
 }
 
-function Itinerary({
-  t,
-  p,
-  order,
-}: {
-  t: ChHubTrip;
-  p: HubNextProps;
-  order: number;
-}) {
-  const coach = p.data.role === "coach";
-  const days = p.data.tripEvents.error
-    ? []
-    : tripDays(t, p.data.tripEvents.rows);
+function Itinerary({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: number }) {
+  const coach = p.data.role === 'coach';
+  const days = p.data.tripEvents.error ? [] : tripDays(t, p.data.tripEvents.rows);
   const facts: Array<[typeof Bus, string | null, string | null]> = [
     [Bus, t.depart, t.from],
     [Bed, t.hotel, t.hotel ? t.destination : null],
@@ -64,25 +40,12 @@ function Itinerary({
   const missing = !t.hotel && !t.depart;
   return (
     <HubStep order={order}>
-      <HubCard
-        title="Itinerary"
-        id={`ch-hn-itin-${t.id}`}
-        aside={<span className="ch-hn-aside ch-num">{t.dates}</span>}
-      >
+      <HubCard title="Itinerary" id={`ch-hn-itin-${t.id}`} aside={<span className="ch-hn-aside ch-num">{t.dates}</span>}>
         {missing ? (
           <div className="ch-hn-quiet ch-hn-quiet--act">
-            <span>
-              {coach
-                ? "Add the hotel and bus time and players see them here."
-                : "Your coaches haven’t added the hotel and bus time yet."}
-            </span>
+            <span>{coach ? 'Add the hotel and bus time and players see them here.' : 'Your coaches haven’t added the hotel and bus time yet.'}</span>
             {coach && p.onEditTrip ? (
-              <Button
-                data-ctl="CTL-P010-097"
-                size="sm"
-                variant="secondary"
-                onClick={() => p.onEditTrip!(t)}
-              >
+              <Button data-ctl="CTL-P010-097" size="sm" variant="secondary" onClick={() => p.onEditTrip!(t)}>
                 Edit trip
               </Button>
             ) : null}
@@ -119,11 +82,11 @@ function Itinerary({
           </ol>
         )}
         {[
-          t.uniform && ["Uniform", t.uniform],
-          t.gear && ["Gear", t.gear],
-          t.rooms && ["Rooms", t.rooms],
-          t.flight && ["Flight", t.flight],
-          t.notes && ["Notes", t.notes],
+          t.uniform && ['Uniform', t.uniform],
+          t.gear && ['Gear', t.gear],
+          t.rooms && ['Rooms', t.rooms],
+          t.flight && ['Flight', t.flight],
+          t.notes && ['Notes', t.notes],
         ]
           .filter((x): x is [string, string] => !!x)
           .map(([k, v]) => (
@@ -137,20 +100,10 @@ function Itinerary({
   );
 }
 
-function Travelers({
-  t,
-  p,
-  order,
-}: {
-  t: ChHubTrip;
-  p: HubNextProps;
-  order: number;
-}) {
+function Travelers({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: number }) {
   const going = t.travelers ?? [];
   const ids = new Set(t.travelerIds ?? []);
-  const notGoing = t.travelerIds
-    ? p.data.players.filter((x) => !ids.has(x.id)).map((x) => x.name)
-    : [];
+  const notGoing = t.travelerIds ? p.data.players.filter((x) => !ids.has(x.id)).map((x) => x.name) : [];
   const total = p.data.players.length || going.length;
   return (
     <HubStep order={order}>
@@ -159,12 +112,7 @@ function Travelers({
         id={`ch-hn-trav-${t.id}`}
         aside={
           p.onEditTrip ? (
-            <Button
-              data-ctl="CTL-P010-098"
-              size="sm"
-              variant="ghost"
-              onClick={() => p.onEditTrip!(t)}
-            >
+            <Button data-ctl="CTL-P010-098" size="sm" variant="ghost" onClick={() => p.onEditTrip!(t)}>
               Edit
             </Button>
           ) : null
@@ -188,9 +136,7 @@ function Travelers({
                 ))}
               </ul>
             ) : null}
-            {notGoing.length ? (
-              <p className="ch-hn-meta">Not traveling: {notGoing.join(", ")}</p>
-            ) : null}
+            {notGoing.length ? <p className="ch-hn-meta">Not traveling: {notGoing.join(', ')}</p> : null}
           </>
         )}
       </HubCard>
@@ -198,55 +144,23 @@ function Travelers({
   );
 }
 
-function LaterTrips({
-  trips,
-  current,
-  onPick,
-  p,
-}: {
-  trips: ChHubTrip[];
-  current: string;
-  onPick: (t: ChHubTrip) => void;
-  p: HubNextProps;
-}) {
+function LaterTrips({ trips, current, onPick, p }: { trips: ChHubTrip[]; current: string; onPick: (t: ChHubTrip) => void; p: HubNextProps }) {
   return (
     <HubCard title="Later trips" id="ch-hn-later">
       <ul className="ch-hn-rows">
         {trips.map((t) => (
           <li key={t.id} className="ch-hn-later">
-            <button
-              data-ctl="CTL-P010-099"
-              type="button"
-              className="ch-hn-row"
-              aria-current={t.id === current || undefined}
-              onClick={() => onPick(t)}
-            >
+            <button data-ctl="CTL-P010-099" type="button" className="ch-hn-row" aria-current={t.id === current || undefined} onClick={() => onPick(t)}>
               <HubSquare icon={Plane} soft />
               <span className="ch-hn-row__b">
                 <b>{t.name}</b>
-                <span>
-                  {[t.destination, t.dates].filter(Boolean).join(" · ")}
-                </span>
+                <span>{[t.destination, t.dates].filter(Boolean).join(' · ')}</span>
               </span>
-              {t.toGo != null ? (
-                <span className="ch-hn-aside ch-num">
-                  {t.toGo === 0
-                    ? "Today"
-                    : t.toGo === 1
-                      ? "Tomorrow"
-                      : `${t.toGo} days`}
-                </span>
-              ) : null}
+              {t.toGo != null ? <span className="ch-hn-aside ch-num">{t.toGo === 0 ? 'Today' : t.toGo === 1 ? 'Tomorrow' : plural(t.toGo, 'day')}</span> : null}
               <Icon icon={ChevronRight} size={16} className="ch-hn-cv" />
             </button>
             {p.onDeleteTrip ? (
-              <button
-                data-ctl="CTL-P010-100"
-                type="button"
-                className="ch-hn-ibtn"
-                aria-label={`Delete ${t.name}`}
-                onClick={() => p.onDeleteTrip!(t)}
-              >
+              <button data-ctl="CTL-P010-100" type="button" className="ch-hn-ibtn" aria-label={`Delete ${t.name}`} onClick={() => p.onDeleteTrip!(t)}>
                 <Icon icon={Trash2} size={16} />
               </button>
             ) : null}
@@ -261,45 +175,31 @@ function LaterTrips({
 let rememberedTrip: string | null = null;
 
 export function HubTravel({ p }: { p: HubNextProps }) {
-  const coach = p.data.role === "coach";
+  const coach = p.data.role === 'coach';
   const reduced = useChReducedMotion();
   const pool = p.upcoming.length ? p.upcoming : p.tripRows;
-  const [chosen, setChosen] = useState<string | null>(
-    () => p.tripToFocus ?? rememberedTrip,
-  );
+  const [chosen, setChosen] = useState<string | null>(() => p.tripToFocus ?? rememberedTrip);
   const trip = pool.find((t) => t.id === chosen) ?? pool[0] ?? null;
   const top = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!p.tripToFocus) return;
-    if (pool.some((t) => t.id === p.tripToFocus)) setChosen(p.tripToFocus);
+    // A trip that isn't here keeps its link, so "That trip isn't here" (CH-10391) shows until Travel is left (GAP-S-26).
+    if (!p.tripToFocus || !pool.some((t) => t.id === p.tripToFocus)) return;
+    setChosen(p.tripToFocus);
     p.onTripFocused();
     // Once, when a link names a trip.
   }, [p.tripToFocus]); // eslint-disable-line react-hooks/exhaustive-deps
   const pick = (t: ChHubTrip) => {
-    haptic("select");
+    haptic('select');
     rememberedTrip = t.id;
     setChosen(t.id);
     top.current?.scrollIntoView?.({
-      block: "start",
-      behavior: reduced ? "auto" : "smooth",
+      block: 'start',
+      behavior: reduced ? 'auto' : 'smooth',
     });
   };
-  if (p.data.trips.error)
-    return (
-      <HubFailed
-        title="Travel"
-        id="ch-hn-travel"
-        code="CH-10207"
-        what="travel"
-        covered={p.covered}
-      />
-    );
+  if (p.data.trips.error) return <HubFailed title="Travel" id="ch-hn-travel" code="CH-10207" what="travel" covered={p.covered} />;
   const notice = p.tripGone ? (
-    <InlineNotice
-      code="CH-10391"
-      title="That trip isn’t here"
-      body="It may have been removed, or it’s too far past to show in Team Hub."
-    />
+    <InlineNotice code="CH-10391" title="That trip isn’t here" body="It may have been removed, or it’s too far past to show in Team Hub." />
   ) : null;
   if (!trip) {
     return (
@@ -312,11 +212,7 @@ export function HubTravel({ p }: { p: HubNextProps }) {
           shape="time"
           shapeCount={3}
           title="No trips planned"
-          body={
-            coach
-              ? "Plan a trip and players see the itinerary here."
-              : "Trips your coaches plan show here with the bus time and hotel."
-          }
+          body={coach ? 'Plan a trip and players see the itinerary here.' : 'Trips your coaches plan show here with the bus time and hotel.'}
         />
       </div>
     );
@@ -326,13 +222,7 @@ export function HubTravel({ p }: { p: HubNextProps }) {
     <>
       <HubStep order={0}>
         <div ref={top}>
-          <TripFocal
-            key={trip.id}
-            trips={[trip]}
-            coach={coach}
-            order={0}
-            onEdit={p.onEditTrip}
-          />
+          <TripFocal key={trip.id} trips={[trip]} coach={coach} order={0} onEdit={p.onEditTrip} onDelete={p.onDeleteTrip} />
         </div>
       </HubStep>
       <Itinerary t={trip} p={p} order={1} />

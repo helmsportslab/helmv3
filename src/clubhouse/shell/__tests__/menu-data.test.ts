@@ -51,7 +51,7 @@ describe('menuTiles: SPEC 3.2', () => {
     const coach = menuTiles('coach', coachItems, { ...SHELL, pendingJoinRequests: null }, NO_BADGES, {}, NOW);
     expect(tileOf(coach, 'coachhelm')).toMatchObject({ figure: 'Ask', line: 'about your team' });
     expect(tileOf(coach, 'calendar')).toMatchObject({ figure: '—', line: 'Nothing this week' });
-    expect(tileOf(coach, 'roster')).toMatchObject({ figure: '—', line: "Everyone's in" });
+    expect(tileOf(coach, 'roster')).toMatchObject({ figure: '—', line: 'Everyone’s in' });
     expect(tileOf(coach, 'stats')).toMatchObject({ figure: '—', line: 'No rounds yet' });
     const player = menuTiles('player', playerItems, SHELL, NO_BADGES, {}, NOW);
     expect(tileOf(player, 'coachhelm')).toMatchObject({ figure: 'Ask', line: 'about your rounds' });
@@ -132,7 +132,7 @@ describe('menuUpNext: SPEC 3.1', () => {
   it('an empty week and a calendar not read say different things', () => {
     expect(menuUpNext('coach', { nextEvent: null }, NOW, TZ)).toMatchObject({ title: 'Nothing on the calendar this week', when: 'Add an event', waits: [] });
     expect(menuUpNext('player', { nextEvent: null }, NOW, TZ).when).toBeNull();
-    expect(menuUpNext('coach', {}, NOW, TZ)).toMatchObject({ title: "Calendar couldn't load", startsAt: null });
+    expect(menuUpNext('coach', {}, NOW, TZ)).toMatchObject({ title: 'Calendar couldn’t load', startsAt: null });
   });
 });
 

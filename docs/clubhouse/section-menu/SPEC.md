@@ -113,10 +113,19 @@ Row: 30pt pale-green well with glyph, label (17pt), and a trailing slot that hol
 |---------|-----|-----------|-------|
 | Menu button | Opens; the three lines become an X. Tap X closes. | — | `aria-expanded`, `aria-controls`. Menu also closes on Escape, on route change, on tap on the dimmed page edge. |
 | Up next card | Opens the event in Calendar. | — | Chips open their own targets. |
-| Tile | Opens the section. | — | Pressed: the shell press (`lib/press.ts`, scale 0.97 and a wash), no glow. |
-| Row | Opens the section. | — | Pressed: row tint. |
+| Tile | Opens the section (below). The section already open scrolls to its top, or pops its pushed screens (CH-1907). | — | Pressed: the shell press (`lib/press.ts`, scale 0.97 and a wash), no glow. |
+| Row | As a tile. | — | Pressed: row tint. |
 | More | Expands the folded rows in place; label becomes `Less`. | — | State is remembered for the session (`shell-memory.ts`). |
 | Panel | Swipe left from anywhere in it closes (thresholds in MOTION.md). | — | Focus moves to the first tile on open and back to the menu button on close. |
+
+Choosing a section (built 13 Dec 2026, when the menu became the phone's only switcher and the strip was retired;
+`shell/SectionMenu.tsx`): another section ticks the selection haptic, shows as the one switching to at once
+(`section-switch.tsx`), closes the menu, and navigates a frame later with Next's scroll off, so RouteFrame puts the
+section back where it was left (NA-3, `lib/section-scroll.ts`). A modified click is left to the link. Tiles and rows
+carry `data-ch-section` and the menu's root lists every section of the role in `data-ch-roots` (`lib/section-links.ts`),
+which the navigation classifier reads, so a switch swaps at once rather than pushing. The menu, mounted at every width,
+keeps the sections warm as the strip did (`usePrefetchTabs`, `useIdleRowsAhead`), and no link to the page on screen is
+prefetched (MAC-12).
 
 ## 6. Colour pairs used (WCAG ratio)
 

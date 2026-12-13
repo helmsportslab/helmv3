@@ -8,7 +8,6 @@ import { todayIsoInZone } from '@/lib/golf/timezone';
 import { fullName } from './season';
 import { toParOf } from '../live/model';
 import type { MenuExtra } from '../shell/menu-data';
-import { isFlagEnabled } from '@/lib/flags';
 
 export interface ChShellData {
   /** Null when the read failed: the badge hides rather than claiming zero. */
@@ -48,17 +47,11 @@ export interface ChShellData {
    */
   demo?: boolean;
   /**
-   * The phone section menu (docs/clubhouse/section-menu): `on` is the clubhouse_section_menu flag, off everywhere until
-   * Nick turns it on; with it off the section strip stays the phone's switcher. `extra` carries the reads the shell does
-   * not make yet (next event, averages, newest insight; PLACEMENT.md step 4): the preview's fixtures fill it, the live
-   * loader leaves it out and the menu draws SPEC 3's fallbacks.
+   * The phone section menu (docs/clubhouse/section-menu): `extra` carries the reads the shell does not make yet (next
+   * event, averages, newest insight; PLACEMENT.md step 4): the preview's fixtures fill it, the live loader leaves it out
+   * and the menu draws SPEC 3's fallbacks.
    */
-  sectionMenu?: { on: boolean; extra?: MenuExtra };
-  /**
-   * The phone bell's one-at-a-time sheet (docs/clubhouse/notifications): the clubhouse_bell_focus flag, off everywhere
-   * until Nick turns it on. Off, the phone bell keeps its stacks.
-   */
-  bellFocus?: boolean;
+  sectionMenu?: { extra?: MenuExtra };
 }
 
 /** A shell value whose read can fail without taking anything away: the Resume accessory and the head coach's title. */
@@ -237,9 +230,7 @@ export async function loadClubhouseShell(teamId: string | undefined, playerId?: 
     course: courseOf(courseRes),
     roundInProgress: round && playerId ? { id: round.id, course: round.course_name?.trim() || 'Your round', hole: round.current_hole ?? null, toPar: toParOf(round.golf_holes ?? []), playerId } : null,
     viewerIsHeadCoach: !!staffRes && !staffRes.error && (staffRes.data ?? []).some((row) => row.role === 'head_coach'),
-    bellFocus: isFlagEnabled('clubhouse_bell_focus'),
     ...(unknown.length ? { unknown } : {}),
-    sectionMenu: { on: isFlagEnabled('clubhouse_section_menu') },
   };
 }
 

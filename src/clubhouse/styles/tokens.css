@@ -1162,7 +1162,11 @@
   --ch-z-toast: 100;
   /* The skip link sits above a toast. */
   --ch-z-skip: 110;
-  /* Section menu (phone; docs/clubhouse/section-menu, behind clubhouse_section_menu). Ratios are on the card. */
+  /* The section bar's round keys on the green (the menu, the page's icon action, CoachHelm's wheel, the bell): a light
+     fill inside each disc, and the GolfHelm disc's drop. The bar is green in both themes, so one value serves both. */
+  --ch-bar-key-fill: rgb(255 255 255 / 0.08);
+  --ch-topbar-mark-drop: 0 1px 3px rgb(0 0 0 / 0.35);
+  /* Section menu (phone; docs/clubhouse/section-menu). Ratios are on the card. */
   --ch-menu-scrim: rgb(240 235 222 / 0.78); /* the panel's ground over the drawn-back page; flat, no live blur (OPEN-DECISIONS 10) */
   --ch-menu-card: var(--ch-bg-surface);
   --ch-menu-card-ring: rgb(28 25 18 / 0.09);
@@ -1922,6 +1926,11 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   --ch-bell-accent: #14512f;
   --ch-bell-shadow: 0 0 0 0.5px rgb(28 25 18 / 0.07), 0 1px 1px rgb(28 25 18 / 0.04), 0 2px 6px rgb(28 25 18 / 0.05), 0 10px 24px -10px rgb(28 25 18 / 0.14);
   --ch-bell-shadow-hi: 0 0 0 0.5px rgb(28 25 18 / 0.08), 0 2px 2px rgb(28 25 18 / 0.04), 0 8px 18px rgb(28 25 18 / 0.08), 0 28px 48px -18px rgb(28 25 18 / 0.26);
+  /* The green primary key's tinted drop, the quiet key's and the pill's lift, and the Go through key's drop (prototype). */
+  --ch-bell-primary-shadow: 0 1px 1px rgb(13 43 27 / 0.2), 0 4px 10px -4px rgb(13 43 27 / 0.45);
+  --ch-bell-quiet-lift: 0 1px 2px rgb(28 25 18 / 0.06);
+  --ch-bell-pill-lift: 0 1px 1px rgb(28 25 18 / 0.05);
+  --ch-bell-go-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
   --ch-bell-brief-bg: #14512f;
   --ch-bell-brief-ink: #f6f1e4;
   --ch-bell-brief-kicker: #d9e8dd;
@@ -2016,7 +2025,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
 }
 
 /*
- * Team Hub "Next up" (docs/clubhouse/team-hub, behind clubhouse_team_hub_next): the redesign's own palette, from its
+ * Team Hub "Next up" (docs/clubhouse/team-hub): the redesign's own palette, from its
  * prototype. Only .ch-hn reads these. Brass text is #644813 (7.9:1 on the card), not the prototype's #7a5a1c (5.9:1),
  * which stays a fill (SPEC 1).
  */

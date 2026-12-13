@@ -181,7 +181,6 @@ import { ChClockProvider } from '@/clubhouse/lib/use-clock';
  *   /clubhouse-preview/live ?state=busy | one | many | finished | starts | event | longnames | empty | failed | denied   (the coach's live view; P-6)
  *   /clubhouse-preview/home-player ?state=empty | norounds | noevents | failed | loading | noteam   (Theo; empty is the first-run page)
  *   /clubhouse-preview/home-player &live=practice | qualifier | stale | none   (the player's own live card; P-6)
- *   /clubhouse-preview/hub, hub-player &hub=next: Team Hub "Next up" (clubhouse_team_hub_next)
  *   /clubhouse-preview/hub, hub-player ?state=empty | failed | partial | noteam | loading | failwrites, &tab=home | ann | travel | docs | tasks   (loading draws the tab's own skeleton; partial: Announcements and Tasks didn't load)
  *   /clubhouse-preview/rounds ?state=idle | many | empty | noseason | failed | unfinished-failed | failwrites   (Jonah)
  *   /clubhouse-preview/team-rounds ?state=earlier | empty | failed | rosterfailed | noroster | loading   (the coach's Team rounds; earlier: rounds from before this season)
@@ -225,7 +224,6 @@ import { ChClockProvider } from '@/clubhouse/lib/use-clock';
  *   /clubhouse-preview/recruiting ?state=empty | nomatch | failed | loading | sparse | noteam | detail | add | edit | delete | docsfailed | failwrites | failstage | slow   (the coach; eight prospects, Mason Reilly first)
  *   /clubhouse-preview/tournaments, tournament-desk, -review, -history, -links, -compare, -lineup, -form, -live, -player ?state=loading | empty | failed | partial | thin | provisional | live, &event=, &tab=, &view=edit   (P016; preview/PreviewTournaments.tsx; tournament-player is Jonah)
  *   any screen &bell=empty | failed | slow   (the top-bar notifications feed)
- *   any screen &notif=focus   (the phone bell's one-at-a-time sheet, clubhouse_bell_focus; with &bell= for its states)
  *   any coach screen &teams=2   (a head coach on two teams: the team switcher; picking one fails here, there is no session)
  */
 export default async function ClubhousePreview({
@@ -233,7 +231,7 @@ export default async function ClubhousePreview({
   searchParams,
 }: {
   params: Promise<{ screen: string }>;
-  searchParams: Promise<{ viewer?: string; screen?: string; open?: string; read?: string; all?: string; station?: string; flag?: string; play?: string; state?: string; view?: string; date?: string; event?: string; bell?: string; new?: string; section?: string; q?: string; tab?: string; teams?: string; tone?: string; at?: string; round?: string; ask?: string; live?: string; menu?: string; notif?: string; hub?: string }>;
+  searchParams: Promise<{ viewer?: string; screen?: string; open?: string; read?: string; all?: string; station?: string; flag?: string; play?: string; state?: string; view?: string; date?: string; event?: string; bell?: string; new?: string; section?: string; q?: string; tab?: string; teams?: string; tone?: string; at?: string; round?: string; ask?: string; live?: string }>;
 }) {
   if (process.env.NODE_ENV === 'production') notFound();
   const { screen } = await params;
@@ -241,7 +239,7 @@ export default async function ClubhousePreview({
   const moved = retiredPreviewHref(screen, await searchParams);
   if (moved) redirect(moved);
   const qc = (await searchParams as { qc?: string }).qc;
-  const { viewer: viewerParam, open: openParam, read: readParam, all: allParam, play, station, state, view, date, event, bell, new: isNew, section, q, tab, teams, tone, at, round, ask, live, menu, notif } = await searchParams;
+  const { viewer: viewerParam, open: openParam, read: readParam, all: allParam, play, station, state, view, date, event, bell, new: isNew, section, q, tab, teams, tone, at, round, ask, live } = await searchParams;
   // The header lab (/clubhouse-preview/header-lab) renders a page with one of the hero tones.
   const heroTone = heroToneFrom(tone);
   const qDetail = (role: 'coach' | 'player') => {
@@ -304,11 +302,11 @@ export default async function ClubhousePreview({
     },
     hub: {
       path: '/golf/dashboard/team-hub',
-      node: state === 'loading' ? <HubSkeleton tab={parseHubTab(tab, 'coach')} /> : state === 'noteam' ? <HubNoTeam coach /> : <PreviewHub data={state === 'empty' ? PREVIEW_HUB_COACH_EMPTY : state === 'failed' ? PREVIEW_HUB_COACH_FAILED : state === 'partial' ? PREVIEW_HUB_COACH_PARTIAL : PREVIEW_HUB_COACH} state={state} tab={tab} nextUp={(await searchParams).hub === 'next'} />,
+      node: state === 'loading' ? <HubSkeleton tab={parseHubTab(tab, 'coach')} /> : state === 'noteam' ? <HubNoTeam coach /> : <PreviewHub data={state === 'empty' ? PREVIEW_HUB_COACH_EMPTY : state === 'failed' ? PREVIEW_HUB_COACH_FAILED : state === 'partial' ? PREVIEW_HUB_COACH_PARTIAL : PREVIEW_HUB_COACH} state={state} tab={tab} />,
     },
     'hub-player': {
       path: '/golf/dashboard/team-hub',
-      node: state === 'loading' ? <HubSkeleton tab={parseHubTab(tab, 'player')} /> : state === 'noteam' ? <HubNoTeam coach={false} /> : <PreviewHub data={state === 'empty' ? PREVIEW_HUB_PLAYER_EMPTY : state === 'failed' ? PREVIEW_HUB_PLAYER_FAILED : PREVIEW_HUB_PLAYER} state={state} tab={tab} nextUp={(await searchParams).hub === 'next'} />,
+      node: state === 'loading' ? <HubSkeleton tab={parseHubTab(tab, 'player')} /> : state === 'noteam' ? <HubNoTeam coach={false} /> : <PreviewHub data={state === 'empty' ? PREVIEW_HUB_PLAYER_EMPTY : state === 'failed' ? PREVIEW_HUB_PLAYER_FAILED : PREVIEW_HUB_PLAYER} state={state} tab={tab} />,
     },
     rounds: {
       path: '/golf/dashboard/rounds',
@@ -724,7 +722,7 @@ export default async function ClubhousePreview({
   const user = teams === '2' && viewer.role === 'coach' ? { ...viewer, coachTeams: [{ id: 'preview-team', name: 'Varsity', gender: 'mens' }, { id: 'preview-team-w', name: 'Varsity Women', gender: 'womens' }], canSwitchTeams: true } : viewer;
 
   return (
-    <PreviewBell state={bell} rich={notif === 'focus'} role={viewer.role === 'player' ? 'player' : 'coach'}>
+    <PreviewBell state={bell} rich role={viewer.role === 'player' ? 'player' : 'coach'}>
       {/* The phone hint from the request, as the dashboard layout passes it, so a phone's first paint is the phone layout. */}
       <ChPhoneHintProvider phone={await phoneHint()}>
       {/* The device's clock from the request's cookie, as the live shell mounts it, so Settings › Time format works here. */}
@@ -732,7 +730,7 @@ export default async function ClubhousePreview({
       <ClubhouseFrame
         userData={screen === 'coachhelm-player' || screen === 'coachhelm-views' ? { ...PREVIEW_PLAYER_USER, name: 'Jonah Okafor' } : user}
         // &round=1: the player has a round in progress (P001-C1: the dock's Resume accessory, the sidebar's card).
-        shell={{ ...PREVIEW_SHELL, ...(round ? { roundInProgress: PREVIEW_ROUND_IN_PROGRESS } : {}), ...(qc ? { askAvailable: true } : {}), ...(menu ? { sectionMenu: { on: true, extra: previewMenuExtra(viewer.role === 'player' ? 'player' : 'coach') } } : {}), ...(notif === 'focus' ? { bellFocus: true } : {}) }}
+        shell={{ ...PREVIEW_SHELL, ...(round ? { roundInProgress: PREVIEW_ROUND_IN_PROGRESS } : {}), ...(qc ? { askAvailable: true } : {}), sectionMenu: { extra: previewMenuExtra(viewer.role === 'player' ? 'player' : 'coach') } }}
         pathname={entry.path}
         // The preview's own query, as the live shell hands the frame the address's: `&section=` and a coach's `&player=` decide the phone bar (CH-1402).
         search={new URLSearchParams(Object.entries(await searchParams).filter((kv): kv is [string, string] => typeof kv[1] === 'string')).toString()}

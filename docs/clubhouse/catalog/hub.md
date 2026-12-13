@@ -96,7 +96,7 @@ Logistics first.
 | # | When | They see | How | Test |
 | --- | --- | --- | --- | --- |
 | CH-10301 | No events in the next 7 days | Home's week tile (Next 7 days, W21): "Nothing on the calendar in the next 7 days" + "Events you add show here, with who has replied." (coach, with Create event) or "Team events show here as your coaches add them." (player) | `WeekTile` | hub.test › CH-10301 |
-| CH-10302 | No updates | "Nothing new" + "Posts, trips, tasks and qualifier moves show here as they happen." | `Updates` | hub.test › CH-10302 |
+| CH-10302 | (retired 2026-12-13, with the old Updates tab) No updates: "Nothing new" | Retired: Team Hub "Next up" folds the newest updates into Latest post and draws no updates empty state (docs/clubhouse/team-hub SPEC 3.4) | (none) | (none) |
 | CH-10303 | No tasks | Player: "No tasks right now" (Tasks tab); Home's queue with nothing asked: "Nothing is asked of you". Coach: "No tasks assigned" + "Assign a task and see who has done it." | `Tasks`, `QueueTile`, `TasksTile` | hub.test › CH-10303 |
 | CH-10304 | No documents | "No documents yet" + who fills it, flush at the panel's edge under the drop zone (no card) | `Documents` | hub.test › CH-10304 |
 | CH-10305 | A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach) | "Nothing posted yet" + Plan a trip; New announcement stays the head's one primary action, not repeated in the empty (states audit b9, 2026-10-08). Only when every read answered and was empty, Updates included; a failed Updates read shows CH-10202 instead | `TeamHub` | hub.test › CH-10305 |

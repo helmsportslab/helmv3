@@ -1,5 +1,8 @@
 import type { ChShellData } from '../data/shell';
 import type { ChNavItem, ChRole } from './nav';
+import { formatClock, formatWith, isoDay, partsWith } from '../lib/dates';
+import { formatAvg, formatSigned } from '../lib/format';
+import { pluralWord } from '../lib/plural';
 import { badgeCount } from './badge-count';
 
 /**
@@ -102,18 +105,15 @@ export const MENU_MORE: Record<ChRole, readonly string[]> = {
 /** Badge text: two digits, then 99+ (matches Bell.tsx). */
 export const badgeText = (n: number): string => (n > 99 ? '99+' : String(n));
 
-const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
-const fmtAvg = (n: number) => n.toFixed(1);
+const fmtAvg = (n: number) => formatAvg(n);
 /** To par with a true minus sign; E for even. */
-export const fmtToPar = (n: number): string => (Math.abs(n) < 0.05 ? 'E' : n > 0 ? `+${n.toFixed(1)}` : `−${Math.abs(n).toFixed(1)}`);
+export const fmtToPar = (n: number): string => (Math.abs(n) < 0.05 ? 'E' : formatSigned(n, 1));
 
-function dayKey(at: Date, timeZone: string | undefined): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
-}
+const dayKey = (at: Date, timeZone: string | undefined): string => isoDay(at, timeZone);
 
 /** "Wed 14 Oct" in the team's zone. */
 export function shortDate(at: Date, timeZone?: string): string {
-  const p = new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short' }).formatToParts(at);
+  const p = partsWith(at, { timeZone, weekday: 'short', day: 'numeric', month: 'short' });
   const get = (t: string) => p.find((x) => x.type === t)?.value ?? '';
   return `${get('weekday')} ${get('day')} ${get('month')}`;
 }
@@ -122,17 +122,16 @@ export function shortDate(at: Date, timeZone?: string): string {
 export function whenFigure(iso: string, now: Date, timeZone?: string): { figure: string; unit?: string } {
   const at = new Date(iso);
   if (dayKey(at, timeZone) === dayKey(now, timeZone)) {
-    const t = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(at);
+    const t = formatClock(at, timeZone);
     const [clock, mer] = t.split(/\s+/);
     return mer ? { figure: clock!, unit: mer } : { figure: clock! };
   }
-  return { figure: new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' }).format(at) };
+  return { figure: formatWith(at, { timeZone, weekday: 'short' }) };
 }
 
 function timeRange(e: MenuNextEvent, timeZone?: string): string {
-  const f = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' });
-  const a = f.format(new Date(e.startsAt));
-  const b = f.format(new Date(e.endsAt));
+  const a = formatClock(e.startsAt, timeZone);
+  const b = formatClock(e.endsAt, timeZone);
   const [ac, am] = a.split(/\s+/);
   const [, bm] = b.split(/\s+/);
   // "3:30 – 5:00 PM": one meridiem when both ends share it.
@@ -151,7 +150,7 @@ export function menuUpNext(role: ChRole, extra: MenuExtra, now: Date, timeZone?:
   const calendar = '/golf/dashboard/calendar';
   const e = extra.nextEvent;
   if (e === undefined)
-    return { href: calendar, eyebrow, startsAt: null, kind: 'Up next', title: "Calendar couldn't load", when: null, where: null, status: null, waits: [] };
+    return { href: calendar, eyebrow, startsAt: null, kind: 'Up next', title: 'Calendar couldn’t load', when: null, where: null, status: null, waits: [] };
   if (e === null)
     return {
       href: calendar,
@@ -231,8 +230,8 @@ export function menuTiles(
         const size = extra.rosterSize;
         return {
           figure: size == null ? '—' : String(size),
-          unit: size == null ? undefined : plural(size, 'player', 'players'),
-          line: req ? `${req} ${plural(req, 'request', 'requests')} to join` : "Everyone's in",
+          unit: size == null ? undefined : pluralWord(size, 'player'),
+          line: req ? `${req} ${pluralWord(req, 'request')} to join` : 'Everyone’s in',
           hot: !!req,
         };
       }
@@ -247,7 +246,7 @@ export function menuTiles(
       case 'hub': {
         const n = badgeCount(item, badges, shell) ?? 0;
         return n > 0
-          ? { figure: badgeText(n), unit: plural(n, 'post', 'posts'), line: extra.hubNewestAuthor ? `From ${extra.hubNewestAuthor}` : 'New in Team Hub', hot: true }
+          ? { figure: badgeText(n), unit: pluralWord(n, 'post'), line: extra.hubNewestAuthor ? `From ${extra.hubNewestAuthor}` : 'New in Team Hub', hot: true }
           : { figure: '0', line: 'All caught up', hot: false };
       }
       default:

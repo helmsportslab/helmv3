@@ -1,23 +1,29 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Bus, CalendarDays, Check, ChevronRight, Clock, GraduationCap, MapPin, Medal, Target, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { Bus, CalendarDays, Check, ChevronRight, CircleUserRound, Clock, GraduationCap, MapPin, Medal, Target, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { DigitRoll } from '../ui/DigitRoll';
 import { Icon } from '../ui/Icon';
+import { formatFixed } from '../lib/format';
 import { CH_DUR_MS, CH_EASE_OUT, CH_RUBBER_BAND, CH_SECTION_MENU, CH_SHEET, chBezier } from '../lib/motion';
 import { useChMotionMode, type ChMotionMode } from '../lib/reduced-motion';
 import { CoachHelmGlyph } from './CoachHelmGlyph';
+import { navLinkPrefetch } from './link-prefetch';
 import { badgeText, countdownText, type MenuRow, type MenuTile, type MenuUpNext } from './menu-data';
-import type { ChNavItem } from './nav';
+import { CH_PHONE_TABS, type ChNavItem } from './nav';
 import { SECTION_MENU_ID, useSectionMenu } from './section-menu-state';
+import { useSectionSwitch } from './section-switch';
+import { useIdleRowsAhead, usePrefetchTabs } from './use-prefetch-tabs';
 
 /**
- * The phone's section menu (docs/clubhouse/section-menu; behind clubhouse_section_menu): the panel that slides in from
- * the left under the top bar, over the drawn-back page, with the Up next card, four big tiles, the list and More. Draws
- * what section-menu-state.tsx built from menu-data.ts; owns open and close, focus, the swipe to close and the arrival
- * marks.
+ * The phone's section menu (docs/clubhouse/section-menu), the phone's one section switcher (owner, 13 Dec 2026: no flag,
+ * the strip is retired): the panel that slides in from the left under the top bar, over the drawn-back page, with the Up
+ * next card, four big tiles, the list and More. Draws what section-menu-state.tsx built from menu-data.ts; owns open and
+ * close, focus, the swipe to close and the arrival marks, and, taken over from the strip, choosing a section (`go`), the
+ * retap to the top (CH-1907) and keeping the sections warm.
  *
  * Motion (MOTION.md): the panel and the page behind ride CSS transitions on --ch-menu-* tokens. The card cascade and the
  * figures rising on open are the named exceptions in lib/motion.ts (CH_SECTION_MENU, owner decision 2026-12-12). Reduce
@@ -25,11 +31,76 @@ import { SECTION_MENU_ID, useSectionMenu } from './section-menu-state';
  */
 export function SectionMenu() {
   const menu = useSectionMenu();
-  const { setOpen } = menu;
+  const sw = useSectionSwitch();
+  const router = useRouter();
+  const mode = useChMotionMode();
+  const { setOpen, pathname, role } = menu;
   const close = useCallback(() => setOpen(false), [setOpen]);
+
+  // The first sections are fetched whole ahead of the tap (P0-2), as the tab bar's and then the strip's were, and so are
+  // the last two others visited, for the way back; the rest by an idle sweep. At every width (the frame mounts the menu at
+  // every width): the desktop sidebar's first links are the same sections (owner, desktop Safari, 2026-10-16). The
+  // switch's sections are already the rebuilt ones for this role and are used as they are (E-3, audit 2026-11-19: a
+  // second filter once left Tournaments out).
+  const sections = sw?.sections ?? [];
+  usePrefetchTabs(
+    sections.filter((s) => CH_PHONE_TABS[role].includes(s.id)).map((s) => s.href),
+    pathname,
+    sections.map((s) => s.href),
+  );
+  // And the first few rows on each page, while it is idle (row 13).
+  useIdleRowsAhead(pathname);
+
+  /**
+   * A tile or row was chosen (the strip's choose and retap, ported). A modified click (a new tab) is left to the link.
+   * The open section again does what a retapped tab did (CH-1907; MOTION-AND-VISUAL 3.3): pop its pushed screens through
+   * history, or scroll its root to the top, smoothly unless Reduce Motion is on. Another section is shown at once (the
+   * selection tick, `switching`), the menu closes, and the route change waits a frame, so the close is on the compositor
+   * before the new page's commit can hold its first frame (F-0008). RouteFrame puts the section's place back itself, so
+   * Next's scroll is off.
+   */
+  const go = useCallback(
+    (e: MouseEvent<HTMLAnchorElement>, item: ChNavItem | undefined) => {
+      if (!sw?.enabled || !item) return close();
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return close();
+      if (sw.current?.id === item.id) {
+        close();
+        const level = (window.history.state as { chPhone?: unknown } | null)?.chPhone;
+        if (typeof level === 'number' && level > 0) {
+          e.preventDefault();
+          window.history.go(-level);
+          return;
+        }
+        if ((pathname.replace(/\/$/, '') || '/') !== item.href) return;
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: mode === 'full' ? 'smooth' : 'instant' });
+        return;
+      }
+      e.preventDefault();
+      sw.choose(item);
+      close();
+      requestAnimationFrame(() => window.setTimeout(() => router.push(item.href, { scroll: false }), 0));
+    },
+    [sw, close, pathname, mode, router],
+  );
+
   if (!menu.enabled || !menu.model) return null;
   const m = menu.model;
-  return <Panel open={menu.open} onClose={close} upNext={m.upNext} tiles={m.tiles} rows={m.rows} folded={m.folded} items={m.items} />;
+  return (
+    <Panel
+      open={menu.open}
+      onClose={close}
+      onGo={go}
+      pathname={pathname}
+      roots={sections.map((s) => s.href).join(' ')}
+      upNext={m.upNext}
+      tiles={m.tiles}
+      rows={m.rows}
+      folded={m.folded}
+      items={m.items}
+      onAccount={() => sw?.setAccountOpen(true)}
+    />
+  );
 }
 
 const step = (i: number) => ({ '--ch-smenu-i': i }) as CSSProperties;
@@ -46,14 +117,24 @@ const KIND_ICON: Record<string, LucideIcon> = {
 function Panel({
   open,
   onClose,
+  onGo,
+  pathname,
+  roots,
   upNext,
   tiles,
   rows,
   folded,
   items,
+  onAccount,
 }: {
   open: boolean;
   onClose: () => void;
+  /** Opens the account sheet (AccountSheet.tsx) once the menu is closing. */
+  onAccount: () => void;
+  onGo: (e: MouseEvent<HTMLAnchorElement>, item: ChNavItem | undefined) => void;
+  pathname: string;
+  /** Every section of the role, Home included: the phone's section roots (lib/section-links.ts). */
+  roots: string;
   upNext: MenuUpNext;
   tiles: MenuTile[];
   rows: MenuRow[];
@@ -193,18 +274,31 @@ function Panel({
       data-motion={mode}
       aria-hidden={!open}
       inert={!open || undefined}
+      data-ch-roots={roots}
     >
       <div ref={panel} className="ch-smenu__panel" role="dialog" aria-label="Sections">
         <div className="ch-smenu__content">
-          <UpNextCard next={upNext} onGo={onClose} />
+          <UpNextCard next={upNext} pathname={pathname} onGo={onClose} />
 
           <div className="ch-smenu-tiles">
             {tiles.map((t, i) => (
-              <Link data-ctl="CTL-P001-059" key={t.id} href={t.href} className="ch-smenu-tile ch-smenu-step" style={step(i + 1)} aria-label={t.name} onClick={onClose}>
+              <Link
+                data-ctl="CTL-P001-059"
+                key={t.id}
+                href={t.href}
+                // The page on screen is never prefetched (MAC-12, link-prefetch.ts); RouteFrame restores the scroll.
+                prefetch={navLinkPrefetch(t.href, pathname)}
+                scroll={false}
+                data-ch-section=""
+                className="ch-smenu-tile ch-smenu-step"
+                style={step(i + 1)}
+                aria-label={t.name}
+                onClick={(e) => onGo(e, items[t.id])}
+              >
                 <span className="ch-smenu-tile__head">
                   <span className="ch-smenu-tile__well">{glyph(t.id, 21)}</span>
                   <span className="ch-smenu-tile__label">{t.label}</span>
-                  <ChevronRight className="ch-smenu-tile__chev" size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" />
+                  <Icon icon={ChevronRight} className="ch-smenu-tile__chev" size={16} stroke={1.5} />
                 </span>
                 <span className="ch-smenu-tile__fig ch-num" aria-hidden="true">
                   {/^\d+(\.\d+)?$/.test(t.figure) ? <Figure text={t.figure} open={open} index={i} mode={mode} /> : t.figure}
@@ -219,11 +313,21 @@ function Panel({
 
           <nav className="ch-smenu-list ch-smenu-step" style={step(tiles.length + 1)} aria-label="More sections">
             {[...rows, ...(more ? folded : [])].map((r) => (
-              <Link data-ctl="CTL-P001-060" key={r.id} href={r.href} className="ch-smenu-row" aria-label={r.name} onClick={onClose}>
+              <Link
+                data-ctl="CTL-P001-060"
+                key={r.id}
+                href={r.href}
+                prefetch={navLinkPrefetch(r.href, pathname)}
+                scroll={false}
+                data-ch-section=""
+                className="ch-smenu-row"
+                aria-label={r.name}
+                onClick={(e) => onGo(e, items[r.id])}
+              >
                 <span className="ch-smenu-row__well">{glyph(r.id, 17)}</span>
                 <span className="ch-smenu-row__label">{r.label}</span>
                 <Trail trail={r.trail} />
-                <ChevronRight className="ch-smenu-row__chev" size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" />
+                <Icon icon={ChevronRight} className="ch-smenu-row__chev" size={16} stroke={1.5} />
               </Link>
             ))}
             {folded.length > 0 && (
@@ -232,6 +336,22 @@ function Panel({
                 {!more && <span className="ch-smenu-row__count ch-num">{folded.length}</span>}
               </button>
             )}
+            {/* The account sheet (profile, team, settings, sign out): the strip's Account pill opened it, and the menu is
+                the phone's one way to every place now (docs/clubhouse/section-menu PLACEMENT, owner 13 Dec 2026). */}
+            <button data-ctl="CTL-P001-083"
+              type="button"
+              className="ch-smenu-row ch-smenu-row--account"
+              onClick={() => {
+                onClose();
+                onAccount();
+              }}
+            >
+              <span className="ch-smenu-row__well">
+                <Icon icon={CircleUserRound} size={17} />
+              </span>
+              <span className="ch-smenu-row__label">Account</span>
+              <Icon icon={ChevronRight} className="ch-smenu-row__chev" size={16} stroke={1.5} />
+            </button>
           </nav>
         </div>
       </div>
@@ -250,7 +370,7 @@ function Trail({ trail }: { trail: MenuRow['trail'] }) {
   }, [count]);
   if (!trail) return null;
   if (trail.kind === 'dot') return <span className="ch-smenu-row__dot" aria-hidden="true" />;
-  if (trail.kind === 'when') return <span className="ch-smenu-row__when" aria-hidden="true">{trail.text}</span>;
+  if (trail.kind === 'when') return <span className="ch-smenu-row__when ch-num" aria-hidden="true">{trail.text}</span>;
   return (
     <span className="ch-smenu-row__badge" data-arrived={arrived || undefined} onAnimationEnd={() => setArrived(false)}>
       <Badge tone="menu" decorative>
@@ -260,15 +380,17 @@ function Trail({ trail }: { trail: MenuRow['trail'] }) {
   );
 }
 
-function UpNextCard({ next, onGo }: { next: MenuUpNext; onGo: () => void }) {
+function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathname: string; onGo: () => void }) {
   const left = useCountdown(next.startsAt);
   const kindIcon = KIND_ICON[next.kind.replace(/^Up next · /, '')] ?? CalendarDays;
   return (
-    <Link data-ctl="CTL-P001-062" href={next.href} className="ch-smenu-next ch-smenu-step" style={step(0)} onClick={onGo}>
+    // The menu is always in the document, so a card that opens the page on screen (Calendar's fallback) is not prefetched
+    // (MAC-12, link-prefetch.ts).
+    <Link data-ctl="CTL-P001-062" href={next.href} prefetch={navLinkPrefetch(next.href, pathname)} className="ch-smenu-next ch-smenu-step" style={step(0)} onClick={onGo}>
       <span className="ch-smenu-next__eyebrow">
         <span>{next.eyebrow}</span>
         {left && (
-          <span className="ch-smenu-next__pill ch-num" aria-label={`Starts ${left}`}>
+          <span className="ch-smenu-next__pill ch-num" role="img" aria-label={`Starts ${left}`}>
             <span key={left} data-tick="true">
               {left}
             </span>
@@ -360,10 +482,10 @@ function useMenuCountUp(text: string, run: boolean, delay: number): string | nul
     const ease = chBezier(CH_EASE_OUT);
     const t0 = performance.now() + delay;
     let raf = 0;
-    setShown(from.toFixed(places));
+    setShown(formatFixed(from, places));
     const tick = (t: number) => {
       const p = Math.min(1, Math.max(0, (t - t0) / CH_DUR_MS.reveal));
-      setShown(p >= 1 ? null : (from + (value - from) * ease(p)).toFixed(places));
+      setShown(p >= 1 ? null : formatFixed(from + (value - from) * ease(p), places));
       if (p < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

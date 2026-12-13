@@ -1,6 +1,5 @@
 import 'server-only';
 import { getGolfSessionProfile } from '@/lib/auth/session';
-import { isFlagEnabled } from '@/lib/flags';
 import { pickGolfDashboardRole } from '@/lib/auth/golf-dashboard-role';
 import { loadTeamHub } from '../data/hub';
 import { parseHubTab } from '../lib/hub-tabs';
@@ -28,7 +27,7 @@ export async function ClubhouseHubRoute({ tab, task, trip }: { tab?: string; tas
     ([session.player?.first_name, session.player?.last_name].filter(Boolean).join(' ') || 'You');
   const focusTask = task && /^[\w-]{1,64}$/.test(task) ? task : null;
   const focusTrip = trip && /^[\w-]{1,64}$/.test(trip) ? trip : null;
-  return <TeamHub data={data} initialTab={parseHubTab(tab, team.role)} viewerName={viewerName} focusTask={focusTask} focusTrip={focusTrip} nextUp={isFlagEnabled('clubhouse_team_hub_next')} />;
+  return <TeamHub data={data} initialTab={parseHubTab(tab, team.role)} viewerName={viewerName} focusTask={focusTask} focusTrip={focusTrip} />;
 }
 
 /** CH-10309: no team yet. Exported for the preview (GAP-S-29). */

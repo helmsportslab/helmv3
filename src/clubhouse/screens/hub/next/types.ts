@@ -1,21 +1,12 @@
 /**
- * What TeamHub hands its "Next up" tab bodies (behind clubhouse_team_hub_next). TeamHub keeps every piece of state, write
+ * What TeamHub hands its "Next up" tab bodies. TeamHub keeps every piece of state, write
  * and sheet; the bodies only draw and call back, so the flag changes the look and nothing the page does.
  */
-import type {
-  ChHubAnnouncement,
-  ChHubFile,
-  ChHubRsvp,
-  ChHubTask,
-  ChHubTrip,
-  ChHubUpdate,
-  ChRsvp,
-  ChTeamHub,
-} from "../../../data/hub";
-import type { ChHubTab } from "../../../lib/hub-tabs";
-import type { ServerResult } from "../../../lib/use-action";
-import type { QueueItem, TaskFigures } from "../hub-summary";
-import type { ChHubAttachments } from "../parts";
+import type { ChHubAnnouncement, ChHubFile, ChHubRsvp, ChHubTask, ChHubTrip, ChHubUpdate, ChRsvp, ChTeamHub } from '../../../data/hub';
+import type { ChHubTab } from '../../../lib/hub-tabs';
+import type { ServerResult } from '../../../lib/use-action';
+import type { QueueItem, TaskFigures } from '../hub-summary';
+import type { ChHubAttachments } from '../parts';
 
 export interface HubNextProps {
   data: ChTeamHub;
@@ -37,7 +28,7 @@ export interface HubNextProps {
   onDeletePost?: (a: ChHubAnnouncement) => void;
   attachments?: ChHubAttachments;
 
-  tasks: ChTeamHub["tasks"];
+  tasks: ChTeamHub['tasks'];
   figures: TaskFigures | null;
   taskDone: (t: ChHubTask) => boolean;
   taskPending: (t: ChHubTask) => boolean;
@@ -59,11 +50,11 @@ export interface HubNextProps {
 
   replies: ReadonlyMap<string, ChRsvp>;
   replyPending: (r: ChHubRsvp) => boolean;
-  onReply: (r: ChHubRsvp, answer: "accepted") => Promise<ServerResult>;
+  onReply: (r: ChHubRsvp, answer: 'accepted') => Promise<ServerResult>;
   /** A player's queue: what loaded as owed (hub-summary queueOf). Null for a coach. */
   queue: { items: QueueItem[]; left: number } | null;
 
-  docs: ChTeamHub["documents"];
+  docs: ChTeamHub['documents'];
   opening: string | null;
   uploading: boolean;
   onOpen: (f: ChHubFile) => void;

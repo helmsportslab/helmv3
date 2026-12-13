@@ -1,4 +1,6 @@
 import type { NotificationPreviewData, UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
+import { formatWith } from '../lib/dates';
+import { formatFixed } from '../lib/format';
 
 /**
  * A bell card's rich module per kind (docs/clubhouse/notifications SPEC 11), from the keys the server writes into a
@@ -127,11 +129,11 @@ export function metaLine(p: BellPreview): string | null {
     case 'message':
       return p.quote;
     case 'event':
-      return [dayLabel(p.startsAt), p.change ? `${p.change.from} → ${p.change.to}` : p.timeLabel, p.place].filter(Boolean).join(' · ');
+      return [dayLabel(p.startsAt), p.change ? `${p.change.from} to ${p.change.to}` : p.timeLabel, p.place].filter(Boolean).join(' · ');
     case 'join':
       return `Class of ${p.gradYear} · ${p.handicap} handicap · ${p.scoringAvg} avg`;
     case 'stat':
-      return `${p.label} ${p.from} → ${p.to}`;
+      return `${p.label} ${p.from} to ${p.to}`;
     case 'score':
       return `${p.event} · ${p.score} (${p.toPar})`;
     case 'form':
@@ -149,7 +151,7 @@ export function metaLine(p: BellPreview): string | null {
 export function dayLabel(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}`;
+  return `${formatWith(d, { weekday: 'short' })} ${d.getDate()}`;
 }
 
 /** A sparkline's path in a w×h box. */
@@ -157,7 +159,8 @@ export function sparkPath(series: readonly number[], w = 120, h = 32): string {
   if (series.length < 2) return '';
   const min = Math.min(...series);
   const range = Math.max(...series) - min || 1;
-  return series.map((y, i) => `${i ? 'L' : 'M'}${((i / (series.length - 1)) * w).toFixed(1)} ${(h - 3 - ((y - min) / range) * (h - 6)).toFixed(1)}`).join(' ');
+  // Both coordinates are at least 0 (x) and 3 (y), so the fixed figure never takes the true minus.
+  return series.map((y, i) => `${i ? 'L' : 'M'}${formatFixed((i / (series.length - 1)) * w, 1)} ${formatFixed(h - 3 - ((y - min) / range) * (h - 6), 1)}`).join(' ');
 }
 
 /** The headline a card leads with: the title, or for a person's message the excerpt stands as the headline (prototype). */

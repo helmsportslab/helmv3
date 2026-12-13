@@ -6,7 +6,7 @@ import { SECTION_MENU_ID, useSectionMenu } from './section-menu-state';
 /**
  * The phone top bar's menu button (docs/clubhouse/section-menu/SPEC.md 5): three lines that become an X while the section
  * menu is open, a 44pt target. A dot shows while the menu is shut and anything inside it is waiting (SPEC 4), so the
- * count lives in one place (the row) and the button only says "something inside". Renders nothing with the flag off.
+ * count lives in one place (the row) and the button only says "something inside". Renders nothing outside the menu's provider.
  */
 export function MenuButton({ 'data-ctl': ctl }: { 'data-ctl'?: string }) {
   const menu = useSectionMenu();

@@ -8,7 +8,7 @@ import { EmptyState, Skeleton } from '../ui/States';
 import { ListPresence, PresenceRow } from '../ui/ListPresence';
 import { SwipeRow } from '../ui/SwipeRow';
 import { BellAvatar } from './BellCards';
-import { CH_NOTIFICATION_KIND } from './BellStacks';
+import { CH_NOTIFICATION_KIND } from './notification-kind';
 import { BellHeldRow } from './BellHeldRow';
 import { KIND_WORDS, briefingKicker, briefingLine, buttonWordFor, kindCounts } from './bell-briefing';
 import { headlineFor, metaLine, previewFor, senderFor } from './bell-preview';
@@ -88,7 +88,7 @@ export function BellBriefing({
         </div>
       ) : all.length === 0 ? (
         <div className="ch-bb__plate">
-          <EmptyState icon={BellOff} code="CH-1302" title="You’re all caught up" body="Messages, events, reminders and CoachHelm updates show up here." />
+          <EmptyState kind="first-run" icon={BellOff} code="CH-1302" title="You’re all caught up" body="Messages, events, reminders and CoachHelm updates show up here." />
         </div>
       ) : (
         <>

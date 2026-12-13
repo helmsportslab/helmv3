@@ -1,5 +1,5 @@
 /*
- * The phone section menu (docs/clubhouse/section-menu; behind clubhouse_section_menu). Shell chrome, loaded with the
+ * The phone section menu (docs/clubhouse/section-menu). Shell chrome, loaded with the
  * frame. Tokens only: every colour, radius, duration and curve is a --ch-* token (the --ch-menu-* set in tokens.css).
  * Light and dark come from the tokens. No gloss: no highlights, sheens or sweeps, no live blur. Phone only: on a desktop
  * width the panel and the button are never drawn (the sidebar is the switcher there).
@@ -94,7 +94,7 @@
     padding: var(--ch-space-4) var(--ch-space-4) var(--ch-space-4);
     border-radius: var(--ch-radius-xl);
     background: var(--ch-menu-hero-bg);
-    box-shadow: var(--ch-feature-shadow);
+    box-shadow: var(--ch-elevation-card);
     color: var(--ch-menu-hero-ink);
     text-decoration: none;
   }
@@ -104,7 +104,7 @@
     justify-content: space-between;
     gap: var(--ch-space-2);
     min-height: 28px;
-    font: var(--ch-type-13-medium);
+    font: var(--ch-type-footnote);
     color: var(--ch-menu-hero-ink);
   }
   .ch-smenu-next__pill {
@@ -112,9 +112,8 @@
     border-radius: var(--ch-radius-full);
     background: var(--ch-menu-pill-bg);
     color: var(--ch-menu-pill-ink);
-    font: var(--ch-type-13-medium);
+    font: var(--ch-type-footnote);
     font-weight: var(--ch-fw-700);
-    font-variant-numeric: tabular-nums;
   }
   .ch-smenu-next__pill {
     display: inline-flex;
@@ -131,7 +130,8 @@
   }
   .ch-smenu-next__pill > [data-tick='true'] {
     display: inline-block;
-    animation: ch-smenu-tick var(--ch-dur-marks) var(--ch-ease-out);
+    --ch-arrive-t: translateY(45%);
+    animation: ch-arrive var(--ch-dur-marks) var(--ch-ease-out);
   }
   .ch-smenu-next__body {
     display: flex;
@@ -157,7 +157,7 @@
     min-width: 0;
   }
   .ch-smenu-next__kind {
-    font: var(--ch-type-13-medium);
+    font: var(--ch-type-footnote);
     color: var(--ch-menu-hero-ink-2);
   }
   .ch-smenu-next__head {
@@ -171,7 +171,8 @@
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
-    font: var(--ch-fw-700) calc(22 * var(--ch-type-k)) / 1.15 var(--ch-font-sans);
+    font: var(--ch-type-title);
+    font-weight: var(--ch-fw-700);
     letter-spacing: -0.02em;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -181,7 +182,7 @@
     gap: var(--ch-space-3);
     overflow: hidden;
     margin-top: var(--ch-space-1);
-    font: var(--ch-type-14);
+    font: var(--ch-type-subhead);
     color: var(--ch-menu-hero-ink-2);
     white-space: nowrap;
   }
@@ -189,7 +190,7 @@
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: 5px;
+    gap: var(--ch-space-1);
     min-width: 0;
   }
   /* The second item (the place, or the trip's first leg) gives way: it ends in an ellipsis at the card's edge. */
@@ -208,11 +209,12 @@
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: 3px;
-    padding: 2px 9px 2px 7px;
+    gap: var(--ch-space-1);
+    padding: 2px 8px 2px 6px;
     border-radius: var(--ch-radius-full);
     background: var(--ch-menu-hero-chip);
-    font: var(--ch-type-12-strong);
+    font: var(--ch-type-caption);
+    font-weight: var(--ch-fw-600);
   }
   .ch-smenu-next__status[data-attention] {
     background: var(--ch-menu-pill-bg);
@@ -233,11 +235,11 @@
     align-items: center;
     gap: 8px;
     min-height: 34px;
-    padding: 0 12px 0 5px;
+    padding: 0 12px 0 4px;
     border-radius: var(--ch-radius-full);
     box-shadow: inset 0 0 0 1px var(--ch-menu-hero-chip);
     color: var(--ch-menu-hero-ink);
-    font: var(--ch-type-14);
+    font: var(--ch-type-callout);
     font-weight: var(--ch-fw-600);
     white-space: nowrap;
   }
@@ -249,7 +251,7 @@
     border-radius: var(--ch-radius-full);
     background: var(--ch-menu-hero-ink);
     color: var(--ch-menu-hero-bg);
-    font: var(--ch-type-13-medium);
+    font: var(--ch-type-footnote);
     font-weight: var(--ch-fw-700);
   }
   .ch-smenu-next__chip--more {
@@ -295,7 +297,8 @@
     flex: 1;
     overflow: hidden;
     min-width: 0;
-    font: var(--ch-fw-600) calc(15 * var(--ch-type-k)) / 1.2 var(--ch-font-sans);
+    font: var(--ch-type-callout);
+    font-weight: var(--ch-fw-600);
     letter-spacing: -0.01em;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -308,22 +311,22 @@
   .ch-smenu-tile__fig {
     display: flex;
     align-items: baseline;
-    gap: 3px;
+    gap: var(--ch-space-1);
     margin-top: auto;
     padding-top: var(--ch-space-3);
-    font: var(--ch-fw-700) calc(34 * var(--ch-type-k)) / 1 var(--ch-font-sans);
-    letter-spacing: -0.04em;
-    font-variant-numeric: tabular-nums;
+    font: var(--ch-type-large-title);
+    line-height: var(--ch-lead-tight);
+    letter-spacing: -0.038em;
   }
   .ch-smenu-tile__fig small {
-    font: var(--ch-type-15-medium);
+    font: var(--ch-type-callout);
     letter-spacing: 0;
     color: var(--ch-text-primary);
   }
   .ch-smenu-tile__line {
     overflow: hidden;
     margin-top: var(--ch-space-1);
-    font: 540 calc(14 * var(--ch-type-k)) / 1.3 var(--ch-font-sans);
+    font: var(--ch-type-callout);
     color: var(--ch-text-tertiary);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -376,17 +379,18 @@
   .ch-smenu-row__label {
     flex: 1;
     min-width: 0;
-    font: 540 calc(17 * var(--ch-type-k)) / 1.25 var(--ch-font-sans);
+    font: var(--ch-type-headline);
+    font-weight: var(--ch-fw-500);
   }
   .ch-smenu-row--more .ch-smenu-row__label {
-    padding-left: 42px;
+    padding-left: var(--ch-space-10);
     color: var(--ch-menu-hot-ink);
     font-weight: var(--ch-fw-600);
   }
   .ch-smenu-row__when,
   .ch-smenu-row__count {
-    font: var(--ch-fw-600) calc(15 * var(--ch-type-k)) / 1 var(--ch-font-sans);
-    font-variant-numeric: tabular-nums;
+    font: var(--ch-type-callout);
+    font-weight: var(--ch-fw-600);
     color: var(--ch-menu-when-ink);
   }
   .ch-smenu-row__count {
@@ -424,7 +428,7 @@
     right: 0;
     left: 0;
     height: 1.75px;
-    border-radius: 2px;
+    border-radius: var(--ch-radius-full);
     background: currentColor;
     transition:
       transform var(--ch-dur-base) var(--ch-ease-ios),
@@ -465,48 +469,76 @@
   .ch-topbar:has(.ch-menubtn) {
     padding-left: var(--ch-space-2);
   }
-  /* On Home's green bar it is a disc like the bell beside it (shell.css, the hero's .ch-bell). */
-  .ch-root[data-phone-hero] .ch-topbar .ch-menubtn {
+  /* On a section's green bar it is a disc like the bell beside it (shell.css .ch-bell). */
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-menubtn {
     margin: -2px 0 -2px 0;
     border: 2px solid transparent;
-    background: rgb(255 255 255 / 0.08);
+    background: var(--ch-bar-key-fill);
     background-clip: padding-box;
     box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-stage-rule);
     color: var(--ch-on-fill-100);
   }
-  html[data-fw-theme='dark'] .ch-root[data-phone-hero] .ch-topbar .ch-menubtn {
+  html[data-fw-theme='dark'] .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-menubtn {
     color: var(--ch-on-green-ink);
   }
-  .ch-root[data-phone-hero] .ch-topbar .ch-menubtn:focus-visible {
-    outline: 2px solid var(--ch-border-focus-on-dark);
-    outline-offset: 0;
+
+  /* The section bar's keys (the prototype's .glassb): the page's own icon action, CoachHelm's wheel and the bell are one
+     family of 40px glass discs on the green, each a 44px key through a clear 2px border, as the bell and the menu are. */
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) :is(.ch-pbar__icon, .ch-qck .hkey) {
+    width: 44px;
+    height: 44px;
+    margin: -2px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    background: var(--ch-bar-key-fill);
+    background-clip: padding-box;
+    box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-stage-rule);
+    color: var(--ch-on-fill-100);
+  }
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-qck .hkey__disc,
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-qck .hkey__label {
+    display: none;
+  }
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-qck .hkey__mark {
+    width: 21px;
+    height: 21px;
+  }
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-qck .hkey__flag {
+    top: 2px;
+    right: 2px;
+  }
+  /* Their keyboard focus is the bell's champagne ring off the disc (shell.css, CH-1806). */
+  html[data-fw-theme='dark'] .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) :is(.ch-pbar__icon, .ch-qck .hkey) {
+    color: var(--ch-on-green-ink);
+  }
+  /* The keys stand 8px apart, and the menu and the disc 8px (the prototype's 10, on the spacing scale). */
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) {
+    gap: var(--ch-space-2);
+    padding-right: var(--ch-space-2);
+  }
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) :is(.ch-pbar__right, .ch-topbar__actions) {
+    gap: 8px;
+  }
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__ptitle,
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-pbar__title {
+    color: var(--ch-on-green-ink);
   }
 
   /* ---------- Arrivals and ticks ---------- */
+  /* Both on motion.css's ch-arrive (a kept keyframe lives there): from nothing at its start transform, to rest. */
   .ch-smenu [data-arrived='true'],
   .ch-menubtn__dot[data-arrived='true'] {
-    animation: ch-smenu-pop var(--ch-dur-marks) var(--ch-ease-ios);
+    --ch-arrive-t: scale(0.55);
+    animation: ch-arrive var(--ch-dur-marks) var(--ch-ease-ios);
   }
 }
 
-@keyframes ch-smenu-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.55);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes ch-smenu-tick {
-  from {
-    opacity: 0;
-    transform: translateY(45%);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+/* Forced colours drop the shadow, so Up next keeps an edge. */
+@media (forced-colors: active) {
+  .ch-smenu-next {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
   }
 }
 
@@ -516,7 +548,7 @@
   .ch-smenu[data-open='true'] .ch-smenu__panel {
     opacity: 0;
     transform: none;
-    transition: opacity var(--ch-dur-crossfade-rm) linear;
+    transition: opacity var(--ch-dur-quick) linear;
   }
   .ch-smenu[data-open='true'] .ch-smenu__panel {
     opacity: 1;
@@ -530,7 +562,7 @@
   .ch-frame-route[data-smenu='open'],
   .ch-frame-route[data-smenu='closing'] {
     transform: none;
-    transition: filter var(--ch-dur-crossfade-rm) linear;
+    transition: filter var(--ch-dur-quick) linear;
   }
   .ch-menubtn__lines > i,
   .ch-smenu-next__pill > [data-tick='true'] {
@@ -542,7 +574,7 @@
   .ch-smenu[data-motion='fade'] .ch-smenu__panel {
     opacity: 0;
     transform: none;
-    transition: opacity var(--ch-dur-crossfade-rm) linear;
+    transition: opacity var(--ch-dur-quick) linear;
   }
   .ch-smenu[data-motion='fade'][data-open='true'] .ch-smenu__panel {
     opacity: 1;
@@ -557,7 +589,7 @@
   }
   .ch-frame-route[data-smenu][data-smenu-motion='fade'] {
     transform: none;
-    transition: filter var(--ch-dur-crossfade-rm) linear;
+    transition: filter var(--ch-dur-quick) linear;
   }
   .ch-frame-route[data-smenu][data-smenu-motion='off'] {
     transform: none;

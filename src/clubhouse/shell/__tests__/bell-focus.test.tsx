@@ -4,9 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * The phone bell's one-at-a-time sheet (docs/clubhouse/notifications, owner 2026-12-13), behind clubhouse_bell_focus:
+ * The phone bell's one-at-a-time sheet (docs/clubhouse/notifications, owner 2026-12-13), the phone's only notifications view:
  * the bell opens on the oldest unread card; Mark read and Keep until tomorrow move the run on; More opens the full view;
- * All shows the briefing list with Kept until tomorrow; the run ends on its ring. With the flag off the stacks stay.
+ * All shows the briefing list with Kept until tomorrow; the run ends on its ring.
  */
 
 vi.mock('../../lib/haptics', () => ({ haptic: vi.fn() }));
@@ -21,7 +21,6 @@ vi.mock('@/contexts/golf-user-context', () => ({ useGolfUserOptional: () => null
 
 import type { UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { Bell, BellSourceProvider, type ChBellApi } from '../Bell';
-import { BellFocusProvider } from '../BellSheet';
 import { KEPT_STORAGE_KEY } from '../bell-briefing';
 import { ToastProvider } from '../../ui/Toast';
 
@@ -43,7 +42,7 @@ const FEED = [
   item('n3', 'coachhelm', 'Jonah’s approach play has slipped', 140),
 ];
 
-function openBell(on = true) {
+function openBell() {
   const api: ChBellApi = {
     unread: 3,
     load: vi.fn(() => Promise.resolve({ success: true, data: { items: FEED } })),
@@ -55,11 +54,9 @@ function openBell(on = true) {
     <LazyMotion features={domAnimation}>
       <ToastProvider>
         <div className="ch-root" data-ui="clubhouse" data-motion="off">
-          <BellFocusProvider on={on}>
-            <BellSourceProvider api={api}>
-              <Bell />
-            </BellSourceProvider>
-          </BellFocusProvider>
+          <BellSourceProvider api={api}>
+            <Bell />
+          </BellSourceProvider>
         </div>
       </ToastProvider>
     </LazyMotion>,
@@ -131,13 +128,5 @@ describe('the one-at-a-time bell sheet', () => {
     await within(s).findByRole('heading', { name: 'All clear' });
     expect(within(s).getByText('3 marked read')).toBeTruthy();
     expect(within(s).getByRole('button', { name: 'Back to the list' })).toBeTruthy();
-  });
-
-  it('keeps today’s stacks with the flag off', async () => {
-    const u = userEvent.setup();
-    openBell(false);
-    await u.click(screen.getByRole('button', { name: /Notifications, 3 unread/ }));
-    await within(sheet()).findByText('Ava in Varsity');
-    expect(within(sheet()).queryByText('1 of 3')).toBeNull();
   });
 });

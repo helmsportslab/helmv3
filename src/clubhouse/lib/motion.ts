@@ -412,7 +412,7 @@ export const CH_SECTION_MENU = {
 } as const;
 
 /**
- * Named exceptions (owner decision 2026-12-13, docs/clubhouse/team-hub/MOTION.md 3 and 4; behind clubhouse_team_hub_next):
+ * Named exceptions (owner decision 2026-12-13, docs/clubhouse/team-hub/MOTION.md 3 and 4):
  * Team Hub's "Next up" tabs, and only they, keep two motions the vocabulary above bans. A tab's cards rise in as it opens
  * (10px, 60 ms after the panel, then 40 ms apart, at most 8 steps, over 460 ms on the iOS curve), and its named figures
  * (Waiting on, the read margin, the Tasks board, the trip countdown and travelers) count up from 0 over the reveal beat,

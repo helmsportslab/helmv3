@@ -1,6 +1,7 @@
 import type { NotificationCategoryId, UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { isUnread } from '@/app/golf/actions/unified-notifications-model';
 import { DELIVERY_NOTIFICATION_GROUPS } from '@/lib/coachhelm/v3/notifications/types';
+import { plural } from '../lib/plural';
 import { notificationKey } from './notification-stacks';
 
 /**
@@ -85,7 +86,7 @@ export function agoLong(iso: string, now: number = Date.now()): string {
   const hrs = Math.round(mins / 60);
   if (hrs < 24) return `${hrs} hr ago`;
   const days = Math.round(hrs / 24);
-  return `${days} ${days === 1 ? 'day' : 'days'} ago`;
+  return `${plural(days, 'day')} ago`;
 }
 
 /** "Newest 9 min ago" (SPEC 2; "Since 8:10 AM" waits for a stored last-seen time, OPEN-DECISIONS 3). */

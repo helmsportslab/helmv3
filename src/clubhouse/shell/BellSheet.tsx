@@ -1,7 +1,7 @@
 'use client';
 
 import { m } from 'motion/react';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isUnread, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { CH_DUR, CH_EASE_IOS, chFade } from '../lib/motion';
 import { useChMotionMode } from '../lib/reduced-motion';
@@ -12,25 +12,14 @@ import { KEPT_STORAGE_KEY, keepUntilTomorrow, liveKept, parseKept, pruneKept, ty
 import { notificationKey } from './notification-stacks';
 
 /**
- * The phone bell's one-at-a-time sheet (docs/clubhouse/notifications, owner 2026-12-13), behind the clubhouse_bell_focus
- * flag: with it off the phone keeps today's stacks (BellStacks). One sheet, two views that swap in place: Focus (one card
+ * The phone bell's one-at-a-time sheet (docs/clubhouse/notifications, owner 2026-12-13), the phone's only notifications
+ * view (no flag, owner 13 Dec 2026). One sheet, two views that swap in place: Focus (one card
  * at a time) is what the bell opens to while anything unread isn't kept; List (the briefing, New, Kept until tomorrow,
  * Earlier) is one tap away through All, and what it opens to when nothing is waiting (SPEC 1). Neither changes the URL.
  *
  * Keep until tomorrow is kept on this device for now (SPEC 3: localStorage, keyed by source and id); a server column is
  * in the migration this hand-off wrote and waits on Nick (docs/clubhouse/notifications/DATA-CONTRACT.md).
  */
-
-const BellFocusFlag = createContext(false);
-
-/** Set by the frame from the shell's clubhouse_bell_focus flag (data/shell.ts); the preview sets it with `&notif=focus`. */
-export function BellFocusProvider({ on, children }: { on: boolean; children: ReactNode }) {
-  return <BellFocusFlag.Provider value={on}>{children}</BellFocusFlag.Provider>;
-}
-
-export function useBellFocusOn(): boolean {
-  return useContext(BellFocusFlag);
-}
 
 function readKept(): KeptMap {
   try {

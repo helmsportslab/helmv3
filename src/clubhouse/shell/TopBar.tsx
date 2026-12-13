@@ -11,11 +11,11 @@ import { PushedTopStandIn, usePhoneChromeState, DeskSlot } from './phone-chrome'
 import { useClubhouseRole } from './context';
 import { HelmKey } from './quick-chat/QuickChatProvider';
 import { usePhoneLargeTitle } from './large-title';
-import { SectionTrigger, useSectionGestures, useSectionSwitch } from './section-switch';
+import { useSectionSwitch } from './section-switch';
 import { SearchPill } from './command/SearchPill';
 import { HelmMark } from '../ui/HelmMark';
 import { MenuButton } from './MenuButton';
-import { useSectionMenu, useSectionMenuPull } from './section-menu-state';
+import { useSectionMenuPull } from './section-menu-state';
 
 /** The board's page gears: on CoachHelm and Team Hub a coach's gear opens that page's Settings section (?section=). */
 const PAGE_SETTINGS: ReadonlyArray<{ path: string; section: string; label: string }> = [
@@ -57,12 +57,9 @@ export function TopBar({
   const standIn = pageTop ? null : pushed;
   const role = useClubhouseRole();
   const sections = useSectionSwitch();
-  // With the section menu on (clubhouse_section_menu), the menu button is the phone's switcher: the title is plain text
-  // and the bar's pull and swipe gestures, which drive the strip, are off.
-  const menu = useSectionMenu();
-  const swipeable = !menu.enabled && !!sections?.root && !standIn && !immersive;
-  useSectionGestures(bar, swipeable);
-  useSectionMenuPull(bar, menu.enabled && !standIn && !immersive);
+  // The menu button is the phone's section switcher (docs/clubhouse/section-menu): the title is plain text, and a pull
+  // down on the bar opens the menu.
+  useSectionMenuPull(bar, !standIn && !immersive);
   const pageSettings = role === 'coach' ? PAGE_SETTINGS.find((p) => pathname === p.path || pathname.startsWith(`${p.path}/`)) : undefined;
   const crumbs =
     pageTrail ??
@@ -78,7 +75,6 @@ export function TopBar({
       ref={bar}
       className="ch-topbar"
       data-phone={rootTitle ? 'start' : pageTop || standIn ? 'page' : 'root'}
-      data-sections={swipeable ? '' : undefined}
       data-switching={sections?.switching ? '' : undefined}
       // Only Home's bar changes shape on arrival (its team mark); elsewhere the title is already where it lands.
       data-arrived={sections?.arrived && pathname.replace(/\/$/, '') === '/golf/dashboard' ? '' : undefined}
@@ -107,14 +103,12 @@ export function TopBar({
       <DeskSlot />
       {/* The phone's tab-root title. Only one of it and the breadcrumbs is displayed at a width. A root with a name of
           its own (Practice's Drills, Groups, Templates) is named so here too, as its page's bar will name it. */}
-      {menu.enabled && <MenuButton data-ctl="CTL-P001-063" />}
-      <b className="ch-topbar__ptitle">
-        {menu.enabled ? (phoneRootName(pathname) ?? crumbs[crumbs.length - 1]) : <SectionTrigger>{phoneRootName(pathname) ?? crumbs[crumbs.length - 1]}</SectionTrigger>}
-      </b>
-      {/* The green hero's bar (usePhoneHero, the phone Home): the team's mark beside the title. */}
+      <MenuButton data-ctl="CTL-P001-063" />
+      {/* Every section's bar (the prototype's): the GolfHelm disc, then the section's name. */}
       <span className="ch-topbar__team" aria-hidden="true" title={teamName ?? 'GolfHelm'}>
-        <span className="ch-topbar__mark"><HelmMark size={20} /></span>
+        <span className="ch-topbar__mark"><HelmMark size={26} /></span>
       </span>
+      <b className="ch-topbar__ptitle">{phoneRootName(pathname) ?? crumbs[crumbs.length - 1]}</b>
       <div className="ch-topbar__pslot" ref={setSlot} />
       {standIn && (
         <div className="ch-topbar__pstand" data-ch-code="CH-1402">

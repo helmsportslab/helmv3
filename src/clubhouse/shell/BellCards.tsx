@@ -2,8 +2,9 @@
 
 import { ArrowRight, MapPin } from 'lucide-react';
 import type { UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
+import { formatWith } from '../lib/dates';
 import { Icon } from '../ui/Icon';
-import { CH_NOTIFICATION_KIND } from './BellStacks';
+import { CH_NOTIFICATION_KIND } from './notification-kind';
 import { dayLabel, sparkPath, type BellPreview, type BellSender } from './bell-preview';
 
 /**
@@ -40,11 +41,11 @@ export function BellAvatar({ sender, kind, size }: { sender: BellSender; kind: K
 
 function EventModule({ p }: { p: Extract<BellPreview, { t: 'event' }> }) {
   const d = new Date(p.startsAt);
-  const dow = d.toLocaleDateString('en-US', { weekday: 'short' });
-  const mon = d.toLocaleDateString('en-US', { month: 'short' });
+  const dow = formatWith(d, { weekday: 'short' });
+  const mon = formatWith(d, { month: 'short' });
   return (
     <div className="ch-bf-ev">
-      <span className="ch-bf-ev__cal" aria-label={dayLabel(p.startsAt)}>
+      <span className="ch-bf-ev__cal" role="img" aria-label={dayLabel(p.startsAt)}>
         <span>{dow}</span>
         <b className="ch-num">{d.getDate()}</b>
         <span>{mon}</span>

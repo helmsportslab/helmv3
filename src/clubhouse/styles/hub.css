@@ -435,16 +435,6 @@
   border-radius: var(--ch-radius-full);
   background: rgb(28 25 18 / 0.08);
 }
-.ch-hb-reads__t i {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-green-fill-600);
-  /* Full width, slid in from the left by its share (--ch-hb-p, 0 to 1): a change moves on transform and the rounded end
-     stays round; the track's clip draws the start. */
-  transform: translateX(calc((var(--ch-hb-p, 0) - 1) * 100%));
-}
 .ch-hb-list {
   display: flex;
   flex-direction: column;
@@ -1156,11 +1146,10 @@
     gap: var(--ch-gap-section-phone-snug);
     padding: var(--ch-page-top-phone) var(--ch-page-x-phone) var(--ch-page-bottom-phone);
   }
-  /* The head opens the page: no rule above it, 8px in, as the kit's intro (ui.css .ch-intro; owner, 11 Nov 2026). */
+  /* Team Hub "Next up" on a phone opens on its tabs (docs/clubhouse/team-hub prototype): the bar names the page, so the
+     head's large title and team line stand down, and the coach's create action is the bar's plus. */
   .ch-hb-h {
-    gap: 16px;
-    padding: 8px 0 0;
-    border-bottom: 0;
+    display: none;
   }
   /* The page's large title (.ch-large-title, shell.css; owner decision 4) on its own line under the team line, from the
      first paint. */
@@ -2753,15 +2742,6 @@ html[data-fw-theme='dark'] .ch-hb-chip {
   border-radius: var(--ch-radius-full);
   background: rgb(255 255 255 / 0.16);
 }
-.ch-hb-board__t i {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-champagne-300);
-  transform: translateX(calc((var(--ch-hb-p, 0) - 1) * 100%));
-  transition: transform var(--ch-dur-base) var(--ch-ease-out);
-}
 .ch-hb-board p {
   margin: 0;
   font: var(--ch-type-13);
@@ -2791,15 +2771,6 @@ html[data-fw-theme='dark'] .ch-hb-chip {
   /* The chart track and its ring (audit S2.6), one pair in both themes. */
   background: var(--ch-chart-track);
   box-shadow: var(--ch-chart-track-ring);
-}
-.ch-hb-prog i::after {
-  position: absolute;
-  inset: 0;
-  background: var(--ch-green-fill-600);
-  content: '';
-  transform: scaleX(var(--ch-hb-p, 0));
-  transform-origin: left center;
-  transition: transform var(--ch-dur-base) var(--ch-ease-out);
 }
 html[data-fw-theme='dark'] .ch-hb-prog i::after {
   background: var(--ch-green-600);
@@ -2885,18 +2856,6 @@ html[data-fw-theme='dark'] .ch-hb-prog i::after {
   gap: 16px;
   align-items: stretch;
 }
-.ch-hw {
-  display: flex;
-  flex-direction: column;
-  grid-column: span var(--ch-hw-span, 6);
-  gap: 16px;
-  min-width: 0;
-  padding: 20px 24px 16px;
-  /* The one card recipe, Home's own (owner, 11 Nov): the flat white face and the card's cast, not an outlined ivory tile. */
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
-}
 /* L-003: a tile whose whole body is a compact empty keeps its own height; the neighbour's no longer stretches it into blank. */
 .ch-hw.is-bare,
 .ch-hw:has(> .ch-es--line, > .ch-empty--compact) {
@@ -2961,21 +2920,6 @@ html[data-fw-theme='dark'] .ch-hb-prog i::after {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: 2px;
   border-radius: var(--ch-radius-sm);
-}
-.ch-hw-track {
-  display: block;
-  height: 6px;
-  overflow: hidden;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-ledger-rule);
-}
-.ch-hw-track i {
-  display: block;
-  height: 100%;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-green-fill-600);
-  transform: scaleX(var(--ch-hw-p, 0));
-  transform-origin: left center;
 }
 .ch-hw-foot {
   margin: auto 0 0;
@@ -3772,9 +3716,6 @@ html[data-fw-theme='dark'] .ch-hb-prog i::after {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-.ch-hw-tlist .ch-hw-mini b {
-  display: block;
-}
 @media (hover: hover) {
   .ch-hw-tlist button:hover b {
     text-decoration: underline;
@@ -3789,32 +3730,6 @@ html[data-fw-theme='dark'] .ch-hb-prog i::after {
 .ch-hw-tlist em.is-warn {
   font-weight: 600;
   color: var(--ch-warning-600);
-}
-.ch-hw-mini {
-  display: grid;
-  justify-items: end;
-  gap: 4px;
-}
-.ch-hw-mini b {
-  font: var(--ch-type-13-strong);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-primary);
-}
-.ch-hw-mini i {
-  display: block;
-  width: 100%;
-  height: 4px;
-  overflow: hidden;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-ledger-rule);
-}
-.ch-hw-mini i::after {
-  display: block;
-  height: 100%;
-  background: var(--ch-green-fill-600);
-  content: '';
-  transform: scaleX(var(--ch-hw-p, 0));
-  transform-origin: left center;
 }
 
 /* A player's queue. */
@@ -4122,7 +4037,7 @@ html[data-fw-theme='dark'] .ch-hw--dark {
   }
 }
 
-/* Team Hub "Next up" (clubhouse_team_hub_next, docs/clubhouse/team-hub SPEC 2). */
+/* Team Hub "Next up" (docs/clubhouse/team-hub SPEC 2). */
 /* The tab badges (SPEC 2): a figure after the name, in the accent (brass-red when late), on the phone too: "Next up" has
    no strip above to say it, so the phone’s dot above becomes the figure again. */
 .ch-hb.is-next .ch-hb-seg__n {

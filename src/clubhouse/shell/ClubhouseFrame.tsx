@@ -31,10 +31,8 @@ import { AccountSheet } from './AccountSheet';
 import { ReportProblemHost } from './ReportProblem';
 import { SendSuggestionHost } from './SendSuggestion';
 import { CommandLayer } from './command/CommandLayer';
-import { SectionStrip } from './SectionStrip';
 import { SectionMenu } from './SectionMenu';
 import { SectionMenuProvider } from './section-menu-state';
-import { BellFocusProvider } from './BellSheet';
 import { SectionSwitchProvider, useSectionSwitch } from './section-switch';
 import { RouteFrame } from './RouteFrame';
 import { chNavPath } from '../lib/nav-motion';
@@ -200,7 +198,6 @@ export function ClubhouseFrame({
     <ClubhouseMarker role={role} userId={userData.userId ?? null} helmViews={shell.helmViews} fixture={shell.fixture === true}>
       <LightProvider course={shell.course ?? null} timeZone={shell.timezone ?? null} at={lightAt}>
         <PhoneChromeProvider>
-          <BellFocusProvider on={!!shell.bellFocus}>
           <SectionSwitchProvider pathname={pathname} role={role} shell={shell}>
           <SectionMenuProvider role={role} shell={shell} pathname={pathname}>
             {/* The toast region renders inside .ch-root so it gets the Clubhouse tokens and fonts. */}
@@ -252,9 +249,7 @@ export function ClubhouseFrame({
                         <DemoEnterTracker />
                       </Suspense>
                       <PhoneDock round={shell.roundInProgress ?? null} pathname={pathname} />
-                      <SectionStrip pathname={pathname} role={role} user={{ name: userData.name }} />
-                      {/* The phone section menu, behind clubhouse_section_menu (docs/clubhouse/section-menu): with it on, the top
-                          bar's menu button opens it and the strip is not opened from the title. Off, it renders nothing. */}
+                      {/* The phone section menu (docs/clubhouse/section-menu): the top bar's menu button opens it. */}
                       <SectionMenu />
                       {/* Desktop only: Cmd K's palette, G-then-letter jumps, / and ? (shell/command). */}
                       <CommandLayer role={role} pathname={pathname} userId={userData.userId} teamId={userData.teamId ?? null} />
@@ -276,7 +271,6 @@ export function ClubhouseFrame({
             </FrameRoot>
           </SectionMenuProvider>
           </SectionSwitchProvider>
-          </BellFocusProvider>
         </PhoneChromeProvider>
       </LightProvider>
     </ClubhouseMarker>
