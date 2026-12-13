@@ -92,21 +92,19 @@ const config: CapacitorConfig = {
     },
     // Capacitor 9: iOS dropped 'alert'; 'banner' + 'list' are its replacement (shown on screen and in Notification Center).
     PushNotifications: { presentationOptions: ['badge', 'sound', 'banner', 'list'] },
-    // The launch (owner, 2026-12-13: "an ivory screen with the ship wheel logo that lasts 2 seconds then the sign in
-    // screen"). iOS's splash is LaunchScreen.storyboard itself (the plugin instantiates it), so the tap, the launch
-    // screen and this splash are one picture: ivory (#F4F1E8, --ch-au-ivory, the same in light and dark) with the Helm
-    // mark centred at 120pt. The page takes it down (SplashHide on sign in, the gates and the dashboard;
-    // CapacitorProvider's hideSplashScreen as the fallback) at the later of 2s from launch (SPLASH_MIN_MS) and its own
-    // first paint, so a slow page keeps the ivory up instead of showing a plain canvas; it fades over
-    // launchFadeOutDuration. launchShowDuration is only the ceiling, 8s. launchAutoHide MUST stay true: with it false,
-    // any failure before the page hid it (a slow network, a bad deploy, an offline device) left the splash up forever
-    // and the app read as frozen (reproduced on Android 16).
-    // backgroundColor is the same ivory, under the storyboard and Android's legacy splash; the web view's own colour
-    // (ios/android backgroundColor below) stays the native canvas (config/native-canvas.json).
+    // The launch (owner, 2026-12-13): design "E · Horizon" and the motion "Turn and hand-off". iOS's launch picture is
+    // LaunchScreen.storyboard (ivory #F4F1E8, --ch-au-ivory in light and dark, the hills and the Helm mark); from the
+    // first frame the app's own native overlay takes over with the same picture (ios/App/App/CapacitorView.swift,
+    // HelmLaunchOverlay): the wheel turns, it holds until 2s from launch and the page has painted, then hands off to
+    // the page (src/lib/native/helm-launch.ts). It has its own 8s ceiling, so it can never hang. This plugin's launch
+    // splash would only double it, so it is off (launchShowDuration 0 skips it); the plugin stays for binaries from
+    // before the overlay, whose own bundled config keeps their splash and whose page still hides it (SplashHide).
+    // backgroundColor is the same ivory, under Android's legacy splash; the web view's own colour (ios/android
+    // backgroundColor below) stays the native canvas (config/native-canvas.json).
     SplashScreen: {
       launchAutoHide: true,
-      launchShowDuration: 8000,
-      launchFadeOutDuration: 250,
+      launchShowDuration: 0,
+      launchFadeOutDuration: 0,
       backgroundColor: '#F4F1E8',
       showSpinner: false,
     },

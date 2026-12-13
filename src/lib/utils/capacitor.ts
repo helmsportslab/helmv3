@@ -1,4 +1,5 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import type { HelmLaunchBridge } from '@/lib/native/helm-launch';
 import { areHapticsEnabled } from './haptics-pref';
 import { KEYBOARD_DONE_BAR_ATTR } from './keyboard-done-bar';
 // NOTE: `@capacitor/keyboard` is intentionally NOT statically imported.
@@ -10,6 +11,10 @@ import { Browser } from '@capacitor/browser';
 import { Haptics, ImpactStyle, NotificationType as HapticNotificationType } from '@capacitor/haptics';
 import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
 import { SplashScreen } from '@capacitor/splash-screen';
+
+/** The app's launch overlay (ios/App/App/CapacitorView.swift); only builds that ship it answer. Registered on first use. */
+let helmLaunch: HelmLaunchBridge | null = null;
+const launchOverlay = () => (helmLaunch ??= registerPlugin<HelmLaunchBridge>('HelmLaunch'));
 
 /**
  * Detect if the app is running inside a Capacitor native shell (iOS/Android).
@@ -342,6 +347,20 @@ export function statusBarGlyphs(html: HTMLElement): 'light' | 'dark' {
  */
 export async function hideSplashScreen(): Promise<void> {
   if (!isNativeApp()) return;
+  // The app's launch overlay (src/lib/native/helm-launch.ts): a page without SplashHide (or whose inline script did not
+  // run) still tells it the page has painted, with no mark, so it fades. SplashHide's own hand-off goes first.
+  if (Capacitor.isPluginAvailable('HelmLaunch')) {
+    const w = window as unknown as { __helmLaunch?: string };
+    if (w.__helmLaunch) return;
+    w.__helmLaunch = 'pending';
+    try {
+      await launchOverlay().handoff({ mark: false, haptics: areHapticsEnabled() });
+    } catch {
+      // The overlay's own 8s ceiling takes it away.
+    }
+    w.__helmLaunch = 'done';
+    return;
+  }
   // The launch's ivory screen holds two seconds (owner, 2026-12-13); the page's clock starts after the tap, so waiting
   // until it reads 2000ms never cuts the hold short. Mirrors SPLASH_MIN_MS (src/clubhouse/shell/SplashHide.tsx).
   const wait = 2000 - (typeof performance !== 'undefined' ? performance.now() : 0);

@@ -2265,6 +2265,11 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
     height: 28px;
     filter: drop-shadow(0 1px 2px rgb(10 51 31 / 0.4));
   }
+  /* The app's launch hand-off (src/lib/native/helm-launch.ts): while the launch overlay holds a copy of this mark and
+     glides its own into it, the page's mark is hidden, so the screen never shows two. */
+  html[data-ch-launch-mark] .ch-au-lockup__mark .ch-helm-mark {
+    opacity: 0;
+  }
   .ch-au-lockup__mark span {
     font: 600 min(calc(17 * var(--ch-type-k)), 22px) / 1 var(--ch-font-sans);
     letter-spacing: -0.022em;

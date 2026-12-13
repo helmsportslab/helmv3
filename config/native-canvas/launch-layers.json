@@ -1,0 +1,17 @@
+{
+  "note": "Written by scripts/ios/launch-layers.mjs. Points in LaunchMark's canvas; the wheel turns about centre.",
+  "canvas": {
+    "width": 120,
+    "height": 122
+  },
+  "centre": {
+    "x": 60,
+    "y": 60.833
+  },
+  "anchor": {
+    "x": 0.5,
+    "y": 0.49863
+  },
+  "wheelFrom": 38.67,
+  "boatTo": 40.67
+}

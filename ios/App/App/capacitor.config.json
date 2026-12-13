@@ -44,8 +44,8 @@
 		},
 		"SplashScreen": {
 			"launchAutoHide": true,
-			"launchShowDuration": 8000,
-			"launchFadeOutDuration": 250,
+			"launchShowDuration": 0,
+			"launchFadeOutDuration": 0,
 			"backgroundColor": "#F4F1E8",
 			"showSpinner": false
 		},

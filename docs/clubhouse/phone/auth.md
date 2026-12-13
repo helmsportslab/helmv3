@@ -26,15 +26,35 @@ The owner asked for a native-feel redo of the signed-out screens; this section w
   dark) with `LaunchMark` (the Helm ship wheel from `public/Helm-Logo-New-Main.png`), 120pt, centred across and a little
   above the middle (its centre at 42.7% of the height: centerY multiplier 0.855). Design "E · Horizon" (owner,
   2026-12-13): `LaunchHills`, three soft green hills and a small flag (390×300, full width, aspect 390:300) along the
-  view's bottom edge, leading into the sign-in course. The SplashScreen
-  plugin shows that storyboard as its splash. The page takes it down at the later of 2s from launch (`SPLASH_MIN_MS`)
-  and its own first paint: `SplashHide` is mounted by every signed-out route in `routes/auth.tsx` (sign in, reset, join,
-  staff invite, coach pending, demo) and the dashboard shell, and `hideSplashScreen` is the fallback. A slow page keeps
-  the ivory up instead of a plain canvas; `launchShowDuration: 8000` is only the ceiling (auto-hide stays on), and the
-  fade is 250ms. The `/golf` skeleton's copy stands down while SkyScript's front-door cover hides that skeleton.
-  `Splash.imageset` (from `config/native-canvas/splash/clubhouse/`) is the same picture at 2732px for the legacy path:
-  a phone's aspect-fill crop shows the full-height centre strip, so the hills run the full width (mirrored past the
-  strip) and the mark sits at 42.7% of the height. No motion yet (the owner is choosing it).
+  view's bottom edge, leading into the sign-in course.
+- **Launch motion** (owner, 2026-12-13: "Turn and hand-off", haptic "Wheel ticks"). A native overlay
+  (`HelmLaunchOverlay`, `ios/App/App/CapacitorView.swift`) is laid over the web view in `GolfBridgeViewController`'s
+  `viewDidLoad`, on a cold launch only, with the launch screen's exact picture (`HelmLaunchCanvas` computes the
+  storyboard's geometry by hand). The mark is two layers cut from LaunchMark (`scripts/ios/launch-layers.mjs`;
+  recombined they equal it pixel for pixel): `LaunchWheel` (ring and spokes) turns, `LaunchBoat` (disc and boat)
+  stays level.
+  - Turn: 150ms after the overlay appears, 135° (three spokes cross 12 o'clock) on a spring (ζ 0.8, ω 9.5: Apple's
+    terms, duration 0.66s, bounce 0.2; 2.2° overshoot, settled by 0.87s), driven per frame by a CADisplayLink at up to
+    120Hz.
+  - Ticks: a Core Haptics transient (intensity 0.55, 0.42, 0.30, sharpness 0.75) fires on the display-link frame
+    that shows each spoke crossing; the engine and its three players start with the overlay, before the first tick.
+    UISelectionFeedbackGenerator is the fallback. Off under Reduce Motion and when the in-app haptics switch is off
+    (the page passes it on at each hand-off, for the next launch). The engine stops after the turn.
+  - Hold: until 2s from launch and the page's word through the `HelmLaunch` plugin (`src/lib/native/helm-launch.ts`;
+    `SplashHide` sends it, `hideSplashScreen` after hydration is the fallback).
+  - Hand-off on sign in: the page sends the lockup mark's rect once the document is parsed and the mark has held
+    still for two frames. Native places its copy of the page's mark (`LaunchWebMark`, rendered from `HelmMark.tsx` by `scripts/ios/launch-web-mark.mjs`) there, and the page hides its mark. The overlay's mark (the wheel turning 8°
+    more) glides and scales along a gentle arc into that rect in 550ms on a critically damped spring. Meanwhile the
+    hills sink 40pt and fade (300ms) and the ivory fades (350ms from 100ms). The last 120ms crossfade into the
+    copy of the page's own mark. The page then shows its mark and the overlay goes on the next frame.
+  - Without a mark (signed in, a gate, any route without the lockup), the overlay fades in 250ms once the page has
+    painted.
+  - Reduce Motion: no turn, glide or ticks; hold, then a 250ms crossfade.
+  - The overlay is hidden from VoiceOver and stops taking touches once the hand-off starts. An 8s ceiling always
+    takes it away.
+  - The SplashScreen plugin's launch splash is off (`launchShowDuration: 0`). Binaries from before the overlay (no
+    `HelmLaunch`) keep their own config and splash, which `SplashHide` hides after 2s as before.
+  - `Splash.imageset` (from `config/native-canvas/splash/clubhouse/`) stays as the legacy picture.
   There is no welcome screen: after the launch the app opens straight on sign in.
 - **Layout** (`.ch-au[data-sheet='hug']`): a column. The course's share (`.ch-au-art`, at least 120px) sits over a sheet
   that hugs its content and scrolls past the room it has. The lockup ("GolfHelm" and "GolfHelm for college golf.") is

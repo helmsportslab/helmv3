@@ -136,6 +136,11 @@ describe('--fw-color-canvas copies stay in sync', () => {
     expect(sb).toContain('image="LaunchMark"');
     // E · Horizon (owner, 2026-12-13): hills along the bottom edge (the view's, not the safe area's), full width, 390:300.
     expect(sb).toContain('image="LaunchHills"');
+    // The launch motion's overlay draws the same picture from LaunchHills, LaunchWheel and LaunchBoat (the mark split
+    // in two, src/test/static/launch-overlay.test.ts) over the same LaunchIvory.
+    for (const set of ['LaunchHills', 'LaunchWheel', 'LaunchBoat', 'LaunchMark']) {
+      expect(JSON.parse(read(`ios/App/App/Assets.xcassets/${set}.imageset/Contents.json`)).images).toHaveLength(3);
+    }
     expect(sb).toMatch(/firstAttribute="bottom" secondItem="hil-Ls-v01" secondAttribute="bottom"/);
     expect(sb).toMatch(/multiplier="390:300"/);
     expect(sb).toMatch(/firstAttribute="centerY"[^>]*secondAttribute="centerY" multiplier="0\.855"/);
