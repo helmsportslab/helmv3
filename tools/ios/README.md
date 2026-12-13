@@ -34,11 +34,11 @@ The installer never overwrites a file that differs (use `--force`), never touche
 helm-ios doctor [--json|--brief]    helm-ios lint        helm-ios build
 helm-ios shots                      helm-ios diff [--update]   helm-ios flows
 helm-ios a11y                       helm-ios perf [secs]       helm-ios review
-helm-ios verify [--quick|--ci|--perf]
+helm-ios verify [--quick|--ci|--perf]    verify --ci --stage <lint|build|shots|diff|flows|a11y|report>
 helm-ios release [--dry-run]        refuses without HELM_CONFIRM_RELEASE=yes
 ```
 
-Everything lands in `.helm/ios/`: `report.md`, `verify.json`, `shots/`, `diffs/`, logs, `.xcresult` bundles.
+Everything lands in `.helm/ios/`: `report.md`, `verify.json`, `shots/`, `diffs/`, logs, `.xcresult` bundles. CI runs `verify` one stage a step (`--stage`), each opening with the runner's free memory, so a hosted runner that starves and drops off still leaves the finished stages' logs and shows which stage it died in.
 
 ### Screens, settings and the signed-in pass
 

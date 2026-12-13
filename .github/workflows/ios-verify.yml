@@ -55,11 +55,33 @@ jobs:
       - name: Doctor
         run: tools/ios/bin/helm-ios doctor
 
-      - name: Verify
-        # Its own limit, under the job's: a job that runs out of time loses the running step's log and skips the upload,
-        # so the 12 Dec runs that hit 60 minutes left nothing to read. A step that times out still uploads below.
-        timeout-minutes: 45
-        run: tools/ios/bin/helm-ios verify --ci
+      # Verify, one stage a step. The 12 Dec runs ended with "The hosted runner lost communication with the server"
+      # (a runner starved of memory or CPU) mid-step, and the one Verify step's log went with it. Split, each finished
+      # stage keeps its log, the step list says which stage the runner died in, and each step opens with the machine's
+      # free memory. Each has its own limit, and together they stay inside the job's 60 minutes with setup and the upload
+      # (a job that times out skips the upload). A stage's failure is in the report, which fails the job.
+      - name: Verify · lint and review
+        timeout-minutes: 5
+        run: tools/ios/bin/helm-ios verify --ci --stage lint
+      - name: Verify · build
+        timeout-minutes: 15
+        run: tools/ios/bin/helm-ios verify --ci --stage build
+      - name: Verify · screenshots
+        timeout-minutes: 12
+        run: tools/ios/bin/helm-ios verify --ci --stage shots
+      - name: Verify · visual diff
+        timeout-minutes: 3
+        run: tools/ios/bin/helm-ios verify --ci --stage diff
+      - name: Verify · flows
+        timeout-minutes: 8
+        run: tools/ios/bin/helm-ios verify --ci --stage flows
+      - name: Verify · accessibility audit
+        timeout-minutes: 10
+        run: tools/ios/bin/helm-ios verify --ci --stage a11y
+      - name: Verify · report
+        if: always()
+        timeout-minutes: 2
+        run: tools/ios/bin/helm-ios verify --ci --stage report
 
       - name: Upload artifacts
         if: always()
