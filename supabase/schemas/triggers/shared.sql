@@ -42,6 +42,8 @@ CREATE OR REPLACE TRIGGER "update_login_attempts_updated_at" BEFORE UPDATE ON "p
 
 CREATE OR REPLACE TRIGGER "validate_notification_preferences_trigger" BEFORE INSERT OR UPDATE ON "public"."users" FOR EACH ROW EXECUTE FUNCTION "public"."validate_notification_preferences"();
 
+CREATE OR REPLACE TRIGGER "helm_lifting_athletes_anonymize_on_unlink" BEFORE UPDATE OF "user_id" ON "public"."helm_lifting_athletes" FOR EACH ROW EXECUTE FUNCTION "helm_private"."helm_lifting_athlete_anonymize"();
+
 CREATE OR REPLACE TRIGGER "helm_lifting_coaches_guard_self_update" BEFORE UPDATE OF "organization_id", "status" ON "public"."helm_lifting_coaches" FOR EACH ROW EXECUTE FUNCTION "public"."guard_lifting_coach_self_update"();
 
 CREATE OR REPLACE TRIGGER "organizations_stamp_creator" BEFORE INSERT OR UPDATE ON "public"."organizations" FOR EACH ROW EXECUTE FUNCTION "public"."stamp_organization_creator"();
