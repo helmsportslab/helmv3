@@ -38,7 +38,8 @@
 			"presentationOptions": [
 				"badge",
 				"sound",
-				"alert"
+				"banner",
+				"list"
 			]
 		},
 		"SplashScreen": {
@@ -49,6 +50,9 @@
 		},
 		"StatusBar": {
 			"style": "LIGHT"
+		},
+		"SystemBars": {
+			"insetsHandling": "css"
 		}
 	},
 	"packageClassList": [
