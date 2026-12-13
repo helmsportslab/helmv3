@@ -263,6 +263,7 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
       inFlight.current = abort;
       flight.current = outgoing;
       setError(undefined);
+      // Busy from the press, the consent sheet included: a question with no answer and an idle status reads as one that failed.
       setStatus('submitted');
 
       // The message the response's events fold into: a new assistant message, or the one holding the card being answered.

@@ -16,6 +16,7 @@ vi.mock('@/lib/supabase/client', () => ({ createClient: vi.fn(() => ({ auth: { u
 
 import { CoachHelmConsentProvider } from '../CoachHelmConsent';
 import { PrivacyCard } from '../../screens/settings/Account';
+import { PrivacyGroup } from '../../screens/settings/phone/AccountPhone';
 import { ToastProvider } from '../../ui/Toast';
 import '../../__tests__/dialog-polyfill';
 
@@ -172,5 +173,43 @@ describe('Settings › Account › Privacy', () => {
       </ToastProvider>,
     );
     expect(screen.queryByText('CoachHelm and Anthropic')).toBeNull();
+  });
+});
+
+describe('Settings › Account › Privacy on the phone', () => {
+  const phoneTree = (initial: 'granted' | 'declined' | null) => (
+    <div className="ch-root" data-ui="clubhouse">
+      <ToastProvider scope="t">
+        <CoachHelmConsentProvider initial={initial} role="player" save={save}>
+          <Asker />
+          <PrivacyGroup />
+        </CoachHelmConsentProvider>
+      </ToastProvider>
+    </div>
+  );
+
+  it('says whether it is allowed, and withdraws only after a confirm', async () => {
+    render(phoneTree('granted'));
+    const row = screen.getByRole('button', { name: /CoachHelm and Anthropic/ });
+    expect(row.textContent).toMatch(/Allowed/);
+    await act(async () => {
+      fireEvent.click(row);
+    });
+    expect(save).not.toHaveBeenCalled();
+    const confirm = [...document.querySelectorAll('dialog[open] button')].find((b) => b.textContent?.trim() === 'Withdraw')!;
+    await act(async () => {
+      fireEvent.click(confirm);
+    });
+    expect(save).toHaveBeenCalledWith('declined');
+    expect(screen.getByTestId('status').textContent).toBe('declined');
+    expect(screen.getByRole('button', { name: /CoachHelm and Anthropic/ }).textContent).toMatch(/Not allowed/);
+  });
+
+  it('when not allowed, the row opens the consent sheet', async () => {
+    render(phoneTree('declined'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /CoachHelm and Anthropic/ }));
+    });
+    expect(sheet()).not.toBeNull();
   });
 });

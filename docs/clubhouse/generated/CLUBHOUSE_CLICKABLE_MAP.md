@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1900 controls in 417 files; 17 forward their caller's id.
+1901 controls in 417 files; 17 forward their caller's id.
 
 ## P001 Shell
 
@@ -1106,7 +1106,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P008 Settings
 
-100 controls.
+101 controls.
 
 ### `src/clubhouse/screens/settings/Account.tsx`
 
@@ -1194,13 +1194,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/settings/phone/AccountPhone.tsx`
 
-- CTL-P008-053 47 `NavRow` "Name and photo" (onClick)
-- CTL-P008-054 51 `NavRow` "Email" (onClick)
-- CTL-P008-055 52 `NavRow` "Password" (onClick)
-- CTL-P008-056 55 `NavRow` "Delete account" (onClick)
-- CTL-P008-057 155 `button` "{Uploading…|{Replace photo|Add …" (button, onClick)
-- CTL-P008-058 159 `button` "Remove photo" (button, onClick)
-- CTL-P008-059 203 `button` "{email} Change" (button, onClick)
+- CTL-P008-053 49 `NavRow` "Name and photo" (onClick)
+- CTL-P008-054 53 `NavRow` "Email" (onClick)
+- CTL-P008-055 54 `NavRow` "Password" (onClick)
+- CTL-P008-056 58 `NavRow` "Delete account" (onClick)
+- CTL-P008-101 134 `NavRow` "CoachHelm and Anthropic" (onClick)
+- CTL-P008-057 201 `button` "{Uploading…|{Replace photo|Add …" (button, onClick)
+- CTL-P008-058 205 `button` "Remove photo" (button, onClick)
+- CTL-P008-059 249 `button` "{email} Change" (button, onClick)
 
 ### `src/clubhouse/screens/settings/phone/GolfPhone.tsx`
 
