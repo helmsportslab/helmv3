@@ -77,6 +77,9 @@ jobs:
         run: tools/ios/bin/helm-ios verify --ci --stage flows
       - name: Verify · accessibility audit
         timeout-minutes: 10
+        # The audit stops itself at 9 minutes, so a hang is reported with the end of its log instead of cut off.
+        env:
+          HELM_A11Y_TIMEOUT: "540"
         run: tools/ios/bin/helm-ios verify --ci --stage a11y
       - name: Verify · report
         if: always()

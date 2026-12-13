@@ -29,6 +29,12 @@ if [ -n "${HELM_TEST_COOKIES_FILE:-}" ]; then
 fi
 export TEST_RUNNER_HELM_TEST_COOKIES
 
+# HELM_A11Y_TIMEOUT (seconds, default none): stop the audit and report it, instead of being killed by an outer limit
+# with nothing said. CI sets it just under the step's limit: on 13 Dec 2026 the step hit its 10 minutes silently.
+A11Y_TIMEOUT="${HELM_A11Y_TIMEOUT:-0}"
+TIMED_OUT="$HELM_OUT/.a11y-timed-out"
+rm -f "$TIMED_OUT"
+
 set +e
 # One simulator, not one clone per test class: parallel testing boots extra copies of the phone (about 5 GB each),
 # which on a 16 GB Mac is memory pressure and a paused server mid-audit.
@@ -36,9 +42,25 @@ xcodebuild test \
   -project "$HELM_REPO/$HELM_PROJECT" -scheme "$HELM_SCHEME" \
   -destination "id=$UDID" -derivedDataPath "$HELM_OUT/derived" \
   -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
-  -only-testing:"$TARGET" -resultBundlePath "$RB" >"$HELM_OUT/a11y.log" 2>&1
+  -only-testing:"$TARGET" -resultBundlePath "$RB" >"$HELM_OUT/a11y.log" 2>&1 &
+xpid=$!
+wd=""
+if [ "$A11Y_TIMEOUT" -gt 0 ] 2>/dev/null; then
+  ( sleep "$A11Y_TIMEOUT"; touch "$TIMED_OUT"; kill -TERM "$xpid" 2>/dev/null; sleep 20; kill -KILL "$xpid" 2>/dev/null ) &
+  wd=$!
+fi
+wait "$xpid"
 rc=$?
+if [ -n "$wd" ]; then { pkill -P "$wd"; kill "$wd"; wait "$wd"; } 2>/dev/null; fi
 set -e
+
+if [ -f "$TIMED_OUT" ]; then
+  rm -f "$TIMED_OUT"
+  say "the audit did not finish in ${A11Y_TIMEOUT}s; the end of $HELM_OUT/a11y.log:"
+  tail -40 "$HELM_OUT/a11y.log" 2>/dev/null || true
+  record a11y fail "did not finish in ${A11Y_TIMEOUT}s (simulator '$(sim_state "$UDID")'); the end of a11y.log is in the step log"
+  exit 1
+fi
 
 summary="$(xcrun xcresulttool get test-results summary --path "$RB" 2>/dev/null || true)"
 passed="$(printf '%s' "$summary" | jq -r '.passedTests // "?"' 2>/dev/null || echo '?')"
