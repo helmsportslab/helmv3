@@ -102,10 +102,10 @@ describe('watchLargeTitle (older Safari: the scroll fades the titles from script
     expect(barTitle().style.opacity).toBe('');
   });
 
-  it("never writes the bar's section switcher, which always shows (owner, 2026-10-16)", () => {
+  it("never writes a section's own name in its bar, which always shows (owner, 2026-10-16; the section menu's bar, 13 Dec 2026)", () => {
     const { bar, canvas } = mount(
       '<p class="ch-large-title">Roster</p>',
-      '<div class="ch-topbar__pslot"><div class="ch-pbar__title"><div class="ch-sw">Roster</div></div></div>',
+      '<div class="ch-topbar__pslot"><div class="ch-pbar__title is-start">Roster</div></div>',
     );
     const stop = watchLargeTitle(bar, canvas);
     scrollTo(10);
@@ -268,27 +268,27 @@ describe('the CSS that hides and fades the bar title', () => {
     expect(block).toMatch(/^\/\* Phone large titles[\s\S]*?\*\/\n@media \(max-width: 820px\)[^{]*\{/);
     const has = block.slice(block.indexOf(':has('), block.indexOf('.ch-topbar\n'));
     for (const sel of CH_LARGE_TITLES) expect(has, sel).toContain(sel);
-    expect(has).toContain(':not(.ch-sr-only, .ch-pscreen *, dialog *)');
+    expect(has).toContain(":not(.ch-sr-only, .ch-pscreen *, dialog *, [data-ch-phone-head='bar'] *)");
     expect(block).toContain("[data-ui='clubhouse']:not([data-phone-hero]):has(");
     // Hidden at rest; the scroll alone brings it in (MOTION-AND-VISUAL 3.3), so it has no transition of its own to lag behind.
-    expect(block).toMatch(/\.ch-topbar\s*:is\(\.ch-topbar__pslot > \.ch-pbar__title, \.ch-topbar__pstand \.ch-pbar__title\):not\(:has\(\.ch-sw\)\) \{\s*opacity: 0;\s*transition: none;\s*\}/);
+    expect(block).toMatch(/\.ch-topbar\s*:is\(\.ch-topbar__pslot > \.ch-pbar__title, \.ch-topbar__pstand \.ch-pbar__title\):not\(\.is-start\) \{\s*opacity: 0;\s*transition: none;\s*\}/);
     expect(block).not.toContain('data-large-title');
   });
   it("fades the bar's title in from 36 to 52px on the scroll timeline where Safari has one (MOTION-AND-VISUAL 3.3)", () => {
     const supports = block.slice(block.indexOf('@supports (animation-timeline: scroll())'), block.indexOf("[data-ui='clubhouse'] .ch-topbar::before"));
-    expect(supports).toContain(':not(:has(.ch-sw))');
+    expect(supports).toContain(':not(.is-start)');
     expect(supports).toMatch(/\{\s*--ch-lt-to: 1;\s*animation: ch-lt-under linear both;\s*animation-timeline: scroll\(root block\);\s*animation-range: 36px 52px;\s*\}/);
     // The large title's own fade shares the one keyframe, from 1 to its 0.1.
     expect(shell).toMatch(/@keyframes ch-lt-under \{\s*to \{\s*opacity: var\(--ch-lt-to, 0\.1\);\s*\}\s*\}/);
   });
-  it("never hides the bar's section switcher, whatever the page draws under it (owner, 2026-10-16)", () => {
+  it("never hides a section's own name in its bar, whatever the page draws under it (owner, 2026-10-16)", () => {
     // Home's green hero swaps its own title in place; any other rule that fades the section title out is the old hiding.
     const rules = shell.split('}').filter((r) => /opacity: 0;/.test(r) && r.includes('.ch-topbar__ptitle'));
     for (const rule of rules) expect(/(?<!:not\()\[data-phone-hero\]/.test(rule), rule.slice(0, 160)).toBe(true);
-    // Roster, Settings, Qualifiers and Recruiting hold the switcher in their own bar title: it is never the one hidden.
+    // Roster, Settings, Qualifiers and Recruiting name their section in their own bar title (is-start): it is never the one hidden.
     const pushed = shell.split('}').filter((r) => /opacity: 0;/.test(r) && r.includes('.ch-pbar__title'));
     expect(pushed.length).toBeGreaterThan(0);
-    for (const rule of pushed) expect(rule, rule.slice(0, 160)).toContain(':not(:has(.ch-sw))');
+    for (const rule of pushed) expect(rule, rule.slice(0, 160)).toContain(':not(.is-start)');
     expect(shell).not.toContain('data-switch-quiet');
   });
   it('sets the one large title on the large-title role, phone only, and nothing else in the stylesheets sets it (owner decision 4)', () => {

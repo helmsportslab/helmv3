@@ -1,0 +1,161 @@
+/*
+ * Team Hub "Next up": styles. Proposal for src/clubhouse/styles/team-hub.css. Tokens only: every colour, radius,
+ * duration and curve is a --ch-* token (tokens.css, or tokens-proposed.css beside this file). No gloss, glass, gradient
+ * bars or thick left borders. Spec: SPEC.md §1, MOTION.md.
+ */
+
+/* ---------- Frame ---------- */
+.ch-hub { display: grid; gap: var(--ch-space-5); }
+.ch-hub__tabs {
+  position: sticky;
+  top: var(--ch-hub-tabs-top, 0);
+  z-index: 2;
+  padding-block: var(--ch-space-2);
+  background: var(--ch-bg-page);
+}
+.ch-hub-tab { display: inline-flex; align-items: center; gap: 6px; }
+.ch-hub-tab__badge.is-late { color: var(--ch-hub-brass-ink); }
+
+.ch-hub-grid { display: grid; gap: var(--ch-space-4); grid-template-columns: 1.62fr 1fr; align-items: start; }
+.ch-hub-grid.is-phone,
+.ch-hub-grid--one { grid-template-columns: 1fr; }
+@media (max-width: 819px) { .ch-hub-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Cards ---------- */
+.ch-hub-card {
+  background: var(--ch-bg-surface);
+  border-radius: var(--ch-hub-radius);
+  box-shadow: var(--ch-hub-card-shadow);
+  padding: var(--ch-space-5);
+}
+@media (max-width: 819px) { .ch-hub-card { border-radius: var(--ch-hub-radius-phone); padding: var(--ch-space-4); } }
+.ch-hub-card__head { font-size: 13px; font-weight: 600; color: var(--ch-text-secondary); margin: 0 0 var(--ch-space-3); }
+
+.ch-hub-focal {
+  background: var(--ch-feature-bg);
+  color: var(--ch-feature-ink);
+  border-radius: var(--ch-hub-radius);
+  box-shadow: var(--ch-feature-shadow);
+  padding: var(--ch-space-6);
+}
+.ch-hub-focal__meta { color: var(--ch-feature-ink-2); }
+.ch-hub-countdown {
+  display: inline-flex; align-items: baseline; gap: 4px;
+  padding: 4px 10px; border-radius: var(--ch-radius-full);
+  background: var(--ch-hub-brass-chip); color: var(--ch-hub-brass-on-chip);
+  font-variant-numeric: tabular-nums; font-weight: 700;
+}
+
+/* Filled forest icon square */
+.ch-hub-sq {
+  display: inline-grid; place-items: center; flex: none;
+  inline-size: 32px; block-size: 32px; border-radius: 9px;
+  background: var(--ch-green-600); color: var(--ch-feature-ink);
+}
+.ch-hub-sq--lg { inline-size: 48px; block-size: 48px; border-radius: 13px; }
+@media (max-width: 819px) { .ch-hub-sq { inline-size: 30px; block-size: 30px; } }
+
+/* ---------- Rows ---------- */
+.ch-hub-row {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--ch-space-3);
+  min-block-size: 44px; padding-block: var(--ch-space-2);
+  border-top: 0.5px solid var(--ch-border-hairline);
+}
+.ch-hub-row:first-child { border-top: 0; }
+.ch-hub-row__line { color: var(--ch-text-secondary); font-size: 14px; }
+.ch-hub-row__line.is-draft { color: var(--ch-hub-brass-ink); }
+
+/* Expand: grid rows 0fr → 1fr, no height animation per frame */
+.ch-hub-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--ch-dur-base) var(--ch-ease-ios); }
+.ch-hub-more[data-open='true'] { grid-template-rows: 1fr; }
+.ch-hub-more > * { overflow: hidden; }
+
+/* Figures */
+.ch-hub-count { font-variant-numeric: tabular-nums; font-weight: 700; }
+.ch-hub-count__of { font-weight: 500; color: var(--ch-text-secondary); }
+.ch-hub-track { block-size: 6px; border-radius: 3px; background: var(--ch-bg-inset); overflow: hidden; }
+.ch-hub-track > span {
+  display: block; block-size: 100%; background: var(--ch-green-600);
+  transform-origin: left; transform: scaleX(var(--p, 0));
+  transition: transform var(--ch-dur-marks) var(--ch-ease-ios);
+}
+
+/* ---------- Cascade (owner exception 2026-12-13, MOTION §3) ---------- */
+.ch-hub-step.is-rising {
+  animation: ch-hub-rise var(--ch-hub-cascade-dur) var(--ch-ease-ios) both;
+  animation-delay: calc(var(--ch-hub-cascade-start) + var(--i, 0) * var(--ch-hub-cascade-step));
+}
+@keyframes ch-hub-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---------- List leave / arrive (MOTION §5) ---------- */
+.ch-hub-row.is-leaving {
+  overflow: hidden;
+  animation: ch-hub-leave var(--ch-dur-release) var(--ch-ease-ios) forwards;
+}
+@keyframes ch-hub-leave {
+  to { opacity: 0; transform: translateX(-14px); max-block-size: 0; padding-block: 0; border-top-width: 0; }
+}
+.ch-hub-row.is-arriving { animation: ch-hub-arrive var(--ch-dur-base) var(--ch-ease-ios) both; }
+@keyframes ch-hub-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.ch-hub-ack.is-done { background: var(--ch-green-600); color: var(--ch-feature-ink); animation: ch-hub-pop 300ms var(--ch-ease-ios); }
+@keyframes ch-hub-pop { 50% { transform: scale(1.06); } }
+
+/* ---------- Documents drop zone ---------- */
+.ch-hub-drop {
+  display: grid; place-items: center; gap: var(--ch-space-1); text-align: center;
+  min-block-size: 112px; padding: var(--ch-space-5);
+  border: 1px dashed var(--ch-border-strong); border-radius: var(--ch-hub-radius);
+  transition: border-color 140ms var(--ch-ease-ios), background-color 140ms var(--ch-ease-ios);
+}
+.ch-hub-drop[data-over='true'] { border-color: var(--ch-green-600); background: var(--ch-green-25); }
+.ch-hub-drop__hint { color: var(--ch-text-secondary); font-size: 13px; }
+.ch-hub-drop__bar { inline-size: 100%; block-size: 4px; border-radius: 2px; background: var(--ch-bg-inset); overflow: hidden; }
+.ch-hub-drop__bar > span { display: block; block-size: 100%; background: var(--ch-green-600); transform-origin: left; transform: scaleX(var(--p, 0.3)); }
+
+/* ---------- States ---------- */
+.ch-hub-empty { display: grid; justify-items: center; gap: var(--ch-space-2); text-align: center; padding: var(--ch-space-10) var(--ch-space-5); }
+.ch-hub-empty__title { font-size: 17px; font-weight: 600; margin: var(--ch-space-2) 0 0; }
+.ch-hub-empty__line { color: var(--ch-text-secondary); margin: 0; max-inline-size: 34ch; }
+.ch-hub-quiet { color: var(--ch-text-secondary); margin: 0; }
+.ch-hub-failed__line { font-weight: 600; margin: 0; }
+.ch-hub-failed__rest { color: var(--ch-text-secondary); margin: 4px 0 var(--ch-space-3); }
+.ch-hub-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--ch-space-3);
+  padding: var(--ch-space-3) var(--ch-space-4); border-radius: var(--ch-radius-lg);
+  background: var(--ch-warning-100); color: var(--ch-text-primary);
+}
+
+/* Skeletons: shimmer (full), pulse (Reduce Motion), still (off) */
+.ch-hub-skel { display: grid; gap: var(--ch-space-3); }
+.ch-hub-skel--focal { background: var(--ch-feature-bg); min-block-size: 180px; }
+.ch-hub-skel__bar, .ch-hub-skel__sq, .ch-hub-skel__rail {
+  display: block; block-size: 12px; border-radius: 6px;
+  background: linear-gradient(90deg, var(--ch-bg-inset) 35%, var(--ch-bg-subtle) 50%, var(--ch-bg-inset) 65%) 0 0 / 300% 100%;
+  animation: ch-hub-shimmer 1.6s linear infinite;
+}
+.ch-hub-skel__bar--lg { block-size: 22px; }
+.ch-hub-skel__bar--sm { block-size: 10px; }
+.ch-hub-skel__sq { inline-size: 32px; block-size: 32px; border-radius: 9px; }
+.ch-hub-skel__rail { block-size: 40px; margin-top: var(--ch-space-3); }
+.ch-hub-skel__row { display: grid; grid-template-columns: auto 1fr; gap: var(--ch-space-3); align-items: center; }
+.ch-hub-skel__lines { display: grid; gap: 6px; }
+@keyframes ch-hub-shimmer { to { background-position: -150% 0; } }
+@keyframes ch-hub-pulse { 50% { opacity: 0.55; } }
+
+/* ---------- Reduce Motion and Animations off ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ch-hub-step.is-rising, .ch-hub-row.is-arriving { animation: ch-hub-fade var(--ch-dur-crossfade-rm) var(--ch-ease-out) both; }
+  .ch-hub-row.is-leaving { animation: ch-hub-fade-out var(--ch-dur-crossfade-rm) var(--ch-ease-out) forwards; }
+  .ch-hub-ack.is-done { animation: none; }
+  .ch-hub-skel__bar, .ch-hub-skel__sq, .ch-hub-skel__rail { background: var(--ch-bg-inset); animation: ch-hub-pulse 1.6s ease-in-out infinite; }
+  .ch-hub-more, .ch-hub-track > span { transition-duration: 0ms; }
+}
+[data-motion='off'] .ch-hub-step,
+[data-motion='off'] .ch-hub-row,
+[data-motion='off'] .ch-hub-ack,
+[data-motion='off'] .ch-hub-skel__bar,
+[data-motion='off'] .ch-hub-skel__sq,
+[data-motion='off'] .ch-hub-skel__rail { animation: none !important; transition: none !important; }
+@keyframes ch-hub-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ch-hub-fade-out { to { opacity: 0; } }

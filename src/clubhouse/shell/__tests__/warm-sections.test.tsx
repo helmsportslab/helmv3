@@ -1,11 +1,12 @@
 import { cleanup, render } from '@testing-library/react';
-import { LazyMotion, domAnimation } from 'motion/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * E-3 (audit 2026-11-19, F-15): a revisit to a section paints real content in its first frame. Tournaments was once
- * left out of the strip's fetch ahead, because the strip filtered the switch's sections again; CoachHelm, which may never be fetched ahead (CH-R1), keeps what it showed for 30 s instead.
+ * left out of the strip's fetch ahead, because the strip filtered the switch's sections again. The section menu keeps
+ * them warm now (the strip is retired, 13 Dec 2026), at every width, from the switch's sections as they are, Home and the
+ * sections it draws no tile or row for included; CoachHelm, which may never be fetched ahead (CH-R1), keeps what it showed for 30 s instead.
  */
 vi.mock('next/link', () => ({
   default: ({ href, children, prefetch: _p, scroll: _s, ...rest }: { href: string; prefetch?: unknown; scroll?: unknown; children?: ReactNode }) => (
@@ -29,8 +30,9 @@ vi.mock('@/lib/auth/session', () => ({ getGolfSessionProfile: vi.fn() }));
 vi.mock('@/clubhouse/routes/coachhelm', () => ({ ClubhouseCoachHelmRoute: () => null }));
 
 import { PREVIEW_SHELL } from '../../preview/fixtures';
+import { SectionMenu } from '../SectionMenu';
+import { SectionMenuProvider } from '../section-menu-state';
 import { SectionSwitchProvider } from '../section-switch';
-import { SectionStrip } from '../SectionStrip';
 import { CH_TAB_FRESH_MS } from '../use-prefetch-tabs';
 
 const original = Element.prototype.animate;
@@ -44,18 +46,19 @@ afterEach(() => {
 });
 
 describe('sections kept warm (E-3)', () => {
-  it('the strip fetches Tournaments ahead', () => {
+  it('the section menu fetches Tournaments ahead, and the first sections (Home among them) first', () => {
     const shell = PREVIEW_SHELL;
     render(
-      <LazyMotion features={domAnimation}>
+      // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
+      <SectionSwitchProvider pathname="/golf/dashboard" role="coach" shell={shell}>
         {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
-        <SectionSwitchProvider pathname="/golf/dashboard" role="coach" shell={shell}>
-          {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
-          <SectionStrip pathname="/golf/dashboard" role="coach" />
-        </SectionSwitchProvider>
-      </LazyMotion>,
+        <SectionMenuProvider pathname="/golf/dashboard" role="coach" shell={shell}>
+          <SectionMenu />
+        </SectionMenuProvider>
+      </SectionSwitchProvider>,
     );
     expect(tabs.calls.at(-1)?.sections).toContain('/golf/dashboard/tournaments');
+    expect(tabs.calls.at(-1)?.tabs).toEqual(['/golf/dashboard', '/golf/dashboard/coachhelm', '/golf/dashboard/calendar', '/golf/dashboard/stats']);
   });
 
   it('CoachHelm keeps the board it showed for 30 s, the Clubhouse freshness window', async () => {

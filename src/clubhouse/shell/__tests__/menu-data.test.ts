@@ -1,0 +1,164 @@
+import { describe, expect, it } from 'vitest';
+import type { ChShellData } from '../../data/shell';
+import { phoneSectionsFor } from '../nav';
+import {
+  badgeText,
+  countdownText,
+  fmtToPar,
+  menuItems,
+  menuRows,
+  menuTiles,
+  menuUpNext,
+  menuWaiting,
+  whenFigure,
+  type MenuExtra,
+} from '../menu-data';
+
+const TZ = 'America/New_York';
+// Wed 14 Oct 2026, 2:40 PM in New York.
+const NOW = new Date('2026-10-14T18:40:00Z');
+const SHELL: ChShellData = { pendingJoinRequests: 0, timezone: TZ, askAvailable: true, overdueTasks: 0 };
+const NO_BADGES = { messages: 0, announcements: 0, tasks: 0, travel: 0 };
+const coachItems = menuItems(phoneSectionsFor('coach'));
+const playerItems = menuItems(phoneSectionsFor('player'));
+
+const PRACTICE: NonNullable<MenuExtra['nextEvent']> = {
+  id: 'e1',
+  href: '/golf/dashboard/calendar?event=e1',
+  kind: 'Practice',
+  title: 'Short-game block',
+  startsAt: '2026-10-14T19:30:00Z',
+  endsAt: '2026-10-14T21:00:00Z',
+  place: 'Practice green',
+};
+
+const tileOf = (tiles: ReturnType<typeof menuTiles>, id: string) => tiles.find((t) => t.id === id)!;
+
+describe('menuTiles: SPEC 3.2', () => {
+  it('a coach gets CoachHelm, Calendar, Roster, Stats; a player CoachHelm, Calendar, Rounds, Team Hub', () => {
+    expect(menuTiles('coach', coachItems, SHELL, NO_BADGES, {}, NOW).map((t) => t.id)).toEqual(['coachhelm', 'calendar', 'roster', 'stats']);
+    expect(menuTiles('player', playerItems, SHELL, NO_BADGES, {}, NOW).map((t) => t.id)).toEqual(['coachhelm', 'calendar', 'rounds', 'hub']);
+  });
+
+  it('every tile falls back to a calm line, never an empty one, with nothing read', () => {
+    for (const [role, items] of [['coach', coachItems], ['player', playerItems]] as const) {
+      for (const t of menuTiles(role, items, SHELL, NO_BADGES, {}, NOW)) {
+        expect(t.figure.length).toBeGreaterThan(0);
+        expect(t.line.length).toBeGreaterThan(0);
+        expect(t.hot).toBe(false);
+      }
+    }
+    const coach = menuTiles('coach', coachItems, { ...SHELL, pendingJoinRequests: null }, NO_BADGES, {}, NOW);
+    expect(tileOf(coach, 'coachhelm')).toMatchObject({ figure: 'Ask', line: 'about your team' });
+    expect(tileOf(coach, 'calendar')).toMatchObject({ figure: '—', line: 'Nothing this week' });
+    expect(tileOf(coach, 'roster')).toMatchObject({ figure: '—', line: 'Everyone’s in' });
+    expect(tileOf(coach, 'stats')).toMatchObject({ figure: '—', line: 'No rounds yet' });
+    const player = menuTiles('player', playerItems, SHELL, NO_BADGES, {}, NOW);
+    expect(tileOf(player, 'coachhelm')).toMatchObject({ figure: 'Ask', line: 'about your rounds' });
+    expect(tileOf(player, 'rounds')).toMatchObject({ figure: '—', line: 'No rounds yet' });
+    expect(tileOf(player, 'hub')).toMatchObject({ figure: '0', line: 'All caught up' });
+  });
+
+  it('live figures and hot lines', () => {
+    const extra: MenuExtra = {
+      nextEvent: PRACTICE,
+      unreadInsights: { count: 1, newestTitle: 'Insight about Eli' },
+      rosterSize: 8,
+      average: { value: 73.4, toPar: -2.7 },
+    };
+    const coach = menuTiles('coach', coachItems, { ...SHELL, pendingJoinRequests: 1 }, NO_BADGES, extra, NOW);
+    expect(tileOf(coach, 'coachhelm')).toMatchObject({ figure: '1', unit: 'new', line: 'Insight about Eli', hot: true });
+    expect(tileOf(coach, 'calendar')).toMatchObject({ figure: '3:30', unit: 'PM', line: 'Short-game block', hot: false });
+    expect(tileOf(coach, 'roster')).toMatchObject({ figure: '8', unit: 'players', line: '1 request to join', hot: true });
+    expect(tileOf(coach, 'stats')).toMatchObject({ figure: '73.4', line: 'Team average · −2.7', hot: false });
+    expect(tileOf(coach, 'roster').name).toBe('Roster, 8 players, 1 request to join');
+  });
+
+  it("a player's round in progress overrides Rounds; Team Hub counts what the hub badge counts", () => {
+    const shell = { ...SHELL, roundInProgress: { id: 'r', course: 'Oakmont', hole: 7 } };
+    const badges = { messages: 0, announcements: 1, tasks: 0, travel: 0 };
+    const player = menuTiles('player', playerItems, shell, badges, { average: { value: 74.2, toPar: -2.8 }, hubNewestAuthor: 'Coach Maya' }, NOW);
+    expect(tileOf(player, 'rounds')).toMatchObject({ figure: 'Hole 7', line: 'Resume round', hot: true });
+    expect(tileOf(player, 'hub')).toMatchObject({ figure: '1', unit: 'post', line: 'From Coach Maya', hot: true });
+  });
+
+  it('Calendar is hot only for an RSVP still owed within a day', () => {
+    const owed = { ...PRACTICE, rsvp: 'pending' as const };
+    expect(tileOf(menuTiles('player', playerItems, SHELL, NO_BADGES, { nextEvent: owed }, NOW), 'calendar').hot).toBe(true);
+    const later = { ...owed, startsAt: '2026-10-16T12:42:00Z', endsAt: '2026-10-16T18:00:00Z' };
+    expect(tileOf(menuTiles('player', playerItems, SHELL, NO_BADGES, { nextEvent: later }, NOW), 'calendar')).toMatchObject({ figure: 'Fri', hot: false });
+  });
+
+  it('CoachHelm switched off leaves its tile out', () => {
+    expect(menuTiles('player', playerItems, { ...SHELL, askAvailable: false }, NO_BADGES, {}, NOW).map((t) => t.id)).not.toContain('coachhelm');
+  });
+});
+
+describe('menuRows: SPEC 2 and 3.3', () => {
+  it('lists the rows, folds the rest behind More, and never repeats a tile', () => {
+    const { visible, folded } = menuRows('coach', coachItems, SHELL, NO_BADGES, {});
+    expect(visible.map((r) => r.id)).toEqual(['messages', 'practice', 'hub', 'rounds']);
+    expect(folded.map((r) => r.id)).toEqual(['qualifiers', 'tournaments', 'recruiting', 'settings']);
+    const tiles = new Set(['coachhelm', 'calendar', 'roster', 'stats']);
+    expect([...visible, ...folded].some((r) => tiles.has(r.id))).toBe(false);
+  });
+
+  it('a waiting row is never folded: it moves up into the visible list', () => {
+    const { visible, folded } = menuRows('player', playerItems, SHELL, NO_BADGES, { tails: { qualifiers: { kind: 'when', text: 'Fri' } } });
+    expect(visible.map((r) => r.id)).toEqual(['messages', 'practice', 'roster', 'stats', 'qualifiers']);
+    expect(folded.map((r) => r.id)).toEqual(['tournaments', 'classes', 'settings']);
+    expect(visible.at(-1)!.name).toBe('Qualifiers, Fri');
+  });
+
+  it('badges come from badge-count and are said in words', () => {
+    const { visible } = menuRows('coach', coachItems, { ...SHELL, overdueTasks: 2 }, { ...NO_BADGES, messages: 3 }, {});
+    expect(visible[0]).toMatchObject({ id: 'messages', trail: { kind: 'badge', count: 3 }, name: 'Messages, 3 new' });
+    expect(visible.find((r) => r.id === 'hub')!.trail).toEqual({ kind: 'badge', count: 2 });
+  });
+});
+
+describe('menuUpNext: SPEC 3.1', () => {
+  it('an event', () => {
+    const u = menuUpNext('coach', { nextEvent: PRACTICE, waits: [{ count: 1, text: 'join request', href: '/r' }, { count: 0, text: 'x', href: '/x' }] }, NOW, TZ);
+    expect(u).toMatchObject({ eyebrow: 'Today · Wed 14 Oct', kind: 'Up next · Practice', title: 'Short-game block', when: '3:30 – 5:00 PM', where: 'Practice green', status: null });
+    expect(u.waits).toHaveLength(1);
+  });
+
+  it("a player's tee time, trip leg and answer", () => {
+    const e = { ...PRACTICE, kind: 'Qualifier', title: 'Pinehurst No. 2', teeTime: 'Fri · 8:42 AM tee time', tripFirstLeg: 'Bus leaves 6:15 AM', rsvp: 'pending' as const };
+    expect(menuUpNext('player', { nextEvent: e }, NOW, TZ)).toMatchObject({ when: 'Fri · 8:42 AM tee time', where: 'Bus leaves 6:15 AM', status: { text: 'Not answered', attention: true } });
+  });
+
+  it('an empty week and a calendar not read say different things', () => {
+    expect(menuUpNext('coach', { nextEvent: null }, NOW, TZ)).toMatchObject({ title: 'Nothing on the calendar this week', when: 'Add an event', waits: [] });
+    expect(menuUpNext('player', { nextEvent: null }, NOW, TZ).when).toBeNull();
+    expect(menuUpNext('coach', {}, NOW, TZ)).toMatchObject({ title: 'Calendar couldn’t load', startsAt: null });
+  });
+});
+
+describe('formatting', () => {
+  it('countdown', () => {
+    const t = NOW.getTime();
+    expect(countdownText(null, t)).toBeNull();
+    expect(countdownText(t + 61 * 60e3, t)).toBeNull();
+    expect(countdownText(t + 42 * 60e3, t)).toBe('in 42 min');
+    expect(countdownText(t + (4 * 60 + 59) * 1e3, t)).toBe('in 4:59');
+    expect(countdownText(t, t)).toBe('Now');
+  });
+  it('badges cap at 99+, to par uses a true minus and E', () => {
+    expect(badgeText(99)).toBe('99');
+    expect(badgeText(100)).toBe('99+');
+    expect(fmtToPar(-2.7)).toBe('−2.7');
+    expect(fmtToPar(0)).toBe('E');
+    expect(fmtToPar(1.25)).toBe('+1.3');
+  });
+  it('a time today, else the weekday', () => {
+    expect(whenFigure('2026-10-14T19:30:00Z', NOW, TZ)).toEqual({ figure: '3:30', unit: 'PM' });
+    expect(whenFigure('2026-10-16T12:42:00Z', NOW, TZ)).toEqual({ figure: 'Fri' });
+  });
+  it('the button dot', () => {
+    expect(menuWaiting([], { visible: [], folded: [] })).toBe(false);
+    expect(menuWaiting([], { visible: [{ id: 'm', label: 'M', href: '/', name: 'M', trail: { kind: 'when', text: 'Today' } }], folded: [] })).toBe(false);
+    expect(menuWaiting([], { visible: [{ id: 'm', label: 'M', href: '/', name: 'M', trail: { kind: 'badge', count: 1 } }], folded: [] })).toBe(true);
+  });
+});

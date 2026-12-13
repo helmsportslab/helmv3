@@ -144,10 +144,12 @@ describe('DigitRoll', () => {
       'src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx', // a player's SG total
       'src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx', // the team scoring average
       'src/clubhouse/screens/stats/TeamTape.tsx', // the team scoring average
+      'src/clubhouse/shell/SectionMenu.tsx', // the section menu's tile figures (owner, 12 Dec 2026)
       'src/clubhouse/ui/Zone.tsx', // the shared hero figure the named figures draw through
     ]);
     const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
     expect(rules).toContain("A named hero figure (the team scoring average, practice hours, a player's SG total, a standing, and a player's season figures on Rounds");
     expect(rules).toContain("and Run's times that a move of the rest of practice changed, PRAC-9");
+    expect(rules).toContain('the section menu’s tile figures (`shell/SectionMenu.tsx`, owner 12 Dec 2026)');
   });
 });

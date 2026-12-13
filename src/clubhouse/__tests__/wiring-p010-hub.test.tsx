@@ -163,15 +163,27 @@ describe('Updates: only links inside GolfHelm, and opening one marks it read', (
     ]);
   });
 
+  // "Next up" folds the updates into Home's Latest post (SPEC 3.4): an unread one carries a dot instead of a "1 new" count.
   it('a tap on an unread update marks it read in its own feed and recounts the badge', async () => {
     const markUpdateRead = vi.fn(ok);
     const rows = [{ id: 'n1', title: 'New plan', body: null, href: '/golf/dashboard/coachhelm', when: 'now', unread: true, source: 'notifications' as const }];
     show({ ...PREVIEW_HUB_PLAYER, updates: { rows, error: false } }, writes({ markUpdateRead }));
-    expect(screen.getByText('1 new')).toBeTruthy();
-    await userEvent.setup().click(screen.getByRole('link', { name: /New plan/ }));
+    const update = screen.getByText('New plan').closest('a, button')!;
+    expect(update.querySelector('.is-unread')).not.toBeNull();
+    await userEvent.setup().click(update);
     await waitFor(() => expect(markUpdateRead).toHaveBeenCalledWith('n1', 'notifications'));
     await waitFor(() => expect(badges.refetch).toHaveBeenCalled());
-    expect(screen.queryByText('1 new')).toBeNull();
+    expect(screen.getByText('New plan').closest('a, button')!.querySelector('.is-unread')).toBeNull();
+  });
+
+  it('an update opens where it points, inside GolfHelm; one without a safe link stays plain', () => {
+    const rows = [
+      { id: 'n1', title: 'New plan', body: null, href: '/golf/dashboard/coachhelm', when: 'now', unread: true, source: 'notifications' as const },
+      { id: 'n2', title: 'Event', body: null, href: null, when: 'now', unread: false, source: 'golf_calendar_notifications' as const },
+    ];
+    show({ ...PREVIEW_HUB_PLAYER, updates: { rows, error: false } });
+    expect(screen.getByRole('link', { name: /New plan/ }).getAttribute('href')).toBe('/golf/dashboard/coachhelm');
+    expect(screen.queryByRole('link', { name: /Event/ })).toBeNull();
   });
 });
 
@@ -306,13 +318,13 @@ describe('travel is marked seen only on a player’s Travel tab, once a visit', 
     show(PREVIEW_HUB_PLAYER, writes({ markTravelSeen }));
     const u = userEvent.setup();
     for (const name of ['Announcements', 'Documents', 'Home']) {
-      await u.click(screen.getByRole('tab', { name }));
+      await u.click(screen.getByRole('tab', { name: new RegExp(`^${name}`) }));
       await new Promise((r) => setTimeout(r, 10));
     }
     expect(markTravelSeen).not.toHaveBeenCalled();
     await u.click(screen.getByRole('tab', { name: 'Travel' }));
     await waitFor(() => expect(markTravelSeen).toHaveBeenCalledTimes(1));
-    for (const name of ['Documents', 'Travel', 'Home', 'Travel']) await u.click(screen.getByRole('tab', { name }));
+    for (const name of ['Documents', 'Travel', 'Home', 'Travel']) await u.click(screen.getByRole('tab', { name: new RegExp(`^${name}`) }));
     await new Promise((r) => setTimeout(r, 10));
     expect(markTravelSeen).toHaveBeenCalledTimes(1);
   });
@@ -349,7 +361,7 @@ describe('Documents takes what Fairway’s Documents takes', () => {
   it('the picker offers Fairway’s exact file types', () => {
     expect(HUB_UPLOAD_ACCEPT).toBe(FAIRWAY_ACCEPT);
     show(PREVIEW_HUB_COACH, writes(), 'docs');
-    expect(document.querySelector('.ch-hb-docs input[type="file"]')!.getAttribute('accept')).toBe(FAIRWAY_ACCEPT);
+    expect(document.querySelector('.ch-hn input[type="file"]')!.getAttribute('accept')).toBe(FAIRWAY_ACCEPT);
   });
 
   it('refuses a type or size the bucket would refuse, by name, before sending', () => {

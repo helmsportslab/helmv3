@@ -363,11 +363,15 @@ describe('Team switcher · every screen reads for the new team', () => {
     expect(screen.getByRole('button', { name: 'count 1' })).toBeTruthy();
   });
 
-  it('the frame draws the switcher for a head coach on two teams, in the sidebar and in the More sheet', async () => {
+  // The section menu replaced the strip and its More sheet (owner 13 Dec 2026): the account sheet opens from the menu's
+  // last row, Account.
+  it('the frame draws the switcher for a head coach on two teams, in the sidebar and in the section menu’s Account sheet', async () => {
     const user = userEvent.setup();
     render(frame(head()));
     expect(trigger()).toBeTruthy();
-    const sheet = await openMore(user);
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.click(document.querySelector('button.ch-smenu-row--account') as HTMLElement);
+    const sheet = (await screen.findByRole('dialog', { name: 'Account' })) as HTMLElement;
     expect(within(sheet).getByRole('group', { name: 'Team' })).toBeTruthy();
   });
 });

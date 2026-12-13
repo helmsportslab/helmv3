@@ -21,7 +21,7 @@ function readScroll(): { summary: number; detail: number } | null {
 /**
  * One pushed detail over a phone Stats summary, on the house's history contract (a sibling of `usePhoneStackHistory`, which pushes
  * the same URL with no hash): open pushes `{ chPhone: 1 }` with the detail's hash, close is `history.back()`, and `popstate` reads the
- * hash. So SectionStrip's retap (`history.go(-level)`) and PhoneScreen's edge swipe work unchanged, and a hash change asks nothing of the server.
+ * hash. So the section menu's retap (`history.go(-level)`, SectionMenu.tsx) and PhoneScreen's edge swipe work unchanged, and a hash change asks nothing of the server.
  *
  * An arrival with a target replaces the entry with the summary's address, then pushes the detail, so one Back reaches the summary. An
  * entry that already carries `{ chPhone: 1 }` is a Back onto a detail (from the round page) or a refresh: the detail opens with no new entry.

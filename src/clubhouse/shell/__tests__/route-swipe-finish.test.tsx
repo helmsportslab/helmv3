@@ -24,7 +24,7 @@ beforeEach(() => {
   document.body.innerHTML = `
     <div class="ch-root" data-ui="clubhouse">
       <header class="ch-topbar"><button type="button" class="ch-pbar__back">Roster</button></header>
-      <nav class="ch-strip"><a href="/golf/dashboard/roster">Roster</a></nav>
+      <div class="ch-smenu" data-ch-roots="/golf/dashboard/roster"><nav class="ch-smenu-list"><a data-ch-section href="/golf/dashboard/roster">Roster</a></nav></div>
       <div id="ch-content" class="ch-frame-route"><a id="go" href="/golf/dashboard/roster/p1">Ava</a></div>
     </div>`;
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(max-width: 820px), (max-height: 500px) and (pointer: coarse)', addEventListener() {}, removeEventListener() {} }));
