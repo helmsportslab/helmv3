@@ -70,6 +70,9 @@ const AUTH_SITES: Record<string, Site[]> = {
 };
 
 const STORAGE_SITES: Record<string, Site[]> = {
+  'src/app/api/account/delete/route.ts': [
+    { action: 'delete_avatar_objects', operation: 'delete', extra: ['accessDeniedOnOwnPath: true'] },
+  ],
   'src/app/golf/actions/recruiting.ts': [
     { action: 'delete_recruit_storage_objects', operation: 'delete', extra: ['accessDeniedOnOwnPath: true'] },
   ],

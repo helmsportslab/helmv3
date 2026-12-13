@@ -78,13 +78,14 @@ coach, events or not, the week above it once there are some), and a player with
 no round gets it with nothing on the calendar and nothing the coach is waiting
 on (20412, D-71); with the team's events, or a reply, post or task the coach is
 waiting on, that player's loaded page keeps the week and "From your coach" and
-shows the welcome in place of the rounds. Owner picks of 3 Dec 2026: the coach's brief names its players
-as links that open their peek (HOME-7; two players who share a first name are
-told apart, "Sam M.", HOME-12); the coach's Up next, while the event still takes
-an answer and someone hasn't given one, says "3 not accepted" (or "Eli hasn't
-accepted") with a Nudge (HOME-2, phone). By the owner's word the same day
-("just put accept or acknowledge"), Home never says "reply" or "RSVP" for an
-event: an event is accepted or not; the coach's Latest rounds pages by
+shows the welcome in place of the rounds. Owner picks of 3 Dec 2026: the
+coach's brief names its players as links that open their peek (HOME-7; two
+players who share a first name are told apart, "Sam M.", HOME-12); the coach's
+Up next, while the event still takes an answer and someone hasn't given one,
+says "3 not accepted" (or "Eli hasn't accepted") with a Nudge (HOME-2, phone).
+By the owner's word the same day ("just put accept or acknowledge"), Home never
+says "reply" or "RSVP" for an event: an event is accepted or not; the coach's
+Latest rounds pages by
 the players' faces and ends with "N more rounds this week · Team stats"
 (HOME-8); a player's "From your coach" lists up to three asks, each answered in
 place (HOME-6). The coach first run's Invite players opens Roster with its invite

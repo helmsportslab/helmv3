@@ -47,7 +47,7 @@ export interface DevelopmentalPlanWithGoals {
   id: string;
   player_id: string;
   team_id: string | null;
-  coach_id: string;
+  coach_id: string | null;
   title: string;
   description: string | null;
   status: string | null;
