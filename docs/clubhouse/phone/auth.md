@@ -17,11 +17,34 @@ Status: approved. The owner's mobile boards are the spec: `Sign in - Mobile.html
 
 The phone layout is `@media (max-width: 820px)`, the same breakpoint as `useChPhone`, in the same stylesheet as desktop (`styles/auth.css`): the screens are one structure, and CSS turns the right-hand panel into a sheet under the course.
 
+## First run in the app (2026-12-13)
+
+The owner asked for a native-feel redo of the signed-out screens; this section wins over the boards where they differ.
+
+- **Welcome** (App Store build only, once per device): `SignIn` starts on `FirstRunIntro` in the sheet when
+  `useNativeShell()` is true, `localStorage.golf_intro_seen` is not `'1'`, and the address has no `returnTo`, `message`
+  or `view`. Continue (or a sign-in that lands) sets the key and slides to sign in; the course does not move.
+  `first-run.ts` holds the rule; SkyScript applies the same rule before first paint (`html[data-ch-au-intro]`).
+- **Layout** (`.ch-au[data-sheet='hug']`): a column. The course's share (`.ch-au-art`, at least 220px; 52svh on the
+  welcome) sits over a sheet that hugs its content and scrolls past the room it has. The lockup ("GolfHelm" and "GolfHelm
+  for college golf.") is ivory in the art's lower left in every sky; the corner wordmark is gone. A top scrim sits
+  under the status bar, and sign in sets `html[data-status-bar="light"]` while it is mounted.
+- **Fields**: one grouped block, two 52pt rows with a hairline between, labels hidden on the phone and kept in the DOM,
+  placeholders "Email" and "Password". Under Sign in: "Forgot password?", then "Have a team code?" (`/golf/join`), then
+  Privacy · Terms and "A Helm Sports Labs product".
+- **Remembered email**: in the app, the last address that signed in (`golf_last_email`) fills Email; nothing takes focus.
+- **Offline at submit**: `navigator.onLine === false` shows CH-15004 with no request; the button stays enabled.
+- **Keyboard**: the art closes to the band under the status bar and the lockup fades; `useKeyboardLift` measures how far
+  the sheet rises (`--ch-au-kb-lift`) because the sheet's height is its content's.
+- **Reduce Motion**: the art's first-paint fade is 120ms; the welcome-to-sign-in swap is Clubhouse's 180ms crossfade
+  (MO-8), not the 120ms the first-run spec asked for.
+- Gate screens (join, staff invite, reset link, pending) keep the older layout below.
+
 ## Board to component
 
 | Board | Component and behaviour |
 | --- | --- |
-| Sign in: the course on top (392px), the GolfHelm mark and "GolfHelm for college golf." over it, an ivory sheet from 352px with "Sign in", one line, grouped email and password rows, the button, "Forgot password?", "New here? Create an account", Privacy and Terms, "A Helm Sports Labs product" | `SignIn` over the same DOM as desktop. The sheet's two inputs are one white group (`.ch-au-fields`) with a hairline between the rows; the visible labels are kept for assistive technology and hidden on the phone; the forgot link moves under the button (there are two links in the markup and CSS shows one). The top bar's Home link and the wordmark lockup are desktop only |
+| Sign in: the course on top, the GolfHelm mark and "GolfHelm for college golf." over it, an ivory sheet with "Sign in", grouped email and password rows, the button, "Forgot password?", "Have a team code?", "New here? Create an account" (web), Privacy and Terms, "A Helm Sports Labs product" | `SignIn` over the same DOM as desktop. The sheet's two inputs are one group (`.ch-au-fields`) with a hairline between the rows; the labels are kept for assistive technology and hidden on the phone; the forgot link moves under the button (there are two links in the markup and CSS shows one). The sheet hugs its content (first run, above). The top bar's Home link and the panel's lockup are desktop only |
 | Four sign-in errors (wrong password, no connection, too many attempts, email not verified) | `AuthNotice` under the group: danger, danger, warning, warning. A credentials refusal rings the whole group in red (`data-invalid`), as the board does (CH-15001) |
 | Welcome: coach at sunrise, player at golden hour, night with the name lookup failed | `Welcome` over the full-screen course, with the camera slid 180 units so the clubhouse is centred (the board's framing) and scaled 1.06. The type flips to ivory after dark |
 | Welcome empty: all caught up, first sign-in | `NewsEmpty` (CH-15301, CH-15302), the list stacked one item to a row |
@@ -29,7 +52,7 @@ The phone layout is `@media (max-width: 820px)`, the same breakpoint as `useChPh
 
 ## Gestures and haptics
 
-No gestures. Sign in is tapped (light), a sign-in landing is success, a refusal is warning or error by kind, and Continue on the welcome is medium (CH-15701 to CH-15705), through `src/clubhouse/lib/haptics.ts`.
+No gestures. Sign in is tapped (light), a sign-in landing is success, a refusal is warning or error by kind, and Continue on the welcome route is medium (CH-15701 to CH-15705), through `src/clubhouse/lib/haptics.ts`. On the first-run welcome Continue is a light tap (a primary Button), and the password eye is a selection tick.
 
 ## Phone notes
 

@@ -647,6 +647,18 @@ const nextConfig = {
           },
         ],
       },
+      // Apple's associated-domains file (applinks + webcredentials) has no
+      // extension, so it was served as application/octet-stream. Apple asks
+      // for application/json.
+      {
+        source: '/.well-known/apple-app-site-association',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'application/json',
+          },
+        ],
+      },
       // Cache headers for public/ images. These file names are NOT
       // content-hashed (Helm-Logo-New-Main.png, hero-golf.jpg), so `immutable`
       // with a one-year max-age meant a replaced logo never reached returning

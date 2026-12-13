@@ -144,7 +144,7 @@ describe('the sign-in screen', () => {
     expect(submit()).toBeEnabled();
   });
 
-  it('CH-15001 CH-15802 CH-15701 CH-15704 a credentials rejection is about both fields, focuses the first, and buzzes an error', async () => {
+  it('CH-15001 CH-15802 CH-15701 CH-15704 a credentials rejection is about both fields, focuses Password, and buzzes an error', async () => {
     login.mockResolvedValue({ success: false, error: 'Invalid login credentials' });
     const user = userEvent.setup();
     render(<SignIn signIn={login} />);
@@ -159,7 +159,8 @@ describe('the sign-in screen', () => {
     // P015-A3: credentials name neither field, so neither is ringed; the flush notice says it.
     expect(document.querySelector('.ch-au-input[data-invalid]')).toBeNull();
     expect(email()).toHaveAttribute('aria-describedby', alert.id);
-    await waitFor(() => expect(email()).toHaveFocus());
+    // First run (owner, 2026-12-13): the address is usually right, so the cursor goes back to Password.
+    await waitFor(() => expect(password()).toHaveFocus());
     expect(hapticSpy).toHaveBeenCalledWith('press');
     expect(hapticSpy).toHaveBeenLastCalledWith('error');
     expect(login).toHaveBeenCalledWith('coach@example.com', 'hunter22', undefined);

@@ -24,9 +24,15 @@ export function useKeyboardLift(panel: RefObject<HTMLElement | null>): void {
     // (WebKit video, 2026-10-15). Going up it starts at once, with the keyboard: held, it began two frames after iOS's
     // keyboard had started to rise (owner, 2026-10-16: "a slight delay with the animation right when you enter").
     let hold = 0;
+    // Sign in's sheet hugs what it holds (auth.css, data-sheet='hug'), so how far it rises is not a constant: it is read
+    // from the layout either side of the change (offsetTop, which a running move's transform does not touch) and handed to
+    // the move as --ch-au-kb-lift.
+    const hug = root.dataset.sheet === 'hug';
     const set = (kb: 'up' | 'down') => {
       cancelAnimationFrame(hold);
+      const before = hug ? el.offsetTop : 0;
       root.dataset.kb = kb;
+      if (hug) root.style.setProperty('--ch-au-kb-lift', `${Math.abs(el.offsetTop - before)}px`);
       if (kb === 'up') {
         el.removeAttribute('data-ch-hold');
         return;
@@ -73,6 +79,7 @@ export function useKeyboardLift(panel: RefObject<HTMLElement | null>): void {
       el.removeEventListener('focusout', out);
       el.removeEventListener('pointerdown', press);
       delete root.dataset.kb;
+      if (hug) root.style.removeProperty('--ch-au-kb-lift');
     };
   }, [panel]);
 }

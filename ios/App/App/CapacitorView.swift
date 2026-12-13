@@ -9,7 +9,7 @@ public struct CapacitorView: UIViewControllerRepresentable {
         bridgeVC.onNavigateAway = { [weak bridgeVC] in
             // The web app navigated outside /golf/ (e.g. the marketing site): bring the user back to sign-in.
             if let webView = bridgeVC?.webView,
-               let url = URL(string: "https://www.helmsportslabs.com/golf/login") {
+               let url = URL(string: "https://helmsportslabs.com/golf/login") {
                 webView.load(URLRequest(url: url))
             }
         }

@@ -28,12 +28,18 @@ export function AuthFrame({
   screen,
   phase,
   rail = false,
+  firstRun,
   children,
 }: {
   screen: 'signin' | 'welcome' | 'signup';
   phase: AuthPhase;
   /** The dashboard this hands over to draws its sidebar folded to the rail, so the fold stops at the rail's edge. */
   rail?: boolean;
+  /**
+   * Sign in's phone layout (P015 first run, 2026-12-13): the course above, the sheet under it hugging what it holds,
+   * and which of its two views is up (`intro`, the app's first-run welcome, or `signin`). Gate screens leave it out.
+   */
+  firstRun?: 'intro' | 'signin';
   children: ReactNode;
 }) {
   const reduced = useChReducedMotion();
@@ -46,7 +52,7 @@ export function AuthFrame({
   const shown = useAfterPaint(phase);
   return (
     <LazyMotion features={loadFeatures} strict>
-      <div className={`ch-root ch-au ch-au--${screen} ${clubhouseFontVariables}`} data-ui="clubhouse" data-motion={reduced ? 'off' : undefined} data-phase={reduced ? phase : shown} data-ch-rail={rail ? 'folded' : undefined}>
+      <div className={`ch-root ch-au ch-au--${screen} ${clubhouseFontVariables}`} data-ui="clubhouse" data-motion={reduced ? 'off' : undefined} data-phase={reduced ? phase : shown} data-ch-rail={rail ? 'folded' : undefined} data-sheet={firstRun ? 'hug' : undefined} data-view={firstRun}>
         {children}
       </div>
     </LazyMotion>

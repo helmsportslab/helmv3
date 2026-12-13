@@ -4,7 +4,7 @@ import Capacitor
 
 /// Custom CAPBridgeViewController that monitors web navigation.
 /// If the user navigates away from /golf/ (e.g. back to the landing page),
-/// it notifies the SceneDelegate to return to the native home screen.
+/// it calls `onNavigateAway`, which loads GolfHelm's sign-in (CapacitorView).
 class GolfBridgeViewController: CAPBridgeViewController {
 
     /// Called when the user navigates away from the golf section
@@ -263,7 +263,7 @@ class GolfBridgeViewController: CAPBridgeViewController {
             }
 
             // If the URL is NOT a /golf/ page (e.g. landing page "/", "/products", etc.)
-            // then return to the native home screen
+            // then go back to sign-in (onNavigateAway)
             let isGolfPage = url.contains("/golf/")
             let isAboutPage = url.contains("/about") || url.contains("/privacy") || url.contains("/terms")
 
