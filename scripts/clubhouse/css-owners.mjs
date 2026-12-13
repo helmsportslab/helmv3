@@ -7,7 +7,7 @@
  * the shared stylesheets' classes are everyone's.
  */
 // section-menu.css is shell chrome (the phone section menu), loaded with the frame on every page as shell.css is.
-export const SHARED_STYLESHEETS = new Set(['base.css', 'controls.css', 'section-menu.css', 'shell.css', 'tokens.css', 'ui.css']);
+export const SHARED_STYLESHEETS = new Set(['base.css', 'bell-focus.css', 'controls.css', 'section-menu.css', 'shell.css', 'tokens.css', 'ui.css']);
 
 function selectors(css) {
   const out = [];

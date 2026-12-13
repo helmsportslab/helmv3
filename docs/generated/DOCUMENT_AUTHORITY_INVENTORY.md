@@ -1111,6 +1111,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-10-translate-y-reader.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-10-ui-fix-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-11-chreport-object-message.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-12-bell-focus-kit.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-12-one-toggle-flat-controls.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-12-shadow-variable-ratchet.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/CAPABILITIES.md` | current | - | - | - | - |
@@ -1325,6 +1326,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-10-new-version-prompt.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-10-pull-to-refresh-caught-at-zero.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-11-held-row-off-in-preview.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-12-bell-one-at-a-time.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P002-home/DESIGN.md` | current | - | - | - | - |

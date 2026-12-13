@@ -38,6 +38,7 @@ import { useChPhone } from '../lib/use-phone';
 import { useSectionSwitch } from './section-switch';
 import { BellStacks, CH_NOTIFICATION_KIND } from './BellStacks';
 import { BellHeldRow } from './BellHeldRow';
+import { BellSheet, useBellFocusOn } from './BellSheet';
 import { ago, markLocallyRead, notificationKey } from './notification-stacks';
 import { armRelink } from './relink';
 import { bellOpenPlan, otherTeamOf } from './notification-team';
@@ -149,6 +150,8 @@ export function Bell() {
   // Reduce Motion fades the drop and its veil over the quick beat (owner decision 2, OQ-15); Animations off is instant.
   const mode = useChMotionMode();
   const phone = useChPhone();
+  // The one-at-a-time sheet (docs/clubhouse/notifications), behind clubhouse_bell_focus: off, the phone keeps its stacks.
+  const focusSheet = useBellFocusOn();
   // The portal waits for hydration: the server has no document, and the phone drop is always rendered once it exists.
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   const btn = useRef<HTMLButtonElement | null>(null);
@@ -305,6 +308,8 @@ export function Bell() {
     };
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector('.ch-menu')) return;
+      // A card's full view is open over the sheet: its own Esc closes it first (BellFocus).
+      if (e.key === 'Escape' && document.querySelector('.ch-bf-x')) return;
       if (e.key === 'Escape') close();
       // The phone sheet is modal: Tab stays inside it.
       if (e.key === 'Tab' && phone && panel.current) {
@@ -628,6 +633,7 @@ export function Bell() {
                 key="veil"
                 className="ch-bst-veil"
                 data-ui="clubhouse"
+                data-focus={focusSheet || undefined}
                 aria-hidden="true"
                 data-open={open || undefined}
                 // At rest with the drop: out of the render tree, so no layer stands for it on every phone page (F6).
@@ -661,6 +667,7 @@ export function Bell() {
                 tabIndex={-1}
                 className="ch-bst"
                 data-ui="clubhouse"
+                data-focus={focusSheet || undefined}
                 // Portaled out of the Clubhouse root, so it carries the root's motion setting itself (the cards' CSS press
                 // and the motion tokens read it).
                 data-motion={reduced ? 'off' : undefined}
@@ -676,6 +683,21 @@ export function Bell() {
                 {/* No OverlayScrollLock: freezing the body re-lays out the whole page in the drop's first frame (and again as
                     it closes), the stutter. The drop covers the screen and takes the touches (touch-action in shell.css),
                     and its list contains its own scroll, so the page under it cannot move anyway. */}
+                {focusSheet ? (
+                  <BellSheet
+                    open={open}
+                    items={items}
+                    failed={listFailed}
+                    olderUnread={olderUnread}
+                    activeTeamId={activeTeamId}
+                    markAllPending={markAll.pending}
+                    onRetry={() => setAttempt((x) => x + 1)}
+                    onMarkAll={() => void markAllNow()}
+                    onOpen={openItem}
+                    onClear={clearItems}
+                  />
+                ) : (
+                <>
                 <div data-ctl="CTL-P001-012" className="ch-bst__head" onPointerDown={drag.onPointerDown}>
                   <b>Notifications</b>
                   {shownUnread > 0 && (
@@ -696,6 +718,8 @@ export function Bell() {
                   <BellStacks items={items} failed={listFailed} onRetry={() => setAttempt((x) => x + 1)} onOpen={openItem} onClear={clearItems} />
                   {olderNote}
                 </div>
+                </>
+                )}
                 <div data-ctl="CTL-P001-015" className="ch-bst__drag" aria-hidden="true" onPointerDown={drag.onPointerDown}>
                   <span className="ch-grab" />
                 </div>

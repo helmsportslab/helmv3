@@ -1908,3 +1908,109 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
     --ch-type-caption: 600 calc(12 * var(--ch-type-k))/calc(16 * var(--ch-type-k)) var(--ch-font-sans);
   }
 }
+
+/* The phone bell's one-at-a-time sheet (docs/clubhouse/notifications, owner 2026-12-13; shell/BellFocus.tsx). Solid ivory
+   cards on a warm ground, no glass. Text pairs are 7:1 or better (SPEC 8). Light here, dark below. */
+[data-ui='clubhouse'] {
+  --ch-bell-ground: #f0ebde;
+  --ch-bell-card: #fffdf8;
+  --ch-bell-well: #f4efe3;
+  --ch-bell-line: rgb(28 25 18 / 0.09);
+  --ch-bell-ink: #16150f;
+  --ch-bell-ink-2: #3b3832;
+  --ch-bell-ink-3: #58544c;
+  --ch-bell-accent: #14512f;
+  --ch-bell-shadow: 0 0 0 0.5px rgb(28 25 18 / 0.07), 0 1px 1px rgb(28 25 18 / 0.04), 0 2px 6px rgb(28 25 18 / 0.05), 0 10px 24px -10px rgb(28 25 18 / 0.14);
+  --ch-bell-shadow-hi: 0 0 0 0.5px rgb(28 25 18 / 0.08), 0 2px 2px rgb(28 25 18 / 0.04), 0 8px 18px rgb(28 25 18 / 0.08), 0 28px 48px -18px rgb(28 25 18 / 0.26);
+  --ch-bell-brief-bg: #14512f;
+  --ch-bell-brief-ink: #f6f1e4;
+  --ch-bell-brief-kicker: #d9e8dd;
+  --ch-bell-brief-soft: #e6efe7;
+  --ch-bell-need-bg: #ecd9a6;
+  --ch-bell-need-ink: #2b2108;
+  --ch-bell-go-bg: #f6f1e4;
+  --ch-bell-go-ink: #0d2b1b;
+  --ch-bell-primary-bg: #14512f;
+  --ch-bell-primary-press: #0f4126;
+  --ch-bell-primary-ink: #f6f1e4;
+  --ch-bell-quiet-bg: var(--ch-bell-card);
+  --ch-bell-brass-bg: #f1e6c8;
+  --ch-bell-brass-ink: #6b4e15;
+  --ch-bell-kept: #9a7426;
+  --ch-bell-current: rgb(20 81 47 / 0.22);
+  --ch-bell-worse: #8a2a1c;
+  --ch-bell-chip-bg: #e1ece3;
+  --ch-bell-chip-ink: #14512f;
+  --ch-bell-chip-warn-bg: #f1e6c8;
+  --ch-bell-chip-warn-ink: #5a410f;
+  --ch-bell-maybe: #c39a45;
+  --ch-bell-scrim: rgb(22 21 15 / 0.32);
+  --ch-bell-wash-read: #14512f;
+  --ch-bell-wash-read-ink: #f6f1e4;
+  --ch-bell-wash-keep: #ecd9a6;
+  --ch-bell-wash-keep-ink: #2b2108;
+  --ch-bell-av-0: #2f5d46;
+  --ch-bell-av-1: #5b4a2e;
+  --ch-bell-av-2: #3c4f6b;
+  --ch-bell-av-3: #6b3f3f;
+  --ch-bell-av-4: #4a3b5e;
+  --ch-bell-av-ink: #ffffff;
+  --ch-bell-k-messages-bg: #dbe7f5;
+  --ch-bell-k-messages-ink: #1d3f6e;
+  --ch-bell-k-events-bg: #e1ece3;
+  --ch-bell-k-events-ink: #14512f;
+  --ch-bell-k-announcements-bg: #f1e6c8;
+  --ch-bell-k-announcements-ink: #6b4e15;
+  --ch-bell-k-tasks-bg: #f2e1db;
+  --ch-bell-k-tasks-ink: #7a2e22;
+  --ch-bell-k-coachhelm-bg: #14512f;
+  --ch-bell-k-coachhelm-ink: #ecd9a6;
+  --ch-bell-k-pipeline-bg: #e5e1f1;
+  --ch-bell-k-pipeline-ink: #3f3470;
+  --ch-bell-k-profile_views-bg: #e9e4da;
+  --ch-bell-k-profile_views-ink: #3b3832;
+  /* The briefing's mix bar, one light ink per kind on the forest card. */
+  --ch-bell-mix-messages: #b9d3f2;
+  --ch-bell-mix-events: #a9e2bf;
+  --ch-bell-mix-announcements: #ecd9a6;
+  --ch-bell-mix-tasks: #f0b9ab;
+  --ch-bell-mix-coachhelm: #f6f1e4;
+  --ch-bell-mix-pipeline: #cdc5f2;
+  --ch-bell-mix-profile_views: #d6d1c6;
+}
+html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+  --ch-bell-ground: #191d1a;
+  --ch-bell-card: #232825;
+  --ch-bell-well: #1b201d;
+  --ch-bell-line: rgb(255 255 255 / 0.09);
+  --ch-bell-ink: #f6f3ec;
+  --ch-bell-ink-2: #d6d1c6;
+  --ch-bell-ink-3: #b4afa4;
+  --ch-bell-accent: #a9e2bf;
+  --ch-bell-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 24px -10px rgb(0 0 0 / 0.5);
+  --ch-bell-shadow-hi: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 8px 18px rgb(0 0 0 / 0.35), 0 28px 48px -18px rgb(0 0 0 / 0.6);
+  --ch-bell-quiet-bg: #2a302c;
+  --ch-bell-brass-bg: rgb(227 194 124 / 0.16);
+  --ch-bell-brass-ink: #e3c27c;
+  --ch-bell-kept: #e3c27c;
+  --ch-bell-current: rgb(169 226 191 / 0.3);
+  --ch-bell-worse: #f0b9ab;
+  --ch-bell-chip-bg: #1d3a2a;
+  --ch-bell-chip-ink: #a9e2bf;
+  --ch-bell-chip-warn-bg: #3d321a;
+  --ch-bell-chip-warn-ink: #e3c27c;
+  --ch-bell-maybe: #e3c27c;
+  --ch-bell-scrim: rgb(0 0 0 / 0.5);
+  --ch-bell-k-messages-bg: #22344d;
+  --ch-bell-k-messages-ink: #b9d3f2;
+  --ch-bell-k-events-bg: #1d3a2a;
+  --ch-bell-k-events-ink: #a9e2bf;
+  --ch-bell-k-announcements-bg: #3d321a;
+  --ch-bell-k-announcements-ink: #e3c27c;
+  --ch-bell-k-tasks-bg: #45261f;
+  --ch-bell-k-tasks-ink: #f0b9ab;
+  --ch-bell-k-pipeline-bg: #2e2a45;
+  --ch-bell-k-pipeline-ink: #cdc5f2;
+  --ch-bell-k-profile_views-bg: #34312b;
+  --ch-bell-k-profile_views-ink: #d6d1c6;
+}

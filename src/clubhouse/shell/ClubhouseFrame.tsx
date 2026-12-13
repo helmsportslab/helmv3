@@ -34,6 +34,7 @@ import { CommandLayer } from './command/CommandLayer';
 import { SectionStrip } from './SectionStrip';
 import { SectionMenu } from './SectionMenu';
 import { SectionMenuProvider } from './section-menu-state';
+import { BellFocusProvider } from './BellSheet';
 import { SectionSwitchProvider, useSectionSwitch } from './section-switch';
 import { RouteFrame } from './RouteFrame';
 import { chNavPath } from '../lib/nav-motion';
@@ -58,6 +59,7 @@ import '../styles/shell.css';
 import '../styles/controls.css';
 import '../styles/command.css';
 import '../styles/section-menu.css';
+import '../styles/bell-focus.css';
 import { useCanvasSmoothScroll, useSmoothWheelEverywhere } from '../lib/smooth-scroll';
 
 /** Set under ChMotionFeatures, so a frame rendered inside it doesn't render a second one. */
@@ -198,6 +200,7 @@ export function ClubhouseFrame({
     <ClubhouseMarker role={role} userId={userData.userId ?? null} helmViews={shell.helmViews} fixture={shell.fixture === true}>
       <LightProvider course={shell.course ?? null} timeZone={shell.timezone ?? null} at={lightAt}>
         <PhoneChromeProvider>
+          <BellFocusProvider on={!!shell.bellFocus}>
           <SectionSwitchProvider pathname={pathname} role={role} shell={shell}>
           <SectionMenuProvider role={role} shell={shell} pathname={pathname}>
             {/* The toast region renders inside .ch-root so it gets the Clubhouse tokens and fonts. */}
@@ -273,6 +276,7 @@ export function ClubhouseFrame({
             </FrameRoot>
           </SectionMenuProvider>
           </SectionSwitchProvider>
+          </BellFocusProvider>
         </PhoneChromeProvider>
       </LightProvider>
     </ClubhouseMarker>

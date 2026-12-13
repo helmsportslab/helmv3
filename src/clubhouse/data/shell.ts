@@ -54,6 +54,11 @@ export interface ChShellData {
    * loader leaves it out and the menu draws SPEC 3's fallbacks.
    */
   sectionMenu?: { on: boolean; extra?: MenuExtra };
+  /**
+   * The phone bell's one-at-a-time sheet (docs/clubhouse/notifications): the clubhouse_bell_focus flag, off everywhere
+   * until Nick turns it on. Off, the phone bell keeps its stacks.
+   */
+  bellFocus?: boolean;
 }
 
 /** A shell value whose read can fail without taking anything away: the Resume accessory and the head coach's title. */
@@ -232,6 +237,7 @@ export async function loadClubhouseShell(teamId: string | undefined, playerId?: 
     course: courseOf(courseRes),
     roundInProgress: round && playerId ? { id: round.id, course: round.course_name?.trim() || 'Your round', hole: round.current_hole ?? null, toPar: toParOf(round.golf_holes ?? []), playerId } : null,
     viewerIsHeadCoach: !!staffRes && !staffRes.error && (staffRes.data ?? []).some((row) => row.role === 'head_coach'),
+    bellFocus: isFlagEnabled('clubhouse_bell_focus'),
     ...(unknown.length ? { unknown } : {}),
     sectionMenu: { on: isFlagEnabled('clubhouse_section_menu') },
   };

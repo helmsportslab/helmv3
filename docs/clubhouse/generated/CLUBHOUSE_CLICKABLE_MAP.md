@@ -16,11 +16,11 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1901 controls in 414 files; 17 forward their caller's id.
+1920 controls in 416 files; 17 forward their caller's id.
 
 ## P001 Shell
 
-63 controls.
+82 controls.
 
 ### `src/clubhouse/screens/whats-new/WhatsNew.tsx`
 
@@ -37,16 +37,41 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/Bell.tsx`
 
-- CTL-P001-006 487 `button` "Show {all|label}" (button)
-- CTL-P001-007 495 `Button` "Mark all read" (button, onClick)
-- CTL-P001-008 532 `Button` "Show all" (button, onClick)
-- CTL-P001-009 549 `PresenceRow` "{Unread:|}{title} {ago} {{name}|}{…" (onClick)
-- CTL-P001-010 580 `button` "{Notifications, …" (button, onClick, onPointerDown)
-- CTL-P001-011 627 `m.div` "Bell sheet backdrop (ledger)" (onClick)
-- CTL-P001-012 679 `div` "Notifications {Mark all read…" (onPointerDown) CH-1811
-- CTL-P001-013 682 `button` "Mark all read" (button, onClick) CH-1811
-- CTL-P001-014 689 `div` "{olderNote}" (onClick) CH-1811
-- CTL-P001-015 699 `div` "Bell sheet drag handle (ledg…" (onPointerDown) CH-1811
+- CTL-P001-006 492 `button` "Show {all|label}" (button)
+- CTL-P001-007 500 `Button` "Mark all read" (button, onClick)
+- CTL-P001-008 537 `Button` "Show all" (button, onClick)
+- CTL-P001-009 554 `PresenceRow` "{Unread:|}{title} {ago} {{name}|}{…" (onClick)
+- CTL-P001-010 585 `button` "{Notifications, …" (button, onClick, onPointerDown)
+- CTL-P001-011 632 `m.div` "Bell sheet backdrop (ledger)" (onClick)
+- CTL-P001-012 701 `div` "Notifications {Mark all read…" (onPointerDown) CH-1811
+- CTL-P001-013 704 `button` "Mark all read" (button, onClick) CH-1811
+- CTL-P001-014 711 `div` "{olderNote}" (onClick) CH-1811
+- CTL-P001-015 723 `div` "Bell sheet drag handle (ledg…" (onPointerDown) CH-1811
+
+### `src/clubhouse/shell/BellBriefing.tsx`
+
+- CTL-P001-064 62 `button` "Mark all read" (button, onClick)
+- CTL-P001-065 96 `button` "{length} unread. {briefingLine} …" (button, onClick)
+- CTL-P001-066 222 `button` "{Unread,|}{name} {ago} {headlin…" (button, onClick)
+- CTL-P001-067 241 `button` "{word}" (button, onClick)
+- CTL-P001-068 246 `button` "Mark read" (button, onClick)
+
+### `src/clubhouse/shell/BellFocus.tsx`
+
+- CTL-P001-069 108 `button` "All" (button, onClick)
+- CTL-P001-070 169 `button` "Keep until tomorrow" (button, onClick)
+- CTL-P001-071 362 `article` "{name} {label} · {agoLong} {{nam…" (onPointerDown)
+- CTL-P001-072 396 `button` "More" (button, onClick)
+- CTL-P001-073 401 `button` "{word}" (button, onClick)
+- CTL-P001-074 405 `button` "Mark read" (button, onClick)
+- CTL-P001-075 412 `button` "Mark read" (button, onClick)
+- CTL-P001-076 561 `div` "Close the full view (dimmed sheet) (ledger)" (onClick)
+- CTL-P001-077 562 `div` "{name}. {headline}" (onPointerDown)
+- CTL-P001-078 582 `button` "Close" (button, onClick)
+- CTL-P001-079 594 `button` "{word}" (button, onClick)
+- CTL-P001-080 599 `button` "Mark read" (button, onClick)
+- CTL-P001-081 603 `button` "Tomorrow" (button, onClick)
+- CTL-P001-082 647 `button` "Back to the list" (button, onClick)
 
 ### `src/clubhouse/shell/BellHeldRow.tsx`
 
@@ -61,7 +86,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/ClubhouseFrame.tsx`
 
-- CTL-P001-021 213 `a` "Skip to content" (link, href) CH-1801
+- CTL-P001-021 216 `a` "Skip to content" (link, href) CH-1801
 
 ### `src/clubhouse/shell/Dock.tsx`
 
