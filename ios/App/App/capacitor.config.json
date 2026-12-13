@@ -38,17 +38,22 @@
 			"presentationOptions": [
 				"badge",
 				"sound",
-				"alert"
+				"banner",
+				"list"
 			]
 		},
 		"SplashScreen": {
 			"launchAutoHide": true,
-			"launchShowDuration": 10000,
-			"backgroundColor": "#E8E3D5",
+			"launchShowDuration": 2000,
+			"launchFadeOutDuration": 250,
+			"backgroundColor": "#F4F1E8",
 			"showSpinner": false
 		},
 		"StatusBar": {
 			"style": "LIGHT"
+		},
+		"SystemBars": {
+			"insetsHandling": "css"
 		}
 	},
 	"packageClassList": [

@@ -92,24 +92,20 @@ const config: CapacitorConfig = {
     },
     // Capacitor 9: iOS dropped 'alert'; 'banner' + 'list' are its replacement (shown on screen and in Notification Center).
     PushNotifications: { presentationOptions: ['badge', 'sound', 'banner', 'list'] },
-    // launchAutoHide MUST stay true. The only code path that hides this splash
-    // is hideSplashScreen() in CapacitorProvider, which runs after the WebView
-    // has fetched the remote app, downloaded the bundle and hydrated React.
-    // With launchAutoHide:false, ANY failure before that point -- slow network,
-    // a bad deploy, an offline device, a reviewer on hotel wifi -- left the
-    // splash up forever with no watchdog, and the app read as permanently
-    // frozen rather than merely slow. Reproduced on an Android 16 emulator:
-    // stuck on the splash indefinitely. launchShowDuration is the ceiling, not
-    // the target -- a healthy cold start still hides early via hideSplashScreen().
-    // backgroundColor is the native canvas's light colour (config/native-canvas.json),
-    // the same colour baked into the iOS Splash images, LaunchScreen.storyboard
-    // (AppCanvas colour asset) and the native webview background, so a cold
-    // start has no colour step. Android's splash resources
-    // (android/app/src/main/res: splash.xml, styles.xml) carry the same value.
+    // The launch (owner, 2026-12-13: "an ivory screen with the ship wheel logo that lasts 2 seconds then the sign in
+    // screen"). iOS's splash is LaunchScreen.storyboard itself (the plugin instantiates it), so the tap, the launch
+    // screen and this splash are one picture: ivory (#F4F1E8, --ch-au-ivory, the same in light and dark) with the Helm
+    // mark centred at 120pt. It holds for launchShowDuration and fades over launchFadeOutDuration to the page; the web
+    // hides (SplashHide, CapacitorProvider's hideSplashScreen) wait until 2s too (SPLASH_MIN_MS), so the hold is never
+    // cut short. launchAutoHide MUST stay true: with it false, any failure before the page hid it (a slow network, a bad
+    // deploy, an offline device) left the splash up forever and the app read as frozen (reproduced on Android 16).
+    // backgroundColor is the same ivory, under the storyboard and Android's legacy splash; the web view's own colour
+    // (ios/android backgroundColor below) stays the native canvas (config/native-canvas.json).
     SplashScreen: {
       launchAutoHide: true,
-      launchShowDuration: 10000,
-      backgroundColor: '#E8E3D5',
+      launchShowDuration: 2000,
+      launchFadeOutDuration: 250,
+      backgroundColor: '#F4F1E8',
       showSpinner: false,
     },
     StatusBar: { style: 'LIGHT' },

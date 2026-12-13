@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * The app's signed-out first run (P015, owner 2026-12-13): the welcome in the App Store build only, once per device and
- * never over a link that came for something; the remembered address; the sign-in fields' autofill attributes; light
- * status-bar glyphs while sign in is up; and a refusal without a round trip when the device is offline.
+ * The app's signed-out first run (P015, owner 2026-12-13): sign in opens straight after the native ivory launch screen
+ * (no welcome); the remembered address; the sign-in fields' autofill attributes; light status-bar glyphs while sign in
+ * is up; and a refusal without a round trip when the device is offline.
  */
 
 const hapticSpy = vi.hoisted(() => vi.fn());
@@ -19,12 +19,10 @@ const native = vi.hoisted(() => ({ is: false }));
 vi.mock('@/lib/utils/capacitor', () => ({ isNativeApp: () => native.is }));
 vi.mock('../SceneMount', () => ({ SceneMount: () => null }));
 
-import { INTRO_BOOT_ATTR, INTRO_SEEN_KEY, LAST_EMAIL_KEY, searchSkipsIntro, wantsIntro } from '../first-run';
+import { LAST_EMAIL_KEY } from '../first-run';
 import { SignIn } from '../SignIn';
-import { clearSkyBoot, SKY_BOOT } from '../SkyScript';
 
 const at = (path: string) => window.history.replaceState({}, '', path);
-const welcome = () => screen.queryByRole('heading', { name: 'Welcome to GolfHelm' });
 const signInHeading = () => screen.queryByRole('heading', { name: 'Sign in' });
 const email = () => screen.getByLabelText('Email') as HTMLInputElement;
 const password = () => screen.getByLabelText('Password') as HTMLInputElement;
@@ -54,105 +52,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('the first-run welcome', () => {
-  it('shows in the native shell on a first run, with its three rows and Continue, and nothing to sign up or demo', () => {
+describe('no welcome', () => {
+  it('the app opens straight on sign in, and nothing marks a first run', () => {
     native.is = true;
     render(<SignIn signIn={login} />);
-    expect(welcome()).not.toBeNull();
-    expect(screen.getByText('Rounds and stats')).toBeInTheDocument();
-    expect(screen.getByText('Your team')).toBeInTheDocument();
-    expect(screen.getByText('Team Hub')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
-    expect(screen.queryByText(/create an account/i)).toBeNull();
-    expect(screen.queryByText(/demo/i)).toBeNull();
-    expect(screen.queryByRole('link', { name: /home/i })).toBeNull();
-    expect(screen.queryByLabelText('Email')).toBeNull();
-  });
-
-  it('never shows on the web', () => {
-    render(<SignIn signIn={login} />);
-    expect(welcome()).toBeNull();
     expect(signInHeading()).not.toBeNull();
-  });
-
-  it('counts the app by its user agent too (the shell appends HelmSportsLabsApp)', () => {
-    const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone) HelmSportsLabsApp');
-    render(<SignIn signIn={login} />);
-    expect(welcome()).not.toBeNull();
-    ua.mockRestore();
-  });
-
-  it.each(['/golf/login?returnTo=%2Fgolf%2Fjoin%2FABC', '/golf/login?message=password_reset', '/golf/login?view=forgot'])('is skipped when the address asks for something: %s', (path) => {
-    native.is = true;
-    at(path);
-    render(<SignIn signIn={login} />);
-    expect(welcome()).toBeNull();
-  });
-
-  it('is skipped once golf_intro_seen is set on this device', () => {
-    native.is = true;
-    localStorage.setItem(INTRO_SEEN_KEY, '1');
-    render(<SignIn signIn={login} />);
-    expect(welcome()).toBeNull();
-    expect(signInHeading()).not.toBeNull();
-  });
-
-  it('Continue marks it seen and moves to sign in (Button gives the light tap)', async () => {
-    native.is = true;
-    const user = userEvent.setup();
-    render(<SignIn signIn={login} />);
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(localStorage.getItem(INTRO_SEEN_KEY)).toBe('1');
-    await waitFor(() => expect(signInHeading()).not.toBeNull());
-    expect(hapticSpy).toHaveBeenCalledWith('press');
-  });
-
-  it('a sign-in that lands marks it seen too', async () => {
-    // On the web (no welcome drawn), so the form is there to use; the mark is what the app reads next time.
-    login.mockResolvedValue({ success: true, redirectTo: '/golf/dashboard' });
-    const user = userEvent.setup();
-    render(<SignIn signIn={login} navigate={() => {}} />);
-    await user.type(email(), 'coach@example.com');
-    await user.type(password(), 'hunter22');
-    await user.click(submit());
-    await waitFor(() => expect(localStorage.getItem(INTRO_SEEN_KEY)).toBe('1'));
-  });
-
-  it('the pre-paint stamp follows the same rule, and React clears it once hydrated', () => {
-    const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 HelmSportsLabsApp');
-    new Function(SKY_BOOT)();
-    expect(document.documentElement.hasAttribute(INTRO_BOOT_ATTR)).toBe(true);
-    document.documentElement.removeAttribute(INTRO_BOOT_ATTR);
-    localStorage.setItem(INTRO_SEEN_KEY, '1');
-    new Function(SKY_BOOT)();
-    expect(document.documentElement.hasAttribute(INTRO_BOOT_ATTR)).toBe(false);
-    localStorage.clear();
-    at('/golf/login?returnTo=%2Fgolf%2Fjoin%2FABC');
-    new Function(SKY_BOOT)();
-    expect(document.documentElement.hasAttribute(INTRO_BOOT_ATTR)).toBe(false);
-    ua.mockRestore();
-    clearSkyBoot();
-    document.documentElement.setAttribute(INTRO_BOOT_ATTR, '');
-    at('/golf/login');
-    render(<SignIn signIn={login} />);
-    expect(document.documentElement.hasAttribute(INTRO_BOOT_ATTR)).toBe(false);
-  });
-
-  it('the rules, directly', () => {
-    expect(searchSkipsIntro('?returnTo=/x')).toBe(true);
-    expect(searchSkipsIntro('?message=password_reset')).toBe(true);
-    expect(searchSkipsIntro('')).toBe(false);
-    expect(wantsIntro(false, '')).toBe(false);
-    expect(wantsIntro(true, '')).toBe(true);
-    localStorage.setItem(INTRO_SEEN_KEY, '1');
-    expect(wantsIntro(true, '')).toBe(false);
+    expect(screen.queryByText('Welcome to GolfHelm')).toBeNull();
+    expect(document.documentElement.hasAttribute('data-ch-au-intro')).toBe(false);
+    expect(localStorage.getItem('golf_intro_seen')).toBeNull();
   });
 });
 
 describe('the remembered address', () => {
   it('fills Email in the app, without taking focus', async () => {
     native.is = true;
-    localStorage.setItem(INTRO_SEEN_KEY, '1');
     localStorage.setItem(LAST_EMAIL_KEY, 'coach@school.edu');
     render(<SignIn signIn={login} />);
     await waitFor(() => expect(email().value).toBe('coach@school.edu'));
@@ -168,7 +81,6 @@ describe('the remembered address', () => {
 
   it('a sign-in that lands in the app keeps the trimmed address', async () => {
     native.is = true;
-    localStorage.setItem(INTRO_SEEN_KEY, '1');
     login.mockResolvedValue({ success: true, redirectTo: '/golf/dashboard' });
     const user = userEvent.setup();
     render(<SignIn signIn={login} navigate={() => {}} />);
@@ -180,7 +92,6 @@ describe('the remembered address', () => {
 
   it('a refused sign-in keeps nothing', async () => {
     native.is = true;
-    localStorage.setItem(INTRO_SEEN_KEY, '1');
     login.mockResolvedValue({ success: false, error: 'Invalid login credentials' });
     const user = userEvent.setup();
     render(<SignIn signIn={login} />);

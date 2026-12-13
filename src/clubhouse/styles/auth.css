@@ -2192,8 +2192,7 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
 }
 
 /* ── Sign in on the phone: the first run (P015, owner 2026-12-13, "Full native-feel redo") ─────────────────────────────
-   SignIn marks its frame data-sheet='hug' and data-view (intro, the app's first-run welcome, or signin). The frame is a
-   column: the course's share of the screen (.ch-au-art) above, the sheet under it holding only what it needs, so there
+   SignIn marks its frame data-sheet='hug'. The frame is a column: the course's share of the screen (.ch-au-art) above, the sheet under it holding only what it needs, so there
    is no empty paper under "Forgot password?". The painted course stays one full-screen layer behind both (.ch-au-photo),
    as before, so a sign-in still lands on the very picture the welcome route draws. Gate screens keep the layout above. */
 .ch-au-scrim,
@@ -2246,12 +2245,6 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
     pointer-events: none;
     transition: opacity var(--ch-au-t-fade) linear;
   }
-  /* The welcome: the course to 52% of the screen, giving way when the sheet needs more (to 24%, 120 to 200px). */
-  .ch-au[data-sheet='hug'][data-view='intro'] .ch-au-art {
-    flex: 0 1000 52svh;
-    min-height: clamp(120px, 24svh, 200px);
-    background: none;
-  }
   .ch-au-lockup {
     position: absolute;
     left: 24px;
@@ -2261,9 +2254,6 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
     flex-direction: column;
     gap: 8px;
     transition: opacity calc(var(--ch-au-t-kb) / 3) linear;
-  }
-  .ch-au[data-view='intro'] .ch-au-lockup {
-    display: none;
   }
   .ch-au-lockup__mark {
     display: flex;
@@ -2312,9 +2302,6 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
   }
   html[data-fw-theme='dark'] .ch-au[data-sheet='hug'] .ch-au-panel {
     box-shadow: var(--ch-elevation-raised), 0 45vh 0 0 var(--ch-bg-page);
-  }
-  .ch-au[data-sheet='hug'][data-view='intro'] .ch-au-panel {
-    flex: 1 1 auto;
   }
   .ch-au[data-sheet='hug'] .ch-au-stage {
     flex: 1 0 auto;
@@ -2455,89 +2442,6 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
     text-align: center;
     font-size: calc(13 * var(--ch-type-k));
     color: var(--ch-text-tertiary);
-  }
-  /* Before first paint SkyScript says the welcome will show: the sheet stays empty paper until React draws it. */
-  html[data-ch-au-intro] .ch-au[data-sheet='hug'][data-view='signin'] .ch-au-panel > * {
-    visibility: hidden;
-  }
-
-  /* The welcome in the sheet (FirstRunIntro). */
-  .ch-au-intro {
-    display: flex;
-    flex-direction: column;
-    flex: 1 0 auto;
-    padding-top: 32px;
-  }
-  .ch-au-intro .ch-helm-mark {
-    width: 40px;
-    height: 40px;
-    flex: none;
-  }
-  .ch-au .ch-au-intro h1 {
-    margin: 12px 0 0;
-    font: 600 calc(34 * var(--ch-type-k)) / 1.05 var(--ch-font-sans);
-    letter-spacing: -0.026em;
-    font-variation-settings: 'wdth' 96;
-    color: var(--ch-text-primary);
-  }
-  .ch-au .ch-au-intro-sub {
-    margin-top: 8px;
-    font: 400 calc(17 * var(--ch-type-k)) / 1.35 var(--ch-font-sans);
-    color: var(--ch-text-secondary);
-  }
-  .ch-au .ch-au-intro-rows {
-    margin: 24px 0 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-  .ch-au-intro-rows li {
-    display: flex;
-    align-items: flex-start;
-    gap: 16px;
-  }
-  .ch-au-intro-rows svg {
-    flex: none;
-    color: var(--ch-green-600);
-  }
-  .ch-au .ch-au-intro-rows p {
-    margin: 0;
-    min-width: 0;
-    font: 400 calc(15 * var(--ch-type-k)) / 1.35 var(--ch-font-sans);
-    color: var(--ch-text-secondary);
-  }
-  .ch-au-intro-rows b {
-    font: 600 calc(17 * var(--ch-type-k)) / 1.3 var(--ch-font-sans);
-    color: var(--ch-text-primary);
-  }
-  .ch-au .ch-au-intro-note {
-    margin-top: auto;
-    padding-top: 24px;
-    text-align: center;
-    font: 400 calc(13 * var(--ch-type-k)) / 1.4 var(--ch-font-sans);
-    color: var(--ch-text-tertiary);
-    text-wrap: pretty;
-  }
-  .ch-au .ch-au-intro-go {
-    margin-top: 16px;
-    width: 100%;
-    height: auto;
-    min-height: 52px;
-    white-space: normal;
-  }
-  /* Very large type: the icon sits over its words, and nothing is cut short. The rows' width is read in their own type's
-     ems, so the stack follows the text size (19em is 304px at the default size, under a phone's 327 to 354). */
-  .ch-au .ch-au-intro-rows {
-    container: chAuIntro / inline-size;
-    font-size: calc(16 * var(--ch-type-k));
-  }
-  @container chAuIntro (max-width: 19em) {
-    .ch-au-intro-rows li {
-      flex-direction: column;
-      gap: 8px;
-    }
   }
 }
 @keyframes chAuArtIn {

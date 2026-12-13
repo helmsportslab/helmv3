@@ -342,6 +342,10 @@ export function statusBarGlyphs(html: HTMLElement): 'light' | 'dark' {
  */
 export async function hideSplashScreen(): Promise<void> {
   if (!isNativeApp()) return;
+  // The launch's ivory screen holds two seconds (owner, 2026-12-13); the page's clock starts after the tap, so waiting
+  // until it reads 2000ms never cuts the hold short. Mirrors SPLASH_MIN_MS (src/clubhouse/shell/SplashHide.tsx).
+  const wait = 2000 - (typeof performance !== 'undefined' ? performance.now() : 0);
+  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
   try {
     await SplashScreen.hide({ fadeOutDuration: 250 });
   } catch {

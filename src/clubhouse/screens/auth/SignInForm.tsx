@@ -30,7 +30,7 @@ import { AuthKeyLabel } from './AuthKey';
 import { AuthNotice, type AuthTone } from './AuthNotice';
 import { useHydrated } from '../../lib/use-hydrated';
 import { KB_LIFT_QUERY, openingDone } from './auth-motion';
-import { lastEmail, markIntroSeen, rememberEmail } from './first-run';
+import { lastEmail, rememberEmail } from './first-run';
 import { isPlainClick } from './ForgotPassword';
 import { failureFor, failureForServer, type SignInFailure } from './sign-in-state';
 import { useGlide, type Glider } from './use-glide';
@@ -257,8 +257,7 @@ export function SignInForm({
 
       // CH-15702: a sign-in lands; CH-15902: where it goes is decided once, for both forms (below).
       haptic('success');
-      // First run is over on this device, and the app keeps the address for next time (first-run.ts).
-      markIntroSeen();
+      // The app keeps the address for next time (first-run.ts).
       if (remember) rememberEmail(trimmedEmail);
       // No router.refresh() here: refreshing /golf/login with the new session makes the proxy redirect the signed-in
       // user to /golf/dashboard, which painted the dashboard skeleton and a blank Home before the welcome (swap audit
