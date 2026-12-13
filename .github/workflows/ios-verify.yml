@@ -56,6 +56,9 @@ jobs:
         run: tools/ios/bin/helm-ios doctor
 
       - name: Verify
+        # Its own limit, under the job's: a job that runs out of time loses the running step's log and skips the upload,
+        # so the 12 Dec runs that hit 60 minutes left nothing to read. A step that times out still uploads below.
+        timeout-minutes: 45
         run: tools/ios/bin/helm-ios verify --ci
 
       - name: Upload artifacts
@@ -67,6 +70,9 @@ jobs:
           path: |
             .helm/ios/report.md
             .helm/ios/verify.json
+            .helm/ios/results.jsonl
+            .helm/ios/*.log
+            .helm/ios/a11y-issues.txt
             .helm/ios/shots
             .helm/ios/diffs
             .helm/ios/flows
