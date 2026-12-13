@@ -49,7 +49,7 @@ export type ServiceResult<T = void> =
  */
 async function writeSelections(
   supabase: Sb,
-  rows: Array<{ qualifier_id: string; player_id: string; selection_type: 'coach_pick' | 'top_score'; coach_reasoning: string | null; selected_by_user_id: string; selected_at: string }>,
+  rows: Array<{ qualifier_id: string; player_id: string; selection_type: 'coach_pick' | 'top_score'; coach_reasoning: string | null; selected_by_user_id: string | null; selected_at: string }>,
 ): Promise<{ error: { message: string } | null }> {
   if (rows.length === 0) return { error: null };
   const granted = rows.map(({ coach_reasoning: _reason, ...rest }) => rest);

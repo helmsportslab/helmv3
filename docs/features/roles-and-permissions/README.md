@@ -17,6 +17,13 @@ Who can open each address: [CLUBHOUSE_ROUTE_MAP](../../clubhouse/generated/CLUBH
 ## Implementation pointers
 - Server: `src/lib/auth/` (`golf-dashboard-role.ts`, `ownership.ts`, `verify-player-access.ts`, `session.ts`).
 - Database: RLS policies in `supabase/migrations/`, tested by pgTAP in `supabase/tests/`.
+- Account deletion (App Store 5.1.1(v)):
+  `src/app/api/account/delete/route.ts`, one atomic auth delete. The
+  shared demo accounts get 403 (`src/lib/demo/shared-demo-account.ts`).
+  No foreign key may block it, and team content (goals, lineups, camps,
+  plans, tasks, conversations) stays with the creator set to NULL:
+  `supabase/tests/rls/account_delete_never_blocked.sql`, migration
+  20261213140000. A person's own messages go with them. Behavior: P008.
 
 ## Shared references
 - `docs/architecture/USER_ROLE_DATA_OWNERSHIP.md`; `docs/architecture/system-maps/helm-database-map.md`.

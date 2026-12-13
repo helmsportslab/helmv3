@@ -25,7 +25,7 @@ export interface QualifierSelection {
   selection_type: QualifierSelectionType;
   coach_reasoning: string | null;
   selected_at: string;
-  selected_by_user_id: string;
+  selected_by_user_id: string | null;
 }
 
 /**
