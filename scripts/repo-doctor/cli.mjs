@@ -36,6 +36,7 @@ import * as settingsOwnership from '../checks/check-settings-ownership.mjs';
 import * as worktreeHygiene from './checks/worktree-hygiene.mjs';
 import * as diskHygiene from './checks/disk-hygiene.mjs';
 import * as routines from './checks/routines.mjs';
+import * as gitMaintenance from './checks/git-maintenance.mjs';
 import { workspaceRoots } from '../../.claude/hooks/lib/workspace-identity.mjs';
 import { helpOnly } from '../lib/cli-guard.mjs';
 
@@ -63,6 +64,7 @@ helpOnly({
 const MODULES = [
   identity, workspace, scratch, ai, registry, ci, config, dbObservability, dbLocal,
   nodeVersion, deps, settingsOwnership, worktreeHygiene, diskHygiene, routines,
+  gitMaintenance,
 ];
 
 function parseArgs(argv) {
