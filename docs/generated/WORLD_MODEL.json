@@ -28535,18 +28535,6 @@
     },
     {
       "source": "team_operations",
-      "target": "get_player_hub_announcements",
-      "kind": "feature_rpc",
-      "evidence": [
-        {
-          "kind": "rpc_call",
-          "path": "src/clubhouse/data/player-home.ts",
-          "anchor": "get_player_hub_announcements"
-        }
-      ]
-    },
-    {
-      "source": "team_operations",
       "target": "get_player_hub_events",
       "kind": "feature_rpc",
       "evidence": [

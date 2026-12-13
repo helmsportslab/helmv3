@@ -75,9 +75,10 @@ week beside Up next with its countdown and Your latest round; then Scoring and
 the four parts of the game. Both are read on the server, so the first paint has
 its data. A team with nobody on it yet gets the first-run page (20408 for a
 coach, events or not, the week above it once there are some), and a player with
-no round gets it with nothing on the calendar (20412, D-71); with the team's
-events, that player's loaded page keeps the week and shows the welcome in place
-of the rounds. Owner picks of 3 Dec 2026: the coach's brief names its players
+no round gets it with nothing on the calendar and nothing the coach is waiting
+on (20412, D-71); with the team's events, or a reply, post or task the coach is
+waiting on, that player's loaded page keeps the week and "From your coach" and
+shows the welcome in place of the rounds. Owner picks of 3 Dec 2026: the coach's brief names its players
 as links that open their peek (HOME-7; two players who share a first name are
 told apart, "Sam M.", HOME-12); the coach's Up next, while the event still takes
 an answer and someone hasn't given one, says "3 not accepted" (or "Eli hasn't
@@ -387,7 +388,7 @@ program has more than 50 coaches; that edge was not tested end to end.
 | --- | --- | --- | --- |
 | 20801 | — | `ROLE_PICKS_THE_HOME` | /golf/dashboard hands a coach with the Clubhouse flag on Coach Home and a player with it on Player Home, and everyone else the existing GolfHelm dashboard; a session holding both profiles is treated as a coach, no session is sent to sign in, and a session with neither profile to sign up. |
 | 20802 | — | `TEAM_COMES_FROM_THE_SESSION` | The team Home reads is the coach's active team or the player's own active membership, taken from the session and never from the address; with no team nothing is read and the no-team page shows (CH-2307, CH-2313), and a player membership read that fails is the error page with Try again, never the no-team page. |
-| 20803 | — | `PLAYER_READS_ONLY_OWN_ROUNDS` | Player Home asks only for the signed-in player's own rounds (golf_rounds filtered to their player id) and their own player row, reads no roster or teammate's figures, and sets the player against D1 benchmarks, never against teammates; the asks in "From your coach" are the player's own, read through Team Hub's player functions for the signed-in player (HOME-6). |
+| 20803 | — | `PLAYER_READS_ONLY_OWN_ROUNDS` | Player Home asks only for the signed-in player's own rounds (golf_rounds filtered to their player id) and their own player row, reads no roster or teammate's figures, and sets the player against D1 benchmarks, never against teammates; the asks in "From your coach" are the player's own, read through Team Hub's player functions for the signed-in player (HOME-6); the posts to acknowledge are every post addressed to them that still waits on their acknowledgement, however old (src/clubhouse/data/owed-acks.ts, on the player's own client: RLS shows only their posts and their own acknowledgements), the same posts Team Hub's queue and Messages' acknowledgement card ask for. |
 | 20804 | — | `PLAYER_WEEK_NAMES_NO_ONE` | A player's week never names another player: loadHomeWeek is given no names, so an event reads at most a count (Green 2 · 2 players, First tee 8:42 · 1 of 2 accepted), and no teammate's name or id is in what the page receives. |
 | 20805 | — | `MESSAGE_COACH_FINDS_THE_TEAMS_COACH` | Message coach opens Messages on ?user=<the coach's user id>: the coach who created the team (golf_teams.created_by is a golf_coaches.id) if they have an account, else a coach of the organisation who has one (the query sets no order, so which one is not fixed), else plain Messages; Messages itself opens the thread only for someone in the team directory (CH-7001, 70801). |
 | 20806 | — | `CONTROLS_STAY_WITH_THEIR_ROLE` | Home draws its own role's controls only: Player Home has no Message team, New event or N shortcut, no Plan, Add event or quick event types, no leaderboard and no link to another player's stats or thread, and Coach Home has no Message coach, New round or countdown; the "not accepted" line and Nudge on Up next are the coach's (HOME-2). |

@@ -18,7 +18,7 @@ import { rebuiltHref } from '../../shell/nav';
 import { LinkPending } from '../../shell/LinkPending';
 import { TYPE_LABEL } from '../calendar/model';
 import { TYPE_ICON } from '../calendar/views';
-import { CoachAsks, MineBadge } from './CoachAsks';
+import { CoachAsks, MineBadge, asksParts } from './CoachAsks';
 import { Countdown } from './Countdown';
 import { countdownTo } from './event-links';
 import { eventHref, whenLabel } from './HomePhone';
@@ -193,12 +193,15 @@ export function DeskNext({ e, frozen }: { e: ChHomeEvent; frozen?: string }) {
 export function isPlayerFirstRun(data: ChPlayerHome): boolean {
   // A day on the road (F-0001) or an event after this week (F-0006) is on the schedule too. What comes after the week
   // (trips, later events), what the coach is waiting on and the schedule's recent changes must have answered too: the
-  // first run draws none of their notices (CH-2223, CH-2225, CH-2224).
+  // first run draws none of their notices (CH-2223, CH-2225, CH-2224). Nor does it draw "From your coach": a player the
+  // coach is waiting on (a reply, a post to acknowledge, a task due) gets the page that lists it, the welcome beside it
+  // (player audit 13 Dec 2026: Messages asked for two acknowledgements while Home showed only the welcome).
   return (
     noRoundsYet(data) &&
     !data.week.error &&
     !data.afterError &&
     !data.asksError &&
+    !asksParts(data.asks).length &&
     !data.changesError &&
     !data.next &&
     !data.after &&
