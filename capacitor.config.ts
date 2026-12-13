@@ -95,15 +95,17 @@ const config: CapacitorConfig = {
     // The launch (owner, 2026-12-13: "an ivory screen with the ship wheel logo that lasts 2 seconds then the sign in
     // screen"). iOS's splash is LaunchScreen.storyboard itself (the plugin instantiates it), so the tap, the launch
     // screen and this splash are one picture: ivory (#F4F1E8, --ch-au-ivory, the same in light and dark) with the Helm
-    // mark centred at 120pt. It holds for launchShowDuration and fades over launchFadeOutDuration to the page; the web
-    // hides (SplashHide, CapacitorProvider's hideSplashScreen) wait until 2s too (SPLASH_MIN_MS), so the hold is never
-    // cut short. launchAutoHide MUST stay true: with it false, any failure before the page hid it (a slow network, a bad
-    // deploy, an offline device) left the splash up forever and the app read as frozen (reproduced on Android 16).
+    // mark centred at 120pt. The page takes it down (SplashHide on sign in, the gates and the dashboard;
+    // CapacitorProvider's hideSplashScreen as the fallback) at the later of 2s from launch (SPLASH_MIN_MS) and its own
+    // first paint, so a slow page keeps the ivory up instead of showing a plain canvas; it fades over
+    // launchFadeOutDuration. launchShowDuration is only the ceiling, 8s. launchAutoHide MUST stay true: with it false,
+    // any failure before the page hid it (a slow network, a bad deploy, an offline device) left the splash up forever
+    // and the app read as frozen (reproduced on Android 16).
     // backgroundColor is the same ivory, under the storyboard and Android's legacy splash; the web view's own colour
     // (ios/android backgroundColor below) stays the native canvas (config/native-canvas.json).
     SplashScreen: {
       launchAutoHide: true,
-      launchShowDuration: 2000,
+      launchShowDuration: 8000,
       launchFadeOutDuration: 250,
       backgroundColor: '#F4F1E8',
       showSpinner: false,
