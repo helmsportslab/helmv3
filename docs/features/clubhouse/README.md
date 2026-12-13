@@ -65,7 +65,8 @@ Older plans and audits stay where they are; link them here when they matter.
   word scales with its figure, the handicap drops under the name at AX sizes, a legend figure stays with its word and
   the updated stamp's dot stays on the team's line; Calendar's month and year share a baseline; Qualifiers says
   "Sep 25–29" inside a month; Classes keeps its term range on one line; Settings' Privacy and Terms carry the outward
-  arrow. Coach screens: Rounds' four figures fold two by two when they overflow (the largest sizes); Recruiting's stage
+  arrow. Coach screens: Rounds' four figures fold two by two when they overflow (the largest sizes), and its eyebrow keeps
+  its caption line height when it wraps; Recruiting's stage
   chip drops under the name instead of splitting it mid-word; the week strip, CoachHelm's This week tiles, Roster's
   figure word and a pinned face's bubble join NA-9's capped scope (tokens.css), as fixed frames; the coach Home's sheet
   lip takes the hero bar's green, and its queue no longer stacks a margin on the section gap; the scoring chart's key
@@ -75,4 +76,6 @@ Older plans and audits stay where they are; link them here when they matter.
   coloured by sign where the caption says below zero is normal (D-42), the Hub strip's "unacknowledged" against Home's
   "awaiting acknowledgement", one empty-state style across screens, and CoachHelm's brief labelled "This week" when its
   week is last week (the brief carries only a label). Open, to measure live: the section switcher cutting
-  "Tournaments" at the largest size with room to spare.
+  "Tournaments" at the largest size with room to spare. The iOS audit's "potentially inaccessible text" on Roster, CoachHelm and
+  Stats is the initials coins (ui/Avatar.tsx): CSS-drawn and aria-hidden on purpose, so a coin's letters never join the
+  label of the named control around it; the row reads the name.
