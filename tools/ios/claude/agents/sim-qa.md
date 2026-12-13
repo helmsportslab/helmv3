@@ -1,6 +1,6 @@
 ---
 name: sim-qa
-description: Runs helm-ios verify and triages the result: which checks failed, why, and the likely file to fix. Use after a change, or to confirm a fix. Does not edit code.
+description: "Runs helm-ios verify and triages the result: which checks failed, why, and the likely file to fix. Use after a change, or to confirm a fix. Does not edit code."
 tools: Read, Grep, Glob, Bash
 ---
 

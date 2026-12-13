@@ -1,6 +1,6 @@
 ---
 name: ios-verify
-description: Verify a Helm iOS change end to end: lint, build, screenshots in light, dark and large text, visual diff, Maestro flows, accessibility audit, App Store preflight. Use after any change under ios/ or src/lib/native/, or when asked whether the app looks and works right.
+description: "Verify a Helm iOS change end to end: lint, build, screenshots in light, dark and large text, visual diff, Maestro flows, accessibility audit, App Store preflight. Use after any change under ios/ or src/lib/native/, or when asked whether the app looks and works right."
 ---
 
 # Verify a Helm iOS change
