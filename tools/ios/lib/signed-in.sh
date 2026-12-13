@@ -54,7 +54,7 @@ else
   else
     server_cmd=(node "$HELM_KIT_DIR/lib/staging-server.mjs" "$HELM_REPO" "$PORT")
     [ "${HELM_REBUILD:-0}" = 1 ] && server_cmd+=(--rebuild)
-    sim_u="$(sim_udid)"; [ -n "$sim_u" ] && xcrun simctl shutdown "$sim_u" >/dev/null 2>&1 || true  # the kit's simulator only
+    sim_u="$(sim_udid)" || true; [ -n "$sim_u" ] && xcrun simctl shutdown "$sim_u" >/dev/null 2>&1 || true  # the kit's simulator only
   fi
   export HELM_SERVER_LOG="$HELM_OUT/server.log"
   wait_for_memory || { record signed-in fail "memory pressure did not ease; not starting the server"; exit 1; }

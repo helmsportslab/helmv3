@@ -86,14 +86,26 @@ have() { command -v "$1" >/dev/null 2>&1; }
 # <seconds>. A pending alarm survives exec, so this works for any program; macOS has no `timeout` of its own.
 bounded() { local s="$1"; shift; perl -e 'alarm shift @ARGV; exec @ARGV or die "bounded: $ARGV[0]: $!\n"' "$s" "$@"; }
 
+# Up to SIM_LIST_TRIES (default 3) tries of HELM_SIM_LIST_WAIT (default 60) seconds each: right after a build, on a runner with little memory left, one
+# `simctl list` took longer than 30 s (run 49081369994) and the stage reported a missing simulator that was there.
+# Returns 1, printing nothing, when the simulator service never answered; prints nothing and returns 0 when it
+# answered and has no simulator by that name.
 sim_udid() {
-  bounded 30 xcrun simctl list devices available -j 2>/dev/null | jq -r --arg n "$HELM_SIM_NAME" '
-    [.devices | to_entries | sort_by(.key)[] | select(.key|test("iOS")) | .value[] | select(.name==$n)] | last | .udid // empty'
+  local j try
+  for ((try = 1; try <= ${SIM_LIST_TRIES:-3}; try++)); do
+    if j="$(bounded "${HELM_SIM_LIST_WAIT:-60}" xcrun simctl list devices available -j 2>/dev/null)"; then
+      jq -r --arg n "$HELM_SIM_NAME" '
+        [.devices | to_entries | sort_by(.key)[] | select(.key|test("iOS")) | .value[] | select(.name==$n)] | last | .udid // empty' <<<"$j"
+      return 0
+    fi
+    say "the simulator service did not answer 'simctl list' (try $try)" >&2
+  done
+  return 1
 }
 
 # A simulator's state by UDID: Booted, Shutdown, Booting, Shutting Down, or empty when it is gone.
 sim_state() {
-  bounded 30 xcrun simctl list devices -j 2>/dev/null | jq -r --arg u "$1" '[.devices[][] | select(.udid==$u) | .state] | first // empty'
+  bounded 60 xcrun simctl list devices -j 2>/dev/null | jq -r --arg u "$1" '[.devices[][] | select(.udid==$u) | .state] | first // empty'
 }
 
 # Boots (if needed), waits for readiness, prints the UDID. Fails unless the simulator really is Booted: on GitHub's
@@ -103,7 +115,7 @@ sim_state() {
 # starved runner it can wait until the step is killed, which leaves no result and no clue.
 sim_boot() {
   local u state="" try wait="${HELM_BOOT_WAIT:-180}"
-  u="$(sim_udid)"
+  u="$(sim_udid)" || die "the simulator service did not answer 'simctl list' in three tries of 60s ($(memory_pressure -Q 2>/dev/null | tail -1 || echo 'memory unknown'))"
   [ -n "$u" ] || die "no available simulator named '$HELM_SIM_NAME' (run: xcrun simctl list devices available)"
   for try in 1 2 3; do
     bounded "$wait" xcrun simctl bootstatus "$u" -b >/dev/null 2>&1 \

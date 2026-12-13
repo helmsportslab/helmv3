@@ -48,7 +48,7 @@ if [ -n "$STAGE" ]; then
   # Not in the report stage: after a stage is killed the simulator service can stop answering, and the report must
   # still be written (run 49074689839 overran its report step and left no report).
   if [ "$STAGE" != report ]; then
-    sim_u="$(sim_udid 2>/dev/null || true)"
+    sim_u="$(SIM_LIST_TRIES=1 sim_udid 2>/dev/null || true)"
     [ -n "$sim_u" ] && say "stage $STAGE: simulator '$HELM_SIM_NAME' is '$(sim_state "$sim_u" || true)'"
   fi
   built="$HELM_OUT/.build-ok"

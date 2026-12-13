@@ -27,6 +27,10 @@ jobs:
     timeout-minutes: 60
     env:
       HELM_REPO: ${{ github.workspace }}
+      # Short waits so the audit's setup (the target lookup and the simulator boot) fits inside its 540 s budget even
+      # at worst: 120 + 3 x (60 + 60 + 5) = 495 s. Locally the defaults are 180 each.
+      HELM_LIST_WAIT: "120"
+      HELM_BOOT_WAIT: "60"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -86,7 +90,8 @@ jobs:
       - name: Verify · accessibility audit
         if: ${{ !cancelled() }}
         timeout-minutes: 10
-        # The audit stops itself at 9 minutes, so a hang is reported with the end of its log instead of cut off.
+        # The audit stops itself at 9 minutes, setup included, so a hang is reported with the end of its log instead
+        # of cut off. Run 49081369994 hit the step limit before its test began: the clock then started at the test.
         env:
           HELM_A11Y_TIMEOUT: "540"
         run: tools/ios/bin/helm-ios verify --ci --stage a11y

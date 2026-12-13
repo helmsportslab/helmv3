@@ -44,7 +44,7 @@ ios_runtime() {
 }
 
 sim_present() {
-  local u; u="$(sim_udid)"; [ -n "$u" ] && echo "$HELM_SIM_NAME ($u)"
+  local u; u="$(sim_udid)" || true; [ -n "$u" ] && echo "$HELM_SIM_NAME ($u)"
 }
 
 disk_free_ok() {

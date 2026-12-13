@@ -9,12 +9,32 @@ init_out
 have xcodebuild || die "xcodebuild not found"
 TARGET="${HELM_UITEST_TARGET:-HelmUITests}"
 
-if ! xcodebuild -list -project "$HELM_REPO/$HELM_PROJECT" -json 2>/dev/null | jq -e --arg t "$TARGET" '.project.targets|index($t)' >/dev/null; then
+# HELM_A11Y_TIMEOUT (seconds, default none): the whole stage's budget, setup included. Past it the audit is stopped
+# and reported, instead of being killed by an outer limit with nothing said. CI sets it just under the step's limit:
+# on 13 Dec 2026 the step hit its 10 minutes silently twice, the second time before the test had even started
+# (run 49081369994), because the clock then began only at `xcodebuild test`.
+A11Y_TIMEOUT="${HELM_A11Y_TIMEOUT:-0}"
+T0="$(date +%s)"
+elapsed() { echo $(( $(date +%s) - T0 )); }
+
+say "audit: looking for the $TARGET target"
+# To a file, not through $(...): a child process left holding the pipe would keep the shell waiting past the limit.
+list_rc=0
+bounded "${HELM_LIST_WAIT:-180}" xcodebuild -list -project "$HELM_REPO/$HELM_PROJECT" -json >"$HELM_OUT/.targets.json" 2>/dev/null \
+  || list_rc=$?
+targets="$(cat "$HELM_OUT/.targets.json" 2>/dev/null || true)"
+if [ "$list_rc" -eq 142 ]; then
+  record a11y fail "'xcodebuild -list' did not answer in ${HELM_LIST_WAIT:-180}s; audit not started"
+  exit 1
+fi
+if ! jq -e --arg t "$TARGET" '.project.targets|index($t)' <<<"$targets" >/dev/null 2>&1; then
   record a11y skip "no $TARGET target yet (add it in Xcode, then copy uitests/HelmAuditUITests.swift into it)"
   exit 0
 fi
 
+say "audit: target found at $(elapsed)s; readying the simulator"
 UDID="$(sim_boot)"
+say "audit: simulator ready at $(elapsed)s"
 RB="$HELM_OUT/a11y.xcresult"
 rm -rf "$RB"
 HELM_STEP_NAME=a11y use_server_url || exit 1
@@ -29,11 +49,18 @@ if [ -n "${HELM_TEST_COOKIES_FILE:-}" ]; then
 fi
 export TEST_RUNNER_HELM_TEST_COOKIES
 
-# HELM_A11Y_TIMEOUT (seconds, default none): stop the audit and report it, instead of being killed by an outer limit
-# with nothing said. CI sets it just under the step's limit: on 13 Dec 2026 the step hit its 10 minutes silently.
-A11Y_TIMEOUT="${HELM_A11Y_TIMEOUT:-0}"
 TIMED_OUT="$HELM_OUT/.a11y-timed-out"
 rm -f "$TIMED_OUT"
+
+left=0
+if [ "$A11Y_TIMEOUT" -gt 0 ] 2>/dev/null; then
+  left=$(( A11Y_TIMEOUT - $(elapsed) ))
+  if [ "$left" -lt 60 ]; then
+    record a11y fail "setup took $(elapsed)s of the ${A11Y_TIMEOUT}s budget; audit not started (simulator '$(sim_state "$UDID" || true)')"
+    exit 1
+  fi
+fi
+say "audit: running the tests at $(elapsed)s$([ "$left" -gt 0 ] && echo ", ${left}s left")"
 
 set +e
 # One simulator, not one clone per test class: parallel testing boots extra copies of the phone (about 5 GB each),
@@ -45,8 +72,8 @@ xcodebuild test \
   -only-testing:"$TARGET" -resultBundlePath "$RB" >"$HELM_OUT/a11y.log" 2>&1 &
 xpid=$!
 wd=""
-if [ "$A11Y_TIMEOUT" -gt 0 ] 2>/dev/null; then
-  ( sleep "$A11Y_TIMEOUT"; touch "$TIMED_OUT"; kill -TERM "$xpid" 2>/dev/null; sleep 20; kill -KILL "$xpid" 2>/dev/null ) &
+if [ "$left" -gt 0 ]; then
+  ( sleep "$left"; touch "$TIMED_OUT"; kill -TERM "$xpid" 2>/dev/null; sleep 20; kill -KILL "$xpid" 2>/dev/null ) &
   wd=$!
 fi
 wait "$xpid"
@@ -56,9 +83,9 @@ set -e
 
 if [ -f "$TIMED_OUT" ]; then
   rm -f "$TIMED_OUT"
-  say "the audit did not finish in ${A11Y_TIMEOUT}s; the end of $HELM_OUT/a11y.log:"
+  say "the audit did not finish in its ${A11Y_TIMEOUT}s budget; the end of $HELM_OUT/a11y.log:"
   tail -40 "$HELM_OUT/a11y.log" 2>/dev/null || true
-  record a11y fail "did not finish in ${A11Y_TIMEOUT}s (simulator '$(sim_state "$UDID")'); the end of a11y.log is in the step log"
+  record a11y fail "did not finish in its ${A11Y_TIMEOUT}s budget, setup included (simulator '$(sim_state "$UDID")'); the end of a11y.log is in the step log"
   exit 1
 fi
 
