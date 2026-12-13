@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 const logServer = vi.hoisted(() => vi.fn());
 vi.mock('../lib/track-server', () => ({ chLogServer: logServer }));
-// Home asks the hub's announcements function on its own client; the action (with its own client and sign-in check) is not used.
+// Home reads the posts on its own client; the hub's action (with its own client and sign-in check) is not used.
 const hubAction = vi.hoisted(() => vi.fn());
 vi.mock('@/app/golf/actions/player-notifications', () => ({ getPlayerHubAnnouncements: hubAction }));
 vi.mock('@/app/golf/actions/announcements', () => ({ getAnnouncementsWithMeta: vi.fn() }));
@@ -68,13 +68,14 @@ function serve() {
         { id: 't-later', due_date: '2026-11-30' },
       ],
     },
-    'rpc:get_player_hub_announcements': {
+    // The posts asking for an acknowledgement (owed-acks.ts reads only those, newest first), and the player's own.
+    golf_announcements: {
       data: [
-        { id: 'a1', requires_acknowledgement: true, has_player_acknowledged: false },
-        { id: 'a2', requires_acknowledgement: true, has_player_acknowledged: true },
-        { id: 'a3', requires_acknowledgement: false, has_player_acknowledged: false },
+        { id: 'a1', title: null, requires_acknowledgement: true, is_test: false },
+        { id: 'a2', title: 'Already acknowledged', requires_acknowledgement: true, is_test: false },
       ],
     },
+    golf_announcement_acknowledgements: { data: [{ announcement_id: 'a2' }] },
   };
 }
 
@@ -109,7 +110,8 @@ describe('From your coach: what the coach is waiting on', () => {
     const failed = { error: { code: '57014', message: 'timeout' } };
     for (const [table, read] of [
       ['rpc:get_player_hub_events', 'asksEvents'],
-      ['rpc:get_player_hub_announcements', 'asksAnnouncements'],
+      ['golf_announcements', 'asksAnnouncements'],
+      ['golf_announcement_acknowledgements', 'asksAnnouncements'],
       ['golf_events', 'asksReplyRules'],
       ['golf_task_assignments', 'asksTasks'],
       ['golf_tasks', 'asksTaskDates'],
@@ -120,29 +122,51 @@ describe('From your coach: what the coach is waiting on', () => {
       expect(await load()).toBeNull();
       expect(logServer).toHaveBeenCalledWith('home', read, expect.anything());
     }
-    // An answer that is not a list is a failed read too, not zero posts to acknowledge.
-    serve();
-    tables.current = { ...tables.current, 'rpc:get_player_hub_announcements': { data: { rows: [] } } };
-    logServer.mockClear();
-    expect(await load()).toBeNull();
-    expect(logServer).toHaveBeenCalledWith('home', 'asksAnnouncements', 'not a list');
   });
 
-  it('no posts yet (the function answers nothing) counts zero to acknowledge, not a failure', async () => {
-    tables.current = { ...tables.current, 'rpc:get_player_hub_announcements': { data: null } };
+  it('no posts yet counts zero to acknowledge, not a failure', async () => {
+    tables.current = { ...tables.current, golf_announcements: { data: [] } };
     const { items, ...counts } = (await load())!;
     expect(counts).toEqual({ rsvps: 1, acks: 0, tasksDue: 2 });
     expect(items?.some((x) => x.kind === 'ack')).toBe(false);
   });
 
-  it('asks the announcements function on Home’s own client, for this team and player, with no second client or sign-in check', async () => {
-    const asked: unknown[] = [];
-    const rows = tables.current['rpc:get_player_hub_announcements'];
-    tables.current = { ...tables.current, 'rpc:get_player_hub_announcements': (f) => (asked.push(f[0]?.[1][0]), rows as { data: unknown }) };
+  it('reads the posts on Home’s own client, for this team and player, with no second client or sign-in check', async () => {
+    const posts: unknown[] = [];
+    const acks: unknown[] = [];
+    const postRows = tables.current.golf_announcements;
+    const ackRows = tables.current.golf_announcement_acknowledgements;
+    tables.current = {
+      ...tables.current,
+      golf_announcements: (f) => (posts.push(...f), postRows as { data: unknown }),
+      golf_announcement_acknowledgements: (f) => (acks.push(...f), ackRows as { data: unknown }),
+    };
     const { items: _items, ...counts } = (await load())!;
     expect(counts).toEqual({ rsvps: 1, acks: 1, tasksDue: 2 });
-    expect(asked).toEqual([{ p_team_id: 't1', p_player_id: 'p1' }]);
+    expect(posts).toEqual(expect.arrayContaining([['eq', ['team_id', 't1']], ['eq', ['requires_acknowledgement', true]], ['eq', ['is_test', false]]]));
+    expect(acks).toEqual(expect.arrayContaining([['eq', ['player_id', 'p1']], ['in', ['announcement_id', ['a1', 'a2']]]]));
     expect(hubAction).not.toHaveBeenCalled();
+  });
+
+  // Player audit 13 Dec 2026: Messages asked "2 need your acknowledgement" for July posts while Home showed the first-run
+  // welcome, because Home counted from the hub's function (the newest five posts of the last 30 days).
+  it('a post owed for months still counts: no window, as Messages asks for it', async () => {
+    tables.current = {
+      ...tables.current,
+      golf_announcements: {
+        data: [
+          { id: 'old', title: 'Tournament Conduct & Uniform Policy Reminder', body: 'Read before Saturday.', published_at: '2026-07-07T10:00:00Z', created_at: '2026-07-07T10:00:00Z', requires_acknowledgement: true, is_test: false },
+          { id: 'older', title: 'Spring Semester Practice Schedule', body: null, published_at: '2026-06-30T09:00:00Z', created_at: '2026-06-30T09:00:00Z', requires_acknowledgement: true, is_test: false },
+        ],
+      },
+      golf_announcement_acknowledgements: { data: [] },
+    };
+    const asks = (await load())!;
+    expect(asks.acks).toBe(2);
+    expect(asks.items?.filter((x) => x.kind === 'ack')).toEqual([
+      { kind: 'ack', id: 'old', title: 'Tournament Conduct & Uniform Policy Reminder', body: 'Read before Saturday.' },
+      { kind: 'ack', id: 'older', title: 'Spring Semester Practice Schedule', body: null },
+    ]);
   });
 
   it('a reply closes on the same rules as Team Hub’s (replyIsClosed), so the count matches what Hub offers', () => {

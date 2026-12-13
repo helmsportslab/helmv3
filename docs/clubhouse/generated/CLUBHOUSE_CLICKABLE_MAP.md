@@ -283,8 +283,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P002-058 146 `Button` "Message coach" (button, href)
 - CTL-P002-059 150 `Button` "New round" (button, href)
 - CTL-P002-060 170 `Link` "Up next · {TYPE_LABEL} {t} {title} {jo…" (link, href)
-- CTL-P002-061 230 `Button` "New round" (button, href) CH-2312
-- CTL-P002-062 237 `Button` "Add classes" (button, href) CH-2312
+- CTL-P002-061 233 `Button` "New round" (button, href) CH-2312
+- CTL-P002-062 240 `Button` "Add classes" (button, href) CH-2312
 
 ### `src/clubhouse/screens/home/PlayerHomePhone.tsx`
 
