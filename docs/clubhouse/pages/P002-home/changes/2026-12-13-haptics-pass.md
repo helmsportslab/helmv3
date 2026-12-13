@@ -13,13 +13,16 @@ Held items: none
 
 ### Changed
 
-- Opening a round from the day card, the New event shortcut and Accept are silent; Accept keeps its write outcome.
+- Opening a round from the day card, the New event shortcut and Accept are
+  silent; Accept keeps its write outcome.
 
 ### Why
 
-- Owner decision: one haptic per moment; navigation and plain taps are silent; outcomes only for a write the person
-  made; a destructive warning on its confirm, never as the question opens.
+- Owner decision: one haptic per moment; navigation and plain taps are silent;
+  outcomes only for a write the person made; a destructive warning on its
+  confirm, never as the question opens.
 
 ### Verification
 
-- Unit and guard tests (motion-haptics, haptic-grammar and the Clubhouse suite). Not felt on an iPhone.
+- Unit and guard tests (motion-haptics, haptic-grammar and the Clubhouse suite).
+  Not felt on an iPhone.
