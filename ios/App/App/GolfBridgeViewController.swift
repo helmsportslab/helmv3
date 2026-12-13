@@ -327,6 +327,11 @@ class GolfBridgeViewController: CAPBridgeViewController {
         }
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        view.window?.backgroundColor = UIColor(named: "LaunchIvory") ?? Self.canvasColor  // the default is black
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         launchOverlay?.didAppear()

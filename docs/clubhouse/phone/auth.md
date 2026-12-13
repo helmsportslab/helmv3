@@ -55,6 +55,12 @@ The owner asked for a native-feel redo of the signed-out screens; this section w
   - The SplashScreen plugin's launch splash is off (`launchShowDuration: 0`). Binaries from before the overlay (no
     `HelmLaunch`) keep their own config and splash, which `SplashHide` hides after 2s as before.
   - `Splash.imageset` (from `config/native-canvas/splash/clubhouse/`) stays as the legacy picture.
+  - Nothing under the overlay can show black: the window (`GolfBridgeViewController.viewWillAppear`) and the SwiftUI
+    root (`App.swift`) are `LaunchIvory`, and the bridge view, web view and scroll view are `AppCanvas`. The launch is
+    ivory in dark appearance too.
+  - Evidence builds must be signed (ad hoc is enough; `helm-ios build` signs). SplashBoard refuses to snapshot an
+    unsigned app ("rejected due to the app being denylisted"), so a `CODE_SIGNING_ALLOWED=NO` build shows a black
+    launch screen in the Simulator that no shipped build has.
   There is no welcome screen: after the launch the app opens straight on sign in.
 - **Layout** (`.ch-au[data-sheet='hug']`): a column. The course's share (`.ch-au-art`, at least 120px) sits over a sheet
   that hugs its content and scrolls past the room it has. The lockup ("GolfHelm" and "GolfHelm for college golf.") is
