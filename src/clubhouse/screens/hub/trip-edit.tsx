@@ -6,7 +6,6 @@ import { useId, useState, type FormEvent } from 'react';
 import type { ChHubTrip } from '../../data/hub';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
-import { haptic } from '../../lib/haptics';
 import { normalise, useAction } from '../../lib/use-action';
 import { Field, TRANSPORTS } from './sheets';
 import type { ChHubWrites, ChTripEdit, ChTripInput } from './writes';
@@ -89,7 +88,6 @@ export function TripEditSheet({
     if (!t) return;
     setTried(true);
     if (invalid) {
-      haptic('warning');
       // The refusal is said beside the field (role=alert) and focus moves to the first one, as Add a class does.
       const first = v.name.trim().length < 3 ? 'name' : !v.destination.trim() ? 'destination' : !v.departDate ? 'departDate' : 'returnDate';
       document.getElementById(`${id}-${first}`)?.focus();

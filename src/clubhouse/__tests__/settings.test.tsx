@@ -399,7 +399,7 @@ describe('Settings · 81xx validation', () => {
     await user.click(screen.getByRole('button', { name: 'Update password' }));
     await expectCode(c, text);
     expect(writes.changePassword).not.toHaveBeenCalled();
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     const named = screen.getByLabelText(field);
     expect(document.activeElement).toBe(named);
     expect(named.getAttribute('aria-invalid')).toBe('true');
@@ -619,7 +619,7 @@ describe('Settings · 85xx confirm', () => {
   it('CH-8501 delete needs "delete" typed', async () => {
     const { user, writes } = setup();
     await user.click(screen.getByRole('button', { name: 'Delete account' }));
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     const dialog = code('CH-8501') as HTMLElement;
     const confirm = within(dialog).getByRole('button', { name: 'Delete account' });
     expect(confirm).toBeDisabled();
@@ -633,8 +633,8 @@ describe('Settings · 85xx confirm', () => {
     const { user, writes } = setup({ data: playerData(true), section: 'golf' });
     await user.click(screen.getByRole('button', { name: 'Leave team' }));
     await expectCode('CH-8502', /Leave Varsity/);
-    // D-70: the warning tick as a confirm for something that cannot be taken back opens (2026-10-17).
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    // Article XX: the question opens silently; the warning plays when the confirmed write lands.
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     await user.click(screen.getByRole('button', { name: 'Stay on the team' }));
     expect(writes.leaveTeam).not.toHaveBeenCalled();
   });
@@ -643,8 +643,8 @@ describe('Settings · 85xx confirm', () => {
     const { user, writes } = setup({ section: 'team' });
     await user.click(within(card('Invite players')).getByRole('button', { name: 'Make a new code' }));
     await expectCode('CH-8503', /K7M2Q9XA stops working/);
-    // D-70: the warning tick as a confirm for something that cannot be taken back opens (2026-10-17).
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    // Article XX: the question opens silently; the warning plays when the confirmed write lands.
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     await user.click(screen.getByRole('button', { name: 'Keep this code' }));
     expect(writes.regenerateCode).not.toHaveBeenCalled();
   });
@@ -653,8 +653,8 @@ describe('Settings · 85xx confirm', () => {
     const { user, writes } = setup({ data: playerData(true), section: 'notifications' });
     await user.click(screen.getByRole('button', { name: 'Reset' }));
     await expectCode('CH-8504', /Reset CoachHelm updates/);
-    // D-70: the warning tick as a confirm for something that cannot be taken back opens (2026-10-17).
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    // Article XX: the question opens silently; the warning plays on the confirm.
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     expect(writes.setRoutingAll).not.toHaveBeenCalled();
   });
 
@@ -662,8 +662,8 @@ describe('Settings · 85xx confirm', () => {
     const { user, writes } = setup({ section: 'coachhelm' });
     await user.click(screen.getByRole('switch', { name: 'CoachHelm on your dashboards' }));
     await expectCode('CH-8505', /Turn off CoachHelm/);
-    // D-70: the warning tick as a confirm for something that cannot be taken back opens (2026-10-17).
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    // Article XX: the question opens silently; the warning plays on the confirm.
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     expect(writes.setCoachHelmCoach).not.toHaveBeenCalled();
   });
 
@@ -719,17 +719,19 @@ describe('Settings · motion, haptics, accessibility', () => {
     await waitFor(() => expect(hapticSpy).toHaveBeenCalledWith('error'));
   });
 
-  it('CH-8704 warning before delete', async () => {
+  it('CH-8704 Delete account opens its question silently (Article XX)', async () => {
     const { user } = setup();
     await user.click(screen.getByRole('button', { name: 'Delete account' }));
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
   });
 
-  it('CH-8705 success on copy', async () => {
+  it('CH-8705 a copy is silent (not a write)', async () => {
     const { user } = setup({ section: 'team' });
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn(() => Promise.resolve()) } });
     await user.click(screen.getByRole('button', { name: 'Copy link' }));
-    await waitFor(() => expect(hapticSpy).toHaveBeenCalledWith('success'));
+    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalled());
+    await screen.findByText("Invite link copied");
+    expect(hapticSpy).not.toHaveBeenCalledWith('success');
   });
 
   it('P008-C3 C1 Feel it plays one success haptic (off with Haptics), and Text size says it follows the iPhone; both only in the app', async () => {
@@ -998,7 +1000,7 @@ describe('Settings · saving', () => {
     await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
     expect(writes.deleteAccount).toHaveBeenCalledTimes(1);
     expect(await screen.findByText('Your account was deleted')).toBeTruthy();
-    expect(hapticSpy).toHaveBeenCalledWith('success');
+    expect(hapticSpy).toHaveBeenCalledWith('warning');
   });
 
   it('81205 a save that fails keeps what was typed, and Retry sends the same values again', async () => {
@@ -1286,7 +1288,7 @@ describe('Settings · what the person is told about standing conditions', () => 
       await expectCode('CH-1903', /you’re offline/);
       expect(setDelivery).not.toHaveBeenCalled();
       expect(screen.getByRole('switch', { name: 'Tasks by push' })).toBeChecked();
-      expect(hapticSpy).toHaveBeenCalledWith('error');
+      expect(hapticSpy).toHaveBeenCalledWith('warning');
       notifications.unmount();
 
       const savePhilosophy = vi.fn();
@@ -2172,7 +2174,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       await waitFor(() => expect(sheetOf('CH-8509')).not.toBeNull());
       const ask = sheetOf('CH-8509')!;
       expect(ask.getAttribute('role')).toBe('alertdialog');
-      expect(hapticSpy).toHaveBeenCalledWith('warning');
+      expect(hapticSpy).not.toHaveBeenCalledWith('warning');
       expect(within(ask).getByRole('button', { name: 'Discard changes' })).toBeTruthy();
       // Keep editing: still there, still as typed.
       await user.click(within(ask).getByRole('button', { name: 'Keep editing' }));
@@ -2376,7 +2378,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       hapticSpy.mockClear();
       await user.click(within(sheet).getByRole('button', { name: 'Update' }));
       await expectCode('CH-8107', /don’t match/);
-      expect(hapticSpy).toHaveBeenCalledWith('warning');
+      expect(hapticSpy).not.toHaveBeenCalledWith('warning');
       // Row 86: focus goes to the field the problem names, marked invalid.
       expect(document.activeElement).toBe(within(sheet).getByLabelText('Confirm new password'));
       expect(within(sheet).getByLabelText('Confirm new password').getAttribute('aria-invalid')).toBe('true');
@@ -2417,7 +2419,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       hapticSpy.mockClear();
       await user.click(await screen.findByRole('button', { name: 'Delete account' }));
       await waitFor(() => expect(sheetOf('CH-8501')).not.toBeNull());
-      expect(hapticSpy).toHaveBeenCalledWith('warning');
+      expect(hapticSpy).not.toHaveBeenCalledWith('warning');
       const ask = sheetOf('CH-8501')!;
       expect(ask.getAttribute('role')).toBe('alertdialog');
       expect(within(ask).getByText('Delete your account?')).toBeTruthy();
@@ -2458,7 +2460,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       hapticSpy.mockClear();
       await user.click(await screen.findByRole('button', { name: 'Leave team' }));
       await waitFor(() => expect(sheetOf('CH-8502')).not.toBeNull());
-      expect(hapticSpy).toHaveBeenCalledWith('warning');
+      expect(hapticSpy).not.toHaveBeenCalledWith('warning');
       const ask = sheetOf('CH-8502')!;
       expect(within(ask).getByText('Leave Varsity?')).toBeTruthy();
       await user.click(within(ask).getByRole('button', { name: 'Cancel' }));
@@ -2485,7 +2487,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       hapticSpy.mockClear();
       await user.click(within(invite).getByRole('button', { name: 'New code' }));
       await waitFor(() => expect(sheetOf('CH-8503')).not.toBeNull());
-      expect(hapticSpy).toHaveBeenCalledWith('warning');
+      expect(hapticSpy).not.toHaveBeenCalledWith('warning');
       const ask = sheetOf('CH-8503')!;
       expect(within(ask).getByText(/K7M2Q9XA stops working right away/)).toBeTruthy();
       await user.click(within(ask).getByRole('button', { name: 'Cancel' }));
@@ -2514,7 +2516,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       hapticSpy.mockClear();
       await user.click(dash);
       await waitFor(() => expect(sheetOf('CH-8505')).not.toBeNull());
-      expect(hapticSpy).toHaveBeenCalledWith('warning');
+      expect(hapticSpy).not.toHaveBeenCalledWith('warning');
       const ask = sheetOf('CH-8505')!;
       expect(writes.setCoachHelmCoach).not.toHaveBeenCalled();
       await user.click(within(ask).getByRole('button', { name: 'Cancel' }));
@@ -2778,7 +2780,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       hapticSpy.mockClear();
       await second.user.click(await screen.findByRole('button', { name: 'Share' }));
       await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/golf/join/K7M2Q9XA')));
-      expect(hapticSpy).toHaveBeenCalledWith('success');
+      expect(hapticSpy).not.toHaveBeenCalledWith('success');
       writeText.mockImplementationOnce(() => Promise.reject(new Error('denied')));
       await second.user.click(screen.getByRole('button', { name: 'Share' }));
       await expectCode('CH-8013', /Couldn’t copy/);

@@ -265,7 +265,9 @@ export function Code({ d, up, next, back, dir, phone }: StepProps) {
   const input = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
 
-  const run = async (code: string) => {
+  // `asked`: the person pressed Continue (or Try again). The typing-pause check is silent: its answer shows in the slots,
+  // and a haptic nobody asked for mid-typing is noise (Article XX: never while typing).
+  const run = async (code: string, asked: boolean) => {
     const mine = ++seq.current;
     setSt('checking');
     const r = await checkCode(code);
@@ -273,20 +275,20 @@ export function Code({ d, up, next, back, dir, phone }: StepProps) {
     if (r.kind === 'ok') {
       setSt('ok');
       up({ kind: r.code, teamName: r.teamName, code });
-      haptic('success');
+      if (asked) haptic('success');
     } else if (r.kind === 'bad') {
       setSt('error');
-      haptic('error');
+      if (asked) haptic('error');
     } else {
       setSt('net');
-      haptic('error');
+      if (asked) haptic('error');
     }
   };
 
   // Eight characters and a pause: check it. Any other length waits for Continue, so a 9-character code is not checked at 8.
   useEffect(() => {
     if (d.kind || !codeAutoChecks(d.code) || st !== 'idle') return;
-    const t = setTimeout(() => void run(d.code), CODE_PAUSE_MS);
+    const t = setTimeout(() => void run(d.code, false), CODE_PAUSE_MS);
     return () => clearTimeout(t);
     // run is stable for this purpose; re-arm only when the code changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -307,7 +309,7 @@ export function Code({ d, up, next, back, dir, phone }: StepProps) {
       next();
       return;
     }
-    if (codeCanSubmit(d.code) && st !== 'checking') void run(d.code);
+    if (codeCanSubmit(d.code) && st !== 'checking') void run(d.code, true);
   };
 
   const n = slotCount(d.code);
@@ -408,7 +410,7 @@ export function Code({ d, up, next, back, dir, phone }: StepProps) {
               tone="warning"
               code="CH-15010"
               action={
-                <Button data-ctl="CTL-P015-065" size="sm" onClick={() => void run(d.code)}>
+                <Button data-ctl="CTL-P015-065" size="sm" onClick={() => void run(d.code, true)}>
                   Try again
                 </Button>
               }
@@ -450,12 +452,10 @@ export function Name({ d, up, next, path, back, dir, phone }: StepProps) {
   const go = () => {
     if (!d.first.trim()) {
       setBad('first');
-      haptic('warning');
       return;
     }
     if (!d.last.trim()) {
       setBad('last');
-      haptic('warning');
       return;
     }
     next();
@@ -555,21 +555,18 @@ export function Account({ d, hist, up, next, path, back, dir, phone, now, signIn
     const email = d.email.trim();
     if (!EMAIL_RE.test(email)) {
       setErr({ field: 'email', message: email ? 'Please enter a valid email address.' : 'Enter your email.' });
-      haptic('warning');
       focusField('ch-ox-email');
       return;
     }
     const p = passwordProblem(pw);
     if (p) {
       setErr({ field: 'pw', message: p });
-      haptic('warning');
       focusField('ch-ox-pw');
       return;
     }
     setErr(null);
     inFlight.current = true;
     setBusy(true);
-    haptic('press');
     const r = await createAccount({ kind: d.kind, email, password: pw, first: d.first, last: d.last });
     if (!r.ok) {
       inFlight.current = false;
@@ -742,7 +739,6 @@ export function Game({ d, up, next, path, back, dir, phone }: StepProps) {
     const p = hometownProblem(d.city, d.state);
     if (p) {
       setStErr(p);
-      haptic('warning');
       focusField('ch-ox-state');
       return;
     }
@@ -886,7 +882,6 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
     if (busy || inFlight.current || uploading) return;
     // A name is the one answer the profile cannot be saved without: ask for it here rather than fail at the end.
     if (!d.first.trim() || !d.last.trim()) {
-      haptic('warning');
       next({}, 'name');
       return;
     }
@@ -1064,7 +1059,7 @@ export function Done({ d, finish, dir }: StepProps) {
           <Button data-ctl="CTL-P015-082" variant="primary" size="lg" rightIcon={ArrowRight} href="/golf/join" replace>
             Enter a team code
           </Button>
-          <Button data-ctl="CTL-P015-083" variant="ghost" size="lg" feel="success" onClick={() => finish('/golf/dashboard')}>
+          <Button data-ctl="CTL-P015-083" variant="ghost" size="lg" onClick={() => finish('/golf/dashboard')}>
             Go to your dashboard
           </Button>
         </div>
@@ -1084,7 +1079,7 @@ export function Done({ d, finish, dir }: StepProps) {
       sub="Your member card is ready."
     >
       <div className="ch-ox-act">
-        <Button data-ctl="CTL-P015-084" variant="primary" size="lg" rightIcon={ArrowRight} feel="success" onClick={() => finish('/golf/dashboard')}>
+        <Button data-ctl="CTL-P015-084" variant="primary" size="lg" rightIcon={ArrowRight} onClick={() => finish('/golf/dashboard')}>
           Go to your dashboard
         </Button>
       </div>
@@ -1127,7 +1122,7 @@ export function StaffDone({ d, finish, dir }: StepProps) {
       sub="Your head coach added you as an assistant coach. The roster, calendar and stats are ready for you."
     >
       <div className="ch-ox-act">
-        <Button data-ctl="CTL-P015-086" variant="primary" size="lg" rightIcon={ArrowRight} feel="success" onClick={() => finish('/golf/dashboard')}>
+        <Button data-ctl="CTL-P015-086" variant="primary" size="lg" rightIcon={ArrowRight} onClick={() => finish('/golf/dashboard')}>
           Go to your dashboard
         </Button>
       </div>
@@ -1212,13 +1207,11 @@ export function RDetails({ d, up, next, back, dir, phone }: StepProps) {
     const p = requestProblem(r);
     if (p) {
       setErr(p);
-      haptic('warning');
       focusField(`ch-ox-r${p.field}`);
       return;
     }
     setErr(null);
     setBusy(true);
-    haptic('press');
     const res = await sendRequest(r);
     setBusy(false);
     if (!res.ok) {

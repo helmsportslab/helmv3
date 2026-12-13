@@ -59,9 +59,9 @@ export function PlayerHelmTabs({ active, onGo, coach = false, held = false }: { 
         (phone ? (
           // The phone's row holds the four views whole; Development, a link out, is its arrow key after them (a 44pt key named
           // "Development"), so the row no longer scrolls under a fade.
-          <IconButton data-ctl="CTL-P013-307" href={development} icon={ArrowUpRight} label="Development" feel="select" />
+          <IconButton data-ctl="CTL-P013-307" href={development} icon={ArrowUpRight} label="Development" />
         ) : (
-          <Button data-ctl="CTL-P013-291" variant="ghost" size="sm" href={development} rightIcon={ArrowUpRight} feel="select">
+          <Button data-ctl="CTL-P013-291" variant="ghost" size="sm" href={development} rightIcon={ArrowUpRight}>
             Development
           </Button>
         ))}

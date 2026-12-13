@@ -290,7 +290,6 @@ function FilterSheet({
   const apply = () => {
     setTouched(true);
     if (badRange) {
-      haptic('warning');
       document.getElementById(`${uid}-from`)?.focus();
       return;
     }

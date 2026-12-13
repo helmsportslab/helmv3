@@ -12,7 +12,6 @@ import { forTeam } from '@/app/golf/actions/unified-notifications-model';
 import { isGolfTaskOverdueInZone } from '@/lib/golf/task-overdue';
 import { isSafeInternalPath } from '@/lib/utils/safe-redirect';
 import type { GolfAnnouncementMeta } from '@/lib/types/golf';
-import { loadOwedAcks, type ChOwedAck } from './owed-acks';
 import { chLogServer } from '../lib/track-server';
 import { rsvpOf } from './calendar';
 import { homeClock } from './home-clock';
@@ -307,39 +306,6 @@ async function hiddenTestRows(supabase: Awaited<ReturnType<typeof createClient>>
 
 const without = <T extends { id: string }>(rows: T[], hidden: Set<string>): T[] => (hidden.size ? rows.filter((r) => !hidden.has(r.id)) : rows);
 
-/**
- * A player's posts with every post they still owe an acknowledgement (owed-acks.ts) that the aggregate's newest five of
- * the last 30 days left out, after them (they are older than all of those), so Your queue and Posts offer its Got it as
- * Messages and Home ask for it. A post the list already has is kept as listed. Null stays null (the read failed).
- */
-export function withOwed(list: GolfAnnouncementMeta[] | null, owed: readonly ChOwedAck[], teamId: string): GolfAnnouncementMeta[] | null {
-  if (!list) return null;
-  const listed = new Set(list.map((a) => a.id));
-  const older = owed
-    .filter((o) => !listed.has(o.id))
-    .map(
-      (o): GolfAnnouncementMeta => ({
-        ...o,
-        team_id: teamId,
-        requires_acknowledgement: true,
-        has_player_acknowledged: false,
-        // Columns the hub's post never reads (announcement() below); an owed post is never a test post.
-        is_test: false,
-        publish_at: null,
-        send_email: null,
-        send_push: null,
-        updated_at: null,
-        // A player's view carries no read receipts (announcement() drops them for a player).
-        recipient_count: 0,
-        acknowledged_count: 0,
-        total_recipients: 0,
-        task_count: 0,
-        completed_task_count: 0,
-      }),
-    );
-  return older.length ? [...list, ...older] : list;
-}
-
 /** How many notifications Team Hub reads to find this team's newest six. */
 const HUB_UPDATES_PAGE = 30;
 
@@ -413,9 +379,6 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
 
   if (input.role === 'player') {
     const playerId = input.playerId!;
-    // Your queue's posts: every post the player still owes, however old (owed-acks.ts; Home and Messages count the same).
-    // The aggregate's announcements are the newest five of the last 30 days; started beside it, so it costs no wait.
-    const owedRead = loadOwedAcks(supabase, { teamId: input.teamId, playerId }).catch((error: unknown) => ({ ok: false as const, error }));
     let summary: Awaited<ReturnType<typeof getPlayerHubSummaryData>> | null = null;
     try {
       summary = await getPlayerHubSummaryData(input.teamId, playerId);
@@ -430,11 +393,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
     const legs = summary ? (summary.failed ?? { events: false, travel: false, tasks: false }) : { events: true, travel: true, tasks: true };
     const anns = summary && !summary.announcementsLoadError ? summary.announcements : null;
     const annsFallback = summary ? null : await getPlayerHubAnnouncements(input.teamId, playerId).catch(() => null);
-    const owed = await owedRead;
-    if (!owed.ok) log('owedAcks', owed.error);
-    // A failed owed read fails the posts too: the queue would otherwise say "Nothing is asked of you" over posts it
-    // couldn't read (SPEC 3.2: a read that failed is never "nothing asked").
-    const annList = owed.ok ? withOwed(((a) => (a ? without(a, hidden.announcements) : a))(anns ?? (annsFallback?.success ? (annsFallback.data ?? []) : null)), owed.rows, input.teamId) : null;
+    const annList = ((a) => (a ? without(a, hidden.announcements) : a))(anns ?? (annsFallback?.success ? (annsFallback.data ?? []) : null));
     if (!annList) log('announcements', 'player announcements did not load');
     // A trip is the player's when they're invited to its event. The aggregate's trips carry no event_id (its select
     // leaves it out), so the link is read here, for those trips only; a failed read leaves every trip unknown (C-19).

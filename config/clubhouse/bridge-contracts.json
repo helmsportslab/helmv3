@@ -2184,7 +2184,7 @@
     "category": 8,
     "item": 3,
     "name": "PLAYER_READS_ONLY_OWN_ROUNDS",
-    "meaning": "Player Home asks only for the signed-in player's own rounds (golf_rounds filtered to their player id) and their own player row, reads no roster or teammate's figures, and sets the player against D1 benchmarks, never against teammates; the asks in \"From your coach\" are the player's own, read through Team Hub's player functions for the signed-in player (HOME-6); the posts to acknowledge are every post addressed to them that still waits on their acknowledgement, however old (src/clubhouse/data/owed-acks.ts, on the player's own client: RLS shows only their posts and their own acknowledgements), the same posts Team Hub's queue and Messages' acknowledgement card ask for.",
+    "meaning": "Player Home asks only for the signed-in player's own rounds (golf_rounds filtered to their player id) and their own player row, reads no roster or teammate's figures, and sets the player against D1 benchmarks, never against teammates; the asks in \"From your coach\" are the player's own, read through Team Hub's player functions for the signed-in player (HOME-6).",
     "status": "implemented",
     "where": "src/clubhouse/data/player-home.ts#loadPlayerHome",
     "tests": [
@@ -7559,7 +7559,7 @@
     "name": "A_LINK_IS_COPIED",
     "chCode": "CH-6703",
     "meaning": "A link is copied",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },
   {
@@ -10754,7 +10754,7 @@
     "name": "OPENING_DELETE_ACCOUNT_OR_PRESSING_UPDATE_PASSWORD",
     "chCode": "CH-8704",
     "meaning": "Opening Delete account, or pressing Update password with a problem",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
   {
@@ -16242,7 +16242,7 @@
     "name": "A_FAILURE_APPEARS_IN_ROUND_ENTRY_AN",
     "chCode": "CH-11709",
     "meaning": "A failure appears in round entry: an inline line, a toast or a banner (CH-11008 to CH-11013, CH-11902)",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
@@ -17471,7 +17471,7 @@
     "name": "REMOVE_CLASS_IS_TAPPED_IN_A_CLASSS",
     "chCode": "CH-12702",
     "meaning": "Remove class is tapped in a class's sheet",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
   {

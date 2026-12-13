@@ -7,7 +7,6 @@ import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { Modal } from '../../ui/Modal';
-import { haptic } from '../../lib/haptics';
 import { chTrail } from '../../lib/track';
 import { emailProblem, passwordProblem, profileProblem, type ChProfileInput, type ChSettingsData, type ChSettingsWrites } from './model';
 import { SAVE_COPY, useAppVersion, useAvatarUpload, useDeleteAccount, useReportProblem, useSignOut } from './hooks';
@@ -150,7 +149,6 @@ function EmailCard({ email, writes }: { email: string | null; writes: ChSettings
         onSave: () => {
           setTouched(true);
           if (problem || !next.trim()) {
-            haptic('warning');
             focusProblemField(problem);
             return;
           }
@@ -218,7 +216,6 @@ function PasswordCard({ writes, hasEmail }: { writes: ChSettingsWrites; hasEmail
         onSave: () => {
           setTried(true);
           if (problem) {
-            haptic('warning');
             focusProblemField(problem);
             return;
           }
@@ -301,8 +298,6 @@ function DangerCard({ writes, onDeleted }: { writes: ChSettingsWrites; onDeleted
             variant="danger"
             leftIcon={Trash2}
             onClick={() => {
-              // CH-8704: the warning pattern as Delete account opens.
-              haptic('warning');
               chTrail('settings delete account open');
               setTyped('');
               setConfirming(true);

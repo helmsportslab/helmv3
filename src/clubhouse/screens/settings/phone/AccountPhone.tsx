@@ -2,7 +2,6 @@
 
 import { useRef, useState } from 'react';
 import { initials } from '../../../lib/format';
-import { haptic } from '../../../lib/haptics';
 import { chTrail } from '../../../lib/track';
 import { emailProblem, passwordProblem, profileProblem, type ChProfileInput, type ChSettingsData, type ChSettingsWrites } from '../model';
 import { SAVE_COPY, useAvatarUpload, useDeleteAccount } from '../hooks';
@@ -291,7 +290,6 @@ export function PasswordSheet({ open, onClose, hasEmail, writes }: { open: boole
       onAction={() => {
         setTried(true);
         if (problem) {
-          haptic('warning');
           focusProblemField(problem);
           return;
         }

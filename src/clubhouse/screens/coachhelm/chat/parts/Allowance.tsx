@@ -147,7 +147,7 @@ export function PlayerOut({ live = false, from }: { live?: boolean; from: string
                 {stage === 'sending' ? (
                   <span className="p cap">Sending…</span>
                 ) : (
-                  <Button data-ctl="CTL-P013-059" variant="primary" onClick={() => void send()}>
+                  <Button data-ctl="CTL-P013-059" variant="primary" feel="press" onClick={() => void send()}>
                     Send request
                   </Button>
                 )}

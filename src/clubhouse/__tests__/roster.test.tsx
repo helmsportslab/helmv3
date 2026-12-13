@@ -308,7 +308,7 @@ describe('Roster · loading, haptics, accessibility', () => {
     url.revokeObjectURL = () => {};
     wrap(roster());
     await openPeek(user);
-    expect(hapticSpy).toHaveBeenCalledWith('select');
+    expect(hapticSpy).not.toHaveBeenCalledWith('select');
     await user.click(screen.getByRole('button', { name: 'Export' }));
     expect(hapticSpy).toHaveBeenCalledWith('success');
     [url.createObjectURL, url.revokeObjectURL] = prev;
@@ -396,7 +396,7 @@ describe('Roster · phone (docs/clubhouse/phone/roster.md)', () => {
     phone(roster());
     await user.click(screen.getByRole('button', { name: /^Jonah Okafor/ }));
     expect((window.history.state as { chPhone?: number } | null)?.chPhone).toBe(1);
-    expect(hapticSpy).toHaveBeenCalledWith('select');
+    expect(hapticSpy).not.toHaveBeenCalledWith('select');
     expect(profileHeading('Jonah Okafor')).toBeTruthy();
     expect(screen.getByText('Sophomore · Class of 2029')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Message' }).getAttribute('href')).toBe('/golf/dashboard/messages?player=jonah');
@@ -760,7 +760,7 @@ describe('Roster · the redesigned screens: changes, failures and edge states', 
     expect(screen.getByRole('heading', { level: 2, name: 'Theo Marchetti' })).toBeTruthy();
   });
 
-  it('CH-3402 31704 30901 a remove in flight reads Removing and cannot be pressed twice; it warns on the press, and when it lands it says so once and the profile is gone', async () => {
+  it('CH-3402 31704 30901 a remove in flight reads Removing and cannot be pressed twice; the press is silent, and when it lands it says so once, with the warning, and the profile is gone', async () => {
     const user = userEvent.setup();
     const held = later<{ success: boolean }>();
     actions.remove.mockReturnValue(held.promise);
@@ -768,7 +768,7 @@ describe('Roster · the redesigned screens: changes, failures and edge states', 
     await act1(user, 'Remove from team');
     await user.click(within(removeDialog()).getByRole('button', { name: 'Remove player' }));
     await expectCode('CH-3402', /Removing…/);
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalled();
     const busy = code('CH-3402')!.closest('button') as HTMLButtonElement;
     expect(busy.disabled || busy.getAttribute('aria-busy') === 'true' || busy.getAttribute('aria-disabled') === 'true').toBe(true);
     await user.click(busy).catch(() => undefined);
@@ -777,8 +777,8 @@ describe('Roster · the redesigned screens: changes, failures and edge states', 
     await act(async () => held.resolve({ success: true }));
     expect(await screen.findByText(/^Theo Marchetti removed from /)).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole('heading', { level: 2, name: 'Theo Marchetti' })).toBeNull());
-    expect(hapticSpy).toHaveBeenCalledWith('success');
-    expect(hapticSpy.mock.calls.filter((c) => c[0] === 'success')).toHaveLength(1);
+    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy.mock.calls.filter((c) => c[0] === 'warning')).toHaveLength(1);
   });
 
   it('CH-3001 30803 31403 32301 a removal the server refuses says so and keeps the player and the question; the failure is reported; Retry on the toast removes them and closes the question', async () => {

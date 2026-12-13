@@ -648,13 +648,13 @@ describe('the Deep dive screen', () => {
     expect(current[0]!.textContent).toContain('Downhill putts');
   });
 
-  it('CH-13780 choosing another read shows it in full, marks it current, and is a selection haptic; nothing is read again', async () => {
+  it('CH-13780 choosing another read shows it in full, marks it current, silently (a pick is navigation); nothing is read again', async () => {
     show();
     await userEvent.click(within(rail()).getByRole('button', { name: /Penalty strokes/ }));
     expect(screen.getByRole('article', { name: 'Penalty strokes: 1.1 per round' })).toBeTruthy();
     expect(within(rail()).getByRole('button', { name: /Penalty strokes/ }).getAttribute('aria-current')).toBe('true');
     expect(within(rail()).getByRole('button', { name: /Downhill putts/ }).getAttribute('aria-current')).toBeNull();
-    expect(hapticSpy).toHaveBeenCalledWith('select');
+    expect(hapticSpy).not.toHaveBeenCalledWith('select');
     expect(router.refresh).not.toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();
   });
@@ -1012,7 +1012,7 @@ describe('the Deep dive on the phone', () => {
     await userEvent.click(within(pushed).getByRole('button', { name: 'Back to Deep dive' }));
     await waitFor(() => expect(document.querySelector('.ch-pscreen')).toBeNull());
     expect(screen.getByRole('main').hasAttribute('inert')).toBe(false);
-    expect(hapticSpy).toHaveBeenCalledWith('select');
+    expect(hapticSpy).not.toHaveBeenCalledWith('select');
   });
 
   it('CH-13980 the browser’s back (the iOS edge swipe) closes the read instead of leaving the page', async () => {

@@ -163,24 +163,4 @@ describe('Team Hub "Next up"', () => {
     expect(screen.queryByText('Nothing is asked of you')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Your queue' })).toBeTruthy();
   });
-
-  // Player audit 13 Dec 2026: Your queue leaves out the post Latest post features (queueOf's shownPost), so Home must offer
-  // that one's Got it there. Every post the player owes has exactly one Got it on Home: the featured one in Latest post,
-  // the rest in Your queue, and nothing says "Nothing is asked of you".
-  it('a player’s Home offers a Got it for every post they owe, once each', () => {
-    const base = PREVIEW_HUB_PLAYER.announcements.rows[0]!;
-    const post = (id: string, over: Partial<typeof base> = {}) => ({ ...base, id, title: `Post ${id}`, needAck: true, acked: false, ...over });
-    show({
-      ...PREVIEW_HUB_PLAYER,
-      announcements: { rows: [post('new', { needAck: false }), post('owed1'), post('owed2'), post('done', { acked: true }), post('july')], error: false },
-    });
-    const gotIt = screen.getAllByRole('button', { name: 'Got it' });
-    const owedTitles = gotIt.map((b) => b.closest('li, .ch-hn-lp')?.textContent ?? '');
-    expect(gotIt).toHaveLength(3);
-    for (const id of ['owed1', 'owed2', 'july']) expect(owedTitles.filter((t) => t.includes(`Post ${id}`))).toHaveLength(1);
-    const latest = screen.getByRole('heading', { name: 'Latest post' }).closest('section')!;
-    expect(within(latest).getByText('Post owed1')).toBeTruthy();
-    expect(within(latest).getByRole('button', { name: 'Got it' })).toBeTruthy();
-    expect(screen.queryByText('Nothing is asked of you')).toBeNull();
-  });
 });
