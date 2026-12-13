@@ -33,6 +33,11 @@ Held items: none
   the round; without the player's grant the round gets the standard summary)
   and a schedule photo. Plan format and the schedule importer ask the same gate
   before they send a file.
+- The player's sheet no longer says Not now stops everything: it says the
+  player's own questions, uploads and round recaps are sent only if they allow
+  it, and that when their coach uses CoachHelm it can read the team's data,
+  their rounds included, under the coach's permission (security review of
+  #2988).
 - Allow saves the grant before the question goes; a save that fails keeps the
   sheet open and says so. Not now sends nothing, records `declined`, and the
   question stays in the thread with a notice whose Try again asks again.

@@ -3,7 +3,6 @@
 import { Suspense, useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import type { PostHog } from 'posthog-js';
-import { isNativeAppBrowser } from '@/lib/observability/native-app-ua';
 
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1']);
 
@@ -12,9 +11,17 @@ export interface PostHogLoaderEnv {
   hostname: string;
   key: string | undefined;
   host: string;
-  /** The iOS app's web view: PostHog records no sessions there, whatever the project's setting (App Store 5.1.2). */
-  nativeApp?: boolean;
 }
+
+/**
+ * Privacy options every PostHog load carries, web and the iOS app alike (security review of #2988, M1). The screens
+ * show player names, scores and team messages, so: no session recording, whatever the project's setting, and
+ * autocapture keeps the click (which element, on which page) without the text on screen.
+ */
+export const POSTHOG_PRIVACY_OPTIONS = {
+  disable_session_recording: true,
+  mask_all_text: true,
+} as const;
 
 /**
  * A loader for posthog-js that fetches the library on first use and initialises it once.
@@ -47,7 +54,7 @@ export function createPostHogLoader(
           capture_pageview: false, // we emit pageviews manually on route change
           capture_pageleave: true,
           persistence: 'localStorage+cookie',
-          ...(env.nativeApp ? { disable_session_recording: true } : {}),
+          ...POSTHOG_PRIVACY_OPTIONS,
         });
         return posthog;
       },
@@ -67,7 +74,6 @@ export function loadPostHog(): Promise<PostHog | null> {
     hostname: window.location.hostname,
     key: process.env.NEXT_PUBLIC_POSTHOG_KEY,
     host: process.env.NEXT_PUBLIC_POSTHOG_HOST ?? 'https://us.i.posthog.com',
-    nativeApp: isNativeAppBrowser(),
   });
   return browserLoader();
 }

@@ -102,6 +102,11 @@ describe('the consent sheet', () => {
     // The same grant lets their round recaps be written by the model (compose() asks the player whose round it is).
     expect(text).toMatch(/to write its recap/);
     expect(text).toMatch(/your rounds get a standard recap/);
+    // Not now covers the player's own sends only; it never claims to stop their coach's CoachHelm (security review, HIGH).
+    expect(text).toMatch(/Your own questions, uploads and round recaps are sent only if you allow it/);
+    expect(text).toMatch(/When your coach uses CoachHelm, it can read your team’s data, including your rounds, under your coach’s permission/);
+    expect(text).not.toMatch(/Nothing is sent until you allow it/);
+    expect(text).not.toMatch(/Not now keeps CoachHelm from sending anything/);
   });
 
   it('a coach is told an upload (a practice plan, a schedule photo) is read by it too', async () => {

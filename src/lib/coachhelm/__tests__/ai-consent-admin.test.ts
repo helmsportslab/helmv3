@@ -2,8 +2,12 @@
  * Reading other people's CoachHelm AI consent with the service role (ai-consent-admin.ts): batched, deduplicated, and
  * fail-closed for every person whose answer can't be read.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { aiConsentPatch } from '../ai-consent';
+
+const logServerError = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => undefined));
+vi.mock('@/lib/server-error-logger', () => ({ logServerError }));
+beforeEach(() => logServerError.mockClear());
 
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => {
@@ -52,11 +56,25 @@ describe('readAiConsentForUsers', () => {
     const out = await readAiConsentForUsers(['a', 'b', 'a', 'c', 'd', 'e', ''], admin);
     expect(Object.fromEntries(out)).toEqual({ a: true, b: false, c: false, d: false, e: false });
     expect(lookups.sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
+    // One warning for the batch (an error and a throw), with counts and no ids.
+    expect(logServerError).toHaveBeenCalledTimes(1);
+    const [message, ctx, severity] = logServerError.mock.calls[0]!;
+    expect(message).toMatch(/auth lookups failed \(2 of 5\)/);
+    expect(ctx).toEqual({ action: 'coachhelm.aiConsent.read', featureArea: 'coachhelm_ai', handled: true });
+    expect(severity).toBe('warning');
+  });
+
+  it('a batch where every lookup works logs nothing', async () => {
+    const { admin } = fakeAdmin({ users: { a: aiConsentPatch('granted') } });
+    await readAiConsentForUsers(['a'], admin);
+    expect(logServerError).not.toHaveBeenCalled();
   });
 
   it('with no service role available, everyone is a no (and nothing throws)', async () => {
     const out = await readAiConsentForUsers(['a']);
     expect(out.get('a')).toBe(false);
+    expect(logServerError).toHaveBeenCalledTimes(1);
+    expect(String(logServerError.mock.calls[0]![0])).toMatch(/service-role client could not be created/);
   });
 
   it('an empty batch makes no lookups', async () => {

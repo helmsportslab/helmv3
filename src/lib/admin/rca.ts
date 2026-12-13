@@ -21,6 +21,7 @@ import { describeError } from '@/lib/utils/describe-error';
 import type { IncidentReportDeploy } from '@/lib/admin/incident-report';
 import { recordAi } from '@/lib/observability/metrics';
 import { classifyProviderFault } from '@/lib/admin/provider-fault';
+import { redactDiagnosticText } from '@/lib/admin/redact-diagnostic-text';
 import { RCA_CANONICAL_PREFIX, deriveRcaCategory, type RcaCategory } from '@/lib/admin/rca-category';
 
 /** Structured root-cause analysis for one incident fingerprint. */
@@ -259,7 +260,8 @@ export async function runRcaAnalysis(context: RcaSourceContext): Promise<RcaResu
       model: resolveModelProvider(RCA_MODEL),
       output: Output.object({ schema: rcaModelSchema }),
       instructions: RCA_SYSTEM_PROMPT,
-      prompt: buildRcaContextText(context),
+      // Emails and row ids out before the model sees it (redact-diagnostic-text.ts).
+      prompt: redactDiagnosticText(buildRcaContextText(context)),
       // Sentry AI observability opt-in (Phase A finding, §(a)): the prompt
       // here is the incident report + up to 3 raw stack traces — already
       // redacted once on the way into error_logs/admin_events, but stack

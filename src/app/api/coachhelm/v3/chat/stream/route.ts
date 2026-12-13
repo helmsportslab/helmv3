@@ -33,8 +33,7 @@ import { loadTournamentsHome, tourContext } from '@/clubhouse/data/tournaments';
 import { classifyProviderFault, providerFaultSeverity } from '@/lib/admin/provider-fault';
 import { drainCollapsedCount, shouldEmit } from '@/lib/admin/emit-throttle';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/auth/rate-limit';
-import { AI_CONSENT_REFUSAL } from '@/lib/coachhelm/ai-consent';
-import { readCoachHelmAiConsent } from '@/lib/coachhelm/ai-consent-server';
+import { AI_CONSENT_REFUSAL, hasAiConsent } from '@/lib/coachhelm/ai-consent';
 import { isCoachHelmEnabledForCoach } from '@/lib/coachhelm/core/gate';
 import { linkProposalsToMessage } from '@/lib/coachhelm/v3/chat/action-runs';
 import { CoachContextError, resolveCoachChatContext, type CoachChatContext } from '@/lib/coachhelm/v3/chat/context';
@@ -276,17 +275,22 @@ const consentRefusal = () => refuse(403, AI_CONSENT_REFUSAL, 'consent');
 
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
-  // The person's own permission to send their data to Anthropic (App Store 5.1.2(i)), read beside the context so it adds no
-  // round trip. It never throws, and fails closed. The screen asks first; this is the check a request that skips the screen meets.
-  const consented = readCoachHelmAiConsent(supabase);
+  // One `getUser` (the auth server, not the cookie's copy) serves both the context and the person's own permission to send
+  // their data to Anthropic (App Store 5.1.2(i)). A failed read is no user: the context then answers 401, and the consent is
+  // no. The screen asks first; this is the check a request that skips the screen meets.
+  const user = await supabase.auth.getUser().then(
+    ({ data, error }) => (error ? null : (data?.user ?? null)),
+    () => null,
+  );
+  const consented = hasAiConsent(user?.user_metadata);
   let ctx: CoachChatContext;
   try {
-    ctx = await resolveCoachChatContext(supabase);
+    ctx = await resolveCoachChatContext(supabase, { user });
   } catch (err) {
     // A player has no coach row: their own read-only Ask, on this route, with the role from the session. Only that denial comes here,
     // and the player turn confirms a player row and runs the team gate itself.
     if (err instanceof CoachContextError && err.reason === 'not_a_coach') {
-      if (!(await consented)) return consentRefusal();
+      if (!consented) return consentRefusal();
       const body = Body.safeParse(await req.json().catch(() => null));
       if (!body.success || body.data.input.kind !== 'message') return refuse(400, 'Bad request', null);
       return runPlayerTurn(supabase, { text: body.data.input.text, clientTurnId: body.data.client_turn_id, screen: body.data.screen }, req.signal, (who) => playerScreenLoaders(supabase, who));
@@ -296,7 +300,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
   // Before the gate, the rate limit, the budget claim and any write: a request without permission changes nothing.
-  if (!(await consented)) return consentRefusal();
+  if (!consented) return consentRefusal();
 
   // One wave of independent reads: the gate, the rate limit, the conversation and its rows. They are reads (the rate limit's own counter
   // aside), so a request any of them turns away has changed nothing. The verdicts are applied in a fixed order, so a coach is told the same

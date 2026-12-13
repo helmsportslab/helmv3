@@ -1,5 +1,6 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { logServerError } from '@/lib/server-error-logger';
 import { hasAiConsent } from './ai-consent';
 
 /**
@@ -19,11 +20,28 @@ const CONCURRENCY = 8;
 /** Ids per `.in()` read: well under PostgREST's URL length and row caps. */
 const IN_CHUNK = 100;
 
-function adminOrNull(admin?: Admin): Admin | null {
+/**
+ * Say once that consent could not be read, so a silent "no" for everyone (no service role, an auth outage) shows up in
+ * the error log instead of only as missing AI recaps. Counts only: never an id or an address. Never throws.
+ */
+async function reportUnreadable(what: string, failed: number, asked: number): Promise<void> {
+  try {
+    await logServerError(
+      `CoachHelm AI consent: ${what} (${failed} of ${asked}); treated as no consent`,
+      { action: 'coachhelm.aiConsent.read', featureArea: 'coachhelm_ai', handled: true },
+      'warning',
+    );
+  } catch {
+    // Logging is best-effort; the answer is already "no".
+  }
+}
+
+async function adminOrNull(asked: number, admin?: Admin): Promise<Admin | null> {
   if (admin) return admin;
   try {
     return createAdminClient();
   } catch {
+    await reportUnreadable('the service-role client could not be created', asked, asked);
     return null;
   }
 }
@@ -32,21 +50,25 @@ function adminOrNull(admin?: Admin): Admin | null {
 export async function readAiConsentForUsers(userIds: readonly string[], admin?: Admin): Promise<Map<string, boolean>> {
   const ids = [...new Set(userIds.filter((id) => typeof id === 'string' && id.length > 0))];
   const out = new Map<string, boolean>(ids.map((id) => [id, false]));
-  const sb = ids.length ? adminOrNull(admin) : null;
+  const sb = ids.length ? await adminOrNull(ids.length, admin) : null;
   if (!sb) return out;
   let next = 0;
+  let failed = 0;
   const worker = async () => {
     while (next < ids.length) {
       const id = ids[next++]!;
       try {
         const { data, error } = await sb.auth.admin.getUserById(id);
+        if (error) failed += 1;
         out.set(id, !error && !!data?.user && hasAiConsent(data.user.user_metadata));
       } catch {
+        failed += 1;
         out.set(id, false);
       }
     }
   };
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, ids.length) }, worker));
+  if (failed > 0) await reportUnreadable('auth lookups failed', failed, ids.length);
   return out;
 }
 
@@ -58,7 +80,7 @@ async function readProfileConsent(
 ): Promise<Map<string, boolean>> {
   const ids = [...new Set(profileIds.filter((id) => typeof id === 'string' && id.length > 0))];
   const out = new Map<string, boolean>(ids.map((id) => [id, false]));
-  const sb = ids.length ? adminOrNull(admin) : null;
+  const sb = ids.length ? await adminOrNull(ids.length, admin) : null;
   if (!sb) return out;
   const userOf = new Map<string, string>();
   for (let i = 0; i < ids.length; i += IN_CHUNK) {

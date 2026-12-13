@@ -90,6 +90,13 @@ export default function PrivacyPage() {
               Account &rarr; Privacy; CoachHelm then stops sending anything until you allow it again.
             </p>
             <p>
+              <strong>A coach&apos;s permission covers the team data their CoachHelm reads.</strong> When a coach
+              who has allowed it asks CoachHelm a question, the team data it reads to answer, which can include
+              a player&apos;s rounds, stats and team messages, is sent to Anthropic under the coach&apos;s
+              permission, whether or not that player has allowed it. A player&apos;s own permission decides
+              what is sent from the player&apos;s own questions, uploads and round recaps.
+            </p>
+            <p>
               The same permission covers the other features that use Anthropic&apos;s models, and none of them
               sends anything without it:
             </p>
@@ -108,11 +115,18 @@ export default function PrivacyPage() {
               </li>
             </ul>
             <p>
-              Withdrawing your permission in Settings stops all of these. These requests may pass through the
-              Vercel AI Gateway on their way to Anthropic.
+              Withdrawing your permission in Settings stops all of these for what you ask, upload or own; it
+              does not change what your coach&apos;s CoachHelm reads under the coach&apos;s permission. These
+              requests may pass through the Vercel AI Gateway on their way to Anthropic.
             </p>
             <p>
               Anthropic processes this data to provide the answer or summary to us. We do not sell it.
+            </p>
+            <p>
+              Separately, when the Services hit an error, our operators may use Claude to help diagnose it from
+              error reports (error messages, stack traces and deploy details). This is operator diagnostics, not
+              a feature you use: email addresses and account and record identifiers are removed from that text
+              before it is sent.
             </p>
           </section>
 
@@ -168,8 +182,8 @@ export default function PrivacyPage() {
             <ul className="list-disc pl-5 space-y-2">
               <li><strong>Supabase</strong> &mdash; Database, authentication, and file storage. Your data is encrypted in transit (TLS) and at rest.</li>
               <li><strong>Vercel</strong> &mdash; Web hosting, edge delivery, the Vercel AI Gateway, and Vercel Analytics (aggregated, privacy-friendly page view metrics; no cross-site tracking).</li>
-              <li><strong>Anthropic</strong> &mdash; AI processing for CoachHelm and the other AI features described above, only after the person concerned allows it in the app.</li>
-              <li><strong>PostHog</strong> &mdash; Product analytics: pages viewed and a few product events, under a random identifier stored on your device, to improve the Services.</li>
+              <li><strong>Anthropic</strong> &mdash; AI processing for CoachHelm and the other AI features described above, only after the person using the feature allows it in the app; a coach&apos;s permission covers the team data their CoachHelm reads. Also operator error diagnostics, with identifiers removed.</li>
+              <li><strong>PostHog</strong> &mdash; Product analytics: pages viewed and interactions (which buttons and links are used), without the text on screen, under a random identifier stored on your device, to improve the Services. PostHog does not record sessions.</li>
               <li><strong>Sentry</strong> &mdash; Error tracking and performance monitoring, including session replays on the website with on-screen text and form fields masked. Session replay is off in the iOS app.</li>
               <li><strong>Datadog</strong> &mdash; Real user monitoring and diagnostics, including session replays on the website with form fields masked. Session replay is off in the iOS app.</li>
               <li><strong>Stripe</strong> &mdash; Billing and invoices for programs. We do not store card numbers.</li>

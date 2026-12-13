@@ -29,9 +29,15 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
   `{ status: 'granted' | 'declined', at, version }`), written by the person's own session with
   `auth.updateUser`. No table, no migration. Rules: `src/lib/coachhelm/ai-consent.ts`
   (`AI_CONSENT_VERSION`: raise it when the sheet names a new recipient or kind of data, and everyone is asked again).
-- Enforced on the server: `POST /api/coachhelm/v3/chat/stream` reads it from `auth.getUser()` beside the context
-  (`readCoachHelmAiConsent`, fails closed) and refuses 403 `{ kind: 'consent' }` before the gate, rate limit, budget
-  claim or any write, for coaches and players, messages and card decisions alike.
+- Enforced on the server: `POST /api/coachhelm/v3/chat/stream` makes one `auth.getUser()`, checks `hasAiConsent` on
+  that user's metadata (a failed read is no user: 401, and no consent) and hands the same user to
+  `resolveCoachChatContext(sb, { user })`, so there is no second auth read. Without a grant it refuses 403
+  `{ kind: 'consent' }` before the gate, rate limit, budget claim or any write, for coaches and players, messages and card
+  decisions alike.
+- Whose permission covers what: a coach's grant covers the team data their CoachHelm reads, a player's rounds, stats
+  and messages included, whether or not that player has allowed it (the coach's tools are not filtered by player
+  consent; that is Nick's call, see PR #2988). A player's grant covers the player's own questions, uploads and round
+  recaps. The player's sheet and the privacy policy say so.
 - Asked in the browser: `useCoachHelmChat` calls the shell's gate (`src/clubhouse/shell/CoachHelmConsent.tsx`)
   before every request. The sheet opens only on a send; Not now sends nothing and leaves a `consent` notice whose
   Try again asks again. Withdraw or allow in Settings › Account › Privacy.
@@ -48,8 +54,11 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
   - The plan format reader (`readPlanFormat`) and the schedule photo reader (`extractClassesFromScheduleImage`) refuse
     without the sender's own grant (`kind: 'consent'`); Plan format and the schedule importer ask the shell's gate first.
 - Not gated: the admin-only RCA and verification ensemble (`src/lib/admin/rca.ts`, `src/lib/admin/ensemble/`), which
-  send operator incident reports (errors, stacks, deploys), not a person's golf data. Whether incident text can carry
-  incidental personal data has not been reviewed.
+  send operator incident reports (errors, stacks, deploys), not a person's golf data. Every prompt there passes through
+  `redactDiagnosticText` (`src/lib/admin/redact-diagnostic-text.ts`): email addresses become `[email]` and UUIDs `[id]`.
+  The privacy policy names it as separate operator diagnostics.
+- `ai-consent-admin.ts` logs one warning per batch (counts only, no ids) when the service-role client can't be made or
+  auth lookups fail, so a silent "no" for everyone shows in the error log.
 
 ## Gaps and history
 Older plans and audits stay where they are; link them here when they matter.

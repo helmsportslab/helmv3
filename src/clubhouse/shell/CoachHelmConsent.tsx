@@ -36,8 +36,10 @@ export const CONSENT_SENDS: Record<'coach' | 'player', readonly string[]> = {
 const CONSENT_WHEN: Record<'coach' | 'player', string> = {
   coach:
     'It is sent only when you ask CoachHelm something or upload a file for it to read, and nothing is sent until you allow it. Not now keeps CoachHelm from sending anything; the rest of GolfHelm works as before. You can change this any time in Settings, under Account.',
+  // Security review of #2988 (HIGH): a player's Not now does not cover what their coach's CoachHelm reads. The route sends
+  // team data, a player's rounds included, under the coach's grant, so the player is told that plainly.
   player:
-    'It is sent when you ask CoachHelm something or upload a file for it to read, and when one of your rounds is opened, to write its recap. Nothing is sent until you allow it. Not now keeps CoachHelm from sending anything: your rounds get a standard recap, and the rest of GolfHelm works as before. You can change this any time in Settings, under Account.',
+    'Your own questions, uploads and round recaps are sent only if you allow it: when you ask CoachHelm something or upload a file for it to read, and when one of your rounds is opened, to write its recap. Not now keeps those from being sent: your rounds get a standard recap, and the rest of GolfHelm works as before. When your coach uses CoachHelm, it can read your team’s data, including your rounds, under your coach’s permission. You can change your choice any time in Settings, under Account.',
 };
 
 /**

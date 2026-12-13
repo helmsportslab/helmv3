@@ -38,6 +38,30 @@ describe('the privacy policy', () => {
     expect(ai).not.toMatch(/summaries and insights for coaches/);
   });
 
+  it("says a coach's permission covers the team data their CoachHelm reads, a player's included", () => {
+    render(<PrivacyPage />);
+    const ai = document.getElementById('ai')!.textContent ?? '';
+    expect(ai).toMatch(/A coach's permission covers the team data their CoachHelm reads/);
+    expect(ai).toMatch(/whether or not that player has allowed it/);
+    const anthropic = [...document.querySelectorAll('li')].map((li) => li.textContent ?? '').find((li) => li.startsWith('Anthropic'))!;
+    expect(anthropic).toMatch(/only after the person using the feature allows it/);
+    expect(anthropic).toMatch(/a coach's permission covers the team data their CoachHelm reads/);
+    expect(anthropic).not.toMatch(/person concerned/);
+  });
+
+  it('names operator error diagnostics as separate processing with identifiers removed', () => {
+    render(<PrivacyPage />);
+    expect(document.getElementById('ai')!.textContent).toMatch(/operator diagnostics.*email addresses and account and record identifiers are removed/s);
+  });
+
+  it('says PostHog captures pages and interactions without the text on screen, and records no sessions', () => {
+    render(<PrivacyPage />);
+    const posthog = [...document.querySelectorAll('li')].map((li) => li.textContent ?? '').find((li) => li.startsWith('PostHog'))!;
+    expect(posthog).toMatch(/pages viewed and interactions/);
+    expect(posthog).toMatch(/without the text on screen/);
+    expect(posthog).toMatch(/PostHog does not record sessions/);
+  });
+
   it('describes deleting an account in the app as well as by email', () => {
     render(<PrivacyPage />);
     expect(text()).toMatch(/Settings → Account → Delete account/);

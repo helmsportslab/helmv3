@@ -80,9 +80,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/CoachHelmConsent.tsx`
 
-- CTL-P001-084 60 `Button` "Not now" (button, onClick)
-- CTL-P001-085 63 `Button` "Allow" (button, onClick)
-- CTL-P001-086 76 `a` "Read the privacy policy" (link, href)
+- CTL-P001-084 62 `Button` "Not now" (button, onClick)
+- CTL-P001-085 65 `Button` "Allow" (button, onClick)
+- CTL-P001-086 78 `a` "Read the privacy policy" (link, href)
 
 ### `src/clubhouse/shell/Dock.tsx`
 

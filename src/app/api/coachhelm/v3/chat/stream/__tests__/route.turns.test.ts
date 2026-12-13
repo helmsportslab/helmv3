@@ -3086,4 +3086,21 @@ describe('consent to send to Anthropic (App Store 5.1.2(i))', () => {
     expect(response.status).toBe(200);
     expect(textOf(events)).toBe('Avery is averaging 71.4.');
   });
+
+  it('one auth read serves the consent and the context: the user is handed to the context resolver (security review L2)', async () => {
+    const auth = (db.client as { auth: { getUser: () => Promise<{ data: { user: { id: string } } }> } }).auth;
+    const real = auth.getUser;
+    let reads = 0;
+    auth.getUser = async () => {
+      reads += 1;
+      return real();
+    };
+    const { resolveCoachChatContext } = await import('@/lib/coachhelm/v3/chat/context');
+    vi.mocked(resolveCoachChatContext).mockClear();
+    script({ content: [text('Avery is averaging 71.4.')] });
+    const { response } = await ask('How is Avery scoring?');
+    expect(response.status).toBe(200);
+    expect(reads).toBe(1);
+    expect(vi.mocked(resolveCoachChatContext).mock.calls[0]![1]).toEqual({ user: expect.objectContaining({ id: 'user-1' }) });
+  });
 });

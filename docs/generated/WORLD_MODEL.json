@@ -7062,6 +7062,16 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/admin/__tests__/rca-redaction.test.ts",
+          "anchor": "src/lib/admin/rca"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/admin/__tests__/rca-redaction.test.ts",
+          "anchor": "src/lib/admin/ensemble/verification-ensemble"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/admin/__tests__/rca-run.test.ts",
           "anchor": "src/lib/admin/rca-run"
         },
@@ -9413,6 +9423,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/admin/ensemble/verification-ensemble.ts",
+          "anchor": "src/lib/admin/redact-diagnostic-text"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/admin/rca-run.ts",
           "anchor": "src/lib/supabase/admin"
         },
@@ -9425,6 +9440,11 @@
           "kind": "import_graph",
           "path": "src/lib/admin/rca.ts",
           "anchor": "src/lib/admin/provider-fault"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/admin/rca.ts",
+          "anchor": "src/lib/admin/redact-diagnostic-text"
         },
         {
           "kind": "import_graph",
