@@ -1,0 +1,284 @@
+/*
+ * Section menu (phone): styles. Proposal for src/clubhouse/styles/section-menu.css. Tokens only: every colour, radius,
+ * duration and curve is a --ch-* token (tokens.css, or tokens-proposed.css beside this file). Light and dark come from
+ * the tokens; nothing here is theme-specific. No gloss: no ::before/::after highlights, no gradient sheens, no sweeps.
+ */
+
+/* ---------- Frame: the panel and the page behind it ---------- */
+.ch-smenu {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ch-z-sheet);
+  pointer-events: none;
+}
+.ch-smenu[data-open='true'] { pointer-events: auto; }
+
+.ch-smenu__panel {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: var(--ch-menu-scrim);
+  padding: calc(env(safe-area-inset-top) + 64px) var(--ch-page-x-phone) calc(var(--ch-dock-h, 72px) + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translateX(-100%);
+  transition: transform var(--ch-menu-out-dur) var(--ch-menu-out-ease);
+  will-change: transform;
+}
+.ch-smenu[data-open='true'] .ch-smenu__panel {
+  transform: translateX(0);
+  transition: transform var(--ch-menu-in-dur) var(--ch-menu-in-ease);
+}
+
+/* Cascade (owner decision 2026-12-12, an exception to lib/motion.ts's stagger ban): each card (.ch-smenu-step, its
+   order in --i) slides in from a little further left, one after another, once the panel is under way. On close every
+   card fades quickly together, with no reverse cascade. */
+.ch-smenu-step {
+  transform: translateX(calc(var(--ch-menu-content-lead) * -1));
+  opacity: 0;
+  transition: opacity var(--ch-dur-press) var(--ch-ease-out), transform 0s linear var(--ch-menu-out-dur);
+}
+.ch-smenu[data-open='true'] .ch-smenu-step {
+  transform: none;
+  opacity: 1;
+  transition:
+    transform var(--ch-menu-in-dur) var(--ch-menu-in-ease) calc(var(--ch-menu-cascade-start) + var(--i, 0) * var(--ch-menu-cascade-step)),
+    opacity var(--ch-menu-in-dur) var(--ch-menu-in-ease) calc(var(--ch-menu-cascade-start) + var(--i, 0) * var(--ch-menu-cascade-step));
+}
+
+/* The page behind draws back and dims (the PhoneUnderlay idea, mirrored). Applied to the shell's canvas wrapper. */
+.ch-canvas[data-smenu='open'] {
+  transform: translateX(var(--ch-menu-page-shift)) scale(var(--ch-menu-page-scale));
+  filter: brightness(var(--ch-menu-page-dim));
+  transition: transform var(--ch-menu-in-dur) var(--ch-menu-in-ease), filter var(--ch-menu-in-dur) var(--ch-menu-in-ease);
+  transform-origin: 0 50%;
+}
+.ch-canvas[data-smenu='closing'] {
+  transition: transform var(--ch-menu-out-dur) var(--ch-menu-out-ease), filter var(--ch-menu-out-dur) var(--ch-menu-out-ease);
+}
+
+/* Drag: follow the finger, no transitions (--ch-smenu-dx is set by the gesture, <= 0). */
+.ch-smenu[data-drag='true'] .ch-smenu__panel {
+  transform: translateX(var(--ch-smenu-dx, 0px));
+  transition: none;
+}
+.ch-canvas[data-smenu='open'][data-smenu-drag='true'] {
+  transform: translateX(calc(var(--ch-menu-page-shift) + var(--ch-smenu-dx, 0px) * var(--ch-menu-drag-page-follow))) scale(var(--ch-menu-page-scale));
+  transition: none;
+}
+
+/* ---------- Up next (the view's one feature card) ---------- */
+.ch-smenu-next {
+  display: block;
+  border-radius: var(--ch-menu-radius);
+  background: var(--ch-menu-hero-bg);
+  color: var(--ch-menu-hero-ink);
+  padding: var(--ch-space-4);
+  box-shadow: var(--ch-feature-shadow);
+  text-decoration: none;
+}
+.ch-smenu-next__eyebrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: var(--ch-type-12-strong);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ch-smenu-next__pill {
+  font: var(--ch-type-12-strong);
+  font-variant-numeric: tabular-nums;
+  background: var(--ch-menu-pill-bg);
+  color: var(--ch-menu-pill-ink);
+  border-radius: var(--ch-radius-full);
+  padding: 3px 9px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ch-smenu-next__kind { font: var(--ch-type-13-medium); color: var(--ch-menu-hero-ink-2); margin-top: var(--ch-space-3); }
+.ch-smenu-next__title {
+  font: 680 calc(23 * var(--ch-type-k)) / 1.15 var(--ch-font-sans);
+  letter-spacing: -0.02em;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ch-smenu-next__meta { font: var(--ch-type-14); color: var(--ch-menu-hero-ink-2); margin-top: var(--ch-space-1); }
+.ch-smenu-next__waits { display: flex; gap: var(--ch-space-1_5); margin-top: var(--ch-space-3); flex-wrap: nowrap; }
+.ch-smenu-next__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px 0 4px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-menu-hero-chip);
+  color: var(--ch-menu-hero-ink);
+  font: var(--ch-type-13-medium);
+  white-space: nowrap;
+}
+.ch-smenu-next__chip b {
+  min-width: 22px;
+  height: 22px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-menu-hero-ink);
+  color: var(--ch-menu-hero-bg);
+  font: var(--ch-type-12-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Big tiles ---------- */
+.ch-smenu-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ch-space-3); margin-top: var(--ch-space-3); }
+.ch-smenu-tile {
+  display: flex;
+  flex-direction: column;
+  min-height: 132px;
+  padding: var(--ch-space-3) var(--ch-space-4) var(--ch-space-4);
+  border-radius: var(--ch-menu-radius);
+  background: var(--ch-menu-card);
+  box-shadow: var(--ch-menu-card-shadow);
+  color: var(--ch-text-primary);
+  text-decoration: none;
+}
+.ch-smenu-tile__head { display: flex; align-items: center; justify-content: space-between; }
+.ch-smenu-tile__well {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--ch-menu-well);
+  color: var(--ch-menu-well-ink);
+}
+.ch-smenu-tile__label { font: 620 calc(15 * var(--ch-type-k)) / 1.2 var(--ch-font-sans); margin-top: var(--ch-space-3); }
+.ch-smenu-tile__fig {
+  font: var(--ch-fw-700) calc(34 * var(--ch-type-k)) / 1 var(--ch-font-sans);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  margin-top: auto;
+  padding-top: var(--ch-space-2);
+}
+.ch-smenu-tile__fig small { font: var(--ch-type-15-medium); letter-spacing: 0; margin-left: 4px; color: var(--ch-text-tertiary); }
+.ch-smenu-tile__line {
+  font: 540 calc(13 * var(--ch-type-k)) / 1.3 var(--ch-font-sans);
+  color: var(--ch-text-tertiary);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ch-smenu-tile__line[data-hot='true'] { color: var(--ch-menu-hot-ink); font-weight: var(--ch-fw-600); }
+
+/* ---------- List ---------- */
+.ch-smenu-list {
+  margin-top: var(--ch-space-3);
+  border-radius: var(--ch-menu-radius);
+  background: var(--ch-menu-card);
+  box-shadow: var(--ch-menu-card-shadow);
+  overflow: hidden;
+}
+.ch-smenu-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 52px;
+  padding: 0 var(--ch-space-4);
+  color: var(--ch-text-primary);
+  text-decoration: none;
+  position: relative;
+}
+.ch-smenu-row + .ch-smenu-row { box-shadow: inset 58px 0.5px 0 -0.5px var(--ch-separator); }
+.ch-smenu-row__well {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--ch-menu-well-soft);
+  color: var(--ch-menu-well-soft-ink);
+  flex: none;
+}
+.ch-smenu-row__label { font: 540 calc(17 * var(--ch-type-k)) / 1.25 var(--ch-font-sans); flex: 1; min-width: 0; }
+.ch-smenu-row__when { font: 620 calc(15 * var(--ch-type-k)) / 1 var(--ch-font-sans); color: var(--ch-menu-when-ink); }
+.ch-smenu-row__chev { color: var(--ch-text-tertiary); flex: none; }
+.ch-smenu-row__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ch-menu-hot-ink); }
+
+/* The menu's badge: the kit's Badge with the menu tone. */
+.ch-badge--menu {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-menu-badge-bg);
+  color: var(--ch-menu-badge-ink);
+  font: var(--ch-type-12-strong);
+  font-variant-numeric: tabular-nums;
+  display: inline-grid;
+  place-items: center;
+  box-shadow: none;
+}
+
+/* ---------- Menu button (three lines to X) ---------- */
+.ch-menubtn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--ch-radius-full);
+  color: inherit;
+  background: transparent;
+}
+.ch-menubtn__lines { position: relative; width: 18px; height: 14px; }
+.ch-menubtn__lines i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.75px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform var(--ch-dur-base) var(--ch-ease-ios), opacity var(--ch-dur-base) var(--ch-ease-ios);
+}
+.ch-menubtn__lines i:nth-child(1) { top: 0; }
+.ch-menubtn__lines i:nth-child(2) { top: 6px; }
+.ch-menubtn__lines i:nth-child(3) { top: 12px; }
+.ch-menubtn[aria-expanded='true'] .ch-menubtn__lines i:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.ch-menubtn[aria-expanded='true'] .ch-menubtn__lines i:nth-child(2) { opacity: 0; }
+.ch-menubtn[aria-expanded='true'] .ch-menubtn__lines i:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+.ch-menubtn__dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ch-menu-pill-bg);
+}
+
+/* ---------- Arrivals and ticks ---------- */
+@keyframes ch-smenu-pop { from { transform: scale(0.55); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ch-smenu-tick { from { transform: translateY(45%); opacity: 0; } to { transform: none; opacity: 1; } }
+.ch-smenu [data-arrived='true'] { animation: ch-smenu-pop var(--ch-dur-marks) var(--ch-ease-ios); }
+.ch-smenu-next__pill [data-tick='true'] { display: inline-block; animation: ch-smenu-tick var(--ch-dur-marks) var(--ch-ease-out); }
+
+/* ---------- Reduce Motion: fades only (180 ms); Animations off: instant.
+   The in-app Reduce Motion setting reaches CSS the same way the rest of the shell does; SectionMenu also reads
+   useChMotionMode() and sets data-motion on .ch-smenu, so the rules below are mirrored under .ch-smenu[data-motion=fade]
+   when built (the media query alone is the OS setting). ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ch-smenu__panel,
+  .ch-smenu[data-open='true'] .ch-smenu__panel { transform: none; opacity: 0; transition: opacity var(--ch-dur-crossfade-rm) linear; }
+  .ch-smenu[data-open='true'] .ch-smenu__panel { opacity: 1; }
+  .ch-smenu-step,
+  .ch-smenu[data-open='true'] .ch-smenu-step { transform: none; opacity: 1; transition: none; }
+  .ch-canvas[data-smenu='open'] { transform: none; transition: filter var(--ch-dur-crossfade-rm) linear; }
+  .ch-menubtn__lines i { transition: none; }
+  .ch-smenu [data-arrived='true'] { animation: ch-fade var(--ch-dur-crossfade-rm) linear; /* ch-fade: controls.css */ }
+  .ch-smenu-next__pill [data-tick='true'] { animation: none; }
+}
+html[data-motion='off'] .ch-smenu *,
+html[data-motion='off'] .ch-smenu__panel,
+html[data-motion='off'] .ch-canvas[data-smenu] { transition: none !important; animation: none !important; }
