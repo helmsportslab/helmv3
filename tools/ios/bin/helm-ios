@@ -28,6 +28,9 @@ Inner loop (agents run these)
   perf [secs]      Instruments Animation Hitches trace (real iPhone: set HELM_PERF_DEVICE)
   review           App Store preflight (privacy manifest, entitlements, 4.2 signals)
   verify [--quick|--ci|--perf]   run everything above in order, write report.md + verify.json
+  signed-in [--role player|coach] [--keep-server]
+                   the app signed in as a staging demo account on a local dev server:
+                   shots of the main screens and the accessibility audit (.helm/ios-signed-in/)
 
 Shipping (human-gated)
   release [--dry-run]   archive, export and upload to TestFlight.
@@ -55,6 +58,7 @@ case "$cmd" in
   perf)     exec bash "$lib/perf.sh" "$@" ;;
   review)   exec bash "$lib/review.sh" "$@" ;;
   verify)   exec bash "$lib/verify.sh" "$@" ;;
+  signed-in) exec bash "$lib/signed-in.sh" "$@" ;;
   release)  exec bash "$lib/release.sh" "$@" ;;
   report)   cat "${HELM_OUT:-.helm/ios}/report.md" ;;
   clean)    rm -rf "${HELM_OUT:-.helm/ios}" ;;

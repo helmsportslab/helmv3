@@ -8,7 +8,9 @@ case "$f" in *.swift) ;; *) exit 0 ;; esac
 
 out=""
 if command -v swiftlint >/dev/null 2>&1; then
-  out+="$(swiftlint lint --quiet --path "$f" 2>&1 || true)"
+  # Run from the repo root, as `helm-ios lint` does, so nested .swiftlint.yml files apply. (--path was removed in 0.5x.)
+  root="${CLAUDE_PROJECT_DIR:-$(git -C "$(dirname "$f")" rev-parse --show-toplevel 2>/dev/null || dirname "$f")}"
+  out+="$(cd "$root" && swiftlint lint --quiet "$f" 2>&1 || true)"
 fi
 if command -v swift-format >/dev/null 2>&1; then
   out+="$(swift-format lint --strict "$f" 2>&1 || true)"

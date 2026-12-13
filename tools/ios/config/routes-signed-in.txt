@@ -1,0 +1,8 @@
+# Screens photographed signed in (helm-ios signed-in). One path per line: the screens people use most.
+# Each is shot in light and dark at two text sizes, and once per accessibility setting.
+/golf/dashboard
+/golf/dashboard/rounds
+/golf/dashboard/stats
+/golf/dashboard/practice
+/golf/dashboard/calendar
+/golf/dashboard/messages

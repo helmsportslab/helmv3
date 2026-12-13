@@ -104,9 +104,65 @@ bundle_id() {
 git_sha() { git -C "$HELM_REPO" rev-parse --short=12 HEAD 2>/dev/null || echo unknown; }
 
 # Reads non-comment, non-empty lines from a file.
+# HELM_SERVER_URL (a dev server on this Mac) without `cap sync`: point the bundled config at it until this script
+# exits, then put the tracked file back (src/test/lib/capacitor-config.test.ts requires it to name production).
+use_server_url() {
+  [ -n "${HELM_SERVER_URL:-}" ] && [ "${HELM_CAP_SYNC:-0}" != 1 ] || return 0
+  local json="$HELM_REPO/ios/App/App/capacitor.config.json" host
+  grep -Eq '^http://(localhost|127\.0\.0\.1)(:[0-9]+)?/' <<<"$HELM_SERVER_URL" \
+    || { record "${HELM_STEP_NAME:-build}" fail "HELM_SERVER_URL must be http://127.0.0.1:<port>/... or http://localhost:<port>/..."; return 1; }
+  cp "$json" "$HELM_OUT/capacitor.config.json.tracked"
+  # shellcheck disable=SC2064
+  trap "cp '$HELM_OUT/capacitor.config.json.tracked' '$json'" EXIT
+  host="$(printf '%s' "$HELM_SERVER_URL" | sed -E 's#^http://([^:/]+).*#\1#')"
+  jq --arg url "$HELM_SERVER_URL" --arg host "$host" \
+    '.server.url = $url | .server.cleartext = true | .server.allowNavigation = ((.server.allowNavigation // []) + [$host] | unique)' \
+    "$HELM_OUT/capacitor.config.json.tracked" > "$json"
+  say "building against $HELM_SERVER_URL (the tracked config is restored afterwards)"
+}
+
 read_lines() { grep -vE '^[[:space:]]*(#|$)' "$1" 2>/dev/null || true; }
 
 slugify() { printf '%s' "$1" | sed -E 's#^/##; s#[^A-Za-z0-9]+#-#g; s#-+$##; s#^$#root#'; }
 
 # Version number helper: major component of "Xcode 27.2" style strings.
 major_of() { printf '%s' "$1" | grep -Eo '[0-9]+' | head -1; }
+
+# Memory pressure on this Mac. helm-memguard (~/.local/bin/helm-memguard.sh) writes ~/.helm-gates/PAUSE while macOS
+# reports pressure and pauses (SIGSTOP) the largest dev server; a screen opened then loads against a frozen server and
+# shows the offline page. Wait for normal pressure before each screen instead. HELM_MEMORY_WAIT caps it (seconds).
+memory_ok() { [ ! -f "${HELM_GATES_DIR:-$HOME/.helm-gates}/PAUSE" ]; }
+wait_for_memory() {
+  local waited=0 limit="${HELM_MEMORY_WAIT:-600}"
+  memory_ok && return 0
+  say "memory pressure: waiting for it to ease before going on (up to ${limit}s)"
+  while ! memory_ok; do
+    [ "$waited" -ge "$limit" ] && return 1
+    sleep 5; waited=$((waited + 5))
+  done
+}
+
+# The local server's generation: changes when the guarded `next dev` restarts (HELM_SERVER_LOG) or a process of it is
+# paused. A screenshot taken across a change may show the offline page, so it is taken again.
+server_generation() {
+  local restarts=0 stopped=0
+  [ -n "${HELM_SERVER_LOG:-}" ] && [ -f "$HELM_SERVER_LOG" ] \
+    && restarts="$(grep -c 'restarting next dev' "$HELM_SERVER_LOG" 2>/dev/null || true)"
+  [ -n "$(ps -axo stat=,command= | grep -E 'next-server|next dev' | grep -v grep | awk '$1 ~ /T/')" ] && stopped=1
+  memory_ok || stopped=1
+  printf '%s-%s' "${restarts:-0}" "$stopped"
+}
+
+# Load a route on the local server with the session's cookie and wait for an answer, so the app opens a page that is
+# compiled and a server that is awake. No-op without HELM_WARM_BASE.
+warm_route() { # <route>
+  [ -n "${HELM_WARM_BASE:-}" ] || return 0
+  local code
+  for _ in 1 2 3; do
+    code="$(curl -s -o /dev/null -m 180 -w '%{http_code}' ${HELM_WARM_COOKIE:+-H "Cookie: $HELM_WARM_COOKIE"} \
+      "$HELM_WARM_BASE$1" 2>/dev/null || true)"
+    case "$code" in 2*|3*) return 0 ;; esac
+    sleep 5
+  done
+  return 1
+}

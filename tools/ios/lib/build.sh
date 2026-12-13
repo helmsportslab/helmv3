@@ -27,6 +27,8 @@ fi
 
 fmt() { if have xcbeautify; then xcbeautify --quiet; else cat; fi; }
 
+use_server_url || exit 1
+
 set +e
 xcodebuild \
   -project "$HELM_REPO/$HELM_PROJECT" \

@@ -17,10 +17,25 @@ fi
 UDID="$(sim_boot)"
 RB="$HELM_OUT/a11y.xcresult"
 rm -rf "$RB"
+HELM_STEP_NAME=a11y use_server_url || exit 1
+wait_for_memory || { record a11y fail "memory pressure did not ease; audit not started"; exit 1; }
+
+# The test audits each screen in HELM_TEST_PATHS (comma-separated; default: the start page), signed in when
+# HELM_TEST_COOKIES_FILE names a session. xcodebuild hands TEST_RUNNER_* variables to the test without the prefix.
+export TEST_RUNNER_HELM_TEST_PATHS="${HELM_TEST_PATHS:-}"
+TEST_RUNNER_HELM_TEST_COOKIES=""
+if [ -n "${HELM_TEST_COOKIES_FILE:-}" ]; then
+  TEST_RUNNER_HELM_TEST_COOKIES="$(jq -c '[.cookies[] | {name, value, domain, path, secure, httpOnly, expires}]' "$HELM_TEST_COOKIES_FILE")"
+fi
+export TEST_RUNNER_HELM_TEST_COOKIES
+
 set +e
+# One simulator, not one clone per test class: parallel testing boots extra copies of the phone (about 5 GB each),
+# which on a 16 GB Mac is memory pressure and a paused server mid-audit.
 xcodebuild test \
   -project "$HELM_REPO/$HELM_PROJECT" -scheme "$HELM_SCHEME" \
   -destination "id=$UDID" -derivedDataPath "$HELM_OUT/derived" \
+  -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
   -only-testing:"$TARGET" -resultBundlePath "$RB" >"$HELM_OUT/a11y.log" 2>&1
 rc=$?
 set -e
@@ -28,9 +43,18 @@ set -e
 summary="$(xcrun xcresulttool get test-results summary --path "$RB" 2>/dev/null || true)"
 passed="$(printf '%s' "$summary" | jq -r '.passedTests // "?"' 2>/dev/null || echo '?')"
 failed="$(printf '%s' "$summary" | jq -r '.failedTests // "?"' 2>/dev/null || echo '?')"
+first_error="$(grep -m1 -E ' error: ' "$HELM_OUT/a11y.log" 2>/dev/null | sed -E 's/^.*error: //' | cut -c1-160 || true)"
+# One line per audit issue (HelmAuditUITests prints them: kind | element | frame), counted.
+ISSUES="$HELM_OUT/a11y-issues.txt"
+grep -h 'HELM-AUDIT: ' "$HELM_OUT/a11y.log" 2>/dev/null | sed -E 's/^.*HELM-AUDIT: //' | sort | uniq -c | sort -rn >"$ISSUES" || true
+issues="$(awk '$2 != "ignored" {n += $1} END {print n + 0}' "$ISSUES")"
+
 if [ "$rc" -eq 0 ]; then
   record a11y ok "audit passed ($passed tests)"
+elif [ -n "$first_error" ] && { [ "$failed" = "?" ] || [ "$failed" = "0" ]; }; then
+  record a11y fail "UI tests did not build: $first_error (see $HELM_OUT/a11y.log)"
+  exit 1
 else
-  record a11y fail "$failed failed; open $RB in Xcode, or read $HELM_OUT/a11y.log"
+  record a11y fail "$failed failed, $issues audit issues listed in $ISSUES; details in $RB or $HELM_OUT/a11y.log"
   exit 1
 fi

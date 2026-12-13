@@ -25,7 +25,7 @@ The installer never overwrites a file that differs (use `--force`), never touche
 | `.claude/rules/` | ios.md, native-feel.md (load only for ios and native paths) |
 | `ios/CLAUDE.md` | short iOS instructions that load when working under `ios/` |
 | `src/lib/native/helm-bridge.ts` | the typed web to native contract |
-| `ios/HelmUITests/` | accessibility audit test, to add as a UI test target in Xcode |
+| `ios/App/HelmUITests/` | accessibility audit test, in the `HelmUITests` UI test target |
 | `.github/workflows/` | `ios-verify` on PRs, `ios-release` manual with an approval gate |
 
 ## Commands
@@ -40,6 +40,19 @@ helm-ios release [--dry-run]        refuses without HELM_CONFIRM_RELEASE=yes
 
 Everything lands in `.helm/ios/`: `report.md`, `verify.json`, `shots/`, `diffs/`, logs, `.xcresult` bundles.
 
+### Screens, settings and the signed-in pass
+
+```
+helm-ios signed-in [--role player|coach] [--keep-server]
+```
+
+- `shots` opens each route in `config/routes.txt` by launching the Debug app with `HELM_TEST_PATH`, then photographs it in light and dark at two text sizes, and once each with Increase Contrast, Reduce Transparency and Bold Text (`HELM_A11Y_VARIANTS`).
+- `signed-in` does the same for the main screens (`config/routes-signed-in.txt`), signed in: it serves a production build of the site against staging on this Mac, signs in a demo account (`scripts/clubhouse/audit/session.mjs`, no password), builds the app against that server, then runs `shots`, `diff` and the accessibility audit on every screen. Output goes to `.helm/ios-signed-in/`. Production is never used.
+- The launch values live in `ios/App/App/UITestLaunchValues.swift`, inside `#if DEBUG`, so they are not in TestFlight or App Store builds. A session is accepted only when the app loads a server on this Mac.
+- The server is a production build of the site against staging (`lib/staging-server.mjs`), served by `next start` at about 300 MB. It is built once, with the kit's simulator shut down, through `scripts/serialize.mjs` with the same Turbopack build and type-check heap as `npm run build`, and reused until `HELM_REBUILD=1` (rebuild after changing web code). `HELM_SIGNED_IN_SERVER=dev` uses the audit's `next dev` instead, which reaches 5 GB on one screen.
+- Memory (16 GB Mac): the web build, the app build and the simulator never run at the same time. Every screenshot and the audit wait while `~/.helm-gates/PAUSE` exists (helm-memguard sets it under memory pressure and pauses the largest dev server). A shot that a server restart or pause crossed, or that shows nothing, is taken again, up to three times; the audit relaunches a screen that comes up as the offline page.
+- The audit runs on the kit's one simulator (`-parallel-testing-enabled NO`): parallel testing boots a clone of the phone per test class, about 5 GB each. Each issue is written to `a11y-issues.txt` with its element's type, label and frame, because web content reports every element as "WebAccessibilityObjectWrapper".
+
 ## Guardrails
 
 - Agents cannot ship: a hook blocks `helm-ios release`, `HELM_CONFIRM_RELEASE`, `-exportArchive`, altool, fastlane upload lanes, GitHub releases and production deploys.
@@ -49,8 +62,10 @@ Everything lands in `.helm/ios/`: `report.md`, `verify.json`, `shots/`, `diffs/`
 
 ## Run on a Mac (2026-12-12, Xcode 27.2, iOS simulator "iPhone 18 Pro")
 
-- `doctor` and `verify --quick` run. The app builds and launches.
-- `verify --quick` fails on lint only: existing findings in `ios/App/App` Swift. `ios/.swift-format` sets 4-space indentation to match the code.
+- `doctor`: all checks pass except the App Store Connect key (not on this Mac). Maestro, Proxyman (MCP) and RocketSim (CLI and agent skill) are installed.
+- `lint`: SwiftLint and swift-format clean on `ios/App/App` and `ios/App/HelmUITests`.
 - `build` runs `cap update ios` (a clean install does not compile without it) and leaves tracked files alone. `HELM_CAP_SYNC=1` runs `cap sync` instead, which rewrites files under `ios/App/App/`.
-- `perf` skips on the simulator (Instruments does not support hitches there). The real-device path is untested.
-- Not run yet: `shots`, `diff`, `flows`, `a11y`, archive and upload.
+- `a11y` on the signed-out start page: passes. Cold launch in a simulator Debug build: about 4.5 s (3.3 to 6.6 s); measure on a device before reading anything into it.
+- The launch screenshot that came out black was taken half a second after launch: the timeline shows black at 0.5 s, the canvas at 1.5 s and the sign-in page by 3 s. `flows/00-launch.yaml` now waits for the page.
+- `perf` skips on the simulator (Instruments does not support hitches there). Device passes (perf, haptics, Face ID) are not run.
+- Not run: archive and upload (people only).

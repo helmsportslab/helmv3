@@ -1,5 +1,5 @@
-import SwiftUI
 import Capacitor
+import SwiftUI
 
 @main
 struct CapacitorApp: App {
