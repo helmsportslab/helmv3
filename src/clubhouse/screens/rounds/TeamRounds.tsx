@@ -521,9 +521,17 @@ function useFoldFigures(phone: boolean, shown: boolean) {
     };
     fit();
     if (typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(fit);
+    // The next frame, not inside the callback: a fold changes the row's height, and a change inside the callback is a
+    // resize the same notification cannot deliver (WebKit logs "ResizeObserver loop completed with undelivered
+    // notifications"). The frame after a fold finds it fits and changes nothing, so it settles.
+    let frame = 0;
+    const watch = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    });
     watch.observe(dl);
     return () => {
+      cancelAnimationFrame(frame);
       watch.disconnect();
       dl.removeAttribute('data-fold');
     };
