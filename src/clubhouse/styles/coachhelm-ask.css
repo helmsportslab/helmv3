@@ -1033,7 +1033,7 @@ body.keyboard-open .ch-ask-hist.is-drawer {
   .ch-ask-body.has-panel {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* Under the CoachHelm switch's 52px row the chat is that much shorter: coachhelm.css owns those heights beside .ch-hsw. */
+  /* Under the CoachHelm switch's row (56px at the default text size) the chat is that much shorter: coachhelm.css owns those heights beside .ch-hsw. */
   .ch-ask-scroll {
     padding: 0 var(--ch-page-x-phone) 12px;
   }

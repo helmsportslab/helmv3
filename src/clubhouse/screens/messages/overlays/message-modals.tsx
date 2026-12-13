@@ -78,7 +78,6 @@ export function DeleteMessageModal({ api, message, onClose }: { api: ChMessagesA
           </Button>
           <Button data-ctl="CTL-P007-087"
             variant="danger"
-            feel="warning"
             busy={busy}
             onClick={async () => {
               if (!message) return;

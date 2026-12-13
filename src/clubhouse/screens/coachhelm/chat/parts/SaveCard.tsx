@@ -222,7 +222,7 @@ export function SaveCard({ title, body, onClose }: { title: string; body: string
                 Saving…
               </span>
             ) : (
-              <Button data-ctl="CTL-P013-101" variant="primary" disabled={folders === null || (naming && !!clean)} onClick={() => void save()}>
+              <Button data-ctl="CTL-P013-101" variant="primary" disabled={folders === null || (naming && !!clean)} feel="press" onClick={() => void save()}>
                 {folder ? `Save to ${folder}` : 'Save'}
               </Button>
             )}

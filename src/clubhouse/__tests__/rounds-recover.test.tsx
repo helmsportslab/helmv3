@@ -407,13 +407,13 @@ describe('Round recovery: Retry sync', () => {
 // ── Discard ──
 
 describe('Round recovery: Discard', () => {
-  it('CH-11520 asks first, and says what goes; Keep it deletes nothing', async () => {
+  it('CH-11520 asks first, silently, and says what goes; Keep it deletes nothing', async () => {
     const user = userEvent.setup();
     const ports = fakePorts([deviceOnly()]);
     show(ports);
     await user.click(await screen.findByRole('button', { name: 'Discard' }));
     await expectCode('CH-11520', /Discard this round\?.*Finley GC saved on this device is deleted\. It never reached the server, so this can’t be undone\./);
-    expect(mocks.haptic).toHaveBeenCalledWith('warning');
+    expect(mocks.haptic).not.toHaveBeenCalledWith('warning');
     expect(ports.discard).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Keep it' }));
     await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());

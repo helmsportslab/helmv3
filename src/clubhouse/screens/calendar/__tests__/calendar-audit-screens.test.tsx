@@ -155,6 +155,11 @@ describe('F22 · the phone List with only past events', () => {
     // The list itself, with its earlier events folded behind its own control, as on the desktop.
     expect(document.querySelector('.ch-ag')).toBeTruthy();
   });
+  it('says nothing is coming up under the folded earlier days, instead of a blank page', () => {
+    asPhone();
+    wrap(cal([ev({ id: 'old', title: 'Old qualifier', type: 'qualifier', date: '2026-10-12', startIso: '2026-10-12T19:00:00Z' })], { view: 'agenda' }));
+    expect(screen.getByText('Nothing coming up')).toBeTruthy();
+  });
 });
 
 describe('F23 · one occurrence of a series edited on its own', () => {

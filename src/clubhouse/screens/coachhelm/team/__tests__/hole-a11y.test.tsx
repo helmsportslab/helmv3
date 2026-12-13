@@ -50,6 +50,14 @@ describe('the course map’s stations reach a screen reader (F-0007)', () => {
     expect(more.getAttribute('aria-label')).toMatch(/^\+3 /);
   });
 
+  it('the drawn hole is hidden: only the stations and the "+N" button reach VoiceOver (iPhone audit, 12 Dec 2026)', () => {
+    const svg = hole().querySelector('.holesvg')!;
+    for (const shape of svg.querySelectorAll('.fair, .mow, .fringe, .grn, .bunk, .teebox, .pole, .flag, .flight')) {
+      expect(shape.closest('[aria-hidden="true"]'), shape.getAttribute('class') ?? '').toBeTruthy();
+    }
+    for (const b of svg.querySelectorAll('[role="button"]')) expect(b.closest('[aria-hidden="true"]')).toBeNull();
+  });
+
   it('the empty hole has nothing to press and stays one image', () => {
     const svg = hole(true).querySelector('.holesvg')!;
     expect(svg.getAttribute('role')).toBe('img');

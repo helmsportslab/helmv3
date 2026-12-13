@@ -16,7 +16,7 @@ import { chReport, chTrail } from '../../lib/track';
 import { CH_SLOW_SAVE_AFTER, isOffline } from '../../lib/use-action';
 import { moveOrder, orderToPriorities, PRIORITY_LABEL, priorityOrder, type ChCoachHelmSettings, type ChSettingsData, type ChSettingsWrites, type PriorityKey } from './model';
 import { useCoachHelmPower } from './hooks';
-import { Card, ReadFailed, Row, saveFailureBody, SavedMark, SettingSwitch, useSavedKeys, useWarnOnOpen } from './parts';
+import { Card, ReadFailed, Row, saveFailureBody, SavedMark, SettingSwitch, useSavedKeys } from './parts';
 import { plural } from '../../lib/plural';
 
 export type Phil = CoachPhilosophy & { id: string | null };
@@ -75,7 +75,7 @@ export function usePhilosophy(initial: Phil, writes: ChSettingsWrites) {
     if (isOffline()) {
       // CH-1903: nothing is sent while offline; put the control back and say so.
       setP((x) => ({ ...x, ...restore() }));
-      haptic('error');
+      haptic('warning');
       toast({ tone: 'error', title: "Couldn’t save that CoachHelm setting: you’re offline", body: 'Reconnect, then try again. Nothing was changed.', code: 'CH-1903' });
       return;
     }
@@ -327,7 +327,6 @@ function Priorities({ p, onChange }: { p: Phil; onChange: (order: PriorityKey[])
 function PowerCard({ initial, writes }: { initial: ChCoachHelmSettings; writes: ChSettingsWrites }) {
   const { coach, team, pending, saved, setC, setTeamOn } = useCoachHelmPower(initial, writes);
   const [confirmOff, setConfirmOff] = useState(false);
-  useWarnOnOpen(confirmOff);
   return (
     <Card id="set-power" title="CoachHelm" description="The AI coaching assistant on your dashboards." aside={<Icon icon={Sparkles} size={17} />}>
       {/* CH-8217: the team switch's check or read failed. It says so in its place, never disappears or reads as an assistant's. */}
@@ -386,6 +385,8 @@ function PowerCard({ initial, writes }: { initial: ChCoachHelmSettings; writes: 
             <Button data-ctl="CTL-P008-013"
               variant="primary"
               onClick={() => {
+                // The confirmed turn-off: its warning plays now, not as the question opened (Article XX).
+                haptic('warning');
                 setConfirmOff(false);
                 void setC({ enabled: false }, "Couldn’t turn CoachHelm off");
               }}

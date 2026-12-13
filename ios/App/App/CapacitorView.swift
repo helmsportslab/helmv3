@@ -13,15 +13,14 @@ public struct CapacitorView: UIViewControllerRepresentable {
         let bridgeVC = GolfBridgeViewController()
         bridgeVC.onNavigateAway = { [weak bridgeVC] in
             // The web app navigated outside /golf/ (e.g. the marketing site): bring the user back to sign-in.
-            if let webView = bridgeVC?.webView,
-               let url = URL(string: "https://helmsportslabs.com/golf/login") {
-                webView.load(URLRequest(url: url))
-            }
+            let signIn = URL(string: "https://helmsportslabs.com/golf/login")
+            guard let webView = bridgeVC?.webView, let url = signIn else { return }
+            webView.load(URLRequest(url: url))
         }
         return bridgeVC
     }
 
-    public func updateUIViewController(_ vc: CAPBridgeViewController, context: Context) {}
+    public func updateUIViewController(_ viewController: CAPBridgeViewController, context: Context) {}
 }
 
 // MARK: - Launch: "Turn and hand-off" (owner, 2026-12-13)

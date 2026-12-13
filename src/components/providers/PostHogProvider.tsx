@@ -14,6 +14,16 @@ export interface PostHogLoaderEnv {
 }
 
 /**
+ * Privacy options every PostHog load carries, web and the iOS app alike (security review of #2988, M1). The screens
+ * show player names, scores and team messages, so: no session recording, whatever the project's setting, and
+ * autocapture keeps the click (which element, on which page) without the text on screen.
+ */
+export const POSTHOG_PRIVACY_OPTIONS = {
+  disable_session_recording: true,
+  mask_all_text: true,
+} as const;
+
+/**
  * A loader for posthog-js that fetches the library on first use and initialises it once.
  *
  * posthog-js used to be a static import here and in DemoEnterTracker. That put about 105 KB gzipped
@@ -44,6 +54,7 @@ export function createPostHogLoader(
           capture_pageview: false, // we emit pageviews manually on route change
           capture_pageleave: true,
           persistence: 'localStorage+cookie',
+          ...POSTHOG_PRIVACY_OPTIONS,
         });
         return posthog;
       },

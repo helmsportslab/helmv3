@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { AskTurnRead } from '../../../../data/coachhelm-chat-thread';
 import { readBasis, readRows } from '../../../../data/coachhelm-chat-thread';
 import { rebuiltHref } from '../../../../shell/nav';
-import { haptic } from '../../../../lib/haptics';
 import { usePopoverFit } from '../../../../lib/use-popover-fit';
 import { useLightPlace } from '../../../../shell/light';
 
@@ -55,10 +54,7 @@ export function ReadChip({ read, n, onSources, onOpen, selected = false }: { rea
         aria-pressed={selected}
         aria-label={`Source ${n}: ${read.name}`}
         data-ch-press=""
-        onClick={() => {
-          haptic('select');
-          onOpen();
-        }}
+        onClick={() => onOpen()}
       >
         {n}
       </button>

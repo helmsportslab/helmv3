@@ -76,7 +76,7 @@ export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachm
         return attempt('leave', { failed: "Couldn’t leave the group", hint: 'Try again in a moment.', code: 'CH-7010' }, async () => {
           const res = await leaveGolfGroup(selectedId);
           if ('error' in res) throw new Error(res.error);
-          haptic('success');
+          haptic('warning');
           toast({ title: 'You left the group' });
           // A thread started here stays pinned to the list until it loads; it must not outlive leaving it.
           setStarted((s) => (s?.id === selectedId ? null : s));
@@ -90,7 +90,7 @@ export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachm
             attempt('deleteConversation', { failed: "Couldn’t delete the conversation", hint: 'Try again in a moment.', code: 'CH-7025' }, async () => {
               const res = await hideGolfConversation(id);
               if (!res.success) throw new Error(res.error);
-              haptic('success');
+              haptic('warning');
               toast({ title: 'Conversation deleted' });
               setStarted((s) => (s?.id === id ? null : s));
               mark(id, false);
@@ -119,7 +119,7 @@ export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachm
         const ok = await attempt('removeMember', { failed: `Couldn’t remove ${firstName(name)}`, hint: 'They’re still in the group. Try again in a moment.', code: 'CH-7024' }, async () => {
           const res = await removeGolfGroupMember(selectedId, userId);
           if ('error' in res) throw new Error(res.error);
-          haptic('success');
+          haptic('warning');
           toast({ title: `Removed ${firstName(name)} from ${selected?.title ?? 'the group'}` });
           // As Fairway does after a removal: the list and the group's members are read again.
           quietMembers.current = true;

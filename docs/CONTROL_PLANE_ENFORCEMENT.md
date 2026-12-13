@@ -40,10 +40,12 @@ asserted here — see `.claude/rules/database.md`.
 | SessionStart | `(all tools)` | `.claude/hooks/session-context.sh` | yes | no — records/reports only |
 | SessionStart | `(all tools)` | `.claude/hooks/stamp-workspace.mjs` | yes | no — records/reports only |
 | SessionStart | `(all tools)` | `.claude/hooks/deps-hygiene.mjs` | yes | no — records/reports only |
+| SessionStart | `(all tools)` | `(inline)` | n/a | no — records/reports only |
 | WorktreeCreate | `(all tools)` | `.claude/hooks/worktree-create.mjs` | yes | no — records/reports only |
 | WorktreeRemove | `(all tools)` | `.claude/hooks/worktree-remove.mjs` | yes | no — records/reports only |
 | PreToolUse | `mcp__.*\|Bash\|WebFetch` | `.claude/hooks/no-prod-in-audit.mjs` | yes | yes |
 | PostToolUse | `Bash` | `.claude/hooks/deps-hygiene.mjs` | yes | no — records/reports only |
+| PostToolUse | `Edit\|Write\|MultiEdit` | `(inline)` | n/a | no — records/reports only |
 
 Exactly one hook can refuse a tool call: `no-prod-in-audit.mjs` under matcher `mcp__.*|Bash|WebFetch`. Every other wired hook observes.
 
@@ -51,9 +53,9 @@ Exactly one hook can refuse a tool call: `no-prod-in-audit.mjs` under matcher `m
 
 | Kind | Count |
 | --- | --- |
-| `permissions.deny` total | 0 |
+| `permissions.deny` total | 1 |
 | …covering `mcp__` | 0 |
-| …covering `Bash(` | 0 |
+| …covering `Bash(` | 1 |
 | …other | 0 |
 
 Deny rules fire even under `bypassPermissions`, and a project-scope

@@ -1,7 +1,7 @@
 'use client';
 
 import { plural } from '../../lib/plural';
-import { CalendarPlus, Check, Copy, Pencil, RotateCw, Rss, Trash2, TriangleAlert, CircleX } from 'lucide-react';
+import { CalendarPlus, Check, Copy, Pencil, RotateCw, CalendarSync, Trash2, TriangleAlert, CircleX } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { createGolfEvent, deleteGolfEvent, deleteGolfEventPermanently, updateGolfEvent } from '@/app/golf/actions/calendar-events';
 import { createTournamentFromCalendar } from '@/app/golf/actions/tournaments-calendar';
@@ -637,8 +637,7 @@ export function EventEditor({
       // Every error shows at once; focus goes to the first (4.1.10).
       const first = tourErrors.name ? 'ch-ed-title' : tourErrors.days ? 'ch-tfx-days' : tourErrors.course ? 'ch-tfx-course' : tourErrors.rounds ? 'ch-tfx-days' : tourErrors.counting ? 'ch-tfx-counting' : tourErrors.resultsUrl ? 'ch-tfx-results' : null;
       if (first) {
-        // A save the form refuses is a rejected action: `error` (the haptic map).
-        haptic('error');
+        // A save the form refuses is silent: the inline errors and the focus say it (Article XX).
         document.getElementById(first)?.focus();
         return;
       }
@@ -648,8 +647,7 @@ export function EventEditor({
       return;
     }
     if (invalidTitle || invalidTime) {
-      // CH-6702: a form with a problem refuses the save, a rejected action: `error` (the haptic map, motion audit 2026-12-03).
-      haptic('error');
+      // CH-6702: a form with a problem refuses the save, silently: the inline error and the focus say it (Article XX).
       if (invalidTitle) document.getElementById('ch-ed-title')?.focus();
       return;
     }
@@ -710,10 +708,8 @@ export function EventEditor({
       setSaid('Still creating the tournament.');
       return;
     }
-    if (dirty && !save.pending) {
-      haptic('warning');
-      setDiscarding(true);
-    } else onClose();
+    if (dirty && !save.pending) setDiscarding(true);
+    else onClose();
   };
   return (
     <>
@@ -1061,7 +1057,8 @@ export function EventEditor({
           <Button data-ctl="CTL-P006-078"
             variant="danger"
             onClick={() => {
-              // A deliberate discard: the kept draft goes too, as the question said (KB-4).
+              // A deliberate discard: the kept draft goes too, as the question said (KB-4). Its warning plays on this confirm.
+              haptic('warning');
               forgetDraft();
               setDiscarding(false);
               onClose();
@@ -1088,7 +1085,7 @@ export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
       if (normalise(res).success) onDone();
       return res;
     },
-    () => ({ done: `Cancelled · ${event?.title ?? 'event'}${event?.rsvpRequired ? ' · attendees notified' : ''}`, failed: `Couldn’t cancel ${event?.title ?? 'the event'}`, code: 'CH-6002' }),
+    () => ({ done: `Cancelled · ${event?.title ?? 'event'}${event?.rsvpRequired ? ' · attendees notified' : ''}`, failed: `Couldn’t cancel ${event?.title ?? 'the event'}`, code: 'CH-6002', destructive: true }),
   );
   return (
     <Modal
@@ -1116,7 +1113,6 @@ export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
           </Button>
           <Button data-ctl="CTL-P006-080"
             variant="danger"
-            feel="warning"
             busy={cancel.pending}
             onClick={() => void cancel.run()}
           >
@@ -1144,7 +1140,7 @@ export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
 /**
  * Delete permanently (a cancelled event's menu, coach), as Fairway's EventActionsMenu offers it: `deleteGolfEventPermanently`,
  * which the server allows only for a cancelled event (or one with no attendance rows), and which erases its replies and
- * attendance. Asked first (CH-6506), with the warning haptic on the red button (D-70), as Cancel event is.
+ * attendance. Asked first (CH-6506); the warning haptic plays when the confirmed delete lands (Article XX), as Cancel event's does.
  */
 export function DeleteEvent({ event, onClose, onDone }: { event: ChCalEvent | null; onClose: () => void; onDone: () => void }) {
   // The close and the re-read that follow a landed delete are part of the action, so the toast's Retry does them too.
@@ -1156,7 +1152,7 @@ export function DeleteEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
       if (normalise(res).success) onDone();
       return res;
     },
-    () => ({ done: `Deleted · ${event?.title ?? 'event'}`, failed: `Couldn’t delete ${event?.title ?? 'the event'}`, code: 'CH-6017' }),
+    () => ({ done: `Deleted · ${event?.title ?? 'event'}`, failed: `Couldn’t delete ${event?.title ?? 'the event'}`, code: 'CH-6017', destructive: true }),
   );
   return (
     <Modal
@@ -1171,7 +1167,7 @@ export function DeleteEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
           <Button data-ctl="CTL-P006-081" variant="ghost" onClick={onClose}>
             Keep event
           </Button>
-          <Button data-ctl="CTL-P006-082" variant="danger" feel="warning" busy={remove.pending} onClick={() => void remove.run()}>
+          <Button data-ctl="CTL-P006-082" variant="danger" busy={remove.pending} onClick={() => void remove.run()}>
             {remove.pending ? 'Deleting…' : 'Delete permanently'}
           </Button>
         </>
@@ -1214,7 +1210,6 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
   }, [open]);
   useEffect(() => {
     if (!asking) return;
-    haptic('warning');
     // Focus starts on Keep link, so Enter never confirms by accident.
     askRef.current?.querySelector('button')?.focus();
   }, [asking]);
@@ -1280,7 +1275,7 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
       }
       return res;
     },
-    (type) => ({ done: `New ${FEED_NAME[type]} link ready`, failed: `Couldn’t make a new ${FEED_NAME[type]} link`, hint: 'The links below show which one works now.', retry: false, code: 'CH-6013' }),
+    (type) => ({ done: `New ${FEED_NAME[type]} link ready`, failed: `Couldn’t make a new ${FEED_NAME[type]} link`, hint: 'The links below show which one works now.', retry: false, code: 'CH-6013', destructive: true }),
   );
 
   const remove = useAction(
@@ -1293,7 +1288,7 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
       }
       return res;
     },
-    (type) => ({ done: `${FEED_NAME[type]} link removed`, failed: `Couldn’t remove the ${FEED_NAME[type]} link`, hint: 'The link is unchanged. Try again.', code: 'CH-6014' }),
+    (type) => ({ done: `${FEED_NAME[type]} link removed`, failed: `Couldn’t remove the ${FEED_NAME[type]} link`, hint: 'The link is unchanged. Try again.', code: 'CH-6014', destructive: true }),
   );
   const busy = create.pending || regenerate.pending || remove.pending;
 
@@ -1305,7 +1300,6 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
   const copy = async (f: Feed) => {
     try {
       await navigator.clipboard.writeText(webcalUrl(f.url));
-      haptic('success');
       toast({ title: `Link copied · ${f.type === 'team' ? 'Team schedule' : 'My schedule'}` });
     } catch (err) {
       chReport(err, { surface: 'calendar.subscribe', severity: 'low' });
@@ -1326,7 +1320,7 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
     { type: 'personal', name: 'My schedule', desc: role === 'coach' ? 'Events you run and your busy time' : 'Events you’re invited to and your classes' },
   ];
   return (
-    <Modal open={open} onClose={onClose} width={560} icon={Rss} title="Add to your calendar app" description="One-way: changes in Helm appear in Apple, Google or Outlook within an hour. Edits made there don’t come back." footer={<Button data-ctl="CTL-P006-083" variant="primary" onClick={onClose}>Done</Button>}>
+    <Modal open={open} onClose={onClose} width={560} icon={CalendarSync} title="Add to your calendar app" description="One-way: changes in Helm appear in Apple, Google or Outlook within an hour. Edits made there don’t come back." footer={<Button data-ctl="CTL-P006-083" variant="primary" onClick={onClose}>Done</Button>}>
       {failed ? (
         <InlineNotice code="CH-6206" title="Your calendar links didn’t load." body="Try again." onRetry={() => setAttempt((a) => a + 1)} />
       ) : !feeds ? (

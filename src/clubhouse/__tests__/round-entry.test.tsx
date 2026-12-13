@@ -135,19 +135,19 @@ describe('112401 Recovery: a saved round found on this device', () => {
     expect(ticks('warning')).toBe(0);
   });
 
-  it('CH-11008 CH-11709 a failed restore says so beside the buttons, in words, with the error haptic once per message', () => {
+  it('CH-11008 CH-11709 a failed restore says so beside the buttons, in words, silently: the failed write’s own haptic already played', () => {
     const p = recovery();
     const { rerender } = render(<RecoveryDialog {...p} error="retry" />);
     expect(code('CH-11008')).toHaveTextContent('Couldn’t restore your saved shots. That save did not go through. Your shots are still on this device. Please try again.');
     expect(code('CH-11008')?.textContent).not.toMatch(/\bretry\./);
-    expect(ticks('error')).toBe(1);
+    expect(ticks('error')).toBe(0);
     rerender(<RecoveryDialog {...p} error="retry" />);
-    expect(ticks('error')).toBe(1);
+    expect(ticks('error')).toBe(0);
     rerender(<RecoveryDialog {...p} error={null} />);
     expect(code('CH-11008')).toBeNull();
     rerender(<RecoveryDialog {...p} error="PGRST116: violates constraint" />);
     expect(code('CH-11008')).toHaveTextContent('Couldn’t restore your saved shots. They are still on this device. Keep this screen open and try again.');
-    expect(ticks('error')).toBe(2);
+    expect(ticks('error')).toBe(0);
   });
 });
 
@@ -270,7 +270,7 @@ describe('Round already in progress', () => {
     expect(code('CH-11009')).toHaveTextContent('Couldn’t discard the round. Another save for this round is just finishing. Try again in a moment.');
     expect(code('CH-11515')).not.toBeNull();
     expect(within(code('CH-11515')!).getByRole('button', { name: 'Discard round' })).toBeEnabled();
-    expect(ticks('error')).toBe(1);
+    expect(ticks('error')).toBe(0);
   });
 });
 
@@ -285,7 +285,7 @@ describe('The reload banner', () => {
     expect(code('CH-11902')).toHaveTextContent('This round was updated on another device.');
     expect(code('CH-11902')).toHaveTextContent('Saving is paused here so this device can’t overwrite the newer round. Reload to continue.');
     expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
-    expect(ticks('error')).toBe(1);
+    expect(ticks('error')).toBe(0);
     await user.click(button('Reload'));
     expect(onReload).toHaveBeenCalledTimes(1);
   });
@@ -305,10 +305,10 @@ describe('The error banner', () => {
     expect(code('CH-11013')).toHaveAttribute('role', 'alert');
     expect(code('CH-11013')).toHaveTextContent('Hole 4 didn’t save. Try again to move on.');
     expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
-    expect(ticks('error')).toBe(1);
+    expect(ticks('error')).toBe(0);
     await user.click(button('Dismiss'));
     expect(onDismiss).toHaveBeenCalledTimes(1);
-    expect(hapticSpy).toHaveBeenCalledTimes(1);
+    expect(hapticSpy).not.toHaveBeenCalled();
   });
 });
 
@@ -411,15 +411,15 @@ describe('Save as practice, when the qualifier closed', () => {
     expect(p.onDiscard).not.toHaveBeenCalled();
   });
 
-  it('CH-11012 CH-11709 a failed change to practice shows on the sheet, in words, with the error haptic', () => {
+  it('CH-11012 CH-11709 a failed change to practice shows on the sheet, in words, silently (no effect-driven haptic)', () => {
     const p = practice();
     const { rerender } = render(<SaveAsPracticeSheet {...p} error="retry" />);
     expect(code('CH-11012')).toHaveTextContent('Couldn’t change this round to practice. That save did not go through. Your shots are still on this device. Please try again.');
-    expect(ticks('error')).toBe(1);
+    expect(ticks('error')).toBe(0);
     expect(button(/^Save as practice round/)).toBeEnabled();
     rerender(<SaveAsPracticeSheet {...p} error="Something broke: {stack}" />);
     expect(code('CH-11012')).toHaveTextContent('Couldn’t change this round to practice. Your round is still saved. Try again in a moment.');
-    expect(ticks('error')).toBe(2);
+    expect(ticks('error')).toBe(0);
   });
 });
 

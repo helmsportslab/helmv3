@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+name: Cold launch shows the app, not a blank screen or the offline page
+---
+- launchApp:
+    clearState: false
+# Wait for real content: a blank web view would pass a "no offline text" check, so ask for text the app draws.
+- extendedWaitUntil:
+    visible: ".*(Sign in|Log in|Welcome|GolfHelm|Dashboard|Today|Rounds).*"
+    timeout: 30000
+- assertNotVisible: ".*(You.re offline|Can.t connect|could not load).*"
+- takeScreenshot: 00-launch

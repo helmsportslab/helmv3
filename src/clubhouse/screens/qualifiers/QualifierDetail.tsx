@@ -15,7 +15,6 @@ import { ScrollRegion } from '../../ui/ScrollRegion';
 import { BackLink } from '../../ui/Section';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { normalise, useAction } from '../../lib/use-action';
-import { haptic } from '../../lib/haptics';
 import { useLastGood } from '../../lib/use-last-good';
 import { useRefresh } from '../../lib/use-refresh';
 import { chTrail } from '../../lib/track';
@@ -119,6 +118,7 @@ export function QualifierDetail({
       failed: `Couldn’t close ${data.name}`,
       hint: 'It is still open, and players can still enter rounds. Try again.',
       code: 'CH-09003',
+      destructive: true,
     },
   );
   const reopen = useAction(
@@ -234,7 +234,6 @@ export function QualifierDetail({
                 <Button data-ctl="CTL-P009-014"
                   variant="ghost"
                   leftIcon={Lock}
-                  feel="warning"
                   onClick={() => {
                     chTrail('qualifiers close ask');
                     setConfirmClose(true);
@@ -477,7 +476,6 @@ function Leaderboard({
   const toggle = (row: ChQRow) => {
     const next = open === row.playerId ? null : row.playerId;
     if (next) chTrail('qualifiers open scorecards');
-    haptic('select');
     setOpen(next);
   };
   const canOpen = (row: ChQRow) => coach || row.playerId === data.viewerPlayerId;

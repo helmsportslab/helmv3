@@ -1,6 +1,8 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { readCoachHelmAiConsent } from '@/lib/coachhelm/ai-consent-server';
+import { AI_CONSENT_REFUSAL } from '@/lib/coachhelm/ai-consent';
 import { describeError } from '@/lib/utils/describe-error';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { gateUserAction, VISION_EXTRACT_RATE_LIMIT } from '@/lib/auth/action-rate-limit';
@@ -18,6 +20,8 @@ export interface ScheduleImageResult {
   classes?: ParsedClass[];
   warnings?: string[];
   error?: string;
+  /** `consent`: refused because the person has not allowed CoachHelm to send to Anthropic. */
+  kind?: 'consent';
 }
 
 const ALLOWED_MEDIA_TYPES = new Set([
@@ -49,6 +53,12 @@ async function extractClassesFromScheduleImageImpl(
   } = await supabase.auth.getUser();
   if (!user) {
     return { success: false, error: 'You must be signed in to import a schedule.' };
+  }
+  // App Store 5.1.2(i): the photo goes to Anthropic, so the person sending it must have allowed CoachHelm to share with
+  // it. The importer asks first (the consent sheet); this is the check a caller can't skip. Before the rate limit, so a
+  // refusal spends nothing.
+  if (!(await readCoachHelmAiConsent(supabase))) {
+    return { success: false, error: AI_CONSENT_REFUSAL, kind: 'consent' };
   }
 
   if (!Array.isArray(images) || images.length === 0 || images.length > MAX_IMAGES) {

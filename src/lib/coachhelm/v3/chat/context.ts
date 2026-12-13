@@ -21,7 +21,7 @@
  *     database identifiers into a conversation for no benefit.
  * ========================================================================== */
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient, User } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
 import { resolveCoachTeamIdWithCookie } from '@/lib/golf/resolve-team-server';
 
@@ -82,10 +82,15 @@ export class CoachContextError extends Error {
  * program head running two teams gets the team they have actually toggled to
  * rather than whichever one sorts first.
  */
-export async function resolveCoachChatContext(sb: Sb): Promise<CoachChatContext> {
-  const {
-    data: { user },
-  } = await sb.auth.getUser();
+export async function resolveCoachChatContext(
+  sb: Sb,
+  /**
+   * The caller already asked the auth server for the user (the chat route does, to read the person's AI consent from the
+   * same answer): pass it, null included, and no second `getUser` is made.
+   */
+  opts?: { user: User | null },
+): Promise<CoachChatContext> {
+  const user = opts ? opts.user : (await sb.auth.getUser()).data.user;
   if (!user) throw new CoachContextError('Not signed in', 401);
 
   const { data: coach, error: coachError } = await sb

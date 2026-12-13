@@ -373,7 +373,7 @@ export function Bell() {
     if (!unsaved.length) return;
     const keys = new Set(unsaved.map(notificationKey));
     setItems((prev) => prev?.map((i) => (keys.has(notificationKey(i)) ? { ...i, read_at: null } : i)) ?? prev);
-    haptic('error');
+    // A read is implied by opening, not a write the person made: the toast says it, silently (Article XX).
     toast({
       tone: 'error',
       title: unsaved.length === 1 ? 'Couldn’t mark it read' : `Couldn’t mark ${unsaved.length} notifications read`,
@@ -438,7 +438,6 @@ export function Bell() {
       switchFailed(plan.team.name, TEAM_SWITCH_REFUSED['switching-not-permitted'] ?? 'You can’t switch teams here.');
       return;
     }
-    haptic('select');
     chTrail('bell open notification', { category: item.category });
     if (isUnread(item)) {
       const at = new Date().toISOString();
@@ -601,8 +600,7 @@ export function Bell() {
           }, 1500);
         }}
         onClick={() => {
-          // CH-1705: a tick as the bell opens; CH-1612: on the phone its sheet rises over a scrim; CH-1805: it is a dialog.
-          haptic('select');
+          // CH-1705: the bell opens silently (opening is not an outcome); CH-1612: on the phone its sheet rises over a scrim; CH-1805: it is a dialog.
           if (open) return close(false);
           chTrail('bell open');
           sw?.setOpen(false);

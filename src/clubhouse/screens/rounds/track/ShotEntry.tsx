@@ -526,8 +526,7 @@ function TapIn({ plan, pref, onTapIn }: { plan: TapInPlan; pref: DistancePrefere
         className="ch-btn ch-btn--ghost ch-btn--sm"
         aria-label={words.label}
         onClick={() => {
-          // CH-11705: a shot logged is the medium tap; CH-11710: success once the hole's save lands.
-          haptic('commit');
+          // CH-11710: one haptic, the success, once the hole's save lands (a commit before it would be a second).
           void onTapIn().then((saved) => {
             if (saved) haptic('success');
           });
@@ -570,8 +569,8 @@ export function UndoConfirm({ shots, saving, error, dispatch, onUndo }: { shots:
         )}
       </div>
       <Button data-ctl="CTL-P011-143" variant="ghost" onClick={() => dispatch({ type: 'HIDE_UNDO_CONFIRM' })}>Keep it</Button>
-      {/* CH-11707: removing a shot is a warning (a danger Button warns as it is pressed). */}
-      <Button data-ctl="CTL-P011-144" variant="danger" busy={saving} onClick={onUndo}>
+      {/* CH-11707: removing a shot is a warning, on this confirm. */}
+      <Button data-ctl="CTL-P011-144" variant="danger" feel="warning" busy={saving} onClick={onUndo}>
         {saving ? 'Undoing…' : 'Undo'}
       </Button>
     </div>

@@ -105,6 +105,8 @@ helm-vid/
 !ios/App/App/Assets.xcassets/LaunchWheel.imageset/*.png
 !ios/App/App/Assets.xcassets/LaunchBoat.imageset/*.png
 !ios/App/App/Assets.xcassets/LaunchWebMark.imageset/*.png
+# The app icon's Icon Composer layers (ios/App/App/AppIcon.icon) ship in the app.
+!ios/App/App/AppIcon.icon/Assets/*.png
 # QA visual audit packs (labeled screenshots + manifests).
 #
 # This read `!docs/qa/**/*.png` until 2026-08-31 — a blanket re-inclusion of

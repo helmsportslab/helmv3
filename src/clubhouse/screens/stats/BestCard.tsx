@@ -90,7 +90,6 @@ export function BestCardShare({ card }: { card: ChBestCard }) {
   }, [open, card]);
 
   const share = async () => {
-    haptic('press');
     const c = canvas.current;
     if (!c) return;
     try {

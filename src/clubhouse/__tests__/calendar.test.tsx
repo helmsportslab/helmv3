@@ -611,7 +611,7 @@ describe('Calendar · saves that fail', () => {
     const cancels = screen.getAllByRole('button', { name: 'Cancel' });
     await user.click(cancels[cancels.length - 1]!);
     await expectCode('CH-6503', /Discard this event\?/);
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
   });
 
   it("a class’s Compare schedules (coach) opens New event on the class’s day with only its player invited, so Find a time sets them side by side", async () => {
@@ -1519,6 +1519,8 @@ describe('Calendar · the failure toast’s Retry', () => {
     landed: () => Promise<void>;
   };
   const refreshed = () => waitFor(() => expect(router.refresh).toHaveBeenCalled());
+  /** The scenarios whose write is a confirmed destructive one: it lands with the warning (Article XX). */
+  const DESTRUCTIVE = new Set(['cancelling an event', 'removing busy time']);
   const scenarios: Scenario[] = [
     {
       name: 'publishing an event',
@@ -1687,12 +1689,13 @@ describe('Calendar · the failure toast’s Retry', () => {
       await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
       expect(write.mock.calls[1]).toEqual(write.mock.calls[0]);
       await screen.findByText(sc.done);
-      expect(hapticSpy).toHaveBeenCalledWith('success');
+      // A confirmed destructive write lands with the warning, not the success (Article XX).
+      expect(hapticSpy).toHaveBeenCalledWith(DESTRUCTIVE.has(sc.name) ? 'warning' : 'success');
       await sc.landed();
     });
   }
 
-  it('10703 offline, none of these writes is sent: the shell’s toast names what did not happen, the error haptic fires, and nothing moves on', async () => {
+  it('10703 offline, none of these writes is sent: the shell’s toast names what did not happen, the warning haptic fires, and nothing moves on', async () => {
     const line = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
     try {
       for (const sc of scenarios) {
@@ -1703,7 +1706,7 @@ describe('Calendar · the failure toast’s Retry', () => {
         const write = sc.write();
         await sc.drive(user);
         await expectCode('CH-1903', sc.failed);
-        expect([sc.name, write.mock.calls.length, hapticSpy.mock.calls.some(([kind]) => kind === 'error')]).toEqual([sc.name, 0, true]);
+        expect([sc.name, write.mock.calls.length, hapticSpy.mock.calls.some(([kind]) => kind === 'warning')]).toEqual([sc.name, 0, true]);
         sc.notYet();
         cleanup();
       }
@@ -2554,7 +2557,7 @@ describe('Calendar · changes that show at once, and changes that are kept', () 
       await screen.findByText(/Couldn’t remove Local rules: you’re offline/);
       expect(a.detachDocumentFromEvent).not.toHaveBeenCalled();
       expect(screen.getByText('Local rules')).toBeTruthy();
-      expect(hapticSpy).toHaveBeenLastCalledWith('error');
+      expect(hapticSpy).toHaveBeenLastCalledWith('warning');
       // Back online the remove lands; gone again, Undo sends nothing.
       line.mockReturnValue(true);
       await user.click(screen.getByRole('button', { name: 'Remove Local rules' }));
@@ -2598,7 +2601,7 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
     await expectCode('CH-6016', /Couldn’t restore Travel briefing/);
   });
 
-  it('CH-6506 CH-6017 Delete permanently asks first, with the warning haptic on the red button; it deletes, closes the panel and re-reads; a failed delete says so', async () => {
+  it('CH-6506 CH-6017 Delete permanently asks first, with the warning haptic when the confirmed delete lands; it deletes, closes the panel and re-reads; a failed delete says so', async () => {
     const user = userEvent.setup();
     a.deleteGolfEventPermanently.mockImplementationOnce(fail);
     wrap(cancelled(), { initialEvent: 'e9' });
@@ -2607,12 +2610,14 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
     expect(a.deleteGolfEventPermanently).not.toHaveBeenCalled();
     hapticSpy.mockClear();
     await user.click(screen.getByRole('button', { name: 'Delete permanently' }));
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     await expectCode('CH-6017', /Couldn’t delete Travel briefing/);
     expect(a.deleteGolfEventPermanently).toHaveBeenCalledWith('e9');
     a.deleteGolfEventPermanently.mockResolvedValue({ success: true });
     await user.click(screen.getByRole('button', { name: 'Delete permanently' }));
     await screen.findByText('Deleted · Travel briefing');
+    // The confirmed delete lands with the warning, not as the question opened or the key was pressed (Article XX).
+    expect(hapticSpy).toHaveBeenCalledWith('warning');
     expect(router.refresh).toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Travel briefing' })).toBeNull());
   });

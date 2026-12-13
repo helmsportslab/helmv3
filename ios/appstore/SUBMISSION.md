@@ -1,5 +1,9 @@
 # Helm Sports Labs — App Store submission package (v2.0, build 9)
 
+> **Build 11 (2026-12-13):** read `RELEASE_CANDIDATE_2.0-11.md` first. It
+> replaces §7 (privacy: location, and diagnostics are now linked), §8 (review
+> accounts and notes), §9 (age rating) and §10 (screenshots) below.
+
 > Build 9 (2026-08-26) supersedes build 8: iOS premium update — safe-area
 > fixes in round chrome (web layer, deploy before archive), portrait-only
 > lock, Dark/Tinted app icon variants, tab selection haptics. See

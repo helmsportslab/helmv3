@@ -283,7 +283,7 @@ export function TeamHub({
     },
     (p) => {
       const name = p.kind === 'ann' ? `“${p.a.title}”` : p.kind === 'task' ? p.t.title : p.kind === 'trip' ? p.t.name : p.f.title;
-      return { done: `Deleted ${name}`, failed: `Couldn’t delete ${name}`, code: 'CH-10009' };
+      return { done: `Deleted ${name}`, failed: `Couldn’t delete ${name}`, code: 'CH-10009', destructive: true };
     },
   );
 
@@ -356,11 +356,8 @@ export function TeamHub({
   const onConfirmDelete = () => {
     if (confirm) void remove.run(confirm);
   };
-  // CH-10702: the warning comes before the question.
-  const askDelete = (p: NonNullable<Pending>) => {
-    haptic('warning');
-    setConfirm(p);
-  };
+  // CH-10702: the question opens silent; the confirmed delete plays the warning as it lands (Article XX).
+  const askDelete = (p: NonNullable<Pending>) => setConfirm(p);
 
   const anns = useMemo(
     () => [...provAnns, ...data.announcements.rows.filter((a) => !gone.has(a.id)).map((a) => (edited.has(a.id) ? { ...a, ...edited.get(a.id) } : a))],

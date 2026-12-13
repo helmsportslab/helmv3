@@ -1,6 +1,6 @@
+import Capacitor
 import UIKit
 import WebKit
-import Capacitor
 
 /// Custom CAPBridgeViewController that monitors web navigation.
 /// If the user navigates away from /golf/ (e.g. back to the landing page),
@@ -52,8 +52,8 @@ class GolfBridgeViewController: CAPBridgeViewController {
     /// It is the AppCanvas colour asset (light and dark), which LaunchScreen.storyboard also uses, so the launch
     /// screen, native view and web view are one colour in both appearances. Which palette it holds (Fairway's
     /// `--fw-color-canvas` or Clubhouse's phone `--ch-bg-page`) is one switch, config/native-canvas.json, written by
-    /// scripts/native-canvas.mjs (A15); src/test/static/canvas-color-sync.test.ts pins it. The system background is only
-    /// a fallback in case the asset is missing.
+    /// scripts/native-canvas.mjs (A15); src/test/static/canvas-color-sync.test.ts pins it. The system background is
+    /// only a fallback in case the asset is missing.
     static let canvasColor: UIColor = UIColor(named: "AppCanvas") ?? .systemBackground
 
     /// App-local Capacitor plugins register here (the documented hook for
@@ -81,29 +81,30 @@ class GolfBridgeViewController: CAPBridgeViewController {
 
     /// Tells the page now, and installs the value for the next page load (a document-start script).
     private func applyReduceTransparency() {
-        let on = UIAccessibility.isReduceTransparencyEnabled
-        webView?.evaluateJavaScript(Self.reduceTransparencySource(on), completionHandler: nil)
-        guard installedReduceTransparency != on else { return }
-        replaceUserScript(marker: Self.reduceTransparencyMarker, source: Self.reduceTransparencySource(on))
-        installedReduceTransparency = on
+        let enabled = UIAccessibility.isReduceTransparencyEnabled
+        webView?.evaluateJavaScript(Self.reduceTransparencySource(enabled), completionHandler: nil)
+        guard installedReduceTransparency != enabled else { return }
+        replaceUserScript(marker: Self.reduceTransparencyMarker, source: Self.reduceTransparencySource(enabled))
+        installedReduceTransparency = enabled
     }
 
-    private static func reduceTransparencySource(_ on: Bool) -> String {
-        let set = on ? "setAttribute('data-reduce-transparency', '')" : "removeAttribute('data-reduce-transparency')"
+    private static func reduceTransparencySource(_ enabled: Bool) -> String {
+        let set =
+            enabled ? "setAttribute('data-reduce-transparency', '')" : "removeAttribute('data-reduce-transparency')"
         return "\(reduceTransparencyMarker) document.documentElement && document.documentElement.\(set);"
     }
 
     /// NA-9: as applyReduceTransparency, for Bold Text.
     private func applyBoldText() {
-        let on = UIAccessibility.isBoldTextEnabled
-        webView?.evaluateJavaScript(Self.boldTextSource(on), completionHandler: nil)
-        guard installedBoldText != on else { return }
-        replaceUserScript(marker: Self.boldTextMarker, source: Self.boldTextSource(on))
-        installedBoldText = on
+        let enabled = UIAccessibility.isBoldTextEnabled
+        webView?.evaluateJavaScript(Self.boldTextSource(enabled), completionHandler: nil)
+        guard installedBoldText != enabled else { return }
+        replaceUserScript(marker: Self.boldTextMarker, source: Self.boldTextSource(enabled))
+        installedBoldText = enabled
     }
 
-    private static func boldTextSource(_ on: Bool) -> String {
-        let set = on ? "setAttribute('data-bold-text', '')" : "removeAttribute('data-bold-text')"
+    private static func boldTextSource(_ enabled: Bool) -> String {
+        let set = enabled ? "setAttribute('data-bold-text', '')" : "removeAttribute('data-bold-text')"
         return "\(boldTextMarker) document.documentElement && document.documentElement.\(set);"
     }
 
@@ -130,12 +131,13 @@ class GolfBridgeViewController: CAPBridgeViewController {
     /// ours (Capacitor's bridge, the viewport fix) is put back in order.
     private func installSwipeFlagScript(_ nativeSwipe: Bool) {
         guard installedSwipeFlag != nativeSwipe, webView != nil else { return }
-        replaceUserScript(marker: Self.swipeFlagMarker, source: "\(Self.swipeFlagMarker) window.__helmNativeSwipe = \(nativeSwipe);")
+        let source = "\(Self.swipeFlagMarker) window.__helmNativeSwipe = \(nativeSwipe);"
+        replaceUserScript(marker: Self.swipeFlagMarker, source: source)
         installedSwipeFlag = nativeSwipe
     }
 
-    /// Replaces the document-start script that starts with `marker`. WKUserContentController cannot remove one script, so
-    /// every other script (Capacitor's bridge, the viewport fix, the other flag) is put back in order.
+    /// Replaces the document-start script that starts with `marker`. WKUserContentController cannot remove one
+    /// script, so every other script (Capacitor's bridge, the viewport fix, the other flag) is put back in order.
     private func replaceUserScript(marker: String, source: String) {
         guard let controller = webView?.configuration.userContentController else { return }
         let kept = controller.userScripts.filter { !$0.source.hasPrefix(marker) }
@@ -183,39 +185,67 @@ class GolfBridgeViewController: CAPBridgeViewController {
         clearWebCacheIfBuildChanged()
 
         if let webView = webView {
-            webView.translatesAutoresizingMaskIntoConstraints = false
-            webView.scrollView.contentInsetAdjustmentBehavior = .never
+            fillScreen(with: webView)
+            addViewportFit(to: webView)
+        }
 
-            // Remove Capacitor's default constraints
-            for constraint in view.constraints {
-                if constraint.firstItem === webView || constraint.secondItem === webView {
-                    view.removeConstraint(constraint)
-                }
+        // The launch overlay, over the web view, before the first frame (a cold launch only: this runs once).
+        let overlay = HelmLaunchOverlay(in: view, above: webView)
+        overlay.onGone = { [weak self] in self?.launchOverlay = nil }
+        launchOverlay = overlay
+
+        observeLoading()
+        observeURL()
+
+        #if DEBUG
+            enableWebInspector()
+            applyUITestLaunchValues()
+        #endif
+    }
+
+    private func fillScreen(with webView: WKWebView) {
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+
+        // Remove Capacitor's default constraints
+        for constraint in view.constraints {
+            if constraint.firstItem === webView || constraint.secondItem === webView {
+                view.removeConstraint(constraint)
             }
+        }
 
-            // Edge-to-edge so backgrounds (sidebar, modals) fill the whole screen
-            NSLayoutConstraint.activate([
-                webView.topAnchor.constraint(equalTo: view.topAnchor),
-                webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-                webView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
-            ])
+        // Edge-to-edge so backgrounds (sidebar, modals) fill the whole screen
+        NSLayoutConstraint.activate([
+            webView.topAnchor.constraint(equalTo: view.topAnchor),
+            webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        ])
 
-            // Same canvas as the launch screen and the page, light and dark,
-            // so a cold start has no colour step (and no flash in dark mode).
-            let canvas = Self.canvasColor
-            view.backgroundColor = canvas
-            webView.isOpaque = false
-            webView.backgroundColor = canvas
-            webView.scrollView.backgroundColor = canvas
+        // Same canvas as the launch screen and the page, light and dark,
+        // so a cold start has no colour step (and no flash in dark mode).
+        let canvas = Self.canvasColor
+        view.backgroundColor = canvas
+        webView.isOpaque = false
+        webView.backgroundColor = canvas
+        webView.scrollView.backgroundColor = canvas
 
-            // Inject viewport-fit=cover as a safety net if the HTML is missing it.
-            // We intentionally do NOT inject body-level safe-area padding: the web
-            // code already handles env(safe-area-inset-*) at the component level
-            // (mobile page header, bottom nav, sidebar). Injecting body padding
-            // here caused double-padding at the top and pushed content ~120px
-            // below the Dynamic Island on notched iPhones.
-            let script = """
+        // iOS 26 draws a scroll edge effect under the status bar: a blur, and with Reduce Transparency on, an opaque
+        // fill in the canvas colour that covered the page's green bar and left the clock white on linen. The page
+        // paints its own bar under the status bar, so the effect is off.
+        if #available(iOS 26.0, *) {
+            webView.scrollView.topEdgeEffect.isHidden = true
+        }
+    }
+
+    private func addViewportFit(to webView: WKWebView) {
+        // Inject viewport-fit=cover as a safety net if the HTML is missing it.
+        // We intentionally do NOT inject body-level safe-area padding: the web
+        // code already handles env(safe-area-inset-*) at the component level
+        // (mobile page header, bottom nav, sidebar). Injecting body padding
+        // here caused double-padding at the top and pushed content ~120px
+        // below the Dynamic Island on notched iPhones.
+        let script = """
             (function() {
                 var meta = document.querySelector('meta[name="viewport"]');
                 if (meta) {
@@ -231,15 +261,11 @@ class GolfBridgeViewController: CAPBridgeViewController {
                 }
             })();
             """
-            let userScript = WKUserScript(source: script, injectionTime: .atDocumentEnd, forMainFrameOnly: false)
-            webView.configuration.userContentController.addUserScript(userScript)
-        }
+        let userScript = WKUserScript(source: script, injectionTime: .atDocumentEnd, forMainFrameOnly: false)
+        webView.configuration.userContentController.addUserScript(userScript)
+    }
 
-        // The launch overlay, over the web view, before the first frame (a cold launch only: this runs once).
-        let overlay = HelmLaunchOverlay(in: view, above: webView)
-        overlay.onGone = { [weak self] in self?.launchOverlay = nil }
-        launchOverlay = overlay
-
+    private func observeLoading() {
         // A main-frame load starting or finishing drops the page's swipe claim
         // (the native swipe comes back on). When it finishes, the new page is
         // asked to claim again if a pushed screen is up.
@@ -254,44 +280,49 @@ class GolfBridgeViewController: CAPBridgeViewController {
                     completionHandler: nil)
             }
         }
+    }
 
+    private func observeURL() {
         // Observe the web view's URL to detect navigation away from /golf/
         urlObservation = webView?.observe(\.url, options: [.new]) { [weak self] _, change in
             guard let url = change.newValue??.absoluteString else { return }
+            self?.webViewDidMove(to: url)
+        }
+    }
 
-            // Clubhouse renders only under /golf/: anywhere else the page cannot
-            // hold the swipe, so the native one comes back.
-            if !url.contains("/golf/") && self?.webHandlesSwipe == true {
-                self?.setWebHandlesSwipe(false)
-            }
+    private func webViewDidMove(to url: String) {
+        // Clubhouse renders only under /golf/: anywhere else the page cannot
+        // hold the swipe, so the native one comes back.
+        if !url.contains("/golf/") && webHandlesSwipe == true {
+            setWebHandlesSwipe(false)
+        }
 
-            // pushState navigations update `url` too, so this follows the SPA.
-            let tracking = Self.isTrackingRoute(url)
-            if tracking != self?.onTrackingRoute {
-                self?.onTrackingRoute = tracking
-                self?.applySwipeBack()
-            }
+        // pushState navigations update `url` too, so this follows the SPA.
+        let tracking = Self.isTrackingRoute(url)
+        if tracking != onTrackingRoute {
+            onTrackingRoute = tracking
+            applySwipeBack()
+        }
 
-            // If the URL is NOT a /golf/ page (e.g. landing page "/", "/products", etc.)
-            // then go back to sign-in (onNavigateAway)
-            let isGolfPage = url.contains("/golf/")
-            let isAboutPage = url.contains("/about") || url.contains("/privacy") || url.contains("/terms")
+        // If the URL is NOT a /golf/ page (e.g. landing page "/", "/products", etc.)
+        // then go back to sign-in (onNavigateAway)
+        let isGolfPage = url.contains("/golf/")
+        let isAboutPage = url.contains("/about") || url.contains("/privacy") || url.contains("/terms")
 
-            // The bundled offline page (capacitor.config errorPath, served from the app's own
-            // origin) is not "leaving golf". Treating it as such reloaded the online sign-in,
-            // which failed offline and landed back here: a reload loop on an offline cold start.
-            // offline.html retries on its own when the connection returns.
-            if Self.isBundledPage(url) {
-                // The offline page never talks to the launch overlay: it fades once the hold is over.
-                self?.launchOverlay?.fallback()
-                return
-            }
+        // The bundled offline page (capacitor.config errorPath, served from the app's own
+        // origin) is not "leaving golf". Treating it as such reloaded the online sign-in,
+        // which failed offline and landed back here: a reload loop on an offline cold start.
+        // offline.html retries on its own when the connection returns.
+        if Self.isBundledPage(url) {
+            // The offline page never talks to the launch overlay: it fades once the hold is over.
+            launchOverlay?.fallback()
+            return
+        }
 
-            if !isGolfPage && !isAboutPage && !url.isEmpty {
-                // Small delay to let the navigation settle, then go back to native
-                DispatchQueue.main.async {
-                    self?.onNavigateAway?()
-                }
+        if !isGolfPage && !isAboutPage && !url.isEmpty {
+            // Small delay to let the navigation settle, then go back to native
+            DispatchQueue.main.async { [weak self] in
+                self?.onNavigateAway?()
             }
         }
     }
@@ -342,7 +373,7 @@ public class HelmAppearancePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "HelmAppearancePlugin"
     public let jsName = "HelmAppearance"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "setStyle", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setStyle", returnType: CAPPluginReturnPromise)
     ]
 
     @objc func setStyle(_ call: CAPPluginCall) {

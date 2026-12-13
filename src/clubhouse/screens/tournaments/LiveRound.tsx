@@ -599,7 +599,6 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
       if (!checked.ok) {
         setErrors(checked.errors);
         setTouched(true);
-        haptic('warning');
         return { success: false as const, error: 'busy' };
       }
       const res = await enterTournamentScore(data.round.roundEventId, lane.playerId, checked.input);

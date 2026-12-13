@@ -74,6 +74,6 @@ describe('31590 ROS-7 · when the player’s roster was read', () => {
   it('shows "Updated" under the team’s name on the phone', () => {
     const data: ChPlayerRoster = { ...PREVIEW_PLAYER_ROSTER, renderedAt: '2026-12-03T21:52:00.000Z', clock: { tz: 'America/New_York', day: '2026-12-03' } };
     render(<TeamRosterPhoneCrh data={data} onRetry={() => {}} />);
-    expect(screen.getByText('· Updated 4:52 PM', { exact: false }).textContent).toBe(' · Updated 4:52 PM');
+    expect(screen.getByText('· Updated 4:52 PM', { exact: false }).textContent).toBe('\u00a0· Updated 4:52 PM');
   });
 });
