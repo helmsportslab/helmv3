@@ -206,7 +206,7 @@ export function ClubhouseFrame({
               <ToastProvider scope={userData.teamId ?? ''}>
                 <CrumbProvider>
                   {/* CoachHelm's consent gate (App Store 5.1.2(i)): every chat below asks it before anything goes to Anthropic. */}
-                  <CoachHelmConsentProvider initial={shell.aiConsent ?? null} role={role}>
+                  <CoachHelmConsentProvider initial={shell.aiConsent ?? null} viewer={role}>
                   <QuickChatProvider plans pathname={pathname} search={search} enabled={shell.askAvailable ?? false}>
                     <DockProvider>
                       {/* The first Tab on any page: jump past the navigation to the page itself (CH-1607: it slides into view).

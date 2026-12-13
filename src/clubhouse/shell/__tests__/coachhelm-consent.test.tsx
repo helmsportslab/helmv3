@@ -40,7 +40,7 @@ function Asker() {
 const tree = (opts: { initial?: 'granted' | 'declined' | null; role?: 'coach' | 'player'; save: (s: 'granted' | 'declined') => Promise<boolean> }) => (
   <div className="ch-root" data-ui="clubhouse">
     <ToastProvider scope="t">
-      <CoachHelmConsentProvider initial={opts.initial ?? null} role={opts.role ?? 'coach'} save={opts.save}>
+      <CoachHelmConsentProvider initial={opts.initial ?? null} viewer={opts.role ?? 'coach'} save={opts.save}>
         <Asker />
         <PrivacyCard />
       </CoachHelmConsentProvider>
@@ -180,7 +180,7 @@ describe('Settings › Account › Privacy on the phone', () => {
   const phoneTree = (initial: 'granted' | 'declined' | null) => (
     <div className="ch-root" data-ui="clubhouse">
       <ToastProvider scope="t">
-        <CoachHelmConsentProvider initial={initial} role="player" save={save}>
+        <CoachHelmConsentProvider initial={initial} viewer="player" save={save}>
           <Asker />
           <PrivacyGroup />
         </CoachHelmConsentProvider>

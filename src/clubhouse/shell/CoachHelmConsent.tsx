@@ -28,7 +28,7 @@ export const CONSENT_SENDS: Record<'coach' | 'player', readonly string[]> = {
  * The consent sheet (App Store 5.1.2(i)): names Anthropic, says what is sent and why, links the privacy policy, and
  * offers Not now and Allow. Nothing is sent to Anthropic before Allow. The preview draws it open.
  */
-export function CoachHelmConsentSheet({ open, role, saving, failed, onAllow, onNotNow }: { open: boolean; role: 'coach' | 'player'; saving: boolean; failed: boolean; onAllow: () => void; onNotNow: () => void }) {
+export function CoachHelmConsentSheet({ open, viewer, saving, failed, onAllow, onNotNow }: { open: boolean; viewer: 'coach' | 'player'; saving: boolean; failed: boolean; onAllow: () => void; onNotNow: () => void }) {
   return (
     <Modal
       open={open}
@@ -51,7 +51,7 @@ export function CoachHelmConsentSheet({ open, role, saving, failed, onAllow, onN
       }
     >
       <ul className="ch-consent__list">
-        {CONSENT_SENDS[role].map((line) => (
+        {CONSENT_SENDS[viewer].map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>
@@ -89,7 +89,7 @@ async function saveChoice(status: AiConsentStatus): Promise<boolean> {
  * all send through `useCoachHelmChat`, which asks `ensure()` first. The sheet opens only when someone who has not allowed
  * it sends something, never on its own. `initial` is the stored choice as the dashboard layout read it.
  */
-export function CoachHelmConsentProvider({ initial, role, children, save = saveChoice }: { initial: AiConsentStatus | null; role: 'coach' | 'player'; children: ReactNode; save?: (status: AiConsentStatus) => Promise<boolean> }) {
+export function CoachHelmConsentProvider({ initial, viewer, children, save = saveChoice }: { initial: AiConsentStatus | null; viewer: 'coach' | 'player'; children: ReactNode; save?: (status: AiConsentStatus) => Promise<boolean> }) {
   const [status, setStatusState] = useState<AiConsentStatus | null>(initial);
   const current = useRef<AiConsentStatus | null>(initial);
   const setStatus = useCallback((next: AiConsentStatus | null) => {
@@ -181,7 +181,7 @@ export function CoachHelmConsentProvider({ initial, role, children, save = saveC
   return (
     <CoachHelmConsentContext.Provider value={gate}>
       {children}
-      <CoachHelmConsentSheet open={open} role={role} saving={saving} failed={failed} onAllow={() => void allow()} onNotNow={notNow} />
+      <CoachHelmConsentSheet open={open} viewer={viewer} saving={saving} failed={failed} onAllow={() => void allow()} onNotNow={notNow} />
     </CoachHelmConsentContext.Provider>
   );
 }
