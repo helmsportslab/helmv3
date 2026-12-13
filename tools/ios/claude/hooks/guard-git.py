@@ -81,8 +81,8 @@ def check_merge(args):
             capture_output=True, text=True, timeout=20, check=True,
         ).stdout
         pr = json.loads(out)
-    except Exception:
-        raise Refused(f"could not read the branch of PR {numbers[0]}")
+    except (subprocess.SubprocessError, OSError, ValueError) as err:
+        raise Refused(f"could not read the branch of PR {numbers[0]}") from err
     if pr.get("isCrossRepository") is not False or not str(pr.get("headRefName", "")).startswith("agent/"):
         raise Refused(f"PR {numbers[0]} is not an agent/* branch of this repository")
 
