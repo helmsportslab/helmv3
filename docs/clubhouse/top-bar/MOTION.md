@@ -1,6 +1,7 @@
 # Top bar: motion
 
-Tokens are in `components/tokens-proposed.css`. Animations off (the app setting) behaves like Reduce Motion.
+Tokens are in `components/tokens-proposed.css`. Animations off (the app setting)
+behaves like Reduce Motion.
 
 | Moment | Motion | Token |
 | --- | --- | --- |
@@ -14,9 +15,11 @@ Tokens are in `components/tokens-proposed.css`. Animations off (the app setting)
 
 ## Reduce Motion
 
-Glass fades in and out over 150ms with no move or scale. The page blur appears at once with the fade. Bell cards
+Glass fades in and out over 150ms with no move or scale. The page blur appears
+at once with the fade. Bell cards
 cross-fade. The caret does not blink. Spinners turn at a third of the speed.
 
 ## Reduce Transparency
 
-The panel is solid (light #faf8f1, dark #202823), the page is dimmed with a 50% scrim and not blurred.
+The panel is solid (light #faf8f1, dark #202823), the page is dimmed with a 50%
+scrim and not blurred.

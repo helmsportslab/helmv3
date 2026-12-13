@@ -1,7 +1,9 @@
 # Rendered frames
 
-All rendered in WebKit from the Clubhouse preview routes (coach Maya Reyes, Varsity, Demo University Golf fixtures).
-Sample content in the search results and the CoachHelm card is invented for the design (OPEN-DECISIONS #4).
+All rendered in WebKit from the Clubhouse preview routes (coach Maya Reyes,
+Varsity, Demo University Golf fixtures).
+Sample content in the search results and the CoachHelm card is invented for the
+design (OPEN-DECISIONS #4).
 
 | File | What it shows |
 | --- | --- |
@@ -22,5 +24,6 @@ Sample content in the search results and the CoachHelm card is invented for the 
 | `i-roster.jpg` | iPhone Roster: the invite action stays outside the groups. |
 | `i-menu.jpg` | iPhone with the section menu open (unchanged). |
 
-The small dark square in the bottom-left corner of the glass frames comes from the render rig (a leftover
+The small dark square in the bottom-left corner of the glass frames comes from
+the render rig (a leftover
 dev overlay under the blur), not from the design.

@@ -1,7 +1,9 @@
 # Top bar: content and behaviour spec
 
-Desktop is 820px and up (sidebar showing). iPhone is below 820px. Exact copy for every glass state lives in
-`prototype/img6/panels.js` (the functions `search()` and `bell()`); this file says what each piece is for and the
+Desktop is 820px and up (sidebar showing). iPhone is below 820px. Exact copy for
+every glass state lives in
+`prototype/img6/panels.js` (the functions `search()` and `bell()`); this file
+says what each piece is for and the
 rules behind it.
 
 ## 1. Desktop at rest: Team switcher (option 2)
@@ -18,7 +20,8 @@ rules behind it.
 
 ## 2. iPhone at rest: Two groups
 
-Tab roots only (`data-phone='root'` and `'start'`). Pushed screens keep their back button.
+Tab roots only (`data-phone='root'` and `'start'`). Pushed screens keep their
+back button.
 
 | Group | Contents, left to right | Rule |
 | --- | --- | --- |
@@ -27,12 +30,14 @@ Tab roots only (`data-phone='root'` and `'start'`). Pushed screens keep their ba
 | Trail group (right) | CoachHelm, Bell | One capsule, same build. The Bell's badge sits on the Bell, inside the group. |
 | Page action | e.g. Roster's invite button | Stays outside the groups, at its own place, so the groups always mean the same thing on every screen. |
 
-Each button is at least 44 x 44pt. The tabs, the section menu and its motion are unchanged.
+Each button is at least 44 x 44pt. The tabs, the section menu and its motion are
+unchanged.
 
 ## 3. Glass search (desktop)
 
 Opened by the field or ⌘K. 640px wide, top of the panel 14px under the top
-bar, centred on the canvas column (not the window), so it lines up with the field it came from.
+bar, centred on the canvas column (not the window), so it lines up with the
+field it came from.
 
 | State | When | What shows |
 | --- | --- | --- |
@@ -42,12 +47,14 @@ bar, centred on the canvas column (not the window), so it lines up with the fiel
 | No match | Nothing found | "Check the spelling, or ask CoachHelm about it." with Ask about "…" as the selected row. Never an empty panel. |
 | Loading | A slow source (rounds, events) | Rows found so far show; the slow group shows a small spinner and two skeleton rows. The field never blocks. |
 
-Footer: "↑↓ to move, ↵ to open, Tab ask CoachHelm". Esc closes. Enter opens the selected row. Tab sends the query to
+Footer: "↑↓ to move, ↵ to open, Tab ask CoachHelm". Esc closes. Enter opens the
+selected row. Tab sends the query to
 CoachHelm. The selected row is one calm fill with a hairline, no colour flash.
 
 ## 4. Glass notifications (desktop)
 
-Opened by the Bell. 420px wide, its top-right under the Bell; the Bell itself stays sharp above the blur as a glass
+Opened by the Bell. 420px wide, its top-right under the Bell; the Bell itself
+stays sharp above the blur as a glass
 button with its badge, so the person sees what they clicked.
 
 Same model as the phone Bell (one at a time, the queue built on 2026-12-12):
@@ -63,18 +70,25 @@ Same model as the phone Bell (one at a time, the queue built on 2026-12-12):
 
 ## 5. The glass itself
 
-- The app behind is blurred 18px, saturated 1.08 and scaled 1.015, then dimmed with a 24% green scrim (44% black in
-  dark). Done by adding `.chg-blurred` to the app root, so it works where `backdrop-filter` does not paint.
+- The app behind is blurred 18px, saturated 1.08 and scaled 1.015, then dimmed
+  with a 24% green scrim (44% black in
+  dark). Done by adding `.chg-blurred` to the app root, so it works where
+  `backdrop-filter` does not paint.
   `backdrop-filter` on the panel is kept as an enhancement.
-- The panel is about 80% opaque warm white (dark: 80% deep green-grey), radius 20, a 0.5px rim, a 1px light top
+- The panel is about 80% opaque warm white (dark: 80% deep green-grey), radius
+  20, a 0.5px rim, a 1px light top
   edge and two soft shadows. No gradient sheen, no moving highlight.
-- Only one overlay at a time. Opening search closes the Bell and the other way round.
-- Clicking the blurred page closes the panel and does nothing else (the click does not reach the page).
+- Only one overlay at a time. Opening search closes the Bell and the other way
+  round.
+- Clicking the blurred page closes the panel and does nothing else (the click
+  does not reach the page).
 
 ## 6. Contrast
 
-Measured against the worst case, the panel over the dark green frame (light glass resolves to about #d5dad1, dark to
-about #19211c). Ordinary page backgrounds are lighter in light mode and give more.
+Measured against the worst case, the panel over the dark green frame (light
+glass resolves to about #d5dad1, dark to
+about #19211c). Ordinary page backgrounds are lighter in light mode and give
+more.
 
 | Pair | Ratio |
 | --- | --- |
@@ -89,5 +103,6 @@ about #19211c). Ordinary page backgrounds are lighter in light mode and give mor
 | Cream on the green button, dark #276842 | 6.0 : 1 (was 4.7 with #2f7a4e, changed) |
 | Brass Glyph on the frame green | 6.6 : 1 |
 
-All pass WCAG AA. Meta text is under the 7:1 phone body stretch goal, which applies to phone body text, not desktop
+All pass WCAG AA. Meta text is under the 7:1 phone body stretch goal, which
+applies to phone body text, not desktop
 meta lines.
