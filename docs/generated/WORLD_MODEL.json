@@ -7062,6 +7062,16 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/admin/__tests__/rca-redaction.test.ts",
+          "anchor": "src/lib/admin/rca"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/admin/__tests__/rca-redaction.test.ts",
+          "anchor": "src/lib/admin/ensemble/verification-ensemble"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/admin/__tests__/rca-run.test.ts",
           "anchor": "src/lib/admin/rca-run"
         },
@@ -9413,6 +9423,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/admin/ensemble/verification-ensemble.ts",
+          "anchor": "src/lib/admin/redact-diagnostic-text"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/admin/rca-run.ts",
           "anchor": "src/lib/supabase/admin"
         },
@@ -9425,6 +9440,11 @@
           "kind": "import_graph",
           "path": "src/lib/admin/rca.ts",
           "anchor": "src/lib/admin/provider-fault"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/admin/rca.ts",
+          "anchor": "src/lib/admin/redact-diagnostic-text"
         },
         {
           "kind": "import_graph",
@@ -13744,6 +13764,23 @@
     },
     {
       "source": "calendar_events",
+      "target": "coachhelm_ai",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/schedule-image.ts",
+          "anchor": "src/lib/coachhelm/ai-consent-server"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/schedule-image.ts",
+          "anchor": "src/lib/coachhelm/ai-consent"
+        }
+      ]
+    },
+    {
+      "source": "calendar_events",
       "target": "components:src/clubhouse/data/classes-shape.ts",
       "kind": "feature_component",
       "evidence": [
@@ -15886,6 +15923,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/v3/intent.ts",
           "anchor": "src/lib/admin/observed-action"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/ai-consent-admin.ts",
+          "anchor": "src/lib/supabase/admin"
         },
         {
           "kind": "import_graph",
@@ -18947,12 +18989,22 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/round-recap.ts",
+          "anchor": "src/lib/coachhelm/ai-consent-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/round-recap.ts",
           "anchor": "src/lib/coachhelm/round-single-flight-lock"
         },
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/round-review-narrative.ts",
           "anchor": "src/lib/coachhelm/round-single-flight-lock"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/round-review-narrative.ts",
+          "anchor": "src/lib/coachhelm/ai-consent-admin"
         },
         {
           "kind": "import_graph",
@@ -22751,6 +22803,16 @@
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/lifecycle/contradiction.ts",
           "anchor": "src/lib/coachhelm/tone-derivation"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/llm/__tests__/compose-consent.test.ts",
+          "anchor": "src/lib/coachhelm/ai-consent"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/llm/compose.ts",
+          "anchor": "src/lib/coachhelm/ai-consent-admin"
         },
         {
           "kind": "import_graph",

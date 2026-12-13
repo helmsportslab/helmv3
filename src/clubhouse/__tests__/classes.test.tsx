@@ -3,6 +3,7 @@ import { accessibleName, expectLabelInName } from './label-in-name';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CoachHelmConsentContext, type CoachHelmConsentGate } from '@/hooks/coachhelm/coachhelm-consent';
 
 /** Classes (P012): every numbered state in docs/clubhouse/catalog/classes.md, found by its number. */
 
@@ -2018,6 +2019,57 @@ describe('Classes, import', () => {
     fireEvent.drop(zone, { dataTransfer: { files: [file] } });
     await waitFor(() => expect(w.read).toHaveBeenCalledWith({ kind: 'file', file }));
     expect(await reviewArrived()).toBeTruthy();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// AI consent (App Store 5.1.2(i))
+// ---------------------------------------------------------------------------
+
+describe('Classes, AI consent', () => {
+  /** The page inside the shell's consent gate, answering as told. */
+  function showGated(answer: boolean, over: Partial<ChClassesWrites> = {}) {
+    const writes = fakeWrites(over);
+    const gate: CoachHelmConsentGate = { status: null, ensure: vi.fn(async () => answer), forget: vi.fn(), review: vi.fn(), withdraw: vi.fn(async () => true) };
+    render(
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <CoachHelmConsentContext.Provider value={gate}>
+            <div className="ch-root" data-ui="clubhouse">
+              <ClassesView data={PREVIEW_CLASSES} writes={writes} />
+            </div>
+          </CoachHelmConsentContext.Provider>
+        </ToastProvider>
+      </LazyMotion>,
+    );
+    return { writes, gate };
+  }
+
+  it('CH-12205 a screenshot asks first: Not now reads nothing and says so; Try again asks again; text and PDF never ask', async () => {
+    const user = userEvent.setup();
+    const { writes, gate } = showGated(false);
+    await openImport(user);
+    chooseFile('week.png', 'image/png');
+    await expectCode('CH-12205', /Not read.*CoachHelm needs your permission before it shares a file with Anthropic\./);
+    expect(gate.ensure).toHaveBeenCalledTimes(1);
+    expect(writes.read).not.toHaveBeenCalled();
+    await user.click(inSheet().getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(gate.ensure).toHaveBeenCalledTimes(2));
+    expect(writes.read).not.toHaveBeenCalled();
+    await user.click(inSheet().getByRole('button', { name: 'Paste text instead' }));
+    await pasteAndRead(user);
+    await waitFor(() => expect(writes.read).toHaveBeenCalledTimes(1));
+    expect(gate.ensure).toHaveBeenCalledTimes(2);
+  });
+
+  it('CH-12205 with a grant the screenshot is read; a server refusal forgets the grant so the next try asks', async () => {
+    const user = userEvent.setup();
+    const { writes, gate } = showGated(true, { read: vi.fn(async () => ({ ok: false as const, kind: 'consent' as const, message: 'Not read. CoachHelm needs your permission before it shares a file with Anthropic.' })) });
+    await openImport(user);
+    const file = chooseFile('week.png', 'image/png');
+    await waitFor(() => expect(writes.read).toHaveBeenCalledWith({ kind: 'file', file }));
+    await expectCode('CH-12205', /Not read/);
+    expect(gate.forget).toHaveBeenCalledTimes(1);
   });
 });
 

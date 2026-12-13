@@ -18,6 +18,7 @@ import { tagClubhouseRequest } from '@/clubhouse/gate';
 import { ClubhouseShell } from '@/clubhouse/shell/ClubhouseShell';
 import { SplashHide } from '@/clubhouse/shell/SplashHide';
 import { loadClubhouseShell } from '@/clubhouse/data/shell';
+import { aiConsentState } from '@/lib/coachhelm/ai-consent';
 import { clockHint, phoneHint, railHint } from '@/clubhouse/lib/phone-hint';
 import { chLogServer } from '@/clubhouse/lib/track-server';
 
@@ -327,12 +328,14 @@ export default async function GolfDashboardLayout({
   // The shared golf demo coach, as the middleware tells it (the demo gate's user_metadata.is_demo, else the demo email):
   // only this session gets the demo's pricing nudge. A real account that opened a demo link earlier in the tab is not one.
   const demo = isDemoMetadataUser(shellUser) || isDemoCoachEmail(shellUser?.email);
+  // CoachHelm's consent (App Store 5.1.2(i)): where the shell's consent gate starts. The chat route re-reads it on every request.
+  const aiConsent = aiConsentState(shellUser?.user_metadata);
   return (
     <>
       {/* A15: the app's splash comes down on the first painted frame, not after hydration. */}
       <SplashHide />
       {/* The demo session rides in the shell's data: the frame is drawn on the client, the session is read here. */}
-      <ClubhouseShell userData={userData} shell={{ ...shell, ...(demo ? { demo: true } : {}) }} phone={phone} folded={folded} clock={clock}>
+      <ClubhouseShell userData={userData} shell={{ ...shell, aiConsent, ...(demo ? { demo: true } : {}) }} phone={phone} folded={folded} clock={clock}>
         {children}
       </ClubhouseShell>
     </>

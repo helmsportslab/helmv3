@@ -17162,6 +17162,17 @@
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
   {
+    "id": 120623,
+    "page": "P012",
+    "category": 6,
+    "item": 23,
+    "name": "A_SCREENSHOT_IS_CHOSEN_BY_SOMEONE_WHO",
+    "chCode": "CH-12205",
+    "meaning": "A screenshot is chosen by someone who hasn't allowed CoachHelm to share with Anthropic, and they choose Not now in the consent sheet (or the reader refuses for want of a grant)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
     "id": 120701,
     "page": "P012",
     "category": 7,

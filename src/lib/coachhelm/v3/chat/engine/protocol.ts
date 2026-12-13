@@ -51,9 +51,10 @@ export type ChatTurnStatus = 'complete' | 'awaiting_decision' | 'failed' | 'stop
  * `card_retry` and `card_gone` on an `error` event, and `budget`, `off`, `rate`, `signed_out` and `gone` in a refused
  * request's JSON body (`{ error, kind }`). `offline` and `lost` (a dropped connection) are the browser's own, set by
  * the hook. `declined` is never an error: a turn the model declined is a complete turn whose `data-turn-meta` part
- * says `declined: true`.
+ * says `declined: true`. `consent`: the person has not allowed CoachHelm to send their data to Anthropic, either
+ * refused by the server (403) or answered Not now in the browser's consent sheet; nothing was sent.
  */
-export const CHAT_ERROR_KINDS = ['offline', 'lost', 'model', 'declined', 'truncated', 'budget', 'off', 'rate', 'signed_out', 'gone', 'card_retry', 'card_gone'] as const;
+export const CHAT_ERROR_KINDS = ['offline', 'lost', 'model', 'declined', 'truncated', 'budget', 'off', 'rate', 'signed_out', 'gone', 'card_retry', 'card_gone', 'consent'] as const;
 export type ChatErrorKind = (typeof CHAT_ERROR_KINDS)[number];
 export const isChatErrorKind = (value: unknown): value is ChatErrorKind => typeof value === 'string' && (CHAT_ERROR_KINDS as readonly string[]).includes(value);
 

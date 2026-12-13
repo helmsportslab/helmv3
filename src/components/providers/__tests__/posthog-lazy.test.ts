@@ -64,6 +64,9 @@ describe('createPostHogLoader', () => {
       capture_pageview: false,
       capture_pageleave: true,
       persistence: 'localStorage+cookie',
+      // Security review of #2988 (M1): no session recording anywhere, and autocapture without the text on screen.
+      disable_session_recording: true,
+      mask_all_text: true,
     });
   });
 

@@ -63,7 +63,10 @@ export interface ClientSentryOptions {
   tracesSampleRate: number;
   dataCollection: BrowserOptions['dataCollection'];
   traceLifecycle: 'static';
-  /** UNCHANGED — 100% of sessions with an error are always captured. */
+  /**
+   * UNCHANGED on the web — 100% of sessions with an error are always captured. 0 in the iOS app (`nativeApp`): no
+   * session replay there at all (App Store 5.1.2; the app's screens carry team messages and player data).
+   */
   replaysOnErrorSampleRate: number;
   replaysSessionSampleRate: number;
   /**
@@ -217,7 +220,10 @@ export const CLIENT_IGNORE_ERRORS: (string | RegExp)[] = [
 export function buildClientSentryOptions(
   env: ClientSentryOptionsEnv,
   hostname?: string,
+  /** `nativeApp`: the page is the iOS app's web view (`isNativeAppBrowser`). Both replay rates are then 0. */
+  context: { nativeApp?: boolean } = {},
 ): ClientSentryOptions {
+  const nativeApp = context.nativeApp === true;
   const isDev = env.NODE_ENV === 'development';
   const dsn = env.NEXT_PUBLIC_SENTRY_DSN?.trim() || env.SENTRY_DSN?.trim();
   const release = env.NEXT_PUBLIC_SENTRY_RELEASE || env.VERCEL_GIT_COMMIT_SHA;
@@ -254,11 +260,10 @@ export function buildClientSentryOptions(
     // Keep the v10 transaction model: the Clubhouse INP/LCP monitors and the custom dashboards query transaction
     // names and ops that span streaming renames. Move to 'stream' together with those queries.
     traceLifecycle: 'static',
-    replaysOnErrorSampleRate: 1.0,
-    replaysSessionSampleRate: parseSampleRateEnv(
-      env.NEXT_PUBLIC_SENTRY_REPLAY_SESSION_SAMPLE_RATE,
-      isDev ? 0 : 0.1,
-    ),
+    replaysOnErrorSampleRate: nativeApp ? 0 : 1.0,
+    replaysSessionSampleRate: nativeApp
+      ? 0
+      : parseSampleRateEnv(env.NEXT_PUBLIC_SENTRY_REPLAY_SESSION_SAMPLE_RATE, isDev ? 0 : 0.1),
     profileSessionSampleRate: parseSampleRateEnv(
       env.NEXT_PUBLIC_SENTRY_PROFILES_SAMPLE_RATE,
       isDev ? 0 : 0.05,
