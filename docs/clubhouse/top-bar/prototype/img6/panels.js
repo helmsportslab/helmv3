@@ -52,7 +52,7 @@
         + grp('Ask CoachHelm', row({ lead: icb('ch'), t: 'How is Theo trending this month?', r: K('Tab') }) + row({ lead: icb('ch'), t: 'Compare Theo with the team' }));
     } else if (state === 'none') {
       body = `<div class="chg-empty"><span class="chg-empty__i">${ic('search', 22, 1.8)}</span><b>No matches for “${q}”</b><small>Check the spelling, or ask CoachHelm about it.</small></div>`
-        + grp('Ask CoachHelm', row({ sel: 1, lead: icb('ch'), t: 'Ask CoachHelm about “${q}”', r: K('Tab') }));
+        + grp('Ask CoachHelm', row({ sel: 1, lead: icb('ch'), t: `Ask CoachHelm about “${q}”`, r: K('Tab') }));
     } else if (state === 'loading') {
       body = grp('Events', row({ sel: 1, lead: icb('flag'), t: hl('Pinehurst No. 2', q) + ' qualifier', s: 'Fri · 8:42 AM tee time · bus 6:15 AM', r: K(ic('enter', 12, 2.2)) }))
         + `<div class="chg-grp"><div class="chg-gl">Rounds <span class="chg-busy" aria-label="Searching rounds"></span></div>${[0, 1].map(() => `<div class="chg-row chg-skel"><span class="chg-lead"><span class="chg-sk" style="width:32px;height:32px;border-radius:9px"></span></span><span class="chg-tx"><span class="chg-sk" style="width:58%"></span><span class="chg-sk" style="width:34%;height:9px;margin-top:7px"></span></span></div>`).join('')}</div>`

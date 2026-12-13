@@ -21,3 +21,6 @@ Sample content in the search results and the CoachHelm card is invented for the 
 | `i-home.jpg`, `i-home-dark.jpg` | iPhone Two groups on Home, light and dark. |
 | `i-roster.jpg` | iPhone Roster: the invite action stays outside the groups. |
 | `i-menu.jpg` | iPhone with the section menu open (unchanged). |
+
+The small dark square in the bottom-left corner of the glass frames comes from the render rig (a leftover
+dev overlay under the blur), not from the design.

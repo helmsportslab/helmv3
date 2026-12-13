@@ -18,16 +18,19 @@ Live prototype (owner-only link): <https://claude.ai/artifact/Ny5PWTFdTVVwMyFAje
 desktop you can open search and notifications in (⌘K, arrows, Enter, Esc, Light/Dark, Reduce motion). A copy is in
 `prototype/index.html`; it loads its pictures from `screens/` and its font from the artifact.
 
-Status: **proposal, not built.** Nothing under `src/` changed.
+Status: **ready to build, not built.** Nothing under `src/` changed. Start with
+[IMPLEMENTATION-BRIEF.md](IMPLEMENTATION-BRIEF.md): build order, flags (all off), data rules, tests and the frame
+checklist.
 
 ## Read in this order
 
 | File | What it settles |
 | --- | --- |
+| [IMPLEMENTATION-BRIEF.md](IMPLEMENTATION-BRIEF.md) | How to build it: order, files, flags, data contract, tests, frame checklist. |
 | [SPEC.md](SPEC.md) | Desktop Team switcher, iPhone Two groups, every state of the glass search and Bell, copy, keyboard, contrast. |
 | [MOTION.md](MOTION.md) | Glass in and out, page blur, Bell card slide, Reduce Motion and Reduce Transparency. |
 | [PLACEMENT.md](PLACEMENT.md) | Which files in today's shell each piece goes into and what it replaces. |
-| [OPEN-DECISIONS.md](OPEN-DECISIONS.md) | Calls that are Nick's before the build. |
+| [OPEN-DECISIONS.md](OPEN-DECISIONS.md) | The sidebar call (settled) and the calls the build follows unless Nick says otherwise. |
 | [components/](components/) | `HelmGlyph.tsx`, `top-bar.css` (desktop), `phone-top-bar.css`, `glass.css`, `tokens-proposed.css`. |
 | [SCREENS.md](SCREENS.md) | Every rendered frame in `screens/`, what it shows. |
 
