@@ -13,15 +13,15 @@ every pull request in this repository, from people and agents alike. The templat
   `git log` on main says forever.
 - **Mission Control reads it.** `src/lib/admin/pr-body-parser.ts` turns five sections into the partner
   timeline: `## Summary`, `## Partner-readable summary`, `## Type of change`, `## Area` and
-  `## Git Activity Timeline note`. It matches the headings exactly and stops a section at the next `## `.
+  `## Git Activity Timeline note`. It matches the headings exactly and stops a section at the next level-two (`##`) heading.
 - **The next person starts here.** A fixer, a reviewer or Nick should understand what changed, what was proven,
   what was not, and what is still his call, without opening the commits or asking.
 
 ## The rules that apply to every section
 
 1. **Keep every heading.** A section that does not apply says `None.` and, unless it is obvious, why
-   (`None. No database or production change.`). Never rename a heading, and never add a `## ` heading inside a
-   section: use `### ` for subsections, or the parser cuts the section short.
+   (`None. No database or production change.`). Never rename a heading, and never add a level-two (`##`) heading inside a
+   section: use level-three (`###`) headings for subsections, or the parser cuts the section short.
 2. **Delete the guidance comments** before the PR is marked ready. They would land in main's history.
 3. **Facts with numbers, not adjectives.** "412 / 412 tests passed", "the eyebrow's lines sit 37 px apart
    (were 48)", "3 of 8 players". Not "tests pass", "looks better", "most players".
@@ -43,7 +43,7 @@ every pull request in this repository, from people and agents alike. The templat
 
 ## The title
 
-The title becomes the commit subject on main, followed by ` (#<number>)`.
+The title becomes the commit subject on main, followed by the PR number in brackets, for example `fix(calendar): ... (#2983)`.
 
 - **Shape:** `type(scope): outcome`, lower case after the colon, no full stop, at most 72 characters.
 - **type:** `feat` (new behavior), `fix` (a bug), `perf`, `refactor` (no behavior change), `docs`, `test`,
@@ -99,7 +99,7 @@ One sentence, partner-readable, saying the outcome. n8n reuses it in the partner
 
 ### What changed
 
-The longest section. Group by feature or screen with `### ` subheadings (`### Calendar`, `### Shared`,
+The longest section. Group by feature or screen with level-three subheadings (`### Calendar`, `### Shared`,
 `### Tests`, `### Tooling`). Under each, one bullet per change:
 
 - what was wrong or missing (what someone saw, with the setting: "at the largest Text Size in dark mode");
@@ -226,7 +226,7 @@ These are in addition to the sections above, and go in the section named.
 | **Dependencies** | The package, from and to versions, why, the changelog items that matter, and the lockfile churn. A new dependency needs Nick's yes first; cite it. |
 | **Docs and agent files only** | Which documents, what is now true that was not, and `npm run docs:check`. |
 | **Revert** | What is reverted (PR or SHA), why, the evidence, and what the revert leaves in place. |
-| **Merge train (several ready PRs batched)** | One `### ` group per included PR, with its number, its own verification line and its own risk. |
+| **Merge train (several ready PRs batched)** | One level-three (`###`) group per included PR, with its number, its own verification line and its own risk. |
 
 ## Drafts, pushes and CI
 
