@@ -52,6 +52,8 @@ APP="$(find "$DD/Build/Products" -maxdepth 2 -name '*.app' -path '*iphonesimulat
 BID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
 printf '%s' "$BID" > "$HELM_OUT/bundle_id"
 
-xcrun simctl install "$UDID" "$APP"
-xcrun simctl launch --terminate-running-process "$UDID" "$BID" >/dev/null
+bounded 180 xcrun simctl install "$UDID" "$APP" \
+  || { record build fail "installing the app on $HELM_SIM_NAME did not finish in 180s"; exit 1; }
+bounded 60 xcrun simctl launch --terminate-running-process "$UDID" "$BID" >/dev/null \
+  || { record build fail "launching the app on $HELM_SIM_NAME did not finish in 60s"; exit 1; }
 record build ok "$BID built and launched on $HELM_SIM_NAME; $warnings compiler warnings"

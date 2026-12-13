@@ -18,16 +18,15 @@ T0="$(date +%s)"
 elapsed() { echo $(( $(date +%s) - T0 )); }
 
 say "audit: looking for the $TARGET target"
-# To a file, not through $(...): a child process left holding the pipe would keep the shell waiting past the limit.
-list_rc=0
-bounded "${HELM_LIST_WAIT:-180}" xcodebuild -list -project "$HELM_REPO/$HELM_PROJECT" -json >"$HELM_OUT/.targets.json" 2>/dev/null \
-  || list_rc=$?
-targets="$(cat "$HELM_OUT/.targets.json" 2>/dev/null || true)"
-if [ "$list_rc" -eq 142 ]; then
-  record a11y fail "'xcodebuild -list' did not answer in ${HELM_LIST_WAIT:-180}s; audit not started"
+# Read from the project file with plutil, not `xcodebuild -list`: that starts Xcode's build system and resolves the
+# Swift packages, and on a runner short of memory it did not answer in 120 s (run 49084229846).
+targets="$(plutil -convert json -o - "$HELM_REPO/$HELM_PROJECT/project.pbxproj" 2>/dev/null \
+  | jq -r '.objects[] | select(.isa == "PBXNativeTarget") | .name' 2>/dev/null || true)"
+if [ -z "$targets" ]; then
+  record a11y fail "could not read the targets from $HELM_PROJECT/project.pbxproj; audit not started"
   exit 1
 fi
-if ! jq -e --arg t "$TARGET" '.project.targets|index($t)' <<<"$targets" >/dev/null 2>&1; then
+if ! grep -qxF "$TARGET" <<<"$targets"; then
   record a11y skip "no $TARGET target yet (add it in Xcode, then copy uitests/HelmAuditUITests.swift into it)"
   exit 0
 fi

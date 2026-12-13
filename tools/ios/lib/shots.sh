@@ -76,13 +76,15 @@ unpainted=()
 # Every simulator call below is bounded: on a starved runner one `simctl` call can hang until the step is killed,
 # and a killed step leaves no result. 60 s is far beyond what a launch or a screenshot takes on a healthy machine.
 open_route() { # <route>: launch there, wait until something is drawn, then let it settle
-  bounded 60 xcrun simctl terminate "$UDID" "$BID" >/dev/null 2>&1 || true
+  bounded 30 xcrun simctl terminate "$UDID" "$BID" >/dev/null 2>&1 || true
   SIMCTL_CHILD_HELM_TEST_PATH="$1" SIMCTL_CHILD_HELM_TEST_COOKIES="$COOKIES" \
-    bounded 60 xcrun simctl launch "$UDID" "$BID" >/dev/null || say "warn: launching the app at $1 did not finish"
-  local waited=0
-  while [ "$waited" -lt "$PAINT_TIMEOUT" ]; do
-    sleep 2; waited=$((waited + 2))
-    bounded 60 xcrun simctl io "$UDID" screenshot --type=png "$PROBE" >/dev/null 2>&1 && painted "$PROBE" && break
+    bounded 30 xcrun simctl launch "$UDID" "$BID" >/dev/null || say "warn: launching the app at $1 did not finish"
+  # By the clock, not by counting sleeps: a slow screenshot call is time too, and counting only the 2 s sleeps let one
+  # screen run far past PAINT_TIMEOUT on a starved runner (run 49124251396 took its step to 12 minutes this way).
+  local deadline=$(( $(date +%s) + PAINT_TIMEOUT ))
+  while [ "$(date +%s)" -lt "$deadline" ]; do
+    sleep 2
+    bounded 20 xcrun simctl io "$UDID" screenshot --type=png "$PROBE" >/dev/null 2>&1 && painted "$PROBE" && break
   done
   sleep "$HELM_SETTLE_SECS"
 }
@@ -92,11 +94,12 @@ open_route() { # <route>: launch there, wait until something is drawn, then let 
 shoot() { # <route> <file>
   local try gen
   for try in 1 2 3; do
+    [ "$try" -gt 1 ] && check_progress
     wait_for_memory || { unpainted+=("$(basename "$2") (memory pressure never eased)"); count=$((count + 1)); return; }
     warm_route "$1" || say "warn: $1 did not answer on the local server"
     gen="$(server_generation)"
     open_route "$1"
-    bounded 60 xcrun simctl io "$UDID" screenshot --type=png "$2" >/dev/null 2>&1
+    bounded 20 xcrun simctl io "$UDID" screenshot --type=png "$2" >/dev/null 2>&1 || say "warn: the screenshot call for $(basename "$2") did not finish"
     if [ "$(server_generation)" = "$gen" ] && [ -s "$2" ] && painted "$2"; then
       count=$((count + 1)); say "shot $(basename "$2") at $(elapsed)s"; return
     fi

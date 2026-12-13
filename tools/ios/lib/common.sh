@@ -101,19 +101,23 @@ bounded() {
   ' "$s" "$@"
 }
 
-# CI only (GitHub sets CI=true): what is using the runner's memory, printed as a stage starts. The 13 Dec runs went
+# On a hosted CI machine (GitHub Actions or CircleCI), never on a person's Mac. Not $CI: verify.sh uses that name
+# for its own --ci flag (0 or 1), which hid GitHub's CI=true from these helpers in run 49124251396.
+on_ci_machine() { [ "${GITHUB_ACTIONS:-}" = true ] || [ "${CIRCLECI:-}" = true ]; }
+
+# CI machine only: what is using the runner's memory, printed as a stage starts. The 13 Dec runs went
 # from 77% free before the build to 28-33% after it, and the simulator service then stopped answering.
 ci_memory_report() {
-  [ "${CI:-}" = true ] || return 0
+  on_ci_machine || return 0
   say "memory: $(memory_pressure -Q 2>/dev/null | tail -1 || echo unknown); largest processes:"
   ps -axo rss=,comm= 2>/dev/null | sort -nr | head -8 | awk '{ $1 = sprintf("%6.0f MB", $1 / 1024); print "  " $0 }' || true
 }
 
-# CI only: hand back what the build left running before a stage that needs the simulator. Xcode's build service,
+# CI machine only: hand back what the build left running before a stage that needs the simulator. Xcode's build service,
 # SourceKit and the compilers stay resident after `xcodebuild` returns; the next xcodebuild starts its own. `purge`
 # drops the file cache (passwordless sudo on GitHub's runners; skipped without it).
 ci_free_memory() {
-  [ "${CI:-}" = true ] || return 0
+  on_ci_machine || return 0
   local p
   for p in XCBBuildService SWBBuildService SourceKitService swift-frontend clang ibtoold; do
     pkill -9 -x "$p" 2>/dev/null || true
@@ -121,10 +125,10 @@ ci_free_memory() {
   sudo -n purge 2>/dev/null || true
 }
 
-# CI only: restart a simulator service that has stopped answering. It is relaunched on the next simctl call. Not done
+# CI machine only: restart a simulator service that has stopped answering. It is relaunched on the next simctl call. Not done
 # on a person's Mac, where it would also stop their own simulators.
 ci_restart_sim_service() {
-  [ "${CI:-}" = true ] || return 0
+  on_ci_machine || return 0
   say "restarting the simulator service" >&2
   killall -9 com.apple.CoreSimulator.CoreSimulatorService 2>/dev/null || true
   sleep 5
