@@ -1,0 +1,116 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "display-p3:0.97255,0.96078,0.93333,1.00000",
+      "display-p3:0.88627,0.85098,0.76863,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "name": "Boat",
+      "lighting": "combined",
+      "specular": true,
+      "specular-highlight-placement": "automatic",
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      },
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 1.0
+      },
+      "layers": [
+        {
+          "name": "03-boat",
+          "image-name": "03-boat.png",
+          "glass": true,
+          "fill": {
+            "solid": "display-p3:0.04314,0.47843,0.24314,1.00000"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wheel",
+      "lighting": "combined",
+      "specular": true,
+      "specular-highlight-placement": "automatic",
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      },
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 1.0
+      },
+      "layers": [
+        {
+          "name": "02-wheel",
+          "image-name": "02-wheel.png",
+          "glass": true,
+          "fill": {
+            "solid": "display-p3:0.04314,0.47843,0.24314,1.00000"
+          }
+        }
+      ],
+      "refractivity": {
+        "enabled": true,
+        "strength": 0.25,
+        "depth": 0.5
+      }
+    },
+    {
+      "name": "Disc",
+      "lighting": "combined",
+      "specular": true,
+      "specular-highlight-placement": "automatic",
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      },
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 1.0
+      },
+      "layers": [
+        {
+          "name": "01-disc",
+          "image-name": "01-disc.png",
+          "glass": true,
+          "fill": {
+            "solid": "display-p3:1.00000,1.00000,1.00000,1.00000"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lift",
+      "lighting": "individual",
+      "specular": false,
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      },
+      "layers": [
+        {
+          "name": "00-shadow",
+          "image-name": "00-shadow.png",
+          "glass": false,
+          "opacity": 1.0,
+          "fill": {
+            "solid": "display-p3:0.16000,0.22000,0.12000,1.00000"
+          }
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "iOS"
+    ]
+  }
+}

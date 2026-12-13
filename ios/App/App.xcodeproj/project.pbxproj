@@ -19,6 +19,7 @@
 		A1B2C3D51FED79650016851F /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41FED79650016851F /* SceneDelegate.swift */; };
 		B1C2D3E51FED79650016851F /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B1C2D3E41FED79650016851F /* PrivacyInfo.xcprivacy */; };
 		DE0D404330CE0A5700EE1061 /* UITestLaunchValues.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0D404230CE0A5700EE1061 /* UITestLaunchValues.swift */; };
+		DE0D404930CF5E9000EE1061 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = DE0D404830CF5E9000EE1061 /* AppIcon.icon */; };
 		DE9A2BEC2F85AFCC00BB25BB /* GolfBridgeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE9A2BEB2F85AFCC00BB25BB /* GolfBridgeViewController.swift */; };
 		DE9A2BF12F85AFCC00BB25BB /* HelmHapticsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE9A2BF02F85AFCC00BB25BB /* HelmHapticsPlugin.swift */; };
 /* End PBXBuildFile section */
@@ -48,6 +49,7 @@
 		B1C2D3E41FED79650016851F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B1C2D3E61FED79650016851F /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		DE0D404230CE0A5700EE1061 /* UITestLaunchValues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestLaunchValues.swift; sourceTree = "<group>"; };
+		DE0D404830CF5E9000EE1061 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		DE9A2BEB2F85AFCC00BB25BB /* GolfBridgeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GolfBridgeViewController.swift; sourceTree = "<group>"; };
 		DE9A2BF02F85AFCC00BB25BB /* HelmHapticsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelmHapticsPlugin.swift; sourceTree = "<group>"; };
 		DEB75F5430CE05CB00E32EC1 /* HelmUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HelmUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -112,6 +114,7 @@
 				2F61CB2B1EDB4E6CBBEA3452 /* App.swift */,
 				45B41EB8E77A432082BD628F /* CapacitorView.swift */,
 				DE0D404230CE0A5700EE1061 /* UITestLaunchValues.swift */,
+				DE0D404830CF5E9000EE1061 /* AppIcon.icon */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -212,6 +215,7 @@
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				B1C2D3E51FED79650016851F /* PrivacyInfo.xcprivacy in Resources */,
+				DE0D404930CF5E9000EE1061 /* AppIcon.icon in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
