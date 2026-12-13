@@ -17,4 +17,3 @@ Today `UnifiedNotificationItem` carries only title and body (unified-notificatio
 | profile_views | `viewed_what`, `count_label` |
 
 Privacy: a handicap and scoring average already show on the player's recruiting profile to coaches; nothing here adds data a recipient can't already open.
-
