@@ -61,7 +61,11 @@ Data (same tables and actions as the current Settings page):
   `golf_team_coachhelm_settings` via `getOrCreateTeamCoachHelmSettings` /
   `updateTeamCoachHelmSettings` (head coach only), `golf_coach_philosophy`
   (created on first save).
-- Delete account: `DELETE /api/account/delete` (unchanged route).
+- Delete account: `DELETE /api/account/delete`. One atomic `auth.admin.deleteUser`
+  that cascades through every profile; it always completes (App Store 5.1.1(v),
+  migration 20261213140000 makes every blocking foreign key SET NULL or
+  CASCADE, guarded by `supabase/tests/rls/account_delete_never_blocked.sql`).
+  The shared demo accounts get 403 "The demo account can't be deleted."
 
 ## spec
 
