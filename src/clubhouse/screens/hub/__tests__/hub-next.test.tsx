@@ -112,8 +112,8 @@ describe('Team Hub "Next up"', () => {
 
   it('a tab with a badge says its figure', () => {
     show(PREVIEW_HUB_COACH);
-    expect(tab(/^Announcements, \d+$/)).toBeTruthy();
-    expect(tab(/^Tasks, \d+$/)).toBeTruthy();
+    expect(tab(/^Announcements \d+$/)).toBeTruthy();
+    expect(tab(/^Tasks \d+$/)).toBeTruthy();
     expect(tab(/^Travel$/)).toBeTruthy();
   });
 
@@ -128,17 +128,13 @@ describe('Team Hub "Next up"', () => {
 
   it('a player ticks a task in Tasks: it moves to Done and the badge drops', async () => {
     const { user, w } = show(PREVIEW_HUB_PLAYER, 'tasks');
-    const before = Number(
-      tab(/^Tasks, \d+$/)
-        .getAttribute('aria-label')!
-        .split(', ')[1],
-    );
+    const before = Number(tab(/^Tasks \d+$/).querySelector('.ch-hb-seg__n')!.textContent);
     const todo = screen.getByRole('heading', { name: 'To do' }).closest('section')!;
     const box = within(todo).getAllByRole('button', { pressed: false })[0]!;
     await user.click(box);
     expect(w.completeTask).toHaveBeenCalled();
-    const after = screen.queryByRole('tab', { name: /^Tasks, \d+$/ });
-    expect(after ? Number(after.getAttribute('aria-label')!.split(', ')[1]) : 0).toBe(before - 1);
+    const after = screen.queryByRole('tab', { name: /^Tasks \d+$/ });
+    expect(after ? Number(after.querySelector('.ch-hb-seg__n')!.textContent) : 0).toBe(before - 1);
   });
 
   it('the coach’s Announcements: Post to the team…, the lead post and its read margin', () => {

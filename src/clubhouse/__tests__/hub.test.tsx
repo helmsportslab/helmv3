@@ -107,8 +107,8 @@ function show(data: ChTeamHub, w: ChHubWrites = writes(), tab?: ChHubTab) {
   );
   return w;
 }
-/** A tab by its word: a tab with a figure says it after a comma ("Tasks, 2"; "Next up" has no strip to say it). */
-const tabName = (name: string) => new RegExp(`^${name}(, \\d+)?$`);
+/** A tab by its word: a tab with a figure says it after its word, as drawn ("Tasks 2"; "Next up" has no strip to say it). */
+const tabName = (name: string) => new RegExp(`^${name}( \\d+)?$`);
 const tab = (name: string) => userEvent.setup().click(screen.getByRole('tab', { name: tabName(name) }));
 
 describe('Team Hub · a new address on the same page (Simulator, 2026-10-14)', () => {
@@ -337,8 +337,8 @@ describe('Team Hub · player', () => {
     expect(screen.queryByText('Player view')).toBeNull();
     expect(document.querySelector('.ch-hb-role')).toBeNull();
     // A tab that asks for something carries its figure, drawn aria-hidden and said in the tab's name.
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Home', 'Announcements1', 'Travel', 'Documents', 'Tasks3']);
-    expect(screen.getByRole('tab', { name: 'Announcements, 1' })).toBeTruthy();
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Home', 'Announcements 1', 'Travel', 'Documents', 'Tasks 3']);
+    expect(screen.getByRole('tab', { name: 'Announcements 1' })).toBeTruthy();
     const trip = screen.getByRole('region', { name: 'Carolina Fall Invitational' });
     expect(within(trip).getByText('Next trip')).toBeTruthy();
     expect(within(trip).getByRole('img', { name: '20' })).toBeTruthy();
@@ -515,7 +515,7 @@ describe('Team Hub · coach', () => {
     // W20 (12 Nov): no "Coach view" chip over the title; the coach knows whose page it is.
     expect(screen.queryByText('Coach view')).toBeNull();
     expect(document.querySelector('.ch-hb-role')).toBeNull();
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Home', 'Announcements1', 'Travel', 'Documents', 'Tasks1']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Home', 'Announcements 1', 'Travel', 'Documents', 'Tasks 1']);
     expect(within(screen.getByRole('region', { name: 'Carolina Fall Invitational' })).getByText('5 players traveling')).toBeTruthy();
     // A day with an event that asks players to accept shows who hasn't (owner, 2026-12-03), never going/maybe/can't.
     const week = screen.getByRole('region', { name: 'Next 7 days' });

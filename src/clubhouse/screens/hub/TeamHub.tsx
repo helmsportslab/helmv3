@@ -543,14 +543,15 @@ export function TeamHub({
           options={HUB_TABS[data.role].map(([k, l]) => ({
             value: k,
             id: `ch-hb-tab-${k}`,
-            // "Next up" has no strip to say the figures, so the tab says its own: "Tasks, 2" (SCREENS 3).
-            aria: nextBadges[k] ? `${phone ? (HUB_TAB_SHORT[k] ?? l) : l}, ${nextBadges[k]!.count}` : undefined,
             label: (
               <>
                 {phone ? (HUB_TAB_SHORT[k] ?? l) : l}
-                {/* The same figures the strip says, drawn on the tab; a screen reader gets them from the strip. */}
+                {/* "Next up" has no strip to say the figures, so the tab says its own (SCREENS 3). The name comes from what
+                    the tab shows, "Tasks 2", so it matches the visible words (axe label-content-name-mismatch); the space
+                    is whitespace in a flex row, so it is read but not drawn. */}
+                {nextBadges[k] && ' '}
                 {nextBadges[k] && (
-                  <span className={'ch-hb-seg__n ch-num' + (nextBadges[k]!.late || (coach && k === 'tasks') ? ' is-warn' : '')} aria-hidden="true">
+                  <span className={'ch-hb-seg__n ch-num' + (nextBadges[k]!.late || (coach && k === 'tasks') ? ' is-warn' : '')}>
                     {nextBadges[k]!.count > 99 ? '99+' : nextBadges[k]!.count}
                   </span>
                 )}

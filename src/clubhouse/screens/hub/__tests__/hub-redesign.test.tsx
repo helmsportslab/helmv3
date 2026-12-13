@@ -93,15 +93,15 @@ describe('100101 Team Hub · the figures (the strip under the title is gone; SPE
 
   it('the tab figures are drawn on the tabs and said in the tab’s own name', () => {
     show(PREVIEW_HUB_COACH);
-    const tasks = screen.getByRole('tab', { name: 'Tasks, 1' });
-    expect(tasks.textContent).toBe('Tasks1');
-    expect(tasks.querySelector('.ch-hb-seg__n')?.getAttribute('aria-hidden')).toBe('true');
+    const tasks = screen.getByRole('tab', { name: 'Tasks 1' });
+    expect(tasks.textContent).toBe('Tasks 1');
+    expect(tasks.querySelector('.ch-hb-seg__n')?.getAttribute('aria-hidden')).toBeNull();
     expect(tasks.querySelector('.ch-hb-seg__n')?.className).toContain('is-warn');
     cleanup();
     // A player's figures are theirs: posts to acknowledge, tasks still open (warn when one is late).
     show(PREVIEW_HUB_PLAYER);
-    expect(screen.getByRole('tab', { name: 'Announcements, 1' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Tasks, 3' }).querySelector('.ch-hb-seg__n')?.className).toContain('is-warn');
+    expect(screen.getByRole('tab', { name: 'Announcements 1' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Tasks 3' }).querySelector('.ch-hb-seg__n')?.className).toContain('is-warn');
     expect(screen.getByRole('tab', { name: 'Travel' }).querySelector('.ch-hb-seg__n')).toBeNull();
   });
 });
