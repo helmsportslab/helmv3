@@ -32,6 +32,8 @@ import { ReportProblemHost } from './ReportProblem';
 import { SendSuggestionHost } from './SendSuggestion';
 import { CommandLayer } from './command/CommandLayer';
 import { SectionStrip } from './SectionStrip';
+import { SectionMenu } from './SectionMenu';
+import { SectionMenuProvider } from './section-menu-state';
 import { SectionSwitchProvider, useSectionSwitch } from './section-switch';
 import { RouteFrame } from './RouteFrame';
 import { chNavPath } from '../lib/nav-motion';
@@ -55,6 +57,7 @@ import '../styles/ui.css';
 import '../styles/shell.css';
 import '../styles/controls.css';
 import '../styles/command.css';
+import '../styles/section-menu.css';
 import { useCanvasSmoothScroll, useSmoothWheelEverywhere } from '../lib/smooth-scroll';
 
 /** Set under ChMotionFeatures, so a frame rendered inside it doesn't render a second one. */
@@ -196,6 +199,7 @@ export function ClubhouseFrame({
       <LightProvider course={shell.course ?? null} timeZone={shell.timezone ?? null} at={lightAt}>
         <PhoneChromeProvider>
           <SectionSwitchProvider pathname={pathname} role={role} shell={shell}>
+          <SectionMenuProvider role={role} shell={shell} pathname={pathname}>
             {/* The toast region renders inside .ch-root so it gets the Clubhouse tokens and fonts. */}
             <FrameRoot role={role} motionOff={!showAnimations} fullScreen={fullScreen} homeRoot={rebuilt && pathname.replace(/\/$/, '') === '/golf/dashboard'}>
               <ToastProvider scope={userData.teamId ?? ''}>
@@ -246,6 +250,9 @@ export function ClubhouseFrame({
                       </Suspense>
                       <PhoneDock round={shell.roundInProgress ?? null} pathname={pathname} />
                       <SectionStrip pathname={pathname} role={role} user={{ name: userData.name }} />
+                      {/* The phone section menu, behind clubhouse_section_menu (docs/clubhouse/section-menu): with it on, the top
+                          bar's menu button opens it and the strip is not opened from the title. Off, it renders nothing. */}
+                      <SectionMenu />
                       {/* Desktop only: Cmd K's palette, G-then-letter jumps, / and ? (shell/command). */}
                       <CommandLayer role={role} pathname={pathname} userId={userData.userId} teamId={userData.teamId ?? null} />
                       <AccountSheet pathname={pathname} role={role} user={{ name: userData.name, teamName: userData.teamName ?? null, headCoach: shell.viewerIsHeadCoach ?? false }} teamSwitch={teamSwitch} />
@@ -264,6 +271,7 @@ export function ClubhouseFrame({
                 </CrumbProvider>
               </ToastProvider>
             </FrameRoot>
+          </SectionMenuProvider>
           </SectionSwitchProvider>
         </PhoneChromeProvider>
       </LightProvider>
