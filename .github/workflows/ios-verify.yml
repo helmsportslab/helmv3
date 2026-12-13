@@ -56,9 +56,9 @@ jobs:
         run: tools/ios/bin/helm-ios doctor
 
       # Verify, one stage a step. The 12 Dec runs ended with "The hosted runner lost communication with the server"
-      # (a runner starved of memory or CPU) mid-step, and the one Verify step's log went with it. Split, each finished
-      # stage keeps its log, the step list says which stage the runner died in, and each step opens with the machine's
-      # free memory. Each has its own limit, and together they stay inside the job's 60 minutes with setup and the upload
+      # (a runner starved of memory or CPU). A lost runner takes the whole job log with it, finished steps included, but
+      # the step list survives and says which stage it died in: run 49064333338 passed the build, then went silent before
+      # the screenshot stage started. Each step opens with the machine's free memory for the runs that do finish. Each has its own limit, and together they stay inside the job's 60 minutes with setup and the upload
       # (a job that times out skips the upload). A stage's failure is in the report, which fails the job.
       - name: Verify · lint and review
         timeout-minutes: 5

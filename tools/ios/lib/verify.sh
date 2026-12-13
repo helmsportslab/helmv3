@@ -6,8 +6,8 @@
 #   helm-ios verify --ci       same as default, but never prompts and writes artifacts for upload
 #   helm-ios verify --ci --stage <lint|build|shots|diff|flows|a11y|report>
 #                              one part of the default loop, so CI runs each as its own step: when a hosted runner
-#                              starves and drops off (12 Dec 2026, three runs), the finished steps keep their logs and the
-#                              step list says where it stopped. `lint` starts the results; `report` writes the report.
+#                              starves and drops off (12 Dec 2026, four runs) GitHub drops the job's log, but the step
+#                              list still says where it stopped. `lint` starts the results; `report` writes the report.
 # shellcheck source=common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 

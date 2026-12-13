@@ -38,7 +38,7 @@ helm-ios verify [--quick|--ci|--perf]    verify --ci --stage <lint|build|shots|d
 helm-ios release [--dry-run]        refuses without HELM_CONFIRM_RELEASE=yes
 ```
 
-Everything lands in `.helm/ios/`: `report.md`, `verify.json`, `shots/`, `diffs/`, logs, `.xcresult` bundles. CI runs `verify` one stage a step (`--stage`), each opening with the runner's free memory, so a hosted runner that starves and drops off still leaves the finished stages' logs and shows which stage it died in.
+Everything lands in `.helm/ios/`: `report.md`, `verify.json`, `shots/`, `diffs/`, logs, `.xcresult` bundles. CI runs `verify` one stage a step (`--stage`), each opening with the runner's free memory. A hosted runner that starves and drops off takes the whole job log with it, but the step list still shows which stage it died in.
 
 ### Screens, settings and the signed-in pass
 
