@@ -78,7 +78,7 @@
     }
   });
   // controls
-  document.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { st.dark = b.dataset.theme === 'dark'; document.querySelectorAll('[data-theme]').forEach(x => x.setAttribute('aria-pressed', x === b)); shot.src = st.dark ? 'img6/d-rest-dark.jpg' : 'img6/d-rest.jpg'; render(); });
+  document.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { st.dark = b.dataset.theme === 'dark'; document.querySelectorAll('[data-theme]').forEach(x => x.setAttribute('aria-pressed', x === b)); shot.src = st.dark ? '../screens/d-rest-dark.jpg' : '../screens/d-rest.jpg'; render(); });
   $('#rm').onchange = (e) => document.body.classList.toggle('rm', e.target.checked);
   $('#try-search').onclick = () => open('search');
   $('#try-bell').onclick = () => open('bell');
