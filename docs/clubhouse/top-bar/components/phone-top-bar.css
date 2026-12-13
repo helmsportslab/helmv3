@@ -1,0 +1,42 @@
+/* Phone top bar, "Two groups" (Nick, 2026-12-13: "I like the two groups"). Phone only (below 820px).
+   Left group: the section-menu button and the brass Glyph. Right group: CoachHelm and the Bell.
+   The page title sits between them; a page's own action (Roster's invite) stays outside the groups.
+   Replaces the logo disc rule in shell/section-menu.css (`.ch-topbar__team` on tab roots). The tabs and the section
+   menu itself do not change. */
+.ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--ch-topbar-group-fill);
+  box-shadow: inset 0 0 0 0.5px var(--ch-topbar-group-rim);
+}
+.ch-topbar__group--lead { margin-left: 8px; }
+.ch-topbar__group > * {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  min-width: 44px; /* 44pt targets: each button is a full-height slice of the group */
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: inherit;
+}
+.ch-topbar__group > * + *::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 0.5px;
+  background: var(--ch-topbar-group-divider);
+}
+.ch-topbar__group > *:active { background: var(--ch-topbar-group-press); }
+.ch-topbar__group--lead .ch-menubtn { padding: 0 10px 0 14px; }
+.ch-topbar__glyph { padding: 0 12px 0 9px; color: var(--ch-brass-glyph); }
+.ch-topbar__glyph .ch-helm-glyph { width: 26px; height: 26px; }
+.ch-topbar__group--trail .ch-bell { padding: 0 13px 0 10px; }
+.ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__ptitle { margin-left: 12px; }
+.ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__team { display: none; }
