@@ -69,27 +69,23 @@ set +e
 XCTESTRUN=""
 [ "${HELM_BUILD_FOR_TESTING:-0}" = 1 ] && XCTESTRUN="$(find "$HELM_OUT/derived/Build/Products" -maxdepth 1 -name '*.xctestrun' 2>/dev/null | head -1)"
 if [ -n "$XCTESTRUN" ]; then
-  xcodebuild test-without-building -xctestrun "$XCTESTRUN" \
-    -destination "id=$UDID" \
-    -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
-    -only-testing:"$TARGET" -resultBundlePath "$RB" >"$HELM_OUT/a11y.log" 2>&1 &
+  cmd=(xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$UDID")
 else
-  xcodebuild test \
-    -project "$HELM_REPO/$HELM_PROJECT" -scheme "$HELM_SCHEME" \
-    -destination "id=$UDID" -derivedDataPath "$HELM_OUT/derived" \
-    -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
-    -only-testing:"$TARGET" -resultBundlePath "$RB" >"$HELM_OUT/a11y.log" 2>&1 &
+  cmd=(xcodebuild test -project "$HELM_REPO/$HELM_PROJECT" -scheme "$HELM_SCHEME" -destination "id=$UDID"
+    -derivedDataPath "$HELM_OUT/derived")
 fi
-xpid=$!
-wd=""
+cmd+=(-parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 -only-testing:"$TARGET"
+  -resultBundlePath "$RB")
+# With a budget, `bounded` ends xcodebuild and everything it started with SIGKILL when the time is up. A polite TERM
+# took xcodebuild almost a minute to act on in run 49133338931, and the step then ran past its limit.
 if [ "$left" -gt 0 ]; then
-  ( exec 2>/dev/null; sleep "$left"; touch "$TIMED_OUT"; kill -TERM "$xpid" 2>/dev/null; sleep 20; kill -KILL "$xpid" 2>/dev/null ) &
-  wd=$!
+  bounded "$left" "${cmd[@]}" </dev/null >"$HELM_OUT/a11y.log" 2>&1
+else
+  "${cmd[@]}" </dev/null >"$HELM_OUT/a11y.log" 2>&1
 fi
-wait "$xpid"
 rc=$?
-if [ -n "$wd" ]; then { pkill -P "$wd"; kill "$wd"; wait "$wd"; } 2>/dev/null; fi
 set -e
+[ "$rc" -eq 142 ] && touch "$TIMED_OUT"
 
 if [ -f "$TIMED_OUT" ]; then
   rm -f "$TIMED_OUT"
