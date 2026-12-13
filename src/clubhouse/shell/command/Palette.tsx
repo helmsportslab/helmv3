@@ -1,9 +1,10 @@
 'use client';
 
 import { Command } from 'cmdk';
-import { ArrowRight, Search } from 'lucide-react';
+import { ArrowRight, Search, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { QcCtx } from '../quick-chat/qc-context';
 import { chTrail } from '../../lib/track';
 import type { ChRole } from '../nav';
 import { Avatar } from '../../ui/Avatar';
@@ -20,6 +21,8 @@ const IDLE: readonly ChCmdGroup[] = ['recent', 'goto'];
 const NEAREST = '__nearest';
 /** Typed, it searches everything but Recent, which would only repeat Go to. */
 const SEARCHING: readonly ChCmdGroup[] = ['goto', 'people', 'events', 'actions'];
+/** The row that hands the typed words to CoachHelm (the top bar package's field, SPEC 1). */
+const ASK = '__ask';
 
 /**
  * Where a coach's players are (decision 16): read when the palette first opens, so the first search can run before they
@@ -51,6 +54,7 @@ export function Palette({
   events = [],
   recent,
   keyword,
+  askRow = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -63,12 +67,14 @@ export function Palette({
   recent: readonly ChRecent[];
   /** Counts the times it has opened, so each opening starts with an empty search. */
   keyword: number;
+  /** Offer Ask CoachHelm for what was typed (flag `clubhouse_topbar_team_switcher`), where CoachHelm is on. */
+  askRow?: boolean;
 }) {
   return (
     // Opens within 100ms, its panel from .98 and its dim with it, and closes over 110ms (`pop="palette"`); the field and
     // rows never move, and focus stays in the field. The ch-cmd- classes name what moves for the motion gate.
     <Modal open={open} onClose={onClose} title="Search Clubhouse" width={580} initialFocus=".ch-cmd-input" pop="palette" className="ch-cmd-dialog" panelClassName="ch-cmd-panel">
-      <PaletteBody key={keyword} onClose={onClose} role={role} pathname={pathname} people={people} peopleState={peopleState} events={events} recent={recent} />
+      <PaletteBody key={keyword} onClose={onClose} role={role} pathname={pathname} people={people} peopleState={peopleState} events={events} recent={recent} askRow={askRow} />
     </Modal>
   );
 }
@@ -81,6 +87,7 @@ function PaletteBody({
   peopleState,
   events,
   recent,
+  askRow,
 }: {
   onClose: () => void;
   role: ChRole;
@@ -89,8 +96,11 @@ function PaletteBody({
   peopleState: ChPeopleState;
   events: readonly ChPaletteEvent[];
   recent: readonly ChRecent[];
+  askRow: boolean;
 }) {
   const router = useRouter();
+  const qc = useContext(QcCtx);
+  const askTo = askRow && qc?.on && qc.ask ? qc.ask : null;
   const [q, setQ] = useState('');
   // The routes, then what the palette does in place (Report a problem).
   const commands = [...buildCommands({ role, pathname, people, events, recent }), ...shellActions()];
@@ -100,7 +110,9 @@ function PaletteBody({
   const noMatches = searching && groups.length === 0;
   const near = noMatches ? nearestSection(q.trim(), role) : null;
   // The first row is the lit one, whatever arrives under it (players and events land after the first keystrokes).
-  const top = groups[0]?.rows[0]?.id ?? (near ? NEAREST : '');
+  // With nothing found, asking CoachHelm is the row Enter takes (the nearest section is offered under it).
+  const asking = !!askTo && searching;
+  const top = groups[0]?.rows[0]?.id ?? (asking ? ASK : near ? NEAREST : '');
   const [lit, setLit] = useState(top);
   const [litFor, setLitFor] = useState(top);
   if (litFor !== top) {
@@ -151,6 +163,23 @@ function PaletteBody({
           );
         })}
         {/* Results already showing: the players still on their way are said once, quietly, under them. */}
+        {asking && (
+          <Command.Group heading="Ask CoachHelm">
+            <Command.Item
+              value={ASK}
+              className="ch-cmd-item ch-cmd-ask"
+              onSelect={() => {
+                chTrail('command palette ask', {});
+                onClose();
+                askTo?.(q.trim());
+              }}
+            >
+              <Icon icon={Sparkles} size={16} />
+              <span className="ch-cmd-label">Ask about “{q.trim()}”</span>
+              <Icon icon={ArrowRight} size={15} />
+            </Command.Item>
+          </Command.Group>
+        )}
         {!noMatches && peopleLine && (
           <div className="ch-cmd-empty" role="status">
             <p>{peopleLine}</p>

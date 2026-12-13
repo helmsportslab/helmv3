@@ -76,7 +76,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/ClubhouseFrame.tsx`
 
-- CTL-P001-021 216 `a` "Skip to content" (link, href) CH-1801
+- CTL-P001-021 217 `a` "Skip to content" (link, href) CH-1801
 
 ### `src/clubhouse/shell/CoachHelmConsent.tsx`
 
@@ -111,7 +111,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/RailToggle.tsx`
 
-- CTL-P001-031 48 `button` "{label}" (button, onClick)
+- CTL-P001-031 60 `button` "{label}" (button, onClick)
 
 ### `src/clubhouse/shell/SectionMenu.tsx`
 
@@ -123,36 +123,36 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/Sidebar.tsx`
 
-- CTL-P001-035 92 `Link` "{label} {{count}|}" (link, href)
-- CTL-P001-036 183 `button` "{name}, {meta}" (button, onClick)
+- CTL-P001-035 114 `Link` "{label} {{count}|}" (link, href)
+- CTL-P001-036 205 `button` "{name}, {meta}" (button, onClick)
 
 ### `src/clubhouse/shell/TeamSwitch.tsx`
 
-- CTL-P001-037 101 `button` "{current}. Switch team" (button, onClick) CH-1813
-- CTL-P001-038 142 `button` "{label}" (button, onClick, role=option)
-- CTL-P001-039 178 `button` "{label}" (button, onClick) CH-1814
+- CTL-P001-037 117 `button` "{current}. Switch team" (button, onClick) CH-1813
+- CTL-P001-038 175 `button` "{label}" (button, onClick, role=option)
+- CTL-P001-039 211 `button` "{label}" (button, onClick) CH-1814
 
 ### `src/clubhouse/shell/TopBar.tsx`
 
-- CTL-P001-040 93 `Link` "{c}" (link, href)
-- CTL-P001-063 106 `MenuButton` "Menu (ledger)" (button)
-- CTL-P001-041 122 `Link` "{label}" (link, href)
+- CTL-P001-040 109 `Link` "{shown}" (link, href)
+- CTL-P001-063 128 `MenuButton` "Menu (ledger)" (button)
+- CTL-P001-041 144 `Link` "{label}" (link, href)
 
 ### `src/clubhouse/shell/command/SearchPill.tsx`
 
-- CTL-P001-042 19 `button` "Search Clubhouse" (button, onClick)
+- CTL-P001-042 23 `button` "{{Search or ask CoachHelm|Search…" (button, onClick)
 
 ### `src/clubhouse/shell/quick-chat/QuickChatProvider.tsx`
 
-- CTL-P001-043 119 `button` "CoachHelm" (button, onClick, onPointerDown)
-- CTL-P001-044 153 `button` "{label}" (button, onClick)
+- CTL-P001-043 125 `button` "CoachHelm" (button, onClick, onPointerDown)
+- CTL-P001-044 159 `button` "{label}" (button, onClick)
 
 ### `src/clubhouse/shell/quick-chat/QuickChatSession.tsx`
 
-- CTL-P001-045 291 `div` "Quick chat backdrop (ledger)" (onClick)
-- CTL-P001-046 303 `IconButton` "New chat" (button, onClick)
-- CTL-P001-047 316 `Button` "{Open in Ask|Open Ask}" (button, onClick)
-- CTL-P001-048 319 `IconButton` "Close" (button, onClick)
+- CTL-P001-045 298 `div` "Quick chat backdrop (ledger)" (onClick)
+- CTL-P001-046 310 `IconButton` "New chat" (button, onClick)
+- CTL-P001-047 323 `Button` "{Open in Ask|Open Ask}" (button, onClick)
+- CTL-P001-048 326 `IconButton` "Close" (button, onClick)
 
 ### `src/clubhouse/shell/quick-chat/QuickChatThread.tsx`
 

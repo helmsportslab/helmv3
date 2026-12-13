@@ -25,6 +25,7 @@ import { TeamSwitch } from "./TeamSwitch";
 import { useTeamSwitch, type ChTeamSwitch } from "./team-switch";
 import { BrandLine, useBrandWrite } from './BrandWord';
 import { RailTip, useRailTip } from './RailTip';
+import { HelmGlyph } from '../ui/HelmGlyph';
 
 export { badgeCount };
 
@@ -52,13 +53,34 @@ export function Sidebar({
   const sections = CH_NAV_SECTIONS;
 
   const brandWrite = useBrandWrite();
+  // Flag `clubhouse_topbar_team_switcher`: the team heads the sidebar. Without a team to name, today's brand stays.
+  const teamHead = !!shell.topBar?.teamSwitcher && !!(teamSwitch || userData.teamName);
   const tip = useRailTip(folded);
   return (
     <aside className="ch-sidebar" id="ch-sidebar" aria-label="Sidebar">
-      {/* The brand alone (owner, 2026-10-16: "put the team name somewhere else"): the team heads its own group below. */}
-      <div className="ch-brand">
-        <BrandLine write={brandWrite} />
-      </div>
+      {teamHead ? (
+        // The Team switcher (docs/clubhouse/top-bar SPEC 1; owner 2026-12-13, "Keep it in the sidebar"): the brass Glyph
+        // and the team head the sidebar, so the switch lives here once and the Team group below is a plain heading.
+        <div className="ch-brand ch-brand--team" {...tip.handlers}>
+          {teamSwitch ? (
+            <TeamSwitch model={teamSwitch} teamName={userData.teamName ?? null} brand school={shell.teamSchool ?? null} />
+          ) : (
+            // One team: the logo and the team still sit together, without the chevron, and it is not a button.
+            <div className="ch-teamswitch ch-teamswitch--one" data-label={userData.teamName}>
+              <HelmGlyph size={30} />
+              <span className="ch-teamswitch__name">
+                <b>{userData.teamName}</b>
+                {shell.teamSchool && <small>{shell.teamSchool}</small>}
+              </span>
+            </div>
+          )}
+        </div>
+      ) : (
+        /* The brand alone (owner, 2026-10-16: "put the team name somewhere else"): the team heads its own group below. */
+        <div className="ch-brand">
+          <BrandLine write={brandWrite} />
+        </div>
+      )}
 
       <nav className="ch-nav" aria-label="Main" {...tip.handlers}>
         <NavPlate />
@@ -70,7 +92,7 @@ export function Sidebar({
               {section && (
               // On the rail a group's heading gives way to a short rule, and takes no focus or taps (inert).
               <div className="ch-nav__head" inert={folded || undefined}>
-              {section === "Team" ? (
+              {section === "Team" && !teamHead ? (
                 // The Team group is headed by the team itself; a head coach on more than one team switches here.
                 teamSwitch ? (
                   <TeamSwitch model={teamSwitch} teamName={userData.teamName ?? null} />

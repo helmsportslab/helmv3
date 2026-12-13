@@ -9,6 +9,12 @@ import { fullName } from './season';
 import { toParOf } from '../live/model';
 import type { MenuExtra } from '../shell/menu-data';
 
+/** Which of the top bar package's parts are on (flags in config/feature-flags.yml). */
+export interface ChTopBarFlags {
+  /** `clubhouse_topbar_team_switcher`: desktop Team switcher with the brass Glyph, the top bar's lead and search field. */
+  teamSwitcher?: boolean;
+}
+
 export interface ChShellData {
   /** Null when the read failed: the badge hides rather than claiming zero. */
   pendingJoinRequests: number | null;
@@ -58,6 +64,17 @@ export interface ChShellData {
    * and the menu draws SPEC 3's fallbacks.
    */
   sectionMenu?: { extra?: MenuExtra };
+  /**
+   * The top bar package's parts (docs/clubhouse/top-bar), each behind its own release flag, all off until the owner turns
+   * one on. Read by the dashboard layout on the server (isFlagEnabled is server-only); the preview sets them from
+   * `?topbar=`. Absent or false draws today's shell.
+   */
+  topBar?: ChTopBarFlags;
+  /**
+   * The school the team belongs to, the Team switcher's second line. No read supplies it yet, so the live shell leaves it
+   * out and the line is not drawn; the preview's fixture fills it.
+   */
+  teamSchool?: string | null;
 }
 
 /** A shell value whose read can fail without taking anything away: the Resume accessory and the head coach's title. */

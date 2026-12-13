@@ -21,6 +21,7 @@ import { loadClubhouseShell } from '@/clubhouse/data/shell';
 import { aiConsentState } from '@/lib/coachhelm/ai-consent';
 import { clockHint, phoneHint, railHint } from '@/clubhouse/lib/phone-hint';
 import { chLogServer } from '@/clubhouse/lib/track-server';
+import { isFlagEnabled } from '@/lib/flags';
 
 /**
  * Golf Dashboard Layout — SERVER COMPONENT
@@ -335,7 +336,8 @@ export default async function GolfDashboardLayout({
       {/* A15: the app's splash comes down on the first painted frame, not after hydration. */}
       <SplashHide />
       {/* The demo session rides in the shell's data: the frame is drawn on the client, the session is read here. */}
-      <ClubhouseShell userData={userData} shell={{ ...shell, aiConsent, ...(demo ? { demo: true } : {}) }} phone={phone} folded={folded} clock={clock}>
+      {/* The top bar package's parts (docs/clubhouse/top-bar), each off until its flag is on: read here, isFlagEnabled is server-only. */}
+      <ClubhouseShell userData={userData} shell={{ ...shell, aiConsent, ...(demo ? { demo: true } : {}), topBar: { teamSwitcher: isFlagEnabled('clubhouse_topbar_team_switcher') } }} phone={phone} folded={folded} clock={clock}>
         {children}
       </ClubhouseShell>
     </>

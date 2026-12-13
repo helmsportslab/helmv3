@@ -32,6 +32,7 @@ export function CommandLayer({
   teamId,
   loadPeople = getPalettePeople,
   loadEvents = getPaletteEvents,
+  askRow = false,
 }: {
   role: ChRole;
   pathname: string;
@@ -44,6 +45,8 @@ export function CommandLayer({
   loadPeople?: () => Promise<readonly ChPerson[] | null>;
   /** A coach's tournaments and qualifiers by name, read with the players (coach audit 13 Nov 2026, §2). Injected in tests. */
   loadEvents?: () => Promise<readonly ChPaletteEvent[] | null>;
+  /** The top bar package's field (flag `clubhouse_topbar_team_switcher`): a typed search can be handed to CoachHelm. */
+  askRow?: boolean;
 }) {
   const router = useRouter();
   const desktop = useCommandDesktop();
@@ -234,7 +237,7 @@ export function CommandLayer({
   return (
     <>
       {waiting && <GoHint role={role} />}
-      {used.palette && <Palette open={palette} onClose={() => setPalette(false)} role={role} pathname={pathname} people={people} peopleState={peopleState} events={teamEvents} recent={recent} keyword={opens} />}
+      {used.palette && <Palette open={palette} onClose={() => setPalette(false)} role={role} pathname={pathname} people={people} peopleState={peopleState} events={teamEvents} recent={recent} keyword={opens} askRow={askRow} />}
       {used.help && <ShortcutsSheet open={help} onClose={() => setHelp(false)} role={role} apple={apple} />}
     </>
   );

@@ -1,0 +1,174 @@
+/*
+ * The top bar package (docs/clubhouse/top-bar, the owner's picks of 2026-12-13). Every rule here is scoped to markup
+ * that only renders with its part's flag on, so with every flag off the shell draws exactly what it drew before.
+ *
+ * Part A, flag `clubhouse_topbar_team_switcher` (SPEC 1, "I like option two"): the sidebar's brand slot becomes the
+ * Team switcher led by the brass Glyph; the top bar leads with the sidebar toggle and a hairline, then the crumbs, and a
+ * search field centred on the canvas. Desktop only: below 821px the sidebar and these pieces are not drawn.
+ */
+
+/* The brand slot holds the switcher itself: no frosted panel around it. */
+.ch-brand.ch-brand--team {
+  justify-content: stretch;
+  margin: 0 0 calc(var(--ch-space-3) + var(--ch-space-0_5));
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.ch-teamswitch {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ch-space-2) + var(--ch-space-0_5));
+  width: 100%;
+  min-width: 0;
+  height: calc(var(--ch-space-12) + var(--ch-space-1));
+  padding: 0 var(--ch-space-1_5) 0 calc(var(--ch-space-2) + var(--ch-space-0_5));
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: var(--ch-teamswitch-ink);
+  font-family: inherit;
+  text-align: left;
+}
+button.ch-teamswitch {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  button.ch-teamswitch:hover {
+    background: var(--ch-teamswitch-hover);
+  }
+}
+.ch-teamswitch:focus-visible {
+  outline: 2px solid var(--ch-border-focus-on-dark);
+  outline-offset: 2px;
+}
+.ch-teamswitch .ch-helm-glyph {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: var(--ch-brass-glyph);
+}
+.ch-teamswitch__name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.ch-teamswitch__name b {
+  overflow: hidden;
+  /* The design's 15/600: the figure role's size and weight. */
+  font: var(--ch-type-figure);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-teamswitch__name small {
+  overflow: hidden;
+  color: var(--ch-teamswitch-ink-2);
+  font: var(--ch-type-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-teamswitch__chev {
+  display: grid;
+  flex: none;
+  color: var(--ch-teamswitch-chev);
+}
+/* Folded rail: the Glyph alone, centred; the name shows in the rail's tip (RailTip.tsx). */
+.ch-app[data-ch-rail='folded'] .ch-brand--team {
+  margin-right: 0;
+  margin-left: 0;
+  padding: 0;
+}
+.ch-app[data-ch-rail='folded'] .ch-teamswitch {
+  justify-content: center;
+  padding: 0;
+}
+.ch-app[data-ch-rail='folded'] :is(.ch-teamswitch__name, .ch-teamswitch__chev) {
+  display: none;
+}
+
+/* The bar's lead: the sidebar toggle, then a hairline before the crumbs. */
+.ch-topbar__lead {
+  display: none;
+}
+.ch-topbar__find {
+  display: none;
+}
+@media (min-width: 821px) {
+  .ch-topbar__lead {
+    display: flex;
+    flex: none;
+    align-items: center;
+    margin-left: calc(-1 * var(--ch-space-2));
+  }
+  /* The sidebar toggle as the bar's first key: a ghost icon key, its own class so it keeps aria-expanded (RailToggle). */
+  .ch-topbar__rail {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ch-radius-md);
+    background: transparent;
+    color: var(--ch-text-secondary);
+    cursor: pointer;
+  }
+  /* Drawn at 36, reached at 44 (IMPLEMENTATION-BRIEF, hit areas): the key and the field reach 4px past their edges. */
+  .ch-topbar__rail,
+  .ch-topbar__search.ch-topbar__search--wide {
+    position: relative;
+  }
+  .ch-topbar__rail::after,
+  .ch-topbar__search.ch-topbar__search--wide::after {
+    position: absolute;
+    inset: calc(-1 * var(--ch-space-1));
+    content: '';
+  }
+  .ch-topbar__rail:focus-visible {
+    outline: 2px solid var(--ch-border-focus);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .ch-topbar__rail:hover {
+      background: var(--ch-green-50);
+      color: var(--ch-green-700);
+    }
+  }
+  .ch-topbar__sep {
+    width: var(--ch-hairline-w);
+    height: 18px;
+    margin: 0 var(--ch-space-1) 0 var(--ch-space-1_5);
+    background: var(--ch-border-hairline);
+  }
+  /* The search field, centred on the canvas column (the bar spans it), as wide as the design's 528 of 1200. */
+  .ch-topbar__find {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: block;
+    width: min(44%, 560px);
+    transform: translate(-50%, -50%);
+  }
+  /* The whole trail stays at rest (SPEC 1: the last crumb is full ink, never faded), so the team and the page read
+     together beside the field; without the Team switcher the page's own title still hides it (shell.css, D16). */
+  .ch-topbar[data-desk-title='shown'] .ch-topbar__lead ~ .ch-topbar__crumbs .ch-topbar__crumb:last-child {
+    opacity: 1;
+    transform: none;
+  }
+  .ch-topbar__lead ~ .ch-topbar__crumbs .ch-topbar__crumb b {
+    color: var(--ch-text-primary);
+  }
+  .ch-topbar__search.ch-topbar__search--wide {
+    width: 100%;
+    height: 36px;
+    margin: 0;
+    padding: 0 var(--ch-space-2) 0 var(--ch-space-3);
+    gap: var(--ch-space-2);
+    border-radius: var(--ch-radius-sm);
+    color: var(--ch-text-secondary);
+  }
+}

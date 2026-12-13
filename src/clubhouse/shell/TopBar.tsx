@@ -16,6 +16,7 @@ import { SearchPill } from './command/SearchPill';
 import { HelmMark } from '../ui/HelmMark';
 import { MenuButton } from './MenuButton';
 import { useSectionMenuPull } from './section-menu-state';
+import { RailToggle } from './RailToggle';
 
 /** The board's page gears: on CoachHelm and Team Hub a coach's gear opens that page's Settings section (?section=). */
 const PAGE_SETTINGS: ReadonlyArray<{ path: string; section: string; label: string }> = [
@@ -43,11 +44,18 @@ export function TopBar({
   pathname,
   teamName = null,
   pushed = null,
+  rail = null,
 }: {
   item: ChNavItem | undefined;
   pathname: string;
   teamName?: string | null;
   pushed?: ChPhonePushedTop | null;
+  /**
+   * The top bar package's desktop lead (docs/clubhouse/top-bar SPEC 1, flag `clubhouse_topbar_team_switcher`): the
+   * sidebar toggle leads the bar, then a hairline, the crumbs (the first naming the team) and a centred search field.
+   * Null draws today's bar.
+   */
+  rail?: { folded: boolean; onFold: (folded: boolean) => void } | null;
 }) {
   const pageTrail = useCrumbTrail();
   const { pageTop, rootTitle, immersive, setSlot } = usePhoneChromeState();
@@ -80,26 +88,40 @@ export function TopBar({
       data-arrived={sections?.arrived && pathname.replace(/\/$/, '') === '/golf/dashboard' ? '' : undefined}
       inert={immersive || undefined}
     >
+      {rail && (
+        <span className="ch-topbar__lead">
+          <RailToggle folded={rail.folded} onFold={rail.onFold} bar />
+          <span className="ch-topbar__sep" aria-hidden="true" />
+        </span>
+      )}
       <nav className="ch-topbar__crumbs" aria-label="Breadcrumb">
         {crumbs.map((c, i) => {
           // S4: a crumb that names one of the role's pages links to it (nav.ts crumbHref); the open page is the current one.
           const href = i === crumbs.length - 1 ? null : crumbHref(c, role ?? 'coach', pathname);
+          // With the Team switcher the Team section's crumb reads the team's name ("Varsity"), as the sidebar does.
+          const shown = rail && i === 0 && c === 'Team' && crumbs.length > 1 && teamName ? teamName : c;
           return (
             <span key={c} className="ch-topbar__crumb">
               {i > 0 && <Icon icon={ChevronRight} size={13} />}
               {i === crumbs.length - 1 ? (
-                <b aria-current="page">{c}</b>
+                <b aria-current="page">{shown}</b>
               ) : href ? (
                 <Link data-ctl="CTL-P001-040" href={href} className="ch-topbar__crumblink">
-                  {c}
+                  {shown}
                 </Link>
               ) : (
-                c
+                shown
               )}
             </span>
           );
         })}
       </nav>
+      {rail && (
+        // The search field, centred on the canvas: a field, not the phone's pill (SPEC 1). Out of the actions so it can centre.
+        <div className="ch-topbar__find">
+          <SearchPill wide />
+        </div>
+      )}
       <DeskSlot />
       {/* The phone's tab-root title. Only one of it and the breadcrumbs is displayed at a width. A root with a name of
           its own (Practice's Drills, Groups, Templates) is named so here too, as its page's bar will name it. */}
@@ -116,7 +138,7 @@ export function TopBar({
         </div>
       )}
       <div className="ch-topbar__actions">
-        <SearchPill />
+        {!rail && <SearchPill />}
         <HelmKey />
         <Bell />
         <Link data-ctl="CTL-P001-041"

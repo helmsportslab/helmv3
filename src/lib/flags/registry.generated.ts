@@ -12,5 +12,21 @@
 import type { FlagDefinition } from './types';
 
 export const FLAG_REGISTRY: readonly FlagDefinition[] = [
-
+  {
+    feature_id: "clubhouse_topbar_team_switcher",
+    owner: "nick",
+    purpose: "Desktop Clubhouse top bar, part A of docs/clubhouse/top-bar: the Team switcher with the brass Glyph at the top of the sidebar, the sidebar toggle leading the top bar, and a centred search field that also asks CoachHelm.",
+    type: "release",
+    status: "active",
+    created_at: "2026-12-13",
+    expires_at: "2027-02-11",
+    default: false,
+    environment: {
+      production: false,
+      preview: false,
+      development: false,
+    },
+    kill_switch_behavior: null,
+    cleanup_plan: "Remove the flag and the old code path (the frosted brand, the Team group's switch, the seam toggle) once Nick has had it on in production for two weeks.",
+  },
 ] as const;

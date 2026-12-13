@@ -1208,6 +1208,14 @@
   --ch-menu-figure-start: 120ms;
   --ch-menu-drag-slop: 6px;
   --ch-menu-drag-page-follow: 0.24;
+  /* Top bar (docs/clubhouse/top-bar, owner 2026-12-13): the brass Glyph, the logo of the team switcher and the phone's
+     lead group. 6.6:1 on the frame green. */
+  --ch-brass-glyph: #d9b66e;
+  /* Desktop Team switcher (top-bar.css): ivory on the frame green, its school line and chevron quieter. */
+  --ch-teamswitch-ink: var(--ch-feature-ink);
+  --ch-teamswitch-ink-2: rgb(243 239 228 / 0.7);
+  --ch-teamswitch-chev: rgb(243 239 228 / 0.6);
+  --ch-teamswitch-hover: rgb(250 248 241 / 0.08);
 }
 
 /*
