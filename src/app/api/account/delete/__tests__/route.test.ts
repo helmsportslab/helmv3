@@ -17,6 +17,10 @@
 //   4. Engagement events are enumerated by the resolved baseball_coaches.id
 //      before the delete and removed after it (the cascade SET NULLs coach_id).
 //   5. Messages are never hand-deleted: both sender_id FKs cascade.
+//   6. The person's profile photos (`avatars/<user id>/...`) are removed after
+//      the delete.
+//   7. `warnings` carries labels only; the raw PostgREST / Storage message
+//      behind each one goes to the server log, never to the client.
 //
 // Earlier versions of this file asserted the hand-written pre-delete nulling
 // and the 409 "reassigned by an admin" answers. Those requirements are changed
@@ -35,9 +39,11 @@ const BASEBALL_DEMO_SEED_EMAIL = 'demo-coach@baseballhelmdemo.com';
 const getUser = vi.fn();
 const logServerError = vi.hoisted(() => vi.fn(async () => {}));
 const observeAuthResult = vi.hoisted(() => vi.fn());
+const observeStorageResult = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/server-error-logger', () => ({ logServerError }));
 vi.mock('@/lib/observability/supabase/observe-auth', () => ({ observeAuthResult }));
+vi.mock('@/lib/observability/supabase/observe-storage', () => ({ observeStorageResult }));
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(async () => ({ auth: { getUser } })),
@@ -46,8 +52,9 @@ vi.mock('@/lib/supabase/server', () => ({
 // Every admin call lands here in order, the auth delete and the rpc included,
 // so tests can assert what ran and in which order.
 type Call = {
-  kind: 'read' | 'page' | 'update' | 'delete' | 'count' | 'auth.deleteUser' | 'rpc';
+  kind: 'read' | 'page' | 'update' | 'delete' | 'count' | 'auth.deleteUser' | 'rpc' | 'storage.list' | 'storage.remove';
   table?: string;
+  bucket?: string;
   column?: string;
   value?: unknown;
   values?: unknown;
@@ -56,6 +63,12 @@ let calls: Call[] = [];
 /** Rows each table "holds" for this user; a probe (count) or read would see them. */
 let rowsByTable: Record<string, number> = {};
 let authDeleteError: { message: string; status?: number; code?: string } | null = null;
+type DbError = { message: string; code?: string } | null;
+let engagementDeleteError: DbError = null;
+let rpcError: DbError = null;
+let avatarNames: string[] = [];
+let avatarListError: DbError = null;
+let avatarRemoveError: DbError = null;
 
 function makeSelectChain(table: string, column?: string, value?: unknown) {
   const chain = {
@@ -100,7 +113,7 @@ function makeTable(table: string) {
       },
       in: async (column: string, values: unknown) => {
         calls.push({ kind: 'delete', table, column, values });
-        return { error: null };
+        return { error: table === 'baseball_player_engagement_events' ? engagementDeleteError : null };
       },
     }),
   };
@@ -109,8 +122,19 @@ function makeTable(table: string) {
 const adminFrom = vi.fn((table: string) => makeTable(table));
 const adminRpc = vi.fn(async (fn: string) => {
   calls.push({ kind: 'rpc', value: fn });
-  return { data: null, error: null };
+  return { data: null, error: rpcError };
 });
+const storageFrom = vi.fn((bucket: string) => ({
+  list: async (prefix: string) => {
+    calls.push({ kind: 'storage.list', bucket, value: prefix });
+    if (avatarListError) return { data: null, error: avatarListError };
+    return { data: avatarNames.map((name) => ({ name, id: `obj-${name}` })), error: null };
+  },
+  remove: async (paths: string[]) => {
+    calls.push({ kind: 'storage.remove', bucket, values: paths });
+    return { data: null, error: avatarRemoveError };
+  },
+}));
 const deleteUserMock = vi.fn(async (id: string) => {
   calls.push({ kind: 'auth.deleteUser', value: id });
   return { error: authDeleteError };
@@ -120,6 +144,7 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient }));
 createAdminClient.mockImplementation(() => ({
   from: adminFrom,
   rpc: adminRpc,
+  storage: { from: storageFrom },
   auth: { admin: { deleteUser: deleteUserMock } },
 }));
 
@@ -140,6 +165,11 @@ describe('/api/account/delete', () => {
     calls = [];
     rowsByTable = {};
     authDeleteError = null;
+    engagementDeleteError = null;
+    rpcError = null;
+    avatarNames = [];
+    avatarListError = null;
+    avatarRemoveError = null;
     vi.stubEnv('DEMO_COACH_EMAIL', GOLF_DEMO_EMAIL);
     vi.stubEnv('DEMO_BASEBALL_COACH_EMAIL', '');
     signedIn();
@@ -253,8 +283,10 @@ describe('/api/account/delete', () => {
     expect(res.status).toBe(500);
     expect(body.error).toBe("We couldn't delete your account. Nothing was removed. Please try again.");
     expect(body.error).not.toMatch(/support/i);
-    // Nothing destructive ran around the refused delete.
-    expect(calls.some((c) => c.kind === 'delete' || c.kind === 'update' || c.kind === 'rpc')).toBe(false);
+    // Nothing destructive ran around the refused delete, profile photos included.
+    expect(
+      calls.some((c) => ['delete', 'update', 'rpc', 'storage.list', 'storage.remove'].includes(c.kind)),
+    ).toBe(false);
     expect(observeAuthResult).toHaveBeenCalledWith(
       expect.objectContaining({ feature: 'account_deletion', action: 'delete_auth_user' }),
     );
@@ -263,6 +295,73 @@ describe('/api/account/delete', () => {
       expect.objectContaining({ userId: USER_ID }),
     );
     expect(logServerError).not.toHaveBeenCalledWith(expect.stringContaining('@'), expect.anything());
+  });
+
+  it('removes the person\'s profile photos (avatars/<user id>/...) only after the auth delete', async () => {
+    avatarNames = ['avatar-1.png', 'avatar-2.jpg'];
+
+    const res = await DELETE();
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body).toEqual({ success: true });
+    const list = calls.find((c) => c.kind === 'storage.list');
+    const remove = calls.find((c) => c.kind === 'storage.remove');
+    expect(list).toMatchObject({ bucket: 'avatars', value: USER_ID });
+    expect(remove).toMatchObject({ bucket: 'avatars', values: [`${USER_ID}/avatar-1.png`, `${USER_ID}/avatar-2.jpg`] });
+    expect(calls.indexOf(list!)).toBeGreaterThan(deleteUserIndex());
+    expect(observeStorageResult).toHaveBeenCalledWith(
+      expect.objectContaining({ feature: 'account_deletion', action: 'delete_avatar_objects', operation: 'delete', error: null }),
+    );
+  });
+
+  it('skips the Storage remove when the person has no profile photos', async () => {
+    await DELETE();
+
+    expect(calls.some((c) => c.kind === 'storage.list')).toBe(true);
+    expect(calls.some((c) => c.kind === 'storage.remove')).toBe(false);
+  });
+
+  it('a profile photo that will not delete is a warning label; the account is still gone', async () => {
+    avatarNames = ['avatar-1.png'];
+    avatarRemoveError = { message: 'new row violates row-level security policy for bucket avatars' };
+
+    const res = await DELETE();
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body).toEqual({ success: true, warnings: ['avatar_files'] });
+    expect(observeStorageResult).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'delete_avatar_objects', error: avatarRemoveError }),
+    );
+    expect(logServerError).toHaveBeenCalledWith(
+      expect.stringContaining('row-level security'),
+      expect.objectContaining({ action: 'route.DELETE', userId: USER_ID }),
+    );
+  });
+
+  it('clean-up failures come back as labels only; the raw database messages stay in the server log', async () => {
+    engagementDeleteError = { message: 'permission denied for table baseball_player_engagement_events', code: '42501' };
+    rpcError = { message: 'violates constraint clubhouse_signal_hourly_pkey', code: '23505' };
+    avatarListError = { message: 'Bucket not found' };
+
+    const res = await DELETE();
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body).toEqual({
+      success: true,
+      warnings: ['engagement_events_delete', 'bridge_signal_counts', 'avatar_files'],
+    });
+    const serialized = JSON.stringify(body);
+    for (const raw of ['permission', 'violates', 'constraint', 'Bucket not found', 'baseball_player_engagement_events']) {
+      expect(serialized).not.toContain(raw);
+    }
+    expect(logServerError).toHaveBeenCalledTimes(1);
+    const [logged] = logServerError.mock.calls[0] as unknown as [string];
+    expect(logged).toContain('permission denied for table baseball_player_engagement_events');
+    expect(logged).toContain('clubhouse_signal_hourly_pkey');
+    expect(logged).toContain('Bucket not found');
   });
 
   describe('shared demo accounts', () => {

@@ -488,7 +488,7 @@ ALTER TABLE ONLY "public"."baseball_announcement_recipients"
     ADD CONSTRAINT "baseball_announcement_recipients_player_id_fkey" FOREIGN KEY ("player_id") REFERENCES "public"."baseball_players"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."baseball_announcements"
-    ADD CONSTRAINT "baseball_announcements_created_by_id_fkey" FOREIGN KEY ("created_by_id") REFERENCES "public"."baseball_coaches"("id") ON DELETE CASCADE;
+    ADD CONSTRAINT "baseball_announcements_created_by_id_fkey" FOREIGN KEY ("created_by_id") REFERENCES "public"."baseball_coaches"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."baseball_announcements"
     ADD CONSTRAINT "baseball_announcements_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."baseball_teams"("id") ON DELETE CASCADE;
@@ -566,7 +566,7 @@ ALTER TABLE ONLY "public"."baseball_camp_registrations"
     ADD CONSTRAINT "baseball_camp_registrations_player_id_fkey" FOREIGN KEY ("player_id") REFERENCES "public"."baseball_players"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."baseball_camps"
-    ADD CONSTRAINT "baseball_camps_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."baseball_coaches"("id") ON DELETE CASCADE;
+    ADD CONSTRAINT "baseball_camps_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."baseball_coaches"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."baseball_camps"
     ADD CONSTRAINT "baseball_camps_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE SET NULL;
@@ -653,7 +653,7 @@ ALTER TABLE ONLY "public"."baseball_conversation_participants"
     ADD CONSTRAINT "baseball_conversation_participants_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."baseball_conversations"
-    ADD CONSTRAINT "baseball_conversations_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE CASCADE;
+    ADD CONSTRAINT "baseball_conversations_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."baseball_conversations"
     ADD CONSTRAINT "baseball_conversations_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."baseball_teams"("id") ON DELETE SET NULL;
@@ -683,7 +683,7 @@ ALTER TABLE ONLY "public"."baseball_demo_sessions"
     ADD CONSTRAINT "baseball_demo_sessions_crm_coach_id_fkey" FOREIGN KEY ("crm_coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."baseball_developmental_plans"
-    ADD CONSTRAINT "baseball_developmental_plans_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."baseball_coaches"("id") ON DELETE CASCADE;
+    ADD CONSTRAINT "baseball_developmental_plans_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."baseball_coaches"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."baseball_developmental_plans"
     ADD CONSTRAINT "baseball_developmental_plans_player_id_fkey" FOREIGN KEY ("player_id") REFERENCES "public"."baseball_players"("id") ON DELETE CASCADE;
@@ -1088,7 +1088,7 @@ ALTER TABLE ONLY "public"."baseball_stat_sources"
     ADD CONSTRAINT "baseball_stat_sources_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."baseball_teams"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."baseball_stat_uploads"
-    ADD CONSTRAINT "baseball_stat_uploads_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."baseball_coaches"("id") ON DELETE CASCADE;
+    ADD CONSTRAINT "baseball_stat_uploads_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."baseball_coaches"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."baseball_stat_uploads"
     ADD CONSTRAINT "baseball_stat_uploads_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."baseball_teams"("id") ON DELETE CASCADE;
@@ -1133,13 +1133,13 @@ ALTER TABLE ONLY "public"."baseball_task_assignments"
     ADD CONSTRAINT "baseball_task_assignments_task_id_fkey" FOREIGN KEY ("task_id") REFERENCES "public"."baseball_tasks"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."baseball_task_templates"
-    ADD CONSTRAINT "baseball_task_templates_created_by_id_fkey" FOREIGN KEY ("created_by_id") REFERENCES "public"."baseball_coaches"("id") ON DELETE CASCADE;
+    ADD CONSTRAINT "baseball_task_templates_created_by_id_fkey" FOREIGN KEY ("created_by_id") REFERENCES "public"."baseball_coaches"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."baseball_task_templates"
     ADD CONSTRAINT "baseball_task_templates_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."baseball_teams"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."baseball_tasks"
-    ADD CONSTRAINT "baseball_tasks_created_by_id_fkey" FOREIGN KEY ("created_by_id") REFERENCES "public"."baseball_coaches"("id") ON DELETE CASCADE;
+    ADD CONSTRAINT "baseball_tasks_created_by_id_fkey" FOREIGN KEY ("created_by_id") REFERENCES "public"."baseball_coaches"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."baseball_tasks"
     ADD CONSTRAINT "baseball_tasks_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."baseball_teams"("id") ON DELETE CASCADE;
@@ -1157,7 +1157,7 @@ ALTER TABLE ONLY "public"."baseball_team_invitations"
     ADD CONSTRAINT "baseball_team_invitations_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."baseball_teams"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."baseball_team_lineups"
-    ADD CONSTRAINT "baseball_team_lineups_created_by_coach_id_fkey" FOREIGN KEY ("created_by_coach_id") REFERENCES "public"."baseball_coaches"("id") ON DELETE CASCADE;
+    ADD CONSTRAINT "baseball_team_lineups_created_by_coach_id_fkey" FOREIGN KEY ("created_by_coach_id") REFERENCES "public"."baseball_coaches"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."baseball_team_lineups"
     ADD CONSTRAINT "baseball_team_lineups_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."baseball_teams"("id") ON DELETE CASCADE;
@@ -1199,7 +1199,7 @@ ALTER TABLE ONLY "public"."baseball_travel_expenses"
     ADD CONSTRAINT "baseball_travel_expenses_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."baseball_teams"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."baseball_travel_itineraries"
-    ADD CONSTRAINT "baseball_travel_itineraries_created_by_id_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."baseball_coaches"("id") ON DELETE CASCADE;
+    ADD CONSTRAINT "baseball_travel_itineraries_created_by_id_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."baseball_coaches"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."baseball_travel_itineraries"
     ADD CONSTRAINT "baseball_travel_itineraries_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."baseball_teams"("id") ON DELETE CASCADE;

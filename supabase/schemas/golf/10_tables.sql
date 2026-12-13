@@ -534,7 +534,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_conversations" (
     "team_id" "uuid",
     "is_team_chat" boolean DEFAULT false,
     "title" "text",
-    "created_by" "uuid" NOT NULL,
+    "created_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"(),
     "is_team_channel" boolean DEFAULT false

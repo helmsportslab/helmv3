@@ -6,6 +6,7 @@ import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { observeAuthResult } from '@/lib/observability/supabase/observe-auth';
+import { observeStorageResult } from '@/lib/observability/supabase/observe-storage';
 import { isSharedDemoAccount } from '@/lib/demo/shared-demo-account';
 
 // =============================================================================
@@ -38,17 +39,32 @@ import { isSharedDemoAccount } from '@/lib/demo/shared-demo-account';
 // visitor of the public demo gates signs into the same account, so one visitor
 // deleting it would end the demo for everyone.
 //
-// AFTER THE DELETE, two clean-ups that cannot strand an account (it is already
+// AFTER THE DELETE, clean-ups that cannot strand an account (it is already
 // gone), reported as `warnings` if they fail:
 //   - baseball_player_engagement_events this person recorded as a coach. The
 //     coach_id FK is ON DELETE SET NULL, so the ids are captured BEFORE the
 //     delete and the rows removed after it.
 //   - the Bridge's hourly signal counts (`clubhouse_forget_user`), which keep
 //     user ids with no foreign key to cascade.
+//   - the person's profile photos in the `avatars` bucket. Every upload path
+//     writes `<user id>/avatar-<time>.<ext>` and the bucket's storage policies
+//     key on that first folder, so the folder is exactly this person's files.
+// `warnings` carries short labels only (WARNING_LABELS); the database or
+// Storage error behind each one is logged server-side, never returned.
 // =============================================================================
 
 const DEMO_ACCOUNT_MESSAGE = "The demo account can't be deleted.";
 const DELETE_FAILED_MESSAGE = "We couldn't delete your account. Nothing was removed. Please try again.";
+
+/** The only strings `warnings` may hold: labels, never a raw error message. */
+const WARNING_LABELS = {
+  coachLookup: 'coach_profile_lookup',
+  engagementLookup: 'engagement_events_lookup',
+  engagementDelete: 'engagement_events_delete',
+  bridgeForget: 'bridge_signal_counts',
+  avatarFiles: 'avatar_files',
+} as const;
+type WarningLabel = (typeof WARNING_LABELS)[keyof typeof WARNING_LABELS];
 
 export async function DELETE() {
   try {
@@ -73,7 +89,13 @@ export async function DELETE() {
       );
     }
 
-    const cleanupErrors: string[] = [];
+    // Labels go back to the client; details stay in the server log.
+    const warnings: WarningLabel[] = [];
+    const warningDetails: string[] = [];
+    const warn = (label: WarningLabel, detail: string) => {
+      warnings.push(label);
+      warningDetails.push(`${label}: ${detail}`);
+    };
 
     // Enumerate (do NOT yet delete) the engagement events this user recorded AS
     // A COACH. `coach_id` references baseball_coaches.id, not the auth user id,
@@ -84,7 +106,7 @@ export async function DELETE() {
       .eq('user_id', user.id)
       .maybeSingle();
     if (baseballCoachError) {
-      cleanupErrors.push(`baseball_coaches (resolve): ${baseballCoachError.message}`);
+      warn(WARNING_LABELS.coachLookup, describeError(baseballCoachError));
     }
     const baseballCoachId: string | null = baseballCoach?.id ?? null;
 
@@ -100,7 +122,7 @@ export async function DELETE() {
             .range(from, to),
       );
       if (engagementReadError) {
-        cleanupErrors.push(`engagement_events (enumerate): ${engagementReadError.message}`);
+        warn(WARNING_LABELS.engagementLookup, describeError(engagementReadError));
       }
       for (const row of engagementRows ?? []) engagementEventIds.push(row.id);
     }
@@ -139,7 +161,7 @@ export async function DELETE() {
         .delete()
         .in('id', batch);
       if (engagementError) {
-        cleanupErrors.push(`engagement_events: ${engagementError.message}`);
+        warn(WARNING_LABELS.engagementDelete, describeError(engagementError));
         break;
       }
     }
@@ -151,14 +173,52 @@ export async function DELETE() {
         'clubhouse_forget_user',
         { p_user: user.id },
       );
-      if (bridgeForgetError && bridgeForgetError.code !== 'PGRST202') cleanupErrors.push(`clubhouse_signal_hourly: ${bridgeForgetError.message}`);
+      if (bridgeForgetError && bridgeForgetError.code !== 'PGRST202') warn(WARNING_LABELS.bridgeForget, describeError(bridgeForgetError));
     } catch (forgetError) {
-      cleanupErrors.push(`clubhouse_signal_hourly: ${describeError(forgetError)}`);
+      warn(WARNING_LABELS.bridgeForget, describeError(forgetError));
+    }
+
+    // Profile photos: everything under `<user id>/` in the avatars bucket.
+    try {
+      const avatars = admin.storage.from('avatars');
+      const { data: avatarObjects, error: avatarListError } = await avatars.list(user.id, { limit: 1000 });
+      if (avatarListError) {
+        warn(WARNING_LABELS.avatarFiles, `list: ${describeError(avatarListError)}`);
+      } else {
+        const avatarPaths = (avatarObjects ?? [])
+          .filter((object) => object.name)
+          .map((object) => `${user.id}/${object.name}`);
+        if (avatarPaths.length > 0) {
+          const { error: avatarRemoveError } = await avatars.remove(avatarPaths);
+          observeStorageResult({
+            error: avatarRemoveError,
+            operation: 'delete',
+            feature: 'account_deletion',
+            action: 'delete_avatar_objects',
+            bucketClass: 'avatars/profile_photo',
+            // The service-role client removes the deleted person's own folder:
+            // a denial here is a real defect, not a routine boundary.
+            accessDeniedOnOwnPath: true,
+          });
+          if (avatarRemoveError) {
+            warn(WARNING_LABELS.avatarFiles, `remove ${avatarPaths.length} object(s): ${describeError(avatarRemoveError)}`);
+          }
+        }
+      }
+    } catch (avatarError) {
+      warn(WARNING_LABELS.avatarFiles, describeError(avatarError));
+    }
+
+    if (warningDetails.length > 0) {
+      await logServerError(
+        `Account deleted; clean-up incomplete: ${warningDetails.join('; ')}`,
+        { action: 'route.DELETE', userId: user.id },
+      );
     }
 
     return NextResponse.json({
       success: true,
-      warnings: cleanupErrors.length ? cleanupErrors : undefined,
+      warnings: warnings.length ? warnings : undefined,
     });
   } catch (error) {
     await logServerError(`Account deletion failed: ${describeError(error)}`, { action: 'route.DELETE' });

@@ -66,6 +66,11 @@ Data (same tables and actions as the current Settings page):
   migration 20261213140000 makes every blocking foreign key SET NULL or
   CASCADE, guarded by `supabase/tests/rls/account_delete_never_blocked.sql`).
   The shared demo accounts get 403 "The demo account can't be deleted."
+  Team content the person made (lineups, camps, plans, tasks, announcements,
+  conversations) stays with its creator set to NULL; their own messages go.
+  Profile photos under `avatars/<user id>/` are removed after the delete;
+  a clean-up that fails comes back as a label in `warnings`, never a raw
+  database message.
 
 ## spec
 

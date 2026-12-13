@@ -1,4 +1,6 @@
 -- Rollback for 20261213140000_account_delete_attribution_set_null.sql. One transaction.
+-- Rows removed by cascades after apply cannot be restored: this puts the
+-- rules back, it does not bring back anything a deletion already removed.
 -- Restores the pre-migration delete rules (NO ACTION; CASCADE kept where
 -- production already had it) and the NOT NULLs.
 -- Cost: account deletion is blocked again for coaches with these rows (409 /
@@ -6,7 +8,7 @@
 -- It FAILS while any column below holds a NULL left by a completed deletion;
 -- that is deliberate: decide what those rows should point at before forcing it.
 BEGIN;
-SET LOCAL lock_timeout = '3s';
+SET LOCAL lock_timeout = '2s';
 
 ALTER TABLE public.golf_goals
 DROP CONSTRAINT golf_goals_created_by_user_id_fkey,
@@ -140,5 +142,62 @@ ADD CONSTRAINT baseball_practice_attendance_player_id_fkey FOREIGN KEY (player_i
 
 -- baseball_practice_lineup_slots.player_id and baseball_postgame_review_items.player_id
 -- stay ON DELETE CASCADE: that is what production had before the migration.
+
+-- Group 1c: back to NOT NULL + ON DELETE CASCADE (the pre-migration rule).
+ALTER TABLE public.baseball_announcements
+DROP CONSTRAINT baseball_announcements_created_by_id_fkey,
+ADD CONSTRAINT baseball_announcements_created_by_id_fkey FOREIGN KEY (created_by_id) REFERENCES public.baseball_coaches (id) ON DELETE CASCADE,
+ALTER COLUMN created_by_id SET NOT NULL;
+
+ALTER TABLE public.baseball_camps
+DROP CONSTRAINT baseball_camps_coach_id_fkey,
+ADD CONSTRAINT baseball_camps_coach_id_fkey FOREIGN KEY (coach_id) REFERENCES public.baseball_coaches (id) ON DELETE CASCADE,
+ALTER COLUMN coach_id SET NOT NULL;
+
+ALTER TABLE public.baseball_conversations
+DROP CONSTRAINT baseball_conversations_created_by_fkey,
+ADD CONSTRAINT baseball_conversations_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users (id) ON DELETE CASCADE,
+ALTER COLUMN created_by SET NOT NULL;
+
+ALTER TABLE public.golf_conversations
+DROP CONSTRAINT golf_conversations_created_by_fkey,
+ADD CONSTRAINT golf_conversations_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users (id) ON DELETE CASCADE,
+ALTER COLUMN created_by SET NOT NULL;
+
+ALTER TABLE public.baseball_developmental_plans
+DROP CONSTRAINT baseball_developmental_plans_coach_id_fkey,
+ADD CONSTRAINT baseball_developmental_plans_coach_id_fkey FOREIGN KEY (coach_id) REFERENCES public.baseball_coaches (id) ON DELETE CASCADE,
+ALTER COLUMN coach_id SET NOT NULL;
+
+ALTER TABLE public.baseball_stat_uploads
+DROP CONSTRAINT baseball_stat_uploads_coach_id_fkey,
+ADD CONSTRAINT baseball_stat_uploads_coach_id_fkey FOREIGN KEY (coach_id) REFERENCES public.baseball_coaches (id) ON DELETE CASCADE,
+ALTER COLUMN coach_id SET NOT NULL;
+
+ALTER TABLE public.baseball_task_templates
+DROP CONSTRAINT baseball_task_templates_created_by_id_fkey,
+ADD CONSTRAINT baseball_task_templates_created_by_id_fkey FOREIGN KEY (created_by_id) REFERENCES public.baseball_coaches (id) ON DELETE CASCADE,
+ALTER COLUMN created_by_id SET NOT NULL;
+
+ALTER TABLE public.baseball_tasks
+DROP CONSTRAINT baseball_tasks_created_by_id_fkey,
+ADD CONSTRAINT baseball_tasks_created_by_id_fkey FOREIGN KEY (created_by_id) REFERENCES public.baseball_coaches (id) ON DELETE CASCADE,
+ALTER COLUMN created_by_id SET NOT NULL;
+
+ALTER TABLE public.baseball_team_lineups
+DROP CONSTRAINT baseball_team_lineups_created_by_coach_id_fkey,
+ADD CONSTRAINT baseball_team_lineups_created_by_coach_id_fkey FOREIGN KEY (created_by_coach_id) REFERENCES public.baseball_coaches (id) ON DELETE CASCADE,
+ALTER COLUMN created_by_coach_id SET NOT NULL;
+
+ALTER TABLE public.baseball_travel_itineraries
+DROP CONSTRAINT baseball_travel_itineraries_created_by_id_fkey,
+ADD CONSTRAINT baseball_travel_itineraries_created_by_id_fkey FOREIGN KEY (created_by) REFERENCES public.baseball_coaches (id) ON DELETE CASCADE,
+ALTER COLUMN created_by SET NOT NULL;
+
+-- Group 3: the Lift Lab trigger and its function. anonymized_at stays (a
+-- nullable column; dropping it would discard the record of who was
+-- anonymized).
+DROP TRIGGER IF EXISTS helm_lifting_athletes_anonymize_on_unlink ON public.helm_lifting_athletes;
+DROP FUNCTION IF EXISTS helm_private.helm_lifting_athlete_anonymize();
 
 COMMIT;

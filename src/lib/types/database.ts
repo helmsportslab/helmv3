@@ -1049,7 +1049,7 @@ export type Database = {
         Row: {
           content: string
           created_at: string | null
-          created_by_id: string
+          created_by_id: string | null
           id: string
           is_pinned: boolean | null
           published_at: string | null
@@ -1062,7 +1062,7 @@ export type Database = {
         Insert: {
           content: string
           created_at?: string | null
-          created_by_id: string
+          created_by_id?: string | null
           id?: string
           is_pinned?: boolean | null
           published_at?: string | null
@@ -1074,7 +1074,7 @@ export type Database = {
         Update: {
           content?: string
           created_at?: string | null
-          created_by_id?: string
+          created_by_id?: string | null
           id?: string
           is_pinned?: boolean | null
           published_at?: string | null
@@ -1831,7 +1831,7 @@ export type Database = {
       baseball_camps: {
         Row: {
           capacity: number | null
-          coach_id: string
+          coach_id: string | null
           created_at: string | null
           description: string | null
           end_date: string
@@ -1849,7 +1849,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           capacity?: number | null
-          coach_id: string
+          coach_id?: string | null
           created_at?: string | null
           description?: string | null
           end_date: string
@@ -1866,7 +1866,7 @@ export type Database = {
         }
         Update: {
           capacity?: number | null
-          coach_id?: string
+          coach_id?: string | null
           created_at?: string | null
           description?: string | null
           end_date?: string
@@ -2752,7 +2752,7 @@ export type Database = {
       baseball_conversations: {
         Row: {
           created_at: string | null
-          created_by: string
+          created_by: string | null
           id: string
           is_team_chat: boolean | null
           team_id: string | null
@@ -2762,7 +2762,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string | null
-          created_by: string
+          created_by?: string | null
           id?: string
           is_team_chat?: boolean | null
           team_id?: string | null
@@ -2771,7 +2771,7 @@ export type Database = {
         }
         Update: {
           created_at?: string | null
-          created_by?: string
+          created_by?: string | null
           id?: string
           is_team_chat?: boolean | null
           team_id?: string | null
@@ -2986,7 +2986,7 @@ export type Database = {
       }
       baseball_developmental_plans: {
         Row: {
-          coach_id: string
+          coach_id: string | null
           created_at: string | null
           description: string | null
           end_date: string | null
@@ -3001,7 +3001,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          coach_id: string
+          coach_id?: string | null
           created_at?: string | null
           description?: string | null
           end_date?: string | null
@@ -3015,7 +3015,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
-          coach_id?: string
+          coach_id?: string | null
           created_at?: string | null
           description?: string | null
           end_date?: string | null
@@ -7486,7 +7486,7 @@ export type Database = {
       }
       baseball_stat_uploads: {
         Row: {
-          coach_id: string
+          coach_id: string | null
           completed_at: string | null
           created_at: string | null
           error_message: string | null
@@ -7511,7 +7511,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          coach_id: string
+          coach_id?: string | null
           completed_at?: string | null
           created_at?: string | null
           error_message?: string | null
@@ -7535,7 +7535,7 @@ export type Database = {
           unmatched_rows?: number | null
         }
         Update: {
-          coach_id?: string
+          coach_id?: string | null
           completed_at?: string | null
           created_at?: string | null
           error_message?: string | null
@@ -7900,7 +7900,7 @@ export type Database = {
         Row: {
           category: string | null
           created_at: string | null
-          created_by_id: string
+          created_by_id: string | null
           description: string | null
           id: string
           team_id: string
@@ -7910,7 +7910,7 @@ export type Database = {
         Insert: {
           category?: string | null
           created_at?: string | null
-          created_by_id: string
+          created_by_id?: string | null
           description?: string | null
           id?: string
           team_id: string
@@ -7919,7 +7919,7 @@ export type Database = {
         Update: {
           category?: string | null
           created_at?: string | null
-          created_by_id?: string
+          created_by_id?: string | null
           description?: string | null
           id?: string
           team_id?: string
@@ -7960,7 +7960,7 @@ export type Database = {
         Row: {
           category: string | null
           created_at: string | null
-          created_by_id: string
+          created_by_id: string | null
           description: string | null
           due_date: string | null
           id: string
@@ -7978,7 +7978,7 @@ export type Database = {
         Insert: {
           category?: string | null
           created_at?: string | null
-          created_by_id: string
+          created_by_id?: string | null
           description?: string | null
           due_date?: string | null
           id?: string
@@ -7995,7 +7995,7 @@ export type Database = {
         Update: {
           category?: string | null
           created_at?: string | null
-          created_by_id?: string
+          created_by_id?: string | null
           description?: string | null
           due_date?: string | null
           id?: string
@@ -8250,7 +8250,7 @@ export type Database = {
       baseball_team_lineups: {
         Row: {
           created_at: string | null
-          created_by_coach_id: string
+          created_by_coach_id: string | null
           id: string
           name: string
           team_id: string
@@ -8259,7 +8259,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string | null
-          created_by_coach_id: string
+          created_by_coach_id?: string | null
           id?: string
           name: string
           team_id: string
@@ -8267,7 +8267,7 @@ export type Database = {
         }
         Update: {
           created_at?: string | null
-          created_by_coach_id?: string
+          created_by_coach_id?: string | null
           id?: string
           name?: string
           team_id?: string
@@ -8660,7 +8660,7 @@ export type Database = {
         Row: {
           accommodation: string | null
           created_at: string | null
-          created_by: string
+          created_by: string | null
           departure_date: string | null
           event_name: string
           id: string
@@ -8675,7 +8675,7 @@ export type Database = {
         Insert: {
           accommodation?: string | null
           created_at?: string | null
-          created_by: string
+          created_by?: string | null
           departure_date?: string | null
           event_name: string
           id?: string
@@ -8689,7 +8689,7 @@ export type Database = {
         Update: {
           accommodation?: string | null
           created_at?: string | null
-          created_by?: string
+          created_by?: string | null
           departure_date?: string | null
           event_name?: string
           id?: string
@@ -13263,7 +13263,7 @@ export type Database = {
       golf_conversations: {
         Row: {
           created_at: string | null
-          created_by: string
+          created_by: string | null
           id: string
           is_team_channel: boolean | null
           is_team_chat: boolean | null
@@ -13274,7 +13274,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string | null
-          created_by: string
+          created_by?: string | null
           id?: string
           is_team_channel?: boolean | null
           is_team_chat?: boolean | null
@@ -13284,7 +13284,7 @@ export type Database = {
         }
         Update: {
           created_at?: string | null
-          created_by?: string
+          created_by?: string | null
           id?: string
           is_team_channel?: boolean | null
           is_team_chat?: boolean | null
@@ -21360,6 +21360,7 @@ export type Database = {
       }
       helm_lifting_athletes: {
         Row: {
+          anonymized_at: string | null
           created_at: string
           first_name: string | null
           id: string
@@ -21376,6 +21377,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          anonymized_at?: string | null
           created_at?: string
           first_name?: string | null
           id?: string
@@ -21391,6 +21393,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          anonymized_at?: string | null
           created_at?: string
           first_name?: string | null
           id?: string
