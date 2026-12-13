@@ -68,14 +68,23 @@ jobs:
         run: tools/ios/bin/helm-ios verify --ci --stage build
       - name: Verify · screenshots
         timeout-minutes: 12
+        # The matrix stops itself at 7 minutes (one screen can take 3 more to give up), and stops at once when the
+        # first screen never draws, so a slow runner ends in a result that says how far it got. Run 49074689839 ran
+        # into the step limit instead, and the steps after it were skipped.
+        env:
+          HELM_SHOTS_BUDGET: "420"
         run: tools/ios/bin/helm-ios verify --ci --stage shots
+      # The stages below run even when an earlier one failed or timed out; each reports under its own name.
       - name: Verify · visual diff
+        if: ${{ !cancelled() }}
         timeout-minutes: 3
         run: tools/ios/bin/helm-ios verify --ci --stage diff
       - name: Verify · flows
+        if: ${{ !cancelled() }}
         timeout-minutes: 8
         run: tools/ios/bin/helm-ios verify --ci --stage flows
       - name: Verify · accessibility audit
+        if: ${{ !cancelled() }}
         timeout-minutes: 10
         # The audit stops itself at 9 minutes, so a hang is reported with the end of its log instead of cut off.
         env:

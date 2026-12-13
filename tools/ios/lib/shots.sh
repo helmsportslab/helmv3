@@ -21,21 +21,21 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 #   bold-text             ... > Bold Text (Clubhouse steps its weights up)
 HELM_A11Y_VARIANTS="${HELM_A11Y_VARIANTS-increase-contrast reduce-transparency bold-text}"
 
-ax_write() { xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility "$1" -bool "$2" >/dev/null 2>&1 || true; }
+ax_write() { bounded 30 xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility "$1" -bool "$2" >/dev/null 2>&1 || true; }
 a11y_set() { # <setting> <on|off>
   local on=false; [ "$2" = on ] && on=true
   case "$1" in
-    increase-contrast) xcrun simctl ui "$UDID" increase_contrast "$([ "$on" = true ] && echo enabled || echo disabled)" >/dev/null 2>&1 || true ;;
+    increase-contrast) bounded 30 xcrun simctl ui "$UDID" increase_contrast "$([ "$on" = true ] && echo enabled || echo disabled)" >/dev/null 2>&1 || true ;;
     reduce-transparency) ax_write EnhancedBackgroundContrastEnabled "$on" ;;
     bold-text) ax_write EnhancedTextLegibilityEnabled "$on" ;;
   esac
 }
 
 restore() {
-  xcrun simctl ui "$UDID" appearance light >/dev/null 2>&1 || true
-  xcrun simctl ui "$UDID" content_size large >/dev/null 2>&1 || true
+  bounded 30 xcrun simctl ui "$UDID" appearance light >/dev/null 2>&1 || true
+  bounded 30 xcrun simctl ui "$UDID" content_size large >/dev/null 2>&1 || true
   for v in $HELM_A11Y_VARIANTS; do a11y_set "$v" off; done
-  xcrun simctl status_bar "$UDID" clear >/dev/null 2>&1 || true
+  bounded 30 xcrun simctl status_bar "$UDID" clear >/dev/null 2>&1 || true
 }
 trap restore EXIT
 
@@ -46,7 +46,7 @@ if [ -n "${HELM_TEST_COOKIES_FILE:-}" ]; then
 fi
 
 # Same status bar every time, so diffs are about the app and not the clock.
-xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 \
+bounded 30 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 \
   --cellularMode active --cellularBars 4 --wifiBars 3 >/dev/null 2>&1 || true
 
 # A screen counts as drawn when more than 2% of the area below the status bar differs from the top-left canvas
@@ -73,14 +73,16 @@ PY
 }
 
 unpainted=()
+# Every simulator call below is bounded: on a starved runner one `simctl` call can hang until the step is killed,
+# and a killed step leaves no result. 60 s is far beyond what a launch or a screenshot takes on a healthy machine.
 open_route() { # <route>: launch there, wait until something is drawn, then let it settle
-  xcrun simctl terminate "$UDID" "$BID" >/dev/null 2>&1 || true
+  bounded 60 xcrun simctl terminate "$UDID" "$BID" >/dev/null 2>&1 || true
   SIMCTL_CHILD_HELM_TEST_PATH="$1" SIMCTL_CHILD_HELM_TEST_COOKIES="$COOKIES" \
-    xcrun simctl launch "$UDID" "$BID" >/dev/null
+    bounded 60 xcrun simctl launch "$UDID" "$BID" >/dev/null || say "warn: launching the app at $1 did not finish"
   local waited=0
   while [ "$waited" -lt "$PAINT_TIMEOUT" ]; do
     sleep 2; waited=$((waited + 2))
-    xcrun simctl io "$UDID" screenshot --type=png "$PROBE" >/dev/null 2>&1 && painted "$PROBE" && break
+    bounded 60 xcrun simctl io "$UDID" screenshot --type=png "$PROBE" >/dev/null 2>&1 && painted "$PROBE" && break
   done
   sleep "$HELM_SETTLE_SECS"
 }
@@ -94,8 +96,10 @@ shoot() { # <route> <file>
     warm_route "$1" || say "warn: $1 did not answer on the local server"
     gen="$(server_generation)"
     open_route "$1"
-    xcrun simctl io "$UDID" screenshot --type=png "$2" >/dev/null 2>&1
-    if [ "$(server_generation)" = "$gen" ] && painted "$2"; then count=$((count + 1)); return; fi
+    bounded 60 xcrun simctl io "$UDID" screenshot --type=png "$2" >/dev/null 2>&1
+    if [ "$(server_generation)" = "$gen" ] && [ -s "$2" ] && painted "$2"; then
+      count=$((count + 1)); say "shot $(basename "$2") at $(elapsed)s"; return
+    fi
     say "retaking $(basename "$2") (try $try: the server restarted or paused, or nothing was drawn)"
   done
   count=$((count + 1))
@@ -107,22 +111,46 @@ routes=()
 while IFS= read -r route; do routes+=("$route"); done < <(read_lines "$HELM_ROUTES_FILE")
 [ "${#routes[@]}" -gt 0 ] || { record shots fail "no routes in $HELM_ROUTES_FILE"; exit 1; }
 
+# HELM_SHOTS_BUDGET (seconds, 0 = none): stop and report once the matrix has taken this long, so a slow machine ends
+# in a result that says how far it got instead of a step timeout that says nothing. CI sets it below its step limit.
+SHOTS_BUDGET="${HELM_SHOTS_BUDGET:-0}"
+T0="$(date +%s)"
+elapsed() { echo $(( $(date +%s) - T0 )); }
+total=$(( ${#routes[@]} * $(wc -w <<<"$HELM_APPEARANCES") * $(wc -w <<<"$HELM_CONTENT_SIZES") \
+  + ${#routes[@]} * $(wc -w <<<"$HELM_A11Y_VARIANTS") ))
+sim_ui() { bounded 60 xcrun simctl ui "$UDID" "$@" >/dev/null || say "warn: simctl ui $* did not finish"; }
+# Called before each screenshot. Ends the stage with a fail when the budget is spent, or when the very first screen
+# could not be drawn in three tries: every later screen would wait out the same timeouts.
+check_progress() {
+  if [ "$count" -eq 1 ] && [ "${#unpainted[@]}" -eq 1 ]; then
+    record shots fail "the first screen never drew (${unpainted[0]}) after $(elapsed)s; stopped before the other $((total - 1)) (simulator '$(sim_state "$UDID" || true)')"
+    exit 1
+  fi
+  if [ "$SHOTS_BUDGET" -gt 0 ] && [ "$(elapsed)" -ge "$SHOTS_BUDGET" ]; then
+    record shots fail "stopped at the ${SHOTS_BUDGET}s budget with $count of $total screenshots taken (${#unpainted[@]} not drawn${unpainted[0]:+: ${unpainted[*]:0:3}})"
+    exit 1
+  fi
+}
+say "taking $total screenshots$([ "$SHOTS_BUDGET" -gt 0 ] && echo " (budget ${SHOTS_BUDGET}s)")"
+
 for route in "${routes[@]}"; do
   slug="$(slugify "$route")"
   for appearance in $HELM_APPEARANCES; do
-    xcrun simctl ui "$UDID" appearance "$appearance" >/dev/null
+    sim_ui appearance "$appearance"
     for size in $HELM_CONTENT_SIZES; do
-      xcrun simctl ui "$UDID" content_size "$size" >/dev/null
+      sim_ui content_size "$size"
+      check_progress
       shoot "$route" "$OUT/${slug}__${appearance}__${size}.png"
     done
   done
 done
 
-xcrun simctl ui "$UDID" appearance light >/dev/null
-xcrun simctl ui "$UDID" content_size large >/dev/null
+sim_ui appearance light
+sim_ui content_size large
 for v in $HELM_A11Y_VARIANTS; do
   a11y_set "$v" on
   for route in "${routes[@]}"; do
+    check_progress
     shoot "$route" "$OUT/$(slugify "$route")__a11y-${v}.png"
   done
   a11y_set "$v" off
