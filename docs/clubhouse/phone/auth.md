@@ -21,23 +21,26 @@ The phone layout is `@media (max-width: 820px)`, the same breakpoint as `useChPh
 
 The owner asked for a native-feel redo of the signed-out screens; this section wins over the boards where they differ.
 
-- **Welcome** (App Store build only, once per device): `SignIn` starts on `FirstRunIntro` in the sheet when
-  `useNativeShell()` is true, `localStorage.golf_intro_seen` is not `'1'`, and the address has no `returnTo`, `message`
-  or `view`. Continue (or a sign-in that lands) sets the key and slides to sign in; the course does not move.
-  `first-run.ts` holds the rule; SkyScript applies the same rule before first paint (`html[data-ch-au-intro]`).
-- **Layout** (`.ch-au[data-sheet='hug']`): a column. The course's share (`.ch-au-art`, at least 220px; 52svh on the
-  welcome) sits over a sheet that hugs its content and scrolls past the room it has. The lockup ("GolfHelm" and "GolfHelm
-  for college golf.") is ivory in the art's lower left in every sky; the corner wordmark is gone. A top scrim sits
-  under the status bar, and sign in sets `html[data-status-bar="light"]` while it is mounted.
+- **Launch** (owner: "an ivory screen with the ship wheel logo that lasts 2 seconds then the sign in screen"): native,
+  continuous from the tap. `LaunchScreen.storyboard` is `LaunchIvory` (#F4F1E8, `--ch-au-ivory`, one value in light and
+  dark) with `LaunchMark` (the Helm ship wheel from `public/Helm-Logo-New-Main.png`) centred at 120pt. The SplashScreen
+  plugin shows that storyboard as its splash: `launchShowDuration: 2000`, `launchFadeOutDuration: 250`, no spinner. The
+  web hides (`SplashHide`, `hideSplashScreen`) wait until the page's clock reads 2000ms, so nothing cuts the hold short.
+  `Splash.imageset` (from `config/native-canvas/splash/clubhouse/`) is the same picture at 2732px for the legacy path.
+  There is no welcome screen: after the launch the app opens straight on sign in.
+- **Layout** (`.ch-au[data-sheet='hug']`): a column. The course's share (`.ch-au-art`, at least 120px) sits over a sheet
+  that hugs its content and scrolls past the room it has. The lockup ("GolfHelm" and "GolfHelm for college golf.") is
+  ivory in the art's lower left in every sky; the corner wordmark is gone. A top scrim sits under the status bar, and
+  sign in sets `html[data-status-bar="light"]` while it is mounted.
 - **Fields**: one grouped block, two 52pt rows with a hairline between, labels hidden on the phone and kept in the DOM,
   placeholders "Email" and "Password". Under Sign in: "Forgot password?", then "Have a team code?" (`/golf/join`), then
   Privacy · Terms and "A Helm Sports Labs product".
-- **Remembered email**: in the app, the last address that signed in (`golf_last_email`) fills Email; nothing takes focus.
+- **Remembered email**: in the app, the last address that signed in (`golf_last_email`, `first-run.ts`) fills Email;
+  nothing takes focus.
 - **Offline at submit**: `navigator.onLine === false` shows CH-15004 with no request; the button stays enabled.
 - **Keyboard**: the art closes to the band under the status bar and the lockup fades; `useKeyboardLift` measures how far
   the sheet rises (`--ch-au-kb-lift`) because the sheet's height is its content's.
-- **Reduce Motion**: the art's first-paint fade is 120ms; the welcome-to-sign-in swap is Clubhouse's 180ms crossfade
-  (MO-8), not the 120ms the first-run spec asked for.
+- **Reduce Motion**: the art's first-paint fade is 120ms.
 - Gate screens (join, staff invite, reset link, pending) keep the older layout below.
 
 ## Board to component
@@ -52,7 +55,7 @@ The owner asked for a native-feel redo of the signed-out screens; this section w
 
 ## Gestures and haptics
 
-No gestures. Sign in is tapped (light), a sign-in landing is success, a refusal is warning or error by kind, and Continue on the welcome route is medium (CH-15701 to CH-15705), through `src/clubhouse/lib/haptics.ts`. On the first-run welcome Continue is a light tap (a primary Button), and the password eye is a selection tick.
+No gestures. Sign in is tapped (light), a sign-in landing is success, a refusal is warning or error by kind, and Continue on the welcome route is medium (CH-15701 to CH-15705), through `src/clubhouse/lib/haptics.ts`. The password eye is a selection tick.
 
 ## Phone notes
 

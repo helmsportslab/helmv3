@@ -1158,18 +1158,6 @@
       "fixture": "Contextual module"
     },
     {
-      "file": "src/clubhouse/screens/auth/FirstRunIntro.tsx",
-      "group": "screens",
-      "exports": [
-        "FirstRunIntro"
-      ],
-      "styles": [
-        "src/clubhouse/styles/auth.css"
-      ],
-      "examples": [],
-      "fixture": "Contextual module"
-    },
-    {
       "file": "src/clubhouse/screens/auth/ForgotPassword.tsx",
       "group": "screens",
       "exports": [
@@ -13820,6 +13808,7 @@
       "group": "shell",
       "exports": [
         "SPLASH_HIDE_SCRIPT",
+        "SPLASH_MIN_MS",
         "SplashHide"
       ],
       "styles": [],
@@ -16576,11 +16565,6 @@
         "ch-au-hint",
         "ch-au-hsl",
         "ch-au-input",
-        "ch-au-intro",
-        "ch-au-intro-go",
-        "ch-au-intro-note",
-        "ch-au-intro-rows",
-        "ch-au-intro-sub",
         "ch-au-join",
         "ch-au-key",
         "ch-au-key__busy",

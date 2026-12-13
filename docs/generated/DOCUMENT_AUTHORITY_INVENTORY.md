@@ -1341,6 +1341,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-11-held-row-off-in-preview.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-12-bell-one-at-a-time.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-12-section-menu.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-13-launch-hold.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-redesigns-replace.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CONTRACT.md` | current | - | - | yes | - |

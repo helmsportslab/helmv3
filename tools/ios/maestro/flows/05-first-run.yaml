@@ -1,17 +1,16 @@
 appId: ${APP_ID}
-name: First run shows the welcome, then sign in; a returning launch skips it with the email filled in
+name: Launch shows the ivory Helm screen, then sign in; a returning launch has the email filled in
 # Needs EMAIL and PASSWORD for a staging account (maestro test -e EMAIL=... -e PASSWORD=...). Never a production account.
 ---
 - launchApp:
     clearState: true
-- extendedWaitUntil:
-    visible: "Welcome to GolfHelm"
-    timeout: 30000
-- takeScreenshot: 05-first-run-welcome
-- tapOn: "Continue"
+# The launch screen (LaunchScreen.storyboard, held 2s by the SplashScreen plugin) has no text; sign in follows it.
+- takeScreenshot: 05-first-run-launch
 - extendedWaitUntil:
     visible: "Sign in"
-    timeout: 10000
+    timeout: 30000
+- assertNotVisible: "Welcome to GolfHelm"
+- takeScreenshot: 05-first-run-signin
 - tapOn: "Email"
 - inputText: ${EMAIL}
 - tapOn: "Password"
@@ -23,8 +22,7 @@ name: First run shows the welcome, then sign in; a returning launch skips it wit
     visible: ".*(Dashboard|Today|Home|Rounds).*"
     timeout: 45000
 - takeScreenshot: 05-first-run-signed-in
-# Sign out through Settings (a universal link opens it in the app), then relaunch without clearing state: no welcome,
-# the email kept.
+# Sign out through Settings (a universal link opens it in the app), then relaunch without clearing state: the email kept.
 - openLink: "https://helmsportslabs.com/golf/dashboard/settings"
 - scrollUntilVisible:
     element: "Sign out"
@@ -40,6 +38,5 @@ name: First run shows the welcome, then sign in; a returning launch skips it wit
 - extendedWaitUntil:
     visible: "Sign in"
     timeout: 30000
-- assertNotVisible: "Welcome to GolfHelm"
 - assertVisible: ${EMAIL}
 - takeScreenshot: 05-first-run-returning
