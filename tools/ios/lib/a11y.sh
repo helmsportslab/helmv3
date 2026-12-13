@@ -74,8 +74,11 @@ else
   cmd=(xcodebuild test -project "$HELM_REPO/$HELM_PROJECT" -scheme "$HELM_SCHEME" -destination "id=$UDID"
     -derivedDataPath "$HELM_OUT/derived")
 fi
+# One retry of a failed test: on a slow runner XCTest can fail to end the app between two tests ("Failed to terminate
+# com.helmsportslabs.golfhelm", run 49152611931), which fails the next test before it starts. A real audit issue fails
+# both tries and still fails the step.
 cmd+=(-parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 -only-testing:"$TARGET"
-  -resultBundlePath "$RB")
+  -retry-tests-on-failure -test-iterations 2 -resultBundlePath "$RB")
 # With a budget, `bounded` ends xcodebuild and everything it started with SIGKILL when the time is up. A polite TERM
 # took xcodebuild almost a minute to act on in run 49133338931, and the step then ran past its limit.
 if [ "$left" -gt 0 ]; then
