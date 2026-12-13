@@ -1,10 +1,10 @@
 # Section menu: decisions that are Nick's
 
-Each has a recommendation. The spec and components follow the recommendation; changing a call changes only the line
-named.
+Each has a recommendation. The spec and components follow the recommendation;
+changing a call changes only the line named.
 
 | # | Decision | Why it's open | Recommendation |
-|---|----------|---------------|----------------|
+| --- | ---------- | --------------- | ---------------- |
 | 1 | **Card cascade on open.** | `lib/motion.ts` bans routine staggers and `src/clubhouse/AGENTS.md` says content shows on the first frame. | **Decided by Nick, 2026-12-12: keep the cascade** (150 ms, then 35 ms apart). Add a named exception in `lib/motion.ts` when built. |
 | 2 | **Figures counting up on open** (`73.4` rises from 66.1). | Count-ups are banned in `lib/motion.ts`. | **Decided by Nick, 2026-12-12: keep the count-up.** Named exception in `lib/motion.ts`; Reduce Motion draws the value at once. |
 | 3 | **Replace the section strip.** The strip (title tap, pills under the bar) was approved 2026-10-12. | Two section switchers on the phone would confuse. | Replace it on the phone. Keep "pull the bar down" as a second way to open the menu. Update `phone/section-strip.md` to say superseded. |

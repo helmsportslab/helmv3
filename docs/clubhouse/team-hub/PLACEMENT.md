@@ -1,11 +1,12 @@
 # Team Hub "Next up": where each piece goes in today's Clubhouse
 
-Read against the PR #2980 branch (on `main` at 9b8db0f). Team Hub today is `src/clubhouse/screens/hub/` with data from
-`src/clubhouse/data/hub.ts` (`loadTeamHub`). This redesign keeps the route, the loader and the sheets, and replaces
-what each tab draws.
+Read against the PR #2980 branch (on `main` at 9b8db0f). Team Hub today is
+`src/clubhouse/screens/hub/` with data from `src/clubhouse/data/hub.ts`
+(`loadTeamHub`). This redesign keeps the route, the loader and the sheets, and
+replaces what each tab draws.
 
 | Piece | Goes in | Uses / replaces | Notes |
-|-------|---------|-----------------|-------|
+| ------- | --------- | ----------------- | ------- |
 | Tab bar + thumb | `screens/hub/TeamHub.tsx` (head) | `ui/Segmented.tsx` with `panel` (tab list) and `redraws`; `lib/hub-tabs.ts` `HUB_TABS`, `HUB_TAB_SHORT` | Segmented already moves the thumb first (CH-10603). It needs the 340ms thumb (today 260ms base) or OPEN-DECISIONS #4 keeps 260. Badges: a `badge` slot on `SegOption` (new) or a label node with `ui/Badge`. `components/TeamHubTabs.tsx` shows the wiring. |
 | Direction | `lib/hub-tabs.ts` | new `hubTabDir(from, to, role)` | Pure; in `components/hub-tab-logic.ts`. |
 | Panel swap | `TeamHub.tsx` | `ui/Swap.tsx` `kind="slide"` `dir` | Today `settle`. See MOTION §2 for the 12 vs 14px question. |
@@ -29,7 +30,7 @@ what each tab draws.
 ## Data needs
 
 | Need | Have it? | Where |
-|------|----------|-------|
+| ------ | ---------- | ------- |
 | Tab badges | yes | `unackedPostCount`, `overdueTaskCount`; player counts from `announcements.rows` (`needAck && !acked`) and `tasks.rows` |
 | Countdown | yes | `ChHubTrip.toGo` |
 | Up next event (no trip) | partly | `week.days` first event; Home's up-next loader for beyond 7 days |
@@ -44,8 +45,11 @@ what each tab draws.
 
 ## Build order suggested
 
-1. Tokens, motion exceptions, `hub-tab-logic.ts` with tests (direction, badges, main action, deep links).
-2. Tab bar + slide swap + remembered scroll, behind a flag; WebKit at 390px and desktop 1280, light and dark, all three motion modes.
+1. Tokens, motion exceptions, `hub-tab-logic.ts` with tests (direction, badges,
+   main action, deep links).
+2. Tab bar + slide swap + remembered scroll, behind a flag; WebKit at 390px and
+   desktop 1280, light and dark, all three motion modes.
 3. States (skeleton, fail, banner, empties) for every tab.
 4. Home, then Announcements, Travel, Documents, Tasks.
-5. Remind once its delivery is decided. Update `docs/clubhouse` hub docs and STATUS.md.
+5. Remind once its delivery is decided. Update `docs/clubhouse` hub docs and
+   STATUS.md.

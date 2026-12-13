@@ -13,9 +13,9 @@ Held items:     none
 
 ### Changed
 
-- `styles/tokens.css`: the `--ch-menu-*` set, light and dark, each colour with its
-  WCAG ratio. The panel closes on `--ch-ease-out` (MOTION.md named the retiring
-  `--ch-ease-io`).
+- `styles/tokens.css`: the `--ch-menu-*` set, light and dark, each colour with
+  its WCAG ratio. The panel closes on `--ch-ease-out` (MOTION.md named the
+  retiring `--ch-ease-io`).
 - `ui/Badge.tsx`, `styles/ui.css`: a `menu` tone (round, solid forest, tabular).
 - `styles/section-menu.css`: new shell stylesheet, shared like `shell.css`
   (`scripts/clubhouse/css-owners.mjs`).

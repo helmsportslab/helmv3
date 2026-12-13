@@ -470,6 +470,8 @@
   /* Space and layout */
   /* B2: the spacing scale (a 4px grid with 2 and 6 for tight pairs). A stylesheet in spacing-scale.test.ts's MIGRATED
      list uses only these steps; the rest move screen by screen. */
+  /* An optical nudge (a glyph onto its baseline, a chip's hairline padding), never a layout gap. */
+  --ch-space-px: 1px;
   --ch-space-0_5: 2px;
   --ch-space-1: 4px;
   --ch-space-1_5: 6px;
@@ -1175,6 +1177,11 @@
   --ch-menu-hero-ink: var(--ch-feature-ink); /* 7.28:1 */
   --ch-menu-hero-ink-2: var(--ch-feature-ink-2);
   --ch-menu-hero-chip: rgb(244 241 232 / 0.12);
+  /* Section menu on the green: a chip's hairline, the row's top rule, a key's ring, and a row's stage rule. */
+  --ch-menu-hero-edge: inset 0 0 0 0.5px var(--ch-menu-hero-chip);
+  --ch-menu-hero-rule: inset 0 0.5px 0 var(--ch-menu-hero-chip);
+  --ch-menu-hero-ring: inset 0 0 0 1px var(--ch-menu-hero-chip);
+  --ch-menu-stage-edge: inset 0 0 0 var(--ch-hairline-w) var(--ch-stage-rule);
   --ch-menu-hero-well: rgb(244 241 232 / 0.1);
   --ch-menu-pill-bg: var(--ch-champagne-300);
   --ch-menu-pill-ink: var(--ch-on-champagne-ink); /* 11.7:1 */
@@ -1932,6 +1939,12 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   --ch-bell-pill-lift: 0 1px 1px rgb(28 25 18 / 0.05);
   --ch-bell-go-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
   --ch-bell-brief-bg: #14512f;
+  /* Bell rings: an avatar's cut-out against its card or the briefing, a hairline edge, and the quiet card and pill with their lift. */
+  --ch-bell-cut-card: 0 0 0 2px var(--ch-bell-card);
+  --ch-bell-cut-brief: 0 0 0 2px var(--ch-bell-brief-bg);
+  --ch-bell-edge: inset 0 0 0 0.5px var(--ch-bell-line);
+  --ch-bell-quiet-shadow: inset 0 0 0 1px var(--ch-bell-line), var(--ch-bell-quiet-lift);
+  --ch-bell-pill-shadow: inset 0 0 0 1px var(--ch-bell-line), var(--ch-bell-pill-lift);
   --ch-bell-brief-ink: #f6f1e4;
   --ch-bell-brief-kicker: #d9e8dd;
   --ch-bell-brief-soft: #e6efe7;
@@ -2042,6 +2055,11 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-hn-ink-2: #3b3832;
   --ch-hn-ink-3: #58544c;
   --ch-hn-forest: #14512f;
+  /* Team Hub rings: an avatar's cut-out against the card or the forest band, a stacked avatar's wider cut, a well's edge. */
+  --ch-hn-cut-card: 0 0 0 2px var(--ch-hn-card);
+  --ch-hn-cut-forest: 0 0 0 2px var(--ch-hn-forest);
+  --ch-hn-cut-stack: 0 0 0 3px var(--ch-hn-card);
+  --ch-hn-edge: inset 0 0 0 1.5px var(--ch-hn-hair);
   --ch-hn-forest-ink: #f6f1e4;
   --ch-hn-forest-ink-2: #d7e6da;
   --ch-hn-forest-ink-3: #cfe3d4;

@@ -3,7 +3,7 @@
 Phone sheet only. The desktop popover in `shell/Bell.tsx` is untouched.
 
 | File | Change |
-|------|--------|
+| ------ | -------- |
 | `src/clubhouse/shell/Bell.tsx` | Phone branch renders `BellBriefing` (List view) and `BellFocus` (Focus view) instead of `BellStacks`. Keeps today's data load, `clearItems`, `writeRead`, `openItem`, Mark all read, team switch, the sheet shell, `useSheetDrag` and the focus trap. Adds one state: `view: 'list' \| 'focus'`, reset to `'list'` on every open. |
 | `src/clubhouse/shell/BellStacks.tsx` | No longer used on the phone. Keep for the desktop popover only if it uses it; otherwise retire after the switch. |
 | `src/clubhouse/shell/notification-stacks.ts` | Not needed by the new phone sheet (no stacks by kind). Its swipe thresholds (0.34 width, 650 px/s) move to `bell-briefing.ts` constants or are imported. |
@@ -17,11 +17,15 @@ Phone sheet only. The desktop popover in `shell/Bell.tsx` is untouched.
 
 ## Kit pieces reused (src/clubhouse/ui)
 
-`SwipeRow` + `SwipeAction` (New rows), `Menu` (row twin of the swipe), `ListPresence` / `PresenceRow` (rows leaving New),
-`Button` (all buttons: `primary` for the kind action, `secondary` for Mark read, `ghost` for Keep until tomorrow and All),
-`useToast` (all toasts, today's codes), `InlineNotice` (load error), `EmptyState` (no items), `SkelRows` (loading),
-`Icon` (kind glyphs, today's Lucide set), `useChPress` (press scale), `useChMotionMode` (full / fade / off).
+`SwipeRow` + `SwipeAction` (New rows), `Menu` (row twin of the swipe),
+`ListPresence` / `PresenceRow` (rows leaving New), `Button` (all buttons:
+`primary` for the kind action, `secondary` for Mark read, `ghost` for Keep until
+tomorrow and All), `useToast` (all toasts, today's codes), `InlineNotice` (load
+error), `EmptyState` (no items), `SkelRows` (loading), `Icon` (kind glyphs,
+today's Lucide set), `useChPress` (press scale), `useChMotionMode` (full / fade
+/ off).
 
 ## Not touched
 
-Desktop popover, Settings notification preferences, push delivery, the badge context, the server actions.
+Desktop popover, Settings notification preferences, push delivery, the badge
+context, the server actions.

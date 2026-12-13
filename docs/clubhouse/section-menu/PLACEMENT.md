@@ -1,12 +1,13 @@
 # Section menu: where each piece goes in today's Clubhouse
 
-Read against `main` at 9b8db0f. Today the phone has no tab bar: the **section strip** (`shell/SectionStrip.tsx`,
-`docs/clubhouse/phone/section-strip.md`, approved 2026-10-12) is how a person moves between sections. It opens from the
-top bar's title ("Roster ⌄") as a row of pills. The section menu is proposed as its **replacement** on the phone
-(OPEN-DECISIONS #3). Desktop keeps the sidebar.
+Read against `main` at 9b8db0f. Today the phone has no tab bar: the **section
+strip** (`shell/SectionStrip.tsx`, `docs/clubhouse/phone/section-strip.md`,
+approved 2026-10-12) is how a person moves between sections. It opens from the
+top bar's title ("Roster ⌄") as a row of pills. The section menu is proposed as
+its **replacement** on the phone (OPEN-DECISIONS #3). Desktop keeps the sidebar.
 
 | Piece | Goes in | Uses / replaces | Behaviour with what's built today |
-|-------|---------|-----------------|-----------------------------------|
+| ------- | --------- | ----------------- | ----------------------------------- |
 | Menu button | `shell/TopBar.tsx`, phone tab-root variant, left slot (before the logo disc) | New `MenuButton.tsx`. The title stops being the switcher: its chevron goes. | Pushed screens (`PhoneScreen`, `phonePushedTop`) keep their back button; the menu button shows on tab roots only, as the strip's title button does now. |
 | Panel | Rendered once by `shell/ClubhouseShell.tsx` beside `SectionStrip`, portalled like the Bell panel | Replaces `SectionStrip`'s pills. Open state moves from `useSectionSwitch().progress` to a boolean in the same context (`shell/section-switch.tsx`), so the "pull the bar down" gesture can keep opening it if wanted. | `nav-motion.ts` reads the strip's links as the phone's section roots. The panel's links must keep that role (keep them in the document while shut, `inert`), or the route classifier loses the roots. |
 | Page draw-back | `#ch-canvas` (the shell canvas, `RouteFrame.tsx` already finds it by id) | Same idea as `PhoneUnderlay` for pushes | Must not run while a `PhoneScreen` is up (the menu button is hidden then, so it cannot open). |
@@ -24,7 +25,9 @@ top bar's title ("Roster ⌄") as a row of pills. The section menu is proposed a
 ## Build order suggested
 
 1. Tokens and `Badge` `menu` tone (no visible change).
-2. `menu-data.ts` with tests for every fallback in SPEC 3.2 and the "waiting rows are never folded" rule.
-3. Panel and button behind a flag, strip still default; WebKit at 390 px, light and dark, all three motion modes.
+2. `menu-data.ts` with tests for every fallback in SPEC 3.2 and the "waiting
+   rows are never folded" rule.
+3. Panel and button behind a flag, strip still default; WebKit at 390 px, light
+   and dark, all three motion modes.
 4. The new reads (next event, averages, insights), prefetched on press-down.
 5. Swap the strip for the menu on the phone; update the phone docs.

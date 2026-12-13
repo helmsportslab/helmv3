@@ -1,4 +1,6 @@
-# Shared pieces — 2026-12-13 — The section strip is retired; the section menu takes over its jobs
+# Shared pieces — 2026-12-13 — The section strip is retired
+
+The section menu takes over its jobs.
 
 - Owner, 13 Dec 2026: "No flags, just build it and replace what's in there." The
   section menu is the phone's one section switcher. `shell/SectionStrip.tsx` is

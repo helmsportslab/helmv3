@@ -1,7 +1,7 @@
 # Team Hub "Next up": open decisions
 
 | # | Decision | Why it's open | Recommendation |
-|---|----------|---------------|----------------|
+| --- | ---------- | --------------- | ---------------- |
 | 1 | **Remind them / Remind**: how a reminder is delivered | New action. No server action exists. Push, in-app notification, email or all three change what players receive and need a rate limit. | In-app notification + push to the players still owing, once per item per 24 hours; the button then reads "Reminded today". No email. |
 | 2 | **Plan a trip and Assign a task sheets** | Not redesigned in this package. They open as today. | Keep them for the first build; redesign as a follow-up in the same look. |
 | 3 | **Cascade and count-up** | Banned by the repo's motion rules; Nick asked for them (2026-12-13). | Keep, as named exceptions in `lib/motion.ts` (MOTION.md header). Update the motion rules doc in the same PR. |

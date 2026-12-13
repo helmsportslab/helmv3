@@ -1,6 +1,8 @@
 # P004 — Changelog
 
-## 2026-12-13 — A pushed stats detail closes from the section menu, as it did from the strip
+## 2026-12-13 — A pushed stats detail closes from the section menu
+
+As it did from the strip.
 
 ```text
 Design package: docs/clubhouse/section-menu

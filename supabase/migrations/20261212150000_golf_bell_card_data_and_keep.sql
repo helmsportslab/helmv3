@@ -36,8 +36,10 @@
 --
 -- VERIFY: select 1 where (select count(*) from information_schema.columns
 -- VERIFY:   where table_schema = 'public'
--- VERIFY:   and ((table_name = 'golf_calendar_notifications' and column_name in ('data', 'snoozed_until'))
--- VERIFY:     or (table_name = 'notifications' and column_name = 'snoozed_until'))) = 3;
+-- VERIFY:   and ((table_name = 'golf_calendar_notifications'
+-- VERIFY:       and column_name in ('data', 'snoozed_until'))
+-- VERIFY:     or (table_name = 'notifications'
+-- VERIFY:       and column_name = 'snoozed_until'))) = 3;
 --
 -- ROLLBACK (one transaction; supabase/rollbacks/
 --   20261212150000_golf_bell_card_data_and_keep.rollback.sql): drop the three
@@ -58,8 +60,11 @@ ALTER TABLE public.notifications
 ADD COLUMN IF NOT EXISTS snoozed_until timestamptz;
 
 COMMENT ON COLUMN public.golf_calendar_notifications.data IS
-'Rich bell card keys (docs/clubhouse/notifications/DATA-CONTRACT.md); read through notificationPreviewData, which keeps only the contract keys.';
+'Rich bell card keys (docs/clubhouse/notifications/DATA-CONTRACT.md); '
+'read through notificationPreviewData, which keeps only the contract keys.';
 COMMENT ON COLUMN public.golf_calendar_notifications.snoozed_until IS
-'Keep until tomorrow: unread and counted, out of the bell''s focus run until this time.';
+'Keep until tomorrow: unread and counted, '
+'out of the bell''s focus run until this time.';
 COMMENT ON COLUMN public.notifications.snoozed_until IS
-'Keep until tomorrow: unread and counted, out of the bell''s focus run until this time.';
+'Keep until tomorrow: unread and counted, '
+'out of the bell''s focus run until this time.';

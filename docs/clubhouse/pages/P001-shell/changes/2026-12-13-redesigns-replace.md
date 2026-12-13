@@ -1,6 +1,9 @@
 # P001 — Changelog
 
-## 2026-12-13 — The section menu, the one-at-a-time bell and the section bar replace what was there
+## 2026-12-13 — The redesigns replace what was there
+
+The section menu, the one-at-a-time bell and the section bar replace what was
+there.
 
 ```text
 Design package: docs/clubhouse/section-menu, docs/clubhouse/notifications (prototypes)

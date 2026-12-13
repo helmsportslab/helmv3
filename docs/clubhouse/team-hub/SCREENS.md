@@ -1,17 +1,21 @@
 # Team Hub "Next up": screens to capture
 
-No browser could render this package, so nothing here has a picture yet. Capture each row twice: from
-`prototype.html` (the reference) and from the build, in WebKit or Safari, at **desktop 1440 × 900** and **iPhone 390 ×
-844**. Light for every row; dark for the rows marked ◐. File name: `<tab>-<role>-<state>-<width>[-dark].png`.
+No browser could render this package, so nothing here has a picture yet. Capture
+each row twice: from `prototype.html` (the reference) and from the build, in
+WebKit or Safari, at **desktop 1440 × 900** and **iPhone 390 × 844**. Light for
+every row; dark for the rows marked ◐. File name:
+`<tab>-<role>-<state>-<width>[-dark].png`.
 
-**Prototype controls** (toolbar at the top of `prototype.html`): Role (Coach / Player), Device (Desktop / Phone), Data
-(Full / Quiet / First run / Loading / One failed / Several failed), option 1 "Next up" (the pick; ignore 2 and 3), then
-the tabs inside the page. Toggle Reduce Motion in the toolbar to check the fade mode.
+**Prototype controls** (toolbar at the top of `prototype.html`): Role (Coach /
+Player), Device (Desktop / Phone), Data (Full / Quiet / First run / Loading /
+One failed / Several failed), option 1 "Next up" (the pick; ignore 2 and 3),
+then the tabs inside the page. Toggle Reduce Motion in the toolbar to check the
+fade mode.
 
 ## 1. Every tab × role × data state
 
 | Tab | States | Roles | Notes |
-|-----|--------|-------|-------|
+| ----- | -------- | ------- | ------- |
 | Home | Full ◐, Quiet, First run ◐, Loading ◐, One failed, Several failed | coach, player | Full with a trip, and with no trip (Up next card) |
 | Announcements | Full, empty, Loading, One failed | coach, player | Coach desktop shows the read margin; coach phone the faces line |
 | Travel | Full ◐, no hotel, trip missing (bad `?trip=`), empty, Loading, Several failed | coach, player | Coach: Travelers card with a class clash row |
@@ -23,7 +27,7 @@ About 30 states per role per width: roughly 120 light frames plus about 20 dark.
 ## 2. Interactions (before / after pair, or a short recording)
 
 | # | Where | Action | After shows |
-|---|-------|--------|-------------|
+| --- | ------- | -------- | ------------- |
 | 1 | Tab bar | Home → Tasks, then Tasks → Travel | thumb travel; panel slides in from the right, then from the left |
 | 2 | Any tab | scroll down, switch away and back | the same scroll position |
 | 3 | Any tab | press the current tab | scrolls to top |
@@ -38,7 +42,7 @@ About 30 states per role per width: roughly 120 light frames plus about 20 dark.
 ## 3. Modes
 
 | Mode | Capture |
-|------|---------|
+| ------ | --------- |
 | Reduce Motion | Interactions 1, 4, 5 as recordings: fades only, no slide, no counting |
 | Keyboard | Tab bar focused, Right, Right, End: focus ring on the chosen tab |
 | VoiceOver | Tab names with badge counts ("Tasks, 2"); a count-up reads its final value |
