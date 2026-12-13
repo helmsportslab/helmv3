@@ -12,6 +12,7 @@ step "shots"
 init_out
 UDID="$(sim_boot)"
 BID="$(bundle_id)"
+ensure_installed "$UDID" || { record shots fail "the app could not be installed on $HELM_SIM_NAME"; exit 1; }
 OUT="$HELM_OUT/shots"
 rm -rf "$OUT"; mkdir -p "$OUT"
 

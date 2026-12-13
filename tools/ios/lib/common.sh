@@ -110,7 +110,7 @@ on_ci_machine() { [ "${GITHUB_ACTIONS:-}" = true ] || [ "${CIRCLECI:-}" = true ]
 ci_memory_report() {
   on_ci_machine || return 0
   say "memory: $(memory_pressure -Q 2>/dev/null | tail -1 || echo unknown); largest processes:"
-  ps -axo rss=,comm= 2>/dev/null | sort -nr | head -8 | awk '{ $1 = sprintf("%6.0f MB", $1 / 1024); print "  " $0 }' || true
+  ps -axo rss=,comm= 2>/dev/null | sort -nr 2>/dev/null | head -8 | awk '{ $1 = sprintf("%6.0f MB", $1 / 1024); print "  " $0 }' || true
 }
 
 # CI machine only: hand back what the build left running before a stage that needs the simulator. Xcode's build service,
@@ -176,6 +176,23 @@ sim_boot() {
     sleep 5
   done
   die "simulator '$HELM_SIM_NAME' would not boot (state: '${state:-missing}'; $(memory_pressure -Q 2>/dev/null | tail -1 || echo 'memory unknown'))"
+}
+
+# The app the last build produced (not the UI tests' -Runner.app, which build-for-testing puts beside it).
+built_app() {
+  find "$HELM_OUT/derived/Build/Products" -maxdepth 2 -name '*.app' -path '*iphonesimulator*' ! -name '*-Runner.app' \
+    2>/dev/null | head -1
+}
+
+# Installs the built app on <udid> unless it is there already: on CI the build ran on another machine.
+ensure_installed() { # <udid>
+  local bid app
+  bid="$(bundle_id)"
+  bounded 30 xcrun simctl get_app_container "$1" "$bid" >/dev/null 2>&1 && return 0
+  app="$(built_app)"
+  [ -n "$app" ] || { say "no built app under $HELM_OUT/derived to install" >&2; return 1; }
+  say "installing $(basename "$app") on $HELM_SIM_NAME" >&2
+  bounded 180 xcrun simctl install "$1" "$app"
 }
 
 bundle_id() {

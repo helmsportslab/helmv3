@@ -64,15 +64,26 @@ say "audit: running the tests at $(elapsed)s$([ "$left" -gt 0 ] && echo ", ${lef
 set +e
 # One simulator, not one clone per test class: parallel testing boots extra copies of the phone (about 5 GB each),
 # which on a 16 GB Mac is memory pressure and a paused server mid-audit.
-xcodebuild test \
-  -project "$HELM_REPO/$HELM_PROJECT" -scheme "$HELM_SCHEME" \
-  -destination "id=$UDID" -derivedDataPath "$HELM_OUT/derived" \
-  -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
-  -only-testing:"$TARGET" -resultBundlePath "$RB" >"$HELM_OUT/a11y.log" 2>&1 &
+# With HELM_BUILD_FOR_TESTING=1 the build stage (on CI, another machine) already built the UI tests: run them from its
+# .xctestrun without building anything here. Otherwise build and test in one go.
+XCTESTRUN=""
+[ "${HELM_BUILD_FOR_TESTING:-0}" = 1 ] && XCTESTRUN="$(find "$HELM_OUT/derived/Build/Products" -maxdepth 1 -name '*.xctestrun' 2>/dev/null | head -1)"
+if [ -n "$XCTESTRUN" ]; then
+  xcodebuild test-without-building -xctestrun "$XCTESTRUN" \
+    -destination "id=$UDID" \
+    -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
+    -only-testing:"$TARGET" -resultBundlePath "$RB" >"$HELM_OUT/a11y.log" 2>&1 &
+else
+  xcodebuild test \
+    -project "$HELM_REPO/$HELM_PROJECT" -scheme "$HELM_SCHEME" \
+    -destination "id=$UDID" -derivedDataPath "$HELM_OUT/derived" \
+    -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
+    -only-testing:"$TARGET" -resultBundlePath "$RB" >"$HELM_OUT/a11y.log" 2>&1 &
+fi
 xpid=$!
 wd=""
 if [ "$left" -gt 0 ]; then
-  ( sleep "$left"; touch "$TIMED_OUT"; kill -TERM "$xpid" 2>/dev/null; sleep 20; kill -KILL "$xpid" 2>/dev/null ) &
+  ( exec 2>/dev/null; sleep "$left"; touch "$TIMED_OUT"; kill -TERM "$xpid" 2>/dev/null; sleep 20; kill -KILL "$xpid" 2>/dev/null ) &
   wd=$!
 fi
 wait "$xpid"
@@ -84,7 +95,7 @@ if [ -f "$TIMED_OUT" ]; then
   rm -f "$TIMED_OUT"
   say "the audit did not finish in its ${A11Y_TIMEOUT}s budget; the end of $HELM_OUT/a11y.log:"
   tail -40 "$HELM_OUT/a11y.log" 2>/dev/null || true
-  record a11y fail "did not finish in its ${A11Y_TIMEOUT}s budget, setup included (simulator '$(sim_state "$UDID")'); the end of a11y.log is in the step log"
+  record a11y fail "did not finish in its ${A11Y_TIMEOUT}s budget, setup included; the end of a11y.log is in the step log"
   exit 1
 fi
 

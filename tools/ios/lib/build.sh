@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # Builds the app for the simulator, installs and launches it.
+# HELM_BUILD_FOR_TESTING=1 (CI): `build-for-testing` for any simulator instead, which also builds the UI test bundle
+# and its .xctestrun, and boots nothing. CI then hands the products to fresh machines for the screenshots and the
+# audit, so the simulator never starts on a machine still holding the compiler's memory (the standard hosted Mac has
+# 7 GB, and on 13 Dec the simulator service stopped answering after every build).
 # cap sync rewrites tracked files under ios/, so it runs only with HELM_CAP_SYNC=1.
 # shellcheck source=common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -8,7 +12,12 @@ step "build"
 init_out
 have xcodebuild || die "xcodebuild not found (this runs on a Mac with Xcode)"
 
-UDID="$(sim_boot)"
+FOR_TESTING="${HELM_BUILD_FOR_TESTING:-0}"
+if [ "$FOR_TESTING" = 1 ]; then
+  DEST="generic/platform=iOS Simulator"; ACTION=build-for-testing
+else
+  UDID="$(sim_boot)"; DEST="id=$UDID"; ACTION=build
+fi
 DD="$HELM_OUT/derived"
 RB="$HELM_OUT/build.xcresult"
 LOG="$HELM_OUT/build.log"
@@ -34,10 +43,10 @@ xcodebuild \
   -project "$HELM_REPO/$HELM_PROJECT" \
   -scheme "$HELM_SCHEME" \
   -configuration Debug \
-  -destination "id=$UDID" \
+  -destination "$DEST" \
   -derivedDataPath "$DD" \
   -resultBundlePath "$RB" \
-  build 2>&1 | tee "$LOG" | fmt
+  "$ACTION" 2>&1 | tee "$LOG" | fmt
 rc=${PIPESTATUS[0]}
 set -e
 
@@ -47,10 +56,17 @@ if [ "$rc" -ne 0 ]; then
   exit 1
 fi
 
-APP="$(find "$DD/Build/Products" -maxdepth 2 -name '*.app' -path '*iphonesimulator*' | head -1)"
+APP="$(built_app)"
 [ -n "$APP" ] || { record build fail "no .app produced"; exit 1; }
 BID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
 printf '%s' "$BID" > "$HELM_OUT/bundle_id"
+
+if [ "$FOR_TESTING" = 1 ]; then
+  [ -n "$(find "$DD/Build/Products" -maxdepth 1 -name '*.xctestrun' | head -1)" ] \
+    || { record build fail "build-for-testing produced no .xctestrun (is the UI test target in the scheme's test action?)"; exit 1; }
+  record build ok "$BID and its UI tests built for the simulator; $warnings compiler warnings"
+  exit 0
+fi
 
 bounded 180 xcrun simctl install "$UDID" "$APP" \
   || { record build fail "installing the app on $HELM_SIM_NAME did not finish in 180s"; exit 1; }
