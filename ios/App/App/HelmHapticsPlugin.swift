@@ -1,6 +1,6 @@
-import Foundation
 import Capacitor
 import CoreHaptics
+import Foundation
 
 /// Helm's Core Haptics signature patterns (premium plan §22) — the rare,
 /// designed moments the stock UIFeedbackGenerator vocabulary can't express.
@@ -44,7 +44,8 @@ public class HelmHapticsPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         guard let name = call.getString("pattern"),
-              let events = Self.patterns[name] else {
+            let events = Self.patterns[name]
+        else {
             call.reject("Unknown pattern")
             return
         }
@@ -82,14 +83,14 @@ public class HelmHapticsPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // MARK: - Signature patterns (§22 — tuned on hardware, kept subtle)
 
-    private static func transient(_ t: TimeInterval, intensity: Float, sharpness: Float) -> CHHapticEvent {
+    private static func transient(_ time: TimeInterval, intensity: Float, sharpness: Float) -> CHHapticEvent {
         CHHapticEvent(
             eventType: .hapticTransient,
             parameters: [
                 CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
                 CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
             ],
-            relativeTime: t
+            relativeTime: time
         )
     }
 

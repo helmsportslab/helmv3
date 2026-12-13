@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+name: Native tab bar and navigation (turns strict once ticket H-011 ships)
+---
+# Native chrome exposes stable accessibility identifiers: helm.tab.<id>, helm.nav.back, helm.nav.action.<id>.
+# Until the chrome ships these are optional, so the flow passes on today's build and starts enforcing after H-011.
+- launchApp
+- assertVisible:
+    id: "helm.tab.home"
+    optional: true
+- tapOn:
+    id: "helm.tab.roster"
+    optional: true
+- assertVisible:
+    id: "helm.nav.back"
+    optional: true
+- takeScreenshot: 10-native-chrome

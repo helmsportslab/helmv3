@@ -4,31 +4,35 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#F2E6D2" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0D0F0D" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#E8E3D5" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#111512" media="(prefers-color-scheme: dark)">
     <title>You're offline</title>
     <style>
-        /* Fairway tokens, resolved to sRGB because this page must render with
-           no network and no app CSS (src/styles/design-tokens.css):
-             canvas        --fw-color-canvas           light #F2E6D2 / dark #0D0F0D
-             ink           --fw-color-text-primary     light #1C1917 / dark #F1F3F2
-             secondary     --fw-color-text-secondary   light #4E4741 / dark #C6C8C6
-             button fill   --fw-color-accent-650       #248342 (not flipped in dark)
-             button ink    --fw-color-text-on-accent   #FEFDF9
-             CTA radius    --fw-radius-full */
+        /* Clubhouse tokens, resolved to sRGB because this page must render with
+           no network and no app CSS (src/clubhouse/styles/tokens.css). The canvas is
+           the app's active native canvas (config/native-canvas.json), so the launch
+           screen, this page and the app share one colour:
+             canvas        --ch-bg-page            light #E8E3D5 / dark #111512
+             ink           --ch-text-primary       light #1C1B18 / dark #F1ECDF
+             secondary     --ch-text-secondary     light #3A3833 / dark #E2DCCD
+             button fill   --ch-primary-bg         light #0B3A25 / dark #25734D
+             button ink    --ch-text-on-accent     light #FFFFFF / dark #F4EEDD
+           src/test/static/canvas-color-sync.test.ts pins each of these. */
         :root {
-            --canvas: #F2E6D2;
-            --ink: #1C1917;
-            --secondary: #4E4741;
-            --accent: #248342;
-            --on-accent: #FEFDF9;
+            --canvas: #E8E3D5;
+            --ink: #1C1B18;
+            --secondary: #3A3833;
+            --accent: #0B3A25;
+            --on-accent: #FFFFFF;
             color-scheme: light dark;
         }
         @media (prefers-color-scheme: dark) {
             :root {
-                --canvas: #0D0F0D;
-                --ink: #F1F3F2;
-                --secondary: #C6C8C6;
+                --canvas: #111512;
+                --ink: #F1ECDF;
+                --secondary: #E2DCCD;
+                --accent: #25734D;
+                --on-accent: #F4EEDD;
             }
         }
         * { margin: 0; padding: 0; box-sizing: border-box; }

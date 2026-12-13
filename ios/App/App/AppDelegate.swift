@@ -1,10 +1,13 @@
-import UIKit
 import Capacitor
+import UIKit
 import UserNotifications
 
 class AppDelegate: NSObject, UIApplicationDelegate {
 
-    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+    ) -> Bool {
         // Set notification delegate so foreground notifications display properly
         UNUserNotificationCenter.current().delegate = self
 
@@ -15,7 +18,10 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 
     // MARK: - UIScene Session Lifecycle
 
-    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+    func application(
+        _ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
         // Capacitor 9: the scene is configured in code. No storyboard: Main.storyboard was deleted in the
         // migration, and naming it here would throw at launch. SwiftUI's WindowGroup (App.swift) owns the window.
         let config = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)

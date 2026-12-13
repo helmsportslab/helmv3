@@ -172,12 +172,24 @@ describe('--fw-color-canvas copies stay in sync', () => {
     expectClose(hexToRgb(m![1]!), hexToRgb(chrome![1]!), 'ThemeScript theme-color admin chrome');
   });
 
-  it('public/offline.html canvas (light + dark)', () => {
+  it('public/offline.html canvas (light + dark) is the active native palette', () => {
+    // The app shows this page (Capacitor's errorPath) over the launch canvas, so it shares that colour.
     const html = read('public/offline.html');
     const all = [...html.matchAll(/--canvas:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
     expect(all).toHaveLength(2);
-    expectClose(hexToRgb(all[0]!), lightToken, 'offline.html light --canvas');
-    expectClose(hexToRgb(all[1]!), darkToken, 'offline.html dark --canvas');
+    expectClose(hexToRgb(all[0]!), nativeLight, 'offline.html light --canvas');
+    expectClose(hexToRgb(all[1]!), nativeDark, 'offline.html dark --canvas');
     expect(read('ios/App/App/public/offline.html')).toBe(html);
+  });
+
+  it('public/offline.html button is the Clubhouse primary (light + dark)', () => {
+    // Light --ch-primary-bg is --ch-field-green, which is --ch-green-800; dark sets its own value.
+    expect(ch).toMatch(/--ch-primary-bg:\s*var\(--ch-field-green\);/);
+    expect(ch).toMatch(/--ch-field-green:\s*var\(--ch-green-800\);/);
+    const lightPrimary = ch.match(/--ch-green-800:\s*(#[0-9a-fA-F]{6});/)![1]!;
+    const darkPrimary = chDark.match(/--ch-primary-bg:\s*(#[0-9a-fA-F]{6});/)![1]!;
+    const html = read('public/offline.html');
+    const accents = [...html.matchAll(/--accent:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => hexToRgb(m[1]!));
+    expect(accents).toEqual([hexToRgb(lightPrimary), hexToRgb(darkPrimary)]);
   });
 });

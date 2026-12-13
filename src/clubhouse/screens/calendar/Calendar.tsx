@@ -1,7 +1,7 @@
 'use client';
 
 import { usePushOnce } from '../../lib/nav-once';
-import { CalendarCheck, CalendarDays, Check, CopyPlus, Lock, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Ellipsis, Plus, Printer, Rss, Timer, TriangleAlert, Users, X } from 'lucide-react';
+import { CalendarCheck, CalendarDays, Check, CopyPlus, Lock, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Ellipsis, Plus, Printer, CalendarSync, Timer, TriangleAlert, Users, X } from 'lucide-react';
 import { AnimatePresence, m, useIsPresent } from 'motion/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type ComponentProps, type CSSProperties, type ReactNode, type RefObject } from 'react';
@@ -1086,7 +1086,7 @@ function CalendarBody({
   const hoursItem = { label: coach ? 'Practice hours' : 'Your practice hours', icon: Timer, onSelect: () => void pushOnce('/golf/dashboard/calendar/hours') };
   const moreItems = [
     hoursItem,
-    { label: 'Add to calendar app', icon: Rss, onSelect: () => setSubs(true) },
+    { label: 'Add to calendar app', icon: CalendarSync, onSelect: () => setSubs(true) },
     // The board's Print week: the browser's print of what is on screen; the print rules (calendar.css, shell.css) drop the chrome.
     { label: `Print ${view}`, icon: Printer, onSelect: () => window.print() },
     ...(coach ? [{ label: 'Add busy time', icon: Lock, onSelect: () => setBusyOpen(true) }] : []),

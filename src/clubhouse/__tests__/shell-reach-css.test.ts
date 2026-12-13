@@ -25,7 +25,8 @@ function withProp(css: string, selector: string, prop: string): string {
   expect(body, `${selector} { ${prop} }`).toBeDefined();
   return body!;
 }
-const px = (body: string, prop: string) => Number(new RegExp(`(?:^|[\\s;{])${prop}:\\s*(-?\\d+)px`).exec(body)?.[1]);
+// A height may be `max(30px, 1lh + 8px)`, a key that grows with its label: the px floor is the size it never goes under.
+const px = (body: string, prop: string) => Number(new RegExp(`(?:^|[\\s;{])${prop}:\\s*(?:max\\()?(-?\\d+)px`).exec(body)?.[1]);
 
 describe('CH-1815 every phone key reaches 44 by 44', () => {
   it("a pushed screen's bar has the shell bar's 44px row, so its back link and text action sit in it", () => {

@@ -1069,7 +1069,22 @@
     font-weight: var(--ch-fw-600);
     letter-spacing: var(--ch-track-15);
     color: var(--ch-text-primary);
-    overflow-wrap: anywhere;
+    /* A word breaks only when it alone is wider than the column: "anywhere" let the column shrink to a letter, and at the
+       largest Text Sizes names split mid-word beside the stage chip (iPhone pass, 12 Dec 2026). */
+    overflow-wrap: break-word;
+  }
+  /* The name asks for 150pt at the reading scale, so at the accessibility sizes the stage chip and the chevron drop
+     under it, at the row's end, as iOS lists stack an accessory. At the default sizes they share one line. */
+  .ch-recm-row {
+    flex-wrap: wrap;
+    row-gap: var(--ch-space-2);
+    padding-block: var(--ch-space-2);
+  }
+  .ch-recm-row > .ch-recm-row__b {
+    flex: 1 1 calc(150px * var(--ch-type-k-read));
+  }
+  .ch-recm-row > .ch-recm-row__b + * {
+    margin-left: auto;
   }
   .ch-recm-row__b span {
     font: var(--ch-type-footnote);

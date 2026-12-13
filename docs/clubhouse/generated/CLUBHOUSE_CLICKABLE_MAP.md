@@ -283,8 +283,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P002-058 146 `Button` "Message coach" (button, href)
 - CTL-P002-059 150 `Button` "New round" (button, href)
 - CTL-P002-060 170 `Link` "Up next · {TYPE_LABEL} {t} {title} {jo…" (link, href)
-- CTL-P002-061 230 `Button` "New round" (button, href) CH-2312
-- CTL-P002-062 237 `Button` "Add classes" (button, href) CH-2312
+- CTL-P002-061 231 `Button` "New round" (button, href) CH-2312
+- CTL-P002-062 238 `Button` "Add classes" (button, href) CH-2312
 
 ### `src/clubhouse/screens/home/PlayerHomePhone.tsx`
 
@@ -422,8 +422,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/roster/TeamRosterPhoneCrh.tsx`
 
-- CTL-P003-052 70 `Button` "Try again" (button, onClick) CH-3210
-- CTL-P003-064 132 `Button` "Message {name}" (button, href)
+- CTL-P003-052 71 `Button` "Try again" (button, onClick) CH-3210
+- CTL-P003-064 133 `Button` "Message {name}" (button, href)
 
 ### `src/clubhouse/ui/DataTable.tsx`
 
@@ -816,15 +816,15 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/calendar/views.tsx`
 
-- CTL-P006-151 298 `button` "{words}" (button, onClick, onPointerDown)
-- CTL-P006-152 350 `span` "Event start grip (week) (l…" (onClick, onPointerDown)
-- CTL-P006-153 351 `span` "Event end grip (week) (led…" (onClick, onPointerDown)
-- CTL-P006-154 476 `button` "{dowOf} {dayNum} {monthName}{, …" (button, onClick)
-- CTL-P006-155 633 `button` "{spokenRound}, {…" (button, onClick, onPointerDown)
-- CTL-P006-156 665 `span` "Event first-day grip (mont…" (onClick, onPointerDown)
-- CTL-P006-157 666 `span` "Event last-day grip (month…" (onClick, onPointerDown)
-- CTL-P006-158 816 `Button` "{Hide earlier days|Show {length…" (button, onClick)
-- CTL-P006-159 853 `button` "{top}{{until|}{end}|} {{name} ·…" (button, onClick)
+- CTL-P006-151 299 `button` "{words}" (button, onClick, onPointerDown)
+- CTL-P006-152 351 `span` "Event start grip (week) (l…" (onClick, onPointerDown)
+- CTL-P006-153 352 `span` "Event end grip (week) (led…" (onClick, onPointerDown)
+- CTL-P006-154 477 `button` "{dowOf} {dayNum} {monthName}{, …" (button, onClick)
+- CTL-P006-155 634 `button` "{spokenRound}, {…" (button, onClick, onPointerDown)
+- CTL-P006-156 666 `span` "Event first-day grip (mont…" (onClick, onPointerDown)
+- CTL-P006-157 667 `span` "Event last-day grip (month…" (onClick, onPointerDown)
+- CTL-P006-158 817 `Button` "{Hide earlier days|Show {length…" (button, onClick)
+- CTL-P006-159 856 `button` "{top}{{until|}{end}|} {{name} ·…" (button, onClick)
 
 ## P007 Messages
 
@@ -1265,8 +1265,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P008-094 63 `button` "{ariaLabel}" (button, onClick)
 - CTL-P008-095 104 `a` "{label}" (link, href)
-- CTL-P008-096 113 `button` "{label}" (button, onClick)
-- CTL-P008-097 158 `NavRow` "{label}" (onClick)
+- CTL-P008-096 115 `button` "{label}" (button, onClick)
+- CTL-P008-097 160 `NavRow` "{label}" (onClick)
 
 ### `src/clubhouse/ui/Slider.tsx`
 
@@ -1601,8 +1601,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P011-058 137 `LedgerRow` "{player|course}" (onClick, href)
 - CTL-P011-059 203 `Link` "{label}" (link, onClick, href)
-- CTL-P011-060 425 `Button` "Invite players" (button, href) CH-11317
-- CTL-P011-061 440 `Button` "Open roster" (button, href) CH-11320
+- CTL-P011-060 428 `Button` "Invite players" (button, href) CH-11317
+- CTL-P011-061 443 `Button` "Open roster" (button, href) CH-11320
 
 ### `src/clubhouse/screens/rounds/card/RoundCard.tsx`
 
@@ -1839,15 +1839,15 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P012-021 348 `IconButton` "More for your classes" (button)
 - CTL-P012-022 410 `PhoneIconAction` "Add or import a class" (onClick)
-- CTL-P012-023 441 `Button` "Import schedule" (button, onClick)
-- CTL-P012-024 447 `Button` "Add class" (button, onClick)
-- CTL-P012-025 458 `Button` "Try again" (button, onClick) CH-12201
-- CTL-P012-026 466 `Button` "Import schedule" (button, onClick) CH-12301
-- CTL-P012-027 469 `Button` "Add a class" (button, onClick) CH-12301
-- CTL-P012-028 567 `Button` "Keep it" (button, onClick) CH-12501
-- CTL-P012-029 570 `Button` "{Removing…|Remove clas…" (button, onClick) CH-12501
-- CTL-P012-030 599 `Button` "Keep them" (button, onClick) CH-12503
-- CTL-P012-031 603 `Button` "{Deleting…|Delete all …" (button, onClick) CH-12503
+- CTL-P012-023 442 `Button` "Import schedule" (button, onClick)
+- CTL-P012-024 448 `Button` "Add class" (button, onClick)
+- CTL-P012-025 459 `Button` "Try again" (button, onClick) CH-12201
+- CTL-P012-026 467 `Button` "Import schedule" (button, onClick) CH-12301
+- CTL-P012-027 470 `Button` "Add a class" (button, onClick) CH-12301
+- CTL-P012-028 568 `Button` "Keep it" (button, onClick) CH-12501
+- CTL-P012-029 571 `Button` "{Removing…|Remove clas…" (button, onClick) CH-12501
+- CTL-P012-030 600 `Button` "Keep them" (button, onClick) CH-12503
+- CTL-P012-031 604 `Button` "{Deleting…|Delete all …" (button, onClick) CH-12503
 
 ### `src/clubhouse/screens/classes/ExamSheet.tsx`
 
@@ -2357,8 +2357,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/team/TeamHole.tsx`
 
-- CTL-P013-262 135 `g` "{STATION_SHORT}, {Not measured|…" (onClick, role=button)
-- CTL-P013-263 177 `g` "+{length} more at {STATION_SHOR…" (onClick, role=button)
+- CTL-P013-262 139 `g` "{STATION_SHORT}, {Not measured|…" (onClick, role=button)
+- CTL-P013-263 181 `g` "+{length} more at {STATION_SHOR…" (onClick, role=button)
 
 ### `src/clubhouse/screens/coachhelm/team/panels.tsx`
 
