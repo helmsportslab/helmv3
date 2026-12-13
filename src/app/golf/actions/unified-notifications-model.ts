@@ -61,6 +61,43 @@ export interface UnifiedNotificationItem {
    * Clubhouse labels another team's item in the bell and leaves it out of Team Hub (coach audit 13 Nov 2026, §2 and §7).
    */
   team?: NotificationTeam | null;
+  /**
+   * The keys a rich bell card reads (docs/clubhouse/notifications/DATA-CONTRACT.md), picked from the row's `data` by
+   * `notificationPreviewData`: only those keys, so nothing else a row's data holds reaches the browser. Absent when the
+   * row carries none of them; the card then shows its title and body.
+   */
+  preview?: NotificationPreviewData;
+}
+
+/** A rich card's fields, as the server writes them into a notification's `data` (DATA-CONTRACT.md). Strings, numbers, booleans and one nested CoachHelm preview. */
+export type NotificationPreviewData = Partial<Record<(typeof NOTIFICATION_PREVIEW_KEYS)[number], string | number | boolean | Record<string, unknown>>>;
+
+/** Every key the data contract names; anything else in `data` stays on the server. */
+export const NOTIFICATION_PREVIEW_KEYS = [
+  'sender_id', 'sender_name', 'source_label',
+  'thread_name', 'excerpt',
+  'starts_at', 'event_title', 'location', 'time_label', 'previous_time_label', 'reply_note', 'status_label',
+  'grad_year', 'handicap', 'scoring_avg', 'school',
+  'due_label', 'overdue_risk',
+  'acknowledged', 'recipients',
+  'preview',
+  'viewed_what', 'count_label',
+] as const;
+
+/** The data contract's keys from a row's `data`, or undefined when it has none. A nested `preview` must be an object. */
+export function notificationPreviewData(data: Json | null | undefined): NotificationPreviewData | undefined {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return undefined;
+  const src = data as Record<string, unknown>;
+  const out: NotificationPreviewData = {};
+  let any = false;
+  for (const k of NOTIFICATION_PREVIEW_KEYS) {
+    const v = src[k];
+    const ok = k === 'preview' ? !!v && typeof v === 'object' && !Array.isArray(v) : typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean';
+    if (!ok) continue;
+    out[k] = v as string | number | boolean | Record<string, unknown>;
+    any = true;
+  }
+  return any ? out : undefined;
 }
 
 export interface NotificationTeam {
@@ -192,6 +229,10 @@ export function normalizeNotificationRow(row: RawNotificationRow): UnifiedNotifi
     action_url: notificationActionUrl(row),
     created_at: row.created_at ?? EPOCH,
     read_at: row.read_at,
+    ...(() => {
+      const preview = notificationPreviewData(row.data);
+      return preview ? { preview } : {};
+    })(),
   };
 }
 

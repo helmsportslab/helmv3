@@ -94,7 +94,7 @@ export function Sidebar({
                     href={i.href}
                     // The page on screen is never prefetched (MAC-12, link-prefetch.ts).
                     prefetch={navLinkPrefetch(i.href, pathname, search)}
-                    // RouteFrame restores the scroll (SectionStrip says why Next's is off).
+                    // RouteFrame restores the scroll (the section menu's links say why Next's is off, SectionMenu.tsx).
                     scroll={false}
                     className="ch-navitem"
                     data-label={i.label}

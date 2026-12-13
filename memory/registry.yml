@@ -1144,6 +1144,8 @@ features:
         # held). Owned here, not by player_hub: its db globs already overlap
         # calendar_events' (check-registry-globs).
         - supabase/migrations/20261021100000_golf_player_hub_rpcs_staff_gate.sql
+        # The bell's rich card data and Keep until tomorrow (docs/clubhouse/notifications; HOLD, see HELD.md).
+        - supabase/migrations/20261212150000_golf_bell_card_data_and_keep.sql
         - supabase/migrations/20261105090000_golf_player_hub_events_class_rows.sql
         - supabase/migrations/20261105100000_golf_players_coach_reads_inactive_members.sql
         # Its narrowed body again, for databases that ran the first version (HELD.md).

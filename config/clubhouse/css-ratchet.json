@@ -347,7 +347,7 @@
     "raw-radius": 0,
     "raw-shadow": 46,
     "raw-type": 3,
-    "raw-space": 287,
+    "raw-space": 283,
     "raw-motion": 0,
     "keyframes": 0
   },
@@ -479,7 +479,7 @@
     "raw-radius": 0,
     "raw-shadow": 14,
     "raw-type": 0,
-    "raw-space": 44,
+    "raw-space": 42,
     "raw-motion": 0,
     "keyframes": 0
   },
@@ -569,7 +569,7 @@
     "raw-type": 6,
     "raw-space": 204,
     "raw-motion": 0,
-    "keyframes": 10
+    "keyframes": 8
   },
   "src/clubhouse/styles/stat-terms.css": {
     "hex": 0,

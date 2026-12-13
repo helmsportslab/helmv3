@@ -49,7 +49,7 @@ import { CH_SLOW_SAVE_AFTER, useAction } from '../lib/use-action';
 import { loadClubhouseShell, type ChShellData } from '../data/shell';
 import { ClubhouseFrame } from '../shell/ClubhouseFrame';
 import { badgeCount, Sidebar } from '../shell/Sidebar';
-import { CH_NAV_COACH, CH_NAV_PLAYER, phoneFullScreen, phonePushedTop } from '../shell/nav';
+import { CH_NAV_COACH, CH_NAV_PLAYER, phoneFullScreen, phonePushedTop, phoneSectionsFor } from '../shell/nav';
 import { PhoneNav } from './phone-nav-harness';
 import { TopBar } from '../shell/TopBar';
 import { ClubhouseMarker } from '../shell/context';
@@ -62,6 +62,11 @@ import type { GolfUserData } from '@/contexts/golf-user-context';
 import { cssValue } from '@/test/css-value';
 
 const code = (c: string) => document.querySelector(`[data-ch-code="${c}"]`);
+/** Opens the phone's section menu with the top bar's menu button, as a tap does (docs/clubhouse/section-menu). */
+const openSections = () => {
+  fireEvent.click(screen.getByRole('button', { name: /^Menu/ }));
+  return screen.getByRole('dialog', { name: 'Sections' });
+};
 async function expectCode(c: string, text?: RegExp) {
   await waitFor(() => expect(code(c)).not.toBeNull());
   if (text) expect(code(c)!.textContent).toMatch(text);
@@ -585,17 +590,19 @@ describe('Shell · navigation and accessibility', () => {
     // PhoneNav's `role` is the user's role, not an ARIA role; spread so jsx-a11y doesn't read it as one.
     const asPlayer = { role: 'player' as const };
     wrap(<PhoneNav pathname="/golf/dashboard" shell={shell} {...asPlayer} />);
-    const pill = screen.getByRole('link', { name: /Team Hub/ });
-    expect(pill.querySelector('.ch-strip__count')!.textContent).toMatch(/^3/);
+    // The player's Team Hub is a tile in the section menu: its figure is the count.
+    // (Its figure counts up as the menu opens; the tile's name carries the count at once.)
+    expect(within(openSections()).getByRole('link', { name: /^Team Hub, 3 posts,/ })).toBeTruthy();
     Object.assign(badgeState, { announcements: 0, tasks: 0, travel: 0 });
   });
 
-  it('CH-1808 CH-1816 a strip pill with a count is named with a space between its parts ("Messages 3 new"), and the title carries a dot', () => {
+  it('a section menu row with a count is named with its count ("Messages, 3 new"), and the shut menu button carries a dot', () => {
     badgeState.messages = 3;
     // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
     wrap(<PhoneNav pathname="/golf/dashboard" shell={shell} role="coach" />);
-    expect(within(code('CH-1808') as HTMLElement).getByRole('link', { name: 'Messages 3 new' })).toBeTruthy();
-    expect(code('CH-1816')!.querySelector('.ch-sw__dot')).not.toBeNull();
+    const button = screen.getByRole('button', { name: 'Menu, something new' });
+    expect(button.querySelector('.ch-menubtn__dot')).not.toBeNull();
+    expect(within(openSections()).getByRole('link', { name: 'Messages, 3 new' })).toBeTruthy();
     badgeState.messages = 0;
   });
 
@@ -623,7 +630,7 @@ describe('Shell · navigation and accessibility', () => {
     expect(gear().getAttribute('href')).toBe('/golf/dashboard/settings');
   });
 
-  it('CH-1802 the account sheet (the strip\'s last pill): who you are (to Settings), Help and Sign out; the sections are on the strip', async () => {
+  it('CH-1802 the account sheet: who you are (to Settings), Help and Sign out; the sections are in the section menu', async () => {
     const user = userEvent.setup();
     // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
     wrap(<PhoneNav pathname="/golf/dashboard" shell={shell} role="player" user={{ name: 'Maya Reyes', teamName: 'Varsity' }} />);
@@ -663,11 +670,11 @@ describe('Shell · navigation and accessibility', () => {
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
   });
 
-  it('CH-1802 OVL-12 the account sheet is the shared Modal: a native dialog (the top layer keeps Tab inside), its heading takes focus, and Esc gives focus back to the section title once the strip that held its opener has shut', async () => {
+  it('CH-1802 OVL-12 the account sheet is the shared Modal: a native dialog (the top layer keeps Tab inside), its heading takes focus, and Esc gives focus back to the menu button once its opener is gone', async () => {
     const user = userEvent.setup();
     // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
     wrap(<PhoneNav pathname="/golf/dashboard" shell={shell} role="coach" />);
-    const more = code('CH-1816') as HTMLElement;
+    const more = screen.getByRole('button', { name: /^Menu/ });
     const pill = screen.getByRole('button', { name: 'Account' });
     await user.click(pill);
     await expectCode('CH-1802');
@@ -676,8 +683,8 @@ describe('Shell · navigation and accessibility', () => {
     expect(sheet.hasAttribute('open')).toBe(true);
     expect(pill.getAttribute('aria-controls')).toBe(sheet.id);
     await waitFor(() => expect(document.activeElement).toBe(within(sheet).getByRole('heading', { name: 'Account' })));
-    // The strip shuts under the sheet (inert once its close has run).
-    document.getElementById('ch-strip')!.inert = true;
+    // The opener can no longer take focus (inert under the sheet): the phone's section switcher, the menu button, does.
+    pill.setAttribute('inert', '');
     fireEvent(sheet, new Event('cancel', { cancelable: true }));
     await waitFor(() => expect(document.activeElement).toBe(more));
     expect(sheet.hasAttribute('open')).toBe(false);
@@ -767,7 +774,9 @@ describe('Shell · navigation and accessibility', () => {
       }
     });
 
-    it('the bell drop goes back up under the bar when its header is dragged up past a third of it', async () => {
+    // The phone bell is the one-at-a-time sheet now (BellSheet, docs/clubhouse/notifications): its header is the view's
+    // own (List or Focus), and the drop drags from its grab at the foot (.ch-bst__drag), as the sheet's one handle.
+    it('the bell drop goes back up under the bar when its grab is dragged up past a third of it', async () => {
       const real = window.matchMedia;
       window.matchMedia = ((q: string) => ({ ...real(q), matches: q === '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' })) as typeof window.matchMedia;
       try {
@@ -777,7 +786,7 @@ describe('Shell · navigation and accessibility', () => {
         await user.click(trigger);
         await expectCode('CH-1811');
         const sheet = code('CH-1811') as HTMLElement;
-        const head = sheet.querySelector('.ch-bst__head') as HTMLElement;
+        const head = sheet.querySelector('.ch-bst__drag') as HTMLElement;
         hapticSpy.mockClear();
         // jsdom lays nothing out, so the drop measures 0 tall and any upward drag is past a third of it.
         act(() => {
@@ -824,28 +833,19 @@ describe('Shell · navigation and accessibility', () => {
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy();
   });
 
-  it('CH-1704 opening the account sheet ticks; opening the strip is silent', async () => {
+  it('CH-1701 changing sections in the section menu ticks; the current section does not', async () => {
     const user = userEvent.setup();
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
-    wrap(<PhoneNav pathname="/golf/dashboard" shell={shell} role="coach" />);
-    await user.click(code('CH-1816') as HTMLElement);
+    wrap(<PhoneNav pathname="/golf/dashboard/calendar" shell={shell} role="coach" title="Calendar" />);
+    // The menu button's own tick (opening the menu) is not the section's.
+    let menu = openSections();
+    hapticSpy.mockClear();
+    await user.click(within(menu).getByRole('link', { name: /^Calendar/ }));
     expect(hapticSpy).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Account' }));
-    expect(hapticSpy).toHaveBeenCalledWith('select');
-  });
-
-  it('CH-1701 changing sections ticks; the current section does not', async () => {
-    const user = userEvent.setup();
-    // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
-    wrap(<PhoneNav pathname="/golf/dashboard" shell={shell} role="coach" />);
-    const tabs = within(code('CH-1808') as HTMLElement).getAllByRole('link');
-    const current = tabs.find((t) => t.getAttribute('aria-current') === 'page')!;
-    const other = tabs.find((t) => t !== current)!;
-    other.addEventListener('click', (e) => e.preventDefault());
-    current.addEventListener('click', (e) => e.preventDefault());
-    await user.click(current);
-    expect(hapticSpy).not.toHaveBeenCalled();
-    await user.click(other);
+    menu = openSections();
+    hapticSpy.mockClear();
+    await user.click(within(menu).getByRole('link', { name: /^Stats/ }));
     expect(hapticSpy).toHaveBeenCalledWith('select');
   });
 
@@ -875,19 +875,19 @@ describe('Shell · phone chrome', () => {
     badgeState.messages = 0;
   });
 
-  it('CH-1808 11901 each role gets its own sections on the strip, the old tabs first, then Settings and the account pill', () => {
+  it('11901 each role gets its own phone sections, the old tabs first, then Settings: the section roots the menu writes for the shell', () => {
     // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
     const { unmount } = wrap(<PhoneNav pathname="/golf/dashboard" shell={shell} role="coach" />);
-    const labels = () => [...code('CH-1808')!.querySelectorAll('.ch-strip__label')].map((el) => el.textContent);
+    const roots = () => document.getElementById('ch-smenu')!.getAttribute('data-ch-roots')!.split(' ');
+    const labels = (role: 'coach' | 'player') => roots().map((href) => phoneSectionsFor(role).find((s) => s.href === href)?.label);
     // D-66 (v2 GH.tabs) first: coach Home, CoachHelm, Calendar, Stats; then the sidebar's order.
-    expect(labels()).toEqual(['Home', 'CoachHelm', 'Calendar', 'Stats', 'Practice', 'Messages', 'Team Hub', 'Roster', 'Rounds', 'Qualifiers', 'Tournaments', 'Recruiting', 'Settings', 'Account']);
+    expect(labels('coach')).toEqual(['Home', 'CoachHelm', 'Calendar', 'Stats', 'Practice', 'Messages', 'Team Hub', 'Roster', 'Rounds', 'Qualifiers', 'Tournaments', 'Recruiting', 'Settings']);
     unmount();
     // Player: Home, CoachHelm, Rounds, Team Hub first.
     // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
     wrap(<PhoneNav pathname="/golf/dashboard/team-hub" shell={shell} role="player" />);
-    expect(labels()).toEqual(['Home', 'CoachHelm', 'Rounds', 'Team Hub', 'Calendar', 'Practice', 'Messages', 'Roster', 'Qualifiers', 'Tournaments', 'My stats', 'Classes', 'Settings', 'Account']);
-    expect(screen.getByRole('link', { name: /Team Hub/ }).getAttribute('aria-current')).toBe('page');
-    expect(code('CH-1816')!.getAttribute('aria-controls')).toBe('ch-strip');
+    expect(labels('player')).toEqual(['Home', 'CoachHelm', 'Rounds', 'Team Hub', 'Calendar', 'Practice', 'Messages', 'Roster', 'Qualifiers', 'Tournaments', 'My stats', 'Classes', 'Settings']);
+    expect(screen.getByRole('button', { name: /^Menu/ }).getAttribute('aria-controls')).toBe('ch-smenu');
   });
 
   it('a keyboard-aware pushed screen fits Safari\'s visible area while the keyboard is up, so its bar stays on screen', () => {
@@ -955,7 +955,7 @@ describe('Shell · phone chrome', () => {
     const screenEl = screen.getByRole('region', { name: 'Varsity team' });
     await waitFor(() => expect(document.activeElement).toBe(document.getElementById('t-title')));
     expect(screenEl.contains(document.activeElement)).toBe(true);
-    expect(document.querySelector('.ch-strip')!.hasAttribute('inert')).toBe(true);
+    expect(document.getElementById('ch-smenu')!.hasAttribute('inert')).toBe(true);
     expect(document.querySelector('.ch-topbar')!.hasAttribute('inert')).toBe(true);
     expect(document.querySelector('.ch-root')!.hasAttribute('data-phone-immersive')).toBe(true);
     rerender(
@@ -976,8 +976,9 @@ describe('Shell · phone chrome', () => {
     );
     const bar = document.querySelector('.ch-topbar')!;
     expect(bar.getAttribute('data-phone')).toBe('root');
-    // The title is the section switcher (CH-1816); its label is the section's name.
-    expect(bar.querySelector('.ch-topbar__ptitle .ch-sw__label')!.textContent).toBe('Stats');
+    // The title is the section's name, plain text; the menu button beside it is the switcher.
+    expect(bar.querySelector('.ch-topbar__ptitle')!.textContent).toBe('Stats');
+    expect(within(bar as HTMLElement).getByRole('button', { name: /^Menu/ })).toBeTruthy();
     expect(code('CH-1402')).toBeNull();
     // A player's stats open on the same address with their own top: back to the team.
     rerender(
@@ -992,7 +993,9 @@ describe('Shell · phone chrome', () => {
     expect(back).toHaveBeenCalled();
   });
 
-  it('CH-1810 a tab root that draws its own title (PhoneTop start) keeps the bell; one with an action is a page top', async () => {
+  // Section-menu redesign (owner 13 Dec 2026): every tab root's bar is the green bar, menu, disc and title, then the page's
+  // action, CoachHelm and the bell. A start title with an action is still a root: the action joins the keys, the bell stays.
+  it('CH-1810 a tab root that draws its own title (PhoneTop start) keeps the bell, with an action too', async () => {
     const { rerender } = render(
       <ClubhouseFrame userData={coach} shell={shell} pathname="/golf/dashboard/coachhelm" forceRebuilt>
         <PhoneTop start title="CoachHelm" />
@@ -1006,7 +1009,9 @@ describe('Shell · phone chrome', () => {
         <PhoneTop start title="CoachHelm" action={<button type="button">New chat</button>} />
       </ClubhouseFrame>,
     );
-    await waitFor(() => expect(bar.getAttribute('data-phone')).toBe('page'));
+    await waitFor(() => expect(within(bar as HTMLElement).getByRole('button', { name: 'New chat' })).toBeTruthy());
+    expect(bar.getAttribute('data-phone')).toBe('start');
+    expect(bar.querySelector('.ch-topbar__actions .ch-bell, .ch-topbar__actions [aria-label^="Notifications"]')).not.toBeNull();
     rerender(
       <ClubhouseFrame userData={coach} shell={shell} pathname="/golf/dashboard/coachhelm" forceRebuilt>
         <p>CoachHelm</p>
@@ -1070,14 +1075,14 @@ describe('Shell · phone chrome', () => {
     expect(routerSpy.push).toHaveBeenCalledWith(`/golf/dashboard/qualifiers/${id}`);
   });
 
-  it('CH-1402 Settings is a section root (its title the switcher); a Settings section keeps its bar title for VoiceOver only; a route not rebuilt for the role keeps the plain bar', () => {
+  it('CH-1402 Settings is a section root (its plain title, the menu button beside it); a Settings section keeps its bar title for VoiceOver only; a route not rebuilt for the role keeps the plain bar', () => {
     let view = render(
       <ClubhouseFrame userData={coach} shell={shell} pathname="/golf/dashboard/settings" forceRebuilt>
         <p aria-busy="true">Loading</p>
       </ClubhouseFrame>,
     );
     expect(code('CH-1402')).toBeNull();
-    expect(document.querySelector('.ch-topbar .ch-sw__label')!.textContent).toBe('Settings');
+    expect(document.querySelector('.ch-topbar .ch-topbar__ptitle')!.textContent).toBe('Settings');
     view.unmount();
     view = render(
       <ClubhouseFrame userData={coach} shell={shell} pathname="/golf/dashboard/settings/notifications" forceRebuilt>
@@ -1325,7 +1330,7 @@ describe('Shell · behaviour contracts (P001)', () => {
   const shell: ChShellData = { pendingJoinRequests: 2 };
   const player = { role: 'player', name: 'Theo Marchetti', teamName: 'Varsity' } as unknown as GolfUserData;
 
-  it('10102 the frame is the sidebar, the top bar, the page and the phone section strip; 10802 a route not rebuilt for the role shows the notice, never the page', () => {
+  it('10102 the frame is the sidebar, the top bar, the page and the phone section menu; 10802 a route not rebuilt for the role shows the notice, never the page', () => {
     const { unmount } = render(
       <ClubhouseFrame userData={coach} shell={shell} pathname="/golf/dashboard/roster">
         <p>Roster body</p>
@@ -1333,7 +1338,8 @@ describe('Shell · behaviour contracts (P001)', () => {
     );
     expect(screen.getByRole('complementary', { name: 'Sidebar' })).toBeTruthy();
     expect(document.querySelector('.ch-topbar')).not.toBeNull();
-    expect(code('CH-1808')).not.toBeNull();
+    expect(document.getElementById('ch-smenu')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /^Menu/ }).getAttribute('aria-controls')).toBe('ch-smenu');
     expect(document.getElementById('ch-content')!.textContent).toMatch(/Roster body/);
     unmount();
     // rounds/continue is a real dashboard folder with no screen of its own for either role: a player on that address gets the notice.

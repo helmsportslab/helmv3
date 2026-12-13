@@ -16,13 +16,9 @@ describe('Render must-fixes (A24, A29)', () => {
     expect(css('rounds-track.css')).toMatch(/\.ch-rt-hero__dist > em \{\s*width: 100%;/);
   });
 
-  it('the phone Hub strip wraps to a second line and is no scroller; the phone tabs scroll at 16px apart, not packed edge to edge', () => {
+  // Team Hub "Next up" (owner, 2026-12-13) removed the strip under the title, so its wrap rule went with it.
+  it('the phone Hub tabs share their row whole: no scroller, nothing cut', () => {
     const hub = css('hub.css');
-    // The strip was a second sideways scroller over the tabs and ended mid-word at 390px: it wraps, each figure whole.
-    const strip = hub.match(/\.ch-hb-h > \.ch-hb-strip \{([^}]*)\}/)?.[1] ?? '';
-    expect(strip).toMatch(/flex-wrap: wrap;/);
-    expect(strip).toMatch(/overflow: visible;/);
-    expect(strip).not.toMatch(/scroll-snap/);
     // The tabs still scroll, and a scroller's clipped edge fades over 28px on a phone (the edge-fade token, B4).
     expect(css('ui.css')).toMatch(/\.ch-hscroll \{\s*--ch-hs-fade: var\(--ch-edge-fade\);/);
     expect(css('tokens.css')).toMatch(/--ch-edge-fade: 28px;/);

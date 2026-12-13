@@ -1,0 +1,625 @@
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clubhouse section sheet prototype</title>
+<meta name="claude:search" content="A clickable phone prototype of a golf team app's navigation. Tap the round menu button in the green header and a calm translucent sheet slides open with a Today card, four section tiles and a list; tap any of them to go there. Includes a coach and player switch and light and dark modes, with iOS-style motion and Reduce Motion support.">
+<style>
+
+@font-face{font-family:"Instrument Sans";src:url("instrument.woff2") format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:block}
+*{box-sizing:border-box;margin:0;padding:0}
+.ph{--ink:#16150f;--ink2:#3b3832;--ink3:#58544c;--acc:#155a39;--accSoft:rgba(21,90,57,.11);--accInk:#0f4a2e;
+  --pageA:#f0ebde;--pageB:#ede8db;
+  --sheet:rgba(247,243,234,.58);--sheetBlur:30px;
+  --glassTop:rgba(255,254,251,.90);--glassBot:rgba(255,253,248,.78);--rimHi:rgba(255,255,255,.95);--rimLo:rgba(255,255,255,.28);
+  --edge:rgba(30,40,30,.07);--hair:rgba(27,26,23,.10);--shadow:rgba(28,40,30,.10);--shadow2:rgba(28,40,30,.06);
+  --chip:rgba(21,90,57,.10);--chipInk:#14512f;--primA:rgba(28,104,66,.88);--primB:rgba(14,74,45,.92);--primInk:#f6f2e6;
+  --pill:rgba(255,254,250,.62);
+  position:relative;width:402px;height:874px;overflow:hidden;font-family:"Instrument Sans",-apple-system,system-ui,sans-serif;
+  font-feature-settings:"tnum" 1,"cv11" 1;-webkit-font-smoothing:antialiased;color:var(--ink);background:#0b3a25}
+.ph.dark{--ink:#f6f3ec;--ink2:#d6d1c6;--ink3:#b4afa4;--acc:#79c99a;--accSoft:rgba(121,201,154,.16);--accInk:#a9e2bf;
+  --pageA:#2c302c;--pageB:#2b2f2b;--sheet:rgba(20,23,21,.62);
+  --glassTop:rgba(56,61,57,.80);--glassBot:rgba(40,44,41,.74);--rimHi:rgba(255,255,255,.34);--rimLo:rgba(255,255,255,.06);
+  --edge:rgba(0,0,0,.35);--hair:rgba(255,255,255,.10);--shadow:rgba(0,0,0,.40);--shadow2:rgba(0,0,0,.25);
+  --chip:rgba(121,201,154,.16);--chipInk:#b5e6c8;--primA:rgba(40,134,86,.86);--primB:rgba(24,104,64,.9);--primInk:#f7f5ee;--pill:rgba(60,66,61,.55)}
+.base{position:absolute;inset:0;width:402px;height:874px;display:block}
+.page{position:absolute;left:0;top:66.667px;width:402px;height:807.333px;overflow:hidden;background:linear-gradient(var(--pageA),var(--pageB))}
+.page img{position:absolute;left:0;top:0;width:402px;height:807.333px;transform-origin:0 0}
+.open .page img{transform:translateX(88px);filter:blur(6px) brightness(.9)}
+.mid .page img{transform:translateX(34px);filter:blur(2px) brightness(.96)}
+.mid .sheet,.mid .ui{transform:translateX(-46%);opacity:.85}
+.mid .pop{transform:scale(.965);opacity:.55}
+.mid .pop:first-child{opacity:.9}
+.held{position:absolute;left:39px;top:13px;width:62px;height:24px;border-radius:12px;background:#0b3a25;opacity:.45}
+.ring{position:absolute;width:52px;height:52px;border-radius:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.28);box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 0 9px rgba(255,255,255,.22),0 4px 14px rgba(0,0,0,.25);z-index:9}
+.swipe{position:absolute;z-index:9;display:flex;align-items:center;gap:6px;color:#fff;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+.sheet{position:absolute;left:0;top:66.667px;width:402px;height:807.333px;background:var(--sheet);
+  -webkit-backdrop-filter:blur(var(--sheetBlur)) saturate(170%);backdrop-filter:blur(var(--sheetBlur)) saturate(165%)}
+.sheet::after{content:"";position:absolute;inset:0;opacity:.05;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27160%27 height=%27160%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.9%27 numOctaves=%272%27 stitchTiles=%27stitch%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23n)%27/%3E%3C/svg%3E")}
+.sheet::before{content:"";position:absolute;left:0;right:0;top:0;height:22px;background:linear-gradient(var(--pageA),rgba(0,0,0,0))}
+.dark .sheet::before{background:linear-gradient(#2c302c,rgba(44,48,44,0))}
+.ui{position:absolute;left:0;top:66.667px;width:402px;height:807.333px;padding:10px 14px 0}
+.scroll{position:absolute;inset:0;padding:12px 14px 0;-webkit-mask-image:linear-gradient(#000 calc(100% - 130px),transparent calc(100% - 52px));mask-image:linear-gradient(#000 calc(100% - 130px),transparent calc(100% - 52px))}
+/* the glass */
+.g{position:relative;border-radius:26px;background:linear-gradient(170deg,var(--glassTop),var(--glassBot));
+  -webkit-backdrop-filter:blur(32px) saturate(180%) brightness(1.04);backdrop-filter:blur(32px) saturate(180%) brightness(1.04);
+  box-shadow:0 .5px 0 0 var(--edge),0 1px 2px var(--shadow2),0 10px 28px -6px var(--shadow),inset 0 0 0 .5px var(--rimLo)}
+.g::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(150deg,var(--rimHi) 0%,var(--rimLo) 28%,rgba(255,255,255,0) 55%,var(--rimLo) 82%,var(--rimHi) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.g::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(120% 70% at 18% -10%,rgba(255,255,255,.55),rgba(255,255,255,0) 55%),
+             radial-gradient(90% 60% at 100% 110%,rgba(255,255,255,.18),rgba(255,255,255,0) 60%);
+  box-shadow:inset 0 0 14px rgba(255,255,255,.22),inset 0 -6px 14px -10px rgba(0,0,0,.10)}
+.dark .g::after{background:radial-gradient(120% 70% at 18% -10%,rgba(255,255,255,.12),rgba(255,255,255,0) 55%);box-shadow:inset 0 0 14px rgba(255,255,255,.04)}
+.g>*{position:relative;z-index:1}
+/* type */
+.t28{font-size:28px;line-height:32px;font-weight:620;letter-spacing:-.02em}
+.t22{font-size:22px;line-height:27px;font-weight:620;letter-spacing:-.015em}
+.t17{font-size:17px;line-height:22px;font-weight:560;letter-spacing:-.01em}
+.t15{font-size:15px;line-height:20px;font-weight:500}
+.t13{font-size:13px;line-height:17px;font-weight:500}
+.s{color:var(--ink2)} .s3{color:var(--ink3)}
+.ic{display:block;flex:none}
+/* hero */
+.hero{padding:14px 16px 14px}
+.hrow{display:flex;align-items:center;gap:7px}
+.here{color:var(--acc);font-size:13px;line-height:17px;font-weight:640;letter-spacing:.01em}
+.cnt{margin-left:auto;padding:4px 10px;border-radius:999px;background:var(--chip);color:var(--chipInk);font-size:13px;line-height:17px;font-weight:620}
+.eyebrow{display:flex;align-items:center;gap:6px;margin-top:12px}
+.hero .t22{margin-top:4px}
+.hero .t15{margin-top:2px}
+.status{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--chipInk);font-size:12px;line-height:16px;font-weight:620;vertical-align:2px}
+.rule{height:.5px;background:var(--hair);margin:13px 0 11px}
+.chips{display:flex;gap:6px;flex-wrap:nowrap;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);margin-top:7px}
+.chip{flex:none;padding:6px 11px;border-radius:999px;background:var(--chip);color:var(--chipInk);font-size:13px;line-height:17px;font-weight:600;white-space:nowrap}
+/* tiles */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tile{padding:12px 13px 13px;border-radius:24px;height:118px;display:flex;flex-direction:column}
+.well{width:30px;height:30px;border-radius:9px;background:var(--accSoft);color:var(--acc);display:grid;place-items:center}
+.thead{display:flex;align-items:center;gap:8px}
+.big{margin-top:auto;display:flex;align-items:baseline;gap:2px}
+.big small{font-size:15px;font-weight:560;color:var(--ink2);letter-spacing:0}
+.tile .cap{margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .ins{margin-top:auto;font-size:15px;line-height:19px;font-weight:540;letter-spacing:-.005em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* list */
+.list{margin-top:10px;padding:2px 0;border-radius:24px}
+.row{display:flex;align-items:center;gap:12px;height:44px;padding:0 16px 0 15px;position:relative}
+.row+.row::before{content:"";position:absolute;left:49px;right:0;top:0;height:.5px;background:var(--hair)}
+.row .ic{color:var(--ink2)}
+.row .lab{font-size:16px;line-height:20px;font-weight:500}
+.tail{margin-left:auto;color:var(--ink2);font-size:15px;font-weight:500}
+.dot{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.badge{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--chip);color:var(--chipInk);font-size:13px;line-height:22px;font-weight:650;text-align:center}
+.chev{color:var(--ink3);margin-left:6px}
+.thead .chev{margin-left:auto}
+/* floating controls */
+.dock{position:absolute;left:16px;right:16px;bottom:30px;display:flex;align-items:center;justify-content:space-between}
+.prim{display:flex;align-items:center;gap:8px;height:52px;padding:0 22px 0 18px;border-radius:999px;color:var(--primInk);
+  background:linear-gradient(170deg,var(--primA),var(--primB));-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 0 0 .5px rgba(255,255,255,.18),0 1px 2px rgba(0,0,0,.12),0 10px 24px -6px rgba(10,50,30,.45);
+  font-size:17px;line-height:22px;font-weight:620;letter-spacing:-.01em;position:relative;overflow:hidden}
+.prim::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(120% 90% at 25% -20%,rgba(255,255,255,.30),rgba(255,255,255,0) 60%)}
+.prim.pressed{transform:scale(.955);filter:brightness(.92)}
+.prim.pressed::after{background:radial-gradient(80% 120% at 50% 50%,rgba(255,255,255,.22),rgba(255,255,255,.06))}
+.right{display:flex;gap:10px}
+.circ{width:52px;height:52px;border-radius:50%;display:grid;place-items:center}
+.circ .ic{color:var(--ink)}
+.av{width:38px;height:38px;border-radius:50%;background:var(--acc);color:var(--primInk);display:grid;place-items:center;font-size:16px;font-weight:650}
+.dark .av{color:#0c2618}
+/* motion */
+@keyframes pageA{0%,29.5%{transform:none;filter:none}37%,78%{transform:translateX(88px);filter:blur(6px) brightness(.9)}85%,100%{transform:none;filter:none}}
+@keyframes sheetA{0%,29.5%{transform:translateX(-100%);opacity:.7}38%,78%{transform:none;opacity:1}85%,100%{transform:translateX(-100%);opacity:.7}}
+@keyframes popA{0%,30%{transform:scale(.96) translateX(-10px);opacity:0}38%,78%{transform:none;opacity:1}83%,100%{transform:scale(.96) translateX(-10px);opacity:0}}
+@keyframes rimA{0%,33%{background-position:-160% 0}45%,100%{background-position:260% 0}}
+@keyframes pressA{0%,27%{opacity:0}28%,29.5%{opacity:.45}31%,100%{opacity:0}}
+.anim .page img{animation:pageA 4.4s linear(0.0000, 0.0221, 0.0779, 0.1541, 0.2411, 0.3319, 0.4213, 0.5062, 0.5845, 0.6550, 0.7172, 0.7713, 0.8176, 0.8567, 0.8892, 0.9159, 0.9375, 0.9549, 0.9685, 0.9791, 0.9872, 0.9932, 0.9976, 1.0006, 1.0027, 1.0040, 1.0047, 1.0050, 1.0050, 1.0048, 1.0044, 1.0040, 1.0036, 1.0031, 1.0027, 1.0023, 1.0019, 1.0016, 1.0013, 1.0010, 1) infinite}
+.anim .sheet,.anim .ui{animation:sheetA 4.4s linear(0.0000, 0.0221, 0.0779, 0.1541, 0.2411, 0.3319, 0.4213, 0.5062, 0.5845, 0.6550, 0.7172, 0.7713, 0.8176, 0.8567, 0.8892, 0.9159, 0.9375, 0.9549, 0.9685, 0.9791, 0.9872, 0.9932, 0.9976, 1.0006, 1.0027, 1.0040, 1.0047, 1.0050, 1.0050, 1.0048, 1.0044, 1.0040, 1.0036, 1.0031, 1.0027, 1.0023, 1.0019, 1.0016, 1.0013, 1.0010, 1) infinite}
+.anim .pop{animation:popA 4.4s linear(0.0000, 0.0221, 0.0779, 0.1541, 0.2411, 0.3319, 0.4213, 0.5062, 0.5845, 0.6550, 0.7172, 0.7713, 0.8176, 0.8567, 0.8892, 0.9159, 0.9375, 0.9549, 0.9685, 0.9791, 0.9872, 0.9932, 0.9976, 1.0006, 1.0027, 1.0040, 1.0047, 1.0050, 1.0050, 1.0048, 1.0044, 1.0040, 1.0036, 1.0031, 1.0027, 1.0023, 1.0019, 1.0016, 1.0013, 1.0010, 1) infinite}
+.anim .sweep{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;
+  background:linear-gradient(115deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.55) 50%,rgba(255,255,255,0) 60%) no-repeat;background-size:250% 100%;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:1.5px;animation:rimA 4.4s ease-out infinite}
+.press{position:absolute;left:39px;top:13px;width:62px;height:24px;border-radius:12px;background:#0b3a25;opacity:0;animation:pressA 4.4s linear infinite}
+
+html,body{margin:0;background:#dcd7ca;min-height:100%;-webkit-tap-highlight-color:transparent}
+body{font-family:"Instrument Sans",-apple-system,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;
+  padding:max(10px,env(safe-area-inset-top)) 0 max(16px,env(safe-area-inset-bottom));overflow-x:clip}
+.bar{display:flex;gap:10px;align-items:center;justify-content:center;margin:0 0 10px;flex-wrap:wrap;padding:0 12px}
+.seg{display:flex;background:rgba(0,0,0,.08);border-radius:999px;padding:3px}
+.seg button{all:unset;cursor:pointer;min-height:38px;padding:0 16px;border-radius:999px;font-size:15px;font-weight:600;color:#3b3832;display:grid;place-items:center}
+.seg button[aria-pressed=true]{background:#fff;color:#16150f;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.seg button:focus-visible{outline:2px solid #155a39;outline-offset:2px}
+.hint{font-size:13px;color:#3b3832;margin:0 0 10px;text-align:center;padding:0 16px}
+.stage{position:relative;width:calc(402px*var(--k));height:calc(874px*var(--k))}
+.stage>.ph{position:absolute;left:0;top:0;transform:scale(var(--k));transform-origin:0 0;border-radius:46px;box-shadow:0 0 0 1px rgba(0,0,0,.1),0 30px 60px -24px rgba(0,0,0,.45);touch-action:pan-y}
+@media(max-width:500px){.stage>.ph{border-radius:0;box-shadow:none}body{padding-top:max(6px,env(safe-area-inset-top))}.hint{display:none}}
+/* prototype state */
+.ph .sheet,.ph .ui{transform:translateX(-102%);transition:transform .42s linear(0.0000, 0.0221, 0.0779, 0.1541, 0.2411, 0.3319, 0.4213, 0.5062, 0.5845, 0.6550, 0.7172, 0.7713, 0.8176, 0.8567, 0.8892, 0.9159, 0.9375, 0.9549, 0.9685, 0.9791, 0.9872, 0.9932, 0.9976, 1.0006, 1.0027, 1.0040, 1.0047, 1.0050, 1.0050, 1.0048, 1.0044, 1.0040, 1.0036, 1.0031, 1.0027, 1.0023, 1.0019, 1.0016, 1.0013, 1.0010, 1),opacity .3s ease;opacity:.7;pointer-events:none}
+.ph.is-open .sheet,.ph.is-open .ui{transform:none;opacity:1;pointer-events:auto}
+.ph .page>*{transition:transform .42s linear(0.0000, 0.0221, 0.0779, 0.1541, 0.2411, 0.3319, 0.4213, 0.5062, 0.5845, 0.6550, 0.7172, 0.7713, 0.8176, 0.8567, 0.8892, 0.9159, 0.9375, 0.9549, 0.9685, 0.9791, 0.9872, 0.9932, 0.9976, 1.0006, 1.0027, 1.0040, 1.0047, 1.0050, 1.0050, 1.0048, 1.0044, 1.0040, 1.0036, 1.0031, 1.0027, 1.0023, 1.0019, 1.0016, 1.0013, 1.0010, 1),filter .35s ease}
+.ph.is-open .page>*{transform:translateX(88px);filter:blur(6px) brightness(.9)}
+.ph .pop{opacity:0;transform:scale(.96) translateX(-10px);transition:transform .42s linear(0.0000, 0.0221, 0.0779, 0.1541, 0.2411, 0.3319, 0.4213, 0.5062, 0.5845, 0.6550, 0.7172, 0.7713, 0.8176, 0.8567, 0.8892, 0.9159, 0.9375, 0.9549, 0.9685, 0.9791, 0.9872, 0.9932, 0.9976, 1.0006, 1.0027, 1.0040, 1.0047, 1.0050, 1.0050, 1.0048, 1.0044, 1.0040, 1.0036, 1.0031, 1.0027, 1.0023, 1.0019, 1.0016, 1.0013, 1.0010, 1),opacity .25s ease}
+.ph.is-open .pop{opacity:1;transform:none;transition-delay:calc(var(--i)*30ms + 60ms)}
+.ph.closing .pop{transition-delay:0s}
+.ph .sweep{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;padding:1.5px;
+  background:linear-gradient(115deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.75) 50%,rgba(255,255,255,0) 60%) no-repeat;background-size:250% 100%;background-position:-160% 0;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.ph.landed .sweep{animation:sw .9s .25s ease-out both}
+@keyframes sw{to{background-position:260% 0}}
+.ph .scroll{overflow-y:auto;padding-bottom:120px;scrollbar-width:none}.ph .scroll::-webkit-scrollbar{display:none}
+.g[role=button],.row,.prim{cursor:pointer;transition:transform .18s ease,filter .18s ease}
+.tile.down,.hero.down{transform:scale(.97)!important}
+.row.down{background:rgba(0,0,0,.06)}
+.dark .row.down{background:rgba(255,255,255,.08)}
+.prim.down{transform:scale(.955);filter:brightness(.9)}
+.circ.down{transform:scale(.92)}
+.hit{position:absolute;z-index:20;background:transparent;border:0;padding:0;cursor:pointer}
+.patch{position:absolute;z-index:18;left:53.3px;top:8px;width:86.7px;height:32px;pointer-events:none}
+.hname{position:absolute;z-index:19;left:108px;top:8px;height:34px;display:flex;align-items:center;color:#efede4;font-size:19.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;pointer-events:none}
+.menu{position:absolute;z-index:21;left:56px;top:3px;width:44px;height:44px;border-radius:50%;border:0;padding:0;cursor:pointer;display:grid;place-items:center;
+  background:linear-gradient(170deg,rgba(255,255,255,.22),rgba(255,255,255,.08));-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 0 0 .5px rgba(255,255,255,.3),0 6px 14px -6px rgba(0,0,0,.45);transition:transform .18s ease,background .25s ease}
+.menu.down{transform:scale(.92)}
+.menu:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.menu .ln{position:relative;width:18px;height:14px}
+.menu .ln i{position:absolute;left:0;width:18px;height:2px;border-radius:2px;background:#f3f0e6;transition:transform .25s cubic-bezier(.3,.7,.2,1),opacity .2s ease}
+.menu .ln i:nth-child(1){top:0}.menu .ln i:nth-child(2){top:6px}.menu .ln i:nth-child(3){top:12px}
+.ph.is-open .menu{background:linear-gradient(170deg,rgba(255,255,255,.3),rgba(255,255,255,.14))}
+.ph.is-open .menu .ln i:nth-child(1){transform:translateY(6px) rotate(45deg)}
+.ph.is-open .menu .ln i:nth-child(2){opacity:0;transform:scaleX(.2)}
+.ph.is-open .menu .ln i:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+@media (prefers-reduced-motion: reduce){.menu .ln i{transition:opacity .15s}}
+.sec{position:absolute;inset:0;background:linear-gradient(var(--pageA),var(--pageB));padding:26px 18px;color:var(--ink)}
+.sec .date{font-size:15px;color:var(--ink2)}
+.sec h1{font-size:34px;line-height:40px;font-weight:640;letter-spacing:-.02em;margin:4px 0 18px}
+.sec .g{padding:18px;font-size:17px;line-height:24px}
+.sec .g p{margin:0}.sec .g p+p{margin-top:8px;color:var(--ink2);font-size:15px;line-height:21px}
+.sec .back{all:unset;cursor:pointer;margin-top:16px;min-height:44px;padding:0 18px;border-radius:999px;display:inline-flex;align-items:center;font-weight:600;color:var(--acc);background:var(--accSoft)}
+@media (prefers-reduced-motion: reduce){
+ .ph .sheet,.ph .ui{transform:none!important;transition:opacity .2s ease;opacity:0}
+ .ph.is-open .sheet,.ph.is-open .ui{opacity:1}
+ .ph .page>*,.ph.is-open .page>*{transform:none;transition:filter .2s}
+ .ph .pop,.ph.is-open .pop{transform:none;transition:opacity .2s;transition-delay:0s}
+ .ph.landed .sweep{animation:none}
+}
+
+.hero{padding:16px 16px 14px}
+.htop{display:flex;align-items:center;gap:8px}
+.today{font-size:13px;line-height:17px;font-weight:650;color:var(--acc)}
+.cd{margin-left:auto;display:inline-flex;align-items:center;gap:5px;padding:5px 10px 5px 8px;border-radius:999px;background:var(--acc);color:var(--primInk);font-size:13px;line-height:17px;font-weight:650;font-variant-numeric:tabular-nums;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 6px -2px rgba(10,50,30,.4)}
+.dark .cd{color:#0c2618}
+.cd .pulse{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.9;animation:pl 1.6s ease-in-out infinite}
+@keyframes pl{50%{opacity:.35}}
+.ev{display:flex;gap:12px;margin-top:12px;align-items:flex-start}
+.evicon{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:none;color:var(--acc);
+  background:linear-gradient(160deg,var(--accSoft),rgba(21,90,57,.04));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 .5px rgba(21,90,57,.18)}
+.dark .evicon{box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 .5px rgba(121,201,154,.25)}
+.evk{font-size:13px;line-height:17px;color:var(--ink2);font-weight:560}
+.evt{font-size:22px;line-height:27px;font-weight:640;letter-spacing:-.015em}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:14px;line-height:18px;color:var(--ink2);font-weight:520}
+.meta span{display:inline-flex;align-items:center;gap:5px}
+.going{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;line-height:17px;color:var(--ink2);font-weight:540}
+.stack{display:inline-flex}
+.av2{width:var(--s);height:var(--s);border-radius:50%;display:grid;place-items:center;font-size:calc(var(--s)*.38);font-weight:700;letter-spacing:.01em;
+  color:hsl(var(--h) 45% 22%);background:hsl(var(--h) 45% 86%);box-shadow:0 0 0 2px var(--ring,rgba(255,253,248,.95));margin-left:-6px}
+.av2:first-child{margin-left:0}
+.av2.more{background:var(--chip);color:var(--chipInk)}
+.dark .av2{color:hsl(var(--h) 50% 90%);background:hsl(var(--h) 30% 32%);--ring:rgba(50,55,51,.95)}
+.waits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.wchip{display:flex;align-items:center;gap:7px;min-height:36px;padding:0 10px 0 6px;border-radius:12px;background:var(--chip);color:var(--chipInk);font-size:13px;line-height:16px;font-weight:600}
+.wchip b{min-width:24px;height:24px;padding:0 6px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.75);color:var(--chipInk);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:0 1px 2px rgba(10,50,30,.12)}
+.dark .wchip b{background:rgba(0,0,0,.25)}
+.tile{height:156px;padding:12px 13px 12px}
+.well{width:32px;height:32px;border-radius:10px;background:linear-gradient(160deg,var(--accSoft),rgba(21,90,57,.05));box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 0 0 .5px rgba(21,90,57,.16)}
+.dark .well{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 .5px rgba(121,201,154,.25)}
+.tlab{font-size:15px;line-height:20px;font-weight:620}
+.num{margin-top:10px;font-size:30px;line-height:32px;font-weight:650;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.num small{font-size:14px;font-weight:580;color:var(--ink2);letter-spacing:0}
+.mean{font-size:13px;line-height:17px;color:var(--ink2);font-weight:540;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.det{margin-top:auto;display:flex;align-items:center;gap:8px;min-height:24px}
+.quote{margin-top:9px;font-size:15px;line-height:20px;font-weight:560;letter-spacing:-.005em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.quote::before{content:"\201C";color:var(--acc);font-weight:700;margin-right:1px}
+.quote::after{content:"\201D";color:var(--acc);font-weight:700}
+.qd{font-size:12px;line-height:16px;color:var(--ink2);font-weight:560;display:flex;align-items:center;gap:5px}
+.qd::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.spark .sl{fill:none;stroke:var(--acc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spark .sa{fill:var(--accSoft)}
+.spark .sd{fill:var(--acc);stroke:var(--glassTop);stroke-width:2}
+.spark{flex:1;min-width:0;width:100%}
+.delta{font-size:12px;font-weight:700;color:var(--chipInk);background:var(--chip);border-radius:6px;padding:2px 5px;font-variant-numeric:tabular-nums}
+.days{display:flex;gap:6px;width:100%}
+.day{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 0 4px;border-radius:8px;font-size:11px;line-height:13px;color:var(--ink2)}
+.day b{font-weight:650}
+.day.today{background:var(--chip);color:var(--chipInk)}
+.dots{display:flex;gap:3px;height:5px}
+.dots i{width:5px;height:5px;border-radius:50%;background:var(--acc)}
+.dots i.none{background:var(--hair)}
+.by{font-size:12px;color:var(--ink2);font-weight:560}
+.tile.down,.hero.down{transform:scale(.97)!important}
+.g{box-shadow:0 .5px 0 0 var(--edge),0 1px 2px var(--shadow2),0 4px 10px -4px var(--shadow2),0 16px 32px -12px var(--shadow),inset 0 0 0 .5px var(--rimLo)}
+
+/* ---------- header band (calm) ---------- */
+.hb{position:absolute;z-index:18;left:0;top:0;width:402px;height:50px;color:#f3eedf}
+.hb-bg{position:absolute;inset:0;pointer-events:none;background:#0b3a25}
+.glassb{all:unset;box-sizing:border-box;position:absolute;top:5px;height:40px;cursor:pointer;color:#f3eedf;
+  background:rgba(255,255,255,.09);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.26),inset 0 0 0 .5px rgba(255,255,255,.12);transition:transform .18s ease,background .2s ease}
+.glassb::after{content:"";position:absolute;inset:-2px}
+.glassb.down{transform:scale(.93);background:rgba(255,255,255,.14)}
+.glassb:focus-visible{outline:2px solid #f3eedf;outline-offset:2px}
+.hb .menu{left:12px;top:5px;width:40px;height:40px;z-index:2;background:rgba(255,255,255,.09);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.26),inset 0 0 0 .5px rgba(255,255,255,.12)}
+.ph.is-open .hb .menu{background:rgba(255,255,255,.16)}
+.hb .menu::after{content:"";position:absolute;inset:-2px;border-radius:50%}
+.hb .menu .ln{width:16px;height:12px}
+.hb .menu .ln i{width:16px;height:1.6px}
+.hb .menu .ln i:nth-child(2){top:5.2px}.hb .menu .ln i:nth-child(3){top:10.4px}
+.ph.is-open .hb .menu .ln i:nth-child(1){transform:translateY(5.2px) rotate(45deg)}
+.ph.is-open .hb .menu .ln i:nth-child(3){transform:translateY(-5.2px) rotate(-45deg)}
+.lock{position:absolute;left:62px;top:0;height:50px;display:flex;align-items:center;gap:11px;pointer-events:none}
+.disc{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;
+  background:radial-gradient(circle at 50% 30%,#ffffff 0%,#f7f3e8 70%,#efe9da 100%);
+  box-shadow:inset 0 -1px 1px rgba(11,58,37,.10),0 0 0 .5px rgba(255,255,255,.5),0 2px 5px -1px rgba(0,0,0,.45)}
+.disc .hm{display:block}
+.htitle{font-size:18px;line-height:22px;font-weight:540;letter-spacing:-.01em;color:#f3efe4;max-width:176px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .2s ease}
+.htitle.swap{opacity:0}
+.ch{right:60px;width:40px;border-radius:50%;display:grid;place-items:center}
+.ch .hm{display:block}
+.ch::after,.bell::after{border-radius:50%}
+.bell{right:12px;width:40px;border-radius:50%;display:grid;place-items:center}
+.bell svg{width:19px;height:19px}
+.bdg{position:absolute;top:-2px;right:-2px;min-width:17px;height:17px;padding:0 5px;box-sizing:border-box;border-radius:999px;display:grid;place-items:center;
+  background:#f3eedf;color:#0b3a25;font-size:11px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px #0b3a25}
+@media (prefers-reduced-motion: reduce){.htitle{transition:none}}
+
+/* ---------- spacing pass: one 4pt grid, 12pt gutters ---------- */
+.ui{padding:12px 12px 0}
+.grid{gap:12px;margin-top:12px}
+.list{margin-top:12px}
+.hero{padding:16px}
+.htop{height:28px}
+.today{font-size:13px;line-height:16px}
+.htop .t13{line-height:16px}
+.cd{height:28px;box-sizing:border-box;padding:0 10px 0 9px}
+.ev{margin-top:12px;gap:12px}
+.evk{line-height:16px}
+.evt{margin-top:2px;font-size:21px;line-height:26px}
+.meta{margin-top:4px;gap:4px 14px;line-height:18px}
+.going{margin-top:12px;height:24px}
+.rule{margin:14px 0 12px}
+.waits{gap:8px;margin-top:8px}
+.wchip{min-height:36px;padding:0 10px 0 6px;gap:8px}
+.tile{height:164px;padding:14px;border-radius:24px}
+.thead{height:32px;gap:10px}
+.num{margin-top:14px;line-height:32px}
+.mean{margin-top:4px;line-height:16px}
+.det{height:28px;min-height:28px;margin-top:auto}
+.spark{height:28px}
+.quote{margin-top:12px;font-size:15px;line-height:19px}
+
+/* ---------- v5: calm glass, one green family, layered material ---------- */
+.ph,.ph.dark{--sheetBlur:18px}
+.ph .sheet::after{display:none}
+.ph .sheet{background:rgba(247,243,234,.50)}
+.ph.dark .sheet{background:rgba(36,40,37,.56)}
+.ph.is-open .page>*{filter:blur(2.5px) brightness(.97)!important}
+.ph{--wellA:#f0f7f2;--wellB:#d6eadc;--wellRim:rgba(21,90,57,.20);--wellInk:#155a39;--wellFace:#e4f1e8;--wellDrop:rgba(21,90,57,.28);
+  --cardA:rgba(255,255,255,.93);--cardB:rgba(251,248,241,.84);--spec:rgba(255,255,255,1);--inner:rgba(255,255,255,.40);
+  --amb:rgba(22,34,26,.07);--key:rgba(18,44,28,.20);--hairC:rgba(22,21,15,.10);--chevC:#6b675e}
+.ph.dark{--wellA:rgba(121,201,154,.26);--wellB:rgba(121,201,154,.12);--wellRim:rgba(169,226,191,.28);--wellInk:#a9e2bf;--wellFace:#2f4a3b;--wellDrop:rgba(0,0,0,.45);
+  --cardA:rgba(62,67,63,.86);--cardB:rgba(44,48,45,.80);--spec:rgba(255,255,255,.22);--inner:rgba(255,255,255,.07);
+  --amb:rgba(0,0,0,.30);--key:rgba(0,0,0,.45);--hairC:rgba(255,255,255,.10);--chevC:#b4afa4}
+/* card material */
+.ph .g{background:linear-gradient(180deg,var(--cardA),var(--cardB));
+  -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
+  box-shadow:inset 0 1px 0 var(--spec),inset 0 0 0 1px var(--inner),0 0 0 .5px var(--amb),0 1px 2px var(--amb),0 14px 30px -14px var(--key);
+  transition:transform .22s cubic-bezier(.3,.7,.2,1),box-shadow .22s ease}
+.ph .g::before{display:none}
+.ph .g::after{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 40%);box-shadow:none}
+.ph.dark .g::after{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0) 40%)}
+.ph .g.down,.ph .tile.down,.ph .hero.down{transform:scale(.975) translateY(1px)!important;
+  box-shadow:inset 0 1px 0 var(--spec),inset 0 0 0 1px var(--inner),0 0 0 .5px var(--amb),0 1px 1px var(--amb),0 5px 12px -8px var(--key)}
+/* wells and glyphs */
+.well,.rw{display:grid;place-items:center;flex:none;color:var(--wellInk);background:linear-gradient(180deg,var(--wellA),var(--wellB));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(21,90,57,.10),inset 0 0 0 .5px var(--wellRim),0 2px 5px -2px var(--wellDrop)}
+.dark .well,.dark .rw{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.25),inset 0 0 0 .5px var(--wellRim),0 2px 5px -2px var(--wellDrop)}
+.tile .well{width:36px;height:36px;border-radius:11px}
+.well.evw{width:46px;height:46px;border-radius:14px}
+.rw{width:30px;height:30px;border-radius:9px}
+.rw.quiet{background:transparent;box-shadow:inset 0 0 0 .5px var(--wellRim)}
+.duo :is(path,rect,circle,ellipse,polygon){fill:currentColor;fill-opacity:.17}
+.hmg{display:block}
+/* tiles */
+.tile{height:140px;padding:16px;border-radius:24px}
+.thead{height:36px;gap:10px}
+.tlab{font-size:14px;line-height:18px;font-weight:620;color:var(--ink2);letter-spacing:-.003em}
+.chev{color:var(--chevC)!important;opacity:1!important}
+.num{margin-top:auto;font-size:34px;line-height:36px;font-weight:720;letter-spacing:-.035em;color:var(--ink)}
+.num small{font-size:15px;font-weight:500;letter-spacing:-.005em;color:var(--ink2);margin-left:1px}
+.mean{margin-top:3px;font-size:14px;line-height:18px;font-weight:500;color:var(--ink2)}
+.mean.hot{color:var(--acc);font-weight:640}
+/* hero */
+.ui{padding:12px 16px 0}
+.scroll{padding:14px 16px 0}
+.hero{padding:18px}
+.hero .today{color:var(--acc)}
+.ev{margin-top:16px;gap:14px;align-items:center}
+.meta{flex-wrap:nowrap;white-space:nowrap}
+.meta .ic{color:var(--acc)}
+.rule{height:.5px;background:var(--hairC);margin:18px 0 14px}
+.waits1{display:flex;gap:8px;flex-wrap:nowrap;overflow:hidden}
+.waits1 .wchip{min-height:34px;flex:none;white-space:nowrap;background:linear-gradient(180deg,var(--wellA),var(--wellB));color:var(--chipInk);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 .5px var(--wellRim)}
+.dark .waits1 .wchip{box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 .5px var(--wellRim)}
+.waits1 .wchip b{background:var(--acc);color:var(--primInk);box-shadow:none;border-radius:8px}
+.dark .waits1 .wchip b{color:#0c2618}
+.waits1 .wchip.more{background:transparent;box-shadow:inset 0 0 0 .5px var(--wellRim);padding:0 11px}
+.waits1 .wchip.more b{background:none;min-width:0;padding:0;color:var(--ink2)}
+/* list */
+.grid{gap:14px;margin-top:22px}
+.list{margin-top:22px;padding:4px 0}
+.row{height:52px;gap:12px;padding:0 16px}
+.row+.row::before{left:58px;background:var(--hairC)}
+.row .lab{font-size:16px;font-weight:540}
+.row .ic.chev{margin-left:8px}
+.row.extra{display:none}
+.list.all .row.extra{display:flex}
+.list.all .morerow{display:none}
+.morerow .lab{color:var(--ink2)}
+.morerow .tail{margin-left:auto}
+.badge{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--acc);color:var(--primInk);font-size:12px;line-height:22px;font-weight:700}
+.dark .badge{color:#0c2618}
+.dot{width:8px;height:8px;background:var(--acc);box-shadow:0 0 0 3px var(--accSoft)}
+.tail{font-size:15px;color:var(--ink2)}
+
+.cmp{margin:28px auto 40px;width:calc(402px*var(--k))}
+.cmp h2{font-size:17px;line-height:22px;font-weight:650;margin:0 0 4px;color:#16150f}
+.cmp p.sub{font-size:14px;line-height:19px;color:#3b3832;margin:0 0 14px}
+.cmp .lab2{font-size:13px;font-weight:650;color:#3b3832;margin:16px 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.cmp .fr{width:calc(402px*var(--k));height:calc(66px*var(--k));overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.1)}
+.cmp .fr>div{position:relative;width:402px;height:66px;transform:scale(var(--k));transform-origin:0 0}
+.cmp ul{margin:14px 0 0;padding-left:18px;font-size:14px;line-height:20px;color:#3b3832}
+/* ---------- v6: premium without gloss. Solid materials, crisp hairlines, two-layer shadow,
+   forest + ivory + brass pairing, filled icon tiles, one type scale ---------- */
+.ph{--forest:#14512f;--forest2:#0f4226;--ivory:#f6f1e4;--brass:#7a5a1c;--brassBg:#f1e6c8;--brassOnForest:#ecd9a6;
+  --card:#fffdf8;--cardLine:rgba(28,25,18,.09);--sh1:rgba(30,32,22,.06);--sh2:rgba(30,40,26,.10);
+  --tileInk:#f7f2e5;--wellSoft:#e6efe7;--wellSoftInk:#14512f}
+.ph.dark{--forest:#1f6a43;--forest2:#18583a;--ivory:#f2ecdf;--brass:#e3c27c;--brassBg:rgba(227,194,124,.16);--brassOnForest:#f0d79c;
+  --card:#232825;--cardLine:rgba(255,255,255,.08);--sh1:rgba(0,0,0,.30);--sh2:rgba(0,0,0,.40);
+  --tileInk:#f4efe2;--wellSoft:rgba(124,199,155,.16);--wellSoftInk:#a9e2bf}
+/* kill every highlight, sweep and rim */
+.ph .sweep,.ph .g::after,.ph .g::before,.prim::after,.sheet::after{display:none!important;animation:none!important}
+/* sheet: kept translucent but calm */
+.ph .sheet{background:rgba(240,235,222,.78)}
+.ph.dark .sheet{background:rgba(20,24,21,.80)}
+.ph.is-open .page>*{filter:blur(2px) brightness(.96)!important}
+/* card material: solid, hairline, two soft shadows */
+.ph .g{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:22px;
+  box-shadow:0 0 0 .5px var(--cardLine),0 1px 2px var(--sh1),0 8px 24px -12px var(--sh2)}
+.ph .g.down,.ph .tile.down,.ph .hero.down{transform:scale(.98)!important;box-shadow:0 0 0 .5px var(--cardLine),0 1px 1px var(--sh1)}
+/* hero: the one featured card, solid forest with ivory type and a brass countdown */
+.ph .hero{background:var(--forest);color:var(--ivory);padding:18px 18px 16px;
+  box-shadow:0 0 0 .5px rgba(0,0,0,.18),0 1px 2px rgba(10,40,22,.18),0 14px 30px -14px rgba(10,50,28,.45)}
+.ph .hero .today{color:var(--brassOnForest);font-size:13px;font-weight:650;letter-spacing:.02em;text-transform:uppercase}
+.ph .hero .t13.s{color:rgba(246,241,228,.78)}
+.ph .hero .cd{background:var(--brassOnForest);color:#2b2108;box-shadow:none;font-weight:680}
+.ph .hero .evk{color:rgba(246,241,228,.80);font-weight:560}
+.ph .hero .evt{color:#fbf8ef;font-size:23px;line-height:28px;font-weight:680;letter-spacing:-.022em}
+.ph .hero .meta{color:rgba(246,241,228,.86)}
+.ph .hero .meta .ic{color:var(--brassOnForest)}
+.ph .hero .well.evw{background:rgba(255,255,255,.10);color:var(--ivory);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16)}
+.ph .hero .rule{background:rgba(246,241,228,.16)}
+.ph .hero .waits1 .wchip{background:rgba(255,255,255,.09);color:#f6f1e4;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14);font-weight:560}
+.ph .hero .waits1 .wchip b{background:var(--ivory);color:var(--forest2);font-weight:720}
+.ph .hero .waits1 .wchip.more{background:transparent}
+.ph .hero .waits1 .wchip.more b{background:none;color:rgba(246,241,228,.8)}
+.ph.dark .hero{background:#1b4a31}
+/* icon tiles: filled forest squircle, ivory glyph, no gradient */
+.ph .tile .well{width:34px;height:34px;border-radius:10px;background:var(--forest);color:var(--tileInk);box-shadow:none}
+
+.ph .rw{width:30px;height:30px;border-radius:9px;background:var(--wellSoft);color:var(--wellSoftInk);box-shadow:none}
+.ph .rw.quiet{background:transparent;box-shadow:inset 0 0 0 1px var(--cardLine);color:var(--ink2)}
+/* type scale: 13 / 15 / 17 / 23 / 34 */
+.ph .tile{height:144px;padding:16px}
+.ph .tlab{font-size:15px;line-height:20px;font-weight:620;color:var(--ink);letter-spacing:-.01em}
+.ph .num{font-size:34px;line-height:38px;font-weight:700;letter-spacing:-.04em;color:var(--ink)}
+.ph .num small{font-size:15px;font-weight:550;color:var(--ink2);letter-spacing:-.005em}
+.ph .mean{font-size:13px;line-height:17px;font-weight:540;color:var(--ink2)}
+.ph .mean.hot{color:var(--forest);font-weight:640}
+.ph.dark .mean.hot{color:#8fd3a9}
+.ph .row .lab{font-size:17px;line-height:22px;font-weight:540;letter-spacing:-.01em}
+.ph .tail{font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.ph .badge{background:var(--forest);color:var(--ivory)}
+.ph.dark .badge{color:#0c2618;background:#7cc79b}
+.ph .dot{background:var(--forest);box-shadow:none}
+.ph.dark .dot{background:#7cc79b}
+/* brass for time: "Fri", "Today" */
+.ph .tail.when{color:var(--brass);font-weight:620}
+/* dock */
+.ph .prim{background:var(--forest);-webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 1px 2px rgba(0,0,0,.12),0 10px 22px -10px rgba(10,50,28,.5)}
+.ph .circ{background:var(--card)}
+.ph .av{background:var(--forest);color:var(--ivory)}
+/* header: flat, no radial disc */
+.ph .disc{background:#fbf8f0;box-shadow:0 0 0 .5px rgba(255,255,255,.4),0 1px 3px rgba(0,0,0,.35)}
+.ph .glassb,.ph .hb .menu{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.10);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
+.ph .bdg{background:#ecd9a6;color:#2b2108;box-shadow:0 0 0 2px #0b3a25}
+.sec .g{background:var(--card)}
+/* ---------- motion: iOS sheet curve, no overshoot ---------- */
+.ph{--ease:cubic-bezier(.32,.72,0,1);--easeOut:cubic-bezier(.22,.61,.36,1)}
+.ph .sheet,.ph .ui{transition:transform .42s var(--ease),opacity .28s var(--easeOut)!important}
+.ph.closing .sheet,.ph.closing .ui{transition:transform .3s var(--ease),opacity .22s var(--easeOut)!important}
+.ph .page>*{transition:transform .42s var(--ease),filter .35s var(--easeOut)!important}
+.ph .pop{opacity:0;transform:translateY(10px) scale(.985);transition:transform .5s var(--ease),opacity .3s var(--easeOut)!important}
+.ph.is-open .pop{opacity:1;transform:none;transition-delay:calc(var(--i)*40ms + 70ms)!important}
+.ph.closing .pop{transition-delay:0s!important;transition-duration:.18s!important}
+/* press: quick in, eased out */
+.ph .g[role=button],.ph .row,.ph .prim,.ph .circ,.ph .glassb,.ph .hb .menu{transition:transform .32s var(--ease),background-color .2s ease,box-shadow .32s var(--ease)!important}
+.ph .down{transition-duration:.1s!important}
+.ph .row.down{background:rgba(20,81,47,.07)}
+.ph.dark .row.down{background:rgba(255,255,255,.07)}
+.ph .prim.down{transform:scale(.97)!important;filter:none}
+/* countdown: digits roll up when they change */
+.ph .cdv{display:inline-block;font-variant-numeric:tabular-nums}
+.ph .cdv.tk{animation:tk .38s var(--ease)}
+@keyframes tk{from{transform:translateY(45%);opacity:0}to{transform:none;opacity:1}}
+.ph .cd .pulse{animation:pl 2s ease-in-out infinite}
+/* section change: new page rises in */
+.ph .page>.in{animation:pin .42s var(--ease) both}
+@keyframes pin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.ph .htitle{transition:opacity .2s var(--easeOut)}
+@media (prefers-reduced-motion: reduce){
+ .ph .sheet,.ph .ui,.ph.closing .sheet,.ph.closing .ui{transform:none!important;transition:opacity .18s linear!important}
+ .ph .page>*,.ph.is-open .page>*{transform:none!important;transition:filter .18s linear!important}
+ .ph .pop,.ph.is-open .pop{transform:none!important;transition:opacity .18s linear!important;transition-delay:0s!important}
+ .ph .cdv.tk,.ph .page>.in{animation:fade .18s linear}
+ .ph .g[role=button],.ph .row,.ph .prim{transition:none!important}
+ @keyframes fade{from{opacity:0}to{opacity:1}}
+}
+/* ---------- prototype controls: refined segmented switches ---------- */
+.seg{background:rgba(28,25,18,.07);padding:2px;border-radius:10px;box-shadow:inset 0 0 0 .5px rgba(28,25,18,.06)}
+.seg button{min-height:34px;padding:0 18px;border-radius:8px;font-size:14px;font-weight:590;color:#46433d;transition:background-color .2s ease,color .2s ease,box-shadow .2s ease}
+.seg button[aria-pressed=true]{background:#fffdf8;color:#16150f;box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.10),0 3px 8px -3px rgba(0,0,0,.12)}
+/* ---------- entrances: three options ---------- */
+/* A. Morph: the menu grows out of the button you tapped */
+.ph.e-morph .sheet,.ph.e-morph .ui{transform:none!important;opacity:1!important;clip-path:circle(0px at 32px -42px);
+  transition:clip-path .34s var(--ease)!important}
+.ph.e-morph.is-open .sheet,.ph.e-morph.is-open .ui{clip-path:circle(1100px at 32px -42px);transition:clip-path .56s var(--ease)!important}
+.ph.e-morph .page>*{transform:none!important}
+.ph.e-morph.is-open .page>*{transform:scale(.97)!important;transform-origin:32px 0}
+.ph.e-morph .pop{transform:translateY(8px) scale(.97);transform-origin:0 0}
+/* B. Recede: the page sinks back with depth while the menu fades over it and tiles rise in */
+.ph.e-recede .sheet,.ph.e-recede .ui{transform:none!important;opacity:0;transition:opacity .28s var(--easeOut)!important}
+.ph.e-recede.is-open .sheet,.ph.e-recede.is-open .ui{opacity:1}
+.ph.e-recede .page{transition:transform .5s var(--ease),border-radius .5s var(--ease)}
+.ph.e-recede.is-open .page{transform:scale(.92) translateY(10px);border-radius:30px;overflow:hidden}
+.ph.e-recede .page>*{transform:none!important}
+.ph.e-recede .pop{transform:translateY(22px)}
+.ph.e-recede.is-open .pop{transition-delay:calc(var(--i)*55ms + 90ms)!important}
+/* C. Slide: the panel slides in from the left and pushes the page (the earlier motion) */
+@media (prefers-reduced-motion: reduce){
+ .ph.e-morph .sheet,.ph.e-morph .ui{clip-path:none!important;opacity:0!important;transition:opacity .18s linear!important}
+ .ph.e-morph.is-open .sheet,.ph.e-morph.is-open .ui{opacity:1!important}
+ .ph.e-morph.is-open .page>*,.ph.e-recede.is-open .page{transform:none!important}
+}
+/* C. Slide, polished: panel lands, page steps aside with depth, tiles follow */
+.ph.e-slide .sheet,.ph.e-slide .ui{transform:translateX(-100%);opacity:1!important;transition:transform .3s cubic-bezier(.4,0,.6,1)!important}
+.ph.e-slide.is-open .sheet,.ph.e-slide.is-open .ui{transform:none;transition:transform .46s var(--ease)!important}
+.ph.e-slide .page{transition:box-shadow .46s var(--ease)}
+.ph.e-slide .page>*{transform-origin:0 50%;transition:transform .3s cubic-bezier(.4,0,.6,1),filter .3s ease!important}
+.ph.e-slide.is-open .page>*{transform:translateX(96px) scale(.965)!important;filter:brightness(.9)!important;transition:transform .46s var(--ease),filter .46s var(--ease)!important}
+.ph.e-slide .pop{opacity:0;transform:translateX(-16px)}
+.ph.e-slide.is-open .pop{opacity:1;transform:none;transition:transform .42s var(--ease),opacity .26s var(--easeOut)!important;transition-delay:calc(var(--i)*35ms + 150ms)!important}
+.ph.e-slide.closing .pop{opacity:0;transition:opacity .12s linear!important;transition-delay:0s!important}
+@media (prefers-reduced-motion: reduce){
+ .ph.e-slide .sheet,.ph.e-slide .ui{transform:none!important;opacity:0!important;transition:opacity .18s linear!important}
+ .ph.e-slide.is-open .sheet,.ph.e-slide.is-open .ui{opacity:1!important}
+ .ph.e-slide.is-open .page>*{transform:none!important}
+ .ph.e-slide .pop,.ph.e-slide.is-open .pop{transform:none!important;transition:opacity .18s linear!important;transition-delay:0s!important}
+}
+/* ---------- motion set ---------- */
+/* badges and counts settle in after their tile lands */
+.ph.is-open .badge,.ph.is-open .waits1 .wchip b,.ph.is-open .dot{animation:bp .36s var(--ease) both;animation-delay:.42s}
+@keyframes bp{from{transform:scale(.55);opacity:0}to{transform:none;opacity:1}}
+.ph .num{font-variant-numeric:tabular-nums}
+/* swipe to close follows the finger */
+.ph.drag .sheet,.ph.drag .ui{transform:translateX(var(--dx))!important;transition:none!important}
+.ph.drag .page>*{transform:translateX(calc(96px + var(--dx) * .24)) scale(.965)!important;transition:none!important}
+/* new CoachHelm wheel */
+.ph .chi{display:block}
+.ph .tile .well .chi{width:21px;height:21px}
+@media (prefers-reduced-motion: reduce){.ph.is-open .badge,.ph.is-open .waits1 .wchip b,.ph.is-open .dot{animation:fade .18s linear both}}
+
+</style></head><body>
+<div class="bar">
+ <div class="seg" id="roleSeg"><button data-v="coach" aria-pressed="true">Coach</button><button data-v="player" aria-pressed="false">Player</button></div>
+ <div class="seg" id="entrySeg"><button data-v="slide" aria-pressed="true">Slide</button><button data-v="morph" aria-pressed="false">Morph</button><button data-v="recede" aria-pressed="false">Recede</button></div>
+ <div class="seg" id="themeSeg"><button data-v="light" aria-pressed="true">Light</button><button data-v="dark" aria-pressed="false">Dark</button></div>
+</div>
+<p class="hint">Tap the round menu button in the green header. Switch Slide, Morph and Recede to compare how the menu opens. Team data is sample data.</p>
+<div class="stage" id="stage"></div>
+<section class="cmp" id="cmp"></section>
+<script>
+{
+const T={"coach-light": "<div class=\"sheet\"></div><div class=\"ui\"><div class=\"scroll\"><div class=\"g hero pop\" role=\"button\" tabindex=\"0\" data-go=\"Home\" aria-label=\"Today, Short-game block\">\n<div class=\"htop\"><span class=\"today\">Today</span><span class=\"t13 s\">\u00b7 Wed 14 Oct</span><span class=\"cd\" data-cd=\"3000\" data-style=\"min\"><span class=\"pulse\"></span><span class=\"cdv\">\u2013</span></span></div>\n<div class=\"ev\"><span class=\"well evw\"><svg class=\"ic duo\" width=\"23\" height=\"23\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg></span><div style=\"min-width:0\"><div class=\"evk\">Up next \u00b7 Practice</div><div class=\"evt\">Short-game block</div>\n<div class=\"meta\"><span><svg class=\"ic \" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/></svg>3:30 \u2013 5:00 PM</span><span><svg class=\"ic \" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/></svg>Practice green</span></div></div></div>\n<div class=\"rule\"></div><div class=\"waits1\" aria-label=\"Waiting on you\"><span class=\"wchip\"><b>1</b>join request</span><span class=\"wchip\"><b>3</b>not accepted</span><span class=\"wchip more\" aria-label=\"2 more\"><b>+2</b></span></div></div><div class=\"grid\"><div class=\"g tile pop\" role=\"button\" tabindex=\"0\" data-go=\"CoachHelm\"><div class=\"thead\"><span class=\"well\"><svg class=\"ic chi\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"5.9\"/><path d=\"M12.00 9.40L12.00 3.70\"/><circle cx=\"12.00\" cy=\"2.50\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M14.25 10.70L19.19 7.85\"/><circle cx=\"20.23\" cy=\"7.25\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M14.25 13.30L19.19 16.15\"/><circle cx=\"20.23\" cy=\"16.75\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12.00 14.60L12.00 20.30\"/><circle cx=\"12.00\" cy=\"21.50\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M9.75 13.30L4.81 16.15\"/><circle cx=\"3.77\" cy=\"16.75\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M9.75 10.70L4.81 7.85\"/><circle cx=\"3.77\" cy=\"7.25\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\"/></svg></span><span class=\"tlab\">CoachHelm</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"num\">1<small> new</small></div><div class=\"mean hot\">Insight about Eli</div></div><div class=\"g tile pop\" role=\"button\" tabindex=\"0\" data-go=\"Calendar\"><div class=\"thead\"><span class=\"well\"><svg class=\"ic duo\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M8 13h.01\"/><path d=\"M12 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/></svg></span><span class=\"tlab\">Calendar</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"num\">Fri</div><div class=\"mean\">Pinehurst qualifier</div></div><div class=\"g tile pop\" role=\"button\" tabindex=\"0\" data-go=\"Roster\"><div class=\"thead\"><span class=\"well\"><svg class=\"ic duo\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/></svg></span><span class=\"tlab\">Roster</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"num\">8<small> players</small></div><div class=\"mean hot\">1 request to join</div></div><div class=\"g tile pop\" role=\"button\" tabindex=\"0\" data-go=\"Stats\"><div class=\"thead\"><span class=\"well\"><svg class=\"ic duo\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/></svg></span><span class=\"tlab\">Stats</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"num\">73.4</div><div class=\"mean\">Team average \u00b7 \u22122.7</div></div></div><div class=\"g list pop\"><div class=\"row\" role=\"button\" tabindex=\"0\" data-go=\"Messages\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/></svg></span><span class=\"lab\">Messages</span><span class=\"dot\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row\" role=\"button\" tabindex=\"0\" data-go=\"Practice\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg></span><span class=\"lab\">Practice</span><span class=\"tail when\">Today</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row\" role=\"button\" tabindex=\"0\" data-go=\"Team Hub\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/></svg></span><span class=\"lab\">Team Hub</span><span class=\"badge\">1</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row\" role=\"button\" tabindex=\"0\" data-go=\"Rounds\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528\"/></svg></span><span class=\"lab\">Rounds</span><span style=\"margin-left:auto\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row extra\" role=\"button\" tabindex=\"0\" data-go=\"Qualifiers\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\"/><path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\"/><path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\"/><path d=\"M4 22h16\"/><path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\"/><path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\"/></svg></span><span class=\"lab\">Qualifiers</span><span class=\"tail when\">Fri</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row extra\" role=\"button\" tabindex=\"0\" data-go=\"Tournaments\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15\"/><path d=\"M11 12 5.12 2.2\"/><path d=\"m13 12 5.88-9.8\"/><path d=\"M8 7h8\"/><circle cx=\"12\" cy=\"17\" r=\"5\"/><path d=\"M12 18v-2h-.5\"/></svg></span><span class=\"lab\">Tournaments</span><span style=\"margin-left:auto\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row extra\" role=\"button\" tabindex=\"0\" data-go=\"Recruiting\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/></svg></span><span class=\"lab\">Recruiting</span><span style=\"margin-left:auto\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row morerow\" role=\"button\" tabindex=\"0\" aria-expanded=\"false\"><span class=\"rw quiet\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/></svg></span><span class=\"lab\">More</span><span class=\"tail\">3</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></div></div></div><div class=\"dock pop\"><div class=\"prim\" role=\"button\" tabindex=\"0\"><svg class=\"ic \" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg><span>New event</span></div>\n<div class=\"right\"><div class=\"g circ\" role=\"button\" tabindex=\"0\" aria-label=\"Search\"><svg class=\"ic \" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/></svg></div><div class=\"g circ\" role=\"button\" tabindex=\"0\" aria-label=\"Account\"><span class=\"av\">M</span></div></div></div></div>", "coach-dark": "<div class=\"sheet\"></div><div class=\"ui\"><div class=\"scroll\"><div class=\"g hero pop\" role=\"button\" tabindex=\"0\" data-go=\"Home\" aria-label=\"Today, Short-game block\">\n<div class=\"htop\"><span class=\"today\">Today</span><span class=\"t13 s\">\u00b7 Wed 14 Oct</span><span class=\"cd\" data-cd=\"3000\" data-style=\"min\"><span class=\"pulse\"></span><span class=\"cdv\">\u2013</span></span></div>\n<div class=\"ev\"><span class=\"well evw\"><svg class=\"ic duo\" width=\"23\" height=\"23\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg></span><div style=\"min-width:0\"><div class=\"evk\">Up next \u00b7 Practice</div><div class=\"evt\">Short-game block</div>\n<div class=\"meta\"><span><svg class=\"ic \" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/></svg>3:30 \u2013 5:00 PM</span><span><svg class=\"ic \" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/></svg>Practice green</span></div></div></div>\n<div class=\"rule\"></div><div class=\"waits1\" aria-label=\"Waiting on you\"><span class=\"wchip\"><b>1</b>join request</span><span class=\"wchip\"><b>3</b>not accepted</span><span class=\"wchip more\" aria-label=\"2 more\"><b>+2</b></span></div></div><div class=\"grid\"><div class=\"g tile pop\" role=\"button\" tabindex=\"0\" data-go=\"CoachHelm\"><div class=\"thead\"><span class=\"well\"><svg class=\"ic chi\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"5.9\"/><path d=\"M12.00 9.40L12.00 3.70\"/><circle cx=\"12.00\" cy=\"2.50\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M14.25 10.70L19.19 7.85\"/><circle cx=\"20.23\" cy=\"7.25\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M14.25 13.30L19.19 16.15\"/><circle cx=\"20.23\" cy=\"16.75\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12.00 14.60L12.00 20.30\"/><circle cx=\"12.00\" cy=\"21.50\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M9.75 13.30L4.81 16.15\"/><circle cx=\"3.77\" cy=\"16.75\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M9.75 10.70L4.81 7.85\"/><circle cx=\"3.77\" cy=\"7.25\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\"/></svg></span><span class=\"tlab\">CoachHelm</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"num\">1<small> new</small></div><div class=\"mean hot\">Insight about Eli</div></div><div class=\"g tile pop\" role=\"button\" tabindex=\"0\" data-go=\"Calendar\"><div class=\"thead\"><span class=\"well\"><svg class=\"ic duo\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M8 13h.01\"/><path d=\"M12 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/></svg></span><span class=\"tlab\">Calendar</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"num\">Fri</div><div class=\"mean\">Pinehurst qualifier</div></div><div class=\"g tile pop\" role=\"button\" tabindex=\"0\" data-go=\"Roster\"><div class=\"thead\"><span class=\"well\"><svg class=\"ic duo\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/></svg></span><span class=\"tlab\">Roster</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"num\">8<small> players</small></div><div class=\"mean hot\">1 request to join</div></div><div class=\"g tile pop\" role=\"button\" tabindex=\"0\" data-go=\"Stats\"><div class=\"thead\"><span class=\"well\"><svg class=\"ic duo\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/></svg></span><span class=\"tlab\">Stats</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"num\">73.4</div><div class=\"mean\">Team average \u00b7 \u22122.7</div></div></div><div class=\"g list pop\"><div class=\"row\" role=\"button\" tabindex=\"0\" data-go=\"Messages\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/></svg></span><span class=\"lab\">Messages</span><span class=\"dot\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row\" role=\"button\" tabindex=\"0\" data-go=\"Practice\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg></span><span class=\"lab\">Practice</span><span class=\"tail when\">Today</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row\" role=\"button\" tabindex=\"0\" data-go=\"Team Hub\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/></svg></span><span class=\"lab\">Team Hub</span><span class=\"badge\">1</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row\" role=\"button\" tabindex=\"0\" data-go=\"Rounds\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528\"/></svg></span><span class=\"lab\">Rounds</span><span style=\"margin-left:auto\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row extra\" role=\"button\" tabindex=\"0\" data-go=\"Qualifiers\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\"/><path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\"/><path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\"/><path d=\"M4 22h16\"/><path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\"/><path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\"/></svg></span><span class=\"lab\">Qualifiers</span><span class=\"tail when\">Fri</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row extra\" role=\"button\" tabindex=\"0\" data-go=\"Tournaments\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15\"/><path d=\"M11 12 5.12 2.2\"/><path d=\"m13 12 5.88-9.8\"/><path d=\"M8 7h8\"/><circle cx=\"12\" cy=\"17\" r=\"5\"/><path d=\"M12 18v-2h-.5\"/></svg></span><span class=\"lab\">Tournaments</span><span style=\"margin-left:auto\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row extra\" role=\"button\" tabindex=\"0\" data-go=\"Recruiting\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/></svg></span><span class=\"lab\">Recruiting</span><span style=\"margin-left:auto\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row morerow\" role=\"button\" tabindex=\"0\" aria-expanded=\"false\"><span class=\"rw quiet\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/></svg></span><span class=\"lab\">More</span><span class=\"tail\">3</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></div></div></div><div class=\"dock pop\"><div class=\"prim\" role=\"button\" tabindex=\"0\"><svg class=\"ic \" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg><span>New event</span></div>\n<div class=\"right\"><div class=\"g circ\" role=\"button\" tabindex=\"0\" aria-label=\"Search\"><svg class=\"ic \" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/></svg></div><div class=\"g circ\" role=\"button\" tabindex=\"0\" aria-label=\"Account\"><span class=\"av\">M</span></div></div></div></div>", "player-light": "<div class=\"sheet\"></div><div class=\"ui\"><div class=\"scroll\"><div class=\"g hero pop\" role=\"button\" tabindex=\"0\" data-go=\"Home\" aria-label=\"Today, Pinehurst No. 2\">\n<div class=\"htop\"><span class=\"today\">Today</span><span class=\"t13 s\">\u00b7 Wed 14 Oct</span><span class=\"cd\" data-cd=\"152280\" data-style=\"dh\"><span class=\"pulse\"></span><span class=\"cdv\">\u2013</span></span></div>\n<div class=\"ev\"><span class=\"well evw\"><svg class=\"ic duo\" width=\"23\" height=\"23\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\"/><path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\"/><path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\"/><path d=\"M4 22h16\"/><path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\"/><path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\"/></svg></span><div style=\"min-width:0\"><div class=\"evk\">Up next \u00b7 Qualifier</div><div class=\"evt\">Pinehurst No. 2<span class=\"status\"><svg class=\"ic \" width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>Accepted</span></div>\n<div class=\"meta\"><span><svg class=\"ic \" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/></svg>Fri \u00b7 8:42 AM tee time</span><span><svg class=\"ic \" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/></svg>Bus leaves 6:15 AM</span></div></div></div>\n<div class=\"rule\"></div><div class=\"waits1\" aria-label=\"From your coach\"><span class=\"wchip\"><b>2</b>to accept</span><span class=\"wchip\"><b>1</b>to acknowledge</span><span class=\"wchip more\" aria-label=\"1 more\"><b>+1</b></span></div></div><div class=\"grid\"><div class=\"g tile pop\" role=\"button\" tabindex=\"0\" data-go=\"CoachHelm\"><div class=\"thead\"><span class=\"well\"><svg class=\"ic chi\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"5.9\"/><path d=\"M12.00 9.40L12.00 3.70\"/><circle cx=\"12.00\" cy=\"2.50\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M14.25 10.70L19.19 7.85\"/><circle cx=\"20.23\" cy=\"7.25\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M14.25 13.30L19.19 16.15\"/><circle cx=\"20.23\" cy=\"16.75\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12.00 14.60L12.00 20.30\"/><circle cx=\"12.00\" cy=\"21.50\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M9.75 13.30L4.81 16.15\"/><circle cx=\"3.77\" cy=\"16.75\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M9.75 10.70L4.81 7.85\"/><circle cx=\"3.77\" cy=\"7.25\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\"/></svg></span><span class=\"tlab\">CoachHelm</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"num\">Ask</div><div class=\"mean\">about your rounds</div></div><div class=\"g tile pop\" role=\"button\" tabindex=\"0\" data-go=\"Calendar\"><div class=\"thead\"><span class=\"well\"><svg class=\"ic duo\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M8 13h.01\"/><path d=\"M12 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/></svg></span><span class=\"tlab\">Calendar</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"num\">3:30<small> PM</small></div><div class=\"mean\">Short-game block</div></div><div class=\"g tile pop\" role=\"button\" tabindex=\"0\" data-go=\"Rounds\"><div class=\"thead\"><span class=\"well\"><svg class=\"ic duo\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528\"/></svg></span><span class=\"tlab\">Rounds</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"num\">74.2</div><div class=\"mean\">Your average \u00b7 \u22122.8</div></div><div class=\"g tile pop\" role=\"button\" tabindex=\"0\" data-go=\"Team Hub\"><div class=\"thead\"><span class=\"well\"><svg class=\"ic duo\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/></svg></span><span class=\"tlab\">Team Hub</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"num\">1<small> post</small></div><div class=\"mean hot\">From Coach Maya</div></div></div><div class=\"g list pop\"><div class=\"row\" role=\"button\" tabindex=\"0\" data-go=\"Messages\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/></svg></span><span class=\"lab\">Messages</span><span class=\"dot\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row\" role=\"button\" tabindex=\"0\" data-go=\"Practice\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg></span><span class=\"lab\">Practice</span><span class=\"tail\">3:30</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row\" role=\"button\" tabindex=\"0\" data-go=\"Roster\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/></svg></span><span class=\"lab\">Roster</span><span style=\"margin-left:auto\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row\" role=\"button\" tabindex=\"0\" data-go=\"Qualifiers\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\"/><path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\"/><path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\"/><path d=\"M4 22h16\"/><path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\"/><path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\"/></svg></span><span class=\"lab\">Qualifiers</span><span class=\"tail when\">Fri</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row extra\" role=\"button\" tabindex=\"0\" data-go=\"Tournaments\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15\"/><path d=\"M11 12 5.12 2.2\"/><path d=\"m13 12 5.88-9.8\"/><path d=\"M8 7h8\"/><circle cx=\"12\" cy=\"17\" r=\"5\"/><path d=\"M12 18v-2h-.5\"/></svg></span><span class=\"lab\">Tournaments</span><span style=\"margin-left:auto\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row extra\" role=\"button\" tabindex=\"0\" data-go=\"My stats\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/></svg></span><span class=\"lab\">My stats</span><span style=\"margin-left:auto\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row extra\" role=\"button\" tabindex=\"0\" data-go=\"Classes\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/></svg></span><span class=\"lab\">Classes</span><span style=\"margin-left:auto\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row morerow\" role=\"button\" tabindex=\"0\" aria-expanded=\"false\"><span class=\"rw quiet\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/></svg></span><span class=\"lab\">More</span><span class=\"tail\">3</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></div></div></div><div class=\"dock pop\"><div class=\"prim\" role=\"button\" tabindex=\"0\"><svg class=\"ic \" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg><span>New round</span></div>\n<div class=\"right\"><div class=\"g circ\" role=\"button\" tabindex=\"0\" aria-label=\"Search\"><svg class=\"ic \" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/></svg></div><div class=\"g circ\" role=\"button\" tabindex=\"0\" aria-label=\"Account\"><span class=\"av\">T</span></div></div></div></div>", "player-dark": "<div class=\"sheet\"></div><div class=\"ui\"><div class=\"scroll\"><div class=\"g hero pop\" role=\"button\" tabindex=\"0\" data-go=\"Home\" aria-label=\"Today, Pinehurst No. 2\">\n<div class=\"htop\"><span class=\"today\">Today</span><span class=\"t13 s\">\u00b7 Wed 14 Oct</span><span class=\"cd\" data-cd=\"152280\" data-style=\"dh\"><span class=\"pulse\"></span><span class=\"cdv\">\u2013</span></span></div>\n<div class=\"ev\"><span class=\"well evw\"><svg class=\"ic duo\" width=\"23\" height=\"23\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\"/><path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\"/><path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\"/><path d=\"M4 22h16\"/><path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\"/><path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\"/></svg></span><div style=\"min-width:0\"><div class=\"evk\">Up next \u00b7 Qualifier</div><div class=\"evt\">Pinehurst No. 2<span class=\"status\"><svg class=\"ic \" width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>Accepted</span></div>\n<div class=\"meta\"><span><svg class=\"ic \" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/></svg>Fri \u00b7 8:42 AM tee time</span><span><svg class=\"ic \" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/></svg>Bus leaves 6:15 AM</span></div></div></div>\n<div class=\"rule\"></div><div class=\"waits1\" aria-label=\"From your coach\"><span class=\"wchip\"><b>2</b>to accept</span><span class=\"wchip\"><b>1</b>to acknowledge</span><span class=\"wchip more\" aria-label=\"1 more\"><b>+1</b></span></div></div><div class=\"grid\"><div class=\"g tile pop\" role=\"button\" tabindex=\"0\" data-go=\"CoachHelm\"><div class=\"thead\"><span class=\"well\"><svg class=\"ic chi\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"5.9\"/><path d=\"M12.00 9.40L12.00 3.70\"/><circle cx=\"12.00\" cy=\"2.50\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M14.25 10.70L19.19 7.85\"/><circle cx=\"20.23\" cy=\"7.25\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M14.25 13.30L19.19 16.15\"/><circle cx=\"20.23\" cy=\"16.75\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12.00 14.60L12.00 20.30\"/><circle cx=\"12.00\" cy=\"21.50\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M9.75 13.30L4.81 16.15\"/><circle cx=\"3.77\" cy=\"16.75\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M9.75 10.70L4.81 7.85\"/><circle cx=\"3.77\" cy=\"7.25\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\"/></svg></span><span class=\"tlab\">CoachHelm</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"num\">Ask</div><div class=\"mean\">about your rounds</div></div><div class=\"g tile pop\" role=\"button\" tabindex=\"0\" data-go=\"Calendar\"><div class=\"thead\"><span class=\"well\"><svg class=\"ic duo\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M8 13h.01\"/><path d=\"M12 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/></svg></span><span class=\"tlab\">Calendar</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"num\">3:30<small> PM</small></div><div class=\"mean\">Short-game block</div></div><div class=\"g tile pop\" role=\"button\" tabindex=\"0\" data-go=\"Rounds\"><div class=\"thead\"><span class=\"well\"><svg class=\"ic duo\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528\"/></svg></span><span class=\"tlab\">Rounds</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"num\">74.2</div><div class=\"mean\">Your average \u00b7 \u22122.8</div></div><div class=\"g tile pop\" role=\"button\" tabindex=\"0\" data-go=\"Team Hub\"><div class=\"thead\"><span class=\"well\"><svg class=\"ic duo\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/></svg></span><span class=\"tlab\">Team Hub</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"num\">1<small> post</small></div><div class=\"mean hot\">From Coach Maya</div></div></div><div class=\"g list pop\"><div class=\"row\" role=\"button\" tabindex=\"0\" data-go=\"Messages\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/></svg></span><span class=\"lab\">Messages</span><span class=\"dot\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row\" role=\"button\" tabindex=\"0\" data-go=\"Practice\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg></span><span class=\"lab\">Practice</span><span class=\"tail\">3:30</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row\" role=\"button\" tabindex=\"0\" data-go=\"Roster\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/></svg></span><span class=\"lab\">Roster</span><span style=\"margin-left:auto\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row\" role=\"button\" tabindex=\"0\" data-go=\"Qualifiers\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\"/><path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\"/><path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\"/><path d=\"M4 22h16\"/><path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\"/><path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\"/></svg></span><span class=\"lab\">Qualifiers</span><span class=\"tail when\">Fri</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row extra\" role=\"button\" tabindex=\"0\" data-go=\"Tournaments\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15\"/><path d=\"M11 12 5.12 2.2\"/><path d=\"m13 12 5.88-9.8\"/><path d=\"M8 7h8\"/><circle cx=\"12\" cy=\"17\" r=\"5\"/><path d=\"M12 18v-2h-.5\"/></svg></span><span class=\"lab\">Tournaments</span><span style=\"margin-left:auto\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row extra\" role=\"button\" tabindex=\"0\" data-go=\"My stats\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/></svg></span><span class=\"lab\">My stats</span><span style=\"margin-left:auto\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row extra\" role=\"button\" tabindex=\"0\" data-go=\"Classes\"><span class=\"rw\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/></svg></span><span class=\"lab\">Classes</span><span style=\"margin-left:auto\"></span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></div><div class=\"row morerow\" role=\"button\" tabindex=\"0\" aria-expanded=\"false\"><span class=\"rw quiet\"><svg class=\"ic duo\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/></svg></span><span class=\"lab\">More</span><span class=\"tail\">3</span><svg class=\"ic chev\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></div></div></div><div class=\"dock pop\"><div class=\"prim\" role=\"button\" tabindex=\"0\"><svg class=\"ic \" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg><span>New round</span></div>\n<div class=\"right\"><div class=\"g circ\" role=\"button\" tabindex=\"0\" aria-label=\"Search\"><svg class=\"ic \" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/></svg></div><div class=\"g circ\" role=\"button\" tabindex=\"0\" aria-label=\"Account\"><span class=\"av\">T</span></div></div></div></div>"};
+const IMG={coach:{light:['coach-rest.png','coach-content.jpg'],dark:['coach-dark-base.jpg','coach-dark-content.jpg']},
+ player:{light:['player-rest.png','player-content.jpg'],dark:['player-dark-base.jpg','player-dark-content.jpg']}};
+const CHEV='';
+const HDR=t=>"<div class=\"hb\"><div class=\"hb-bg\"></div><button class=\"menu\" id=nav aria-label=\"Open sections\" aria-expanded=\"false\"><span class=\"ln\"><i></i><i></i><i></i></span></button><div class=\"lock\"><span class=\"disc\"><svg class=\"hm\" viewBox=\"4 4 292 292\" width=\"27\" height=\"27\" aria-hidden=\"true\" focusable=\"false\"><defs><clipPath id=\"hmclipL\"><circle cx=\"143.16\" cy=\"119.16\" r=\"60.35\"/></clipPath></defs><g stroke=\"#02782a\" fill=\"none\"><circle cx=\"150\" cy=\"150\" r=\"95.3\" stroke-width=\"20.8\"/><line x1=\"150\" y1=\"49\" x2=\"150\" y2=\"15.5\" stroke-width=\"23\" stroke-linecap=\"round\" transform=\"rotate(0 150 150)\"/><line x1=\"150\" y1=\"49\" x2=\"150\" y2=\"15.5\" stroke-width=\"23\" stroke-linecap=\"round\" transform=\"rotate(45 150 150)\"/><line x1=\"150\" y1=\"49\" x2=\"150\" y2=\"15.5\" stroke-width=\"23\" stroke-linecap=\"round\" transform=\"rotate(90 150 150)\"/><line x1=\"150\" y1=\"49\" x2=\"150\" y2=\"15.5\" stroke-width=\"23\" stroke-linecap=\"round\" transform=\"rotate(135 150 150)\"/><line x1=\"150\" y1=\"49\" x2=\"150\" y2=\"15.5\" stroke-width=\"23\" stroke-linecap=\"round\" transform=\"rotate(180 150 150)\"/><line x1=\"150\" y1=\"49\" x2=\"150\" y2=\"15.5\" stroke-width=\"23\" stroke-linecap=\"round\" transform=\"rotate(225 150 150)\"/><line x1=\"150\" y1=\"49\" x2=\"150\" y2=\"15.5\" stroke-width=\"23\" stroke-linecap=\"round\" transform=\"rotate(270 150 150)\"/><line x1=\"150\" y1=\"49\" x2=\"150\" y2=\"15.5\" stroke-width=\"23\" stroke-linecap=\"round\" transform=\"rotate(315 150 150)\"/></g><circle cx=\"150.14\" cy=\"148.54\" r=\"71.6\" fill=\"#02782a\"/><circle cx=\"149.41\" cy=\"145.14\" r=\"62.25\" fill=\"#ffffff\" clip-path=\"url(#hmclipL)\"/><g fill=\"#02782a\"><circle cx=\"154.4\" cy=\"135.5\" r=\"6.1\"/><circle cx=\"168.2\" cy=\"157\" r=\"6\"/><circle cx=\"120.7\" cy=\"133.4\" r=\"5.8\"/><circle cx=\"135.1\" cy=\"157\" r=\"5.8\"/><circle cx=\"139.5\" cy=\"115\" r=\"5.8\"/><circle cx=\"170\" cy=\"115.2\" r=\"5.7\"/><circle cx=\"185.7\" cy=\"138.5\" r=\"5.7\"/><circle cx=\"106.6\" cy=\"154.1\" r=\"5.3\"/><circle cx=\"155.4\" cy=\"95\" r=\"5.1\"/><circle cx=\"109.5\" cy=\"113.2\" r=\"4.7\"/><circle cx=\"193.3\" cy=\"115.5\" r=\"4.6\"/><circle cx=\"128.4\" cy=\"96.4\" r=\"4.4\"/><circle cx=\"97.8\" cy=\"134.4\" r=\"4.2\"/></g><g fill=\"#ffffff\"><ellipse cx=\"149.8\" cy=\"197.9\" rx=\"8.5\" ry=\"5.5\" transform=\"rotate(0 149.8 197.9)\"/><ellipse cx=\"176.5\" cy=\"190.5\" rx=\"7.6\" ry=\"5.2\" transform=\"rotate(148 176.5 190.5)\"/><ellipse cx=\"122.3\" cy=\"192.2\" rx=\"7.3\" ry=\"6.2\" transform=\"rotate(32.5 122.3 192.2)\"/><ellipse cx=\"197.2\" cy=\"175.3\" rx=\"8.3\" ry=\"4.2\" transform=\"rotate(119.6 197.2 175.3)\"/><ellipse cx=\"99.6\" cy=\"180.2\" rx=\"8.3\" ry=\"4.8\" transform=\"rotate(57.9 99.6 180.2)\"/><ellipse cx=\"210.5\" cy=\"155.4\" rx=\"7\" ry=\"3.9\" transform=\"rotate(96.5 210.5 155.4)\"/></g></svg></span><span class=\"htitle\" id=\"ttl\">@@T@@</span></div><button class=\"ch glassb\" data-go=\"CoachHelm\" aria-label=\"Open CoachHelm\"><svg class=\"ic chi\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"#f3eedf\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"5.9\"/><path d=\"M12.00 9.40L12.00 3.70\"/><circle cx=\"12.00\" cy=\"2.50\" r=\"1.35\" fill=\"#f3eedf\" stroke=\"none\"/><path d=\"M14.25 10.70L19.19 7.85\"/><circle cx=\"20.23\" cy=\"7.25\" r=\"1.35\" fill=\"#f3eedf\" stroke=\"none\"/><path d=\"M14.25 13.30L19.19 16.15\"/><circle cx=\"20.23\" cy=\"16.75\" r=\"1.35\" fill=\"#f3eedf\" stroke=\"none\"/><path d=\"M12.00 14.60L12.00 20.30\"/><circle cx=\"12.00\" cy=\"21.50\" r=\"1.35\" fill=\"#f3eedf\" stroke=\"none\"/><path d=\"M9.75 13.30L4.81 16.15\"/><circle cx=\"3.77\" cy=\"16.75\" r=\"1.35\" fill=\"#f3eedf\" stroke=\"none\"/><path d=\"M9.75 10.70L4.81 7.85\"/><circle cx=\"3.77\" cy=\"7.25\" r=\"1.35\" fill=\"#f3eedf\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\" fill=\"#f3eedf\" stroke=\"none\"/></svg></button><button class=\"bell glassb\" aria-label=\"Notifications, 3 new\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/></svg><span class=\"bdg\">3</span></button></div>".replace('@@T@@',t);
+const HDRS="<div class=\"hb\"><div class=\"hb-bg\"></div><span class=\"menu\" aria-label=\"Open sections\" aria-expanded=\"false\"><span class=\"ln\"><i></i><i></i><i></i></span></span><div class=\"lock\"><span class=\"disc\"><svg class=\"hm\" viewBox=\"4 4 292 292\" width=\"27\" height=\"27\" aria-hidden=\"true\" focusable=\"false\"><defs><clipPath id=\"hmclipS\"><circle cx=\"143.16\" cy=\"119.16\" r=\"60.35\"/></clipPath></defs><g stroke=\"#02782a\" fill=\"none\"><circle cx=\"150\" cy=\"150\" r=\"95.3\" stroke-width=\"20.8\"/><line x1=\"150\" y1=\"49\" x2=\"150\" y2=\"15.5\" stroke-width=\"23\" stroke-linecap=\"round\" transform=\"rotate(0 150 150)\"/><line x1=\"150\" y1=\"49\" x2=\"150\" y2=\"15.5\" stroke-width=\"23\" stroke-linecap=\"round\" transform=\"rotate(45 150 150)\"/><line x1=\"150\" y1=\"49\" x2=\"150\" y2=\"15.5\" stroke-width=\"23\" stroke-linecap=\"round\" transform=\"rotate(90 150 150)\"/><line x1=\"150\" y1=\"49\" x2=\"150\" y2=\"15.5\" stroke-width=\"23\" stroke-linecap=\"round\" transform=\"rotate(135 150 150)\"/><line x1=\"150\" y1=\"49\" x2=\"150\" y2=\"15.5\" stroke-width=\"23\" stroke-linecap=\"round\" transform=\"rotate(180 150 150)\"/><line x1=\"150\" y1=\"49\" x2=\"150\" y2=\"15.5\" stroke-width=\"23\" stroke-linecap=\"round\" transform=\"rotate(225 150 150)\"/><line x1=\"150\" y1=\"49\" x2=\"150\" y2=\"15.5\" stroke-width=\"23\" stroke-linecap=\"round\" transform=\"rotate(270 150 150)\"/><line x1=\"150\" y1=\"49\" x2=\"150\" y2=\"15.5\" stroke-width=\"23\" stroke-linecap=\"round\" transform=\"rotate(315 150 150)\"/></g><circle cx=\"150.14\" cy=\"148.54\" r=\"71.6\" fill=\"#02782a\"/><circle cx=\"149.41\" cy=\"145.14\" r=\"62.25\" fill=\"#ffffff\" clip-path=\"url(#hmclipS)\"/><g fill=\"#02782a\"><circle cx=\"154.4\" cy=\"135.5\" r=\"6.1\"/><circle cx=\"168.2\" cy=\"157\" r=\"6\"/><circle cx=\"120.7\" cy=\"133.4\" r=\"5.8\"/><circle cx=\"135.1\" cy=\"157\" r=\"5.8\"/><circle cx=\"139.5\" cy=\"115\" r=\"5.8\"/><circle cx=\"170\" cy=\"115.2\" r=\"5.7\"/><circle cx=\"185.7\" cy=\"138.5\" r=\"5.7\"/><circle cx=\"106.6\" cy=\"154.1\" r=\"5.3\"/><circle cx=\"155.4\" cy=\"95\" r=\"5.1\"/><circle cx=\"109.5\" cy=\"113.2\" r=\"4.7\"/><circle cx=\"193.3\" cy=\"115.5\" r=\"4.6\"/><circle cx=\"128.4\" cy=\"96.4\" r=\"4.4\"/><circle cx=\"97.8\" cy=\"134.4\" r=\"4.2\"/></g><g fill=\"#ffffff\"><ellipse cx=\"149.8\" cy=\"197.9\" rx=\"8.5\" ry=\"5.5\" transform=\"rotate(0 149.8 197.9)\"/><ellipse cx=\"176.5\" cy=\"190.5\" rx=\"7.6\" ry=\"5.2\" transform=\"rotate(148 176.5 190.5)\"/><ellipse cx=\"122.3\" cy=\"192.2\" rx=\"7.3\" ry=\"6.2\" transform=\"rotate(32.5 122.3 192.2)\"/><ellipse cx=\"197.2\" cy=\"175.3\" rx=\"8.3\" ry=\"4.2\" transform=\"rotate(119.6 197.2 175.3)\"/><ellipse cx=\"99.6\" cy=\"180.2\" rx=\"8.3\" ry=\"4.8\" transform=\"rotate(57.9 99.6 180.2)\"/><ellipse cx=\"210.5\" cy=\"155.4\" rx=\"7\" ry=\"3.9\" transform=\"rotate(96.5 210.5 155.4)\"/></g></svg></span><span class=\"htitle\">Home</span></div><span class=\"ch glassb\"><svg class=\"ic chi\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"#f3eedf\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"5.9\"/><path d=\"M12.00 9.40L12.00 3.70\"/><circle cx=\"12.00\" cy=\"2.50\" r=\"1.35\" fill=\"#f3eedf\" stroke=\"none\"/><path d=\"M14.25 10.70L19.19 7.85\"/><circle cx=\"20.23\" cy=\"7.25\" r=\"1.35\" fill=\"#f3eedf\" stroke=\"none\"/><path d=\"M14.25 13.30L19.19 16.15\"/><circle cx=\"20.23\" cy=\"16.75\" r=\"1.35\" fill=\"#f3eedf\" stroke=\"none\"/><path d=\"M12.00 14.60L12.00 20.30\"/><circle cx=\"12.00\" cy=\"21.50\" r=\"1.35\" fill=\"#f3eedf\" stroke=\"none\"/><path d=\"M9.75 13.30L4.81 16.15\"/><circle cx=\"3.77\" cy=\"16.75\" r=\"1.35\" fill=\"#f3eedf\" stroke=\"none\"/><path d=\"M9.75 10.70L4.81 7.85\"/><circle cx=\"3.77\" cy=\"7.25\" r=\"1.35\" fill=\"#f3eedf\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\" fill=\"#f3eedf\" stroke=\"none\"/></svg></span><span class=\"bell glassb\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/></svg><span class=\"bdg\">3</span></span></div>";
+const S={role:'coach',theme:'light',entry:'slide',open:false,sec:'Home'};
+const stage=document.getElementById('stage');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fit(){const w=Math.min(window.innerWidth,1000);const k=w<=500?w/402:Math.min(1,(window.innerHeight-120)/874);document.documentElement.style.setProperty('--k',Math.max(.5,k).toFixed(4));}
+const T0=Date.now();
+function fmt(sec,st){sec=Math.max(0,Math.round(sec));if(st==='dh'){const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60);return d+'d '+h+'h '+String(m).padStart(2,'0')+'m';}
+  const m=Math.floor(sec/60),s=sec%60;return 'in '+m+':'+String(s).padStart(2,'0');}
+function tick(){document.querySelectorAll('.cd').forEach(c=>{const v=c.querySelector('.cdv'),t=fmt(+c.dataset.cd-(Date.now()-T0)/1000,c.dataset.style);if(v.textContent!==t){const first=v.textContent==='–';v.textContent=t;if(!first){v.classList.remove('tk');void v.offsetWidth;v.classList.add('tk');}}});}
+setInterval(tick,1000);
+function secView(){
+  if(S.sec==='Home') return '<img src="'+IMG[S.role][S.theme][1]+'" alt="Home as shipped">';
+  const d=S.role==='coach'?'Wednesday 14 October':'Wednesday 14 October';
+  return '<div class="sec"><div class="date">'+d+'</div><h1>'+esc(S.sec)+'</h1><div class="g"><p>This is where '+esc(S.sec)+' opens.</p><p>Only Home and the section sheet are mocked here. Tap the menu button in the header to go somewhere else.</p></div><button class="back" data-go="Home">Back to Home</button></div>';
+}
+function render(){
+  const [base]=IMG[S.role][S.theme];
+  stage.innerHTML='<div class="ph e-'+S.entry+(S.theme==='dark'?' dark':'')+'" id="ph">'+
+   '<img class="base" src="'+base+'" alt="">'+
+   HDR(esc(S.sec))+
+   '<div class="page" id="page">'+secView()+'</div>'+
+   T[S.role+'-'+S.theme]+
+   '</div>';
+  const ph=document.getElementById('ph');
+  ph.querySelectorAll('.pop').forEach((e,i)=>e.style.setProperty('--i',i));
+  tick();
+  wire(ph);
+  if(S.open){ph.classList.add('is-open','landed');}
+  cmp(base);
+}
+function cmp(base){
+  const bg='background:url('+base+') 0 0/402px 874px';
+  document.getElementById('cmp').innerHTML='<h2>Header, before and after</h2><p class="sub">Same green band and the same sheet fold. Only what sits inside the band changed.</p>'+
+   '<div class="lab2">Before (shipped)</div><div class="fr"><div style="'+bg+'"></div></div>'+
+   '<div class="lab2">After</div><div class="fr"><div style="'+bg+'">'+HDRS+'</div></div>'+
+   '<ul><li>Logo: the real GolfHelm mark (helm and golf ball) in its own green, drawn from the same vector as the app sidebar, on a crisp ivory disc.</li><li>Fewer items: menu, logo and title on the left; CoachHelm and the bell as small glass circles on the right.</li><li>Band: the shipped deep green, flat, no glow. Lighter title weight. Badge: ivory with a green number.</li></ul>';
+}
+function countUp(ph){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;ph.querySelectorAll('.num').forEach((el,i)=>{const n=el.firstChild;if(!n||n.nodeType!==3)return;const tgt=n.textContent.trim();if(!/^\d+(\.\d+)?$/.test(tgt))return;const dec=(tgt.split('.')[1]||'').length,end=parseFloat(tgt),from=dec?end*.9:0,t0=performance.now()+120+i*35,dur=520;const f=t=>{const p=Math.min(1,Math.max(0,(t-t0)/dur)),e=1-Math.pow(1-p,3);n.textContent=(from+(end-from)*e).toFixed(dec);if(p<1)requestAnimationFrame(f);else n.textContent=tgt;};requestAnimationFrame(f);});}
+function setOpen(v){
+  const ph=document.getElementById('ph'); S.open=v;
+  ph.classList.toggle('closing',!v); ph.classList.remove('landed');
+  ph.classList.toggle('is-open',v);
+  const n=document.getElementById('nav');n.setAttribute('aria-expanded',v);n.setAttribute('aria-label',v?'Close sections':'Open sections');
+  if(v){void ph.offsetWidth;ph.classList.add('landed');}if(v)countUp(ph);
+}
+function go(name){
+  if(!S.open || name===S.sec){ if(name!==S.sec){S.sec=name;render();} else if(S.open) setOpen(false); return; }
+  setOpen(false);
+  setTimeout(()=>{S.sec=name;S.open=false;const p=document.getElementById('page');p.innerHTML=secView();if(p.firstElementChild)p.firstElementChild.classList.add('in');const tt=document.getElementById('ttl');tt.classList.add('swap');setTimeout(()=>{tt.textContent=name;tt.classList.remove('swap');},110);p.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));},matchMedia('(prefers-reduced-motion: reduce)').matches?120:230);
+}
+function press(el){
+  const on=()=>el.classList.add('down'),off=()=>el.classList.remove('down');
+  el.addEventListener('pointerdown',on);['pointerup','pointerleave','pointercancel'].forEach(t=>el.addEventListener(t,off));
+}
+function wire(ph){
+  const nav=document.getElementById('nav');press(nav);
+  nav.addEventListener('click',()=>setOpen(!S.open));
+  ph.querySelectorAll('[data-go]').forEach(el=>{press(el);el.addEventListener('click',e=>{e.stopPropagation();go(el.dataset.go);});
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(el.dataset.go);}});});
+  const mr=ph.querySelector('.morerow');if(mr){press(mr);const tg=e=>{e.stopPropagation();const l=mr.closest('.list');l.classList.add('all');mr.setAttribute('aria-expanded','true');};mr.addEventListener('click',tg);mr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg(e);}});}
+  ph.querySelectorAll('.prim,.circ,.bell').forEach(el=>{press(el);el.addEventListener('click',e=>e.stopPropagation());});
+  const ui=ph.querySelector('.ui');
+  ui.addEventListener('click',e=>{if(!e.target.closest('.g,.prim,.row,.dock')) setOpen(false);});
+  let x0=null,y0=0;
+  ui.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;});
+  ui.addEventListener('pointermove',e=>{if(x0===null||!S.open)return;const dx=e.clientX-x0;if(dx<-6&&Math.abs(dx)>Math.abs(e.clientY-y0)){const k=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k'))||1;ph.classList.add('drag');ph.style.setProperty('--dx',Math.max(-402,dx/k)+'px');}});
+  ui.addEventListener('pointercancel',()=>{x0=null;ph.classList.remove('drag');});
+  ui.addEventListener('pointerup',e=>{ph.classList.remove('drag');if(x0!==null){const dx=e.clientX-x0,dy=e.clientY-y0;if(dx<-50&&Math.abs(dx)>Math.abs(dy)*1.3){setOpen(false);}x0=null;}});
+  ui.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
+  ui.addEventListener('touchend',e=>{if(x0!==null){const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(dx<-50&&Math.abs(dx)>Math.abs(dy)*1.3)setOpen(false);x0=null;}},{passive:true});
+}
+function seg(id,key){const el=document.getElementById(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;S.open=false;S.sec='Home';
+  el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});}
+seg('roleSeg','role');seg('themeSeg','theme');seg('entrySeg','entry');
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.open)setOpen(false);});
+addEventListener('resize',fit);fit();render();
+}
+</script>
+</body></html>

@@ -67,8 +67,9 @@ Labels, set by whoever changes the state: `needs-fixer`, `fixer-working`,
 
 ## Builder contract: what a handed-off PR contains
 
-The PR body keeps the template (`.github/PULL_REQUEST_TEMPLATE.md`) and its
-`Handoff` section is filled in, not left as comments:
+The PR body keeps the template (`.github/PULL_REQUEST_TEMPLATE.md`), written as
+`docs/operations/PR_FORMAT.md` describes, and its `Handoff` section is filled
+in, not left as comments:
 
 1. **Spec**: what it does and why, in a few lines, plus the doc or plan it
    implements.

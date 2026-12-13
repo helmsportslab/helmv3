@@ -1273,8 +1273,9 @@ button.ch-more__row[disabled] {
     top: calc(12px + env(safe-area-inset-top));
     bottom: auto;
   }
-  /* The green hero's bar (usePhoneHero, the v2 phone Home, m-home.css .mh-hero__bar): the team and the bell on green. */
-  .ch-root[data-phone-hero] .ch-topbar {
+  /* Every section's bar (docs/clubhouse/section-menu, owner 13 Dec 2026), Home's green hero bar included: the menu, the
+     GolfHelm disc and the section's name, then the page's action, CoachHelm and the bell, each a round key on green. */
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) {
     border-bottom-color: transparent;
     background: var(--ch-light-bar), var(--ch-green-800);
     box-shadow: none;
@@ -1287,11 +1288,11 @@ button.ch-more__row[disabled] {
     background: var(--ch-green-800);
   }
   /* The bar stays green in both themes, so its title takes the on-green ink: ivory-100 turns dark in the dark theme. */
-  .ch-root[data-phone-hero] .ch-topbar__ptitle {
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__ptitle {
     color: var(--ch-on-green-ink);
   }
-  /* Beside it, the team's mark (the title is the section switcher, section-strip.md). */
-  .ch-root[data-phone-hero] .ch-topbar__team {
+  /* Before the name, the GolfHelm disc. */
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__team {
     display: inline-flex;
     flex: none;
     order: -1;
@@ -1302,77 +1303,47 @@ button.ch-more__row[disabled] {
     letter-spacing: var(--ch-track-16);
     color: var(--ch-on-fill-100);
   }
-  /* Home's bar puts the team's mark (32px and the bar's 8px gap) before the section's name, so the name sits 40px
-     further in than on every other section (owner, 2026-10-15: "the top left is backwards"). Leaving Home, the mark
-     leaves the row where it stands (fading there) and the name slides from where it was into the place every other
-     section's title has; arriving, it slides from there to Home's place as the mark returns. Each slide starts from
-     where the name is on screen and ends where its layout puts it, so nothing is left to undo when the page lands. On
-     `translate`, so nothing lays out per frame. */
-  .ch-root[data-phone-hero] .ch-topbar[data-switching] .ch-topbar__team {
-    position: absolute;
-    left: 16px;
-  }
-  [data-ui='clubhouse'][data-phone-hero] .ch-topbar[data-switching] .ch-topbar__ptitle {
-    animation: ch-title-leave-home var(--ch-dur-spring-smooth) var(--ch-ease-spring-smooth) both;
-  }
-  [data-ui='clubhouse'][data-phone-hero] .ch-topbar[data-arrived] .ch-topbar__ptitle {
-    animation: ch-title-home var(--ch-dur-spring-smooth) var(--ch-ease-spring-smooth) both;
-  }
-  .ch-root[data-phone-hero] .ch-topbar[data-arrived] .ch-topbar__team {
-    animation: ch-fade var(--ch-dur-base) var(--ch-ease) both;
-  }
-  @keyframes ch-title-leave-home {
-    from {
-      translate: 40px 0;
-    }
-  }
-  @keyframes ch-title-home {
-    from {
-      translate: -40px 0;
-    }
-  }
-  .ch-root[data-phone-hero] .ch-topbar__mark {
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__mark {
     display: grid;
     place-items: center;
     flex: none;
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     background: var(--ch-ivory-100);
-    box-shadow: 0 0 0 1px rgb(220 205 166 / 0.5);
+    box-shadow: 0 0 0 1px rgb(220 205 166 / 0.5), var(--ch-topbar-mark-drop);
   }
-  .ch-root[data-phone-hero] .ch-topbar__team img {
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__team img {
     width: 20px;
     height: 20px;
     object-fit: contain;
   }
-  /* Home's skeleton can hold the hero for a moment on a cold load of a pushed address (the dashboard layout still
-     resolving): the address's own bar wins (CH-1402), so the team gives way to its back link and title. */
-  .ch-root[data-phone-hero] .ch-topbar[data-phone='page'] .ch-topbar__team {
-    display: none;
-  }
   /* The 40px disc is a 44px key (CH-1815): a clear 2px border is the reach, the fill and ring stop inside it, and the
      negative margin keeps the disc where it was drawn. */
-  .ch-root[data-phone-hero] .ch-topbar .ch-bell {
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-bell {
     width: 44px;
     height: 44px;
     margin: -2px;
     border: 2px solid transparent;
     border-radius: 50%;
-    background: rgb(255 255 255 / 0.08);
+    background: var(--ch-bar-key-fill);
     background-clip: padding-box;
     box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-stage-rule);
     color: var(--ch-on-fill-100);
   }
   /* The badge sits on the disc's corner, inside the key: 4px above a disc at the bar's top edge was cut off where nothing
      insets the bar (a browser tab, an emulated phone; audit 10 Dec 2026, finding 29). */
-  .ch-root[data-phone-hero] .ch-topbar .ch-bell .ch-bell__count {
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-bell .ch-bell__count {
     top: 0;
     right: 0;
   }
   /* Keyboard focus on the green (CH-1806): the keys' focus shadow loses to the disc's own ring here, and its green would
-     vanish on the hero anyway, so the bell takes a champagne ring 2px off the disc (the clear border's width), no shadow. */
-  .ch-root[data-phone-hero] .ch-topbar .ch-bell:focus-visible {
+     vanish on the bar anyway, so the bell takes a champagne ring 2px off the disc (the clear border's width), no shadow.
+     The bar's other keys (the menu, the page's icon action and CoachHelm's wheel; section-menu.css) are the same disc in
+     the same clear border, so they take the same ring. */
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-menubtn:focus-visible,
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) :is(.ch-pbar__icon, .ch-qck .hkey):focus-visible,
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-bell:focus-visible {
     outline: 2px solid var(--ch-border-focus-on-dark);
     outline-offset: 0;
   }
@@ -2847,15 +2818,15 @@ html[data-fw-theme='dark'] .ch-offline {
   html[data-fw-theme='dark'] .ch-root[data-phone-hero] .ch-ptr {
     background: var(--ch-frame);
   }
-  html[data-fw-theme='dark'] .ch-root[data-phone-hero] .ch-topbar {
+  html[data-fw-theme='dark'] .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) {
     background: var(--ch-light-bar), var(--ch-frame);
   }
-  html[data-fw-theme='dark'] .ch-root[data-phone-hero] .ch-topbar__team,
-html[data-fw-theme='dark'] .ch-root[data-phone-hero] .ch-topbar .ch-bell {
+  html[data-fw-theme='dark'] .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__team,
+html[data-fw-theme='dark'] .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-bell {
     color: var(--ch-on-green-ink);
   }
   /* The crest's coin stays ivory on the green, as in the day. */
-  html[data-fw-theme='dark'] .ch-root[data-phone-hero] .ch-topbar__mark {
+  html[data-fw-theme='dark'] .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__mark {
     background: var(--ch-on-green-ink);
   }
   html[data-fw-theme='dark'] .ch-pscrim,
@@ -3058,10 +3029,10 @@ html[data-fw-theme='dark'] .ch-root[data-phone-hero] .ch-topbar .ch-bell {
       #ch-canvas
         :is(
           .ch-large-title
-        ):not(.ch-sr-only, .ch-pscreen *, dialog *)
+        ):not(.ch-sr-only, .ch-pscreen *, dialog *, [data-ch-phone-head='bar'] *)
     )
     .ch-topbar
-    :is(.ch-topbar__pslot > .ch-pbar__title, .ch-topbar__pstand .ch-pbar__title):not(:has(.ch-sw)) {
+    :is(.ch-topbar__pslot > .ch-pbar__title, .ch-topbar__pstand .ch-pbar__title):not(.is-start) {
     opacity: 0;
     transition: none;
   }
@@ -3070,10 +3041,10 @@ html[data-fw-theme='dark'] .ch-root[data-phone-hero] .ch-topbar .ch-bell {
         #ch-canvas
           :is(
             .ch-large-title
-          ):not(.ch-sr-only, .ch-pscreen *, dialog *)
+          ):not(.ch-sr-only, .ch-pscreen *, dialog *, [data-ch-phone-head='bar'] *)
       )
       .ch-topbar
-      :is(.ch-topbar__pslot > .ch-pbar__title, .ch-topbar__pstand .ch-pbar__title):not(:has(.ch-sw)) {
+      :is(.ch-topbar__pslot > .ch-pbar__title, .ch-topbar__pstand .ch-pbar__title):not(.is-start) {
       --ch-lt-to: 1;
       animation: ch-lt-under linear both;
       animation-timeline: scroll(root block);

@@ -1,0 +1,32 @@
+/*
+ * Team Hub "Next up": the tokens it needs that tokens.css does not have yet. Proposal; merge into
+ * src/clubhouse/styles/tokens.css (light block, then dark) when built. Ratios are measured on the surface each sits on;
+ * the dark values are first picks and need measuring in the build.
+ */
+[data-ui='clubhouse'] {
+  --ch-hub-radius: 18px;                               /* desktop cards */
+  --ch-hub-radius-phone: 22px;
+  --ch-hub-card-shadow: 0 0 0 0.5px rgb(28 25 18 / 0.09), 0 1px 2px rgb(28 25 18 / 0.06), 0 8px 24px -12px rgb(28 25 18 / 0.18);
+
+  /* Brass: the prototype's #7a5a1c is 5.93:1 on ivory, so text uses the darker ink; the chip keeps the warmer fill */
+  --ch-hub-brass-ink: #644813;                         /* 7.92:1 on --ch-bg-surface */
+  --ch-hub-brass-chip: #f0e2bf;
+  --ch-hub-brass-on-chip: #5a400f;                     /* 7.5:1 on the chip */
+
+  /* Motion (MOTION.md §7) */
+  --ch-hub-thumb-dur: 340ms;
+  --ch-hub-label-dur: 220ms;
+  --ch-hub-pane-dx: 14px;
+  --ch-hub-cascade-start: 60ms;                        /* owner exception 2026-12-13 */
+  --ch-hub-cascade-step: 40ms;
+  --ch-hub-cascade-dur: 460ms;
+  --ch-hub-menu-in: 220ms;
+  --ch-hub-menu-out: 140ms;
+}
+
+html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+  --ch-hub-card-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --ch-hub-brass-ink: #e2c483;
+  --ch-hub-brass-chip: rgb(226 196 131 / 0.16);
+  --ch-hub-brass-on-chip: #ecd4a0;
+}

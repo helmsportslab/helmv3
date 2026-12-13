@@ -34,7 +34,8 @@ what you can and return the open question with a recommended default.
   policy or migration).
 - No test was weakened. The feature doc is updated if its contract changed.
 - Git steps match the task: explicit `git add <paths>` and, when the parent
-  wants it, `git push -u origin <branch>` and a PR. If the parent said it will
+  wants it, `git push -u origin <branch>` and a PR, titled and written in the
+  format of `docs/operations/PR_FORMAT.md`. If the parent said it will
   commit, do not commit.
 
 ## Final message

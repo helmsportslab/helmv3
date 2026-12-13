@@ -1,0 +1,24 @@
+/* Proposed additions to src/clubhouse/styles/tokens.css for the phone notifications sheet.
+   Values are shared with the section-menu hand-off (--ch-menu-*); alias them if that lands first. */
+:root {
+  --ch-bell-brief-bg: #14512f;            /* = --ch-menu-hero-bg proposal */
+  --ch-bell-brief-ink: #f6f1e4;           /* 8.28:1 on brief bg */
+  --ch-bell-brief-kicker: #ecd9a6;        /* 8.0:1 on brief bg */
+  --ch-bell-go-bg: #ecd9a6;
+  --ch-bell-go-ink: #2b2108;              /* 11.36:1 */
+  --ch-bell-well-soft: #e6efe7;           /* = --ch-menu-well-soft */
+  --ch-bell-well-ink: #14512f;            /* 7.95:1 on well-soft */
+  --ch-bell-later-ink: #6b4e15;           /* 7.58:1 on card, 7.0:1 on ground */
+  --ch-bell-primary-bg: #14512f;
+  --ch-bell-primary-ink: #f6f1e4;
+  --ch-bell-progress-track: var(--ch-bell-well-soft);
+  --ch-bell-progress-fill: #14512f;
+}
+[data-theme='dark'] {
+  --ch-bell-well-soft: rgba(124, 199, 155, 0.16);
+  --ch-bell-well-ink: #a9e2bf;            /* 10.21:1 on dark card */
+  --ch-bell-later-ink: #e3c27c;           /* 9.96:1 on #191d1a */
+  --ch-bell-primary-bg: #a9e2bf;
+  --ch-bell-primary-ink: #0d2b1b;         /* 10.39:1 */
+  --ch-bell-progress-fill: #a9e2bf;
+}
