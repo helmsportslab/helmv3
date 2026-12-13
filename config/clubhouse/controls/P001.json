@@ -58,7 +58,14 @@
   {"id":"CTL-P001-054","page":"P001","file":"src/clubhouse/shell/quick-chat/QuickChatThread.tsx","element":"button","label":"Send","description":"\"Send\" button: runs noteSendSource","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P001-055","page":"P001","file":"src/clubhouse/shell/section-switch.tsx","element":"button","label":null,"labelTemplate":"{label} {Something new in another section|}","description":"\"{label} {Something new in another section|}\" button: runs sw.setOpen","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-1816","via":"button, onClick"},
   {"id":"CTL-P001-056","page":"P001","file":"src/clubhouse/shell/AccountSheet.tsx","element":"button","label":"Report a problem","description":"\"Report a problem\" button: runs reportProblem","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-1802","via":"button, onClick"},
-  {"id":"CTL-P001-057","page":"P001","file":"src/clubhouse/shell/AccountSheet.tsx","element":"button","label":"Send a suggestion","description":"\"Send a suggestion\" button: runs sendSuggestion","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-1802","via":"button, onClick"}
+  {"id":"CTL-P001-057","page":"P001","file":"src/clubhouse/shell/AccountSheet.tsx","element":"button","label":"Send a suggestion","description":"\"Send a suggestion\" button: runs sendSuggestion","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-1802","via":"button, onClick"},
+  {"id":"CTL-P001-059","page":"P001","file":"src/clubhouse/shell/SectionMenu.tsx","element":"Link","label":null,"labelTemplate":"{name}","description":"\"{name}\" link: opens a page chosen at run time (href)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, onClick, href"},
+  {"id":"CTL-P001-060","page":"P001","file":"src/clubhouse/shell/SectionMenu.tsx","element":"Link","label":null,"labelTemplate":"{name}","description":"\"{name}\" link: opens a page chosen at run time (href)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, onClick, href"},
+  {"id":"CTL-P001-061","page":"P001","file":"src/clubhouse/shell/SectionMenu.tsx","element":"button","label":null,"labelTemplate":"{Less|More} {{length}|}","description":"\"{Less|More} {{length}|}\" button: runs setMore","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
+  {"id":"CTL-P001-062","page":"P001","file":"src/clubhouse/shell/SectionMenu.tsx","element":"Link","label":null,"labelTemplate":"{eyebrow} {{left}|} {kind} {title} {{{when}|}{{where}|}|}{{text}|} {{map}{+{length}|}|}","description":"\"{eyebrow} {{left}|} {kind} {title} {{{when}|}{{where}|}|}{{text}|} {{map}{+{length}|}|}\" link: opens a page chosen at run time (href)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, onClick, href"},
+  {"id":"CTL-P001-063","page":"P001","file":"src/clubhouse/shell/TopBar.tsx","element":"MenuButton","label":"Menu","description":"The phone top bar's menu button: opens and closes the section menu (behind clubhouse_section_menu)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button"}
  ],
- "tombstones": []
+ "tombstones": [
+  {"id":"CTL-P001-058","file":"src/clubhouse/shell/SectionMenu.tsx","label":"Sections","removedAt":"2026-12-13"}
+ ]
 }

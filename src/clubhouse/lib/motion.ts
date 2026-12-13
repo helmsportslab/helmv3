@@ -394,3 +394,19 @@ export function chSwap(direction: 1 | -1, reduced = false) {
     transition: chTween('base', reduced),
   } as const;
 }
+
+/**
+ * Named exceptions (owner decision 2026-12-12, "Restore and push", PR #2980; docs/clubhouse/section-menu/MOTION.md 1): the phone
+ * section menu, and only it, keeps two motions the vocabulary above bans. Its cards cascade in as the panel opens (Up
+ * next, the tiles, the list; 150 ms, then 35 ms apart), and its plain-number tile figures rise to their value over the
+ * reveal beat (whole numbers from 0, decimals from 90%). Reduce Motion gets fades only; Animations off, nothing.
+ * scripts/clubhouse/check.mjs allows the figure rise in shell/SectionMenu.tsx alone, so no other surface copies it.
+ * The CSS copies are --ch-menu-cascade-start, --ch-menu-cascade-step and --ch-menu-figure-start (tokens.css).
+ */
+export const CH_SECTION_MENU = {
+  cascadeStartMs: 150,
+  cascadeStepMs: 35,
+  figureStartMs: 120,
+  /** A horizontal pan that moves this far left before it moves this far down is a swipe to close (--ch-menu-drag-slop). */
+  dragSlopPx: 6,
+} as const;

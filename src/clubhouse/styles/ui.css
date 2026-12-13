@@ -403,6 +403,17 @@
   color: #3c5157;
   box-shadow: inset 0 0 0 1px rgb(60 81 87 / 0.14);
 }
+.ch-badge--menu {
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-menu-badge-bg);
+  color: var(--ch-menu-badge-ink);
+  font: var(--ch-type-12-strong);
+  font-variant-numeric: tabular-nums;
+}
 .ch-badge__dot {
   width: 6px;
   height: 6px;

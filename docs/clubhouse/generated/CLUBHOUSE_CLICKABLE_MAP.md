@@ -16,11 +16,11 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1895 controls in 412 files; 16 forward their caller's id.
+1901 controls in 414 files; 17 forward their caller's id.
 
 ## P001 Shell
 
-57 controls.
+63 controls.
 
 ### `src/clubhouse/screens/whats-new/WhatsNew.tsx`
 
@@ -61,13 +61,17 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/ClubhouseFrame.tsx`
 
-- CTL-P001-021 209 `a` "Skip to content" (link, href) CH-1801
+- CTL-P001-021 213 `a` "Skip to content" (link, href) CH-1801
 
 ### `src/clubhouse/shell/Dock.tsx`
 
 - CTL-P001-022 126 `Link` "Resume round, {resumeRoundLabe…" (link, href) CH-1821
 - CTL-P001-023 145 `button` "Discard …" (button, onClick, onPointerDown) CH-1823
 - CTL-P001-024 175 `Link` "Resume round, {resumeRoundLabe…" (link, href) CH-1822
+
+### `src/clubhouse/shell/MenuButton.tsx`
+
+- forwards 17 `button` "{Close menu|Menu, something new|Menu}" (button, onClick)
 
 ### `src/clubhouse/shell/NotFound.tsx`
 
@@ -88,6 +92,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P001-031 48 `button` "{label}" (button, onClick)
 
+### `src/clubhouse/shell/SectionMenu.tsx`
+
+- CTL-P001-059 203 `Link` "{name}" (link, onClick, href)
+- CTL-P001-060 222 `Link` "{name}" (link, onClick, href)
+- CTL-P001-061 230 `button` "{Less|More} {{length}|}" (button, onClick)
+- CTL-P001-062 267 `Link` "{eyebrow} {{left}|} {kind} {t…" (link, onClick, href)
+
 ### `src/clubhouse/shell/SectionStrip.tsx`
 
 - CTL-P001-032 124 `div` "Section strip backdrop (ledger)" (onClick)
@@ -107,8 +118,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/TopBar.tsx`
 
-- CTL-P001-040 91 `Link` "{c}" (link, href)
-- CTL-P001-041 121 `Link` "{label}" (link, href)
+- CTL-P001-040 97 `Link` "{c}" (link, href)
+- CTL-P001-063 110 `MenuButton` "Menu (ledger)" (button)
+- CTL-P001-041 128 `Link` "{label}" (link, href)
 
 ### `src/clubhouse/shell/command/SearchPill.tsx`
 

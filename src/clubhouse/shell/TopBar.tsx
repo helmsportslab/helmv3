@@ -14,6 +14,8 @@ import { usePhoneLargeTitle } from './large-title';
 import { SectionTrigger, useSectionGestures, useSectionSwitch } from './section-switch';
 import { SearchPill } from './command/SearchPill';
 import { HelmMark } from '../ui/HelmMark';
+import { MenuButton } from './MenuButton';
+import { useSectionMenu, useSectionMenuPull } from './section-menu-state';
 
 /** The board's page gears: on CoachHelm and Team Hub a coach's gear opens that page's Settings section (?section=). */
 const PAGE_SETTINGS: ReadonlyArray<{ path: string; section: string; label: string }> = [
@@ -55,8 +57,12 @@ export function TopBar({
   const standIn = pageTop ? null : pushed;
   const role = useClubhouseRole();
   const sections = useSectionSwitch();
-  const swipeable = !!sections?.root && !standIn && !immersive;
+  // With the section menu on (clubhouse_section_menu), the menu button is the phone's switcher: the title is plain text
+  // and the bar's pull and swipe gestures, which drive the strip, are off.
+  const menu = useSectionMenu();
+  const swipeable = !menu.enabled && !!sections?.root && !standIn && !immersive;
   useSectionGestures(bar, swipeable);
+  useSectionMenuPull(bar, menu.enabled && !standIn && !immersive);
   const pageSettings = role === 'coach' ? PAGE_SETTINGS.find((p) => pathname === p.path || pathname.startsWith(`${p.path}/`)) : undefined;
   const crumbs =
     pageTrail ??
@@ -101,8 +107,9 @@ export function TopBar({
       <DeskSlot />
       {/* The phone's tab-root title. Only one of it and the breadcrumbs is displayed at a width. A root with a name of
           its own (Practice's Drills, Groups, Templates) is named so here too, as its page's bar will name it. */}
+      {menu.enabled && <MenuButton data-ctl="CTL-P001-063" />}
       <b className="ch-topbar__ptitle">
-        <SectionTrigger>{phoneRootName(pathname) ?? crumbs[crumbs.length - 1]}</SectionTrigger>
+        {menu.enabled ? (phoneRootName(pathname) ?? crumbs[crumbs.length - 1]) : <SectionTrigger>{phoneRootName(pathname) ?? crumbs[crumbs.length - 1]}</SectionTrigger>}
       </b>
       {/* The green hero's bar (usePhoneHero, the phone Home): the team's mark beside the title. */}
       <span className="ch-topbar__team" aria-hidden="true" title={teamName ?? 'GolfHelm'}>

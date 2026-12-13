@@ -37,4 +37,22 @@ version: 1
 # were baked in on; the Miss Compass shipped on; the never-live CoachHelm reads,
 # written reads, v2 writer stop and demo refresh cron were deleted. A new flag
 # starts here again, under the schema above.
-flags: []
+flags:
+  - feature_id: clubhouse_section_menu
+    owner: clubhouse
+    purpose: >-
+      The phone's section menu (docs/clubhouse/section-menu): the top bar's menu button opens a panel with Up next,
+      four live tiles and the section list, in place of the section strip. Off everywhere until Nick says otherwise.
+    type: release
+    status: active
+    created_at: '2026-12-12'
+    expires_at: '2027-03-31'
+    default: false
+    environment:
+      production: false
+      preview: false
+      development: false
+    kill_switch_behavior: null
+    cleanup_plan: >-
+      When the menu replaces the strip for everyone (PLACEMENT.md build order step 5), bake it on, delete SectionStrip
+      and this flag in the same PR.
