@@ -29,7 +29,7 @@ export default function PrivacyPage() {
 
         <div className="space-y-10 text-warm-700 leading-relaxed">
           <section className="space-y-3">
-            <p className="text-sm text-warm-500">Last updated: April 11, 2026</p>
+            <p className="text-sm text-warm-500">Last updated: December 13, 2026</p>
             <p>
               This Privacy Policy explains how Helm Sports Labs collects, uses, and protects your
               information when you use our websites, products, and services (collectively, the
@@ -45,7 +45,9 @@ export default function PrivacyPage() {
               <li><strong>Athletic performance data</strong> you enter, such as golf rounds, shots, scores, practice sessions, and qualifier results.</li>
               <li><strong>Team content</strong> including messages, announcements, tasks, documents, and travel itineraries within your authorized team.</li>
               <li><strong>Device data</strong> such as push notification tokens and basic device information needed to deliver the Services.</li>
-              <li><strong>Usage data</strong> such as features used and aggregated page views (via privacy-friendly analytics).</li>
+              <li><strong>Questions you ask CoachHelm</strong>, our AI coaching assistant, and its answers.</li>
+              <li><strong>Usage data</strong> such as pages viewed, features used, and basic device and browser information (via product analytics).</li>
+              <li><strong>Diagnostics</strong> such as error reports, performance measurements and, on the website only, session replays with the text on screen and in form fields masked.</li>
               <li><strong>Communications</strong> with our support team or within the platform.</li>
             </ul>
           </section>
@@ -55,6 +57,7 @@ export default function PrivacyPage() {
             <ul className="list-disc pl-5 space-y-2">
               <li>Provide, maintain, and improve the Services.</li>
               <li>Personalize experiences for athletes, coaches, and organizations.</li>
+              <li>Answer your questions in CoachHelm and write AI summaries, with your permission where described below.</li>
               <li>Communicate product updates, security notices, and support responses.</li>
               <li>Protect the integrity and security of our platform.</li>
             </ul>
@@ -69,14 +72,43 @@ export default function PrivacyPage() {
             </p>
           </section>
 
+          <section id="ai" className="space-y-3 scroll-mt-8">
+            <h2 className="text-2xl font-semibold text-warm-900">AI features and Anthropic</h2>
+            <p>
+              CoachHelm&apos;s answers are written by Claude, an AI model made by Anthropic, PBC. To answer
+              a question, CoachHelm sends Anthropic your question, the conversation so far, and the data it
+              needs to answer: for a coach, the team&apos;s roster, rounds, scores, stats, qualifiers,
+              tournaments, schedule and practice plans, and team messages, announcements and recruiting notes
+              when a question needs them; for a player, only that player&apos;s own rounds, stats, schedule and
+              CoachHelm notes.
+            </p>
+            <p>
+              <strong>We ask first.</strong> The first time you send CoachHelm a question, the app explains
+              what will be sent to Anthropic and asks for your permission. Nothing is sent to Anthropic from
+              CoachHelm until you choose Allow. If you choose Not now, CoachHelm sends nothing and the rest of
+              the Services work as before. You can withdraw your permission at any time in Settings &rarr;
+              Account &rarr; Privacy; CoachHelm then stops sending anything until you allow it again.
+            </p>
+            <p>
+              Some other features also use Anthropic&apos;s models to write text from your data: short recaps
+              of a completed round, CoachHelm&apos;s written summaries and insights for coaches, and reading a
+              photo of a class schedule you choose to upload. These requests may pass through the Vercel AI
+              Gateway on their way to Anthropic.
+            </p>
+            <p>
+              Anthropic processes this data to provide the answer or summary to us. We do not sell it.
+            </p>
+          </section>
+
           <section className="space-y-3">
             <h2 className="text-2xl font-semibold text-warm-900">Your choices</h2>
             <ul className="list-disc pl-5 space-y-2">
               <li>Update profile and privacy settings from your account.</li>
               <li>Opt out of non-essential communications.</li>
+              <li>Allow or withdraw CoachHelm&apos;s use of Anthropic in Settings &rarr; Account &rarr; Privacy.</li>
               <li>
-                Delete your account at any time from Settings &rarr; Delete Account in the iOS
-                app, or by emailing{' '}
+                Delete your account at any time in the app, from Settings &rarr; Account &rarr; Delete
+                account, or by emailing{' '}
                 <a href="mailto:admin@helmsportslabs.com" className="text-primary-700 hover:text-primary-800">
                   admin@helmsportslabs.com
                 </a>.
@@ -119,9 +151,12 @@ export default function PrivacyPage() {
             </p>
             <ul className="list-disc pl-5 space-y-2">
               <li><strong>Supabase</strong> &mdash; Database, authentication, and file storage. Your data is encrypted in transit (TLS) and at rest.</li>
-              <li><strong>Vercel</strong> &mdash; Web hosting, edge delivery, and Vercel Analytics (aggregated, privacy-friendly page view metrics; no cross-site tracking).</li>
-              <li><strong>Sentry</strong> &mdash; Error tracking and performance monitoring.</li>
-              <li><strong>Datadog</strong> &mdash; Real user monitoring and diagnostics.</li>
+              <li><strong>Vercel</strong> &mdash; Web hosting, edge delivery, the Vercel AI Gateway, and Vercel Analytics (aggregated, privacy-friendly page view metrics; no cross-site tracking).</li>
+              <li><strong>Anthropic</strong> &mdash; AI processing for CoachHelm (only after you allow it in the app) and for the other AI features described above.</li>
+              <li><strong>PostHog</strong> &mdash; Product analytics: pages viewed and a few product events, under a random identifier stored on your device, to improve the Services.</li>
+              <li><strong>Sentry</strong> &mdash; Error tracking and performance monitoring, including session replays on the website with on-screen text and form fields masked. Session replay is off in the iOS app.</li>
+              <li><strong>Datadog</strong> &mdash; Real user monitoring and diagnostics, including session replays on the website with form fields masked. Session replay is off in the iOS app.</li>
+              <li><strong>Stripe</strong> &mdash; Billing and invoices for programs. We do not store card numbers.</li>
               <li><strong>Resend</strong> &mdash; Transactional email delivery (password resets, notifications).</li>
               <li><strong>Apple Push Notification service (APNs)</strong> &mdash; Push notifications on iOS.</li>
               <li><strong>Upstash Redis</strong> &mdash; Rate limiting and ephemeral caching.</li>
@@ -133,12 +168,13 @@ export default function PrivacyPage() {
             <ul className="list-disc pl-5 space-y-2">
               <li>Account data is retained as long as the account is active.</li>
               <li>
-                Users can request account deletion by contacting{' '}
+                You can delete your account yourself in the app, from Settings &rarr; Account &rarr; Delete
+                account, or ask us to delete it by emailing{' '}
                 <a href="mailto:admin@helmsportslabs.com" className="text-primary-700 hover:text-primary-800">
                   admin@helmsportslabs.com
                 </a>.
               </li>
-              <li>Deleted account data is purged within 30 days of the deletion request.</li>
+              <li>Deleted account data is purged within 30 days of the deletion.</li>
               <li>Aggregated and anonymized analytics data may be retained indefinitely.</li>
             </ul>
           </section>

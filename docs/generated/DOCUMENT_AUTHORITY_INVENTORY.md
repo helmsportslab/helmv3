@@ -1341,6 +1341,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-11-held-row-off-in-preview.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-12-bell-one-at-a-time.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-12-section-menu.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-13-coachhelm-consent.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-redesigns-replace.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CONTRACT.md` | current | - | - | yes | - |
@@ -1993,6 +1994,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-10-flags-removed.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-10-readable-first.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-10-season-and-placeholders.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P008-settings/changes/2026-12-13-coachhelm-consent.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P009-qualifiers/DESIGN.md` | current | - | - | - | 1 |
@@ -2447,6 +2449,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-10-player-views-segmented.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-10-v2-writer-retired.md` | current | - | - | - | 1 |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-11-ask-action-cards.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-13-coachhelm-consent.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P014-recruiting/DESIGN.md` | current | - | - | - | - |

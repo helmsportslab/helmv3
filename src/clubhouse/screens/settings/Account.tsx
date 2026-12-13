@@ -1,12 +1,14 @@
 'use client';
 
-import { Camera, ArrowUpRight, KeyRound, LifeBuoy, LogOut, Trash2, UserRound } from 'lucide-react';
+import { Camera, ArrowUpRight, KeyRound, LifeBuoy, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { Modal } from '../../ui/Modal';
+import { useToast } from '../../ui/Toast';
 import { haptic } from '../../lib/haptics';
 import { chTrail } from '../../lib/track';
 import { emailProblem, passwordProblem, profileProblem, type ChProfileInput, type ChSettingsData, type ChSettingsWrites } from './model';
@@ -20,6 +22,7 @@ export function AccountSection({ data, writes, onDeleted }: { data: ChSettingsDa
       <EmailCard email={data.email} writes={writes} />
       <PasswordCard writes={writes} hasEmail={!!data.email} />
       <HelpCard />
+      <PrivacyCard />
       <SessionCard writes={writes} />
       <DangerCard writes={writes} onDeleted={onDeleted} />
     </>
@@ -266,6 +269,49 @@ function HelpCard() {
       {/* About: which GolfHelm this is, for a problem report or support. */}
       <Row label="Version">
         <span className="ch-set-value ch-num">{version}</span>
+      </Row>
+    </Card>
+  );
+}
+
+/**
+ * Privacy: CoachHelm's permission to send to Anthropic (App Store 5.1.2(i)), withdrawn or given here. The shell's consent
+ * gate holds the answer; outside the shell (a fixture with no gate) the card is not drawn.
+ */
+export function PrivacyCard() {
+  const consent = useCoachHelmConsent();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  if (!consent) return null;
+  const allowed = consent.status === 'granted';
+  const withdraw = async () => {
+    if (busy) return;
+    setBusy(true);
+    const ok = await consent.withdraw();
+    setBusy(false);
+    if (ok) {
+      haptic('success');
+      toast({ title: 'CoachHelm won’t send anything to Anthropic', body: 'It will ask again before your next question.' });
+    } else {
+      haptic('warning');
+      toast({ title: 'That didn’t save', body: 'Nothing changed. Check your connection, then try again.', tone: 'error' });
+    }
+  };
+  return (
+    <Card id="set-privacy" title="Privacy" aside={<Icon icon={ShieldCheck} size={16} />}>
+      <Row
+        label="CoachHelm and Anthropic"
+        help={allowed ? 'Allowed. CoachHelm sends your questions and the data it needs to answer them to Anthropic, which makes the AI model.' : 'Not allowed. CoachHelm sends nothing to Anthropic, and asks before your next question.'}
+      >
+        {allowed ? (
+          <Button data-ctl="CTL-P008-099" size="sm" variant="secondary" busy={busy} onClick={() => void withdraw()}>
+            {busy ? 'Withdrawing…' : 'Withdraw'}
+          </Button>
+        ) : (
+          <Button data-ctl="CTL-P008-100" size="sm" onClick={consent.review}>
+            Allow
+          </Button>
+        )}
       </Row>
     </Card>
   );

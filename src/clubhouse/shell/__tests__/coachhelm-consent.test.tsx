@@ -1,0 +1,176 @@
+import * as React from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
+
+/**
+ * CoachHelm's consent sheet (App Store 5.1.2(i)): before anything goes to Anthropic, the person is told who receives what
+ * and asked. Allow is kept and never asked again; Not now sends nothing and leaves the app working; Settings › Account ›
+ * Privacy withdraws it.
+ */
+
+vi.mock('../../lib/haptics', () => ({ haptic: vi.fn() }));
+vi.mock('../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn(), chSignal: vi.fn() }));
+// The live save writes the account's metadata through Supabase; every test here hands the provider its own `save`.
+vi.mock('@/lib/supabase/client', () => ({ createClient: vi.fn(() => ({ auth: { updateUser: vi.fn(async () => ({ error: null })) } })) }));
+
+import { CoachHelmConsentProvider } from '../CoachHelmConsent';
+import { PrivacyCard } from '../../screens/settings/Account';
+import { ToastProvider } from '../../ui/Toast';
+import '../../__tests__/dialog-polyfill';
+
+const sheet = () => document.querySelector('dialog.ch-consent[open]');
+
+/** A stand-in for a chat: Send asks the gate, and shows what it answered. */
+function Asker() {
+  const gate = useCoachHelmConsent();
+  const [answers, setAnswers] = React.useState<boolean[]>([]);
+  return (
+    <>
+      <button type="button" onClick={() => void gate!.ensure().then((ok) => setAnswers((a) => [...a, ok]))}>
+        Send
+      </button>
+      <output data-testid="answers">{answers.join(',')}</output>
+      <output data-testid="status">{String(gate!.status)}</output>
+    </>
+  );
+}
+
+const tree = (opts: { initial?: 'granted' | 'declined' | null; role?: 'coach' | 'player'; save: (s: 'granted' | 'declined') => Promise<boolean> }) => (
+  <div className="ch-root" data-ui="clubhouse">
+    <ToastProvider scope="t">
+      <CoachHelmConsentProvider initial={opts.initial ?? null} role={opts.role ?? 'coach'} save={opts.save}>
+        <Asker />
+        <PrivacyCard />
+      </CoachHelmConsentProvider>
+    </ToastProvider>
+  </div>
+);
+const answers = () => screen.getByTestId('answers').textContent;
+const press = async (name: string | RegExp) => {
+  await act(async () => {
+    fireEvent.click(screen.getAllByRole('button', { name })[0]!);
+  });
+};
+
+/** A key on the open sheet (Settings › Privacy has an Allow of its own). */
+const pressInSheet = async (label: 'Allow' | 'Not now') => {
+  const key = [...sheet()!.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)!;
+  await act(async () => {
+    fireEvent.click(key);
+  });
+};
+
+let save: ReturnType<typeof vi.fn<(s: 'granted' | 'declined') => Promise<boolean>>>;
+beforeEach(() => {
+  save = vi.fn(async () => true);
+});
+afterEach(() => {
+  document.body.innerHTML = '';
+});
+
+describe('the consent sheet', () => {
+  it('never opens on its own: only a send opens it', async () => {
+    render(tree({ save }));
+    expect(sheet()).toBeNull();
+    await press('Send');
+    expect(sheet()).not.toBeNull();
+  });
+
+  it('names Anthropic, says what a coach’s CoachHelm sends, and links the privacy policy', async () => {
+    render(tree({ save }));
+    await press('Send');
+    const text = sheet()!.textContent ?? '';
+    expect(text).toContain('Allow CoachHelm to use Anthropic?');
+    expect(text).toMatch(/Claude, an AI model made by Anthropic/);
+    expect(text).toMatch(/Your questions and the conversation so far/);
+    expect(text).toMatch(/roster, rounds, scores, stats, qualifiers, tournaments, schedule and practice plans/);
+    expect(text).toMatch(/Team messages, announcements and recruiting notes/);
+    // No claim the code cannot back (e.g. about model training) is made.
+    expect(text).not.toMatch(/train/i);
+    const link = sheet()!.querySelector('a.ch-consent__link') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/privacy#ai');
+  });
+
+  it('a player is told only their own data is sent', async () => {
+    render(tree({ save, role: 'player' }));
+    await press('Send');
+    const text = sheet()!.textContent ?? '';
+    expect(text).toMatch(/Your own rounds, shots, stats, schedule and CoachHelm notes/);
+    expect(text).not.toMatch(/roster/);
+  });
+
+  it('Allow saves the grant, lets the send go, and is never asked again', async () => {
+    render(tree({ save }));
+    await press('Send');
+    await pressInSheet('Allow');
+    expect(save).toHaveBeenCalledWith('granted');
+    expect(sheet()).toBeNull();
+    expect(answers()).toBe('true');
+    await press('Send');
+    expect(sheet()).toBeNull();
+    expect(answers()).toBe('true,true');
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('Not now sends nothing, keeps the answer, and asks again only on the next send', async () => {
+    render(tree({ save }));
+    await press('Send');
+    await pressInSheet('Not now');
+    expect(answers()).toBe('false');
+    expect(sheet()).toBeNull();
+    expect(save).toHaveBeenCalledWith('declined');
+    expect(screen.getByTestId('status').textContent).toBe('declined');
+    await press('Send');
+    expect(sheet()).not.toBeNull();
+  });
+
+  it('an Allow that did not save is not a grant: the sheet stays, says so, and the send keeps waiting', async () => {
+    save.mockResolvedValueOnce(false);
+    render(tree({ save }));
+    await press('Send');
+    await pressInSheet('Allow');
+    expect(sheet()).not.toBeNull();
+    expect(sheet()!.textContent).toMatch(/Your choice wasn’t saved/);
+    expect(answers()).toBe('');
+    await pressInSheet('Allow');
+    expect(answers()).toBe('true');
+  });
+
+  it('a stored grant asks nothing', async () => {
+    render(tree({ save, initial: 'granted' }));
+    await press('Send');
+    expect(sheet()).toBeNull();
+    expect(answers()).toBe('true');
+  });
+});
+
+describe('Settings › Account › Privacy', () => {
+  it('withdraws a grant, after which the next send asks again', async () => {
+    render(tree({ save, initial: 'granted' }));
+    expect(screen.getByText('CoachHelm and Anthropic')).toBeTruthy();
+    await press('Withdraw');
+    expect(save).toHaveBeenCalledWith('declined');
+    expect(screen.getByTestId('status').textContent).toBe('declined');
+    await press('Send');
+    expect(sheet()).not.toBeNull();
+  });
+
+  it('Allow opens the same sheet', async () => {
+    render(tree({ save, initial: 'declined' }));
+    await press(/^Allow$/);
+    expect(sheet()).not.toBeNull();
+    await pressInSheet('Allow');
+    expect(save).toHaveBeenCalledWith('granted');
+    expect(screen.getByTestId('status').textContent).toBe('granted');
+  });
+
+  it('is not drawn outside the shell’s gate', () => {
+    render(
+      <ToastProvider scope="t">
+        <PrivacyCard />
+      </ToastProvider>,
+    );
+    expect(screen.queryByText('CoachHelm and Anthropic')).toBeNull();
+  });
+});

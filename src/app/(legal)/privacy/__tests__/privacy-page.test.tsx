@@ -1,0 +1,41 @@
+import { render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/components/landing/SmoothScroll', () => ({ SmoothScroll: () => null }));
+
+import PrivacyPage from '../page';
+
+/** The privacy policy names every processor (App Store 5.1.1(i)) and says how CoachHelm shares with Anthropic (5.1.2(i)). */
+
+const text = () => document.body.textContent ?? '';
+
+describe('the privacy policy', () => {
+  it('lists Anthropic and PostHog among the third-party services', () => {
+    render(<PrivacyPage />);
+    const items = [...document.querySelectorAll('li')].map((li) => li.textContent ?? '');
+    expect(items.some((li) => li.startsWith('Anthropic') && /CoachHelm/.test(li))).toBe(true);
+    expect(items.some((li) => li.startsWith('PostHog') && /analytics/i.test(li))).toBe(true);
+  });
+
+  it('says what CoachHelm sends to Anthropic and that the app asks first, with a way to withdraw', () => {
+    render(<PrivacyPage />);
+    const ai = document.getElementById('ai');
+    expect(ai).not.toBeNull();
+    expect(ai!.textContent).toMatch(/Anthropic/);
+    expect(ai!.textContent).toMatch(/asks for your permission/);
+    expect(ai!.textContent).toMatch(/Not now/);
+    expect(ai!.textContent).toMatch(/Settings → Account → Privacy/);
+  });
+
+  it('describes deleting an account in the app as well as by email', () => {
+    render(<PrivacyPage />);
+    expect(text()).toMatch(/Settings → Account → Delete account/);
+    expect(text()).toMatch(/admin@helmsportslabs\.com/);
+    expect(text()).not.toMatch(/Settings → Delete Account in the iOS app/);
+  });
+
+  it('says session replay is off in the iOS app', () => {
+    render(<PrivacyPage />);
+    expect(text()).toMatch(/Session replay is off in the iOS app/);
+  });
+});

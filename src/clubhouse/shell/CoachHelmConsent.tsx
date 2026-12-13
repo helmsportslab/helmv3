@@ -1,0 +1,187 @@
+'use client';
+
+import { ShieldCheck } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { CoachHelmConsentContext, type CoachHelmConsentGate } from '@/hooks/coachhelm/coachhelm-consent';
+import { aiConsentPatch, type AiConsentStatus } from '@/lib/coachhelm/ai-consent';
+import { createClient } from '@/lib/supabase/client';
+import { haptic } from '../lib/haptics';
+import { chTrail } from '../lib/track';
+import { Button } from '../ui/Button';
+import { Modal } from '../ui/Modal';
+
+/**
+ * What CoachHelm sends Anthropic to answer, by role: what its tools read (lib/coachhelm/v3/chat/registry.ts). A coach's
+ * CoachHelm reads the team; a player's reads only that player's own data. Change this with the registry, and raise
+ * `AI_CONSENT_VERSION` when a new kind of data is added, so everyone is asked again.
+ */
+export const CONSENT_SENDS: Record<'coach' | 'player', readonly string[]> = {
+  coach: [
+    'Your questions and the conversation so far.',
+    'Your team’s roster, rounds, scores, stats, qualifiers, tournaments, schedule and practice plans.',
+    'Team messages, announcements and recruiting notes, when a question needs them.',
+  ],
+  player: ['Your questions.', 'Your own rounds, shots, stats, schedule and CoachHelm notes.'],
+};
+
+/**
+ * The consent sheet (App Store 5.1.2(i)): names Anthropic, says what is sent and why, links the privacy policy, and
+ * offers Not now and Allow. Nothing is sent to Anthropic before Allow. The preview draws it open.
+ */
+export function CoachHelmConsentSheet({ open, role, saving, failed, onAllow, onNotNow }: { open: boolean; role: 'coach' | 'player'; saving: boolean; failed: boolean; onAllow: () => void; onNotNow: () => void }) {
+  return (
+    <Modal
+      open={open}
+      onClose={onNotNow}
+      busy={saving}
+      width={460}
+      icon={ShieldCheck}
+      className="ch-consent"
+      title="Allow CoachHelm to use Anthropic?"
+      description="CoachHelm’s answers are written by Claude, an AI model made by Anthropic. To answer you, CoachHelm sends Anthropic:"
+      footer={
+        <>
+          <Button data-ctl="CTL-P001-084" variant="ghost" disabled={saving} onClick={onNotNow}>
+            Not now
+          </Button>
+          <Button data-ctl="CTL-P001-085" variant="primary" busy={saving} onClick={onAllow}>
+            Allow
+          </Button>
+        </>
+      }
+    >
+      <ul className="ch-consent__list">
+        {CONSENT_SENDS[role].map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+      <p className="ch-consent__note">
+        It is sent only when you ask CoachHelm something, and nothing is sent until you allow it. Not now keeps
+        CoachHelm from sending anything; the rest of GolfHelm works as before. You can change this any time in Settings,
+        under Account.
+      </p>
+      <p className="ch-consent__note">
+        <a data-ctl="CTL-P001-086" className="ch-consent__link" href="/privacy#ai" target="_blank" rel="noreferrer">
+          Read the privacy policy
+        </a>
+      </p>
+      {failed && (
+        <p className="ch-consent__error" role="alert">
+          Your choice wasn’t saved. Check your connection, then try again.
+        </p>
+      )}
+    </Modal>
+  );
+}
+
+/** Save the choice to the person's own account (`user_metadata`, lib/coachhelm/ai-consent.ts). False when it did not save. */
+async function saveChoice(status: AiConsentStatus): Promise<boolean> {
+  try {
+    const { error } = await createClient().auth.updateUser({ data: aiConsentPatch(status) });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The consent gate for every CoachHelm chat in the shell (Ask, quick chat, the practice helper, the player's Ask): they
+ * all send through `useCoachHelmChat`, which asks `ensure()` first. The sheet opens only when someone who has not allowed
+ * it sends something, never on its own. `initial` is the stored choice as the dashboard layout read it.
+ */
+export function CoachHelmConsentProvider({ initial, role, children, save = saveChoice }: { initial: AiConsentStatus | null; role: 'coach' | 'player'; children: ReactNode; save?: (status: AiConsentStatus) => Promise<boolean> }) {
+  const [status, setStatusState] = useState<AiConsentStatus | null>(initial);
+  const current = useRef<AiConsentStatus | null>(initial);
+  const setStatus = useCallback((next: AiConsentStatus | null) => {
+    current.current = next;
+    setStatusState(next);
+  }, []);
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [failed, setFailed] = useState(false);
+  // Every send waiting on the sheet's answer (two surfaces can ask at once): all get the same answer.
+  const waiting = useRef<Array<(ok: boolean) => void>>([]);
+  const answer = useCallback((ok: boolean) => {
+    const resolvers = waiting.current;
+    waiting.current = [];
+    for (const resolve of resolvers) resolve(ok);
+  }, []);
+  // A shell that goes away (sign out) leaves no send waiting forever.
+  useEffect(() => () => answer(false), [answer]);
+
+  const ensure = useCallback((): Promise<boolean> => {
+    if (current.current === 'granted') return Promise.resolve(true);
+    return new Promise<boolean>((resolve) => {
+      waiting.current.push(resolve);
+      setFailed(false);
+      setOpen((was) => {
+        if (!was) chTrail('coachhelm consent shown');
+        return true;
+      });
+    });
+  }, []);
+
+  const allow = useCallback(async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    setFailed(false);
+    const ok = await save('granted');
+    savingRef.current = false;
+    setSaving(false);
+    if (!ok) {
+      // Not a grant until it is stored: the server would refuse the send anyway.
+      haptic('warning');
+      setFailed(true);
+      return;
+    }
+    chTrail('coachhelm consent allow');
+    haptic('success');
+    setStatus('granted');
+    setOpen(false);
+    answer(true);
+  }, [answer, save, setStatus]);
+
+  const notNow = useCallback(() => {
+    if (savingRef.current) return;
+    chTrail('coachhelm consent not now');
+    setOpen(false);
+    answer(false);
+    // Kept as the person's answer. A save that fails changes nothing: there was no grant to take back.
+    if (current.current !== 'declined') {
+      setStatus('declined');
+      void save('declined');
+    }
+  }, [answer, save, setStatus]);
+
+  const gate = useMemo<CoachHelmConsentGate>(
+    () => ({
+      status,
+      ensure,
+      forget: () => {
+        if (current.current === 'granted') setStatus(null);
+      },
+      review: () => {
+        setFailed(false);
+        setOpen(true);
+      },
+      withdraw: async () => {
+        const ok = await save('declined');
+        if (ok) {
+          chTrail('coachhelm consent withdrawn');
+          setStatus('declined');
+        }
+        return ok;
+      },
+    }),
+    [ensure, save, setStatus, status],
+  );
+
+  return (
+    <CoachHelmConsentContext.Provider value={gate}>
+      {children}
+      <CoachHelmConsentSheet open={open} role={role} saving={saving} failed={failed} onAllow={() => void allow()} onNotNow={notNow} />
+    </CoachHelmConsentContext.Provider>
+  );
+}

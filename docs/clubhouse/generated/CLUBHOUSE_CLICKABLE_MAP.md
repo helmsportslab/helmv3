@@ -16,11 +16,11 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1895 controls in 416 files; 17 forward their caller's id.
+1900 controls in 417 files; 17 forward their caller's id.
 
 ## P001 Shell
 
-72 controls.
+75 controls.
 
 ### `src/clubhouse/screens/whats-new/WhatsNew.tsx`
 
@@ -76,7 +76,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/ClubhouseFrame.tsx`
 
-- CTL-P001-021 213 `a` "Skip to content" (link, href) CH-1801
+- CTL-P001-021 216 `a` "Skip to content" (link, href) CH-1801
+
+### `src/clubhouse/shell/CoachHelmConsent.tsx`
+
+- CTL-P001-084 44 `Button` "Not now" (button, onClick)
+- CTL-P001-085 47 `Button` "Allow" (button, onClick)
+- CTL-P001-086 64 `a` "Read the privacy policy" (link, href)
 
 ### `src/clubhouse/shell/Dock.tsx`
 
@@ -1100,19 +1106,21 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P008 Settings
 
-98 controls.
+100 controls.
 
 ### `src/clubhouse/screens/settings/Account.tsx`
 
-- CTL-P008-001 66 `Button` "{Uploading…|{Replace photo|Add p…" (button, onClick)
-- CTL-P008-002 71 `Button` "Remove" (button, onClick)
-- CTL-P008-003 246 `button` "Report a problem Tell us what w…" (button, onClick)
-- CTL-P008-004 253 `a` "Privacy policy" (link, href)
-- CTL-P008-005 259 `a` "Terms of service" (link, href)
-- CTL-P008-006 279 `Button` "{Signing out…|Sign out}" (button, onClick)
-- CTL-P008-007 299 `Button` "Delete account" (button, onClick)
-- CTL-P008-008 325 `Button` "Keep my account" (button, onClick) CH-8501
-- CTL-P008-009 328 `Button` "{Deleting…|Delete accou…" (button, onClick) CH-8501
+- CTL-P008-001 69 `Button` "{Uploading…|{Replace photo|Add p…" (button, onClick)
+- CTL-P008-002 74 `Button` "Remove" (button, onClick)
+- CTL-P008-003 249 `button` "Report a problem Tell us what w…" (button, onClick)
+- CTL-P008-004 256 `a` "Privacy policy" (link, href)
+- CTL-P008-005 262 `a` "Terms of service" (link, href)
+- CTL-P008-099 307 `Button` "{Withdrawing…|Withdraw}" (button, onClick)
+- CTL-P008-100 311 `Button` "Allow" (button, onClick)
+- CTL-P008-006 325 `Button` "{Signing out…|Sign out}" (button, onClick)
+- CTL-P008-007 345 `Button` "Delete account" (button, onClick)
+- CTL-P008-008 371 `Button` "Keep my account" (button, onClick) CH-8501
+- CTL-P008-009 374 `Button` "{Deleting…|Delete accou…" (button, onClick) CH-8501
 
 ### `src/clubhouse/screens/settings/CoachHelm.tsx`
 
