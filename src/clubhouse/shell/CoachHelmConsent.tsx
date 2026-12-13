@@ -86,7 +86,7 @@ export function CoachHelmConsentSheet({ open, viewer, saving, failed, onAllow, o
       </p>
       {failed && (
         <p className="ch-consent__error" role="alert">
-          Your choice wasn’t saved. Check your connection, then try again.
+          Your choice wasn’t saved. Try again.
         </p>
       )}
     </Modal>

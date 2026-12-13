@@ -296,7 +296,7 @@ export function PrivacyCard() {
       toast(words.withdrawn);
     } else {
       haptic('warning');
-      toast({ title: 'That didn’t save', body: 'Nothing changed. Check your connection, then try again.', tone: 'error' });
+      toast({ title: 'That didn’t save', body: 'Nothing changed. Try again.', tone: 'error' });
     }
   };
   return (

@@ -1,6 +1,6 @@
 # P001 — Changelog
 
-## 2026-12-13 — The consent sheet's intro scrolls with the rest at the largest text size
+## 2026-12-13 — Consent sheet intro scrolls at the largest text
 
 A WebKit check of #2988 at 402 px found that at the largest text size (reading
 scale 2.353) the consent sheet's head scrolled on its own (548 px of content in
