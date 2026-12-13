@@ -6,7 +6,7 @@
  * unselectable. Styling another page's class inside your own (`.ch-rsu-tee > .ch-rd-tee`) is fine, and
  * the shared stylesheets' classes are everyone's.
  */
-export const SHARED_STYLESHEETS = new Set(['base.css', 'controls.css', 'shell.css', 'tokens.css', 'ui.css']);
+export const SHARED_STYLESHEETS = new Set(['base.css', 'bell-focus.css', 'controls.css', 'shell.css', 'tokens.css', 'ui.css']);
 
 function selectors(css) {
   const out = [];

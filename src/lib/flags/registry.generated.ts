@@ -12,5 +12,21 @@
 import type { FlagDefinition } from './types';
 
 export const FLAG_REGISTRY: readonly FlagDefinition[] = [
-
+  {
+    feature_id: "clubhouse_bell_focus",
+    owner: "clubhouse",
+    purpose: "The phone bell's one-at-a-time sheet (docs/clubhouse/notifications): the bell opens on one card at a time, swipe left to mark read, right to keep until tomorrow, More for the full view, All for the briefing list, in place of the stacks. Off everywhere until Nick says otherwise.",
+    type: "release",
+    status: "active",
+    created_at: "2026-12-12",
+    expires_at: "2027-03-31",
+    default: false,
+    environment: {
+      production: false,
+      preview: false,
+      development: false,
+    },
+    kill_switch_behavior: null,
+    cleanup_plan: "When the one-at-a-time sheet replaces the stacks for everyone, bake it on and delete BellStacks' phone path, notification-stacks' stack rules and this flag in the same PR.",
+  },
 ] as const;

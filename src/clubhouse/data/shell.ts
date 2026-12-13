@@ -7,6 +7,7 @@ import type { ChPaletteEvent } from '../shell/command/commands';
 import { todayIsoInZone } from '@/lib/golf/timezone';
 import { fullName } from './season';
 import { toParOf } from '../live/model';
+import { isFlagEnabled } from '@/lib/flags';
 
 export interface ChShellData {
   /** Null when the read failed: the badge hides rather than claiming zero. */
@@ -45,6 +46,11 @@ export interface ChShellData {
    * email): the frame mounts the demo's pricing nudge for this session only. Set by the dashboard layout, server side.
    */
   demo?: boolean;
+  /**
+   * The phone bell's one-at-a-time sheet (docs/clubhouse/notifications): the clubhouse_bell_focus flag, off everywhere
+   * until Nick turns it on. Off, the phone bell keeps its stacks.
+   */
+  bellFocus?: boolean;
 }
 
 /** A shell value whose read can fail without taking anything away: the Resume accessory and the head coach's title. */
@@ -223,6 +229,7 @@ export async function loadClubhouseShell(teamId: string | undefined, playerId?: 
     course: courseOf(courseRes),
     roundInProgress: round && playerId ? { id: round.id, course: round.course_name?.trim() || 'Your round', hole: round.current_hole ?? null, toPar: toParOf(round.golf_holes ?? []), playerId } : null,
     viewerIsHeadCoach: !!staffRes && !staffRes.error && (staffRes.data ?? []).some((row) => row.role === 'head_coach'),
+    bellFocus: isFlagEnabled('clubhouse_bell_focus'),
     ...(unknown.length ? { unknown } : {}),
   };
 }

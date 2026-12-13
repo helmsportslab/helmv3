@@ -32,6 +32,7 @@ import { ReportProblemHost } from './ReportProblem';
 import { SendSuggestionHost } from './SendSuggestion';
 import { CommandLayer } from './command/CommandLayer';
 import { SectionStrip } from './SectionStrip';
+import { BellFocusProvider } from './BellSheet';
 import { SectionSwitchProvider, useSectionSwitch } from './section-switch';
 import { RouteFrame } from './RouteFrame';
 import { chNavPath } from '../lib/nav-motion';
@@ -55,6 +56,7 @@ import '../styles/ui.css';
 import '../styles/shell.css';
 import '../styles/controls.css';
 import '../styles/command.css';
+import '../styles/bell-focus.css';
 import { useCanvasSmoothScroll, useSmoothWheelEverywhere } from '../lib/smooth-scroll';
 
 /** Set under ChMotionFeatures, so a frame rendered inside it doesn't render a second one. */
@@ -195,6 +197,7 @@ export function ClubhouseFrame({
     <ClubhouseMarker role={role} userId={userData.userId ?? null} helmViews={shell.helmViews} fixture={shell.fixture === true}>
       <LightProvider course={shell.course ?? null} timeZone={shell.timezone ?? null} at={lightAt}>
         <PhoneChromeProvider>
+          <BellFocusProvider on={!!shell.bellFocus}>
           <SectionSwitchProvider pathname={pathname} role={role} shell={shell}>
             {/* The toast region renders inside .ch-root so it gets the Clubhouse tokens and fonts. */}
             <FrameRoot role={role} motionOff={!showAnimations} fullScreen={fullScreen} homeRoot={rebuilt && pathname.replace(/\/$/, '') === '/golf/dashboard'}>
@@ -265,6 +268,7 @@ export function ClubhouseFrame({
               </ToastProvider>
             </FrameRoot>
           </SectionSwitchProvider>
+          </BellFocusProvider>
         </PhoneChromeProvider>
       </LightProvider>
     </ClubhouseMarker>
