@@ -78,7 +78,7 @@ const STATUSES = /^(todo|doing|done|blocked \(.+\))$/;
  * one component. A literal off the ladder stacks against nothing named, so its order breaks silently.
  */
 /** Files allowed a count-up, each by a named owner decision (see the scan below). */
-const COUNT_UP_EXCEPTIONS = new Set(['src/clubhouse/shell/SectionMenu.tsx']);
+const COUNT_UP_EXCEPTIONS = new Set(['src/clubhouse/shell/SectionMenu.tsx', 'src/clubhouse/screens/hub/next/HubFigure.tsx']);
 const Z_OK = /^(?:var\(--ch-z-[a-z]+\)|calc\(var\(--ch-z-[a-z]+\) [+-] [1-5]\)|-?[0-5]|auto|inherit)$/;
 /**
  * CONS-32: a card, panel or tile takes its corner from the radius scale (var(--ch-radius-*)), or none, a pill (999px)
@@ -156,6 +156,8 @@ export function checkSource(file, raw) {
   scan(/--ch-dur-(instant|slow)\b|--ch-press-scale|CH_PRESS_SCALE/g, 'retired motion token (D-64): use press, quick, base, release or reveal');
   // One named exception (owner decision 2026-12-12, PR #2980; lib/motion.ts CH_SECTION_MENU): the phone section menu's tile figures
   // rise to their value as it opens. That file alone; every other surface keeps the ban.
+  // A named exception (owner decision 2026-12-13, docs/clubhouse/team-hub/MOTION.md 4; lib/motion.ts CH_HUB_NEXT): Team
+  // Hub's figures count as their tab opens. That file alone; every other surface keeps the ban.
   if (!COUNT_UP_EXCEPTIONS.has(file)) scan(/count-?up|CountUp|useCountUp|animateNumber|useMotionValue\(.*\)\s*.*toFixed/gi, 'count-up animation is banned');
 
   if (ext === '.css') {

@@ -46,4 +46,21 @@ export const FLAG_REGISTRY: readonly FlagDefinition[] = [
     kill_switch_behavior: null,
     cleanup_plan: "When the menu replaces the strip for everyone (PLACEMENT.md build order step 5), bake it on, delete SectionStrip and this flag in the same PR.",
   },
+  {
+    feature_id: "clubhouse_team_hub_next",
+    owner: "clubhouse",
+    purpose: "Team Hub's \"Next up\" redesign (docs/clubhouse/team-hub, owner pick 2026-12-13) in place of today's tab bodies, until it is checked on a real iPhone.",
+    type: "release",
+    status: "active",
+    created_at: "2026-12-13",
+    expires_at: "2027-03-31",
+    default: false,
+    environment: {
+      production: false,
+      preview: false,
+      development: false,
+    },
+    kill_switch_behavior: null,
+    cleanup_plan: "Once the owner has seen it live, turn it on, then delete the flag and the old tab bodies (widgets.tsx tiles, band.tsx strip) in one PR.",
+  },
 ] as const;
