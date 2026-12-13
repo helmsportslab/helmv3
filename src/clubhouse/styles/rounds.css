@@ -2206,6 +2206,11 @@ a.ch-trd-open:focus-visible {
     letter-spacing: 0.01em;
     color: var(--ch-ledger-eyebrow);
   }
+  /* Its own line boxes: an inline span takes the line height of the block it sits in (body text), so a line that wraps
+     at the larger Text Sizes stood a body line apart from the next, not a caption line (iPhone pass, 12 Dec 2026). */
+  .ch-rd.is-phone .ch-rd-h .ch-rd-k {
+    display: inline-block;
+  }
   /* The large title (.ch-large-title, shell.css), 10px under the eyebrow. */
   .ch-rd.is-phone .ch-rd-h h1 {
     margin-top: 8px;
