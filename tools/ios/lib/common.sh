@@ -170,7 +170,9 @@ sim_boot() {
   for try in 1 2 3; do
     bounded "$wait" xcrun simctl bootstatus "$u" -b >/dev/null 2>&1 \
       || say "simulator '$HELM_SIM_NAME': boot try $try did not report ready within ${wait}s" >&2
-    state="$(sim_state "$u")"
+    # `|| true`: under `set -e` a state read that runs out of time would otherwise end the script here, silently, before
+    # the next try or the message below (run 49152611931's screenshot machine, exit 142 with nothing printed).
+    state="$(sim_state "$u" || true)"
     if [ "$state" = Booted ]; then printf '%s' "$u"; return 0; fi
     say "simulator '$HELM_SIM_NAME' is '${state:-missing}' after boot try $try; booting it again" >&2
     bounded 60 xcrun simctl boot "$u" >/dev/null 2>&1 || true
