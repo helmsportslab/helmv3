@@ -96,7 +96,7 @@ jobs:
   shots:
     needs: build
     runs-on: macos-26
-    timeout-minutes: 50
+    timeout-minutes: 58
     env:
       HELM_REPO: ${{ github.workspace }}
     steps:
@@ -117,7 +117,8 @@ jobs:
         run: tools/ios/bin/helm-ios setup
 
       - name: Boot the simulator
-        timeout-minutes: 15
+        # Two listing tries of 5 minutes, then up to 4 minutes of boot.
+        timeout-minutes: 16
         run: tools/ios/ci/pick-simulator.sh --boot
 
       - name: Verify · screenshots
@@ -155,7 +156,7 @@ jobs:
   a11y:
     needs: build
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 48
     env:
       HELM_REPO: ${{ github.workspace }}
     steps:
@@ -173,7 +174,8 @@ jobs:
         run: mkdir -p .helm/ios && tar -xf "$RUNNER_TEMP/ios-build.tar" -C .helm/ios
 
       - name: Boot the simulator
-        timeout-minutes: 15
+        # Two listing tries of 5 minutes, then up to 4 minutes of boot.
+        timeout-minutes: 16
         run: tools/ios/ci/pick-simulator.sh --boot
 
       - name: Verify · accessibility audit
