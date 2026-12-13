@@ -1449,6 +1449,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P002-home/changes/2026-12-10-names-hold-what-they-show.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-10-old-layers-out.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-10-readable-first.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P002-home/changes/2026-12-13-player-asks-agree.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P003-roster/DESIGN.md` | current | - | - | - | - |
@@ -2131,6 +2132,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-10-sections-segmented.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-12-one-toggle.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-13-next-up-replaces.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P010-hub/changes/2026-12-13-player-asks-agree.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-13-team-hub-next-up.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CONTRACT.md` | current | - | - | yes | - |

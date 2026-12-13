@@ -252,7 +252,7 @@ All from `loadTeamHub` in `src/clubhouse/data/hub.ts`, one load for the page.
 | Home focal, Travel | `trips` | `golf_travel_itineraries` (+ `golf_events`, `golf_event_attendance` for travelers) |
 | Travel day by day | `tripEvents` (coach only today: OPEN-DECISIONS #9) | `golf_events`, `golf_event_attendance` |
 | Waiting on (coach) | `ledger`, `pulse`, `playersError` | `golf_team_members`, `golf_event_attendance`, `golf_announcement_acknowledgements`, `golf_task_assignments`, rounds |
-| Your queue (player) | `rsvps`, `announcements`, `tasks` | `golf_events` + attendance; `getPlayerHubAnnouncements`; `golf_tasks` |
+| Your queue (player) | `rsvps`, `announcements`, `tasks` | `golf_events` + attendance; `getPlayerHubAnnouncements` (newest five posts of 30 days) plus every older post still owed (`data/owed-acks.ts`, the definition Home and Messages share); `golf_tasks` |
 | Next 7 days | `week`, `rsvps` | `golf_events` (classes excluded), attendance |
 | Announcements, Latest post | `announcements` (`notAcked`, `ackCount`, `recipients`) | `getAnnouncementsWithMeta`, `golf_announcement_recipients`, `golf_announcement_acknowledgements` |
 | Latest post updates | `updates` | `getUnifiedNotifications` |
