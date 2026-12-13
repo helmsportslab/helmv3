@@ -3,6 +3,7 @@
 import { Camera, ArrowUpRight, KeyRound, LifeBuoy, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
+import { privacyWords } from './privacy-words';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -284,6 +285,7 @@ export function PrivacyCard() {
   const [busy, setBusy] = useState(false);
   if (!consent) return null;
   const allowed = consent.status === 'granted';
+  const words = privacyWords(consent.viewer);
   const withdraw = async () => {
     if (busy) return;
     setBusy(true);
@@ -291,7 +293,7 @@ export function PrivacyCard() {
     setBusy(false);
     if (ok) {
       haptic('success');
-      toast({ title: 'CoachHelm won’t send anything to Anthropic', body: 'It will ask again before your next question.' });
+      toast(words.withdrawn);
     } else {
       haptic('warning');
       toast({ title: 'That didn’t save', body: 'Nothing changed. Check your connection, then try again.', tone: 'error' });
@@ -301,7 +303,7 @@ export function PrivacyCard() {
     <Card id="set-privacy" title="Privacy" aside={<Icon icon={ShieldCheck} size={16} />}>
       <Row
         label="CoachHelm and Anthropic"
-        help={allowed ? 'Allowed. CoachHelm sends your questions and the data it needs to answer them to Anthropic, which makes the AI model.' : 'Not allowed. CoachHelm sends nothing to Anthropic, and asks before your next question.'}
+        help={allowed ? `Allowed. ${words.allowed}` : `Not allowed. ${words.notAllowed}`}
       >
         {allowed ? (
           <Button data-ctl="CTL-P008-099" size="sm" variant="secondary" busy={busy} onClick={() => void withdraw()}>

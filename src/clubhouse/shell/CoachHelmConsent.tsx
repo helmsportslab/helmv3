@@ -56,7 +56,6 @@ export function CoachHelmConsentSheet({ open, viewer, saving, failed, onAllow, o
       icon={ShieldCheck}
       className="ch-consent"
       title="Allow CoachHelm to use Anthropic?"
-      description="CoachHelm’s answers are written by Claude, an AI model made by Anthropic. To answer you, CoachHelm sends Anthropic:"
       footer={
         <>
           <Button data-ctl="CTL-P001-084" variant="ghost" disabled={saving} onClick={onNotNow}>
@@ -68,6 +67,12 @@ export function CoachHelmConsentSheet({ open, viewer, saving, failed, onAllow, o
         </>
       }
     >
+      {/* The intro lives in the body, not the Modal's head (`description`): at the largest text size the head cannot
+          scroll its whole height, and the intro was cut mid-line (WebKit check, reading scale 2.353). Only the title stays
+          in the head; everything long scrolls here. */}
+      <p className="ch-consent__intro">
+        CoachHelm’s answers are written by Claude, an AI model made by Anthropic. To answer you, CoachHelm sends Anthropic:
+      </p>
       <ul className="ch-consent__list">
         {CONSENT_SENDS[viewer].map((line) => (
           <li key={line}>{line}</li>
@@ -173,6 +178,7 @@ export function CoachHelmConsentProvider({ initial, viewer, children, save = sav
     () => ({
       status,
       ensure,
+      viewer,
       forget: () => {
         if (current.current === 'granted') setStatus(null);
       },
@@ -189,7 +195,7 @@ export function CoachHelmConsentProvider({ initial, viewer, children, save = sav
         return ok;
       },
     }),
-    [ensure, save, setStatus, status],
+    [ensure, save, setStatus, status, viewer],
   );
 
   return (

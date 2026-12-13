@@ -80,9 +80,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/CoachHelmConsent.tsx`
 
-- CTL-P001-084 62 `Button` "Not now" (button, onClick)
-- CTL-P001-085 65 `Button` "Allow" (button, onClick)
-- CTL-P001-086 78 `a` "Read the privacy policy" (link, href)
+- CTL-P001-084 61 `Button` "Not now" (button, onClick)
+- CTL-P001-085 64 `Button` "Allow" (button, onClick)
+- CTL-P001-086 83 `a` "Read the privacy policy" (link, href)
 
 ### `src/clubhouse/shell/Dock.tsx`
 
@@ -1110,17 +1110,17 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/settings/Account.tsx`
 
-- CTL-P008-001 69 `Button` "{Uploading…|{Replace photo|Add p…" (button, onClick)
-- CTL-P008-002 74 `Button` "Remove" (button, onClick)
-- CTL-P008-003 249 `button` "Report a problem Tell us what w…" (button, onClick)
-- CTL-P008-004 256 `a` "Privacy policy" (link, href)
-- CTL-P008-005 262 `a` "Terms of service" (link, href)
-- CTL-P008-099 307 `Button` "{Withdrawing…|Withdraw}" (button, onClick)
-- CTL-P008-100 311 `Button` "Allow" (button, onClick)
-- CTL-P008-006 325 `Button` "{Signing out…|Sign out}" (button, onClick)
-- CTL-P008-007 345 `Button` "Delete account" (button, onClick)
-- CTL-P008-008 371 `Button` "Keep my account" (button, onClick) CH-8501
-- CTL-P008-009 374 `Button` "{Deleting…|Delete accou…" (button, onClick) CH-8501
+- CTL-P008-001 70 `Button` "{Uploading…|{Replace photo|Add p…" (button, onClick)
+- CTL-P008-002 75 `Button` "Remove" (button, onClick)
+- CTL-P008-003 250 `button` "Report a problem Tell us what w…" (button, onClick)
+- CTL-P008-004 257 `a` "Privacy policy" (link, href)
+- CTL-P008-005 263 `a` "Terms of service" (link, href)
+- CTL-P008-099 309 `Button` "{Withdrawing…|Withdraw}" (button, onClick)
+- CTL-P008-100 313 `Button` "Allow" (button, onClick)
+- CTL-P008-006 327 `Button` "{Signing out…|Sign out}" (button, onClick)
+- CTL-P008-007 347 `Button` "Delete account" (button, onClick)
+- CTL-P008-008 373 `Button` "Keep my account" (button, onClick) CH-8501
+- CTL-P008-009 376 `Button` "{Deleting…|Delete accou…" (button, onClick) CH-8501
 
 ### `src/clubhouse/screens/settings/CoachHelm.tsx`
 
@@ -1194,14 +1194,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/settings/phone/AccountPhone.tsx`
 
-- CTL-P008-053 49 `NavRow` "Name and photo" (onClick)
-- CTL-P008-054 53 `NavRow` "Email" (onClick)
-- CTL-P008-055 54 `NavRow` "Password" (onClick)
-- CTL-P008-056 58 `NavRow` "Delete account" (onClick)
-- CTL-P008-101 134 `NavRow` "CoachHelm and Anthropic" (onClick)
-- CTL-P008-057 201 `button` "{Uploading…|{Replace photo|Add …" (button, onClick)
-- CTL-P008-058 205 `button` "Remove photo" (button, onClick)
-- CTL-P008-059 249 `button` "{email} Change" (button, onClick)
+- CTL-P008-053 50 `NavRow` "Name and photo" (onClick)
+- CTL-P008-054 54 `NavRow` "Email" (onClick)
+- CTL-P008-055 55 `NavRow` "Password" (onClick)
+- CTL-P008-056 59 `NavRow` "Delete account" (onClick)
+- CTL-P008-101 136 `NavRow` "CoachHelm and Anthropic" (onClick)
+- CTL-P008-057 203 `button` "{Uploading…|{Replace photo|Add …" (button, onClick)
+- CTL-P008-058 207 `button` "Remove photo" (button, onClick)
+- CTL-P008-059 251 `button` "{email} Change" (button, onClick)
 
 ### `src/clubhouse/screens/settings/phone/GolfPhone.tsx`
 

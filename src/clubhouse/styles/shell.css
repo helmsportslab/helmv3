@@ -1000,6 +1000,11 @@
 }
 /* CoachHelm's consent sheet (shell/CoachHelmConsent.tsx, App Store 5.1.2(i)): what is sent to Anthropic, as a short
    list under the description, then the note, the privacy link and, when a save failed, the line that says so. */
+.ch-consent .ch-consent__intro {
+  margin: 0 0 var(--ch-space-2);
+  font: var(--ch-type-body);
+  color: var(--ch-text-secondary);
+}
 .ch-consent .ch-consent__list {
   margin: 0;
   padding: 0 0 0 var(--ch-space-4);

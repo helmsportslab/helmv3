@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
+import { privacyWords } from '../privacy-words';
 import { initials } from '../../../lib/format';
 import { haptic } from '../../../lib/haptics';
 import { chTrail } from '../../../lib/track';
@@ -114,6 +115,7 @@ export function PrivacyGroup() {
   const [busy, setBusy] = useState(false);
   if (!consent) return null;
   const allowed = consent.status === 'granted';
+  const words = privacyWords(consent.viewer);
   const withdraw = async () => {
     if (busy) return;
     setBusy(true);
@@ -122,7 +124,7 @@ export function PrivacyGroup() {
     setAsking(false);
     if (ok) {
       haptic('success');
-      toast({ title: 'CoachHelm won’t send anything to Anthropic', body: 'It will ask again before your next question.' });
+      toast(words.withdrawn);
     } else {
       haptic('warning');
       toast({ title: 'That didn’t save', body: 'Nothing changed. Check your connection, then try again.', tone: 'error' });
@@ -130,7 +132,7 @@ export function PrivacyGroup() {
   };
   return (
     <>
-      <Group title="Privacy" note={allowed ? 'CoachHelm sends your questions and the data it needs to answer them to Anthropic, which makes the AI model.' : 'CoachHelm sends nothing to Anthropic, and asks before your next question.'}>
+      <Group title="Privacy" note={allowed ? words.allowed : words.notAllowed}>
         <NavRow data-ctl="CTL-P008-101" label="CoachHelm and Anthropic" value={allowed ? 'Allowed' : 'Not allowed'} onClick={() => (allowed ? setAsking(true) : consent.review())} />
       </Group>
       <ActionSheet
@@ -138,7 +140,7 @@ export function PrivacyGroup() {
         onClose={() => setAsking(false)}
         busy={busy}
         title="Withdraw permission?"
-        message="CoachHelm will stop sending anything to Anthropic. It asks again before your next question."
+        message={words.confirm}
         actions={[{ label: 'Withdraw', onClick: () => void withdraw() }]}
       />
     </>

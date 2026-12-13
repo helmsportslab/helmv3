@@ -13,6 +13,11 @@ export interface CoachHelmConsentGate {
   /** The person's choice as this tab knows it: granted, declined (Not now, or withdrawn), or never asked (null). */
   status: AiConsentStatus | null;
   /**
+   * Who is asked: a coach or a player. Settings words the choice by it: a player's Not now covers their own questions,
+   * uploads and recaps, not what their coach's CoachHelm reads. Absent outside the shell's provider (a fixture).
+   */
+  viewer?: 'coach' | 'player';
+  /**
    * Resolves true when CoachHelm may send: at once if the person already allowed it, otherwise once they press Allow in
    * the sheet this opens. False when they choose Not now (or close the sheet). Never rejects.
    */

@@ -93,6 +93,16 @@ describe('the consent sheet', () => {
     expect(link.getAttribute('href')).toBe('/privacy#ai');
   });
 
+  it('the head holds only the title; the intro scrolls in the body (largest text size, WebKit check rev 4)', async () => {
+    render(tree({ save }));
+    await press('Send');
+    const head = sheet()!.querySelector('.ch-modal__head')!;
+    expect(head.textContent).toContain('Allow CoachHelm to use Anthropic?');
+    expect(head.textContent).not.toMatch(/made by Anthropic/);
+    expect(head.querySelector('.ch-modal__titles p')).toBeNull();
+    expect(sheet()!.querySelector('.ch-modal__body .ch-consent__intro')!.textContent).toMatch(/Claude, an AI model made by Anthropic/);
+  });
+
   it('a player is told only their own data is sent', async () => {
     render(tree({ save, role: 'player' }));
     await press('Send');
@@ -182,6 +192,17 @@ describe('Settings › Account › Privacy', () => {
     expect(screen.getByTestId('status').textContent).toBe('granted');
   });
 
+  it('a coach who has not allowed it is told CoachHelm sends nothing', () => {
+    render(tree({ save, initial: 'declined' }));
+    expect(document.body.textContent).toMatch(/Not allowed\. CoachHelm sends nothing to Anthropic, and asks before your next question\./);
+  });
+
+  it('a player is never told nothing is sent: their coach’s CoachHelm still reads team data (WebKit check, rev 4)', () => {
+    render(tree({ save, initial: 'declined', role: 'player' }));
+    expect(document.body.textContent).toMatch(/Not allowed\. Your own questions, uploads and recaps aren’t sent to Anthropic\. Your coach’s CoachHelm can still read team data, including your rounds\./);
+    expect(document.body.textContent).not.toMatch(/sends nothing to Anthropic/);
+  });
+
   it('is not drawn outside the shell’s gate', () => {
     render(
       <ToastProvider scope="t">
@@ -212,6 +233,10 @@ describe('Settings › Account › Privacy on the phone', () => {
       fireEvent.click(row);
     });
     expect(save).not.toHaveBeenCalled();
+    // A player's confirm never claims CoachHelm stops sending anything: their coach's CoachHelm still reads team data.
+    const confirmText = document.querySelector('dialog[open]')!.textContent ?? '';
+    expect(confirmText).toMatch(/Your own questions, uploads and recaps will stop going to Anthropic\. Your coach’s CoachHelm can still read team data, including your rounds\./);
+    expect(confirmText).not.toMatch(/stop sending anything/);
     const confirm = [...document.querySelectorAll('dialog[open] button')].find((b) => b.textContent?.trim() === 'Withdraw')!;
     await act(async () => {
       fireEvent.click(confirm);
@@ -219,6 +244,7 @@ describe('Settings › Account › Privacy on the phone', () => {
     expect(save).toHaveBeenCalledWith('declined');
     expect(screen.getByTestId('status').textContent).toBe('declined');
     expect(screen.getByRole('button', { name: /CoachHelm and Anthropic/ }).textContent).toMatch(/Not allowed/);
+    expect(document.body.textContent).toMatch(/Your coach’s CoachHelm can still read team data, including your rounds\./);
   });
 
   it('when not allowed, the row opens the consent sheet', async () => {
