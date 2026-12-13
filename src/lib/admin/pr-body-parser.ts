@@ -164,7 +164,13 @@ export function inferWorkAreaFromTitle(title: string): WorkArea {
 }
 
 function splitPartnerSummary(text: string): { problem: string | null; fix: string | null } {
+  // Labelled forms first ("What changed?" / "What changed:"), so the same words
+  // used inside the problem sentence ("hard to tell what changed") do not cut
+  // it short. The bare forms stay as a fallback for older bodies.
   const splitters = [
+    /\bwhat changed\s*[?:]\s*/i,
+    /\bwhat was fixed\s*[?:]\s*/i,
+    /\bthe fix\s*[?:]\s*/i,
     /what changed[?:]?\s*/i,
     /what was fixed[?:]?\s*/i,
     /the fix[?:]?\s*/i,

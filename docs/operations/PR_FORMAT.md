@@ -68,6 +68,8 @@ summary is empty, so it must stand on its own.
 Plain English for someone who has never seen the code, in exactly this shape, question marks included.
 Mission Control removes "What was broken or missing?" up to its question mark and splits the problem from the fix
 at "What changed?"; with a colon instead, it loses the problem text and shows the Summary in its place.
+It looks for the labels with their punctuation first, so the same words inside a sentence ("hard to tell what
+changed") are safe.
 
 > What was broken or missing? Coaches saw practices on the wrong day after daylight saving.
 > What changed? Events keep the team's timezone and show in local time.
