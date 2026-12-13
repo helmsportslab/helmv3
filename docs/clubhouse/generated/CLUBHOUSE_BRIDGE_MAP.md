@@ -169,7 +169,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 8 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 161 |
 | P010 | 3 | 11 | — | 18 | 10 | 25 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 96 |
 | P011 | 16 | 16 | — | 28 | 11 | 49 | 22 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 11 | 3 | 1 | 1 | — | 1 | 2 | 3 | 222 |
-| P012 | 3 | 3 | — | 8 | 19 | 22 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 99 |
+| P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
 | P015 | — | 7 | 2 | 3 | 12 | 24 | 27 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 121 |
@@ -863,7 +863,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 61608 | CH-6607 | 16 Micro animation | `PRACTICE_HOURS_A_CHANGE_TO_HOW_AN` | implemented | Practice hours: a change to how an event counts clears or moves a warning (MO-17) |
 | 61701 | CH-6701 | 17 Haptic | `OPENING_AN_EVENT_A_DAY_OR_A` | implemented | Opening a day from the week header or choosing a List row; changing view, week or players; each Find a time step (opening an event is a plain navigation tap and is silent, D-70) |
 | 61702 | CH-6702 | 17 Haptic | `A_FORM_WITH_A_PROBLEM_OR_CLOSING` | implemented | A form with a problem, or closing the editor with changes |
-| 61703 | CH-6703 | 17 Haptic | `A_LINK_IS_COPIED` | implemented | A link is copied |
+| 61703 | CH-6703 | 17 Haptic | `A_LINK_IS_COPIED` | reserved | A link is copied |
 | 61801 | CH-6801 | 18 Accessibility | `EACH_EVENT_IS_A_BUTTON_NAMED_WITH` | implemented | Each event is a button named with its title and time, and "schedule overlap" when it has one; each day header opens the day |
 | 61802 | CH-6802 | 18 Accessibility | `THE_DETAIL_PANEL_IS_A_POLITE_LIVE` | implemented | The detail panel is a polite live region; form errors are tied to their field |
 | 61803 | CH-6803 | 18 Accessibility | `CHANGING_THE_PLAYER_FILTER_IS_ANNOUNCED` | implemented | Changing the player filter is announced ("Showing 2 players") |
@@ -1152,7 +1152,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 81701 | CH-8701 | 17 Haptic | `PICKING_A_SECTION_FLIPPING_A_SWITCH_CHOOSING` | implemented | Picking a section, flipping a switch, choosing a segment, each slider step |
 | 81702 | CH-8702 | 17 Haptic | `A_SAVE_LANDS` | implemented | A Save changes that lands |
 | 81703 | CH-8703 | 17 Haptic | `A_SAVE_FAILS_OR_A_PHOTO_IS` | implemented | A save fails or a photo is rejected |
-| 81704 | CH-8704 | 17 Haptic | `OPENING_DELETE_ACCOUNT_OR_PRESSING_UPDATE_PASSWORD` | implemented | Opening Delete account, or pressing Update password with a problem |
+| 81704 | CH-8704 | 17 Haptic | `OPENING_DELETE_ACCOUNT_OR_PRESSING_UPDATE_PASSWORD` | reserved | Opening Delete account, or pressing Update password with a problem |
 | 81705 | CH-8705 | 17 Haptic | `COPYING_THE_INVITE_CODE_OR_LINK` | implemented | Copying the team code or invite link |
 | 81706 | CH-8706 | 17 Haptic | `PRESSING_A_PRIMARY_BUTTON` | implemented | Pressing a primary button (Save changes) |
 | 81707 | CH-8707 | 17 Haptic | `TURNING_HAPTICS_BACK_ON` | implemented | Turning Haptics back on |
@@ -1641,7 +1641,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 111706 | CH-11706 | 17 Haptic | `GOING_TO_ANOTHER_HOLE` | implemented | Going to another hole |
 | 111707 | CH-11707 | 17 Haptic | `UNDO_DELETE_SHOT_DISCARD_ROUND_LEAVE_WITHOUT` | implemented | Undo, Delete shot, Discard round, Leave without it |
 | 111708 | CH-11708 | 17 Haptic | `THE_SECOND_TAP_OF_A_DISCARD_IN` | implemented | The second tap of a discard in round entry: the saved shots, the round already in progress, or the closed-qualifier round |
-| 111709 | CH-11709 | 17 Haptic | `A_FAILURE_APPEARS_IN_ROUND_ENTRY_AN` | implemented | A failure appears in round entry: an inline line, a toast or a banner (CH-11008 to CH-11013, CH-11902) |
+| 111709 | CH-11709 | 17 Haptic | `A_FAILURE_APPEARS_IN_ROUND_ENTRY_AN` | reserved | A failure appears in round entry: an inline line, a toast or a banner (CH-11008 to CH-11013, CH-11902) |
 | 111710 | CH-11710 | 17 Haptic | `TAP_IN_IS_TAPPED` | implemented | Tap in is tapped (CH-11913) |
 | 111760 | CH-11760 | 17 Haptic | `A_CHIP_IN_A_DATA_PROMPT_IS` | reserved | A chip in a data prompt is tapped: a putt miss side (CH-11960), Clear shot or Blocked or punch out (CH-11961) |
 | 111801 | CH-11801 | 18 Accessibility | `A_SCREEN_READER_MOVES_THROUGH_THE_BOOK` | implemented | A screen reader moves through the book |
@@ -1726,6 +1726,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 120620 | CH-12077 | 06 Server / system error | `DELIVER_NOW_IS_REFUSED` | implemented | Deliver now is refused (the panel's Pushes during class row) |
 | 120621 | CH-12270 | 06 Server / system error | `THE_PLAYERS_CLASS_DAY_DIDNT_LOAD` | implemented | The player's class day didn't load |
 | 120622 | CH-12271 | 06 Server / system error | `THE_PLAYERS_PUSHES_DURING_CLASS_ROW` | implemented | The player's Pushes during class row |
+| 120623 | CH-12205 | 06 Server / system error | `A_SCREENSHOT_IS_CHOSEN_BY_SOMEONE_WHO` | implemented | A screenshot is chosen by someone who hasn't allowed CoachHelm to share with Anthropic, and they choose Not now in the consent sheet (or the reader refuses for want of a grant) |
 | 120701 | CH-12901 | 07 Network / offline | `A_SCREENSHOT_IS_CHOSEN_WHILE_OFFLINE` | implemented | A screenshot is chosen while offline |
 | 120702 | CH-12902 | 07 Network / offline | `A_READ_IS_SLOW` | implemented | A read is slow |
 | 120703 | — | 07 Network / offline | `WRITES_REFUSE_OFFLINE` | implemented | Every write on the page (saving a class, removing one, importing a schedule and putting classes on the calendar) is refused while the browser is offline, before anything is sent, with the shell's toast naming what did not happen (CH-1903) and the error haptic; an edit keeps the form as typed, and the toast's Retry sends it once back online. A class saved just as the connection went stays in the list, flagged as not on the calendar (CH-12002). Reading a screenshot offline is CH-12901; pasted text and a TXT file are read on the device. |
@@ -1751,7 +1752,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 121601 | CH-12601 | 16 Micro animation | `HOVERING_A_CLASS` | implemented | Hovering a class |
 | 121602 | CH-12602 | 16 Micro animation | `A_SCHEDULE_IS_BEING_READ_2` | implemented | A schedule is being read |
 | 121701 | CH-12701 | 17 Haptic | `A_CLASS_IS_OPENED` | implemented | A class is opened |
-| 121702 | CH-12702 | 17 Haptic | `REMOVE_CLASS_IS_TAPPED_IN_A_CLASSS` | implemented | Remove class is tapped in a class's sheet |
+| 121702 | CH-12702 | 17 Haptic | `REMOVE_CLASS_IS_TAPPED_IN_A_CLASSS` | reserved | Remove class is tapped in a class's sheet |
 | 121703 | CH-12703 | 17 Haptic | `A_DAY_IS_CHOSEN_OR_CLEARED_IN` | implemented | A day is chosen or cleared in the form |
 | 121704 | CH-12705 | 17 Haptic | `THE_IMPORT_SWITCHES_BETWEEN_A_FILE_AND` | implemented | The import switches between a file and pasted text |
 | 121705 | CH-12704 | 17 Haptic | `DELETE_ALL_CLASSES_IS_TAPPED` | implemented | Delete all classes is tapped |

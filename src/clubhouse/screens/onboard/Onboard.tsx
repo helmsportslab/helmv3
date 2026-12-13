@@ -4,7 +4,6 @@ import { AnimatePresence, m, useIsPresent } from 'motion/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Component, createRef, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { haptic } from '../../lib/haptics';
 import { CH_DUR, CH_EASE } from '../../lib/motion';
 import { useChPhone } from '../../lib/use-phone';
 import { useChReducedMotion } from '../../lib/reduced-motion';
@@ -165,7 +164,6 @@ export function Onboard({ start = 'intro', seed = {}, preview = false, fixedHour
   const finish = useCallback(
     (href: string) => {
       if (phase) return;
-      haptic('success');
       // The preview plays the hand-off and stays put.
       const go = () => {
         if (preview) return;

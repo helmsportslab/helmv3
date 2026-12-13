@@ -7559,7 +7559,7 @@
     "name": "A_LINK_IS_COPIED",
     "chCode": "CH-6703",
     "meaning": "A link is copied",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },
   {
@@ -10754,7 +10754,7 @@
     "name": "OPENING_DELETE_ACCOUNT_OR_PRESSING_UPDATE_PASSWORD",
     "chCode": "CH-8704",
     "meaning": "Opening Delete account, or pressing Update password with a problem",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
   {
@@ -16242,7 +16242,7 @@
     "name": "A_FAILURE_APPEARS_IN_ROUND_ENTRY_AN",
     "chCode": "CH-11709",
     "meaning": "A failure appears in round entry: an inline line, a toast or a banner (CH-11008 to CH-11013, CH-11902)",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
@@ -17162,6 +17162,17 @@
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
   {
+    "id": 120623,
+    "page": "P012",
+    "category": 6,
+    "item": 23,
+    "name": "A_SCREENSHOT_IS_CHOSEN_BY_SOMEONE_WHO",
+    "chCode": "CH-12205",
+    "meaning": "A screenshot is chosen by someone who hasn't allowed CoachHelm to share with Anthropic, and they choose Not now in the consent sheet (or the reader refuses for want of a grant)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
     "id": 120701,
     "page": "P012",
     "category": 7,
@@ -17471,7 +17482,7 @@
     "name": "REMOVE_CLASS_IS_TAPPED_IN_A_CLASSS",
     "chCode": "CH-12702",
     "meaning": "Remove class is tapped in a class's sheet",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
   {

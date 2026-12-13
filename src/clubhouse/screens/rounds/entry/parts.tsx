@@ -1,8 +1,7 @@
 'use client';
 
 import type { LucideIcon } from 'lucide-react';
-import { useEffect, type ReactNode } from 'react';
-import { haptic } from '../../../lib/haptics';
+import type { ReactNode } from 'react';
 import { useNow } from '../../../lib/use-now';
 import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
@@ -18,18 +17,6 @@ import '../../../styles/rounds-track.css';
  * these sheets also open on the setup step, where the shot screen isn't
  * mounted.
  */
-
-/**
- * CH-11709: the error haptic (D-70) when a failure line appears. It ticks once per new
- * message, so a parent clears the message when a new attempt starts and a
- * second failure ticks again. A parent that wires an action through useAction
- * already gets the tick there and shows its toast instead of passing `error`.
- */
-export function useErrorHaptic(error: string | null | undefined): void {
-  useEffect(() => {
-    if (error) haptic('error');
-  }, [error]);
-}
 
 /** "5 min ago" for a time, after hydration (or against `now`, for a fixed preview or test). Null until it can be told. */
 export function useAgo(at: number | string | null | undefined, now?: Date | number): string | null {
@@ -102,8 +89,8 @@ export function Opt({
 /**
  * The second tap of a destructive choice, the exit sheet's discard question
  * (CH-11507): what goes, that it can't be undone, Keep it and the danger
- * button. The warning haptic fires on the danger tap, before the callback
- * (D-70), and the failure line stays here so the player sees it beside the
+ * button. The warning haptic plays on the danger tap, the confirm (never as
+ * the question opens, Article XX), and the failure line stays here so the player sees it beside the
  * button they pressed.
  */
 export function DiscardConfirm({
@@ -151,6 +138,7 @@ export function DiscardConfirm({
       </Button>
       <Button data-ctl="CTL-P011-088"
         variant="danger"
+        feel="warning"
         size="sm"
         busy={busy}
         // CH-11708: the warning comes before the discard runs (a danger Button warns as it is pressed).

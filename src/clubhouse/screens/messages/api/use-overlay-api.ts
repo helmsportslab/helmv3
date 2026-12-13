@@ -94,7 +94,7 @@ export function useOverlayApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'edit' |
         const fading = fadeRowOut(id);
         const ok = await attempt('remove', { failed: "Couldn’t delete the message", hint: 'It’s back in the thread. Try again in a moment.', code: 'CH-7008' }, async () => {
           await msgs.removeMessage(id);
-          haptic('success');
+          haptic('warning');
           toast({ title: 'Deleted for everyone' });
           void refetch().catch((err: unknown) => chReport(err, { surface: 'messages.conversations', action: 'refetchAfterDelete', severity: 'low' }));
         });

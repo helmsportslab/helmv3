@@ -23,7 +23,10 @@
  *     being sent on their behalf;
  *   · approve/deny helpers named for what they do. Their argument is the card's
  *     id as the thread gives it (`part.approval.id`), which is the action's
- *     ledger key.
+ *     ledger key;
+ *   · the consent gate (`coachhelm-consent.ts`): nothing is sent until the
+ *     person has allowed CoachHelm to share their data with Anthropic. Not now
+ *     sends nothing and leaves a `consent` failure, whose Try again asks again.
  * ========================================================================== */
 
 import * as React from 'react';
@@ -37,7 +40,8 @@ import {
   type ChatSuggestion,
   type ChatUIMessage,
 } from '@/lib/coachhelm/v3/chat/engine/protocol';
-import { chatErrorKind, type ChatFailureKind } from '@/lib/coachhelm/v3/chat/error-message';
+import { CHAT_ERROR_CONSENT, chatErrorKind, type ChatFailureKind } from '@/lib/coachhelm/v3/chat/error-message';
+import { useCoachHelmConsent } from './coachhelm-consent';
 
 const STREAM_ENDPOINT = '/api/coachhelm/v3/chat/stream';
 /** Re-render the thread at most this often while an answer streams: per-token renders made long answers stutter on an iPhone. */
@@ -203,6 +207,11 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
   const screen = React.useRef(options.screen ?? null);
   screen.current = options.screen ?? null;
 
+  // The consent gate, read when a request is about to go, so a choice made a moment ago (in Settings, or another sheet) counts.
+  const consentGate = useCoachHelmConsent();
+  const consent = React.useRef(consentGate);
+  consent.current = consentGate;
+
   const onConversationId = options.onConversationId;
   /**
    * Adopt the id the server minted for a brand-new thread. Without it the next
@@ -254,6 +263,7 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
       inFlight.current = abort;
       flight.current = outgoing;
       setError(undefined);
+      // Busy from the press, the consent sheet included: a question with no answer and an idle status reads as one that failed.
       setStatus('submitted');
 
       // The message the response's events fold into: a new assistant message, or the one holding the card being answered.
@@ -311,6 +321,10 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
         if (next) beginCard.current(next);
       };
       try {
+        // Nothing leaves the browser until the person has allowed it. Not now is a failure of its own kind: nothing was sent.
+        const gate = consent.current;
+        if (gate && !(await gate.ensure())) throw Object.assign(new Error(CHAT_ERROR_CONSENT), { consentDeclined: true });
+        if (abort.signal.aborted) return;
         const response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -367,8 +381,17 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
         const failure = err instanceof Error ? err : new Error('');
         // A refused request carries its kind (the server's, or the status's). Anything else here is a connection that dropped:
         // the device is offline, a Confirm's response was lost, or an answer was cut off.
-        const kind: ChatFailureKind =
-          typeof (failure as { statusCode?: unknown }).statusCode === 'number' ? chatErrorKind(failure) : typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : outgoing.kind !== 'message' ? 'card_retry' : 'lost';
+        const kind: ChatFailureKind = (failure as { consentDeclined?: unknown }).consentDeclined
+          ? 'consent'
+          : typeof (failure as { statusCode?: unknown }).statusCode === 'number'
+            ? chatErrorKind(failure)
+            : typeof navigator !== 'undefined' && navigator.onLine === false
+              ? 'offline'
+              : outgoing.kind !== 'message'
+                ? 'card_retry'
+                : 'lost';
+        // The server says there is no grant (withdrawn in another tab, or a grant from an older disclosure): the next try asks again.
+        if (kind === 'consent') consent.current?.forget();
         setError(Object.assign(failure, { kind }));
       } finally {
         if (tail.current === abort) tail.current = null;

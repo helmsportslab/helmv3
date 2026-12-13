@@ -125,7 +125,6 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
   const range = { from: data.seasons[0]?.start ?? axis.from, to: data.now.slice(0, 10) };
 
   const open = (side: 'a' | 'b', k: TourMetricKey) => {
-    haptic('press');
     const sc = side === 'a' ? A : B;
     const rs = side === 'a' ? roundsA : roundsB;
     const fig = (side === 'a' ? figA : figB)[k]!;
@@ -189,7 +188,7 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
               </section>
             ))}
           </div>
-          <Button data-ctl="CTL-P016-002" variant="primary" leftIcon={SlidersHorizontal} onClick={() => (haptic('press'), setEditing(true))}>
+          <Button data-ctl="CTL-P016-002" variant="primary" leftIcon={SlidersHorizontal} onClick={() => setEditing(true)}>
             Edit comparison
           </Button>
         </>
@@ -272,7 +271,7 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
         title="Edit comparison"
         description="A and B are set separately"
         footer={
-          <Button data-ctl="CTL-P016-007" variant="primary" onClick={() => (haptic('success'), setEditing(false))}>
+          <Button data-ctl="CTL-P016-007" variant="primary" onClick={() => setEditing(false)}>
             Show comparison
           </Button>
         }

@@ -362,7 +362,7 @@ describe('Team Hub · player', () => {
     const user = userEvent.setup();
     const w = show(PREVIEW_HUB_PLAYER, writes({ reply: refuse() }));
     await user.click(accept('Team dinner')!);
-    expect(hapticSpy).toHaveBeenCalledWith('select');
+    expect(hapticSpy).not.toHaveBeenCalledWith('select');
     expect(w.reply).toHaveBeenCalledWith('r2', 'accepted');
     await expectCode('CH-10001', /Couldn’t accept Team dinner/);
     await waitFor(() => expect(accept('Team dinner')).not.toBeNull());
@@ -577,7 +577,7 @@ describe('Team Hub · coach', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Post' }));
     await expectCode('CH-10101', /at least three characters/);
     await expectCode('CH-10109', /Add a message/);
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     await user.type(within(dialog).getByRole('textbox', { name: 'Headline' }), 'Bus leaves at 6');
     await user.click(within(dialog).getByRole('button', { name: 'Post' }));
     expect(post).not.toHaveBeenCalled();
@@ -629,7 +629,7 @@ describe('Team Hub · coach', () => {
     await user.type(within(dialog).getByRole('textbox', { name: 'Task' }), 'Book physicals');
     await user.click(within(dialog).getByRole('button', { name: 'Assign' }));
     expect(assign).not.toHaveBeenCalled();
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     expect(code('CH-10108')).toBeNull();
     cleanup();
     show({ ...PREVIEW_HUB_COACH, players: [], playersError: false }, writes({ assignTask: assign }), 'tasks');
@@ -740,7 +740,7 @@ describe('Team Hub · coach', () => {
     await expectCode('CH-10105');
     expect(code('CH-10103')?.getAttribute('role')).toBe('alert');
     await waitFor(() => expect(document.activeElement).toBe(d.getByRole('textbox', { name: 'Trip' })));
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     await user.type(d.getByRole('textbox', { name: 'Trip' }), 'Seahawk');
     await user.type(d.getByRole('textbox', { name: 'Where' }), 'Wilmington');
     fireEvent.change(d.getByLabelText('Departs'), { target: { value: '2026-11-14' } });
@@ -945,12 +945,12 @@ describe('Team Hub · coach', () => {
     await expectCode('CH-10008', /Couldn’t upload Local rules\.pdf/);
   });
 
-  it('CH-10501 CH-10502 CH-10503 CH-10009 deleting asks first with a warning; a refusal keeps the item', async () => {
+  it('CH-10501 CH-10502 CH-10503 CH-10009 deleting asks first, silently (the warning plays as the confirmed delete lands); a refusal keeps the item', async () => {
     const user = userEvent.setup();
     const w = show(PREVIEW_HUB_COACH, writes({ deleteDocument: refuse() }), 'ann');
     await user.click(screen.getAllByRole('button', { name: /More for Short-game block/ })[0]!);
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     await expectCode('CH-10501', /acknowledgements go with it\. This can’t be undone\./);
     // NP-05: an alert that names the item, its focus on Cancel so Enter never deletes.
     const ask = screen.getByRole('alertdialog', { name: 'Delete “Short-game block moves to Green 2”?' });
@@ -1631,6 +1631,8 @@ const scenarios: Scenario[] = [
 ];
 
 describe('Team Hub · every write, by the button and by the failure toast’s Retry', () => {
+  /** A confirmed delete lands with the warning, every other write with the success (Article XX). */
+  const landsWith = (name: string) => (name.startsWith('deleting') ? 'warning' : 'success');
   for (const sc of scenarios) {
     it(`100901 ${sc.data.role === 'coach' ? '101501 ' : ''}${sc.name}: a change that lands names itself in a toast with the success haptic, and everything the button does follows`, async () => {
       const user = userEvent.setup();
@@ -1638,7 +1640,7 @@ describe('Team Hub · every write, by the button and by the failure toast’s Re
       await sc.drive(user);
       if (sc.done) await screen.findByText(sc.done);
       expect(w[sc.key]).toHaveBeenCalledTimes(1);
-      expect(hapticSpy).toHaveBeenCalledWith('success');
+      expect(hapticSpy).toHaveBeenCalledWith(landsWith(sc.name));
       await sc.landed(user);
     });
 
@@ -1657,18 +1659,18 @@ describe('Team Hub · every write, by the button and by the failure toast’s Re
       await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
       expect(write.mock.calls[1]).toEqual(write.mock.calls[0]);
       if (sc.done) await screen.findByText(sc.done);
-      expect(hapticSpy).toHaveBeenCalledWith('success');
+      expect(hapticSpy).toHaveBeenCalledWith(landsWith(sc.name));
       await sc.landed(user);
     });
 
-    it(`10703 100701 ${sc.name}: offline it is not sent, the shell’s toast names what did not happen, the error haptic fires, and nothing moves on`, async () => {
+    it(`10703 100701 ${sc.name}: offline it is not sent, the shell’s toast names what did not happen, the warning haptic fires, and nothing moves on`, async () => {
       vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
       const user = userEvent.setup();
       const w = show(sc.data, writes(), sc.tab);
       await sc.drive(user);
       await expectCode('CH-1903', sc.failed);
       expect(w[sc.key]).not.toHaveBeenCalled();
-      expect(hapticSpy).toHaveBeenCalledWith('error');
+      expect(hapticSpy).toHaveBeenCalledWith('warning');
       (sc.stays ?? sc.notYet)();
     });
   }
@@ -2291,7 +2293,7 @@ describe('Team Hub · Edit an announcement', () => {
     await user.click(dialog.getByRole('button', { name: 'Save changes' }));
     await expectCode('CH-10101', /at least three characters/);
     expect(w.editAnnouncement).not.toHaveBeenCalled();
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
 
     await user.clear(headline());
     await user.type(headline(), 'Tee times moved to 8:50');

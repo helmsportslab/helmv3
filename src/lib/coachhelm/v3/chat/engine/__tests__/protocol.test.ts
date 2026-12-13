@@ -147,7 +147,8 @@ describe('the reducer both ends fold the stream with', () => {
   });
 
   it('the kinds of failure are a closed set', () => {
-    expect([...CHAT_ERROR_KINDS].sort()).toEqual(['budget', 'card_gone', 'card_retry', 'declined', 'gone', 'lost', 'model', 'off', 'offline', 'rate', 'signed_out', 'truncated']);
+    // `consent` (2026-12-13): no permission to send to Anthropic yet (the route's 403, or Not now in the consent sheet).
+    expect([...CHAT_ERROR_KINDS].sort()).toEqual(['budget', 'card_gone', 'card_retry', 'consent', 'declined', 'gone', 'lost', 'model', 'off', 'offline', 'rate', 'signed_out', 'truncated']);
     expect(isChatErrorKind('truncated')).toBe(true);
     expect(isChatErrorKind('something_else')).toBe(false);
   });

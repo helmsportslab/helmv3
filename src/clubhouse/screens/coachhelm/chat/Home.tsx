@@ -5,7 +5,6 @@ import { AllowanceMeter } from './parts/Allowance';
 import { ArrowRight, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { type ChAskData, type ChAskSuggestion } from '../../../data/coachhelm-chat-shape';
-import { haptic } from '../../../lib/haptics';
 import { Icon } from '../../../ui/Icon';
 import { BallMark } from './BallMark';
 import { getGreeting, timeOfDayForHour } from '@/lib/utils/time-of-day';
@@ -88,10 +87,7 @@ export function AskHomeV2({ data, phone, heroComposer, onAsk, focus }: { data: C
             type="button"
             data-ch-ask-source=""
             data-ch-code="CH-13721"
-            onClick={() => {
-              haptic('select');
-              onAsk(s.text);
-            }}
+            onClick={() => onAsk(s.text)}
           >
             {/* A chip on a desk is the question alone; the phone's row keeps its arrow and its tag. */}
             {phone && <Icon icon={ArrowRight} size={18} />}

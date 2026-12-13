@@ -344,7 +344,7 @@ describe('Team stats · the filter sheet', () => {
     await user.click(d.getByRole('button', { name: 'Done' }));
     await expectCode('CH-4101', /The start date is after the end date/);
     expect(router.push).not.toHaveBeenCalled();
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     expect(document.activeElement).toBe(d.getByLabelText('From'));
     expect(d.getByLabelText('From').getAttribute('aria-invalid')).toBe('true');
     expect(screen.getByRole('dialog', { name: 'Filter rounds' }).hasAttribute('open')).toBe(true);
@@ -517,7 +517,7 @@ describe('Team stats · network', () => {
     await expectCode('CH-4901', /Couldn’t apply the filter: you’re offline/);
     expect(code('CH-4901')!.textContent).toMatch(/still the rounds you had/);
     expect(router.push).not.toHaveBeenCalled();
-    expect(hapticSpy).toHaveBeenCalledWith('error');
+    expect(hapticSpy).toHaveBeenCalledWith('warning');
     unmount();
     // A window switch keeps its own words, even from a filtered page; the figures are "the rounds you had".
     showTeam(team({ filter: filt({ types: ['tournament'] }), roundCount: 12 }));

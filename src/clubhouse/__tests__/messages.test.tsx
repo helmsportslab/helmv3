@@ -1924,7 +1924,7 @@ describe('Messages · failure and edge states on the redesign (catalog rows with
     // The broadcast takes players only; the coach is a second write.
     expect(a.createGolfTeamBroadcast).toHaveBeenCalledWith({ teamId: 't1', title: 'Travel', selectedPlayerIds: ['p-jonah'] });
     expect(a.addGolfGroupMember).toHaveBeenCalledWith('g1', 'dan');
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
   });
 
   it('CH-7102 CH-7103 CH-7014 an announcement needs a title and a body; a failed post says so and keeps the text', async () => {

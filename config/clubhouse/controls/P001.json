@@ -72,7 +72,10 @@
   {"id":"CTL-P001-080","page":"P001","file":"src/clubhouse/shell/BellFocus.tsx","element":"button","label":"Mark read","description":"\"Mark read\" button: runs close","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P001-081","page":"P001","file":"src/clubhouse/shell/BellFocus.tsx","element":"button","label":"Tomorrow","description":"\"Tomorrow\" button: runs close","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P001-082","page":"P001","file":"src/clubhouse/shell/BellFocus.tsx","element":"button","label":"Back to the list","description":"\"Back to the list\" button: runs onBack","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
-  {"id":"CTL-P001-083","page":"P001","file":"src/clubhouse/shell/SectionMenu.tsx","element":"button","label":"Account","description":"\"Account\" button: runs close","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
+  {"id":"CTL-P001-083","page":"P001","file":"src/clubhouse/shell/SectionMenu.tsx","element":"button","label":"Account","description":"\"Account\" button: runs close","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
+  {"id":"CTL-P001-084","page":"P001","file":"src/clubhouse/shell/CoachHelmConsent.tsx","element":"Button","label":"Not now","description":"\"Not now\" button: runs onNotNow","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
+  {"id":"CTL-P001-085","page":"P001","file":"src/clubhouse/shell/CoachHelmConsent.tsx","element":"Button","label":"Allow","description":"\"Allow\" button: runs onAllow","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
+  {"id":"CTL-P001-086","page":"P001","file":"src/clubhouse/shell/CoachHelmConsent.tsx","element":"a","label":"Read the privacy policy","description":"\"Read the privacy policy\" link: goes to /privacy#ai","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, href"}
  ],
  "tombstones": [
   {"id":"CTL-P001-012","file":"src/clubhouse/shell/Bell.tsx","label":"Notifications {Mark all read|}","removedAt":"2026-12-13"},

@@ -195,7 +195,7 @@ export function StatsPlayer({
   const changeFilter = (next: ChFilter) => {
     if (isOffline()) {
       const words = changeWords(data.filter, next);
-      haptic('error');
+      haptic('warning');
       toast({ tone: 'error', title: words.offline, body: `Reconnect, then try again. ${words.still}`, code: 'CH-5901' });
       return;
     }
@@ -796,7 +796,6 @@ function FocusAreaSheet({ open, onClose, playerId, coachId, first }: { open: boo
     e?.preventDefault();
     setTouched(true);
     if (invalid) {
-      haptic('warning');
       document.getElementById('fa-title')?.focus();
       return;
     }

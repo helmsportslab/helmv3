@@ -238,9 +238,9 @@ describe('CH-13251 a failed answer', () => {
     expect(alert.textContent!.match(/Nothing was changed/g)).toHaveLength(1);
     expect(within(alert).queryByRole('button')).toBeNull();
   });
-  it('fires the error haptic once when it appears', () => {
+  it('is silent when it appears (an effect is not the coach’s write)', () => {
     show({ messages: coachAsked, error: ASK_ERRORS.rate });
-    expect(hapticSpy.mock.calls.filter((c) => c[0] === 'error')).toHaveLength(1);
+    expect(hapticSpy.mock.calls.filter((c) => c[0] === 'error')).toHaveLength(0);
   });
   it('CH-1905 offline: Try again is held and the line says why', () => {
     show({ messages: coachAsked, error: ASK_ERRORS.rate, offline: true });

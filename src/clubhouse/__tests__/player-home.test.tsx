@@ -497,11 +497,11 @@ describe('Player Home · the phone, the page’s own contracts', () => {
     expect(code('CH-2309')).not.toBeNull();
   });
 
-  it('21703 on the phone, Message coach gives the light tap', async () => {
+  it('21703 on the phone, Message coach is a link and is silent (Article XX)', async () => {
     const user = userEvent.setup();
     show();
     await user.click(screen.getByRole('link', { name: 'Message coach' }));
-    expect(hapticSpy.mock.calls).toEqual([['press']]);
+    expect(hapticSpy.mock.calls).toEqual([]);
   });
 });
 
