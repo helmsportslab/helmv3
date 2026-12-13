@@ -320,6 +320,11 @@
   /* MSG-106: a hairline ring and the shared bubblet drop, nothing lifted. */
   box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
   font: var(--ch-type-caption);
+  /* The line rides a fixed-size face, so it keeps the XXL cap the figures and bars keep (NA-9, --ch-type-k): on the
+     reading scale it grew to AX3 over a face that does not, and covered it (iPhone pass, 12 Dec 2026). The words are
+     part of the tile's name, so VoiceOver reads them at any size. */
+  font-size: calc(12 * var(--ch-type-k));
+  line-height: calc(16 * var(--ch-type-k));
   letter-spacing: var(--ch-track-12);
   color: var(--ch-inb-ink-2);
   transform: translateX(-12%);
@@ -866,6 +871,11 @@
   margin: 0;
   overflow: hidden;
   font: var(--ch-type-subhead);
+  /* Reading text, so it follows Text Size to AX3 with the title above it (NA-9, --ch-type-k-read); subhead alone stops
+     at XXL, and at the largest sizes the title drew at twice the body (iPhone pass, 12 Dec 2026). The role keeps its
+     weight, so Bold Text still steps it up. */
+  font-size: calc(15 * var(--ch-type-k-read));
+  line-height: calc(20 * var(--ch-type-k-read));
   color: var(--ch-text-secondary);
   white-space: pre-line;
   -webkit-box-orient: vertical;
@@ -876,6 +886,13 @@
   display: flex;
   gap: var(--ch-space-2);
   margin-top: var(--ch-space-1);
+}
+/* Acknowledge and Open draw at 30 points; under a finger their hit area reaches 44, as the small keys on Practice
+   (.ch-prc-gb__a) and the plan page (.ch-cpv) do. The iPhone pass measured both at 30. */
+[data-ch-ms-v2] .ch-ms-ack__acts .ch-btn--sm::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--ch-space-2) * -1) calc(var(--ch-space-1) * -1);
 }
 @media (forced-colors: active) {
   [data-ch-ms-v2] .ch-ms-ack {

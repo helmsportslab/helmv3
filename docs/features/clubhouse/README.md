@@ -49,3 +49,10 @@ Older plans and audits stay where they are; link them here when they matter.
   the green bar behind the status bar (now off in `GolfBridgeViewController`); the skip link's landmark is hidden on a
   phone (VoiceOver read it first on every page); the toast region is "Notifications" on a phone, not "Notifications
   alt+T"; the offline page (`public/offline.html`) moved from the Fairway palette to Clubhouse's.
+- 12 Dec 2026, second iPhone pass (every switcher screen, player and coach): Calendar's List with only earlier days says
+  "Nothing coming up" under its fold instead of a blank page (F22 kept); Messages' Acknowledge and Open reach 44 to a
+  finger, the acknowledgement body follows Text Size with its title (NA-9), and a pinned face's bubble keeps the XXL cap;
+  "Add to calendar app" is a calendar-sync glyph, not RSS; the CoachHelm hole's scenery is hidden from VoiceOver (seven
+  unnamed images); the Qualifiers filter sizes its options from their labels so "Concluded 2" fits at AX sizes. Open,
+  for the owner: past XXL, reading text outgrows the titles capped at XXL (NA-9); the bell's badge sits on the key's
+  corner, not the glyph's (R-4, finding 29); page heads differ between screens.

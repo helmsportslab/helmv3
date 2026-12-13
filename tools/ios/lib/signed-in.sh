@@ -6,7 +6,7 @@
 #
 # The server environment and demo sessions come from scripts/clubhouse/audit (signed-in.mjs, session.mjs): env files are
 # blanked, only staging keys reach the server, no password is typed, read or printed. A server already answering
-# on HELM_DEV_PORT is reused and left running. Output: .helm/ios-signed-in/ (report, shots, a11y).
+# on HELM_DEV_PORT is reused and left running. Output: .helm/ios-signed-in/<role>/ (report, shots, a11y).
 # shellcheck source=common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
@@ -22,9 +22,12 @@ case "$role" in player|coach) ;; *) die "--role must be player or coach" ;; esac
 
 PORT="${HELM_DEV_PORT:-3200}"
 BASE="http://127.0.0.1:$PORT"
-export HELM_OUT="$HELM_REPO/.helm/ios-signed-in"
-export HELM_BASELINES="${HELM_SIGNED_IN_BASELINES:-$HELM_REPO/ios/visual-baselines/signed-in}"
-export HELM_ROUTES_FILE="${HELM_SIGNED_IN_ROUTES:-$HELM_KIT_DIR/config/routes-signed-in.txt}"
+# Each role has its own screens, output and baselines.
+routes_default="$HELM_KIT_DIR/config/routes-signed-in.txt"
+[ "$role" = coach ] && routes_default="$HELM_KIT_DIR/config/routes-signed-in-coach.txt"
+export HELM_OUT="$HELM_REPO/.helm/ios-signed-in/$role"
+export HELM_BASELINES="${HELM_SIGNED_IN_BASELINES:-$HELM_REPO/ios/visual-baselines/signed-in/$role}"
+export HELM_ROUTES_FILE="${HELM_SIGNED_IN_ROUTES:-$routes_default}"
 export HELM_SERVER_URL="$BASE/golf/dashboard"
 SESSION="$HELM_REPO/.auth/ios-$role.json"
 RESULTS_FILE="$HELM_OUT/results.jsonl"

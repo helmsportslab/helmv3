@@ -46,13 +46,29 @@ import WebKit
             }
 
             let store = webView.configuration.websiteDataStore.httpCookieStore
-            let group = DispatchGroup()
-            for cookie in cookies {
-                group.enter()
-                store.setCookie(cookie) { group.leave() }
+            let load: () -> Void = { [weak webView] in _ = webView?.load(URLRequest(url: target)) }
+            guard cookieJSON != nil else {
+                load()
+                return
             }
-            group.notify(queue: .main) { [weak webView] in
-                webView?.load(URLRequest(url: target))
+            // The session handed in replaces whatever this Mac's server left in the app: a Supabase session spans
+            // several cookies, and a coach run's leftovers beside a player's session signed the player run in as the
+            // coach (iPhone pass, 12 Dec 2026). Only cookies for the local server are touched.
+            store.getAllCookies { existing in
+                let group = DispatchGroup()
+                for old in existing
+                where Self.localHosts.contains(old.domain.trimmingCharacters(in: CharacterSet(charactersIn: "."))) {
+                    group.enter()
+                    store.delete(old) { group.leave() }
+                }
+                group.notify(queue: .main) {
+                    let added = DispatchGroup()
+                    for cookie in cookies {
+                        added.enter()
+                        store.setCookie(cookie) { added.leave() }
+                    }
+                    added.notify(queue: .main, execute: load)
+                }
             }
         }
 

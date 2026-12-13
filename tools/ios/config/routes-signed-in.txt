@@ -1,8 +1,13 @@
-# Screens photographed signed in (helm-ios signed-in). One path per line: the screens people use most.
-# Each is shot in light and dark at two text sizes, and once per accessibility setting.
+# Player screens for `helm-ios signed-in` (the phone's section switcher, src/clubhouse/shell/nav.ts).
 /golf/dashboard
+/golf/dashboard/coachhelm
+/golf/dashboard/calendar
+/golf/dashboard/messages
+/golf/dashboard/team-hub
+/golf/dashboard/roster
+/golf/dashboard/qualifiers
 /golf/dashboard/rounds
 /golf/dashboard/stats
 /golf/dashboard/practice
-/golf/dashboard/calendar
-/golf/dashboard/messages
+/golf/dashboard/classes
+/golf/dashboard/settings
