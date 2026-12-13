@@ -21,15 +21,32 @@ while [ $# -gt 0 ]; do
 done
 LIB="$HELM_KIT_DIR/lib"
 
-run() { # run <script> [args]: continue after a failure so the report is complete
+results_count() { [ -f "$RESULTS_FILE" ] && wc -l < "$RESULTS_FILE" | tr -d ' ' || echo 0; }
+
+# run <script> [args]: continue after a failure so the report is complete. A script that stops with an error before
+# recording anything (a `set -e` exit, a `die`) is recorded as a fail under its own name, so it can't vanish from the
+# report and leave it reading PASS.
+run() {
   local s="$1"; shift
-  bash "$LIB/$s" "$@" || true
+  local before rc=0
+  before="$(results_count)"
+  bash "$LIB/$s" "$@" || rc=$?
+  if [ "$rc" -ne 0 ] && [ "$(results_count)" = "$before" ]; then
+    record "${s%.sh}" fail "stopped with exit code $rc before reporting a result (see the step log)"
+  fi
+  return 0
 }
+
+# Every stage the default loop runs reports under its own name. In --stage mode the report checks they all did: a
+# step that timed out, or a runner that was lost, leaves no result, and that is a fail, not a pass.
+STAGE_NAMES="lint build shots diff flows a11y"
 
 if [ -n "$STAGE" ]; then
   init_out
   # What the machine has as the stage starts: the evidence a starved runner otherwise takes with it.
   say "stage $STAGE: $(memory_pressure -Q 2>/dev/null | tail -1 || true)"
+  sim_u="$(sim_udid 2>/dev/null || true)"
+  [ -n "$sim_u" ] && say "stage $STAGE: simulator '$HELM_SIM_NAME' is '$(sim_state "$sim_u")'"
   built="$HELM_OUT/.build-ok"
   case "$STAGE" in
     lint)
@@ -42,10 +59,18 @@ if [ -n "$STAGE" ]; then
       fi
       reset_results
       run lint.sh; run review.sh ;;
-    build) bash "$LIB/build.sh" && touch "$built" || true ;;
+    build)
+      before="$(results_count)"; rc=0
+      bash "$LIB/build.sh" || rc=$?
+      if [ "$rc" -eq 0 ]; then touch "$built"
+      elif [ "$(results_count)" = "$before" ]; then record build fail "stopped with exit code $rc before reporting a result (see the step log)"; fi ;;
     shots|diff|flows|a11y)
       if [ -f "$built" ]; then run "$STAGE.sh"; else record "$STAGE" skip "build failed"; fi ;;
-    report) ;;
+    report)
+      for s in $STAGE_NAMES; do
+        jq -se --arg n "$s" 'any(.[]; .name == $n)' "$RESULTS_FILE" >/dev/null 2>&1 \
+          || record "$s" fail "no result: the step did not finish (it timed out, or the runner was lost)"
+      done ;;
     *) die "unknown stage: $STAGE (lint, build, shots, diff, flows, a11y or report)" ;;
   esac
   [ "$STAGE" = report ] || exit 0

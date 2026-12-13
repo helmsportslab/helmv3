@@ -38,7 +38,7 @@ helm-ios verify [--quick|--ci|--perf]    verify --ci --stage <lint|build|shots|d
 helm-ios release [--dry-run]        refuses without HELM_CONFIRM_RELEASE=yes
 ```
 
-Everything lands in `.helm/ios/`: `report.md`, `verify.json`, `shots/`, `diffs/`, logs, `.xcresult` bundles. CI runs `verify` one stage a step (`--stage`), each opening with the runner's free memory. A hosted runner that starves and drops off takes the whole job log with it, but the step list still shows which stage it died in.
+Everything lands in `.helm/ios/`: `report.md`, `verify.json`, `shots/`, `diffs/`, logs, `.xcresult` bundles. CI runs `verify` one stage a step (`--stage`), each opening with the runner's free memory. A hosted runner that starves and drops off takes the whole job log with it, but the step list still shows which stage it died in. Each stage also logs the simulator's state as it starts. A stage that stops before reporting is recorded as a fail with its exit code, and the report stage fails any stage that left no result (a step that timed out, or a lost runner), so a missing stage can't read as PASS. `sim_boot` fails unless the phone really is Booted: on 13 Dec 2026 a hosted runner's simulator was still Shut down after `bootstatus -b`.
 
 ### Screens, settings and the signed-in pass
 

@@ -87,13 +87,27 @@ sim_udid() {
     [.devices | to_entries | sort_by(.key)[] | select(.key|test("iOS")) | .value[] | select(.name==$n)] | last | .udid // empty'
 }
 
-# Boots (if needed), waits for readiness, prints the UDID.
+# A simulator's state by UDID: Booted, Shutdown, Booting, Shutting Down, or empty when it is gone.
+sim_state() {
+  xcrun simctl list devices -j 2>/dev/null | jq -r --arg u "$1" '[.devices[][] | select(.udid==$u) | .state] | first // empty'
+}
+
+# Boots (if needed), waits for readiness, prints the UDID. Fails unless the simulator really is Booted: on GitHub's
+# hosted Mac (13 Dec 2026) `bootstatus -b` returned with the phone still Shutdown, and the screenshot stage then
+# stopped at its first `simctl ui` without reporting anything.
 sim_boot() {
-  local u
+  local u state="" try
   u="$(sim_udid)"
   [ -n "$u" ] || die "no available simulator named '$HELM_SIM_NAME' (run: xcrun simctl list devices available)"
-  xcrun simctl bootstatus "$u" -b >/dev/null 2>&1 || true
-  printf '%s' "$u"
+  for try in 1 2 3; do
+    xcrun simctl bootstatus "$u" -b >/dev/null 2>&1 || true
+    state="$(sim_state "$u")"
+    if [ "$state" = Booted ]; then printf '%s' "$u"; return 0; fi
+    say "simulator '$HELM_SIM_NAME' is '${state:-missing}' after boot try $try; booting it again" >&2
+    xcrun simctl boot "$u" >/dev/null 2>&1 || true
+    sleep 5
+  done
+  die "simulator '$HELM_SIM_NAME' would not boot (state: '${state:-missing}'; $(memory_pressure -Q 2>/dev/null | tail -1 || echo 'memory unknown'))"
 }
 
 bundle_id() {
