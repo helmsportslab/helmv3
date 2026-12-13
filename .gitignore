@@ -99,6 +99,8 @@ helm-vid/
 !public/clubhouse/**/*.png
 # The app's splash images per native canvas palette (A15): scripts/native-canvas.mjs copies one set into Splash.imageset.
 !config/native-canvas/splash/*/*.png
+# The launch screen's Helm mark (LaunchScreen.storyboard, owner 2026-12-13).
+!ios/App/App/Assets.xcassets/LaunchMark.imageset/*.png
 # QA visual audit packs (labeled screenshots + manifests).
 #
 # This read `!docs/qa/**/*.png` until 2026-08-31 — a blanket re-inclusion of
