@@ -16,16 +16,16 @@
         "value": 0
       },
       "shadow": {
-        "kind": "layer-color",
-        "opacity": 1.0
+        "kind": "neutral",
+        "opacity": 0.35
       },
       "layers": [
         {
           "name": "03-boat",
           "image-name": "03-boat.png",
-          "glass": true,
+          "glass": false,
           "fill": {
-            "solid": "display-p3:0.04314,0.47843,0.24314,1.00000"
+            "solid": "display-p3:0.02353,0.46275,0.24706,1.00000"
           }
         }
       ]
@@ -40,24 +40,19 @@
         "value": 0
       },
       "shadow": {
-        "kind": "layer-color",
-        "opacity": 1.0
+        "kind": "neutral",
+        "opacity": 0.35
       },
       "layers": [
         {
           "name": "02-wheel",
           "image-name": "02-wheel.png",
-          "glass": true,
+          "glass": false,
           "fill": {
-            "solid": "display-p3:0.04314,0.47843,0.24314,1.00000"
+            "solid": "display-p3:0.02353,0.46275,0.24706,1.00000"
           }
         }
-      ],
-      "refractivity": {
-        "enabled": true,
-        "strength": 0.25,
-        "depth": 0.5
-      }
+      ]
     },
     {
       "name": "Disc",
@@ -70,13 +65,13 @@
       },
       "shadow": {
         "kind": "neutral",
-        "opacity": 1.0
+        "opacity": 0.35
       },
       "layers": [
         {
           "name": "01-disc",
           "image-name": "01-disc.png",
-          "glass": true,
+          "glass": false,
           "fill": {
             "solid": "display-p3:1.00000,1.00000,1.00000,1.00000"
           }
@@ -102,7 +97,7 @@
           "glass": false,
           "opacity": 1.0,
           "fill": {
-            "solid": "display-p3:0.16000,0.22000,0.12000,1.00000"
+            "solid": "display-p3:0,0,0,1.00000"
           }
         }
       ]
