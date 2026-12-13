@@ -45,6 +45,8 @@ if [ -n "$STAGE" ]; then
   init_out
   # What the machine has as the stage starts: the evidence a starved runner otherwise takes with it.
   say "stage $STAGE: $(memory_pressure -Q 2>/dev/null | tail -1 || true)"
+  case "$STAGE" in shots|diff|flows|a11y) ci_free_memory ;; esac
+  ci_memory_report
   # Not in the report stage: after a stage is killed the simulator service can stop answering, and the report must
   # still be written (run 49074689839 overran its report step and left no report).
   if [ "$STAGE" != report ]; then

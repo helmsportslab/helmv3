@@ -82,9 +82,53 @@ have() { command -v "$1" >/dev/null 2>&1; }
 # Simulator helpers ---------------------------------------------------------
 
 # Newest available simulator with the configured name.
-# bounded <seconds> <command...>: runs the command and ends it with SIGALRM (exit 142) if it is still going after
-# <seconds>. A pending alarm survives exec, so this works for any program; macOS has no `timeout` of its own.
-bounded() { local s="$1"; shift; perl -e 'alarm shift @ARGV; exec @ARGV or die "bounded: $ARGV[0]: $!\n"' "$s" "$@"; }
+# bounded <seconds> <command...>: runs the command in its own process group and, if it is still going after
+# <seconds>, kills the whole group with SIGKILL and returns 142. macOS has no `timeout` of its own. An earlier version
+# only sent SIGALRM, and on 13 Dec 2026 (run 49084229846) a `simctl list` outlived it and took the step to its limit;
+# SIGKILL cannot be ignored, and killing the group also ends children that would hold an output pipe open.
+# Ctrl-C or TERM to the caller is passed on to the group.
+bounded() {
+  local s="$1"; shift
+  perl -e '
+    my $t = shift @ARGV;
+    my $pid = fork() // die "bounded: fork: $!\n";
+    if ($pid == 0) { setpgrp(0, 0); exec @ARGV or do { print STDERR "bounded: $ARGV[0]: $!\n"; exit 127 } }
+    for my $sig (qw(INT TERM HUP)) { $SIG{$sig} = sub { kill "KILL", -$pid; exit 130 } }
+    $SIG{ALRM} = sub { kill "KILL", -$pid; waitpid($pid, 0); exit 142 };
+    alarm $t;
+    waitpid($pid, 0);
+    exit(($? & 127) ? 128 + ($? & 127) : $? >> 8);
+  ' "$s" "$@"
+}
+
+# CI only (GitHub sets CI=true): what is using the runner's memory, printed as a stage starts. The 13 Dec runs went
+# from 77% free before the build to 28-33% after it, and the simulator service then stopped answering.
+ci_memory_report() {
+  [ "${CI:-}" = true ] || return 0
+  say "memory: $(memory_pressure -Q 2>/dev/null | tail -1 || echo unknown); largest processes:"
+  ps -axo rss=,comm= 2>/dev/null | sort -nr | head -8 | awk '{ $1 = sprintf("%6.0f MB", $1 / 1024); print "  " $0 }' || true
+}
+
+# CI only: hand back what the build left running before a stage that needs the simulator. Xcode's build service,
+# SourceKit and the compilers stay resident after `xcodebuild` returns; the next xcodebuild starts its own. `purge`
+# drops the file cache (passwordless sudo on GitHub's runners; skipped without it).
+ci_free_memory() {
+  [ "${CI:-}" = true ] || return 0
+  local p
+  for p in XCBBuildService SWBBuildService SourceKitService swift-frontend clang ibtoold; do
+    pkill -9 -x "$p" 2>/dev/null || true
+  done
+  sudo -n purge 2>/dev/null || true
+}
+
+# CI only: restart a simulator service that has stopped answering. It is relaunched on the next simctl call. Not done
+# on a person's Mac, where it would also stop their own simulators.
+ci_restart_sim_service() {
+  [ "${CI:-}" = true ] || return 0
+  say "restarting the simulator service" >&2
+  killall -9 com.apple.CoreSimulator.CoreSimulatorService 2>/dev/null || true
+  sleep 5
+}
 
 # Up to SIM_LIST_TRIES (default 3) tries of HELM_SIM_LIST_WAIT (default 60) seconds each: right after a build, on a runner with little memory left, one
 # `simctl list` took longer than 30 s (run 49081369994) and the stage reported a missing simulator that was there.
@@ -99,6 +143,7 @@ sim_udid() {
       return 0
     fi
     say "the simulator service did not answer 'simctl list' (try $try)" >&2
+    [ "$try" -lt "${SIM_LIST_TRIES:-3}" ] && ci_restart_sim_service
   done
   return 1
 }

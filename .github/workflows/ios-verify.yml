@@ -42,6 +42,11 @@ jobs:
       - name: Tools
         run: brew install jq swiftlint xcbeautify maestro
 
+      # The standard macOS runner has 7 GB of memory; after the build the simulator service ran out of room (13 Dec
+      # runs 49081369994 and 49084229846). Spotlight indexing the checkout and the build output only adds to that.
+      - name: Quiet the runner
+        run: sudo mdutil -a -i off || true
+
       - name: Dependencies
         run: npm ci
 
