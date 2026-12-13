@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { refetchMyClassDay, useMyClassDay } from '../../lib/use-class-day';
 import { classLabel } from '../../data/class-status';
-import { haptic } from '../../lib/haptics';
 import { normalise, useAction } from '../../lib/use-action';
 import { useChClock } from '../../lib/use-clock';
 import { Button } from '../../ui/Button';
@@ -104,7 +103,6 @@ export function ClassStatusPanel({
   const sendNow = async () => {
     const r = await deliver.run();
     if (!r.success) return;
-    haptic('success');
     setDelivered(true);
     await refetchMyClassDay();
   };
@@ -140,7 +138,6 @@ export function ClassStatusPanel({
   const mark = async (choice: NoClassChoice) => {
     const r = await noClass.run(choice);
     if (!r.success) return;
-    haptic('success');
     setSheet(false);
     // "Anything waiting arrives now."
     void writes.deliverNow();

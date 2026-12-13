@@ -2,7 +2,6 @@
 
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { UseCoachHelmChatResult } from '@/hooks/coachhelm/useCoachHelmChat';
-import { haptic } from '../../lib/haptics';
 import { useChPhone } from '../../lib/use-phone';
 import { Keys } from '../command/Keys';
 import { useCommandDesktop } from '../command/palette-open';
@@ -131,7 +130,6 @@ export function HelmKey() {
         onFocus={warm}
         onPointerDown={warm}
         onClick={() => {
-          haptic('press');
           // MO-1-3: opening on the empty start, the phone's keyboard rises in this gesture: iOS only raises it for a focus made
           // inside the tap, and the composer may not be mounted yet, so a field the key owns takes it and hands it on.
           if (phone && !open && !session?.messages.length) keyRef.current?.querySelector<HTMLInputElement>('.ch-qc-kbd')?.focus({ preventScroll: true });

@@ -30,7 +30,6 @@ export function LeaveGroupModal({ api, conv, open, onClose, onLeft }: { api: ChM
           </Button>
           <Button data-ctl="CTL-P007-059"
             variant="danger"
-            feel="warning"
             busy={busy}
             onClick={async () => {
               setBusy(true);
@@ -68,7 +67,6 @@ export function DeleteConversationModal({ api, conv, open, onClose, onDeleted }:
           </Button>
           <Button data-ctl="CTL-P007-061"
             variant="danger"
-            feel="warning"
             busy={busy}
             onClick={async () => {
               setBusy(true);
@@ -112,7 +110,6 @@ export function RemoveMemberModal({ api, conv, member, onClose }: { api: ChMessa
           </Button>
           <Button data-ctl="CTL-P007-063"
             variant="danger"
-            feel="warning"
             busy={busy}
             disabled={!api.removeMember}
             onClick={async () => {

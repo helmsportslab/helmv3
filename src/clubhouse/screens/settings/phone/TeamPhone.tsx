@@ -1,7 +1,6 @@
 'use client';
 
 import { useId, useRef, useState } from 'react';
-import { haptic } from '../../../lib/haptics';
 import {
   HANDICAP_OPTIONS,
   hoursLabel,
@@ -309,10 +308,7 @@ function RemindersPhone({ reminders, writes }: { reminders: ChReminders; writes:
     const next = { ...r, enabled };
     const problem = remindersProblem(next);
     setRefused(problem);
-    if (problem) {
-      haptic('warning');
-      return;
-    }
+    if (problem) return;
     void save.run({
       key: 'enabled',
       apply: () => setR(next),

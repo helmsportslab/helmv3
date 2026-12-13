@@ -14,6 +14,7 @@ vi.mock('../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSe
 // The live save writes the account's metadata through Supabase; every test here hands the provider its own `save`.
 vi.mock('@/lib/supabase/client', () => ({ createClient: vi.fn(() => ({ auth: { updateUser: vi.fn(async () => ({ error: null })) } })) }));
 
+import { haptic } from '../../lib/haptics';
 import { CoachHelmConsentProvider } from '../CoachHelmConsent';
 import { PrivacyCard } from '../../screens/settings/Account';
 import { PrivacyGroup } from '../../screens/settings/phone/AccountPhone';
@@ -159,9 +160,12 @@ describe('the consent sheet', () => {
     await pressInSheet('Allow');
     expect(sheet()).not.toBeNull();
     expect(sheet()!.textContent).toMatch(/Your choice wasn’t saved/);
+    // A write the person made that failed is an error, not a warning (UI Constitution Article XX).
+    expect(vi.mocked(haptic)).toHaveBeenLastCalledWith('error');
     expect(answers()).toBe('');
     await pressInSheet('Allow');
     expect(answers()).toBe('true');
+    expect(vi.mocked(haptic)).toHaveBeenLastCalledWith('success');
   });
 
   it('a stored grant asks nothing', async () => {

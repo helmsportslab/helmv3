@@ -92,13 +92,13 @@ afterEach(() => {
 });
 
 describe('130702 writes refuse offline, before anything is sent', () => {
-  it('130702 Assign as focus: the toast names what did not happen, the error haptic fires, nothing is sent, and Retry sends it once the browser is back', async () => {
+  it('130702 Assign as focus: the toast names what did not happen, the warning haptic fires, nothing is sent, and Retry sends it once the browser is back', async () => {
     const u = userEvent.setup();
     const w = show();
     setOnline(false);
     await u.click(screen.getByRole('button', { name: 'Assign as focus' }));
     await expectCode('CH-1903', /Couldn’t assign the focus to Jonah: you’re offline/);
-    expect(hapticSpy).toHaveBeenCalledWith('error');
+    expect(hapticSpy).toHaveBeenCalledWith('warning');
     expect(w.assign).not.toHaveBeenCalled();
     expect(code('CH-13601')).toBeNull();
     setOnline(true);
@@ -107,13 +107,13 @@ describe('130702 writes refuse offline, before anything is sent', () => {
     expect(w.assign).toHaveBeenCalledTimes(1);
   });
 
-  it('130702 Dismiss: the warning haptic has already fired when the refusal comes, then the error; nothing is sent and the read stays', async () => {
+  it('130702 Dismiss: the refusal is the one warning (none before the write); nothing is sent and the read stays', async () => {
     const u = userEvent.setup();
     const w = show();
     setOnline(false);
     await u.click(screen.getByRole('button', { name: 'Dismiss' }));
     await expectCode('CH-1903', /Couldn’t dismiss the insight: you’re offline/);
-    expect(hapticSpy.mock.calls.map((c) => c[0]).filter((k) => k === 'warning' || k === 'error')).toEqual(['warning', 'error']);
+    expect(hapticSpy.mock.calls.map((c) => c[0]).filter((k) => k === 'warning' || k === 'error')).toEqual(['warning']);
     expect(w.dismiss).not.toHaveBeenCalled();
     expect(code('CH-13901')).toBeNull();
     expect(screen.getByRole('button', { name: 'Assign as focus' })).toBeTruthy();

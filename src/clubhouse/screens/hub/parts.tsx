@@ -51,10 +51,7 @@ export function ReplyChoices({ r, mine, pending, onReply }: {
         </span>
       ) : (
         // An explicit name, so VoiceOver says which event (a sr-only span's leading space is dropped).
-        <Button data-ctl="CTL-P010-007" size="sm" variant="secondary" aria={{ label: `Accept ${r.title}` }} onClick={() => {
-          haptic('select');
-          void save.run(r, 'accepted');
-        }}>
+        <Button data-ctl="CTL-P010-007" size="sm" variant="secondary" aria={{ label: `Accept ${r.title}` }} onClick={() => void save.run(r, 'accepted')}>
           Accept
         </Button>
       )}

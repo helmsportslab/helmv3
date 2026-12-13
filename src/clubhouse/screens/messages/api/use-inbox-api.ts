@@ -48,13 +48,11 @@ export function useInboxApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'pins' | '
         if (!read) {
           // Nothing to write: the mark is this device's own (marked-unread.ts).
           mark(id, true);
-          haptic('success');
           return true;
         }
         const had = convs.find((c) => c.id === id)?.unread ?? 0;
         if (!had) {
           mark(id, false);
-          haptic('success');
           return true;
         }
         const ok = await attempt('markRead', { failed: "Couldn’t mark the conversation read", hint: 'It still shows as unread. Try again in a moment.', code: 'CH-7026' }, async () => {

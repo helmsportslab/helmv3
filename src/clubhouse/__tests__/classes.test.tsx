@@ -1352,7 +1352,7 @@ describe('Classes, the redesigned screens: removing a class, sections that fail,
     expect(names()).toContain('Probability and Statistics');
   });
 
-  it('120901 a class that is removed leaves the deck, says "STAT 201 removed" once, and lands with one success tap', async () => {
+  it('120901 a class that is removed leaves the deck, says "STAT 201 removed" once, and lands with one warning tap (a confirmed destructive write, Article XX)', async () => {
     const user = userEvent.setup();
     const w = show();
     const q = await askRemove(user);
@@ -1361,7 +1361,7 @@ describe('Classes, the redesigned screens: removing a class, sections that fail,
     expect(await screen.findByText('STAT 201 removed')).toBeTruthy();
     expect(w.remove).toHaveBeenCalledTimes(1);
     expect(names()).not.toContain('Probability and Statistics');
-    expect(hapticSpy.mock.calls.filter((c) => c[0] === 'success')).toHaveLength(1);
+    expect(hapticSpy.mock.calls.filter((c) => c[0] === 'warning')).toHaveLength(1);
   });
 
   it('CH-12003 a removal that fails says so, keeps the class and the question, and Retry on the notice removes it', async () => {
@@ -1549,7 +1549,7 @@ describe('Classes, delete all', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('CH-12503 a yes deletes every class in one write, leaves the first-run page, says so, and the confirm itself is silent (the warning came before the question)', async () => {
+  it('CH-12503 a yes deletes every class in one write, leaves the first-run page, says so, and the one haptic is the warning as the write lands (the question opened silently)', async () => {
     const user = userEvent.setup();
     const w = show();
     await user.click(deleteAll());
@@ -1559,7 +1559,7 @@ describe('Classes, delete all', () => {
     expect([...w.removeAll.mock.calls[0]![0]].sort()).toEqual(ALL_IDS);
     await expectCode('CH-12301');
     expect(await screen.findByText('All 5 classes deleted')).toBeTruthy();
-    expect(hapticSpy.mock.calls.map((c) => c[0])).toEqual(['success']);
+    expect(hapticSpy.mock.calls.map((c) => c[0])).toEqual(['warning']);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(more()).toBeNull();
   });

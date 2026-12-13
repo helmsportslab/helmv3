@@ -68,7 +68,7 @@ describe('Calendar · links · CH-6504 CH-6013 New link (D3)', () => {
     const question = within(row).getByRole('group', { name: 'Make a new Team schedule link?' });
     expect(code('CH-6504')).toBe(question);
     expect(question.textContent).toMatch(/current link stops working right away/);
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     expect(feeds.regenerateCalendarFeed).not.toHaveBeenCalled();
 
     // Keep link closes the question and changes nothing; focus started on it, so Enter never confirms by accident.
@@ -90,7 +90,7 @@ describe('Calendar · links · CH-6504 CH-6013 New link (D3)', () => {
     expect(feeds.regenerateCalendarFeed).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(row.querySelector('code')?.textContent).toBe('webcal://helm.test/api/calendar/feeds/new-team'));
     expect(await screen.findByText('New Team schedule link ready')).toBeTruthy();
-    expect(hapticSpy).toHaveBeenCalledWith('success');
+    expect(hapticSpy).toHaveBeenCalledWith('warning');
     // The other link is untouched.
     expect((await rowOf('My schedule')).querySelector('code')?.textContent).toBe('webcal://helm.test/api/calendar/feeds/old-mine');
     expect(feeds.regenerateCalendarFeed).not.toHaveBeenCalledWith('personal');

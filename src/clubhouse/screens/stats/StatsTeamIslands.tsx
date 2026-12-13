@@ -142,7 +142,7 @@ export function StatsTeamFrame({
     if (isOffline()) {
       // CH-4901: nothing is requested while offline, and the control stays where it is.
       const words = changeWords(current, next);
-      haptic('error');
+      haptic('warning');
       toast({ tone: 'error', title: words.offline, body: `Reconnect, then try again. ${words.still}`, code: 'CH-4901' });
       return;
     }

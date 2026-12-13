@@ -215,11 +215,6 @@ export function ImportSchedule({
     const t = window.setTimeout(() => setShown((n) => n + 1), ROW_BEAT_MS);
     return () => window.clearTimeout(t);
   }, [step, shown, rows.length, reduced]);
-  // One success tick when the imported classes are on the calendar.
-  const synced = imported != null && imported.classes.length > 0 && syncState === 'ok';
-  useEffect(() => {
-    if (synced) haptic('success');
-  }, [synced]);
 
   const done = imported != null;
   const title = done ? (imported.classes.length ? 'Schedule imported' : 'Nothing new to import') : step === 'review' ? 'Review your schedule' : 'Import schedule';
@@ -251,7 +246,7 @@ export function ImportSchedule({
             </Button>
           ) : step === 'review' ? (
             <>
-              <Button data-ctl="CTL-P012-036" variant="ghost" feel={askFirst ? 'warning' : null} onClick={() => (askFirst ? setRestarting(true) : startOver())}>
+              <Button data-ctl="CTL-P012-036" variant="ghost" onClick={() => (askFirst ? setRestarting(true) : startOver())}>
                 Start over
               </Button>
               <Button data-ctl="CTL-P012-037" variant="primary" leftIcon={Check} busy={importing} disabled={!rows.length} onClick={() => void onImport(rows)}>
@@ -493,7 +488,7 @@ export function ImportSchedule({
               Keep reviewing
             </Button>
             {/* The warning came with the question (D-70): the yes is silent, and the result answers. */}
-            <Button data-ctl="CTL-P012-045" variant="danger" feel={null} onClick={startOver}>
+            <Button data-ctl="CTL-P012-045" variant="danger" feel="warning" onClick={startOver}>
               Start over
             </Button>
           </>

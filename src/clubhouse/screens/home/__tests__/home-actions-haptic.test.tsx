@@ -16,7 +16,7 @@ beforeEach(() => haptic.mockReset());
 
 describe('Home’s two actions and the haptic grammar (21703)', () => {
   for (const phone of [true, false]) {
-    it(`${phone ? 'phone' : 'desk'}: Message team is silent, New event taps`, () => {
+    it(`${phone ? 'phone' : 'desk'}: Message team and New event are links: both silent (Article XX)`, () => {
       render(<HomeActions teamChatId="c1" phone={phone} />);
       const message = screen.getByRole('link', { name: 'Message team' });
       message.addEventListener('click', (e) => e.preventDefault());
@@ -25,7 +25,7 @@ describe('Home’s two actions and the haptic grammar (21703)', () => {
       const create = screen.getByRole('link', { name: /New event/ });
       create.addEventListener('click', (e) => e.preventDefault());
       fireEvent.click(create);
-      expect(haptic).toHaveBeenCalledWith('press');
+      expect(haptic).not.toHaveBeenCalled();
     });
   }
 });

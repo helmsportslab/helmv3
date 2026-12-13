@@ -400,7 +400,7 @@ export function RoundEditor({
             <Button data-ctl="CTL-P006-062" variant="ghost" onClick={() => setDiscard(null)}>
               Keep editing
             </Button>
-            <Button data-ctl="CTL-P006-063" variant="danger" onClick={() => discard?.()}>
+            <Button data-ctl="CTL-P006-063" variant="danger" feel="warning" onClick={() => discard?.()}>
               Discard
             </Button>
           </>

@@ -66,7 +66,7 @@ function useRecheckReads({ players, writes = LIVE_RECHECK_WRITES }: { players: n
     if (inFlight.current) return;
     chTrail('action coachhelm.recheck');
     if (isOffline()) {
-      haptic('error');
+      haptic('warning');
       setState({ kind: 'failed', line: 'Couldn’t re-check the reads: you’re offline. Reconnect, then try again. Nothing was changed.' });
       return;
     }

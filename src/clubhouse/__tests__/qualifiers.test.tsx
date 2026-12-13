@@ -989,7 +989,7 @@ describe('Qualifiers · one qualifier', () => {
     const writes = fakeWrites({ setStatus: vi.fn(fail) });
     wrap(<QualifierDetail data={detail()} writes={writes} live={false} />);
     await user.click(screen.getByRole('button', { name: 'Close qualifier' }));
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     await expectCode('CH-09501', /including rounds already started/);
     await user.click(within(code('CH-09501') as HTMLElement).getByRole('button', { name: 'Close qualifier' }));
     await expectCode('CH-09003', /Couldn’t close Pinehurst qualifier/);
@@ -1071,7 +1071,7 @@ describe('Qualifiers · one qualifier', () => {
     await user.click(open);
     expect(open.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('table', { name: /Round 1 scorecard/ })).toBeTruthy();
-    expect(hapticSpy).toHaveBeenCalledWith('select');
+    expect(hapticSpy).not.toHaveBeenCalledWith('select');
     unmount();
     wrap(<QualifierDetail data={detail('live', 'player')} writes={fakeWrites()} live={false} />);
     expect(screen.queryByRole('button', { name: 'Show Sofia Alvarez’s scorecards' })).toBeNull();
@@ -2597,12 +2597,12 @@ describe('Qualifiers · Manage selections', () => {
     expect((screen.getByRole('button', { name: 'Confirm squad' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('CH-09503 CH-09703 CH-09005 starting asks first with the warning tap, steps to closed one step at a time, and a refusal says so', async () => {
+  it('CH-09503 CH-09703 CH-09005 starting asks first, silently, steps to closed one step at a time, and a refusal says so', async () => {
     const user = userEvent.setup();
     const w = selWrites({ advance: vi.fn(async () => ({ success: false, error: 'The squad moved on since this page loaded. Reload to see where it stands.' })) });
     wrap(<QualifierSelection data={previewSelection('standings')} writes={w} />);
     await user.click(open('Start selecting'));
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     await expectCode('CH-09503', /can’t be undone/);
     await user.click(inDialog('CH-09503', 'Start selecting'));
     await expectCode('CH-09005', /Couldn’t start selecting.*moved on/);
@@ -3486,12 +3486,14 @@ describe('Qualifiers · every write', () => {
     view.unmount();
   });
 
-  it('90901 every write that lands says what landed in a toast and fires the success haptic', async () => {
+  /** A confirmed destructive write (closing the qualifier, removing a pick) lands with the warning (Article XX). */
+  const DESTRUCTIVE = new Set(['close', 'remove a pick']);
+  it('90901 every write that lands says what landed in a toast and fires the success haptic (the warning for a destructive one)', async () => {
     for (const sc of scenarios) {
       hapticSpy.mockClear();
       const { view } = await drive(sc);
       await screen.findByText(sc.done);
-      expect([sc.name, hapticSpy.mock.calls.some(([kind]) => kind === 'success'), hapticSpy.mock.calls.some(([kind]) => kind === 'error')]).toEqual([sc.name, true, false]);
+      expect([sc.name, hapticSpy.mock.calls.some(([kind]) => kind === (DESTRUCTIVE.has(sc.name) ? 'warning' : 'success')), hapticSpy.mock.calls.some(([kind]) => kind === 'error')]).toEqual([sc.name, true, false]);
       view.unmount();
     }
   });
@@ -3540,7 +3542,7 @@ describe('Qualifiers · every write', () => {
     }
   });
 
-  it('90702 offline, no write is sent: the shell’s offline toast names what did not happen, the error haptic fires, and nothing moves on', async () => {
+  it('90702 offline, no write is sent: the shell’s offline toast names what did not happen, the warning haptic fires, and nothing moves on', async () => {
     const offline = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
     try {
       for (const sc of scenarios) {
@@ -3548,7 +3550,7 @@ describe('Qualifiers · every write', () => {
         clearNav();
         const { c, view } = await drive(sc);
         await expectCode('CH-1903', new RegExp(`^${sc.failed}: you’re offline`));
-        expect([sc.name, sc.write(c).mock.calls.length, hapticSpy.mock.calls.some(([kind]) => kind === 'error')]).toEqual([sc.name, 0, true]);
+        expect([sc.name, sc.write(c).mock.calls.length, hapticSpy.mock.calls.some(([kind]) => kind === 'warning')]).toEqual([sc.name, 0, true]);
         expect([sc.name, router.push.mock.calls.length, router.replace.mock.calls.length, router.refresh.mock.calls.length]).toEqual([sc.name, 0, 0, 0]);
         view.unmount();
       }

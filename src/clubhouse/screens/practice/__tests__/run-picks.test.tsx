@@ -102,7 +102,8 @@ describe('PRAC-5: a score saved with no signal is kept on this phone and sent wh
     // Each carries when it was kept, so the server refuses one older than a score entered since.
     expect(record.mock.calls.map((c) => (c[0] as { keptAt: number }).keptAt)).toEqual([now - 2000, now - 1000]);
     expect(readKept(key)).toEqual([]);
-    expect(haptic.mock.calls.filter((c) => c[0] === 'success')).toHaveLength(1);
+    // A background send lands silently: the tap that kept the scores already happened (Article XX).
+    expect(haptic.mock.calls.filter((c) => c[0] === 'success')).toHaveLength(0);
     onLine.mockRestore();
   });
 });

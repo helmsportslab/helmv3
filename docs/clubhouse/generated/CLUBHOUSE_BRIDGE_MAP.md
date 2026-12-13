@@ -378,7 +378,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 20701 | CH-2970 | 07 Network / offline | `THE_SHEET_IS_OPEN_WHILE_OFFLINE` | implemented | The sheet is open while offline |
 | 20801 | — | 08 Permission / authorization | `ROLE_PICKS_THE_HOME` | implemented | /golf/dashboard hands a coach with the Clubhouse flag on Coach Home and a player with it on Player Home, and everyone else the existing GolfHelm dashboard; a session holding both profiles is treated as a coach, no session is sent to sign in, and a session with neither profile to sign up. |
 | 20802 | — | 08 Permission / authorization | `TEAM_COMES_FROM_THE_SESSION` | implemented | The team Home reads is the coach's active team or the player's own active membership, taken from the session and never from the address; with no team nothing is read and the no-team page shows (CH-2307, CH-2313), and a player membership read that fails is the error page with Try again, never the no-team page. |
-| 20803 | — | 08 Permission / authorization | `PLAYER_READS_ONLY_OWN_ROUNDS` | implemented | Player Home asks only for the signed-in player's own rounds (golf_rounds filtered to their player id) and their own player row, reads no roster or teammate's figures, and sets the player against D1 benchmarks, never against teammates; the asks in "From your coach" are the player's own, read through Team Hub's player functions for the signed-in player (HOME-6); the posts to acknowledge are every post addressed to them that still waits on their acknowledgement, however old (src/clubhouse/data/owed-acks.ts, on the player's own client: RLS shows only their posts and their own acknowledgements), the same posts Team Hub's queue and Messages' acknowledgement card ask for. |
+| 20803 | — | 08 Permission / authorization | `PLAYER_READS_ONLY_OWN_ROUNDS` | implemented | Player Home asks only for the signed-in player's own rounds (golf_rounds filtered to their player id) and their own player row, reads no roster or teammate's figures, and sets the player against D1 benchmarks, never against teammates; the asks in "From your coach" are the player's own, read through Team Hub's player functions for the signed-in player (HOME-6). |
 | 20804 | — | 08 Permission / authorization | `PLAYER_WEEK_NAMES_NO_ONE` | implemented | A player's week never names another player: loadHomeWeek is given no names, so an event reads at most a count (Green 2 · 2 players, First tee 8:42 · 1 of 2 accepted), and no teammate's name or id is in what the page receives. |
 | 20805 | — | 08 Permission / authorization | `MESSAGE_COACH_FINDS_THE_TEAMS_COACH` | implemented | Message coach opens Messages on ?user=<the coach's user id>: the coach who created the team (golf_teams.created_by is a golf_coaches.id) if they have an account, else a coach of the organisation who has one (the query sets no order, so which one is not fixed), else plain Messages; Messages itself opens the thread only for someone in the team directory (CH-7001, 70801). |
 | 20806 | — | 08 Permission / authorization | `CONTROLS_STAY_WITH_THEIR_ROLE` | implemented | Home draws its own role's controls only: Player Home has no Message team, New event or N shortcut, no Plan, Add event or quick event types, no leaderboard and no link to another player's stats or thread, and Coach Home has no Message coach, New round or countdown; the "not accepted" line and Nudge on Up next are the coach's (HOME-2). |
@@ -863,7 +863,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 61608 | CH-6607 | 16 Micro animation | `PRACTICE_HOURS_A_CHANGE_TO_HOW_AN` | implemented | Practice hours: a change to how an event counts clears or moves a warning (MO-17) |
 | 61701 | CH-6701 | 17 Haptic | `OPENING_AN_EVENT_A_DAY_OR_A` | implemented | Opening a day from the week header or choosing a List row; changing view, week or players; each Find a time step (opening an event is a plain navigation tap and is silent, D-70) |
 | 61702 | CH-6702 | 17 Haptic | `A_FORM_WITH_A_PROBLEM_OR_CLOSING` | implemented | A form with a problem, or closing the editor with changes |
-| 61703 | CH-6703 | 17 Haptic | `A_LINK_IS_COPIED` | implemented | A link is copied |
+| 61703 | CH-6703 | 17 Haptic | `A_LINK_IS_COPIED` | reserved | A link is copied |
 | 61801 | CH-6801 | 18 Accessibility | `EACH_EVENT_IS_A_BUTTON_NAMED_WITH` | implemented | Each event is a button named with its title and time, and "schedule overlap" when it has one; each day header opens the day |
 | 61802 | CH-6802 | 18 Accessibility | `THE_DETAIL_PANEL_IS_A_POLITE_LIVE` | implemented | The detail panel is a polite live region; form errors are tied to their field |
 | 61803 | CH-6803 | 18 Accessibility | `CHANGING_THE_PLAYER_FILTER_IS_ANNOUNCED` | implemented | Changing the player filter is announced ("Showing 2 players") |
@@ -1152,7 +1152,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 81701 | CH-8701 | 17 Haptic | `PICKING_A_SECTION_FLIPPING_A_SWITCH_CHOOSING` | implemented | Picking a section, flipping a switch, choosing a segment, each slider step |
 | 81702 | CH-8702 | 17 Haptic | `A_SAVE_LANDS` | implemented | A Save changes that lands |
 | 81703 | CH-8703 | 17 Haptic | `A_SAVE_FAILS_OR_A_PHOTO_IS` | implemented | A save fails or a photo is rejected |
-| 81704 | CH-8704 | 17 Haptic | `OPENING_DELETE_ACCOUNT_OR_PRESSING_UPDATE_PASSWORD` | implemented | Opening Delete account, or pressing Update password with a problem |
+| 81704 | CH-8704 | 17 Haptic | `OPENING_DELETE_ACCOUNT_OR_PRESSING_UPDATE_PASSWORD` | reserved | Opening Delete account, or pressing Update password with a problem |
 | 81705 | CH-8705 | 17 Haptic | `COPYING_THE_INVITE_CODE_OR_LINK` | implemented | Copying the team code or invite link |
 | 81706 | CH-8706 | 17 Haptic | `PRESSING_A_PRIMARY_BUTTON` | implemented | Pressing a primary button (Save changes) |
 | 81707 | CH-8707 | 17 Haptic | `TURNING_HAPTICS_BACK_ON` | implemented | Turning Haptics back on |
@@ -1641,7 +1641,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 111706 | CH-11706 | 17 Haptic | `GOING_TO_ANOTHER_HOLE` | implemented | Going to another hole |
 | 111707 | CH-11707 | 17 Haptic | `UNDO_DELETE_SHOT_DISCARD_ROUND_LEAVE_WITHOUT` | implemented | Undo, Delete shot, Discard round, Leave without it |
 | 111708 | CH-11708 | 17 Haptic | `THE_SECOND_TAP_OF_A_DISCARD_IN` | implemented | The second tap of a discard in round entry: the saved shots, the round already in progress, or the closed-qualifier round |
-| 111709 | CH-11709 | 17 Haptic | `A_FAILURE_APPEARS_IN_ROUND_ENTRY_AN` | implemented | A failure appears in round entry: an inline line, a toast or a banner (CH-11008 to CH-11013, CH-11902) |
+| 111709 | CH-11709 | 17 Haptic | `A_FAILURE_APPEARS_IN_ROUND_ENTRY_AN` | reserved | A failure appears in round entry: an inline line, a toast or a banner (CH-11008 to CH-11013, CH-11902) |
 | 111710 | CH-11710 | 17 Haptic | `TAP_IN_IS_TAPPED` | implemented | Tap in is tapped (CH-11913) |
 | 111760 | CH-11760 | 17 Haptic | `A_CHIP_IN_A_DATA_PROMPT_IS` | reserved | A chip in a data prompt is tapped: a putt miss side (CH-11960), Clear shot or Blocked or punch out (CH-11961) |
 | 111801 | CH-11801 | 18 Accessibility | `A_SCREEN_READER_MOVES_THROUGH_THE_BOOK` | implemented | A screen reader moves through the book |
@@ -1752,7 +1752,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 121601 | CH-12601 | 16 Micro animation | `HOVERING_A_CLASS` | implemented | Hovering a class |
 | 121602 | CH-12602 | 16 Micro animation | `A_SCHEDULE_IS_BEING_READ_2` | implemented | A schedule is being read |
 | 121701 | CH-12701 | 17 Haptic | `A_CLASS_IS_OPENED` | implemented | A class is opened |
-| 121702 | CH-12702 | 17 Haptic | `REMOVE_CLASS_IS_TAPPED_IN_A_CLASSS` | implemented | Remove class is tapped in a class's sheet |
+| 121702 | CH-12702 | 17 Haptic | `REMOVE_CLASS_IS_TAPPED_IN_A_CLASSS` | reserved | Remove class is tapped in a class's sheet |
 | 121703 | CH-12703 | 17 Haptic | `A_DAY_IS_CHOSEN_OR_CLEARED_IN` | implemented | A day is chosen or cleared in the form |
 | 121704 | CH-12705 | 17 Haptic | `THE_IMPORT_SWITCHES_BETWEEN_A_FILE_AND` | implemented | The import switches between a file and pasted text |
 | 121705 | CH-12704 | 17 Haptic | `DELETE_ALL_CLASSES_IS_TAPPED` | implemented | Delete all classes is tapped |

@@ -83,7 +83,7 @@ export function useHeldCancel(events: readonly ChCalEvent[], onSaved: () => void
         setTournamentCancelled(r.tournamentId, scope === 'round' ? e.id : null, true, reason, r.version)
           .then((res) => {
             if (res.success) {
-              haptic('success');
+              // The confirm already played the warning; the write lands after the Undo window, silently.
               onSaved();
               return;
             }
@@ -191,7 +191,7 @@ export function CancelRoundDialog({ event, onClose, onConfirm }: { event: ChCalE
           <Button data-ctl="CTL-P006-030"
             variant="danger"
             onClick={() => {
-              // D-70: a destructive confirm is felt as a warning; success follows when the write lands.
+              // Article XX: a destructive confirm is felt as a warning, once; the held write lands silently.
               haptic('warning');
               onConfirm(scope, reason.trim() || null);
             }}
