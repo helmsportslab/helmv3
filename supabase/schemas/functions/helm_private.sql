@@ -2488,3 +2488,21 @@ BEGIN
 END $$;
 
 ALTER FUNCTION "helm_private"."ensure_tournament_us_row"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."helm_lifting_athlete_anonymize"()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+begin
+    if old.user_id is not null and new.user_id is null then
+        new.first_name := null;
+        new.last_name := null;
+        new.anonymized_at := now();
+    end if;
+    return new;
+end;
+$$;
+
+ALTER FUNCTION "helm_private"."helm_lifting_athlete_anonymize"() OWNER TO "postgres";

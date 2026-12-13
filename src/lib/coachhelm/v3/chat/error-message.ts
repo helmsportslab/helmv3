@@ -38,8 +38,8 @@ export type ChatErrorRecovery =
   | 'none';
 
 /** Why it failed, as the closed set the screens pick a notice by. The same list as `ChatErrorKind` in `engine/protocol.ts`. */
-export type ChatFailureKind = 'offline' | 'lost' | 'model' | 'declined' | 'truncated' | 'budget' | 'off' | 'rate' | 'signed_out' | 'gone' | 'card_retry' | 'card_gone';
-const FAILURE_KINDS: readonly string[] = ['offline', 'lost', 'model', 'declined', 'truncated', 'budget', 'off', 'rate', 'signed_out', 'gone', 'card_retry', 'card_gone'];
+export type ChatFailureKind = 'offline' | 'lost' | 'model' | 'declined' | 'truncated' | 'budget' | 'off' | 'rate' | 'signed_out' | 'gone' | 'card_retry' | 'card_gone' | 'consent';
+const FAILURE_KINDS: readonly string[] = ['offline', 'lost', 'model', 'declined', 'truncated', 'budget', 'off', 'rate', 'signed_out', 'gone', 'card_retry', 'card_gone', 'consent'];
 
 export interface ChatErrorNotice {
   message: string;
@@ -74,6 +74,11 @@ export const CHAT_ERROR_SIGNED_OUT = 'Your session ended. Sign in again, then re
 export const CHAT_ERROR_NOT_A_COACH = 'Ask CoachHelm is for coaches.';
 export const CHAT_ERROR_HELM_OFF = 'CoachHelm is turned off for your team.';
 export const CHAT_ERROR_GENERIC = 'Something went wrong while answering. Try again.';
+/**
+ * Nothing was sent: the person has not allowed CoachHelm to share their data with Anthropic (the server's 403 with
+ * `kind: 'consent'`, or Not now in the consent sheet). Try again opens the sheet again.
+ */
+export const CHAT_ERROR_CONSENT = 'Not sent. CoachHelm needs your permission before it shares anything with Anthropic.';
 /** The pre-existing fallback for an error that carries no text at all. */
 export const CHAT_ERROR_EMPTY = 'That answer did not come through.';
 
@@ -130,6 +135,8 @@ function describeRefusal(status: number, responseBody: unknown): ChatErrorNotice
 
   if (status === 401) return { message: CHAT_ERROR_SIGNED_OUT, recovery: 'retry' };
   if (status === 403) {
+    // No permission to send to Anthropic yet: Try again opens the consent sheet (the hook forgets any grant it held).
+    if (body?.kind === 'consent') return { message: CHAT_ERROR_CONSENT, recovery: 'retry' };
     // Two different 403s, neither fixed by pressing anything: CoachHelm switched
     // off for this coach's team (the gate), and a signed-in user who is not a
     // coach. A coach must not be told the surface is for coaches.

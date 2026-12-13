@@ -10631,7 +10631,8 @@
       "file": "src/clubhouse/screens/settings/Account.tsx",
       "group": "screens",
       "exports": [
-        "AccountSection"
+        "AccountSection",
+        "PrivacyCard"
       ],
       "styles": [
         "src/clubhouse/styles/base.css",
@@ -10905,6 +10906,7 @@
         "AccountPhone",
         "EmailSheet",
         "PasswordSheet",
+        "PrivacyGroup",
         "ProfileSheet"
       ],
       "styles": [
@@ -13348,6 +13350,20 @@
         "ClubhouseShell"
       ],
       "styles": [],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/shell/CoachHelmConsent.tsx",
+      "group": "shell",
+      "exports": [
+        "CONSENT_SENDS",
+        "CoachHelmConsentProvider",
+        "CoachHelmConsentSheet"
+      ],
+      "styles": [
+        "src/clubhouse/styles/shell.css"
+      ],
       "examples": [],
       "fixture": "Contextual module"
     },
@@ -25855,6 +25871,12 @@
         "ch-btn--secondary",
         "ch-btn--sm",
         "ch-canvas",
+        "ch-consent",
+        "ch-consent__error",
+        "ch-consent__intro",
+        "ch-consent__link",
+        "ch-consent__list",
+        "ch-consent__note",
         "ch-dock",
         "ch-dock-spacer",
         "ch-dock__page",

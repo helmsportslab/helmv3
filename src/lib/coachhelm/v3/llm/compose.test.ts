@@ -16,6 +16,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // --- Mock the AI gateway. Each test queues the text(s) it wants back. ---
 const generateTextMock = vi.fn();
+// The person these requests are about has allowed CoachHelm to send to Anthropic (App Store 5.1.2(i)). The gate itself
+// is tested in compose-consent.test.ts and in the "without the player's consent" cases of round-recap.test.ts and
+// round-review-narrative.test.ts.
+vi.mock('@/lib/coachhelm/ai-consent-admin', () => ({
+  composeSubjectConsented: async () => true,
+  playerHasAiConsent: async () => true,
+}));
 vi.mock('ai', () => ({
   generateText: (...args: unknown[]) => generateTextMock(...args),
 }));

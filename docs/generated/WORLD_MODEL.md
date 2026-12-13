@@ -96,7 +96,7 @@ BaseballHelm (recruiting + team management + Lift Lab) · active · criticality 
 
 Calendar And Events · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 9 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 10 import-graph-only (weak)
 - **Tables:** `golf_insight_action`, `golf_insight_exposure`, `golf_insight_outcome`, `helm_debug`
 - **RPCs:** `golf_event_attendance_counts`, `golf_import_player_classes`
 - **Test surfaces:** 3
@@ -126,7 +126,7 @@ Coach Intelligence Triage · active · criticality high · owner product
 
 CoachHelm AI · active · criticality high · owner product
 
-- **Relations:** 5 doc/structurally-evidenced, 15 import-graph-only (weak)
+- **Relations:** 5 doc/structurally-evidenced, 16 import-graph-only (weak)
 - **Tables:** `ask_credit_requests`, `ask_usage_weekly`, `golf_coach_read_feedback`, `golf_coach_read_focus`, `golf_coach_reads`, `golf_coachhelm_action_runs`, `golf_coachhelm_coach_facts`, `golf_coachhelm_corrections`, `golf_coachhelm_player_state`, `golf_coachhelm_run_log`, `golf_insight_action`, `golf_insight_exposure`, `golf_insight_outcome`
 - **RPCs:** `claim_round_recap_lock`, `prune_stale_player_standing`, `refresh_division_cohort`, `refresh_player_standing`, `refresh_player_stats_cache`, `release_round_recap_lock`
 - **Test surfaces:** 3
@@ -318,7 +318,7 @@ Team Operations · active · criticality high · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 9 import-graph-only (weak)
 - **Tables:** `golf_practice_drill_results`, `golf_practice_groups`, `golf_practice_plan_formats`, `golf_practice_plan_line_done`, `golf_practice_plan_lines`, `golf_practice_plan_opens`, `golf_practice_plan_versions`, `golf_practice_plans`, `golf_practice_templates`
-- **RPCs:** `get_player_hub_announcements`, `get_player_hub_events`
+- **RPCs:** `get_player_hub_events`
 - **Test surfaces:** 4
 - **Sentry/admin_events signals:** `coach_dashboard`, `documents`, `practice_plans`, `task_management`, `travel`
 
@@ -420,6 +420,7 @@ Team Operations · active · criticality high · owner product
 | `baseball_core` | `team_communications` | import_graph (weak) |
 | `calendar_events` | `admin_platform` | import_graph (weak) |
 | `calendar_events` | `auth_onboarding_join` | import_graph (weak) |
+| `calendar_events` | `coachhelm_ai` | import_graph (weak) |
 | `calendar_events` | `golf_round_lifecycle` | import_graph (weak) |
 | `clubhouse` | `admin_platform` | import_graph (weak) |
 | `clubhouse` | `auth_onboarding_join` | import_graph (weak) |

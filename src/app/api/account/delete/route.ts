@@ -6,176 +6,65 @@ import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { observeAuthResult } from '@/lib/observability/supabase/observe-auth';
+import { observeStorageResult } from '@/lib/observability/supabase/observe-storage';
+import { isSharedDemoAccount } from '@/lib/demo/shared-demo-account';
 
 // =============================================================================
-// SECURITY / CORRECTNESS (Production-Readiness Mission W0a):
+// DELETE /api/account/delete: the signed-in person deletes their own account.
 //
-// This route used to attempt `DELETE FROM users` directly after a handful of
-// unrelated cleanup deletes, then rely on `baseball_coaches.user_id` /
-// `golf_coaches.user_id` ON DELETE CASCADE to remove the coach profile. That
-// CASCADE only succeeds if every row referencing the coach's OWN id (or the
-// user's id directly) has an ON DELETE behavior of CASCADE or SET NULL. A
-// live-schema check (information_schema.referential_constraints) found a set
-// of "who did this" attribution columns with ON DELETE NO ACTION instead —
-// the DEFAULT Postgres behavior most other equivalent columns in this schema
-// override to SET NULL, but these did not:
+// App Store guideline 5.1.1(v): deletion must complete in the app, for every
+// account type, without "contact support". This route used to return 409
+// "contact support" for coaches who had created goals, qualifier selections,
+// travel expenses or box score uploads, because those rows pointed at the user
+// with NOT NULL, ON DELETE NO ACTION foreign keys.
 //
-//   baseball_games.created_by                    -> baseball_coaches.id
-//   baseball_practice_blocks.coach_owner_id       -> baseball_coaches.id
-//   golf_academic_exclusions.excluded_by          -> golf_coaches.id
-//   golf_announcements.created_by                 -> golf_coaches.id
-//   golf_goals.coach_id_if_assigned               -> golf_coaches.id
-//   golf_travel_itineraries.created_by            -> golf_coaches.id
-//   crm_coaches.archived_by / created_by          -> users.id
-//   crm_contact_log.created_by                    -> users.id
-//   crm_email_templates.created_by                -> users.id
-//   crm_events.created_by                         -> users.id
-//   golf_task_templates.created_by                -> users.id
-//   golf_team_coachhelm_settings.disabled_by      -> users.id
+// ONE ATOMIC DELETE. Migration 20261213140000_account_delete_attribution_set_null
+// gives every foreign key reachable from auth.users a delete rule that cannot
+// block (team rows keep their data with the creator column set to NULL; a
+// coach's invite codes and a player's own attendance marks cascade away), and
+// its pgTAP suite (supabase/tests/rls/account_delete_never_blocked.sql) fails if
+// a new blocking key is ever added. So the account goes in a single statement:
+// `auth.admin.deleteUser` deletes the auth.users row, which cascades to
+// public.users and from there to golf_coaches / baseball_coaches /
+// baseball_players and everything that hangs off them, all in one
+// transaction. If anything refuses, nothing is removed: there is no
+// half-deleted account to strand, and the person is told to try again.
 //
-// Any coach who has ever created a game, a practice block, an academic
-// exclusion, an announcement, an assigned goal, a travel itinerary, or (for
-// admin/CRM users) touched the CRM tables above would hit a hard Postgres FK
-// violation on the `users` delete, rolling the whole statement back — this
-// was the "RESTRICT FK failure for most active coach/admin accounts."
+// The hand-written pre-steps this route used to run (nulling a dozen
+// attribution columns, deleting invite codes, probing for blockers) were
+// separate auto-committed PostgREST calls; the database does all of it now,
+// inside the one delete.
 //
-// Fix: reassign (NULL out) every one of those attribution columns for this
-// user's coach/user id BEFORE the final `users` delete, so the CASCADE it
-// triggers never hits a blocking reference. This is non-destructive — it
-// only detaches the "who did this" stamp, never removes the underlying
-// content (the game, the announcement, the exclusion, etc. all stay intact
-// for the team). `baseball_team_invitations` rows this coach created are
-// DELETED outright rather than reassigned — an invitation/join-code row is
-// operational metadata (not team-shared content; redeemed invitations don't
-// affect the resulting `baseball_team_members` rows, which have no FK to
-// `baseball_team_invitations`), so removing the coach's own invite codes on
-// deletion is safe and non-destructive to anyone else's data.
+// THE SHARED DEMO ACCOUNTS are refused with 403 before anything runs: every
+// visitor of the public demo gates signs into the same account, so one visitor
+// deleting it would end the demo for everyone.
 //
-// RESIDUAL GAP (documented, not silently swallowed): a SMALL number of
-// similar attribution columns are NOT NULL, so they cannot be reassigned to
-// NULL, and the rows they're on hold substantive shared content (a player's
-// entered stat line, a logged travel expense, an assigned goal, a qualifier
-// selection) that this route must not delete just because the entering
-// coach is leaving. (One of these is the deprecated legacy per-player stat
-// table named in src/lib/baseball/stat-layer-manifest.ts's
-// DEPRECATED_STAT_TABLES — its exact identifier is deliberately not spelled
-// out literally here, since this route never reads/writes it and doing so
-// would trip the stat-layer-contract scan, #381.):
-//
-//   coach_id (NOT NULL) on the deprecated legacy per-player stat table above -> baseball_coaches.id
-//   baseball_box_score_uploads.coach_id            -> baseball_coaches.id (NOT NULL)
-//   golf_goals.created_by_user_id                 -> users.id (NOT NULL)
-//   golf_qualifier_selections.selected_by_user_id -> users.id (NOT NULL)
-//   golf_travel_expenses.created_by               -> users.id (NOT NULL)
-//
-// If an account is blocked by one of these, the final `users` delete below
-// still fails — but now with an HONEST, actionable 409 (never a silent
-// swallow, never a destructive shortcut) instead of an opaque 500. The real
-// fix for this residual set is a DB migration (owner sign-off; out of scope
-// for this code-only wave) to either loosen these columns to nullable +
-// ON DELETE SET NULL (matching every sibling audit column in this schema) or
-// introduce a system-reassignment sentinel.
-//
-// ORDER OF OPERATIONS (deepsec wave 2) — this route is NOT a transaction.
-// Every PostgREST call below auto-commits on its own, so a 409 from the final
-// `users` delete leaves behind whatever earlier statements already destroyed.
-// Three changes make that honest:
-//
-//   1. PRE-FLIGHT, DON'T PRE-DESTROY. `countBlockingRows` probes the NOT NULL /
-//      NO ACTION tables above with `head: true` (no rows transferred, nothing
-//      mutated) BEFORE any write, so the documented 409 is returned while the
-//      account is still fully intact. It is deliberately not exhaustive — the
-//      deprecated legacy per-player stat table cannot be named here (see #381
-//      above) — so the 23503 branch remains as the honest backstop.
-//   2. NO REDUNDANT DESTRUCTION. The `baseball_messages` / `golf_messages`
-//      deletes that used to run here are gone: `baseball_messages_sender_id_fkey`
-//      and `golf_messages_sender_id_fkey` are both ON DELETE CASCADE
-//      (20260527000000_prod_public_baseline.sql:15071, :15866), so a successful
-//      `users` delete removes those rows anyway. Running them first was
-//      redundant on success and pure irreversible loss on the 409 path.
-//   3. IRREVERSIBLE LAST. `baseball_player_engagement_events` rows are now
-//      ENUMERATED before the `users` delete and DELETED after it succeeds. The
-//      coach_id FK is ON DELETE SET NULL (:15106) so it never blocks the
-//      cascade — but it also means the ids must be captured up front, because
-//      the cascade nulls `coach_id` and the rows become untargetable by coach.
-//      `baseball_team_invitations` is the one destructive statement that MUST
-//      stay ahead of the `users` delete: its `created_by_coach_id` is NOT NULL
-//      with NO ACTION (:15216), i.e. it is itself a blocker.
-//
-// The durable fix is still a single atomic server-side routine; see the
-// `needsMigration` note carried with this change.
+// AFTER THE DELETE, clean-ups that cannot strand an account (it is already
+// gone), reported as `warnings` if they fail:
+//   - baseball_player_engagement_events this person recorded as a coach. The
+//     coach_id FK is ON DELETE SET NULL, so the ids are captured BEFORE the
+//     delete and the rows removed after it.
+//   - the Bridge's hourly signal counts (`clubhouse_forget_user`), which keep
+//     user ids with no foreign key to cascade.
+//   - the person's profile photos in the `avatars` bucket. Every upload path
+//     writes `<user id>/avatar-<time>.<ext>` and the bucket's storage policies
+//     key on that first folder, so the folder is exactly this person's files.
+// `warnings` carries short labels only (WARNING_LABELS); the database or
+// Storage error behind each one is logged server-side, never returned.
 // =============================================================================
 
-/**
- * The one 409 body this route emits, shared by the pre-flight probe and the
- * 23503 backstop so a caller cannot tell which one fired (and so the copy
- * cannot drift between them).
- */
-const BLOCKED_BY_ATTRIBUTION_MESSAGE =
-  'Your account has recorded data (e.g. player stats, uploaded box scores, travel expenses, or goals) that must be reassigned by an admin before deletion can complete. Please contact support.';
+const DEMO_ACCOUNT_MESSAGE = "The demo account can't be deleted.";
+const DELETE_FAILED_MESSAGE = "We couldn't delete your account. Nothing was removed. Please try again.";
 
-async function nullOutColumn(
-  admin: ReturnType<typeof createAdminClient>,
-  table: string,
-  column: string,
-  matchValue: string,
-): Promise<{ label: string; error: string | null }> {
-  // Spans many tables/columns with no single shared row shape — the
-  // service-role admin client's overloaded `.from()` typing can't express
-  // this generically, so this helper is intentionally untyped internally.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error } = await (admin.from(table as any) as any)
-    .update({ [column]: null })
-    .eq(column, matchValue);
-  return { label: `${table}.${column}`, error: error ? error.message : null };
-}
-
-/**
- * Read-only probe for rows that will HARD-BLOCK the final `users` delete.
- *
- * Each entry below was confirmed against the schema baseline as NOT NULL with
- * an ON DELETE NO ACTION foreign key, so a single surviving row guarantees a
- * 23503 — which means this probe can never produce a false 409. `head: true`
- * transfers no rows and mutates nothing.
- *
- * NOTE ON THE SELECT LIST: the probe selects the FILTER column, not `id`.
- * `golf_qualifier_selections` has no `id` column at all — its columns are
- * (coach_reasoning, player_id, qualifier_id, selected_at, selected_by_user_id,
- * selection_type), see src/lib/types/database.ts — so `.select('id')` made
- * PostgREST answer 42703/400 on every deletion request: the probe was
- * permanently dead AND a raw schema error was pushed into `cleanupErrors`,
- * which this route returns to the client as `warnings`. Selecting the column
- * we already filter on is correct for every entry by construction, and stays
- * correct for any entry added later.
- */
-const USER_BLOCKING_TABLES: ReadonlyArray<{ table: string; column: string }> = [
-  { table: 'golf_goals', column: 'created_by_user_id' },
-  { table: 'golf_qualifier_selections', column: 'selected_by_user_id' },
-  { table: 'golf_travel_expenses', column: 'created_by' },
-];
-
-/** Same, but keyed on `baseball_coaches.id` rather than the auth user id. */
-const BASEBALL_COACH_BLOCKING_TABLES: ReadonlyArray<{ table: string; column: string }> = [
-  { table: 'baseball_box_score_uploads', column: 'coach_id' },
-];
-
-async function countBlockingRows(
-  admin: ReturnType<typeof createAdminClient>,
-  table: string,
-  column: string,
-  matchValue: string,
-): Promise<{ label: string; count: number; error: string | null }> {
-  // Same generic-table constraint as nullOutColumn above.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { count, error } = await (admin.from(table as any) as any)
-    .select(column, { head: true, count: 'exact' })
-    .eq(column, matchValue);
-  return {
-    label: `${table}.${column}`,
-    count: typeof count === 'number' ? count : 0,
-    error: error ? error.message : null,
-  };
-}
+/** The only strings `warnings` may hold: labels, never a raw error message. */
+const WARNING_LABELS = {
+  coachLookup: 'coach_profile_lookup',
+  engagementLookup: 'engagement_events_lookup',
+  engagementDelete: 'engagement_events_delete',
+  bridgeForget: 'bridge_signal_counts',
+  avatarFiles: 'avatar_files',
+} as const;
+type WarningLabel = (typeof WARNING_LABELS)[keyof typeof WARNING_LABELS];
 
 export async function DELETE() {
   try {
@@ -184,6 +73,10 @@ export async function DELETE() {
 
     if (userError || !user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (isSharedDemoAccount(user)) {
+      return NextResponse.json({ error: DEMO_ACCOUNT_MESSAGE }, { status: 403 });
     }
 
     let admin;
@@ -196,54 +89,27 @@ export async function DELETE() {
       );
     }
 
-    const cleanupErrors: string[] = [];
-    const recordCleanupError = (results: Array<{ label: string; error: string | null }>) => {
-      for (const r of results) {
-        if (r.error) cleanupErrors.push(`${r.label}: ${r.error}`);
-      }
+    // Labels go back to the client; details stay in the server log.
+    const warnings: WarningLabel[] = [];
+    const warningDetails: string[] = [];
+    const warn = (label: WarningLabel, detail: string) => {
+      warnings.push(label);
+      warningDetails.push(`${label}: ${detail}`);
     };
 
-    // Resolve this user's coach identity in each sport (if any) up front —
-    // needed to reassign the NO ACTION-constrained coach-attribution columns
-    // before the final `users` delete cascades into baseball_coaches /
-    // golf_coaches.
-    const [{ data: baseballCoach }, { data: golfCoach }] = await Promise.all([
-      admin.from('baseball_coaches').select('id').eq('user_id', user.id).maybeSingle(),
-      admin.from('golf_coaches').select('id').eq('user_id', user.id).maybeSingle(),
-    ]);
-
+    // Enumerate (do NOT yet delete) the engagement events this user recorded AS
+    // A COACH. `coach_id` references baseball_coaches.id, not the auth user id,
+    // and the delete below SET NULLs it, so the ids must be captured now.
+    const { data: baseballCoach, error: baseballCoachError } = await admin
+      .from('baseball_coaches')
+      .select('id')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (baseballCoachError) {
+      warn(WARNING_LABELS.coachLookup, describeError(baseballCoachError));
+    }
     const baseballCoachId: string | null = baseballCoach?.id ?? null;
 
-    // ---------------------------------------------------------------------
-    // PRE-FLIGHT: answer the 409 while the account is still whole.
-    // ---------------------------------------------------------------------
-    const probes = await Promise.all([
-      ...USER_BLOCKING_TABLES.map((t) => countBlockingRows(admin, t.table, t.column, user.id)),
-      ...(baseballCoachId
-        ? BASEBALL_COACH_BLOCKING_TABLES.map((t) =>
-            countBlockingRows(admin, t.table, t.column, baseballCoachId),
-          )
-        : []),
-    ]);
-    for (const probe of probes) {
-      // A probe that itself failed is not evidence of a blocker — record it and
-      // let the 23503 branch below stay authoritative.
-      if (probe.error) cleanupErrors.push(`preflight ${probe.label}: ${probe.error}`);
-    }
-    const blockers = probes.filter((p) => !p.error && p.count > 0).map((p) => p.label);
-    if (blockers.length > 0) {
-      await logServerError(
-        `Account deletion blocked by NOT NULL attribution rows: ${blockers.join(', ')}`,
-        { action: 'route.DELETE', userId: user.id },
-      );
-      return NextResponse.json({ error: BLOCKED_BY_ATTRIBUTION_MESSAGE }, { status: 409 });
-    }
-
-    // Enumerate (do NOT yet delete) the engagement events this user recorded AS
-    // A COACH. `coach_id` references baseball_coaches.id, not the auth user id.
-    // The rows are removed only after the `users` delete succeeds — but the ids
-    // must be captured now, because that delete cascades into baseball_coaches
-    // and SET NULLs `coach_id`, leaving the rows untargetable by coach.
     const engagementEventIds: string[] = [];
     if (baseballCoachId) {
       const { data: engagementRows, error: engagementReadError } = await fetchAllRowsResult<{ id: string }>(
@@ -256,93 +122,46 @@ export async function DELETE() {
             .range(from, to),
       );
       if (engagementReadError) {
-        cleanupErrors.push(`engagement_events (enumerate): ${engagementReadError.message}`);
+        warn(WARNING_LABELS.engagementLookup, describeError(engagementReadError));
       }
       for (const row of engagementRows ?? []) engagementEventIds.push(row.id);
     }
 
-    if (baseballCoach?.id) {
-      const bId = baseballCoach.id;
-      const results = await Promise.all([
-        nullOutColumn(admin, 'baseball_games', 'created_by', bId),
-        nullOutColumn(admin, 'baseball_practice_blocks', 'coach_owner_id', bId),
-      ]);
-      recordCleanupError(results);
+    // The one destructive statement. Atomic: either the whole account goes
+    // (auth.users -> public.users -> profiles and everything below them), or
+    // nothing does.
+    const { error: authDeleteError } = await admin.auth.admin.deleteUser(user.id);
 
-      // Invitation/join-code rows this coach created — operational metadata,
-      // not team-shared content (see header comment). Safe to remove outright.
-      const { error: invitationsError } = await admin
-        .from('baseball_team_invitations')
-        .delete()
-        .eq('created_by_coach_id', bId);
-      if (invitationsError) cleanupErrors.push(`baseball_team_invitations: ${invitationsError.message}`);
-    }
-
-    if (golfCoach?.id) {
-      const gId = golfCoach.id;
-      const results = await Promise.all([
-        nullOutColumn(admin, 'golf_academic_exclusions', 'excluded_by', gId),
-        nullOutColumn(admin, 'golf_announcements', 'created_by', gId),
-        nullOutColumn(admin, 'golf_goals', 'coach_id_if_assigned', gId),
-        nullOutColumn(admin, 'golf_travel_itineraries', 'created_by', gId),
-      ]);
-      recordCleanupError(results);
-    }
-
-    // NO ACTION-constrained columns referencing users.id directly (mostly
-    // admin/CRM attribution — covers the "admin accounts" half of this fix).
-    const userLevelResults = await Promise.all([
-      nullOutColumn(admin, 'crm_coaches', 'archived_by', user.id),
-      nullOutColumn(admin, 'crm_coaches', 'created_by', user.id),
-      nullOutColumn(admin, 'crm_contact_log', 'created_by', user.id),
-      nullOutColumn(admin, 'crm_email_templates', 'created_by', user.id),
-      nullOutColumn(admin, 'crm_events', 'created_by', user.id),
-      nullOutColumn(admin, 'golf_task_templates', 'created_by', user.id),
-      nullOutColumn(admin, 'golf_team_coachhelm_settings', 'disabled_by', user.id),
-    ]);
-    recordCleanupError(userLevelResults);
-
-    // NOTE: baseball_messages / golf_messages are intentionally NOT deleted
-    // here — both sender_id FKs are ON DELETE CASCADE, so the `users` delete
-    // below removes them. See point 2 of the ORDER OF OPERATIONS note above.
-
-    const { error: userDeleteError } = await admin
-      .from('users')
-      .delete()
-      .eq('id', user.id);
-
-    if (userDeleteError) {
-      // 23503 = foreign_key_violation. See the RESIDUAL GAP note in the
-      // header comment — a small, documented set of NOT NULL attribution
-      // columns (player stats, box score uploads, travel expenses, goals,
-      // qualifier selections) can still block deletion because they hold
-      // substantive shared content this route must not destroy. Surface
-      // that honestly instead of a generic 500.
-      if (userDeleteError.code === '23503') {
-        await logServerError(
-          `Account deletion blocked by FK constraint: ${userDeleteError.message}`,
-          { action: 'route.DELETE', userId: user.id, errorCode: userDeleteError.code },
-        );
-        return NextResponse.json({ error: BLOCKED_BY_ATTRIBUTION_MESSAGE }, { status: 409 });
-      }
-
-      return NextResponse.json(
-        { error: 'Failed to delete account data' },
-        { status: 500 }
+    if (authDeleteError) {
+      observeAuthResult({
+        error: authDeleteError,
+        feature: 'account_deletion',
+        action: 'delete_auth_user',
+        operation: 'other',
+      });
+      // A foreign key that still blocks (the migration not yet applied, or a
+      // new table added without a delete rule) lands here. The account is
+      // intact, so the person can retry. Status and code only: an Auth error
+      // message can carry an email address (observe-auth.ts header); Postgres
+      // logs hold the constraint name.
+      await logServerError(
+        `Account deletion failed: auth delete refused (status=${authDeleteError.status ?? 'none'} code=${authDeleteError.code ?? 'none'})`,
+        { action: 'route.DELETE', userId: user.id },
       );
+      return NextResponse.json({ error: DELETE_FAILED_MESSAGE }, { status: 500 });
     }
 
-    // The `users` delete committed — everything from here on is cleanup that
-    // can no longer strand a half-deleted account. The engagement rows are
-    // removed by the ids captured before the delete, because the cascade has
-    // already SET NULL their `coach_id`.
+    // The account is gone. Everything from here is clean-up that can no longer
+    // strand a half-deleted account. The engagement rows are removed by the ids
+    // captured before the delete, because the cascade has already SET NULL
+    // their `coach_id`.
     for (const batch of chunkIds(engagementEventIds)) {
       const { error: engagementError } = await admin
         .from('baseball_player_engagement_events')
         .delete()
         .in('id', batch);
       if (engagementError) {
-        cleanupErrors.push(`engagement_events: ${engagementError.message}`);
+        warn(WARNING_LABELS.engagementDelete, describeError(engagementError));
         break;
       }
     }
@@ -354,32 +173,52 @@ export async function DELETE() {
         'clubhouse_forget_user',
         { p_user: user.id },
       );
-      if (bridgeForgetError && bridgeForgetError.code !== 'PGRST202') cleanupErrors.push(`clubhouse_signal_hourly: ${bridgeForgetError.message}`);
+      if (bridgeForgetError && bridgeForgetError.code !== 'PGRST202') warn(WARNING_LABELS.bridgeForget, describeError(bridgeForgetError));
     } catch (forgetError) {
-      cleanupErrors.push(`clubhouse_signal_hourly: ${describeError(forgetError)}`);
+      warn(WARNING_LABELS.bridgeForget, describeError(forgetError));
     }
 
-    const { error: authDeleteError } = await admin.auth.admin.deleteUser(user.id);
+    // Profile photos: everything under `<user id>/` in the avatars bucket.
+    try {
+      const avatars = admin.storage.from('avatars');
+      const { data: avatarObjects, error: avatarListError } = await avatars.list(user.id, { limit: 1000 });
+      if (avatarListError) {
+        warn(WARNING_LABELS.avatarFiles, `list: ${describeError(avatarListError)}`);
+      } else {
+        const avatarPaths = (avatarObjects ?? [])
+          .filter((object) => object.name)
+          .map((object) => `${user.id}/${object.name}`);
+        if (avatarPaths.length > 0) {
+          const { error: avatarRemoveError } = await avatars.remove(avatarPaths);
+          observeStorageResult({
+            error: avatarRemoveError,
+            operation: 'delete',
+            feature: 'account_deletion',
+            action: 'delete_avatar_objects',
+            bucketClass: 'avatars/profile_photo',
+            // The service-role client removes the deleted person's own folder:
+            // a denial here is a real defect, not a routine boundary.
+            accessDeniedOnOwnPath: true,
+          });
+          if (avatarRemoveError) {
+            warn(WARNING_LABELS.avatarFiles, `remove ${avatarPaths.length} object(s): ${describeError(avatarRemoveError)}`);
+          }
+        }
+      }
+    } catch (avatarError) {
+      warn(WARNING_LABELS.avatarFiles, describeError(avatarError));
+    }
 
-    if (authDeleteError) {
-      // Unconditionally actionable: every application row has already been
-      // deleted by this point, so a failure here strands a half-deleted
-      // account with a live auth user and no profile.
-      observeAuthResult({
-        error: authDeleteError,
-        feature: 'account_deletion',
-        action: 'delete_auth_user',
-        operation: 'other',
-      });
-      return NextResponse.json(
-        { error: 'Failed to delete authentication user' },
-        { status: 500 }
+    if (warningDetails.length > 0) {
+      await logServerError(
+        `Account deleted; clean-up incomplete: ${warningDetails.join('; ')}`,
+        { action: 'route.DELETE', userId: user.id },
       );
     }
 
     return NextResponse.json({
       success: true,
-      warnings: cleanupErrors.length ? cleanupErrors : undefined,
+      warnings: warnings.length ? warnings : undefined,
     });
   } catch (error) {
     await logServerError(`Account deletion failed: ${describeError(error)}`, { action: 'route.DELETE' });

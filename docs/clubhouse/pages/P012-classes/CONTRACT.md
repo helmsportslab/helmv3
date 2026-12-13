@@ -180,6 +180,7 @@ read the loader does not catch) shows the shared route error view
 | 120620 | CH-12077 | `DELIVER_NOW_IS_REFUSED` | Deliver now is refused (the panel's Pushes during class row) |
 | 120621 | CH-12270 | `THE_PLAYERS_CLASS_DAY_DIDNT_LOAD` | The player's class day didn't load |
 | 120622 | CH-12271 | `THE_PLAYERS_PUSHES_DURING_CLASS_ROW` | The player's Pushes during class row |
+| 120623 | CH-12205 | `A_SCREENSHOT_IS_CHOSEN_BY_SOMEONE_WHO` | A screenshot is chosen by someone who hasn't allowed CoachHelm to share with Anthropic, and they choose Not now in the consent sheet (or the reader refuses for want of a grant) |
 
 ## 07 — Network / offline
 

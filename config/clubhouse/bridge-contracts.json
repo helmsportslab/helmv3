@@ -2184,7 +2184,7 @@
     "category": 8,
     "item": 3,
     "name": "PLAYER_READS_ONLY_OWN_ROUNDS",
-    "meaning": "Player Home asks only for the signed-in player's own rounds (golf_rounds filtered to their player id) and their own player row, reads no roster or teammate's figures, and sets the player against D1 benchmarks, never against teammates; the asks in \"From your coach\" are the player's own, read through Team Hub's player functions for the signed-in player (HOME-6).",
+    "meaning": "Player Home asks only for the signed-in player's own rounds (golf_rounds filtered to their player id) and their own player row, reads no roster or teammate's figures, and sets the player against D1 benchmarks, never against teammates; the asks in \"From your coach\" are the player's own, read through Team Hub's player functions for the signed-in player (HOME-6); the posts to acknowledge are every post addressed to them that still waits on their acknowledgement, however old (src/clubhouse/data/owed-acks.ts, on the player's own client: RLS shows only their posts and their own acknowledgements), the same posts Team Hub's queue and Messages' acknowledgement card ask for.",
     "status": "implemented",
     "where": "src/clubhouse/data/player-home.ts#loadPlayerHome",
     "tests": [
@@ -17158,6 +17158,17 @@
     "name": "THE_PLAYERS_PUSHES_DURING_CLASS_ROW",
     "chCode": "CH-12271",
     "meaning": "The player's Pushes during class row",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120623,
+    "page": "P012",
+    "category": 6,
+    "item": 23,
+    "name": "A_SCREENSHOT_IS_CHOSEN_BY_SOMEONE_WHO",
+    "chCode": "CH-12205",
+    "meaning": "A screenshot is chosen by someone who hasn't allowed CoachHelm to share with Anthropic, and they choose Not now in the consent sheet (or the reader refuses for want of a grant)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/classes.md"
   },

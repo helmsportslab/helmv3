@@ -126,6 +126,12 @@ export interface ComposeResult {
    *  for fallback (no LLM call was made). */
   call_log_id: string | null;
   cost_usd: number;
+  /**
+   * Set when compose() never called the model because the person the request is about has not allowed CoachHelm to
+   * send their data to Anthropic (App Store 5.1.2(i), `composeSubjectConsented`). The text is the caller's template;
+   * nothing was sent and no call row was written.
+   */
+  fallback_reason?: 'no_ai_consent';
 }
 
 /**
