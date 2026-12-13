@@ -30,7 +30,11 @@ jobs:
       - name: Pick a simulator
         # Runner images do not all carry the kit's default iPhone model.
         run: |
-          name="$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key)[] | select(.key|test("iOS")) | .value[] | .name | select(startswith("iPhone"))] | if index("iPhone 18 Pro") then "iPhone 18 Pro" else ((map(select(endswith(" Pro"))) | last) // last // empty) end')"
+          pick='[.devices | to_entries | sort_by(.key)[] | select(.key|test("iOS"))
+            | .value[] | .name | select(startswith("iPhone"))]
+            | if index("iPhone 18 Pro") then "iPhone 18 Pro"
+              else ((map(select(endswith(" Pro"))) | last) // last // empty) end'
+          name="$(xcrun simctl list devices available -j | jq -r "$pick")"
           [ -n "$name" ] || { echo "no iPhone simulator on this runner"; exit 1; }
           echo "Using $name"
           echo "HELM_SIM_NAME=$name" >> "$GITHUB_ENV"
