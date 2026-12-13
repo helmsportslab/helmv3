@@ -126,7 +126,7 @@ export function PrivacyGroup() {
       haptic('success');
       toast(words.withdrawn);
     } else {
-      haptic('warning');
+      haptic('error');
       toast({ title: 'That didn’t save', body: 'Nothing changed. Try again.', tone: 'error' });
     }
   };
@@ -339,7 +339,6 @@ export function PasswordSheet({ open, onClose, hasEmail, writes }: { open: boole
       onAction={() => {
         setTried(true);
         if (problem) {
-          haptic('warning');
           focusProblemField(problem);
           return;
         }

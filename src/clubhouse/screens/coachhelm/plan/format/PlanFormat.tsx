@@ -232,7 +232,7 @@ export function PlanFormat({ teamId = '', initial = { k: 'empty' }, current = 'G
             <Button data-ctl="CTL-P013-211" variant="secondary" onClick={openUpload}>
               Try another
             </Button>
-            <Button data-ctl="CTL-P013-212" variant="primary" className="is-fill" disabled={formatUnread} onClick={() => void use()}>
+            <Button data-ctl="CTL-P013-212" variant="primary" className="is-fill" disabled={formatUnread} feel="press" onClick={() => void use()}>
               Use this format
             </Button>
           </div>

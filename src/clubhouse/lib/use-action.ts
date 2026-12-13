@@ -32,6 +32,11 @@ export interface ActionCopy {
    * nothing and ticks nothing, success or failure. Set it from `refine`, once the result is known.
    */
   quiet?: boolean;
+  /**
+   * A destructive write (Remove, Delete, Discard), asked after its confirm: when it lands it plays the `warning`, not the
+   * success, so the one haptic of a confirmed destructive action is the warning (UI Constitution Article XX).
+   */
+  destructive?: boolean;
   /** `false` when trying again can't change the answer, so the failure toast has no action; a string names the action instead of "Try again". */
   retry?: false | string;
   /**
@@ -109,8 +114,8 @@ export function useAction<A extends unknown[], T>(
       let c = typeof copy === 'function' ? copy(...args) : copy;
       chTrail(`action ${name}`);
       if ((c.offline ?? isOffline)()) {
-        // CH-1903: nothing is sent while offline; say so instead of spinning.
-        haptic('error');
+        // CH-1903: nothing is sent while offline; say so instead of spinning. A refusal, not a failure: the warning.
+        haptic('warning');
         chSignal({ kind: 'action', outcome: 'offline', code: 'CH-1903', act: name });
         toast({ tone: 'error', title: `${c.failed}: you’re offline`, body: 'Reconnect, then try again. Nothing was changed.', code: 'CH-1903', reported: true, action: { label: 'Try again', run: () => void run(...args) } });
         return { success: false, error: 'offline' };
@@ -191,8 +196,9 @@ export function useAction<A extends unknown[], T>(
         // Another surface owns this outcome (a dialog, the page that took over): nothing to say twice.
         if (c.quiet) return result;
         if (result.success) {
-          // CH-1702: a save or send that lands gives the success pattern; CH-1703: a failure the error pattern (below).
-          haptic('success');
+          // CH-1702: a save or send that lands gives the success pattern (a confirmed destructive write, the warning);
+          // CH-1703: a failure the error pattern (below).
+          haptic(c.destructive ? 'warning' : 'success');
           if (c.done) toast({ title: c.done });
         } else {
           haptic('error');

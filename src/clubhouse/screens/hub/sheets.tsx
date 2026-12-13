@@ -368,7 +368,6 @@ export function ComposeSheet({
     e?.preventDefault();
     setTried(true);
     if (title.trim().length < 3 || !body.trim() || (!edit && aud === 'pick' && picked.length === 0)) {
-      haptic('warning');
       // A refused save says why beside the field (role=alert) and moves focus to the first one, as Add a class does.
       if (title.trim().length < 3) document.getElementById(`${id}-t`)?.focus();
       else if (!body.trim()) document.getElementById(`${id}-b`)?.focus();
@@ -596,7 +595,6 @@ export function TripSheet({
     // Logistics holds the required fields; they are checked leaving it, and again on Publish.
     if (step === 2 && logisticsBad) {
       setTried(true);
-      haptic('warning');
       focusAfter(`${id}-${firstBad()}`);
       return;
     }
@@ -616,7 +614,6 @@ export function TripSheet({
     }
     setTried(true);
     if (logisticsBad) {
-      haptic('warning');
       setStep(2);
       focusAfter(`${id}-${firstBad()}`);
       return;
@@ -865,7 +862,6 @@ export function AssignSheet({
     e?.preventDefault();
     setTried(true);
     if (title.trim().length < 3 || picked.length === 0) {
-      haptic('warning');
       if (title.trim().length < 3) document.getElementById(`${id}-t`)?.focus();
       else document.getElementById(`${id}-picks`)?.querySelector('button')?.focus();
       return;
@@ -958,7 +954,7 @@ export function ConfirmDelete({
   // on a desk an alert dialog whose focus starts on Cancel, so Enter never deletes. The tap that opened it warned
   // already (CH-10702), so the action sheet doesn't tick again.
   if (phone)
-    return <ActionSheet open={open} onClose={onCancel} title={title} message={body} actions={[{ label: pending ? 'Deleting…' : action, onClick: onConfirm }]} busy={pending} code={code} warn={false} />;
+    return <ActionSheet open={open} onClose={onCancel} title={title} message={body} actions={[{ label: pending ? 'Deleting…' : action, onClick: onConfirm }]} busy={pending} code={code} />;
   return (
     <Modal
       open={open}

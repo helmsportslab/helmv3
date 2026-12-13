@@ -154,7 +154,6 @@ function EmailCard({ email, writes }: { email: string | null; writes: ChSettings
         onSave: () => {
           setTouched(true);
           if (problem || !next.trim()) {
-            haptic('warning');
             focusProblemField(problem);
             return;
           }
@@ -222,7 +221,6 @@ function PasswordCard({ writes, hasEmail }: { writes: ChSettingsWrites; hasEmail
         onSave: () => {
           setTried(true);
           if (problem) {
-            haptic('warning');
             focusProblemField(problem);
             return;
           }
@@ -295,7 +293,7 @@ export function PrivacyCard() {
       haptic('success');
       toast(words.withdrawn);
     } else {
-      haptic('warning');
+      haptic('error');
       toast({ title: 'That didn’t save', body: 'Nothing changed. Try again.', tone: 'error' });
     }
   };
@@ -349,8 +347,6 @@ function DangerCard({ writes, onDeleted }: { writes: ChSettingsWrites; onDeleted
             variant="danger"
             leftIcon={Trash2}
             onClick={() => {
-              // CH-8704: the warning pattern as Delete account opens.
-              haptic('warning');
               chTrail('settings delete account open');
               setTyped('');
               setConfirming(true);

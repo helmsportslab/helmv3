@@ -99,7 +99,7 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/tools/ios/claude/hooks/session-doctor.sh",
-            "timeout": 10
+            "timeout": 20
           }
         ]
       }

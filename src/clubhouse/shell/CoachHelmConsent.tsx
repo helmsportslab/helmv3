@@ -151,7 +151,7 @@ export function CoachHelmConsentProvider({ initial, viewer, children, save = sav
     setSaving(false);
     if (!ok) {
       // Not a grant until it is stored: the server would refuse the send anyway.
-      haptic('warning');
+      haptic('error');
       setFailed(true);
       return;
     }

@@ -2,7 +2,6 @@
 
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { haptic } from '../../../../lib/haptics';
 import { Icon } from '../../../../ui/Icon';
 import { LeadMark, StepRow } from './ActivityIsland';
 import type { IslandModel } from './model';
@@ -72,10 +71,7 @@ export function TurnIsland({ model, summary, meta, words, open, onToggle, onOpen
           aria-expanded={shown}
           aria-controls={listId}
           data-ch-press=""
-          onClick={() => {
-            haptic('select');
-            onToggle();
-          }}
+          onClick={() => onToggle()}
         >
           {line}
         </button>

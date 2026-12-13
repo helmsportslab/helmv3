@@ -111,7 +111,7 @@ describe('Stats player · saves', () => {
     await user.click(screen.getByRole('button', { name: 'Add focus area' }));
     await user.click(screen.getByRole('button', { name: 'Propose focus area' }));
     await expectCode('CH-5101', /at least three characters/);
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     expect(createFocusArea).not.toHaveBeenCalled();
     await user.type(screen.getByRole('textbox', { name: 'What to work on' }), 'Lag putting');
     await user.click(screen.getByRole('button', { name: 'Propose focus area' }));
@@ -971,7 +971,7 @@ describe('Stats player · network', () => {
     await expectCode('CH-5901', /Couldn’t open the season: you’re offline/);
     expect(code('CH-5901')!.textContent).toMatch(/still the last 10 rounds/);
     expect(router.push).not.toHaveBeenCalled();
-    expect(hapticSpy).toHaveBeenCalledWith('error');
+    expect(hapticSpy).toHaveBeenCalledWith('warning');
     expect(screen.getByRole('radio', { name: 'Last 10' }).getAttribute('aria-checked')).toBe('true');
     online.mockRestore();
   });

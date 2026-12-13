@@ -1130,6 +1130,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-12-one-toggle-flat-controls.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-12-section-menu-kit.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-12-shadow-variable-ratchet.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-13-section-strip-retired.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-13-team-hub-kit.md` | current | - | - | - | - |
@@ -1355,6 +1356,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-12-section-menu.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-coachhelm-consent.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-consent-sheet-largest-text.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-redesigns-replace.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
@@ -1464,8 +1466,8 @@ them would bury everything above.
 | `docs/clubhouse/pages/P002-home/changes/2026-12-10-names-hold-what-they-show.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-10-old-layers-out.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-10-readable-first.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P002-home/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P002-home/changes/2026-12-13-player-asks-agree.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P003-roster/DESIGN.md` | current | - | - | - | - |
@@ -1546,6 +1548,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-10-handicap-header.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-10-head-and-windows.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-10-old-layers-out.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P003-roster/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/CONTRACT.md` | current | - | - | yes | - |
@@ -1648,6 +1651,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-10-readable-first.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-10-verdicts-flag-removed.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-12-flat-tab-counts.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P004-stats-team/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-13-section-strip-retired.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/CHANGELOG.md` | current | - | - | - | - |
@@ -1749,6 +1753,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-10-readable-first.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-10-verdicts-flag-removed.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-12-flat-tab-counts.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P005-stats-player/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-13-section-strip-retired.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/CHANGELOG.md` | current | - | - | - | - |
@@ -1861,6 +1866,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-10-old-layers-out.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-10-readable-first.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-12-phone-picker-height.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P006-calendar/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/CHANGELOG.md` | current | - | - | yes | 1 |
 | `docs/clubhouse/pages/P007-messages/CONTRACT.md` | current | - | - | yes | - |
@@ -1961,6 +1967,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-10-flags-removed.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-10-old-layers-out.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-10-row-name-from-content.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CONTRACT.md` | current | - | - | yes | - |
@@ -2016,6 +2023,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-10-readable-first.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-10-season-and-placeholders.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-13-coachhelm-consent.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P008-settings/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-13-player-privacy-words.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/CHANGELOG.md` | current | - | - | - | - |
@@ -2087,6 +2095,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-03-motion-picks.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-03-rank-chip-tones.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-10-status-segmented.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/CONTRACT.md` | current | - | - | yes | - |
@@ -2156,8 +2165,8 @@ them would bury everything above.
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-10-readable-first.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-10-sections-segmented.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-12-one-toggle.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P010-hub/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-13-next-up-replaces.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P010-hub/changes/2026-12-13-player-asks-agree.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-13-team-hub-next-up.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CONTRACT.md` | current | - | - | yes | - |
@@ -2282,6 +2291,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-10-scorecard-names.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-12-one-toggle.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-12-search-library-course.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P011-rounds/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/CONTRACT.md` | current | - | - | yes | - |
@@ -2322,6 +2332,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P012-classes/changes/2026-12-08-schedule-sync-in-one-call.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/changes/2026-12-10-flags-removed.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/changes/2026-12-10-old-layers-out.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P012-classes/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/changes/2026-12-13-schedule-photo-consent.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/CHANGELOG.md` | current | - | - | yes | 1 |
@@ -2478,6 +2489,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-10-v2-writer-retired.md` | current | - | - | - | 1 |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-11-ask-action-cards.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-13-coachhelm-consent.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CONTRACT.md` | current | - | - | yes | - |
@@ -2518,6 +2530,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P014-recruiting/changes/2026-12-03-screen-reads-a-team-lookup.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/changes/2026-12-06-link-text-15.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/changes/2026-12-10-readable-first.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P014-recruiting/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/CONTRACT.md` | current | - | - | yes | - |
@@ -2570,6 +2583,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-03-screen-reads-a-join-and-pending-checks.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-05-fold-sheet-lip.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-10-old-layers-out.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P015-auth/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/DESIGN.md` | current | - | - | - | - |
@@ -2646,6 +2660,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P016-tournaments/changes/2026-12-10-old-layers-out.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/changes/2026-12-10-readable-first.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/changes/2026-12-12-one-toggle.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P016-tournaments/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/DESIGN.md` | current | - | - | - | - |
@@ -2684,6 +2699,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-10-coachhelm-core.md` | current | - | - | - | 1 |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-10-planned-hours-name.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-12-kept-score-fixes.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P017-practice/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/auth.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/calendar.md` | current | - | - | - | - |

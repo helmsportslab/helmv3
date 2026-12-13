@@ -4,7 +4,6 @@ import { MessageSquare, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Button } from '../../ui/Button';
-import { haptic } from '../../lib/haptics';
 import { chTrail } from '../../lib/track';
 import { usePageKeys, type ChPageKey } from '../../shell/command/page-keys';
 import { isInOverlay, isTypingTarget, modalOpen } from '../../shell/command/shortcuts';
@@ -24,7 +23,6 @@ export function HomeActions({ teamChatId, phone = false }: { teamChatId: string 
       // B11: the shell's own tests for a field, a dialog or menu (a native <dialog> has no role attribute), or any modal open.
       if (e.key !== 'n' || e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       if (isTypingTarget(e.target) || isInOverlay(e.target) || modalOpen(document)) return;
-      haptic('press');
       chTrail('home new event (keyboard)');
       router.push(NEW_EVENT);
     };

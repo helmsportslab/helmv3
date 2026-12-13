@@ -91,7 +91,7 @@ export function PenaltySheet({
       footer={
         <>
           <Button data-ctl="CTL-P011-163" variant="ghost" onClick={close}>Cancel</Button>
-          <Button data-ctl="CTL-P011-164" variant="primary" disabled={!penaltyType} onClick={onConfirm}>Add 1 stroke</Button>
+          <Button data-ctl="CTL-P011-164" variant="primary" feel="press" disabled={!penaltyType} onClick={onConfirm}>Add 1 stroke</Button>
         </>
       }
     >
@@ -136,7 +136,7 @@ export function UnsavedSheet({ open, onStay, onDiscard }: { open: boolean; onSta
       footer={
         <>
           <Button data-ctl="CTL-P011-165" variant="ghost" onClick={onStay}>Stay</Button>
-          <Button data-ctl="CTL-P011-166" variant="danger" onClick={onDiscard}>
+          <Button data-ctl="CTL-P011-166" variant="danger" feel="warning" onClick={onDiscard}>
             Leave without it
           </Button>
         </>
@@ -216,8 +216,8 @@ export function EditShotSheet({
         showDeleteConfirm ? (
           <>
             <Button data-ctl="CTL-P011-167" variant="ghost" disabled={saving} onClick={() => dispatch({ type: 'HIDE_DELETE_CONFIRM' })}>Keep it</Button>
-            {/* CH-11707: deleting a shot is a warning (a danger Button warns as it is pressed). */}
-            <Button data-ctl="CTL-P011-168" variant="danger" busy={saving} onClick={onDelete}>
+            {/* CH-11707: deleting a shot is a warning, on this confirm. */}
+            <Button data-ctl="CTL-P011-168" variant="danger" feel="warning" busy={saving} onClick={onDelete}>
               {saving ? 'Deleting…' : 'Delete shot'}
             </Button>
           </>

@@ -86,7 +86,7 @@ export function PublishAtOption({ planId, start, zone, publishAt, held, onDone, 
         <Button data-ctl="CTL-P017-156" variant="ghost" size="sm" onClick={() => setOpen(false)}>
           Back
         </Button>
-        <Button data-ctl="CTL-P017-157" variant="primary" size="sm" busy={busy} disabled={held || !time} onClick={() => void schedule()}>
+        <Button data-ctl="CTL-P017-157" variant="primary" size="sm" busy={busy} disabled={held || !time} feel="press" onClick={() => void schedule()}>
           Schedule
         </Button>
       </div>

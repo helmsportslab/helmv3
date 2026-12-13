@@ -27,7 +27,7 @@ import {
   type ChTeamInfo,
 } from './model';
 import { SAVE_COPY, useInvite, useTeamCodeActions } from './hooks';
-import { Card, Field, failedReads, ReadFailed, ReadsFailed, Row, SettingSwitch, useDraft, useReportDirty, useSaveAction, useWarnOnOpen } from './parts';
+import { Card, Field, failedReads, ReadFailed, ReadsFailed, Row, SettingSwitch, useDraft, useReportDirty, useSaveAction } from './parts';
 import { StaffCards } from './Staff';
 import { NoTeam } from '../../ui/NoTeam';
 
@@ -107,7 +107,6 @@ function TeamCard({ team, writes }: { team: ChTeamInfo; writes: ChSettingsWrites
 function InviteCard({ code: initial, writes, program = null }: { code: string; writes: ChSettingsWrites; program?: ReturnType<typeof splitProgramCodes> }) {
   const { code, canShare, regen, copy, copied, share } = useInvite(initial, writes);
   const [confirm, setConfirm] = useState(false);
-  useWarnOnOpen(confirm);
   // A men's and women's coach: each team's code, named, so the wrong one is never handed out.
   const activeLabel = program?.active ? programCodeLabel(program.active) : null;
   return (

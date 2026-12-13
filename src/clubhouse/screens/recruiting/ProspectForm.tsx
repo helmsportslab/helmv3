@@ -15,7 +15,6 @@ import {
   type ChRecruitInput,
   type ChStage,
 } from '../../data/recruiting-shape';
-import { haptic } from '../../lib/haptics';
 import { Button } from '../../ui/Button';
 import { DateField } from '../../ui/DateField';
 import { Modal } from '../../ui/Modal';
@@ -113,7 +112,6 @@ export function ProspectForm({
     // CH-14804: each refusal is beside its field (role=alert, aria-invalid, described by it) and focus goes to the first.
     const found = checkDraft(draft);
     if (found.length) {
-      haptic('warning');
       setHeld((h) => ({ ...h, problems: found }));
       requestAnimationFrame(() => document.getElementById(`${uid}-${found[0]!.field}`)?.focus());
       return;

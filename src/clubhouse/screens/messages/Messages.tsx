@@ -332,7 +332,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
   const attempt = useCallback(
     async (surface: string, copy: { failed: string; hint: string; code: string }, fn: () => Promise<boolean | void>): Promise<boolean> => {
       if (isOffline()) {
-        haptic('error');
+        haptic('warning');
         toast({ tone: 'error', title: `${copy.failed}: you’re offline`, body: 'Reconnect, then try again. Nothing was changed.', code: 'CH-1903' });
         return false;
       }
@@ -383,7 +383,6 @@ export function Messages({ data }: { data: ChMessagesData }) {
         const dir = people.get(userId);
         setStarted({ id: res.conversationId, group: false, channel: false, title: dir?.name ?? 'Conversation', subtitle: dir?.subtitle ?? '', memberIds: [userId], memberCount: 2, unread: 0, lastAt: new Date().toISOString(), lastSenderId: null, lastText: '', creatorId: data.viewerUserId });
         setSelectedId(res.conversationId);
-        haptic('success');
         void refetch().catch((err: unknown) => chReport(err, { surface: 'messages.conversations', action: 'refetchAfterStart', severity: 'low' }));
       });
     },
@@ -426,7 +425,6 @@ export function Messages({ data }: { data: ChMessagesData }) {
         toast({ title: data.role === 'coach' ? `Group created · ${title}` : 'Group created' });
         if (missed.length) {
           chReport(new Error(`${missed.length} coach(es) not added to a new group`), { surface: 'messages.createGroup', severity: 'low' });
-          haptic('warning');
           const names = missed.map((u) => firstName(people.get(u)?.name ?? 'A coach')).join(', ');
           toast({ tone: 'error', title: `Group created, but ${names} ${missed.length === 1 ? "wasn’t" : "weren’t"} added`, body: 'Add them from Details.', code: 'CH-7019' });
         }
@@ -652,7 +650,6 @@ export function Messages({ data }: { data: ChMessagesData }) {
       const r = await setGolfConversationMute(id, muted, hours);
       if (!r.success) throw new Error(r.error);
       if (id === selectedId) setMuteState(r.data);
-      haptic('success');
     });
 
   // Stable, like loadAttachments: the Add sheet and the Files list key their fetch on them.

@@ -80,8 +80,8 @@ describe('navigation links are silent (A14)', () => {
     expect(loud).toEqual([]);
   });
 
-  it("the primary links keep their 'press'", () => {
+  it('the primary links are silent too (haptics pass, Article XX: a link never taps)', () => {
     const src = readFileSync(join(ROOT, 'screens/rounds/parts.tsx'), 'utf8');
-    expect(linkTags(src).some((t) => /haptic\('press'\)/.test(t.text))).toBe(true);
+    expect(linkTags(src).some((t) => /haptic\(/.test(t.text))).toBe(false);
   });
 });

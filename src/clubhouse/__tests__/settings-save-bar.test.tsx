@@ -219,7 +219,7 @@ describe('the section footing', () => {
 });
 
 describe('the team code', () => {
-  it('is one code with its Copy, which says Copied and gives the success tick', async () => {
+  it('is one code with its Copy, which says Copied, silently (a copy is not a write)', async () => {
     const { user } = setup('team');
     const invite = await screen.findByRole('region', { name: 'Invite players' });
     const codeEl = invite.querySelector('.ch-set-code');
@@ -227,6 +227,6 @@ describe('the team code', () => {
     await user.click(within(invite).getByRole('button', { name: 'Copy code' }));
     expect(await navigator.clipboard.readText()).toBe('K7M2Q9XA');
     expect(await within(invite).findByRole('button', { name: 'Copied' })).toBeTruthy();
-    expect(hapticSpy).toHaveBeenCalledWith('success');
+    expect(hapticSpy).not.toHaveBeenCalledWith('success');
   });
 });

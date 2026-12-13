@@ -80,7 +80,7 @@ describe('Up next Accept (NA-7)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Accept/ }));
     expect(screen.getByRole('status').textContent).toBe('Accepted');
     expect(screen.queryByRole('button', { name: /Accept/ })).toBeNull();
-    expect(haptic).toHaveBeenCalledWith('select');
+    expect(haptic).not.toHaveBeenCalledWith('select');
     expect(accept).toHaveBeenCalledWith('e1');
     expect(refresh).not.toHaveBeenCalled();
     await act(async () => settle({ success: true }));

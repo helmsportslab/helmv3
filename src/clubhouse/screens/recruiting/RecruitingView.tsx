@@ -22,7 +22,6 @@ import {
   type ChSort,
   type ChStage,
 } from '../../data/recruiting-shape';
-import { haptic } from '../../lib/haptics';
 import { chTrail } from '../../lib/track';
 import { friendlyReason, normalise, useAction } from '../../lib/use-action';
 import { useChPhone } from '../../lib/use-phone';
@@ -298,6 +297,7 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
     failed: `Couldn’t delete ${p.name}`,
     hint: 'Nothing was deleted. Try again.',
     code: 'CH-14004',
+    destructive: true,
   }));
 
   const calendar = division ? calendarLine(division, gender, now, tz) : null;
@@ -327,7 +327,6 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
     open,
     select: (id) => {
       chTrail('recruiting open');
-      haptic('select');
       if (phone) setDetailId(id);
       else setSelectedId(id);
     },
@@ -347,11 +346,8 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
       chTrail('recruiting edit');
       setForm({ mode: 'edit', prospect: p, focus, nonce: ++formCount.current });
     },
-    askDelete: (p) => {
-      // CH-14702: a warning, before the question.
-      haptic('warning');
-      setAsking(p);
-    },
+    // CH-14702: the question opens silent; the confirmed delete plays the warning as it lands (Article XX).
+    askDelete: (p) => setAsking(p),
     // CH-14911: Try again asks the server for the list again.
     tryAgain: () => router.refresh(),
     error: data.error,
@@ -395,7 +391,7 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
               <Button data-ctl="CTL-P014-033" variant="ghost" disabled={del.pending} onClick={() => setAsking(null)}>
                 Keep them
               </Button>
-              <Button data-ctl="CTL-P014-034" variant="danger" busy={del.pending} feel="warning" onClick={() => asking && void del.run(asking)}>
+              <Button data-ctl="CTL-P014-034" variant="danger" busy={del.pending} onClick={() => asking && void del.run(asking)}>
                 {del.pending ? <span data-ch-code="CH-14406">Deleting…</span> : 'Delete prospect'}
               </Button>
             </>

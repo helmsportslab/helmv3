@@ -141,10 +141,10 @@ describe('Team Hub · Travel · who can edit and delete', () => {
 });
 
 describe('Team Hub · Travel · CH-10504 CH-10009 Delete a trip (D2)', () => {
-  it('CH-10504 asks first with a warning, names the trip, says what goes with it, and Cancel (focused) sends nothing', async () => {
+  it('CH-10504 asks first (silently: the warning plays when the delete lands), names the trip, says what goes with it, and Cancel (focused) sends nothing', async () => {
     const { user, w } = show();
     await openDelete(user, SEA);
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     const ask = await screen.findByRole('alertdialog', { name: `Delete “${SEA}”?` });
     expect(code('CH-10504')).toBe(ask);
     expect(ask.textContent).toMatch(/expenses and budgets are deleted with it/);
@@ -165,7 +165,7 @@ describe('Team Hub · Travel · CH-10504 CH-10009 Delete a trip (D2)', () => {
     expect(w.deleteTrip).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByText(SEA)).toBeNull());
     expect(await screen.findByText(`Deleted ${SEA}`)).toBeTruthy();
-    expect(hapticSpy).toHaveBeenCalledWith('success');
+    expect(hapticSpy).toHaveBeenCalledWith('warning');
     expect(router.refresh).toHaveBeenCalled();
     // The other trip is untouched.
     expect(screen.getAllByText(CFI).length).toBeGreaterThan(0);
@@ -307,7 +307,7 @@ describe('Team Hub · Travel · CH-10013 CH-10103 CH-10104 CH-10105 CH-10106 Edi
     expect(code('CH-10103')).not.toBeNull();
     expect(code('CH-10104')).not.toBeNull();
     expect(code('CH-10105')).not.toBeNull();
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     expect(w.editTrip).not.toHaveBeenCalled();
 
     await user.type(d.getByLabelText('Trip'), 'c');

@@ -1,6 +1,5 @@
 'use client';
 
-import { haptic } from '../lib/haptics';
 import { SECTION_MENU_ID, useSectionMenu } from './section-menu-state';
 
 /**
@@ -20,10 +19,7 @@ export function MenuButton({ 'data-ctl': ctl }: { 'data-ctl'?: string }) {
       aria-expanded={open}
       aria-controls={SECTION_MENU_ID}
       aria-label={open ? 'Close menu' : waiting ? 'Menu, something new' : 'Menu'}
-      onClick={() => {
-        haptic('select');
-        menu.toggle();
-      }}
+      onClick={() => menu.toggle()}
     >
       <span className="ch-menubtn__lines" aria-hidden="true">
         <i />

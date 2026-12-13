@@ -157,7 +157,6 @@ function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
     setTouched(true);
     const first = FIELD_IDS.find(([k]) => errors[k]);
     if (first) {
-      haptic('warning');
       document.getElementById(first[1])?.focus();
       return;
     }

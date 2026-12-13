@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { ArrowRight, ChevronRight, Flag, Plus, ScrollText, Trash2, TriangleAlert } from 'lucide-react';
 import { countsTowardAverage, type ChLibraryRound, type ChRoundsLibrary, type ChUnfinishedRound } from '../../data/rounds-shape';
 import { formatFixed } from '../../lib/format';
-import { haptic } from '../../lib/haptics';
 import { normalise, useAction } from '../../lib/use-action';
 import { useChSessionState } from '../../lib/session-state';
 import { useLastGood } from '../../lib/use-last-good';
@@ -174,12 +173,10 @@ export function RoundsLibrary({
     failed: `Couldn’t discard the round at ${r.course}`,
     hint: 'It is still saved. Try again, or continue it instead.',
     code: 'CH-11001',
+    destructive: true,
   }));
-  // CH-11701: the warning comes before the question.
-  const askDiscard = (r: ChUnfinishedRound) => {
-    haptic('warning');
-    setAsking(r);
-  };
+  // CH-11701: the question opens silent; the confirmed discard plays the warning as it lands (Article XX).
+  const askDiscard = (r: ChUnfinishedRound) => setAsking(r);
   const confirmDiscard = async () => {
     const r = asking;
     if (!r) return;
@@ -329,7 +326,7 @@ export function RoundsLibrary({
                           </Tooltip>
                         )}
                         {href && (
-                          <Link data-ctl="CTL-P011-053" prefetch={false} href={href} className="ch-rd-more__go" onClick={() => haptic('press')}>
+                          <Link data-ctl="CTL-P011-053" prefetch={false} href={href} className="ch-rd-more__go">
                             {r.readyToSubmit ? 'Post' : 'Continue'}
                           </Link>
                         )}
