@@ -39,6 +39,13 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 
 ## Verification
 `npm run clubhouse:check`; the `ux-check` skill; Playwright suites in `playwright.clubhouse.config.ts`.
+In the iPhone app, signed in on staging: `tools/ios/bin/helm-ios signed-in` (screenshots of the main player screens in
+light, dark, the largest text size, Bold Text, Increase Contrast and Reduce Transparency, and the XCUITest accessibility
+audit; `tools/ios/README.md`).
 
 ## Gaps and history
 Older plans and audits stay where they are; link them here when they matter.
+- 12 Dec 2026, first signed-in iPhone pass: under Reduce Transparency iOS 26's scroll edge effect painted the canvas over
+  the green bar behind the status bar (now off in `GolfBridgeViewController`); the skip link's landmark is hidden on a
+  phone (VoiceOver read it first on every page); the toast region is "Notifications" on a phone, not "Notifications
+  alt+T"; the offline page (`public/offline.html`) moved from the Fairway palette to Clubhouse's.

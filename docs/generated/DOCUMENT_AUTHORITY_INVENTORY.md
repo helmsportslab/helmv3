@@ -590,7 +590,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `supabase/demo/README.md` | current | - | - | yes | - |
 | `supabase/functions/README.md` | current | - | - | - | - |
 | `supabase/rollbacks/README.md` | current | - | - | - | - |
-| `tools/ios/README.md` | current | - | - | - | - |
+| `tools/ios/README.md` | current | - | - | - | 2 |
 
 ### `ARCHIVE`
 

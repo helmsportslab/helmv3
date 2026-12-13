@@ -843,10 +843,18 @@
 }
 [data-ch-ms-v2] .ch-ms-ack__eyebrow {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--ch-space-1_5);
   font: var(--ch-type-footnote);
   color: var(--ch-champagne-ink);
+}
+/* The glyph scales with the text and sits on its first line, as an inline SF Symbol does: at the largest text sizes the
+   eyebrow wraps, and a fixed 14px icon centred on two lines floated away from its words (iOS signed-in pass, 12 Dec). */
+[data-ch-ms-v2] .ch-ms-ack__eyebrow > svg {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  margin-top: calc((1lh - 1.1em) / 2);
 }
 [data-ch-ms-v2] .ch-ms-ack__title {
   margin: 0;
