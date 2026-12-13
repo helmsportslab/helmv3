@@ -458,6 +458,14 @@ describe('Team Hub · player', () => {
     expect(code('CH-10302')).not.toBeNull();
     // Nothing asked of the player: the queue says so.
     expect(code('CH-10303')!.textContent).toMatch(/Nothing is asked of you/);
+    cleanup();
+    // The featured post still waits on its Got it, so the queue does not say nothing is asked (iPhone pass, 12 Dec 2026).
+    const owed = PREVIEW_HUB_PLAYER.announcements.rows.find((a) => a.needAck)!;
+    show({ ...d, announcements: { rows: [{ ...owed, acked: false }], error: false } });
+    expect(code('CH-10303')!.textContent).toMatch(/Just the team post/);
+    expect(code('CH-10303')!.textContent).not.toMatch(/Nothing is asked/);
+    cleanup();
+    show(d);
     await tab('Tasks');
     expect(code('CH-10303')!.textContent).toMatch(/No tasks right now/);
     // W19 B (owner, 12 Nov): a tab whose list is empty is the page's content, so it is the page's card with its glyph.

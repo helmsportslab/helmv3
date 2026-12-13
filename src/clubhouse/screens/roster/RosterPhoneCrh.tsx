@@ -207,7 +207,7 @@ export function RosterPhoneCrh({
           {!data.teamError ? (
             <LargeTitleContext>
               {data.teamName}
-              {updated && <span className="ch-rsx-updated-inline ch-num">{` · ${updated}`}</span>}
+              {updated && <span className="ch-rsx-updated-inline ch-num">{`\u00a0· ${updated}`}</span>}
             </LargeTitleContext>
           ) : (
             updated && <p className="ch-rsx-updated ch-num">{updated}</p>

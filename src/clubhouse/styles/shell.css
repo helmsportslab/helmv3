@@ -1281,6 +1281,11 @@ button.ch-more__row[disabled] {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+  /* The sheet's lip under the hero bar takes the bar's green, not the frame's: on the coach's Home the two corner
+     pieces drew darker than the bar above them, 20pt blocks at the sheet's top corners (iPhone pass, 12 Dec 2026). */
+  .ch-root[data-phone-hero] .ch-topbar::after {
+    background: var(--ch-green-800);
+  }
   /* The bar stays green in both themes, so its title takes the on-green ink: ivory-100 turns dark in the dark theme. */
   .ch-root[data-phone-hero] .ch-topbar__ptitle {
     color: var(--ch-on-green-ink);

@@ -200,10 +200,17 @@ export function isPlayerFirstRun(data: ChPlayerHome): boolean {
     !data.afterError &&
     !data.asksError &&
     !data.changesError &&
+    // Nor is a player new while the coach waits on them: the welcome draws no asks, so two posts to acknowledge went
+    // unseen on Home while Messages counted them (iPhone pass, 12 Dec 2026).
+    !hasAsks(data.asks) &&
     !data.next &&
     !data.after &&
     data.week.days.every((d) => d.eventCount === 0 && !d.trip)
   );
+}
+
+function hasAsks(asks: ChPlayerHome['asks']): boolean {
+  return !!asks && (asks.rsvps > 0 || asks.acks > 0 || asks.tasksDue > 0 || (asks.items?.length ?? 0) > 0);
 }
 
 /** The v2 first-run page empty state (gh-states.jsx, EMPTY.home.player; D-71). */

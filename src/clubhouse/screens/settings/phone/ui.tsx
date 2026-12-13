@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, ChevronRight, type LucideIcon } from 'lucide-react';
 import { useId, useState, type ComponentProps, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Icon } from '../../../ui/Icon';
 import { Input } from '../../../ui/Input';
@@ -103,6 +103,8 @@ export function LinkRow({ label, href, 'data-ctl': ctl }: { label: string; href:
   return (
     <a data-ctl={ctl ?? 'CTL-P008-095'} className="ch-setm-row is-plain" href={href} target="_blank" rel="noreferrer">
       <span className="ch-setm-row__l">{label}</span>
+      {/* It leaves the app: the outward arrow in the chevron's place says so before the tap (iPhone pass, 12 Dec 2026). */}
+      <Icon icon={ArrowUpRight} size={16} className="ch-setm-chev" />
     </a>
   );
 }

@@ -18,6 +18,6 @@ describe('the Qualifiers status filter fits the phone at any text size', () => {
   });
 
   it('with the block well’s 8px sides', () => {
-    expect(rule).toMatch(/padding-inline:\s*8px;/);
+    expect(rule).toMatch(/padding-inline:\s*var\(--ch-space-2\);/);
   });
 });

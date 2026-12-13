@@ -130,8 +130,14 @@
   gap: 12px;
   padding: 8px var(--ch-page-x-phone) 48px;
 }
+/* With no window row above it (a first run: no rounds, no filter), the sheet is the page's top, so it takes the phone's
+   page top as Rounds and Settings do: at 8px the first card's corners sat against the sheet lip's (iPhone pass, 12 Dec). */
+.ch-shs-sheet:first-child {
+  padding-top: var(--ch-page-top-phone);
+}
 .ch-shs-sech {
-  margin: 16px 2px 0;
+  /* A head sits nearer its own cards than the card above it (proximity): 24 above, 8 below (the sheet's 12 less 4). */
+  margin: 24px 2px -4px;
   font: var(--ch-type-title);
   font-variation-settings: 'wdth' 92;
   letter-spacing: -0.02em;
@@ -2693,6 +2699,8 @@ p.ch-shs-mini-cap {
 }
 .ch-shs-duo .ch-shs-sech {
   margin-top: var(--ch-space-2);
+  /* the phone pulls its head toward its cards; a desk grid keeps its own rhythm */
+  margin-bottom: 0;
 }
 /* In a shared row the shorter card's spare height goes above its closing figures, so the two cards' strips rest on one line. */
 .ch-shs-duo .ch-shs-sum {
@@ -2715,6 +2723,8 @@ p.ch-shs-mini-cap {
 }
 .ch-shs-desk__sum > .ch-shs-sech {
   margin-top: var(--ch-space-2);
+  /* the phone pulls its head toward its cards; a desk grid keeps its own rhythm */
+  margin-bottom: 0;
 }
 .ch-shs-desk__sum > .ch-shs-sech:first-child {
   margin-top: 0;

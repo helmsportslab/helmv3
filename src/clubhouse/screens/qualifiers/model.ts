@@ -744,9 +744,11 @@ export function rangeLabel(start: string, end: string | null): string {
   if (!end || end === start) return DAY_YEAR.format(asDate(start));
   return `${yearOf(start) === yearOf(end) ? dayLabel(start) : DAY_YEAR.format(asDate(start))} – ${DAY_YEAR.format(asDate(end))}`;
 }
-/** "Sep 22 – Oct 1" without the year, for the facts strip. */
+/** "Sep 22 – Oct 1" without the year, for the facts strip; "Sep 25–29" inside one month, the month said once. */
 export function shortRange(start: string, end: string | null): string {
-  return !end || end === start ? dayLabel(start) : `${dayLabel(start)} – ${dayLabel(end)}`;
+  if (!end || end === start) return dayLabel(start);
+  if (start.slice(0, 7) === end.slice(0, 7)) return `${dayLabel(start)}–${Number(end.slice(8, 10))}`;
+  return `${dayLabel(start)} – ${dayLabel(end)}`;
 }
 export function yearOf(d: string): string {
   return d.slice(0, 4);

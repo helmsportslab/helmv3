@@ -15,6 +15,7 @@
 // made here only ever talks to staging; the marker file says so, and a build without it is never served.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -54,12 +55,35 @@ if (process.argv.includes('--rebuild') || !reusable) {
   console.log(`reusing the staging build in .next (commit ${String(ours.commit).slice(0, 12)}); --rebuild for a new one`);
 }
 
-console.log(`next start on http://127.0.0.1:${port} (staging)`);
-const server = spawn(next, ['start', '--hostname', '127.0.0.1', '--port', port], { cwd: root, env, stdio: 'inherit' });
+// Under memory pressure helm-memguard stops the largest restartable process, and next start, at a few hundred MB, is
+// often it (12 Dec 2026: a coach pass lost its server half way). It is restartable, so restart it, but only once the
+// pressure flag is gone, so the restart never fights memguard. The line says "restarting next dev", which
+// common.sh server_generation counts, so a screenshot the restart crossed is taken again.
+const gate = join(process.env.HELM_GATES_DIR || join(homedir(), '.helm-gates'), 'PAUSE');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let server;
+let stopping = false;
+let restarts = 0;
+const start = () => {
+  console.log(`next start on http://127.0.0.1:${port} (staging)`);
+  server = spawn(next, ['start', '--hostname', '127.0.0.1', '--port', port], { cwd: root, env, stdio: 'inherit' });
+  server.on('exit', async (code, signal) => {
+    if (stopping) return process.exit(code ?? 0);
+    if (restarts >= 5) {
+      console.error(`next start stopped (${signal ?? code}) a sixth time; giving up`);
+      return process.exit(code ?? 1);
+    }
+    restarts += 1;
+    console.log(`[staging] restarting next dev: next start stopped from outside (${signal ?? `exit ${code}`}); waiting for normal memory pressure first`);
+    for (let waited = 0; existsSync(gate) && waited < 600_000; waited += 5000) await sleep(5000);
+    if (!stopping) start();
+  });
+};
 for (const sig of ['SIGTERM', 'SIGINT']) {
   process.on(sig, () => {
-    server.kill('SIGTERM');
+    stopping = true;
+    server?.kill('SIGTERM');
     process.exit(0);
   });
 }
-server.on('exit', (code) => process.exit(code ?? 0));
+start();

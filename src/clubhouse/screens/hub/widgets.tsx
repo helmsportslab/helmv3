@@ -313,7 +313,7 @@ export function WeekTile({ week, role, rsvps, replies, covered, span = 5 }: {
           action={
             coach ? (
               <Button data-ctl="CTL-P010-060" size="sm" leftIcon={Plus} href="/golf/dashboard/calendar?new=1">
-                Create event
+                New event
               </Button>
             ) : undefined
           }
@@ -879,8 +879,10 @@ const QUEUE_SHOWN = 4;
  * Everything asked of the player in one list: replies (answer in place), posts (Got it) and tasks (tick). An answered
  * row stays, showing its answer, so nothing moves under the pointer; the count says what is left.
  */
-export function QueueTile({ items, left, failed, covered, replies, isPending, onReply, isAcked, ackPending, onAck, isDone, taskPending, onToggle }: {
+export function QueueTile({ items, left, failed, covered, replies, isPending, onReply, isAcked, ackPending, onAck, isDone, taskPending, onToggle, postWaiting = false }: {
   items: QueueItem[];
+  /** The featured post, left out of the queue (it has its own Got it), still waits on the player. */
+  postWaiting?: boolean;
   left: number;
   /** The parts of the queue whose read failed: replies, posts, tasks. */
   failed: { replies: boolean; posts: boolean; tasks: boolean };
@@ -904,7 +906,13 @@ export function QueueTile({ items, left, failed, covered, replies, isPending, on
       {failed.replies && <RefreshNotice code="CH-10201" title="Your events didn’t load." body={FAILURE_COPY.page} covered={covered} />}
       {failed.tasks && <RefreshNotice code="CH-10203" title="Your tasks didn’t load." body={FAILURE_COPY.page} covered={covered} />}
       {!items.length && !down ? (
-        <EmptyState compact code="CH-10303" title="Nothing is asked of you" body="Events to accept, posts to acknowledge and tasks from your coaches land here." />
+        // With the featured post still waiting, "nothing is asked" was untrue on the same screen (iPhone pass, 12 Dec 2026).
+        <EmptyState
+          compact
+          code="CH-10303"
+          title={postWaiting ? 'Just the team post' : 'Nothing is asked of you'}
+          body={postWaiting ? 'It’s waiting on your Got it. Events to accept and tasks from your coaches land here too.' : 'Events to accept, posts to acknowledge and tasks from your coaches land here.'}
+        />
       ) : items.length > 0 && (
         <ol className="ch-hw-q">
           {(all ? items : items.slice(0, QUEUE_SHOWN)).map((q) => {

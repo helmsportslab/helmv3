@@ -98,6 +98,9 @@ final class HelmAuditUITests: XCTestCase {
         // A run of text is not a target: in a web view the audit measures the words inside a link or a tappable card
         // ("New round" is 72x19 inside a 338x46 button). The control around it is what a finger hits.
         if element.elementType == .staticText { return true }
+        // Nor is a picture: an image with nothing to press (Roster's class-year bar, 338x13, says its split in
+        // words). A pressable one reaches the audit as a button or a link, so this leaves every target measured.
+        if element.elementType == .image { return true }
         // sonner's toast region: a hidden live region that takes focus only for the desktop shortcut, never a tap.
         if element.elementType == .other && element.label.hasPrefix("Notifications") && element.frame.height < 20 {
             return true

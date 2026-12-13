@@ -410,7 +410,8 @@ function TeamParBars({ days }: { days: ReadonlyArray<TeamDay & { score: number }
           )}
         </svg>
       </div>
-      <p className="ch-shs-mean-key">Each bar is a round day, against par</p>
+      {/* The hollow bars say what they are on screen too, not only to VoiceOver (Article XXV, iPhone pass 12 Dec 2026). */}
+      <p className="ch-shs-mean-key">Each bar is a round day, against par{one.size ? ' · hollow: one round that day' : ''}</p>
     </div>
   );
 }
@@ -468,7 +469,7 @@ function TeamTrendLine({ days: known }: { days: ReadonlyArray<TeamDay & { score:
       </svg>
     </div>
     {/* Which way is better, in words, under the drawing: no axis numbers say it on a preview (owner's screenshot, 27 Nov 2026). */}
-    <p className="ch-shs-mean-key">Lower scores sit higher</p>
+    <p className="ch-shs-mean-key">Lower scores sit higher{joined.one.size ? ' · hollow: one round that day' : ''}</p>
     </>
   );
 }

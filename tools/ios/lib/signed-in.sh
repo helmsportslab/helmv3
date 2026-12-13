@@ -81,6 +81,9 @@ bash "$HELM_KIT_DIR/lib/build.sh" || exit 1
 paths="$(read_lines "$HELM_ROUTES_FILE" | paste -sd, -)"
 rc=0
 bash "$HELM_KIT_DIR/lib/shots.sh" || rc=1
+# The same shots, a folder per screen with each file named by its setting and a captioned sheet per screen, to review.
+"$HELM_VENV/bin/python" -I "$HELM_KIT_DIR/lib/label_shots.py" "$HELM_OUT/shots" "$HELM_ROUTES_FILE" "$HELM_OUT/screens" "$role" \
+  || say "could not label the screenshots (needs the kit's Python: helm-ios setup)"
 bash "$HELM_KIT_DIR/lib/diff.sh" || true
 HELM_TEST_PATHS="$paths" bash "$HELM_KIT_DIR/lib/a11y.sh" || rc=1
 

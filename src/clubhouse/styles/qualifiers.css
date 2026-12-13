@@ -1601,7 +1601,7 @@
      equal thirds with 16px sides ran "Concluded 2" past the well's end at the largest text sizes (iPhone pass, 12 Dec). */
   .ch-qf-tools > .ch-seg .ch-seg__b {
     flex: 1 1 auto;
-    padding-inline: 8px;
+    padding-inline: var(--ch-space-2);
   }
   /* The kit's field, 36px drawn and 44px to the finger: the label's reach focuses the input, while the input and its
      clear key sit above it and take their own taps. */

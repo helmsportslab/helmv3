@@ -56,3 +56,23 @@ Older plans and audits stay where they are; link them here when they matter.
   unnamed images); the Qualifiers filter sizes its options from their labels so "Concluded 2" fits at AX sizes. Open,
   for the owner: past XXL, reading text outgrows the titles capped at XXL (NA-9); the bell's badge sits on the key's
   corner, not the glyph's (R-4, finding 29); page heads differ between screens.
+- 12 Dec 2026, premium review against the UI constitution (every player switcher screen, 7 settings each): a player
+  with posts to acknowledge and no rounds gets the loaded Home with the asks, not the welcome; Team Hub's queue says
+  "Just the team post" while the featured post waits on its Got it; buttons grow with their label past the default
+  sizes (`max(36px, 1lh + 12px)`); CoachHelm's view switch row follows its well (56px at default, clear of the sheet's
+  lip) and sizes options from their labels; Stats' first run starts at the page top, its section heads nearer their
+  cards; Practice's today tile is card paper (Law 2) and the week no longer clips the tiles' shadows; Roster's figure
+  word scales with its figure, the handicap drops under the name at AX sizes, a legend figure stays with its word and
+  the updated stamp's dot stays on the team's line; Calendar's month and year share a baseline; Qualifiers says
+  "Sep 25–29" inside a month; Classes keeps its term range on one line; Settings' Privacy and Terms carry the outward
+  arrow. Coach screens: Rounds' four figures fold two by two when they overflow (the largest sizes); Recruiting's stage
+  chip drops under the name instead of splitting it mid-word; the week strip, CoachHelm's This week tiles, Roster's
+  figure word and a pinned face's bubble join NA-9's capped scope (tokens.css), as fixed frames; the coach Home's sheet
+  lip takes the hero bar's green, and its queue no longer stacks a margin on the section gap; the scoring chart's key
+  names its hollow one-round days on screen; Team Hub's empty calendar says "New event", the verb used everywhere else.
+  Left for the owner: Player Home's forest title ink (held as built), the phone's one-sheet-per-qualifier list
+  (16 Oct), page tops (titles land 38–42pt under the lip on most screens, 16pt on Practice and Classes), strokes gained
+  coloured by sign where the caption says below zero is normal (D-42), the Hub strip's "unacknowledged" against Home's
+  "awaiting acknowledgement", one empty-state style across screens, and CoachHelm's brief labelled "This week" when its
+  week is last week (the brief carries only a label). Open, to measure live: the section switcher cutting
+  "Tournaments" at the largest size with room to spare.

@@ -591,6 +591,7 @@ export function TeamHub({
       isDone={taskDone}
       taskPending={taskPending}
       onToggle={onToggle}
+      postWaiting={!data.announcements.error && !!featured?.needAck && !isAcked(featured)}
     />
   );
 

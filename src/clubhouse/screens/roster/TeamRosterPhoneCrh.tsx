@@ -57,7 +57,8 @@ export function TeamRosterPhoneCrh({ data, onRetry }: { data: ChPlayerRoster; on
           {!data.teamError ? (
             <LargeTitleContext>
               {data.teamName}
-              {updated && <span className="ch-rsx-updated-inline ch-num">{` · ${updated}`}</span>}
+              {/* A no-break space before the dot keeps it on the team's line when the stamp wraps (iPhone pass, 12 Dec 2026). */}
+              {updated && <span className="ch-rsx-updated-inline ch-num">{`\u00a0· ${updated}`}</span>}
             </LargeTitleContext>
           ) : (
             updated && <p className="ch-rsx-updated ch-num">{updated}</p>
