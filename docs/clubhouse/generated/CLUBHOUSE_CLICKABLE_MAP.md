@@ -92,7 +92,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/MenuButton.tsx`
 
-- forwards 16 `button` "{Close menu|Menu, something new|Menu}" (button, onClick)
+- forwards 17 `button` "{Close menu|Menu, something new|Menu}" (button, onClick)
 
 ### `src/clubhouse/shell/NotFound.tsx`
 
@@ -134,9 +134,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/TopBar.tsx`
 
-- CTL-P001-040 109 `Link` "{shown}" (link, href)
-- CTL-P001-063 128 `MenuButton` "Menu (ledger)" (button)
-- CTL-P001-041 144 `Link` "{label}" (link, href)
+- CTL-P001-040 115 `Link` "{shown}" (link, href)
+- CTL-P001-063 134 `MenuButton` "Menu (ledger)" (button)
+- CTL-P001-041 163 `Link` "{label}" (link, href)
 
 ### `src/clubhouse/shell/command/SearchPill.tsx`
 

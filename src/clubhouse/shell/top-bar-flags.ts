@@ -9,5 +9,5 @@ export function previewTopBarFlags(param: string | undefined): ChTopBarFlags | u
   if (!param) return undefined;
   const on = new Set(param.split(',').map((p) => p.trim()));
   const all = on.has('all');
-  return { teamSwitcher: all || on.has('team') };
+  return { teamSwitcher: all || on.has('team'), phoneGroups: all || on.has('phone') };
 }

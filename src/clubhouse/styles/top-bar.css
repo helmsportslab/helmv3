@@ -172,3 +172,116 @@ button.ch-teamswitch {
     color: var(--ch-text-secondary);
   }
 }
+
+/*
+ * Part B, flag `clubhouse_topbar_phone_groups` (SPEC 2, owner 2026-12-13: "I like the two groups"). Phone tab roots only
+ * (`data-phone` root and start; a pushed page keeps its back button). The menu button carries the brass Glyph and is the
+ * lead group, one button and one target; CoachHelm and the bell share the trail group. The page title sits between them
+ * and a page's own action (Roster's invite) stays outside both. The tabs and the section menu are unchanged. Flat: a
+ * quiet capsule on the frame green, no gloss.
+ */
+.ch-topbar__group--trail {
+  display: contents;
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ch-radius-full);
+    background: var(--ch-topbar-group-fill);
+    box-shadow: var(--ch-topbar-group-edge);
+    color: var(--ch-on-green-ink);
+  }
+  /* Each slice is a full-height part of its capsule, at least 44 wide, with a hairline between two slices. */
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group > *,
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group .ch-qck .hkey {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    height: 44px;
+    margin: 0;
+    border: 0;
+    border-radius: var(--ch-radius-full);
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+  }
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group > * + *::before {
+    position: absolute;
+    top: var(--ch-space-3);
+    bottom: var(--ch-space-3);
+    left: 0;
+    width: var(--ch-hairline-w);
+    background: var(--ch-topbar-group-divider);
+    content: '';
+  }
+  /* The lead group is the menu button itself: the lines, a hairline, then the Glyph; all of it opens the menu. */
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-menubtn.ch-topbar__group--lead {
+    display: flex;
+    width: auto;
+    gap: 0;
+    padding: 0;
+    color: var(--ch-on-green-ink);
+  }
+  .ch-menubtn.ch-topbar__group--lead .ch-menubtn__slice {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+  }
+  .ch-menubtn.ch-topbar__group--lead .ch-menubtn__slice + .ch-menubtn__slice::before {
+    position: absolute;
+    top: var(--ch-space-3);
+    bottom: var(--ch-space-3);
+    left: 0;
+    width: var(--ch-hairline-w);
+    background: var(--ch-topbar-group-divider);
+    content: '';
+  }
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-menubtn.ch-topbar__group--lead .ch-topbar__glyph {
+    width: calc(var(--ch-space-12) - var(--ch-space-0_5));
+    color: var(--ch-brass-glyph);
+  }
+  /* The design's spacing: each capsule 16px in from the bar's edge, the title 20px after the lead group. */
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group--lead {
+    margin-left: var(--ch-space-2);
+  }
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group--trail {
+    margin-right: var(--ch-space-2);
+  }
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']):has(.ch-topbar__group--lead) :is(.ch-topbar__ptitle, .ch-pbar__title) {
+    margin-left: var(--ch-space-3);
+  }
+  .ch-menubtn.ch-topbar__group--lead .ch-helm-glyph {
+    width: 26px;
+    height: 26px;
+  }
+  /* The bell's badge sits on the bell, inside the group. */
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group--trail .ch-bell .ch-bell__count {
+    top: var(--ch-space-0_5);
+    right: var(--ch-space-0_5);
+  }
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group--trail .ch-qck .hkey__flag {
+    top: var(--ch-space-1_5);
+    right: var(--ch-space-1_5);
+  }
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group--trail .ch-qck {
+    display: grid;
+  }
+  /* Press: a fill while held, no scale (MOTION.md). The press controller marks the held key (lib/press.ts, B6). */
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group--trail > :is([data-ch-pressed], :has([data-ch-pressed])),
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-menubtn.ch-topbar__group--lead[data-ch-pressed] {
+    background: var(--ch-topbar-group-press);
+  }
+  /* A pushed page's bar keeps today's look: no Glyph beside the lines (the capsule rules above are tab roots only). */
+  .ch-topbar[data-phone='page'] .ch-menubtn.ch-topbar__group--lead .ch-topbar__glyph {
+    display: none;
+  }
+}

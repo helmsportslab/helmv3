@@ -13,6 +13,23 @@ import type { FlagDefinition } from './types';
 
 export const FLAG_REGISTRY: readonly FlagDefinition[] = [
   {
+    feature_id: "clubhouse_topbar_phone_groups",
+    owner: "nick",
+    purpose: "iPhone Clubhouse top bar, part B of docs/clubhouse/top-bar: Two groups, the menu button and brass Glyph in one capsule on the left and CoachHelm and the bell in one on the right. Tabs and the section menu are unchanged.",
+    type: "release",
+    status: "active",
+    created_at: "2026-12-13",
+    expires_at: "2027-02-11",
+    default: false,
+    environment: {
+      production: false,
+      preview: false,
+      development: false,
+    },
+    kill_switch_behavior: null,
+    cleanup_plan: "Remove the flag and the old code path (the GolfHelm disc and the separate round keys on the phone bar) once Nick has had it on in production for two weeks.",
+  },
+  {
     feature_id: "clubhouse_topbar_team_switcher",
     owner: "nick",
     purpose: "Desktop Clubhouse top bar, part A of docs/clubhouse/top-bar: the Team switcher with the brass Glyph at the top of the sidebar, the sidebar toggle leading the top bar, and a centred search field that also asks CoachHelm.",

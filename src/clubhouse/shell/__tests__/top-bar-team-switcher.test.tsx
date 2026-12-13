@@ -113,18 +113,18 @@ describe('Top bar part A: the Team switcher (flag clubhouse_topbar_team_switcher
 
   it('the preview override turns part A on only when asked', () => {
     expect(previewTopBarFlags(undefined)).toBeUndefined();
-    expect(previewTopBarFlags('team')).toEqual({ teamSwitcher: true });
-    expect(previewTopBarFlags('all')).toEqual({ teamSwitcher: true });
-    expect(previewTopBarFlags('phone')).toEqual({ teamSwitcher: false });
+    expect(previewTopBarFlags('team')).toMatchObject({ teamSwitcher: true });
+    expect(previewTopBarFlags('all')).toMatchObject({ teamSwitcher: true });
+    expect(previewTopBarFlags('phone')).toMatchObject({ teamSwitcher: false });
   });
 
-  it('every rule in top-bar.css is scoped to markup only the flag draws', () => {
+  it('every rule in top-bar.css is scoped to markup only a top bar flag draws', () => {
     const css = readFileSync(join(__dirname, '../../styles/top-bar.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const selectors = css
       .split('}')
       .map((block) => block.split('{')[0]?.trim() ?? '')
       .filter((s) => s && !s.startsWith('@'));
-    const scoped = /ch-brand--team|ch-teamswitch|ch-topbar__lead|ch-topbar__rail|ch-topbar__sep|ch-topbar__find|ch-topbar__search--wide/;
+    const scoped = /ch-brand--team|ch-teamswitch|ch-topbar__lead|ch-topbar__rail|ch-topbar__sep|ch-topbar__find|ch-topbar__search--wide|ch-topbar__group|ch-menubtn__slice/;
     for (const s of selectors) expect(s, s).toMatch(scoped);
   });
 

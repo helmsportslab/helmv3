@@ -1216,6 +1216,12 @@
   --ch-teamswitch-ink-2: rgb(243 239 228 / 0.7);
   --ch-teamswitch-chev: rgb(243 239 228 / 0.6);
   --ch-teamswitch-hover: rgb(250 248 241 / 0.08);
+  /* iPhone Two groups (top-bar.css): a quiet capsule on the frame green, the same in both themes. */
+  --ch-topbar-group-fill: rgb(255 255 255 / 0.1);
+  --ch-topbar-group-rim: rgb(255 255 255 / 0.16);
+  --ch-topbar-group-edge: inset 0 0 0 0.5px var(--ch-topbar-group-rim);
+  --ch-topbar-group-divider: rgb(255 255 255 / 0.18);
+  --ch-topbar-group-press: rgb(255 255 255 / 0.12);
 }
 
 /*

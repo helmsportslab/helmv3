@@ -13,6 +13,8 @@ import type { MenuExtra } from '../shell/menu-data';
 export interface ChTopBarFlags {
   /** `clubhouse_topbar_team_switcher`: desktop Team switcher with the brass Glyph, the top bar's lead and search field. */
   teamSwitcher?: boolean;
+  /** `clubhouse_topbar_phone_groups`: the iPhone Two groups top bar (menu and Glyph left, CoachHelm and the bell right). */
+  phoneGroups?: boolean;
 }
 
 export interface ChShellData {
