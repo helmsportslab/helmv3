@@ -114,15 +114,16 @@ ci_memory_report() {
 }
 
 # CI machine only: hand back what the build left running before a stage that needs the simulator. Xcode's build service,
-# SourceKit and the compilers stay resident after `xcodebuild` returns; the next xcodebuild starts its own. `purge`
-# drops the file cache (passwordless sudo on GitHub's runners; skipped without it).
+# SourceKit and the compilers stay resident after `xcodebuild` returns; the next xcodebuild starts its own.
 ci_free_memory() {
   on_ci_machine || return 0
   local p
   for p in XCBBuildService SWBBuildService SourceKitService swift-frontend clang ibtoold; do
     pkill -9 -x "$p" 2>/dev/null || true
   done
-  sudo -n purge 2>/dev/null || true
+  # No `purge`: it writes the whole disk cache out, which can stall a small VM with a simulator running. Run 49142178822's
+  # screenshot and audit machines both went silent at the start of the stage, where it ran, until the job limit; the split
+  # jobs keep over half the memory free without it.
 }
 
 # CI machine only: restart a simulator service that has stopped answering. It is relaunched on the next simctl call. Not done
