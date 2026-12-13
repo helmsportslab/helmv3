@@ -27,6 +27,12 @@ Held items: none
   announcements and recruiting notes when a question needs them; a player:
   questions and their own data), links `/privacy#ai`, and offers Not now and
   Allow. It makes no claim about model training.
+- The same grant opens the other model calls, and the sheet says so: a coach's
+  upload for it to read (a practice plan sample, a schedule photo), and for a
+  player, their round recaps and review paragraphs (written when anyone opens
+  the round; without the player's grant the round gets the standard summary)
+  and a schedule photo. Plan format and the schedule importer ask the same gate
+  before they send a file.
 - Allow saves the grant before the question goes; a save that fails keeps the
   sheet open and says so. Not now sends nothing, records `declined`, and the
   question stays in the thread with a notice whose Try again asks again.

@@ -80,9 +80,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/CoachHelmConsent.tsx`
 
-- CTL-P001-084 44 `Button` "Not now" (button, onClick)
-- CTL-P001-085 47 `Button` "Allow" (button, onClick)
-- CTL-P001-086 64 `a` "Read the privacy policy" (link, href)
+- CTL-P001-084 60 `Button` "Not now" (button, onClick)
+- CTL-P001-085 63 `Button` "Allow" (button, onClick)
+- CTL-P001-086 76 `a` "Read the privacy policy" (link, href)
 
 ### `src/clubhouse/shell/Dock.tsx`
 
@@ -1857,18 +1857,18 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/classes/ImportSchedule.tsx`
 
-- CTL-P012-035 240 `Button` "View classes" (button, onClick)
-- CTL-P012-036 245 `Button` "Start over" (button, onClick)
-- CTL-P012-037 248 `Button` "{Importing…|Import {plural}}" (button, onClick)
-- CTL-P012-038 286 `Button` "Try again" (button, onClick)
-- CTL-P012-039 290 `Button` "Choose another file" (button, onClick)
-- CTL-P012-040 300 `Button` "{Paste text|Paste text instead}" (button, onClick)
-- CTL-P012-041 366 `button` "Remove {code}" (button, onClick)
-- CTL-P012-042 394 `button` "Drop your schedule here or choo…" (button, onClick)
-- CTL-P012-043 455 `Button` "Read schedule" (button, onClick)
-- CTL-P012-044 483 `Button` "Keep reviewing" (button, onClick) CH-12504
-- CTL-P012-045 487 `Button` "Start over" (button, onClick) CH-12504
-- CTL-P012-046 562 `button` "Open {code} to add what’s missi…" (button, onClick)
+- CTL-P012-035 249 `Button` "View classes" (button, onClick)
+- CTL-P012-036 254 `Button` "Start over" (button, onClick)
+- CTL-P012-037 257 `Button` "{Importing…|Import {plural}}" (button, onClick)
+- CTL-P012-038 295 `Button` "Try again" (button, onClick)
+- CTL-P012-039 299 `Button` "Choose another file" (button, onClick)
+- CTL-P012-040 309 `Button` "{Paste text|Paste text instead}" (button, onClick)
+- CTL-P012-041 375 `button` "Remove {code}" (button, onClick)
+- CTL-P012-042 403 `button` "Drop your schedule here or choo…" (button, onClick)
+- CTL-P012-043 464 `Button` "Read schedule" (button, onClick)
+- CTL-P012-044 492 `Button` "Keep reviewing" (button, onClick) CH-12504
+- CTL-P012-045 496 `Button` "Start over" (button, onClick) CH-12504
+- CTL-P012-046 571 `button` "Open {code} to add what’s missi…" (button, onClick)
 
 ### `src/clubhouse/screens/classes/InClassSheet.tsx`
 
@@ -2270,15 +2270,15 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/plan/format/PlanFormat.tsx`
 
-- CTL-P013-210 171 `BackLink` "Practice" (link, href)
-- CTL-P013-211 222 `Button` "Try another" (button, onClick)
-- CTL-P013-212 225 `Button` "Use this format" (button, onClick)
-- CTL-P013-213 245 `a` "{label}" (link, href)
-- CTL-P013-214 250 `button` "Undo" (button, onClick)
-- CTL-P013-215 291 `Button` "Upload a plan" (button, onClick)
-- CTL-P013-216 325 `button` "Choose file" (button, onClick)
-- CTL-P013-217 329 `button` "Photo library" (button, onClick)
-- CTL-P013-218 333 `button` "Take a photo" (button, onClick)
+- CTL-P013-210 181 `BackLink` "Practice" (link, href)
+- CTL-P013-211 232 `Button` "Try another" (button, onClick)
+- CTL-P013-212 235 `Button` "Use this format" (button, onClick)
+- CTL-P013-213 255 `a` "{label}" (link, href)
+- CTL-P013-214 260 `button` "Undo" (button, onClick)
+- CTL-P013-215 301 `Button` "Upload a plan" (button, onClick)
+- CTL-P013-216 335 `button` "Choose file" (button, onClick)
+- CTL-P013-217 339 `button` "Photo library" (button, onClick)
+- CTL-P013-218 343 `button` "Take a photo" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/plan/player/PlayerPractice.tsx`
 

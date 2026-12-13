@@ -35,14 +35,27 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
 - Asked in the browser: `useCoachHelmChat` calls the shell's gate (`src/clubhouse/shell/CoachHelmConsent.tsx`)
   before every request. The sheet opens only on a send; Not now sends nothing and leaves a `consent` notice whose
   Try again asks again. Withdraw or allow in Settings › Account › Privacy.
-- Not gated yet (they also call Anthropic, and are disclosed in the privacy policy): round recaps
-  (`src/app/golf/actions/round-recap.ts`), the `compose()` narratives and insights (`src/lib/coachhelm/v3/llm/compose.ts`,
-  including the crons), the practice plan formatter and the class-schedule photo reader (`src/lib/golf/schedule-vision.ts`).
+- The same grant gates every other model call that carries a person's data:
+  - `compose()` (`src/lib/coachhelm/v3/llm/compose.ts`, the round recap and the round-review paragraph) asks the person
+    the request is about before the budget or any write: its player, else (a team-level request) its billing coach; a
+    request about nobody is refused. Without a grant it returns the caller's template with
+    `fallback_reason: 'no_ai_consent'`, no model call and no call row. The read is `composeSubjectConsented`
+    (`src/lib/coachhelm/ai-consent-admin.ts`): service role, profile → `user_id` in `.in()` chunks of 100, then
+    `auth.admin.getUserById` 8 at a time, every failure a no. No cron calls `compose()` today; one that does gets the
+    same gate, and should batch with `readPlayersAiConsent`.
+  - `round-recap.ts` and `round-review-narrative.ts` check the player whose round it is first, and without a grant
+    return the template without storing it, so the first view after the player allows it writes the model's text.
+  - The plan format reader (`readPlanFormat`) and the schedule photo reader (`extractClassesFromScheduleImage`) refuse
+    without the sender's own grant (`kind: 'consent'`); Plan format and the schedule importer ask the shell's gate first.
+- Not gated: the admin-only RCA and verification ensemble (`src/lib/admin/rca.ts`, `src/lib/admin/ensemble/`), which
+  send operator incident reports (errors, stacks, deploys), not a person's golf data. Whether incident text can carry
+  incidental personal data has not been reviewed.
 
 ## Gaps and history
 Older plans and audits stay where they are; link them here when they matter.
 
-- 2026-12-13: CoachHelm chat asks for consent before sending to Anthropic (section above). Session replay is off in
+- 2026-12-13: CoachHelm chat asks for consent before sending to Anthropic (section above), and the same grant gates
+  round recaps, review paragraphs and the two file readers. Session replay is off in
   the iOS app (Sentry, Datadog, PostHog), and the privacy policy names Anthropic and PostHog.
 
 - 2026-12-11: Ask actions. New tasks (deferred, found by tool search):

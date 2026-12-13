@@ -27,6 +27,17 @@ describe('the privacy policy', () => {
     expect(ai!.textContent).toMatch(/Settings → Account → Privacy/);
   });
 
+  it('says the other AI features need the same permission, and which person gives it', () => {
+    render(<PrivacyPage />);
+    const ai = document.getElementById('ai')!.textContent ?? '';
+    expect(ai).toMatch(/The same permission covers the other features/);
+    expect(ai).toMatch(/only if the player whose round it is has allowed it/);
+    expect(ai).toMatch(/standard summary written by Helm, without AI/);
+    expect(ai).toMatch(/only after the person uploading has allowed it/);
+    // Nothing deterministic is claimed as AI: CoachHelm's insights are written by rules, not a model.
+    expect(ai).not.toMatch(/summaries and insights for coaches/);
+  });
+
   it('describes deleting an account in the app as well as by email', () => {
     render(<PrivacyPage />);
     expect(text()).toMatch(/Settings → Account → Delete account/);

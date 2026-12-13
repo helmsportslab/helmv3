@@ -2296,6 +2296,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P012-classes/changes/2026-12-08-schedule-sync-in-one-call.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/changes/2026-12-10-flags-removed.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/changes/2026-12-10-old-layers-out.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P012-classes/changes/2026-12-13-schedule-photo-consent.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/CHANGELOG.md` | current | - | - | yes | 1 |
 | `docs/clubhouse/pages/P013-coachhelm/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P013-coachhelm/DESIGN.md` | current | - | - | - | - |

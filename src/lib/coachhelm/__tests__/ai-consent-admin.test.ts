@@ -1,0 +1,101 @@
+/**
+ * Reading other people's CoachHelm AI consent with the service role (ai-consent-admin.ts): batched, deduplicated, and
+ * fail-closed for every person whose answer can't be read.
+ */
+import { describe, expect, it, vi } from 'vitest';
+import { aiConsentPatch } from '../ai-consent';
+
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => {
+    throw new Error('no service role in this environment');
+  },
+}));
+
+import { composeSubjectConsented, playerHasAiConsent, readAiConsentForUsers, readPlayersAiConsent } from '../ai-consent-admin';
+
+type Admin = Parameters<typeof readAiConsentForUsers>[1];
+
+function fakeAdmin(opts: { players?: Record<string, string | null>; users?: Record<string, unknown>; failUsers?: string[]; throwUsers?: string[]; failQuery?: boolean }) {
+  const lookups: string[] = [];
+  const inCalls: string[][] = [];
+  const admin = {
+    auth: {
+      admin: {
+        getUserById: async (id: string) => {
+          lookups.push(id);
+          if (opts.throwUsers?.includes(id)) throw new Error('network');
+          if (opts.failUsers?.includes(id)) return { data: { user: null }, error: { message: 'boom' } };
+          return { data: { user: { id, user_metadata: opts.users?.[id] ?? {} } }, error: null };
+        },
+      },
+    },
+    from: () => ({
+      select: () => ({
+        in: async (_c: string, ids: string[]) => {
+          inCalls.push(ids);
+          if (opts.failQuery) return { data: null, error: { message: 'down' } };
+          return { data: ids.filter((id) => id in (opts.players ?? {})).map((id) => ({ id, user_id: opts.players![id] })), error: null };
+        },
+      }),
+    }),
+  };
+  return { admin: admin as unknown as Admin, lookups, inCalls };
+}
+
+describe('readAiConsentForUsers', () => {
+  it('answers for every id asked, once each, and only a current grant is yes', async () => {
+    const { admin, lookups } = fakeAdmin({
+      users: { a: aiConsentPatch('granted'), b: aiConsentPatch('declined'), c: {} },
+      failUsers: ['d'],
+      throwUsers: ['e'],
+    });
+    const out = await readAiConsentForUsers(['a', 'b', 'a', 'c', 'd', 'e', ''], admin);
+    expect(Object.fromEntries(out)).toEqual({ a: true, b: false, c: false, d: false, e: false });
+    expect(lookups.sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+
+  it('with no service role available, everyone is a no (and nothing throws)', async () => {
+    const out = await readAiConsentForUsers(['a']);
+    expect(out.get('a')).toBe(false);
+  });
+
+  it('an empty batch makes no lookups', async () => {
+    const { admin, lookups } = fakeAdmin({});
+    expect((await readAiConsentForUsers([], admin)).size).toBe(0);
+    expect(lookups).toEqual([]);
+  });
+});
+
+describe('readPlayersAiConsent', () => {
+  it('reads profiles in chunks, then each linked account once', async () => {
+    const ids = Array.from({ length: 205 }, (_, i) => `p${i}`);
+    const players = Object.fromEntries(ids.map((id) => [id, id === 'p3' ? null : `u-${id === 'p1' || id === 'p2' ? 'shared' : id}`]));
+    const { admin, inCalls, lookups } = fakeAdmin({ players, users: { 'u-shared': aiConsentPatch('granted'), 'u-p0': aiConsentPatch('granted') } });
+    const out = await readPlayersAiConsent(ids, admin);
+    expect(inCalls.map((c) => c.length)).toEqual([100, 100, 5]);
+    expect(out.get('p0')).toBe(true);
+    expect(out.get('p1')).toBe(true);
+    expect(out.get('p2')).toBe(true);
+    // No account of their own: never looked up, a no.
+    expect(out.get('p3')).toBe(false);
+    expect(out.get('p4')).toBe(false);
+    expect(lookups.filter((u) => u === 'u-shared')).toHaveLength(1);
+    expect(out.size).toBe(205);
+  });
+
+  it('a failed profile read is a no for that chunk', async () => {
+    const { admin, lookups } = fakeAdmin({ players: { p1: 'u1' }, users: { u1: aiConsentPatch('granted') }, failQuery: true });
+    expect(await playerHasAiConsent('p1', admin)).toBe(false);
+    expect(lookups).toEqual([]);
+  });
+});
+
+describe('composeSubjectConsented', () => {
+  it('asks the player when there is one, else the coach, else refuses', async () => {
+    const { admin } = fakeAdmin({ players: { p1: 'u1', c1: 'u2' }, users: { u1: aiConsentPatch('granted'), u2: aiConsentPatch('granted') } });
+    expect(await composeSubjectConsented({ player_id: 'p1', coach_id: null }, admin)).toBe(true);
+    // The fake serves both profile tables from one map, so c1 resolves to u2.
+    expect(await composeSubjectConsented({ player_id: null, coach_id: 'c1' }, admin)).toBe(true);
+    expect(await composeSubjectConsented({ player_id: null, coach_id: null }, admin)).toBe(false);
+  });
+});

@@ -63,3 +63,9 @@ export function aiConsentPatch(status: AiConsentStatus, now: Date = new Date()):
 
 /** The chat route's refusal when there is no grant (403, `kind: 'consent'`). */
 export const AI_CONSENT_REFUSAL = 'CoachHelm needs your permission before it sends anything to Anthropic.';
+
+/**
+ * What a file reader says (a practice plan sample, a schedule photo) when the person chose Not now, or the server holds
+ * no grant: nothing was sent.
+ */
+export const AI_CONSENT_NOT_READ = 'Not read. CoachHelm needs your permission before it shares a file with Anthropic.';

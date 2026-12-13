@@ -99,6 +99,17 @@ describe('the consent sheet', () => {
     const text = sheet()!.textContent ?? '';
     expect(text).toMatch(/Your own rounds, shots, stats, schedule and CoachHelm notes/);
     expect(text).not.toMatch(/roster/);
+    // The same grant lets their round recaps be written by the model (compose() asks the player whose round it is).
+    expect(text).toMatch(/to write its recap/);
+    expect(text).toMatch(/your rounds get a standard recap/);
+  });
+
+  it('a coach is told an upload (a practice plan, a schedule photo) is read by it too', async () => {
+    render(tree({ save }));
+    await press('Send');
+    const text = sheet()!.textContent ?? '';
+    expect(text).toMatch(/A practice plan or schedule photo you upload for it to read/);
+    expect(text).toMatch(/or upload a file for it to read/);
   });
 
   it('Allow saves the grant, lets the send go, and is never asked again', async () => {

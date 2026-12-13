@@ -90,10 +90,26 @@ export default function PrivacyPage() {
               Account &rarr; Privacy; CoachHelm then stops sending anything until you allow it again.
             </p>
             <p>
-              Some other features also use Anthropic&apos;s models to write text from your data: short recaps
-              of a completed round, CoachHelm&apos;s written summaries and insights for coaches, and reading a
-              photo of a class schedule you choose to upload. These requests may pass through the Vercel AI
-              Gateway on their way to Anthropic.
+              The same permission covers the other features that use Anthropic&apos;s models, and none of them
+              sends anything without it:
+            </p>
+            <ul className="list-disc pl-5 space-y-2">
+              <li>
+                <strong>Round recaps and review paragraphs.</strong> The short recap of a completed round, and
+                the paragraph on its review, are written by Claude from the round&apos;s course and scores, the
+                player&apos;s season figures and their first name, only if the player whose round it is has allowed it. Otherwise, whoever
+                views the round sees a standard summary written by Helm, without AI.
+              </li>
+              <li>
+                <strong>Reading an upload.</strong> A sample practice plan a coach uploads to set the team&apos;s
+                plan layout, and a photo or screenshot of a class schedule, are read by Claude only after the
+                person uploading has allowed it; the app asks first. A schedule pasted as text, or uploaded as a
+                PDF or text file, is read on your device and is not sent to Anthropic.
+              </li>
+            </ul>
+            <p>
+              Withdrawing your permission in Settings stops all of these. These requests may pass through the
+              Vercel AI Gateway on their way to Anthropic.
             </p>
             <p>
               Anthropic processes this data to provide the answer or summary to us. We do not sell it.
@@ -152,7 +168,7 @@ export default function PrivacyPage() {
             <ul className="list-disc pl-5 space-y-2">
               <li><strong>Supabase</strong> &mdash; Database, authentication, and file storage. Your data is encrypted in transit (TLS) and at rest.</li>
               <li><strong>Vercel</strong> &mdash; Web hosting, edge delivery, the Vercel AI Gateway, and Vercel Analytics (aggregated, privacy-friendly page view metrics; no cross-site tracking).</li>
-              <li><strong>Anthropic</strong> &mdash; AI processing for CoachHelm (only after you allow it in the app) and for the other AI features described above.</li>
+              <li><strong>Anthropic</strong> &mdash; AI processing for CoachHelm and the other AI features described above, only after the person concerned allows it in the app.</li>
               <li><strong>PostHog</strong> &mdash; Product analytics: pages viewed and a few product events, under a random identifier stored on your device, to improve the Services.</li>
               <li><strong>Sentry</strong> &mdash; Error tracking and performance monitoring, including session replays on the website with on-screen text and form fields masked. Session replay is off in the iOS app.</li>
               <li><strong>Datadog</strong> &mdash; Real user monitoring and diagnostics, including session replays on the website with form fields masked. Session replay is off in the iOS app.</li>

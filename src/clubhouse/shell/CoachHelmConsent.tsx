@@ -11,17 +11,33 @@ import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 
 /**
- * What CoachHelm sends Anthropic to answer, by role: what its tools read (lib/coachhelm/v3/chat/registry.ts). A coach's
- * CoachHelm reads the team; a player's reads only that player's own data. Change this with the registry, and raise
- * `AI_CONSENT_VERSION` when a new kind of data is added, so everyone is asked again.
+ * What CoachHelm sends Anthropic, by role. The chat: what its tools read (lib/coachhelm/v3/chat/registry.ts); a coach's
+ * CoachHelm reads the team, a player's only that player's own data. The other model calls the same grant opens: a
+ * player's round recap and review paragraph (`compose()`, which asks the player whose round it is), and the file readers
+ * (a practice plan sample, a schedule photo). Change this with them, and raise `AI_CONSENT_VERSION` when a new kind of
+ * data is added, so everyone is asked again.
  */
 export const CONSENT_SENDS: Record<'coach' | 'player', readonly string[]> = {
   coach: [
     'Your questions and the conversation so far.',
     'Your team’s roster, rounds, scores, stats, qualifiers, tournaments, schedule and practice plans.',
     'Team messages, announcements and recruiting notes, when a question needs them.',
+    'A practice plan or schedule photo you upload for it to read.',
   ],
-  player: ['Your questions.', 'Your own rounds, shots, stats, schedule and CoachHelm notes.'],
+  player: [
+    'Your questions.',
+    'Your own rounds, shots, stats, schedule and CoachHelm notes.',
+    'A completed round’s course and scores, your season figures and first name, to write its recap and review.',
+    'A schedule photo you upload for it to read.',
+  ],
+};
+
+/** When it is sent, and what Not now leaves, by role (a player's grant also covers their round recaps). */
+const CONSENT_WHEN: Record<'coach' | 'player', string> = {
+  coach:
+    'It is sent only when you ask CoachHelm something or upload a file for it to read, and nothing is sent until you allow it. Not now keeps CoachHelm from sending anything; the rest of GolfHelm works as before. You can change this any time in Settings, under Account.',
+  player:
+    'It is sent when you ask CoachHelm something or upload a file for it to read, and when one of your rounds is opened, to write its recap. Nothing is sent until you allow it. Not now keeps CoachHelm from sending anything: your rounds get a standard recap, and the rest of GolfHelm works as before. You can change this any time in Settings, under Account.',
 };
 
 /**
@@ -55,11 +71,7 @@ export function CoachHelmConsentSheet({ open, viewer, saving, failed, onAllow, o
           <li key={line}>{line}</li>
         ))}
       </ul>
-      <p className="ch-consent__note">
-        It is sent only when you ask CoachHelm something, and nothing is sent until you allow it. Not now keeps
-        CoachHelm from sending anything; the rest of GolfHelm works as before. You can change this any time in Settings,
-        under Account.
-      </p>
+      <p className="ch-consent__note">{CONSENT_WHEN[viewer]}</p>
       <p className="ch-consent__note">
         <a data-ctl="CTL-P001-086" className="ch-consent__link" href="/privacy#ai" target="_blank" rel="noreferrer">
           Read the privacy policy
