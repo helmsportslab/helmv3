@@ -134,8 +134,12 @@ describe('--fw-color-canvas copies stay in sync', () => {
     const sb = read('ios/App/App/Base.lproj/LaunchScreen.storyboard');
     expect(sb).toContain('<color key="backgroundColor" name="LaunchIvory"/>');
     expect(sb).toContain('image="LaunchMark"');
+    // E · Horizon (owner, 2026-12-13): hills along the bottom edge (the view's, not the safe area's), full width, 390:300.
+    expect(sb).toContain('image="LaunchHills"');
+    expect(sb).toMatch(/firstAttribute="bottom" secondItem="hil-Ls-v01" secondAttribute="bottom"/);
+    expect(sb).toMatch(/multiplier="390:300"/);
+    expect(sb).toMatch(/firstAttribute="centerY"[^>]*secondAttribute="centerY" multiplier="0\.855"/);
     expect(sb).toMatch(/firstAttribute="centerX"[^>]*secondAttribute="centerX"/);
-    expect(sb).toMatch(/firstAttribute="centerY"[^>]*secondAttribute="centerY"/);
     const m = sb.match(/<namedColor name="LaunchIvory">\s*<color red="([\d.]+)" green="([\d.]+)" blue="([\d.]+)"/);
     expect(m).not.toBeNull();
     expectClose([1, 2, 3].map((i) => Math.round(Number(m![i]) * 255)) as RGB, ivory, 'storyboard LaunchIvory fallback');

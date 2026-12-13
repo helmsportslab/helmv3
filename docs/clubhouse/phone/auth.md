@@ -23,13 +23,18 @@ The owner asked for a native-feel redo of the signed-out screens; this section w
 
 - **Launch** (owner: "an ivory screen with the ship wheel logo that lasts 2 seconds then the sign in screen"): native,
   continuous from the tap. `LaunchScreen.storyboard` is `LaunchIvory` (#F4F1E8, `--ch-au-ivory`, one value in light and
-  dark) with `LaunchMark` (the Helm ship wheel from `public/Helm-Logo-New-Main.png`) centred at 120pt. The SplashScreen
+  dark) with `LaunchMark` (the Helm ship wheel from `public/Helm-Logo-New-Main.png`), 120pt, centred across and a little
+  above the middle (its centre at 42.7% of the height: centerY multiplier 0.855). Design "E · Horizon" (owner,
+  2026-12-13): `LaunchHills`, three soft green hills and a small flag (390×300, full width, aspect 390:300) along the
+  view's bottom edge, leading into the sign-in course. The SplashScreen
   plugin shows that storyboard as its splash. The page takes it down at the later of 2s from launch (`SPLASH_MIN_MS`)
   and its own first paint: `SplashHide` is mounted by every signed-out route in `routes/auth.tsx` (sign in, reset, join,
   staff invite, coach pending, demo) and the dashboard shell, and `hideSplashScreen` is the fallback. A slow page keeps
   the ivory up instead of a plain canvas; `launchShowDuration: 8000` is only the ceiling (auto-hide stays on), and the
   fade is 250ms. The `/golf` skeleton's copy stands down while SkyScript's front-door cover hides that skeleton.
-  `Splash.imageset` (from `config/native-canvas/splash/clubhouse/`) is the same picture at 2732px for the legacy path.
+  `Splash.imageset` (from `config/native-canvas/splash/clubhouse/`) is the same picture at 2732px for the legacy path:
+  a phone's aspect-fill crop shows the full-height centre strip, so the hills run the full width (mirrored past the
+  strip) and the mark sits at 42.7% of the height. No motion yet (the owner is choosing it).
   There is no welcome screen: after the launch the app opens straight on sign in.
 - **Layout** (`.ch-au[data-sheet='hug']`): a column. The course's share (`.ch-au-art`, at least 120px) sits over a sheet
   that hugs its content and scrolls past the room it has. The lockup ("GolfHelm" and "GolfHelm for college golf.") is
