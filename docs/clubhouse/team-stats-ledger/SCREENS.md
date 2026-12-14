@@ -1,10 +1,12 @@
 # Screens and states
 
-Capture every row at desktop 1440 and iPhone 390, light and dark, before the PR is called ready. Prototype
-addresses are `prototype/index.html?r=1#o=6&d=<desk|phone>&t=<light|dark>&s=<state>&v=<team|player|pillar>`.
+Capture every row at desktop 1440 and iPhone 390, light and dark, before the PR
+is called ready. Prototype
+addresses are
+`prototype/index.html?r=1#o=6&d=<desk|phone>&t=<light|dark>&s=<state>&v=<team|player|pillar>`.
 
 | # | State | When | What shows | Code | Render |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 1 | Data | ≥ 3 shot-tracked rounds in the window | Full ledger | — | `desk-light.png`, `desk-dark.png`, `phone-light.png`, `phone-dark.png` |
 | 2 | Loading | First load or window change while reading | Static skeleton in the ledger's own shape: hero 8 + ledger 4, a row of 5, table 9 + tiles 3 (phone: hero, carousel, list). No shimmer, per `useBusy` and `changes/2026-11-15-busy-static-skeletons.md` | — | `loading-desk-light.png`, `loading-phone-dark.png` |
 | 3 | First run | No round of either length this season | Today's `StatsTeamFirstRun` ("Strokes gained starts after three shot-tracked rounds", per-player 0–3 progress, scorecard figures) | CH-4310 | `first-desk-light.png`, `first-phone-dark.png` |
@@ -26,6 +28,9 @@ addresses are `prototype/index.html?r=1#o=6&d=<desk|phone>&t=<light|dark>&s=<sta
 | 19 | Reduce Motion | OS setting | 180 ms fade, no draw or grow | — | capture in build |
 | 20 | Animations off | Clubhouse setting | Final frame at once | — | capture in build |
 
-Interactions to check in the build: hover crosshair on the hero chart (desktop), hover lift on pillar widgets,
-keyboard through rows (arrow keys), focus rings on every link, carousel snap and peek on iPhone, landscape phone
-(`changes/2026-11-06-landscape-phone.md`), and the window switch keeping scroll position.
+Interactions to check in the build: hover crosshair on the hero chart (desktop),
+hover lift on pillar widgets,
+keyboard through rows (arrow keys), focus rings on every link, carousel snap and
+peek on iPhone, landscape phone
+(`changes/2026-11-06-landscape-phone.md`), and the window switch keeping scroll
+position.

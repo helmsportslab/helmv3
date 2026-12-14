@@ -1,9 +1,10 @@
 # Open decisions
 
-Settled by the owner on 2026-12-14 to the recommended defaults, except #4, which still waits.
+Settled by the owner on 2026-12-14 to the recommended defaults, except #4, which
+still waits.
 
 | # | Decision | Settled |
-|---|---|---|
+| --- | --- | --- |
 | 1 | The five pillars | Off the tee, Approach, Around the green, Putting, Scoring, kept in one `LEDGER_PILLARS` array so the set can change |
 | 2 | Strokes gained baseline | The team's Tour (PGA or LPGA). Never D1 |
 | 3 | The 125-yard sentence in the ledger note | Dropped: the note says only which leg is what share of the gap |

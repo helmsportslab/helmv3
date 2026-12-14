@@ -4,14 +4,16 @@ Seven small stacked draft PRs, each behind the flag, which ships off everywhere.
 
 ## The flag
 
-`clubhouse_team_stats_ledger` in `config/feature-flags.yml`: type `release`, owner `clubhouse`, default `false`,
-`false` in every environment, created 2026-12-14, expires 2027-03-14. Read with `isFlagEnabled` server side in
+`clubhouse_team_stats_ledger` in `config/feature-flags.yml`: type `release`,
+owner `clubhouse`, default `false`,
+`false` in every environment, created 2026-12-14, expires 2027-03-14. Read with
+`isFlagEnabled` server side in
 `StatsTeam.tsx` and passed to the desktop and phone bodies.
 
 ## Order
 
 | # | PR | Holds |
-|---|---|---|
+| --- | --- | --- |
 | 1 | Flag and tokens | The flag; `--ch-leg-tee`, `--ch-leg-approach`, `--ch-leg-short`, `--ch-leg-putting` in both themes (SPEC §5) |
 | 2 | Data | `src/clubhouse/data/stats-ledger.ts` with the optional fields, `LEDGER_PILLARS`, the tournaments read with its own `eventsError` (DATA-CONTRACT); unit tests |
 | 3 | Desktop body | `LedgerDesk` and its parts (SPEC §1, §3) |
@@ -29,4 +31,5 @@ Seven small stacked draft PRs, each behind the flag, which ships off everywhere.
 
 ## Limits
 
-Real data only. Tour, never D1. No migrations, no merge, no deploy, no flag flips.
+Real data only. Tour, never D1. No migrations, no merge, no deploy, no flag
+flips.
