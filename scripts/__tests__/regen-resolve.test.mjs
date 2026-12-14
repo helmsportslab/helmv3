@@ -29,6 +29,22 @@ describe('planResolve', () => {
     expect(plan.blocked).toEqual([{ cmd: 'node scripts/clubhouse/registry.mjs sync', input: 'config/clubhouse/bridge-contracts.json' }]);
   });
 
+  it('the Clubhouse clickable map is rebuilt by its own generator, not the registry sync, which does not write it', () => {
+    expect(cmd(planResolve(['docs/clubhouse/generated/CLUBHOUSE_CLICKABLE_MAP.md']))).toEqual(['node scripts/clubhouse/clickable-map.mjs']);
+    expect(cmd(planResolve(['docs/clubhouse/generated/CLUBHOUSE_CLICKABLE_MAP.md', 'docs/clubhouse/generated/bridge-graph.json']))).toEqual([
+      'node scripts/clubhouse/clickable-map.mjs',
+      'node scripts/clubhouse/registry.mjs sync',
+    ]);
+  });
+
+  it('every file in docs/clubhouse/generated has a generator that writes it', async () => {
+    const { readdirSync } = await import('node:fs');
+    for (const f of readdirSync('docs/clubhouse/generated')) {
+      const p = `docs/clubhouse/generated/${f}`;
+      expect(GENERATED.filter((g) => g.match(p)), p).toHaveLength(1);
+    }
+  });
+
   it('the flag registry waits for config/feature-flags.yml the same way', () => {
     expect(planResolve(['src/lib/flags/registry.generated.ts', 'config/feature-flags.yml']).blocked).toHaveLength(1);
     expect(planResolve(['src/lib/flags/registry.generated.ts']).blocked).toEqual([]);

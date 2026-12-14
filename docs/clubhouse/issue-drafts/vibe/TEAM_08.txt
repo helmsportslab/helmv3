@@ -1,0 +1,72 @@
+TITLE: Clubhouse · Messages, empty conversation (coach, player, both): a 72px monogram "hello card" with three canned chatbot-style starter prompts
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, surface:messages
+
+## Screen
+Messages, a one-to-one conversation with no messages yet. Instead of an empty thread and a ready composer, the thread draws a centred card with a 72px initials coin, the person's name, "Junior · No messages yet", and three pill buttons of canned text ("Can you send me your card from today?", "Nice round. What clicked?", "Can we meet before practice Monday?"). Suggested-prompt chips are the signature of an AI chat product; in a coach-to-player messenger they read as the app putting words in the coach's mouth. A group conversation in the same state draws a different empty (a compact `EmptyState` "No messages yet / Say hello to the group."), so the two empties disagree.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/messages?c=<conversation>` (a new or never-used direct conversation)
+- Fixture: `/clubhouse-preview/messages?state=design&view=fresh` (coach, Jack); `/clubhouse-preview/messages-player` for the player's starters (open a conversation with no messages; if none exists in that fixture, a player fixture with an empty DM is needed)
+
+## Role, viewport, theme
+- Role: coach and player (different starter lists)
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/messages?state=design&view=fresh`, phone 402 × 874, light: outline the hello card and its three pills
+- `/clubhouse-preview/messages?state=design&view=fresh`, desk 1440 × 900, dark: outline the same card in the thread pane
+- `/clubhouse-preview/messages?state=design&view=fresh`, phone 402 × 874, light, after tapping a pill: outline the composer holding the canned sentence
+What the screen looks like, in words, so the picture can be matched: an ivory card in the middle of the empty thread: a large round "JR" monogram, "Jack R…" in 20px bold, a grey "Freshman · No messages yet" line, and three rounded pills of text wrapping onto two lines.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/messages?state=design&view=fresh`.
+2. Tap "Nice round. What clicked?"; the sentence fills the composer.
+3. Open any group conversation with no messages (compare).
+
+## Actual
+- `HelloCard` renders `<Avatar size={72}>`, `<b>{name}</b>`, `<small>{role} · No messages yet</small>` and the starters.
+- `COACH_STARTERS = ['Can you send me your card from today?', 'Nice round. What clicked?', 'Can we meet before practice Monday?']`; `PLAYER_STARTERS = ['Can we find time to talk this week?', 'Here's my round from today', 'Quick question about practice']`. "Nice round" is offered whether or not the player has played.
+- The card is styled in three stylesheets: messages.css:3755-3796, messages-thread.css:200-214 (overrides padding, title and subtitle ink: secondary in one, tertiary in the other), messages-details.css:704-715 (the chips again, with a literal `rgb(28 25 18 / 0.06)` inset).
+- Group conversations: `EmptyState compact` "No messages yet" / "Say hello to the group." (ThreadScroller.tsx:88-89).
+
+## Expected
+- An empty conversation is the composer, focused, with at most one quiet line in the thread ("No messages with Jack yet"). Messages on iOS shows the person's name and photo in the header and nothing in the thread.
+- Brief tells: "generic CTAs", "filler/AI-sounding microcopy", "placeholder or fake-looking data" (a canned "Nice round" with no round). Taste-memory: precise, true content.
+- One empty for every conversation kind (DESIGN_LANGUAGE §9: one empty-state component).
+- 72px is off the coin scale (24/28/36/40/64; see issue 09).
+
+## Measurements
+- Starter chips: 3 per role; pill padding 8 × 12, 14px medium (messages.css:3781-3790). Coin 72px. Derived from code.
+- Stylesheets that paint `.ch-msv-hello`: 3.
+
+## Code location
+- `src/clubhouse/screens/messages/HelloCard.tsx:8-10` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/messages/HelloCard.tsx#L8-L10 — the canned starters
+- `src/clubhouse/screens/messages/HelloCard.tsx:20-41` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/messages/HelloCard.tsx#L20-L41 — the card
+- `src/clubhouse/screens/messages/thread/ThreadScroller.tsx:85-90` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/messages/thread/ThreadScroller.tsx#L85-L90 — DM gets HelloCard, group gets EmptyState
+- `src/clubhouse/styles/messages.css:3755-3796` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/messages.css#L3755-L3796
+- `src/clubhouse/styles/messages-thread.css:200-214` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/messages-thread.css#L200-L214
+- `src/clubhouse/styles/messages-details.css:704-715` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/messages-details.css#L704-L715
+- Test that should catch it: `src/clubhouse/screens/messages/__tests__/messages-player-session.test.tsx` (today it asserts the starters exist; invert it) and `d-details-motion.test.tsx:112`
+
+## Proposed fix (proposal)
+1. Delete `HelloCard`, the starters and the composer "pop"; an empty DM and an empty group both render one `EmptyState compact kind="first-run"` line in the thread ("No messages with {first name} yet." / "No messages in {group} yet.") and focus the composer on desk.
+2. Delete the three `.ch-msv-hello*` rule sets.
+3. If the owner wants a nudge, make it real: on a coach's empty DM, one line from data ("Jack posted a 74 today"), never a canned sentence.
+
+## Acceptance criteria and how to verify
+- [ ] No canned starter text anywhere in Messages.
+- [ ] DM and group empties are the same component and look the same.
+- [ ] The composer is ready (desk focused) in an empty conversation.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/screens/messages`, `/clubhouse-preview/messages?state=design&view=fresh` at 402 and 1440, light and dark.
+
+## Severity
+p3 — one state, but it is the first thing a coach sees when messaging a new player.
+
+## Related
+Owner hold on the "Yo" pinned tile is a different element and is not touched. Issue 09 (coin sizes).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

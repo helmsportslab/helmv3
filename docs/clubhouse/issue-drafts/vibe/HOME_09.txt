@@ -1,0 +1,65 @@
+TITLE: Clubhouse · Stats and Home: tinted icon tiles on 5 of 10 Stats cards, and a pencil (the app's "Edit" icon) on Home's read-only chart notes
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system, surface:home, surface:stats
+
+## Screen
+Stats overview (phone, both roles) and Home's Scoring / Team scoring notes. Icons sprinkled on some titles but not others, in tinted rounded squares, are a strong generated-dashboard signal (UI_CONSTITUTION line 278 lists "bento grids" with the styles that date fastest). And a pencil that means "Edit" in 20+ other places is used on Home as a bullet for a sentence the player cannot edit.
+
+## Production route and preview fixture
+- Route: `/golf/stats`, `/golf/dashboard`
+- Fixture: `/clubhouse-preview/player?state=self`, `/clubhouse-preview/home-player`, `/clubhouse-preview/home`
+
+## Role, viewport, theme
+- Role: player and coach
+- Viewport: phone 402 × 874 WebKit (desk shows the same cards in two columns)
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/player?state=self`, phone, light: full overview; outline each green-tinted icon tile (Scoring average, Driving, Approach, Short game, Putting) and the five card titles with none (What changed, At a glance, Strokes gained, Round by round, Goals and focus areas).
+- `/clubhouse-preview/home-player`, phone, light: Scoring card; outline the pencil before the "Best…/toughest…" sentence.
+- `/clubhouse-preview/home`, phone, light: Team scoring card; outline the pencil before "Best day … toughest …".
+What the screen looks like, in words, so the picture can be matched: half the Stats cards open with a small pale-green rounded square holding a flag or club glyph beside the title, the other half start with the title alone; on Home a small pencil sits in front of a grey sentence under the chart.
+
+## Steps to reproduce
+1. Open the player Stats overview on a phone and scroll the ten cards.
+2. Note which titles have an icon tile.
+3. Open Home and look under the Scoring chart (needs 5+ rounds) and the coach's Team scoring chart.
+
+## Actual
+- `ShsIcon` draws a 26 × 26 tinted tile (`.ch-shs-pi`, stats-redesign.css 187-196: `--ch-shs-s-gain-tint` background, accent colour, radius sm) around a 16 px glyph (SummaryCard.tsx 47-56).
+- It is passed only to Scoring average (`icon="flag"`, StatsPlayerPhoneShs.tsx 501) and the four part cards (`icon={part.icon}`, 770), and to the "Open a part" list (1169). The other five overview cards (288, 292, 659, 826, 875) have none. 5 of 10 cards carry a tile.
+- The tile uses the gain tint (the colour that means "better" in Stats) as decoration, so a green wash appears on cards whose figure may be a loss.
+- Home: `<Icon icon={Pencil} size={14} />` precedes the generated note in PlayerGame.tsx 143-146 and TeamScoring.tsx 144-147. Everywhere else in the app Pencil is the Edit action: e.g. QualifierDetail.tsx:230, ClassDetail.tsx:125, calendar/inspector.tsx:796/809, messages/thread/PhoneThread.tsx:257, CoachPlanBar.tsx:131 (20+ uses).
+
+## Expected
+DESIGN_LANGUAGE law 1 and the §10 banned list: decoration that carries no meaning goes. Either every summary card has the same title treatment or none do; an icon is used only where it says something the title doesn't. A pencil appears only where tapping edits something.
+
+## Measurements
+Derived from code: 5 of 10 Stats overview cards with an icon tile; tile 26 × 26 at default type, glyph 16 px. Pencil: 2 decorative uses on Home vs 20+ Edit uses elsewhere.
+
+## Code location
+- `src/clubhouse/screens/stats/SummaryCard.tsx:47-56` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/SummaryCard.tsx#L47-L56 — tile component.
+- `src/clubhouse/screens/stats/SummaryCard.tsx:104` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/SummaryCard.tsx#L104 — optional tile in the title.
+- `src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx:501` and `:770` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx#L497-L505 — the five cards that get one.
+- `src/clubhouse/styles/stats-redesign.css:187-196` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/stats-redesign.css#L187-L196 — gain-tint tile.
+- `src/clubhouse/screens/home/PlayerGame.tsx:143-146` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/PlayerGame.tsx#L143-L146 — pencil note.
+- `src/clubhouse/screens/home/TeamScoring.tsx:144-147` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/TeamScoring.tsx#L144-L147 — pencil note.
+- Test that should catch it: `src/clubhouse/__tests__/player-home-phone.test.tsx` (exists) — add: the Scoring note renders no svg; a Stats test that either all or no overview summary cards render `.ch-shs-pi`.
+
+## Proposed fix (proposal)
+Drop the tile from the five card titles (keep the glyph only in the "Open a part" list, where it identifies list rows) or, if Nick wants glyphs, give every overview card the same untinted glyph. Remove the pencil from both Home notes; the sentence stands on its own as muted text.
+
+## Acceptance criteria and how to verify
+- [ ] Stats overview titles have one consistent treatment; no gain tint on decoration.
+- [ ] No Pencil icon on Home except on an edit control.
+- Verify: `npm run clubhouse:check`; the three shots above.
+
+## Severity
+p3 — small, but it is on every card scan and the pencil sends a false "editable" signal.
+
+## Related
+05-chips-that-carry-no-state.md; 10-coach-stats-head-three-equal-buttons.md (Sparkles icon); UI_CONSTITUTION 278, 311.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

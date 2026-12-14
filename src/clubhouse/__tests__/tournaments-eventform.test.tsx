@@ -121,7 +121,7 @@ describe('New event (Tournaments page)', () => {
       expect.objectContaining({
         tone: 'error',
         title: 'Couldn’t set up Test Invitational',
-        body: 'Your changes are still on this page. Try again in a moment.',
+        body: 'Your changes are still on this page. Try again.',
         code: 'CH-6001',
         action: expect.objectContaining({ label: 'Try again' }),
       }),

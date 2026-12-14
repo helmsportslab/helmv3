@@ -123,7 +123,7 @@ export function CourseCard({ data, initialAll = false, onRead, onCourse, onRetry
   const season = history?.season ?? 0;
   const failed = (
     <div role="status">
-      <Notice title="Couldn’t load this part" onRetry={onRetry} />
+      <Notice title="This part didn’t load" onRetry={onRetry} />
     </div>
   );
   const chip =

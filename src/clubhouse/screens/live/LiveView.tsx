@@ -15,11 +15,15 @@ import { SectionBoundary } from '../../ui/SectionBoundary';
 import { useChPhone } from '../../lib/use-phone';
 import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
 import { LargeTitle } from '../../ui/LargeTitle';
+import { usePageKeys, type ChPageKey } from '../../shell/command/page-keys';
 import { CourseRibbon, PlayerLiveBody, PlayerLiveSheet, PlayerPanelHead } from './PlayerLiveSheet';
 import { LiveViewPhone } from './LiveViewPhone';
 import { LiveEmpty, LiveFilter, LiveGroupsList, LiveSortMenu, UpdatedPill } from './live-parts';
 import { useLiveView, type LiveViewState } from './use-live-view';
 import '../../styles/live.css';
+
+/** Live's own key, as the shortcuts sheet lists it (B11). */
+const LIVE_KEYS: readonly ChPageKey[] = [{ label: 'Refresh now', keys: ['R'] }];
 
 /**
  * The live view (4.3, /golf/dashboard/live): every player who is out, in groups, with the feed's freshness, a sort, and
@@ -94,7 +98,7 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
     };
   }, [setDeskWidth]);
 
-  // Escape clears the selection and hands focus back to the lane; R reads now when no field has focus (6).
+  // Escape clears the selection and hands focus back to the lane (6).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
@@ -104,13 +108,19 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
         const id = v.selectedId;
         v.select(null);
         window.requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-round="${CSS.escape(id)}"] .ch-lv-hit`)?.focus());
-      } else if ((e.key === 'r' || e.key === 'R') && !v.selectedId) {
-        void v.live.refresh();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [v]);
+  // R reads now (6): a page letter, through the shell's one guard (never with focus in a dialog, #2874) and desk gate.
+  usePageKeys('Live', LIVE_KEYS, {
+    r: () => {
+      if (v.selectedId) return false;
+      void v.live.refresh();
+      return true;
+    },
+  });
 
   return (
     <main ref={root} className="ch-lv ch-lv--desk" aria-labelledby="ch-lv-title" data-canopy="">

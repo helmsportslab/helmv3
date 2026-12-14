@@ -121,8 +121,12 @@ describe('PlayerEvent, the list', () => {
 
   it('says there are no tournaments yet (CH-16390), never a failure', () => {
     const c = draw({ ...fx.list, list: [] });
-    expect(c.querySelector('[data-ch-code="CH-16390"]')?.textContent).toContain('No tournaments yet');
+    const empty = c.querySelector('[data-ch-code="CH-16390"]');
+    expect(empty?.textContent).toContain('No tournaments yet');
     expect(c.querySelector('[data-ch-code="CH-16290"]')).toBeNull();
+    // #2853: the page card, never the loose one-line variant, and one real next step.
+    expect(empty?.classList.contains('ch-es--line')).toBe(false);
+    expect(empty?.querySelector('a[href="/golf/dashboard/calendar"]')?.textContent).toContain('Open the calendar');
   });
 
   it('says the events did not load (CH-16290), never an empty list', () => {

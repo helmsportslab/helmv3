@@ -56,7 +56,7 @@ export function previewGateWrites(sim?: string): GateWrites {
       if (sim === 'hold') return new Promise<never>(() => {});
       if (sim === 'already') return after(500, { success: true, alreadyMember: true });
       if (sim === 'another') return after(500, { success: false, error: 'You are already on Duke Women’s Golf. Golf players can only be on one team at a time.' });
-      if (sim === 'refused') return after(500, { success: false, error: 'Failed to join team. Please try again.' });
+      if (sim === 'refused') return after(500, { success: false, error: 'Couldn’t join the team. Check the code with your coach, then try again.' });
       if (sim === 'network') return Promise.reject(new Error('network'));
       return after(600, { success: true });
     },

@@ -38,6 +38,7 @@ import {
   rankStatements,
   selectStatementsToPage,
   slowStatementFingerprint,
+  slowStatementTitle,
   type RankableStatement,
 } from '@/lib/observability/supabase/statement-ranking';
 
@@ -269,10 +270,15 @@ export async function GET(req: NextRequest) {
       for (const candidate of toPage) {
         const row = [...ranked.topByTotal, ...ranked.topByMean].find((r) => r.queryid === candidate.queryid);
         try {
-          Sentry.captureMessage(row?.safeQueryClass ?? candidate.queryid, {
+          // captureEvent, not captureMessage: a message gets a synthetic stack, and Sentry then titles the issue
+          // from its top frame ("<anonymous>", "Module.eL"), which read as crashes (#2967). The fingerprint is unchanged,
+          // so existing issues keep grouping by queryid.
+          Sentry.captureEvent({
+            message: slowStatementTitle(row?.safeQueryClass, candidate.meanExecMs, candidate.queryid),
             level: 'warning',
             fingerprint: [slowStatementFingerprint(candidate.queryid)],
             tags: {
+              'helm.kind': 'slow-statement',
               'helm.feature': 'database-tab',
               'supabase.service': 'postgres',
               'supabase.operation': 'stat-statements',
@@ -285,7 +291,7 @@ export async function GET(req: NextRequest) {
           });
         } catch {
           // Sentry itself must never break the collector — same fail-open
-          // contract as realtime.ts's Sentry.captureMessage call.
+          // contract as realtime.ts's Sentry call.
         }
       }
 

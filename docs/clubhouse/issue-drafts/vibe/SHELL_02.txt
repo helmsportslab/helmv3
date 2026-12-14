@@ -1,0 +1,82 @@
+TITLE: Clubhouse · Every tab (coach + player, desk): 17 hand-rolled page-head families instead of the one PageHeader, so the line under or over the title changes size, ink and position from tab to tab
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:shell
+
+## Screen
+The desk page head on every tab (title, the line about whose/which season, the meta line, the head's actions). `ui/Header.tsx` declares itself "The one header system ... Every head in Clubhouse is the same anatomy", but only 3 screens use `PageHeader`, nobody uses `EntityHeader`, and every other tab draws its own `<header className="ch-xx-head">`. The desk title looks the same only because a late global override in shell.css forces it; everything around the title still differs, which is what makes the desk read as many separately generated pages.
+
+## Production route and preview fixture
+- Routes: `/golf/dashboard/calendar`, `/golf/dashboard/team-hub`, `/golf/dashboard/roster`, `/golf/dashboard/stats`, `/golf/dashboard/qualifiers`, `/golf/dashboard/rounds`, `/golf/dashboard/settings`, `/golf/dashboard/recruiting`
+- Fixtures: `/clubhouse-preview/calendar`, `/clubhouse-preview/hub`, `/clubhouse-preview/roster`, `/clubhouse-preview/stats`, `/clubhouse-preview/qualifiers`, `/clubhouse-preview/team-rounds`, `/clubhouse-preview/settings`, `/clubhouse-preview/recruiting`
+
+## Role, viewport, theme
+- Role: coach (all fixtures above); the player tabs share the same head files
+- Viewport: desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/roster`, desk, light: outline the head (team · season line ABOVE "Roster", 16px sentence below)
+- `/clubhouse-preview/hub`, desk, light: outline the head (team · season line BELOW "Team Hub" in small tertiary type)
+- `/clubhouse-preview/calendar`, desk, light: outline the head ("December 2026 ⌄" title button and the 14px tertiary count line under it)
+- `/clubhouse-preview/stats`, desk, light: outline the head (team · season above, "N active players · countable rounds only" below)
+- `/clubhouse-preview/settings`, desk, light: outline the PageHeader head for comparison
+Crop the five heads to the same width and stack them in one image.
+What the screen looks like, in words, so the picture can be matched: the opening of each desk page, under the clear top bar: a 40px near-black sans title on the ivory canvas with a soft hairline under the head block. Above or below it, the team/season line and a meta line whose size, ink and position differ by tab.
+
+## Steps to reproduce
+1. Open each fixture at 1440 × 900 Chromium.
+2. Compare the line above the title, the line below it, and where the actions sit.
+
+## Actual
+Desk head families found (derived from `grep -rn data-canopy-head src/clubhouse/screens`): `ch-h-head` (Home), `ch-hl-h` (CoachHelm views), `ch-cal-mast` (Calendar), `ch-hb-h` (Team Hub), `ch-rs-head` (Roster), `ch-shs-dhead` (Stats), `ch-pf-hero` (player stats), `ch-qf-head` (Qualifiers, 4 screens), `ch-rd-h` (Rounds, Team rounds, What's new), `ch-rv-hero` (round review), `ch-tour-head` (Tournaments), `ch-cl-h` (Classes), `ch-lv-head` (Live), `ch-ms-head` (Messages no-team), `ch-hrs-h` (Practice hours), `ch-prc-h` (Practice), plus `ch-hero` (PageHero, Stats print) and `ch-head` (the real PageHeader: Settings, Recruiting desk, one Tournaments head). That is 17 hand-rolled families plus the shared one.
+
+What a user sees differ (desk, derived from code):
+- Team · season line: ABOVE the title on Roster ("Team · Season", 14 medium tertiary) and Stats (footnote tertiary); BELOW the title on Team Hub (`ch-hb-muted`, 13px tertiary span).
+- Meta line: shell.css forces any `p` in a canopy head to 16px secondary, so Stats, Qualifiers and the player's Roster get 16px secondary; the coach's Roster is not a canopy page and sets its own 14 medium secondary (roster.css:2752-2758); Calendar's meta is a `div.ch-cal-sub` (callout 14, tertiary) and Team Hub's is a `span` (13, tertiary): the override misses them because they are not `p`.
+- Eyebrow ink: `--ch-ledger-eyebrow` (Qualifiers, Tournaments, Home date, CoachHelm role), `--ch-text-tertiary` (Rounds, Stats, Classes), `--ch-ink-500` raw palette (Live).
+- Each page sheet still declares its own title face (Team Hub 54px serif, Roster and CoachHelm 52px serif, Home 44px sans, Practice hours the 56px hero figure, Tournaments display-xl). shell.css:2138-2152 then overrides them with a selector list that names screens one by one (`.ch-rsd .ch-rs-head h1`, `[data-ch-screen='coachhelm-read'] .ch-hl-h h1`). Any new head that misses the list (no `data-canopy`, not a LargeTitle, no `data-ch-page-title`) would show the stale serif: the consistency is held by a list, not by a component.
+
+## Expected
+One head component on every desk page: eyebrow (optional, one place, one ink), the 40px title, ONE meta line under it in one style, actions on the right (DESIGN_LANGUAGE.md law 1: "the page head (the 40px desk title ...; its one meta line and its actions)"; UI_CONSTITUTION banned list: consistency as a system is what reads as premium). `ui/Header.tsx` already is that component; the fix is adoption, not design. DESIGN_LANGUAGE §6 also bans serif, so the 52/54px serif title rules should not exist at all.
+
+## Measurements
+- `PageHeader` consumers: 3 (`grep -rl "<PageHeader" src/clubhouse/screens`); `EntityHeader`: 0; `PageHero`: 1.
+- Hand-rolled head families with `data-canopy-head`: 17 (list above).
+- Meta line on desk: 16 secondary (canopy `p`, forced), 14 medium secondary (coach Roster), 14 callout tertiary (Calendar div), 13 tertiary (Hub span). Derived from shell.css:2161-2166, roster.css:2752-2758, calendar.css:70-73, hub.css:34-37.
+- Eyebrow inks: 3 different tokens for one role.
+- Dead or overridden title declarations: at least 6 rules (hub.css:29-33, roster.css:26-30, coachhelm.css:58-61, home.css:21-27, hours.css:32-35, tournaments.css:96-101).
+
+## Code location
+- `src/clubhouse/ui/Header.tsx:4-20` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/ui/Header.tsx#L4-L20 — "the one header system", barely adopted
+- `src/clubhouse/ui/Header.tsx:119-167` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/ui/Header.tsx#L119-L167 — PageHeader
+- `src/clubhouse/styles/shell.css:2138-2166` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/shell.css#L2138-L2166 — the override that papers over the title and `p` only
+- `src/clubhouse/screens/roster/TeamRoster.tsx:92-104` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/roster/TeamRoster.tsx#L92-L104 — team line above
+- `src/clubhouse/screens/hub/TeamHub.tsx:606-612` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/hub/TeamHub.tsx#L606-L612 — team line below, as a span
+- `src/clubhouse/screens/calendar/Calendar.tsx:1345-1360` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/calendar/Calendar.tsx#L1345-L1360 and `src/clubhouse/styles/calendar.css:70-73` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/calendar.css#L70-L73 — meta as a div, 14 tertiary
+- `src/clubhouse/screens/stats/StatsTeam.tsx:70-82` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/StatsTeam.tsx#L70-L82
+- `src/clubhouse/styles/hub.css:29-33` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/hub.css#L29-L33, `src/clubhouse/styles/roster.css:26-30` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/roster.css#L26-L30, `src/clubhouse/styles/coachhelm.css:58-61` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm.css#L58-L61 — serif titles still declared
+- `src/clubhouse/styles/live.css:514-518` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/live.css#L514-L518 — eyebrow on a raw palette token
+- Test that should catch it: `src/clubhouse/ui/__tests__/Header.test.tsx` (existing) plus a new `src/clubhouse/__tests__/page-head-adoption.test.ts`: every element with `data-canopy-head` in screens/ must be rendered by `PageHeader`/`EntityHeader` (falling count allowed while migrating).
+
+## Proposed fix (proposal)
+1. Migrate each desk head to `PageHeader` (`eyebrow`, `title`, `meta`, `toolbar`, `tight`), Calendar's month button passed as `title`. One page per PR, starting with Hub, Roster, Calendar, Stats, Rounds, Qualifiers.
+2. Settle the team/season line as `eyebrow` (above) everywhere, since most tabs already do that, and the count/window as `meta` (below).
+3. Delete the per-page title, eyebrow and meta rules (the serif titles first) and the screen-by-screen selector list in shell.css:2138-2142 once every head is a `.ch-head`.
+4. Eyebrow ink: one token, `--ch-ledger-eyebrow`, in header.css only.
+
+## Acceptance criteria and how to verify
+- [ ] Every desk page head is a `.ch-head--page`; `grep -rn "data-canopy-head" src/clubhouse/screens` lists only `ui/Header.tsx` callers.
+- [ ] No page stylesheet sets font, size or colour on a page title, eyebrow or meta line.
+- [ ] Team/season line in the same place on Roster, Stats, Team Hub, Tournaments, Rounds.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/ui/__tests__/Header.test.tsx`, the five fixtures at 1440 × 900 stacked.
+
+## Severity
+p2 — every desk tab opens on it; the drift is the root cause of most "each page looks slightly different" impressions.
+
+## Related
+Phone counterpart: 01-phone-page-head-anatomy-differs-per-tab.md. ISSUE_CH_HEAD (CoachHelm's desk title is sr-only) is a separate case and not repeated here. docs/clubhouse/CLUBHOUSE_AUDIT_2026-12-10.md.
+- Also covers the Team desk page heads (merged here).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

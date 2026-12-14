@@ -1,0 +1,86 @@
+TITLE: Clubhouse · CoachHelm Ask home (coach + player, both): the new chat is the stock AI-chat starter (centred mark, time-of-day greeting, "I can read…" line, chip cloud, disclaimer)
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, surface:coachhelm-ask
+
+## Screen
+CoachHelm › Ask, new chat (the "home" before the first question). It is the template every AI chat ships with: a centred logo mark over "Good morning, Coach", a first-person capability sentence, a big box with chips in it, a row of suggestion chips under it, and an "AI may be wrong" line. Nothing on it says golf, or this team's week, until the fourth block, so it reads as a generic chatbot dropped into the app.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/coachhelm?view=ask` (coach); `/golf/dashboard/coachhelm?view=ask` (player)
+- Fixture: `/clubhouse-preview/coachhelm-ask` (coach, default `new` state); `/clubhouse-preview/coachhelm-ask-v2?stage=home&viewer=player` (player)
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/coachhelm-ask`, desk 1440, light: outline the whole centre column from the ball mark down to the "CoachHelm reads … data only" line
+- `/clubhouse-preview/coachhelm-ask`, desk 1440, light: second box on the "From the CoachHelm board · tap any line to ask" caption
+- `/clubhouse-preview/coachhelm-ask`, phone 402, light: outline "Reading Varsity · this season", the ball, the greeting and the sentence under it (all on the page paint)
+- `/clubhouse-preview/coachhelm-ask-v2?stage=home&viewer=player`, phone 402, dark: outline the greeting ("Morning, Jonah" style)
+What the screen looks like, in words, so the picture can be matched: desk, centred column: a 28 px golf-ball mark; "Good morning, Maya" in the 34 px display face; "I can read every round, shot, practice and event for <team>." in body grey; a raised rounded box (20 px radius) holding two scope tags (team name, "this season"), a two-line text field, a "+" key, an "@ Players" chip, an "Any dates" chip and the send key; under it up to four pill chips with starter questions; at the foot a ruled list titled "Since Monday" with dot-led lines and the caption "From the CoachHelm board · tap any line to ask"; under everything "CoachHelm reads <team> data only. Check the numbers before you act on them." Phone: a centred footnote "Reading <team> · this season", the ball, the greeting and sentence left-aligned on the paint, a deep-green "Since Monday" card, then a list card of starter rows each with an arrow and a grey tag ("Team", "Strokes gained", "Season", "Practice plan"), and the docked box.
+
+## Steps to reproduce
+1. Open the fixture at desk 1440 (coach) and read the column top to bottom.
+2. Count the chip/pill shapes around the box and the times the team name is printed.
+3. Open at phone 402 and note which text sits directly on the page paint.
+4. Open the player fixture and compare the greeting wording with the coach's.
+
+## Actual
+- Greeting and capability line are an AI-assistant script: coach "Good morning, Maya" (falls back to "Good morning, Coach" when no first name), sentence "I can read every round, shot, practice and event for Varsity."; player "Morning, Jonah" (the code strips "Good " for players only) and "I read your rounds and shots. Only you and your coaches see this."
+- Desk: up to 8 pill/tag shapes around one box: 2 scope tags inside the box ("Varsity", "this season"), "@ Players", "Any dates", and up to 4 starter chips under it.
+- Desk prints the team name 4 times on one screen: the top bar label (`TeamLabel`), the capability sentence, the scope tag, and the footer "CoachHelm reads Varsity data only. Check the numbers before you act on them."
+- Desk caption under "Since Monday" says "tap any line to ask" to a mouse user.
+- Phone: "Reading Varsity · this season", the ball, the greeting and the sentence all sit directly on the page paint (law 1); the starter rows each carry an arrow icon plus a grey category tag that repeats what the question already says.
+- The phone's "Since Monday" dots are literal colours `#8fd3aa` / `#d3d9cb` on the green card.
+
+## Expected
+- One job per screen (taste memory: one primary action, readable first): the box, with at most the starters that are specific to this team's week. No greeting script, no first-person "I can read…" capability line, no disclaimer footer (the scope is already said once).
+- Law 1 (DESIGN_LANGUAGE §2): on the phone only the large title and one context line may sit on the paint; the greeting/sentence either becomes that title + context line or goes inside a surface.
+- One name for the scope, said once (the scope tag or the top bar, not four places).
+- Same greeting rule for both roles; no "Coach" placeholder name.
+- Copy that matches the input device: "click" or no verb on a desk ("Ask about any line").
+- §10 banned list: "A literal colour in a page stylesheet" (the two dot hexes).
+
+## Measurements
+- Greeting `--ch-type-display-xl` (34/41) on desk, `--ch-type-display` (28/34) on phone; sentence body/subhead (derived from code, not measured on screen).
+- Pill/tag count desk: 2 + 2 + up to 4 = up to 8 (Composer.tsx 373, 435-441, 467-491; Home.tsx 84, `slice(0, 4)`).
+- Team name occurrences desk: 4 (Ask.tsx 564, Home.tsx 110, Composer scope via Ask.tsx 422, Ask.tsx 611).
+- Phone text on paint: 3 blocks (scope line, greeting, sentence).
+
+## Code location
+- `src/clubhouse/screens/coachhelm/chat/Home.tsx:106-111` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/chat/Home.tsx#L106-L111 — ball, greeting (player strips "Good ", coach falls back to "Coach"), first-person capability sentence
+- `src/clubhouse/screens/coachhelm/chat/Home.tsx:68-80` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/chat/Home.tsx#L68-L80 — "tap any line to ask" on every viewport
+- `src/clubhouse/screens/coachhelm/chat/Home.tsx:29,82-102` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/chat/Home.tsx#L82-L102 — starter rows with arrow + tag (phone) / chips (desk)
+- `src/clubhouse/screens/coachhelm/chat/Ask.tsx:598-611` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/chat/Ask.tsx#L598-L611 — phone "Reading …" line on the paint; desk disclaimer footer
+- `src/clubhouse/screens/coachhelm/chat/Composer.tsx:373,435-491` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/chat/Composer.tsx#L435-L491 — scope tags and two chips inside the hero box
+- `src/clubhouse/styles/coachhelm-ask-v2.css:219-330` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-ask-v2.css#L219-L330 — home column, greeting on the paint, literal dot colours at 286-287
+- `src/clubhouse/styles/coachhelm-ask-v2.css:336-445` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-ask-v2.css#L336-L445 — desk centred hero + chip row
+- Test that should catch it: `src/clubhouse/screens/coachhelm/chat/__tests__/ask-home-question-first.test.tsx` (extend: no first-person capability sentence, team name rendered once, no "tap" on desk)
+
+## Proposed fix (proposal)
+- Delete the greeting block (`.hi` h2 + p) or replace it with the page's large title "Ask" and one context line "Varsity · this season" (the scope line moves up and becomes that context line on phone).
+- Remove the desk footer disclaimer; say the scope once (keep the scope tag inside the box, drop it from the top bar on Ask or vice versa).
+- Starters: max 3, specific (from the "Since Monday" findings), no tag column, no arrow; desk chips keep `--ch-radius-full` and quiet ink.
+- Caption: "From the CoachHelm board" only (the rows are buttons; their hover/press says they ask).
+- Replace `#8fd3aa`/`#d3d9cb` with `--ch-feature-gain` / `--ch-feature-ink-3`.
+- Same greeting rule for both roles if a greeting stays; no "Coach" fallback (omit the name).
+
+## Acceptance criteria and how to verify
+- [ ] No first-person "I can read…/I read…" line on the Ask home for either role
+- [ ] Team name appears once on the desk home
+- [ ] No text on the phone paint other than the title and one context line
+- [ ] No "tap" wording on desk
+- [ ] No hex colour left in `coachhelm-ask-v2.css` home block
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/screens/coachhelm/chat/__tests__/ask-home-question-first.test.tsx`, both fixtures at 402 and 1440, light and dark.
+
+## Severity
+p2 — the first thing a coach sees in CoachHelm's AI tab, and it is the most recognisable "AI app template" in the product.
+
+## Related
+DESIGN_LANGUAGE §2 law 1, §10 (literal colour); taste-memory (one primary action, readable first); ISSUE_CH_HEAD (desk title sr-only, same screen, not duplicated here). Open PR #2848 adds a digest card above this home (`Home.tsx`) and will need the same rules; #2844 touches `Ask.tsx` (rating plumbing only, not these lines).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

@@ -1,0 +1,71 @@
+TITLE: Clubhouse · Rounds and Round review (player and coach, both): extra deep-green gradient "stage" cards nested inside ivory cards, so one view carries two or three green feature surfaces
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:player, role:coach, severity:p2, source:claude, design-system, surface:rounds
+
+## Screen
+Rounds (the player's library) and Round review. Charts are put on their own dark green gradient panel with a card shadow, dropped inside an ivory card or zone band. On Rounds the season chart's green panel sits inside the ivory "Season" card, next to the green "round in progress" card; on Round review the running-score chart and the hole's shot plate are two more green panels under the green hero. Many dark "hero" panels, each with its own shadow and nested in another card, is the card-in-card, everything-is-featured look.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/rounds` (player) and `/golf/dashboard/rounds/<roundId>` (player, and coach from Team rounds)
+- Fixture: `/clubhouse-preview/rounds` (Jonah, with a round in progress and a season ribbon), `/clubhouse-preview/rounds?state=idle`, `/clubhouse-preview/round`, `/clubhouse-preview/round?state=coach`
+
+## Role, viewport, theme
+- Role: player (Rounds); player and coach (Round review)
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both (`--ch-stage-bg` has no dark value; it is the same literal gradient at night)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/rounds`, desk 1440, light: outline the whole top row, the green "in progress" card on the left and the ivory Season card with the green chart panel inside it on the right.
+- `/clubhouse-preview/rounds`, phone 402, light: outline the Season card and the green panel inset in it.
+- `/clubhouse-preview/round`, desk 1440, light: outline the hero, then the green running-score panel in "The round" zone, then (after picking a hole on the card) the green shot plate.
+- `/clubhouse-preview/round`, phone 402, dark: same three green surfaces.
+What the screen looks like, in words, so the picture can be matched: on Rounds desk, a two-column row: left a field-green card ("Round in progress" or the idle state), right an ivory card titled with the season figure, inside which a second rounded dark-green panel with its own drop shadow holds the bar chart of every round against par. On Round review, the deep green hero at the top; below it in "The round" zone a dark green rounded panel with a line chart and a floating tip; picking a hole adds a second dark green panel showing the shots along the hole.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/rounds` at desk 1440; count the green surfaces above the fold (2) and note the chart panel's own shadow inside the Season card.
+2. Open `/clubhouse-preview/round`, pick a hole on the scorecard; count the green surfaces (3).
+
+## Actual
+- `.ch-rd .ch-rd-stage` (Season chart) paints `background: var(--ch-stage-bg)` (`linear-gradient(160deg, #0f4430 0%, #0a3322 55%, #082b1c 100%)`), `border-radius: var(--ch-radius-lg)`, `box-shadow: var(--ch-elevation-card)`, and is rendered by `SeasonStage` inside `<section className="ch-rd-season">`, which is itself an ivory card (`background: var(--ch-sheet-bg); box-shadow: var(--ch-elevation-card)`). A card in a card, beside `.ch-rd-unf`, a field-green card.
+- `.ch-rv .ch-rzstage` and `.ch-rzplate` (Round review running score and hole shot plate) paint the same `--ch-stage-bg` with `--ch-elevation-card`, inside a `.ch-zn` band, under `.ch-rv-hero` (a third green gradient). The plate's chart reads stage inks (`--ch-stage-ink`, `--ch-stage-rule`) and the gold `--ch-stage-gold`.
+
+## Expected
+Law 5: "One feature card per view. Deep green, flat, used once, for the single most important thing on the screen. Everything else is ivory paper." §4: "No card inside a card" and the Section rule ("where its body is one card, that card goes flat inside it, so there is never a card in a card"). Charts sit on the card's own paper with the light chart tokens (`--ch-chart-line`, `--ch-chart-gain-fill`, `--ch-chart-track`), which already pass contrast on `--ch-card-bg`. Keep one green surface per view: the round-in-progress card on Rounds, the hero on Round review.
+
+## Measurements
+Derived from code, not measured on screen.
+- Green surfaces per view: Rounds desk 2 (`.ch-rd-unf` + `.ch-rd-stage`); Round review 2 at rest (hero + rzstage) and 3 with a hole open (+ rzplate). Law 5 allows 1.
+- Nesting depth: `.ch-rd-stage` (elevation-card) inside `.ch-rd-season` (elevation-card) = two card shadows stacked.
+- `--ch-stage-bg` is a three-stop gradient of literal hex in `tokens.css:81` with no dark-theme override.
+
+## Code location
+- `src/clubhouse/styles/rounds.css:4369-4392` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds.css#L4369-L4392 — the Season chart's green stage card (gradient, radius, card elevation)
+- `src/clubhouse/styles/rounds.css:266-272` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds.css#L266-L272 — the ivory Season card it sits in
+- `src/clubhouse/screens/rounds/parts.tsx:572-601` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/rounds/parts.tsx#L572-L601 — `SeasonCard` renders `SeasonStage` (`.ch-rd-stage`) inside `.ch-rd-season`
+- `src/clubhouse/styles/rounds.css:49-61` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds.css#L49-L61 — `.ch-rd-unf`, the green card beside it
+- `src/clubhouse/styles/rounds.css:3922-3945` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds.css#L3922-L3945 — `.ch-rzstage` / `.ch-rzplate` green stages with card elevation
+- `src/clubhouse/screens/rounds/RoundZones.tsx:175` and `:536` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/rounds/RoundZones.tsx#L175 — where they render
+- `src/clubhouse/styles/tokens.css:81` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/tokens.css#L81 — `--ch-stage-bg` gradient (also read by `home.css:3748`, outside this slice)
+- Test that should catch it: new `src/clubhouse/__tests__/one-feature-surface.test.ts` (count rules reading `--ch-stage-bg`, `--ch-feature-bg`, `--ch-field-green` per screen stylesheet; fail when a selector reading `--ch-elevation-card` is a descendant of another card class); `src/clubhouse/styles/__tests__/depth.test.ts` is the nearest existing home.
+
+## Proposed fix (proposal)
+1. `.ch-rd .ch-rd-stage`, `.ch-rv .ch-rzstage`, `.ch-rv .ch-rzplate`: `background: none; box-shadow: none; border-radius: 0; padding: 0` so the chart sits on its parent's paper; or, where a tile is wanted, `background: var(--ch-bg-subtle)` with radius 12 and no shadow (§4 "Tile or well in a card").
+2. Swap the stage inks the charts read (`--ch-rd-*` aliases at `rounds.css:4370-4383`, `--ch-stage-ink*`, `--ch-stage-gold`) for the light chart tokens: `--ch-chart-line`, `--ch-chart-gain-fill`, `--ch-chart-loss-fill`, `--ch-chart-zero`, `--ch-chart-gilt` (qualifying line), `--ch-separator-chart`.
+3. Retire `--ch-stage-bg` once home.css no longer reads it (separate issue for Home).
+
+## Acceptance criteria and how to verify
+- [ ] Rounds shows one green surface (the round-in-progress card); the season chart is drawn on the Season card's ivory.
+- [ ] Round review shows one green surface (the hero), with or without a hole picked.
+- [ ] No element with `--ch-elevation-card` is inside another element with `--ch-elevation-card` on either page.
+- [ ] Chart marks keep 3:1 against `--ch-card-bg` in light and dark (chart-mark-contrast test).
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/styles/__tests__/chart-mark-contrast.test.ts`, fixtures above at phone 402 and desk 1440, light and dark.
+
+## Severity
+p2 — the first screen a player opens in Rounds and every round review; reads as stacked dashboard panels.
+
+## Related
+Law 5, §4 "No card inside a card". Finding 01 (premium pass gradients on the same review). ISSUE_CH_CHARTS is the same pattern on CoachHelm (charts on a green card); fix both the same way.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

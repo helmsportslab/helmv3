@@ -121,6 +121,7 @@ export function HubDocs({ p }: { p: HubNextProps }) {
         <EmptyState
           size="page"
           icon={Folder}
+          next={coach ? 'page' : 'none'} // #2922: a coach acts from the page head; a player's coaches post
           code="CH-10304"
           shape="rows"
           shapeCount={3}

@@ -3,7 +3,7 @@
 import { ArrowRight, BellOff, Check, Clock } from 'lucide-react';
 import { isUnread, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { Icon } from '../ui/Icon';
-import { InlineNotice } from '../ui/Notices';
+import { EMPTY_COPY, InlineNotice } from '../ui/Notices';
 import { EmptyState, Skeleton } from '../ui/States';
 import { ListPresence, PresenceRow } from '../ui/ListPresence';
 import { SwipeRow } from '../ui/SwipeRow';
@@ -88,7 +88,7 @@ export function BellBriefing({
         </div>
       ) : all.length === 0 ? (
         <div className="ch-bb__plate">
-          <EmptyState kind="first-run" icon={BellOff} code="CH-1302" title="You’re all caught up" body="Messages, events, reminders and CoachHelm updates show up here." />
+          <EmptyState kind="first-run" icon={BellOff} code="CH-1302" title={EMPTY_COPY.feedEmpty} body="Messages, events, reminders and CoachHelm updates show up here." />
         </div>
       ) : (
         <>
@@ -134,7 +134,7 @@ export function BellBriefing({
               <span className="ch-bb__mk">
                 <Icon icon={Check} size={28} />
               </span>
-              <h3>You’re all caught up</h3>
+              <h3>{EMPTY_COPY.feedEmpty}</h3>
               <p>{read.length ? 'Earlier items are below.' : 'Nothing new.'}</p>
             </div>
           )}

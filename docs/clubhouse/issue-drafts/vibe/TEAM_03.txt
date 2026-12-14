@@ -1,0 +1,83 @@
+TITLE: Clubhouse · Classes, Import schedule (player, both): stock upload illustration, a lightbulb "Tip" chip, icons in halo rings and pure-white panels
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:player, severity:p2, source:claude, design-system, surface:classes
+
+## Screen
+Classes › Import schedule (the sheet a player opens to read a screenshot of their class schedule). Every step of it uses a stock SaaS pattern: three fanned paper cards with an upload disc as the drop zone's illustration, a "Tip:" chip with a lightbulb, a drawn "document" with grey bars while reading, a 56px icon tile in a 6px halo for each failure, a 64px check disc in an 8px halo for success, and pure `#fff` panels for the facts and the review list. Together they read as a template file-upload flow, not as GolfHelm.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/classes` › Import schedule (desk head button; phone top-bar plus › Import)
+- Fixture: `/clubhouse-preview/classes` (open Import schedule); failure states `?state=read-notschedule`, `?state=read-none`, `?state=read-fault`; review with a warning `?state=read-warn`
+
+## Role, viewport, theme
+- Role: player (Classes is the player's tab)
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both (light shows the white panels; dark keeps the paper illustrations light on purpose, classes.css:972-976)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/classes`, phone 402 × 874, light, Import schedule open on File: outline the fanned-cards illustration and the "Tip:" chip
+- `/clubhouse-preview/classes`, desk 1440 × 900, dark, Import schedule open on File: outline the light paper cards on the dark sheet
+- `/clubhouse-preview/classes?state=read-none`, phone 402 × 874, light: outline the icon tile in its halo
+- `/clubhouse-preview/classes`, phone 402 × 874, light, after Paste text › read: outline the green check disc in its halo and the class chips
+- `/clubhouse-preview/classes?state=read-warn`, desk 1440 × 900, light: outline the white review list and its cream highlighted row
+What the screen looks like, in words, so the picture can be matched: a dashed green box with three tilted paper rectangles (blue-grey, sand, clay) and a dark green circle with an upload arrow in front of them, then "Drop your schedule here", "or choose a file · PNG, JPG, WebP, PDF or TXT · up to 12 MB", and a white pill "Tip: a screenshot of the week view in your student portal reads best." with a small amber lightbulb.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/classes` at 402 × 874, light.
+2. Open Import schedule; stay on File.
+3. Switch to Paste text, paste any line, press the Sparkles "Read" key; watch the reading and done states.
+4. Repeat with `?state=read-none` and `?state=read-warn`.
+
+## Actual
+- Drop zone art: three 64 × 74 "paper" `<i>` elements rotated −10°, 0°, 9° in literal `#dce2e3`, `#efe6d2`, `#ebddd3`, each with a literal shadow `0 0 0 1px rgb(28 25 18 / 0.1), 0 8px 16px -10px rgb(28 25 18 / 0.4)`, and a 44px green upload disc with `0 10px 18px -8px rgb(11 58 37 / 0.8)`.
+- "Tip: a screenshot of the week view in your student portal reads best." on a `#fff` pill with a `Lightbulb` icon.
+- Reading: a 180 × 130 `#fff` card of six grey bars of made-up widths (`50 + (i*37)%45` %), coloured `#dce2e3` / `#efe6d2`.
+- Failure: a 56px icon tile (`FileX`, `FileWarning`, `FileQuestion`, `CloudOff`, `SearchX`, `WifiOff`) in `box-shadow: 0 0 0 6px #fbf5e8`.
+- Success: a 64px green disc with a `Check` in `box-shadow: 0 0 0 8px #edf4ef`, then "N classes imported".
+- Panels: `.ch-cl-sync`, `.ch-cl-facts`, `.ch-cl-rv`, `.ch-cl-drop__tip`, `.ch-cl-read__doc` all `background: #fff`; the review's flagged row `#fffbf2`.
+
+## Expected
+- DESIGN_LANGUAGE §10: "A white or near-white surface (any channel at 253 or more)" and "A literal colour in a page stylesheet" are banned; surfaces are `--ch-bg-surface` / `--ch-card-bg`.
+- §9 "Empty and failed states: inside the card that would have held the data"; the icon-in-halo hero is the "generic empty state (icon + one line)" tell, repeated six ways here.
+- The drop zone needs no illustration: the dashed well, its one line and the file types say it. The tip belongs in the help line under it, as plain text.
+- The upload key in Paste text uses `Sparkles`; see issue 07 (generic AI icon).
+
+## Measurements
+- Literal colours in classes.css: 65 lines (grep of `#hex` or `rgb(` outside comments). Of these, `#fff` surfaces: 6 (lines 220, 300, 364, 418, 469, 570) plus `#fffbf2` (584).
+- Halo rings: 6px (error) and 8px (success), both literal colours in light.
+- Illustration: 3 paper shapes + 1 disc + 6 skeleton bars. Derived from code, not measured on screen.
+
+## Code location
+- `src/clubhouse/screens/classes/ImportSchedule.tsx:396-419` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/classes/ImportSchedule.tsx#L396-L419 — drop zone art and the Tip chip
+- `src/clubhouse/screens/classes/ImportSchedule.tsx:262-276` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/classes/ImportSchedule.tsx#L262-L276 — drawn reading document
+- `src/clubhouse/screens/classes/ImportSchedule.tsx:278-283` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/classes/ImportSchedule.tsx#L278-L283 — failure icon tile
+- `src/clubhouse/screens/classes/ImportSchedule.tsx:538-544` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/classes/ImportSchedule.tsx#L538-L544 — success disc
+- `src/clubhouse/styles/classes.css:214-230` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/classes.css#L214-L230 — `.ch-cl-sync` on `#fff`
+- `src/clubhouse/styles/classes.css:293-302` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/classes.css#L293-L302 — `.ch-cl-facts` on `#fff`
+- `src/clubhouse/styles/classes.css:352-426` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/classes.css#L352-L426 — illustration, disc, Tip pill
+- `src/clubhouse/styles/classes.css:457-504` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/classes.css#L457-L504 — reading doc, error halo
+- `src/clubhouse/styles/classes.css:563-585` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/classes.css#L563-L585 — review list `#fff`, row `#fffbf2`
+- `src/clubhouse/styles/classes.css:662-672` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/classes.css#L662-L672 — success halo
+- Test that should catch it: `src/clubhouse/styles/__tests__/raw-colour.test.ts` (ratchet; lower the classes.css count)
+
+## Proposed fix (proposal)
+1. Delete `.ch-cl-drop__art`, `.ch-cl-read__doc` and their markup; the drop zone keeps its dashed `--ch-well-bg` box, the title and one help line that absorbs the tip ("A screenshot of your portal's week view reads best. PNG, JPG, WebP, PDF or TXT, up to 12 MB.").
+2. Reading state: the shared `Spinner` (the one allowed loop) with "Reading your schedule…".
+3. Failure and success: use `EmptyState compact` / `InlineNotice` inside the sheet (one component, no halo ring).
+4. Replace every `#fff` / `#fffbf2` with `--ch-card-bg` / `--ch-bg-surface`; the flagged review row gets the warning chip only (§3: no tinted highlight rows), and drop the dark overrides that only existed to undo the literals (classes.css:947-951, 972-993).
+
+## Acceptance criteria and how to verify
+- [ ] No illustration, halo ring, or lightbulb in the import sheet.
+- [ ] No `#fff`/`#fffbf2` in classes.css; raw-colour count for classes.css falls.
+- [ ] Every import state (pick, reading, slow, each failure, review, done, sync failed) is still drawn.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/screens/classes`, the four fixtures above at 402 and 1440, light and dark.
+
+## Severity
+p2 — a player's first real task in Classes; the art and halos read as a template.
+
+## Related
+Issue 07 (Sparkles as the CoachHelm/AI icon). DESIGN_LANGUAGE §9, §10.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

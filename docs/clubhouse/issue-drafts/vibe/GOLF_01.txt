@@ -1,0 +1,83 @@
+TITLE: Clubhouse · Round review (player and coach, both): a "premium pass" block repaints every chart mark with gradients, gloss, gradient-clipped text and sheet shadows
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:player, role:coach, severity:p2, source:claude, design-system, surface:rounds
+
+## Screen
+Round review (one posted round: hero, scorecard, "The round", "Where the strokes went", "Tee to green", "Putting"). Every bar, dot and numeral is glossy: 3D radial-gradient balls for fairways hit, vertical gradient columns for putts, strokes-gained bars lifted on the sheet shadow, a 34px figure filled with a green-to-darker-green gradient. That "everything shines" finish is the textbook AI-dashboard look and fights law 3 and the banned list.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/rounds/<roundId>`
+- Fixture: `/clubhouse-preview/round` (player, Jonah) and `/clubhouse-preview/round?state=coach`
+
+## Role, viewport, theme
+- Role: player and coach (same component)
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both (the gold three-putt gradient and the hero gradient are literal hex, the same in both themes)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/round`, desk 1440, light, the "Tee to green" zone: outline the row of fairway dots (glossy green balls) and the big "x / y" pair figure.
+- `/clubhouse-preview/round`, desk 1440, light, the "Putting" zone: outline the "Putts on each hole" columns (ivory, green and gold gradient columns).
+- `/clubhouse-preview/round`, phone 402, dark, "Where the strokes went": outline the strokes-gained bars (lifted with a shadow) and the gold zero rule.
+- `/clubhouse-preview/round?state=total`, desk 1440, light: outline the five-figure strip under the hero (ivory-to-mint gradient with a gold ring).
+What the screen looks like, in words, so the picture can be matched: under the deep green hero, zones alternate ivory bands. In "Tee to green" each hole is a 22px circle that reads as a lit glass bead (light top-left, dark bottom-right) with a drop shadow; misses are gold rings. In "Putting" each hole is a column: two-putts a grey-ivory gradient, one-putts a green gradient, three-putts an orange-brown gradient, each with a shadow. The fairways/greens pair figure is green text that darkens towards its bottom.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/round` at desk 1440 (or phone 402).
+2. Scroll to "Where the strokes went", "Tee to green" and "Putting".
+3. Inspect any mark: computed background is a `linear-gradient`/`radial-gradient`, box-shadow is `--ch-elevation-raised` (the sheet/menu elevation).
+
+## Actual
+`src/clubhouse/styles/rounds.css` defines every review mark twice. The first set (lines ~3558-3830) is flat and on tokens (`.ch-rzhit__c.is-hit i { background: var(--ch-green-600) }`, `.is-three { background: var(--ch-warning-600) }`, `.ch-rzpair b { color: var(--ch-forest-800) }`). A later block headed "Premium pass: depth on the bands, a deep-green stage …, gradients on every fill, gold hairlines on the numbers" (line 3920) overrides all of them:
+- strokes-gained track: `linear-gradient(180deg, var(--ch-bg-inset), var(--ch-ivory-100))` plus an inset shadow; gain and loss bars take `box-shadow: var(--ch-elevation-raised)` (comment: "filled with a gradient and a soft glow").
+- fairway/green hit: `radial-gradient(circle at 35% 30%, green-400, green-800)` + raised shadow, and `transform: scale(1.18)` on hover.
+- putt columns: three gradients, the three-putt one literal `linear-gradient(180deg, #d9a54a, #94600e)` (a brown, where the base rule used the amber loss token).
+- the fairways/greens figure: `background-clip: text; color: transparent` over a green gradient, with a separate dark-theme gradient patch (L-025) because it vanished at night.
+- costliest-hole numerals: ivory gradient discs with a champagne ring and the raised shadow.
+- hero: `linear-gradient(160deg, #0f4430, #082b1c)` plus `inset 0 -3px 0 var(--ch-champagne-500)`, a 3px gold bar along its bottom edge.
+- the total-only figure strip: `linear-gradient(180deg, var(--ch-ivory-25), #f6f9f6)` (line 1209; #f6f9f6 is a pale mint) re-painted to an ivory gradient with a champagne ring (4108).
+
+## Expected
+Flat marks in the data-mark tokens (DESIGN_LANGUAGE §3 "Data marks": `--ch-chart-gain-fill`, `--ch-chart-loss-fill`, `--ch-chart-track`, `--ch-chart-flat`), no shadow on a mark, ink text for figures. Rules this breaks: law 3 ("never … a gradient to separate"), law 5 (feature card "deep green, flat"), §4 ("Message bubbles, pills and chips are flat"; elevations are for surfaces, not marks), banned list "a coloured edge" (the hero's gold bottom bar, law 4 "no coloured edge bar"), "Brown for losses (use `--ch-loss` amber)", "Pale mint or tinted highlight rows", "A literal colour in a page stylesheet". The flat first set of rules already exists: deleting the override block restores it.
+
+## Measurements
+Derived from code, not measured on screen.
+- Override block: `rounds.css` 3920-4115, about 195 lines; it re-declares 11 selectors already declared flat earlier in the same file (sg bar, sg gain/loss, hit, putt column, three-putt, putt row bar, pair figure, cost numeral, hero, figs, figs rule).
+- Gradients inside that block: 12 (`grep -c gradient` on lines 3920-4115). Marks lifted with `--ch-elevation-raised` (the sheet elevation, `0 16px 36px -10px` ambient fall): 5 selectors.
+- Literal colours in the block: `#d9a54a`, `#94600e`, `#0f4430`, `#082b1c`, `rgb(176 149 96 / 0.1)`, `rgb(176 149 96 / 0.35)`, `rgb(28 25 18 / 0.14)`.
+
+## Code location
+- `src/clubhouse/styles/rounds.css:3920-3921` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds.css#L3920-L3921 — the block's own statement of intent ("gradients on every fill, gold hairlines")
+- `src/clubhouse/styles/rounds.css:4012-4035` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds.css#L4012-L4035 — gradient SG track, raised shadow on gain/loss bars
+- `src/clubhouse/styles/rounds.css:4041-4054` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds.css#L4041-L4054 — glossy radial hit marks, hover scale
+- `src/clubhouse/styles/rounds.css:4056-4083` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds.css#L4056-L4083 — putt gradients (literal brown), gradient-clipped pair figure and its dark patch
+- `src/clubhouse/styles/rounds.css:4085-4115` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds.css#L4085-L4115 — gradient cost discs, gradient hero with the 3px champagne bottom bar, gradient figs
+- `src/clubhouse/styles/rounds.css:1202-1210` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds.css#L1202-L1210 — base figs strip already a gradient to mint #f6f9f6
+- Flat rules being overridden: `rounds.css:3558`, `3620`, `3690`, `3720`, `3755`, `3768`, `3816`
+- Copy that bakes the gradient in: `src/clubhouse/screens/rounds/RoundZones.tsx:423` ("One putt is green, two is neutral, three or more is gold.")
+- Test that should catch it: new `src/clubhouse/styles/__tests__/chart-mark-flat.test.ts` (no `gradient`, no `--ch-elevation-*` and no `background-clip: text` on selectors under `.ch-rv .ch-rz*`, `.ch-rv-sg__*`); existing `src/clubhouse/styles/__tests__/chart-mark-contrast.test.ts` should then cover the flat fills.
+
+## Proposed fix (proposal)
+1. Delete the "Premium pass" block (`rounds.css` 3920-4115) except the rules that only position things (`.ch-rzstage__tipx`, `.ch-rzstage__tip*`, `.ch-rzhit` container query), which move up beside their first definitions.
+2. Three-putt column: `var(--ch-chart-loss-fill)`; one-putt: `var(--ch-chart-gain-fill)`; two-putt: `var(--ch-chart-par)` ringed like the track. Change the note to name the legend once ("One putt, two, three or more") or drop it for a legend row.
+3. Hero: `background: var(--ch-feature-bg)`, `box-shadow: var(--ch-elevation-feature)`; no gold bottom bar.
+4. Figs strip: `background: var(--ch-bg-subtle)` (a tile inside the page's card), no ring.
+5. Pair figure: `color: var(--ch-text-primary)`, drop the dark L-025 patch.
+6. Lower `config/clubhouse/css-ratchet.json` hex and raw-shadow counts for `rounds.css` to the new totals.
+
+## Acceptance criteria and how to verify
+- [ ] No `linear-gradient`, `radial-gradient` or `background-clip: text` on any `.ch-rv` mark, bar, numeral, hero or figs rule.
+- [ ] No mark reads an elevation token.
+- [ ] Three-putt columns are the amber loss fill in light and dark; the note no longer says "gold".
+- [ ] Hero is flat `--ch-feature-bg` with no coloured edge.
+- [ ] `rounds.css` hex count in the ratchet drops by at least 4.
+- Verify: `npm run clubhouse:check`, `npm run clubhouse:css`, `npm run test:file -- src/clubhouse/styles/__tests__/chart-mark-contrast.test.ts`, `/clubhouse-preview/round` and `?state=total` at phone 402 and desk 1440, light and dark.
+
+## Severity
+p2 — visible on every round a player opens; it is the most "generated dashboard" surface in Rounds, but nothing is broken functionally.
+
+## Related
+DESIGN_LANGUAGE §2 laws 3-5, §4 elevations, §10 banned list. Same Zone family as finding 03 (Zone medallions) and 02 (green stage cards). If ISSUE_SG already restyles the strokes-gained bars, drop the SG-bar lines here and keep the rest. ISSUE_CH_CHARTS is CoachHelm's charts, a different screen.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

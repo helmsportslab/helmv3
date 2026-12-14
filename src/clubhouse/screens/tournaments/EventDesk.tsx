@@ -210,26 +210,32 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
     </div>
   );
 
+  // #2928: the head reads like a results page. The event's facts are one meta line ("54 holes · stroke play · 6 count 5")
+  // with the one state chip at its end: the published state (Final, Official, Suspended) once there is one, otherwise
+  // where the event is (Needs closing, Live, Today, Upcoming, Completed). Shot-data coverage lives on the Holes tab.
+  const facts = [holesLabel(e), playLabel(e.format), countsEachRound(e.format) ? countLabel(e.format) : null].filter(Boolean).join(' · ');
+  const settled = e.show !== 'needs_closing' && e.status !== 'live' && (e.trust === 'final' || e.trust === 'official' || e.trust === 'suspended');
   const meta = (
-    <div className="ch-tour-desk-meta">
-      <TourChip>
-        {holesLabel(e)} · {playLabel(e.format)}
-      </TourChip>
-      {countsEachRound(e.format) && <TourChip>{countLabel(e.format)} each round</TourChip>}
-      <TourChip
-        tone={e.status === 'complete' ? 'ok' : e.show === 'needs_closing' ? 'warn' : e.show === 'live' || e.show === 'today' ? 'live' : undefined}
-        dot={e.status === 'complete' || e.show !== 'upcoming'}
-      >
-        {e.status === 'complete' ? 'Completed' : e.show === 'needs_closing' ? 'Needs closing' : e.show === 'live' ? 'Live' : e.show === 'today' ? 'Today' : 'Upcoming'}
-      </TourChip>
-      {e.trust !== 'upcoming' && e.status !== 'live' && <TrustChip state={e.trust} />}
-      {covered > 0 && (
-        <TourChip tone={withShots < covered ? 'warn' : undefined}>
-          {covered} scorecards · {withShots} with shot data
+    <span className="ch-tour-desk-meta">
+      <span className="ch-tour-desk-meta__l">{facts}</span>
+      {settled ? (
+        <TrustChip state={e.trust} />
+      ) : (
+        <TourChip
+          tone={e.status === 'complete' ? 'ok' : e.show === 'needs_closing' ? 'warn' : e.show === 'live' || e.show === 'today' ? 'live' : undefined}
+          dot={e.status === 'complete' || e.show !== 'upcoming'}
+        >
+          {e.status === 'complete' ? 'Completed' : e.show === 'needs_closing' ? 'Needs closing' : e.show === 'live' ? 'Live' : e.show === 'today' ? 'Today' : 'Upcoming'}
         </TourChip>
       )}
-    </div>
+    </span>
   );
+  const coverage =
+    covered > 0 ? (
+      <span className={'ch-tour-desk-cov' + (withShots < covered ? ' is-warn' : '')} data-ch-tour-cov="">
+        {withShots} of {covered} scorecards with shot data
+      </span>
+    ) : null;
 
   return (
     <TourMain view="desk" phone={phone} labelledBy={TITLE_ID} className="ch-tour-desk">
@@ -242,7 +248,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
         crumb={phone ? undefined : <TourCrumb data-ctl="CTL-P016-016" href={paths.home()} />}
         eyebrow={`${tourRange(e.startDate, e.endDate)}${phone ? '' : `, ${e.startDate.slice(0, 4)}`}${course ? ` · ${course.name}` : ''}${course?.tees && !phone ? ` · ${course.tees}` : ''}`}
         title={e.name}
-        meta={meta}
+        line={meta}
         actions={actions}
       />
 
@@ -304,7 +310,15 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
           <Section
             id="ch-tour-desk-holes"
             title="Hole analysis"
-            meta={course ? `${course.name} · ${course.tees} · tap a hole for the scorecard` : undefined}
+            meta={
+              course || coverage ? (
+                <>
+                  {course ? `${course.name} · ${course.tees} · tap a hole for the scorecard` : null}
+                  {course && coverage ? ' · ' : null}
+                  {coverage}
+                </>
+              ) : undefined
+            }
             actions={
               canImport && !phone ? (
                 <Button data-ctl="CTL-P016-018" size="sm" leftIcon={Table2} onClick={() => setEntering(true)}>

@@ -1,6 +1,6 @@
 'use client';
 
-import { Medal } from 'lucide-react';
+import { CH_SECTION_ICON } from '../../../shell/nav';
 import { haptic } from '../../../lib/haptics';
 import { Button } from '../../../ui/Button';
 import { Modal } from '../../../ui/Modal';
@@ -47,7 +47,7 @@ export function QualifierRoundSheet({
       onClose={onBack}
       title="Which qualifier round is this?"
       description="This saved scorecard needs its qualifier round number before it can be posted. Your shots and completed holes stay saved."
-      icon={Medal}
+      icon={CH_SECTION_ICON.qualifiers}
       width={480}
       code="CH-11518"
       footer={
@@ -68,7 +68,7 @@ export function QualifierRoundSheet({
           {options.map((n) => (
             <Opt data-ctl="CTL-P011-072"
               key={n}
-              icon={Medal}
+              icon={CH_SECTION_ICON.qualifiers}
               tone={selected === n ? 'primary' : undefined}
               label={`Qualifier round ${n}`}
               hint={selected === n ? 'Chosen. Post round posts it as this round.' : 'Post it as this round.'}

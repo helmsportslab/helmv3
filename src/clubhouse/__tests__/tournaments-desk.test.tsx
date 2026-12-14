@@ -54,12 +54,14 @@ describe('Event desk, desktop', () => {
     expect(c.querySelector('h1')?.textContent).toBe('Oakmont Fall Classic');
     const head = c.querySelector('.ch-tour-head') as HTMLElement;
     expect(text(head)).toContain('Oct 5 – 7, 2026 · Oakmont CC · Blue tees');
-    expect(text(head)).toContain('54 holes · stroke play');
-    expect(text(head)).toContain('5 count 4 each round');
-    expect(text(head)).toContain('Completed');
+    // #2928: the facts are one meta line with one state chip (Official, not Completed beside it); shot-data coverage
+    // moved to the Holes tab (desk-head.test.tsx pins it there).
+    expect(text(head)).toContain('54 holes · stroke play · 5 count 4');
+    expect(text(head)).not.toContain('each round');
     expect(text(head)).toContain('Official');
-    expect(text(head)).toContain('15 scorecards · 11 with shot data');
-    expect(c.querySelector('.ch-tour-chip.is-warn')?.textContent).toContain('11 with shot data');
+    expect(text(head)).not.toContain('Completed');
+    expect(text(head)).not.toContain('with shot data');
+    expect(head.querySelectorAll('.ch-tour-desk-meta .ch-tour-chip, .ch-tour-desk-meta .ch-trust')).toHaveLength(1);
     const res = c.querySelector('.ch-tour-desk-res') as HTMLElement;
     expect(text(res)).toBe('858 −6 3 of 14 teams');
     expect(res.querySelector('.ch-tour-under')?.textContent).toBe('−6');

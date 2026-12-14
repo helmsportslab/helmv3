@@ -1,0 +1,82 @@
+TITLE: Clubhouse · Messages menus, previews and toasts (both, phone and desk): five surfaces use the bar glass that the design language says is "never behind data, sheets or menus"; keep the glass as a named menu material and change the rule
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system, needs-partner-decision
+
+## Screen
+Messages: the long-press menu on a bubble, the link and file preview, the desk hover bar on a bubble, the attach sheet, and the pill toasts. Each draws the frosted bar material over the thread. The design language allows that material only on chrome that content scrolls under, and bans it behind menus. Today the code and the rule disagree, so neither one is the source of truth, which is how a product starts to look assembled rather than designed.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/messages` (open a thread)
+- Fixtures: `/clubhouse-preview/messages` and its thread state (list in `e2e/clubhouse-ui-check/screens.ts`)
+
+## Role, viewport, theme
+- Role: both
+- Viewport: phone 402 × 874 WebKit (menu, preview, attach, toast); desk 1440 × 900 Chromium (hover bar)
+- Theme: both; dark shows the blur most
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+- phone-light: thread with a bubble long-pressed, outline the menu and the thread visible through it
+- phone-dark: same menu at night
+- phone-light: attach sheet open over the thread, outline the sheet
+- desk-light: pointer on a bubble, outline the hover bar
+- phone-light: a pill toast over the thread (send a message in the fixture), outline the toast
+What it looks like, in words: the menu and sheets are ivory at about 78% with the bubbles behind them blurred and saturated, the same frosting as the top bar.
+
+## Steps to reproduce
+1. Run the preview server and open the Messages fixture at 402 × 874 in WebKit.
+2. Open a thread, long-press a bubble, then open the attach sheet.
+3. Read `backdrop-filter` on each surface in the inspector.
+
+## Actual
+`backdrop-filter: var(--ch-glass-filter)` on:
+- `.ch-mso-menu` (`messages-overlays.css:11`, filter at 24)
+- `.ch-mso-pv` (`messages-overlays.css:110`, filter at 127)
+- `.ch-msv-hoverbar` (`messages-overlays.css:352`)
+- `.ch-msv-attach` (`messages-overlays.css:503`)
+- `.ch-toasts.is-pill .ch-toast` (`messages.css:4221`)
+The date pill and jump key (`messages-thread.css:85,110`) are allowed by name.
+
+## Decision (design lead, Dec 12)
+- Decision: Keep the glass on all five surfaces (the long-press menu, the link and file preview, the hover bar, the attach menu and the pill toasts), as a second named material, the "menu material", with its own near-opaque fill so text passes on the fill alone. Reduce Transparency and Increase Contrast make it solid. The rule changes to match the code, as design-rules/RULES_08 also decides.
+- Why: Apple draws context menus, popovers and transient overlays on a material (HIG Materials), and Messages' own long-press menu is the closest reference there is. A menu on material reads as a layer above the thread rather than as one more card.
+- Rejected: Opaque menus on the raised fill, because the menu would look like the paper under it and lose the sense of a layer. Reusing the bar recipe as it is was also rejected, because its 78% fill lets the bubbles behind decide the contrast, while the rule asks that text pass on the fill alone.
+- Reversible: yes. Nick can overturn this in review; if he does, the five rules switch to the opaque raised fill with `--ch-elevation-overlay`, and `DESIGN_LANGUAGE.md:207` stays as written.
+
+## Expected
+One rule that the code follows. The rule reads "bar material for chrome over scrolling content; menu material for menus, previews, hover bars, the attach menu and toasts". The menu material is its own token with its own fill, thicker than the bar's 78% and near-opaque, so text passes 4.5:1 on the fill alone. Reduce Transparency and Increase Contrast turn both materials solid. The five rules above use the menu material, and nothing else in Messages uses the bar recipe except the date pill and jump key, which stay allowed by name.
+
+## Measurements
+- 5 surfaces outside the allowed list; 1 shared recipe (`tokens.css:720`), guarded by `glass-recipe.test.ts`.
+- Rule text: `design/refresh/DESIGN_LANGUAGE.md:207` and the token comment at `tokens.css:716` ("Glass is for the floating navigation only").
+
+## Code location
+- https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/messages-overlays.css#L11-L25
+- https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/messages-overlays.css#L110-L128
+- https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/messages-overlays.css#L352
+- https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/messages-overlays.css#L503
+- https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/messages.css#L4221
+- https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/tokens.css#L714-L722
+- https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/design/refresh/DESIGN_LANGUAGE.md#L207
+
+## Proposed fix
+1. Add `--ch-menu-material-bg` (the raised fill, near-opaque, set where every ink passes 4.5:1 on the fill alone in light and dark) and `--ch-menu-material-filter` to `tokens.css`, with solid values in the Reduce Transparency and Increase Contrast blocks.
+2. Use them on the five rules above in place of `--ch-glass-filter` and the bar fill.
+3. Extend `glass-recipe.test.ts` to allow exactly two named recipes and fail on any other.
+4. Rewrite `DESIGN_LANGUAGE.md:207` and the comment at `tokens.css:716` to name both materials (the wording is in design-rules/RULES_08).
+
+## Acceptance
+- [ ] Nick confirms or overturns the decision above in review.
+- [ ] `DESIGN_LANGUAGE.md` and the token comments say the same thing as the CSS.
+- [ ] Every `backdrop-filter` in Clubhouse uses one of the named recipes, and the test fails on any other.
+- [ ] Menu text passes 4.5:1 on the material's fill with the blur turned off.
+- [ ] Reduce Transparency and Increase Contrast make every material solid.
+
+## Severity
+p3: nothing is broken; the risk is a rule nobody follows.
+
+## Related
+- design-rules/RULES_08 (one ivory, no materials): the rule this decision changes; it names the same menu material.
+- vibe/DS_07 (page-local shadows): the quick chat panel uses the same glass under its own recipe comment.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

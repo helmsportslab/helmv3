@@ -1,0 +1,69 @@
+TITLE: Clubhouse · CoachHelm Practice plan format (coach, both): the paper sample and the file thumbnail are drawn as capsules (radius 999px), not sheets; the design has 3px corners
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, severity:p2, source:claude, design-system, surface:coachhelm-practice-format
+
+## Screen
+CoachHelm › Practice › "Your plan format". The page shows a little drawing of a practice sheet (header bars, three boxes, a table) while it reads the coach's uploaded plan and again when it shows the format it found. Every corner in that drawing is set to the "full" pill radius, so the 176 × 228 sheet renders as a tall stadium with semicircular top and bottom, its three 30 px boxes as pills, and the 34 × 44 file thumbnail in the phone upload sheet as a capsule. A sheet of paper drawn as a lozenge is the kind of off detail that makes the page look generated rather than designed.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/practice/format`
+- Fixture: `/clubhouse-preview/coachhelm-practice-format?state=reading`, `?state=found`, `?state=picked` (phone, upload sheet with the thumbnail)
+
+## Role, viewport, theme
+- Role: coach
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both (the sample paper is literal white in dark too, see Actual)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/coachhelm-practice-format?state=reading`, phone 402, light: outline the sample sheet under the file name
+- `/clubhouse-preview/coachhelm-practice-format?state=found`, desk 1440, dark: outline the sample sheet
+- `/clubhouse-preview/coachhelm-practice-format?state=picked`, phone 402, light: outline the file thumbnail left of the file name in the sheet
+What the screen looks like, in words, so the picture can be matched: under a file row ("Reading <file>"), a white shape about 176 px wide whose top and bottom are full half-circles, so the dark title bar and three grey pills inside it sit in a lozenge; in the upload sheet the file icon is a white capsule with three grey lines.
+
+## Steps to reproduce
+1. Open `?state=reading` at 402 wide.
+2. Inspect `.ch-cpv .smp`: `border-radius: var(--ch-radius-full)` (999px), clamped by the browser to half the width (88 px).
+3. Inspect `.smp .sbx span` (30 px tall, radius 999 → 15 px, a pill) and `.ch-cpv-sheet .thb` in `?state=picked` (34 × 44, radius 999 → 17 px, a capsule).
+
+## Actual
+- `coachhelm-plan.css:1267` `.ch-cpv .smp` (176 × 228 sheet): radius-full.
+- `:1279` `.sh1 i`, `:1285` `.sh2`, `:1318` `.stb i` (3-7 px lines): radius-full (harmless at that height).
+- `:1296` `.sbx span` (30 px boxes): radius-full → pills.
+- `:1301` `.stb`: radius-full but `overflow: visible` and no fill, so it does nothing.
+- `:1449` `.ch-cpv-sheet .thb` (34 × 44 file thumbnail): radius-full → capsule.
+- Literal colours in the same block: `#3b3934`, `#c9c3b6`, `#e2ddd2`, `#ede9e0`, `#fff` (1280-1330, 1450-1454); the paper stays `#fff` in dark mode.
+
+## Expected
+- The design source `design/refresh/practice-plan/redesign/coachhelm-practice.html:985-993`: `.smp` `border-radius: 3px`, lines and boxes `2px`, table `2px` with a 1 px inset ring.
+- DESIGN_LANGUAGE §4: pill radius is for pills (chips, buttons, tags); a document is a rectangle. §10: no literal colour in a page stylesheet; a "paper" token, if wanted, lives in tokens.css with a dark value.
+
+## Measurements
+- Derived from code, not measured on screen: sheet corner 88 px (half of 176), boxes 15 px, thumbnail 17 px. Design: 3 px / 2 px.
+
+## Code location
+- `src/clubhouse/styles/coachhelm-plan.css:1259-1320` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-plan.css#L1259-L1320 — sample sheet radii and hex
+- `src/clubhouse/styles/coachhelm-plan.css:1441-1454` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-plan.css#L1441-L1454 — file thumbnail
+- `src/clubhouse/screens/coachhelm/plan/format/PlanFormat.tsx:37-68` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/plan/format/PlanFormat.tsx#L37-L68 — `Sample`, rendered at 190 (reading) and 209 (found)
+- `src/clubhouse/screens/coachhelm/plan/format/PlanFormat.tsx:312` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/plan/format/PlanFormat.tsx#L312 — thumbnail in the phone sheet
+- Test that should catch it: extend the CSS ratchet (`npm run clubhouse:css`) with a rule that flags `--ch-radius-full` on any selector that also sets both `width` and `height` above 24 px with unequal values (a non-pill box), and add `coachhelm-plan.css` hex literals to the literal-colour check.
+
+## Proposed fix (proposal)
+1. `.smp`: `border-radius: 3px` (or `var(--ch-radius-xs)` if a 2-4 px token is added); `.sbx span`, `.stb`, `.thb`: 2px; keep line bars at 2px rather than full.
+2. Give `.stb` the design's inset ring so the table reads as a table.
+3. Move the five greys and the paper white to tokens (`--ch-sample-paper`, `--ch-sample-ink`, `--ch-sample-rule`), with dark values, or keep the paper white deliberately and say so in a comment.
+
+## Acceptance criteria and how to verify
+- [ ] Sample sheet has square-ish 2-4 px corners at `?state=reading` and `?state=found`, phone and desk
+- [ ] Thumbnail at `?state=picked` is a small rectangle, not a capsule
+- [ ] No hex in `coachhelm-plan.css` outside comments (or a commented paper exception)
+- Verify: the three fixtures at 402 and 1440, light and dark; `npm run clubhouse:css`.
+
+## Severity
+p2 — on the coach's path the first time they set up practice plans; it is the only drawing on the page and it is visibly wrong against its design.
+
+## Related
+DESIGN_LANGUAGE §4, §10. Finding 03 (dead `ch-cp-*` classes in the same file). No open PR touches `coachhelm-plan.css` or `PlanFormat.tsx` (checked #2840, #2843, #2844, #2847, #2848, #2849).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

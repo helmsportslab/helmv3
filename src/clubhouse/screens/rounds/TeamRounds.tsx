@@ -412,9 +412,9 @@ export function TeamRounds({
       )}
 
       {data.rosterError ? (
-        <InlineNotice code="CH-11220" title="Your roster didn’t load" body="Nothing is lost. The team’s rounds are still saved; try again in a moment." onRetry={refresh} retrying={refreshing} />
+        <InlineNotice code="CH-11220" title="Your roster didn’t load" body="Nothing is lost. The team’s rounds are still saved; try again." onRetry={refresh} retrying={refreshing} />
       ) : data.rounds.error ? (
-        <InlineNotice code="CH-11221" title="The team’s rounds didn’t load" body="Nothing is lost. Posted rounds are still saved; try again in a moment." onRetry={refresh} retrying={refreshing} />
+        <InlineNotice code="CH-11221" title="The team’s rounds didn’t load" body="Nothing is lost. Posted rounds are still saved; try again." onRetry={refresh} retrying={refreshing} />
       ) : noRoster ? (
         <EmptyState
           size="page"

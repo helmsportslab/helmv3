@@ -203,7 +203,7 @@ describe('the action', () => {
   it('a refusal is the server’s sentence, and a thrown call is a sentence of ours', async () => {
     complete.mockResolvedValueOnce({ success: false, error: 'Organization name is required' }).mockRejectedValueOnce(new Error('Failed to fetch'));
     expect(await finishCoach(EMPTY_PROGRAM, 'M', '', null)).toEqual({ ok: false, error: 'Organization name is required' });
-    expect(await finishCoach(EMPTY_PROGRAM, 'M', '', null)).toEqual({ ok: false, error: 'Unable to reach the server. Please check your internet connection and try again.' });
+    expect(await finishCoach(EMPTY_PROGRAM, 'M', '', null)).toEqual({ ok: false, error: 'Couldn’t reach GolfHelm. What you entered is kept. Try again.' });
   });
 });
 

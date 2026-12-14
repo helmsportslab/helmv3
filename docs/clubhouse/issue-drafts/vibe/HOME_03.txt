@@ -1,0 +1,66 @@
+TITLE: Clubhouse · Stats (player + coach viewing a player, both): "At a glance" repeats the four part cards' headline numbers, so one scroll shows Greens, Fairways, Scrambling and Putts twice
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:player, role:coach, severity:p2, source:claude, surface:stats
+
+## Screen
+My stats (player) and a player's stats (coach). The overview stacks 10 tappable cards. "At a glance" is a 3 × 2 grid of six identical tiles (label, 22 px value, caption); four of the six tiles show exactly the value that the Off the tee, Approach, Short game and Putting cards below repeat at 34 px. A grid of identical KPI tiles that duplicates the cards under it is a templated-dashboard tell, and it makes the page longer for no new fact.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/stats` (player); `/golf/dashboard/stats?player=<id>` (coach)
+- Fixture: `/clubhouse-preview/player?state=self` (player), `/clubhouse-preview/player` (coach)
+
+## Role, viewport, theme
+- Role: player and coach
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium (the desk bento draws the same cards)
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/player?state=self`, phone, light: outline the "At a glance" card, then scroll and outline the big value in each of the four part cards; same numbers.
+- `/clubhouse-preview/player?state=self`, desk, light: outline "At a glance" and the four part cards in the bento.
+What the screen looks like, in words, so the picture can be matched: under "What changed", a card titled "At a glance" with meta "Tap one for more" and six tiles "Greens 61% / Fairways 58% / Scrambling 44% / Putts 31.2 / Birdies 2.1 / Bogeys 4.3"; further down "Approach" opens on "61%" at 34 px, "Off the tee" on "58%", "Short game" on "44%", "Putting" on "31.2".
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/player?state=self` on a phone.
+2. Read the At a glance tiles, then scroll to the four part cards under "Your game".
+
+## Actual
+- At a glance tiles 1-4 read `keyFigure(data, 'approach')`, `s.fairwayPercentage`, `s.scramblingPercentage`, `s.puttsPerRound` (shs-figures.ts 91-101); the part cards' big value reads `keyFigure(data, part)`, which returns the same four fields (shs-figures.ts 64-80). Same value, two sizes, one scroll.
+- Tiles 1-4 open the same detail as the part card under them (`go: 'approach' | 'tee' | 'short' | 'putting'`), so there are two tap targets per detail.
+- The overview is 10 cards under four on-page section names: Scoring average (feature), What changed, At a glance, Strokes gained, Off the tee, Approach, Short game, Putting, Round by round, Goals and focus areas.
+- Big figures on the phone overview: scoring average at 44 px, SG at 34 px, four part values at 34 px, rounds count at 34 px ("12 rounds"), six glance values at 22 px: 13.
+
+## Expected
+Owner, 9 Dec 2026 (taste-memory.md lines 16-19): one to three hero figures. Law 6: "Related figures share one card under one title; each group answers one question". Each number appears once. Either the four part cards carry the part figures (and At a glance keeps only what no other card shows: Birdies and Bogeys, which could move into the Scoring card's caption), or At a glance is the index and the part cards drop their 34 px figure.
+
+## Measurements
+Derived from code, not measured on screen.
+- Duplicated figures per overview: 4 of 6 glance tiles.
+- Glance value `--ch-type-title` 22 px (stats-redesign.css 572-577); part value `.ch-shs-bigv` `--ch-type-34-strong` 34 px (stats-redesign.css 609-614); feature figure `--ch-type-figure-hero` 44 px phone (tokens.css 1612) / 56 px desk (tokens.css 449).
+- Cards on the overview: 10; figures 20 px and up: 13.
+
+## Code location
+- `src/clubhouse/screens/stats/shs-figures.ts:64-102` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/shs-figures.ts#L64-L102 — `keyFigure` and `glanceTiles` read the same fields.
+- `src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx:280-334` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx#L280-L334 — the overview's 10 cards; At a glance at 292-294.
+- `src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx:620-647` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx#L620-L647 — the six tiles.
+- `src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx:754-781` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx#L754-L781 — part card big value.
+- `src/clubhouse/styles/stats-redesign.css:515-586` — tile grid.
+- Test that should catch it: `src/clubhouse/screens/stats/__tests__/stats-summary-cards.test.tsx` (exists) — add a case that no figure value from `keyFigure` is rendered twice on the overview.
+
+## Proposed fix (proposal)
+Preferred: remove the At a glance card; move "Birdies 2.1 · Bogeys 4.3 a round" into the Scoring average card as one caption line under the chart. The part cards stay the one home for each part's number. That takes the overview from 10 to 9 cards and from 13 to 7 big figures. Alternative if the owner wants the grid: keep At a glance as the index, and make each part card open on its chart (rails / tee split) with the figure at `--ch-type-17-strong` in the caption.
+
+## Acceptance criteria and how to verify
+- [ ] No overview figure appears twice on one scroll (phone and desk bento).
+- [ ] Each detail has one entry point on the overview.
+- [ ] Birdies and Bogeys per round are still visible somewhere on the overview.
+- Verify: `npm run test:file -- src/clubhouse/screens/stats`, `npm run clubhouse:check`, `/clubhouse-preview/player?state=self` and `/clubhouse-preview/player` at both sizes.
+
+## Severity
+p2 — visible on every Stats visit for both roles; a reader sees the same four numbers twice and reads the page as padded.
+
+## Related
+01-home-hero-figure-overload.md (same owner rule on Home); UI_CONSTITUTION line 278 ("Bento grids as the default") and line 311; ISSUE_SG (strokes gained figures, separate).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

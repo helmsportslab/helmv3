@@ -7,7 +7,7 @@ import { haptic } from '../lib/haptics';
 /**
  * A number set by steps (premium plan batch 5): − value +, as UIStepper and Radix's number field. The value is a
  * spinbutton, so arrow keys, Page Up and Down, Home and End work and VoiceOver reads it with its range; each step is a
- * selection haptic, and a key at its end is unavailable rather than silent: said with aria-disabled, so pressing + up to
+ * selection haptic (the step that reaches an end is a `threshold`), and a key at its end is unavailable rather than silent: said with aria-disabled, so pressing + up to
  * the maximum from the keyboard leaves the focus on it rather than dropping it to the page (audit 2026-12-03, B9). The practice builder's own stepper is its
  * first user.
  */
@@ -34,7 +34,9 @@ export function Stepper({
   const set = (n: number) => {
     const next = Math.min(max, Math.max(min, n));
     if (next === value) return;
-    haptic('select');
+    // Each step ticks; the step that reaches the end (the key there goes unavailable) is the catch of a `threshold`
+    // instead (haptics v2: the UIKit stepper's limit).
+    haptic(next === min || next === max ? 'threshold' : 'select');
     onChange(next);
   };
   return (

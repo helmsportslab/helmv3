@@ -92,7 +92,7 @@ export function SaveAsPracticeSheet({
     >
       {error && !confirming && (
         <p className="ch-rt-error" role="alert" data-ch-code="CH-11012">
-          {failureLine('Couldn’t change this round to practice.', error, 'Your round is still saved. Try again in a moment.')}
+          {failureLine('Couldn’t change this round to practice.', error, 'Your round is still saved. Try again.')}
         </p>
       )}
       {confirming && onDiscard ? (

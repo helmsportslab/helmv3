@@ -16,14 +16,14 @@ How a page goes from a design in `design/handoff/` to a verified Clubhouse page
 (the `golf_clubhouse_ui` flag it was once built behind was removed with Fairway
 on 2026-11-14, #2527). This is the Foundation V2 process (D-60 to D-69; the
 owner's plan is in `foundation-v2/`). The rules that hold throughout are in
-`.claude/rules/clubhouse.md`, and `npm run clubhouse:check` enforces every step
+`docs/clubhouse/DESIGN_RULES.md`, and `npm run clubhouse:check` enforces every step
 marked (checked).
 
 Where things live:
 
 | What | Where |
 | --- | --- |
-| Current state, how to turn on, rollback, remaining work, open owner decisions | [`STATUS.md`](STATUS.md) |
+| Current state, rollback, remaining work, open owner decisions; orientation map in [`ORIENTATION.md`](ORIENTATION.md) | [`STATUS.md`](STATUS.md) |
 | The design system: laws, surfaces, colour, type, the one toggle, charts, banned list, generated token tables | [`DESIGN_LANGUAGE.md`](../../design/refresh/DESIGN_LANGUAGE.md) |
 | Which screens exist, and which are rebuilt | `SCREENS.md` |
 | Who each address is for (routing): **coach**, **player**, **shared** or **signed-out**, and the component each role gets | [`generated/CLUBHOUSE_ROUTE_MAP.md`](generated/CLUBHOUSE_ROUTE_MAP.md), from each manifest's `screens` and `config/clubhouse/other-routes.json` (checked) |
@@ -171,7 +171,7 @@ Every step, including running it in the iOS app, is in `MOBILE.md`.
 Force every failure contract once (a loader that throws, an action that
 errors, offline, invalid input, permission denied, an optimistic rollback);
 a state never observed is not verified. Compare the page with the handoff
-side by side at 1280px (and the phone at 390px), and record it in the page's
+side by side at 1280px (and the phone at 402px), and record it in the page's
 `VERIFY.md` and the `PROGRESS.md` verification log.
 
 ## 8. Update the truth in the same change
@@ -210,7 +210,7 @@ conflict on a log; the page `CHANGELOG.md` files keep the history from before
   block in `docs/clubhouse/templates/CHANGELOG.md`), plus before and after
   screenshots.
 - **Naming:** `npm run clubhouse:shots -- name --page P### --surface <kebab>
-  --role coach|player|none --viewport 390 --state <kebab> --phase
+  --role coach|player|none --viewport 402 --state <kebab> --phase
   before|after|baseline|evidence` prints the path, in the local gitignored store
   `.helm/screenshots/clubhouse/<P###-slug>/<YYYY-MM-DD>/`:
   `P###__surface__role__viewport__state__phase__sha7.png`. Then

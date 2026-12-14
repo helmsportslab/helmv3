@@ -101,18 +101,28 @@ async function purgeBatch(
   return deleted;
 }
 
-function purgeAdminEvents(admin: AdminClient, severities: AdminEventSeverity[], before: string): Promise<number> {
-  return purgeBatch(
-    () =>
-      admin
-        .from('admin_events')
-        .select('id')
-        .in('severity', severities)
-        .lt('created_at', before)
-        .order('created_at', { ascending: true })
-        .limit(BATCH),
-    (ids) => admin.from('admin_events').delete().in('id', ids),
-  );
+/**
+ * One severity at a time (#2966). `severity IN (info, warning)` ordered by `created_at` can't use
+ * `idx_admin_events_severity_created` in order, so Postgres walked `idx_admin_events_created` from the oldest row and
+ * threw away every error row on the way: 10.5 s and 84,725 rows removed by filter for a page of 14 (EXPLAIN ANALYZE,
+ * production, 2026-12-12). With one severity the same read is an index range: 62 ms.
+ */
+async function purgeAdminEvents(admin: AdminClient, severities: AdminEventSeverity[], before: string): Promise<number> {
+  let deleted = 0;
+  for (const severity of severities) {
+    deleted += await purgeBatch(
+      () =>
+        admin
+          .from('admin_events')
+          .select('id')
+          .eq('severity', severity)
+          .lt('created_at', before)
+          .order('created_at', { ascending: true })
+          .limit(BATCH),
+      (ids) => admin.from('admin_events').delete().in('id', ids),
+    );
+  }
+  return deleted;
 }
 
 /**

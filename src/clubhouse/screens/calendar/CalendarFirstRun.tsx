@@ -4,6 +4,7 @@ import { CalendarDays, Plus } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/States';
 import { CalendarPageHead } from './CalendarNoTeam';
+import { EMPTY_COPY } from '../../ui/Notices';
 
 /**
  * CH-6309 (D-71): the team has never scheduled anything, so the whole page is
@@ -19,7 +20,7 @@ export function CalendarFirstRun({ onNew }: { onNew: () => void }) {
         size="page"
         code="CH-6309"
         icon={CalendarDays}
-        title="Nothing on the calendar"
+        title={EMPTY_COPY.noEvents('yet')}
         body="Add practices, qualifiers and trips. Players see them on their calendar, and accept when you ask them to."
         action={
           <Button data-ctl="CTL-P006-017" variant="primary" leftIcon={Plus} onClick={onNew}>

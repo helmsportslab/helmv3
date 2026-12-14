@@ -4,6 +4,7 @@ import { Send } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { haptic } from '../../../lib/haptics';
+import { hapticPrepare } from '../../../lib/haptic-prepare';
 import { CH_DUR_MS } from '../../../lib/motion';
 import { chMotionModeNow } from '../../../lib/reduced-motion';
 import { chPushTo } from '../../../lib/nav-motion';
@@ -216,7 +217,7 @@ export function RoundRuntime({
         chReport(ran.thrown ?? new Error(out.reason || 'save as practice failed'), { surface: 'rounds.entry', action: 'rounds.saveAsPractice', severity: 'high' });
         practicing.current = false;
         setRunning(null);
-        setFailed({ kind: 'practice', error: out.reason ?? 'Your round is still saved. Try again in a moment.' });
+        setFailed({ kind: 'practice', error: out.reason ?? 'Your round is still saved. Try again.' });
       }
       return out.failed ? { success: false, error: out.reason, data: { inline: true } } : { success: true, data: { pending: true } };
     },
@@ -244,7 +245,7 @@ export function RoundRuntime({
       failToast('discard-round', { course, reason, run: () => void discardRun.current('closed') });
     } else {
       practicing.current = false;
-      setFailed({ kind: 'practice', error: reasonText(reason) ?? 'Your round is still saved. Try again in a moment.' });
+      setFailed({ kind: 'practice', error: reasonText(reason) ?? 'Your round is still saved. Try again.' });
     }
     setRunning(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `failToast` and `course` follow the render; the effect runs when an attempt or the engine's error changes
@@ -276,8 +277,11 @@ export function RoundRuntime({
     if (ticked.current !== id) {
       ticked.current = id;
       // Not cleared on cleanup: the tick is once per round (`ticked`), so a re-run must not swallow it.
-      if (chMotionModeNow() === 'full') window.setTimeout(() => haptic('success'), POSTED_INK_DELAY_MS);
-      else haptic('success');
+      // `posted`, the signature that follows the drawn check (`success` unless signatures are on, the tester's switch):
+      // its engine wakes now, so it is up when the ink starts. With motion reduced or off there is no draw: at once.
+      hapticPrepare('posted');
+      if (chMotionModeNow() === 'full') window.setTimeout(() => haptic('posted'), POSTED_INK_DELAY_MS);
+      else haptic('posted');
       // Rounds, Stats and Roster held from before the submit would miss the new round (A21).
       invalidatePrefetchTabs();
     }

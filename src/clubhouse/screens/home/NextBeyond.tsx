@@ -4,12 +4,14 @@ import { CalendarDays } from 'lucide-react';
 import Link from 'next/link';
 import type { ChHomeEvent } from '../../data/home';
 import { Icon } from '../../ui/Icon';
+import { EmptyState } from '../../ui/States';
 import { chTrail } from '../../lib/track';
 import { useChClockText } from '../../lib/use-clock';
 import { LinkPending } from '../../shell/LinkPending';
 import { TYPE_LABEL } from '../calendar/model';
 import { TYPE_ICON } from '../calendar/views';
 import { afterWhen, eventHref } from './event-links';
+import { EMPTY_COPY } from '../../ui/Notices';
 
 /**
  * Up next once this week has nothing left (CH-2316, F-0006): it says so, and names the next event or trip after it, with its
@@ -27,18 +29,18 @@ export function NextBeyond({ e }: { e: ChHomeEvent }) {
           Up next
         </span>
       </span>
-      <div className="ch-hm-none">
-        <span className="ch-hm-none__ic" aria-hidden="true">
-          <Icon icon={TYPE_ICON[e.type]} size={22} />
-        </span>
-        <span>
-          <h2>Nothing else this week</h2>
-          <p className="ch-num">
+      <EmptyState
+        kind="first-run"
+        icon={TYPE_ICON[e.type]}
+        heading
+        title={EMPTY_COPY.noEvents('left this week')}
+        body={
+          <span className="ch-num">
             Next: {e.title}, {day}
             {time ? `, ${t(time)}` : ''}
-          </p>
-        </span>
-      </div>
+          </span>
+        }
+      />
       <LinkPending />
     </Link>
   );
@@ -56,7 +58,7 @@ export function DeskNextBeyond({ e }: { e: ChHomeEvent }) {
       <span className="ch-ph-next__k">
         <span>
           <Icon icon={CalendarDays} size={13} />
-          Nothing else this week
+          {EMPTY_COPY.noEvents('left this week')}
         </span>
         <span className="ch-num">{t([day, time].filter(Boolean).join(' · '))}</span>
       </span>

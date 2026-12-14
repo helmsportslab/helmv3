@@ -30,7 +30,7 @@ export function ProposalRow({ p, writes, quiet = false }: { p: ChProposal; write
       if (normalise(res).success) setAnswered('accepted');
       return res;
     },
-    { done: '', failed: `Couldn’t accept ${p.title}`, hint: 'It is still waiting for you. Try again in a moment.', code: 'CH-13004' },
+    { done: '', failed: `Couldn’t accept ${p.title}`, hint: 'It is still waiting for you. Try again.', code: 'CH-13004' },
   );
   const decline = useAction(
     'coachhelm.declineFocusArea',
@@ -39,7 +39,7 @@ export function ProposalRow({ p, writes, quiet = false }: { p: ChProposal; write
       if (normalise(res).success) setAnswered('declined');
       return res;
     },
-    { done: '', failed: `Couldn’t decline ${p.title}`, hint: 'It is still waiting for you. Try again in a moment.', code: 'CH-13005' },
+    { done: '', failed: `Couldn’t decline ${p.title}`, hint: 'It is still waiting for you. Try again.', code: 'CH-13005' },
   );
   const toast = useToast();
   /** The decline waiting on its Undo; each is its own record, so a stale toast never acts on a newer one. */

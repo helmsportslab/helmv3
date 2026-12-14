@@ -423,7 +423,7 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
       setFiles(prev);
       chReport(err, { surface: 'calendar.files', action: 'calendar.detachFile' });
       haptic('error');
-      toast({ tone: 'error', title: `Couldn’t remove ${f.title}`, body: 'It’s still attached. Try again in a moment.', code: 'CH-6008' });
+      toast({ tone: 'error', title: `Couldn’t remove ${f.title}`, body: 'It’s still attached. Try again.', code: 'CH-6008' });
     }
   };
 

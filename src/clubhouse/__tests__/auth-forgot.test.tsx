@@ -114,14 +114,15 @@ describe('the reset form in the sign-in panel', () => {
     expect(busy).toHaveAttribute('aria-busy', 'true');
     expect(busy).toHaveAttribute('data-ch-code', 'CH-15420');
     expect(busy).toBeDisabled();
-    expect(hapticSpy).toHaveBeenCalledWith('press');
+    // CH-15720: the tap itself is silent; the answer is the one haptic (haptics v2: answer only, no press first).
+    expect(hapticSpy).not.toHaveBeenCalled();
     expect(reset).toHaveBeenCalledTimes(1);
     expect(reset).toHaveBeenCalledWith('coach@example.com');
     await act(async () => answer(SENT));
     const title = await heading('Check your email');
     expect(title.closest('[data-ch-code]')).toHaveAttribute('data-ch-code', 'CH-15921');
     expect(screen.getByText('coach@example.com')).toBeTruthy();
-    expect(hapticSpy).toHaveBeenLastCalledWith('success');
+    expect(hapticSpy.mock.calls.map(([k]) => k)).toEqual(['success']);
     // CH-15820: the heading takes focus, so the change is read out.
     await waitFor(() => expect(title).toHaveFocus());
     expect(window.location.search).toBe('?view=forgot');

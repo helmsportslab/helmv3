@@ -169,16 +169,43 @@ Notes:
 > fully populated demo team (roster, rounds, stats, calendar, recruiting).
 >
 > Notes:
-> • This is a team/B2B product. There are no consumer sign-ups and no purchases
->   of any kind inside the app; accounts are provisioned by each program. Per
+> • This is a team/B2B product. There are no sign-ups and no purchases of any
+>   kind inside the app; accounts are provisioned by each program. Per
 >   Guideline 3.1.1 the iOS app does not display membership, pricing, or
 >   marketing surfaces.
 > • Camera/Photo access is used only when a user chooses to attach a photo to a
->   message, their profile, or a document.
+>   message, their profile, or a document. The microphone is used only while
+>   recording a video for a team message. Location is read once, when a coach
+>   asks, to set the team's course.
 > • Notifications are used for team announcements, calendar changes, and
 >   messages. They are optional and requested only after an in-app explanation.
 > • To see the core value: after login, open **Stats** for a player
->   (strokes-gained dashboard), **Roster**, **Calendar**, and **Recruiting HQ**.
+>   (strokes-gained dashboard), **Roster**, **Calendar**, and **Recruiting**
+>   (all in the section menu).
+> • The demo team is shared by everyone who tries the product, so it is
+>   read-only: browsing works everywhere, and saving a change shows a short
+>   notice that the demo is read-only instead of saving. Real teams can edit.
+> • Account deletion: Settings › Account › Delete account. The shared demo
+>   login refuses deletion ("The demo account can't be deleted.") so the demo
+>   stays available. For any other account it deletes the account and its
+>   personal data at once, with no support request.
+
+Why the demo login (owner's choice, 13 Dec 2026): it is the populated team
+reviewers need. Its two limits, read-only and no deletion, are guards that
+keep the shared demo intact, and the notes above say so before review asks.
+
+**No sign-up in the app, ever (owner, 14 Dec 2026; App Review refused it
+before).** Accounts are made on the web only. In the app:
+
+- Sign in shows no "Create an account" and no "Have a team code?"; the pending
+  coach screen shows no "Sign up with your team code".
+- The proxy sends any app request for a sign-up, team-code join or
+  staff-invite join page to sign in (`src/lib/native/account-creation-routes.ts`),
+  so an invite link that universal links open in the app cannot reach sign-up.
+- The demo's read-only notice does not mention signing up.
+
+Before submitting, check on the TestFlight build: sign in shows only the
+fields, "Forgot password?", Privacy and Terms.
 
 **Contact:** Nick Rini — njrini99@gmail.com — **add a phone number** (App Review
 will use it if they need to reach you, and a missing number slows escalation).

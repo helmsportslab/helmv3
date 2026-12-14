@@ -161,7 +161,7 @@ describe('offline at submit', () => {
     fireEvent.click(submit());
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveAttribute('data-ch-code', 'CH-15004');
-    expect(alert).toHaveTextContent('Unable to reach the server');
+    expect(alert).toHaveTextContent('Couldn’t reach GolfHelm. What you entered is kept. Try again.');
     expect(login).not.toHaveBeenCalled();
     expect(submit()).toBeEnabled();
     expect(hapticSpy).toHaveBeenCalledWith('error');

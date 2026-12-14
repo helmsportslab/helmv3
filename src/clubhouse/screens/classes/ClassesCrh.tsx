@@ -284,7 +284,7 @@ export function OverlapsCardCrh({ groups, clashes: allClashes = [], error, onRet
     return true;
   });
   if (error) {
-    return <InlineNotice code="CH-12202" title="The team’s events didn’t load" body="Overlaps with practice and travel can’t be checked right now. Nothing has changed. Try again in a moment." onRetry={onRetry} />;
+    return <InlineNotice code="CH-12202" title="The team’s events didn’t load" body="Overlaps with practice and travel can’t be checked right now. Nothing has changed. Try again." onRetry={onRetry} />;
   }
   if (!groups.length && !clashes.length) return null;
   return (

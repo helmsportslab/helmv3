@@ -1,0 +1,174 @@
+TITLE: Clubhouse · Design rules: law 1 "text lives on a surface" wraps every screen, both widths, in ivory cards (the #1 vibe-coded tell)
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:docs, needs-partner-decision
+
+## The rule today
+`design/refresh/DESIGN_LANGUAGE.md:25` (law 1):
+
+> **Text lives on a surface.** On phone, the only text allowed directly on the page is the large title and its one context line. On desktop too (Nick, 19 Nov 2026, G1b): the only text on the canvas is the page head [...]; section titles, notes, KPIs, empty states and the calendar grid sit in cards with the title inside the card (§4 anatomy) [...] Section titles, meta, notes, counts and captions go inside a card or a grouped list. No exceptions for "small" captions.
+
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/design/refresh/DESIGN_LANGUAGE.md#L25-L25
+
+Repeated as the first banned item, `design/refresh/DESIGN_LANGUAGE.md:299` ("Text directly on the page, phone or desktop, other than the page head"), drawn as a "NOT allowed" caption in the card anatomy at `DESIGN_LANGUAGE.md:214-225`, and recorded as the owner's 9 Dec choice in `docs/design/taste-memory.md:7-25` ("the fix is layout: content goes into cards and grouped lists [...] on desktop too").
+
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/design/refresh/DESIGN_LANGUAGE.md#L297-L314
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/docs/design/taste-memory.md#L7-L25
+
+Enforced or cited in code: `src/clubhouse/ui/__tests__/notice-place.test.tsx:9` (a failure notice must sit inside a card "DESIGN_LANGUAGE law 1"); every card reads the three-layer `--ch-elevation-card` (`src/clubhouse/styles/tokens.css`, generated table at `DESIGN_LANGUAGE.md:139`), read in 55 page stylesheets (practice.css 29 reads, rounds.css 21, hub.css 14, recruiting.css 13, messages.css 13). It contradicts the repo's own constitution: `docs/design/UI_CONSTITUTION.md:123` ("Separation, in this order: space, then fill, then a hairline, then a shadow. Each step adds noise") and `:306` ("Borders around everything, cards inside cards [...] Group with space first: structure should be felt not seen").
+
+## What it produces on screen
+Every Clubhouse page is the same picture: a 34pt title, then a column of ivory 16px-radius cards with a ring and two shadows, 24pt apart, each opening with a 17/600 headline (law 6 spacing, `DESIGN_LANGUAGE.md:34`; anatomy `:214-225`). Home (`/clubhouse-preview/home`, `/clubhouse-preview/home-player`), Stats, Roster, Hub, Settings, Practice and Rounds all read as "stack of cards". There is no second container: no open section, no hero figure on the page, no section header outside a group. On desk the 19 Nov call makes even a `Section` a card (`DESIGN_LANGUAGE.md:288`), while `src/clubhouse/ui/Section.tsx:7-11` still says the opposite ("flush, not so card heavy [...] no card"), so authors cannot tell which wins.
+
+Related vibe-coded findings: "Home vs Stats: the same ivory card has three different gaps..." (`/home/claude/vibe/vibe/HOME_08`), "Home: 14 big figures and up to 8 stacked cards" (`vibe/HOME_01`), "CoachHelm Standing and Deep dive: the October Ledger strip still takes the cards away" (`vibe/ASK_05`: the owner has asked for both "flush, not so card heavy" in Oct and "cards" on 9 Dec; this proposal reconciles the two).
+
+The reason the law exists no longer holds: the paint passes contrast. The generated table at `DESIGN_LANGUAGE.md:76-79` measures `--ch-text-primary` at 13.43:1 and `--ch-text-secondary` at 9.13:1 on the linen `--ch-workspace` (dark: 15.24 and 13.14), above the 7:1 phone aim. The ivory light on top (`tokens.css:618-623`) only lightens the linen, which raises contrast with dark ink. The 9 Dec problem (text hard to read on the gradient) was the green mist and quiet greys, not text-on-page as such.
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take:
+- `/clubhouse-preview/home-player`, phone 402×874 WebKit, light, full page: outline every card edge (count the stack).
+- `/clubhouse-preview/stats`, phone 402×874 WebKit, light, full page; same.
+- `/clubhouse-preview/home`, desk 1440×900 Chromium, light and dark, full page.
+- Apple reference: Health > Summary (section headers "Pinned" and "Highlights" in bold Title 2 on the grouped background, white tiles only for the data) and Fitness > Summary (big "Activity" header and ring numbers on black, no card around the header), side by side with Clubhouse Home.
+
+## Why it limits the design (the Apple comparison)
+Apple's own data apps use three containers, not one:
+- **Type on the background.** Weather puts its 96pt-class temperature, the place name and the condition directly on the sky. Health puts "Summary" (34pt bold Large Title) and section headers ("Pinned", "Highlights", "Get More from Health") on the grouped background, not in a card. Fitness puts "Activity", "Trends" and "Awards" headers on the background.
+- **Inset grouped lists** (HIG, Lists and tables: `insetGrouped`), whose section header and footer sit outside the rounded group, on the grouped background, as footnote-size secondary text. Settings, Health's profile and Wallet's card details are this, not cards.
+- **Cards/tiles only for an object** you can tap into (a Health highlight, a Fitness ring tile, a Weather module).
+Law 1 bans the first, strips the header off the second, and makes the third the only option. The result is the uniform "card everywhere" layout UI_CONSTITUTION Article XIII calls the stock template. Apple gets calm by varying the container with the job; Clubhouse gets sameness.
+
+## Decision (design lead, Dec 12)
+- Decision: Adopt "text sits where it reads", narrowed. The page paint may carry only the page head, section headers, a screen's hero figure with its unit and window, and the header and footer of a grouped list, each measured against the paint; body text, notes, counts and empty states stay inside the container of the data they describe.
+- Why: This is how Apple's first-party apps make hierarchy without boxing it. Settings is inset grouped lists whose headers and footers sit on the grouped background (HIG, Lists and tables); Health puts "Summary", "Pinned" and "Highlights" on the background and keeps tiles for data; Fitness puts its section headers and ring totals on the page. A heading in a card of its own is the stock template the constitution warns about (`docs/design/UI_CONSTITUTION.md:306`), and the contrast reason for law 1 is already met by the tokens (the generated table, `DESIGN_LANGUAGE.md:76-79` on main 2908308).
+- Rejected: The draft's wider version, where any text that passes contrast may sit on the paint. It would let notes, counts and stray captions drift back onto the page, which is the October Ledger look Nick moved away from on 9 Dec, and it would turn every screen into a judgement call. Keeping law 1 as written was also rejected, because it bans the open section header and the outside list header that Settings and Health are built on.
+- Reversible: yes. Nick can overturn this in review; if he does, law 1 stays as written, the patch below is dropped, the comment in `src/clubhouse/ui/Section.tsx:7-11` is rewritten to describe the desk Section as a card (RULES_09's Section row then resolves that way), and Settings phone keeps its headers inside its cards.
+
+## Proposed replacement wording (proposal)
+For `DESIGN_LANGUAGE.md` §2, replacing law 1 (the exact text is in the patch below):
+
+> 1. **Text sits where it reads, and every container has a job.** Four containers, chosen by job, on phone and desktop alike:
+>    - **Open** on the page paint, for these roles only: the page head (the large title and its one context line; on desktop also its meta line and actions), a section header (the title role at 700, naming the cards or the list under it), a screen's hero figure with its unit and window, and the header and footer of a grouped list.
+>    - **Grouped list** (`GroupList`): rows of one kind (settings, a roster, a list of rounds), with the header and footer outside the group, as in iOS Settings.
+>    - **Card** (`Surface`): one object that holds a chart, a scorecard, a form, a table or a group of figures. A heading alone never gets a card.
+>    - **Feature**: the one most important thing on the screen (law 5).
+>    Notes, KPIs, counts, empty states and the calendar grid stay inside the container of the data they describe; no loose paragraph sits on the page. Every ink allowed on the paint passes at the paint's worst point, light and dark (4.5:1 body, 3:1 large, 7:1 the aim for phone body text and figures), measured by `page-colour.test.ts`. Never text on the green mist or on a moving light. More than five cards in one column is a question for review, not a pass.
+
+In §10, the first banned item becomes "Text on the page paint other than law 1's open roles, and any of those that fails the contrast floors at the paint's worst point", plus a new item "A card whose only content is a heading and a sentence". §4 gains a short open section anatomy, §5 item 5 becomes "Sections", §9 defines one Section for both widths, and the 9 Dec entries in `DESIGN_LANGUAGE.md` and `docs/design/taste-memory.md` each get a dated follow-up instead of being rewritten.
+
+## Ready-to-apply patch to the rule docs
+Built against this branch's HEAD (4a33b5d) and checked with `git -C /home/claude/helmv3 apply --check` (passes). It touches only `design/refresh/DESIGN_LANGUAGE.md` and `docs/design/taste-memory.md`. The new taste-memory lines stay under 80 columns, so the docs lint ratchet does not rise; `DESIGN_LANGUAGE.md` sits outside the ratchet's `docs/` scope and keeps its one-line paragraphs.
+
+Applying it with RULES_09's patch: apply RULES_09 first, then this one with `git apply --3way`. The two patches change neighbouring lines (law 1 here, laws 2 and 3 there), so git reports one conflict; keep this patch's law 1 and RULES_09's laws 2 and 3. RULES_03's patch then applies cleanly on top (tested in that order). The block uses a four-backtick fence because the diff itself contains a three-backtick line.
+
+````diff
+diff --git a/design/refresh/DESIGN_LANGUAGE.md b/design/refresh/DESIGN_LANGUAGE.md
+index 75d8e6f..87ceff4 100644
+--- a/design/refresh/DESIGN_LANGUAGE.md
++++ b/design/refresh/DESIGN_LANGUAGE.md
+@@ -19,11 +19,11 @@ Sources for the 31 Oct edition, still the base of §5 to §7: Nick's Claude Desi
+
+ ## 1. What changed on 15 Nov, in one paragraph
+
+-The 31 Oct edition flattened the page to one #f2f0e9 and pushed cards to near-white #fffefb (1.09:1 against the page). Nick's 15 Nov read of production: "There's too much white." Near-white covered 25 to 56% of most phone screens and 73% of Drills. This edition brings back the Oct 21 page (the time-of-day light and paper tint of d0f467a73) over a deeper linen (#e8e3d5), puts every card on ivory paper (#faf7ef, 1.20:1 on the linen), and makes nothing white. The 31 Oct structure fix stays: text lives on a surface (law 1), so the light shows only between cards, where there is no body text.
++The 31 Oct edition flattened the page to one #f2f0e9 and pushed cards to near-white #fffefb (1.09:1 against the page). Nick's 15 Nov read of production: "There's too much white." Near-white covered 25 to 56% of most phone screens and 73% of Drills. This edition brings back the Oct 21 page (the time-of-day light and paper tint of d0f467a73) over a deeper linen (#e8e3d5), puts every card on ivory paper (#faf7ef, 1.20:1 on the linen), and makes nothing white. The 31 Oct structure fix stays in spirit: body text sits in a container (law 1), so the light carries only the page head, section headers and hero figures, each measured against the paint.
+
+ ## 2. The six laws
+
+-1. **Text lives on a surface.** On phone, the only text allowed directly on the page is the large title and its one context line. On desktop too (Nick, 19 Nov 2026, G1b): the only text on the canvas is the page head (the 40px desk title in the forest title ink, owner 24 Nov 2026; its one meta line and its actions); section titles, notes, KPIs, empty states and the calendar grid sit in cards with the title inside the card (§4 anatomy), and the calendar grid sits on `--ch-light-surface` over the card. Section titles, meta, notes, counts and captions go inside a card or a grouped list. No exceptions for "small" captions. Readable first (Nick, 9 Dec 2026): what stays on the paint (the title and its context line) passes at the paint's worst point at every time of day, light and dark: 4.5:1 for body, 3:1 for large text, and 7:1 is the aim for phone body text and figures. Grey secondary text that is hard to read on a card is the same bug and is fixed the same way. One agreed exception, Nick's call on 31 Oct ("Keep as drawn"): the Stats page as drawn (v7) has no large title and puts section names such as "Overview" on the page. Build it as drawn.
++1. **Text sits where it reads, and every container has a job** (design lead, 12 Dec 2026, for Nick's review; it keeps Nick's 9 Dec "readable first" and replaces the "text lives on a surface" wording of 31 Oct and 19 Nov). Four containers, chosen by job, on phone and desktop alike: **open** on the page paint, for the page head only (the large title and its one context line; on desktop also its meta line and actions, law 2), a section header (the title role at 700, naming the cards or the list under it), a screen's hero figure with its unit and window, and the header and footer of a grouped list; a **grouped list** (`ui/GroupList.tsx`) for rows of one kind, with its header and footer outside the group as in iOS Settings; a **card** (`ui/Surface.tsx`) for one object that holds a chart, a scorecard, a form, a table or a group of figures, never for a heading alone; and the **feature card** (law 5). Notes, KPIs, counts, empty states and the calendar grid stay inside the container of the data they describe (the calendar grid on `--ch-light-surface` over its card); no loose paragraph sits on the page. Readable first (Nick, 9 Dec 2026): every ink allowed on the paint passes at the paint's worst point at every time of day, light and dark: 4.5:1 for body, 3:1 for large text, and 7:1 is the aim for phone body text and figures; `src/clubhouse/styles/__tests__/page-colour.test.ts` measures it. Never text on the green mist or on a moving light. Grey secondary text that is hard to read on a card is the same bug and is fixed the same way. More than five cards in one column is a question for review, not a pass. The Stats page as drawn (v7, Nick's call on 31 Oct, "Keep as drawn"), with no large title and section names such as "Overview" on the page, fits this law.
+ 2. **The page is the ivory light over a deeper linen** (Nick, 15 Nov). One paint, `--ch-page-paint` (the time-of-day light, the paper tint, the linen `--ch-workspace`), serves the phone page, a pushed screen, a crash screen and every page copy that slides during a push, so one walk through the app crosses one page. The desktop canvas paints the same layers plus the sidebar bleed and the green mist in its top-left corner, scrolling with the page (the pre-11 Nov gradient, Nick 15 Nov); the mist ends before the page head (Nick, 19 Nov 2026, G1 option A): it fills only the margin left of the content, at most 240px, so at 1280 and 1440 it is no more than the bleed and no text ever sits on it. The desk page title is the 30px large title in `--ch-text-primary`, set flat (no letterpress edge). The desk top bar is clear at rest so that corner shows, solid once the canvas scrolls under it, and solid always under Reduce Transparency. Cards are ivory paper on it, tiles and wells inside a card are a step deeper, and **nothing is white**: no surface reaches #fcfcfc, and none is lighter than the elevated #fcfaf5. Every text spot holds 4.5:1 at the light's darkest point, light and dark. `src/clubhouse/styles/__tests__/page-colour.test.ts` holds this law.
+ 3. **Depth comes from surfaces, not from colour.** Three elevations and no others (§4, MOTION-AND-VISUAL 4.6): flat (the page), card, and raised (sheets, menus, the palette, pins), plus the scrim under a sheet. Never a coloured border, a tinted fill or a gradient to separate a card.
+ 4. **No accent left-border cards, ever** (Nick, Oct 24). No thick left rule, no coloured edge bar, no stripe. Status shows as a dot, a chip or coloured text.
+@@ -222,9 +222,11 @@ Card anatomy:
+ │ Three legs are losing strokes: Approach,  │  ← note: secondary, inside the card
+ │ Around green and Putting.                 │
+ └─────────────────────────────────────────┘
+-  Hole stats from 56 of 70 rounds            ← NOT allowed on the page. Moves into the card's note.
++  Hole stats from 56 of 70 rounds            ← NOT allowed under a card. A card's source line goes in its note.
+ ```
+
++Open section anatomy (law 1): a section header on the page names the cards or the grouped list under it. It is the title role at 700 in primary ink, with at most one secondary caption under it and the section's actions on the right (`ui/Section.tsx`). A heading never gets a card of its own.
++
+ ## 5. Phone page anatomy
+
+ 1. **Top bar: today's green bar, on every section, unchanged** (Nick, 31 Oct: the real phone top bar is the green bar with the section switcher on the left and the bell on the right, and every redesign keeps it). Same spec as `CLASSES_ROSTER_HOME_IMPLEMENTATION.md` section 2, which matches today's app:
+@@ -239,7 +241,7 @@ Card anatomy:
+ 2. **Large title** (optional per screen, 34pt `--ch-type-large-title`) on the sheet under the bar, as the page's heading. It opens nothing; the bar's title is always visible above it. On scroll it fades to 10% over the first 52px as it goes under the bar, on the scroll itself, and never scales (production audit 2026-11-15, S4.3; the 14% shrink is gone, an interim call for Nick, MOT-06); nothing moves into the bar. Reduce Motion: the same fade, since the person's own scroll drives it.
+ 3. **Context line** under the large title: 15pt secondary, one line ("Varsity · 7 active · countable rounds").
+ 4. **Controls** (the one toggle, §9) directly under the context line, sticky under the green bar when scrolled. A sticky bar is transparent at rest and paints the paper over the linen only once content is under it (S1.9).
+-5. **Cards**, 24pt apart, grouped by question (law 6).
++5. **Sections**: an open section header over its cards or grouped list (law 1), cards 24pt apart, grouped by question (law 6).
+ 6. **No tab bar.** The phone uses the section strip; nothing sits at the bottom except the Resume round accessory and a page's thumb dock, as today.
+
+ Edges: 16px page edge, 20px on large phones (≥ 414pt wide), already `--ch-page-x-phone` → `--ch-space-5` in the `@media (min-width: 414px)` block in `tokens.css`. Rows inside a card pad 16px. Minimum touch target 44x44.
+@@ -286,7 +288,7 @@ Frame budget: animate only transform and opacity. No animated blur, no animated
+ ## 9. Components every thread uses
+
+ - **Card** = `ui/Surface.tsx` (`title`, `subtitle`, `actions`, `footerNote`): radius 16, padding 16 on phone and 20 on desktop, the rest elevation. The note goes in `footerNote`.
+-- **Section on phone**: `ui/Section.tsx` keeps its API; on phone (≤ 820px) its head renders as the card header of the first card inside it, or as a grouped list header inside the list's card. On desktop (19 Nov 2026) the Section is itself a card in the §4 anatomy; where its body is one card, that card goes flat inside it, so there is never a card in a card.
++- **Section**: `ui/Section.tsx` is the open section on phone and desktop (law 1, §4 open section anatomy): a section header on the page with an optional one-line caption and its actions, over a body of cards or a grouped list. It is never itself a card, so the cards inside it keep their own elevation and there is never a card in a card. This replaces the 19 Nov desktop rule that made the Section a card.
+ - **Feature card**: once per view, `--ch-feature-bg`, flat.
+ - **The one toggle, the Practice style** (Nick, 15 Nov: "The Practice-style toggle everywhere"; S4.5, SYS-10; MOTION-AND-VISUAL 4.2): `ui/Segmented.tsx` and `.ch-seg` in `controls.css`, with no weights. A recessed linen well (`--ch-well-bg`, `--ch-well-shadow`) and a raised green thumb (`--ch-seg-on-bg`, its soft drop shadow `--ch-seg-on-shadow`), both capsules, the thumb 3px in (`--ch-seg-inset`), ivory text on it (`--ch-seg-on-ink`) and secondary ink at 600 off it. Three sizes: 44 for a page-level toggle on the phone (`size="lg"`, or `md` on the phone), 36 on the desktop and inside a card (`md`), 32 only in a dense card (`sm`). A 44px tap area on the phone. A page never sets the toggle's height, padding, gap or radius. It replaces every other toggle, segment and tab family, including the 11 Nov "filter" weight. `src/clubhouse/ui/__tests__/segmented-weight-css.test.ts` fails on a new selected-state style outside Segmented and holds the remaining page paints to a falling count. The pill's gradient is the one allowed gradient on a control.
+ - **Keys**: the primary key is solid `--ch-primary-bg` with `--ch-primary-shadow` (hover and press step the fill, never a gradient); the secondary key is `--ch-btn-secondary-bg` on the raised surface with a control edge.
+@@ -297,7 +299,8 @@ Frame budget: animate only transform and opacity. No animated blur, no animated
+
+ ## 10. Banned list (check every design and PR against it)
+
+-- Text directly on the page, phone or desktop, other than the page head (the large title and its context line; on desktop also the head's actions)
++- Text on the page paint other than law 1's open roles (the page head, a section header, a hero figure with its unit and window, a grouped list's header and footer), and any of those that fails the contrast floors at the paint's worst point
++- A card whose only content is a heading and a sentence
+ - A white or near-white surface (any channel at 253 or more), and a second ivory on a sticky bar
+ - A gradient behind text inside a card; a flat page colour in place of the page paint
+ - Accent left-border or coloured edge cards
+@@ -366,4 +369,11 @@ warm ivory, Augusta green, precise numbers. Superseded by it: the Oct 2026
+ "Ledger" flush sections that stripped cards on desk pages and the Settings phone
+ page.
+
++**12 Dec 2026, containers by job** (design lead, for Nick's review): law 1 now
++picks the container by job. The 9 Dec contrast floors and "readable first"
++stay. What changes is that a section header, a hero figure and a grouped list's
++header and footer may sit on the page when they pass at the paint's worst
++point, as in iOS Settings, Health and Fitness. Body text, notes and empty states
++stay in their container, and a heading never gets a card of its own.
++
+ **15 Nov 2026, production audit** (this edition): law 2 rewritten, §3 and §4 regenerated from tokens, the one toggle, solid keys, three elevations, container radii on five steps, chart rules S2.1 to S2.8, meta under body, the raw-colour ratchet.
+diff --git a/docs/design/taste-memory.md b/docs/design/taste-memory.md
+index fb8ee17..049c718 100644
+--- a/docs/design/taste-memory.md
++++ b/docs/design/taste-memory.md
+@@ -23,6 +23,12 @@ choice, the context, and my inference (marked).
+   wins, and it is solved by structure (a surface) before colour.
+ - **Inferred (medium):** the Oct 2026 "flush, not so card heavy" Ledger sections
+   are superseded wherever they leave text on the canvas.
++- **Follow-up (2026-12-12, design lead, for the owner's review):** the "solved
++  by a surface" half is narrowed. Legibility still wins and is measured at the
++  paint's worst point. A section header, a hero figure and a grouped list's
++  header and footer may sit on the page when they pass, as in iOS Settings and
++  Health. Body text, notes and empty states stay in their container
++  (DESIGN_LANGUAGE law 1).
+
+ ## 2026-09-28 · Travel
+
+````
+
+## What changes in code if adopted
+- `src/clubhouse/ui/Section.tsx` becomes the open section on both widths, as its comment at lines 7 to 11 already describes: the header on the page in the title role at 700, an optional caption, actions on the right. The desk Section stops being a card, and the sheet hook override that flattens its one card (described in `DESIGN_LANGUAGE.md` §4) goes with it.
+- `src/clubhouse/ui/GroupList.tsx`: add a header and footer slot rendered outside the group (today `GroupList` at line 8 takes only `inset`, `className` and `children`).
+- `src/clubhouse/styles/__tests__/page-colour.test.ts`: assert primary, secondary and the section header ink against the paint's darkest point in both themes, so the contrast standard is kept by measurement instead of by layout.
+- `src/clubhouse/ui/__tests__/notice-place.test.tsx`: keep the rule that a failure belongs to its data, and drop the "no text on the page" premise from its comment.
+- Screens to revisit first: Settings phone (grouped lists with outside headers), Home (both roles), Stats, Hub, Roster.
+
+## Acceptance criteria
+- [ ] Nick reviews the decision: keep it, or overturn it and keep law 1 as written.
+- [ ] The patch above lands in one PR with the Section and GroupList changes, with the dated follow-ups in `DESIGN_LANGUAGE.md` and `taste-memory.md`.
+- [ ] `page-colour.test.ts` measures every ink allowed on the paint (primary, secondary and the section header ink) at the paint's darkest point, light and dark, and fails under 4.5:1 for body or 3:1 for large text.
+- [ ] Home and Stats phone each show at least one open section header and no card that holds only a heading; the card count per phone screen is recorded before and after.
+- [ ] Settings phone uses inset grouped lists with headers and footers outside the group.
+- [ ] No note, count, empty state or paragraph sits on the paint (spot check Home, Stats, Roster, Hub and Settings on both widths).
+- [ ] WCAG 2.2 contrast, 44pt targets and the 11pt floor unchanged.
+
+## Severity
+p2: it is the single rule that most makes every screen look the same; it shapes every page and every new design, and the contrast reason behind it is already met by the tokens.
+
+Read from main 2908308; decided by the design lead on 12 Dec 2026 against the Apple first-party bar; Nick reviews.

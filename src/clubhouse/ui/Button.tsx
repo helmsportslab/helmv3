@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, MouseEvent } from 'react';
 import { Icon } from './Icon';
 import { haptic, type ChHaptic } from '../lib/haptics';
+import { hapticPrepare } from '../lib/haptic-prepare';
 import { Spinner } from './Spinner';
 import { Tooltip } from './Tooltip';
 import { usePressPrefetch } from '../shell/use-prefetch-tabs';
@@ -182,6 +183,8 @@ export function Button(props: ButtonProps) {
       disabled={props.disabled && !props.busy && !props.accessibleWhenDisabled && !isDone}
       aria-busy={props.busy || undefined}
       aria-disabled={props.busy || (props.disabled && props.accessibleWhenDisabled) || undefined}
+      // A key with a feel wakes its generator as the finger lands and plays on the click (AX Part 6 "Button Tap").
+      onPointerDown={feel ? () => hapticPrepare(feel) : undefined}
       onClick={(e) => {
         // Busy, done (the action just landed) or off but focusable: nothing runs, and a submit key sends no form (Enter in a
         // field lands here too).
@@ -281,6 +284,7 @@ export function IconButton(props: IconButtonKey | IconButtonLink) {
         aria-disabled={soft || undefined}
         aria-busy={busy || undefined}
         className={cls}
+        onPointerDown={feel ? () => hapticPrepare(feel) : undefined}
         onClick={(e) => {
           if (soft) {
             e.preventDefault();

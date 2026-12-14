@@ -14,7 +14,8 @@ import { LargeTitle } from '../../../ui/LargeTitle';
 // Its own sheet, as MondayBrief carries its own, so the page's skeleton (drawn by the route's loading.tsx) is styled on a first load.
 import '../../../styles/coachhelm-track.css';
 
-const LINE = 'How often the reads CoachHelm showed your team held when their players’ next rounds came in.';
+/** The page's context line is its scope, one line on a phone (#2902). */
+const LINE = 'Each read against the rounds that followed';
 
 /**
  * The page the Track record is drawn in: on the phone a pushed screen's bar (back to CoachHelm, "Track record"), on desktop a back
@@ -187,7 +188,7 @@ export function TrackRecord({ load }: { load: ChViewLoad<ChTrackRecord> }) {
   if (load.status === 'failed') {
     return (
       <TrackFrame>
-        <RefreshNotice code="CH-13966" title="The track record didn’t load" body="Nothing is lost. Your players’ reads are not affected; try again in a moment." />
+        <RefreshNotice code="CH-13966" title="The track record didn’t load" body="Nothing is lost. Your players’ reads are not affected; try again." />
       </TrackFrame>
     );
   }

@@ -1,63 +1,56 @@
 /**
- * Helm signature haptics — the web bridge to `HelmHapticsPlugin` (§22).
+ * Haptics v2: the page's side of the native haptics owner (ios/App/App/HelmHapticsPlugin.swift, haptics plan 13 Dec 2026).
  *
- * Signature patterns are the RARE designed moments (round submit, milestone,
- * hard reject) that the stock impact/selection grammar can't express. This
- * module is the only caller surface:
+ * The native shell installs a `helmHaptic` WKScriptMessageHandler. The page posts one small object per moment and does
+ * not wait for an answer: no Capacitor promise round trip, no shared plugin queue. Native plays it on a kept, prepared
+ * UIFeedbackGenerator (or the app's one Core Haptics engine for a signature) on the main thread.
  *
- *   await playHelmSignature('helmCommit');
+ *   { k: kind }                 play a kind now (`CH_HAPTICS` in src/clubhouse/lib/haptics.ts)
+ *   { p: kind }                 a finger is down on something that will play it: wake its generator
+ *   { s: 'start'|'step'|'end' } a scrub's detents on the kept selection generator
+ *   { on: boolean }             the in-app haptics switch, for the haptics native starts itself (the launch ticks)
  *
- * Layered guarantees, in order:
- *  1. User preference — the shared `areHapticsEnabled()` gate (same gate as
- *     every other haptic path; plan §23).
- *  2. Capability — `hasNativeCapability('coreHapticsV1')`: false on web, on
- *     pre-build-10 binaries, and on any bridge failure (§61).
- *  3. Hardware/engine — the native side resolves `{ played: false }` instead
- *     of rejecting; callers get a graceful UIFeedbackGenerator fallback here.
+ * `hapticsV2` is the handler's presence, read synchronously on every call: a binary that ships the Swift has it from
+ * document start; an older App Store binary does not, and the page keeps its @capacitor/haptics path unchanged (the web
+ * ships separately from the binary, so both must work). It is never assumed from a build number, so it cannot point at
+ * an unshipped build (capabilities.ts, RELEASE RULE).
  *
- * FEEL TUNING: pattern curves live in HelmHapticsPlugin.swift and are only
- * "approved" after the owner's physical-device pass (plan §13/§72) — do not
- * wire these into product flows until that sign-off.
+ * Only src/clubhouse/lib/haptics.ts calls this for Clubhouse (src/clubhouse/__tests__/motion-haptics.test.ts holds it);
+ * the user's in-app switch and the one-haptic-per-moment rules are enforced there, before anything is posted.
  */
 
-import { registerPlugin } from '@capacitor/core';
-import { areHapticsEnabled } from '@/lib/utils/haptics-pref';
-import { triggerHaptic } from '@/lib/utils/capacitor';
-import { hasNativeCapability } from './capabilities';
+export type HapticsV2Message = { k: string } | { p: string } | { s: 'start' | 'step' | 'end' } | { on: boolean };
 
-export type HelmSignaturePattern = 'helmCommit' | 'helmReject' | 'helmMilestone';
+/** The handler name native registers (HelmHapticMessageHandler.name). */
+export const HAPTICS_V2_HANDLER = 'helmHaptic';
 
-interface HelmHapticsBridge {
-  isAvailable(): Promise<{ available: boolean }>;
-  play(options: { pattern: HelmSignaturePattern }): Promise<{ played: boolean }>;
+interface MessageHandler {
+  postMessage(body: unknown): void;
 }
 
-const HelmHaptics = registerPlugin<HelmHapticsBridge>('HelmHaptics');
+function handler(): MessageHandler | null {
+  if (typeof window === 'undefined') return null;
+  const handlers = (window as unknown as { webkit?: { messageHandlers?: Record<string, MessageHandler | undefined> } }).webkit?.messageHandlers;
+  const h = handlers?.[HAPTICS_V2_HANDLER];
+  return h && typeof h.postMessage === 'function' ? h : null;
+}
 
-/** The stock-grammar stand-in when the signature engine can't play. */
-const FALLBACK: Record<HelmSignaturePattern, 'medium' | 'error' | 'success'> = {
-  helmCommit: 'medium',
-  helmReject: 'error',
-  helmMilestone: 'success',
-};
+/** True when the installed binary ships haptics v2 (the native `helmHaptic` handler). False on the web and on older builds. */
+export function hasHapticsV2(): boolean {
+  return handler() !== null;
+}
 
 /**
- * Play a signature pattern; falls back to the stock haptic grammar when the
- * binary, hardware, or engine can't. Resolves true only when the Core
- * Haptics pattern itself played.
+ * Posts one message to native, fire and forget. Returns false when there is no v2 handler (or it threw), so the caller
+ * falls back to the @capacitor/haptics path.
  */
-export async function playHelmSignature(pattern: HelmSignaturePattern): Promise<boolean> {
-  if (!areHapticsEnabled()) return false;
-  if (!(await hasNativeCapability('coreHapticsV1'))) {
-    await triggerHaptic(FALLBACK[pattern]);
-    return false;
-  }
+export function postHapticV2(message: HapticsV2Message): boolean {
+  const h = handler();
+  if (!h) return false;
   try {
-    const { played } = await HelmHaptics.play({ pattern });
-    if (!played) await triggerHaptic(FALLBACK[pattern]);
-    return played;
+    h.postMessage(message);
+    return true;
   } catch {
-    await triggerHaptic(FALLBACK[pattern]);
     return false;
   }
 }
