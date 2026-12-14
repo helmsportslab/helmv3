@@ -2590,10 +2590,7 @@
         "CoachHelmHead"
       ],
       "styles": [
-        "src/clubhouse/styles/base.css",
-        "src/clubhouse/styles/coachhelm.css",
-        "src/clubhouse/styles/practice.css",
-        "src/clubhouse/styles/shell.css"
+        "src/clubhouse/styles/coachhelm.css"
       ],
       "examples": [],
       "fixture": "Contextual module"

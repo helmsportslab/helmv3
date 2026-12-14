@@ -93,7 +93,7 @@ describe('The page empty and the route error share one anatomy', () => {
     expect(view.getAttribute('data-ch-code')).toBe('CH-1206');
     expect(view.querySelector('.ch-sheet, .ch-notyet__card')).toBeNull();
     expect(view.querySelector('.ch-empty-page.ch-empty-page--danger .ch-empty-page__ic svg')).not.toBeNull();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Something went wrong on this page');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('This page didn’t load');
     const actions = view.querySelector('.ch-empty-page__a')!;
     expect([...actions.children].map((a) => a.textContent)).toEqual(['Try again', 'Back to Home']);
     expect(within(view).getByRole('link', { name: 'Back to Home' }).querySelector('svg')).not.toBeNull();

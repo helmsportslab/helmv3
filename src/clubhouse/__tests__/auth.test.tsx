@@ -151,7 +151,7 @@ describe('the sign-in screen', () => {
     await fill(user);
     await user.click(submit());
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Incorrect email or password. Please check your credentials and try again.');
+    expect(alert).toHaveTextContent('That email and password don’t match. Check them and try again.');
     expect(alert).toHaveAttribute('data-ch-code', 'CH-15001');
     expect(alert).toHaveClass('ch-au-notice--danger');
     expect(email()).toHaveAttribute('aria-invalid', 'true');
@@ -174,7 +174,7 @@ describe('the sign-in screen', () => {
     await fill(user);
     await user.click(submit());
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Incorrect email or password. Please check your credentials and try again.');
+    expect(alert).toHaveTextContent('That email and password don’t match. Check them and try again.');
     expect(alert).toHaveTextContent('2 attempts remaining before the account is locked for a while.');
     expect(alert).toHaveAttribute('data-ch-code', 'CH-15001');
     expect(email()).toHaveAttribute('aria-invalid', 'true');
@@ -193,9 +193,9 @@ describe('the sign-in screen', () => {
   });
 
   it.each([
-    ['CH-15002', 'Email not confirmed', 'Please verify your email address before signing in. Check your inbox for the confirmation link.', 'warning', 'warning'],
-    ['CH-15003', 'Too many requests', 'Too many sign-in attempts. Please wait a moment and try again.', 'warning', 'warning'],
-    ['CH-15004', 'fetch failed', 'Unable to reach the server. Please check your internet connection and try again.', 'danger', 'error'],
+    ['CH-15002', 'Email not confirmed', 'Confirm your email before signing in. The link is in your inbox.', 'warning', 'warning'],
+    ['CH-15003', 'Too many requests', 'Too many tries. Wait a minute, then try again.', 'warning', 'warning'],
+    ['CH-15004', 'fetch failed', 'Couldn’t reach GolfHelm. What you entered is kept. Try again.', 'danger', 'error'],
   ])('%s %s is worded, toned and felt as the design says (CH-15703 CH-15704)', async (code, server, words, tone, felt) => {
     login.mockResolvedValue({ success: false, error: server });
     const user = userEvent.setup();
@@ -348,7 +348,7 @@ describe('the sign-in screen', () => {
     await fill(user);
     await user.click(submit());
     // Info tone: it is announced politely (status), not as an alert, since nothing is wrong with the account.
-    const notice = (await screen.findByText('The app updated in the background. Please try signing in once more.')).closest('.ch-au-notice') as HTMLElement;
+    const notice = (await screen.findByText('The app just updated. Sign in once more.')).closest('.ch-au-notice') as HTMLElement;
     expect(notice).toHaveAttribute('role', 'status');
     expect(notice).toHaveAttribute('data-ch-code', 'CH-15005');
     expect(notice).toHaveClass('ch-au-notice--info');
@@ -363,7 +363,7 @@ describe('the sign-in screen', () => {
     await fill(user);
     await user.click(submit());
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('An unexpected error occurred. Please try again.');
+    expect(alert).toHaveTextContent('Couldn’t sign you in. Try again.');
     expect(alert).toHaveAttribute('data-ch-code', 'CH-15006');
     expect(logError).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ action: 'loginAction' }), 'high');
     expect(submit()).toBeEnabled();
@@ -372,7 +372,7 @@ describe('the sign-in screen', () => {
   it('CH-15904 shows the notice the URL names, for the middleware and the other auth pages', async () => {
     at('/golf/login?message=session_expired');
     render(<SignIn signIn={login} />);
-    const notice = await screen.findByText('Session expired. Please sign in again.');
+    const notice = await screen.findByText('Your session ended. Sign in again.');
     expect(notice.closest('[role="status"]')).toHaveAttribute('data-ch-code', 'CH-15904');
   });
 

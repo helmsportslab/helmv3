@@ -71,6 +71,7 @@ import { useOnboardWrites } from './writes-context';
 import { codeFromEntry } from '../auth/join-state';
 import { joinReason } from './join-reason';
 import { Input, Textarea } from '../../ui/Input';
+import { AUTH_FAILURE_COPY } from '../../ui/auth-copy';
 
 export interface StepProps {
   d: Draft;
@@ -415,7 +416,7 @@ export function Code({ d, up, next, back, dir, phone }: StepProps) {
                 </Button>
               }
             >
-              Unable to reach the server. Please check your internet connection and try again.
+              {AUTH_FAILURE_COPY.network}
             </AuthNotice>
           </div>
         )}
@@ -554,7 +555,7 @@ export function Account({ d, hist, up, next, path, back, dir, phone, now, signIn
     if (busy || inFlight.current || !d.kind) return;
     const email = d.email.trim();
     if (!EMAIL_RE.test(email)) {
-      setErr({ field: 'email', message: email ? 'Please enter a valid email address.' : 'Enter your email.' });
+      setErr({ field: 'email', message: email ? AUTH_FAILURE_COPY.email : 'Enter your email.' });
       focusField('ch-ox-email');
       return;
     }

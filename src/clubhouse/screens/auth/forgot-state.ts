@@ -1,3 +1,4 @@
+import { AUTH_FAILURE_COPY } from '../../ui/auth-copy';
 /**
  * The reset form's rules and words, carried over unchanged from the retired Fairway reset page. The address is
  * trimmed and lowercased before it is checked or sent, and a malformed one never reaches the server (a "sent" screen
@@ -5,7 +6,7 @@
  */
 export const RESET_EMPTY_MESSAGE = 'Enter your email address.';
 export const RESET_INVALID_MESSAGE = 'Enter a valid email address.';
-export const RESET_UNEXPECTED_MESSAGE = 'An unexpected error occurred. Please try again.';
+export const RESET_UNEXPECTED_MESSAGE = AUTH_FAILURE_COPY.reset;
 
 // Pragmatic format check, not a full RFC 5322 validator (today's).
 const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

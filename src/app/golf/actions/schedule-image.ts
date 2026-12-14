@@ -69,7 +69,7 @@ async function extractClassesFromScheduleImageImpl(
     if (!img || typeof img.base64 !== 'string' || !ALLOWED_MEDIA_TYPES.has(img.mediaType)) {
       return {
         success: false,
-        error: 'Unsupported image type. Please upload a PNG, JPG, or WebP screenshot.',
+        error: 'Unsupported image type. Upload a PNG, JPG, or WebP screenshot.',
       };
     }
     totalChars += img.base64.length;
@@ -77,7 +77,7 @@ async function extractClassesFromScheduleImageImpl(
   if (totalChars === 0 || totalChars > MAX_TOTAL_BASE64_CHARS) {
     return {
       success: false,
-      error: 'That image is too large to process. Please upload an image under 12MB.',
+      error: 'That image is too large to process. Upload an image under 12MB.',
     };
   }
 
@@ -112,7 +112,7 @@ async function extractClassesFromScheduleImageImpl(
       const kind = extraction.document_kind.trim();
       return {
         success: false,
-        error: `This doesn't look like a class schedule${kind ? ` (it reads as: ${kind})` : ''}. Please upload a screenshot of your class schedule.`,
+        error: `This doesn't look like a class schedule${kind ? ` (it reads as: ${kind})` : ''}. Upload a screenshot of your class schedule.`,
       };
     }
 

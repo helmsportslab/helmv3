@@ -216,6 +216,15 @@ describe('why the hole’s figures sit below zero (Q1, owner 12 Nov 2026)', () =
     expect(said(undefined).foot).toContain('Measured against Tour pros');
   });
 
+  // #2860: the desk opened on the hole card with its h1 hidden (1 × 1 px), so the only visible name was the 14 px top-bar label.
+  it('the desk draws a visible page head: the CoachHelm title and the team scope as its meta line', () => {
+    render(ui());
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(h1.textContent).toBe('CoachHelm');
+    expect(h1.classList.contains('ch-sr-only')).toBe(false);
+    expect(h1.closest('header')?.textContent).toContain(PREVIEW_TEAM_BOARD.team.name);
+  });
+
   // F-0024 (audit, 13 Nov 2026): the desk's hint said "Tap a spot" to a mouse. One verb that is right for a mouse, a trackpad and an
   // iPad that gets the desk layout.
   it('the desk’s hint under the hole names no input', () => {

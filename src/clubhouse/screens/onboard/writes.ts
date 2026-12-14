@@ -7,6 +7,7 @@ import { submitDemoRequest } from '@/app/actions/demo-request';
 import { createClient } from '@/lib/supabase/client';
 import { chReport } from '../../lib/track';
 import { REQUEST_INTEREST, requestMessage, type CodeKind, type ProgramDetails, type RequestDetails } from './logic';
+import { AUTH_FAILURE_COPY } from '../../ui/auth-copy';
 
 /**
  * Every server call sign-up makes. These are today's actions, called the way
@@ -87,12 +88,12 @@ export async function finishPlayer(p: ProfileInput, joinCode: string | null): Pr
       },
       joinCode ?? undefined,
     );
-    if (!r.success) return { ok: false, error: ('error' in r && r.error) || 'We couldn’t save your profile. Please try again.' };
+    if (!r.success) return { ok: false, error: ('error' in r && r.error) || AUTH_FAILURE_COPY.profile };
     const joinedTeam = joinCode ? ('joinedTeam' in r ? r.joinedTeam === true : false) : null;
     return { ok: true, joinedTeam, joinError: joinedTeam === false && 'joinError' in r ? (r.joinError ?? null) : null };
   } catch (e) {
     if (!offlineLike(e)) chReport(e, { surface: 'onboard.profile', severity: 'high' });
-    return { ok: false, error: 'Unable to reach the server. Please check your internet connection and try again.' };
+    return { ok: false, error: AUTH_FAILURE_COPY.network };
   }
 }
 
@@ -116,7 +117,7 @@ export async function uploadPhoto(file: File): Promise<{ ok: true; url: string }
     return { ok: true, url: supabase.storage.from('avatars').getPublicUrl(data.path).data.publicUrl };
   } catch (e) {
     if (!offlineLike(e)) chReport(e, { surface: 'onboard.photo', severity: 'medium' });
-    return { ok: false, error: 'Unable to reach the server. Please check your internet connection and try again.' };
+    return { ok: false, error: AUTH_FAILURE_COPY.network };
   }
 }
 
@@ -163,11 +164,11 @@ export async function finishCoach(p: ProgramDetails, name: string, title: string
     });
     if (!r.success) {
       const to = 'redirectTo' in r && typeof r.redirectTo === 'string' && COACH_REFUSAL_HREF.has(r.redirectTo) ? r.redirectTo : undefined;
-      return { ok: false, error: ('error' in r && r.error) || 'Couldn’t finish setting up your program. Give it another go.', ...(to ? { href: to } : {}) };
+      return { ok: false, error: ('error' in r && r.error) || 'Couldn’t finish setting up your program. What you entered is kept. Try again.', ...(to ? { href: to } : {}) };
     }
     return { ok: true, joinCode: ('data' in r && r.data?.joinCode) || null };
   } catch (e) {
     if (!offlineLike(e)) chReport(e, { surface: 'onboard.coach', severity: 'high' });
-    return { ok: false, error: offlineLike(e) ? 'Unable to reach the server. Please check your internet connection and try again.' : 'Something threw us off. Give it another go.' };
+    return { ok: false, error: offlineLike(e) ? AUTH_FAILURE_COPY.network : 'Couldn’t finish setting up your program. What you entered is kept. Try again.' };
   }
 }

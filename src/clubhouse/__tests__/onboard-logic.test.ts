@@ -136,7 +136,7 @@ describe('request access', () => {
 
   it('asks for each required field in order', () => {
     expect(requestProblem({ ...base, first: ' ' })?.field).toBe('first');
-    expect(requestProblem({ ...base, email: 'nope' })?.message).toBe('Please enter a valid email address.');
+    expect(requestProblem({ ...base, email: 'nope' })?.message).toBe('Enter an email like name@school.edu.');
     expect(requestProblem(base)).toBeNull();
   });
 
