@@ -27,6 +27,9 @@
  *
  * Flags:
  *   --update  Rewrite config/baselines/.markdownlint-baseline.json from the current run and exit 0.
+ *   --lower   Lowering only: rewrite the baseline from the current run when no rule's count rose, and exit 0; when one
+ *             rose, write nothing and fail as the plain check does. `npm run ratchets:lower` uses this, so a cleanup
+ *             command can never accept a new violation into the baseline.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -39,6 +42,7 @@ const ROOT = resolve(__dirname, '..', '..');
 const BASELINE_PATH = resolve(ROOT, 'config/baselines/.markdownlint-baseline.json');
 
 const UPDATE = process.argv.includes('--update');
+const LOWER = process.argv.includes('--lower');
 
 // ---------------------------------------------------------------------------
 // 1. Resolve the file scope — same pattern the old job's changed-files
@@ -247,6 +251,12 @@ if (regressions.length > 0) {
 
   console.error(`\n  Total: ${totalBaseline} → ${totalNow} (net ${totalNow >= totalBaseline ? '+' : ''}${totalNow - totalBaseline})`);
   process.exit(1);
+}
+
+if (LOWER) {
+  writeFileSync(BASELINE_PATH, JSON.stringify(sortedCurrent, null, 2) + '\n', 'utf-8');
+  console.log(`markdown-lint-ratchet: baseline lowered — ${totalBaseline} → ${totalNow}, no rule rose`);
+  process.exit(0);
 }
 
 if (totalNow < totalBaseline) {
