@@ -1047,6 +1047,25 @@ describe('Team Hub · the loader', () => {
     expect(logServer).toHaveBeenCalledWith('hub', 'playerSummary', expect.anything());
   });
 
+  // Player audit 13 Dec 2026: the aggregate lists the newest five posts of the last 30 days, so a July post still owed
+  // was in Messages' card and nowhere on Team Hub ("Nothing is asked of you"). The owed read (owed-acks.ts) adds it.
+  it('a player: a post owed from months ago is listed asking for its Got it; a failed owed read fails the posts', async () => {
+    base();
+    const owedPosts = (answer: { data?: unknown; error?: unknown }) => (filters: Array<[string, unknown[]]>) =>
+      filters.some(([k, a]) => k === 'eq' && a[0] === 'requires_acknowledgement') ? answer : { data: [] };
+    const july = { id: 'jul7', title: 'Tournament Conduct & Uniform Policy Reminder', body: 'Read it.', urgency: 'normal', created_by: null, created_at: '2026-07-07T10:00:00Z', published_at: '2026-07-07T10:00:00Z', is_test: false, requires_acknowledgement: true, golf_announcement_documents: [{ count: 0 }] };
+    tables.current = { golf_teams: team, golf_team_members: { data: [] }, golf_announcements: owedPosts({ data: [july] }), golf_announcement_acknowledgements: { data: [] } };
+    actions.summary.mockResolvedValue({ events: [], trips: [], tasks: [], announcements: [], announcementsLoadError: false });
+    const data = await loadTeamHub({ role: 'player', teamId: 't1', userId: 'u1', playerId: 'p1' });
+    expect(data.announcements.error).toBe(false);
+    expect(data.announcements.rows.map((a) => [a.id, a.needAck, a.acked])).toEqual([['jul7', true, false]]);
+
+    tables.current = { ...tables.current, golf_announcements: owedPosts({ error: { message: 'timeout' } }) };
+    const failed = await loadTeamHub({ role: 'player', teamId: 't1', userId: 'u1', playerId: 'p1' });
+    expect(failed.announcements.error).toBe(true);
+    expect(logServer).toHaveBeenCalledWith('hub', 'owedAcks', expect.anything());
+  });
+
   it('C-19 a player’s failed invite read leaves a trip unknown (—), never “Not traveling”', async () => {
     base();
     const soon = new Date(Date.now() + 2 * 86400000).toISOString();

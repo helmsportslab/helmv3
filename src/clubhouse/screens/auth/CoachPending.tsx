@@ -82,7 +82,8 @@ export function CoachPending({ programName, failed = false, signOut = chSignOut,
       say={failed ? { title: 'GolfHelm for college golf.', line: 'Rounds, stats, travel and qualifiers in one place' } : { title: 'Almost on the team.', line: 'Your head coach has your request' }}
       back={null}
       foot={
-        <span>
+        // Web only: sign-up never happens in the app (owner, 2026-12-14), and the proxy sends the app's /golf/signup to sign in.
+        <span data-ch-web-only="">
           Expected to be a player? <Link data-ctl="CTL-P015-001" href="/golf/signup">Sign up with your team code</Link>
         </span>
       }

@@ -5906,6 +5906,7 @@
         "HubFaces",
         "HubFailed",
         "HubQuiet",
+        "HubRiseContext",
         "HubSquare",
         "HubStep"
       ],

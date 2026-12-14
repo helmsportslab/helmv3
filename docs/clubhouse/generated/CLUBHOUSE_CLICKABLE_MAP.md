@@ -282,8 +282,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P002-058 146 `Button` "Message coach" (button, href)
 - CTL-P002-059 150 `Button` "New round" (button, href)
 - CTL-P002-060 170 `Link` "Up next · {TYPE_LABEL} {t} {title} {jo…" (link, href)
-- CTL-P002-061 231 `Button` "New round" (button, href) CH-2312
-- CTL-P002-062 238 `Button` "Add classes" (button, href) CH-2312
+- CTL-P002-061 233 `Button` "New round" (button, href) CH-2312
+- CTL-P002-062 240 `Button` "Add classes" (button, href) CH-2312
 
 ### `src/clubhouse/screens/home/PlayerHomePhone.tsx`
 
@@ -1394,8 +1394,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/TeamHub.tsx`
 
-- CTL-P010-001 507 `PhoneIconAction` "{label}" (onClick)
-- CTL-P010-002 517 `Button` "{label}" (button, onClick)
+- CTL-P010-001 517 `PhoneIconAction` "{label}" (onClick)
+- CTL-P010-002 527 `Button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/TravelerClasses.tsx`
 
@@ -1415,14 +1415,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P010-082 139 `button` "Edit trip" (button, onClick)
 - CTL-P010-101 145 `button` "Delete {name}" (button, onClick)
 - CTL-P010-083 177 `Button` "Open event" (button, href)
-- CTL-P010-084 244 `button` "{name} {owedWords} {{{plural}|N…" (button, onClick)
-- CTL-P010-085 279 `button` "{Show fewer|Show all {length}}" (button, onClick)
-- CTL-P010-086 292 `button` "{title}{, done|}" (button, onClick)
-- CTL-P010-087 428 `Button` "Calendar" (button, href)
-- CTL-P010-089 499 `Link` "{body}" (link, onClick, href)
-- CTL-P010-088 540 `button` "All posts" (button, onClick)
-- CTL-P010-090 552 `button` "Files {title} {date}" (button, onClick)
-- CTL-P010-091 580 `Button` "Plan a trip" (button, onClick)
+- CTL-P010-084 256 `button` "{name} {owedWords} {{{plural}|N…" (button, onClick)
+- CTL-P010-085 291 `button` "{Show fewer|Show all {length}}" (button, onClick)
+- CTL-P010-086 304 `button` "{title}{, done|}" (button, onClick)
+- CTL-P010-087 440 `Button` "Calendar" (button, href)
+- CTL-P010-089 511 `Link` "{body}" (link, onClick, href)
+- CTL-P010-088 552 `button` "All posts" (button, onClick)
+- CTL-P010-090 564 `button` "Files {title} {date}" (button, onClick)
+- CTL-P010-091 592 `Button` "Plan a trip" (button, onClick)
 
 ### `src/clubhouse/screens/hub/next/posts.tsx`
 
@@ -2495,9 +2495,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/auth/CoachPending.tsx`
 
-- CTL-P015-001 86 `Link` "Sign up with your team code" (link, href)
-- CTL-P015-002 141 `GateKey` "Check again (ledger)" (onClick) CH-15961
-- CTL-P015-003 143 `button` "{Signing out…|Sign out}" (button, onClick)
+- CTL-P015-001 87 `Link` "Sign up with your team code" (link, href)
+- CTL-P015-002 142 `GateKey` "Check again (ledger)" (onClick) CH-15961
+- CTL-P015-003 144 `button` "{Signing out…|Sign out}" (button, onClick)
 
 ### `src/clubhouse/screens/auth/DemoEntry.tsx`
 
@@ -2552,10 +2552,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P015-026 87 `a` "Skip to sign in" (link, href) CH-15801
 - CTL-P015-027 123 `Link` "Back to home" (link, href) CH-15905
-- CTL-P015-093 179 `Link` "Have a team code?" (link, href)
-- CTL-P015-028 184 `Link` "Create an account" (link, href)
-- CTL-P015-029 188 `Link` "Privacy" (link, href)
-- CTL-P015-030 190 `Link` "Terms" (link, href)
+- CTL-P015-093 181 `Link` "Have a team code?" (link, href)
+- CTL-P015-028 187 `Link` "Create an account" (link, href)
+- CTL-P015-029 191 `Link` "Privacy" (link, href)
+- CTL-P015-030 193 `Link` "Terms" (link, href)
 
 ### `src/clubhouse/screens/auth/SignInForm.tsx`
 

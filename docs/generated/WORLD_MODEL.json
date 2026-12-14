@@ -10190,6 +10190,18 @@
     },
     {
       "source": "auth_onboarding_join",
+      "target": "ios_native_shell",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/supabase/middleware.ts",
+          "anchor": "src/lib/native/account-creation-routes"
+        }
+      ]
+    },
+    {
+      "source": "auth_onboarding_join",
       "target": "join_team_flow",
       "kind": "feature_signal",
       "evidence": [
@@ -28592,18 +28604,6 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/task-reminders.ts",
           "anchor": "src/lib/email/outbound-gate"
-        }
-      ]
-    },
-    {
-      "source": "team_operations",
-      "target": "get_player_hub_announcements",
-      "kind": "feature_rpc",
-      "evidence": [
-        {
-          "kind": "rpc_call",
-          "path": "src/clubhouse/data/player-home.ts",
-          "anchor": "get_player_hub_announcements"
         }
       ]
     },

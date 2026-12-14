@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getPublishableKey } from '@/lib/supabase/keys.mjs';
+import { isAccountCreationRoute } from '@/lib/native/account-creation-routes';
 import {
   SUPABASE_TRACE_PROPAGATION,
   withSupabaseTracing,
@@ -572,7 +573,7 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
-  if (isNativeUserAgent(request) && isMarketingRoute(pathname)) {
+  if (isNativeUserAgent(request) && (isMarketingRoute(pathname) || isAccountCreationRoute(pathname))) {
     return NextResponse.redirect(new URL('/golf/login', request.url));
   }
 

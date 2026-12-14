@@ -15,6 +15,8 @@ export interface HubNextProps {
   /** Two or more reads failed: the page notice carries the one Try again. */
   covered: boolean;
   go: (t: ChHubTab) => void;
+  /** False for the tab the page opened on (drawn in place, no first-paint stagger); true once another tab was shown. */
+  rise: boolean;
   /** Nothing in any card the page draws (SPEC 3.5). */
   nothing: boolean;
 
@@ -43,6 +45,8 @@ export interface HubNextProps {
   upcoming: ChHubTrip[];
   tripToFocus: string | null;
   onTripFocused: () => void;
+  /** Opens Travel on this trip (Home's Itinerary: the trip its card shows, not Travel's default). */
+  openTrip: (id: string) => void;
   tripGone: boolean;
   onPlanTrip?: () => void;
   onEditTrip?: (t: ChHubTrip) => void;
