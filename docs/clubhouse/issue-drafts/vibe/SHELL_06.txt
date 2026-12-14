@@ -1,0 +1,65 @@
+TITLE: Clubhouse · Notifications panel (coach + player, desk): every row leads with the same pale-mint icon tile, a literal colour, so the tile carries no information and a message from a person shows a speech-bubble glyph instead of who sent it
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system, surface:shell
+
+## Screen
+The desk bell's dropdown (`Bell.tsx`, `.ch-bellp`). Each notification row opens with a 30px rounded square filled `#e3ede5` (a pale mint) with a green 15px Lucide glyph, whatever the kind. Seven kinds share one tint, so the column is a repeated green block down the panel; the unread marker is also a green dot, so the eye cannot separate "new" from "decoration". Icon-in-a-tinted-square on every row is one of the most common generated-UI patterns.
+
+## Production route and preview fixture
+- Route: any `/golf/dashboard/*` page, bell open
+- Fixture: `/clubhouse-preview/home` with the bell opened (needs a fixture state with several notification kinds; if the preview feed has only one kind, a mixed feed state is needed)
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: desk 1440 × 900 Chromium
+- Theme: light (dark has its own override, shell.css:2825-2828)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/home`, desk, light, bell open: outline the column of mint icon tiles and, on one unread row, the green dot at the right
+What the screen looks like, in words, so the picture can be matched: a raised panel under the bell; day headers ("Today", "Earlier"); each row: mint square with a green glyph, bold title and a grey time on one line, a 13px grey body under it, a 7px green dot at the far right when unread.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/home` at 1440 × 900.
+2. Click the bell in the top bar.
+
+## Actual
+- `.ch-bellp__ic`: 30 × 30, `background: #e3ede5`, `color: var(--ch-green-700)`, `box-shadow: inset 0 0 0 1px rgb(21 90 57 / 0.14)` on every row (shell.css:1712-1722).
+- The glyph comes from `CH_NOTIFICATION_KIND` (Messages, Events, Announcements, Tasks, CoachHelm, Team, Profile), all on the same tile.
+- Unread: title 600 and a `--ch-green-fill-500` dot (shell.css:1744-1746, 1774-1783).
+- The phone's notification stacks (BellStacks.tsx) draw no tiles, so the same feed has two row designs.
+
+## Expected
+DESIGN_LANGUAGE.md §7: leading is "32pt avatar coin or 28pt icon tile"; §10 bans "Pale mint or tinted highlight rows" and "A literal colour in a page stylesheet". A notification about a person (a message, a profile view) should lead with that person's avatar coin; the rest can drop the tile (the kind is already in the filter menu and the title) or use a neutral 28pt tile on a token (`--ch-well-bg`) so the one green on the row is the unread dot.
+
+## Measurements
+- 1 tint for 7 kinds: the tile encodes nothing.
+- Tile 30px vs the spec's 28px.
+- Literal colours in the rule: `#e3ede5` and `rgb(21 90 57 / 0.14)` (shell.css:1719, :1721).
+
+## Code location
+- `src/clubhouse/shell/Bell.tsx:549-551` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/Bell.tsx#L549-L551 — the tile on every row
+- `src/clubhouse/styles/shell.css:1712-1722` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/shell.css#L1712-L1722 — literal mint fill
+- `src/clubhouse/styles/shell.css:1774-1783` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/shell.css#L1774-L1783 — unread dot, same green family
+- `src/clubhouse/shell/BellStacks.tsx:17-25` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/BellStacks.tsx#L17-L25 — kind to glyph map
+- Test that should catch it: `npm run clubhouse:css` literal-colour count for shell.css (existing gate, should fall by 2); a case in `src/clubhouse/shell/__tests__/bell-reversal.test.tsx` or a new bell row test: a message row with a sender renders `.ch-avatar`.
+
+## Proposed fix (proposal)
+- Messages and profile-view rows: `<Avatar name={item.actorName} size={28} />` where the feed carries the sender (check `getUnifiedNotifications` payload), else no leading mark.
+- Other kinds: drop the tile, or a 28px tile on `--ch-well-bg` with `--ch-text-secondary` glyph; delete `#e3ede5` and the inset ring, and the dark override at shell.css:2825-2828.
+- Keep the green dot as the only green on the row.
+
+## Acceptance criteria and how to verify
+- [ ] No literal colours in `.ch-bellp__ic`.
+- [ ] Unread rows are identifiable at a glance by the dot alone (no other green on the row).
+- [ ] Message rows show the sender's avatar when the feed has one.
+- Verify: `npm run clubhouse:check`, `npm run clubhouse:css`, bell open on `/clubhouse-preview/home` at 1440 × 900, light and dark.
+
+## Severity
+p3 — opened often but secondary; a clear template tell once noticed.
+
+## Related
+04-coachhelm-has-three-icons-stock-ai-brain-and-sparkles.md (the CoachHelm glyph in this panel).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

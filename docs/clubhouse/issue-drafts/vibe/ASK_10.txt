@@ -1,0 +1,72 @@
+TITLE: Clubhouse · CoachHelm (coach + player, both): old addresses (/intelligence, the player's /coachhelm/chat) wait on the retired board's skeleton, then land on a different page; the retired board's CSS still ships
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system, surface:coachhelm
+
+## Screen
+The loading state shown while an old CoachHelm address redirects. `/golf/dashboard/intelligence` (both roles) and `/golf/dashboard/coachhelm/chat` (player) wait on `CoachHelmSkeleton`, which still draws the board retired on 11 Nov: for the coach a "By player" list beside a lit green claim card and three action buttons; for the player a focus card. The page that lands is the drawn-hole Team board (coach) or "Your week" / Ask (player), a different shape. The route's own skeleton was fixed for exactly this (its comment says it "drew the retired board's shape here, then swapped… after about 0.8 s"); the alias path was not. A skeleton that morphs into another layout is a strong "assembled, not designed" signal, and it is the first thing a returning user with an old bookmark or notification link sees.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/intelligence` (coach, player); `/golf/dashboard/coachhelm/chat` (player)
+- Fixture: none for the alias wait; the shapes can be seen by rendering `CoachHelmSkeleton view="coach"` / `"player"` (used in `src/clubhouse/__tests__/large-title-skeletons.test.tsx`), and the landing pages at `/clubhouse-preview/coachhelm-team` and `/clubhouse-preview/coachhelm-ask-v2?stage=home&viewer=player`
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- Production `/golf/dashboard/intelligence` as a coach, desk 1440, light, network throttled to Slow 4G, screenshot during the wait: outline the green claim block and the "By player" column
+- the same after landing: outline the Team board for comparison
+- Production `/golf/dashboard/coachhelm/chat` as a player, phone 402, light, throttled: outline the focus card shape during the wait
+What the screen looks like, in words, so the picture can be matched: during the wait, grey bars in a two-column layout with a solid green block at the top of the right column; after it, a golf-hole drawing and station cards with no green block in that place.
+
+## Steps to reproduce
+1. Sign in as a coach; throttle the network; open `/golf/dashboard/intelligence`.
+2. Watch the wait: `NotRebuilt` → `aliasSkeletonFor('/intelligence')` → `'coachhelm'` → `AliasSkeleton` → `CoachHelmSkeleton view="coach"` → `CoachBoardBody`.
+3. The redirect lands on the Team board (TeamBoard), whose own skeleton is `TeamBoardSkeleton`.
+4. As a player, open `/golf/dashboard/coachhelm/chat`: the wait draws the player board shape (`FocusSkeleton`), then Ask.
+
+## Actual
+- `shell/NotRebuilt.tsx:88` maps `/intelligence` to `'coachhelm'` for both roles; `:98` maps the player's `/coachhelm/chat` to `'coachhelm'` (the coach's goes to `'ask'`, correctly).
+- `shell/AliasSkeleton.tsx:28-29` renders `CoachHelmSkeleton view={role}`.
+- `screens/coachhelm/CoachHelmSkeleton.tsx:70-74` `CoachBoardBody` (retired board, "the focus, whose claim is the page's one lit green card… and the three actions") and `:52-66` `FocusSkeleton`; `:136-205` choose them.
+- `CoachHelmRouteSkeleton` (`:254-282`) already draws the right shapes (`TeamBoardSkeleton`, `AskSkeleton`, Standing, Dive) and its comment records the old swap bug.
+- The retired board's styles remain in `coachhelm.css`: `:905-924` the lit-rim green claim (`.ch-hl-focus__head`, three inset rim shadows, a §10 "lit inset rim") and `:1098-1180` the "Premium pass, desktop board", now reachable only from this skeleton and the shared `Evidence` bars (finding 07).
+
+## Expected
+- An alias waits on the skeleton of the page it lands on (the AliasSkeleton header says exactly this: "the screen it is on its way to").
+- The retired board's components and CSS are removed (owner retired it 11 Nov; `preview/retired.ts:10-11`).
+- DESIGN_LANGUAGE §10: no lit inset rim.
+
+## Measurements
+- None on screen. Code: the coach wait draws a 201 px green claim block (per the comment at `CoachHelmSkeleton.tsx:70-72`) that has no counterpart on the Team board.
+
+## Code location
+- `src/clubhouse/shell/NotRebuilt.tsx:88-98` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/NotRebuilt.tsx#L88-L98 — alias to skeleton map
+- `src/clubhouse/shell/AliasSkeleton.tsx:28-29` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/AliasSkeleton.tsx#L28-L29 — draws CoachHelmSkeleton
+- `src/clubhouse/screens/coachhelm/CoachHelmSkeleton.tsx:52-74` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/CoachHelmSkeleton.tsx#L52-L74 — retired board shapes
+- `src/clubhouse/screens/coachhelm/CoachHelmSkeleton.tsx:254-282` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/CoachHelmSkeleton.tsx#L254-L282 — the fixed route skeleton to reuse
+- `src/clubhouse/styles/coachhelm.css:905-924` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm.css#L905-L924 — lit-rim claim card
+- `src/clubhouse/styles/coachhelm.css:1098-1180` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm.css#L1098-L1180 — retired desktop board pass
+- Test that should catch it: extend `src/clubhouse/__tests__/coachhelm-sub-view-skeletons.test.tsx` (which already asserts the route never renders `<CoachHelmSkeleton`) to assert `AliasSkeleton`'s `'coachhelm'` case renders the same component as `CoachHelmRouteSkeleton` for that role.
+
+## Proposed fix (proposal)
+1. In `AliasSkeleton`, render the landing page's skeleton: coach → `TeamBoardSkeleton` in the held switch; player `/intelligence` → the player's Board skeleton (Your week); player `/coachhelm/chat` → `AskSkeleton player` (add an `'ask-player'` alias key).
+2. Delete `CoachBoardBody`, `FocusSkeleton` and `CoachHelmSkeleton` once no caller remains; update the three tests that render them.
+3. Remove `.ch-hl-focus__head` lit-rim rules and the "Premium pass, desktop board" block after moving whatever `Evidence` still needs into the shared bar (finding 07).
+
+## Acceptance criteria and how to verify
+- [ ] Throttled load of `/golf/dashboard/intelligence` (coach) shows the Team board skeleton, then the Team board, with no shape change
+- [ ] Same for the player's `/intelligence` and `/coachhelm/chat`
+- [ ] No `CoachBoardBody` or `.ch-hl-focus__head` rim in `src/`
+- Verify: the two addresses on production (or `npm run dev`) throttled, at 402 and 1440; `npm run test:file -- src/clubhouse/__tests__/coachhelm-sub-view-skeletons.test.tsx`; `npm run clubhouse:css` (ratchet falls).
+
+## Severity
+p3 — only on old addresses and slow loads, but those are notification links and bookmarks, and the morph is very visible when it happens.
+
+## Related
+Finding 07 (the board's gradient bars still used by Evidence); finding 03 (dead CoachMark, same retirement). `preview/retired.ts` (11 Nov retirement). Not ISSUE_CH_RECHECK. No open PR touches these files.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

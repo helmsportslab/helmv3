@@ -1,0 +1,86 @@
+TITLE: Clubhouse · Home (coach + player, both): 14 big figures and up to 8 stacked cards where the owner asked for one to three hero figures
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, surface:home, needs-partner-decision
+
+## Screen
+Home, the first screen both roles see. Below the green Up next card the page is a column of equal-weight stat cards, each opening on its own row of 22 to 34 px numbers, so nothing on the page is "the" number. A dashboard where every card shouts a figure is the most recognisable AI-dashboard tell (hero-metric layout, "meaningless stat cards", UI_CONSTITUTION line 311).
+
+## Production route and preview fixture
+- Route: `/golf/dashboard`
+- Fixture: `/clubhouse-preview/home` (coach), `/clubhouse-preview/home-player` (player)
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both (the count does not change with theme)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/home-player`, phone, light, full-page: outline every number 20 px and up (countdown pair, latest-round score, GIR / Putts / SG row, the four Scoring figures, the four Your game values).
+- `/clubhouse-preview/home`, phone, light, full-page: same, plus outline each card edge so the stack count is visible.
+- `/clubhouse-preview/home`, desk, light, full-page: outline the 56 px latest-round score, the four Team scoring figures, the four team-game values and the Waiting on you count tiles.
+What the screen looks like, in words, so the picture can be matched: player phone, under the greeting: green Up next card with a two-cell countdown well ("2 h · 14 m"), Message coach / New round, then cards "This week", "Your latest round" (score in a well, scorecard, a GIR / Putts / SG row of 22 px numbers), "Scoring" (line chart then a 2 × 2 grid "Scoring avg / Strokes gained / Handicap / Under par"), "Your game" (four parts, each a 28 px value, a coloured SG pill and a bar strip).
+
+## Steps to reproduce
+1. Open the fixture at the viewport above.
+2. Scroll the page top to bottom and count numbers set at 20 px or larger, and count separate card surfaces after the green card.
+
+## Actual
+Player phone: countdown 2 figures, latest round score 1, "GIR" / "Putts" / "SG" 3, Scoring "Scoring avg" / "Strokes gained" / "Handicap" / "Under par" 4, Your game four part values 4: 14 figures at 20 px or more, plus four SG pills and four spark reference values ("Tour 65%").
+Coach phone: countdown 2, latest round 1 + 3, Team scoring "Average" / "Greens" / "Putts" / "Rounds" 4, The team's game four values 4: 14.
+Coach desk: latest-round score at 56 px, Team scoring four figures at 34 px, team game four values at 34 px, "Waiting on you" count tiles at 22 px (up to 4): up to 17.
+Cards after the feature card: coach phone 4 always (This week, Latest rounds, Team scoring, The team's game) plus class line, Live now and Since you looked when present (up to 7); player phone 4 always plus Coach asks, Round in progress, Teammates live, Since you looked (up to 8).
+"Rounds" (coach) and "Handicap" / "Under par" (player) are reference counts, not results, yet get the same 22 px figure treatment as the scoring average.
+
+## Decision (design lead, Dec 12)
+- Decision: Each Home, coach and player, phone and desk, has three figures at 20 px or more and no others: the countdown inside Up next, the scoring average with its change as the one hero (big and heavy, `--ch-type-figure-hero`, 44 px phone and 56 px desk), and the latest round score as the one supporting figure (`--ch-type-title` 22 px on phone, `--ch-type-34-medium` on desk). Every other number becomes a row value at `--ch-type-17`. On phone, Scoring and Your game merge into one card.
+- Why: Weather and Fitness each let one number own the screen and put the rest in rows. The average is the figure that answers "how are we playing" and carries a change a coach acts on; the code already calls the team average "a named hero figure" (`screens/home/TeamScoring.tsx:96`), and the player's "Scoring avg" has its change line too (`screens/home/PlayerGame.tsx:102`). Using the same three roles on both roles' Homes keeps "one of each".
+- Rejected: The latest round score as the hero, which is today the biggest number on the coach desk (56 px, `styles/home.css:351-361`). One round is noise next to the average. Keeping the four figure grids at a smaller size was also rejected, because a grid of equal figures is still the stat card pattern this issue is about.
+- Reversible: yes. Nick can overturn this in review; if he does, the hero and supporting roles move to the figures he names, and the budget test (three figures at 20 px or more) stays.
+
+## Expected
+Owner, 9 Dec 2026 (docs/design/taste-memory.md lines 16-19): "one primary action per screen, one to three hero figures". Law 6 (DESIGN_LANGUAGE §2): "one lead visual or figure, then supporting figures smaller and quieter". On every Home the eye lands on the scoring average first, then the latest round score, with the countdown in the green card as the next action. Greens, Putts and Rounds (coach), Strokes gained, Handicap and Under par (player), the latest round's GIR, Putts and SG, and the part values of the game card are row values at body size with their labels at `--ch-type-footnote`. Reference counts (Rounds, Handicap, Under par) are never set at a figure size.
+
+## Measurements
+Derived from code, not measured on screen. Sizes from tokens.css: `--ch-type-figure-hero` 56 px desk (line 449) / 44 px phone (line 1612), `--ch-type-34-medium` 34 px (line 418), `--ch-type-title` 22 px (line 441), `--ch-type-22-medium` 22 px (407), `--ch-type-20-medium` 20 px.
+- Countdown `.ch-cd b` 22 px: home.css 1627-1633.
+- Latest round score `.ch-hm-score b` 20 px: home.css 1495-1501, 3029-3031.
+- Figure row `.ch-fgr dd` 22 px: ui.css 1073-1080.
+- Scoring / Team scoring figures, phone `.ch-ph-figs dd` 22 px: home.css 3348-3354; desk 34 px: home.css 1889-1897.
+- Part values, phone 28 px: home.css 2344-2346; desk 34 px: home.css 1980-1987.
+- Desk latest-round score 56 px: home.css 351-361.
+- Desk queue count tile `.ch-h-qc__n` 22 px: home.css 2695-2697.
+Counts above are the loaded preview data with no live round and no schedule changes.
+
+## Code location
+- `src/clubhouse/screens/home/PlayerHomePhone.tsx:65-163` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/PlayerHomePhone.tsx#L65-L163 — the player phone stack.
+- `src/clubhouse/screens/home/HomePhone.tsx:91-176` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/HomePhone.tsx#L91-L176 — the coach phone stack.
+- `src/clubhouse/screens/home/CoachHome.tsx:77-113` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/CoachHome.tsx#L77-L113 — the desk dashboard grid.
+- `src/clubhouse/screens/home/PlayerGame.tsx:97-102` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/PlayerGame.tsx#L97-L102 — four figures, Handicap and Under par at hero size.
+- `src/clubhouse/screens/home/TeamScoring.tsx:93-116` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/TeamScoring.tsx#L93-L116 — four figures including "Rounds".
+- `src/clubhouse/screens/home/CoachQueue.tsx:118-150` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/CoachQueue.tsx#L118-L150 — desk count tiles ("Stripe's count cards").
+- Test that should catch it: new `src/clubhouse/screens/home/__tests__/hero-figure-budget.test.tsx` that renders both Homes from the preview data and counts elements whose class maps to a 20 px+ figure role, failing above 3 per page.
+
+## Proposed fix
+1. Hero: the scoring average in Team scoring (coach) and Scoring (player) uses `--ch-type-figure-hero` with its change line under it, on phone and desk.
+2. Supporting: the latest round score uses `--ch-type-title` on phone (`home.css:1495-1501`, `:3029-3031`) and drops from `--ch-type-figure-hero` to `--ch-type-34-medium` on desk (`home.css:351-361`).
+3. Everything else becomes a two column `Ledger` row list at `--ch-type-17`: the remaining Team scoring and Scoring figures (replacing `.ch-ph-figs` at `home.css:3348-3354` and the desk grid at `home.css:1889-1897`), the latest round's figure row (`.ch-fgr dd`, `styles/ui.css:1073-1080`) and the game card's part values (`home.css:2344-2346`, `:1980-1987`).
+4. Desk queue: the count tiles (`.ch-h-qc__n`, `home.css:2695-2697`, `screens/home/CoachQueue.tsx:118-150`) become one row of links ("2 join requests · 3 not accepted"), as the phone already draws.
+5. Phone: merge Scoring and Your game (coach: Team scoring and The team's game) into one card with one title, the chart, the hero, then the parts as rows, taking the always present stack from 4 to 3.
+6. Add `src/clubhouse/screens/home/__tests__/hero-figure-budget.test.tsx`: render both Homes from the preview data and fail when more than three elements use a 20 px or larger figure role.
+
+## Acceptance criteria and how to verify
+- [ ] Each Home (coach phone, coach desk, player phone, player desk) shows exactly the countdown, the scoring average and the latest round score at 20 px or more, and nothing else.
+- [ ] The scoring average is the largest number on each Home.
+- [ ] No reference count (Rounds, Handicap, Under par) is set at a figure size.
+- [ ] Coach and player phone Home have at most 3 always present cards below the feature card.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/screens/home`, `/clubhouse-preview/home` and `/clubhouse-preview/home-player` at 402 x 874 and 1440 x 900, light and dark.
+
+## Severity
+p2 — the single biggest reason Home reads as a generated KPI dashboard instead of a calm daily screen; nothing is broken.
+
+## Related
+docs/design/taste-memory.md 2026-12-09; DESIGN_LANGUAGE law 6; UI_CONSTITUTION line 311 ("meaningless stat cards"); 02-home-decorative-micro-charts.md (the bars under these figures); ISSUE_HOME_PERF (performance, separate).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

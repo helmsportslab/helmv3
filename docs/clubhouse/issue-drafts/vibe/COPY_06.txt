@@ -1,0 +1,82 @@
+TITLE: Clubhouse · Every page-size empty, dead end and route error (coach + player, both): a 64 px dark tile on a 148 px concentric-ring halo above a 28 px title, the stock "icon medallion" empty state, on ~45 screens
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:states, needs-partner-decision
+
+## Screen
+Any screen with nothing in it yet: Roster, Team Hub, Rounds, Team rounds, Qualifiers, Stats, Recruiting, Messages first run, Calendar first run, Practice, What's new, CoachHelm off, Track record, Monday brief, Live, the not-found and route-error pages. The Tournaments first-run medallion was promoted to the shared EmptyState ("W19 B"), so the same ornament (dark green rounded tile with a drop shadow and an inner highlight, inside faint concentric rings that fade out radially, generic lucide glyph, big headline, one sentence, one button) now opens about 45 screens. Icon-in-a-decorated-circle above a headline is the most recognisable template empty state; repeated on every tab it reads as generated.
+
+## Production route and preview fixture
+- Route: e.g. `/golf/dashboard/roster`, `/golf/dashboard/team-hub`, `/golf/dashboard/qualifiers`, `/golf/dashboard/whats-new`, `/golf/dashboard/recruiting`, `/golf/dashboard/stats`, `/golf/dashboard/rounds`, a bad id under `/golf/dashboard/qualifiers/<uuid>`
+- Fixture: `/clubhouse-preview/roster?state=empty`, `/clubhouse-preview/qualifiers?state=empty`, `/clubhouse-preview/whats-new?state=empty`, `/clubhouse-preview/recruiting?state=empty`, `/clubhouse-preview/stats?state=empty`, `/clubhouse-preview/rounds?state=empty`, `/clubhouse-preview/qualifiers?state=notfound`, `/clubhouse-preview/home?state=error`
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both (the danger variant uses a literal-hex gradient)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/roster?state=empty`, phone, light: the medallion and rings
+- `/clubhouse-preview/qualifiers?state=empty`, desk, light: same block
+- `/clubhouse-preview/whats-new?state=empty`, desk, dark: same block (sparkles glyph)
+- `/clubhouse-preview/home?state=error`, desk, light: the brick gradient medallion of the route error
+Make one 4-up contact sheet so the repetition is obvious.
+What the screen looks like, in words, so the picture can be matched: centred in the card, a 148 px (120 px on phone) disc of faint concentric rings 17 px apart fading to nothing at its edge; at its centre a 64 px dark green square with 20 px corners, a soft drop shadow and a 1 px inner top highlight, holding a 26 px ivory line icon; below, a 28 px bold headline and a 15 px grey sentence, then the primary button.
+
+## Steps to reproduce
+1. Open any two fixtures above at the same viewport.
+2. Note the identical medallion with a different stock glyph (Users, Flag, Medal, Sparkles, CalendarDays …).
+
+## Actual
+- `EmptyState size="page"` and the canvas/danger branch both draw `.ch-es__glyph`/`.ch-empty-page__art` (148 × 148, rings via `repeating-radial-gradient(… 0 1px, transparent 1.5px 17px)` masked by a radial gradient) and `.ch-es__tile`/`.ch-empty-page__ic` (64 × 64, `--ch-radius-xl` 20 px, `--ch-green-800`, shadow `0 1px 2px …, 0 6px 14px -6px …, inset 0 1px 0 rgb(255 255 255 / 0.1)`).
+- Danger: `--ch-medallion-bg: linear-gradient(180deg, #8d4235 0%, #74352b 100%)` and ink `#f8ede8`.
+- Title `--ch-type-28-strong`; body 15 px secondary, max 42ch.
+- Glyphs passed: Flag 11, Users 8, CalendarDays 8, Trophy 4, SearchX 4, MessageSquare 4, plus 20 others once or twice (across all EmptyState calls).
+
+## Decision (design lead, Dec 12)
+- Decision: A page empty state is a glyph, a title, one sentence and one action, with no tile, no rings and no gradient. The glyph is drawn alone at 40 px in `--ch-text-secondary` (`--ch-danger-600` for a failure), the title steps down from `--ch-type-28-strong` to `--ch-type-22-strong`, and the route error, Retry and NotRebuilt render through `EmptyState` instead of copying its markup.
+- Why: This is ContentUnavailableView, the one empty state Apple uses across Mail, Notes, Photos and Files: a plain symbol in secondary ink, a bold title, a line of description and an optional button. The title carries the hierarchy, so nothing needs to be drawn around the symbol, and one calm empty state on every tab is the "one of each" the tracking list asks for. Secondary ink rather than tertiary, because the glyph is a mark and must clear KEEP.txt's 3:1 floor.
+- Rejected: Option B, a flat 44 px tile. It removes the gradient and the rings but keeps a box around the glyph, which is the same template medallion at a smaller size and would still open about 45 screens. Dropping the glyph entirely was also rejected, because the glyph is the quickest cue to which tab's empty state you are looking at.
+- Reversible: yes. Nick can overturn this in review; if he does, the tile comes back as Option B (44 px, `--ch-radius-md`, flat `--ch-well-bg`, no shadow, no rings), still without the gradient and the literal hex, which KEEP.txt's colour rules forbid either way.
+
+## Expected
+Empty states say what fills the space and offer one action (UI Constitution lines 229 and 411), with no ornament. The glyph stands alone above the title. Where a first run already draws `EmptyShape` (the ghost of the content to come, `ui/States.tsx:100` and its render after the copy block), it stays, because a preview of the real content is a better picture than any glyph. DESIGN_LANGUAGE §10 bans "a gradient behind text" and "a lit inset rim"; after this change no empty state draws either.
+
+## Measurements
+- 63 `size="page"` call sites in 47 files (grep), plus 3 direct uses of `.ch-empty-page` (route error `ui/Notices.tsx:291`, `ui/Retry.tsx`, `shell/NotRebuilt.tsx:26`, `:58`).
+- Ornament footprint: 148 × 148 px desk, 120 × 120 phone, before the title (derived from shell.css).
+- On a 402 × 874 phone, halo 120 + 4 margin + 28 px title line ≈ 160 px of the first screen before any sentence (derived from CSS, not measured).
+
+## Code location
+- `src/clubhouse/ui/States.tsx:110-124`, `:165-173` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/ui/States.tsx#L110-L173 — medallion markup in both branches
+- `src/clubhouse/styles/shell.css:545-607` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/shell.css#L545-L607 — rings, tile, tokens
+- `src/clubhouse/styles/shell.css:679-687` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/shell.css#L679-L687 — brick gradient with literal hex
+- `src/clubhouse/styles/shell.css:710-720` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/shell.css#L710-L720 — phone sizes
+- `src/clubhouse/styles/tokens.css:747` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/tokens.css#L747 — medallion shadow with inset highlight
+- `src/clubhouse/ui/Notices.tsx:291-299`, `src/clubhouse/shell/NotRebuilt.tsx:26-34` — direct copies of the medallion markup
+- Test that should catch it: `src/clubhouse/ui/__tests__/empty-state-b.test.tsx` (asserts the W19 B anatomy today; must be updated with the decision)
+
+## Proposed fix
+1. In `ui/States.tsx:110-124` and `:165-173`, drop the `.ch-es__tile` and `.ch-empty-page__ic` wrappers and render `<Icon icon={glyph} size={40} />` directly inside the glyph span.
+2. In `styles/shell.css:545-607`, delete the ring `::before` rules and the tile rules; the glyph span gets `color: var(--ch-text-secondary)` and a 12 px gap to the title. Delete the phone sizes at `:710-720` that only resize the halo and tile.
+3. Danger branch: glyph colour `--ch-danger-600`; delete `--ch-medallion-bg`, its literal hex gradient and ink (`shell.css:679-687`) and the medallion shadow token (`styles/tokens.css:747`).
+4. Title role `--ch-type-22-strong` for both page branches; body and action unchanged.
+5. `ui/Notices.tsx:291-299`, `ui/Retry.tsx` and `shell/NotRebuilt.tsx:26-34`, `:58` render `EmptyState` instead of copying the markup.
+6. Update `src/clubhouse/ui/__tests__/empty-state-b.test.tsx` to assert the new anatomy: one svg, no tile element, title role 22 strong.
+
+## Acceptance criteria and how to verify
+- [ ] No `repeating-radial-gradient`, no inset highlight and no tile behind any empty state glyph.
+- [ ] Page empty state glyph is 40 px in `--ch-text-secondary` (failure: `--ch-danger-600`); the title uses `--ch-type-22-strong`.
+- [ ] No literal hex in empty state CSS and no `--ch-medallion-*` tokens left.
+- [ ] The route error, Retry and NotRebuilt render via `EmptyState`.
+- [ ] First runs that drew `EmptyShape` still draw it.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/ui/__tests__/empty-state-b.test.tsx`, the fixtures above at phone and desk, light and dark.
+
+## Severity
+p2 — seen on every first-run and error screen; it is the single most repeated decorative motif in the app.
+
+## Related
+ISSUE_TOURN_EMPTY (the Tournaments instance, which this generalises; fix together at the shared component); issue 05 (state anatomies); issue 01 (Sparkles on What's new empty).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

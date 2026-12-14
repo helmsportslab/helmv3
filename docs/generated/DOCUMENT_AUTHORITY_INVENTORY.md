@@ -208,7 +208,6 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/clubhouse/pages/P013-coachhelm/PAGE.md` | generated | - | - | yes | - |
 | `docs/clubhouse/pages/P014-recruiting/PAGE.md` | generated | - | - | yes | - |
 | `docs/clubhouse/pages/P015-auth/PAGE.md` | generated | - | - | yes | - |
-| `docs/clubhouse/pages/P016-tournaments/PAGE.md` | generated | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/PAGE.md` | generated | - | - | - | - |
 | `docs/generated/ENTRY_POINTS.md` | generated | - | - | - | - |
 | `docs/generated/HELM_FEATURE_MAP.md` | generated | - | - | - | - |
@@ -555,6 +554,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/clubhouse/catalog/README.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/README.md` | current | - | - | - | - |
 | `docs/clubhouse/history/README.md` | current | - | - | - | 1 |
+| `docs/clubhouse/issue-drafts/README.md` | current | - | - | - | - |
 | `docs/clubhouse/live-rounds/README.md` | current | - | - | - | - |
 | `docs/clubhouse/notifications/README.md` | current | - | - | yes | - |
 | `docs/clubhouse/section-menu/README.md` | current | - | - | - | - |
@@ -875,6 +875,7 @@ them would bury everything above.
 | `docs/clubhouse/GO-LIVE-RUNBOOK.md` | current | - | - | - | - |
 | `docs/clubhouse/IMPLEMENTATION-BRIEF.md` | current | - | - | yes | - |
 | `docs/clubhouse/MOBILE.md` | current | - | - | - | - |
+| `docs/clubhouse/ORIENTATION.md` | current | - | - | yes | - |
 | `docs/clubhouse/PAGE_PERFORMANCE.md` | current | - | - | - | - |
 | `docs/clubhouse/PROGRESS.md` | current | - | - | - | 1 |
 | `docs/clubhouse/PROJECT_INSTRUCTIONS.md` | current | - | - | - | - |
@@ -1200,6 +1201,7 @@ them would bury everything above.
 | `docs/clubhouse/history/motion/2026-10-20-settings.md` | current | - | - | - | - |
 | `docs/clubhouse/history/motion/2026-10-20-shell.md` | current | - | - | - | - |
 | `docs/clubhouse/history/motion/2026-10-20-stats.md` | current | - | - | - | - |
+| `docs/clubhouse/issue-drafts/CONSTITUTION_CHECK.md` | current | - | - | - | - |
 | `docs/clubhouse/live-rounds/CHANGES.md` | current | - | - | - | - |
 | `docs/clubhouse/live-rounds/HANDOFFS.md` | current | - | - | - | - |
 | `docs/clubhouse/live-rounds/WIRING.md` | current | - | - | - | - |
@@ -2593,6 +2595,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P016-tournaments/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/DESIGN.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P016-tournaments/PAGE.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/VERIFY.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/WIRING.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/changes/2026-10-23-base.md` | current | - | - | - | - |
@@ -2823,6 +2826,7 @@ them would bury everything above.
 | `docs/operations/HELM_MISSION_CONTROL_OS.md` | current | - | - | yes | 1 |
 | `docs/operations/HULY_WORKSPACE_SETUP.md` | current | - | - | yes | - |
 | `docs/operations/IOS_SIMULATOR_QA_HARNESS.md` | current | - | - | - | - |
+| `docs/operations/ISSUE_STANDARD.md` | current | - | - | - | - |
 | `docs/operations/JOBS_QUEUE.md` | current | - | - | - | 1 |
 | `docs/operations/LOCAL_DATABASE.md` | current | - | - | - | - |
 | `docs/operations/MISSION_CONTROL_NEXT_STEPS.md` | current | - | - | - | - |

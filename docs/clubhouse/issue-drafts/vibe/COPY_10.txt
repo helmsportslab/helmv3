@@ -1,0 +1,70 @@
+TITLE: Clubhouse · Stats Game detail "More detail" (coach + player, both): 16 always-visible methodology captions, five of them 150-229 characters, under the charts instead of behind the existing "How this is measured" disclosure
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, surface:copy
+
+## Screen
+Stats → a player → Game → More detail (desk disclosure; on phone the pushed detail opens with it expanded). 16 of its 25 panels end in a paragraph that explains the method ("Averages only: the calculator keeps no count per cell.", "A miss that was short and left counts on both axes, so a row can add to more than 100%."). Panels that each end in an explanatory paragraph are the "filler / explanatory copy" tell, and the longest run four to five lines on a phone. The component already has the right tool, and the parent GameDetail already uses it for its own panels on phone: `Panel` takes `how`, a closed "How this is measured" disclosure, and its own comment says `note` is "the one short line". GameMore never passes `how`.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/stats?player=<id>` (coach) or `/golf/dashboard/stats` (player), Game tab, More detail
+- Fixture: `/clubhouse-preview/player?state=self` (player) and `/clubhouse-preview/player` (coach view of Jonah); open the Game tab, then More detail on desk, or a section's detail on phone
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: phone 402 × 874 WebKit (pushed detail) and desk 1440 × 900 Chromium (disclosure)
+- Theme: both (note colour differs per surface, see Actual)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/player?state=self`, phone, light, Putting detail: the "Make rate and putts are counted from the putts logged with a distance…" caption (229 characters)
+- same, phone, light, Approach detail: "Strokes to hole out" and "Misses by distance" captions
+- `/clubhouse-preview/player?state=self`, desk, light, Game tab with More detail open: the italic green captions under two adjacent panels
+What the screen looks like, in words, so the picture can be matched: a two-column grid of titled panels (tables, sector grids, ranked lists); under each, a 13 px paragraph (italic green on desk, grey on phone) explaining how the figure is computed, several running three to five lines.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/player?state=self`, go to Game.
+2. Desk: open More detail. Phone: open the Putting or Approach detail.
+3. Read the caption under each panel.
+
+## Actual
+GameMore.tsx `note` captions (characters, `${…}` counted as one):
+- :80 58, :100 178 (mixed 9/18 window), :124 83, :166 64, :169 58, :176 47, :222 156, :233 151, :250 87, :302 102 (+ a second sentence when shown as rows), :323 88, :348 89, :454 229, :462 77, :483 101, :499 152
+- Longest: "Make rate and putts are counted from the putts logged with a distance. The first two bands share one figure for strokes to hole out and for the finish after a miss, and the four bands past 20 feet share one figure for the finish."
+- Caption styles differ by surface: desk `italic 400 13px/1.45 --ch-green-700` (stats.css:1567-1570); phone Game detail `--ch-type-13` `--ch-text-secondary` (stats.css:3304-3307); phone SHS screen `--ch-type-footnote` `--ch-shs-s-ink-2` (stats-redesign.css:1740-1744).
+- 0 of 25 GameMore panels use `how`.
+
+## Expected
+DESIGN_LANGUAGE §10 banned list: "captions over two lines" (law 6). §9 Summary-to-detail: "a one-line note". The panel's own contract (`detail.tsx:43`): `how` is "the method, behind 'How this is measured' (the phone's, where `note` is the one short line)". So: each panel keeps at most one short line that says what the figure is (≤ ~70 characters), and the method moves to `how`. One caption style (the phone's secondary 13, no italic) on both sizes.
+
+## Measurements
+- 16 notes, average 107 characters; 5 over 150 (derived from the source strings).
+- Phone line estimate: pushed detail text column ≈ 402 − 2 × 16 page inset − 2 × 16 card padding = 338 px; 13 px sans averages ≈ 6.3 px per character, so ≈ 53 characters per line: 229 → 5 lines, 178 → 4, 150-156 → 3 (derived from code and a typical glyph width, not measured on screen).
+- Desk: a half-width panel at 1440 is ≈ 500 px of text, ≈ 80 characters per line: 229 → 3 lines (derived, not measured).
+
+## Code location
+- `src/clubhouse/screens/stats/detail.tsx:43-55` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/detail.tsx#L43-L55 — Panel contract: `note` one short line, `how` for the method
+- `src/clubhouse/screens/stats/GameMore.tsx:80-499` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/GameMore.tsx#L80-L499 — the 16 notes (e.g. https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/GameMore.tsx#L454 and #L222-L233)
+- `src/clubhouse/styles/stats.css:1567-1570` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/stats.css#L1567-L1570 — italic green desk caption
+- `src/clubhouse/styles/stats.css:3304-3307`, `src/clubhouse/styles/stats-redesign.css:1740-1744` — the two other caption styles
+- `src/clubhouse/screens/stats/GameDetail.tsx:543` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/GameDetail.tsx#L543 — the same page already has the fix for its own panels: `noteOf(long, short)` gives the phone a short note and puts the long text in `how`; GameMore's panels (rendered inside this page at :602, :675, :759, :871, :948) skip it. Desk still shows GameDetail's long notes (e.g. :628, 196 chars; :775, 171 chars)
+- Test that should catch it: new case in `src/clubhouse/screens/stats/__tests__/` (e.g. `panel-note-length.test.ts`) failing any `<Panel note=…>` literal over 90 characters
+
+## Proposed fix (proposal)
+- For each panel: keep a ≤ 70-character `note` naming what the figure is ("Share of that par's holes, with the average to par a hole." is the model), move the rest to `how`. E.g. :454 → note "Make rate by distance, from putts logged with a distance." + how (the band-sharing explanation).
+- Delete the italic desk style; use `--ch-type-13` + `--ch-text-secondary` for `.ch-gm-p__n` everywhere.
+- Reuse GameDetail's `noteOf(long, short)` pattern in GameMore (lift it into `detail.tsx` so both files share it), and on desk too show the short note with the long text in `how`, so GameDetail.tsx:628 and :775 stop being three-line captions at 1440.
+
+## Acceptance criteria and how to verify
+- [ ] No Game detail caption longer than two lines at 402 px
+- [ ] Method text reachable behind "How this is measured" on every panel that had it
+- [ ] One caption style on desk and phone
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/screens/stats/__tests__/panel-note-length.test.ts`, `/clubhouse-preview/player?state=self` at both sizes
+
+## Severity
+p2 — the Stats detail is where coaches spend time; walls of method text under every chart read as generated explanation.
+
+## Related
+DESIGN_LANGUAGE §9 (Summary to detail) and §10 (captions over two lines); issue 07 (over-explaining in failure copy).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

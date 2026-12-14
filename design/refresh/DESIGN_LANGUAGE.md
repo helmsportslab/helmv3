@@ -12,7 +12,8 @@ Companions, each generated or owned elsewhere:
 - Values: `src/clubhouse/styles/tokens.css` (light root, dark root, phone, Increase Contrast and Reduce Transparency blocks).
 - Components: `src/clubhouse/AGENTS.md` (the shared owners: Surface, Segmented, Modal, Menu, Button, PhoneScreen) and the generated catalog `src/clubhouse/preview/component-catalog.json`.
 - The shared design system artifact, "Helm Clubhouse UI": synced from `src/clubhouse/ui` and these tokens by `/design-sync` (`.design-sync/`). Its page is read-only; change the code, then sync.
-- Doctrine the compiler cannot hold: `.claude/rules/clubhouse.md`, enforced by `scripts/clubhouse/check.mjs`.
+- Doctrine the compiler cannot hold: `docs/clubhouse/DESIGN_RULES.md`,
+  enforced by `scripts/clubhouse/check.mjs`.
 
 Sources for the 31 Oct edition, still the base of §5 to §7: Nick's Claude Design reference in `design/handoff/` (the "Fairway, Clubhouse Edition" system, the mobile boards `Coach - * - Mobile.html` and `Player - * - Mobile.html`, `m.css`, `m-shell.jsx`, `design/handoff/screenshots/*-mobile.jpg`).
 

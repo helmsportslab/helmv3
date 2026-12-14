@@ -1,0 +1,68 @@
+TITLE: Clubhouse · CoachHelm Deep dive (player, and coach viewing a player; desk): the reads list is a green-edged card with a pale-mint selected row and green headings, while the open read beside it is stripped onto the paint
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:player, role:coach, severity:p3, source:claude, design-system, surface:coachhelm-player-views
+
+## Screen
+CoachHelm › Deep dive on desk: the left column lists the reads ("Where CoachHelm looked"), the right column shows the open read. A 16 Oct "more contrast" pass re-cards the left list with a translucent green ring and tints the selected row mint, and colours every group head, section head and category in field green. The same file's 7 Oct Ledger rule strips the right column flat. So the desk view pairs one green-rimmed card with a column of text on the paint, and colour (green rim, mint row, green heads) does the work surfaces should do. Accent-ringed panels and mint highlight rows are both on the banned list and both read as theme-kit styling.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/coachhelm?view=deep-dive` (player); the coach's player view, same
+- Fixture: `/clubhouse-preview/coachhelm-views?view=deep-dive`; `/clubhouse-preview/coachhelm-coach-player?view=deep-dive`
+
+## Role, viewport, theme
+- Role: player; coach viewing a player
+- Viewport: desk 1440 × 900 Chromium (the ring and mint row apply on phone too where `.ch-hd-it.is-on` shows, but the rail card is desk only)
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/coachhelm-views?view=deep-dive`, desk 1440, light: outline the left reads card (green rim) and, separately, the selected mint row
+- same, desk 1440, dark: outline the open read column on the paint
+What the screen looks like, in words, so the picture can be matched: on the left a rounded ivory card with a faint green outline, group heads in green, one row tinted pale green; on the right the read's green category, title, figures and sections sit on the cream page with no card.
+
+## Steps to reproduce
+1. Open the Deep dive fixture at 1440.
+2. Inspect `.ch-hd-rail`: the Ledger rule at `coachhelm-dive.css:897` sets `background: none; box-shadow: none`; the later rule at `:1242` (same specificity) wins with `--ch-bg-surface`, radius-xl and an inset `color-mix(green-fill-600 22%)` ring plus the card elevation.
+3. Inspect `.ch-hd-it.is-on`: `color-mix(green-fill-600 12%, bg-surface)` fill.
+4. Inspect `.ch-hd-dos` (open read): still flattened by `:897-903`.
+
+## Actual
+- `coachhelm-dive.css:1242-1249`: rail card, radius 20 (sheet radius, not card 16), green inset ring + elevation.
+- `:1253-1257`: selected row mint tint.
+- `:1250-1252`, `:1258-1268`: group heads, section heads, read category in `--ch-green-700`.
+- `:895-905`: open read, diagnosis and plan item stripped to the paint (see finding 05).
+- Two rules of equal specificity disagree on the same element; the outcome depends on source order.
+
+## Expected
+- DESIGN_LANGUAGE law 3: "Never a coloured border, a tinted fill or a gradient to separate a card." §10: no accent or coloured edge cards; "Pale mint or tinted highlight rows" banned; a selected choice is a ring token (`--ch-ring-*`) per §4.
+- Both columns on the same surface treatment (two cards, or one card with a divider), radius 16.
+- Headings in primary ink; green reserved for gain and the feature card (law 5).
+
+## Measurements
+- Derived from code, not measured on screen: rail padding 16/12/8, radius 20; ring 1 px at 22% green; selected row 12% green.
+
+## Code location
+- `src/clubhouse/styles/coachhelm-dive.css:1239-1268` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-dive.css#L1239-L1268 — green ring, mint row, green heads
+- `src/clubhouse/styles/coachhelm-dive.css:895-905` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-dive.css#L895-L905 — the Ledger strip it fights
+- Test that should catch it: a §10 check in `npm run clubhouse:css` for `color-mix(... green ...)` inside `box-shadow: inset` on a card selector and for green `color-mix` backgrounds on `.is-on`/`[aria-current]` rows in page stylesheets.
+
+## Proposed fix (proposal)
+1. Replace the rail rule with the plain card (radius 16, `--ch-card-bg`, `--ch-elevation-card`, no ring) and give the open read the same card once finding 05 removes its strip.
+2. Selected row: `--ch-ring-accent-inset` (tokens.css:283) with a weight change, not a mint fill.
+3. Headings back to `--ch-text-primary`; the category eyebrow to the shared eyebrow ink.
+4. Delete the competing Ledger selector for `.ch-hd-rail` so one rule owns it.
+
+## Acceptance criteria and how to verify
+- [ ] No green inset ring or mint fill in `coachhelm-dive.css`
+- [ ] Rail and open read have the same surface treatment and radius 16 on desk
+- [ ] Selected read is identifiable in Increase Contrast and forced colours (ring, not tint)
+- Verify: both fixtures at 1440 light and dark; `npm run clubhouse:css`.
+
+## Severity
+p3 — one view, desk; contained, but a clear banned-list hit and the source-order conflict will keep breaking.
+
+## Related
+Finding 05 (Ledger strip of the open read); finding 07 (bars inside the read). DESIGN_LANGUAGE law 3, law 5, §4, §10. No open PR touches `coachhelm-dive.css`.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

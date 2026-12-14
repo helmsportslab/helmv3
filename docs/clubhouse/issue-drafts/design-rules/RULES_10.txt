@@ -1,0 +1,65 @@
+TITLE: Clubhouse · Design rules: "the green bar, unchanged" and "no tab bar" freeze the phone's navigation in a hidden dropdown where every Apple app uses a tab bar
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system, surface:docs, surface:shell, needs-partner-decision
+
+## The rule today
+- `design/refresh/DESIGN_LANGUAGE.md:229`: "**Top bar: today's green bar, on every section, unchanged** (Nick, 31 Oct [...] every redesign keeps it)." `:237`: "The refresh changes nothing about the bar's look, gestures or contents. No ivory or glass bar replaces it."
+- `DESIGN_LANGUAGE.md:242`: "**No tab bar.** The phone uses the section strip; nothing sits at the bottom except the Resume round accessory and a page's thumb dock."
+- Banned list `DESIGN_LANGUAGE.md:313`: "Replacing or restyling the green top bar."
+- `docs/clubhouse/phone/section-strip.md:1-25` (approved 12 Oct 2026): "The section name is the switcher [...] Tapping the title slides a row of pills out from under the top bar."
+
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/design/refresh/DESIGN_LANGUAGE.md#L229-L242
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/docs/clubhouse/phone/section-strip.md#L1-L25
+
+In code: `src/clubhouse/shell/phone-chrome.tsx`, `src/clubhouse/shell/SectionStrip.tsx`, `src/clubhouse/shell/section-switch.tsx`, `src/clubhouse/ui/PhoneBar.tsx`; `--ch-tabbar-h: 0px` "kept for its readers" (`src/clubhouse/styles/tokens.css:570`).
+
+The constitution disagrees: `docs/design/UI_CONSTITUTION.md:276` lists "Phone: tab bar and sheets" as **durable**.
+
+## What it produces on screen
+Every phone page opens under a ~98pt solid green bar whose title is a dropdown ("Stats ⌄"). To change section, a player taps the title, a strip of pills slides out, and they pick one: two taps, with the destinations hidden until the first. The bar is the same on every section and cannot change, so a page cannot go edge to edge (a course map, a round in progress), cannot let content scroll under translucent chrome, and has 98pt of fixed green above content on a 874pt screen. Under the bar every page then starts with its own large title, so the screen shows the section name twice (bar, then title: the strip doc notes the owner asked for this on 16 Oct).
+
+Related vibe-coded findings: "Every tab: the page head is built differently on each tab" (`/home/claude/vibe/vibe/SHELL_01`), "Phone add action placement differs per tab" (`vibe/SHELL_03`).
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take:
+- `/clubhouse-preview/stats`, phone 402×874 WebKit, light: the bar and large title (section name twice); then the strip open.
+- `/clubhouse-preview/track`, phone, light: the bar above a round in progress.
+- Apple reference: Fitness (tab bar: Summary, Fitness+, Sharing), Health (Summary, Sharing, Browse), Apple Sports, Music: floating Liquid Glass tab bar at the bottom, a large title that collapses into a translucent navigation bar on scroll, content scrolling under both.
+
+## Why it limits the design (the Apple comparison)
+HIG Tab bars: "Use a tab bar to support navigation among top-level sections"; keep it visible; three to five tabs on iPhone. Every Apple app the owner names as the bar (Fitness, Health, Weather's list, Stocks, Wallet, Music, Sports) uses either a tab bar or a single screen; none hides top-level navigation behind a title dropdown. HIG Navigation bars: the large title is the navigation bar's title, collapsing into it on scroll, so the name appears once. iOS 26 makes bars translucent and floating so content runs edge to edge. A frozen 98pt green bar plus a hidden switcher rules out the most recognisable Apple phone structure and the native "content under chrome" feel. The green identity is worth keeping; the rule that it can never change is what limits.
+
+## Decision (design lead, Dec 12)
+- Decision: A bottom tab bar is the target for phone navigation, reached in three stages. Stage 1 ships now: the section name appears once (the large title collapses into the bar on scroll) and the green bar compacts on scroll. Stage 2 is a tab bar prototype on the preview fixtures, built from the existing phone tab lists (`src/clubhouse/shell/nav.ts:105-108`: coach Home, CoachHelm, Calendar, Stats; player Home, CoachHelm, Rounds, Team Hub) plus a More tab, with Resume round as an accessory above the bar; Nick tries it on a real iPhone before it ships behind a flag. Stage 3 retires the section strip.
+- Why: HIG Tab bars is the Apple pattern for top-level sections, and Fitness, Health, Music and Sports all use one, with a large title that collapses into the navigation bar so the name appears once. The app already names its first four sections as "tabs" and keeps the rest for a More sheet (`nav.ts:100-111`, "once the tab bar, now the head of the section strip"), so this restores a structure the code still describes. Staging keeps the cheap win (one title) apart from the structural change, which needs a prototype in the hand. The green stays the brand where it earns it: Home's bar and hero, the selected tab tint and the feature card.
+- Rejected: Keeping the frozen bar and hidden strip, because every section switch takes two taps with the destinations hidden and the screen shows the section name twice. I also rejected the draft's alternative (keep the strip and only collapse the bar) as the end state, because it still hides top-level navigation; it survives only as stage 1.
+- Reversible: yes. Nick can overturn this in review; if he does, stage 1 can still ship alone or be dropped, the section strip and `section-strip.md` stay, and `--ch-tabbar-h` stays 0.
+
+## Proposed replacement wording
+For `DESIGN_LANGUAGE.md` §5, replacing items 1 and 6 and the banned item:
+
+> 1. **Navigation.** Top-level sections live in a bottom tab bar of up to five tabs per role (the rest under a More tab or the account sheet), in the bar material, with the Augusta green as the selected tint. The navigation bar carries the page title: large at rest, collapsing into the bar on scroll (one title, never two), translucent over content and solid under Increase Contrast and Reduce Transparency. The green stays the brand frame where it earns it: Home's hero, the feature card, the round in progress. A page may hide the bars for an immersive view (course map, live round) and must restore them on exit.
+>
+> Until the tab bar ships (stage 3), the phone keeps the section strip, the green bar compacts on scroll, and the large title collapses into it, so the section name appears once.
+
+Remove "Replacing or restyling the green top bar" from §10. Stage 1 changes item 1 only in the bar's scroll behaviour and the single title; stage 3 adopts the full wording above.
+
+## What changes in code if adopted
+- `src/clubhouse/shell/phone-chrome.tsx`, `ui/PhoneBar.tsx`, `shell/SectionStrip.tsx`, `shell/section-switch.tsx`; `--ch-tabbar-h` back to a real height; `ui/LargeTitle.tsx` collapse into the bar.
+- `docs/clubhouse/phone/section-strip.md` superseded by a tab-bar spec; D-40/D-41 revisited.
+- Tests around the strip and the bar (`src/clubhouse/shell/__tests__/`), `reduce-transparency.test.ts`.
+- Stage 1: `ui/LargeTitle.tsx` and `ui/PhoneBar.tsx` only. Stage 2: a flagged tab bar in `shell/phone-chrome.tsx`, reading `phoneTabsFor` in `shell/nav.ts`. Stage 3: remove the strip and its tests.
+- This is the largest change in this set: the prototype in stage 2 comes before the switch.
+
+## Acceptance criteria
+- [ ] Nick confirms or overturns the decision above in review, and approves the stage 2 prototype on a real iPhone before stage 3.
+- [ ] Stage 1: the section name appears once, and the green bar compacts on scroll with no layout jump.
+- [ ] Tab bar: every top-level section is one tap from any other; 44pt targets; safe-area bottom padding; the selected tab has a non-colour cue (filled symbol).
+- [ ] The section name appears once on screen at rest and after scrolling.
+- [ ] Bars over content pass 4.5:1 on their fill alone and turn solid under Increase Contrast and Reduce Transparency.
+
+## Severity
+p3: a large structural change that needs a prototype; filed so the rule is visible as a choice, not a given.
+
+Read from main 2908308; decided by the design lead on 12 Dec 2026, Nick reviews.

@@ -1,0 +1,79 @@
+TITLE: Clubhouse · Log a round and shot tracking (player, both): decorative green gradient panels, a striped "mown grass" band and debossed skeuomorphic hole boards in literal colours
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:player, severity:p3, source:claude, design-system, surface:rounds
+
+## Screen
+New round setup (course card, hole configuration) and the shot screen's hole strip. The course card's head is a green gradient band with faint 14px vertical stripes laid over it (a mown-fairway texture); on desk each nine of the hole configuration is a "field-green board" with the hole numbers "debossed into it" and ivory "plates" for par; the shot screen's hole strip is another green gradient. Texture overlays and debossed skeuomorphism are decoration with no information, and every one of them is drawn in literal hex outside the token system.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/rounds/new` (setup) and `/golf/dashboard/rounds/continue/<id>` (shot screen)
+- Fixture: `/clubhouse-preview/setup` (course chosen; open the hole configuration on desk) and `/clubhouse-preview/track`
+
+## Role, viewport, theme
+- Role: player
+- Viewport: phone 402 × 874 WebKit (course band, hole strip) and desk 1440 × 900 Chromium (nine boards)
+- Theme: both (the boards' "inks are written out" in hex, the same in both themes)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/setup`, phone 402, light: outline the course card's green head band (course name and place) to show the vertical stripes.
+- `/clubhouse-preview/setup`, desk 1440, light, hole configuration open: outline one nine's green board (sunken hole numbers, ivory par keys).
+- `/clubhouse-preview/setup`, desk 1440, dark: same board, to show it does not change at night.
+- `/clubhouse-preview/track`, phone 402, light: outline the hole strip across the top.
+What the screen looks like, in words, so the picture can be matched: the course card opens with a 110px-tall green band, light green at top-left to deep green at bottom-right, with very faint white vertical bars every 28px; the course name sits in ivory at its bottom. On desk, the hole list is split into two green rounded boards, each row's hole number in a dark sunken circle with an inner shadow, the par selector a dark sunken pill, an edited hole's number turned gold-ivory.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/setup` at phone 402; look at the course card head.
+2. Switch to desk 1440 and open the hole configuration; look at the two nine boards.
+3. Open `/clubhouse-preview/track`; look at the hole strip.
+
+## Actual
+- `.ch-rsu-course__band`: `background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.03) 0 14px, transparent 14px 28px), linear-gradient(160deg, var(--ch-green-600), var(--ch-green-800))`; the dark theme repeats the stripes (`rounds-setup.css:1401-1403`).
+- `.ch-rsu-nine` (desk): comment "Each nine is a field-green board: the hole numbers debossed into it"; `background: linear-gradient(180deg, #0f4a2f, #082b1c)`, `box-shadow: 0 0 0 1px #082b1c, var(--ch-elevation-card)`, title colour `#dccda6`, hole numbers on `rgb(0 0 0 / 0.24)` with `inset 0 1px 2px rgb(0 0 0 / 0.4)`, edited numbers `#dccda6` on `#1c1b18`.
+- `.ch-rt-strip`: `background: linear-gradient(180deg, #0e432b, var(--ch-green-800))`.
+- Dead rule: `.ch-rsu-crs__ic` (another green gradient tile, `rounds-setup.css:701-710`) is not used by any .tsx file.
+
+## Expected
+- Law 3: no gradient to separate a surface; law 5: the one green surface is flat.
+- §10 banned: "A gradient behind text inside a card" (the course name sits on the striped gradient), "A literal colour in a page stylesheet".
+- §4: a tile or well in a card is `--ch-bg-subtle` with a hairline; "No lit inset rim". The debossed inner shadows are a lit-rim effect.
+- Dark theme: the boards should flip with the theme like every other card (the comment admits they don't).
+Course head: the course name as the card's title on ivory, or (if the owner wants one green surface here) flat `--ch-feature-bg` with no texture. Hole configuration: an ivory card with grouped rows and the standard Segmented for par.
+
+## Measurements
+Derived from code, not measured on screen.
+- Stripe overlay: 14px bars at 3% white every 28px across a 110px-min band.
+- Literal colours in these rules: `#0f4a2f`, `#082b1c` (×2), `#dccda6` (×2), `#1c1b18`, `#0e432b`, plus 6 rgb() literals; ratchet totals today: `rounds-setup.css` hex 22 / raw-shadow 55, `rounds-track.css` hex 33 / raw-shadow 51 (`config/clubhouse/css-ratchet.json:508-528`).
+- Green surfaces on the desk setup screen with the hole configuration open: course band + 2 nine boards = 3.
+
+## Code location
+- `src/clubhouse/styles/rounds-setup.css:162-171` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds-setup.css#L162-L171 — striped gradient course band
+- `src/clubhouse/styles/rounds-setup.css:1401-1406` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds-setup.css#L1401-L1406 — dark-theme copies of the stripes and the dead icon tile
+- `src/clubhouse/styles/rounds-setup.css:2061-2104` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds-setup.css#L2061-L2104 — debossed field-green nine boards in literal colours
+- `src/clubhouse/styles/rounds-setup.css:701-710` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds-setup.css#L701-L710 — dead `.ch-rsu-crs__ic`
+- `src/clubhouse/styles/rounds-track.css:128-139` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds-track.css#L128-L139 — gradient hole strip
+- `src/clubhouse/screens/rounds/setup/RoundSetup.tsx:308` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/rounds/setup/RoundSetup.tsx#L308 — band markup; `screens/rounds/setup/HoleConfig.tsx` renders `.ch-rsu-nine`
+- Test that should catch it: `src/clubhouse/styles/__tests__/raw-colour.test.ts` (baseline `raw-colour-baseline.json` should fall) and a new `repeating-linear-gradient` ban outside the calendar's functional hatches.
+
+## Proposed fix (proposal)
+1. `.ch-rsu-course__band`: drop the stripe layer and gradient; course name becomes the card title on `--ch-card-bg` with `--ch-text-primary`, place in `--ch-text-secondary`. Delete the dark copy.
+2. `.ch-rsu-nine` desk rules: ivory card face (inherit `.ch-rsu-card`), rows separated by `--ch-separator`, hole numbers plain tabular `--ch-type-callout`, edited state shown with the existing `--ch-ring-*` token, par keys via Segmented `size="sm"` (see finding 05).
+3. `.ch-rt-strip`: `background: var(--ch-feature-bg)` flat if it stays green, else `--ch-bg-subtle`.
+4. Delete `.ch-rsu-crs__ic` and its dark copy.
+5. Lower the hex and raw-shadow ratchet counts.
+
+## Acceptance criteria and how to verify
+- [ ] No `repeating-linear-gradient` and no `linear-gradient` on `.ch-rsu-course__band`, `.ch-rsu-nine`, `.ch-rt-strip`.
+- [ ] Hole configuration boards follow the dark theme.
+- [ ] No inset "debossed" shadows on hole numbers or the par control.
+- [ ] `rounds-setup.css` and `rounds-track.css` hex counts drop in `css-ratchet.json`.
+- Verify: `npm run clubhouse:check`, `npm run clubhouse:css`, `/clubhouse-preview/setup` (phone 402, desk 1440) and `/clubhouse-preview/track` (phone 402), light and dark.
+
+## Severity
+p3 — decoration on a working flow; noticeable on desk setup and every course card, but it does not block logging.
+
+## Related
+Finding 05 (the setup and track screens' own toggles). DESIGN_LANGUAGE laws 3 and 5, §4, §10.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

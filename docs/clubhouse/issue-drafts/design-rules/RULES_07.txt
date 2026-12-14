@@ -1,0 +1,53 @@
+TITLE: Clubhouse · Design rules: a 10,000-character motion bullet with 42 pinned millisecond values, held word for word by 45 regex checks on the prose, leaves no room to make a motion call
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:docs, surface:motion, needs-partner-decision
+
+## The rule today
+`docs/clubhouse/DESIGN_RULES.md:32` is a single bullet of 10,241 characters: the twelve-token vocabulary, two curves, five springs, the press, list presence, five numbered exceptions, earned change, haptic timing, the push, the pop, the desk crossfade, the palette, the busy dim and the large-title crumb. The file holds 42 millisecond values (`grep -oE '[0-9]+ ?ms'`). It ends: "Change one only together with this text and that test."
+
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/docs/clubhouse/DESIGN_RULES.md#L32-L35
+
+Enforced on the prose itself: `src/clubhouse/__tests__/motion-durations-pinned.test.ts:116-191` reads `docs/clubhouse/DESIGN_RULES.md` and `docs/clubhouse/CHECKLIST_TEMPLATE.md` and runs 45 `expect(doc|rules).toMatch(...)` checks on their wording, for example `/back swipe finishes (?:from where it is )?in\s+at most 520 × \(1 − progress\)/`, `/fast flick\s+carries\s+its\s+(?:release\s+)?speed.../`, `/"Best score"/`, `/one chip with no\s+layout shift and no second haptic/`, and negative checks such as `not.toMatch(/when let go slowly/)` and `not.toMatch(/fade(s)? through/i)`. `src/clubhouse/ui/__tests__/DigitRoll.test.tsx:149` reads the same file.
+
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/__tests__/motion-durations-pinned.test.ts#L116-L191
+
+## What it produces on screen
+On screen the motion is good (see 00-KEEP). The cost is in what cannot change: rewording a sentence, splitting the bullet into a table, or tuning one beat fails CI unless the same words appear in two documents. A designer cannot try a 240 ms popup, a 0.1 bounce on a thrown sheet, or a different settle without editing prose to match a regex. The doctrine also contradicts the design system it sits beside (see `09-docs-contradict-each-other.md`): `design/refresh/DESIGN_LANGUAGE.md:274-277` still says push 462 ms, a segmented thumb with "slight overshoot" and a large title that "scales to 86%", while this bullet says 520 ms, no overshoot and never scales. Tests that pin prose make the docs feel authoritative while the two sources disagree.
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take:
+- Not a screen finding. Capture `docs/clubhouse/DESIGN_RULES.md` line 32 in an editor at 1440×900 (one paragraph filling several screens) and the failing output of `npx vitest run src/clubhouse/__tests__/motion-durations-pinned.test.ts` after a harmless rewording (for example "a tapped Back pops in 312 ms").
+- Apple reference: HIG Motion page and WWDC23 "Animate with springs": a handful of principles and two parameters (duration, bounce), no per-moment millisecond table.
+
+## Why it limits the design (the Apple comparison)
+Apple specifies motion as a small set of principles and system defaults (HIG Motion: purposeful, brief, optional; SwiftUI's default spring of 0.5 s with bounce 0, `.smooth`, `.snappy`, `.bouncy`) and leaves the moment-to-moment values to the designer of each interaction. The constitution says the same: "Everything else is craft, with the leaders' values as a starting point, not a law" (`docs/design/UI_CONSTITUTION.md` Article IX, line 196) and "Craft principles [...] Break one on purpose" (Preamble). Pinning prose turns craft into law, and pinning it in two places means the system is defined by its test, not by its tokens.
+
+## Decision (design lead, Dec 12)
+- Decision: Docs describe motion intent and tests pin tokens and code, never wording. The values themselves do not change: every timing the prose pins today moves onto `tokens.css`, `lib/motion.ts` and the shell code before any prose check is deleted, and springs keep bounce 0 as `KEEP.txt` says.
+- Why: Apple specifies motion as a few principles and a few named springs (HIG Motion; SwiftUI's `.smooth`, `.snappy` and `.bouncy`, each a duration and a bounce), not as a table of sentences. The constitution already says values are "a starting point, not a law" (`docs/design/UI_CONSTITUTION.md:196`). Pinning prose also hides the fact that `DESIGN_LANGUAGE.md` §8 disagrees with this bullet (462 ms push, overshoot, a title that scales to 86%).
+- Rejected: Keeping the 45 prose checks, because they freeze the words while the two docs disagree and they stop anyone from making a motion call. I also rejected the draft's "bounce up to 0.15 for a thrown gesture" in this change: this issue moves where values live, and a new bounce is a separate design call.
+- Reversible: yes. Nick can overturn this in review; if he does, the prose checks stay, and the work shrinks to making `DESIGN_LANGUAGE.md` §8 match the bullet's values (RULES_09).
+
+## Proposed replacement wording
+Replace `docs/clubhouse/DESIGN_RULES.md:32` with a short section and a table:
+
+> **Motion.** Values live in `tokens.css` (`--ch-motion-*` roles, `--ch-dur-*`, two curves) and `lib/motion.ts` (`CH_SPRINGS`); the generated table in DESIGN_LANGUAGE §3 is the reference. Principles: a press answers within 100 ms; durations grow with distance; exits about 0.6 of entrances; everything that travels rides the iOS curve or a spring with bounce 0; everything interruptible; Reduce Motion is a 180 ms crossfade; animate transform and opacity only. Named moments (push and pop, sheet, palette, earned change, the signature moments) are a table: moment, role token, owner decision, test. A new moment uses a role; a new role needs an owner decision.
+
+Tests pin behaviour and tokens, never wording.
+
+## What changes in code if adopted
+- `src/clubhouse/__tests__/motion-durations-pinned.test.ts:116-191`: delete the prose checks on `DESIGN_RULES.md` and `CHECKLIST_TEMPLATE.md`; keep and extend the checks on `tokens.css`, `lib/motion.ts`, `lib/nav-motion.ts`, `shell/PhoneScreen.tsx` (they already exist above line 116).
+- `src/clubhouse/ui/__tests__/DigitRoll.test.tsx:149`: read the named figures from a config list (for example `config/clubhouse/motion-moments.json`), not from the doc.
+- `docs/clubhouse/DESIGN_RULES.md:32-35` and `docs/clubhouse/CHECKLIST_TEMPLATE.md`: rewritten as above; `design/refresh/DESIGN_LANGUAGE.md` §8 table regenerated from the same source.
+
+## Acceptance criteria
+- [ ] Nick confirms or overturns the decision above in review.
+- [ ] No test under `src/` reads a `.md` file under `docs/` or `design/` for wording (a grep in `clubhouse:check` holds it).
+- [ ] The motion section of DESIGN_RULES is under 1,500 characters plus one table; every value in the table is generated from tokens.
+- [ ] Every timing the old prose pinned is still pinned on the token or the code (no behaviour change; the motion screen recordings match before and after).
+
+## Severity
+p2: not visible to players, but it is the rule that most stops anyone, human or agent, from making a design call on motion, and it hides the contradictions in 09.
+
+Read from main 2908308; decided by the design lead on 12 Dec 2026, Nick reviews.
