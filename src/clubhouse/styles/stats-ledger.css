@@ -928,7 +928,6 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
 .ch-stl-skel__t {
   margin: 0;
   font: var(--ch-type-subhead);
-  font-weight: var(--ch-fw-500);
   font-weight: var(--ch-fw-600);
   color: var(--ch-ink-900);
 }

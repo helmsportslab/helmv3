@@ -78,7 +78,7 @@ const STATUSES = /^(todo|doing|done|blocked \(.+\))$/;
  * one component. A literal off the ladder stacks against nothing named, so its order breaks silently.
  */
 /** Files allowed a count-up, each by a named owner decision (see the scan below). */
-export const COUNT_UP_EXCEPTIONS = new Set([
+const COUNT_UP_EXCEPTIONS = new Set([
   'src/clubhouse/shell/SectionMenu.tsx',
   'src/clubhouse/screens/hub/next/HubFigure.tsx',
   // The team Strokes ledger's figures (owner's choice 2026-12-13, signed off 2026-12-14; docs/clubhouse/team-stats-ledger/MOTION.md).

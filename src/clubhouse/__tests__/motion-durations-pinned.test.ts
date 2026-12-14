@@ -1,4 +1,3 @@
-import { COUNT_UP_EXCEPTIONS } from '../../../scripts/clubhouse/check.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -203,6 +202,10 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
     const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
     expect(rules).toMatch(/A seventh \(owner's choice, 2026-12-13, signed off 2026-12-14/);
     expect(rules).toMatch(/under Reduce Motion one 180 ms fade of the body, under Animations off the final frame/);
+    // Read from the check's source, not imported: the check script's own imports would pull scripts/ into the app's graph.
+    const check = readFileSync(join(process.cwd(), 'scripts/clubhouse/check.mjs'), 'utf8');
+    const set = /const COUNT_UP_EXCEPTIONS = new Set\(\[([\s\S]*?)\]\);/.exec(check)?.[1] ?? '';
+    const COUNT_UP_EXCEPTIONS = [...set.matchAll(/^\s*'([^']+)',?$/gm)].map((m) => m[1]);
     expect([...COUNT_UP_EXCEPTIONS].sort()).toEqual([
       'src/clubhouse/screens/hub/next/HubFigure.tsx',
       'src/clubhouse/screens/stats/ledger/LedgerHero.tsx',
