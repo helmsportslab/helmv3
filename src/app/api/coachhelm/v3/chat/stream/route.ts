@@ -33,6 +33,7 @@ import { loadTournamentsHome, tourContext } from '@/clubhouse/data/tournaments';
 import { classifyProviderFault, providerFaultSeverity } from '@/lib/admin/provider-fault';
 import { drainCollapsedCount, shouldEmit } from '@/lib/admin/emit-throttle';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/auth/rate-limit';
+import { AI_CONSENT_REFUSAL, hasAiConsent } from '@/lib/coachhelm/ai-consent';
 import { isCoachHelmEnabledForCoach } from '@/lib/coachhelm/core/gate';
 import { linkProposalsToMessage } from '@/lib/coachhelm/v3/chat/action-runs';
 import { CoachContextError, resolveCoachChatContext, type CoachChatContext } from '@/lib/coachhelm/v3/chat/context';
@@ -193,7 +194,6 @@ const Body = z
     return { ...base, input: { kind: 'message', text, ...(body.about === undefined || body.about === null ? {} : { about: body.about }), ...(body.chip === undefined ? {} : { chip: body.chip }) } };
   });
 
-/** The last user message of a previous-client thread, if that is what the thread ends in. A thread ending in the assistant was that client's approval resubmit, which this server no longer takes. */
 /**
  * A player's request with the thread id their Ask gave them (`player-<id>`, minted by `player-turn.ts`) read as no conversation:
  * a player's Ask stores none, and that id is not a conversation row's uuid, so the body check refused every follow-up question
@@ -205,6 +205,7 @@ function withoutPlayerThread(raw: unknown): unknown {
   return typeof id === 'string' && id.startsWith('player-') ? { ...(raw as object), conversation_id: null } : raw;
 }
 
+/** The last user message of a previous-client thread, if that is what the thread ends in. A thread ending in the assistant was that client's approval resubmit, which this server no longer takes. */
 function lastUserText(messages: unknown[] | undefined): string | null {
   const last = messages?.[messages.length - 1] as { role?: unknown; parts?: unknown } | undefined;
   if (!last || last.role !== 'user' || !Array.isArray(last.parts)) return null;
@@ -283,15 +284,27 @@ function turnVerdict(rows: readonly TurnRow[], clientTurnId: string): { kind: 'r
 
 const IN_FLIGHT_REFUSAL = 'That question is already being answered.';
 
+/** No grant to send this person's data to Anthropic: nothing is read, created or sent. The screen offers the consent sheet. */
+const consentRefusal = () => refuse(403, AI_CONSENT_REFUSAL, 'consent');
+
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
+  // One `getUser` (the auth server, not the cookie's copy) serves both the context and the person's own permission to send
+  // their data to Anthropic (App Store 5.1.2(i)). A failed read is no user: the context then answers 401, and the consent is
+  // no. The screen asks first; this is the check a request that skips the screen meets.
+  const user = await supabase.auth.getUser().then(
+    ({ data, error }) => (error ? null : (data?.user ?? null)),
+    () => null,
+  );
+  const consented = hasAiConsent(user?.user_metadata);
   let ctx: CoachChatContext;
   try {
-    ctx = await resolveCoachChatContext(supabase);
+    ctx = await resolveCoachChatContext(supabase, { user });
   } catch (err) {
     // A player has no coach row: their own read-only Ask, on this route, with the role from the session. Only that denial comes here,
     // and the player turn confirms a player row and runs the team gate itself.
     if (err instanceof CoachContextError && err.reason === 'not_a_coach') {
+      if (!consented) return consentRefusal();
       const body = Body.safeParse(withoutPlayerThread(await req.json().catch(() => null)));
       if (!body.success) return refuse(400, 'Bad request', null);
       const loaders = (who: PlayerChatContext) => playerScreenLoaders(supabase, who);
@@ -303,6 +316,8 @@ export async function POST(req: NextRequest) {
     await logServerError('chat/stream: context resolution failed', { action: 'v3.chat.stream.ctx' });
     return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
+  // Before the gate, the rate limit, the budget claim and any write: a request without permission changes nothing.
+  if (!consented) return consentRefusal();
 
   // One wave of independent reads: the gate, the rate limit, the conversation and its rows. They are reads (the rate limit's own counter
   // aside), so a request any of them turns away has changed nothing. The verdicts are applied in a fixed order, so a coach is told the same

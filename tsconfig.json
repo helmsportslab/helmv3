@@ -102,6 +102,9 @@
     // relative imports (e.g. '../qualifier-lifecycle') resolve only once
     // replay/runners/run.mjs overlays them into a worktree checked out at
     // that commit, not in place under replay/fixtures/. See replay/README.md.
-    "replay/fixtures"
+    "replay/fixtures",
+    // docs/clubhouse/<feature>/components/** are a design hand-off's reference code (PR #2980), written against the
+    // package's own imagined imports; the built code lives in src/clubhouse/. Read them, never compile them.
+    "docs/clubhouse/*/components"
   ]
 }

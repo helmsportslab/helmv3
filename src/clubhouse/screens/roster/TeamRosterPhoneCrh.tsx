@@ -1,13 +1,13 @@
 'use client';
 
-import { MessageSquare, RotateCw, Users } from 'lucide-react';
+import { MessageSquare, Users } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { ChPlayerRoster, ChTeammate } from '../../data/roster-player';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
-import { CrhStateBlock } from '../../ui/CrhStateBlock';
 import { GroupList, GroupRow } from '../../ui/GroupList';
-import { FAILURE_COPY } from '../../ui/Notices';
+import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
+import { EmptyState } from '../../ui/States';
 import { LargeTitle, LargeTitleContext } from '../../ui/LargeTitle';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Segmented } from '../../ui/Segmented';
@@ -57,7 +57,8 @@ export function TeamRosterPhoneCrh({ data, onRetry }: { data: ChPlayerRoster; on
           {!data.teamError ? (
             <LargeTitleContext>
               {data.teamName}
-              {updated && <span className="ch-rsx-updated-inline ch-num">{` · ${updated}`}</span>}
+              {/* A no-break space before the dot keeps it on the team's line when the stamp wraps (iPhone pass, 12 Dec 2026). */}
+              {updated && <span className="ch-rsx-updated-inline ch-num">{`\u00a0· ${updated}`}</span>}
             </LargeTitleContext>
           ) : (
             updated && <p className="ch-rsx-updated ch-num">{updated}</p>
@@ -65,17 +66,13 @@ export function TeamRosterPhoneCrh({ data, onRetry }: { data: ChPlayerRoster; on
         </header>
 
         {data.playersError ? (
-          <Surface variant="card" level={2} padded={false} title="Teammates">
-            <CrhStateBlock kind="failed" code="CH-3210" title="The roster didn’t load" body={FAILURE_COPY.page}>
-              <Button data-ctl="CTL-P003-052" leftIcon={RotateCw} onClick={onRetry}>
-                Try again
-              </Button>
-            </CrhStateBlock>
+          <Surface variant="card" level={2} title="Teammates">
+            <InlineNotice code="CH-3210" title="The roster didn’t load" body={FAILURE_COPY.page} onRetry={onRetry} />
           </Surface>
         ) : data.players.length === 0 ? (
           <Surface variant="card" level={2} padded={false} title="Teammates">
             {/* ROS-10 (CH-3307): players join themselves with the team's code; the coach shares it, and adds no one. */}
-            <CrhStateBlock code="CH-3307" icon={Users} title="No teammates yet" body={TEAMMATES_ARRIVE} />
+            <EmptyState kind="first-run" code="CH-3307" icon={Users} title="No teammates yet" body={TEAMMATES_ARRIVE} />
           </Surface>
         ) : (
           <>

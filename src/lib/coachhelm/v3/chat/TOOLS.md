@@ -1,18 +1,14 @@
 # CoachHelm chat tools: inventory and the new list
 
-Written before the rebuild's tools were built, so a reviewer can check that
-nothing a coach could ask before is lost. "Screen loader" is the function under
-`src/clubhouse/data` the Clubhouse screen calls for the same figure. The chat
-library may not import `src/clubhouse`, so the route hands those loaders in
-(`screen-loaders.ts`).
+Written before the rebuild's tools were built, so a reviewer can check that nothing a coach could ask before is lost.
+"Screen loader" is the function under `src/clubhouse/data` the Clubhouse screen calls for the same figure. The chat
+library may not import `src/clubhouse`, so the route hands those loaders in (`screen-loaders.ts`).
 
 ## 1. What exists today
 
-Source of a figure: **screen** = the Clubhouse loader, injected; **adapter** =
-Stats' calculation through an adapter written for Ask (`loadPlayersFigures`,
-`loadPlayerPuttBands`, `loadTeamStrokesGained`); **cache** =
-`golf_player_stats_cache`; **own** = computed inside the chat library; **rows**
-= rows handed to the model.
+Source of a figure: **screen** = the Clubhouse loader, injected; **adapter** = Stats' calculation through an adapter
+written for Ask (`loadPlayersFigures`, `loadPlayerPuttBands`, `loadTeamStrokesGained`); **cache** =
+`golf_player_stats_cache`; **own** = computed inside the chat library; **rows** = rows handed to the model.
 
 ### Reads, coach (Ask tab; quick chat and the practice helper get the same reads)
 
@@ -54,25 +50,20 @@ Stats' calculation through an adapter written for Ask (`loadPlayersFigures`,
 
 ### Tasks (each shows a card first; nothing is written before Confirm)
 
-create_recurring_practice, create_focus_area, create_task,
-create_team_announcement (the four on production); create_event, create_trip,
-create_qualifier, create_goal, add_round_note, add_blocked_time, add_team_break,
-save_team_term, set_availability_note, create_recruit, publish_artifact (Ask) /
-send_message (quick chat), set_lineup and lock_lineup (flag), create_drill,
-publish_practice_plan.
+create_recurring_practice, create_focus_area, create_task, create_team_announcement (the four on production);
+create_event, create_trip, create_qualifier, create_goal, add_round_note, add_blocked_time, add_team_break,
+save_team_term, set_availability_note, create_recruit, publish_artifact (Ask) / send_message (quick chat),
+set_lineup and lock_lineup (flag), create_drill, publish_practice_plan.
 
-Drafts that write nothing and hand the coach a card: draft_practice_plan,
-write_artifact, draft_message, draft_poll, draft_board, ask_practice_brief;
-find_thread resolves a Messages thread for them.
+Drafts that write nothing and hand the coach a card: draft_practice_plan, write_artifact, draft_message, draft_poll,
+draft_board, ask_practice_brief; find_thread resolves a Messages thread for them.
 
 ### Player
 
-get_player_metrics, get_player_trend, get_putting_distance_profile,
-get_recent_rounds, get_shot_pattern, get_round_detail, get_season_scoring,
-compare_seasons, get_focus_areas, get_upcoming_events, get_my_reads,
-get_benchmarks, get_metric_definitions, get_golf_reference, summarise_data,
-show_visual. Every `player_id` is overwritten with the caller's own; a round is
-checked for ownership; the schedule carries only the caller's reply.
+get_player_metrics, get_player_trend, get_putting_distance_profile, get_recent_rounds, get_shot_pattern,
+get_round_detail, get_season_scoring, compare_seasons, get_focus_areas, get_upcoming_events, get_my_reads,
+get_benchmarks, get_metric_definitions, get_golf_reference, summarise_data, show_visual. Every `player_id` is
+overwritten with the caller's own; a round is checked for ownership; the schedule carries only the caller's reply.
 
 Two tasks (owner, 11 Dec 2026; `tasks/player-tasks.ts`): rsvp_event and
 acknowledge_announcement. Neither takes a player id; each card is the player's
@@ -80,23 +71,18 @@ own ledger row and waits for their Confirm. See `tasks/INVENTORY.md`.
 
 ### Where two readers could give two numbers (verified in code)
 
-1. Team average, three ways: Team Stats' pooled figure; the ranking's mean of
-   cache values; `golf_player_standing.team_avg`.
-2. Putt makes, scrambling, sand saves, three-putts and penalties from the stats
-   cache, not from what Stats draws.
+1. Team average, three ways: Team Stats' pooled figure; the ranking's mean of cache values; `golf_player_standing.team_avg`.
+2. Putt makes, scrambling, sand saves, three-putts and penalties from the stats cache, not from what Stats draws.
 3. Putting by distance, four readers and four windows.
-4. `get_player_trend` keeps practice rounds; the last-10 window and
-   `get_recent_rounds` drop them.
-5. Season scoring, qualifier standings and team round averages are second
-   implementations.
-6. Audit correction: `get_qualifiers` does mark its 900-row cap as partial
-   (`read-tools.ts`, the envelope's `coverage`); the audit could not confirm it.
+4. `get_player_trend` keeps practice rounds; the last-10 window and `get_recent_rounds` drop them.
+5. Season scoring, qualifier standings and team round averages are second implementations.
+6. Audit correction: `get_qualifiers` does mark its 900-row cap as partial (`read-tools.ts`, the envelope's
+   `coverage`); the audit could not confirm it.
 
 ## 2. The new list
 
-One reader per kind of question. A figure a screen draws comes from that
-screen's loader for the same window; where no screen draws it, the read is
-direct through the session client and says so in `source`.
+One reader per kind of question. A figure a screen draws comes from that screen's loader for the same window; where
+no screen draws it, the read is direct through the session client and says so in `source`.
 
 ### Reads
 
@@ -121,51 +107,36 @@ direct through the session client and says so in `source`.
 | find_thread | itself | direct. |
 
 Figures Ask reads from Stats (owner package, 11 Dec 2026):
-- Every rate carries the count it rests on, counted by Stats' own loader
-  (`ChComparison.sample`, `ChFigure.sample`): the measurement's `denominator`
-  and `sample_unit`, and prose says "3 of 8 bunker chances". A row under Stats'
-  floor is `partial` with the floor in `coverage_note`.
-- Each Stats row carries its registry id (`STATS_ROW_METRIC` in
-  `stats-player.ts`); Ask keeps its catalogue id where goals, visuals and the
-  standards read key on it. `stats-ask-splits.test.ts` holds every row to one of
-  them or an allowlisted slug.
-- Strokes gained always says how many rounds were shot-tracked (`sgBasis`); when
-  Stats cannot say, the figure is `partial`.
-- `get_player_stats` adds the change against the previous window, strokes gained
-  by area against it, personal bests and per-round series; section `splits` adds
-  round type, event round (`golf_tournament_player_rounds` to
-  `golf_tournament_rounds`), course, birdie conversion, par or better,
-  bounce-back (from `golf_holes`), putt make % by break and driving distance
-  with its shot count.
-- No division or level average, ever: `get_reference` topic `standards` gives
-  the team and the Tour only; the standing's `level_*` columns are not in
-  `query_team_data`; the golf reference withholds the division and junior
-  scoring tables.
+- Every rate carries the count it rests on, counted by Stats' own loader (`ChComparison.sample`, `ChFigure.sample`): the
+  measurement's `denominator` and `sample_unit`, and prose says "3 of 8 bunker chances". A row under Stats' floor is `partial`
+  with the floor in `coverage_note`.
+- Each Stats row carries its registry id (`STATS_ROW_METRIC` in `stats-player.ts`); Ask keeps its catalogue id where goals,
+  visuals and the standards read key on it. `stats-ask-splits.test.ts` holds every row to one of them or an allowlisted slug.
+- Strokes gained always says how many rounds were shot-tracked (`sgBasis`); when Stats cannot say, the figure is `partial`.
+- `get_player_stats` adds the change against the previous window, strokes gained by area against it, personal bests and
+  per-round series; section `splits` adds round type, event round (`golf_tournament_player_rounds` to `golf_tournament_rounds`),
+  course, birdie conversion, par or better, bounce-back (from `golf_holes`), putt make % by break and driving distance with
+  its shot count.
+- No division or level average, ever: `get_reference` topic `standards` gives the team and the Tour only; the standing's
+  `level_*` columns are not in `query_team_data`; the golf reference withholds the division and junior scoring tables.
 
-Dropped with nothing lost: `find_player` (the roster, with ids, is in the team
-block of the prompt).
+Dropped with nothing lost: `find_player` (the roster, with ids, is in the team block of the prompt).
 
 ### Tasks (one tool each; names unchanged, they are in stored conversations and the ledger)
 
-create_event, create_recurring_practice, create_focus_area, create_task,
-create_team_announcement, create_trip, create_qualifier, create_goal,
-add_round_note, add_blocked_time, add_team_break, save_team_term,
-set_availability_note, create_recruit, create_drill, publish_practice_plan,
-publish_artifact (Ask and the practice helper), send_message (quick chat),
-set_lineup and lock_lineup (flag).
+create_event, create_recurring_practice, create_focus_area, create_task, create_team_announcement, create_trip,
+create_qualifier, create_goal, add_round_note, add_blocked_time, add_team_break, save_team_term,
+set_availability_note, create_recruit, create_drill, publish_practice_plan, publish_artifact (Ask and the practice
+helper), send_message (quick chat), set_lineup and lock_lineup (flag).
 
-Drafts (write nothing; return a card): write_artifact, draft_practice_plan,
-ask_practice_brief, draft_message, draft_poll, draft_board. Quick chat has no
-write_artifact, draft_message or draft_poll, as today.
+Drafts (write nothing; return a card): write_artifact, draft_practice_plan, ask_practice_brief, draft_message,
+draft_poll, draft_board. Quick chat has no write_artifact, draft_message or draft_poll, as today.
 
-Added 11 Dec 2026 (actions), after every tool above so no definition moves: the
-tasks update_qualifier, confirm_qualifier_selection, publish_lineup, close_poll,
-unpublish_practice_plan and update_recruit_stage (all deferred: found with tool
-search), and the reads get_messages (threads, a thread's recent messages and
-polls, announcement acknowledgements) and get_recruits (coach only), both
-loaded. create_trip takes `event_id` and `announce`. Details and sizes:
-`engine/CONTRACT_NOTES.md`, "2026-12-11 (ACTIONS)"; what each wraps:
-`tasks/INVENTORY.md`.
+Added 11 Dec 2026 (actions), after every tool above so no definition moves: the tasks update_qualifier,
+confirm_qualifier_selection, publish_lineup, close_poll, unpublish_practice_plan and update_recruit_stage (all deferred:
+found with tool search), and the reads get_messages (threads, a thread's recent messages and polls, announcement
+acknowledgements) and get_recruits (coach only), both loaded. create_trip takes `event_id` and `announce`. Details and
+sizes: `engine/CONTRACT_NOTES.md`, "2026-12-11 (ACTIONS)"; what each wraps: `tasks/INVENTORY.md`.
 
 Added 11 Dec 2026 (depth), last: get_verified_answer (`verified-answers.ts`,
 coach surfaces only). It takes a catalogue id (and a player id for the two
@@ -182,38 +153,27 @@ id in the turn note when the question matches; see
 | quick_chat | all reads, all tasks with send_message in place of publish_artifact, draft_practice_plan, ask_practice_brief, draft_board |
 | player | get_player_stats, get_rounds (their own Rounds page, `my-rounds.ts`), get_round, get_shots, get_season, get_schedule, get_coachhelm, get_reference, summarise_data, show_visual, find_in_app; own id forced, own rounds only, no team figures beyond what the player's own Stats page shows |
 
-Count as built: 38 of this file's own on Ask (41 with the tournaments flag)
-against 67 (71) before; 35 on quick chat; 9 for a player. Registered for CONTEXT
-on top, always after every tool above so the cached order before them never
-moves: `find_in_app`, `save_note`, `remove_note` (end of the reads),
-`send_event_reminder`, `record_attendance` (end of the tasks); the player gets
-`find_in_app` only. That makes 43 on Ask (46 with the flag), 40 on quick chat,
-10 for a player (16 before; `get_rounds` is not offered to a player, whose
-rounds come from their own Stats page). Tool definitions plus policy, characters
-/ 4: 26,063 before. The whole cached prefix is now 19,876 on Ask (tools 11,349,
-this file's rules 1,707, KNOWLEDGE's golf block and data map 6,820), 19,384 on
-quick chat, 7,497 for a player (tournaments flag off).
-`__tests__/registry-size.test.ts` holds two ceilings: 12,000 for this file's own
-tools and rules (11,836 on Ask) and 21,000 for the whole prefix. Which read
-answers which question is no longer in the rules: the data map's reader guide
-says it and is checked against this registry
-(`knowledge/__tests__/data-map.test.ts`), so a new or renamed read tool must be
-added to `knowledge/data-map.source.ts` and the map regenerated (`npm run
-coachhelm:data-map`).
+Count as built: 38 of this file's own on Ask (41 with the tournaments flag) against 67 (71) before; 35 on quick chat; 9 for a player.
+Registered for CONTEXT on top, always after every tool above so the cached order before them never moves: `find_in_app`,
+`save_note`, `remove_note` (end of the reads), `send_event_reminder`, `record_attendance` (end of the tasks); the player gets
+`find_in_app` only. That makes 43 on Ask (46 with the flag), 40 on quick chat, 10 for a player
+(16 before; `get_rounds` is not offered to a player, whose rounds come from their own Stats page).
+Tool definitions plus policy, characters / 4: 26,063 before. The whole cached prefix is now 19,876 on Ask (tools 11,349, this
+file's rules 1,707, KNOWLEDGE's golf block and data map 6,820), 19,384 on quick chat, 7,497 for a player (tournaments flag off).
+`__tests__/registry-size.test.ts` holds two ceilings: 12,000 for this file's own tools and rules (11,836 on Ask) and 21,000 for
+the whole prefix. Which read answers which question is no longer in the rules: the data map's reader guide says it and is
+checked against this registry (`knowledge/__tests__/data-map.test.ts`), so a new or renamed read tool must be added to
+`knowledge/data-map.source.ts` and the map regenerated (`npm run coachhelm:data-map`).
 
 ## 3. App actions that already have a task tool
 
-Since 11 Nov 2026 every task's card is built by the server (`card-truth.ts`):
-who is reached by id, the words sent, what is replaced, who can see it and how
-it is undone, and `commit` refuses a card the world has moved under. The fields
-and the rule are in `engine/CONTRACT_NOTES.md`, "PLANS". A new task follows the
-same rule: intent in, truth out.
+Since 11 Nov 2026 every task's card is built by the server (`card-truth.ts`): who is reached by id, the words sent,
+what is replaced, who can see it and how it is undone, and `commit` refuses a card the world has moved under. The
+fields and the rule are in `engine/CONTRACT_NOTES.md`, "PLANS". A new task follows the same rule: intent in, truth out.
 
-For whoever adds task tools: these actions are covered. Do not add a second tool
-for any of them. Each is on the contract (`plan` writes nothing, `commit` runs
-after Confirm and the Undo window) in `tasks.ts`, built from the flows in
-`create-tools.ts`, `practice-draft.ts`, `action-planners.ts` and
-`practice-planner.ts`.
+For whoever adds task tools: these actions are covered. Do not add a second tool for any of them. Each is on the
+contract (`plan` writes nothing, `commit` runs after Confirm and the Undo window) in `tasks.ts`, built from the flows
+in `create-tools.ts`, `practice-draft.ts`, `action-planners.ts` and `practice-planner.ts`.
 
 | Action in the app | Tool | Server action it wraps |
 |---|---|---|
@@ -240,19 +200,15 @@ after Confirm and the Undo window) in `tasks.ts`, built from the flows in
 | Remind players about an event | `send_event_reminder` (CONTEXT's, `tasks/event-tasks.ts`) | `sendEventReminderToPlayers` |
 | Mark who came to an event | `record_attendance` (CONTEXT's, `tasks/event-tasks.ts`) | `markAttendance` |
 
-Drafts that write nothing and hand the coach a card (read tools, not tasks): a
-practice plan (`draft_practice_plan`, after `ask_practice_brief`), a long
-document (`write_artifact`), a message, poll or board opened in Messages
-(`draft_message`, `draft_poll`, `draft_board`), with `find_thread` to find the
-thread.
+Drafts that write nothing and hand the coach a card (read tools, not tasks): a practice plan (`draft_practice_plan`,
+after `ask_practice_brief`), a long document (`write_artifact`), a message, poll or board opened in Messages
+(`draft_message`, `draft_poll`, `draft_board`), with `find_thread` to find the thread.
 
-Not covered by any tool here (so open to a new one, if it passes the brief's
-tests): editing or moving an existing event, replying to an RSVP for a player,
-recording a round or a score, selecting qualifier picks, completing or closing a
-task, editing a goal or a focus area, saving a practice plan draft, uploading a
-document, changing settings, and everything a player does.
+Not covered by any tool here (so open to a new one, if it passes the brief's tests): editing or moving an existing
+event, replying to an RSVP for a player, recording a round or a score, selecting qualifier picks, completing or
+closing a task, editing a goal or a focus area, saving a practice plan draft, uploading a document, changing
+settings, and everything a player does.
 
-Every tool in the registry is passed through `strictInput` (`strict-input.ts`)
-when it is listed, so a new tool only needs an ordinary zod object for its
-input: optional fields, bounds and defaults are fine, and the model is shown the
+Every tool in the registry is passed through `strictInput` (`strict-input.ts`) when it is listed, so a new tool only
+needs an ordinary zod object for its input: optional fields, bounds and defaults are fine, and the model is shown the
 strict form of it.

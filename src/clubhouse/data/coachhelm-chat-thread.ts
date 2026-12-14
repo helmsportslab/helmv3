@@ -439,7 +439,7 @@ export function followUpsFor(envelopes: ToolEnvelope[]): string[] {
 
 /** The server's own sentence for a rejected turn (`STREAM_INCOMPLETE_NOTE`, src/lib/coachhelm/v3/chat/verdict.ts), for a
  * verdict that arrives without it: word for word, straight apostrophes included, as what the server sends is shown as sent. */
-export const REJECTED_TURN_NOTE = "This answer didn't finish coming through, so it isn't being shown. Please ask again.";
+export const REJECTED_TURN_NOTE = "This answer was cut off, so it isn’t shown. Ask again.";
 
 /**
  * Whether the last turn ended with nothing to show: the question is there and no answer followed (the stream died, a timeout or a reload cut it

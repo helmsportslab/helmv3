@@ -206,6 +206,15 @@
   /* The opaque paper of every overlay over content: a popover, a centred dialog, the team switcher (premium plan C2,
      LOOK). One token in place of three literal #faf8f2; at night it is the raised surface. */
   --ch-overlay-bg: #faf8f2;
+  /* The practice sheet drawn small (Practice › Plan format, #2897): paper drawn as paper, never white (law 2). The paper is the
+     raised step over its well, light and dark, so the drawing never glares at night; its ink, rules and fills are the ivory
+     and ink steps, its edge one separator hairline, and its parts' corners the design's 2px (--ch-radius-sample; the sheet's
+     own corner is --ch-radius-xs). */
+  --ch-sample-paper: var(--ch-bg-elevated);
+  --ch-sample-ink: var(--ch-ink-700);
+  --ch-sample-rule: var(--ch-ivory-400);
+  --ch-sample-fill: var(--ch-ivory-200);
+  --ch-sample-edge: 0 0 0 var(--ch-hairline-w) var(--ch-separator);
   /* Tiles and wells inside a card (S1.2): one recessed ivory, with a hairline edge where it needs one. */
   --ch-bg-subtle: #f1ede2;
   --ch-bg-inset: var(--ch-ivory-150);
@@ -476,6 +485,8 @@
   /* Space and layout */
   /* B2: the spacing scale (a 4px grid with 2 and 6 for tight pairs). A stylesheet in spacing-scale.test.ts's MIGRATED
      list uses only these steps; the rest move screen by screen. */
+  /* An optical nudge (a glyph onto its baseline, a chip's hairline padding), never a layout gap. */
+  --ch-space-px: 1px;
   --ch-space-0_5: 2px;
   --ch-space-1: 4px;
   --ch-space-1_5: 6px;
@@ -663,7 +674,8 @@
      inputs, hole chips, menus. lg 16: cards, toasts, options. xl 20: sheets and the phone lip. full: pills, segmented
      controls, capsule bars, avatars. Circles are 50%. Two shapes sit outside the steps because the corner is the
      meaning: xs 4 is the score glyph's square (a bogey is a square, a birdie a circle), a checkbox, and the floor of a
-     nested corner; the Messages bubble is 18 with its tail corner at 6. An inner corner is the outer step less the
+     nested corner; the Messages bubble is 18 with its tail corner at 6; a practice sheet drawn small has 2px corners
+     (sample, #2897). An inner corner is the outer step less the
      padding between, floored at xs: max(var(--ch-radius-xs), calc(var(--ch-radius-<outer>) - var(--ch-space-<pad>))). */
   --ch-radius-sm: 8px;
   --ch-radius-md: 12px;
@@ -675,6 +687,8 @@
   --ch-radius-xs: 4px;
   --ch-radius-bubble: 18px;
   --ch-radius-tail: 6px;
+  /* A third shape outside the steps (#2897): the 2px corner of a drawn sheet's parts and its thumbnail, paper drawn small. */
+  --ch-radius-sample: 2px;
   /* CONS-23: the one sheet grab handle's fill (controls.css .ch-grab). */
   --ch-grab-bg: var(--ch-ivory-300);
   /* B4: how far a sideways scroller's clipped edge fades on a phone (ui.css .ch-hscroll), so the edge reads as more. */
@@ -1168,6 +1182,100 @@
   --ch-z-toast: 100;
   /* The skip link sits above a toast. */
   --ch-z-skip: 110;
+  /* The section bar's round keys on the green (the menu, the page's icon action, CoachHelm's wheel, the bell): a light
+     fill inside each disc, and the GolfHelm disc's drop. The bar is green in both themes, so one value serves both. */
+  --ch-bar-key-fill: rgb(255 255 255 / 0.08);
+  --ch-topbar-mark-drop: 0 1px 3px rgb(0 0 0 / 0.35);
+  /* Section menu (phone; docs/clubhouse/section-menu). Ratios are on the card. */
+  --ch-menu-scrim: rgb(240 235 222 / 0.78); /* the panel's ground over the drawn-back page; flat, no live blur (OPEN-DECISIONS 10) */
+  --ch-menu-card: var(--ch-bg-surface);
+  --ch-menu-card-ring: rgb(28 25 18 / 0.09);
+  --ch-menu-card-shadow: 0 0 0 0.5px var(--ch-menu-card-ring), 0 1px 2px rgb(28 25 18 / 0.06), 0 8px 24px -12px rgb(28 25 18 / 0.18);
+  --ch-menu-hero-bg: var(--ch-green-600); /* Up next: the view's one feature card */
+  --ch-menu-hero-ink: var(--ch-feature-ink); /* 7.28:1 */
+  --ch-menu-hero-ink-2: var(--ch-feature-ink-2);
+  --ch-menu-hero-chip: rgb(244 241 232 / 0.12);
+  /* Section menu on the green: a chip's hairline, the row's top rule, a key's ring, and a row's stage rule. */
+  --ch-menu-hero-edge: inset 0 0 0 0.5px var(--ch-menu-hero-chip);
+  --ch-menu-hero-rule: inset 0 0.5px 0 var(--ch-menu-hero-chip);
+  --ch-menu-hero-ring: inset 0 0 0 1px var(--ch-menu-hero-chip);
+  --ch-menu-stage-edge: inset 0 0 0 var(--ch-hairline-w) var(--ch-stage-rule);
+  --ch-menu-hero-well: rgb(244 241 232 / 0.1);
+  --ch-menu-pill-bg: var(--ch-champagne-300);
+  --ch-menu-pill-ink: var(--ch-on-champagne-ink); /* 11.7:1 */
+  --ch-menu-well: var(--ch-green-600);
+  --ch-menu-well-ink: var(--ch-feature-ink);
+  --ch-menu-well-soft: #e6efe7;
+  --ch-menu-well-soft-ink: var(--ch-green-600);
+  --ch-menu-hot-ink: var(--ch-accent-ink); /* 7.68:1 */
+  --ch-menu-when-ink: #644813; /* 7.92:1; the prototype's brass #7a5a1c was 5.93 (OPEN-DECISIONS 7) */
+  --ch-menu-badge-bg: var(--ch-green-600);
+  --ch-menu-badge-ink: #f4f1e8; /* 7.28:1 */
+  /* Its motion (section-menu/MOTION.md). The cascade and the figures rising on open are named exceptions to the
+     stagger and count-up bans, by owner decision 2026-12-12 (lib/motion.ts, CH_SECTION_MENU). */
+  --ch-menu-in-dur: var(--ch-dur-reveal);
+  --ch-menu-in-ease: var(--ch-ease-ios);
+  --ch-menu-out-dur: var(--ch-dur-release);
+  --ch-menu-out-ease: var(--ch-ease-out);
+  --ch-menu-page-shift: 24%;
+  --ch-menu-page-scale: 0.965;
+  --ch-menu-page-dim: 0.9;
+  --ch-menu-content-lead: 16px;
+  --ch-menu-cascade-start: 150ms;
+  --ch-menu-cascade-step: 35ms;
+  --ch-menu-figure-start: 120ms;
+  --ch-menu-drag-slop: 6px;
+  --ch-menu-drag-page-follow: 0.24;
+  /* Top bar (docs/clubhouse/top-bar, owner 2026-12-13): the brass Glyph, the logo of the team switcher and the phone's
+     lead group. 6.6:1 on the frame green. */
+  --ch-brass-glyph: #d9b66e;
+  /* Desktop Team switcher (top-bar.css): ivory on the frame green, its school line and chevron quieter. */
+  --ch-teamswitch-ink: var(--ch-feature-ink);
+  --ch-teamswitch-ink-2: rgb(243 239 228 / 0.7);
+  --ch-teamswitch-chev: rgb(243 239 228 / 0.6);
+  --ch-teamswitch-hover: rgb(250 248 241 / 0.08);
+  /* iPhone Two groups (top-bar.css): a quiet capsule on the frame green, the same in both themes. */
+  --ch-topbar-group-fill: rgb(255 255 255 / 0.1);
+  --ch-topbar-group-rim: rgb(255 255 255 / 0.16);
+  --ch-topbar-group-edge: inset 0 0 0 0.5px var(--ch-topbar-group-rim);
+  --ch-topbar-group-divider: rgb(255 255 255 / 0.18);
+  --ch-topbar-group-press: rgb(255 255 255 / 0.12);
+  /* Glass overlays, desktop search (part C) and the desktop Bell (part D) of the top bar package: Nick's one exception to
+     "no glass" (IMPLEMENTATION-BRIEF, Visual language). About 80% opaque, so text holds its SPEC 6 contrast over any page;
+     the page behind is blurred by a class on the app (glass.css), backdrop-filter on the panel only adds to it. */
+  --ch-gl-fill: rgb(252 250 244 / 0.8);
+  --ch-gl-fill-2: rgb(255 255 255 / 0.55);
+  --ch-gl-rim: rgb(16 36 24 / 0.18);
+  --ch-gl-hi: rgb(255 255 255 / 0.92);
+  --ch-gl-inner: rgb(255 255 255 / 0.35);
+  --ch-gl-hair: rgb(18 38 26 / 0.09);
+  --ch-gl-sel: rgb(11 58 37 / 0.085);
+  --ch-gl-sel-rim: rgb(11 58 37 / 0.16);
+  --ch-gl-mark: rgb(217 182 110 / 0.38);
+  --ch-gl-kbd: rgb(255 255 255 / 0.7);
+  --ch-gl-kbd-rim: rgb(16 36 24 / 0.16);
+  /* A key cap on the green action: the same faint white in both themes. */
+  --ch-gl-kbd-on-green: rgb(255 255 255 / 0.14);
+  --ch-gl-ink: #16231a;
+  --ch-gl-ink-2: #3b4840;
+  --ch-gl-ink-3: #545f57;
+  --ch-gl-link: #1f6b40;
+  --ch-gl-green: #0b3a25;
+  --ch-gl-on-green: #f6f2e7;
+  --ch-gl-ok: #2f7a4e;
+  --ch-gl-scrim: rgb(14 28 20 / 0.24);
+  --ch-gl-page-blur: 18px;
+  --ch-gl-shadow:
+    0 0 0 0.5px var(--ch-gl-rim), inset 0 1px 0 var(--ch-gl-hi), inset 0 0 0 1px var(--ch-gl-inner),
+    0 44px 90px -34px rgb(6 22 13 / 0.6), 0 16px 34px -14px rgb(6 22 13 / 0.32);
+  --ch-gl-edge: inset 0 0 0 0.5px var(--ch-gl-hair);
+  --ch-gl-sel-edge: inset 0 0 0 0.5px var(--ch-gl-sel-rim);
+  --ch-gl-kbd-edge: inset 0 0 0 0.5px var(--ch-gl-kbd-rim), 0 1px 0 var(--ch-gl-kbd-rim);
+  --ch-gl-in: 320ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  --ch-gl-out: 180ms ease-in;
+  --ch-gl-spin: 0.8s linear infinite;
+  --ch-gl-blur-in: 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ch-gl-fade: 150ms;
 }
 
 /*
@@ -1180,6 +1288,27 @@
  * recedes. Selector weight (0,2,1) puts this over the light block and the phone block below.
  */
 html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+  /* Glass overlays in the dark (top bar package, glass.css). */
+  --ch-gl-fill: rgb(28 36 31 / 0.8);
+  --ch-gl-fill-2: rgb(255 255 255 / 0.06);
+  --ch-gl-rim: rgb(0 0 0 / 0.55);
+  --ch-gl-hi: rgb(255 255 255 / 0.16);
+  --ch-gl-inner: rgb(255 255 255 / 0.05);
+  --ch-gl-hair: rgb(255 255 255 / 0.08);
+  --ch-gl-sel: rgb(217 182 110 / 0.14);
+  --ch-gl-sel-rim: rgb(217 182 110 / 0.28);
+  --ch-gl-mark: rgb(217 182 110 / 0.32);
+  --ch-gl-kbd: rgb(255 255 255 / 0.08);
+  --ch-gl-kbd-rim: rgb(255 255 255 / 0.14);
+  /* A key cap on the green action: the same faint white in both themes. */
+  --ch-gl-kbd-on-green: rgb(255 255 255 / 0.14);
+  --ch-gl-ink: #f2eee3;
+  --ch-gl-ink-2: #cdc8ba;
+  --ch-gl-ink-3: #aaa598;
+  --ch-gl-link: #7fd3a0;
+  --ch-gl-green: #276842;
+  --ch-gl-ok: #5fbf86;
+  --ch-gl-scrim: rgb(0 0 0 / 0.44);
   --ch-run-group-a: #4fa877;
   --ch-run-group-b: var(--ch-plan-group-b-night);
   --ch-run-group-c: var(--ch-plan-group-c-night);
@@ -1357,6 +1486,8 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   /* S1.6: 1.16:1 over the night card (it was #232925, 1.11:1). */
   --ch-bg-elevated: #2c322d;
   --ch-overlay-bg: var(--ch-bg-elevated);
+  /* #2897: the sheet's fills a step up from its night paper, so the boxes still read. */
+  --ch-sample-fill: var(--ch-ivory-300);
   --ch-grab-bg: rgb(237 231 216 / 0.22);
   --ch-bg-subtle: #181d19;
   --ch-bg-inset: #0e120f;
@@ -1500,6 +1631,22 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-scrim-deep: rgb(2 6 4 / 0.66);
   --ch-skel-base: #2f382f;
   --ch-skel-sheen: #3c463d;
+  /* Section menu, dark. */
+  --ch-menu-scrim: rgb(20 24 21 / 0.8);
+  --ch-menu-card-ring: rgb(237 231 216 / 0.08);
+  --ch-menu-card-shadow: 0 0 0 0.5px var(--ch-menu-card-ring), 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+  --ch-menu-hero-bg: #1b4a31; /* ivory 8.6:1 */
+  --ch-menu-hero-ink: #f1ecdf;
+  --ch-menu-hero-ink-2: #c9d1c3;
+  --ch-menu-pill-bg: #e3c27c;
+  --ch-menu-well: #1f6a43;
+  --ch-menu-well-ink: #f1ecdf;
+  --ch-menu-well-soft: rgb(124 199 155 / 0.14);
+  --ch-menu-well-soft-ink: var(--ch-accent-ink);
+  --ch-menu-hot-ink: #8fd3a9;
+  --ch-menu-when-ink: #e3c27c; /* 8.91:1 on #212722 */
+  --ch-menu-badge-bg: #7cc79b;
+  --ch-menu-badge-ink: #0c2618; /* 8.04:1 */
 }
 
 /* Phone: warm ivory with the layered surfaces in the supplied design boards.
@@ -1650,6 +1797,10 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
     --ch-glass-strong: var(--ch-bg-page);
     --ch-scrim-blur-msg: 0px;
     --ch-phone-tabbar-bg: var(--ch-phone-tabbar-shelf-bg);
+  /* The glass overlays turn solid, the page behind is not blurred, and the scrim deepens to half (SPEC 5). */
+  --ch-gl-fill: #faf8f1;
+  --ch-gl-scrim: rgb(14 28 20 / 0.5);
+  --ch-gl-page-blur: 0px;
   }
   html[data-fw-theme='dark'] [data-ui='clubhouse'] {
     --ch-glass-bg: var(--ch-bg-page);
@@ -1658,6 +1809,9 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
     --ch-glass-strong: var(--ch-bg-page);
     --ch-scrim-blur-msg: 0px;
     --ch-phone-tabbar-bg: var(--ch-phone-tabbar-shelf-bg);
+  --ch-gl-fill: #202823;
+  --ch-gl-scrim: rgb(0 0 0 / 0.5);
+  --ch-gl-page-blur: 0px;
   }
 }
 :root[data-reduce-transparency] [data-ui='clubhouse'],
@@ -1668,6 +1822,15 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   --ch-glass-strong: var(--ch-bg-page);
   --ch-scrim-blur-msg: 0px;
   --ch-phone-tabbar-bg: var(--ch-phone-tabbar-shelf-bg);
+  /* The glass overlays turn solid, the page behind is not blurred, and the scrim deepens to half (SPEC 5). */
+  --ch-gl-fill: #faf8f1;
+  --ch-gl-scrim: rgb(14 28 20 / 0.5);
+  --ch-gl-page-blur: 0px;
+}
+
+:root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse'] {
+  --ch-gl-fill: #202823;
+  --ch-gl-scrim: rgb(0 0 0 / 0.5);
 }
 
 /* Increase Contrast (P001-D7): the engraved rules, hairlines and the champagne eyebrow gain definition, and glass is
@@ -1786,8 +1949,13 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
 
 /* NA-9 (owner pick, 3 Dec 2026): chrome keeps the XXL cap. The reading roles grow to AX3 (--ch-type-k-read), but the
    bars, the dock, the section strip and the sidebar read them too, and at AX3 they would break the layout, so inside
-   them the five reading roles are re-declared on --ch-type-k (capped at XXL). Same sizes and weights as above. */
-[data-ui='clubhouse'] :is(.ch-pbar, .ch-topbar, .ch-dock, .ch-strip, .ch-sidebar, .ch-nav) {
+   them the five reading roles are re-declared on --ch-type-k (capped at XXL). Same sizes and weights as above.
+   The same holds for a figure's words in a fixed frame (iPhone pass, 12 Dec 2026): the week strip's days (at AX3 "10"
+   and "11" met as "1011"), CoachHelm's This week tiles (their lines drew at twice the tile's title and cut its key),
+   Roster's "players" under its figure (it outgrew the figure) and a pinned face's bubble (it covered the face). */
+[data-ui='clubhouse'] :is(.ch-pbar, .ch-topbar, .ch-dock, .ch-strip, .ch-sidebar, .ch-nav),
+[data-ui='clubhouse'] :is(.ch-wks, .ch-rs-tcard__n, .ch-msv-bubblet),
+[data-ui='clubhouse'] .ch-htb .tiles {
   --ch-type-headline: 600 calc(16 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-body: 400 calc(15 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-callout: 500 calc(14 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans);
@@ -1795,7 +1963,9 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   --ch-type-caption: 500 calc(12 * var(--ch-type-k))/calc(16 * var(--ch-type-k)) var(--ch-font-sans);
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  [data-ui='clubhouse'] :is(.ch-pbar, .ch-topbar, .ch-dock, .ch-strip, .ch-sidebar, .ch-nav) {
+  [data-ui='clubhouse'] :is(.ch-pbar, .ch-topbar, .ch-dock, .ch-strip, .ch-sidebar, .ch-nav),
+  [data-ui='clubhouse'] :is(.ch-wks, .ch-rs-tcard__n, .ch-msv-bubblet),
+  [data-ui='clubhouse'] .ch-htb .tiles {
     --ch-type-headline: 600 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
     --ch-type-body: 400 calc(17 * var(--ch-type-k))/calc(24 * var(--ch-type-k)) var(--ch-font-sans);
     --ch-type-callout: 500 calc(15 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans);
@@ -1860,11 +2030,212 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
     --ch-fw-500: 600;
     --ch-fw-600: 700;
   }
-  :root[data-bold-text] [data-ui='clubhouse'] :is(.ch-pbar, .ch-topbar, .ch-dock, .ch-strip, .ch-sidebar, .ch-nav) {
+  :root[data-bold-text] [data-ui='clubhouse'] :is(.ch-pbar, .ch-topbar, .ch-dock, .ch-strip, .ch-sidebar, .ch-nav),
+  :root[data-bold-text] [data-ui='clubhouse'] :is(.ch-wks, .ch-rs-tcard__n, .ch-msv-bubblet),
+  :root[data-bold-text] [data-ui='clubhouse'] .ch-htb .tiles {
     --ch-type-headline: 700 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
     --ch-type-body: 600 calc(17 * var(--ch-type-k))/calc(24 * var(--ch-type-k)) var(--ch-font-sans);
     --ch-type-callout: 600 calc(15 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans);
     --ch-type-footnote: 600 calc(13 * var(--ch-type-k))/calc(18 * var(--ch-type-k)) var(--ch-font-sans);
     --ch-type-caption: 600 calc(12 * var(--ch-type-k))/calc(16 * var(--ch-type-k)) var(--ch-font-sans);
   }
+}
+
+/* The phone bell's one-at-a-time sheet (docs/clubhouse/notifications, owner 2026-12-13; shell/BellFocus.tsx). Solid ivory
+   cards on a warm ground, no glass. Text pairs are 7:1 or better (SPEC 8). Light here, dark below. */
+[data-ui='clubhouse'] {
+  --ch-bell-ground: #f0ebde;
+  --ch-bell-card: #fffdf8;
+  --ch-bell-well: #f4efe3;
+  --ch-bell-line: rgb(28 25 18 / 0.09);
+  --ch-bell-ink: #16150f;
+  --ch-bell-ink-2: #3b3832;
+  --ch-bell-ink-3: #58544c;
+  --ch-bell-accent: #14512f;
+  --ch-bell-shadow: 0 0 0 0.5px rgb(28 25 18 / 0.07), 0 1px 1px rgb(28 25 18 / 0.04), 0 2px 6px rgb(28 25 18 / 0.05), 0 10px 24px -10px rgb(28 25 18 / 0.14);
+  --ch-bell-shadow-hi: 0 0 0 0.5px rgb(28 25 18 / 0.08), 0 2px 2px rgb(28 25 18 / 0.04), 0 8px 18px rgb(28 25 18 / 0.08), 0 28px 48px -18px rgb(28 25 18 / 0.26);
+  /* The green primary key's tinted drop, the quiet key's and the pill's lift, and the Go through key's drop (prototype). */
+  --ch-bell-primary-shadow: 0 1px 1px rgb(13 43 27 / 0.2), 0 4px 10px -4px rgb(13 43 27 / 0.45);
+  --ch-bell-quiet-lift: 0 1px 2px rgb(28 25 18 / 0.06);
+  --ch-bell-pill-lift: 0 1px 1px rgb(28 25 18 / 0.05);
+  --ch-bell-go-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+  --ch-bell-brief-bg: #14512f;
+  /* Bell rings: an avatar's cut-out against its card or the briefing, a hairline edge, and the quiet card and pill with their lift. */
+  --ch-bell-cut-card: 0 0 0 2px var(--ch-bell-card);
+  --ch-bell-cut-brief: 0 0 0 2px var(--ch-bell-brief-bg);
+  --ch-bell-edge: inset 0 0 0 0.5px var(--ch-bell-line);
+  --ch-bell-quiet-shadow: inset 0 0 0 1px var(--ch-bell-line), var(--ch-bell-quiet-lift);
+  --ch-bell-pill-shadow: inset 0 0 0 1px var(--ch-bell-line), var(--ch-bell-pill-lift);
+  --ch-bell-brief-ink: #f6f1e4;
+  --ch-bell-brief-kicker: #d9e8dd;
+  --ch-bell-brief-soft: #e6efe7;
+  --ch-bell-need-bg: #ecd9a6;
+  --ch-bell-need-ink: #2b2108;
+  --ch-bell-go-bg: #f6f1e4;
+  --ch-bell-go-ink: #0d2b1b;
+  --ch-bell-primary-bg: #14512f;
+  --ch-bell-primary-press: #0f4126;
+  --ch-bell-primary-ink: #f6f1e4;
+  --ch-bell-quiet-bg: var(--ch-bell-card);
+  --ch-bell-brass-bg: #f1e6c8;
+  --ch-bell-brass-ink: #6b4e15;
+  --ch-bell-kept: #9a7426;
+  --ch-bell-current: rgb(20 81 47 / 0.22);
+  --ch-bell-worse: #8a2a1c;
+  --ch-bell-chip-bg: #e1ece3;
+  --ch-bell-chip-ink: #14512f;
+  --ch-bell-chip-warn-bg: #f1e6c8;
+  --ch-bell-chip-warn-ink: #5a410f;
+  --ch-bell-maybe: #c39a45;
+  --ch-bell-scrim: rgb(22 21 15 / 0.32);
+  --ch-bell-wash-read: #14512f;
+  --ch-bell-wash-read-ink: #f6f1e4;
+  --ch-bell-wash-keep: #ecd9a6;
+  --ch-bell-wash-keep-ink: #2b2108;
+  --ch-bell-av-0: #2f5d46;
+  --ch-bell-av-1: #5b4a2e;
+  --ch-bell-av-2: #3c4f6b;
+  --ch-bell-av-3: #6b3f3f;
+  --ch-bell-av-4: #4a3b5e;
+  --ch-bell-av-ink: #ffffff;
+  --ch-bell-k-messages-bg: #dbe7f5;
+  --ch-bell-k-messages-ink: #1d3f6e;
+  --ch-bell-k-events-bg: #e1ece3;
+  --ch-bell-k-events-ink: #14512f;
+  --ch-bell-k-announcements-bg: #f1e6c8;
+  --ch-bell-k-announcements-ink: #6b4e15;
+  --ch-bell-k-tasks-bg: #f2e1db;
+  --ch-bell-k-tasks-ink: #7a2e22;
+  --ch-bell-k-coachhelm-bg: #14512f;
+  --ch-bell-k-coachhelm-ink: #ecd9a6;
+  --ch-bell-k-pipeline-bg: #e5e1f1;
+  --ch-bell-k-pipeline-ink: #3f3470;
+  --ch-bell-k-profile_views-bg: #e9e4da;
+  --ch-bell-k-profile_views-ink: #3b3832;
+  /* The briefing's mix bar, one light ink per kind on the forest card. */
+  --ch-bell-mix-messages: #b9d3f2;
+  --ch-bell-mix-events: #a9e2bf;
+  --ch-bell-mix-announcements: #ecd9a6;
+  --ch-bell-mix-tasks: #f0b9ab;
+  --ch-bell-mix-coachhelm: #f6f1e4;
+  --ch-bell-mix-pipeline: #cdc5f2;
+  --ch-bell-mix-profile_views: #d6d1c6;
+}
+html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+  --ch-bell-ground: #191d1a;
+  --ch-bell-card: #232825;
+  --ch-bell-well: #1b201d;
+  --ch-bell-line: rgb(255 255 255 / 0.09);
+  --ch-bell-ink: #f6f3ec;
+  --ch-bell-ink-2: #d6d1c6;
+  --ch-bell-ink-3: #b4afa4;
+  --ch-bell-accent: #a9e2bf;
+  --ch-bell-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 24px -10px rgb(0 0 0 / 0.5);
+  --ch-bell-shadow-hi: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 8px 18px rgb(0 0 0 / 0.35), 0 28px 48px -18px rgb(0 0 0 / 0.6);
+  --ch-bell-quiet-bg: #2a302c;
+  --ch-bell-brass-bg: rgb(227 194 124 / 0.16);
+  --ch-bell-brass-ink: #e3c27c;
+  --ch-bell-kept: #e3c27c;
+  --ch-bell-current: rgb(169 226 191 / 0.3);
+  --ch-bell-worse: #f0b9ab;
+  --ch-bell-chip-bg: #1d3a2a;
+  --ch-bell-chip-ink: #a9e2bf;
+  --ch-bell-chip-warn-bg: #3d321a;
+  --ch-bell-chip-warn-ink: #e3c27c;
+  --ch-bell-maybe: #e3c27c;
+  --ch-bell-scrim: rgb(0 0 0 / 0.5);
+  --ch-bell-k-messages-bg: #22344d;
+  --ch-bell-k-messages-ink: #b9d3f2;
+  --ch-bell-k-events-bg: #1d3a2a;
+  --ch-bell-k-events-ink: #a9e2bf;
+  --ch-bell-k-announcements-bg: #3d321a;
+  --ch-bell-k-announcements-ink: #e3c27c;
+  --ch-bell-k-tasks-bg: #45261f;
+  --ch-bell-k-tasks-ink: #f0b9ab;
+  --ch-bell-k-pipeline-bg: #2e2a45;
+  --ch-bell-k-pipeline-ink: #cdc5f2;
+  --ch-bell-k-profile_views-bg: #34312b;
+  --ch-bell-k-profile_views-ink: #d6d1c6;
+}
+
+/*
+ * Team Hub "Next up" (docs/clubhouse/team-hub): the redesign's own palette, from its
+ * prototype. Only .ch-hn reads these. Brass text is #644813 (7.9:1 on the card), not the prototype's #7a5a1c (5.9:1),
+ * which stays a fill (SPEC 1).
+ */
+[data-ui='clubhouse'] {
+  /* The trip countdown figure (SPEC 3.1): past the hero step, as the prototype draws it; the phone's is a step down. */
+  --ch-type-hn-count: 700 calc(64 * var(--ch-type-k))/calc(58 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-hn-count-phone: 700 calc(44 * var(--ch-type-k))/calc(42 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-hn-card: #fffdf8;
+  --ch-hn-line: rgb(28 25 18 / 0.09);
+  --ch-hn-hair: rgb(28 25 18 / 0.08);
+  --ch-hn-fill: rgb(28 25 18 / 0.05);
+  --ch-hn-shadow: 0 0 0 0.5px rgb(28 25 18 / 0.09), 0 1px 2px rgb(30 32 22 / 0.06), 0 8px 24px -12px rgb(30 40 26 / 0.1);
+  --ch-hn-ink: #16150f;
+  --ch-hn-ink-2: #3b3832;
+  --ch-hn-ink-3: #58544c;
+  --ch-hn-forest: #14512f;
+  /* Team Hub rings: an avatar's cut-out against the card or the forest band, a stacked avatar's wider cut, a well's edge. */
+  --ch-hn-cut-card: 0 0 0 2px var(--ch-hn-card);
+  --ch-hn-cut-forest: 0 0 0 2px var(--ch-hn-forest);
+  --ch-hn-cut-stack: 0 0 0 3px var(--ch-hn-card);
+  --ch-hn-edge: inset 0 0 0 1.5px var(--ch-hn-hair);
+  --ch-hn-forest-ink: #f6f1e4;
+  --ch-hn-forest-ink-2: #d7e6da;
+  --ch-hn-forest-ink-3: #cfe3d4;
+  --ch-hn-forest-line: rgb(255 255 255 / 0.18);
+  --ch-hn-forest-fill: rgb(255 255 255 / 0.12);
+  --ch-hn-forest-shadow: 0 1px 2px rgb(0 0 0 / 0.14), 0 18px 40px -22px rgb(10 50 28 / 0.6);
+  --ch-hn-countdown: #ecd9a6;
+  --ch-hn-accent: #14512f;
+  --ch-hn-brass: #644813;
+  --ch-hn-brass-bg: #f1e6c8;
+  --ch-hn-well: #e6efe7;
+  --ch-hn-well-ink: #14512f;
+  --ch-hn-warn: #8a2f12;
+  --ch-hn-warn-bg: #f7e5db;
+  --ch-hn-chip: #f1ede2;
+  /* The in-tab cascade (CH_HUB_NEXT in lib/motion.ts): the CSS copies. */
+  --ch-hn-rise-start: 60ms;
+  --ch-hn-rise-step: 40ms;
+}
+
+html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+  --ch-hn-card: #262b27;
+  --ch-hn-line: rgb(255 255 255 / 0.08);
+  --ch-hn-hair: rgb(255 255 255 / 0.08);
+  --ch-hn-fill: rgb(255 255 255 / 0.06);
+  --ch-hn-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.45);
+  --ch-hn-ink: #f3f0e7;
+  --ch-hn-ink-2: #d9d5ca;
+  --ch-hn-ink-3: #b9b5aa;
+  --ch-hn-forest: #1a5a39;
+  --ch-hn-accent: #8fd3a9;
+  --ch-hn-brass: #e3c27c;
+  --ch-hn-brass-bg: #3a3220;
+  --ch-hn-well: rgb(124 199 155 / 0.15);
+  --ch-hn-well-ink: #a9e2bf;
+  --ch-hn-warn: #f2ab90;
+  --ch-hn-warn-bg: rgb(242 171 144 / 0.13);
+  --ch-hn-chip: rgb(255 255 255 / 0.07);
+}
+
+/*
+ * Team stats "Strokes ledger" (docs/clubhouse/team-stats-ledger SPEC 5): a colour for each strokes gained leg. Identity
+ * only (dots, sparklines): never text, always beside the leg's name, so a leg is never told by colour alone. Each is at
+ * least 3:1 on the card (SPEC 6). Scoring has no leg colour: its marker is --ch-ink-500.
+ */
+[data-ui='clubhouse'] {
+  --ch-leg-tee: #2f5f9e;
+  --ch-leg-approach: #b8690c;
+  --ch-leg-short: #8a4a8f;
+  --ch-leg-putting: #17804c;
+}
+
+html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+  --ch-leg-tee: #5f8fd6;
+  --ch-leg-approach: #d0862a;
+  --ch-leg-short: #b375c0;
+  --ch-leg-putting: #3fa96e;
 }

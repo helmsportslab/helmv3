@@ -2,26 +2,18 @@
 
 import type { ReactNode } from 'react';
 import { useChPhone } from '../../lib/use-phone';
-import { DeskTop } from '../../shell/phone-chrome';
 import { LargeTitle, LargeTitleContext } from '../../ui/LargeTitle';
+import { PageHeader } from '../../ui/Header';
 
 /**
  * The one head of a CoachHelm view (SYS-5), so Team, Brief and Ask can't drift apart. On a phone: the large title, its scope line, then
- * the view switch. On a desk: the switch and scope in the glass top bar, beside the section's name, as the design draws them, and the
- * page opens straight on its content; the title stays for assistive tech (FID-TEAM-3).
+ * the view switch. On a desk: the page's own head, as every other desk page draws it (#2860, DESIGN_LANGUAGE.md:25): the 40 px title
+ * "CoachHelm" in the forest title ink, the scope as its one meta line, and the view switch, if any, as its action. The page used to
+ * open on its content with the title hidden, so the only visible name was the 14 px top-bar label.
  */
 export function CoachHelmHead({ title, context, scope, tabs }: { title: ReactNode; context?: ReactNode; scope?: ReactNode; tabs?: ReactNode }) {
   const phone = useChPhone();
-  if (!phone)
-    return (
-      <>
-        <h1 className="ch-sr-only">{title}</h1>
-        <DeskTop>
-          {tabs}
-          {(scope ?? context) && <span className="ch-chd__scope">{scope ?? context}</span>}
-        </DeskTop>
-      </>
-    );
+  if (!phone) return <PageHeader tight title="CoachHelm" meta={scope ?? context} toolbar={tabs} className="ch-chd is-desk" />;
   return (
     <header className="ch-chd is-phone">
       <div className="ch-chd__t">

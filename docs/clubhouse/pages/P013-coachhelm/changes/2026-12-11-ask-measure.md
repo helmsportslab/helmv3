@@ -5,7 +5,7 @@
 ```text
 Design package: none (existing quiet keys `.sb` and ruled rows `.chips`)
 PR/commit: agent/ask-measure
-Contract IDs: CTL-P013-308 (Good answer), CTL-P013-309 (Bad answer), CTL-P013-310 (a reason row)
+Contract IDs: CTL-P013-312 (Good answer), CTL-P013-313 (Bad answer), CTL-P013-314 (a reason row)
 Actions: rateAnswer (src/app/golf/actions/coachhelm-feedback.ts), new
 Data impact: writes golf_coachhelm_chat_feedback with the session client (RLS); reads the rater's own rows with the thread
 Held items: 20261211120000_coachhelm_ask_measure.sql (the feedback table and five ledger columns); until it is applied a rating is kept on screen only

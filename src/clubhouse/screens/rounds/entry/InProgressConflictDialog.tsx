@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { haptic } from '../../../lib/haptics';
 import { Modal } from '../../../ui/Modal';
 import { factsLine, failureLine } from './labels';
-import { DiscardConfirm, Opt, Opts, RoundFacts, useAgo, useErrorHaptic } from './parts';
+import { DiscardConfirm, Opt, Opts, RoundFacts, useAgo } from './parts';
 import { pluralWord } from '../../../lib/plural';
 
 /**
@@ -69,8 +69,8 @@ export function InProgressConflictDialog({
   /** One of the three actions is running (the legacy `conflictActionBusy`). Every row waits. */
   busy: boolean;
   /**
-   * Why the discard failed, in words, or null. It fires the error haptic once
-   * per new message, so clear it when Discard is tapped again.
+   * Why the discard failed, in words, or null. Shown silently: the failed
+   * write's own haptic already played. Clear it when Discard is tapped again.
    */
   error: string | null;
   /** Open the other round to continue it. */
@@ -85,7 +85,6 @@ export function InProgressConflictDialog({
   useEffect(() => {
     if (!open) setConfirming(false);
   }, [open]);
-  useErrorHaptic(error);
   const ago = useAgo(updatedAt, now);
   const scored = scoredHoles > 0 ? `${scoredHoles} scored ${pluralWord(scoredHoles, 'hole')}` : 'no scored holes yet';
   const where = course?.trim() ? `${course.trim()} on this date` : 'this course and date';

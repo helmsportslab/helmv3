@@ -564,7 +564,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_conversations" (
     "team_id" "uuid",
     "is_team_chat" boolean DEFAULT false,
     "title" "text",
-    "created_by" "uuid" NOT NULL,
+    "created_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"(),
     "is_team_channel" boolean DEFAULT false
@@ -893,7 +893,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_goals" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "player_id" "uuid" NOT NULL,
     "team_id" "uuid",
-    "created_by_user_id" "uuid" NOT NULL,
+    "created_by_user_id" "uuid",
     "creator_role" "text" NOT NULL,
     "coach_id_if_assigned" "uuid",
     "metric_id" "text" NOT NULL,
@@ -1711,7 +1711,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_qualifier_selections" (
     "selection_type" "text" NOT NULL,
     "coach_reasoning" "text",
     "selected_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "selected_by_user_id" "uuid" NOT NULL,
+    "selected_by_user_id" "uuid",
     CONSTRAINT "golf_qualifier_selections_type_check" CHECK (("selection_type" = ANY (ARRAY['top_score'::"text", 'coach_pick'::"text"])))
 );
 
@@ -2309,7 +2309,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_travel_expenses" (
     "vendor_name" "text",
     "expense_date" "date",
     "notes" "text",
-    "created_by" "uuid" NOT NULL,
+    "created_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "golf_travel_expenses_amount_check" CHECK (("amount" >= (0)::numeric))

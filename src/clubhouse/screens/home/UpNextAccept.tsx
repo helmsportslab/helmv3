@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { respondToEvent } from '@/app/golf/actions/calendar-events';
 import type { ChHomeEvent } from '../../data/home';
-import { haptic } from '../../lib/haptics';
 import { normalise, useAction, type ActionCopy, type ActionResult, type ServerResult } from '../../lib/use-action';
 import { Icon } from '../../ui/Icon';
 
@@ -75,10 +74,7 @@ export function AcceptEvent({ e, onAccepted, write = LIVE_ACCEPT }: {
         </span>
       ) : (
         // An explicit name: a sr-only span's leading space is dropped, so VoiceOver read "AcceptTeam dinner".
-        <button data-ctl="CTL-P002-078" type="button" className="ch-hm-accept" aria-label={`Accept ${e.title}`} disabled={save.pending} onClick={() => {
-          haptic('select');
-          void save.run();
-        }}>
+        <button data-ctl="CTL-P002-078" type="button" className="ch-hm-accept" aria-label={`Accept ${e.title}`} disabled={save.pending} onClick={() => void save.run()}>
           Accept
         </button>
       )}

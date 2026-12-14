@@ -1,21 +1,23 @@
 'use client';
 
 import { CH_PHONE_QUERY } from './phone-query';
+import { CH_SECTION_LINK } from './section-links';
 
 /**
  * NA-3 (owner pick, 3 Dec 2026; it reverses CH-1904 for a section switch): on the phone each section keeps its place,
- * as an iOS tab does. A tap on another section in the strip (`.ch-strip`) is noted here, as the tap happens, and the
+ * as an iOS tab does. A tap on another section in the section menu (a tile or row, `CH_SECTION_LINK`) is noted here, as
+ * the tap happens, and the
  * RouteFrame of the section it opens puts that section back where it was left (shell/RouteFrame.tsx), in its first
  * frame, with no scroll animation. Everything else is as it was: a drill-in opens at the top (CH-1904), Back and Forward
- * restore (chReturning), retapping the open section scrolls it to the top (CH-1907, SectionStrip), and the desk is
- * unchanged (its sidebar is not the strip, and this listens on a phone layout only).
+ * restore (chReturning), choosing the open section again scrolls it to the top (CH-1907, shell/SectionMenu.tsx), and the
+ * desk is unchanged (its sidebar is not the menu, and this listens on a phone layout only).
  *
  * A kept place goes stale when something changes the sections under it: a write that adds or removes a row
  * (invalidatePrefetchTabs, a round posted or discarded) or a team switch. Then the section opens at the top, so a new row
  * is never hidden above the fold. Places live for the tab's session only (RouteFrame's `scrolled` map).
  */
 
-/** How long a strip tap waits for its page to commit before it no longer counts (a stalled load is a fresh arrival). */
+/** How long a section tap waits for its page to commit before it no longer counts (a stalled load is a fresh arrival). */
 export const CH_SECTION_SWITCH_WINDOW_MS = 10_000;
 
 let pending: { to: string; at: number } | null = null;
@@ -23,9 +25,9 @@ let changedAt = 0;
 
 const bare = (path: string) => path.replace(/\/$/, '') || '/';
 
-/** Notes a strip tap to another section (a phone only). Exported for tests; the document listener below calls it. */
+/** Notes a section-menu tap to another section (a phone only). Exported for tests; the document listener below calls it. */
 export function noteSectionTap(a: HTMLAnchorElement, now: number = Date.now()): void {
-  if (!a.closest('.ch-strip')) return;
+  if (!a.closest(CH_SECTION_LINK)) return;
   if (!window.matchMedia?.(CH_PHONE_QUERY).matches) return;
   const url = new URL(a.href, location.href);
   if (url.origin !== location.origin) return;
@@ -35,7 +37,7 @@ export function noteSectionTap(a: HTMLAnchorElement, now: number = Date.now()): 
 }
 
 /**
- * Whether the page now arriving at `path` came by a strip tap: true once, for the frame that takes it, within the
+ * Whether the page now arriving at `path` came by a section-menu tap: true once, for the frame that takes it, within the
  * window. Any other arrival (a drill-in, a link, a Back) is false and drops a stale tap.
  */
 export function takeSectionSwitch(path: string, now: number = Date.now()): boolean {
@@ -66,5 +68,5 @@ function onClick(e: MouseEvent) {
   if (a) noteSectionTap(a);
 }
 
-// Capture, so the tap is known before the strip's own handler starts the navigation.
+// Capture, so the tap is known before the menu's own handler starts the navigation.
 if (typeof window !== 'undefined') document.addEventListener('click', onClick, true);

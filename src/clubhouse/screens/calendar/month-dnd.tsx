@@ -113,6 +113,8 @@ export function DndMonth({
 
   const start = ({ active: a }: DragStartEvent) => {
     const d = a.data.current as { e: ChCalEvent; ribbon: boolean };
+    // Picked up: `lift`. Each day crossed ticks (onDragOver); a drop on a new day snaps into it (`snap`).
+    haptic('lift');
     setActive(d);
     if (!d.ribbon || !grabDate.current) grabDate.current = d.e.date;
   };
@@ -124,6 +126,7 @@ export function DndMonth({
     const from = grabDate.current ?? d.e.date;
     grabDate.current = null;
     if (!target || target === from) return;
+    haptic('snap');
     const days = daysBetween(from, target);
     if (isBar(d.e)) onBarMove?.(d.e, moveSpan(barSpan(d.e), days));
     else if (d.e.start != null && d.e.end != null) onMove?.(d.e, { date: addDays(d.e.date, days), start: d.e.start, end: d.e.end }, 'move');

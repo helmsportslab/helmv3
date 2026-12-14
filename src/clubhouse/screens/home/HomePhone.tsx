@@ -1,11 +1,12 @@
 'use client';
 
-import { RotateCw, ArrowRight, ChartColumn, CalendarDays, CalendarPlus, ChevronRight, MessageSquare, Plus, Sun, TriangleAlert } from 'lucide-react';
+import { ArrowRight, ChartColumn, CalendarDays, CalendarPlus, ChevronRight, MessageSquare, Plus, Sun, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { ChCoachHome, ChHomeEvent, ChLatestRound } from '../../data/home';
 import { Button } from '../../ui/Button';
-import { CrhStateBlock } from '../../ui/CrhStateBlock';
+import { EMPTY_COPY, InlineNotice } from '../../ui/Notices';
+import { EmptyState } from '../../ui/States';
 import { useRefresh } from '../../lib/use-refresh';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
@@ -216,15 +217,7 @@ function NoEvents() {
           Up next
         </span>
       </span>
-      <div className="ch-hm-none">
-        <span className="ch-hm-none__ic">
-          <Icon icon={CalendarPlus} size={22} />
-        </span>
-        <span>
-          <h2>No events scheduled</h2>
-          <p>Practices, qualifiers and travel show up here with a countdown.</p>
-        </span>
-      </div>
+      <EmptyState kind="first-run" icon={CalendarPlus} heading title={EMPTY_COPY.noEvents('coming up')} body="Practices, qualifiers and travel show up here with a countdown." />
       {/* L-005: no "Add event" here; the page's New event, just under this card, is the one primary. */}
     </div>
   );
@@ -251,7 +244,7 @@ export function Today({ list, now, failed, quiet, canPlan = true, inline = false
     <div className="ch-hm-empty" data-ch-code="CH-2301">
       <Icon icon={Sun} size={18} />
       <span>
-        <b>Nothing scheduled</b>
+        <b>{EMPTY_COPY.noEvents('today')}</b>
         <span>{canPlan ? 'Players can still post rounds from the course.' : 'A good day to play a round.'}</span>
       </span>
       {canPlan && !quiet && (
@@ -390,11 +383,7 @@ export function CrhFailedCard({ id, title, href, link, code, what, body }: { id:
           </Link>
         )}
       </div>
-      <CrhStateBlock kind="failed" code={code} title={what} body={body}>
-        <Button data-ctl="CTL-P002-037" leftIcon={RotateCw} busy={refreshing} onClick={refresh}>
-          Try again
-        </Button>
-      </CrhStateBlock>
+      <InlineNotice code={code} title={what} body={body} onRetry={refresh} retrying={refreshing} />
     </section>
   );
 }

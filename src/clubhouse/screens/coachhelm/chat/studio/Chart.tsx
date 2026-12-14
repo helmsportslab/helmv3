@@ -116,7 +116,7 @@ function Row({ row, panel, mark, groups, quiet, lit, shared, target, unitWords }
           })}
         </span>
       </AskKey>
-      {row.href && <OpenKey data-ctl="CTL-P013-311" href={row.href} label={`Open ${row.label}’s stats`} />}
+      {row.href && <OpenKey data-ctl="CTL-P013-309" href={row.href} label={`Open ${row.label}’s stats`} />}
       {row.note && <p className="ch-aks-gc__note">{row.note}</p>}
     </li>
   );
@@ -295,7 +295,7 @@ export function Chart(p: StudioProps<'chart'>) {
                 <p className="ch-aks-gc__ptitle">
                   <span>{panel.title}</span>
                   {panel.reference && panel.rows && <small className="ch-num">{`Dashed: ${panel.reference.label} ${panel.reference.display}`}</small>}
-                  {panel.href && <OpenKey data-ctl="CTL-P013-312" href={panel.href} label={`Open ${panel.title}’s stats`} />}
+                  {panel.href && <OpenKey data-ctl="CTL-P013-310" href={panel.href} label={`Open ${panel.title}’s stats`} />}
                 </p>
               )}
               {panel.note && <p className="ch-aks-gc__note is-panel">{panel.note}</p>}

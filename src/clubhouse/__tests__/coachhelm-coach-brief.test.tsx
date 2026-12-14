@@ -88,7 +88,7 @@ describe('the coach Brief behind /intelligence (par-05): what it says', () => {
     expect(PREVIEW_COACH_BRIEF_THIN.working).toHaveLength(1);
     expect(PREVIEW_COACH_BRIEF.missing).toBeNull();
     expect(PREVIEW_COACH_BRIEF_PARTIAL.goals).toEqual([]);
-    expect(PREVIEW_COACH_BRIEF_PARTIAL.missing).toBe('Goals did not load. The rest of the brief is current; try again in a moment.');
+    expect(PREVIEW_COACH_BRIEF_PARTIAL.missing).toBe('Goals did not load. The rest of the brief is current; try again.');
     const failed = toChCoachBrief({
       brief: { team_id: 't', week_start: '2026-10-12', week_end: '2026-10-19', roster_total: 1, with_enough_rounds: 0, rounds_last_week: 0, items: [], counts: { new: 0, cleared: 0, contradicted: 0, out_of_date: 0 }, cleared: [], computed_at: '' },
       patterns: null,
@@ -99,7 +99,7 @@ describe('the coach Brief behind /intelligence (par-05): what it says', () => {
       standing: null,
       record: 'failed',
     });
-    expect(failed.missing).toBe('What players are working on and the track record did not load. The rest of the brief is current; try again in a moment.');
+    expect(failed.missing).toBe('What players are working on and the track record did not load. The rest of the brief is current; try again.');
   });
 
   it('CH-13998 an old /intelligence address lands on the board: the player it named, or Ask for a chat link', () => {
@@ -151,7 +151,7 @@ describe('loadCoachBrief', () => {
     const out = await loadCoachBrief({ coachId: 'c', teamId: 't' });
     expect(out.status).toBe('ready');
     if (out.status !== 'ready') return;
-    expect(out.data.missing).toBe('What players are working on and goals did not load. The rest of the brief is current; try again in a moment.');
+    expect(out.data.missing).toBe('What players are working on and goals did not load. The rest of the brief is current; try again.');
     expect(reads.record).toHaveBeenCalledTimes(1);
     expect(out.data.record?.href).toBe('/golf/dashboard/coachhelm?view=track-record');
 

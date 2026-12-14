@@ -546,7 +546,9 @@ Enter sends the email confirmation from New email and asks to join from the
 invite code field; every other card saves only with its Save button (82001).
 Segmented controls move with the arrow keys, sliders with the arrows, Page Up
 and Page Down, Home and End (the native range), and Esc closes a confirm. There
-are no shortcuts.
+are no shortcuts. On the desk, Preferences › This device has One-key shortcuts
+(#2874, WCAG 2.1.4), a switch, on by default, for the same device preference as
+the switch at the top of the Keyboard shortcuts sheet (P001 §20).
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |

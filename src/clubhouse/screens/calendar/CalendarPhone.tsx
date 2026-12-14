@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Ellipsis, Plus, Rss, TriangleAlert, X } from 'lucide-react';
+import { CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Ellipsis, Plus, CalendarSync, TriangleAlert, X } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ChCalendarData } from '../../data/calendar';
 import { Badge } from '../../ui/Badge';
@@ -35,6 +35,7 @@ import { myAnswer, useAnswerLandings } from './reply-landing';
 import { tallyKey, useAttendanceTallies, type ChAttendanceTally } from './attendance-tally';
 import { MonthGrid } from './month';
 import { plural, pluralWord } from '../../lib/plural';
+import { EMPTY_COPY } from '../../ui/Notices';
 
 /** The phone's three views (board: Day, Month, List); the desktop's week is the phone's Day. */
 export type ChCalPhoneView = 'day' | 'month' | 'list';
@@ -127,7 +128,7 @@ export function CalendarPhone({
       {coach ? (
         <PhoneTop start title="Calendar" action={<PhoneIconAction data-ctl="CTL-P006-018" icon={Plus} label="New event" onClick={() => onNew(anchor)} />} />
       ) : (
-        <PhoneTop title="Calendar" start action={<PhoneIconAction data-ctl="CTL-P006-019" icon={Rss} label="Add to calendar app" onClick={onSubscribe} />} />
+        <PhoneTop title="Calendar" start action={<PhoneIconAction data-ctl="CTL-P006-019" icon={CalendarSync} label="Add to calendar app" onClick={onSubscribe} />} />
       )}
       {/* The page's opening (the Ledger kit's PageIntro, as an h2: the bar holds the page's h1): the team's timezone engraved
           over the month and its year (L-069: month then year, as the desk reads), and the view switch beside it. */}
@@ -204,10 +205,37 @@ export function CalendarPhone({
             {/* CAL-2: a player's List (their home view) opens, quietly, with the events they still have to accept. */}
             {pv === 'list' && !coach && !data.rsvpError && <OwedReplies events={events} viewerId={viewerId} now={now} onOpen={onOpen} />}
             {pv === 'list' &&
-              // As the desktop's list: a range whose events are all past lists them, rather than saying there is nothing
-              // (calendar audit F22).
+              // As the desktop's list: a range whose events are all past lists them under a "Nothing coming up" card,
+              // rather than saying there is nothing (calendar audit F22) or showing only a button (#2854).
               (events.some((e) => e.date >= now.date) || events.length ? (
-                <AgendaView events={events} people={people} now={now} selId={selId} flagged={flagged} onSelect={(id) => onOpen(id, events.find((e) => e.id === id)?.date ?? anchor)} viewerId={viewerId} movedAway={data.movedAway} onOpenAt={onOpen} countReplies={countReplies} />
+                <AgendaView
+                  events={events}
+                  people={people}
+                  now={now}
+                  selId={selId}
+                  flagged={flagged}
+                  onSelect={(id) => onOpen(id, events.find((e) => e.id === id)?.date ?? anchor)}
+                  viewerId={viewerId}
+                  movedAway={data.movedAway}
+                  onOpenAt={onOpen}
+                  countReplies={countReplies}
+                  nothingAhead={
+                    <EmptyState
+                      kind="first-run"
+                            code="CH-6301"
+                      icon={CalendarDays}
+                      title="Nothing coming up"
+                      body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
+                      action={
+                        coach ? (
+                          <Button data-ctl="CTL-P006-180" variant="primary" leftIcon={Plus} onClick={() => onNew(now.date)}>
+                            New event
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                  }
+                />
               ) : (
                 <EmptyState code="CH-6301" icon={CalendarDays} title="Nothing on the calendar in this range" body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'} />
               ))}
@@ -548,7 +576,7 @@ function DayPage({
           compact
           code="CH-6308"
           icon={CalendarDays}
-          title="Nothing on this day"
+          title={EMPTY_COPY.noEvents('on this day')}
           body={coach ? 'Plan something for the team.' : 'Events your coach invites you to will show up here.'}
           action={
             coach && onNew ? (

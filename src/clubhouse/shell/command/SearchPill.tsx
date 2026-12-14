@@ -1,6 +1,8 @@
 'use client';
 
 import { Search } from 'lucide-react';
+import { useContext } from 'react';
+import { QcCtx } from '../quick-chat/qc-context';
 import { Icon } from '../../ui/Icon';
 import { Keys } from './Keys';
 import { openCommandPalette, useCommandDesktop } from './palette-open';
@@ -11,14 +13,16 @@ import { isApple, modKey } from './shortcuts';
  * palette (CommandLayer) the way Cmd or Ctrl K does. Desktop only, where the command layer runs: drawn once on the client,
  * so the chord is the platform's own (the Command key on a Mac) and the server never renders a key nothing would answer.
  */
-export function SearchPill() {
+export function SearchPill({ wide = false }: { wide?: boolean }) {
   const desktop = useCommandDesktop();
+  // It offers CoachHelm only where the palette's Ask row can (quick chat on: a coach with CoachHelm).
+  const asks = !!useContext(QcCtx)?.on;
   if (!desktop) return null;
   const apple = isApple(navigator);
   return (
     <button data-ctl="CTL-P001-042"
       type="button"
-      className="ch-topbar__search"
+      className={'ch-topbar__search' + (wide ? ' ch-topbar__search--wide' : '')}
       aria-haspopup="dialog"
       aria-keyshortcuts={apple ? 'Meta+K' : 'Control+K'}
       onClick={(e) => {
@@ -29,8 +33,15 @@ export function SearchPill() {
     >
       <Icon icon={Search} size={15} />
       {/* F-0011 (WCAG 2.5.3): named by the word it shows, Search, then what it searches; an aria-label left out the key caps beside it. */}
-      <span className="ch-topbar__search-t">Search</span>{' '}
-      <span className="ch-sr-only">Clubhouse</span>
+      {wide ? (
+        // The top bar package's field (docs/clubhouse/top-bar SPEC 1): it searches, and its palette asks CoachHelm too.
+        <span className="ch-topbar__search-t">{asks ? 'Search or ask CoachHelm' : 'Search'}</span>
+      ) : (
+        <>
+          <span className="ch-topbar__search-t">Search</span>{' '}
+          <span className="ch-sr-only">Clubhouse</span>
+        </>
+      )}
       <Keys keys={[modKey(apple), 'K']} />
     </button>
   );

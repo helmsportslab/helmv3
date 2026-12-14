@@ -215,4 +215,12 @@ describe('team hero · against par when every day has it (CH-01)', () => {
     expect(c.querySelector('.ch-shs-parline, .ch-shs-tbars__par, .ch-shs-tbar')).toBeNull();
     expect(c.querySelector('[role="img"]')!.getAttribute('aria-label')).toMatch(/^Team scoring average by round day, from 72\.0 to 73\.0\./);
   });
+
+  it('a one-round day is drawn hollow, and the key on screen says so, not only VoiceOver (iPhone pass, 12 Dec 2026)', () => {
+    const bars = render(<TeamFeatureChart days={[days[0]!, { ...days[1]!, n: 1 }, days[2]!]} />).container;
+    expect(bars.querySelector('.ch-shs-mean-key')!.textContent).toBe('Each bar is a round day, against par · hollow: one round that day');
+    cleanup();
+    const line = render(<TeamFeatureChart days={[days[0]!, { ...days[1]!, n: 1, toPar: null }, days[2]!]} />).container;
+    expect(line.querySelector('.ch-shs-mean-key')!.textContent).toBe('Lower scores sit higher · hollow: one round that day');
+  });
 });

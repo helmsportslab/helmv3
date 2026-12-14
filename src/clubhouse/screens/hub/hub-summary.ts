@@ -1,25 +1,12 @@
-import type { ChHubAnnouncement, ChHubDay, ChHubLedgerRow, ChHubRsvp, ChHubTask, ChHubTrip, ChRsvp, ChTeamHub } from '../../data/hub';
-import type { ChHubTab } from '../../lib/hub-tabs';
-import { plural, pluralWord } from '../../lib/plural';
+import type { ChHubAnnouncement, ChHubLedgerRow, ChHubRsvp, ChHubTask, ChHubTrip, ChRsvp, ChTeamHub } from '../../data/hub';
+import { plural } from '../../lib/plural';
 
 /**
- * What Team Hub says under its title (what the team owes, as figures), and the rules behind Home's widgets (the player's queue,
- * the week's first day, Waiting on's order).
+ * The rules behind Team Hub's Home cards and Tasks board (the player's queue, Waiting on's order, the task figures, where a
+ * trip stays).
  * Pure: everything is read from what the page already loaded, so the server render and the client agree, and a unit test
  * can pin the rules. Figures that are zero drop out; a figure whose read failed is left out, never shown as zero.
  */
-
-export interface StripItem {
-  key: 'replies' | 'acks' | 'tasks';
-  n: number;
-  /** The words after the figure: with it, a sentence ("3 replies due"), which is the figure's name to a screen reader. */
-  after: string;
-  /** The tab the figure opens. */
-  tab: ChHubTab;
-  /** Something is late: the figure takes the warning ink (never red; red is for errors). */
-  warn?: boolean;
-}
-
 
 export interface StripInput {
   role: ChTeamHub['role'];
@@ -32,42 +19,7 @@ export interface StripInput {
   isDone: (t: ChHubTask) => boolean;
 }
 
-/**
- * W20 (12 Nov): the figures under the title are what the team owes, at most three, never a sentence of five links. The
- * roster's size, the next trip (Home's trip card says it, large) and the roster's quiet (Waiting on's foot says it) are
- * gone. Tasks count the overdue ones when any are, as the Tasks tab's badge does, else the open ones. Replies are due
- * over the week strip's seven days, so they are "due", not "due this week".
- */
-export function hubStrip(i: StripInput): StripItem[] {
-  const coach = i.role === 'coach';
-  const out: StripItem[] = [];
-  const openTasks = i.tasks.filter((t) => !i.isDone(t));
-  const overdue = openTasks.filter((t) => t.status === 'overdue').length;
-  if (coach) {
-    const quiet = i.rsvps.reduce((n, r) => n + (r.counts?.none ?? 0), 0);
-    if (quiet > 0) out.push({ key: 'replies', n: quiet, after: ' not accepted', tab: 'home' });
-    const waiting = i.announcements.filter((a) => a.needAck && a.recipients > 0 && a.ackCount < a.recipients).length;
-    if (waiting > 0) out.push({ key: 'acks', n: waiting, after: ` ${pluralWord(waiting, 'post', 'posts')} unacknowledged`, tab: 'ann' });
-  } else {
-    const mine = (r: ChHubRsvp) => i.replies.get(r.eventId) ?? r.mine ?? 'pending';
-    const due = i.rsvps.filter((r) => mine(r) === 'pending').length;
-    if (due > 0) out.push({ key: 'replies', n: due, after: ' to accept', tab: 'home' });
-    const toAck = i.announcements.filter((a) => a.needAck && !i.isAcked(a)).length;
-    if (toAck > 0) out.push({ key: 'acks', n: toAck, after: ` ${pluralWord(toAck, 'post', 'posts')} to acknowledge`, tab: 'ann' });
-  }
-  if (overdue > 0) out.push({ key: 'tasks', n: overdue, after: ` ${pluralWord(overdue, 'task', 'tasks')} overdue`, tab: 'tasks', warn: true });
-  else if (openTasks.length > 0) out.push({ key: 'tasks', n: openTasks.length, after: ` ${pluralWord(openTasks.length, 'task', 'tasks')} open`, tab: 'tasks' });
-  return out;
-}
-
-/** The tab figures that ask for attention: posts awaiting acknowledgement and tasks late, for either role. */
-export function tabAttention(i: StripInput): Partial<Record<ChHubTab, number>> {
-  const strip = hubStrip(i);
-  const n = (key: string) => strip.find((s) => s.key === key)?.n ?? 0;
-  return { ann: n('acks'), tasks: i.tasks.filter((t) => !i.isDone(t) && t.status === 'overdue').length };
-}
-
-// ── Home's widgets ──────────────────────────────────────────────────────────
+// ── Home's cards ────────────────────────────────────────────────────────────
 
 /** What a player owes, as one list: the replies, posts and tasks the page loaded as open, soonest and latest first. */
 export type QueueItem = { kind: 'reply'; key: string; r: ChHubRsvp } | { kind: 'post'; key: string; a: ChHubAnnouncement } | { kind: 'task'; key: string; t: ChHubTask };
@@ -95,12 +47,6 @@ export function queueOf(
   const open = (q: QueueItem) =>
     q.kind === 'reply' ? (i.replies.get(q.r.eventId) ?? q.r.mine ?? 'pending') === 'pending' : q.kind === 'post' ? !i.isAcked(q.a) : !i.isDone(q.t);
   return { items, left: items.filter(open).length };
-}
-
-/** The week tile opens on the first day with something on it (today when today has), else today. */
-export function firstBusyDay(days: ChHubDay[]): number {
-  const i = days.findIndex((d) => d.events.length > 0 || d.trip);
-  return i < 0 ? 0 : i;
 }
 
 export type LedgerKey = 'owed' | 'name' | 'replies' | 'posts' | 'tasks' | 'late' | 'rounds';
@@ -176,13 +122,4 @@ export function tripStay(t: Pick<ChHubTrip, 'hotel' | 'departDate' | 'returnDate
   if (!t.departDate) return 'Hotel not set';
   const nights = t.returnDate && t.returnDate > t.departDate ? Math.round((Date.parse(`${t.returnDate}T12:00:00Z`) - Date.parse(`${t.departDate}T12:00:00Z`)) / 86_400_000) : 0;
   return nights > 0 ? `${plural(nights, 'night')}, hotel not set` : 'Same day';
-}
-
-/**
- * What a day of the week strip holds, for its name: "2 events", "on the road (Pinehurst)", both, or "nothing on". A trip day is never
- * "nothing on" (N13P-40: Next 7 days said "On the road" right above "Nothing on Fri 13").
- */
-export function dayHolds(d: Pick<ChHubDay, 'events' | 'trip'>): string {
-  const parts = [d.events.length ? plural(d.events.length, 'event') : null, d.trip ? `on the road (${d.trip})` : null].filter(Boolean);
-  return parts.length ? parts.join(', ') : 'nothing on';
 }

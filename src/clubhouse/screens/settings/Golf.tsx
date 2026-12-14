@@ -8,7 +8,7 @@ import { Modal } from '../../ui/Modal';
 import { golfDetailsProblem, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsWrites } from './model';
 import { SAVE_COPY, useMembership } from './hooks';
 import { LiveRoundsCard } from './LiveRounds';
-import { Card, Field, failedReads, ReadFailed, ReadsFailed, Row, useDraft, useReportDirty, useSaveAction, useWarnOnOpen } from './parts';
+import { Card, Field, failedReads, ReadFailed, ReadsFailed, Row, useDraft, useReportDirty, useSaveAction } from './parts';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 
 /** Golf profile's reads that failed, for its one section notice (shared with GolfPhone). */
@@ -59,7 +59,6 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
   const [code, setCode] = useState('');
   const [note, setNote] = useState('');
   const [leaving, setLeaving] = useState(false);
-  useWarnOnOpen(leaving);
   useReportDirty('join', code.trim() !== '');
   const { requests, leave, join, cancel } = useMembership(m, writes, {
     onLeft: () => setLeaving(false),

@@ -83,10 +83,8 @@ export function NewMessage({
       : to.length >= 1 && !needsTitle && !needsPlayer;
   const go = async () => {
     setTouched(true);
-    if (!canGo) {
-      haptic("warning");
-      return;
-    }
+    // A form refusing to send is silent (Article XX): the marked fields say it.
+    if (!canGo) return;
     setBusy(true);
     const ok = announce
       ? await api.createAnnouncement({

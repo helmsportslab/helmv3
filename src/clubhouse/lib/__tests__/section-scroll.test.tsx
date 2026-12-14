@@ -8,9 +8,9 @@ import { invalidatePrefetchTabs } from '../../shell/use-prefetch-tabs';
 import { __resetSectionScrollForTests, CH_SECTION_SWITCH_WINDOW_MS, takeSectionSwitch } from '../section-scroll';
 
 /**
- * NA-3 (owner pick, 3 Dec 2026): on the phone a section keeps its place when you switch away and back by the strip, as
+ * NA-3 (owner pick, 3 Dec 2026): on the phone a section keeps its place when you switch away and back by the section menu, as
  * an iOS tab does. A drill-in still opens at the top (CH-1904), a write that changes a section or a team switch drops
- * the kept place, and the desk (no strip) is unchanged.
+ * the kept place, and the desk (no menu) is unchanged.
  */
 let canvas: HTMLDivElement;
 let phone = true;
@@ -23,17 +23,18 @@ function scrollTo(top: number) {
   canvas.scrollTop = top;
   canvas.dispatchEvent(new Event('scroll'));
 }
-/** A tap on the strip's pill for `path`, as the finger lands (the listener reads it in the capture phase). */
-function stripTap(path: string) {
-  const strip = document.createElement('nav');
-  strip.className = 'ch-strip';
+/** A tap on the section menu's tile or row for `path`, as the finger lands (the listener reads it in the capture phase). */
+function menuTap(path: string) {
+  const list = document.createElement('nav');
+  list.className = 'ch-smenu-list';
   const a = document.createElement('a');
   a.href = path;
+  a.setAttribute('data-ch-section', '');
   a.addEventListener('click', (e) => e.preventDefault());
-  strip.appendChild(a);
-  document.body.appendChild(strip);
+  list.appendChild(a);
+  document.body.appendChild(list);
   a.click();
-  strip.remove();
+  list.remove();
 }
 
 beforeEach(() => {
@@ -52,19 +53,19 @@ beforeEach(() => {
   window.scrollTo = vi.fn() as typeof window.scrollTo;
 });
 
-describe('NA-3: a section keeps its place across a strip switch', () => {
-  it('back on a section by the strip, it is where it was left', () => {
+describe('NA-3: a section keeps its place across a section-menu switch', () => {
+  it('back on a section by the menu, it is where it was left', () => {
     const view = render(frame('/golf/dashboard/rounds'), { container: canvas });
     scrollTo(820);
-    stripTap('/golf/dashboard');
+    menuTap('/golf/dashboard');
     view.rerender(frame('/golf/dashboard'));
     expect(canvas.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' });
-    stripTap('/golf/dashboard/rounds');
+    menuTap('/golf/dashboard/rounds');
     view.rerender(frame('/golf/dashboard/rounds'));
     expect(canvas.scrollTo).toHaveBeenLastCalledWith({ top: 820, behavior: 'instant' });
   });
 
-  it('a drill-in (not the strip) still opens at the top (CH-1904)', () => {
+  it('a drill-in (not the menu) still opens at the top (CH-1904)', () => {
     const view = render(frame('/golf/dashboard/rounds'), { container: canvas });
     scrollTo(500);
     view.rerender(frame('/golf/dashboard/rounds/r1'));
@@ -75,13 +76,13 @@ describe('NA-3: a section keeps its place across a strip switch', () => {
   it('a write that changes a section (a round posted or discarded) makes it open at the top', () => {
     const view = render(frame('/golf/dashboard/rounds'), { container: canvas });
     scrollTo(640);
-    stripTap('/golf/dashboard');
+    menuTap('/golf/dashboard');
     view.rerender(frame('/golf/dashboard'));
     vi.useFakeTimers();
     vi.setSystemTime(Date.now() + 1000);
     invalidatePrefetchTabs();
     vi.setSystemTime(Date.now() + 1000);
-    stripTap('/golf/dashboard/rounds');
+    menuTap('/golf/dashboard/rounds');
     view.rerender(frame('/golf/dashboard/rounds'));
     vi.useRealTimers();
     expect(canvas.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' });
@@ -95,9 +96,9 @@ describe('NA-3: a section keeps its place across a strip switch', () => {
     view.rerender(frame('/golf/dashboard/rounds', 't2'));
     vi.setSystemTime(Date.now() + 1000);
     view.rerender(frame('/golf/dashboard/rounds', 't1'));
-    stripTap('/golf/dashboard');
+    menuTap('/golf/dashboard');
     view.rerender(frame('/golf/dashboard', 't1'));
-    stripTap('/golf/dashboard/rounds');
+    menuTap('/golf/dashboard/rounds');
     view.rerender(frame('/golf/dashboard/rounds', 't1'));
     vi.useRealTimers();
     expect(canvas.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' });
@@ -107,19 +108,19 @@ describe('NA-3: a section keeps its place across a strip switch', () => {
     phone = false;
     const view = render(frame('/golf/dashboard/rounds'), { container: canvas });
     scrollTo(820);
-    stripTap('/golf/dashboard');
+    menuTap('/golf/dashboard');
     view.rerender(frame('/golf/dashboard'));
-    stripTap('/golf/dashboard/rounds');
+    menuTap('/golf/dashboard/rounds');
     view.rerender(frame('/golf/dashboard/rounds'));
     expect(canvas.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' });
   });
 
   it('a tap counts once, and only for the page it opened, within its window', () => {
-    stripTap('/golf/dashboard/stats');
+    menuTap('/golf/dashboard/stats');
     expect(takeSectionSwitch('/golf/dashboard/rounds')).toBe(false);
-    stripTap('/golf/dashboard/stats');
+    menuTap('/golf/dashboard/stats');
     expect(takeSectionSwitch('/golf/dashboard/stats', Date.now() + CH_SECTION_SWITCH_WINDOW_MS + 1)).toBe(false);
-    stripTap('/golf/dashboard/stats');
+    menuTap('/golf/dashboard/stats');
     expect(takeSectionSwitch('/golf/dashboard/stats')).toBe(true);
     expect(takeSectionSwitch('/golf/dashboard/stats')).toBe(false);
   });

@@ -21,6 +21,7 @@ import { nudgeDraft } from './nudge-draft';
 import { eventHref } from './event-links';
 import { firstName } from '../../lib/names';
 import { plural } from '../../lib/plural';
+import { EMPTY_COPY } from '../../ui/Notices';
 
 /** What the dots under a day say to a screen reader. */
 export function dayLabel(count: number, competition: boolean): string {
@@ -100,7 +101,7 @@ export function Week({ week, between, covered = false, events }: { week: ChCoach
           <div className="ch-h-agenda">
             <div className="ch-h-agenda__label">Today</div>
             {todayRows.length === 0 && (
-              <EmptyState code="CH-2301" compact icon={CalendarDays} title="Nothing on the calendar today." />
+              <EmptyState code="CH-2301" compact icon={CalendarDays} title={EMPTY_COPY.noEvents('today')} />
             )}
             {todayRows.map((r) => {
               const e = nextOf(r.id);

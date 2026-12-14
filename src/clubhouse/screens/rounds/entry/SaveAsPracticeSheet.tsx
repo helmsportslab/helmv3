@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { haptic } from '../../../lib/haptics';
 import { Modal } from '../../../ui/Modal';
 import { failureLine } from './labels';
-import { DiscardConfirm, Opt, Opts, useErrorHaptic } from './parts';
+import { DiscardConfirm, Opt, Opts } from './parts';
 
 /** What the sheet says when the submit refused without a sentence of its own. */
 export const QUALIFIER_CLOSED_REASON = 'This qualifier has already been completed. Rounds can no longer be submitted.';
@@ -63,9 +63,9 @@ export function SaveAsPracticeSheet({
   /** Which write is running, or null. */
   pending: 'practice' | 'save' | 'discard' | null;
   /**
-   * Why changing the round to practice failed, in words, or null. It fires
-   * the error haptic once per new message, so clear it when the row is
-   * tapped again.
+   * Why changing the round to practice failed, in words, or null. Shown
+   * silently: the failed write's own haptic already played. Clear it when the
+   * row is tapped again.
    */
   error: string | null;
   onSaveAsPractice: () => void;
@@ -78,7 +78,6 @@ export function SaveAsPracticeSheet({
   useEffect(() => {
     if (!open) setConfirming(false);
   }, [open]);
-  useErrorHaptic(error);
   const busy = pending !== null;
 
   return (
@@ -93,7 +92,7 @@ export function SaveAsPracticeSheet({
     >
       {error && !confirming && (
         <p className="ch-rt-error" role="alert" data-ch-code="CH-11012">
-          {failureLine('Couldn’t change this round to practice.', error, 'Your round is still saved. Try again in a moment.')}
+          {failureLine('Couldn’t change this round to practice.', error, 'Your round is still saved. Try again.')}
         </p>
       )}
       {confirming && onDiscard ? (

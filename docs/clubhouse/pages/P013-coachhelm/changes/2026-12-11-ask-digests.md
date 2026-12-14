@@ -7,7 +7,7 @@ Design package: CoachHelm Ask digests
   (owner, 11 Dec 2026: "answers that come to you")
 PR/commit: agent/ask-digest
 Contract IDs: none
-Actions: CTL-P013-308 (a digest line: fills the message box)
+Actions: CTL-P013-311 (a digest line: fills the message box)
 Data impact: new table golf_coachhelm_ask_digests (held migration
   20261211150000); nothing reads it until it is applied
 Held items: 20261211150000_golf_coachhelm_ask_digests.sql (HELD.md)

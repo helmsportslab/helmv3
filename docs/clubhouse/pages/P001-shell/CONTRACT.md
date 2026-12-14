@@ -111,7 +111,6 @@ Each page's own first-run and filtered empties are in its contract.
 | --- | --- | --- | --- |
 | 10401 | CH-1301 | `A_PAGE_THAT_HASNT_BEEN_REBUILT_IN` | A page that hasn't been rebuilt in Clubhouse |
 | 10402 | CH-1302 | `THE_BELL_HAS_NOTHING` | The bell has nothing |
-| 10403 | CH-1303 | `THE_BELLS_FILTER_HAS_NOTHING` | The bell's filter has nothing |
 | 10405 | CH-1305 | `A_COACH_WITH_ONE_TEAM_A_COACH` | A coach with one team, a coach who cannot switch (an assistant on several teams), or a player |
 | 10406 | CH-1306 | `A_DASHBOARD_URL_THAT_MATCHES_NOTHING_OR` | A dashboard URL that matches nothing, or an id that answered with no row (a deleted round, player, plan or drill, or a malformed id), inside the Clubhouse shell |
 | 10407 | CH-1307 | `MORE_UNREAD_THAN_THE_BELL_LISTS` | More unread than the bell lists |
@@ -409,7 +408,7 @@ sheet (11901, D-66; the strip replaced the tab bar and the More sheet's rows on
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
-| 11901 | — | `PHONE_CHROME` | On a phone the sidebar gives way to the section strip: the role's first sections (coach Home, CoachHelm, Calendar, Stats; player Home, CoachHelm, Rounds, Team Hub), then the rest in sidebar order, then Settings, each only once its screen is rebuilt for the role. There is no bottom tab bar. |
+| 11901 | — | `PHONE_CHROME` | On a phone the sidebar gives way to the section menu (docs/clubhouse/section-menu): the top bar's menu button opens the role's four tiles, then the rest as rows, then Account. There is no bottom tab bar. |
 
 ## 20 — Keyboard / input
 
@@ -420,6 +419,18 @@ back link would (12001); a Back that iOS already animated itself pops once, with
 no second slide or crossfade (12003). Tapping the tab already open pops back to
 its root, then scrolls it to the top, silently (12002). Esc closes the More
 sheet and the bell (11802, 11805).
+
+One-key shortcuts (G then a letter, `/`, `?`, and a page's own letters: Home N,
+Calendar N and T, Live R, a CoachHelm read's J and K) can be turned off on the
+device (WCAG 2.1.4, #2874): a switch at the top of the Keyboard shortcuts sheet
+and a row in Settings › Preferences › This device, one preference
+(`shell/command/one-key.ts`). Off, no bare letter or symbol does anything; the
+shortcuts with Cmd or Ctrl and Esc keep working, as does J and K on a focused
+list row (`lib/roving.ts`). Every page letter goes through `usePageKeys`
+(`shell/command/page-keys.ts`): one guard (not in a field, a dialog, menu or
+list, nor with a modal open) and the command layer's desk gate
+(`CH_COMMAND_DESKTOP`), so no page letter fires where the sheet that lists it
+cannot open.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |

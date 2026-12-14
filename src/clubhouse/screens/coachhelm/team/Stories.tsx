@@ -1,5 +1,6 @@
 'use client';
 
+import { FAILURE_COPY } from '../../../ui/Notices';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
@@ -347,7 +348,7 @@ export function StoriesCard({
         <div className="ch">
           <h4>This week</h4>
         </div>
-        <Notice title="Couldn’t load what’s new" body="The weekly brief didn’t load. Everything below is current." onRetry={onRetry} />
+        <Notice title="The weekly brief didn’t load" body={FAILURE_COPY.shown} onRetry={onRetry} />
       </section>
     );
   if (!all.length) return null;

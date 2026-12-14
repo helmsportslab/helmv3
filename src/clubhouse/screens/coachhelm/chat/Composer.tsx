@@ -68,7 +68,7 @@ export function useRefuseOffline(): () => boolean {
   const toast = useToast();
   return useCallback(() => {
     if (!isOffline()) return false;
-    haptic('error');
+    haptic('warning');
     toast({ tone: 'error', title: 'Couldn’t send: you’re offline', body: 'Reconnect, then try again. Nothing was sent.', code: 'CH-1903' });
     return true;
   }, [toast]);

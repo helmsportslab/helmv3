@@ -53,11 +53,12 @@ and the ownership map in `docs/clubhouse/UI_OWNERSHIP.md`.
 
 ## Elevation & Depth
 
-`design/handoff/depth.css` is the visual reference. Runtime sheet, well, raised
-control and bubble tokens implement lit faces, contact shadows and restrained
-ambient depth. The owner’s October 2 revision removes decorative green rails
-and outline rings from cards and quoted replies. Raised cards use soft contact
-and ambient shadows, with lit faces, so their depth remains visible at rest.
+`design/refresh/DESIGN_LANGUAGE.md` §4 owns depth and wins over
+`design/handoff/depth.css`, which is history. Four named elevations (flat,
+card, raised, overlay) are the only depth: a hairline ring, a contact shadow
+and one ambient fall, with no lit inset rim. Green controls keep their inset
+highlight as part of the control. The owner’s October 2 revision removes
+decorative green rails and outline rings from cards and quoted replies.
 Focus outlines and meaningful chart markings remain. Static cards remain readable immediately; motion does not hide
 them. Routine page changes crossfade together, while the auth course has its
 own documented choreography and reduced-motion path.

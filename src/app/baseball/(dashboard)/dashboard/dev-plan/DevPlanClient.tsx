@@ -460,7 +460,7 @@ export default function DevPlanClient() {
         <Reveal>
           <SectionMasthead eyebrow="THE PASSPORT · DEVELOPMENT PLAN" title="My Development Plan" ink="team">
             <p className="max-w-prose font-annual text-body-lg leading-relaxed text-text-secondary">
-              {plan ? `Assigned by ${plan.coach?.full_name || 'Your Coach'}` : 'Track your progress and complete goals set by your coach.'}
+              {plan ? `Assigned by ${plan.coach?.full_name || (plan.coach_id ? 'Your Coach' : 'a former coach')}` : 'Track your progress and complete goals set by your coach.'}
             </p>
           </SectionMasthead>
         </Reveal>

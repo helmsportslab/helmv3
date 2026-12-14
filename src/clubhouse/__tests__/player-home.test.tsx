@@ -1,7 +1,7 @@
 import { LazyMotion, domAnimation } from 'motion/react';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 /**
  * Player Home: the player's numbered states in docs/clubhouse/catalog/home.md, found by their number,
@@ -30,6 +30,7 @@ import { chReport, chTrail } from '../lib/track';
 import { PhoneChromeProvider } from '../shell/phone-chrome';
 import { ToastProvider } from '../ui/Toast';
 import './dialog-polyfill';
+import { asCommandDesk } from './command-desk';
 import { PREVIEW_HOME_NOW } from '../preview/fixtures';
 import { PREVIEW_PLAYER_HOME, PREVIEW_PLAYER_HOME_EMPTY, PREVIEW_PLAYER_HOME_FAILED } from '../preview/fixtures-player-home';
 import { crashReported } from './_crash-report';
@@ -172,7 +173,24 @@ describe('Player Home · desktop (Player - Home.html)', () => {
     expect(isPlayerFirstRun({ ...PREVIEW_PLAYER_HOME_EMPTY, hasRounds: false, afterError: true })).toBe(false);
     expect(isPlayerFirstRun({ ...PREVIEW_PLAYER_HOME_EMPTY, hasRounds: false, asks: null, asksError: true })).toBe(false);
     expect(isPlayerFirstRun({ ...PREVIEW_PLAYER_HOME_EMPTY, hasRounds: false, changesError: true })).toBe(false);
+    // The coach waiting on the player is not "new": the loaded page draws the asks the welcome would hide.
+    expect(isPlayerFirstRun({ ...PREVIEW_PLAYER_HOME_EMPTY, hasRounds: false, asks: { rsvps: 0, acks: 2, tasksDue: 0 } })).toBe(false);
+    expect(isPlayerFirstRun({ ...PREVIEW_PLAYER_HOME_EMPTY, hasRounds: false, asks: { rsvps: 0, acks: 0, tasksDue: 0 } })).toBe(true);
     show({ ...PREVIEW_PLAYER_HOME_EMPTY, hasRounds: false });
+    expect(code('CH-2312')!.textContent).toMatch(/Welcome to the team/);
+  });
+
+  // Player audit 13 Dec 2026: Messages asked "2 need your acknowledgement" while Home drew only the first-run welcome,
+  // which has no "From your coach" row: a player the coach is waiting on gets the page that lists it, the welcome beside it.
+  it('CH-2312 a new player the coach is waiting on gets "From your coach" with the welcome, never the bare first-run page', () => {
+    const owing: ChPlayerHome = { ...PREVIEW_PLAYER_HOME_EMPTY, hasRounds: false, asks: { rsvps: 0, acks: 2, tasksDue: 0 } };
+    expect(isPlayerFirstRun({ ...owing, asks: { rsvps: 0, acks: 0, tasksDue: 0 } })).toBe(true);
+    expect(isPlayerFirstRun(owing)).toBe(false);
+    expect(isPlayerFirstRun({ ...owing, asks: { rsvps: 1, acks: 0, tasksDue: 0 } })).toBe(false);
+    expect(isPlayerFirstRun({ ...owing, asks: { rsvps: 0, acks: 0, tasksDue: 1 } })).toBe(false);
+    show(owing);
+    expect(document.querySelector('.ch-h-main--first')).toBeNull();
+    expect(screen.getByText(/2 to acknowledge/)).toBeTruthy();
     expect(code('CH-2312')!.textContent).toMatch(/Welcome to the team/);
   });
 
@@ -210,7 +228,7 @@ describe('Player Home · phone (Player - Home - Mobile.html)', () => {
     show(home({ next: null, today: [], after }));
     expect(code('CH-2309')).toBeNull();
     const card = code('CH-2316') as HTMLElement;
-    expect(card.textContent).toContain('Nothing else this week');
+    expect(card.textContent).toContain('No events left this week');
     expect(card.textContent).toContain('Next: Range session, Tue 20 Oct, 4:00 PM');
     expect(card.closest('a')!.getAttribute('href')).toBe('/golf/dashboard/calendar?date=2026-10-20&event=range');
     expect(screen.queryByRole('link', { name: /Add event/ })).toBeNull();
@@ -443,6 +461,8 @@ describe('Player Home · the page’s own contracts (desktop)', () => {
   });
 
   it('20806 Player Home draws none of the coach’s controls or figures, and N does nothing', async () => {
+    // On a desk, where a page's N would listen (#2874).
+    onTestFinished(asCommandDesk());
     const user = userEvent.setup();
     show();
     for (const name of [/Message team/, /New event/, 'Plan', 'Add event', 'Full roster', 'Player stats']) expect(screen.queryByRole('link', { name })).toBeNull();
@@ -497,11 +517,11 @@ describe('Player Home · the phone, the page’s own contracts', () => {
     expect(code('CH-2309')).not.toBeNull();
   });
 
-  it('21703 on the phone, Message coach gives the light tap', async () => {
+  it('21703 on the phone, Message coach is a link and is silent (Article XX)', async () => {
     const user = userEvent.setup();
     show();
     await user.click(screen.getByRole('link', { name: 'Message coach' }));
-    expect(hapticSpy.mock.calls).toEqual([['press']]);
+    expect(hapticSpy.mock.calls).toEqual([]);
   });
 });
 
@@ -612,6 +632,8 @@ describe('Player Home · what the loader reads, on the redesign', () => {
       golf_players: { data: { handicap_index: 2.1, handicap: null } },
       golf_teams: { data: { gender: 'men', created_by: 'c1', organization_id: 'o1' } },
       golf_coaches: { data: [{ id: 'c1', user_id: 'u1' }] },
+      // One post asking for an acknowledgement, so the player's own acknowledgements are read too.
+      golf_announcements: { data: [{ id: 'a1', title: 'Waiver', requires_acknowledgement: true, is_test: false }] },
     };
     // Any table not listed still answers (empty) and is written down, so a new read cannot slip by.
     tables.current = new Proxy({} as import('./supabase-fake').ChFakeTables, {
@@ -623,18 +645,19 @@ describe('Player Home · what the loader reads, on the redesign', () => {
     await loadPlayerHome(player);
     const read = [...new Set(seen.map((s) => s.table))].sort();
     // golf_shots: which of their own rounds were shot-tracked, for the one strokes gained estimate policy (S2, stats audit 2026-12-02).
-    // rpc:get_player_hub_announcements: the Asks count's posts, on Home's own client; the function itself only answers a
-    // player about their own team (it checks auth.uid()), so it is the same scope as before, one sign-in check fewer.
-    expect(read).toEqual(['golf_coaches', 'golf_event_attendance', 'golf_events', 'golf_holes', 'golf_pga_standards', 'golf_players', 'golf_rounds', 'golf_shots', 'golf_task_assignments', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries', 'rpc:get_player_hub_announcements', 'rpc:get_player_hub_events'].sort());
+    // golf_announcements and golf_announcement_acknowledgements: the Asks count's posts (owed-acks.ts), on Home's own client;
+    // RLS shows a player only the posts addressed to them and only their own acknowledgements.
+    expect(read).toEqual(['golf_announcement_acknowledgements', 'golf_announcements', 'golf_coaches', 'golf_event_attendance', 'golf_events', 'golf_holes', 'golf_pga_standards', 'golf_players', 'golf_rounds', 'golf_shots', 'golf_task_assignments', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries', 'rpc:get_player_hub_events'].sort());
     expect(read).not.toContain('golf_team_members');
     const filtersOf = (table: string) => seen.filter((s) => s.table === table).flatMap((s) => s.filters);
     // Their own replies and their own tasks: never a teammate's.
-    for (const table of ['golf_event_attendance', 'golf_task_assignments']) {
+    for (const table of ['golf_event_attendance', 'golf_task_assignments', 'golf_announcement_acknowledgements']) {
       for (const r of seen.filter((s) => s.table === table)) expect(r.filters).toContainEqual(['eq', ['player_id', 'p1']]);
     }
     expect(filtersOf('golf_rounds')).toContainEqual(['in', ['player_id', ['p1']]]);
     expect(filtersOf('golf_players')).toContainEqual(['eq', ['id', 'p1']]);
-    expect(filtersOf('rpc:get_player_hub_announcements')).toContainEqual(['args', [{ p_team_id: player.teamId, p_player_id: 'p1' }]]);
+    expect(filtersOf('golf_announcements')).toContainEqual(['eq', ['team_id', player.teamId]]);
+    expect(filtersOf('golf_announcements')).toContainEqual(['eq', ['is_test', false]]);
     // The team's trips (F-0001), as Team Hub shows every member: this team's, never a test trip.
     expect(filtersOf('golf_travel_itineraries')).toContainEqual(['eq', ['team_id', player.teamId]]);
     expect(filtersOf('golf_travel_itineraries')).toContainEqual(['eq', ['is_test', false]]);

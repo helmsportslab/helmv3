@@ -494,7 +494,7 @@ ALTER TABLE ONLY "public"."approach_miss_details"
     ADD CONSTRAINT "approach_miss_details_shot_id_fkey" FOREIGN KEY ("shot_id") REFERENCES "public"."golf_shots"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_academic_exclusions"
-    ADD CONSTRAINT "golf_academic_exclusions_excluded_by_fkey" FOREIGN KEY ("excluded_by") REFERENCES "public"."golf_coaches"("id");
+    ADD CONSTRAINT "golf_academic_exclusions_excluded_by_fkey" FOREIGN KEY ("excluded_by") REFERENCES "public"."golf_coaches"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."golf_academic_exclusions"
     ADD CONSTRAINT "golf_academic_exclusions_player_id_fkey" FOREIGN KEY ("player_id") REFERENCES "public"."golf_players"("id") ON DELETE CASCADE;
@@ -524,7 +524,7 @@ ALTER TABLE ONLY "public"."golf_announcement_tasks"
     ADD CONSTRAINT "golf_announcement_tasks_task_id_fkey" FOREIGN KEY ("task_id") REFERENCES "public"."golf_tasks"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_announcements"
-    ADD CONSTRAINT "golf_announcements_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."golf_coaches"("id");
+    ADD CONSTRAINT "golf_announcements_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."golf_coaches"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."golf_announcements"
     ADD CONSTRAINT "golf_announcements_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."golf_teams"("id") ON DELETE CASCADE;
@@ -651,7 +651,7 @@ ALTER TABLE ONLY "public"."golf_conversation_read_marks"
     ADD CONSTRAINT "golf_conversation_read_marks_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_conversations"
-    ADD CONSTRAINT "golf_conversations_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE CASCADE;
+    ADD CONSTRAINT "golf_conversations_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."golf_conversations"
     ADD CONSTRAINT "golf_conversations_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."golf_teams"("id") ON DELETE SET NULL;
@@ -768,22 +768,22 @@ ALTER TABLE ONLY "public"."golf_goal_suggestions"
     ADD CONSTRAINT "golf_goal_suggestions_metric_id_fkey" FOREIGN KEY ("metric_id") REFERENCES "public"."golf_metrics"("metric_id");
 
 ALTER TABLE ONLY "public"."golf_goal_suggestions"
-    ADD CONSTRAINT "golf_goal_suggestions_origin_insight_id_fkey" FOREIGN KEY ("origin_insight_id") REFERENCES "public"."golf_coach_insights"("id");
+    ADD CONSTRAINT "golf_goal_suggestions_origin_insight_id_fkey" FOREIGN KEY ("origin_insight_id") REFERENCES "public"."golf_coach_insights"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."golf_goal_suggestions"
     ADD CONSTRAINT "golf_goal_suggestions_player_id_fkey" FOREIGN KEY ("player_id") REFERENCES "public"."golf_players"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_goals"
-    ADD CONSTRAINT "golf_goals_coach_id_if_assigned_fkey" FOREIGN KEY ("coach_id_if_assigned") REFERENCES "public"."golf_coaches"("id");
+    ADD CONSTRAINT "golf_goals_coach_id_if_assigned_fkey" FOREIGN KEY ("coach_id_if_assigned") REFERENCES "public"."golf_coaches"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."golf_goals"
-    ADD CONSTRAINT "golf_goals_created_by_user_id_fkey" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id");
+    ADD CONSTRAINT "golf_goals_created_by_user_id_fkey" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."golf_goals"
     ADD CONSTRAINT "golf_goals_metric_id_fkey" FOREIGN KEY ("metric_id") REFERENCES "public"."golf_metrics"("metric_id");
 
 ALTER TABLE ONLY "public"."golf_goals"
-    ADD CONSTRAINT "golf_goals_origin_insight_id_fkey" FOREIGN KEY ("origin_insight_id") REFERENCES "public"."golf_coach_insights"("id");
+    ADD CONSTRAINT "golf_goals_origin_insight_id_fkey" FOREIGN KEY ("origin_insight_id") REFERENCES "public"."golf_coach_insights"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."golf_goals"
     ADD CONSTRAINT "golf_goals_player_id_fkey" FOREIGN KEY ("player_id") REFERENCES "public"."golf_players"("id") ON DELETE CASCADE;
@@ -981,7 +981,7 @@ ALTER TABLE ONLY "public"."golf_qualifier_selections"
     ADD CONSTRAINT "golf_qualifier_selections_qualifier_id_fkey" FOREIGN KEY ("qualifier_id") REFERENCES "public"."golf_qualifiers"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_qualifier_selections"
-    ADD CONSTRAINT "golf_qualifier_selections_selected_by_user_id_fkey" FOREIGN KEY ("selected_by_user_id") REFERENCES "public"."users"("id");
+    ADD CONSTRAINT "golf_qualifier_selections_selected_by_user_id_fkey" FOREIGN KEY ("selected_by_user_id") REFERENCES "public"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."golf_qualifiers"
     ADD CONSTRAINT "golf_qualifiers_course_id_fkey" FOREIGN KEY ("course_id") REFERENCES "public"."golf_courses"("id") ON DELETE SET NULL;
@@ -1107,7 +1107,7 @@ ALTER TABLE ONLY "public"."golf_task_reminders"
     ADD CONSTRAINT "golf_task_reminders_task_id_fkey" FOREIGN KEY ("task_id") REFERENCES "public"."golf_tasks"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_task_templates"
-    ADD CONSTRAINT "golf_task_templates_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id");
+    ADD CONSTRAINT "golf_task_templates_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."golf_task_templates"
     ADD CONSTRAINT "golf_task_templates_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."golf_teams"("id") ON DELETE CASCADE;
@@ -1131,7 +1131,7 @@ ALTER TABLE ONLY "public"."golf_team_coach_staff"
     ADD CONSTRAINT "golf_team_coach_staff_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."golf_teams"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_team_coachhelm_settings"
-    ADD CONSTRAINT "golf_team_coachhelm_settings_disabled_by_fkey" FOREIGN KEY ("disabled_by") REFERENCES "public"."users"("id");
+    ADD CONSTRAINT "golf_team_coachhelm_settings_disabled_by_fkey" FOREIGN KEY ("disabled_by") REFERENCES "public"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."golf_team_coachhelm_settings"
     ADD CONSTRAINT "golf_team_coachhelm_settings_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."golf_teams"("id") ON DELETE CASCADE;
@@ -1179,7 +1179,7 @@ ALTER TABLE ONLY "public"."golf_travel_budgets"
     ADD CONSTRAINT "golf_travel_budgets_itinerary_id_fkey" FOREIGN KEY ("itinerary_id") REFERENCES "public"."golf_travel_itineraries"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_travel_expenses"
-    ADD CONSTRAINT "golf_travel_expenses_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id");
+    ADD CONSTRAINT "golf_travel_expenses_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."golf_travel_expenses"
     ADD CONSTRAINT "golf_travel_expenses_itinerary_id_fkey" FOREIGN KEY ("itinerary_id") REFERENCES "public"."golf_travel_itineraries"("id") ON DELETE CASCADE;
@@ -1188,7 +1188,7 @@ ALTER TABLE ONLY "public"."golf_travel_expenses"
     ADD CONSTRAINT "golf_travel_expenses_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."golf_teams"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_travel_itineraries"
-    ADD CONSTRAINT "golf_travel_itineraries_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."golf_coaches"("id");
+    ADD CONSTRAINT "golf_travel_itineraries_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."golf_coaches"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."golf_travel_itineraries"
     ADD CONSTRAINT "golf_travel_itineraries_event_id_fkey" FOREIGN KEY ("event_id") REFERENCES "public"."golf_events"("id") ON DELETE SET NULL;

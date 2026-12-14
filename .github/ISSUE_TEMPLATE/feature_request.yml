@@ -75,11 +75,22 @@ body:
     validations:
       required: true
 
+  - type: upload
+    id: mockups
+    attributes:
+      label: Sketch, screenshot or reference
+      description: A picture of today's screen, a sketch, or how another product does it.
+    validations:
+      required: false
+
   - type: textarea
     id: acceptance
     attributes:
       label: What would “done” look like?
-      placeholder: A coach can open the dashboard and instantly see missed lifts, downward trends, and players needing follow-up.
+      description: Write it as a checklist someone can tick. See docs/operations/ISSUE_STANDARD.md.
+      placeholder: |
+        - [ ] A coach can open the dashboard and see missed lifts this week
+        - [ ] Players trending down are flagged
 
   - type: checkboxes
     id: safety

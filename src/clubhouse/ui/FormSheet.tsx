@@ -152,6 +152,8 @@ export function FormSheet({ open, onClose, title, actionLabel = 'Save', onAction
           {
             label: 'Discard changes',
             onClick: () => {
+              // The confirmed discard: its warning plays now, never as the question opened (Article XX).
+              haptic('warning');
               setAsking(false);
               onClose();
             },
@@ -206,7 +208,8 @@ export function ListSheet({
 
 /**
  * The iOS action sheet: a card with what is about to happen and the destructive choice in red, and Cancel in a card of
- * its own. It warns as it opens (D-70). Focus starts on Cancel, so Enter never confirms by accident. While `busy` (the
+ * its own. It opens silent: the destructive write's own `warning` plays once it is confirmed (Article XX; a useAction
+ * with `destructive`), never as the question opens. Focus starts on Cancel, so Enter never confirms by accident. While `busy` (the
  * choice is running) nothing in it answers and nothing closes it.
  */
 export function ActionSheet({
@@ -218,7 +221,6 @@ export function ActionSheet({
   cancelLabel = 'Cancel',
   busy,
   code,
-  warn = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -228,16 +230,11 @@ export function ActionSheet({
   cancelLabel?: string;
   busy?: boolean;
   code?: string;
-  /** False when the caller already warned in the tap that opened it (Team Hub's deletes), so the warning ticks once. */
-  warn?: boolean;
 }) {
   const titleId = useId();
   const messageId = useId();
   const phone = useChPhone();
   const { ref, retainContent } = useDialogLifetime(open, { focusSelector: '.ch-fsheet-act__cancel', direction: phone ? 'bottom' : 'center', grow: true });
-  useEffect(() => {
-    if (open && warn) haptic('warning');
-  }, [open, warn]);
   const close = () => {
     if (!busy) onClose();
   };

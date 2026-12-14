@@ -3,7 +3,6 @@
 import { BookOpen } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { haptic } from '../lib/haptics';
 import { COUNTING_RULE, STAT_DEFINITIONS, STAT_ORDER, statDefinition, type ChStatDefinition } from '../lib/stat-definitions';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
@@ -43,7 +42,6 @@ export function StatTerm({ label, sg = false, children, className }: { label: st
           // A label inside a link or a row that opens something keeps that tap for itself.
           e.preventDefault();
           e.stopPropagation();
-          haptic('select');
           setOpen((v) => !v);
         }}
       >
@@ -183,10 +181,7 @@ export function HowStatsCountLink({ className, 'data-ctl': ctl }: { className?: 
         type="button"
         className={['ch-howc-link', className].filter(Boolean).join(' ')}
         aria-haspopup="dialog"
-        onClick={() => {
-          haptic('select');
-          setOpen(true);
-        }}
+        onClick={() => setOpen(true)}
       >
         <Icon icon={BookOpen} size={14} />
         How stats are counted

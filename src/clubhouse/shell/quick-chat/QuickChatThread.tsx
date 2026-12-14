@@ -19,7 +19,7 @@ import { askLinkHref } from '../../data/coachhelm-chat-links';
 import { noteSendSource } from '../../screens/coachhelm/chat/send-source';
 import { AskThread } from '../../screens/coachhelm/chat/Thread';
 import { Badge } from '../../ui/Badge';
-import { Icon } from '../../ui/Icon';
+import { Icon, iconStroke } from '../../ui/Icon';
 import { Menu } from '../../ui/Menu';
 import type { ChAskSheetChat } from '../AskSheet';
 import { useOnline } from '../../lib/use-online';
@@ -37,8 +37,9 @@ import { rememberQcTeam } from './qc-team';
 import { Textarea } from '../../ui/Input';
 
 const ease = `cubic-bezier(${CH_EASE.join(',')})`;
-const Ico = ({ d, size }: { d: string; size?: number }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size} aria-hidden="true">
+// Drawn on lucide's 24 grid; the stroke is `iconStroke(size)` in rendered px, as `Icon` draws (#2906).
+const Ico = ({ d, size = 24 }: { d: string; size?: number }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={(iconStroke(size) * 24) / size} strokeLinecap="round" strokeLinejoin="round" width={size} height={size} aria-hidden="true">
     <path d={d} />
   </svg>
 );
@@ -277,7 +278,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     const view = views.current.find((v) => v.receipt?.created.some((c) => c.href && (askLinkHref(c.href) ?? c.href) === href));
     const made = view?.receipt?.created.find((c) => c.href);
     if (view) saveLanding({ key: view.key, tool: view.tool, lands: view.proposal.lands ?? null, label: made?.label ?? view.proposal.summary, id: made?.id ?? null, subject: view.proposal.affects.find((x) => x.kind === 'player')?.id ?? null });
-    haptic('press');
     if ((href.split(/[?#]/)[0] ?? '').replace(/\/$/, '') === pathname.replace(/\/$/, '')) onClose();
     else leaveTo(href);
   };
@@ -289,7 +289,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   const openReceipt = (view: AskProposalView, receipt: ActionReceipt, href: string) => {
     const made = receipt.created.find((c) => c.href) ?? receipt.created[0];
     saveLanding({ key: view.key, tool: view.tool, lands: view.proposal.lands ?? null, label: made?.label ?? view.proposal.summary, id: made?.id ?? null, subject: view.proposal.affects.find((x) => x.kind === 'player')?.id ?? null });
-    haptic('press');
     if ((href.split(/[?#]/)[0] ?? '').replace(/\/$/, '') === pathname.replace(/\/$/, '')) onClose();
     else leaveTo(href);
   };

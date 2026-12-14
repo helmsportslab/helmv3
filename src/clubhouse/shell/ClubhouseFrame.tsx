@@ -24,14 +24,14 @@ import { DemoEnterTracker } from '@/components/demo/DemoEnterTracker';
 import { DemoPricingNudge, endDemoTour } from '@/components/demo/DemoPricingNudge';
 import { activeNavItem, isAliased, isKnownDashboardPath, isPlayerRoundFlow, isRebuilt, isRebuiltDynamicChild, phoneFullScreen, phonePushedTop, routeLabel, withoutCoachParams } from './nav';
 import { Sidebar } from './Sidebar';
-import { RailToggle } from './RailToggle';
 import { TopBar } from './TopBar';
 import { OfflineBanner } from './OfflineBanner';
 import { AccountSheet } from './AccountSheet';
 import { ReportProblemHost } from './ReportProblem';
 import { SendSuggestionHost } from './SendSuggestion';
 import { CommandLayer } from './command/CommandLayer';
-import { SectionStrip } from './SectionStrip';
+import { SectionMenu } from './SectionMenu';
+import { SectionMenuProvider } from './section-menu-state';
 import { SectionSwitchProvider, useSectionSwitch } from './section-switch';
 import { RouteFrame } from './RouteFrame';
 import { chNavPath } from '../lib/nav-motion';
@@ -43,6 +43,7 @@ import { ClubhouseMarker } from './context';
 import { LightProvider } from './light';
 import { DockProvider, PhoneDock } from './Dock';
 import { PushAsk } from './PushAsk';
+import { CoachHelmConsentProvider } from './CoachHelmConsent';
 import { useQuietRefresh } from './use-quiet-refresh';
 import { useChSignals } from './use-signals';
 import { QuickChatProvider } from './quick-chat/QuickChatProvider';
@@ -55,6 +56,10 @@ import '../styles/ui.css';
 import '../styles/shell.css';
 import '../styles/controls.css';
 import '../styles/command.css';
+import '../styles/section-menu.css';
+import '../styles/bell-focus.css';
+import '../styles/top-bar.css';
+import '../styles/glass.css';
 import { useCanvasSmoothScroll, useSmoothWheelEverywhere } from '../lib/smooth-scroll';
 
 /** Set under ChMotionFeatures, so a frame rendered inside it doesn't render a second one. */
@@ -196,10 +201,13 @@ export function ClubhouseFrame({
       <LightProvider course={shell.course ?? null} timeZone={shell.timezone ?? null} at={lightAt}>
         <PhoneChromeProvider>
           <SectionSwitchProvider pathname={pathname} role={role} shell={shell}>
+          <SectionMenuProvider role={role} shell={shell} pathname={pathname}>
             {/* The toast region renders inside .ch-root so it gets the Clubhouse tokens and fonts. */}
             <FrameRoot role={role} motionOff={!showAnimations} fullScreen={fullScreen} homeRoot={rebuilt && pathname.replace(/\/$/, '') === '/golf/dashboard'}>
               <ToastProvider scope={userData.teamId ?? ''}>
                 <CrumbProvider>
+                  {/* CoachHelm's consent gate (App Store 5.1.2(i)): every chat below asks it before anything goes to Anthropic. */}
+                  <CoachHelmConsentProvider initial={shell.aiConsent ?? null} viewer={role}>
                   <QuickChatProvider plans pathname={pathname} search={search} enabled={shell.askAvailable ?? false}>
                     <DockProvider>
                       {/* The first Tab on any page: jump past the navigation to the page itself (CH-1607: it slides into view).
@@ -212,9 +220,8 @@ export function ClubhouseFrame({
                       </nav>
                       <div className="ch-app" data-ch-rail={folded ? 'folded' : undefined} data-ch-refresh="on">
                         <Sidebar userData={userData} shell={shell} pathname={pathname} search={search} teamSwitch={teamSwitch} folded={folded} />
-                        <RailToggle folded={folded} onFold={setFolded} />
                         <div className="ch-canvas" id="ch-canvas">
-                          <TopBar item={item} pathname={pathname} teamName={userData.teamName ?? null} pushed={pushed} />
+                          <TopBar item={item} pathname={pathname} teamName={userData.teamName ?? null} pushed={pushed} rail={{ folded, onFold: setFolded }} />
                           <OfflineBanner />
                           {/* A new team is a new page: the route remounts, so nothing the old team's screen held (a search, an open panel, a live feed) carries over. */}
                           <RouteFrame routeKey={`${chNavPath(pathname, search)}\u0000${userData.teamId ?? ''}${relink ? `\u0000${relink}` : ''}`} scrollKey={`${pathname}\u0000${userData.teamId ?? ''}\u0000${screenParam(search)}`}>
@@ -245,7 +252,8 @@ export function ClubhouseFrame({
                         <DemoEnterTracker />
                       </Suspense>
                       <PhoneDock round={shell.roundInProgress ?? null} pathname={pathname} />
-                      <SectionStrip pathname={pathname} role={role} user={{ name: userData.name }} />
+                      {/* The phone section menu (docs/clubhouse/section-menu): the top bar's menu button opens it. */}
+                      <SectionMenu />
                       {/* Desktop only: Cmd K's palette, G-then-letter jumps, / and ? (shell/command). */}
                       <CommandLayer role={role} pathname={pathname} userId={userData.userId} teamId={userData.teamId ?? null} />
                       <AccountSheet pathname={pathname} role={role} user={{ name: userData.name, teamName: userData.teamName ?? null, headCoach: shell.viewerIsHeadCoach ?? false }} teamSwitch={teamSwitch} />
@@ -261,9 +269,11 @@ export function ClubhouseFrame({
                       <PushAsk pathname={pathname} role={role} screenKey={screenParam(search)} />
                     </DockProvider>
                   </QuickChatProvider>
+                  </CoachHelmConsentProvider>
                 </CrumbProvider>
               </ToastProvider>
             </FrameRoot>
+          </SectionMenuProvider>
           </SectionSwitchProvider>
         </PhoneChromeProvider>
       </LightProvider>

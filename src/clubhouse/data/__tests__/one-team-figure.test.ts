@@ -147,6 +147,38 @@ describe('a team’s strokes gained is one figure on Team stats and on CoachHelm
   });
 });
 
+describe('the rounds Stats and CoachHelm choose agree when some rounds are not plain 18-hole finishes (#2863)', () => {
+  // The newest rounds are the awkward ones: an unfinished round, a nine and a total posted alone. A page that keeps any of them, or lets
+  // them push an older 18 out of the ten, prints another figure.
+  const AWKWARD = [
+    ...ROUNDS,
+    round('ada', -1, 4, { id: 'ada-live', status: 'in_progress', round_date: day(0) }),
+    round('bo', -1, -3, { id: 'bo-nine', holes_played: 9, total_score: 38, score_to_par: 2, front_nine: 38, back_nine: null, round_date: day(0) }),
+    round('fay', -1, null, { id: 'fay-total', total_only: true, round_date: day(0) }),
+  ];
+  const all = [...AWKWARD].sort((a, b) => (a.round_date < b.round_date ? 1 : a.round_date > b.round_date ? -1 : a.id.localeCompare(b.id))) as unknown as ChRound[];
+
+  it('Team stats’ Last 10 headline equals the hole’s figure, and Ask states it too', async () => {
+    tables.current = {
+      golf_teams: { data: { name: 'Varsity', gender: 'men' } },
+      golf_team_members: { data: ROSTER.map((player) => ({ player })) },
+      golf_team_settings: { data: { timezone: 'America/New_York' } },
+      golf_rounds: { data: AWKWARD },
+      golf_round_stats_cache: { data: [] },
+      golf_pga_standards: { data: [] },
+      golf_shots: { data: [] },
+    };
+    const team = await loadTeamStats({ teamId: 't1', window: 'last10', filter: filterFor('last10') });
+    const board = teamLastTenStrokesGained(roundsForFigures(all), IDS);
+    const headline = team.figures.find((x) => x.key === 'sg')!.value;
+    expect(headline).not.toBeNull();
+    expect(board.total).toBeCloseTo(headline!, 9);
+    expect(team.sgRounds).toBe(board.rounds);
+    expect(teamStrokesGainedOver(all, IDS, filterFor('last10'), day(200)).rounds).toBe(board.rounds);
+    expect(teamFiguresOver(all, IDS, filterFor('last10'), day(200), new Map()).sg_total).toBeCloseTo(board.total!, 9);
+  });
+});
+
 describe('CoachHelm’s Ask states Team stats’ team strokes gained (SOURCES.md B1)', () => {
   // Ask reads `loadTeamStrokesGained` (-> `teamStrokesGainedOver`) and `teamFiguresOver`. Both used to pool every round in the window
   // with no per-player floor, so Di's two rounds (-9 each) moved what the assistant said and not what Team stats printed.

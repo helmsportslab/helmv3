@@ -23,6 +23,7 @@ import { Segmented } from '../../ui/Segmented';
 import { isoDay } from '../../lib/dates';
 import { plural } from '../../lib/plural';
 import { Input, Textarea } from '../../ui/Input';
+import { EMPTY_COPY } from '../../ui/Notices';
 
 /*
  * Team Hub's forms, each a Modal (a bottom sheet on the phone). A form keeps
@@ -345,7 +346,7 @@ export function ComposeSheet({
       }
       return res;
     },
-    (i) => ({ done: `Posted “${i.title.trim()}”`, failed: 'Couldn’t post the announcement', hint: 'Your text is still here. Try again in a moment.', code: 'CH-10005' }),
+    (i) => ({ done: `Posted “${i.title.trim()}”`, failed: 'Couldn’t post the announcement', hint: 'Your text is still here. Try again.', code: 'CH-10005' }),
     // The toast above is this outcome's: the usual "Posted" would say the files went too.
     (result, c) => (result.success && result.data?.attachmentsError ? { ...c, quiet: true } : c),
   );
@@ -361,14 +362,13 @@ export function ComposeSheet({
       }
       return res;
     },
-    (_announcementId, i) => ({ done: `Saved “${i.title.trim()}”`, failed: 'Couldn’t save the announcement', hint: 'Your changes are still here. Try again in a moment.', code: 'CH-10010' }),
+    (_announcementId, i) => ({ done: `Saved “${i.title.trim()}”`, failed: 'Couldn’t save the announcement', hint: 'Your changes are still here. Try again.', code: 'CH-10010' }),
   );
   const pending = edit ? save.pending : create.pending;
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
     setTried(true);
     if (title.trim().length < 3 || !body.trim() || (!edit && aud === 'pick' && picked.length === 0)) {
-      haptic('warning');
       // A refused save says why beside the field (role=alert) and moves focus to the first one, as Add a class does.
       if (title.trim().length < 3) document.getElementById(`${id}-t`)?.focus();
       else if (!body.trim()) document.getElementById(`${id}-b`)?.focus();
@@ -596,7 +596,6 @@ export function TripSheet({
     // Logistics holds the required fields; they are checked leaving it, and again on Publish.
     if (step === 2 && logisticsBad) {
       setTried(true);
-      haptic('warning');
       focusAfter(`${id}-${firstBad()}`);
       return;
     }
@@ -616,7 +615,6 @@ export function TripSheet({
     }
     setTried(true);
     if (logisticsBad) {
-      haptic('warning');
       setStep(2);
       focusAfter(`${id}-${firstBad()}`);
       return;
@@ -713,7 +711,7 @@ export function TripSheet({
             )}
             {!events.error && events.rows.length === 0 && (
               <span className="ch-field__help" data-ch-code="CH-10312">
-                No upcoming events in the next four months. Add the tournament in Calendar to choose its travelers here.
+                {EMPTY_COPY.noEvents('in the next four months')}. Add the tournament in Calendar to choose its travelers here.
               </span>
             )}
           </div>
@@ -865,7 +863,6 @@ export function AssignSheet({
     e?.preventDefault();
     setTried(true);
     if (title.trim().length < 3 || picked.length === 0) {
-      haptic('warning');
       if (title.trim().length < 3) document.getElementById(`${id}-t`)?.focus();
       else document.getElementById(`${id}-picks`)?.querySelector('button')?.focus();
       return;
@@ -958,7 +955,7 @@ export function ConfirmDelete({
   // on a desk an alert dialog whose focus starts on Cancel, so Enter never deletes. The tap that opened it warned
   // already (CH-10702), so the action sheet doesn't tick again.
   if (phone)
-    return <ActionSheet open={open} onClose={onCancel} title={title} message={body} actions={[{ label: pending ? 'Deleting…' : action, onClick: onConfirm }]} busy={pending} code={code} warn={false} />;
+    return <ActionSheet open={open} onClose={onCancel} title={title} message={body} actions={[{ label: pending ? 'Deleting…' : action, onClick: onConfirm }]} busy={pending} code={code} />;
   return (
     <Modal
       open={open}

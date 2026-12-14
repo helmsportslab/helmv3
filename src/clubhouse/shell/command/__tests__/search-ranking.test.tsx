@@ -77,8 +77,13 @@ async function open() {
 
 const palette = () => screen.getByRole('dialog', { name: 'Search Clubhouse' });
 const search = (value: string) => fireEvent.change(within(palette()).getByRole('combobox'), { target: { value } });
-const options = () => within(palette()).queryAllByRole('option').map((o) => o.querySelector('.ch-cmd-label')?.textContent);
-const lit = () => within(palette()).queryAllByRole('option').find((o) => o.getAttribute('aria-selected') === 'true')?.querySelector('.ch-cmd-label')?.textContent;
+// A row's label: its name in a row, or the person's name on the top hit card (the glass search).
+const label = (o: Element) => o.querySelector('.ch-gl-tx > b, .ch-gl-hit__m > b')?.textContent;
+const options = () => within(palette()).queryAllByRole('option').map(label);
+const lit = () => {
+  const o = within(palette()).queryAllByRole('option').find((x) => x.getAttribute('aria-selected') === 'true');
+  return o ? label(o) : undefined;
+};
 
 describe('the name a coach types is the first, lit row', () => {
   it('"larsen" lights Larsen Gallimore, and Qualifiers is not offered', async () => {

@@ -21,7 +21,7 @@ export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachm
           // A tap while this poll's vote is saving is not dropped: the hook writes the latest one when the first lands.
           const choice = optionIds.length ? encodeChoice(poll, optionIds) : null;
           if (optionIds.length && !choice) return;
-          void attempt('vote', { failed: 'Your vote wasn’t saved', hint: 'Try again in a moment.', code: 'CH-7029' }, async () => {
+          void attempt('vote', { failed: 'Your vote wasn’t saved', hint: 'Try again.', code: 'CH-7029' }, async () => {
             const res = await responses.vote(messageId, choice);
             if (res.ok) return;
             if (res.reason === 'closed' || res.reason === 'deleted') {
@@ -38,10 +38,10 @@ export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachm
         error: responses.error,
         retry: () => void responses.refresh(),
         send: async (conversationId, draft, clientId, priorClientId) => {
-          let reason = 'Try again in a moment.';
+          let reason = 'Try again.';
           let answered = false;
           let earlierCopy = false;
-          const ok = await attempt('sendPoll', { failed: 'Couldn’t send the poll', hint: 'Try again in a moment.', code: 'CH-7028' }, async () => {
+          const ok = await attempt('sendPoll', { failed: 'Couldn’t send the poll', hint: 'Try again.', code: 'CH-7028' }, async () => {
             const res = await sendGolfPoll(conversationId, draft, clientId, priorClientId);
             answered = true;
             if (!res.success) {
@@ -62,7 +62,7 @@ export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachm
           return answered ? { ok: false, error: reason } : { ok: false, error: reason, threw: true };
         },
         close: (messageId) =>
-          attempt('closePoll', { failed: 'Couldn’t close the poll', hint: 'Try again in a moment.', code: 'CH-7027' }, async () => {
+          attempt('closePoll', { failed: 'Couldn’t close the poll', hint: 'Try again.', code: 'CH-7027' }, async () => {
             const res = await closeGolfPoll(messageId);
             if (!res.success) throw new Error(res.error);
             void msgs.refetch();
@@ -73,10 +73,10 @@ export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachm
       retryMembers: () => setMembersAttempt((n) => n + 1),
       leave: async () => {
         if (!selectedId) return false;
-        return attempt('leave', { failed: "Couldn’t leave the group", hint: 'Try again in a moment.', code: 'CH-7010' }, async () => {
+        return attempt('leave', { failed: "Couldn’t leave the group", hint: 'Try again.', code: 'CH-7010' }, async () => {
           const res = await leaveGolfGroup(selectedId);
           if ('error' in res) throw new Error(res.error);
-          haptic('success');
+          haptic('warning');
           toast({ title: 'You left the group' });
           // A thread started here stays pinned to the list until it loads; it must not outlive leaving it.
           setStarted((s) => (s?.id === selectedId ? null : s));
@@ -87,10 +87,10 @@ export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachm
       // By id: the open conversation's details and any row's menu or swipe (owner decision 14).
       deleteConversation: canHide
         ? async (id) =>
-            attempt('deleteConversation', { failed: "Couldn’t delete the conversation", hint: 'Try again in a moment.', code: 'CH-7025' }, async () => {
+            attempt('deleteConversation', { failed: "Couldn’t delete the conversation", hint: 'Try again.', code: 'CH-7025' }, async () => {
               const res = await hideGolfConversation(id);
               if (!res.success) throw new Error(res.error);
-              haptic('success');
+              haptic('warning');
               toast({ title: 'Conversation deleted' });
               setStarted((s) => (s?.id === id ? null : s));
               mark(id, false);
@@ -101,7 +101,7 @@ export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachm
         : null,
       addCandidates,
       addMember: (userId, name) =>
-        attempt('addMember', { failed: `Couldn’t add ${firstName(name)}`, hint: 'Try again in a moment.', code: 'CH-7018' }, async () => {
+        attempt('addMember', { failed: `Couldn’t add ${firstName(name)}`, hint: 'Try again.', code: 'CH-7018' }, async () => {
           if (!selectedId) throw new Error('No conversation open');
           const res = await addGolfGroupMember(selectedId, userId);
           if ('error' in res) throw new Error(res.error);
@@ -116,10 +116,10 @@ export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachm
         // their own row, a team group only).
         const before = members;
         setMembers((list) => list?.filter((m) => m.userId !== userId) ?? list);
-        const ok = await attempt('removeMember', { failed: `Couldn’t remove ${firstName(name)}`, hint: 'They’re still in the group. Try again in a moment.', code: 'CH-7024' }, async () => {
+        const ok = await attempt('removeMember', { failed: `Couldn’t remove ${firstName(name)}`, hint: 'They’re still in the group. Try again.', code: 'CH-7024' }, async () => {
           const res = await removeGolfGroupMember(selectedId, userId);
           if ('error' in res) throw new Error(res.error);
-          haptic('success');
+          haptic('warning');
           toast({ title: `Removed ${firstName(name)} from ${selected?.title ?? 'the group'}` });
           // As Fairway does after a removal: the list and the group's members are read again.
           quietMembers.current = true;

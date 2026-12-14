@@ -2,9 +2,8 @@
 import { DigitRoll } from '../../ui/DigitRoll';
 import { HowStatsCountLink, StatTerm } from '../../ui/StatTerm';
 
-import { AlertTriangle, ChartColumn, Medal } from 'lucide-react';
+import { ChartColumn, Medal } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
-import { Button } from '../../ui/Button';
 import { sgBaseline, sgScale } from '../../lib/sg';
 import { useBigText } from './StatsPlayerPhoneShs';
 import { useRefresh } from '../../lib/use-refresh';
@@ -23,10 +22,10 @@ import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useChSessionState } from '../../lib/session-state';
 import { deltaTone } from '../../lib/stats-signal';
 import { useArrivalPainted } from '../../lib/use-painted';
-import { Icon } from '../../ui/Icon';
 import { PageRefreshNotice } from '../../ui/RefreshNotice';
 import { SectionBoundary, SectionGroup, SectionGroupNotice } from '../../ui/SectionBoundary';
 import { EmptyState } from '../../ui/States';
+import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
 import { hashOf, type StatsDetailId, type StatsTeamDetailId } from './detail-route';
 import { LEGS_LIST } from './legs';
 import { MiniDiverging } from './MiniCharts';
@@ -100,6 +99,7 @@ export function StatsTeamPhoneShs({
   initialArea,
   desk = false,
   extra,
+  ledger = false,
 }: {
   data: ChTeamStats;
   /** The address's production `?area=`. */
@@ -111,6 +111,8 @@ export function StatsTeamPhoneShs({
   desk?: boolean;
   /** Desk only: what the desktop page has that no phone card carries (Season bests), drawn after the cards. */
   extra?: ReactNode;
+  /** clubhouse_team_stats_ledger (read by the route): the Strokes ledger body. Off is today's page. */
+  ledger?: boolean;
 }) {
   const noRounds = !data.roundsError && data.roundCount === 0;
   const nineOnly = noRounds && nineRoundsInWindow(data.filter, data.filterOptions);
@@ -234,7 +236,7 @@ export function StatsTeamPhoneShs({
   if (desk)
     return (
       <SectionGroup>
-        <div ref={root} className="ch-shs ch-shs--desk ch-shs--desk-team" data-ch-shs-open={ready && deskDetail ? deskDetail : undefined}>
+        <div ref={root} className="ch-shs ch-shs--desk ch-shs--desk-team" data-ch-ledger={ledger || undefined} data-ch-shs-open={ready && deskDetail ? deskDetail : undefined}>
           {ready && deskDetail ? (
             <DeskDetail detail={deskDetail} hash={hashOf(deskDetail)} title={TITLE[deskDetail]} back="Overview" onBack={deskBack} controls={controls}>
               {drill(deskDetail)}
@@ -259,6 +261,7 @@ export function StatsTeamPhoneShs({
       <div
         ref={root}
         className={'ch-shs' + (big ? ' is-big' : '')}
+        data-ch-ledger={ledger || undefined}
         onKeyDownCapture={(e) => {
           if (e.key === 'Enter' || e.key === ' ') keyboard.current = true;
         }}
@@ -297,26 +300,20 @@ function TeamFailedCard({ seen }: { /** The page's data: a new copy means the re
     return () => window.clearTimeout(t);
   }, [busy, refreshing]);
   return (
-    <section className="ch-shs-card ch-shs-empty is-danger" suppressHydrationWarning role="alert" data-ch-code="CH-4201">
-      <span className="ch-shs-empty__ic">
-        <Icon icon={AlertTriangle} size={22} />
-      </span>
-      <h3 className="ch-shs-empty__t">Team rounds didn’t load</h3>
-      <p>Every figure would be incomplete, so none is shown.</p>
-      <Button data-ctl="CTL-P004-027"
-        variant="secondary"
-        size="sm"
-        busy={busy || refreshing}
-        data={{ 'data-ch': 'stats-retry' }}
-        onClick={() => {
+    <section className="ch-shs-card ch-shs-failed" suppressHydrationWarning>
+      <InlineNotice
+        code="CH-4201"
+        title="Team rounds didn’t load"
+        body={FAILURE_COPY.page}
+        retrying={busy || refreshing}
+        retryHook="stats-retry"
+        onRetry={() => {
           if (busy) return;
           setBusy(true);
           haptic('press');
           refresh();
         }}
-      >
-        Try again
-      </Button>
+      />
     </section>
   );
 }

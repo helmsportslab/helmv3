@@ -100,3 +100,28 @@ describe('hasNativeCapability', () => {
     expect(getInfo).toHaveBeenCalledTimes(0);
   });
 });
+
+describe('hapticsV2 (haptics plan 13 Dec 2026): the native helmHaptic handler, not a build number', () => {
+  it('is true exactly when the installed binary registered the handler, whatever its build, without a bridge call', async () => {
+    isNativePlatform.mockReturnValue(true);
+    getPlatform.mockReturnValue('ios');
+    getInfo.mockResolvedValue({ name: 'x', id: 'y', version: '2.1', build: '99' });
+    expect(await hasNativeCapability('hapticsV2')).toBe(false);
+    (window as unknown as { webkit: unknown }).webkit = { messageHandlers: { helmHaptic: { postMessage: () => {} } } };
+    try {
+      expect(await hasNativeCapability('hapticsV2')).toBe(true);
+    } finally {
+      delete (window as { webkit?: unknown }).webkit;
+    }
+    expect(getInfo).toHaveBeenCalledTimes(0);
+  });
+
+  it('another handler (helmNav) is not haptics v2', async () => {
+    (window as unknown as { webkit: unknown }).webkit = { messageHandlers: { helmNav: { postMessage: () => {} } } };
+    try {
+      expect(await hasNativeCapability('hapticsV2')).toBe(false);
+    } finally {
+      delete (window as { webkit?: unknown }).webkit;
+    }
+  });
+});

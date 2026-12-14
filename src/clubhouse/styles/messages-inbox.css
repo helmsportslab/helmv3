@@ -319,6 +319,8 @@
   background: var(--ch-card-bg);
   /* MSG-106: a hairline ring and the shared bubblet drop, nothing lifted. */
   box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+  /* The line rides a fixed-size face, so it keeps the XXL cap (tokens.css, NA-9 scope): on the reading scale it grew
+     to AX3 over the face and covered it. VoiceOver reads the words in the tile's name at any size. */
   font: var(--ch-type-caption);
   letter-spacing: var(--ch-track-12);
   color: var(--ch-inb-ink-2);
@@ -731,7 +733,7 @@
 .ch-inb-sk__ctx,
 .ch-inb-sk__seg {
   display: block;
-  background: color-mix(in srgb, var(--ch-text-primary) 9%, transparent);
+  background: var(--ch-skel-base); /* the one paper skeleton fill, issue 2914 */
   animation: ch-busy-wait 0s var(--ch-dur-busy-delay) backwards;
 }
 .ch-inb-sk {
@@ -843,10 +845,18 @@
 }
 [data-ch-ms-v2] .ch-ms-ack__eyebrow {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--ch-space-1_5);
   font: var(--ch-type-footnote);
   color: var(--ch-champagne-ink);
+}
+/* The glyph scales with the text and sits on its first line, as an inline SF Symbol does: at the largest text sizes the
+   eyebrow wraps, and a fixed 14px icon centred on two lines floated away from its words (iOS signed-in pass, 12 Dec). */
+[data-ch-ms-v2] .ch-ms-ack__eyebrow > svg {
+  flex: none;
+  /* One line tall, so the glyph (drawn at 1.1em, its aspect kept) centres on the first line of a wrapped eyebrow. */
+  width: 1.1em;
+  height: 1lh;
 }
 [data-ch-ms-v2] .ch-ms-ack__title {
   margin: 0;
@@ -857,7 +867,10 @@
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  font: var(--ch-type-subhead);
+  /* Reading text, so it follows Text Size to AX3 with the title above it (NA-9, --ch-type-k-read): the subhead stops at
+     XXL, and at the largest sizes the title drew at twice the body (iPhone pass, 12 Dec 2026). The callout is the
+     reading scale's 15/20 on the phone, and Bold Text steps it up. */
+  font: var(--ch-type-callout);
   color: var(--ch-text-secondary);
   white-space: pre-line;
   -webkit-box-orient: vertical;
@@ -868,6 +881,13 @@
   display: flex;
   gap: var(--ch-space-2);
   margin-top: var(--ch-space-1);
+}
+/* Acknowledge and Open draw at 30 points; under a finger their hit area reaches 44, as the small keys on Practice
+   (.ch-prc-gb__a) and the plan page (.ch-cpv) do. The iPhone pass measured both at 30. */
+[data-ch-ms-v2] .ch-ms-ack__acts .ch-btn--sm::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--ch-space-2) * -1) calc(var(--ch-space-1) * -1);
 }
 @media (forced-colors: active) {
   [data-ch-ms-v2] .ch-ms-ack {

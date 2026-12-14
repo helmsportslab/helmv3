@@ -2,6 +2,7 @@ import 'server-only';
 import { UserX } from 'lucide-react';
 import { getGolfSessionProfile } from '@/lib/auth/session';
 import { isUuid } from '@/lib/utils/uuid';
+import { isFlagEnabled } from '@/lib/flags';
 import { loadTeamStats } from '../data/stats-team';
 import { loadPlayerProfile } from '../data/stats-player';
 import { loadCoachPlayerScope } from '../data/coachhelm-player';
@@ -69,7 +70,9 @@ export async function ClubhouseStatsRoute({ player, window, tab, area, query }: 
     const profile = await loadPlayerProfile({ viewer: 'coach', teamId: team.teamId, playerId: player, window: win, filter });
     return profile ? <StatsPlayer data={profile} coachId={team.coachId} initialTab={tab} initialArea={area} reads={reads} /> : <NotOnTeam coach />;
   }
-  return <StatsTeam data={await loadTeamStats({ teamId: team.teamId, window: win, filter })} initialArea={area} />;
+  // The Strokes ledger (docs/clubhouse/team-stats-ledger) replaces the team body only while clubhouse_team_stats_ledger is on; off, the page is today's.
+  const ledger = isFlagEnabled('clubhouse_team_stats_ledger');
+  return <StatsTeam data={await loadTeamStats({ teamId: team.teamId, window: win, filter, ledger })} initialArea={area} ledger={ledger} />;
 }
 
 export function StatsNoTeam({ coach }: { coach: boolean }) {

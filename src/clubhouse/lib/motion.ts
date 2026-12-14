@@ -394,3 +394,35 @@ export function chSwap(direction: 1 | -1, reduced = false) {
     transition: chTween('base', reduced),
   } as const;
 }
+
+/**
+ * Named exceptions (owner decision 2026-12-12, "Restore and push", PR #2980; docs/clubhouse/section-menu/MOTION.md 1): the phone
+ * section menu, and only it, keeps two motions the vocabulary above bans. Its cards cascade in as the panel opens (Up
+ * next, the tiles, the list; 150 ms, then 35 ms apart), and its plain-number tile figures rise to their value over the
+ * reveal beat (whole numbers from 0, decimals from 90%). Reduce Motion gets fades only; Animations off, nothing.
+ * scripts/clubhouse/check.mjs allows the figure rise in shell/SectionMenu.tsx alone, so no other surface copies it.
+ * The CSS copies are --ch-menu-cascade-start, --ch-menu-cascade-step and --ch-menu-figure-start (tokens.css).
+ */
+export const CH_SECTION_MENU = {
+  cascadeStartMs: 150,
+  cascadeStepMs: 35,
+  figureStartMs: 120,
+  /** A horizontal pan that moves this far left before it moves this far down is a swipe to close (--ch-menu-drag-slop). */
+  dragSlopPx: 6,
+} as const;
+
+/**
+ * Named exceptions (owner decision 2026-12-13, docs/clubhouse/team-hub/MOTION.md 3 and 4):
+ * Team Hub's "Next up" tabs, and only they, keep two motions the vocabulary above bans. A tab's cards rise in as it opens
+ * (10px, 60 ms after the panel, then 40 ms apart, at most 8 steps, over 460 ms on the iOS curve), and its named figures
+ * (Waiting on, the read margin, the Tasks board, the trip countdown and travelers) count up from 0 over the reveal beat,
+ * and move old to new over the marks beat when they change in place. Reduce Motion gets fades only; Animations off,
+ * nothing. scripts/clubhouse/check.mjs allows the count in screens/hub/next/HubFigure.tsx alone.
+ */
+export const CH_HUB_NEXT = {
+  riseStartMs: 60,
+  riseStepMs: 40,
+  riseMs: 460,
+  riseMaxSteps: 8,
+  risePx: 10,
+} as const;

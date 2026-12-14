@@ -75,9 +75,8 @@ export function ReportProblemHost({ role, pathname, search }: { role: ChRole; pa
 
   const send = async () => {
     if (phase === 'sending' || !text.trim()) return;
-    haptic('press');
     if (offline()) {
-      haptic('error');
+      haptic('warning');
       setPhase('offline');
       return;
     }

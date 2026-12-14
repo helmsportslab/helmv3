@@ -1,11 +1,8 @@
 'use client';
 
 import { RotateCw, TriangleAlert } from 'lucide-react';
-import { useEffect } from 'react';
-import { haptic } from '../../../lib/haptics';
 import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
-import { useErrorHaptic } from './parts';
 import '../../../styles/rounds-track.css';
 
 /*
@@ -28,13 +25,10 @@ import '../../../styles/rounds-track.css';
  * `reloading` is the beat after Reload is tapped while the page goes away;
  * the button waits. The legacy screens draw no "restoring" or "back online"
  * state here (the offline warning banner is a no-op, and the recovery dialog
- * has its own restoring state), so this has none either. It fires the error
- * haptic when it appears: a write was refused.
+ * has its own restoring state), so this has none either. It appears silent:
+ * a banner drawn by an effect is not the person's own write (Article XX).
  */
 export function ReloadBanner({ reloading = false, onReload }: { reloading?: boolean; onReload: () => void }) {
-  useEffect(() => {
-    haptic('error');
-  }, []);
   return (
     <div className="ch-rt-note is-warn" role="alert" data-ch-code="CH-11902">
       <Icon icon={RotateCw} size={15} />
@@ -56,11 +50,10 @@ export function ReloadBanner({ reloading = false, onReload }: { reloading?: bool
  * it and nothing else. `message` is the sentence the round gave.
  *
  * Dismiss is silent: it only hides a message, and D-70 keeps other taps
- * quiet. It fires the error haptic once per new message; clear the message
- * on dismiss and a repeat of the same one ticks again.
+ * quiet. The banner itself is silent too: it is drawn by the round, not by
+ * a tap (Article XX).
  */
 export function RoundErrorBanner({ message, onDismiss }: { message: string; onDismiss: () => void }) {
-  useErrorHaptic(message);
   return (
     <div className="ch-rt-note is-danger" role="alert" data-ch-code="CH-11013">
       <Icon icon={TriangleAlert} size={15} />

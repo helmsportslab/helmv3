@@ -53,9 +53,9 @@ describe('z-index ladder (CONS-35)', () => {
     return /z-index: ([^;]+);/.exec(css.slice(at, css.indexOf('}', at)))?.[1];
   };
 
-  it('a menu is a popover a step over the popovers, so the bell’s filter menu opens above the bell', () => {
+  it('a menu is a popover a step over the popovers; the glass Bell is an overlay over the window, like a dialog', () => {
     expect(zOf('controls.css', '.ch-menu')).toBe('calc(var(--ch-z-popover) + 1)');
-    expect(zOf('shell.css', '.ch-bellp')).toBe('var(--ch-z-popover)');
+    expect(zOf('glass.css', '.ch-gl-bellroot')).toBe('var(--ch-z-overlay)');
     expect(zOf('messages.css', '.ch-rx')).toBe('var(--ch-z-popover)');
   });
 

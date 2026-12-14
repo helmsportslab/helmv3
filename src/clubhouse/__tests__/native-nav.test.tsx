@@ -47,8 +47,10 @@ describe('which way a phone navigation moves', () => {
 describe('a section switch swaps at once, with no view transition (mot-03; production audit 2026-11-15, S4.4, S4.8)', () => {
   const shell = css('shell.css');
 
+  /** A tap on a link in `container`; 'section' is a tile or row of the phone's section menu (lib/section-links.ts). */
   function tap(container: string, href: string) {
-    document.body.innerHTML = `<div data-ui="clubhouse"><nav class="${container}"><a href="${href}">Go</a></nav></div>`;
+    const nav = container === 'section' ? '<nav class="ch-smenu-list"><a data-ch-section' : `<nav class="${container}"><a`;
+    document.body.innerHTML = `<div data-ui="clubhouse">${nav} href="${href}">Go</a></nav></div>`;
     const a = document.querySelector('a')!;
     a.addEventListener('click', (e) => e.preventDefault());
     a.click();
@@ -59,7 +61,7 @@ describe('a section switch swaps at once, with no view transition (mot-03; produ
   });
 
   it('a tab bar or sidebar item never crossfades; any other desktop link does', () => {
-    tap('ch-strip', '/golf/dashboard/calendar');
+    tap('section', '/golf/dashboard/calendar');
     expect(chNavCrossfades()).toBe(false);
     tap('ch-nav', '/golf/dashboard/stats');
     expect(chNavCrossfades()).toBe(false);
@@ -76,19 +78,19 @@ describe('a section switch swaps at once, with no view transition (mot-03; produ
       (query: string) =>
         ({ matches: query === '(prefers-reduced-motion: reduce)' ? reduce : query.includes('max-width: 820px'), media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }) as unknown as MediaQueryList,
     );
-    tap('ch-strip', '/golf/dashboard/calendar');
+    tap('section', '/golf/dashboard/calendar');
     expect(chNavCrossfades()).toBe(false);
     tap('ch-page-links', '/golf/dashboard/roster');
     expect(chNavCrossfades()).toBe(false);
     reduce = true;
-    tap('ch-strip', '/golf/dashboard/stats');
+    tap('section', '/golf/dashboard/stats');
     expect(chNavCrossfades()).toBe(true);
     tap('ch-page-links', '/golf/dashboard/roster');
     expect(chNavCrossfades()).toBe(true);
   });
 
   it('marks nothing on <html> (MOT-20), and the shell keeps no tab or fade-through rules', () => {
-    tap('ch-strip', '/golf/dashboard/calendar');
+    tap('section', '/golf/dashboard/calendar');
     expect(document.documentElement.hasAttribute('data-ch-tab')).toBe(false);
     expect(shell).not.toContain('data-ch-tab');
     expect(css('tokens.css')).not.toContain('--ch-dur-vt-gap');

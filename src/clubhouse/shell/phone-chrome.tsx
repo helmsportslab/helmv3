@@ -12,7 +12,6 @@ import { Icon } from '../ui/Icon';
 import { PhoneBarParts, type ChPhoneBarParts } from '../ui/PhoneBar';
 import type { ChPhonePushedTop } from './nav';
 import { useClubhouseRole } from './context';
-import { SectionTrigger } from './section-switch';
 
 /**
  * What a page asks of the phone chrome (owner design, docs/clubhouse/phone/foundation.md).
@@ -365,8 +364,9 @@ export function DeskSlot() {
 
 export function PhoneTop(props: ChPhoneBarParts) {
   const { slot, setPageTop, setRootTop } = useContext(PhoneChromeCtx);
-  // A tab root's own title (`start`, no action) is still a tab root: the bell stays (CLICKABLES gap 1).
-  const root = !!props.start && !props.action;
+  // A tab root's own title (`start`) is still a tab root, with or without its action: the bell, CoachHelm and the menu
+  // stay (CLICKABLES gap 1; the section menu's bar, owner 13 Dec 2026).
+  const root = !!props.start;
   // In the commit that mounts it, so the shell's stand-in (or the last page's bar) and this one never share a frame.
   useLayoutEffect(() => {
     setPageTop((n) => n + 1);
@@ -376,9 +376,7 @@ export function PhoneTop(props: ChPhoneBarParts) {
       if (root) setRootTop((n) => n - 1);
     };
   }, [setPageTop, setRootTop, root]);
-  // A start title is its section's name, so it is the section switcher (section-strip.md).
-  const title = props.start ? <SectionTrigger>{props.title}</SectionTrigger> : props.title;
-  return slot ? createPortal(<PhoneBarParts {...props} title={title} />, slot) : null;
+  return slot ? createPortal(<PhoneBarParts {...props} />, slot) : null;
 }
 
 /**

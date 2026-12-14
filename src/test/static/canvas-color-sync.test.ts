@@ -18,6 +18,11 @@
  *   - Android's splash.xml and styles.xml.
  * Each palette is pinned to its token, and every native copy to the active palette. If a token changes and a copy
  * doesn't, the launch shows a visible colour step (a flash in dark mode). This test fails first, naming the stale copy.
+ *
+ * The launch screen itself is not the canvas (owner, 2026-12-13: "an ivory screen with the ship wheel logo that lasts
+ * 2 seconds then the sign in screen"): LaunchScreen.storyboard, which the SplashScreen plugin also shows as its splash,
+ * is the LaunchIvory colour (--ch-au-ivory, one value in light and dark) with the Helm mark centred, and the
+ * SplashScreen plugin's backgroundColor is that ivory too.
  */
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
@@ -124,28 +129,45 @@ describe('--fw-color-canvas copies stay in sync', () => {
     expectClose(toRgb(dark.color), nativeDark, 'AppCanvas (Dark)');
   });
 
-  it('LaunchScreen.storyboard uses the asset, and its inline fallback matches', () => {
+  it('LaunchScreen.storyboard is the launch ivory (--ch-au-ivory) with the Helm mark centred, its fallback and asset matching', () => {
+    const ivory = hexToRgb(read('src/clubhouse/styles/auth-tokens.css').match(/--ch-au-ivory:\s*(#[0-9a-fA-F]{6})/)![1]!);
     const sb = read('ios/App/App/Base.lproj/LaunchScreen.storyboard');
-    expect(sb).toContain('<color key="backgroundColor" name="AppCanvas"/>');
-    const m = sb.match(/<namedColor name="AppCanvas">\s*<color red="([\d.]+)" green="([\d.]+)" blue="([\d.]+)"/);
+    expect(sb).toContain('<color key="backgroundColor" name="LaunchIvory"/>');
+    expect(sb).toContain('image="LaunchMark"');
+    // E · Horizon (owner, 2026-12-13): hills along the bottom edge (the view's, not the safe area's), full width, 390:300.
+    expect(sb).toContain('image="LaunchHills"');
+    // The launch motion's overlay draws the same picture from LaunchHills, LaunchWheel and LaunchBoat (the mark split
+    // in two, src/test/static/launch-overlay.test.ts) over the same LaunchIvory.
+    for (const set of ['LaunchHills', 'LaunchWheel', 'LaunchBoat', 'LaunchMark']) {
+      expect(JSON.parse(read(`ios/App/App/Assets.xcassets/${set}.imageset/Contents.json`)).images).toHaveLength(3);
+    }
+    expect(sb).toMatch(/firstAttribute="bottom" secondItem="hil-Ls-v01" secondAttribute="bottom"/);
+    expect(sb).toMatch(/multiplier="390:300"/);
+    expect(sb).toMatch(/firstAttribute="centerY"[^>]*secondAttribute="centerY" multiplier="0\.855"/);
+    expect(sb).toMatch(/firstAttribute="centerX"[^>]*secondAttribute="centerX"/);
+    const m = sb.match(/<namedColor name="LaunchIvory">\s*<color red="([\d.]+)" green="([\d.]+)" blue="([\d.]+)"/);
     expect(m).not.toBeNull();
-    expectClose([1, 2, 3].map((i) => Math.round(Number(m![i]) * 255)) as RGB, nativeLight, 'storyboard namedColor');
+    expectClose([1, 2, 3].map((i) => Math.round(Number(m![i]) * 255)) as RGB, ivory, 'storyboard LaunchIvory fallback');
+    const asset = JSON.parse(read('ios/App/App/Assets.xcassets/LaunchIvory.colorset/Contents.json'));
+    expect(asset.colors).toHaveLength(1);
+    const c = asset.colors[0].color.components as Record<string, string>;
+    expectClose([parseInt(c.red!, 16), parseInt(c.green!, 16), parseInt(c.blue!, 16)], ivory, 'LaunchIvory colour asset');
+    const ts = read('capacitor.config.ts').match(/SplashScreen:\s*{[^}]*backgroundColor:\s*'(#[0-9A-Fa-f]{6})'/);
+    expectClose(hexToRgb(ts![1]!), ivory, 'capacitor.config.ts SplashScreen');
+    expectClose(hexToRgb(JSON.parse(read('ios/App/App/capacitor.config.json')).plugins.SplashScreen.backgroundColor), ivory, 'capacitor.config.json SplashScreen');
   });
 
   it('GolfBridgeViewController reads the asset', () => {
     expect(read('ios/App/App/GolfBridgeViewController.swift')).toContain('UIColor(named: "AppCanvas")');
   });
 
-  it('capacitor.config.ts, the generated iOS config and Android\'s splash use the active light canvas', () => {
+  it('capacitor.config.ts web views, the generated iOS config and Android\'s splash use the active light canvas', () => {
     const ts = read('capacitor.config.ts');
     const json = JSON.parse(read('ios/App/App/capacitor.config.json'));
-    const splash = ts.match(/SplashScreen:\s*{[^}]*backgroundColor:\s*'(#[0-9A-Fa-f]{6})'/);
     const ios = ts.match(/ios:\s*{[^}]*backgroundColor:\s*'(#[0-9A-Fa-f]{6})'/);
     const android = ts.match(/android:\s*{[^}]*backgroundColor:\s*'(#[0-9A-Fa-f]{6})'/);
-    expectClose(hexToRgb(splash![1]!), nativeLight, 'capacitor.config.ts SplashScreen');
     expectClose(hexToRgb(ios![1]!), nativeLight, 'capacitor.config.ts ios');
     expectClose(hexToRgb(android![1]!), nativeLight, 'capacitor.config.ts android');
-    expectClose(hexToRgb(json.plugins.SplashScreen.backgroundColor), nativeLight, 'capacitor.config.json SplashScreen');
     expectClose(hexToRgb(json.ios.backgroundColor), nativeLight, 'capacitor.config.json ios');
     expectClose(hexToRgb(read('android/app/src/main/res/drawable/splash.xml').match(/android:color="(#[0-9A-Fa-f]{6})"/)![1]!), nativeLight, 'android splash.xml');
     expectClose(hexToRgb(read('android/app/src/main/res/values/styles.xml').match(/windowSplashScreenBackground">(#[0-9A-Fa-f]{6})</)![1]!), nativeLight, 'android styles.xml');
@@ -172,12 +194,24 @@ describe('--fw-color-canvas copies stay in sync', () => {
     expectClose(hexToRgb(m![1]!), hexToRgb(chrome![1]!), 'ThemeScript theme-color admin chrome');
   });
 
-  it('public/offline.html canvas (light + dark)', () => {
+  it('public/offline.html canvas (light + dark) is the active native palette', () => {
+    // The app shows this page (Capacitor's errorPath) over the launch canvas, so it shares that colour.
     const html = read('public/offline.html');
     const all = [...html.matchAll(/--canvas:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
     expect(all).toHaveLength(2);
-    expectClose(hexToRgb(all[0]!), lightToken, 'offline.html light --canvas');
-    expectClose(hexToRgb(all[1]!), darkToken, 'offline.html dark --canvas');
+    expectClose(hexToRgb(all[0]!), nativeLight, 'offline.html light --canvas');
+    expectClose(hexToRgb(all[1]!), nativeDark, 'offline.html dark --canvas');
     expect(read('ios/App/App/public/offline.html')).toBe(html);
+  });
+
+  it('public/offline.html button is the Clubhouse primary (light + dark)', () => {
+    // Light --ch-primary-bg is --ch-field-green, which is --ch-green-800; dark sets its own value.
+    expect(ch).toMatch(/--ch-primary-bg:\s*var\(--ch-field-green\);/);
+    expect(ch).toMatch(/--ch-field-green:\s*var\(--ch-green-800\);/);
+    const lightPrimary = ch.match(/--ch-green-800:\s*(#[0-9a-fA-F]{6});/)![1]!;
+    const darkPrimary = chDark.match(/--ch-primary-bg:\s*(#[0-9a-fA-F]{6});/)![1]!;
+    const html = read('public/offline.html');
+    const accents = [...html.matchAll(/--accent:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => hexToRgb(m[1]!));
+    expect(accents).toEqual([hexToRgb(lightPrimary), hexToRgb(darkPrimary)]);
   });
 });

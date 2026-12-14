@@ -6,6 +6,10 @@
  * log, and citation-verifier path.
  *
  * Pipeline:
+ *   0. Consent: the person the request is about (its player, else its
+ *      coach) must have allowed CoachHelm to send their data to
+ *      Anthropic. Without it → caller's fallback text, no model call,
+ *      no call row (`fallback_reason: 'no_ai_consent'`).
  *   1. Estimate cost using prompt length × model rate.
  *   2. checkBudget() against (coach_id, today). On exhaustion → return
  *      caller-supplied fallback text (used_llm=false).
@@ -66,6 +70,7 @@ import {
 } from './types';
 import { describeError } from '@/lib/utils/describe-error';
 import { recordAi } from '@/lib/observability/metrics';
+import { composeSubjectConsented } from '@/lib/coachhelm/ai-consent-admin';
 
 // Rough prompt-token estimate (4 chars per token is the standard rule
 // of thumb). Used pre-call to size the budget check; the post-call
@@ -92,6 +97,21 @@ export async function compose(
   req: ComposeRequest,
   fallbackText: string,
 ): Promise<ComposeResult> {
+  // --- 0. Consent gate (App Store 5.1.2(i)) ---
+  // Nothing about a person goes to Anthropic until that person has allowed it: the player the request is about, or for a
+  // request about no player, the coach it is billed to. Checked before the budget, the prompt hash and any write, and
+  // fails closed. No call row is written: no model was called, and the Bridge's AI-availability read counts call rows.
+  if (!(await composeSubjectConsented(req))) {
+    return {
+      text: fallbackText,
+      used_llm: false,
+      citations_verified: false,
+      call_log_id: null,
+      cost_usd: 0,
+      fallback_reason: 'no_ai_consent',
+    };
+  }
+
   const supabase = createAdminClient();
   const model_id = MODEL_FOR_TASK[req.task];
   const prompt_hash = await hashPrompt(req.prompt);

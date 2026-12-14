@@ -10,7 +10,6 @@ import { hits, ratchet, ROOT, slack, walk } from './_scan';
 const ALLOW_TONE_WORDS: Record<string, number> = {
   'screens/rounds/parts.tsx': 1,
   'styles/coachhelm-dive.css': 2,
-  'styles/coachhelm-profile.css': 6,
   'styles/coachhelm.css': 1,
   // The Rounds ribbon's is-down is the bar's geometry (it hangs below the line), not a verdict.
   'styles/rounds.css': 1,

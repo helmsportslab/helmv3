@@ -8,6 +8,8 @@
 	<array>
 		<string>applinks:helmsportslabs.com</string>
 		<string>applinks:www.helmsportslabs.com</string>
+		<string>webcredentials:helmsportslabs.com</string>
+		<string>webcredentials:www.helmsportslabs.com</string>
 	</array>
 </dict>
 </plist>

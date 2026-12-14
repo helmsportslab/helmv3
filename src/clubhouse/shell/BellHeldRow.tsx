@@ -4,7 +4,6 @@ import { Clock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { heldLine } from '../screens/classes/panel-model';
 import { deliverHeldNow } from '../screens/classes/class-status-writes';
-import { haptic } from '../lib/haptics';
 import { useAction } from '../lib/use-action';
 import { useChClock } from '../lib/use-clock';
 import { refetchMyClassDay, useMyClassDay } from '../lib/use-class-day';
@@ -49,7 +48,6 @@ export function BellHeldRow() {
           onClick={() => {
             void deliver.run().then(async (r) => {
               if (!r.success) return;
-              haptic('success');
               setDelivered(true);
               await refetchMyClassDay();
             });

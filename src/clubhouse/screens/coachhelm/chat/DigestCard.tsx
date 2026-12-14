@@ -27,7 +27,7 @@ export function AskDigestCard({ digest }: { digest: ChAskDigest }) {
       <ul>
         {digest.lines.map((l) => (
           <li key={l.id}>
-            <button data-ctl="CTL-P013-308"
+            <button data-ctl="CTL-P013-311"
               type="button"
               data-ch-ask-source=""
               aria-label={`${l.text} Ask: ${l.question}`}

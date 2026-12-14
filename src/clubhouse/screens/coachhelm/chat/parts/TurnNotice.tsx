@@ -1,9 +1,7 @@
 'use client';
 
 import { RotateCw } from 'lucide-react';
-import { useEffect } from 'react';
 import type { ChatErrorNotice } from '../../../../data/coachhelm-chat-error';
-import { haptic } from '../../../../lib/haptics';
 import { Button } from '../../../../ui/Button';
 import { OFFLINE_LINE } from '../../../../ui/Retry';
 
@@ -19,10 +17,7 @@ export function TurnNotice({ end, offline, changed, onRetry, onNewChat }: { end:
   const failed = end.kind === 'failed';
   // A turn cut off on an earlier visit already says it stopped (its own note, above): this line says what to do about it.
   const message = failed ? end.notice.message : end.restored ? 'Ask it again for the whole answer.' : 'Stopped.';
-  // One error haptic per failure. Stop is the coach's own act: it has none.
-  useEffect(() => {
-    if (failed) haptic('error');
-  }, [failed, message]);
+  // Silent: the notice is drawn when a turn ends (or is restored), not by a write the coach made (Article XX).
   const recovery = failed ? end.notice.recovery : 'retry';
   const offlineRetry = offline && recovery === 'retry';
   return (

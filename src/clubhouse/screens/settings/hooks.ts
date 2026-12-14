@@ -15,6 +15,7 @@ import type { ChClock } from '../../lib/clock-cookie';
 import { haptic } from '../../lib/haptics';
 import { chReport, chTrail } from '../../lib/track';
 import { useAction } from '../../lib/use-action';
+import { setOneKey, useOneKey } from '../../shell/command/one-key';
 import {
   channelsFor,
   pendingCoachName,
@@ -48,14 +49,14 @@ export const SAVE_COPY = {
   email: (v: string) => ({ done: `Confirmation sent to ${v}`, failed: "Couldn’t start the email change", code: 'CH-8003' }),
   password: { done: 'Password updated', failed: "Couldn’t update your password", code: 'CH-8004' },
   team: { done: 'Team details saved', failed: "Couldn’t save team details", code: 'CH-8011' },
-  regenerate: { done: 'New team code ready', failed: "Couldn’t make a new team code", code: 'CH-8012' },
+  regenerate: { done: 'New team code ready', failed: "Couldn’t make a new team code", code: 'CH-8012', destructive: true },
   scoring: { done: 'Scoring settings saved', failed: "Couldn’t save scoring settings", code: 'CH-8014' },
   reminders: { done: 'Reminder schedule saved', failed: "Couldn’t save the reminder schedule", code: 'CH-8015' },
   golf: { done: 'Golf details saved', failed: "Couldn’t save your golf details", code: 'CH-8016' },
-  leave: { done: 'You left the team', failed: "Couldn’t leave the team", code: 'CH-8017' },
+  leave: { done: 'You left the team', failed: "Couldn’t leave the team", code: 'CH-8017', destructive: true },
   join: { done: 'Request sent to the coaches', failed: "Couldn’t send your request", hint: 'Check the code with your coach.', code: 'CH-8018' },
   cancel: { done: 'Request cancelled', failed: "Couldn’t cancel the request", code: 'CH-8019' },
-  delete: { done: 'Your account was deleted', failed: "Couldn’t delete your account", code: 'CH-8023' },
+  delete: { done: 'Your account was deleted', failed: "Couldn’t delete your account", code: 'CH-8023', destructive: true },
 } as const;
 
 /** Email and push switches, quiet mode and the weekly team email: each flips at once and goes back if the save fails (CH-8005, CH-8006). */
@@ -88,12 +89,12 @@ export function usePushToggle(push: ChDevice['push']) {
       if (!r.ok) {
         haptic('error');
         if (r.error) chReport(new Error(r.error), { surface: 'settings.notifications', action: 'devicePush', severity: 'low' });
-        toast({ tone: 'error', title: v ? "Couldn’t turn on push here" : "Couldn’t turn off push here", body: r.error && r.error.length < 90 ? r.error : 'Try again in a moment.', code: 'CH-8007' });
+        toast({ tone: 'error', title: v ? "Couldn’t turn on push here" : "Couldn’t turn off push here", body: r.error && r.error.length < 90 ? r.error : 'Try again.', code: 'CH-8007' });
       }
     } catch (err) {
       haptic('error');
       chReport(err, { surface: 'settings.notifications', action: 'devicePush' });
-      toast({ tone: 'error', title: "Couldn’t change push on this device", body: 'Try again in a moment.', code: 'CH-8007' });
+      toast({ tone: 'error', title: "Couldn’t change push on this device", body: 'Try again.', code: 'CH-8007' });
     }
   };
 }
@@ -114,7 +115,7 @@ export function useTestPush(push: ChDevice['push']) {
       } else {
         chReport(new Error(r.error || 'test push failed'), { surface: 'settings.notifications', action: 'testPush', severity: 'low' });
         haptic('error');
-        toast({ tone: 'error', title: 'Couldn’t send a test', body: r.error && r.error.length < 90 ? r.error : 'Try again in a moment.', code: 'CH-8029' });
+        toast({ tone: 'error', title: 'Couldn’t send a test', body: r.error && r.error.length < 90 ? r.error : 'Try again.', code: 'CH-8029' });
       }
     } catch (err) {
       haptic('error');
@@ -225,8 +226,7 @@ export function useInvite(initial: string, writes: ChSettingsWrites) {
     chTrail(`settings copy invite ${what}`);
     try {
       await navigator.clipboard.writeText(what === 'code' ? code : link);
-      // CH-8705: copying the team code or invite link lands with the success pattern.
-      haptic('success');
+      // CH-8705: a copy is not a write: the toast says it, silently (Article XX).
       toast({ title: what === 'code' ? 'Team code copied' : 'Invite link copied' });
       setCopied(what);
       if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current);
@@ -270,7 +270,6 @@ export function useTeamCodeActions(code: string, label: string) {
     chTrail(`settings copy team ${what}`);
     try {
       await navigator.clipboard.writeText(what === 'code' ? code : link);
-      haptic('success');
       toast({ title: what === 'code' ? `${label} code copied` : `${label} invite link copied` });
       setCopied(what);
       if (timer.current !== null) window.clearTimeout(timer.current);
@@ -368,6 +367,7 @@ export function useCoachingStaff(staff: ChStaffWrites, coachId: string | null) {
     done: `Declined ${pendingCoachName(c)}`,
     failed: `Couldn’t decline ${pendingCoachName(c)}`,
     code: 'CH-8027',
+    destructive: true,
   }));
   return {
     members,
@@ -407,7 +407,6 @@ export function useStaffInvite(staff: ChStaffWrites) {
     chTrail(`settings copy staff invite ${what}`);
     try {
       await navigator.clipboard.writeText(text);
-      haptic('success');
       toast({ title: what === 'code' ? 'Staff code copied' : 'Staff invite link copied' });
     } catch (err) {
       haptic('error');
@@ -536,7 +535,8 @@ export function useDeleteAccount(writes: ChSettingsWrites, landed: () => void) {
 }
 
 /**
- * Preferences kept on this device: animations, the distance unit, the clock and, in the native app, haptics. The unit is
+ * Preferences kept on this device: animations, the distance unit, the clock, one-key shortcuts (desk; shell/command/one-key.ts,
+ * shared with the shortcuts sheet's switch) and, in the native app, haptics. The unit is
  * the one Fairway's Settings writes and the shot screen reads (`golf_distance_unit_pref`); the clock is Clubhouse's own
  * (`ch_clock`, lib/use-clock.tsx). Both are device preferences, never a column, so neither has a server write to fail.
  */
@@ -544,6 +544,7 @@ export function useDevicePrefs() {
   const { showAnimations, updatePreferences } = useAppearancePreferences();
   const { distancePref, setDistancePref } = useDistanceUnits();
   const { clock, setClock } = useChClockPref();
+  const oneKey = useOneKey();
   // Read after mount: the preference lives in this device's storage.
   const [haptics, setHaptics] = useState(true);
   useEffect(() => setHaptics(areHapticsEnabled()), []);
@@ -562,6 +563,11 @@ export function useDevicePrefs() {
     setClock: (v: ChClock) => {
       chTrail(`settings clock ${v}`);
       setClock(v);
+    },
+    oneKey,
+    setOneKey: (v: boolean) => {
+      chTrail(`settings one-key shortcuts ${v ? 'on' : 'off'}`);
+      setOneKey(v);
     },
     haptics,
     setHaptics: (v: boolean) => {

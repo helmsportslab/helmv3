@@ -135,6 +135,11 @@ export interface ChKeyContext {
    * tabs, so there they are left to it (decision 13).
    */
   digits: boolean;
+  /**
+   * One-key shortcuts are on (the device preference, one-key.ts; WCAG 2.1.4). Off, G, `/` and `?` do nothing; the
+   * shortcuts with Cmd or Ctrl and Esc are unaffected.
+   */
+  letters: boolean;
 }
 
 export type ChKeyOutcome =
@@ -158,7 +163,8 @@ export type ChKeyOutcome =
  * them types anything), but not over another dialog. The digits only in the app: a browser's Cmd 1 to 9 switch its tabs,
  * so there the key is not ours and nothing is prevented. Cmd N is never bound (a browser's new window). Every
  * other shortcut is a bare key: typed into a field or a dialog, with a modifier held, held down (repeat) or mid-composition
- * (an IME), it is just a key, and it also ends a pending G.
+ * (an IME), it is just a key, and it also ends a pending G. With one-key shortcuts off (`letters`), every bare key is just a
+ * key (WCAG 2.1.4).
  */
 export function interpretKey(k: ChKeyInput, ctx: ChKeyContext, armedAt: number | null, now: number): { outcome: ChKeyOutcome; armedAt: number | null } {
   const none = { outcome: { kind: 'none' } as const, armedAt: null };
@@ -178,7 +184,7 @@ export function interpretKey(k: ChKeyInput, ctx: ChKeyContext, armedAt: number |
     return !ctx.digits || ctx.overlay || k.repeat ? none : { outcome: { kind: 'section', digit: Number(k.key) }, armedAt: null };
   }
   if (k.metaKey || k.ctrlKey || k.altKey) return none;
-  if (ctx.typing || ctx.overlay) return none;
+  if (ctx.typing || ctx.overlay || !ctx.letters) return none;
   if (k.repeat) return { outcome: { kind: 'none' }, armedAt };
   if (armedAt !== null && now - armedAt <= SEQUENCE_WINDOW_MS && k.key.length === 1) {
     // The second key of the sequence. A letter that reaches nothing just ends it.

@@ -32,7 +32,6 @@ export function CProgram({ d, up, next, back, dir, phone }: StepProps) {
     const bad = programProblem(p);
     if (bad) {
       setErr(bad);
-      haptic('warning');
       focusField(bad.field === 'org' ? 'ch-ox-corg' : 'ch-ox-cstate');
       return;
     }
@@ -190,14 +189,12 @@ export function CProfile({ d, up, next, back, dir, phone }: StepProps) {
     const problem = coachNameProblem(d.first, d.last);
     if (problem) {
       setBad(problem.field);
-      haptic('warning');
       return;
     }
     inFlight.current = true;
     setBusy(true);
     setErr(null);
     setErrHref(null);
-    haptic('press');
     const r = await finishCoach(d.prog, name, d.title, d.photoUrl);
     if (!r.ok) {
       inFlight.current = false;
@@ -300,7 +297,6 @@ export function CDone({ d, finish, dir }: StepProps) {
       await navigator.clipboard.writeText(what === 'code' ? code : `${window.location.origin}${COACH_INVITE_PATH(code)}`);
       setFailed(false);
       setCopied(what);
-      haptic('success');
       window.setTimeout(() => setCopied((c) => (c === what ? null : c)), 2000);
     } catch {
       // Nothing was copied, and it is not shown as if it were: the code is on screen to select.
@@ -360,7 +356,7 @@ export function CDone({ d, finish, dir }: StepProps) {
       )}
       <div className="ch-ox-act">
         {/* Next (STATE-O3): a new team's dashboard is empty until players join, so the roster, where invites live, is first. */}
-        <Button data-ctl="CTL-P015-053" variant="primary" size="lg" rightIcon={ArrowRight} feel="success" onClick={() => finish('/golf/dashboard/roster')}>
+        <Button data-ctl="CTL-P015-053" variant="primary" size="lg" rightIcon={ArrowRight} onClick={() => finish('/golf/dashboard/roster')}>
           Invite players
         </Button>
         <Button data-ctl="CTL-P015-054" variant="ghost" size="lg" onClick={() => finish('/golf/dashboard')}>

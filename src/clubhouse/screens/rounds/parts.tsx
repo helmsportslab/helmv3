@@ -6,7 +6,6 @@ import { ArrowRight, ChevronRight, Eye, Trash2 } from 'lucide-react';
 import type { ChLibraryRound, ChRoundsSeason, ChRoundType, ChTeeColor, ChUnfinishedRound } from '../../data/rounds-shape';
 import { formatFixed, formatToPar, NO_DATA } from '../../lib/format';
 import { NoData } from '../../ui/NoData';
-import { haptic } from '../../lib/haptics';
 import { CH_DUR_MS, CH_EASE_IOS_CSS, CH_EASE_OUT } from '../../lib/motion';
 import { useChMotionMode } from '../../lib/reduced-motion';
 import { InlineNotice } from '../../ui/Notices';
@@ -124,7 +123,7 @@ export function UnfinishedCard({
   if (error) {
     return (
       <div className="ch-rd-unf is-idle">
-        <InlineNotice code="CH-11202" title="Couldn’t check for a round in progress" body="Any round you started is still saved. Try again in a moment." onRetry={onRetry} retrying={retrying} />
+        <InlineNotice code="CH-11202" title="Couldn’t check for a round in progress" body="Any round you started is still saved. Try again." onRetry={onRetry} retrying={retrying} />
       </div>
     );
   }
@@ -220,7 +219,7 @@ function LiveBody({
                 <Icon icon={ArrowRight} size={15} />
               </span>
             ) : (
-              <Link data-ctl="CTL-P011-092" href={continueHref} className="ch-rd-unf__cta" onClick={() => haptic('press')}>
+              <Link data-ctl="CTL-P011-092" href={continueHref} className="ch-rd-unf__cta">
                 {cta}
                 <Icon icon={ArrowRight} size={15} />
               </Link>
@@ -304,7 +303,7 @@ function IdleCard({ last, listFailed, startHref, was }: { last: ChLibraryRound |
           </span>
           {startHref && (
             // CH-11703: Start a round, Continue and Post round are primary taps (light).
-            <Link data-ctl="CTL-P011-089" href={startHref} className="ch-rd-unf__cta" onClick={() => haptic('press')}>
+            <Link data-ctl="CTL-P011-089" href={startHref} className="ch-rd-unf__cta">
               New round
               <Icon icon={ArrowRight} size={15} />
             </Link>

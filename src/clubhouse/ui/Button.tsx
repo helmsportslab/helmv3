@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, MouseEvent } from 'react';
 import { Icon } from './Icon';
 import { haptic, type ChHaptic } from '../lib/haptics';
+import { hapticPrepare } from '../lib/haptic-prepare';
 import { Spinner } from './Spinner';
 import { Tooltip } from './Tooltip';
 import { usePressPrefetch } from '../shell/use-prefetch-tabs';
@@ -25,7 +26,11 @@ interface CommonProps {
   leftIcon?: LucideIcon;
   rightIcon?: LucideIcon;
   kbd?: string;
-  /** Haptic on press. Primary buttons tap lightly by default; others are silent. */
+  /**
+   * Haptic on press. Silent by default (Article XX): a key opts in with `feel="press"` only where it commits something
+   * with no outcome haptic after it. A write's success or error, and a destructive warning on its confirm, come from the
+   * write, not the key.
+   */
   feel?: ChHaptic | null;
   className?: string;
   /** The states a key carries for assistive tech (CONS-2): a name that differs from its label, a disclosure it opens, a toggle's state. */
@@ -101,8 +106,8 @@ export function useDoneFlash(ms = CH_DONE_HOLD_MS): [boolean, () => void] {
 
 export function Button(props: ButtonProps) {
   const { variant = 'secondary', size = 'md', leftIcon, rightIcon, kbd, className, aria, code, data, children } = props;
-  // A primary press confirms; a destructive one warns as it is pressed (CONS-1).
-  const feel = props.feel === undefined ? (variant === 'primary' ? 'press' : variant === 'danger' ? 'warning' : null) : props.feel;
+  // No default feel (haptics pass 2026-12-13): a plain tap is silent, and a link never plays one.
+  const feel = props.href === undefined ? (props.feel ?? null) : null;
   const cls = ['ch-btn', `ch-btn--${variant}`, size !== 'md' && `ch-btn--${size}`, className].filter(Boolean).join(' ');
   // Decision 14 (OQ-59, applied as recommended): a key's glyph is 16 (14 on the small key).
   const iconSize = size === 'sm' ? 14 : 16;
@@ -154,7 +159,7 @@ export function Button(props: ButtonProps) {
   );
   if (props.href !== undefined) {
     return (
-      <Link href={props.href} replace={props.replace} className={cls} aria-keyshortcuts={kbd} aria-label={aria?.label} data-ch-code={code} data-ctl={props['data-ctl']} {...data} {...(props.ahead ? press(props.href) : {})} onClick={() => feel && haptic(feel)}>
+      <Link href={props.href} replace={props.replace} className={cls} aria-keyshortcuts={kbd} aria-label={aria?.label} data-ch-code={code} data-ctl={props['data-ctl']} {...data} {...(props.ahead ? press(props.href) : {})}>
         {inner}
       </Link>
     );
@@ -178,6 +183,8 @@ export function Button(props: ButtonProps) {
       disabled={props.disabled && !props.busy && !props.accessibleWhenDisabled && !isDone}
       aria-busy={props.busy || undefined}
       aria-disabled={props.busy || (props.disabled && props.accessibleWhenDisabled) || undefined}
+      // A key with a feel wakes its generator as the finger lands and plays on the click (AX Part 6 "Button Tap").
+      onPointerDown={feel ? () => hapticPrepare(feel) : undefined}
       onClick={(e) => {
         // Busy, done (the action just landed) or off but focusable: nothing runs, and a submit key sends no form (Enter in a
         // field lands here too).
@@ -253,7 +260,7 @@ export function IconButton(props: IconButtonKey | IconButtonLink) {
   if (props.href !== undefined)
     return (
       <Tooltip label={label} shortcut={shortcut} ariaKeys={ariaKeys}>
-        <Link href={props.href} scroll={props.scroll} className={cls} aria-label={label} data-ctl={props['data-ctl']} onClick={() => feel && haptic(feel)}>
+        <Link href={props.href} scroll={props.scroll} className={cls} aria-label={label} data-ctl={props['data-ctl']}>
           <span className="ch-btn__layer" aria-hidden="true" />
           <Icon icon={icon} size={size === 'sm' ? 15 : 16} />
         </Link>
@@ -277,6 +284,7 @@ export function IconButton(props: IconButtonKey | IconButtonLink) {
         aria-disabled={soft || undefined}
         aria-busy={busy || undefined}
         className={cls}
+        onPointerDown={feel ? () => hapticPrepare(feel) : undefined}
         onClick={(e) => {
           if (soft) {
             e.preventDefault();

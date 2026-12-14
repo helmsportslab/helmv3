@@ -10,7 +10,6 @@ import { Modal } from '../../../ui/Modal';
 import { Segmented } from '../../../ui/Segmented';
 import { Select } from '../../../ui/Select';
 import { Switch } from '../../../ui/Switch';
-import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
 import { useAction } from '../../../lib/use-action';
 import { shortDay, type ChHoursLine } from './model';
@@ -178,7 +177,6 @@ export function LimitsSheet({
     const next = settingsOf(draft);
     if (next.problem) {
       setProblem(next.problem);
-      haptic('warning');
       return;
     }
     void save.run({ settings: next.settings, untimedHours: next.untimedHours });
@@ -396,14 +394,12 @@ export function AdjustSheet({ line, onClose, teamId, onSaved }: { line: ChHoursL
     const hours = draft.mode === 'hours' ? figure(draft.hours) : null;
     if (draft.mode === 'hours' && (hours == null || Number.isNaN(hours))) {
       setProblem({ field: 'hours', message: 'Write the hours it counts, from 0 to 24.' });
-      haptic('warning');
       return;
     }
     const adjustment = { counted: draft.mode === 'hours', hours, note: draft.note.trim() || null };
     const bad = checkHoursAdjustment(adjustment);
     if (bad) {
       setProblem(bad);
-      haptic('warning');
       return;
     }
     void save.run({ eventId: l.eventId, adjustment });

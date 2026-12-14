@@ -16,7 +16,6 @@ import {
   type ChWeek,
 } from '../../data/classes-shape';
 import { useChClock } from '../../lib/use-clock';
-import { haptic } from '../../lib/haptics';
 import { Button } from '../../ui/Button';
 import { refetchMyClassDay, useMyClassDay } from '../../lib/use-class-day';
 import { useAction } from '../../lib/use-action';
@@ -93,7 +92,7 @@ export function ClassDetail({
     hint: 'Nothing was changed. Try again.',
     code: 'CH-12075',
   });
-  const removeExam = useAction('classes.removeExam', (id: string) => statusWrites!.removeExam(id), { done: '', failed: 'Couldn’t remove the exam', hint: 'It is still on your list. Try again.', code: 'CH-12076' });
+  const removeExam = useAction('classes.removeExam', (id: string) => statusWrites!.removeExam(id), { done: '', failed: 'Couldn’t remove the exam', hint: 'It is still on your list. Try again.', code: 'CH-12076', destructive: true });
   const mine2 = c ? examsOfClass(exams, c) : [];
   const mine = c && !week.error ? conflictsOf([c], week.events, week.dates) : [];
   // A class that isn't on the calendar (no days, or no full time) has no meetings to list.
@@ -114,11 +113,7 @@ export function ClassDetail({
             <Button data-ctl="CTL-P012-001"
               variant="ghost"
               className="ch-cl-danger"
-              onClick={() => {
-                // CH-12702: the warning comes before the question.
-                haptic('warning');
-                onRemove(c);
-              }}
+              onClick={() => onRemove(c)}
             >
               Remove
             </Button>
@@ -217,7 +212,6 @@ export function ClassDetail({
           onAdd={(v) => {
             void addExam.run(v).then(async (r) => {
               if (!r.success) return;
-              haptic('success');
               setAdding(false);
               await reloadExams();
               await refetchMyClassDay();

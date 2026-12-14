@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+name: Launch shows the ivory Helm screen, then sign in; a returning launch has the email filled in
+# Needs EMAIL and PASSWORD for a staging account (maestro test -e EMAIL=... -e PASSWORD=...). Never a production account.
+---
+- launchApp:
+    clearState: true
+# The launch screen (LaunchScreen.storyboard, held 2s by the SplashScreen plugin) has no text; sign in follows it.
+- takeScreenshot: 05-first-run-launch
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 30000
+- assertNotVisible: "Welcome to GolfHelm"
+- takeScreenshot: 05-first-run-signin
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- tapOn:
+    text: "Sign in"
+    index: 1
+- extendedWaitUntil:
+    visible: ".*(Dashboard|Today|Home|Rounds).*"
+    timeout: 45000
+- takeScreenshot: 05-first-run-signed-in
+# Sign out through Settings (a universal link opens it in the app), then relaunch without clearing state: the email kept.
+- openLink: "https://helmsportslabs.com/golf/dashboard/settings"
+- scrollUntilVisible:
+    element: "Sign out"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 30000
+- stopApp
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 30000
+- assertVisible: ${EMAIL}
+- takeScreenshot: 05-first-run-returning

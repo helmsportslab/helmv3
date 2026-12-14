@@ -12,15 +12,17 @@
   gap: 20px;
 }
 
-/* The head: chips under the title, and on the right the result with the event's actions under it (board .tr-meta, .tr-res). */
+/* The head: one meta line of facts under the title with the one state chip at its end (#2928), and on the right the
+   result with the event's actions under it (board .tr-res). */
 .ch-tour-desk-meta {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
+  align-items: center;
+  gap: 4px 8px;
 }
-.ch-tour-desk.is-phone .ch-tour-desk-meta {
-  margin-top: 0;
+/* Shot-data coverage, on the Holes tab's meta: amber while cards are missing their shots. */
+.ch-tour-desk-cov.is-warn {
+  color: var(--ch-warning-600);
 }
 .ch-tour-desk-side {
   display: flex;

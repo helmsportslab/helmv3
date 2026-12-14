@@ -1,5 +1,6 @@
 "use client";
 
+import { FAILURE_COPY } from '../../ui/Notices';
 import { personOf } from "./person-of";
 import { CheckCheck, Eye } from "lucide-react";
 import { AnimatePresence, m as M } from "motion/react";
@@ -268,7 +269,7 @@ function SeenByBody({ api, m, compact }: { api: ChMessagesApi; m: ChMsg; compact
   if (r?.status === "error" && !r.marks.size) {
     return (
       <div data-ch-code="CH-7218">
-        <InlineNotice title="Couldn’t load who’s seen this" body="Try again in a moment." onRetry={r.retry} />
+        <InlineNotice title="Who’s seen this didn’t load" body={FAILURE_COPY.shown} onRetry={r.retry} />
       </div>
     );
   }

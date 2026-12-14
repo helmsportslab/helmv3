@@ -21,7 +21,8 @@ const extra = new Set([..."ĂıŒœˆ˚˜–—‘’‚“”„•…‹›€
  * - "→" is the arrow grammar of a shot's line and a CoachHelm path ("395 yds → fairway", "approach missed → chip"),
  *   built as strings that are also read aloud; Apple's system font draws it, at the same weight. An icon there means
  *   splitting each string where it is drawn: left for a later pass, and no other arrow may join them.
- * - "⌘" and "↵" are the keys in the command palette's hints, set in the mono face and shown only with a keyboard.
+ * - "⌘" is a key in the shortcuts' hints, set in the mono face and shown only with a keyboard. "↵" left with the old
+ *   palette: the glass search draws its keys as icons.
  */
 const kept: Record<string, string[]> = {
   '→': [
@@ -34,7 +35,6 @@ const kept: Record<string, string[]> = {
     'screens/stats/dev-format.ts',
   ],
   '⌘': ['shell/command/shortcuts.ts'],
-  '↵': ['shell/command/Palette.tsx'],
 };
 
 const allowed = (cp: number) => (cp >= 0x20 && cp <= 0x7e) || (cp >= 0xa0 && cp <= 0xff && !latin1Missing.has(cp)) || extra.has(cp);

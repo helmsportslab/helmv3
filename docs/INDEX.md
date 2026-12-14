@@ -52,6 +52,7 @@ the catalog numbers every state (`data-ch-code`); the manifest lists every actio
 | Clubhouse design | `design/refresh/DESIGN_LANGUAGE.md`, `src/clubhouse/styles/tokens.css` |
 | Fairway design (admin, baseball, CRM) | `src/styles/design-tokens.css`, `DESIGN.md` |
 | Checks and CI | `docs/operations/GATES.md`, `docs/operations/CI_RUNBOOK.md` |
+| Pull requests (title, body, handoff) | `docs/operations/PR_FORMAT.md`, `docs/operations/PR_PIPELINE.md` |
 | Deploy and rollback (Nick asks first) | `docs/setup/DEPLOY.md` |
 | Environment and services | `docs/setup/ENVIRONMENT_VARIABLES.md`, the `helm-tools` skill |
 | Errors and monitoring | `docs/operations/SENTRY_MONITORS.md`, the `helm-sentry` skill |

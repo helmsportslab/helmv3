@@ -125,7 +125,7 @@ export function CoursePage({ history: h, playerName, playerId, initialHole }: { 
             </div>
             <div className="ch-ch-plate" data-ch-code="CH-11333">
               <b>{h.holesError ? 'The holes didn’t load' : 'Needs 2 rounds with hole scores'}</b>
-              <p>{h.holesError ? 'The rest of your history here is still right. Try again in a moment.' : 'Hole scores come from rounds entered hole by hole.'}</p>
+              <p>{h.holesError ? 'The rest of your history here is still right. Try again.' : 'Hole scores come from rounds entered hole by hole.'}</p>
             </div>
           </section>
         )}

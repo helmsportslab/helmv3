@@ -11,7 +11,6 @@ import { Checkbox } from '../../ui/Checkbox';
 import { Modal } from '../../ui/Modal';
 import { Select } from '../../ui/Select';
 import { useAction } from '../../lib/use-action';
-import { haptic } from '../../lib/haptics';
 import { devValue } from './dev-format';
 import { goalMetricLabel } from './goal-words';
 import '../../styles/goals.css';
@@ -120,7 +119,7 @@ export function GoalSheet({ open, onClose }: { open: boolean; onClose: () => voi
     () => ({
       done: 'Goal started',
       failed: 'Couldn’t start the goal',
-      hint: 'What you entered is still here. Try again in a moment.',
+      hint: 'What you entered is still here. Try again.',
       code: 'CH-5006',
     }),
     (result, copy) => (result.success && capWarned.current ? { ...copy, done: 'Goal started. That is more than five active goals, so consider finishing one.' } : copy),
@@ -130,7 +129,6 @@ export function GoalSheet({ open, onClose }: { open: boolean; onClose: () => voi
     e?.preventDefault();
     setTouched(true);
     if (invalid || parsed == null) {
-      haptic('warning');
       document.getElementById('gs-target')?.focus();
       return;
     }

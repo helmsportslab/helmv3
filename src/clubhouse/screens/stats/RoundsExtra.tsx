@@ -105,7 +105,6 @@ export function RoundsExtra({
     return (
       <>
         <Zone
-          n={1}
           title="Score by round"
           def={
             <>
@@ -146,8 +145,6 @@ export function RoundsExtra({
           )}
         </Zone>
         <Zone
-          n={2}
-          alt
           title="Against the one before"
           def={<>The latest {filter.last} rounds beside the {filter.last} before them. Green is better than before, gold is worse.</>}
           read={

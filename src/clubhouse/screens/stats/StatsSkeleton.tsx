@@ -81,9 +81,8 @@ export function StatsProfileSkeleton({ coach = false }: { coach?: boolean }) {
       {/* The overview: the first zones of the loaded page (OverviewZones): what the stat is and its reading on the left, its picture on the right. */}
       <div className="ch-zns" aria-hidden="true">
         {[0, 1].map((i) => (
-          <div key={i} className={'ch-zn' + (i % 2 ? ' ch-zn--alt' : '')}>
+          <div key={i} className="ch-zn">
             <div className="ch-zn__id">
-              <Skeleton width={30} height={30} radius={15} />
               <Skeleton width={180} height={27} />
               <Skeleton width="100%" height={64} radius={8} />
               <Skeleton width={120} height={60} radius={8} />

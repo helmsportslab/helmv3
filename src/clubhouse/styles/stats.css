@@ -1562,9 +1562,10 @@
 .ch-gm-p__t {
   font: var(--ch-type-14-strong);
 }
+/* A panel's note is one short plain line, the same on phone and desk; the method is behind "How this is measured" (#2913). */
 .ch-gm-p__n {
-  font: italic 400 calc(13 * var(--ch-type-k))/1.45 var(--ch-font-sans);
-  color: var(--ch-green-700);
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
 }
 .ch-gm-p__empty {
   font: var(--ch-type-callout);
@@ -3295,11 +3296,6 @@
     color: var(--ch-text-secondary);
   }
   .ch-gd.is-phone .ch-gm__figs dd.ch-gm__sub {
-    font: var(--ch-type-13);
-    color: var(--ch-text-secondary);
-  }
-  /* A panel's note is one short plain line; the method is behind "How this is measured". */
-  .ch-gd.is-phone .ch-gm-p__n {
     font: var(--ch-type-13);
     color: var(--ch-text-secondary);
   }
