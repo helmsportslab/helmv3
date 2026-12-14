@@ -1471,6 +1471,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P002-home/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-13-welcome-asks.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P002-home/changes/2026-12-14-owed-posts-restored.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P003-roster/DESIGN.md` | current | - | - | - | - |
@@ -2173,6 +2174,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-13-next-up-replaces.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-13-team-hub-next-up.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P010-hub/changes/2026-12-14-next-up-fixes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P011-rounds/DESIGN.md` | current | - | - | - | - |
