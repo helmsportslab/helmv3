@@ -20,10 +20,8 @@
 --   supabase/tests/rls/coachhelm_action_runs_one_policy_per_command.sql and
 --   supabase/tests/rls/coachhelm_action_runs_player_owner.sql), then, from a
 --   clean main after this file has merged (apply.mjs refuses anything else):
---   node scripts/db/apply.mjs
---     supabase/migrations/20261214160000_coachhelm_action_runs_one_policy_per_command.sql
---     --apply
---     --held-override 20261214160000_coachhelm_action_runs_one_policy_per_command.sql
+--   node scripts/db/apply.mjs supabase/migrations/<this file> --apply
+--     --held-override <this file's name>
 --     --reason "<who approved it, and when>"
 --   No db:types needed (policies only). No deploy is needed or implied.
 --
@@ -72,7 +70,7 @@
 -- VERIFY: select 1 where (select count(distinct cmd) from pg_catalog.pg_policies where schemaname = 'public' and tablename = 'golf_coachhelm_action_runs' and cmd in ('SELECT', 'INSERT', 'UPDATE', 'DELETE')) = 4; -- noqa: LT05
 -- VERIFY: select 1 where not exists (select 1 from pg_catalog.pg_policies where schemaname = 'public' and tablename = 'golf_coachhelm_action_runs' and (cmd = 'ALL' or roles <> '{authenticated}' or permissive <> 'PERMISSIVE')); -- noqa: LT05
 --
--- ROLLBACK: supabase/rollbacks/20261214160000_coachhelm_action_runs_one_policy_per_command.rollback.sql
+-- ROLLBACK: supabase/rollbacks/, this file's name with .rollback.sql
 --   (one transaction): drop the four policies above and recreate the four
 --   from 20260725170000 and 20261211130000 exactly as production has them
 --   (coachhelm_action_runs_coach_only FOR ALL TO public, and the three
