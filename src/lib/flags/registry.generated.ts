@@ -20,13 +20,13 @@ export const FLAG_REGISTRY: readonly FlagDefinition[] = [
     status: "active",
     created_at: "2026-12-14",
     expires_at: "2027-03-14",
-    default: false,
+    default: true,
     environment: {
-      production: false,
-      preview: false,
-      development: false,
+      production: true,
+      preview: true,
+      development: true,
     },
     kill_switch_behavior: null,
-    cleanup_plan: "Once the owner turns it on and it has run on production, bake the ledger in (StatsTeam and StatsTeamPhoneShs render it unconditionally), delete the cards it replaces, then remove this entry and run npm run flags:generate. If the owner declines it, delete src/clubhouse/screens/stats/ledger/, stats-ledger.ts and stats-ledger.css and remove this entry.",
+    cleanup_plan: "Owner turned it on everywhere 2026-12-14 (\"Strokes ledger needs shipped\"). Once it has run on production, bake the ledger in (StatsTeam and StatsTeamPhoneShs render it unconditionally), delete the cards it replaces, then remove this entry and run npm run flags:generate.",
   },
 ] as const;

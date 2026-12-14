@@ -939,7 +939,8 @@ describe('Stats player · the page', () => {
     at('coach', 'player=p1');
     expect(code('CH-5403')!.querySelector('.ch-shs-dhead > .ch-st-back')).not.toBeNull();
     at('coach', 'window=season');
-    expect(code('CH-4401')!.querySelector('.ch-shs--desk-team .ch-shs-desk__sum')).not.toBeNull();
+    // clubhouse_team_stats_ledger is on everywhere (owner, 14 Dec 2026): the team page waits in the ledger's shape.
+    expect(code('CH-4401')!.querySelector('.ch-shs--desk-team .ch-stl-keep')).not.toBeNull();
     expect(document.querySelector('.ch-sgt, .ch-tp')).toBeNull();
     // The address names the window, so the switch waits on it.
     expect(within(document.querySelector('.ch-shs-dctl') as HTMLElement).getByRole('radio', { name: 'Season' }).getAttribute('aria-checked')).toBe('true');

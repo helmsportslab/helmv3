@@ -26,9 +26,9 @@ import { CH_HAPTIC_PREPARE_EVENT, HAPTICS_SWITCH_EVENT } from './haptic-prepare'
  * dropped; an outcome (success, warning, error and the signatures) waits one 30 ms window, takes over any touch kind
  * still queued, plays as the strongest, and an identical outcome repeated within 150 ms is dropped.
  *
- * Signatures (`holed`, `posted`, Core Haptics) are not approved for product flows until the owner's on-device pass: they
- * play only where Settings › "Signature haptics (testing)" is on (`areSignatureHapticsEnabled`, off by default) and the
- * binary has haptics v2. Everywhere else the moment plays `success`.
+ * Signatures (`holed`, `posted`, Core Haptics) shipped 2026-12-14: they play wherever `areSignatureHapticsEnabled` (on by
+ * default; Settings › "Signature haptics" turns them off on a device) and the binary has haptics v2. Everywhere else the
+ * moment plays `success`.
  */
 export const CH_HAPTICS = {
   /** Selection tick: a picker, a segment, a switch, a choice, a checkbox; a scrub's detents go through hapticScrub. */
@@ -51,9 +51,9 @@ export const CH_HAPTICS = {
   warning: { native: 'warning', legacy: 'warning', for: 'a confirmed destructive action or a write refused offline' },
   /** A write the user made that was rejected or failed. Not a form's own validation, not a load or an effect. */
   error: { native: 'error', legacy: 'error', for: 'a write the user made that failed' },
-  /** Signature: a hole's score saved with the ball holed (live scoring only). `success` until the owner approves it. */
+  /** Signature: a hole's score saved with the ball holed (live scoring only). `success` where signatures are off or the binary predates them. */
   holed: { native: 'signature holed', legacy: 'success', for: 'a hole saved with the ball holed' },
-  /** Signature: a round posted, with the drawn check. `success` until the owner approves it. */
+  /** Signature: a round posted, with the drawn check. `success` where signatures are off or the binary predates them. */
   posted: { native: 'signature posted', legacy: 'success', for: 'a round posted' },
 } as const satisfies Record<string, { native: string; legacy: 'selection' | 'light' | 'medium' | 'success' | 'warning' | 'error'; for: string }>;
 
@@ -100,7 +100,7 @@ function isKind(kind: string): kind is ChHaptic {
   return Object.prototype.hasOwnProperty.call(CH_HAPTICS, kind);
 }
 
-/** A signature plays only where the tester switched signatures on; everywhere else the moment is a `success`. */
+/** A signature plays unless this device switched signatures off; then the moment is a `success`. */
 function resolve(kind: ChHaptic): ChHaptic {
   return SIGNATURES.has(kind) && !areSignatureHapticsEnabled() ? 'success' : kind;
 }

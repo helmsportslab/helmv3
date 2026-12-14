@@ -66,9 +66,9 @@ export function PreferencesSection({ device }: { device: ChDevice }) {
         </Row>
       )}
       {device.native && lab.shown && (
-        // Haptics v2: the signatures stay off until the owner's on-device pass; a tester switches them on here.
-        <Row label={<><Icon icon={Vibrate} size={15} /> Signature haptics (testing)</>} help={SIGNATURE_HAPTICS_HELP}>
-          <SettingSwitch label="Signature haptics (testing)" hideLabel checked={signatures.on} onChange={signatures.set} />
+        // Haptics v2: the signatures are on for everyone (shipped 2026-12-14); a device can turn them off here.
+        <Row label={<><Icon icon={Vibrate} size={15} /> Signature haptics</>} help={SIGNATURE_HAPTICS_HELP}>
+          <SettingSwitch label="Signature haptics" hideLabel checked={signatures.on} onChange={signatures.set} />
         </Row>
       )}
       {device.native && (

@@ -11,12 +11,16 @@ import {
 } from '@/lib/coachhelm/v3/notifications/dispatch';
 
 describe('inAppTypeFor (audit row 53)', () => {
-  it('stays on the legacy enum value until the enum migration is applied', () => {
-    expect(COACHHELM_PER_CATEGORY_IN_APP_TYPES).toBe(false);
-    expect(inAppTypeFor('goal_missed')).toBe('dev_plan_assigned');
+  it('is on: receipts carry their per-category type (enum applied in production)', () => {
+    expect(COACHHELM_PER_CATEGORY_IN_APP_TYPES).toBe(true);
+    expect(inAppTypeFor('goal_missed')).toBe('coachhelm_goal_missed');
   });
 
-  it('writes a per-category type once the switch is flipped', () => {
+  it('switched off, it falls back to the legacy value', () => {
+    expect(inAppTypeFor('goal_missed', false)).toBe('dev_plan_assigned');
+  });
+
+  it('writes a per-category type for each category', () => {
     expect(inAppTypeFor('goal_missed', true)).toBe('coachhelm_goal_missed');
     expect(inAppTypeFor('round_review_ready', true)).toBe('coachhelm_round_review_ready');
   });

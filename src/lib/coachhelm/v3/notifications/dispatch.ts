@@ -66,22 +66,21 @@ const CATEGORY_DELIVERY_TYPE: Record<NotificationCategory, NotificationType> = {
  * Per-category in-app receipt type (`coachhelm_<category>`).
  *
  * `notifications.type` is the Postgres enum `notification_type`. The
- * `coachhelm_*` values are added by
- * supabase/migrations/20260928140000_coachhelm_alert_type_enum_values.sql.
- * Until that migration is applied in production and `npm run db:types` is
- * rerun, inserting one would fail, so this switch stays false and every
- * receipt keeps the legacy `dev_plan_assigned` value. Readers classify
- * CoachHelm rows by `data.coachhelm_category` first
- * (unified-notifications-model.ts), so both the legacy and the new values read
- * correctly. Flip this to true in the follow-up that lands after the
- * migration.
+ * `coachhelm_*` values come from
+ * supabase/migrations/20260928140000_coachhelm_alert_type_enum_values.sql,
+ * applied in production (HELD.md, verified 2026-10-07) and present in
+ * src/lib/types/database.ts. On since 2026-12-14 (owner: "Entire coachhelm is
+ * shipped with all flags on"). Readers classify CoachHelm rows by
+ * `data.coachhelm_category` first, then the `coachhelm_` prefix
+ * (unified-notifications-model.ts), so older `dev_plan_assigned` receipts and
+ * new ones read the same.
  */
-export const COACHHELM_PER_CATEGORY_IN_APP_TYPES = false;
+export const COACHHELM_PER_CATEGORY_IN_APP_TYPES = true;
 
 /** The legacy value every CoachHelm receipt was stamped with. */
 export const LEGACY_COACHHELM_IN_APP_TYPE = 'dev_plan_assigned' as const;
 
-/** The per-category enum value, once the migration is applied. */
+/** The per-category enum value. */
 export function coachHelmInAppTypeName(category: NotificationCategory): `coachhelm_${NotificationCategory}` {
   return `coachhelm_${category}`;
 }
@@ -96,9 +95,7 @@ export function inAppTypeFor(
   perCategory: boolean = COACHHELM_PER_CATEGORY_IN_APP_TYPES,
 ): DbNotificationType {
   if (!perCategory) return LEGACY_COACHHELM_IN_APP_TYPE;
-  // The generated enum only gains these values after `npm run db:types`
-  // runs against the migrated schema.
-  return coachHelmInAppTypeName(category) as unknown as DbNotificationType;
+  return coachHelmInAppTypeName(category);
 }
 
 export interface DispatchArgs {
