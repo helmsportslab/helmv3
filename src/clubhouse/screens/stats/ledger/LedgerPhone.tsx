@@ -1,0 +1,54 @@
+'use client';
+
+import type { ChTeamStats } from '../../../data/stats-team';
+import { LEDGER_PILLARS, type LedgerPillar } from './ledger-pillars';
+import { footnotes } from './ledger-model';
+import { LedgerHero } from './LedgerHero';
+import { PillarWidget } from './PillarWidget';
+import { PlayerList } from './PlayerHeat';
+import { LedgerTiles } from './LedgerTiles';
+import { LedgerPlayingProvider, useLedgerMotion } from './ledger-motion';
+import { SectionBoundary } from '../../../ui/SectionBoundary';
+
+/**
+ * The Strokes ledger on the phone (SPEC 2): its own layout, not the desk stretched. Hero, the tiles as a carousel, the five
+ * pillars as one list, the players as one list, and the footnote. No ledger card: the pillar list carries the same numbers.
+ */
+export function LedgerPhone({ data, onPillar }: { data: ChTeamStats; onPillar: (p: LedgerPillar) => void }) {
+  const notes = footnotes(data);
+  const { ref, playing } = useLedgerMotion<HTMLDivElement>();
+  return (
+    <LedgerPlayingProvider value={playing}>
+    <div ref={ref} className="ch-stl ch-stl--phone" data-ch-ledger="phone">
+      <SectionBoundary surface="stats.team.ledger.hero" label="Team strokes gained" code="CH-4220">
+        <LedgerHero data={data} phone />
+      </SectionBoundary>
+      <SectionBoundary surface="stats.team.ledger.tiles" label="Mover, best round and up next" code="CH-4224">
+        <LedgerTiles data={data} phone />
+      </SectionBoundary>
+      <h2 className="ch-shs-sech">Five pillars</h2>
+      <SectionBoundary surface="stats.team.ledger.pillars" label="Five pillars" code="CH-4222">
+        <section className="ch-stl-card ch-stl-plist" data-ch-ledger-card="" aria-label="Five pillars">
+          {LEDGER_PILLARS.map((p, i) => (
+            <PillarWidget key={p.id} pillar={p} data={data} weakest={p.kind.type === 'sg' && p.kind.leg === data.biggestGap} variant="row" onOpen={onPillar} order={i + 2} />
+          ))}
+        </section>
+      </SectionBoundary>
+      <div className="ch-stl-sech">
+        <h2 className="ch-shs-sech">Players</h2>
+        <span className="ch-stl-key">
+          tee · approach · short game · putting
+        </span>
+      </div>
+      <SectionBoundary surface="stats.team.ledger.players" label="Players" code="CH-4223">
+        <PlayerList data={data} />
+      </SectionBoundary>
+      {notes.length > 0 && (
+        <p className="ch-stl-foot" role="note">
+          {notes.join(' ')}
+        </p>
+      )}
+    </div>
+    </LedgerPlayingProvider>
+  );
+}

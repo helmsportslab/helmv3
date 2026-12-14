@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CH_EASE_IOS, CH_EASE_OUT, CH_PALETTE_MS, CH_POP_BACK_MS, CH_PUSH_MS, CH_SPRING_SETTLE_MS } from '../lib/motion';
+import { CH_EASE_IOS, CH_EASE_OUT, CH_PALETTE_MS, CH_POP_BACK_MS, CH_PUSH_MS, CH_SPRING_SETTLE_MS, CH_STATS_LEDGER } from '../lib/motion';
 
 /**
  * The live Clubhouse duration set, decided 2026-10-18 (complete-and-elevate pass, owner delegation): the code is
@@ -189,5 +189,28 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
     expect(rules).toMatch(/helper pending real-iPhone proof/);
     expect(rules).toMatch(/five `CH_SPRINGS` kinds/);
     expect(rules).toMatch(/auth course and onboarding keep their own loops/);
+  });
+
+  // The team Strokes ledger (owner's choice 2026-12-13, signed off 2026-12-14; docs/clubhouse/team-stats-ledger/MOTION.md). Its
+  // count is allowed in LedgerHero and PillarWidget and nowhere else; change it only together with the rules and lib/motion.ts.
+  it('the Strokes ledger exception: its timings, its rules entry, and a count in two named files only', () => {
+    expect(CH_STATS_LEDGER).toEqual({
+      cardStartMs: 60, cardStepMs: 40, cardMs: 460, cardRisePx: 10, figureStartMs: 120, figureMs: 520, lineStartMs: 180, lineMs: 520,
+      ringStartMs: 300, ringMs: 360, barStartMs: 200, barStepMs: 40, barMs: 360, rowStartMs: 380, rowStepMs: 40, rowMs: 180,
+      pinStartMs: 700, pinMs: 180, fadeMs: 180,
+    });
+    const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
+    expect(rules).toMatch(/A seventh \(owner's choice, 2026-12-13, signed off 2026-12-14/);
+    expect(rules).toMatch(/under Reduce Motion one 180 ms fade of the body, under Animations off the final frame/);
+    // Read from the check's source, not imported: the check script's own imports would pull scripts/ into the app's graph.
+    const check = readFileSync(join(process.cwd(), 'scripts/clubhouse/check.mjs'), 'utf8');
+    const set = /const COUNT_UP_EXCEPTIONS = new Set\(\[([\s\S]*?)\]\);/.exec(check)?.[1] ?? '';
+    const COUNT_UP_EXCEPTIONS = [...set.matchAll(/^\s*'([^']+)',?$/gm)].map((m) => m[1]);
+    expect([...COUNT_UP_EXCEPTIONS].sort()).toEqual([
+      'src/clubhouse/screens/hub/next/HubFigure.tsx',
+      'src/clubhouse/screens/stats/ledger/LedgerHero.tsx',
+      'src/clubhouse/screens/stats/ledger/PillarWidget.tsx',
+      'src/clubhouse/shell/SectionMenu.tsx',
+    ]);
   });
 });

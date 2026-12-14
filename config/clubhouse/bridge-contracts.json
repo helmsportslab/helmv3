@@ -4190,6 +4190,61 @@
     "catalog": "docs/clubhouse/catalog/stats-team.md"
   },
   {
+    "id": 40613,
+    "page": "P004",
+    "category": 6,
+    "item": 13,
+    "name": "STROKES_LEDGER_HERO_CRASHES",
+    "chCode": "CH-4220",
+    "meaning": "Strokes ledger hero crashes (flag `clubhouse_team_stats_ledger` on)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/stats-team.md"
+  },
+  {
+    "id": 40614,
+    "page": "P004",
+    "category": 6,
+    "item": 14,
+    "name": "WHERE_THE_STROKES_GO_CRASHES",
+    "chCode": "CH-4221",
+    "meaning": "\"Where the strokes go\" crashes (flag on)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/stats-team.md"
+  },
+  {
+    "id": 40615,
+    "page": "P004",
+    "category": 6,
+    "item": 15,
+    "name": "THE_FIVE_PILLARS_CRASH",
+    "chCode": "CH-4222",
+    "meaning": "The five pillars crash (flag on)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/stats-team.md"
+  },
+  {
+    "id": 40616,
+    "page": "P004",
+    "category": 6,
+    "item": 16,
+    "name": "THE_HEAT_TABLE_OR_THE_PHONES_PLAYERS",
+    "chCode": "CH-4223",
+    "meaning": "The heat table or the phone's Players list crashes (flag on)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/stats-team.md"
+  },
+  {
+    "id": 40617,
+    "page": "P004",
+    "category": 6,
+    "item": 17,
+    "name": "THE_TILES_CRASH_A_FAILED_TOURNAMENTS_READ",
+    "chCode": "CH-4224",
+    "meaning": "The tiles crash (flag on). A failed tournaments read is not a crash: the chart has no pins, Up next says \"Next event didn’t load. Try again.\" and the footnote says so",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/stats-team.md"
+  },
+  {
     "id": 40701,
     "page": "P004",
     "category": 7,

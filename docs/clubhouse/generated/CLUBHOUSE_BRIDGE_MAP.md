@@ -161,7 +161,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P001 | 3 | 2 | 1 | 7 | — | 22 | 10 | 4 | 1 | — | — | — | 1 | 2 | — | 22 | 9 | 28 | 1 | 3 | 1 | 3 | 1 | 1 | 3 | 125 |
 | P002 | 5 | 2 | 1 | 18 | 8 | 31 | 1 | 6 | — | — | 1 | — | — | 2 | — | 4 | 3 | 8 | 1 | — | 1 | — | 1 | 1 | 3 | 97 |
 | P003 | 9 | 3 | 4 | 9 | 4 | 27 | 4 | 6 | 3 | — | 2 | 3 | 1 | 3 | 1 | 4 | 5 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 106 |
-| P004 | 2 | 1 | 1 | 19 | 2 | 12 | 3 | 2 | 1 | — | — | 1 | — | 1 | — | 5 | 4 | 6 | 1 | 1 | 1 | — | 1 | 1 | 3 | 68 |
+| P004 | 2 | 1 | 1 | 19 | 2 | 17 | 3 | 2 | 1 | — | — | 1 | — | 1 | — | 5 | 4 | 6 | 1 | 1 | 1 | — | 1 | 1 | 3 | 73 |
 | P005 | 4 | 4 | 2 | 23 | 3 | 26 | 3 | 6 | 1 | — | 1 | 2 | — | 1 | 1 | 4 | 3 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
 | P006 | 10 | 6 | 3 | 13 | 16 | 71 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 181 |
 | P007 | 4 | 12 | 1 | 11 | 6 | 49 | 2 | 2 | 2 | 1 | 4 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 136 |
@@ -560,6 +560,11 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 40610 | CH-4209 | 06 Server / system error | `D1_BENCHMARKS_DONT_LOAD` | implemented | Tour benchmarks don't load |
 | 40611 | CH-4210 | 06 Server / system error | `THE_TEAMS_OWN_DETAILS_DONT_LOAD` | implemented | The team's own details (name, men's or women's) don't load |
 | 40612 | CH-4211 | 06 Server / system error | `THE_SEASONS_LONGEST_PUTT_DOESNT_LOAD` | implemented | The season's longest putt doesn't load (the one-row read of Season bests) |
+| 40613 | CH-4220 | 06 Server / system error | `STROKES_LEDGER_HERO_CRASHES` | implemented | Strokes ledger hero crashes (flag `clubhouse_team_stats_ledger` on) |
+| 40614 | CH-4221 | 06 Server / system error | `WHERE_THE_STROKES_GO_CRASHES` | implemented | "Where the strokes go" crashes (flag on) |
+| 40615 | CH-4222 | 06 Server / system error | `THE_FIVE_PILLARS_CRASH` | implemented | The five pillars crash (flag on) |
+| 40616 | CH-4223 | 06 Server / system error | `THE_HEAT_TABLE_OR_THE_PHONES_PLAYERS` | implemented | The heat table or the phone's Players list crashes (flag on) |
+| 40617 | CH-4224 | 06 Server / system error | `THE_TILES_CRASH_A_FAILED_TOURNAMENTS_READ` | implemented | The tiles crash (flag on). A failed tournaments read is not a crash: the chart has no pins, Up next says "Next event didn’t load. Try again." and the footnote says so |
 | 40701 | CH-4901 | 07 Network / offline | `CHANGING_THE_WINDOW_WHILE_OFFLINE` | implemented | Changing the window (the switch, or Show the season) or the round filter while offline |
 | 40702 | CH-4902 | 07 Network / offline | `A_WINDOW_CHANGE_TAKES_LONGER_THAN_5` | implemented | A window or filter change takes longer than 5 seconds |
 | 40703 | CH-4903 | 07 Network / offline | `A_WINDOW_OR_FILTER_CHANGE_IS_IN` | implemented | A window or filter change is in flight (after a beat of 150 ms; one that lands at once never shows it) |

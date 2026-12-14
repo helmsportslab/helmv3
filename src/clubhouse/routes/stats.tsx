@@ -18,6 +18,7 @@ import { pickGolfDashboardRole } from '@/lib/auth/golf-dashboard-role';
 import { NoTeam } from '../ui/NoTeam';
 import '../styles/stats.css';
 import '../styles/stats-redesign.css';
+import '../styles/stats-ledger.css';
 
 /**
  * /golf/dashboard/stats in Clubhouse.
