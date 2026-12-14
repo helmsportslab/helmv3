@@ -32,6 +32,7 @@ export const STUDIO_KINDS = [
   { kind: 'figure', draws: 'One figure set large, or up to six beside each other, each with its window and sample', schema: ['block:headline', 'block:kpis', 'read:get_season'] },
   { kind: 'comparison', draws: 'Players across the same measures, the best in each marked', schema: ['block:compare', 'read:get_player_stats'] },
   { kind: 'ranking', draws: 'Players ranked on one measure, with a bar and the sample', schema: ['block:ranking', 'read:get_team_stats'] },
+  { kind: 'chart', draws: 'A chart designed for the question: players, measures, rounds or bands as bars, dots or lines, in small panels, with a reference line, what the answer is about in ink and short notes pinned to it', schema: ['block:chart'] },
   { kind: 'trend', draws: 'One measure round by round, with its reference line', schema: ['block:trend', 'block:season_compare'] },
   { kind: 'round', draws: 'A round as the scorecard shows it, hole by hole', schema: ['block:hole_strip', 'read:get_round', 'read:get_rounds'] },
   { kind: 'strokes_gained', draws: 'Strokes gained by part of the game, gain to the right and loss to the left', schema: ['block:split', 'scene:sg_anatomy', 'read:explain_change'] },

@@ -45,8 +45,8 @@ describe('the studio: one list for the schema and the components', () => {
     expect(STUDIO_KINDS.map((k) => k.kind)).toContain('table');
   });
 
-  it('is the set the component side agreed (CAPABILITIES, 11 Nov 2026), in registry order', () => {
-    expect(STUDIO_KINDS.map((k) => k.kind)).toEqual(['figure', 'comparison', 'ranking', 'trend', 'round', 'strokes_gained', 'distance_profile', 'schedule', 'qualifier_board', 'practice_plan', 'document', 'app_link', 'note', 'on_record', 'action', 'table']);
+  it('is the set the component side agreed (CAPABILITIES, 11 Nov 2026; the chart 11 Dec 2026), in registry order', () => {
+    expect(STUDIO_KINDS.map((k) => k.kind)).toEqual(['figure', 'comparison', 'ranking', 'chart', 'trend', 'round', 'strokes_gained', 'distance_profile', 'schedule', 'qualifier_board', 'practice_plan', 'document', 'app_link', 'note', 'on_record', 'action', 'table']);
     // Proposed, saved and undone are one object: the receipt, a hand-off and an edit's notice are all the action card's.
     for (const part of ['data-action-proposal', 'data-action-receipt', 'data-handoff', 'data-card-revision']) expect(studioKindOf(`part:${part}`)).toBe('action');
     expect(studioKindOf('read:get_coachhelm')).toBe('on_record');

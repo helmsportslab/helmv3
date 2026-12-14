@@ -27,6 +27,7 @@ describe('the studio registry', () => {
       putt_profile: { type: 'putt_profile', buckets: [] },
       miss_pattern: { type: 'miss_pattern', total: 0, no_direction: 0, inside_15: 0, inside_25: 0, wedges: [] },
       season_compare: { type: 'season_compare', metric: 'Scoring average', this_season: null, last_season: null, method: '' },
+      chart: { type: 'chart', mark: 'bar', by: 'player', split: 'none', sort: 'as_read', title: null, measurements: [], series: [], references: {}, highlight: [], notes: [] },
     };
     const seen = new Map<string, string>();
     for (const c of STUDIO_COMPOSED) seen.set(c.type, c.part.kind);

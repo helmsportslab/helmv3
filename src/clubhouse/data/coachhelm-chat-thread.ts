@@ -798,6 +798,21 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
     // calendar card of a schedule read the answer never used. A figure read the visual left out still shows, as before.
     else if (d?.ref && d.envelope && (artifacts.size > 0 || compositions.size > 0) && d.envelope.measurements.length === 0 && d.envelope.series.length === 0 && d.envelope.detail != null) coveredRefs.add(d.ref);
   }
+  // A turn whose visual is a chart the model designed (2026-12-11) answers with that chart alone: every read is a source under
+  // it, opened from Sources, instead of the same stock card under every answer. A hidden read's caveat stays, at the foot of
+  // the chart, so moving a card never hides that its figures are partial.
+  const designed = [...compositions.values()].some((c) => c.blocks.some((b) => b.type === 'chart'));
+  if (designed) {
+    const caveats: string[] = [];
+    for (const p of parts) {
+      if (p.type !== 'data-evidence') continue;
+      const d = dataOf<{ ref?: string; envelope?: ToolEnvelope }>(p);
+      if (!d?.ref || !d.envelope || d.envelope.coverage === 'unavailable' || coveredRefs.has(d.ref)) continue;
+      coveredRefs.add(d.ref);
+      for (const x of [d.envelope, ...d.envelope.measurements, ...d.envelope.series]) if (x.coverage !== 'complete' && x.coverage_note) caveats.push(x.coverage_note);
+    }
+    for (const [id, c] of compositions) if (caveats.length) compositions.set(id, { ...c, coverageNotes: [...new Set([...c.coverageNotes, ...caveats])] });
+  }
 
   const actionBlocks = (): AskBlock[] => {
     const out: AskBlock[] = [];

@@ -441,14 +441,18 @@ export const summariseDataTool = (player: boolean): ReadTool<z.infer<typeof Summ
  * figure. Conversations stored with either still draw.
  */
 const VisualBlock = z.object({
-  type: z.enum(['kpis', 'trend', 'bars', 'split', 'compare', 'miss_pattern', 'putt_profile', 'season_compare', 'hole_strip']),
-  ref: z.string().optional().describe('The evidence_ref the block draws from.'),
-  refs: z.array(z.string()).max(6).optional().describe('split and compare: the reads set side by side.'),
+  type: z.enum(['chart', 'kpis', 'trend', 'bars', 'split', 'compare', 'miss_pattern', 'putt_profile', 'season_compare', 'hole_strip']),
+  ref: z.string().optional(),
+  refs: z.array(z.string()).max(6).optional(),
   metricId: z.string().optional(),
   metricIds: z.array(z.string()).max(8).optional(),
-  reference: z.enum(['average', 'benchmark', 'none']).optional().describe('trend: the line it is read against.'),
-  order: z.enum(['best_first', 'as_read']).optional(),
-  highlight: z.string().optional().describe('bars: a player id or band label to emphasise.'),
+  mark: z.enum(['bar', 'dot', 'line', 'diverging']).optional(),
+  by: z.enum(['player', 'metric', 'round', 'band']).optional(),
+  split: z.enum(['player', 'metric']).optional(),
+  sort: z.enum(['best_first', 'as_read']).optional(),
+  reference: z.enum(['none', 'average', 'benchmark', 'zero', 'team', 'tour']).optional(),
+  highlight: z.array(z.string()).max(3).optional(),
+  notes: z.array(z.object({ on: z.string(), text: z.string() })).max(3).optional(),
 });
 const ShowVisualModelInput = z.object({
   kind: z.enum(['compose', 'sg_anatomy']),
@@ -456,7 +460,7 @@ const ShowVisualModelInput = z.object({
   lede: z.string().max(160).optional(),
   layout: z.enum(['stack', 'split']).optional(),
   blocks: z.array(VisualBlock).max(6).optional(),
-  evidenceRefs: z.array(z.string()).max(6).optional().describe('sg_anatomy: the get_player_stats read.'),
+  evidenceRefs: z.array(z.string()).max(6).optional().describe('sg_anatomy: its read.'),
   highlightedMetricId: z.string().optional(),
 });
 
@@ -474,17 +478,48 @@ export function withBareRefs(input: z.infer<typeof ShowVisualModelInput>): z.inf
   };
 }
 
+/**
+ * The flat block, as each block's own strict schema reads it: `bars` takes one highlight (the first named), a chart's
+ * single `ref` is its `refs`, and a chart's pinned notes say what they are `on`.
+ */
+export function toBlockSpecs(blocks: NonNullable<z.infer<typeof ShowVisualModelInput>['blocks']>): unknown[] {
+  return blocks.map((b) => {
+    if (b.type === 'chart') {
+      const { ref, refs, highlight, reference, ...rest } = b;
+      // A trend's words for its line, said of a chart: the average a chart can draw is the team's, the benchmark is the Tour.
+      const ref2 = reference === 'average' ? 'team' : reference === 'benchmark' ? 'tour' : reference;
+      return { ...rest, refs: refs ?? (ref ? [ref] : []), highlight: highlight ?? [], ...(ref2 ? { reference: ref2 } : {}) };
+    }
+    // bars ranks by `order`, said `sort` to the model.
+    const { highlight, sort, ...rest } = b;
+    return { ...rest, ...(b.type === 'bars' && sort ? { order: sort } : {}), ...(b.type === 'bars' && highlight?.[0] ? { highlight: highlight[0] } : {}) };
+  });
+}
+
+/**
+ * Three designs the model is shown (`input_examples`): before them it drew one stock card per read (production, Sep to Dec
+ * 2026: two charts in 90 days). Each answers a question the way a coach would want it read: a ranking against the team with
+ * the asked-about player lit, strokes gained by area against zero for one player, and a trend over rounds with a note pinned
+ * to the round it is about. Refs are placeholders the way the model sees them; the words carry no digits.
+ */
+const SHOW_VISUAL_EXAMPLES = [
+  { kind: 'compose', title: 'Scoring average, starters', blocks: [{ type: 'chart', ref: 'e1', mark: 'dot', by: 'player', sort: 'best_first', reference: 'team', highlight: ['Eli Brandt'], notes: [{ on: 'Theo Marchetti', text: 'fewer rounds after the wrist' }] }] },
+  { kind: 'compose', title: 'Where Jonah gains and loses', blocks: [{ type: 'chart', ref: 'e2', mark: 'diverging', by: 'metric', reference: 'zero', highlight: ['sg_approach'] }] },
+  { kind: 'compose', title: 'Eli and Theo, round by round', blocks: [{ type: 'chart', refs: ['e3', 'e4'], mark: 'line', by: 'round', highlight: ['Eli Brandt'], notes: [{ on: 'Oct 6', text: 'swing change' }] }] },
+] as const;
+
 export const showVisual: ReadTool<z.infer<typeof ShowVisualModelInput>> = {
   kind: 'read',
   name: 'show_visual',
   description:
-    'Draw one visual from reads already made; the server copies the figures in, so the title and the lede are words with no digits. kind "compose": a title, an optional lede, and blocks in order: kpis (one figure set large, or up to six from one read), trend (one metric over rounds), bars (distance bands, or players on one metric; best_first ranks them), split (signed figures either side of zero, such as strokes gained by area), compare (players across the same metrics), and four drawn from a read that holds them: putt_profile, miss_pattern, season_compare, hole_strip. kind "sg_anatomy": one player\'s four strokes gained areas. If it is refused, fix what it names once or answer in words.',
+    'Draw one visual from reads; the server copies the figures in, so your words have no digits. kind "compose": title, blocks. A chart: refs, mark (bar sizes, diverging strokes gained, dot close figures or up to four players, line over rounds), by (player or metric from figures, round or band from series), split, highlight, notes. miss_pattern draws where misses go; sg_anatomy, strokes gained on a hole. A refusal says what to fix.',
   input: ShowVisualModelInput,
+  examples: SHOW_VISUAL_EXAMPLES,
   progress: () => 'Building the visual',
   run: async (ctx, raw) => {
     const input = withBareRefs(raw);
     if (input.kind === 'compose') {
-      const parsed = CompositionSpecV2.safeParse(input);
+      const parsed = CompositionSpecV2.safeParse({ ...input, blocks: input.blocks ? toBlockSpecs(input.blocks) : input.blocks });
       if (!parsed.success) return { ...notice(`Not drawn: a composition needs a title and one to six blocks of the listed types (${parsed.error.issues[0]?.path.join('.') || 'input'}: ${parsed.error.issues[0]?.message ?? 'invalid'}).`, { refused: true }), progress_detail: `invalid input: ${parsed.error.issues[0]?.path.join('.') || 'composition'}` };
       const result = compileComposition(parsed.data, ctx.reads);
       // The refusal's reason travels to the step (its `detail`), so a failed "Building the visual" says why in the stored thread.

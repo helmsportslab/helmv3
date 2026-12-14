@@ -1731,3 +1731,369 @@
 [data-motion='off'] .ch-aks-cv[data-live] .ch-aks-ruled[data-draw] :is(.ch-aks-ruled__path, .ch-aks-ruled__pt, .ch-aks-ruled__first, .ch-aks-ruled__last) {
   animation: none;
 }
+
+/* The chart the model designs for a question (studio/Chart.tsx): rows of bars or dots, or lines on ruled paper, in small
+   panels. Colour carries meaning and nothing else: green is the measure, gold is what the answer is about (its row also
+   sits on a gold tint), each player or measure compared within a row has its own series colour and shape (green, gold,
+   blue, red, never cycled; tokens.css --ch-chart-s1..4, validated for colour blindness), and strokes gained is gain green
+   and loss amber. Nothing is faded: a row the answer is not about keeps full contrast. A reference is a dark dashed rule,
+   named where it is drawn; a note is printed under the row it is pinned to, beside a gold rule. Text stays in the text
+   inks. Every mark is SVG, coloured by its own fill and stroke: no element is filled, ringed or boxed. */
+.ch-aks-gc {
+  --ch-gc-mark: var(--ch-chart-s1);
+  --ch-gc-focus: var(--ch-chart-s2);
+}
+.ch-aks-gc [data-s='0'] {
+  --ch-gc-c: var(--ch-chart-s1);
+}
+.ch-aks-gc [data-s='1'] {
+  --ch-gc-c: var(--ch-chart-s2);
+}
+.ch-aks-gc [data-s='2'] {
+  --ch-gc-c: var(--ch-chart-s3);
+}
+.ch-aks-gc [data-s='3'] {
+  --ch-gc-c: var(--ch-chart-s4);
+}
+.ch-aks-gc__aside {
+  margin: 0;
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+}
+.ch-aks-gc__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-3);
+  margin: var(--ch-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ch-text-primary);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+}
+.ch-aks-gc__legend > li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+}
+.ch-aks-gc__panels {
+  display: grid;
+  gap: var(--ch-space-4);
+  margin-top: var(--ch-space-2);
+}
+.ch-aks-gc[data-panels][data-size='full'] .ch-aks-gc__panels {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--ch-space-4) var(--ch-space-5);
+}
+.ch-aks-gc__ptitle {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
+  margin: 0 0 var(--ch-space-1);
+  padding-bottom: var(--ch-space-1);
+  border-bottom: 2px solid var(--ch-text-primary);
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-caption);
+}
+.ch-aks-gc__ptitle > span {
+  color: var(--ch-text-primary);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-700);
+}
+.ch-aks-gc__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-aks-gc__row + .ch-aks-gc__row {
+  border-top: 1px solid var(--ch-separator);
+}
+/* A row that opens a player's Stats: the row (ask about it) and its arrow (open it) side by side; the note runs under both. */
+.ch-aks-gc__row[data-open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+}
+.ch-aks-gc__row[data-open] > .ch-aks-gc__note {
+  grid-column: 1 / -1;
+}
+.ch-aks-gc__ptitle > .ch-aks-open {
+  margin-block: calc(-1 * var(--ch-space-2));
+}
+.ch-aks-gc__key {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 var(--ch-space-2);
+  width: 100%;
+  padding-block: var(--ch-space-1_5);
+  text-align: left;
+}
+.ch-aks-gc__label {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ch-text-primary);
+  font: var(--ch-type-footnote);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-aks-gc__label > small {
+  margin-left: var(--ch-space-1_5);
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-caption);
+}
+.ch-aks-gc__vals {
+  display: inline-flex;
+  gap: var(--ch-space-2);
+  color: var(--ch-text-primary);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-700);
+}
+.ch-aks-gc__vals > b {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  font-weight: inherit;
+}
+.ch-aks-gc__vals > b[data-dim] {
+  font-weight: var(--ch-fw-500);
+}
+.ch-aks-gc__lane {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 12px;
+  margin-top: var(--ch-space-1);
+}
+/* A value's bar: an SVG whose one rect is the mark, square-ended like every bar in the studio, growing from its zero. */
+.ch-aks-gc__bar {
+  position: absolute;
+  top: 1px;
+  height: 10px;
+  min-width: 2px;
+  transform-origin: left center;
+}
+.ch-aks-gc__bar[data-grow='right'] {
+  transform-origin: right center;
+}
+.ch-aks-gc__bar > rect {
+  fill: var(--ch-gc-mark);
+}
+.ch-aks-gc__row[data-on] .ch-aks-gc__bar:not([data-tone]):not([data-s]) {
+  --ch-gc-mark: var(--ch-gc-focus);
+}
+/* Two series in one row: each takes half the lane, in its series colour. */
+.ch-aks-gc__bar[data-g] {
+  --ch-gc-mark: var(--ch-gc-c);
+  top: 0;
+  height: 5px;
+}
+.ch-aks-gc__bar[data-g='1'] {
+  top: 7px;
+}
+:is(.ch-aks-gc__bar, .ch-aks-gc__dot)[data-tone='gain'] {
+  --ch-gc-mark: var(--ch-chart-gain-fill);
+}
+:is(.ch-aks-gc__bar, .ch-aks-gc__dot)[data-tone='loss'] {
+  --ch-gc-mark: var(--ch-chart-loss-fill);
+}
+/* Zero and the reference: dark rules through the lane, the reference dashed. */
+.ch-aks-gc__zero,
+.ch-aks-gc__ref {
+  position: absolute;
+  top: calc(-1 * var(--ch-space-1_5));
+  width: 2px;
+  height: 24px;
+  transform: translateX(-50%);
+}
+:is(.ch-aks-gc__zero, .ch-aks-gc__ref) > line {
+  stroke: var(--ch-text-primary);
+  stroke-width: 2;
+}
+.ch-aks-gc__ref > line {
+  stroke-dasharray: 4 3;
+}
+.ch-aks-gc__span {
+  position: absolute;
+  top: 5px;
+  height: 2px;
+}
+.ch-aks-gc__span > rect {
+  fill: var(--ch-text-secondary);
+}
+/* A value's dot: centred on its place in the lane, on a ring of paper so a rule or a second dot under it reads apart. */
+.ch-aks-gc__dot {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.ch-aks-gc__row[data-on] .ch-aks-gc__dot:not([data-s]):not([data-tone]) {
+  --ch-gc-mark: var(--ch-gc-focus);
+}
+.ch-aks-gc__shape {
+  display: block;
+  flex: none;
+}
+.ch-aks-gc__glyph {
+  fill: var(--ch-gc-c, var(--ch-gc-mark));
+}
+.ch-aks-gc__glyph.is-hollow {
+  fill: var(--ch-chart-paper);
+  stroke: var(--ch-gc-c, var(--ch-gc-mark));
+  stroke-width: 2;
+}
+.ch-aks-gc__halo {
+  fill: var(--ch-chart-paper);
+}
+/* The player the answer is about, among several: a larger mark ringed in ink. */
+.ch-aks-gc__ring {
+  fill: var(--ch-chart-paper);
+  stroke: var(--ch-text-primary);
+  stroke-width: 1.5;
+}
+.ch-aks-gc__row[data-on] .ch-aks-gc__label {
+  font-weight: var(--ch-fw-700);
+}
+.ch-aks-gc__note {
+  margin: var(--ch-space-0_5) 0 var(--ch-space-1_5);
+  padding-left: var(--ch-space-2);
+  border-left: 3px solid var(--ch-gc-focus);
+  color: var(--ch-text-primary);
+  font: var(--ch-type-footnote);
+  font-style: italic;
+  font-weight: var(--ch-fw-500);
+}
+.ch-aks-gc__note.is-panel {
+  margin-block: 0 var(--ch-space-1);
+}
+.ch-aks-gc__foot {
+  margin: var(--ch-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* Lines on ruled paper: each line in its series colour, the one the answer is about thicker; none faded. */
+.ch-aks-gc__plot {
+  margin-top: var(--ch-space-1);
+}
+.ch-aks-gc__plot > svg {
+  display: block;
+}
+.ch-aks-gc__rule {
+  stroke: var(--ch-separator-strong);
+  stroke-width: 1;
+}
+.ch-aks-gc__rule.is-minor {
+  stroke: var(--ch-separator);
+  stroke-dasharray: 1 3;
+}
+.ch-aks-gc__axis {
+  fill: var(--ch-text-secondary);
+  font: var(--ch-type-caption);
+  letter-spacing: var(--ch-track-11);
+}
+.ch-aks-gc__mean {
+  fill: none;
+  stroke: var(--ch-text-primary);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.ch-aks-gc__refname {
+  fill: var(--ch-text-secondary);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
+}
+.ch-aks-gc__line {
+  --ch-gc-c: var(--ch-chart-s1);
+}
+.ch-aks-gc__path {
+  fill: none;
+  stroke: var(--ch-gc-c);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ch-aks-gc__line[data-on] .ch-aks-gc__path {
+  stroke-width: 3.5;
+}
+.ch-aks-gc__pt {
+  fill: var(--ch-gc-c);
+  stroke: var(--ch-chart-paper);
+  stroke-width: 1.5;
+}
+.ch-aks-gc__pt.is-last {
+  stroke-width: 2;
+}
+.ch-aks-gc__end {
+  fill: var(--ch-text-primary);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-700);
+}
+.ch-aks-gc__line[data-quiet] .ch-aks-gc__end {
+  font-weight: var(--ch-fw-500);
+}
+.ch-aks-gc__mark > circle {
+  fill: var(--ch-gc-focus);
+  stroke: var(--ch-chart-paper);
+  stroke-width: 1.5;
+}
+.ch-aks-gc__mark > text {
+  fill: var(--ch-text-primary);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-700);
+}
+.ch-aks-gc__marks {
+  margin: var(--ch-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ch-text-primary);
+  font: var(--ch-type-footnote);
+}
+.ch-aks-gc__marks > li {
+  display: flex;
+  gap: var(--ch-space-2);
+  align-items: baseline;
+}
+.ch-aks-gc__marks > li + li {
+  margin-top: var(--ch-space-1);
+}
+.ch-aks-gc__num {
+  flex: none;
+  align-self: center;
+}
+/* Small multiples on a phone: two panels a row, each row tighter, so four players read on one screen. */
+.ch-aks-gc[data-panels][data-size='compact'] .ch-aks-gc__panels {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ch-space-4) var(--ch-space-3);
+}
+.ch-aks-gc[data-panels][data-size='compact'] .ch-aks-gc__key {
+  padding-block: var(--ch-space-1);
+}
+.ch-aks-gc[data-panels][data-size='compact'] :is(.ch-aks-gc__label, .ch-aks-gc__vals) {
+  font: var(--ch-type-caption);
+}
+.ch-aks-gc[data-panels][data-size='compact'] .ch-aks-gc__vals {
+  font-weight: var(--ch-fw-700);
+}
+.ch-aks-gc[data-panels][data-size='compact'] .ch-aks-gc__ptitle > small {
+  display: none;
+}
+/* In a live answer the bars grow from zero and the lines draw, on the same beats as every other section. */
+.ch-aks-cv[data-live] .ch-aks-gc__bar {
+  --ch-arrive-t: scaleX(0);
+  --ch-arrive-o: 1;
+  animation: ch-arrive var(--ch-dur-reveal) var(--ch-ease-ios) backwards;
+  animation-delay: calc(var(--ch-b) + var(--ch-cv-lag));
+}
+.ch-aks-cv[data-live] .ch-aks-gc__plot[data-draw] .ch-aks-gc__path {
+  stroke-dasharray: 1;
+  animation: ch-draw var(--ch-dur-reveal) var(--ch-ease-ios) backwards;
+  animation-delay: calc(var(--ch-b) + var(--ch-cv-lag));
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-aks-cv[data-live] :is(.ch-aks-gc__bar, .ch-aks-gc__plot[data-draw] .ch-aks-gc__path) {
+    animation: none;
+  }
+}
+[data-motion='off'] .ch-aks-cv[data-live] :is(.ch-aks-gc__bar, .ch-aks-gc__plot[data-draw] .ch-aks-gc__path) {
+  animation: none;
+}

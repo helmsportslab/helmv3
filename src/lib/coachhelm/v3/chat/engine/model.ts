@@ -401,7 +401,13 @@ const isProgrammatic = (tool: ChatTool, features: ChatFeatures): boolean => feat
  * actually sends strict is `modelToolsFor`'s (the allowlist, then the budget), and today that is none.
  */
 export function modelToolFor(tool: ChatTool, features: ChatFeatures = CHAT_FEATURES, strict: boolean = features.strictTools): ModelTool {
-  const base = { name: tool.name, description: tool.description, eager_input_streaming: true, ...(features.toolSearch && tool.deferred ? { defer_loading: true } : {}) };
+  const base = {
+    name: tool.name,
+    description: tool.description,
+    eager_input_streaming: true,
+    ...(features.toolSearch && tool.deferred ? { defer_loading: true } : {}),
+    ...(tool.examples && tool.examples.length > 0 ? { input_examples: tool.examples as Array<Record<string, unknown>> } : {}),
+  };
   const programmatic = isProgrammatic(tool, features);
   const callers = programmatic ? { allowed_callers: ['direct' as const, CODE_EXECUTION] } : {};
   const strictSchema = strict && !programmatic ? strictSchemaOf(tool) : null;
