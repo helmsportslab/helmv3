@@ -885,7 +885,7 @@ them would bury everything above.
 | `docs/clubhouse/STATUS.md` | current | - | - | yes | - |
 | `docs/clubhouse/UI_OWNERSHIP.md` | current | - | - | yes | - |
 | `docs/clubhouse/ask-v2/GAP.md` | current | - | - | - | 2 |
-| `docs/clubhouse/catalog/auth.md` | current | - | - | - | - |
+| `docs/clubhouse/catalog/auth.md` | current | - | - | - | 1 |
 | `docs/clubhouse/catalog/calendar.md` | current | - | - | - | - |
 | `docs/clubhouse/catalog/classes.md` | current | - | - | - | - |
 | `docs/clubhouse/catalog/coachhelm.md` | current | - | - | - | - |
@@ -2707,7 +2707,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-12-kept-score-fixes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
-| `docs/clubhouse/phone/auth.md` | current | - | - | - | - |
+| `docs/clubhouse/phone/auth.md` | current | - | - | - | 1 |
 | `docs/clubhouse/phone/calendar.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/classes.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/coach-onboarding.md` | current | - | - | - | - |
@@ -2848,7 +2848,7 @@ them would bury everything above.
 | `ios/appstore/RELEASE_CANDIDATE_2.0-11.md` | current | - | - | - | - |
 | `ios/appstore/RELEASE_CANDIDATE_2.0-9.md` | current | yes | - | - | - |
 | `ios/appstore/REVIEW_NOTES_2.0-9.md` | current | - | - | - | - |
-| `ios/appstore/SUBMISSION.md` | current | - | - | - | 1 |
+| `ios/appstore/SUBMISSION.md` | current | - | - | - | 2 |
 | `public/courses/CREDITS.md` | current | - | - | - | - |
 | `scripts/ops/MAC_MINI_HEADLESS_RUNBOOK.md` | current | - | - | - | - |
 | `src/app/golf/actions/ACTIONS.md` | current | - | - | - | - |

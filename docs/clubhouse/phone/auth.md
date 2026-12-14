@@ -91,8 +91,8 @@ wins over the boards where they differ.
   `html[data-status-bar="light"]` while it is mounted.
 - **Fields**: one grouped block, two 52pt rows with a hairline between, labels
   hidden on the phone and kept in the DOM, placeholders "Email" and "Password".
-  Under Sign in: "Forgot password?", then "Have a team code?" (`/golf/join`),
-  then Privacy · Terms and "A Helm Sports Labs product".
+  Under Sign in: "Forgot password?", then (web only) "Have a team code?"
+  (`/golf/join`), then Privacy · Terms and "A Helm Sports Labs product".
 - **Remembered email**: in the app, the last address that signed in
   (`golf_last_email`, `first-run.ts`) fills Email; nothing takes focus.
 - **Offline at submit**: `navigator.onLine === false` shows CH-15004 with no
@@ -109,7 +109,7 @@ wins over the boards where they differ.
 
 | Board | Component and behaviour |
 | --- | --- |
-| Sign in: the course on top, the GolfHelm mark and "GolfHelm for college golf." over it, an ivory sheet with "Sign in", grouped email and password rows, the button, "Forgot password?", "Have a team code?", "New here? Create an account" (web), Privacy and Terms, "A Helm Sports Labs product" | `SignIn` over the same DOM as desktop. The sheet's two inputs are one group (`.ch-au-fields`) with a hairline between the rows; the labels are kept for assistive technology and hidden on the phone; the forgot link moves under the button (there are two links in the markup and CSS shows one). The sheet hugs its content (first run, above). The top bar's Home link and the panel's lockup are desktop only |
+| Sign in: the course on top, the GolfHelm mark and "GolfHelm for college golf." over it, an ivory sheet with "Sign in", grouped email and password rows, the button, "Forgot password?", "Have a team code?" (web), "New here? Create an account" (web), Privacy and Terms, "A Helm Sports Labs product" | `SignIn` over the same DOM as desktop. The sheet's two inputs are one group (`.ch-au-fields`) with a hairline between the rows; the labels are kept for assistive technology and hidden on the phone; the forgot link moves under the button (there are two links in the markup and CSS shows one). The sheet hugs its content (first run, above). The top bar's Home link and the panel's lockup are desktop only |
 | Four sign-in errors (wrong password, no connection, too many attempts, email not verified) | `AuthNotice` under the group: danger, danger, warning, warning. A credentials refusal rings the whole group in red (`data-invalid`), as the board does (CH-15001) |
 | Welcome: coach at sunrise, player at golden hour, night with the name lookup failed | `Welcome` over the full-screen course, with the camera slid 180 units so the clubhouse is centred (the board's framing) and scaled 1.06. The type flips to ivory after dark |
 | Welcome empty: all caught up, first sign-in | `NewsEmpty` (CH-15301, CH-15302), the list stacked one item to a row |
@@ -126,6 +126,9 @@ is a selection tick.
 
 - Every control is 44 x 44 or has a hit area that reaches it (the password eye and both links extend past their drawn size); text fields are 16px so iOS does not zoom.
 - The sheet pads its bottom by `var(--keyboard-height)` and scrolls the button into view when a field is focused, so the keyboard never covers the field or the button.
-- The App Store build hides "Home" and "Create an account" (CH-15905).
+- The App Store build hides "Home", "Have a team code?" and "Create an
+  account" (CH-15905). Accounts are never made in the app (owner,
+  2026-12-14): the proxy sends the app's sign-up, team-code join and
+  staff-invite join pages to sign in (`src/lib/native/account-creation-routes.ts`).
 - The hand-off on the phone is a fade to the canvas colour, then the destination. The board draws a sheet rising to the dashboard's hero with the card flying into the tab bar; that needs the dashboard mounted under the welcome, which a route change cannot do, so it is not built (`pages/P015-auth/DESIGN.md` "Not built").
 - Not yet: a pass on a real iPhone (keyboard, safe areas, haptics felt, the course's frame rate).

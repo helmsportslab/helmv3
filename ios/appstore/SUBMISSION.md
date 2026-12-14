@@ -169,9 +169,8 @@ Notes:
 > fully populated demo team (roster, rounds, stats, calendar, recruiting).
 >
 > Notes:
-> • This is a team/B2B product. Coaches and players can create a free account
->   and join their program; there are no purchases of any kind inside the app.
->   Per
+> • This is a team/B2B product. There are no sign-ups and no purchases of any
+>   kind inside the app; accounts are provisioned by each program. Per
 >   Guideline 3.1.1 the iOS app does not display membership, pricing, or
 >   marketing surfaces.
 > • Camera/Photo access is used only when a user chooses to attach a photo to a
@@ -194,6 +193,19 @@ Notes:
 Why the demo login (owner's choice, 13 Dec 2026): it is the populated team
 reviewers need. Its two limits, read-only and no deletion, are guards that
 keep the shared demo intact, and the notes above say so before review asks.
+
+**No sign-up in the app, ever (owner, 14 Dec 2026; App Review refused it
+before).** Accounts are made on the web only. In the app:
+
+- Sign in shows no "Create an account" and no "Have a team code?"; the pending
+  coach screen shows no "Sign up with your team code".
+- The proxy sends any app request for a sign-up, team-code join or
+  staff-invite join page to sign in (`src/lib/native/account-creation-routes.ts`),
+  so an invite link that universal links open in the app cannot reach sign-up.
+- The demo's read-only notice does not mention signing up.
+
+Before submitting, check on the TestFlight build: sign in shows only the
+fields, "Forgot password?", Privacy and Terms.
 
 **Contact:** Nick Rini — njrini99@gmail.com — **add a phone number** (App Review
 will use it if they need to reach you, and a missing number slows escalation).
