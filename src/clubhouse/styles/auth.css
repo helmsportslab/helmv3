@@ -362,7 +362,7 @@
   bottom: 36px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--ch-space-4);
   transition: opacity var(--ch-au-t-fade) linear, transform var(--ch-au-t-say) var(--ch-au-out);
 }
 .ch-au-say h2 {
@@ -379,7 +379,7 @@
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--ch-space-2);
   font: 500 13px/1 var(--ch-font-sans);
   color: #d6e2d9;
 }
@@ -2211,7 +2211,7 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
   .ch-au[data-sheet='hug'] .ch-au-photo {
     /* An opacity-only fade, so it keeps its 120ms under Reduce Motion (base.css's opt-in) instead of the 1ms floor. */
     --ch-rm-animation: var(--ch-au-t-art);
-    animation: chAuArtIn var(--ch-au-t-art) var(--ch-au-ease) both;
+    animation: ch-in var(--ch-au-t-art) var(--ch-au-ease) both;
   }
   .ch-au[data-sheet='hug'] .ch-au-veil,
   .ch-au[data-sheet='hug'] .ch-au-say {
@@ -2252,13 +2252,13 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
     bottom: 28px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--ch-space-2);
     transition: opacity calc(var(--ch-au-t-kb) / 3) linear;
   }
   .ch-au-lockup__mark {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--ch-space-2);
   }
   .ch-au-lockup__mark .ch-helm-mark {
     width: 28px;
@@ -2302,11 +2302,11 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
     left: auto;
     flex: 0 1 auto;
     min-height: 0;
-    padding: 0 24px max(24px, calc(env(safe-area-inset-bottom) + 12px));
-    box-shadow: 0 -1px 0 rgb(255 255 255 / 0.6) inset, 0 -18px 40px -20px rgb(0 0 0 / 0.5), 0 45vh 0 0 var(--ch-bg-page);
+    padding: 0 var(--ch-space-6) max(var(--ch-space-6), calc(env(safe-area-inset-bottom) + var(--ch-space-3)));
+    box-shadow: var(--ch-au-sheet-depth), var(--ch-au-sheet-foot);
   }
   html[data-fw-theme='dark'] .ch-au[data-sheet='hug'] .ch-au-panel {
-    box-shadow: var(--ch-elevation-raised), 0 45vh 0 0 var(--ch-bg-page);
+    box-shadow: var(--ch-elevation-raised), var(--ch-au-sheet-foot);
   }
   .ch-au[data-sheet='hug'] .ch-au-stage {
     flex: 1 0 auto;
@@ -2334,21 +2334,21 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
 
   /* Sign in in the sheet. */
   .ch-au[data-sheet='hug'] .ch-au-form h1 {
-    margin-top: 24px;
+    margin-top: var(--ch-space-6);
     font: 600 calc(28 * var(--ch-type-k)) / 1.1 var(--ch-font-sans);
     letter-spacing: -0.026em;
   }
   /* One grouped block (docs/clubhouse/phone/auth.md): two 52pt rows on the surface, a hairline between them. The labels
      stay for assistive technology and are hidden here; the placeholders name the rows. */
   .ch-au[data-sheet='hug'] .ch-au-fields {
-    margin-top: 20px;
+    margin-top: var(--ch-space-5);
     gap: 0;
     border-radius: var(--ch-radius-md);
     background: var(--ch-bg-surface);
-    box-shadow: 0 0 0 1px var(--ch-ink-rule);
+    box-shadow: var(--ch-au-fields-ring);
   }
   .ch-au[data-sheet='hug'] .ch-au-notice-top + .ch-au-fields {
-    margin-top: 16px;
+    margin-top: var(--ch-space-4);
   }
   .ch-au[data-sheet='hug'] .ch-au-field {
     gap: 0;
@@ -2378,30 +2378,30 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
     border-radius: 0 0 var(--ch-radius-md) var(--ch-radius-md);
   }
   .ch-au[data-sheet='hug'] .ch-au-input:focus-within {
-    box-shadow: inset 0 0 0 2px var(--ch-border-focus);
+    box-shadow: var(--ch-au-input-focus);
   }
   .ch-au[data-sheet='hug'] .ch-au-input[data-invalid='true'] {
-    box-shadow: inset 0 0 0 2px var(--ch-danger-600);
+    box-shadow: var(--ch-au-input-invalid);
   }
   .ch-au[data-sheet='hug'] .ch-au-input input {
     min-height: 52px;
   }
   .ch-au[data-sheet='hug'] .ch-au-input input:-webkit-autofill {
-    box-shadow: 0 0 0 100px var(--ch-bg-surface) inset;
+    box-shadow: var(--ch-au-autofill);
   }
   .ch-au[data-sheet='hug'] .ch-au-eye {
     width: 44px;
     height: 44px;
-    margin-right: -4px;
+    margin-right: calc(var(--ch-space-1) * -1);
   }
   .ch-au[data-sheet='hug'] .ch-au-eye::after {
     inset: 0;
   }
   .ch-au[data-sheet='hug'] .ch-au-err {
-    margin-top: 12px;
+    margin-top: var(--ch-space-3);
   }
   .ch-au[data-sheet='hug'] .ch-au-submit {
-    margin-top: 16px;
+    margin-top: var(--ch-space-4);
   }
   .ch-au[data-sheet='hug'] .ch-au-submit .ch-btn {
     height: auto;
@@ -2424,17 +2424,17 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
   /* Under the form: "Have a team code?", then Privacy · Terms and the maker's line, small and quiet. */
   .ch-au[data-sheet='hug'] .ch-au-bottom {
     margin-top: 0;
-    padding-top: 12px;
-    gap: 4px;
+    padding-top: var(--ch-space-3);
+    gap: var(--ch-space-1);
   }
   .ch-au[data-sheet='hug'] .ch-au-foot {
-    gap: 4px;
+    gap: var(--ch-space-1);
   }
   .ch-au[data-sheet='hug'] .ch-au-join {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    margin-bottom: 8px;
+    margin-bottom: var(--ch-space-2);
     color: var(--ch-green-600);
   }
   .ch-au[data-sheet='hug'] .ch-au-legal a {
@@ -2447,10 +2447,5 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
     text-align: center;
     font-size: calc(13 * var(--ch-type-k));
     color: var(--ch-text-tertiary);
-  }
-}
-@keyframes chAuArtIn {
-  from {
-    opacity: 0;
   }
 }

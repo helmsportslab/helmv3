@@ -37,8 +37,16 @@
   --ch-au-t-sheet-fade: 500ms;
   /* The phone's sheet rising over the keyboard and settling back, about the keyboard's own pace. */
   --ch-au-t-kb: 420ms;
-  /* The course fading in on sign in's first paint (P015 first run); 120ms under reduced motion, never instant. */
+  /* The course fading in on sign in's first paint (P015 first run); Reduce Motion's crossfade beat under reduced motion. */
   --ch-au-t-art: var(--ch-dur-base);
+  /* Sign in's sheet on the phone (P015 first run, auth.css): its depth over the course, the page colour reaching past
+     its foot, the grouped fields' ring, the rows' focus ring and the autofill fill. Declared here on the root, where
+     the theme and forced colours set the colours they read (the invalid ring is at the end of the file). */
+  --ch-au-sheet-depth: 0 -1px 0 rgb(255 255 255 / 0.6) inset, 0 -18px 40px -20px rgb(0 0 0 / 0.5);
+  --ch-au-sheet-foot: 0 45vh 0 0 var(--ch-bg-page);
+  --ch-au-fields-ring: 0 0 0 1px var(--ch-ink-rule);
+  --ch-au-input-focus: inset 0 0 0 2px var(--ch-border-focus);
+  --ch-au-autofill: 0 0 0 100px var(--ch-bg-surface) inset;
   /* The camera: a slow push to the pin, and the pine and bough moving out of frame. */
   --ch-au-t-cam: 5200ms;
   --ch-au-t-phone-cam: 2600ms;
@@ -86,7 +94,7 @@
     --ch-au-t-sheet: 1ms;
     --ch-au-t-sheet-fade: 1ms;
     --ch-au-t-kb: 1ms;
-    --ch-au-t-art: 120ms;
+    --ch-au-t-art: var(--ch-dur-crossfade-rm);
     --ch-au-t-cam: 1ms;
     --ch-au-t-phone-cam: 1ms;
     --ch-au-t-pine: 1ms;
@@ -117,7 +125,7 @@
   --ch-au-t-sheet: 1ms;
   --ch-au-t-sheet-fade: 1ms;
   --ch-au-t-kb: 1ms;
-  --ch-au-t-art: 120ms;
+  --ch-au-t-art: var(--ch-dur-crossfade-rm);
   --ch-au-t-cam: 1ms;
   --ch-au-t-phone-cam: 1ms;
   --ch-au-t-pine: 1ms;
@@ -132,4 +140,9 @@
   --ch-au-rise-delay: 1ms;
   --ch-au-t-hero: 1ms;
   --ch-au-t-out: 1ms;
+}
+
+/* Sign in's invalid row on the phone (auth.css): its red ring, on the invalid input itself. */
+[data-ui='clubhouse'] [data-invalid='true'] {
+  --ch-au-input-invalid: inset 0 0 0 2px var(--ch-danger-600);
 }
