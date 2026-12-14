@@ -407,11 +407,27 @@ export function TeeToGreen({ holes }: { holes: ChReviewHole[] }) {
     <div className="ch-rzth">
       <HitRow label="Fairway" holes={holes} pick={(h) => h.fairway} hitWord="hit" />
       <HitRow label="Green in regulation" holes={holes} pick={(h) => h.gir} hitWord="hit" />
+      {/* The key, as a legend row rather than a sentence (#2930). Each mark already names itself to a screen reader. */}
+      <p className="ch-rzlegend" aria-hidden="true">
+        <span>
+          <i className="ch-rzkey is-hit" />
+          Hit
+        </span>
+        <span>
+          <i className="ch-rzkey is-miss" />
+          Missed
+        </span>
+        <span>
+          <i className="ch-rzkey is-na" />
+          Doesn’t apply
+        </span>
+      </p>
     </div>
   );
 }
 
-/** Putts a hole as columns (one putt green, two neutral, three or more amber), with the split and the first putts by length. */
+/** Putts a hole as columns (one putt the gain fill, two the par fill, three or more the amber loss fill), with the split, which is
+ *  also the columns' key, and the first putts by length. */
 export function PuttingViz({ holes }: { holes: ChReviewHole[] }) {
   const split = puttSplit(holes);
   if (!split) return <p className="ch-znmiss">No putts were recorded for this round.</p>;
@@ -420,7 +436,7 @@ export function PuttingViz({ holes }: { holes: ChReviewHole[] }) {
   const withData = bands.filter((b) => b.attempts > 0);
   return (
     <>
-      <ZoneBlock title="Putts on each hole" note="One putt is green, two is neutral, three or more is gold.">
+      <ZoneBlock title="Putts on each hole">
         <div className="ch-rzpt" role="img" aria-label={`Putts by hole: ${holes.map((h) => `${h.n} ${h.putts ?? 'none'}`).join(', ')}`}>
           {holes.map((h) => (
             <span key={h.n} className="ch-rzpt__c">
@@ -432,12 +448,15 @@ export function PuttingViz({ holes }: { holes: ChReviewHole[] }) {
         </div>
         <div className="ch-rzsplit">
           <span>
+            <i className="ch-rzkey is-one" aria-hidden="true" />
             <b className="ch-num">{split.one}</b>one-putt holes
           </span>
           <span>
+            <i className="ch-rzkey is-two" aria-hidden="true" />
             <b className="ch-num">{split.two}</b>two-putt holes
           </span>
           <span className={split.three ? 'is-warn' : undefined}>
+            <i className="ch-rzkey is-three" aria-hidden="true" />
             <b className="ch-num">{split.three}</b>three-putt {pluralWord(split.three, 'hole')}
           </span>
         </div>

@@ -186,13 +186,15 @@ describe('112401 Round review, on screen', () => {
     expect(screen.getByText('Written by CoachHelm from 18 holes')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Your notes' })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Rounds/ }).getAttribute('href')).toBe('/golf/dashboard/rounds');
-    // Wave 9 (row 12): the player reads about their own notes in the second person.
-    expect(document.body.textContent).toContain('what you wrote when posting it, and the note your coach left.');
+    // Wave 9 (row 12): the player reads about their own notes in the second person (the heading; #2930 dropped the zone's
+    // definition sentence that also said it).
+    expect(screen.getByRole('heading', { name: 'Your notes' })).toBeTruthy();
   });
 
   it('wave 9: the round line says which way is better without contradicting itself; the costliest holes name the score, not the shot count again', () => {
     show(PREVIEW_REVIEW);
-    expect(document.body.textContent).toContain('falls when strokes go back. A lower score is better.');
+    // #2930 replaced the reading guide ("… A lower score is better.") with nothing: the zone reads title, figure, chart.
+    expect(document.body.textContent).not.toMatch(/is better/);
     const costly = [...document.querySelectorAll('.ch-rzcost__t small')].map((e) => e.textContent);
     expect(costly.length).toBeGreaterThan(0);
     for (const t of costly) expect(t).toMatch(/^(Bogey|Double bogey|Triple bogey|\+\d+)( · scored as a total)?$/);
@@ -202,7 +204,8 @@ describe('112401 Round review, on screen', () => {
     show(PREVIEW_REVIEW_COACH);
     expect(within(screen.getByRole('banner')).getByText('Jonah Okafor · Wed Oct 14 · Practice')).toBeTruthy();
     expect(screen.getByRole('heading', { name: "Jonah’s notes" })).toBeTruthy();
-    expect(document.body.textContent).toContain('what the player wrote when posting it, and the note you leave.');
+    // #2930 dropped the In words zone's definition sentence ("… what the player wrote …"); the heading names whose notes.
+    expect(document.body.textContent).not.toContain('what the player wrote when posting it');
     expect(screen.getByRole('link', { name: /Jonah Okafor/ }).getAttribute('href')).toBe('/golf/dashboard/stats?player=preview-player&tab=rounds');
   });
 

@@ -38,6 +38,7 @@ import { courseHref } from '../../data/course-key';
 import { shortDate } from '../../data/course-page-shape';
 import { Segmented } from '../../ui/Segmented';
 import { Zone, ZoneBig, ZoneBlock, Zones } from '../../ui/Zone';
+import { StatTerm } from '../../ui/StatTerm';
 import { Tooltip } from '../../ui/Tooltip';
 import { PuttingViz, ScoreFlow, ShotTrail, TeeToGreen } from './RoundZones';
 import { checkedRecap } from './recap-check';
@@ -685,21 +686,7 @@ export function RoundReview({
 
       <Zones>
         <Zone
-          n={1}
           title="The round"
-          def={
-            // F-07 (audit 2026-11-19): the line is explained only where it is drawn. A round posted as a total has no
-            // holes, so it says what the zone does show: the score against par.
-            points.length >= 2 ? (
-              <>
-                The score hole by hole against par. The line rises when {coach ? 'the player gains' : 'you gain'} on par and falls when strokes go back. <b>A lower score is better.</b>
-              </>
-            ) : (
-              <>
-                The round’s score against par. <b>A lower score is better.</b>
-              </>
-            )
-          }
           read={
             <>
               <ZoneBig value={formatToPar(r.toPar)} tone={changeVerdict(r.toPar, true, 0)} />
@@ -722,10 +709,8 @@ export function RoundReview({
           }
         >
           {points.length >= 2 ? (
-            <ZoneBlock
-              title="Running score to par"
-              note={`${turning ? `${turning.words}. ` : ''}One dot a hole; the columns under it are each hole’s strokes against par. Pick a hole to read it and see its shots.`}
-            >
+            // #2930: the only sentence above the chart is the round's own finding, when it has one; no reading guide.
+            <ZoneBlock title="Running score to par" note={turning ? `${turning.words}.` : undefined}>
               <ScoreFlow
                 holes={r.holes}
                 outScore={r.front.score}
@@ -783,14 +768,8 @@ export function RoundReview({
         </Zone>
 
         <Zone
-          n={2}
-          alt
           title="Where the strokes went"
-          def={
-            <>
-              Strokes won or lost against the Tour, shot by shot. <b>Zero is the {sgBaseline(r.tour).noun.replace(/^the /, '')}.</b> Each leg counts its own shots, so the round shows where the strokes went.
-            </>
-          }
+          def={<>Against {sgBaseline(r.tour).noun}</>}
           read={
             r.strokesGained?.total != null ? (
               <>
@@ -809,7 +788,7 @@ export function RoundReview({
             <StrokesGained review={r} onRetry={refresh} retrying={refreshing} />
           </SectionBoundary>
           {costly.length > 0 && (
-            <ZoneBlock title="Where the strokes were lost" note="The holes that cost the most against par. Pick one on the scorecard to see its shots.">
+            <ZoneBlock title="Where the strokes were lost">
               <div className="ch-rzcost">
                 {costly.map((c) => (
                   <div key={c.n} className="ch-rzcost__r">
@@ -847,13 +826,7 @@ export function RoundReview({
         ) : (
           <>
             <Zone
-              n={3}
               title="Tee to green"
-              def={
-                <>
-                  Fairways found off the tee, and <b>greens in regulation</b>: the green reached in par minus two strokes.
-                </>
-              }
               read={
                 r.greens ? (
                   <>
@@ -863,7 +836,8 @@ export function RoundReview({
                         <b>
                           {r.greens.hit} of {r.greens.of}
                         </b>{' '}
-                        greens
+                        {/* #2930: the term is defined where it is read, not in a paragraph above the chart. */}
+                        <StatTerm label="Greens in regulation">greens in regulation</StatTerm>
                       </span>
                       {r.fairways && (
                         <span>
@@ -878,7 +852,7 @@ export function RoundReview({
                 ) : undefined
               }
             >
-              <ZoneBlock title="Fairways and greens" note="A filled dot found it, a hollow dot missed it, a dash does not apply (a par 3 has no fairway).">
+              <ZoneBlock title="Fairways and greens">
                 <TeeToGreen holes={r.holes} />
                 {(misses.left > 0 || misses.right > 0) && (
                   <p className="ch-rzmeta">
@@ -903,14 +877,7 @@ export function RoundReview({
             </Zone>
 
             <Zone
-              n={4}
-              alt
               title="Putting"
-              def={
-                <>
-                  Putts a hole, and the first putt on each green by its length. <b>Fewer is better,</b> and a three-putt is the stroke most worth finding.
-                </>
-              }
               read={
                 putting ? (
                   <>
@@ -933,7 +900,6 @@ export function RoundReview({
             </Zone>
 
             <Zone
-              n={5}
               title="Scorecard and shots"
               read={
                 hole ? (
@@ -956,11 +922,6 @@ export function RoundReview({
                     </div>
                   </>
                 ) : undefined
-              }
-              def={
-                <>
-                  Every hole’s score, putts, fairway and green. {phone ? 'Tap' : 'Select'} a hole number to see each shot on it, in order, and where it finished.
-                </>
               }
             >
               <SectionBoundary surface="rounds.review.card" label="The scorecard" code="CH-11203">
@@ -1000,10 +961,7 @@ export function RoundReview({
 
             {(r.debrief || recap || r.notes || r.coachNote || r.coachNoteError || coach) && (
               <Zone
-                n={6}
-                alt
                 title="In words"
-                def={<>What CoachHelm read in the round, {coach ? 'what the player wrote' : 'what you wrote'} when posting it, and the note {coach ? 'you leave' : 'your coach left'}.</>}
               >
                 {r.debrief ? (
                   <RoundDebrief debrief={r.debrief} />

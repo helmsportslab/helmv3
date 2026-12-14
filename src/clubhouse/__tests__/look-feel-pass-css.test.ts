@@ -212,7 +212,7 @@ const RAW_FONT: Record<string, number> = {
   'styles/settings.css': 2,
   'styles/shell.css': 9,
   'styles/stats.css': 23,
-  'styles/ui.css': 5,
+  'styles/ui.css': 4,
 };
 
 /** Raw `line-height` values per stylesheet after the leading pass (2026-10-24, row 27): fixed-row px leadings and legacy ratios. Only falls. */
@@ -265,7 +265,7 @@ const RAW_LONGHAND: Record<string, number> = {
   'styles/rounds-recover.css': 2,
   'styles/rounds-setup.css': 12,
   'styles/rounds-track.css': 27,
-  'styles/rounds.css': 71,
+  'styles/rounds.css': 68,
   'styles/settings.css': 5,
   'styles/shell.css': 18,
   'styles/stats.css': 55,

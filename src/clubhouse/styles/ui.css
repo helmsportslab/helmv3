@@ -1745,8 +1745,9 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   font-weight: 600;
 }
 
-/* Zones (ui/Zone.tsx): one area of a page set off by a gold rule, shared by player stats and the round review. What the area is
-   and one reading on the left, the picture that fits it on the right. Flat grounds: large soft gradients band (owner, 2026-10-06). */
+/* Zones (ui/Zone.tsx): one area of a page, shared by player stats and the round review. What the area is and one reading on
+   the left, the picture that fits it on the right. One paper for every zone, separated by a hairline and space: no numbered
+   coin, no gold stripe on the edge, no accent dash under the title (#2925; DESIGN_LANGUAGE laws 3-4). */
 .ch-zns {
   container-type: inline-size;
   container-name: chzn;
@@ -1766,10 +1767,9 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   gap: 48px;
   padding: 32px 32px 40px;
   background: var(--ch-ivory-25);
-  box-shadow: inset 0 3px 0 var(--ch-champagne-500);
 }
-.ch-zn--alt {
-  background: var(--ch-bg-subtle);
+.ch-zn + .ch-zn {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
 }
 .ch-zn--note {
   display: block;
@@ -1783,18 +1783,6 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   align-content: start;
   gap: 16px;
 }
-.ch-zn__n {
-  display: inline-grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  /* From the fill ramp, which stays deep at night (green-700 turns pale mint there: ivory read 1.7:1, F-0005). */
-  background: linear-gradient(160deg, var(--ch-green-fill-700), var(--ch-green-900));
-  color: var(--ch-on-fill-50);
-  font: 700 14px/1 var(--ch-font-sans);
-  box-shadow: 0 0 0 2px var(--ch-ivory-25), 0 0 0 3.5px var(--ch-champagne-500), var(--ch-elevation-raised);
-}
 .ch-zn__id h2 {
   margin: 0;
   font: var(--ch-type-display);
@@ -1802,15 +1790,6 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   letter-spacing: -0.02em;
   /* Near-black, as every section title (owner, 11 Nov 2026): it was forest green on the phone and the Ledger's ink on a desk. */
   color: var(--ch-section-ink, var(--ch-text-primary));
-}
-.ch-zn__id h2::after {
-  content: '';
-  display: block;
-  width: 36px;
-  height: 3px;
-  margin-top: 12px;
-  border-radius: var(--ch-radius-full);
-  background: linear-gradient(90deg, var(--ch-champagne-500), rgb(176 149 96 / 0));
 }
 .ch-zn__def {
   margin: 0;
@@ -1836,31 +1815,20 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.04em;
-  background: linear-gradient(180deg, var(--ch-green-600), var(--ch-green-900));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-/* At night green-900 is near the zone's own ground, so the figure's lower half vanished (1.0-2.9:1, F-0062): pale mint
-   to mint instead, Lc 60+ top to bottom. */
-:where(html[data-fw-theme='dark']) .ch-znbig:not(.is-gain, .is-loss) {
-  background: linear-gradient(180deg, var(--ch-forest-900), var(--ch-green-700));
-  -webkit-background-clip: text;
-  background-clip: text;
+  /* Solid ink, never a gradient-filled face (#2917; DESIGN_LANGUAGE §10). */
+  color: var(--ch-text-primary);
 }
 .ch-znbig small {
   margin-left: 4px;
   font-size: 28px;
   letter-spacing: 0;
-  -webkit-text-fill-color: var(--ch-text-secondary);
+  color: var(--ch-text-secondary);
 }
-/* A toned reading is the gain or loss ink, solid (CONS-20); only the untoned one keeps the green gradient. */
+/* A toned reading is the gain or loss ink, solid (CONS-20). */
 .ch-znbig.is-gain {
-  background: none;
   color: var(--ch-chart-gain);
 }
 .ch-znbig.is-loss {
-  background: none;
   color: var(--ch-chart-loss);
 }
 .ch-znlines {
@@ -1913,18 +1881,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
 }
 .ch-zn--wide .ch-zn__id {
   position: static;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 4px 16px;
-}
-.ch-zn--wide .ch-zn__id h2::after {
-  display: none;
-}
-.ch-zn--wide .ch-zn__def {
-  grid-column: 2;
-}
-.ch-zn--wide .ch-zn__n {
-  grid-row: span 2;
+  gap: 4px;
 }
 @container chzn (max-width: 900px) {
   .ch-zn {
@@ -3142,7 +3099,6 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   .ch-peek__card,
   .ch-peek__menu,
   .ch-hovercard,
-  .ch-zn__n,
   .ch-zn__read,
   .ch-line__tip,
   .ch-app[data-ch-refresh='on'] .ch-surface--feature,

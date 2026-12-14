@@ -504,7 +504,6 @@ export function StatsPlayer({
                 <Zones>
                   {data.rounds.length > 0 && <RoundsExtra zones x={data.extra} filter={data.filter} share={{ viewer: data.viewer, name: data.name, coach: data.attestingCoach }} />}
                   <Zone
-                    n={data.rounds.length > 0 ? 3 : 1}
                     wide
                     title="Round by round"
                     def={
@@ -667,7 +666,6 @@ function Development({ data, coach, first, onAdd }: { data: ChPlayerProfile; coa
       {data.devError && <InlineNotice code="CH-5203" title="Some development items didn’t load." body="Try again." onRetry={() => router.refresh()} />}
       <Zones>
         <Zone
-          n={1}
           title="Focus areas"
           def={<>What {coach ? `${first} and the coach are` : 'you and your coach are'} working on. Each is measured by the same stat the other tabs show, so progress here is that number moving there.</>}
           read={
@@ -709,8 +707,6 @@ function Development({ data, coach, first, onAdd }: { data: ChPlayerProfile; coa
           )}
         </Zone>
         <Zone
-          n={2}
-          alt
           title="Goals"
           def={<>Results {coach ? first : 'you'} {coach ? 'is' : 'are'} chasing this season, set by the player and the coach.</>}
           read={
