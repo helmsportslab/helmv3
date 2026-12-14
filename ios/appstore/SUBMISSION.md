@@ -169,16 +169,31 @@ Notes:
 > fully populated demo team (roster, rounds, stats, calendar, recruiting).
 >
 > Notes:
-> • This is a team/B2B product. There are no consumer sign-ups and no purchases
->   of any kind inside the app; accounts are provisioned by each program. Per
+> • This is a team/B2B product. Coaches and players can create a free account
+>   and join their program; there are no purchases of any kind inside the app.
+>   Per
 >   Guideline 3.1.1 the iOS app does not display membership, pricing, or
 >   marketing surfaces.
 > • Camera/Photo access is used only when a user chooses to attach a photo to a
->   message, their profile, or a document.
+>   message, their profile, or a document. The microphone is used only while
+>   recording a video for a team message. Location is read once, when a coach
+>   asks, to set the team's course.
 > • Notifications are used for team announcements, calendar changes, and
 >   messages. They are optional and requested only after an in-app explanation.
 > • To see the core value: after login, open **Stats** for a player
->   (strokes-gained dashboard), **Roster**, **Calendar**, and **Recruiting HQ**.
+>   (strokes-gained dashboard), **Roster**, **Calendar**, and **Recruiting**
+>   (all in the section menu).
+> • The demo team is shared by everyone who tries the product, so it is
+>   read-only: browsing works everywhere, and saving a change shows a short
+>   notice that the demo is read-only instead of saving. Real teams can edit.
+> • Account deletion: Settings › Account › Delete account. The shared demo
+>   login refuses deletion ("The demo account can't be deleted.") so the demo
+>   stays available. For any other account it deletes the account and its
+>   personal data at once, with no support request.
+
+Why the demo login (owner's choice, 13 Dec 2026): it is the populated team
+reviewers need. Its two limits, read-only and no deletion, are guards that
+keep the shared demo intact, and the notes above say so before review asks.
 
 **Contact:** Nick Rini — njrini99@gmail.com — **add a phone number** (App Review
 will use it if they need to reach you, and a missing number slows escalation).
