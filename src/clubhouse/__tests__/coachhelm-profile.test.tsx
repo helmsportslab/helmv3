@@ -250,7 +250,7 @@ describe('Standing’s How you play section', () => {
 
   it('CH-13361 an early read: how many of its measures are ready, and the locked ones say what they need and draw nothing as if known', () => {
     show(gameLoad(PREVIEW_GAME_PARTIAL));
-    expect(code('CH-13361')!.textContent).toBe('2 of 4 measures have enough rounds so far. The rest fill in as you post more; none is estimated in the meantime.');
+    expect(code('CH-13361')!.textContent).toBe('2 of 4 measures have enough rounds so far. The rest fill in as you post more.');
     const locked = card('Miss-side bias');
     expect(within(locked).getByText('Needs more rounds')).toBeTruthy();
     expect(locked.querySelector('.ch-hg-sc')).toBeNull();

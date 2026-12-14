@@ -4846,6 +4846,7 @@
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/shell.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
         "src/clubhouse/styles/tournaments-desk.css",
@@ -16831,7 +16832,7 @@
         "ch-fsheet__body",
         "ch-hd-dos",
         "ch-hd-rail",
-        "ch-hg-m",
+        "ch-hg-sec",
         "ch-hs-g",
         "ch-hv-next",
         "ch-input",
@@ -19590,10 +19591,13 @@
         "ch-hg-m__f",
         "ch-hg-m__fig",
         "ch-hg-m__floor",
+        "ch-hg-m__h",
+        "ch-hg-m__hk",
         "ch-hg-m__how",
         "ch-hg-m__k",
         "ch-hg-m__lock",
         "ch-hg-m__mean",
+        "ch-hg-m__more",
         "ch-hg-m__word",
         "ch-hg-sc",
         "ch-hg-sc__a",
@@ -19602,59 +19606,23 @@
         "ch-hg-sc__f",
         "ch-hg-sc__t",
         "ch-hg-sec",
-        "ch-hg-sec__h",
-        "ch-hg-tag"
+        "ch-hg-sec__h"
       ],
       "tokens": [
         {
           "name": "--ch-hg-tone",
-          "value": "var(--ch-ink-500)",
-          "scope": ".ch-hg-m"
-        },
-        {
-          "name": "--ch-hg-ink",
-          "value": "var(--ch-ink-700)",
+          "value": "var(--ch-chart-gain-fill)",
           "scope": ".ch-hg-m"
         },
         {
           "name": "--ch-hg-tone",
-          "value": "var(--ch-green-600)",
-          "scope": ".ch-hg-m.is-good"
-        },
-        {
-          "name": "--ch-hg-ink",
-          "value": "var(--ch-green-700)",
-          "scope": ".ch-hg-m.is-good"
-        },
-        {
-          "name": "--ch-hg-tone",
-          "value": "var(--ch-chart-loss)",
+          "value": "var(--ch-chart-loss-fill)",
           "scope": ".ch-hg-m.is-warn"
         },
         {
-          "name": "--ch-hg-ink",
-          "value": "var(--ch-chart-loss-on-tint)",
-          "scope": ".ch-hg-m.is-warn"
-        },
-        {
-          "name": "--ch-hg-tone",
-          "value": "var(--ch-ink-500)",
-          "scope": ".ch-hg-sc"
-        },
-        {
-          "name": "--ch-hg-tone",
-          "value": "var(--ch-green-600)",
-          "scope": ".ch-hg-m.is-good .ch-hg-sc"
-        },
-        {
-          "name": "--ch-hg-tone",
-          "value": "var(--ch-chart-loss)",
-          "scope": ".ch-hg-m.is-warn .ch-hg-sc"
-        },
-        {
-          "name": "--ch-hg-tone",
-          "value": "var(--ch-green-fill-600)",
-          "scope": "[data-ui='clubhouse'] .ch-hg-m:not(.is-good):not(.is-warn)"
+          "name": "--ch-bar-fill",
+          "value": "var(--ch-hg-tone)",
+          "scope": ".ch-hg-sc__f"
         }
       ]
     },
@@ -19769,6 +19737,7 @@
     {
       "file": "src/clubhouse/styles/coachhelm-standing.css",
       "classes": [
+        "ch-hs-about",
         "ch-hs-count",
         "ch-hs-early",
         "ch-hs-g",
@@ -19865,6 +19834,21 @@
           "scope": ".ch-hs-ld__r.is-gain"
         },
         {
+          "name": "--ch-bar-fill",
+          "value": "var(--ch-chart-flat)",
+          "scope": ".ch-hs-r"
+        },
+        {
+          "name": "--ch-bar-fill",
+          "value": "var(--ch-chart-gain-fill)",
+          "scope": ".ch-hs-r.is-ahead"
+        },
+        {
+          "name": "--ch-bar-fill",
+          "value": "var(--ch-chart-loss-fill)",
+          "scope": ".ch-hs-r.is-behind"
+        },
+        {
           "name": "--ch-hs-tone",
           "value": "var(--ch-green-fill-600)",
           "scope": ".ch-hs-r.is-ahead"
@@ -19934,6 +19918,11 @@
           "name": "--ch-htb-chip",
           "value": "clamp(calc(20% - 2px), calc((300 * var(--ch-type-k) - 100%) * 999), calc(50% - 1px))",
           "scope": ".ch-htb .stchips"
+        },
+        {
+          "name": "--ch-bar-fill",
+          "value": "var(--ch-chart-flat)",
+          "scope": ".ch-htb .lv .t i.na"
         },
         {
           "name": "--ch-htb-rail",
@@ -20237,6 +20226,11 @@
         "ch-skel"
       ],
       "tokens": [
+        {
+          "name": "--ch-bar-fill",
+          "value": "var(--ch-chart-loss-fill)",
+          "scope": ".ch-hl-bars__t i.is-weak"
+        },
         {
           "name": "--ch-skel-base",
           "value": "rgb(255 255 255 / 0.1)",
@@ -28559,6 +28553,31 @@
           "scope": "[data-ui='clubhouse']"
         },
         {
+          "name": "--ch-sample-paper",
+          "value": "var(--ch-bg-elevated)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-sample-ink",
+          "value": "var(--ch-ink-700)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-sample-rule",
+          "value": "var(--ch-ivory-400)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-sample-fill",
+          "value": "var(--ch-ivory-200)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-sample-edge",
+          "value": "0 0 0 var(--ch-hairline-w) var(--ch-separator)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-bg-subtle",
           "value": "#f1ede2",
           "scope": "[data-ui='clubhouse']"
@@ -29901,6 +29920,11 @@
         {
           "name": "--ch-radius-tail",
           "value": "6px",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-radius-sample",
+          "value": "2px",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -32286,6 +32310,11 @@
         {
           "name": "--ch-overlay-bg",
           "value": "var(--ch-bg-elevated)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-sample-fill",
+          "value": "var(--ch-ivory-300)",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {

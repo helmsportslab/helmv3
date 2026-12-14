@@ -110,18 +110,32 @@
 }
 .ch-hl-bars__t {
   height: 10px;
-  border-radius: var(--ch-radius-sm);
-  background: rgb(28 25 18 / 0.07);
   overflow: hidden;
 }
 .ch-hl-bars__t i {
   display: block;
   height: 100%;
-  border-radius: var(--ch-radius-sm);
-  background: var(--ch-green-fill-600);
 }
 .ch-hl-bars__t i.is-weak {
-  background: var(--ch-chart-loss);
+  --ch-bar-fill: var(--ch-chart-loss-fill);
+}
+
+/* One bar (#2900). Every CoachHelm bar against a scale, Standing's stat tracks, How you play's scales, a read's evidence
+   bars and the Team board's station bars, is this one recipe on the chart tokens (DESIGN_LANGUAGE §3, §4, §10): a flat
+   --ch-chart-track, a full-strength fill, square ends; no inner shadow, no gradient and no faded fill, which dropped the
+   fill under the 3:1 the tokens are set at. A bar's own rule keeps only its geometry and names its stance with
+   --ch-bar-fill (gain by default, loss or the flat ink); the Team board's bar draws no track (its dashed zero is the
+   scale). Zero specificity, so a bar's geometry always wins. Each page sheet draws its own bars with these same declarations
+   (Standing's Tour rows, How you play's scales, the Team board's level bars; one-bar.test pins them). */
+:where(.ch-hl-bars__t) {
+  border-radius: 0;
+  background: var(--ch-chart-track);
+  box-shadow: none;
+}
+:where(.ch-hl-bars__t i) {
+  border-radius: 0;
+  background: var(--ch-bar-fill, var(--ch-chart-gain-fill));
+  opacity: 1;
 }
 .ch-hl-bars b {
   font: var(--ch-type-subhead);
@@ -1153,8 +1167,6 @@
 
   .ch-hl[data-canopy] .ch-hl-bars__t {
     height: 12px;
-    border-radius: var(--ch-radius-full);
-    box-shadow: inset 0 1px 2px rgb(28 25 18 / 0.14);
   }
 
   .ch-hl[data-canopy] .ch-hl-bars {
@@ -1167,13 +1179,6 @@
   .ch-hl[data-canopy] .ch-hl-bars b {
     font-size: calc(17 * var(--ch-type-k));
     letter-spacing: -0.02em;
-  }
-  .ch-hl[data-canopy] .ch-hl-bars__t i {
-    border-radius: var(--ch-radius-sm);
-    background: linear-gradient(90deg, var(--ch-green-500), var(--ch-green-700));
-  }
-  .ch-hl[data-canopy] .ch-hl-bars__t i.is-weak {
-    background: linear-gradient(90deg, color-mix(in oklab, var(--ch-chart-loss) 70%, white), var(--ch-chart-loss));
   }
   /* Also worth knowing: the chevron leans toward the row on hover. */
   .ch-hl[data-canopy] .ch-hl-row svg {
@@ -1221,9 +1226,6 @@
 
 :where(html[data-fw-theme='dark']) .ch-hl-ev {
   box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
-}
-:where(html[data-fw-theme='dark']) .ch-hl-bars__t {
-  background: rgb(237 231 216 / 0.09);
 }
 
 :where(html[data-fw-theme='dark']) .ch-hl-ev__f,

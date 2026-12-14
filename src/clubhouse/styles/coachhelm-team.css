@@ -1229,10 +1229,9 @@
 .ch-htb .lv .t i {
   position:absolute;
   inset:0 auto 0 0;
-  background:var(--ch-chart-gain-fill);
 }
 .ch-htb .lv .t i.na {
-  background:var(--ch-chart-flat);
+  --ch-bar-fill:var(--ch-chart-flat);
 }
 .ch-htb .lv .t u {
   position:absolute;
@@ -2452,4 +2451,11 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+}
+
+/* One chart bar (issue 2900): the level bar's fill is square and in the stance's chart tone; it draws no track (its dashed zero is the scale). */
+:where(.ch-htb .lv .t i) {
+  border-radius: 0;
+  background: var(--ch-bar-fill, var(--ch-chart-gain-fill));
+  opacity: 1;
 }

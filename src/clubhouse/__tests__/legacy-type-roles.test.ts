@@ -46,7 +46,8 @@ describe('type roles (MOTION-AND-VISUAL 4.3)', () => {
     // 2026-12-10 (S6): the player's phone view chips (.ch-hv-chip) are gone, one Segmented at both widths.
     // 2026-12-10 (dead-class sweep): 17 reads went with rules whose classes no code renders.
     // 2026-12-12 (#2918): the Compare group chip's rule went with the chip; the groups are the one Segmented.
-    expect(reads.length).toBe(285);
+    // 2026-12-12 (issues 2899 and 2901): How you play's and Deep dive's rewritten sheets read the detail role three times fewer.
+    expect(reads.length).toBe(282);
   });
   it('no older named role is defined or read anywhere in Clubhouse', () => {
     expect(hits(OLD, walk(ROOT, /\.(tsx?|css)$/))).toEqual([]);

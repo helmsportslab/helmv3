@@ -46,7 +46,8 @@ export function withoutDrill(why: string, drill: string | null | undefined): str
   return kept.join(' ').trim() || null;
 }
 
-const LINE = 'Every read CoachHelm has made on your game: what it measured, the rounds behind it, how it has moved, and where it goes in your plan.';
+/** The page's context line is its scope, one line on a phone (#2902); the first card says how many reads there are. */
+const LINE = 'Reads from your posted rounds';
 
 /** Where a read's plan rows go: the player's Development, or on a coach's page the player's Development on Stats (spec A). */
 const developmentHref = (voice: ChViewVoice = PLAYER_VOICE) =>

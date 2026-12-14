@@ -218,7 +218,6 @@ const RAW_FONT: Record<string, number> = {
 /** Raw `line-height` values per stylesheet after the leading pass (2026-10-24, row 27): fixed-row px leadings and legacy ratios. Only falls. */
 const RAW_LEAD: Record<string, number> = {
   'styles/coachhelm-ask.css': 1,
-  'styles/coachhelm-profile.css': 1,
   'styles/coachhelm-thread.css': 1,
   'styles/coachhelm.css': 1,
   'styles/controls.css': 2,
@@ -246,8 +245,8 @@ const RAW_LONGHAND: Record<string, number> = {
   'styles/classes.css': 7,
   'styles/coachhelm-ask.css': 7,
   'styles/coachhelm-brief.css': 2,
-  'styles/coachhelm-dive.css': 10,
-  'styles/coachhelm-profile.css': 8,
+  'styles/coachhelm-dive.css': 9,
+  'styles/coachhelm-profile.css': 1,
   'styles/coachhelm-standing.css': 15,
   'styles/coachhelm-thread.css': 15,
   'styles/coachhelm-track.css': 2,

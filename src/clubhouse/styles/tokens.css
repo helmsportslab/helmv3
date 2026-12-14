@@ -200,6 +200,15 @@
   /* The opaque paper of every overlay over content: a popover, a centred dialog, the team switcher (premium plan C2,
      LOOK). One token in place of three literal #faf8f2; at night it is the raised surface. */
   --ch-overlay-bg: #faf8f2;
+  /* The practice sheet drawn small (Practice › Plan format, #2897): paper drawn as paper, never white (law 2). The paper is the
+     raised step over its well, light and dark, so the drawing never glares at night; its ink, rules and fills are the ivory
+     and ink steps, its edge one separator hairline, and its parts' corners the design's 2px (--ch-radius-sample; the sheet's
+     own corner is --ch-radius-xs). */
+  --ch-sample-paper: var(--ch-bg-elevated);
+  --ch-sample-ink: var(--ch-ink-700);
+  --ch-sample-rule: var(--ch-ivory-400);
+  --ch-sample-fill: var(--ch-ivory-200);
+  --ch-sample-edge: 0 0 0 var(--ch-hairline-w) var(--ch-separator);
   /* Tiles and wells inside a card (S1.2): one recessed ivory, with a hairline edge where it needs one. */
   --ch-bg-subtle: #f1ede2;
   --ch-bg-inset: var(--ch-ivory-150);
@@ -659,7 +668,8 @@
      inputs, hole chips, menus. lg 16: cards, toasts, options. xl 20: sheets and the phone lip. full: pills, segmented
      controls, capsule bars, avatars. Circles are 50%. Two shapes sit outside the steps because the corner is the
      meaning: xs 4 is the score glyph's square (a bogey is a square, a birdie a circle), a checkbox, and the floor of a
-     nested corner; the Messages bubble is 18 with its tail corner at 6. An inner corner is the outer step less the
+     nested corner; the Messages bubble is 18 with its tail corner at 6; a practice sheet drawn small has 2px corners
+     (sample, #2897). An inner corner is the outer step less the
      padding between, floored at xs: max(var(--ch-radius-xs), calc(var(--ch-radius-<outer>) - var(--ch-space-<pad>))). */
   --ch-radius-sm: 8px;
   --ch-radius-md: 12px;
@@ -671,6 +681,8 @@
   --ch-radius-xs: 4px;
   --ch-radius-bubble: 18px;
   --ch-radius-tail: 6px;
+  /* A third shape outside the steps (#2897): the 2px corner of a drawn sheet's parts and its thumbnail, paper drawn small. */
+  --ch-radius-sample: 2px;
   /* CONS-23: the one sheet grab handle's fill (controls.css .ch-grab). */
   --ch-grab-bg: var(--ch-ivory-300);
   /* B4: how far a sideways scroller's clipped edge fades on a phone (ui.css .ch-hscroll), so the edge reads as more. */
@@ -1392,6 +1404,8 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   /* S1.6: 1.16:1 over the night card (it was #232925, 1.11:1). */
   --ch-bg-elevated: #2c322d;
   --ch-overlay-bg: var(--ch-bg-elevated);
+  /* #2897: the sheet's fills a step up from its night paper, so the boxes still read. */
+  --ch-sample-fill: var(--ch-ivory-300);
   --ch-grab-bg: rgb(237 231 216 / 0.22);
   --ch-bg-subtle: #181d19;
   --ch-bg-inset: #0e120f;
