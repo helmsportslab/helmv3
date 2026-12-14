@@ -5,7 +5,7 @@ import { PlanIntake } from '../../plan/PlanIntake';
 import { BriefCard } from './BriefCard';
 import { HandoffCard } from './HandoffCard';
 import { NoteChip } from '../cards/NoteChip';
-import { Copy } from 'lucide-react';
+import { BadgeCheck, Copy } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { stepsReceipt, type AskAssistantTurn, type AskBlock } from '../../../../data/coachhelm-chat-thread';
 import { Icon } from '../../../../ui/Icon';
@@ -255,6 +255,9 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
   if (opens && firstLeaf.current === null) firstLeaf.current = leafy || opens.blocks.some(isFigure);
   const isLeaf = (run: BodyRun) => (run === opens ? firstLeaf.current === true : figuresOnly(run));
   const windowLine = windowOf(turn.envelopes);
+  // A verified answer (the read's envelope carries the mark): the same figures as the page it names, for the window it names.
+  // Only when it is the turn's only read: an answer that also read something else is not the saved answer alone.
+  const verified = turn.envelopes.length > 0 && turn.envelopes.every((e) => e.verified) ? (turn.envelopes[0]!.verified ?? null) : null;
   const foot = settled && (reads.length > 0 || (!!turn.answerText && !turn.note));
   const copyKey = turn.answerText && !turn.note && (
     <button data-ctl="CTL-P013-061" type="button" className="sb" aria-label="Copy" onClick={() => void copy()}>
@@ -301,10 +304,21 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
           const last = seg === lastBody;
           return (
             <div key={seg.key} className={leaf ? 'ch-ak-leaf' : 'ch-ak-say'}>
-              {leaf && seg === opens && subject && (
+              {leaf && seg === opens && (subject || verified) && (
                 <header className="ch-ak-leaf__head">
-                  <span>{subject}</span>
-                  {windowLine && <span className="ch-num">{windowLine}</span>}
+                  <span>{subject ?? verified?.question}</span>
+                  {verified ? (
+                    <span className="ch-ak-leaf__meta">
+                      <span className="ch-ak-verified" data-ch-verified={verified.id}>
+                        <Icon icon={BadgeCheck} size={13} />
+                        Verified
+                        <span className="ch-sr-only">: the same figures as the {verified.basis}</span>
+                      </span>
+                      {windowLine && <span className="ch-num">{windowLine}</span>}
+                    </span>
+                  ) : (
+                    windowLine && <span className="ch-num">{windowLine}</span>
+                  )}
                 </header>
               )}
               {seg.blocks.map((b) => drawBlock(b, leaf))}

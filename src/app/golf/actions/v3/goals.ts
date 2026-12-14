@@ -29,7 +29,7 @@ import type { PgaOmissionReason } from '@/lib/coachhelm/v3/standing/types';
 import { validateCoachTeamAccess } from '@/lib/golf/resolve-team';
 import { verifyPlayerAccess } from '@/lib/auth/verify-player-access';
 import {
-  MIN_COHORT_N,
+  MIN_TEAM_N,
   computeTargetValue,
   isWorseThanAnchor,
 } from '@/lib/coachhelm/v3/goals/suggestion-writer';
@@ -348,11 +348,12 @@ export async function createGoal(input: CreateGoalInput): Promise<ActionResult> 
  * ----------------------------------------------------------------------------
  * The shared driver behind the create flow's auto-fill: given a metric, read
  * the player's LIVE standing and propose a target that aims halfway from their
- * current value to their college/division cohort average (computeTargetValue,
- * the same rule the engine's suggestion-writer uses, so manual + suggested
- * goals land on the same scale). A player already at or past the cohort is
- * aimed halfway to the Tour instead; the Tour is otherwise context only
- * (owner decision, audit row 21). Returns the baseline (current observed value) too,
+ * current value to their team's average (computeTargetValue, the same rule the
+ * engine's suggestion-writer uses, so manual + suggested goals land on the same
+ * scale). A player already at or past the team average is aimed halfway to the
+ * Tour instead; the Tour is otherwise context only (audit row 21). The anchor
+ * was the college/division cohort average until the owner rule of 11 Dec 2026,
+ * "No division comparison ever". Returns the baseline (current observed value) too,
  * so the create flow can stamp `baseline_value` and the progress track has a
  * real starting tick from day one.
  *
@@ -375,12 +376,12 @@ export interface GoalTargetSuggestion {
   baseline: number | null;
   /** The (gender-anchored) Tour reference for this metric. Null when the
    *  loader omitted it (`no_target_reason` says why). Context, not the anchor,
-   *  unless the player is already past their cohort. */
+   *  unless the player is already past their team's average. */
   pga_value: number | null;
-  /** College/division cohort average, when the cohort is big enough to count. */
-  cohort_value: number | null;
+  /** The team's average, when the team is big enough to count (never a division's: owner rule, 11 Dec 2026). */
+  team_value: number | null;
   /** What `suggested_target` aims toward. */
-  anchor: 'cohort' | 'tour' | null;
+  anchor: 'team' | 'tour' | null;
   /** Midpoint-to-Tour suggested target, or null when no standing exists or
    *  no honest midpoint can be offered (see `no_target_reason`). */
   suggested_target: number | null;
@@ -412,7 +413,7 @@ async function suggestGoalTargetImpl(
     hasStanding: false,
     baseline: null,
     pga_value: null,
-    cohort_value: null,
+    team_value: null,
     anchor: null,
     suggested_target: null,
     no_target_reason: null,
@@ -448,11 +449,11 @@ async function suggestGoalTargetImpl(
     const standing = await loadStandingForMetric(playerId, metricId);
     if (!standing) return { ...base, ok: true };
 
-    const cohortValue =
-      standing.level_avg != null &&
-      Number.isFinite(standing.level_avg) &&
-      (standing.level_n ?? 0) >= MIN_COHORT_N
-        ? standing.level_avg
+    const teamValue =
+      standing.team_avg != null &&
+      Number.isFinite(standing.team_avg) &&
+      (standing.team_n ?? 0) >= MIN_TEAM_N
+        ? standing.team_avg
         : null;
     const tourValue = standing.pga_omitted ? null : standing.pga_value;
     const withStanding = {
@@ -461,17 +462,17 @@ async function suggestGoalTargetImpl(
       hasStanding: true,
       baseline: standing.player_value,
       pga_value: tourValue,
-      cohort_value: cohortValue,
+      team_value: teamValue,
     };
 
-    // Anchor to the cohort when the player is behind it (audit row 21).
-    if (cohortValue != null && isWorseThanAnchor(standing.player_value, cohortValue, cfg.direction)) {
+    // Anchor to the team's average when the player is behind it (audit row 21).
+    if (teamValue != null && isWorseThanAnchor(standing.player_value, teamValue, cfg.direction)) {
       return {
         ...withStanding,
-        anchor: 'cohort',
+        anchor: 'team',
         suggested_target: computeTargetValue({
           playerValue: standing.player_value,
-          anchorValue: cohortValue,
+          anchorValue: teamValue,
           metricId,
         }),
       };
@@ -495,7 +496,7 @@ async function suggestGoalTargetImpl(
       return { ...withStanding, no_target_reason: 'already_ahead' };
     }
 
-    // Past the cohort but behind the Tour: the next step is toward the Tour.
+    // Past the team's average but behind the Tour: the next step is toward the Tour.
     return {
       ...withStanding,
       anchor: 'tour',

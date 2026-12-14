@@ -185,6 +185,12 @@
   --ch-chart-fairway: #cbddcc;
   --ch-chart-fairway-alt: #bfd5c1;
   --ch-chart-rough: #e4e6d6;
+  /* Series in a designed chart (CoachHelm Ask, studio/Chart.tsx), in this order, never cycled: green, gold, blue, red. Validated
+     on the light card #faf7ef (dataviz validate_palette, 2026-12-11): lightness, chroma, CVD (worst protan 8.2) and 3:1 all pass. */
+  --ch-chart-s1: #1f7a4a;
+  --ch-chart-s2: #b07d12;
+  --ch-chart-s3: #2f63a8;
+  --ch-chart-s4: #b8402f;
 
   /* Semantic */
   /* The page under the cards: the deeper linen (S1.2, Nick 15 Nov 2026), the base the ivory light is painted over.
@@ -1463,6 +1469,11 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-chart-fairway: #24412f;
   --ch-chart-fairway-alt: #1f3a29;
   --ch-chart-rough: #272d23;
+  /* On the night card #212722: all pass but CVD green to gold (protan 6.9), legal because every series has its own shape and label. */
+  --ch-chart-s1: #3fa86e;
+  --ch-chart-s2: #c9922a;
+  --ch-chart-s3: #6a8fd0;
+  --ch-chart-s4: #d9685a;
 
   /* Not yet the page's #0e120f (--ch-grouped-bg): the night hairline (0.12, owner decision 6) reads 1.328 on #0e120f and
      contrast-tokens.test.ts holds it at 1.33 on this token. The page, a pushed screen and the canvas read --ch-grouped-bg. */

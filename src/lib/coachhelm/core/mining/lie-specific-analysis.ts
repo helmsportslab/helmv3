@@ -396,10 +396,10 @@ const APPROACH_BRACKETS: ApproachBracket[] = [
   { min: 200, max: 300, label: '200+ yards' },
 ];
 
-/** Dispersion benchmarks (college player averages) */
+/** Dispersion targets: fixed figures, never named as a college or division average (owner rule, 11 Dec 2026: "No division comparison ever"). */
 const DISPERSION_BENCHMARKS = {
   driving: {
-    dispersionRadius: 25,           // yards std dev for good college player
+    dispersionRadius: 25,           // yards std dev
     fairwayHitRate: 55,             // percentage
   },
   approach: {
@@ -1700,7 +1700,7 @@ class LieSpecificAnalyzer {
           id: crypto.randomUUID(),
           category: 'driving',
           headline: 'Wide Driving Dispersion',
-          body: `You're hitting ${Math.round(driving.fairwayHitRate)}% of fairways vs a ${fairwayBenchmark}% benchmark. Your tee shots are scattering off-line more than a strong college player's.`,
+          body: `You're hitting ${Math.round(driving.fairwayHitRate)}% of fairways vs a ${fairwayBenchmark}% benchmark. Your tee shots are scattering off-line.`,
           evidence: [
             `Fairway hit rate: ${Math.round(driving.fairwayHitRate)}%`,
             `Benchmark: ${fairwayBenchmark}%`,

@@ -166,9 +166,9 @@ describe('query_team_data keeps its place, units and an honest cut', () => {
   });
 
   it('carries units on a typed table’s rows', async () => {
-    const { sb } = pgrst({ golf_player_standing: { rows: [{ player_id: 'p1', metric_id: 'gir_percentage', level_pct: 61, team_pct: 70, computed_at: '2026-11-01T00:00:00Z' }] } });
-    const e = await queryTeamData(sb, ctx, parse({ table: 'golf_player_standing', columns: ['level_pct', 'team_pct'] }));
-    expect((e.detail as { units: object }).units).toEqual({ level_pct: 'percentile', team_pct: 'percentile' });
+    const { sb } = pgrst({ golf_player_standing: { rows: [{ player_id: 'p1', metric_id: 'gir_percentage', team_avg: 61, team_pct: 70, computed_at: '2026-11-01T00:00:00Z' }] } });
+    const e = await queryTeamData(sb, ctx, parse({ table: 'golf_player_standing', columns: ['team_avg', 'team_pct'] }));
+    expect((e.detail as { units: object }).units).toEqual({ team_avg: 'by_metric', team_pct: 'percentile' });
   });
 
   it('does not accept the stats caches as a table: they are not on the allowlist (audit C1)', () => {

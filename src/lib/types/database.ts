@@ -26662,8 +26662,6 @@ export type Database = {
         Args: { p_org_id: string }
         Returns: boolean
       }
-      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
-      show_trgm: { Args: { "": string }; Returns: string[] }
       submit_round_atomic: {
         Args: {
           p_approach_details?: Json

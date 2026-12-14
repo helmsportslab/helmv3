@@ -32,7 +32,7 @@ const BLOCK_STEP_MS = 80;
 const FIGURE_LAG_MS = 140;
 
 /** How much of a page a block takes, to set a spread's two pages level. */
-const WEIGHT: Record<ResolvedBlock['type'], number> = { headline: 1, kpis: 2, note: 0.5, split: 3, trend: 2, bands: 2, ranking: 2.5, compare: 3, miss_pattern: 2.5, putt_profile: 2, season_compare: 1.5, hole_strip: 1.5 };
+const WEIGHT: Record<ResolvedBlock['type'], number> = { headline: 1, kpis: 2, note: 0.5, split: 3, trend: 2, bands: 2, ranking: 2.5, compare: 3, miss_pattern: 2.5, putt_profile: 2, season_compare: 1.5, hole_strip: 1.5, chart: 3 };
 
 /**
  * A `split` composition as two pages, in the model's order: the break that sets them most level, a note staying with the
@@ -65,6 +65,10 @@ function figuresOf(blocks: ResolvedBlock[]): { ms: Measurement[]; series: Measur
     if (b.type === 'headline') ms.push(b.measurement);
     else if (b.type === 'kpis' || b.type === 'ranking' || b.type === 'split' || b.type === 'compare') ms.push(...b.measurements);
     else if (b.type === 'trend' || b.type === 'bands') series.push(b.series);
+    else if (b.type === 'chart') {
+      ms.push(...b.measurements);
+      series.push(...b.series);
+    }
   }
   return { ms, series };
 }

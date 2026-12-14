@@ -229,6 +229,21 @@ export function rate(rows: ChRoundCache[], made: keyof ChRoundCache, total: keyo
   return t > 0 ? (m / t) * 100 : null;
 }
 
+/** The counts `rate` pools: made over chances, over the same rows. For Ask, which says the attempts beside every rate; not drawn. */
+export function rateCount<U extends string>(rows: ChRoundCache[], made: keyof ChRoundCache, total: keyof ChRoundCache, unit: U, noun: string): { n: number; made: number; unit: U; noun: string } {
+  let m = 0;
+  let t = 0;
+  for (const r of rows) {
+    const a = r[made];
+    const b = r[total];
+    if (typeof a === 'number' && typeof b === 'number' && b > 0) {
+      m += a;
+      t += b;
+    }
+  }
+  return { n: t, made: m, unit, noun };
+}
+
 /**
  * The sample a rate rests on, in its floor's unit (A7): `round` counts the rounds with a chance at it (fairways, greens),
  * `chance` the chances themselves (scrambles, bunker shots).

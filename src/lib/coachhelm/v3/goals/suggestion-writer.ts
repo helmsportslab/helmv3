@@ -2,7 +2,7 @@
  * v3 W19 follow-up — engine-driven goal-suggestion writer.
  *
  * Walks players with standing data, identifies the ONE metric where they sit
- * furthest down their college/division cohort (see rowSeverity), filters to
+ * furthest down their own team (see rowSeverity), filters to
  * metrics that:
  *   - have drill coverage (≥1 `golf_drills.impacts_metric_id = metric_id`)
  *   - the player doesn't already have an active goal targeting
@@ -41,12 +41,16 @@ export interface StandingRowWithDirection {
   direction: 'higher_better' | 'lower_better';
   /** Package 7B (addendum A2) — see standing/tour-basis.ts. */
   basis?: 'on_green' | 'all_shot' | null;
-  /** College/division cohort average — the target anchor (owner, 2026-09-28). */
-  level_avg?: number | null;
-  /** Players behind level_avg. Below MIN_COHORT_N it is not a cohort. */
-  level_n?: number | null;
-  /** Player's percentile in the cohort, direction-adjusted (higher = better). */
-  level_pct?: number | null;
+  /**
+   * The team average — the target anchor. It replaced the college/division
+   * cohort average (`level_avg`) under the owner rule of 11 Dec 2026, "No
+   * division comparison ever": a goal never aims at a division's number.
+   */
+  team_avg?: number | null;
+  /** Players behind team_avg. Below MIN_TEAM_N it is not a benchmark. */
+  team_n?: number | null;
+  /** Player's percentile in the team, direction-adjusted (higher = better). */
+  team_pct?: number | null;
 }
 
 /** Compact view of an existing active goal — we only need the metric_id. */
@@ -85,7 +89,7 @@ export interface SuggestionDraft {
 
 /**
  * Default % closure toward the anchor used when synthesising
- * `suggested_target_value`: the midpoint of (player_value, level_avg).
+ * `suggested_target_value`: the midpoint of (player_value, team_avg).
  */
 const DEFAULT_TARGET_CLOSURE_PCT = 0.5;
 
@@ -111,31 +115,34 @@ export function isWorseThanAnchor(
   return (direction === 'higher_better' ? -rawDelta : rawDelta) > 0;
 }
 
-/** Cohort size below which level_avg is a handful of players, not a benchmark. */
-export const MIN_COHORT_N = 5;
+/** Team size below which team_avg is a handful of players, not a benchmark (the standing refresh's own floor). */
+export const MIN_TEAM_N = 5;
 
 /**
- * Severity for one standing row: how far down the player's own college /
- * division cohort they sit, as `100 - level_pct` (so worse is larger, and
- * feet, percentages and strokes rank on one scale). `null` = ineligible.
+ * Severity for one standing row: how far down their own team the player
+ * sits, as `100 - team_pct` (so worse is larger, and feet, percentages and
+ * strokes rank on one scale). `null` = ineligible.
  *
- * Audit row 21 (2026-09-28), owner decision: goals anchor to the COHORT, with
- * the Tour as secondary context. Anchored to the Tour, 68% of targets sat past
- * what the cohort averages and 22% asked an above-cohort player for more;
- * 2 of 768 suggestions were ever accepted. A row is eligible only when:
+ * Audit row 21 (2026-09-28): anchored to the Tour, 68% of targets sat past
+ * what college players average and 22% asked an above-average player for
+ * more; 2 of 768 suggestions were ever accepted. So goals anchor to a peer
+ * average, with the Tour as secondary context. That peer average was the
+ * college/division cohort until the owner rule of 11 Dec 2026 ("No division
+ * comparison ever"); it is now the player's own team. A row is eligible only
+ * when:
  *   - its progress can be measured over a goal window (createGoal refuses the
  *     rest, so a suggestion on them could never be accepted);
- *   - a real cohort exists (level_n >= MIN_COHORT_N, level_avg and level_pct);
- *   - the player is behind that cohort average.
+ *   - a real team figure exists (team_n >= MIN_TEAM_N, team_avg and team_pct);
+ *   - the player is behind that team average.
  * Ranking by the raw gap used to mix units, so proximity (feet) always won.
  */
 function rowSeverity(row: StandingRowWithDirection): number | null {
   if (!isMetricId(row.metric_id) || !isWindowedMetric(row.metric_id)) return null;
-  if (row.level_avg == null || !Number.isFinite(row.level_avg)) return null;
-  if (row.level_pct == null || !Number.isFinite(row.level_pct)) return null;
-  if ((row.level_n ?? 0) < MIN_COHORT_N) return null;
-  if (!isWorseThanAnchor(row.player_value, row.level_avg, row.direction)) return null;
-  return 100 - row.level_pct;
+  if (row.team_avg == null || !Number.isFinite(row.team_avg)) return null;
+  if (row.team_pct == null || !Number.isFinite(row.team_pct)) return null;
+  if ((row.team_n ?? 0) < MIN_TEAM_N) return null;
+  if (!isWorseThanAnchor(row.player_value, row.team_avg, row.direction)) return null;
+  return 100 - row.team_pct;
 }
 
 /**
@@ -182,10 +189,10 @@ export function selectSuggestionsForPlayer(input: SelectionInput): SuggestionDra
     drafts.push({
       player_id: row.player_id,
       metric_id: row.metric_id as MetricId,
-      // rowSeverity guarantees level_avg is present and ahead of the player.
+      // rowSeverity guarantees team_avg is present and ahead of the player.
       suggested_target_value: computeTargetValue({
         playerValue: row.player_value,
-        anchorValue: row.level_avg as number,
+        anchorValue: row.team_avg as number,
         metricId: row.metric_id,
       }),
       severity,
@@ -231,7 +238,7 @@ export function improveStepForMetric(metricId: string | null | undefined): numbe
 
 /**
  * Midpoint heuristic: aim halfway between the player's current value and the
- * anchor (the cohort average for suggestions — see rowSeverity), then cap the
+ * anchor (the team average for suggestions — see rowSeverity), then cap the
  * move at the metric's catalog `improveStep` when one exists (NUM-36: a 5%
  * sand scrambler was told to aim for 28%). Pure. Rounded to 4dp.
  */
@@ -254,7 +261,7 @@ export function computeTargetValue(args: {
 
 /**
  * Hard ceiling on simultaneously-active pending suggestions per player. One:
- * the single metric where the player sits furthest down their cohort. Two per
+ * the single metric where the player sits furthest down their team. Two per
  * player produced 768 suggestions and 2 acceptances (audit row 21).
  */
 export const MAX_ACTIVE_PENDING_PER_PLAYER = 1;
@@ -450,7 +457,7 @@ export async function runSuggestionWriter(
   // 3. Pull all standing rows, grouped by player.
   const { data: standingRows, error: standingErr } = await supabase
     .from('golf_player_standing')
-    .select('player_id, metric_id, player_value, pga_value, pga_delta, basis, level_avg, level_n, level_pct');
+    .select('player_id, metric_id, player_value, pga_value, pga_delta, basis, team_avg, team_n, team_pct');
   if (standingErr) {
     result.error = `standing: ${standingErr.message}`;
     result.duration_ms = Date.now() - startedAt;
@@ -473,9 +480,9 @@ export async function runSuggestionWriter(
       pga_delta: s.pga_delta == null ? null : Number(s.pga_delta),
       direction: dir,
       basis: s.basis ?? null,
-      level_avg: s.level_avg == null ? null : Number(s.level_avg),
-      level_n: s.level_n == null ? null : Number(s.level_n),
-      level_pct: s.level_pct == null ? null : Number(s.level_pct),
+      team_avg: s.team_avg == null ? null : Number(s.team_avg),
+      team_n: s.team_n == null ? null : Number(s.team_n),
+      team_pct: s.team_pct == null ? null : Number(s.team_pct),
     });
     standingsByPlayer.set(s.player_id, list);
   }

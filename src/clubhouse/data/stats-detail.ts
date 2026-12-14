@@ -41,16 +41,16 @@ export async function inStatsContext<T>(context: Promise<StatsActionContext | nu
   return ctx ? runWithStatsActionContext(ctx, read) : read();
 }
 
-/** Every scored hole on these rounds (hole, par, score), for the toughest holes and the opening hole. */
+/** Every scored hole on these rounds (hole, par, score, green in regulation), for the toughest holes, the opening hole and Ask's hole splits. */
 export async function loadHoles(supabase: Supabase, roundIds: string[]): Promise<{ rows: ChHoleRow[]; error: boolean }> {
   const rows: ChHoleRow[] = [];
   const results = await Promise.all(
     chunkIds(roundIds).map((ids) =>
-      fetchAllRowsTogether<{ round_id: string; hole_number: number; par: number | null; score: number | null }>(
+      fetchAllRowsTogether<{ round_id: string; hole_number: number; par: number | null; score: number | null; gir?: boolean | null }>(
         (from, to) =>
           supabase
             .from('golf_holes')
-            .select('round_id, hole_number, par, score')
+            .select('round_id, hole_number, par, score, gir')
             .in('round_id', ids)
             .not('score', 'is', null)
             .order('id', { ascending: true })
@@ -66,7 +66,7 @@ export async function loadHoles(supabase: Supabase, roundIds: string[]): Promise
       return { rows: [], error: true };
     }
     for (const r of res.data ?? []) {
-      if (typeof r.par === 'number' && typeof r.score === 'number') rows.push({ round_id: r.round_id, hole_number: r.hole_number, par: r.par, score: r.score });
+      if (typeof r.par === 'number' && typeof r.score === 'number') rows.push({ round_id: r.round_id, hole_number: r.hole_number, par: r.par, score: r.score, ...(typeof r.gir === 'boolean' ? { gir: r.gir } : {}) });
     }
   }
   return { rows, error: false };

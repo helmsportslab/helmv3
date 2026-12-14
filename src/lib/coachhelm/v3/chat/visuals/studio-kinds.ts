@@ -32,9 +32,10 @@ export const STUDIO_KINDS = [
   { kind: 'figure', draws: 'One figure set large, or up to six beside each other, each with its window and sample', schema: ['block:headline', 'block:kpis', 'read:get_season'] },
   { kind: 'comparison', draws: 'Players across the same measures, the best in each marked', schema: ['block:compare', 'read:get_player_stats'] },
   { kind: 'ranking', draws: 'Players ranked on one measure, with a bar and the sample', schema: ['block:ranking', 'read:get_team_stats'] },
+  { kind: 'chart', draws: 'A chart designed for the question: players, measures, rounds or bands as bars, dots or lines, in small panels, with a reference line, what the answer is about in ink and short notes pinned to it', schema: ['block:chart'] },
   { kind: 'trend', draws: 'One measure round by round, with its reference line', schema: ['block:trend', 'block:season_compare'] },
   { kind: 'round', draws: 'A round as the scorecard shows it, hole by hole', schema: ['block:hole_strip', 'read:get_round', 'read:get_rounds'] },
-  { kind: 'strokes_gained', draws: 'Strokes gained by part of the game, gain to the right and loss to the left', schema: ['block:split', 'scene:sg_anatomy'] },
+  { kind: 'strokes_gained', draws: 'Strokes gained by part of the game, gain to the right and loss to the left', schema: ['block:split', 'scene:sg_anatomy', 'read:explain_change'] },
   { kind: 'distance_profile', draws: 'Make rate or feet left by distance band, each with its attempts; where the misses go', schema: ['block:bands', 'block:putt_profile', 'block:miss_pattern', 'read:get_shots'] },
   { kind: 'schedule', draws: 'Days with their events, replies in, class conflicts and trips', schema: ['read:get_schedule'] },
   { kind: 'qualifier_board', draws: 'A qualifier’s board with the cut drawn between rows', schema: ['read:get_qualifiers', 'read:get_tournaments'] },
@@ -46,7 +47,7 @@ export const STUDIO_KINDS = [
   { kind: 'on_record', draws: 'What CoachHelm has on record for a player or the team: open reads, focus areas, goals and tasks, each a row that opens the thing', schema: ['read:get_coachhelm'] },
   // One object from proposed to saved or undone, never a swap of boxes: the receipt is a state of the preview. A hand-off to Messages is the same card with one key and no ring.
   { kind: 'action', draws: 'What a task will do, to check, edit, confirm or dismiss, and then what it did, with the way to the thing it made', schema: ['part:data-action-proposal', 'part:data-action-receipt', 'part:data-handoff', 'part:data-card-revision'] },
-  { kind: 'table', draws: 'Rows and columns with a caption that names the source: the fallback, always available', schema: ['block:table', 'part:data-evidence', 'part:data-computed', 'read:query_team_data', 'read:summarise_data', 'read:find_thread', 'read:get_messages', 'read:get_recruits'] },
+  { kind: 'table', draws: 'Rows and columns with a caption that names the source: the fallback, always available', schema: ['block:table', 'part:data-evidence', 'part:data-computed', 'read:query_team_data', 'read:summarise_data', 'read:find_thread', 'read:get_messages', 'read:get_recruits', 'read:get_verified_answer'] },
 ] as const satisfies readonly StudioKind[];
 
 export type StudioKindName = (typeof STUDIO_KINDS)[number]['kind'];

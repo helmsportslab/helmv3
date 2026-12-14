@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1909 controls in 421 files; 17 forward their caller's id.
+1911 controls in 422 files; 17 forward their caller's id.
 
 ## P001 Shell
 
@@ -502,9 +502,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/ledger/LedgerTiles.tsx`
 
-- CTL-P004-034 56 `Link` "Biggest mover: {name}, {name} {formatSi…" (link, href)
-- CTL-P004-035 77 `a` "Best round this season: {name}, {value}, {…" (link, href)
-- CTL-P004-036 106 `Link` "Up next: {name}, {shortDay}{, in {days…" (link, href)
+- CTL-P004-034 57 `Link` "Biggest mover: {name}, {name} {formatSi…" (link, href)
+- CTL-P004-035 78 `a` "Best round this season: {name}, {value}, {…" (link, href)
+- CTL-P004-036 107 `Link` "Up next: {name}, {shortDay}{, in {days…" (link, href)
 
 ### `src/clubhouse/screens/stats/ledger/PillarWidget.tsx`
 
@@ -513,9 +513,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/ledger/PlayerHeat.tsx`
 
-- CTL-P004-039 113 `Link` "{name} · Early read · {sgRounds} of {r…" (link, href)
-- CTL-P004-040 124 `Link` "{name}: {formatSigned} a round vs the …" (link, href)
-- CTL-P004-041 168 `Link` "{{name}, early read. Open their stats|…" (link, href)
+- CTL-P004-039 115 `Link` "{name} · Early read · {sgRounds} of {r…" (link, href)
+- CTL-P004-040 126 `Link` "{name}: {formatSigned} a round vs the …" (link, href)
+- CTL-P004-041 170 `Link` "{{name}, early read. Open their stats|…" (link, href)
 
 ## P005 Stats (player)
 
@@ -1929,7 +1929,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P013 CoachHelm
 
-291 controls.
+293 controls.
 
 ### `src/clubhouse/screens/coachhelm/CoachHelmOffNotice.tsx`
 
@@ -2065,7 +2065,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/AnswerCard.tsx`
 
-- CTL-P013-061 260 `button` "Copy" (button, onClick)
+- CTL-P013-061 263 `button` "Copy" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/Artifact.tsx`
 
@@ -2156,6 +2156,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/coachhelm/chat/parts/Work.tsx`
 
 - CTL-P013-112 140 `button` "{text}" (button, onClick)
+
+### `src/clubhouse/screens/coachhelm/chat/studio/Chart.tsx`
+
+- CTL-P013-309 119 `OpenKey` "Open {label}’s stats" (href)
+- CTL-P013-310 298 `OpenKey` "Open {title}’s stats" (href)
 
 ### `src/clubhouse/screens/coachhelm/chat/studio/MissCompass.tsx`
 

@@ -78,9 +78,6 @@ export const DATA_DICTIONARY = {
   golf_player_standing: {
     metric_id: c('code', 'The metric this row ranks (the benchmark metric names, such as gir_pct or sg_putting).'),
     player_value: c('by_metric', 'The player’s own figure on that metric, over all recorded rounds, refreshed nightly.'),
-    level_avg: c('by_metric', 'The average of the college players of the same gender on Helm on that metric. It is not the Division I, II or III published average.', { null_when: 'no player at the level has the metric yet' }),
-    level_n: c('count', 'How many players that average is over.'),
-    level_pct: c('percentile', 'The share of those players this player is ahead of, 0 to 100, over all recorded rounds. Direction is already applied: higher is better on every metric.', { null_when: 'no level group yet' }),
     team_avg: c('by_metric', 'The average of the team’s players’ lifetime figures on that metric (over all recorded rounds, not a window).', { null_when: 'fewer than three teammates have it today (the floor of five is written and pending owner apply)' }),
     team_n: c('count', 'How many teammates the team average is over.'),
     team_pct: c('percentile', 'The share of the team this player is ahead of, 0 to 100, over all recorded rounds. Higher is better on every metric.', { null_when: 'fewer than three teammates have it today (the floor of five is written and pending owner apply)' }),

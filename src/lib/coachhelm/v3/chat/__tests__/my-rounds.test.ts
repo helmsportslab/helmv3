@@ -128,7 +128,7 @@ describe('a player’s own rounds', () => {
     expect(mine?.description).toMatch(/^Your own rounds from your Rounds page/);
     // A coach's get_rounds is the team's Rounds page, a different read under the same name.
     expect(toolsFor('ask', coach).find((t) => t.name === 'get_rounds')?.description).toMatch(/^The team's rounds/);
-    expect(toolsFor('player', player).map((t) => t.name)).toEqual(['get_player_stats', 'get_rounds', 'get_round', 'get_shots', 'get_season', 'get_schedule', 'get_coachhelm', 'get_reference', 'summarise_data', 'show_visual', 'find_in_app']);
+    expect(toolsFor('player', player).map((t) => t.name)).toEqual(['get_player_stats', 'get_rounds', 'get_round', 'get_shots', 'get_season', 'get_schedule', 'get_coachhelm', 'get_reference', 'summarise_data', 'show_visual', 'explain_change', 'find_in_app']);
   });
 
   it('the counts are worked out in one place', () => {

@@ -55,7 +55,7 @@ export const TEAM_QUERY_TABLES = {
     label: 'standing against the Tour, team and level',
     scope: 'player',
     // Not pga_value / pga_delta: those are the men's Tour anchor on every row, whatever the team. get_benchmarks compares against the right tour.
-    columns: ['metric_id', 'player_value', 'level_avg', 'level_n', 'level_pct', 'team_avg', 'team_n', 'team_pct', 'basis', 'computed_at'],
+    columns: ['metric_id', 'player_value', 'team_avg', 'team_n', 'team_pct', 'basis', 'computed_at'],
     order: { column: 'metric_id', ascending: true },
   },
   golf_goals: {

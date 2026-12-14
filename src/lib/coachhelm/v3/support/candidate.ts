@@ -25,7 +25,7 @@ export const CORROBORATION_MIN_PER_ARM = 10;
 /** Team pool floor (04 §2): fewer teammates than this and the team line is not a benchmark. */
 export const TEAM_MIN_N = 4;
 
-export type BenchmarkSource = 'team' | 'cohort' | 'tour' | 'target' | 'self';
+export type BenchmarkSource = 'team' | 'tour' | 'target' | 'self';
 
 /**
  * What the benchmark value is (post-merge review, finding 5):
@@ -37,10 +37,11 @@ export type BenchmarkSource = 'team' | 'cohort' | 'tour' | 'target' | 'self';
  *     of the player's teammates in the read's window (`evidence.comparison.
  *     primary`, the player excluded), with the pooled count, so the
  *     benchmark's own variance is exact rather than assumed;
- *   - `cohort`, `row_comparison` (the row's own comparison line), `self` (the
+ *   - `row_comparison` (the row's own comparison line), `self` (the
  *     player's other side in a within-player contrast).
+ * There is no college-cohort basis: owner rule, 11 Dec 2026, "No division comparison ever".
  */
-export type BenchmarkBasis = 'team_loo' | 'team_incl_player' | 'team_pool' | 'cohort' | 'row_comparison' | 'self';
+export type BenchmarkBasis = 'team_loo' | 'team_incl_player' | 'team_pool' | 'row_comparison' | 'self';
 
 export interface CandidateBenchmark {
   source: BenchmarkSource;
@@ -98,17 +99,16 @@ function num(v: unknown): number | null {
   return null;
 }
 
+/**
+ * A row's comparison that is a college population (the college cohort or a division average). Owner rule, 11 Dec 2026: "No
+ * division comparison ever", so a read is never tested against one and no "Compared with" line names one.
+ */
+const COLLEGE_COMPARISON = new Set<unknown>(['cohort_avg', 'd1_avg', 'd2_avg', 'd3_avg', 'naia_avg', 'juco_avg']);
+
 function mapComparisonSource(src: unknown): BenchmarkSource {
   switch (src) {
     case 'team_avg':
       return 'team';
-    case 'cohort_avg':
-    case 'd1_avg':
-    case 'd2_avg':
-    case 'd3_avg':
-    case 'naia_avg':
-    case 'juco_avg':
-      return 'cohort';
     case 'absolute_target':
       return 'target';
     case 'your_baseline':
@@ -209,8 +209,6 @@ function benchmarkFor(
   const standing = obj(evidence.standing);
   const teamAvg = num(standing?.team_avg);
   const teamN = num(standing?.team_n) ?? 0;
-  const levelAvg = num(standing?.level_avg);
-  const levelN = num(standing?.level_n) ?? 0;
   const own = num(evidence.comparison_value);
   if (def.teamBenchmark && teamAvg !== null && teamN >= TEAM_MIN_N) {
     const loo = leaveOneOutMean(teamAvg, teamN, num(standing?.player_value));
@@ -220,10 +218,9 @@ function benchmarkFor(
         : { source: 'team', value: teamAvg, basis: 'team_incl_player' };
     return { benchmark, prior: { source: 'team', value: benchmark.value } };
   }
-  if (def.teamBenchmark && levelAvg !== null && levelN >= TEAM_MIN_N) {
-    return { benchmark: { source: 'cohort', value: levelAvg, basis: 'cohort' }, prior: { source: 'cohort', value: levelAvg } };
-  }
-  if (own === null) return { benchmark: null, prior: null };
+  // The college cohort (standing.level_avg) used to stand in when the team was too small; it never does now (owner rule,
+  // 11 Dec 2026), and neither does a row whose own comparison is a college population.
+  if (own === null || COLLEGE_COMPARISON.has(evidence.comparison_source)) return { benchmark: null, prior: null };
   const source = mapComparisonSource(evidence.comparison_source);
   return { benchmark: { source, value: own, basis: 'row_comparison' }, prior: { source, value: own } };
 }

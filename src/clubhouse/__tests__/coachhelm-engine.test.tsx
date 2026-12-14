@@ -65,6 +65,16 @@ describe('CH-13990 support', () => {
     expect(s.watching).toBeNull();
   });
 
+  // Owner rule, 11 Dec 2026 ("No division comparison ever"): a support pass stored before the rule could test against the
+  // college cohort; its range and its source are never said.
+  it('never says a range or source tested against the college cohort', () => {
+    const raw = ENGINE_SLOPE(slope('p'));
+    const ev = { ...raw.evidence, support: { ...(raw.evidence as unknown as { support: Record<string, unknown> }).support, benchmark: { source: 'cohort', value: 78 } } };
+    expect(supportOf(ev, COACH)!.range).toBeNull();
+    const lines = auditOf(ev, COACH, { sample: '75 putts', comparison: null, cause: causeOf(ev, COACH) });
+    expect(lines.map((l) => l.v).join(' ')).not.toMatch(/level|college|cohort|division|worse than the comparison/i);
+  });
+
   it('never gives a player the support pass, even when the row carries it', () => {
     expect(supportOf(ENGINE_SLOPE(slope('p')).evidence, PLAYER)).toBeNull();
     // and the player feed has already dropped it

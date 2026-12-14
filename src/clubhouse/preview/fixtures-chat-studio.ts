@@ -9,7 +9,7 @@ import type { ResolvedBlock } from '@/lib/coachhelm/v3/chat/visuals/composition'
 import type { StudioKindName } from '@/lib/coachhelm/v3/chat/visuals/studio-kinds';
 import { evidenceBlocks, type AskEvidence, type AskTeamTable } from '../data/coachhelm-chat-thread';
 import { fromBlock, fromEvidence, fromRead as thingOf, type StudioData, type StudioHole } from '../screens/coachhelm/chat/studio';
-import { ASK_COMPOSITION, ASK_EV_JONAH_SG, ASK_EV_JONAH_TREND, ASK_EV_SLOPE, ASK_EV_TEAM_SG } from './fixtures-ask-thread';
+import { ASK_COMPOSITION, ASK_EV_JONAH_SG, ASK_EV_JONAH_TREND, ASK_EV_RANKING, ASK_EV_SLOPE, ASK_EV_TEAM_SG } from './fixtures-ask-thread';
 import { CAP_ROSTER, capTask } from './fixtures-chat-capabilities';
 import { PP_PLAN_PART } from './fixtures-practice-plan';
 import { formatFixed, formatSigned } from '../lib/format';
@@ -140,6 +140,8 @@ export const STUDIO_SPECIMENS: readonly StudioSpecimen[] = [
   }),
   make('comparison', 'comparison', 'Twelve players across four measures', 'r2', { label: 'The team, this fall', team: TEAM_TABLE, hrefs: Object.fromEntries(TEAM_TABLE.players.map((p) => [p.id, `#stats-${p.id}`])) }, 'A missing figure says “None”; the best in each measure carries the dot.'),
   { id: 'ranking', kind: 'ranking', title: 'The team ranked on strokes gained', read: 'r3', part: fromRead(ASK_EV_TEAM_SG, 'ranking') },
+  // A chart the model designed (chart-layout.ts): players ranked on one measure, best first, one in ink with a note pinned to it.
+  { id: 'chart', kind: 'chart', title: 'A chart designed for the question', read: 'r8', part: fromBlock({ type: 'chart', mark: 'bar', by: 'player', split: 'none', sort: 'best_first', title: null, measurements: ASK_EV_RANKING.measurements, series: [], references: {}, highlight: ['p-jonah'], notes: [{ key: 'p-jonah', text: 'most of them on the left edge' }] }) },
   { id: 'trend', kind: 'trend', title: 'One measure, round by round', read: 'r4', part: fromRead(ASK_EV_JONAH_TREND, 'trend'), note: 'The chart is the thread’s own. The whole trend asks; a single round is read from the table.' },
   make('round', 'round', 'A round, as the scorecard shows it', 'r5', { title: 'Jonah Okafor · Ridgeline Invitational, round 2 · 75, 3 over', holes: HOLES, href: '#round' }),
   { id: 'strokes_gained', kind: 'strokes_gained', title: 'Strokes gained by part of the game', read: 'r6', part: fromRead(ASK_EV_JONAH_SG, 'legs') },

@@ -30,7 +30,9 @@ describe('the data dictionary', () => {
   });
 
   it('gives the units the code shows: yards for tee shots, feet for putts and approach proximity, percent 0 to 100, strokes for strokes gained', () => {
-    expect(noteFor('golf_player_standing', 'level_pct')!.unit).toBe('percentile');
+    expect(noteFor('golf_player_standing', 'team_pct')!.unit).toBe('percentile');
+    // Owner, 11 Dec 2026: no level average is readable through Ask.
+    expect(noteFor('golf_player_standing', 'level_pct')).toBeUndefined();
     expect(noteFor('golf_rounds', 'total_gir')!.unit).toBe('count');
     for (const col of ['strokes_gained_total', 'strokes_gained_tee', 'strokes_gained_approach', 'strokes_gained_around_green', 'strokes_gained_putting']) {
       expect(noteFor('golf_rounds', col)!.unit).toBe('strokes');
@@ -79,7 +81,7 @@ describe('the data dictionary', () => {
     expect(columnWithUnit('golf_rounds', 'total_score')).toBe('total_score[strokes]');
     // No shorthand a model could copy into an answer: a count is "count", never "n".
     expect(columnWithUnit('golf_rounds', 'holes_played')).toBe('holes_played[count]');
-    expect(columnWithUnit('golf_player_standing', 'level_pct')).toBe('level_pct[percentile]');
+    expect(columnWithUnit('golf_player_standing', 'team_pct')).toBe('team_pct[percentile]');
     expect(describeDictionary()).not.toMatch(/\bn is a count\b|\[n\]|\bpctile\b|\bft\b|\byd\b/);
     expect(columnWithUnit('golf_rounds', 'round_date')).toBe('round_date');
     expect(describeDictionary()).toMatch(/several rounds on one day/);

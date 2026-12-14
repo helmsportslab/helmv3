@@ -211,6 +211,8 @@ export interface ChHoleRow {
   hole_number: number;
   par: number;
   score: number;
+  /** Green hit in regulation, where the hole records it; absent on rows read without it. */
+  gir?: boolean | null;
 }
 
 /** Hole 1 against holes 2 to 18, in strokes to par a hole (production's opening_hole_delta); null under five rounds. */
@@ -326,4 +328,121 @@ export function toughestHoles(
     belowFloor: analyses.length > 0 && worstHoles.length === 0,
     minPlays,
   };
+}
+
+/** A count behind a rate: how many of how many (made of chances, holes of holes). */
+export interface ChCount {
+  made: number;
+  of: number;
+}
+
+/**
+ * Hole-level conversions over the window's scored holes (the same hole rows as the toughest holes and the opening hole), each with
+ * its count, so a rate is never read without the holes behind it. Ask reads them; the Stats screen draws none of them.
+ *   birdieConversion  birdie or better on the holes whose green was hit in regulation (a hole with no GIR recorded is not in it).
+ *   parOrBetter       par or better, of every scored hole (bogey avoidance).
+ *   bounceBack        birdie or better on the hole after a bogey or worse, in the same round (the Tour's definition); a bogey on
+ *                     the round's last hole, or with the next hole not scored, is not a chance.
+ */
+export interface ChHoleSplits {
+  birdieConversion: ChCount;
+  parOrBetter: ChCount;
+  bounceBack: ChCount;
+  /** How many rounds the holes come from. */
+  rounds: number;
+}
+
+export function holeSplits(holes: readonly ChHoleRow[]): ChHoleSplits {
+  const birdieConversion = { made: 0, of: 0 };
+  const parOrBetter = { made: 0, of: 0 };
+  const bounceBack = { made: 0, of: 0 };
+  const byRound = new Map<string, Map<number, number>>();
+  for (const h of holes) {
+    const d = h.score - h.par;
+    parOrBetter.of += 1;
+    if (d <= 0) parOrBetter.made += 1;
+    if (h.gir === true) {
+      birdieConversion.of += 1;
+      if (d <= -1) birdieConversion.made += 1;
+    }
+    const round = byRound.get(h.round_id) ?? new Map<number, number>();
+    round.set(h.hole_number, d);
+    byRound.set(h.round_id, round);
+  }
+  for (const round of byRound.values()) {
+    for (const [hole, d] of round) {
+      if (d < 1) continue;
+      const next = round.get(hole + 1);
+      if (next === undefined) continue;
+      bounceBack.of += 1;
+      if (next <= -1) bounceBack.made += 1;
+    }
+  }
+  return { birdieConversion, parOrBetter, bounceBack, rounds: byRound.size };
+}
+
+/** One kind of round in the window, with the main figures over those rounds alone, each beside its count. */
+export interface ChTypeSplit {
+  type: 'tournament' | 'qualifier' | 'practice';
+  rounds: number;
+  /** Per 18 holes, a nine-hole round counting as half (stats-weight). */
+  avg: number | null;
+  toPar: number | null;
+  sg: number | null;
+  sgRounds: number;
+  gir: ChCount | null;
+  fairways: ChCount | null;
+  scrambling: ChCount | null;
+  putts: number | null;
+  puttRounds: number;
+}
+
+/**
+ * The window's rounds split by kind (tournament, qualifier, practice), practice included on purpose: the split is what sets them side
+ * by side. Scores count every round with a score; greens, fairways, scrambling and putts read the rounds with their holes, from each
+ * round's stats row (DF-P-01); strokes gained the rounds that have it. A round with no type is in no split; a kind with no round is left out.
+ */
+export function splitByType(rounds: ChRound[], rows: ChStatsRows): ChTypeSplit[] {
+  const kinds = ['tournament', 'qualifier', 'practice'] as const;
+  return kinds.flatMap((type) => {
+    const list = rounds.filter((r) => hasScore(r) && roundKindOf(r) === type);
+    if (!list.length) return [];
+    const holes = holeRounds(list);
+    const count = (kind: 'gir' | 'fairways' | 'scrambling'): ChCount | null => {
+      const p = pooledRate(holes, rows, kind);
+      return p.chances > 0 ? { made: p.made, of: p.chances } : null;
+    };
+    const sgList = holes.filter((r) => r.strokes_gained_total != null);
+    const puttList = holes.filter((r) => puttsOf(r, rows) != null);
+    return [
+      {
+        type,
+        rounds: list.length,
+        avg: weightedMean(list, (r) => r.total_score),
+        toPar: weightedMean(list, (r) => r.score_to_par),
+        sg: weightedMean(sgList, (r) => r.strokes_gained_total),
+        sgRounds: sgList.length,
+        gir: count('gir'),
+        fairways: count('fairways'),
+        scrambling: count('scrambling'),
+        putts: weightedMean(puttList, (r) => puttsOf(r, rows)),
+        puttRounds: puttList.length,
+      },
+    ];
+  });
+}
+
+/** Strokes gained a round, total and by area, with the rounds it rests on. */
+export interface ChSgWindow {
+  total: number | null;
+  tee: number | null;
+  approach: number | null;
+  around: number | null;
+  putting: number | null;
+  rounds: number;
+}
+/** This window's strokes gained against the window before it (the same previous window as `windowCompare`); null with none. */
+export interface ChSgCompare {
+  last: ChSgWindow;
+  previous: ChSgWindow;
 }

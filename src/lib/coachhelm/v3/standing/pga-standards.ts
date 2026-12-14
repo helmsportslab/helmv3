@@ -30,8 +30,6 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { isMetricId, type MetricId } from '@/lib/coachhelm/v3/metrics/registry';
 import type { CohortGender } from '@/lib/coachhelm/v3/counterfactual/cohort-baselines';
 
-export type CohortTier = 'pga' | 'korn_ferry' | 'd1' | 'd2' | 'd3' | 'hs';
-
 /** Tour discriminator stored in `golf_pga_standards.tour`. */
 export type TourKey = 'pga' | 'lpga';
 
@@ -44,10 +42,6 @@ export interface PgaStandard {
   display_label: string;
   pga_tour_value: number | null;
   korn_ferry_value: number | null;
-  div1_avg_value: number | null;
-  div2_avg_value: number | null;
-  div3_avg_value: number | null;
-  hs_avg_value: number | null;
   pga_p25: number | null;
   pga_p50: number | null;
   pga_p75: number | null;
@@ -61,10 +55,6 @@ interface RawRow {
   display_label: string;
   pga_tour_value: number | null;
   korn_ferry_value: number | null;
-  div1_avg_value: number | null;
-  div2_avg_value: number | null;
-  div3_avg_value: number | null;
-  hs_avg_value: number | null;
   pga_p25: number | null;
   pga_p50: number | null;
   pga_p75: number | null;
@@ -73,8 +63,9 @@ interface RawRow {
 
 const SELECT_FIELDS =
   'metric_id, season, tour, display_label, pga_tour_value, korn_ferry_value, ' +
-  'div1_avg_value, div2_avg_value, div3_avg_value, hs_avg_value, ' +
   'pga_p25, pga_p50, pga_p75, source';
+// The table's college-division and high-school columns (div1_avg_value … hs_avg_value) are not read: owner rule,
+// 11 Dec 2026, "No division comparison ever". The columns stay in the database.
 
 /**
  * Load standards for a specific tour ('pga' or 'lpga'), returning the most
@@ -163,27 +154,4 @@ export function pgaReferenceValue(standard: PgaStandard): number | null {
   if (standard.pga_tour_value !== null) return standard.pga_tour_value;
   if (standard.pga_p50 !== null) return standard.pga_p50;
   return null;
-}
-
-/**
- * Pick the cohort baseline for a player given their team's division.
- * Falls back to PGA Tour value when the division-specific value is null.
- *
- * Used by W17 counterfactual so a D3 player's "close the gap" target is
- * realistic (D3 avg, not Tour) when D3 data exists; degrades to PGA when
- * we don't have D3 numbers for that metric.
- */
-export function cohortBaselineValue(
-  standard: PgaStandard,
-  tier: CohortTier,
-): number | null {
-  switch (tier) {
-    case 'pga':         return standard.pga_tour_value;
-    case 'korn_ferry':  return standard.korn_ferry_value;
-    case 'd1':          return standard.div1_avg_value;
-    case 'd2':          return standard.div2_avg_value;
-    case 'd3':          return standard.div3_avg_value;
-    case 'hs':          return standard.hs_avg_value;
-    default:            return null;
-  }
 }

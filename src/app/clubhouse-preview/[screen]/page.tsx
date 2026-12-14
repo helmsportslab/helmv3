@@ -136,6 +136,7 @@ import { RecruitingSkeleton } from '@/clubhouse/screens/recruiting/RecruitingSke
 import { PREVIEW_RECRUITING, PREVIEW_RECRUITING_EMPTY, PREVIEW_RECRUITING_FAILED } from '@/clubhouse/preview/fixtures-recruiting';
 import '@/clubhouse/styles/recruiting.css';
 import { PreviewAsk } from '@/clubhouse/preview/PreviewAsk';
+import { askChartMessages } from '@/clubhouse/preview/fixtures-ask-charts';
 import { PreviewChatCapabilities } from '@/clubhouse/preview/PreviewChatCapabilities';
 import { PreviewCoachHelmViews } from '@/clubhouse/preview/PreviewCoachHelmViews';
 import { PreviewCoachHelmCoachPlayer } from '@/clubhouse/preview/PreviewCoachHelmCoachPlayer';
@@ -214,6 +215,7 @@ import { ChClockProvider } from '@/clubhouse/lib/use-clock';
  *   /clubhouse-preview/coachhelm-practice-insights ?state=default | empty | error | hours | hours-empty | weeks2 | weeks6 | sgfailed | loading   (Insights and Hours over six weeks of synthetic plans; error: Insights didn't load)
  *   /clubhouse-preview/coachhelm-practice-builder ?state=empty | blocks | sheet | add | stations | ghosts | kept | groups | drills | review | publish | stale | failed   (add: a new Team block's sheet; stations: a new Stations block in a plan with no groups, offering the split; failed: This plan didn't load; the builder over the design page's plan; nothing reaches a server)
  *   /clubhouse-preview/coachhelm-ask ?state=… &q=…   (the Ask sub-tab; states in src/clubhouse/preview/PreviewAsk.tsx)
+ *   /clubhouse-preview/coachhelm-ask-charts ?chart=… (the chart grammar: seven questions, src/clubhouse/preview/fixtures-ask-charts.ts)
  *   /clubhouse-preview/coachhelm-capabilities ?task=<tool> &state=proposed | confirming | held | saved | undone | cancelled | superseded | failed | expired &density=full | compact &variant=… &play=1 | undo   (every chat capability's card)
  *   /clubhouse-preview/coachhelm-views ?view=standing ?state=early | empty | womens | nobaseline | thin | readsfailed | gamepartial | gameempty | gameedge | gamefailed | failed | off | loading   (the player's Standing, with How you play; Jonah)
  *   /clubhouse-preview/coachhelm-views ?view=profile   (Game profile's old address: Standing, opened at How you play)
@@ -678,6 +680,11 @@ export default async function ClubhousePreview({
       // The plan page is Practice's (routes/practice.tsx); only its card is drawn in Ask.
       path: state === 'card' || state === 'stress' ? '/golf/dashboard/coachhelm' : '/golf/dashboard/practice/plan/preview',
       node: <PreviewPracticePlan state={state} copy={(await searchParams as { copy?: string }).copy === 'player' ? 'player' : 'coach'} />,
+    },
+    // The chart grammar (fixtures-ask-charts.ts): ?chart=scorers|jonah_sg|eli_trend|putting_bands|top_four|starters_sg|jonah_sofia
+    'coachhelm-ask-charts': {
+      path: '/golf/dashboard/coachhelm',
+      node: <div data-ch-ak-ready="1" style={{ display: 'contents' }}><PreviewAsk messages={askChartMessages((await searchParams as { chart?: string }).chart) ?? undefined} /></div>,
     },
     'coachhelm-ask-v2': {
       path: '/golf/dashboard/coachhelm',

@@ -9,7 +9,7 @@ export interface Call {
 }
 
 /**
- * A PostgREST double that actually filters: eq / neq / in / gte / lte / is / not narrow the table's rows, `order` and `limit` shape them,
+ * A PostgREST double that actually filters: eq / neq / in / gte / lte / lt / is / not narrow the table's rows, `order` and `limit` shape them,
  * `range` pages them, and a row cap of 1,000 applies as the real server's does. A query that forgets its scope returns other teams' rows,
  * which is the point. A dotted column (`golf_events.team_id`) filters on an embedded row, as an `!inner` embed does on the server.
  * `calls` records every builder call, so a test can assert what a read asked for.
@@ -34,6 +34,7 @@ export function pgrst(tables: Tables, opts: { maxRows?: number } = {}) {
       in: (c: string, vs: unknown[]) => (log('in', c, vs), (rows = rows.filter((r) => vs.includes(at(r, c)))), q),
       gte: (c: string, v: unknown) => (log('gte', c, v), (rows = rows.filter((r) => (at(r, c) as never) >= (v as never))), q),
       lte: (c: string, v: unknown) => (log('lte', c, v), (rows = rows.filter((r) => (at(r, c) as never) <= (v as never))), q),
+      lt: (c: string, v: unknown) => (log('lt', c, v), (rows = rows.filter((r) => (at(r, c) as never) < (v as never))), q),
       is: (c: string, v: unknown) => (log('is', c, v), (rows = rows.filter((r) => (v === null ? at(r, c) == null : at(r, c) === v))), q),
       // `not(col, 'is', null)` keeps rows with a value, as the server does; other operators are only recorded.
       not: (c: string, op: string, v: unknown) => (log('not', c, op, v), (rows = op === 'is' ? rows.filter((r) => (v === null ? at(r, c) != null : at(r, c) !== v)) : rows), q),

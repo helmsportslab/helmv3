@@ -114,10 +114,7 @@ model to say "the Tour benchmark" and to name a tour only when a read named it.
 ### A7. Level and division cohort
 | Statement | Proof |
 |---|---|
-| A team's level is its division (I, II or III) from the newest season row, else the program's Division in Settings. NAIA, junior college and "not set" have no level. | `src/lib/coachhelm/v3/chat/benchmark-reads.ts:86-96`, `:200-208`; CHECK `supabase/schemas/golf/10_tables.sql:2334` |
-| A division cohort is the players on Helm whose teams play at that division, same gender, averaged over all their recorded rounds, and only when the group is large enough. It is not a published NCAA average. | `src/lib/coachhelm/v3/chat/benchmark-reads.ts:155-162`, `:241-257`, `:286-287` |
-| No published college average is in the app: every level figure in the standards table failed the source check. | `src/lib/coachhelm/v3/chat/benchmark-reads.ts:104-121` (`SOURCED_LEVEL_FIGURES = {}`) |
-| The cohort table's migration is HELD, so today the level comparison falls back to the college players of the same gender on Helm. | `supabase/migrations/HELD.md:163`; `benchmark-reads.ts:158-162` |
+| Ask never compares a player or a team with a division, college or junior level average (owner, 11 Dec 2026). `get_reference` topic `standards` gives the team and the Tour only; the standing's `level_*` columns are not readable through `query_team_data`; the golf reference withholds the division and junior scoring tables. | `src/lib/coachhelm/v3/chat/benchmark-reads.ts` (`comparisonsFor`), `team-query-allowlist.ts`, `knowledge/reference-topics.ts` (`WITHHELD`), `__tests__/level-figures.test.ts` |
 
 ### A8. How team figures pool rounds
 | Statement | Proof |
@@ -199,7 +196,7 @@ model to say "the Tour benchmark" and to name a tour only when a read named it.
    code shows the total is a sum of fixed credits unrelated to distance, so the prompt does not let it stand as a
    gap to the Tour. The readers cannot say which rounds were estimated; the prompt gives the model the practical
    sign (no make rate by distance and no proximity for the player).
-4. Tour and level figures are served only by `get_reference` topic `standards` (tour-aware, the Stats page's own
+4. Tour figures are served only by `get_reference` topic `standards` (tour-aware, the Stats page's own
    table). The research document's Tour tables are withheld from the golf reference.
 5. The data map names tables only when a reader or the allowlist reaches them, and names columns only for
    allowlisted tables. Flag-gated tables (tournaments) are in the map with the words "only when tournaments are
