@@ -55,7 +55,7 @@ export function JoinTeam({ data, playerId, writes = gateWrites, initial, navigat
     inFlight.current = true;
     setBusy(true);
     setFailure(null);
-    haptic('press');
+    // No press: the answer (joined, or refused) is this moment's one haptic.
     try {
       const result = await writes.join(data.code, playerId);
       if (!result.success) {

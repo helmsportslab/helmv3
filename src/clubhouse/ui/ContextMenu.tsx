@@ -4,6 +4,7 @@ import { AnimatePresence, m } from 'motion/react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { haptic } from '../lib/haptics';
+import { hapticPrepare } from '../lib/haptic-prepare';
 import { holdIn, type HoldIn } from '../lib/hold-in';
 import { chMenuMotion } from '../lib/menu-motion';
 import { useChReducedMotion } from '../lib/reduced-motion';
@@ -140,10 +141,12 @@ export function useContextMenu<T>({
               document.addEventListener('scroll', hold.current.onScroll, true);
               // L4: the row sinks toward the threshold, so the hold reads as building to the menu.
               hold.current.sink = holdIn(rowEl);
+              // The hold lifts the menu (`lift`, heavy 0.6): its generator wakes as the hold starts, so it is not late.
+              hapticPrepare('lift');
               hold.current.timer = window.setTimeout(() => {
                 cancelHold();
                 hold.current.fired = true;
-                haptic('press');
+                haptic('lift');
                 if (anchored && rowEl) {
                   const r = rowEl.getBoundingClientRect();
                   place(target, r.left + 16, r.bottom + 4, false, rowEl);

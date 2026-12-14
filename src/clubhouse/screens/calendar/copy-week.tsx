@@ -10,7 +10,6 @@ import { Modal } from '../../ui/Modal';
 import { Switch } from '../../ui/Switch';
 import { useAction } from '../../lib/use-action';
 import { useChClock } from '../../lib/use-clock';
-import { haptic } from '../../lib/haptics';
 import { addDays, dayNum, dowOf, rangeLabel, type ChCalEvent, type ChCalPerson } from './model';
 import { copyClashes, copyRows, copyWeeksLine } from './copy-week-model';
 
@@ -118,7 +117,8 @@ export function CopyWeekSheet({
             busy={publish.pending}
             disabled={!n}
             onClick={() => {
-              if (!n) return haptic('warning');
+              // The key is off with nothing chosen; a refusal would be silent anyway (Article XX).
+              if (!n) return;
               void publish.run(chosen.map((e) => e.id), notify).then((r) => {
                 if (r.success) onClose();
               });

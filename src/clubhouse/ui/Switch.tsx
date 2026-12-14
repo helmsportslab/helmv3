@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, type PointerEvent as ReactPointerEvent } from
 import { isNativeApp } from '@/lib/utils/capacitor';
 import { areHapticsEnabled } from '@/lib/utils/haptics-pref';
 import { haptic } from '../lib/haptics';
+import { hapticPrepare } from '../lib/haptic-prepare';
 import { CH_SWITCH_TRAVEL_PX, switchDragLands } from '../lib/gesture-rules';
 
 /**
@@ -58,6 +59,8 @@ export function Switch({
   const locked = disabled || busy;
   const onDown = (e: ReactPointerEvent) => {
     if (locked || e.button !== 0) return;
+    // The flip's selection tick wakes as the finger lands (a tap and a drag across the middle both play it).
+    hapticPrepare('select');
     drag.current = { x: e.clientX, at: checked ? TRAVEL : 0, moved: false, on: checked };
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
   };

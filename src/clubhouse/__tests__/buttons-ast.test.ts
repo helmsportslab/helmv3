@@ -54,9 +54,12 @@ describe('Button weight by role (CONS-5)', () => {
     expect(clear.filter((b) => b.variant === 'primary')).toEqual([]);
   });
 
-  it('a danger key warns as it is pressed, unless the warning came with its question and it says so (CONS-1)', () => {
+  // CONS-1 with haptics v2 (Article XX): a silent danger key must say where its warning is instead, either with its
+  // question, or as its confirmed destructive write lands (useAction's `destructive: true` plays `warning`, never success).
+  it('a danger key warns as it is pressed, unless it says where its warning is (with the question, or as the destructive write lands) (CONS-1)', () => {
     const silenced = all.filter((b) => b.variant === 'danger' && b.feel === '{null}');
     expect(silenced.length).toBeGreaterThan(0);
-    expect(silenced.filter((b) => !/The warning came with the question/.test(b.before)).map((b) => `${b.file}: ${b.label}`)).toEqual([]);
+    const declared = /The warning came with the question|The warning plays as the destructive write lands/;
+    expect(silenced.filter((b) => !declared.test(b.before)).map((b) => `${b.file}: ${b.label}`)).toEqual([]);
   });
 });

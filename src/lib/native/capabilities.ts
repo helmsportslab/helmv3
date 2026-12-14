@@ -30,10 +30,18 @@
  * ========================================================================== */
 
 import { Capacitor } from '@capacitor/core';
+import { hasHapticsV2 } from './helm-haptics';
 
 /** Capabilities the web layer may probe. Extend the union alongside the map. */
 export type NativeCapability =
   | 'coreHapticsV1'
+  /**
+   * Haptics v2 (haptics plan, 13 Dec 2026): the native `helmHaptic` handler (HelmHapticsPlugin.swift), prepared
+   * generators with soft and rigid impacts and intensity, one fire-and-forget message per haptic, and the signatures.
+   * Detected by the handler's presence (NATIVE_CAPABILITY_PROBES), not a build number, so it is true exactly on the
+   * binaries that ship the Swift. Clubhouse reads it synchronously through src/lib/native/helm-haptics.ts.
+   */
+  | 'hapticsV2'
   | 'badgeV1'
   | 'liveActivityV1'
   | 'notificationActionsV1'
@@ -52,6 +60,15 @@ const NATIVE_CAPABILITY_MIN_BUILD: Partial<Record<NativeCapability, number>> = {
   // HelmHapticsPlugin (Core Haptics signatures) ships in the build-10 binary
   // — this entry landed in the same change as the Swift (§ RELEASE RULE).
   coreHapticsV1: 10,
+};
+
+/**
+ * Capabilities the installed binary announces itself, read synchronously: a native message handler that exists only in
+ * the builds that ship it. True exactly where the Swift is, so these need no min-build entry and cannot point at an
+ * unshipped build.
+ */
+const NATIVE_CAPABILITY_PROBES: Partial<Record<NativeCapability, () => boolean>> = {
+  hapticsV2: hasHapticsV2,
 };
 
 export interface NativeAppInfo {
@@ -97,6 +114,8 @@ export async function getNativeAppInfo(): Promise<NativeAppInfo | null> {
  * web experience is always the graceful fallback (§61).
  */
 export async function hasNativeCapability(cap: NativeCapability): Promise<boolean> {
+  const probe = NATIVE_CAPABILITY_PROBES[cap];
+  if (probe) return probe();
   const minBuild = NATIVE_CAPABILITY_MIN_BUILD[cap];
   if (minBuild === undefined) return false;
   const info = await getNativeAppInfo();

@@ -199,7 +199,7 @@ function Accept({ preview, program, email, token, writes, returnTo, focusOnMount
     inFlight.current = true;
     setBusy(true);
     setFailure(null);
-    haptic('press');
+    // No press: the answer (joined, or refused) is this moment's one haptic.
     try {
       const result = await writes.redeemStaff(token);
       if (!result.success) {
@@ -297,7 +297,7 @@ function Create({ preview, program, token, writes, returnTo, focusOnMount, probl
     inFlight.current = true;
     setBusy(true);
     setProblem(null);
-    haptic('press');
+    // No press: the answer (joined, or refused) is this moment's one haptic.
     try {
       const signup = await writes.signUpStaff(token, email.trim(), password, name.trim());
       if (!signup.success) {

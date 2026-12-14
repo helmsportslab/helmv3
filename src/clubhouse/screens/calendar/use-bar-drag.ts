@@ -7,7 +7,7 @@
  * Alt+Left/Right moves a bar a day; Alt+Shift+Left/Right moves its last day.
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
-import { hapticScrub } from '../../lib/haptics';
+import { haptic, hapticScrub } from '../../lib/haptics';
 import { isOffline } from '../../lib/use-action';
 import { barSpan, columnAt, draggable, moveSpan, resizeSpan, type ChBarTarget } from './drag-model';
 import type { ChCalEvent } from './model';
@@ -57,6 +57,8 @@ export function useBarDrag(opts: {
           return;
         }
         started = true;
+        // Picked up (`lift`); each day crossed ticks; the drop snaps into its days (`snap`).
+        haptic('lift');
         hapticScrub('start');
       }
       const el = live.current.lane.current;
@@ -88,7 +90,10 @@ export function useBarDrag(opts: {
       const to = last;
       const did = started && to && (to.from !== origin.from || to.to !== origin.to);
       finish();
-      if (did) live.current.onDrop(e, to!);
+      if (did) {
+        haptic('snap');
+        live.current.onDrop(e, to!);
+      }
     };
     const cancel = () => {
       last = null;
