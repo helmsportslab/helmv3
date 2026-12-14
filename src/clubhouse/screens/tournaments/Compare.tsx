@@ -7,7 +7,7 @@ import { haptic } from '../../lib/haptics';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useRefresh } from '../../lib/use-refresh';
 import { Button, IconButton } from '../../ui/Button';
-import { InlineNotice } from '../../ui/Notices';
+import { InlineNotice, FAILURE_COPY } from '../../ui/Notices';
 import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
@@ -52,7 +52,7 @@ export function Compare({ data, search, load, phone: forced, embedded = false }:
     failed: () =>
       embedded ? (
         <div className="ch-tour-cmp" data-ch-tour-view="compare">
-          <EmptyState size="page" tone="danger" code="CH-16201" title="Tournaments didn’t load" body="Nothing is lost. Your events and scores are still saved; try again in a moment." />
+          <EmptyState size="page" tone="danger" code="CH-16201" title="Tournaments didn’t load" body="Nothing is lost. Your events and scores are still saved; try again." />
         </div>
       ) : (
         <TourFailed view="compare" phone={phone} id={TITLE_ID} eyebrow={data.team.label} title="Tournaments" className="ch-tour-cmp" />
@@ -160,13 +160,13 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
 
   const noRounds = data.rounds.length === 0;
   const body = data.errors.rounds ? (
-    <InlineNotice code="CH-16250" title="The rounds didn’t load" body="Nothing has changed. Try again." onRetry={refresh} retrying={refreshing} />
+    <InlineNotice code="CH-16250" title="The rounds didn’t load" body={FAILURE_COPY.page} onRetry={refresh} retrying={refreshing} />
   ) : noRounds ? (
-    <EmptyState size="page" code="CH-16351" title="No rounds to compare yet" body="Rounds from events, qualifiers and practice show here once they are in, and you can set any two samples side by side." />
+    <EmptyState size="page" next="page" code="CH-16351" title="No rounds to compare yet" body="Rounds from events, qualifiers and practice show here once they are in. Add an event to start comparing." />
   ) : (
     <>
-      {data.errors.field && <InlineNotice code="CH-16251" title="The field didn’t load" body="Versus field needs it, so it is left blank. The other figures are unaffected. Try again." onRetry={refresh} retrying={refreshing} />}
-      {data.errors.holes && <InlineNotice code="CH-16252" title="The hole figures didn’t load" body="Birdies, greens, fairways and putts are left blank. Scores and strokes gained are unaffected. Try again." onRetry={refresh} retrying={refreshing} />}
+      {data.errors.field && <InlineNotice code="CH-16251" title="The field didn’t load" body={`Versus field is blank until the field loads. ${FAILURE_COPY.shown}`} onRetry={refresh} retrying={refreshing} />}
+      {data.errors.holes && <InlineNotice code="CH-16252" title="The hole figures didn’t load" body={`Birdies, greens, fairways and putts are blank until they load. ${FAILURE_COPY.shown}`} onRetry={refresh} retrying={refreshing} />}
       {!phone && (
         <div className="ch-tour-cmp-presets" role="group" aria-label="Comparison presets">
           {presets.map((p) => (

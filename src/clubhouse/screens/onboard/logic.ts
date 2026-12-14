@@ -1,4 +1,5 @@
 import { validatePassword } from '@/lib/auth/password-validation';
+import { AUTH_FAILURE_COPY } from '../../ui/auth-copy';
 
 /**
  * Sign-up and onboarding, the pure half: which questions each path asks, and
@@ -226,10 +227,10 @@ export function accountErrorFor(raw: string): AccountError {
     return { field: null, message: notice, signIn: true, notice };
   }
   if (lower.includes('already registered') || lower.includes('already exists') || lower.includes('user_already_exists')) {
-    return { field: 'email', message: 'An account with this email already exists. Please sign in instead, or use a different email.', signIn: true };
+    return { field: 'email', message: AUTH_FAILURE_COPY.emailTaken, signIn: true };
   }
   if (lower.includes('invalid email') || lower.includes('validate email')) {
-    return { field: 'email', message: 'Please enter a valid email address.' };
+    return { field: 'email', message: AUTH_FAILURE_COPY.email };
   }
   if (lower.includes('weak password') || lower.includes('weak_password') || lower.includes('password must') || lower.includes('stronger password')) {
     return {
@@ -248,10 +249,10 @@ export function accountErrorFor(raw: string): AccountError {
     return { field: null, message: 'GolfHelm just updated. Reload this page and your answers will still be here.' };
   }
   if (lower.includes('network') || lower.includes('fetch') || lower.includes('load failed')) {
-    return { field: null, message: 'Unable to reach the server. Please check your internet connection and try again.' };
+    return { field: null, message: AUTH_FAILURE_COPY.network };
   }
   if (lower.includes('rate limit') || lower.includes('too many')) {
-    return { field: null, message: 'Too many attempts. Please wait a moment and try again.' };
+    return { field: null, message: AUTH_FAILURE_COPY.rateLimit };
   }
   return { field: null, message: raw };
 }
@@ -366,7 +367,7 @@ export function requestProblem(d: RequestDetails): { field: 'first' | 'last' | '
   if (!d.last.trim()) return { field: 'last', message: 'Enter your last name.' };
   if (!d.school.trim()) return { field: 'school', message: 'Enter your school.' };
   if (!d.email.trim()) return { field: 'email', message: 'Enter your email.' };
-  if (!EMAIL_RE.test(d.email.trim())) return { field: 'email', message: 'Please enter a valid email address.' };
+  if (!EMAIL_RE.test(d.email.trim())) return { field: 'email', message: AUTH_FAILURE_COPY.email };
   return null;
 }
 

@@ -24,7 +24,7 @@ describe('state signals', () => {
   });
 
   it('counts an empty, a filter that hides everything and a dead end as states, never as failures', () => {
-    render(<EmptyState size="page" code="CH-4301" title="No rounds yet" shape="rows" />);
+    render(<EmptyState size="page" next="none" code="CH-4301" title="No rounds yet" shape="rows" />);
     render(<EmptyState kind="filtered" code="CH-4313" title="No rounds match these filters" />);
     render(<EmptyState size="canvas" code="CH-1208" title="Not found" />);
     render(<EmptyState code="CH-4307" title="No season bests yet" />);

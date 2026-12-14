@@ -206,7 +206,7 @@ describe('P-5 season home', () => {
 
   it('CH-16253: a failed untracked read says so in place; the rest of the home stands', () => {
     const c = draw({ ...ready, untracked: [], errors: { ...ready.errors, untracked: true } });
-    expect(c.querySelector('[data-ch-code="CH-16253"]')?.textContent).toMatch(/Couldn’t load your tournaments(?!\.)/);
+    expect(c.querySelector('[data-ch-code="CH-16253"]')?.textContent).toMatch(/The calendar’s tournaments didn’t load(?!\.)/);
     expect(c.querySelector('.ch-tour-home-feat')).not.toBeNull();
   });
 

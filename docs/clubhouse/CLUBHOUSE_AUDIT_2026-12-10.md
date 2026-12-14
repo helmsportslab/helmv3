@@ -1,5 +1,15 @@
 # Clubhouse audit, 10 Dec 2026: readable first
 
+> **Status, checked 2026-12-12 against `main` `b0a82e2`:** done. The fixes
+> shipped in #2827, #2831, #2832 and #2834 and are in production (`7aeac92`).
+> Two items below written as deferred have since shipped: the Segmented swap
+> for the control families (S6, "sections-segmented" change note) and the ghost
+> button's ink (`.ch-btn--ghost` is `--ch-green-700`, `ui.css:193-197`;
+> 7.27 to 9.61:1). Still open: findings 10, 11, 14 (partly), 16 (partly), 25,
+> 26, 27, 28 and DB2/DB3. The "after" scorecard the summary points to was never
+> committed. Tier D (real iPhone) and Sentry were not covered. Each open item is
+> a GitHub issue listed in [ORIENTATION.md](ORIENTATION.md) "Known issues".
+
 This is the overnight audit and polish of GolfHelm's Clubhouse, coach and
 player, on phone (402, iPhone 17 Pro) and desktop (1440). It follows the owner's
 direction of 9 Dec 2026: readable first, feels like butter, looks premium. The

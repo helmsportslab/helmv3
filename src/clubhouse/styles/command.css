@@ -123,124 +123,11 @@
   display: flex;
   flex-direction: column;
 }
-.ch-cmd-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 16px 16px;
-  border-bottom: var(--ch-hairline-w) solid var(--ch-border-subtle);
-  color: var(--ch-text-secondary);
-}
-.ch-cmd-field:focus-within {
-  border-bottom-color: var(--ch-green-600);
-}
-.ch-cmd-input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  padding: 0;
-  background: transparent;
-  color: var(--ch-text-primary);
-  font: var(--ch-type-headline);
-  font-weight: var(--ch-fw-500);
-  letter-spacing: var(--ch-track-16);
-}
-.ch-root .ch-cmd-input:focus-visible {
-  /* The field's own rule below it is the focus mark (the page's ring would box the input inside the field). */
-  outline: none;
-}
-.ch-cmd-input::placeholder {
-  color: var(--ch-text-placeholder);
-}
-/* A fixed height, so the dialog does not grow and shrink under the typing. */
-.ch-cmd-list {
-  box-sizing: border-box;
-  height: 340px;
-  padding: 6px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scroll-padding: 6px;
-}
 .ch-cmd [cmdk-group-heading] {
   padding: 8px 8px 4px;
   color: var(--ch-text-secondary);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
-}
-.ch-cmd-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 40px;
-  padding: 0 8px;
-  border-radius: var(--ch-radius-md);
-  color: var(--ch-text-primary);
-  font: var(--ch-type-detail);
-  cursor: pointer;
-  scroll-margin: 6px;
-}
-.ch-cmd-item[data-selected='true'] {
-  background: var(--ch-ivory-200);
-  box-shadow: inset 0 1px 1px var(--ch-border-hairline);
-}
-.ch-cmd-item svg {
-  flex: none;
-  color: var(--ch-green-600);
-}
-.ch-cmd-item[data-selected='true'] .ch-cmd-kbd {
-  background: var(--ch-bg-surface);
-}
-.ch-cmd-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ch-cmd-detail {
-  flex: none;
-  color: var(--ch-text-secondary);
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-400);
-  line-height: var(--ch-lead-caption);
-}
-.ch-cmd-foot {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 8px 16px;
-  border-top: var(--ch-hairline-w) solid var(--ch-border-subtle);
-  color: var(--ch-text-secondary);
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-400);
-  line-height: var(--ch-lead-caption);
-}
-.ch-cmd-foot > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.ch-cmd-empty {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 32px 16px 8px;
-  text-align: center;
-}
-.ch-cmd-empty p {
-  margin: 0;
-  color: var(--ch-text-secondary);
-  font: var(--ch-type-body);
-}
-.ch-cmd-empty b {
-  color: var(--ch-text-primary);
-  font-weight: 600;
-}
-.ch-cmd-near {
-  margin: 8px auto 0;
-  width: max-content;
-  min-width: 240px;
 }
 
 /* ── Shortcuts sheet ────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -252,6 +139,14 @@
   margin: 0 0 4px;
   color: var(--ch-text-primary);
   font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-600);
+}
+/* #2874: the one-key shortcuts switch, a row of its own at the top of the sheet. */
+.ch-cmd-onekey {
+  min-height: 44px;
+}
+.ch-cmd-onekey__l {
+  color: var(--ch-text-primary);
   font-weight: var(--ch-fw-600);
 }
 .ch-cmd-rows {

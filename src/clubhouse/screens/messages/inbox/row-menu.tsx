@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { haptic } from '../../../lib/haptics';
+import { hapticPrepare } from '../../../lib/haptic-prepare';
 import { CTX_HOLD_MS } from '../../../ui/ContextMenu';
 import type { ContextMenuBind } from '../../../ui/ContextMenu';
 import type { MenuItem } from '../../../ui/Menu';
@@ -66,10 +67,12 @@ export function useRowMenu<T>({
               // A scroll anywhere (the list moving under the finger) is not a hold.
               hold.current.onScroll = () => cancelHold();
               document.addEventListener('scroll', hold.current.onScroll, true);
+              // The hold lifts the row's menu (`lift`): its generator wakes as the finger lands.
+              hapticPrepare('lift');
               hold.current.timer = window.setTimeout(() => {
                 cancelHold();
                 hold.current.fired = true;
-                haptic('press');
+                haptic('lift');
                 show(target, rowEl, true);
               }, CTX_HOLD_MS);
             },

@@ -118,5 +118,5 @@ export function UpdatedPill({ v }: { v: LiveViewState }) {
  * owner's (W19/Q3) and lands in EmptyState for every page at once.
  */
 export function LiveEmpty() {
-  return <EmptyState size="page" icon={Radio} code="CH-16619" title={LIVE_COPY.emptyTitle} body={LIVE_COPY.emptyBody} />;
+  return <EmptyState size="page" next="none" icon={Radio} code="CH-16619" title={LIVE_COPY.emptyTitle} body={LIVE_COPY.emptyBody} />;
 }

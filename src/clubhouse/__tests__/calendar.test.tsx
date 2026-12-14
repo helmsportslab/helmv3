@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type Mock } from 'vitest';
 
 /**
  * Calendar: every numbered state in docs/clubhouse/catalog/calendar.md, found by its number, and every hand contract
@@ -92,6 +92,8 @@ import { CH_TOAST_ACTION_MS, ToastProvider } from '../ui/Toast';
 import { PREVIEW_CALENDAR, PREVIEW_CALENDAR_PLAYER } from '../preview/fixtures-calendar';
 import { clashesAt, snapQuarter } from '../screens/calendar/views';
 import './dialog-polyfill';
+import { asCommandDesk } from './command-desk';
+import { resetOneKey, setOneKey } from '../shell/command/one-key';
 import { accessibleName } from './label-in-name';
 
 /** A numbered element that is actually on screen: a closed <dialog> doesn't count. */
@@ -103,7 +105,7 @@ async function expectCode(c: string, text?: RegExp) {
   await waitFor(() => expect(code(c)).not.toBeNull());
   if (text) expect(code(c)!.textContent).toMatch(text);
 }
-function wrap(data: ChCalendarData, props: { initialEvent?: string; initialNew?: boolean; initialWith?: string; initialType?: ChCalType } = {}) {
+function wrap(data: ChCalendarData, props: { initialEvent?: string; initialNew?: boolean; initialWith?: string; initialType?: ChCalType; frozen?: boolean } = {}) {
   return render(
     <LazyMotion features={domAnimation}>
       <ToastProvider>
@@ -365,7 +367,7 @@ describe('Calendar · a held move comes back (P-4)', () => {
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'This and following' }));
     await expire();
     await act(async () => {});
-    expect(code('CH-6019')!.textContent).toMatch(/Couldn’t move the series.*Nothing was changed\. Try again in a moment\./);
+    expect(code('CH-6019')!.textContent).toMatch(/Couldn’t move the series.*Nothing was changed\. Try again\./);
   });
 });
 
@@ -1017,7 +1019,7 @@ describe('Calendar · reads that fail', () => {
 
   it('CH-6213 the roster does not load: the page says so, and the editor never claims an empty roster or "0 of 0"', async () => {
     const user = userEvent.setup();
-    wrap(cal({ people: [], membersError: true }));
+    wrap(cal({ people: [], membersError: true }), { frozen: true });
     expect(code('CH-6213')!.textContent).toMatch(/The roster didn’t load/);
     await user.click(screen.getByRole('button', { name: /New event/ }));
     await waitFor(() => expect(document.querySelectorAll('[data-ch-code="CH-6213"]').length).toBe(2));
@@ -1056,13 +1058,13 @@ describe('Calendar · reads that fail', () => {
 describe('Calendar · empty and loading', () => {
   it('CH-6301 nothing in the agenda range', () => {
     wrap(cal({ events: [], view: 'agenda' }));
-    expect(code('CH-6301')!.textContent).toMatch(/Nothing on the calendar in this range/);
+    expect(code('CH-6301')!.textContent).toMatch(/No events in this range/);
   });
 
   it('CH-6309 a team that has never scheduled anything: the page is the first-run empty; its one New event opens the editor', async () => {
     const user = userEvent.setup();
     wrap(cal({ events: [], firstRun: true }));
-    expect(code('CH-6309')!.textContent).toMatch(/Nothing on the calendar/);
+    expect(code('CH-6309')!.textContent).toMatch(/No events yet/);
     expect(code('CH-6301')).toBeNull();
     // The head's New event steps aside: the empty state's is the one action, under the verb used everywhere else.
     expect(screen.getAllByRole('button', { name: /New event/ })).toHaveLength(1);
@@ -1079,10 +1081,46 @@ describe('Calendar · empty and loading', () => {
     expect(code('CH-6309')).toBeNull();
   });
 
-  it('CH-6302 CH-6306 nothing today, nothing needing attention', () => {
-    wrap(cal({ events: [] }));
-    expect(code('CH-6302')!.textContent).toMatch(/Nothing on the team calendar today/);
+  it('CH-6302 CH-6306 nothing scheduled, nothing needing attention; a coach gets New event (#2855)', async () => {
+    const user = userEvent.setup();
+    wrap(cal({ events: [] }), { frozen: true });
+    expect(code('CH-6302')!.textContent).toBe('Nothing scheduled');
     expect(code('CH-6306')!.textContent).toMatch(/No overlaps, and nothing waiting to be accepted/);
+    const panel = document.querySelector('.ch-in') as HTMLElement;
+    await user.click(within(panel).getByRole('button', { name: 'New event' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  // #2855: the Today plate looks past today for the next event (fixture today: Wed 14 Oct, 2:40 PM).
+  const teamEvent = (id: string, title: string, date: string, start: number) => ({ ...PREVIEW_CALENDAR.events.find((e) => e.type === 'practice')!, id, title, date, start, end: start + 2, allDay: false, cancelled: false, location: null });
+
+  it('CH-6302 nothing today names tomorrow’s event with its day and time', () => {
+    wrap(cal({ events: [teamEvent('t1', 'Range and wedges', '2026-10-15', 15.5)] }), { frozen: true });
+    const panel = document.querySelector('.ch-in') as HTMLElement;
+    expect(code('CH-6302')!.textContent).toBe('Nothing today');
+    const nextRow = panel.querySelector('.ch-in__next')!;
+    expect(nextRow.textContent).toMatch(/Tomorrow/);
+    expect(nextRow.textContent).toMatch(/Range and wedges/);
+    expect(within(panel).queryByRole('button', { name: 'New event' })).toBeNull();
+  });
+
+  it('every event today has started: done for today, and still the next event', () => {
+    wrap(cal({ events: [teamEvent('t0', 'Morning lift', '2026-10-14', 7), teamEvent('t2', 'Qualifier walk', '2026-10-16', 9)] }), { frozen: true });
+    const panel = document.querySelector('.ch-in') as HTMLElement;
+    expect(panel.querySelector('.ch-in__title')!.textContent).toBe('Done for today · 1 team event');
+    expect(panel.querySelector('.ch-in__next')!.textContent).toMatch(/Fri 16.*Qualifier walk/);
+  });
+
+  it('an event still running today keeps the day open, not done for today', () => {
+    wrap(cal({ events: [teamEvent('t0', 'Afternoon range', '2026-10-14', 13), teamEvent('t2', 'Qualifier walk', '2026-10-16', 9)] }), { frozen: true });
+    const panel = document.querySelector('.ch-in') as HTMLElement;
+    expect(panel.querySelector('.ch-in__title')!.textContent).toBe('1 team event today');
+  });
+
+  it('a day with only an all-day event is not done for today', () => {
+    wrap(cal({ events: [{ ...teamEvent('t0', 'Travel day', '2026-10-14', 0), start: null, end: null, allDay: true }] }), { frozen: true });
+    const panel = document.querySelector('.ch-in') as HTMLElement;
+    expect(panel.querySelector('.ch-in__title')!.textContent).toBe('1 team event today');
   });
 
   it('CH-6401 the route skeleton is busy', () => {
@@ -1434,7 +1472,7 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     const user = userEvent.setup();
     wrap(cal());
     await user.click(within(screen.getByRole('list', { name: 'This week' })).getByRole('button', { name: /^S 11, Sun 11/ }));
-    await expectCode('CH-6308', /Nothing on this day/);
+    await expectCode('CH-6308', /No events on this day/);
     // The coach's empty day has its own New event (the neighbouring days drawn for the swipe have none), and no
     // "0 events" over the empty state.
     expect(within(live('[data-ch-code="CH-6308"]') as HTMLElement).getByRole('button', { name: 'New event' })).toBeTruthy();
@@ -2407,6 +2445,9 @@ describe('Calendar · moving around', () => {
   });
 
   it('62001 N opens New event for a coach, T goes to today, the arrows step by the view, Esc closes the panel; none fires while typing, with a dialog open or in the agenda', async () => {
+    // N and T are page letters, which listen where the command layer runs (#2874).
+    const restore = asCommandDesk();
+    onTestFinished(restore);
     const user = userEvent.setup();
     const view = wrap(cal());
     await user.keyboard('{ArrowRight}{ArrowRight}');
@@ -2439,6 +2480,32 @@ describe('Calendar · moving around', () => {
     expect(title()).toBe('October');
     await user.keyboard('{ArrowRight}');
     expect(title()).toBe('October');
+  });
+
+  it('#2874 N and T do nothing with one-key shortcuts off or where the command layer is off; the arrows still step', async () => {
+    const restore = asCommandDesk();
+    onTestFinished(() => {
+      restore();
+      setOneKey(true);
+      resetOneKey();
+    });
+    setOneKey(false);
+    const user = userEvent.setup();
+    const view = wrap(cal());
+    await user.keyboard('{ArrowRight}');
+    expect(title()).toBe('Oct 18 – 24');
+    await user.keyboard('t');
+    expect(title()).toBe('Oct 18 – 24');
+    await user.keyboard('n');
+    expect(dialogOpen()).toBe(false);
+    view.unmount();
+    setOneKey(true);
+    restore();
+    wrap(cal());
+    await user.keyboard('n');
+    expect(dialogOpen()).toBe(false);
+    await user.keyboard('{ArrowRight}t');
+    expect(title()).toBe('Oct 18 – 24');
   });
 
   it('61402 Try again on a page notice has the server read the page again; on a section it reads only that section', async () => {
@@ -2909,7 +2976,7 @@ describe('P-5 tournaments from the calendar', () => {
       </ToastProvider>,
     );
     const dlg = await screen.findByRole('dialog', { name: 'Edit round' });
-    expect(dlg.querySelector('[data-ch-code="CH-6240"]')?.textContent).toBe('Couldn’t load the tournament for this round. You can still change its time.');
+    expect(dlg.querySelector('[data-ch-code="CH-6240"]')?.textContent).toBe('The tournament for this round didn’t load. You can still change its time.');
     expect(within(dlg).queryByRole('radiogroup', { name: 'Start' })).toBeNull();
   });
 

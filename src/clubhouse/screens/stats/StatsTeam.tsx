@@ -135,7 +135,8 @@ export function StatsTeam({
             tone="danger"
             code="CH-4201"
             title="Team rounds didn’t load"
-            body="Every figure would be incomplete, so none is shown."
+            // FAILURE_COPY.page, written out: this file renders on the server, and ui/Notices is a client module.
+            body="Nothing you saved is lost. Try again."
           />
         )}
         <PageRefreshNotice parts={failed} />

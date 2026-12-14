@@ -115,18 +115,24 @@ export function PickerField(p: PickerFieldProps) {
   }, [phone]);
 
   const pick = useCallback((v: string) => {
-    haptic('select');
     setText(null);
     setBad(false);
-    if (v !== p.value) p.onChange(v);
+    // The tick only for a value that changed: picking the one already chosen is a plain close (no state change, no
+    // haptic).
+    if (v !== p.value) {
+      haptic('select');
+      p.onChange(v);
+    }
     closePicker();
   }, [p, closePicker]);
   const clear = p.clearable
     ? () => {
-        haptic('select');
         setText(null);
         setBad(false);
-        if (p.value !== '') p.onChange('');
+        if (p.value !== '') {
+          haptic('select');
+          p.onChange('');
+        }
         closePicker();
       }
     : undefined;

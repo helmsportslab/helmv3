@@ -282,7 +282,7 @@ export const ASK_MSGS_REJECTED: UIMessage[] = [
   assistant('a1', [
     text('Jonah makes 41% of downhill putts.'),
     ev('x', ASK_EV_SLOPE),
-    { type: 'data-grounding-flag', id: 'flag-1', data: { note: "This answer didn't finish coming through, so it isn't being shown. Please ask again." } },
+    { type: 'data-grounding-flag', id: 'flag-1', data: { note: "This answer was cut off, so it isn’t shown. Ask again." } },
     approval('approval-requested'),
     { type: 'data-action-proposal', id: `proposal-${ASK_PROPOSAL.idempotency_key}`, data: ASK_PROPOSAL },
   ]),

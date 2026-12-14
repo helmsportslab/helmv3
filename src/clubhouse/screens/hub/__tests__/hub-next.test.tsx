@@ -163,4 +163,91 @@ describe('Team Hub "Next up"', () => {
     expect(screen.queryByText('Nothing is asked of you')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Your queue' })).toBeTruthy();
   });
+
+  // Player audit 13 Dec 2026: Your queue leaves out the post Latest post features (queueOf's shownPost), so Home must offer
+  // that one's Got it there. Every post the player owes has exactly one Got it on Home: the featured one in Latest post,
+  // the rest in Your queue, and nothing says "Nothing is asked of you".
+  it('a player’s Home offers a Got it for every post they owe, once each', () => {
+    const base = PREVIEW_HUB_PLAYER.announcements.rows[0]!;
+    const post = (id: string, over: Partial<typeof base> = {}) => ({ ...base, id, title: `Post ${id}`, needAck: true, acked: false, ...over });
+    show({
+      ...PREVIEW_HUB_PLAYER,
+      announcements: { rows: [post('new', { needAck: false }), post('owed1'), post('owed2'), post('done', { acked: true }), post('july')], error: false },
+    });
+    const gotIt = screen.getAllByRole('button', { name: 'Got it' });
+    const owedTitles = gotIt.map((b) => b.closest('li, .ch-hn-lp')?.textContent ?? '');
+    expect(gotIt).toHaveLength(3);
+    for (const id of ['owed1', 'owed2', 'july']) expect(owedTitles.filter((t) => t.includes(`Post ${id}`))).toHaveLength(1);
+    const latest = screen.getByRole('heading', { name: 'Latest post' }).closest('section')!;
+    expect(within(latest).getByText('Post owed1')).toBeTruthy();
+    expect(within(latest).getByRole('button', { name: 'Got it' })).toBeTruthy();
+    expect(screen.queryByText('Nothing is asked of you')).toBeNull();
+  });
+
+  // Codex on #2986 (P1): the tab the page opens on draws in place; only a tab change plays the rise (src/clubhouse/AGENTS.md:
+  // content is visible on the first frame, no first-paint stagger).
+  it('the opening tab draws in place; a tab chosen after it rises', async () => {
+    const user = userEvent.setup();
+    render(
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <div className="ch-root" data-ui="clubhouse">
+            <TeamHub data={PREVIEW_HUB_COACH} writes={writes()} initialTab="home" viewerName="Maya Reyes" />
+          </div>
+        </ToastProvider>
+      </LazyMotion>,
+    );
+    const hidden = () => [...document.querySelectorAll<HTMLElement>('.ch-hn *')].filter((el) => el.style.opacity === '0');
+    expect(hidden()).toHaveLength(0);
+    await user.click(tab(/^Tasks \d+$/));
+    await screen.findByRole('heading', { name: /Tasks|Player assignments|To do/ });
+    expect(hidden().length).toBeGreaterThan(0);
+  });
+
+  // Codex on #2986 (P2): a trip that departed in the last 60 days is loaded, so a link naming it opens it, even while
+  // another trip is upcoming.
+  it('a link to a recent past trip opens that trip, not the first upcoming one', () => {
+    const rows = PREVIEW_HUB_COACH.trips.rows;
+    const past = { ...rows[0]!, id: 'past-trip', name: 'Past Invitational', upcoming: false };
+    render(
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <div className="ch-root" data-ui="clubhouse" data-motion="off">
+            <TeamHub
+              data={{ ...PREVIEW_HUB_COACH, trips: { rows: [...rows, past], error: false } }}
+              writes={writes()}
+              initialTab="travel"
+              focusTrip="past-trip"
+              viewerName="Maya Reyes"
+            />
+          </div>
+        </ToastProvider>
+      </LazyMotion>,
+    );
+    expect(document.querySelector('.ch-hn-focal b')?.textContent).toBe('Past Invitational');
+    expect(screen.queryByText('That trip isn’t here')).toBeNull();
+  });
+
+  // Codex on #2986 (P2): Home's Itinerary opens the trip its card is showing.
+  it('Home’s Itinerary opens the trip the card shows', async () => {
+    const rows = PREVIEW_HUB_COACH.trips.rows;
+    const second = { ...rows[0]!, id: 'second-trip', name: 'Second Invitational', upcoming: true };
+    const { user } = show({ ...PREVIEW_HUB_COACH, trips: { rows: [rows[0]!, second], error: false } });
+    await user.click(screen.getByRole('button', { name: 'Next trip' }));
+    await user.click(screen.getByRole('button', { name: 'Itinerary' }));
+    expect(tab(/^Travel/).getAttribute('aria-selected')).toBe('true');
+    expect(document.querySelector('.ch-hn-focal b')?.textContent).toBe('Second Invitational');
+  });
+
+  // Codex on #2986 (P2): a ledger group that didn't load is unknown, never "Everyone is square".
+  it('a coach whose ledger reads failed is told so, never "Everyone is square"', () => {
+    show({
+      ...PREVIEW_HUB_COACH,
+      ledger: PREVIEW_HUB_COACH.ledger!.map((r) => ({ ...r, replies: null, posts: null, tasks: null })),
+    });
+    const card = screen.getByRole('heading', { name: 'Waiting on' }).closest('section')!;
+    expect(within(card).queryByText(/Everyone is square/)).toBeNull();
+    expect(within(card).queryByText(/Everyone else is square|all square/)).toBeNull();
+    expect(within(card).getByText(/^Replies didn’t load/)).toBeTruthy();
+  });
 });

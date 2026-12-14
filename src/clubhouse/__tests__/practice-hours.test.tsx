@@ -328,7 +328,7 @@ describe('Practice hours · states', () => {
   it('CH-6286 a player’s week that read in full with nothing on it is still the honest empty week', () => {
     page({ ...PREVIEW_HOURS_PLAYER, events: [] });
     expect(document.querySelector('[data-ch-code="CH-6286"]')).toBeNull();
-    expect(document.querySelector('[data-ch-code="CH-6382"]')!.textContent).toContain('Nothing on the calendar this week');
+    expect(document.querySelector('[data-ch-code="CH-6382"]')!.textContent).toContain('No events this week');
     expect(warningLine().textContent).toBe('No warnings this week');
   });
 
@@ -353,7 +353,7 @@ describe('Practice hours · states', () => {
 
   it('CH-6382 nothing on the calendar this week', () => {
     page({ ...PREVIEW_HOURS, events: [] });
-    expect(document.querySelector('[data-ch-code="CH-6382"]')!.textContent).toContain('Nothing on the calendar this week');
+    expect(document.querySelector('[data-ch-code="CH-6382"]')!.textContent).toContain('No events this week');
     expect(warningLine().textContent).toBe('No warnings this week');
   });
 });

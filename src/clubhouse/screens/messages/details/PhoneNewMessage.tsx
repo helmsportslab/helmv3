@@ -103,8 +103,8 @@ export function PhoneNewMessage({
   const go = async () => {
     if (!to.length || busy) return;
     if (needsName || needsPlayer) {
+      // A form refusing to send is silent (Article XX): the marked field and its focus say it.
       setTouched(true);
-      haptic("warning");
       if (needsName) nameInput.current?.focus();
       return;
     }

@@ -9,7 +9,7 @@ import { hits, ratchet, ROOT, slack, walk } from './_scan';
  * fall.
  */
 const DECL = /border(?:-[a-z]+)*-radius\s*:\s*([^;}]+)/;
-const PART = String.raw`(?:var\(--ch-radius-(?:xs|sm|md|lg|xl|full|bubble|tail)\)|max\(var\(--ch-radius-xs\), calc\(var\(--ch-radius-(?:sm|md|lg|xl)\) - var\(--ch-space-[0-9_]+\)\)\)|0|50%|inherit)`;
+const PART = String.raw`(?:var\(--ch-radius-(?:xs|sm|md|lg|xl|full|bubble|tail|sample)\)|max\(var\(--ch-radius-xs\), calc\(var\(--ch-radius-(?:sm|md|lg|xl)\) - var\(--ch-space-[0-9_]+\)\)\)|0|50%|inherit)`;
 const OK = new RegExp(String.raw`^${PART}(?:\s+${PART})*(?:\s*!important)?$`);
 const sheets = walk(join(ROOT, 'styles'), /\.css$/).filter((f) => !f.endsWith('tokens.css'));
 // The Messages composer fields stay capsules at one line and grow (.ch-ms-comp__field, the pushed thread's textarea).
@@ -36,11 +36,12 @@ describe('radius steps (row 35)', () => {
     expect(rule('controls.css', '.ch-seg__b')).toMatch(/border-radius:\s*var\(--ch-radius-full\);/);
   });
 
-  it('the scale is five steps plus the glyph corner and the bubble (MOTION-AND-VISUAL 4.5)', () => {
+  // #2897: a third shape outside the steps, the 2px corner of a practice sheet drawn small (Plan format), paper as paper.
+  it('the scale is five steps plus the glyph corner, the bubble and the drawn sheet (MOTION-AND-VISUAL 4.5)', () => {
     const t = readFileSync(join(ROOT, 'styles', 'tokens.css'), 'utf8');
-    for (const [k, v] of [['sm', 8], ['md', 12], ['lg', 16], ['xl', 20], ['full', 999], ['xs', 4], ['bubble', 18], ['tail', 6]] as const) {
+    for (const [k, v] of [['sm', 8], ['md', 12], ['lg', 16], ['xl', 20], ['full', 999], ['xs', 4], ['bubble', 18], ['tail', 6], ['sample', 2]] as const) {
       expect(t, k).toMatch(new RegExp(`--ch-radius-${k}: ${v}px;`));
     }
-    expect([...t.matchAll(/^\s*--ch-radius-([a-z-]+):/gm)].map((m) => m[1]).sort()).toEqual(['bubble', 'full', 'lg', 'md', 'sm', 'tail', 'xl', 'xs']);
+    expect([...t.matchAll(/^\s*--ch-radius-([a-z-]+):/gm)].map((m) => m[1]).sort()).toEqual(['bubble', 'full', 'lg', 'md', 'sample', 'sm', 'tail', 'xl', 'xs']);
   });
 });

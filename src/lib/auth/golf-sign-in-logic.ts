@@ -12,13 +12,13 @@ import { isSafeInternalPath } from '@/lib/utils/safe-redirect';
 
 export type InvalidField = 'email' | 'password' | 'both' | null;
 
-export const CREDENTIALS_MESSAGE = 'Incorrect email or password. Please check your credentials and try again.';
-export const UNVERIFIED_MESSAGE = 'Please verify your email address before signing in. Check your inbox for the confirmation link.';
-export const RATE_LIMIT_MESSAGE = 'Too many sign-in attempts. Please wait a moment and try again.';
-export const NETWORK_MESSAGE = 'Unable to reach the server. Please check your internet connection and try again.';
+export const CREDENTIALS_MESSAGE = 'That email and password don’t match. Check them and try again.';
+export const UNVERIFIED_MESSAGE = 'Confirm your email before signing in. The link is in your inbox.';
+export const RATE_LIMIT_MESSAGE = 'Too many tries. Wait a minute, then try again.';
+export const NETWORK_MESSAGE = 'Couldn’t reach GolfHelm. What you entered is kept. Try again.';
 export const EMPTY_FIELDS_MESSAGE = 'Enter your email and password to sign in.';
-export const STALE_BUNDLE_MESSAGE = 'The app updated in the background. Please try signing in once more.';
-export const UNEXPECTED_MESSAGE = 'An unexpected error occurred. Please try again.';
+export const STALE_BUNDLE_MESSAGE = 'The app just updated. Sign in once more.';
+export const UNEXPECTED_MESSAGE = 'Couldn’t sign you in. Try again.';
 
 /** Turns the server action's error text into what the person reads. Anything it does not recognise passes through. */
 export function getErrorMessage(error: string): string {
@@ -40,9 +40,9 @@ export function getErrorMessage(error: string): string {
 
 /** The notices `/golf/login?message=` can show (the middleware and the other auth pages send these keys). */
 export const SIGN_IN_NOTICES: Readonly<Record<string, string>> = {
-  session_expired: 'Session expired. Please sign in again.',
-  password_reset: 'Password reset successfully. Please sign in with your new password.',
-  account_created: 'Account created successfully. Please sign in.',
+  session_expired: 'Your session ended. Sign in again.',
+  password_reset: 'Password changed. Sign in with the new one.',
+  account_created: 'Account created. Sign in to continue.',
   signed_out: 'You have been signed out.',
 };
 

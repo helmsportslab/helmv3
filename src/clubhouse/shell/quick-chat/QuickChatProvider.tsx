@@ -54,6 +54,12 @@ export function QuickChatProvider({ plans = false, pathname, search, enabled, ch
   const [session, setSession] = useState<UseCoachHelmChatResult | null>(null);
   const keyRef = useRef<HTMLSpanElement | null>(null);
   const warm = useCallback(() => setLoaded(true), []);
+  const [seed, setSeed] = useState<{ text: string; at: number } | null>(null);
+  const ask = useCallback((text: string) => {
+    setLoaded(true);
+    setSeed({ text, at: Date.now() });
+    setOpen(true);
+  }, []);
   const toggle = useCallback(() => {
     setLoaded(true);
     setOpen((v) => !v);
@@ -78,7 +84,7 @@ export function QuickChatProvider({ plans = false, pathname, search, enabled, ch
     if (open) setFlag(false);
   }, [open]);
 
-  const value = useMemo(() => ({ pathname, on: on && !onCoachHelm, open, setOpen, toggle, warm, run, setRun, flag, setFlag, keyRef, session, setSession }), [pathname, on, onCoachHelm, open, toggle, warm, run, flag, session]);
+  const value = useMemo(() => ({ pathname, on: on && !onCoachHelm, open, setOpen, toggle, warm, run, setRun, flag, setFlag, keyRef, session, setSession, ask, seed }), [pathname, on, onCoachHelm, open, toggle, warm, run, flag, session, ask, seed]);
   const legacy = useMemo(() => ({ open, setOpen, warm, available: on && !onCoachHelm }), [open, warm, on, onCoachHelm]);
   return (
     <QcCtx.Provider value={value}>

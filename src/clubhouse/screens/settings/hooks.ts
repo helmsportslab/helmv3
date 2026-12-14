@@ -15,6 +15,7 @@ import type { ChClock } from '../../lib/clock-cookie';
 import { haptic } from '../../lib/haptics';
 import { chReport, chTrail } from '../../lib/track';
 import { useAction } from '../../lib/use-action';
+import { setOneKey, useOneKey } from '../../shell/command/one-key';
 import {
   channelsFor,
   pendingCoachName,
@@ -88,12 +89,12 @@ export function usePushToggle(push: ChDevice['push']) {
       if (!r.ok) {
         haptic('error');
         if (r.error) chReport(new Error(r.error), { surface: 'settings.notifications', action: 'devicePush', severity: 'low' });
-        toast({ tone: 'error', title: v ? "Couldn’t turn on push here" : "Couldn’t turn off push here", body: r.error && r.error.length < 90 ? r.error : 'Try again in a moment.', code: 'CH-8007' });
+        toast({ tone: 'error', title: v ? "Couldn’t turn on push here" : "Couldn’t turn off push here", body: r.error && r.error.length < 90 ? r.error : 'Try again.', code: 'CH-8007' });
       }
     } catch (err) {
       haptic('error');
       chReport(err, { surface: 'settings.notifications', action: 'devicePush' });
-      toast({ tone: 'error', title: "Couldn’t change push on this device", body: 'Try again in a moment.', code: 'CH-8007' });
+      toast({ tone: 'error', title: "Couldn’t change push on this device", body: 'Try again.', code: 'CH-8007' });
     }
   };
 }
@@ -114,7 +115,7 @@ export function useTestPush(push: ChDevice['push']) {
       } else {
         chReport(new Error(r.error || 'test push failed'), { surface: 'settings.notifications', action: 'testPush', severity: 'low' });
         haptic('error');
-        toast({ tone: 'error', title: 'Couldn’t send a test', body: r.error && r.error.length < 90 ? r.error : 'Try again in a moment.', code: 'CH-8029' });
+        toast({ tone: 'error', title: 'Couldn’t send a test', body: r.error && r.error.length < 90 ? r.error : 'Try again.', code: 'CH-8029' });
       }
     } catch (err) {
       haptic('error');
@@ -534,7 +535,8 @@ export function useDeleteAccount(writes: ChSettingsWrites, landed: () => void) {
 }
 
 /**
- * Preferences kept on this device: animations, the distance unit, the clock and, in the native app, haptics. The unit is
+ * Preferences kept on this device: animations, the distance unit, the clock, one-key shortcuts (desk; shell/command/one-key.ts,
+ * shared with the shortcuts sheet's switch) and, in the native app, haptics. The unit is
  * the one Fairway's Settings writes and the shot screen reads (`golf_distance_unit_pref`); the clock is Clubhouse's own
  * (`ch_clock`, lib/use-clock.tsx). Both are device preferences, never a column, so neither has a server write to fail.
  */
@@ -542,6 +544,7 @@ export function useDevicePrefs() {
   const { showAnimations, updatePreferences } = useAppearancePreferences();
   const { distancePref, setDistancePref } = useDistanceUnits();
   const { clock, setClock } = useChClockPref();
+  const oneKey = useOneKey();
   // Read after mount: the preference lives in this device's storage.
   const [haptics, setHaptics] = useState(true);
   useEffect(() => setHaptics(areHapticsEnabled()), []);
@@ -560,6 +563,11 @@ export function useDevicePrefs() {
     setClock: (v: ChClock) => {
       chTrail(`settings clock ${v}`);
       setClock(v);
+    },
+    oneKey,
+    setOneKey: (v: boolean) => {
+      chTrail(`settings one-key shortcuts ${v ? 'on' : 'off'}`);
+      setOneKey(v);
     },
     haptics,
     setHaptics: (v: boolean) => {

@@ -189,7 +189,7 @@ describe('P-5 round mode', () => {
     wrap(data([roundEv(1), failed, roundEv(3)]), 'rd-2');
     fireEvent.click(await screen.findByRole('button', { name: 'Edit event' }));
     const dlg = await screen.findByRole('dialog', { name: 'Edit round' });
-    expect(code('CH-6240')?.textContent).toBe('Couldn’t load the tournament for this round. You can still change its time.');
+    expect(code('CH-6240')?.textContent).toBe('The tournament for this round didn’t load. You can still change its time.');
     expect(within(dlg).queryByRole('radiogroup', { name: 'Start' })).toBeNull();
     setTime(dlg, 'First tee', '09:30');
     fireEvent.click(within(dlg).getByRole('button', { name: 'Save changes' }));

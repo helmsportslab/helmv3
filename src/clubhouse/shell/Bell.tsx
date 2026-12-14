@@ -2,7 +2,7 @@
 
 import { usePushOnce } from '../lib/nav-once';
 import { AnimatePresence, m } from 'motion/react';
-import { Bell as BellIcon, BellOff, ChevronDown } from 'lucide-react';
+import { Bell as BellIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -11,43 +11,25 @@ import { isSafeInternalPath } from '@/lib/utils/safe-redirect';
 import { getUnifiedNotifications, markAllNotificationsRead, markNotificationRead } from '@/app/golf/actions/unified-notifications';
 import { setActiveTeam } from '@/app/golf/actions/team-switcher';
 import { useGolfUserOptional } from '@/contexts/golf-user-context';
-import {
-  DAY_BUCKET_LABEL,
-  NOTIFICATION_CATEGORY_IDS,
-  countByCategory,
-  countUnread,
-  groupByDayBucket,
-  isUnread,
-  itemMatchesFilter,
-  type NotificationFilter,
-  type UnifiedNotificationItem,
-} from '@/app/golf/actions/unified-notifications-model';
-import { Button } from '../ui/Button';
+import { countUnread, isUnread, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { Icon } from '../ui/Icon';
-import { InlineNotice } from '../ui/Notices';
-import { Menu } from '../ui/Menu';
-import { EmptyState, Skeleton } from '../ui/States';
 import { haptic } from '../lib/haptics';
 import { chLiveY, takeSheetFling, useSheetDrag } from '../lib/sheet-drag';
 import { useAfterPaint } from '../lib/use-painted';
 import { CH_DUR, CH_EASE_IOS, CH_EASE_OUT, CH_EASE_SHEET, chFade, chSpring, chSpringCurve } from '../lib/motion';
-import { chMenuMotion } from '../lib/menu-motion';
 import { chAfterArrival } from '../lib/nav-motion';
 import { useChMotionMode, useChReducedMotion } from '../lib/reduced-motion';
 import { useChPhone } from '../lib/use-phone';
 import { useSectionSwitch } from './section-switch';
-import { CH_NOTIFICATION_KIND } from './notification-kind';
-import { BellHeldRow } from './BellHeldRow';
 import { BellSheet } from './BellSheet';
+import { useGlassBlur } from './glass-blur';
 import { ago, markLocallyRead, notificationKey } from './notification-stacks';
 import { armRelink } from './relink';
-import { bellOpenPlan, otherTeamOf } from './notification-team';
+import { bellOpenPlan } from './notification-team';
 import { TEAM_SWITCH_REFUSED, teamSwitchFor } from './team-switch';
 import { chReport, chTrail } from '../lib/track';
 import { useAction, type ServerResult } from '../lib/use-action';
-import { ListPresence, PresenceRow } from '../ui/ListPresence';
 import { useToast } from '../ui/Toast';
-import { useRovingRows } from '../lib/roving';
 import { useOverlayScrollLock } from '../lib/overlay-scroll';
 
 /**
@@ -81,7 +63,6 @@ const REVEAL_IN = { duration: CH_DUR.reveal, ease: [...CH_EASE_SHEET] as [number
 const RELEASE_OUT = { duration: CH_DUR.release, ease: [...CH_EASE_OUT] as [number, number, number, number] };
 /** How far the drop rises out of sight under the bar as it goes, in px. */
 const DROP_TRAVEL = 140;
-const W = 380;
 
 /**
  * The drop's way out (the `gone` variant), from where it stands now (B3, motion audit 2026-12-03): `from` is its live
@@ -134,10 +115,18 @@ function useLiveBell(): ChBellApi {
   );
 }
 
-const CATEGORY = CH_NOTIFICATION_KIND;
 
 export { ago };
 
+/** The glass Bell's panel width (top bar SPEC, part D). */
+const GLASS_W = 420;
+
+/**
+ * The desktop glass Bell (top bar part D). The Bell opens a 420px glass panel
+ * whose top right sits under it, over the blurred, dimmed and inert app; the panel holds the phone's one-at-a-time
+ * sheet (BellSheet: Focus and All, today's queue, no new kinds) with the desktop's keys. A glass copy of the Bell, with
+ * its badge, stays sharp above the blur and closes it. The phone's bell is unchanged.
+ */
 export function Bell() {
   const preview = useContext(BellSource);
   const live = useLiveBell();
@@ -150,16 +139,17 @@ export function Bell() {
   // Reduce Motion fades the drop and its veil over the quick beat (owner decision 2, OQ-15); Animations off is instant.
   const mode = useChMotionMode();
   const phone = useChPhone();
+  const glassDesk = !phone;
   // The portal waits for hydration: the server has no document, and the phone drop is always rendered once it exists.
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   const btn = useRef<HTMLButtonElement | null>(null);
   const panel = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
+  // C0, shared with the glass search: the app behind is blurred and dimmed, and inert (this panel is no native dialog).
+  useGlassBlur(open && glassDesk, { inert: true });
+  const [bellAt, setBellAt] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   // F-25 (audit 2026-11-19): the phone's drop is a sheet, so the page behind it holds still, as behind every other sheet.
   useOverlayScrollLock(phone && open);
-  // B11: ↑ and ↓ walk the notifications in the open popover; the list is one Tab stop.
-  const listRef = useRef<HTMLDivElement | null>(null);
-  useRovingRows(listRef, '.ch-bellp__row', open);
   // The feed starts loading as the finger lands on the bell, so on a phone the cards are there before the drop lands
   // and nothing swaps under it mid-motion. Cleared on close, so the next open fetches fresh.
   const [primed, setPrimed] = useState(false);
@@ -180,14 +170,33 @@ export function Bell() {
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const [items, setItems] = useState<UnifiedNotificationItem[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [filter, setFilter] = useState<NotificationFilter>('all');
   const [attempt, setAttempt] = useState(0);
   const load = api.load;
 
   const close = useCallback((focus = true) => {
     setOpen(false);
     setPrimed(false);
-    if (focus) btn.current?.focus({ preventScroll: true });
+    if (!focus) return;
+    // The glass Bell's app is inert until this close's effects run (glass-blur.ts lifts it in a passive effect, which a
+    // busy main thread can flush after the next frame): focus goes back to the Bell on the first frame it is not inert,
+    // trying each frame for about half a second so a slow close never leaves focus on the body.
+    let tries = 30;
+    const back = () => {
+      const b = btn.current;
+      if (!b) return;
+      if (b.closest('[inert]') && tries-- > 0) {
+        requestAnimationFrame(back);
+        return;
+      }
+      b.focus({ preventScroll: true });
+    };
+    back();
+    // A focus the panel queued as it opened (the card's headline, a frame after it shows) can land after an Esc in that
+    // first frame: a frame on, focus that sits in the closing panel, or nowhere, comes back to the Bell.
+    requestAnimationFrame(() => {
+      const a = document.activeElement;
+      if (!a || a === document.body || panel.current?.contains(a)) back();
+    });
   }, []);
   const sw = useSectionSwitch();
   // CH-1612 (owner 2026-10-12, with the section strip): on the phone the sheet drops from under the top bar, as the strip
@@ -286,61 +295,71 @@ export function Bell() {
   }, [wanted, load, attempt]);
 
   useLayoutEffect(() => {
-    if (!open || !btn.current) return;
+    if (!open || !glassDesk || !btn.current) return;
     const place = () => {
       const r = btn.current!.getBoundingClientRect();
-      setPos({ left: Math.max(8, Math.min(r.right - W, window.innerWidth - W - 8)), top: r.bottom + 6 });
+      // Its top right under the Bell (the prototype: right 80, top 64, under a Bell at 1314 to 1354, 16 to 56).
+      setPos({ left: Math.max(8, Math.min(r.right + 6, window.innerWidth - 8) - GLASS_W), top: r.bottom + 8 });
+      setBellAt({ left: r.left, top: r.top, width: r.width, height: r.height });
     };
     place();
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
-  }, [open]);
+  }, [open, glassDesk]);
 
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
+      // The glass Bell closes from its scrim and its Bell, both its own.
+      if (glassDesk) return;
       const t = e.target as Node;
       // The filter menu portals outside the panel; a pick in it isn't an outside click.
       if (t instanceof Element && t.closest('.ch-menu')) return;
       if (!panel.current?.contains(t) && !btn.current?.contains(t)) close(false);
     };
     const onKey = (e: KeyboardEvent) => {
+      // One glass overlay at a time: Cmd or Ctrl K closes the Bell as the search opens.
+      if (glassDesk && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') return close(false);
       if (document.querySelector('.ch-menu')) return;
       // A card's full view is open over the sheet: its own Esc closes it first (BellFocus).
       if (e.key === 'Escape' && document.querySelector('.ch-bf-x')) return;
       if (e.key === 'Escape') close();
       // The phone sheet is modal: Tab stays inside it.
-      if (e.key === 'Tab' && phone && panel.current) {
-        const all = [...panel.current.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')];
+      if (e.key === 'Tab' && (phone || glassDesk) && panel.current) {
+        // Only what Tab can reach: a switch's unchosen keys and a card's tabIndex -1 parts are not stops.
+        // A card's More view is a dialog over the panel: Tab cycles inside it alone, never to the hidden card or the
+        // view switch behind it.
+        const scope = panel.current.querySelector<HTMLElement>('.ch-bf-x__panel') ?? panel.current;
+        const all = [...scope.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')].filter((el) => el.tabIndex >= 0 && !el.closest('[inert], [aria-hidden="true"]'));
         const first = all[0];
         const last = all[all.length - 1];
         const at = document.activeElement;
         if (!first || !last) return;
+        // The glass Bell walks its stops itself: Safari's Tab skips buttons unless the user turned that on, so the
+        // browser's own order would leave the panel from its first stop.
+        if (glassDesk) {
+          e.preventDefault();
+          const i = at instanceof HTMLElement ? all.indexOf(at) : -1;
+          const next = i < 0 ? (e.shiftKey ? last : first) : all[(i + (e.shiftKey ? all.length - 1 : 1)) % all.length];
+          next?.focus();
+          return;
+        }
         if (!panel.current.contains(at) || (e.shiftKey && at === first) || (!e.shiftKey && at === last)) {
           e.preventDefault();
           (e.shiftKey ? last : first).focus();
         }
       }
     };
-    // The desktop popover isn't modal: when focus leaves it for the page (Tab past its last item), it closes, rather than
-    // staying open over a page the keyboard is now walking (audit A-30).
-    const onFocusIn = (e: FocusEvent) => {
-      const t = e.target;
-      if (phone || !(t instanceof Element) || t.closest('.ch-menu')) return;
-      if (!panel.current?.contains(t) && !btn.current?.contains(t)) close(false);
-    };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
-    document.addEventListener('focusin', onFocusIn);
     // The phone's drop takes focus once it is moving (below): until then it is still hidden, and focus would not land.
     const frame = phone ? 0 : requestAnimationFrame(() => panel.current?.focus({ preventScroll: true }));
     return () => {
       cancelAnimationFrame(frame);
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);
-      document.removeEventListener('focusin', onFocusIn);
     };
-  }, [open, close, phone]);
+  }, [open, close, phone, glassDesk]);
   // The phone's drop is shown a painted frame after it opens (`moving`, lib/use-painted.ts); focus goes in once it is.
   useEffect(() => {
     if (!phone || !open || !moving) return;
@@ -460,123 +479,9 @@ export function Bell() {
   // The count is the badge's. While the list hasn't loaded the panel can't show what it counts, so its head says nothing
   // of it and offers no Mark all read (the button keeps its badge).
   const listFailed = failed && !items?.length;
-  const shownUnread = listFailed ? 0 : unread;
   // The badge counts every unread row; the list holds the newest FEED_LIMIT. Past that page, unread rows are counted but not
   // reachable one by one, so the panel says so (Mark all read clears them).
   const olderUnread = !listFailed && items && items.length >= FEED_LIMIT ? Math.max(0, unread - countUnread(items)) : 0;
-  const olderNote =
-    olderUnread > 0 ? (
-      <div className="ch-bellp__day" data-ch-code="CH-1307">
-        {olderUnread} older unread {olderUnread === 1 ? 'isn’t' : 'aren’t'} listed here. Mark all read clears {olderUnread === 1 ? 'it' : 'them'}.
-      </div>
-    ) : null;
-  // The bell renders on every section switch and strip open (it reads the switcher), so what it derives from the list
-  // is kept between renders (overnight jank pass, 2026-10-15: rebuilding it was most of a switch's main thread).
-  const cats = useMemo(() => {
-    const counts = countByCategory(items ?? []);
-    return NOTIFICATION_CATEGORY_IDS.filter((c) => counts[c] > 0);
-  }, [items]);
-  const groups = useMemo(() => groupByDayBucket((items ?? []).filter((i) => itemMatchesFilter(i, filter))), [items, filter]);
-
-  const filterMenu = cats.length > 1 && (
-    <Menu
-      label="Show notifications"
-      items={[
-        { label: 'All', checked: filter === 'all', onSelect: () => setFilter('all') },
-        ...cats.map((c) => ({ label: CATEGORY[c].label, icon: CATEGORY[c].icon, checked: filter === c, onSelect: () => setFilter(c) })),
-      ]}
-      trigger={(p) => (
-        <button data-ctl="CTL-P001-006" type="button" className="ch-btn ch-btn--ghost ch-btn--sm ch-bellp__filter" aria-label={`Show ${filter === 'all' ? 'all' : CATEGORY[filter].label}`} {...p}>
-          {filter === 'all' ? 'All' : CATEGORY[filter].label}
-          <Icon icon={ChevronDown} size={13} />
-        </button>
-      )}
-    />
-  );
-  const markAllButton = (
-    <Button data-ctl="CTL-P001-007"
-      size="sm"
-      variant="ghost"
-      disabled={unread === 0 || markAll.pending}
-      onClick={() => void markAllNow()}
-    >
-      Mark all read
-    </Button>
-  );
-  // The desktop popover's list: built only when the popover is open, never on the phone (its drop draws BellStacks).
-  const body = () => (
-    <div className="ch-bellp__body" ref={listRef}>
-      <BellHeldRow />
-      {listFailed ? (
-        <InlineNotice code="CH-1201" title="Notifications didn’t load" body="Try again." onRetry={() => setAttempt((x) => x + 1)} />
-      ) : items === null ? (
-        <div role="status" className="ch-bellp__skel" aria-busy="true" aria-label="Loading notifications" data-ch-code="CH-1401">
-          {[0, 1, 2, 3].map((k) => (
-            <div key={k} className="ch-bellp__skelrow">
-              <Skeleton width={32} height={32} radius={9} />
-              <span>
-                <Skeleton width="70%" height={12} />
-                <Skeleton width="45%" height={10} />
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : groups.length === 0 ? (
-        // The shared section empty (states audit, 2026-10-08): a flush line at the rows' inset, not a centred block.
-        <EmptyState
-          compact
-          icon={BellOff}
-          code={filter === 'all' ? 'CH-1302' : 'CH-1303'}
-          title={filter === 'all' ? 'You’re all caught up' : 'Nothing of this kind'}
-          body={filter === 'all' ? 'Messages, events, reminders and CoachHelm updates show up here.' : 'Clear the filter to see everything.'}
-          action={
-            filter !== 'all' && (
-              <Button data-ctl="CTL-P001-008" size="sm" variant="secondary" onClick={() => setFilter('all')}>
-                Show all
-              </Button>
-            )
-          }
-        />
-      ) : (
-        groups.map((g) => (
-          <section key={g.bucket} aria-label={DAY_BUCKET_LABEL[g.bucket]}>
-            <div className="ch-bellp__day">{DAY_BUCKET_LABEL[g.bucket]}</div>
-            {/* B7: a new notification opens in; one that goes closes up under the rest. */}
-            <ListPresence>
-              {g.items.map((item) => {
-                const cat = CATEGORY[item.category] ?? CATEGORY.messages;
-                const unreadRow = isUnread(item);
-                const other = otherTeamOf(item, activeTeamId);
-                return (
-                  <PresenceRow data-ctl="CTL-P001-009" as="button" key={`${item.source}:${item.id}`} type="button" className={'ch-bellp__row' + (unreadRow ? ' is-unread' : '')} onClick={() => openItem(item)}>
-                    <span className="ch-bellp__ic">
-                      <Icon icon={cat.icon} size={15} />
-                    </span>
-                    <span className="ch-bellp__main">
-                      <span className="ch-bellp__top">
-                        <b>
-                          {unreadRow && <span className="ch-sr-only">Unread: </span>}
-                          {item.title}
-                        </b>
-                        <time className="ch-num" dateTime={item.created_at}>
-                          {ago(item.created_at)}
-                        </time>
-                      </span>
-                      {other && <span className="ch-bellp__team">{other.name}</span>}
-                      {item.body && <span className="ch-bellp__txt">{item.body}</span>}
-                    </span>
-                    <span className="ch-bellp__dot" aria-hidden />
-                  </PresenceRow>
-                );
-              })}
-            </ListPresence>
-          </section>
-        ))
-      )}
-      {olderNote}
-    </div>
-  );
-
   return (
     <>
       <button data-ctl="CTL-P001-010"
@@ -697,28 +602,59 @@ export function Bell() {
               </m.div>
             )}
             <AnimatePresence>
-              {open && !phone && (
+              {open && glassDesk && (
                 <m.div
-                  key="popover"
-                  ref={panel}
-                  id={id}
-                  role="dialog"
-                  aria-label="Notifications"
-                  tabIndex={-1}
-                  className="ch-bellp ch-popover"
+                  key="glass"
+                  className="ch-gl-bellroot"
                   data-ui="clubhouse"
-                  style={{ left: pos?.left ?? -9999, top: pos?.top ?? 0, width: W, transformOrigin: 'top right' }}
-                  {...chMenuMotion(reduced)}
+                  data-motion={reduced ? 'off' : undefined}
+                  initial={false}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, transition: reduced ? chFade(mode) : { duration: CH_DUR.quick, ease: CH_EASE_OUT } }}
                 >
-                  <div className="ch-bellp__head">
-                    <b>
-                      Notifications
-                      {shownUnread > 0 && <span className="ch-num"> · {shownUnread} unread</span>}
-                    </b>
-                    {filterMenu}
-                    {!listFailed && markAllButton}
+                  <div data-ctl="CTL-P001-088" className="ch-gl-scrim" aria-hidden="true" onClick={() => close()} />
+                  {bellAt && (
+                    <button data-ctl="CTL-P001-089"
+                      type="button"
+                      className="ch-gl-bellkey"
+                      style={{ left: bellAt.left, top: bellAt.top, width: bellAt.width, height: bellAt.height }}
+                      aria-label="Close notifications"
+                      aria-controls={id}
+                      aria-expanded
+                      onClick={() => close()}
+                    >
+                      <Icon icon={BellIcon} size={16} />
+                      {unread > 0 && (
+                        <span className="ch-bell__count ch-num" aria-hidden>
+                          {unread > 99 ? '99+' : unread}
+                        </span>
+                      )}
+                    </button>
+                  )}
+                  <div
+                    ref={panel}
+                    id={id}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Notifications"
+                    tabIndex={-1}
+                    className="ch-gl-panel ch-gl-bell"
+                    style={{ left: pos?.left ?? -9999, top: pos?.top ?? 0, width: GLASS_W }}
+                  >
+                    <BellSheet
+                      glass
+                      open={open}
+                      items={items}
+                      failed={listFailed}
+                      olderUnread={olderUnread}
+                      activeTeamId={activeTeamId}
+                      markAllPending={markAll.pending}
+                      onRetry={() => setAttempt((x) => x + 1)}
+                      onMarkAll={() => void markAllNow()}
+                      onOpen={openItem}
+                      onClear={clearItems}
+                    />
                   </div>
-                  {body()}
                 </m.div>
               )}
             </AnimatePresence>

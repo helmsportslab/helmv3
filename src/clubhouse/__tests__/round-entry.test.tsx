@@ -418,7 +418,7 @@ describe('Save as practice, when the qualifier closed', () => {
     expect(ticks('error')).toBe(0);
     expect(button(/^Save as practice round/)).toBeEnabled();
     rerender(<SaveAsPracticeSheet {...p} error="Something broke: {stack}" />);
-    expect(code('CH-11012')).toHaveTextContent('Couldn’t change this round to practice. Your round is still saved. Try again in a moment.');
+    expect(code('CH-11012')).toHaveTextContent('Couldn’t change this round to practice. Your round is still saved. Try again.');
     expect(ticks('error')).toBe(0);
   });
 });

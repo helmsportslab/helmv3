@@ -2941,22 +2941,22 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   }
 }
 
-/* P011-A2: the scorecard as a hung board (Augusta's hand-hung boards). Each nine is a field-green board; the hole
-   numbers are debossed into it; every figure under Par hangs on an ivory plate, the Score row's plates the largest
-   numerals in the table (D8); Tot sits past a 2px gutter. Under par keeps its red circle, over par its square. The
-   table semantics (CH-11804) are unchanged: the plates are paint on the cells. On the phone the row labels stay put
-   and the right edge fades while there is more card to scroll (D10). */
+/* P011-A2: the scorecard. Under the card's approved green title bar (look-09 option F), each nine is ivory paper: the figures
+   under Par sit in --ch-bg-subtle cells in the primary ink, the Score row's the largest numerals in the table (D8); Tot sits
+   past a 2px gutter on the inset fill. No green board and no gradient behind the scores (#2917; DESIGN_LANGUAGE law 5, §10).
+   Under par keeps its red circle, over par its square. The table semantics (CH-11804) are unchanged. On the phone the row
+   labels stay put and the right edge fades while there is more card to scroll (D10). */
 .ch-rv .ch-rv-cardw {
   gap: 8px;
 }
 .ch-rv .ch-rv-nine {
   border-collapse: separate;
   border-spacing: 3px;
-  padding: 4px 6px 6px;
-  border-radius: var(--ch-radius-lg);
-  background: linear-gradient(180deg, var(--ch-green-800), var(--ch-green-900));
-  box-shadow: var(--ch-elevation-card);
-  color: var(--ch-on-green-ink);
+  padding: 4px 0 6px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ch-text-primary);
 }
 .ch-rv .ch-rv-nine tr + tr > * {
   border-top: 0;
@@ -2966,45 +2966,38 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   height: 30px;
 }
 .ch-rv .ch-rv-nine th[scope='row'] {
-  color: var(--ch-on-green-ink-soft);
+  color: var(--ch-text-secondary);
 }
 .ch-rv .ch-rv-nine thead th:first-child {
-  color: var(--ch-champagne-300);
+  color: var(--ch-text-tertiary);
 }
 .ch-rv .ch-rv-nine thead {
-  color: var(--ch-on-green-ink-muted);
+  color: var(--ch-text-secondary);
 }
 .ch-rv .ch-rv-nine thead button {
   width: 100%;
   min-width: 30px;
   height: 34px;
   font-weight: 600;
-  color: var(--ch-on-green-ink);
-  text-shadow:
-    0 -1px 0 rgb(2 18 10 / 0.45),
-    0 1px 0 rgb(255 255 255 / 0.1);
+  color: var(--ch-text-primary);
 }
 @media (hover: hover) {
   .ch-rv .ch-rv-nine thead button:hover {
-    background: rgb(244 238 221 / 0.1);
+    background: var(--ch-bg-hover);
   }
 }
 .ch-rv .ch-rv-nine thead button.is-sel {
-  background: var(--ch-on-green-ink);
-  color: var(--ch-green-900);
-  text-shadow: none;
-}
-.ch-rv .ch-rv-nine thead button:focus-visible {
-  outline-color: var(--ch-border-focus-on-dark);
+  background: var(--ch-sel);
+  color: var(--ch-text-primary);
+  box-shadow: var(--ch-ring-accent-strong);
 }
 .ch-rv .ch-rv-nine .is-par td {
-  color: var(--ch-on-green-ink-soft);
+  color: var(--ch-text-secondary);
 }
 .ch-rv .ch-rv-nine tbody tr:not(.is-par) td:not(:empty) {
   border-radius: var(--ch-radius-sm);
-  background: var(--ch-ivory-50);
-  color: var(--ch-ink-900);
-  box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-border-hairline);
+  background: var(--ch-bg-subtle);
+  color: var(--ch-text-primary);
 }
 .ch-rv .ch-rv-nine th:last-child,
 .ch-rv .ch-rv-nine td:last-child {
@@ -3012,7 +3005,7 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   background-clip: padding-box;
 }
 .ch-rv .ch-rv-nine tbody tr:not(.is-par) td:last-child:not(:empty) {
-  background-color: var(--ch-ivory-200);
+  background-color: var(--ch-bg-inset);
 }
 .ch-rv .ch-rv-nine .is-score td {
   height: 42px;
@@ -3034,12 +3027,12 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   font-variant-numeric: tabular-nums;
 }
 .ch-rv .ch-rv-nine tbody tr:not(.is-par) td.is-sel:not(:empty) {
-  background: var(--ch-ivory-0);
+  background: var(--ch-bg-surface);
   box-shadow: var(--ch-ring-accent-strong);
 }
 @media (hover: hover) {
   .ch-rv .ch-rv-nine tbody tr:not(.is-par) td[data-hole]:not(.is-sel):hover {
-    background: var(--ch-ivory-0);
+    background: var(--ch-bg-hover);
   }
 }
 /* D12: Missed is an ink ring at 3:1 or more; not applicable is the dash. */
@@ -3067,8 +3060,8 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
     position: sticky;
     left: 0;
     z-index: 1;
-    background: var(--ch-green-800);
-    box-shadow: -6px 0 0 var(--ch-green-800);
+    background: var(--ch-ivory-25);
+    box-shadow: -6px 0 0 var(--ch-ivory-25);
   }
   .ch-rv.is-phone .ch-rv-nine thead button {
     height: 44px;
@@ -3497,18 +3490,29 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   }
 }
 
-/* P011-A1: one sun for the round. The green feature cards (the round in progress, the review's hero on the phone) take
-   the shell's light (tokens.css --ch-light-*, from the team's place and the hour): the sky falls across the card from the
-   sun's side, a hairline rim catches the sun-facing top edge, and the contact shadow (the cast token) leans away from
-   the light. Paint only, on the material: the scores and figures on the card keep their ink. */
+/* P011-A1: one sun for the round. The round in progress takes the shell's light (tokens.css --ch-light-*, from the team's
+   place and the hour): the sky falls across the card from the sun's side, a hairline rim catches the sun-facing top edge,
+   and the contact shadow (the cast token) leans away from the light. Paint only, on the material: the scores and figures
+   on the card keep their ink. */
 .ch-rd-unf,
-.ch-rd.is-phone .ch-rd-unf,
-.ch-rv.is-phone .ch-rv-hero {
+.ch-rd.is-phone .ch-rd-unf {
   background: var(--ch-light-sky), var(--ch-feature-bg);
   box-shadow:
     inset var(--ch-light-rim-x) 1px 0 color-mix(in oklab, var(--ch-light-rim) 30%, transparent),
     0 0 0 1px var(--ch-green-900),
     var(--ch-elevation-cast);
+}
+/* The review's hero on the phone is the page's one green card, flat: no sky light and no lit rim, so the score reads in
+   solid ink on one surface (#2917; DESIGN_LANGUAGE law 5). */
+.ch-rv.is-phone .ch-rv-hero {
+  background: var(--ch-feature-bg);
+  box-shadow:
+    0 0 0 1px var(--ch-green-900),
+    var(--ch-elevation-cast);
+}
+/* Solid ivory (premium plan M4, Round review): gradient-clipped type ran to banned near-white and lost legibility at night. */
+.ch-rv-hero__s b {
+  color: var(--ch-on-green-ink);
 }
 .ch-rd-unf.is-idle {
   background: var(--ch-light-sky), var(--ch-feature-bg);
@@ -3707,10 +3711,10 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   box-sizing: border-box;
 }
 .ch-rv .ch-rzhit__c.is-hit i {
-  background: var(--ch-green-600);
+  background: var(--ch-chart-gain-fill);
 }
 .ch-rv .ch-rzhit__c.is-miss i {
-  border: 2px solid var(--ch-warning-600);
+  border: 2px solid var(--ch-chart-flat);
 }
 .ch-rv .ch-rzhit__c.is-na i {
   width: 12px;
@@ -3728,6 +3732,51 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   font-style: normal;
   color: var(--ch-text-tertiary);
 }
+/* A chart's key (#2930): swatch and word in a row under the marks, in the marks' own fills. */
+.ch-rv .ch-rzlegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2) var(--ch-space-5);
+  margin: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-rv .ch-rzlegend span,
+.ch-rv .ch-rzsplit span {
+  display: inline-flex;
+  align-items: center;
+}
+.ch-rv .ch-rzkey {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--ch-space-2);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.ch-rv .ch-rzkey.is-hit,
+.ch-rv .ch-rzkey.is-one {
+  background: var(--ch-chart-gain-fill);
+}
+.ch-rv .ch-rzkey.is-miss {
+  border: 2px solid var(--ch-chart-flat);
+}
+.ch-rv .ch-rzkey.is-na {
+  width: 10px;
+  height: 2px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ivory-400);
+}
+.ch-rv .ch-rzkey.is-two {
+  background: var(--ch-chart-par);
+}
+.ch-rv .ch-rzkey.is-three {
+  background: var(--ch-chart-loss-fill);
+}
+.ch-rv .ch-rzsplit .ch-rzkey {
+  border-radius: var(--ch-radius-sm);
+}
 .ch-rv .ch-rzpair {
   display: flex;
   gap: 40px;
@@ -3741,7 +3790,7 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   line-height: var(--ch-lead-tight);
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--ch-track-34);
-  color: var(--ch-forest-800);
+  color: var(--ch-text-primary);
 }
 .ch-rv .ch-rzpair small {
   font: var(--ch-type-13);
@@ -3779,13 +3828,14 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   transform: scaleY(var(--ch-rz-p, 0));
   transform-origin: center bottom;
   border-radius: var(--ch-radius-sm) var(--ch-radius-sm) 0 0;
-  background: var(--ch-ivory-400);
+  /* One putt the gain fill, two the par fill, three or more the amber loss fill, in both themes (#2923). */
+  background: var(--ch-chart-par);
 }
 .ch-rv .ch-rzpt__c i.is-one {
-  background: var(--ch-green-500);
+  background: var(--ch-chart-gain-fill);
 }
 .ch-rv .ch-rzpt__c i.is-three {
-  background: var(--ch-warning-600);
+  background: var(--ch-chart-loss-fill);
 }
 .ch-rv .ch-rzpt__c em {
   font: var(--ch-type-11-medium);
@@ -3936,8 +3986,9 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   }
 }
 
-/* Premium pass: depth on the bands, a deep-green stage for the round's line and for the hole's shots, gradients on every fill, gold
-   hairlines on the numbers. Same tokens; nothing new is drawn from outside the palette. */
+/* The stage for the round's line and the plate for the hole's shots (their green ground is #2924, held for the owner). The
+   marks drawn in the zones are flat fills in the chart tokens with no shadow, and figures are ink (#2923; DESIGN_LANGUAGE
+   law 3, §3 "Data marks", §4): the "premium pass" that put gradients, gloss and the raised elevation on every mark is gone. */
 .ch-rv .ch-rzstage,
 .ch-rv .ch-rzplate {
   position: relative;
@@ -4025,121 +4076,6 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   font: var(--ch-type-caption);
   font-style: normal;
   color: var(--ch-tip-ink-soft);
-}
-
-/* the bands */
-/* strokes gained: thicker, filled with a gradient and a soft glow */
-.ch-rv .ch-zn .ch-rv-sg__bar {
-  height: 16px;
-  background: linear-gradient(180deg, var(--ch-bg-inset), var(--ch-ivory-100));
-  box-shadow: inset 0 1px 2px rgb(28 25 18 / 0.14);
-}
-.ch-rv .ch-zn .ch-rv-sg__z {
-  top: -6px;
-  bottom: -6px;
-  width: 2px;
-  background: var(--ch-champagne-500);
-}
-.ch-rv .ch-zn .ch-rv-sg__v.is-gain {
-  background: var(--ch-chart-gain-fill);
-  box-shadow: var(--ch-elevation-raised);
-}
-.ch-rv .ch-zn .ch-rv-sg__v.is-loss {
-  background: var(--ch-chart-loss-fill);
-  box-shadow: var(--ch-elevation-raised);
-}
-.ch-rv .ch-zn .ch-rv-dist__t i {
-  box-shadow: var(--ch-elevation-raised);
-}
-
-/* fairway and green marks */
-.ch-rv .ch-rzhit__c i {
-  width: 22px;
-  height: 22px;
-  transition: transform var(--ch-dur-quick) var(--ch-ease-out);
-}
-.ch-rv .ch-rzhit__c.is-hit i {
-  background: radial-gradient(circle at 35% 30%, var(--ch-green-400), var(--ch-green-800));
-  box-shadow: var(--ch-elevation-raised);
-}
-.ch-rv .ch-rzhit__c.is-miss i {
-  border: 2px solid var(--ch-champagne-500);
-  background: rgb(176 149 96 / 0.1);
-}
-@media (hover: hover) {
-  .ch-rv .ch-rzhit__c:hover i {
-    transform: scale(1.18);
-  }
-}
-
-/* putts a hole and first putts */
-.ch-rv .ch-rzpt__c i {
-  background: linear-gradient(180deg, var(--ch-ivory-300), var(--ch-ivory-400));
-  box-shadow: var(--ch-elevation-raised);
-}
-.ch-rv .ch-rzpt__c i.is-one {
-  background: linear-gradient(180deg, var(--ch-green-400), var(--ch-green-700));
-}
-.ch-rv .ch-rzpt__c i.is-three {
-  background: linear-gradient(180deg, #d9a54a, #94600e);
-}
-.ch-rv .ch-rzrow__t i {
-  background: linear-gradient(90deg, var(--ch-green-400), var(--ch-green-700));
-}
-.ch-rv .ch-rzpair b {
-  background: linear-gradient(180deg, var(--ch-green-600), var(--ch-green-900));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-/* At night green-900 is near the zone's own ground and the figure's lower half vanished (L-025): the same mint stops as
-   .ch-znbig (ui.css). */
-:where(html[data-fw-theme='dark']) .ch-rv .ch-rzpair b {
-  background: linear-gradient(180deg, var(--ch-forest-900), var(--ch-green-700));
-  -webkit-background-clip: text;
-  background-clip: text;
-}
-
-/* costliest holes */
-.ch-rv .ch-rzcost__n {
-  background: linear-gradient(160deg, var(--ch-ivory-0), var(--ch-ivory-200));
-  box-shadow:
-    inset 0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule-strong),
-    var(--ch-elevation-raised);
-}
-.ch-rv .ch-rzcost button {
-  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
-}
-
-/* the hero and its figures */
-.ch-rv-hero {
-  position: relative;
-  background:
-    linear-gradient(160deg, #0f4430, #082b1c);
-  box-shadow:
-    inset 0 -3px 0 var(--ch-champagne-500),
-    var(--ch-elevation-card);
-}
-/* Solid ivory (premium plan M4, Round review): gradient-clipped type ran to banned near-white and lost legibility at night. */
-.ch-rv-hero__s b {
-  color: var(--ch-on-green-ink);
-}
-.ch-rv-figs {
-  background: linear-gradient(180deg, var(--ch-ivory-0), var(--ch-ivory-50));
-  box-shadow:
-    inset 0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule-strong),
-    var(--ch-elevation-card);
-}
-.ch-rv-figs > div + div {
-  border-left-color: rgb(176 149 96 / 0.35);
-}
-.ch-rv-figs dd {
-  font-weight: 600;
-  color: var(--ch-forest-800);
-}
-.ch-rv-figs dd + dd {
-  font-weight: 400;
-  color: var(--ch-text-tertiary);
 }
 
 /* Micro motion on the round review. Every duration is a token, so Animations off and reduced motion make each of these instant; a
@@ -4757,38 +4693,36 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
     font-size: 17px;
     transition: color var(--ch-dur-quick) var(--ch-ease-out);
   }
-  /* Out, In and Tot: a small hung board, the review's scorecard in miniature. The totals hang on ivory plates; the total is gilt. */
+  /* Out, In and Tot: plain figures in the row, the total in a heavier weight. No board and no plates behind the scores
+     (#2917; DESIGN_LANGUAGE §10, "a gradient behind text inside a card"). */
   .ch-rd[data-canopy] .ch-rd-sc__grid {
     gap: 4px;
-    padding: 4px;
+    padding: 0;
     overflow: visible;
-    border-radius: var(--ch-radius-md);
-    background: linear-gradient(180deg, #0f4a2f, #082b1c);
-    box-shadow:
-      0 0 0 1px var(--ch-green-900),
-      var(--ch-elevation-card);
-    transition: box-shadow var(--ch-dur-quick) var(--ch-ease-out);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
   }
   .ch-rd[data-canopy] .ch-rd-sc__grid > span {
     height: 42px;
-    border-radius: var(--ch-radius-sm);
-    background: linear-gradient(180deg, var(--ch-ivory-0), var(--ch-ivory-100));
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-border-subtle);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
   }
   .ch-rd[data-canopy] .ch-rd-sc__grid > span + span {
     border-left: 0;
   }
-  /* Flat champagne on tokens (premium plan G3c): the gradient added nothing and the inks were literal. */
   .ch-rd[data-canopy] .ch-rd-sc__grid .is-tot {
-    background: var(--ch-champagne-100);
+    background: none;
     color: var(--ch-text-primary);
   }
-  .ch-rd[data-canopy] .ch-rd-sc__grid .is-tot em {
-    color: var(--ch-text-secondary);
-  }
   .ch-rd[data-canopy] .ch-rd-sc__grid b {
-    font-size: 17px;
-    font-variation-settings: 'wdth' 88;
+    font: var(--ch-type-figure);
+    font-variant-numeric: tabular-nums;
+    color: var(--ch-text-primary);
+  }
+  .ch-rd[data-canopy] .ch-rd-sc__grid .is-tot b {
+    font-weight: var(--ch-fw-700);
   }
   .ch-rd[data-canopy] .ch-rd-meter__t {
     height: 6px;
@@ -4823,11 +4757,6 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   @media (hover: hover) {
     .ch-rd[data-canopy] a.ch-rd-sc:hover .ch-rd-sc__c > b {
       color: var(--ch-green-700);
-    }
-    .ch-rd[data-canopy] a.ch-rd-sc:hover .ch-rd-sc__grid {
-      box-shadow:
-        0 0 0 1px var(--ch-green-900),
-        var(--ch-elevation-card);
     }
   }
 }
@@ -6576,8 +6505,6 @@ button.ch-hip__row:focus-visible,
   .ch-rd .ch-rd-rib__tip,
   .ch-rd.is-phone .ch-rd-rib__tip,
   .ch-rd[data-canopy] .ch-rd-strip,
-  .ch-rd[data-canopy] .ch-rd-sc__grid,
-  .ch-rd[data-canopy] a.ch-rd-sc .ch-rd-sc__grid,
   .ch-rcard,
   .ch-rcard-share__pic img,
   .ch-rcard-share__hold,

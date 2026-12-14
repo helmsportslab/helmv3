@@ -1,14 +1,21 @@
 name: 🐞 Bug report
-description: Something behaves incorrectly or regressed.
-labels: ["bug"]
+description: Something behaves incorrectly, shows wrong data, or regressed. For how Clubhouse looks, use "Clubhouse UI/UX problem".
+labels: ["bug", "kind:bug", "agent:needs-triage"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Read the [issue standard](https://github.com/njrini99-code/helmv3/blob/main/docs/operations/ISSUE_STANDARD.md). One problem per issue.
+        The repository is public: no real player data, passwords or tokens in text or pictures.
+
   - type: dropdown
     id: area
     attributes:
       label: Area
       description: Which surface does this affect?
       options:
-        - golf
+        - golf (Clubhouse)
+        - golf (other)
         - baseball
         - coachhelm
         - dashboard
@@ -21,19 +28,16 @@ body:
         - other
     validations:
       required: true
-  - type: textarea
-    id: what-happened
+
+  - type: input
+    id: where
     attributes:
-      label: What happened
-      description: Actual behavior, including any error text or screenshots.
+      label: Where
+      description: Route, role, viewport and environment. For Clubhouse add the preview fixture that reproduces it.
+      placeholder: /golf/dashboard/stats · coach · desk 1440 · prod (or /clubhouse-preview/stats)
     validations:
       required: true
-  - type: textarea
-    id: expected
-    attributes:
-      label: Expected behavior
-    validations:
-      required: true
+
   - type: textarea
     id: repro
     attributes:
@@ -44,13 +48,60 @@ body:
         3. See …
     validations:
       required: true
-  - type: input
-    id: environment
+
+  - type: textarea
+    id: what-happened
     attributes:
-      label: Environment
-      placeholder: prod / preview / local · web / iOS · account or team
-  - type: checkboxes
+      label: Actual
+      description: What happens, with exact error text, figures and on-screen words.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What should happen, and why.
+    validations:
+      required: true
+
+  - type: upload
+    id: screenshots
+    attributes:
+      label: Screenshots or recording
+      description: Required for anything a person can see. Crop and outline the problem; caption with where, size and commit.
+    validations:
+      required: false
+
+  - type: textarea
+    id: code
+    attributes:
+      label: Code location and cause
+      description: path:line and a permalink pinned to a commit SHA, if known.
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and how to verify
+      placeholder: |
+        - [ ] …
+        - [ ] Test that fails today and passes after: …
+
+  - type: dropdown
     id: severity
+    attributes:
+      label: Severity
+      description: "p0 production/security/data loss · p1 major breakage or misleading data · p2 meaningful, not urgent · p3 polish"
+      options:
+        - p0
+        - p1
+        - p2
+        - p3
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: severity-hints
     attributes:
       label: Severity hints
       options:

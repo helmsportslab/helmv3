@@ -1110,29 +1110,19 @@
     font-weight: 600;
     color: var(--ch-on-fill-100);
   }
-  .ch-hm-none {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    text-align: center;
+  /* Up next with nothing in it: the shared EmptyState (ui/States, issue 2908) in the green card's own ink. */
+  .ch-hm-next .ch-es__copy {
+    padding: 4px 0 0;
   }
-  .ch-hm-none__ic {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border: 1px dashed rgb(159 224 182 / 0.35);
-    border-radius: var(--ch-radius-lg);
-    background: rgb(255 255 255 / 0.06);
+  .ch-hm-next .ch-es__glyph {
+    background: color-mix(in srgb, var(--ch-feature-ink) 8%, transparent);
     color: var(--ch-hero-mint);
   }
-  .ch-hm-none h2 {
-    font-size: calc(20 * var(--ch-type-k));
+  .ch-hm-next .ch-es__title {
+    color: var(--ch-feature-ink);
   }
-  .ch-hm-hero .ch-hm-none h2 {
-    margin: 2px 0 4px;
+  .ch-hm-next .ch-es__body {
+    color: var(--ch-on-green-3);
   }
   .ch-hm-body {
     display: flex;
@@ -2790,19 +2780,6 @@
   .ch-hm-next__rsvp b {
     color:var(--ch-ink-900);
   }
-  .ch-hm-none__ic {
-    color:var(--ch-green-600);
-    background:rgb(110 98 62/.04);
-    box-shadow:none;
-    border:1px dashed rgb(110 98 62/.3);
-    border-radius: var(--ch-radius-md);
-  }
-  .ch-hm-none h2 {
-    color:var(--ch-ink-900);
-  }
-  .ch-hm-none p {
-    color:var(--ch-text-tertiary);
-  }
   .ch-hm-body {
     gap:28px;
     padding:22px var(--ch-page-x-phone) 28px;
@@ -2974,17 +2951,6 @@
   }
   .ch-hm-next__rsvp b {
     color:#F4F1E8;
-  }
-  .ch-hm-none__ic {
-    color:#C9B27A;
-    background:rgb(255 255 255/.05);
-    border-color:rgb(201 178 122/.35);
-  }
-  .ch-hm-none h2 {
-    color:#F4F1E8;
-  }
-  .ch-hm-none p {
-    color:rgb(244 241 232/.7);
   }
   .ch-hm-body {
     gap: 32px;

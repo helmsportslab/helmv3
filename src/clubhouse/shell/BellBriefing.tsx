@@ -3,7 +3,7 @@
 import { ArrowRight, BellOff, Check, Clock } from 'lucide-react';
 import { isUnread, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { Icon } from '../ui/Icon';
-import { InlineNotice } from '../ui/Notices';
+import { EMPTY_COPY, InlineNotice } from '../ui/Notices';
 import { EmptyState, Skeleton } from '../ui/States';
 import { ListPresence, PresenceRow } from '../ui/ListPresence';
 import { SwipeRow } from '../ui/SwipeRow';
@@ -12,6 +12,7 @@ import { CH_NOTIFICATION_KIND } from './notification-kind';
 import { BellHeldRow } from './BellHeldRow';
 import { KIND_WORDS, briefingKicker, briefingLine, buttonWordFor, kindCounts } from './bell-briefing';
 import { headlineFor, metaLine, previewFor, senderFor } from './bell-preview';
+import { BellViewSwitch } from './BellViewSwitch';
 import { ago, notificationKey } from './notification-stacks';
 import { otherTeamOf } from './notification-team';
 
@@ -32,6 +33,7 @@ export function BellBriefing({
   onGoThrough,
   onOpen,
   onRead,
+  glass = false,
 }: {
   items: readonly UnifiedNotificationItem[] | null;
   failed: boolean;
@@ -44,6 +46,8 @@ export function BellBriefing({
   onGoThrough: () => void;
   onOpen: (item: UnifiedNotificationItem) => void;
   onRead: (item: UnifiedNotificationItem) => void;
+  /** The desktop glass Bell (top bar part D): its head carries the One at a time / All switch. */
+  glass?: boolean;
 }) {
   const all = items ?? [];
   const allUnread = all.filter(isUnread);
@@ -56,12 +60,18 @@ export function BellBriefing({
 
   return (
     <div className="ch-bb">
-      <header className="ch-bb__head">
+      <header className={glass ? 'ch-bb__head ch-gl-bhead' : 'ch-bb__head'}>
         <h2>Notifications</h2>
         {!failed && allUnread.length + olderUnread > 0 && (
           <button data-ctl="CTL-P001-064" type="button" className="ch-bb__link" disabled={markAllPending} onClick={onMarkAll}>
             Mark all read
           </button>
+        )}
+        {glass && (
+          <>
+            <span className="ch-gl-bhead__sp" />
+            <BellViewSwitch view="list" canFocus={waiting.length > 0} onPick={(v) => v === 'focus' && onGoThrough()} />
+          </>
         )}
       </header>
       <BellHeldRow />
@@ -88,7 +98,7 @@ export function BellBriefing({
         </div>
       ) : all.length === 0 ? (
         <div className="ch-bb__plate">
-          <EmptyState kind="first-run" icon={BellOff} code="CH-1302" title="You’re all caught up" body="Messages, events, reminders and CoachHelm updates show up here." />
+          <EmptyState kind="first-run" icon={BellOff} code="CH-1302" title={EMPTY_COPY.feedEmpty} body="Messages, events, reminders and CoachHelm updates show up here." />
         </div>
       ) : (
         <>
@@ -134,7 +144,7 @@ export function BellBriefing({
               <span className="ch-bb__mk">
                 <Icon icon={Check} size={28} />
               </span>
-              <h3>You’re all caught up</h3>
+              <h3>{EMPTY_COPY.feedEmpty}</h3>
               <p>{read.length ? 'Earlier items are below.' : 'Nothing new.'}</p>
             </div>
           )}

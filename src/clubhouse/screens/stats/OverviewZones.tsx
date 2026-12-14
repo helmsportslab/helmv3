@@ -145,7 +145,6 @@ export function OverviewZones({ data, coach, ribbon, onOpenLeg }: { data: ChPlay
         </p>
       )}
       <Zone
-        n={1}
         title="Strokes gained"
         def={
           <>
@@ -207,8 +206,6 @@ export function OverviewZones({ data, coach, ribbon, onOpenLeg }: { data: ChPlay
       </Zone>
 
       <Zone
-        n={2}
-        alt
         title="Scoring"
         def={
           <>
@@ -253,7 +250,6 @@ export function OverviewZones({ data, coach, ribbon, onOpenLeg }: { data: ChPlay
       </Zone>
 
       <Zone
-        n={3}
         title="Off the tee"
         def={
           <>
@@ -338,8 +334,6 @@ export function OverviewZones({ data, coach, ribbon, onOpenLeg }: { data: ChPlay
       </Zone>
 
       <Zone
-        n={4}
-        alt
         title="Approach"
         def={
           <>
@@ -407,7 +401,6 @@ export function OverviewZones({ data, coach, ribbon, onOpenLeg }: { data: ChPlay
       </Zone>
 
       <Zone
-        n={5}
         title="Short game"
         def={
           <>
@@ -490,8 +483,6 @@ export function OverviewZones({ data, coach, ribbon, onOpenLeg }: { data: ChPlay
       </Zone>
 
       <Zone
-        n={6}
-        alt
         title="Putting"
         def={
           <>
@@ -530,7 +521,6 @@ export function OverviewZones({ data, coach, ribbon, onOpenLeg }: { data: ChPlay
       </Zone>
 
       <Zone
-        n={7}
         title="The last rounds"
         def={
           <>

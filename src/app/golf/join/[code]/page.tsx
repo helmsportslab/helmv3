@@ -7,6 +7,7 @@ import { isRefreshDiscardedError, isTransientAuthError } from '@/lib/auth/resili
 import { redirect } from 'next/navigation';
 import { resolveGolfCoachEntry } from '@/lib/golf/coach-entry-path';
 import { cleanCode } from '@/clubhouse/screens/onboard/logic';
+import { currentSeasonLabel } from '@/clubhouse/data/season';
 
 function safeDecode(s: string): string {
   try {
@@ -178,7 +179,9 @@ export default async function GolfJoinTeamPage({ params }: PageProps) {
       team={{
         id: team.id,
         name: team.name,
-        season: team.season,
+        // #2865: the season every tab shows, computed from 1 August; never the free-text column a coach typed once. The team's zone is
+        // not read here, so it turns on the product default zone, at most hours apart on 1 August.
+        season: currentSeasonLabel(),
         organization: organization
           ? { name: organization.name, city: organization.location_city, state: organization.location_state, logoUrl: organization.logo_url }
           : undefined,

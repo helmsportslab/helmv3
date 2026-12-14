@@ -781,6 +781,7 @@ export function AgendaView({
   viewerId,
   movedAway,
   onOpenAt,
+  nothingAhead,
   countReplies = false,
 }: {
   events: ChCalEvent[];
@@ -797,14 +798,19 @@ export function AgendaView({
   movedAway?: ChMovedAway[];
   /** Opens an event on a given day (a moved-away row opens it on its new day); absent, a plain select. */
   onOpenAt?: (id: string, date: string) => void;
+  /** #2854: the card drawn when every day in the range is past (CH-6301), so the list never opens on a lone button. */
+  nothingAhead?: ReactNode;
 }) {
   const clock = useChClock();
   const rowMark = useRowMark();
   const read = useMarkReader();
   const away = (movedAway ?? []).filter((m) => !read(m.changeId).got);
-  const [early, setEarly] = useState(false);
   const days = [...new Set([...events.map((e) => e.date), ...away.map((m) => m.fromDate)])].sort();
   const past = days.filter((d) => d < now.date);
+  // #2854: with nothing on or after today the earlier days open on their own under the card, in date order as every agenda
+  // reads, instead of the list being one "Show N earlier days" button.
+  const allPast = past.length > 0 && past.length === days.length;
+  const [early, setEarly] = useState(allPast);
   const list = early ? days : days.filter((d) => d >= now.date);
   const tomorrow = addDays(now.date, 1);
   const label = (d: string) => (d === now.date ? 'Today' : d === tomorrow ? 'Tomorrow' : `${dowOf(d)} ${dayNum(d)}`);
@@ -812,6 +818,7 @@ export function AgendaView({
 
   return (
     <div className="ch-ag">
+      {allPast && nothingAhead}
       {past.length > 0 && (
         <div>
           <Button data-ctl="CTL-P006-158" size="sm" variant="ghost" leftIcon={early ? ChevronUp : ChevronDown} onClick={() => setEarly(!early)}>

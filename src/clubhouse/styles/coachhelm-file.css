@@ -264,13 +264,6 @@
 .ch-hf .feat .sk i { background: color-mix(in srgb, var(--ch-feature-ink) 10%, transparent); }
 /* The week's skeleton after the route's own in the same place (YourWeekSkeleton chained): its lines are up already. */
 .ch-hf[data-skel='chained'] .sk i { animation: none; }
-.ch-hf .empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px 24px 24px; text-align: center; }
-.ch-hf .card__h + .empty { padding-top: 6px; }
-.ch-hf .empty__ic { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: 50%; background: color-mix(in srgb, var(--ch-hf-a-accent) 11%, transparent); color: var(--ch-hf-a-accent); }
-.ch-hf .empty__ic.warn { background: color-mix(in srgb, var(--ch-hf-a-loss) 12%, transparent); color: var(--ch-hf-a-loss); }
-.ch-hf .empty__ic svg { width: 22px; height: 22px; }
-.ch-hf .empty b { font: var(--ch-type-headline); letter-spacing: var(--ch-track-16); }
-.ch-hf .empty p { margin: 0; max-width: 34ch; font: var(--ch-type-detail); font-weight: var(--ch-fw-400);  color: var(--ch-hf-a-ink-2); }
 .ch-hf .prog { display: flex; align-items: center; gap: 6px; }
 .ch-hf .prog i { width: 28px; height: 6px; border-radius: var(--ch-radius-full); background: color-mix(in srgb, var(--ch-feature-ink) 38%, transparent); }
 .ch-hf .prog i.on { background: var(--ch-hf-a-feat-gain); }
@@ -334,9 +327,8 @@
   --ch-file-shadow-7: none;
 }
 .ch-hf.is-phone .dmain { display: block; }
-.ch-hf .empty .ch-btn {
-  margin-top: 8px;
-}
+/* The failed file (FileFailed): the shared notice (ui/Notices, issue 2908), inset as the card's own rows are. */
+.ch-hf .card > .ch-notice { padding: 20px; }
 .ch-hf .feat .ch-btn--ghost {
   color: var(--ch-on-green-ink);
   background: color-mix(in srgb, var(--ch-feature-ink) 10%, transparent);

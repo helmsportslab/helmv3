@@ -48,10 +48,10 @@ describe('W19 B · one anatomy for a page empty', () => {
   });
 
   it('a first run keeps the glyph it is given, and a page with none takes its layout’s; a section with none has none', () => {
-    const given = render(<EmptyState size="page" code="CH-2" shape="people" icon={Users} title="No players yet" />).container;
+    const given = render(<EmptyState size="page" next="none" code="CH-2" shape="people" icon={Users} title="No players yet" />).container;
     expect(given.querySelector('.ch-es__glyph svg')!.classList.toString()).toContain('lucide-users');
     cleanup();
-    const layout = render(<EmptyState size="page" code="CH-3" shape="week" title="No practice on the calendar" />).container;
+    const layout = render(<EmptyState size="page" next="none" code="CH-3" shape="week" title="No practice on the calendar" />).container;
     expect(layout.querySelector('.ch-es__glyph svg')!.classList.toString()).toContain('lucide-calendar-days');
     cleanup();
     const section = render(<EmptyState code="CH-4" shape="rows" title="No announcements yet" />).container;
@@ -62,13 +62,13 @@ describe('W19 B · one anatomy for a page empty', () => {
   });
 
   it('the shape stays hidden (owner, 4 Nov): nothing ghosted under the card', () => {
-    const { container } = render(<EmptyState size="page" code="CH-6" shape="rows" title="Nothing posted yet" />);
+    const { container } = render(<EmptyState size="page" next="none" code="CH-6" shape="rows" title="Nothing posted yet" />);
     expect(container.querySelector('.ch-es--shaped > .ch-es-shape')).not.toBeNull();
     expect(rule(ui, '.ch-root[data-ui] .ch-es--shaped > .ch-es-shape')).toContain('display: none');
   });
 
   it('progress on a page reads as segments and words', () => {
-    const { container } = render(<EmptyState size="page" code="CH-7" title="Your first rounds" progress={{ done: 1, total: 3, label: 'rounds posted' }} />);
+    const { container } = render(<EmptyState size="page" next="none" code="CH-7" title="Your first rounds" progress={{ done: 1, total: 3, label: 'rounds posted' }} />);
     expect(container.querySelectorAll('.ch-es__seg > i')).toHaveLength(3);
     expect(container.querySelectorAll('.ch-es__seg > i.is-done')).toHaveLength(1);
     expect(container.querySelector('.ch-es__prog')!.textContent).toBe('1 of 3 rounds posted');

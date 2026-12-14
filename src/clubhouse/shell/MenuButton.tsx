@@ -1,6 +1,7 @@
 'use client';
 
 import { SECTION_MENU_ID, useSectionMenu } from './section-menu-state';
+import { HelmGlyph } from '../ui/HelmGlyph';
 
 /**
  * The phone top bar's menu button (docs/clubhouse/section-menu/SPEC.md 5): three lines that become an X while the section
@@ -15,18 +16,25 @@ export function MenuButton({ 'data-ctl': ctl }: { 'data-ctl'?: string }) {
   return (
     <button data-ctl={ctl}
       type="button"
-      className="ch-menubtn"
+      // The top bar package's lead group (docs/clubhouse/top-bar SPEC 2): the lines and
+      // the brass Glyph in one capsule, one button, so the whole group opens the menu and is named once.
+      className="ch-menubtn ch-topbar__group ch-topbar__group--lead"
       aria-expanded={open}
       aria-controls={SECTION_MENU_ID}
       aria-label={open ? 'Close menu' : waiting ? 'Menu, something new' : 'Menu'}
       onClick={() => menu.toggle()}
     >
-      <span className="ch-menubtn__lines" aria-hidden="true">
-        <i />
-        <i />
-        <i />
+      <span className="ch-menubtn__slice">
+        <span className="ch-menubtn__lines" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        {waiting && !open && <span className="ch-menubtn__dot" aria-hidden="true" data-arrived="true" />}
       </span>
-      {waiting && !open && <span className="ch-menubtn__dot" aria-hidden="true" data-arrived="true" />}
+      <span className="ch-menubtn__slice ch-topbar__glyph" aria-hidden="true">
+        <HelmGlyph size={26} />
+      </span>
     </button>
   );
 }

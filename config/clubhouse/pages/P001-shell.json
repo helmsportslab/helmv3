@@ -92,20 +92,6 @@
       ]
     },
     {
-      "id": "ACT-P001-FILTER-BELL",
-      "label": "Filter the bell by kind",
-      "component": "src/clubhouse/shell/Bell.tsx#filterMenu",
-      "handler": "setFilter",
-      "service": null,
-      "data": [],
-      "bridge": {
-        "empty": 10403
-      },
-      "tests": [
-        "src/clubhouse/__tests__/shell.test.tsx"
-      ]
-    },
-    {
       "id": "ACT-P001-OPEN-NOTIFICATION",
       "label": "Open a notification",
       "component": "src/clubhouse/shell/Bell.tsx#openItem",

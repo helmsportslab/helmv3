@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
-import { hapticScrub } from './haptics';
+import { haptic, hapticScrub } from './haptics';
 
 /**
  * One interaction for every stats chart (decisions Q2, Q12, Q13): the pointer over a mark, or an arrow key, reads it in the
@@ -132,7 +132,11 @@ export function useChartPin(count: number, axis: 'x' | 'y' = 'y', inset: [number
         }
         const i = indexAt(e);
         if (i >= 0) {
-          if (i !== d.at) hapticScrub('step');
+          // Each mark crossed is a detent; on a line over time the latest mark (the "today" end) snaps (`snap`).
+          if (i !== d.at) {
+            if (axis === 'x' && i === count - 1) haptic('snap');
+            else hapticScrub('step');
+          }
           d.at = i;
           setHover(i);
         }

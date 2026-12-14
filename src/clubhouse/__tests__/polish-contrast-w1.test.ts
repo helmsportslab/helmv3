@@ -65,8 +65,9 @@ describe('polish W1 token pairs', () => {
     for (const th of themes) expect(ratio(t('ch-chart-gain', th), t('ch-bg-surface', th)), th).toBeGreaterThanOrEqual(3);
   });
 
-  it('L-025: Round Review figures take the night gradient', () => {
-    expect(css('rounds.css')).toMatch(/html\[data-fw-theme='dark'\]\) \.ch-rv \.ch-rzpair b \{[^}]*var\(--ch-green-700\)/);
+  it('L-025: Round Review figures read at night: solid primary ink, no gradient fill to vanish (#2923 replaced the night gradient)', () => {
+    expect(css('rounds.css')).toMatch(/\n\.ch-rv \.ch-rzpair b \{[^}]*color: var\(--ch-text-primary\)/);
+    expect(css('rounds.css')).not.toMatch(/\.ch-rzpair b \{[^}]*gradient/);
   });
 
   it('L-052: two scrim levels, the deep one never lighter than the base, and no overlay hard-codes its own dim', () => {

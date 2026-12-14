@@ -55,7 +55,7 @@ export function useInboxApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'pins' | '
           mark(id, false);
           return true;
         }
-        const ok = await attempt('markRead', { failed: "Couldn’t mark the conversation read", hint: 'It still shows as unread. Try again in a moment.', code: 'CH-7026' }, async () => {
+        const ok = await attempt('markRead', { failed: "Couldn’t mark the conversation read", hint: 'It still shows as unread. Try again.', code: 'CH-7026' }, async () => {
           const r: unknown = await markGolfMessagesAsRead(id);
           if ((r as { success?: boolean } | null)?.success !== true) throw new Error('Mark read was not saved');
           mark(id, false);
@@ -89,7 +89,7 @@ export function useInboxApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'pins' | '
         return { url: null, noContent: !!res.noContent };
       },
       acknowledge: (id) =>
-        attempt('acknowledge', { failed: "Couldn’t send your acknowledgement", hint: 'Try again in a moment.', code: 'CH-7012' }, async () => {
+        attempt('acknowledge', { failed: "Couldn’t send your acknowledgement", hint: 'Try again.', code: 'CH-7012' }, async () => {
           const r = await acknowledgeAnnouncement(id);
           if (!r.success) throw new Error(r.error || 'acknowledge failed');
           haptic('success');
@@ -97,7 +97,7 @@ export function useInboxApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'pins' | '
           await loadAnns();
         }),
       completeTask: (_announcementId, taskId) =>
-        attempt('completeTask', { failed: "Couldn’t mark the task done", hint: 'Try again in a moment.', code: 'CH-7013' }, async () => {
+        attempt('completeTask', { failed: "Couldn’t mark the task done", hint: 'Try again.', code: 'CH-7013' }, async () => {
           const r = await completeAnnouncementTask(taskId);
           if (!r.success) throw new Error(r.error || 'task update failed');
           haptic('success');

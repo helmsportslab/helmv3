@@ -214,7 +214,8 @@ export function SignInForm({
   const fail = (f: SignInFailure) => {
     glide.capture();
     // CH-15703 a warning-toned refusal, CH-15704 a danger-toned one (failureFor picks the tone); CH-15802 it is read out.
-    haptic(f.haptic);
+    // A refusal of the form itself (empty fields) is silent: its notice and the focused field say it (Article XX).
+    if (f.haptic) haptic(f.haptic);
     setFailure(f);
     setErrorNonce((n) => n + 1);
   };
@@ -227,7 +228,7 @@ export function SignInForm({
     // `login_attempts` would accrue a failure under a blank email, a bucket shared by everyone who hits this.
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
-      fail({ message: EMPTY_FIELDS_MESSAGE, tone: 'danger', haptic: 'warning', field: !trimmedEmail ? 'email' : 'password', code: 'CH-15101' });
+      fail({ message: EMPTY_FIELDS_MESSAGE, tone: 'danger', haptic: null, field: !trimmedEmail ? 'email' : 'password', code: 'CH-15101' });
       return;
     }
     // CH-15004 without a round trip: the device says it has no connection, so the attempt cannot reach the server. Sign in
@@ -241,8 +242,8 @@ export function SignInForm({
     setBusy(true);
     // The last refusal stays (stepped back) until this attempt answers: clearing it here pulled the button up under the
     // pointer, and the next refusal pushed it straight back down (CH-15608).
-    // CH-15701: Sign in is tapped.
-    haptic('press');
+    // CH-15701: Sign in is tapped, silently: the attempt's answer is the one haptic (CH-15702 success, CH-15704 error), so
+    // a press here would be a second for the same moment (haptics v2, one haptic per moment).
 
     try {
       const storedRef = sessionStorage.getItem('golf_login_ref') ?? undefined;

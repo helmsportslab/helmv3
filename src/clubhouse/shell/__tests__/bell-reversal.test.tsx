@@ -128,7 +128,10 @@ describe('no standing layers (F6)', () => {
     expect(decls('.ch-bst-veil:not([data-rest])', 'will-change')).toEqual(['transform']);
   });
 
-  it('the desktop popover’s list holds its own overscroll', () => {
-    expect(decls('.ch-bellp__body', 'overscroll-behavior')).toEqual(['contain']);
+  it('the Bell’s list holds its own overscroll, in the phone sheet and the desktop glass panel alike', () => {
+    const bell = postcss.parse(readFileSync(join(process.cwd(), 'src/clubhouse/styles/bell-focus.css'), 'utf8'));
+    const got: string[] = [];
+    bell.walkRules('.ch-bs__view--scroll', (r) => r.walkDecls('overscroll-behavior', (d) => void got.push(d.value)));
+    expect(got).toEqual(['contain']);
   });
 });

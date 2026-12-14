@@ -230,7 +230,7 @@ export function TourFailed({ view, phone, id, eyebrow, title, className }: { vie
   return (
     <TourMain view={view} phone={phone} labelledBy={id} className={className}>
       <TourHead id={id} phone={phone} eyebrow={eyebrow} title={title} />
-      <EmptyState size="page" tone="danger" code="CH-16201" title="Tournaments didn’t load" body="Nothing is lost. Your events and scores are still saved; try again in a moment." />
+      <EmptyState size="page" tone="danger" code="CH-16201" title="Tournaments didn’t load" body="Nothing is lost. Your events and scores are still saved; try again." />
     </TourMain>
   );
 }

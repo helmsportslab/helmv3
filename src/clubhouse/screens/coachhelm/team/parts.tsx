@@ -1,6 +1,6 @@
 'use client';
 
-import { TriangleAlert } from 'lucide-react';
+import { ChevronRight, TriangleAlert } from 'lucide-react';
 import { createContext, useContext, type ReactNode } from 'react';
 import { Avatar } from '../../../ui/Avatar';
 import { Button } from '../../../ui/Button';
@@ -32,11 +32,7 @@ export function readTitle(player: Pick<ChTeamPlayer, 'first' | 'name'>, title: s
 }
 
 export function Chevron() {
-  return (
-    <svg className="chev" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true">
-      <path d="M1.5 1.5 6.5 7l-5 5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <Icon icon={ChevronRight} size={16} className="chev" />;
 }
 
 /** One read row, on a spot or on Course: size chip only with an estimate; the read's own sample; sureness in the app's words (AC-SPOT-07, 12, 13). */
