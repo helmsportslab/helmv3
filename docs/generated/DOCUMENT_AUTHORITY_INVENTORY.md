@@ -2597,6 +2597,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-13-first-run.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-13-haptics-v2.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P015-auth/changes/2026-12-14-no-signup-in-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/DESIGN.md` | current | - | - | - | - |

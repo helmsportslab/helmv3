@@ -2496,9 +2496,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/auth/CoachPending.tsx`
 
-- CTL-P015-001 86 `Link` "Sign up with your team code" (link, href)
-- CTL-P015-002 141 `GateKey` "Check again (ledger)" (onClick) CH-15961
-- CTL-P015-003 143 `button` "{Signing out…|Sign out}" (button, onClick)
+- CTL-P015-001 87 `Link` "Sign up with your team code" (link, href)
+- CTL-P015-002 142 `GateKey` "Check again (ledger)" (onClick) CH-15961
+- CTL-P015-003 144 `button` "{Signing out…|Sign out}" (button, onClick)
 
 ### `src/clubhouse/screens/auth/DemoEntry.tsx`
 
@@ -2553,10 +2553,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P015-026 87 `a` "Skip to sign in" (link, href) CH-15801
 - CTL-P015-027 123 `Link` "Back to home" (link, href) CH-15905
-- CTL-P015-093 179 `Link` "Have a team code?" (link, href)
-- CTL-P015-028 184 `Link` "Create an account" (link, href)
-- CTL-P015-029 188 `Link` "Privacy" (link, href)
-- CTL-P015-030 190 `Link` "Terms" (link, href)
+- CTL-P015-093 181 `Link` "Have a team code?" (link, href)
+- CTL-P015-028 187 `Link` "Create an account" (link, href)
+- CTL-P015-029 191 `Link` "Privacy" (link, href)
+- CTL-P015-030 193 `Link` "Terms" (link, href)
 
 ### `src/clubhouse/screens/auth/SignInForm.tsx`
 
