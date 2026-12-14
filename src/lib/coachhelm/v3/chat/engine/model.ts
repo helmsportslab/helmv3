@@ -55,6 +55,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { transformJSONSchema } from '@anthropic-ai/sdk/lib/transform-json-schema';
 import { z } from 'zod';
 import { MODEL_FOR_TASK, PLAYER_CHAT_MODEL } from '@/lib/coachhelm/v3/llm/types';
+import { carriesTurnEffort, TURN_EFFORT_BETA, withoutTurnEffort } from './effort';
 import type { ChatSurface, ChatTool } from './tool';
 
 export type ModelMessage = Anthropic.Beta.BetaMessageParam;
@@ -152,6 +153,14 @@ export interface ChatFeatures {
    * API appends what it finds; the prefix is untouched). Off: every tool is loaded, as before.
    */
   toolSearch: boolean;
+  /**
+   * Deeper thinking for a "why" question (`engine/effort.ts`): the turn carries the profile's `whyEffort` as a per-message
+   * effort (beta `mid-conversation-output-config-2026-07-01`) on its system message, and the turn after it a message back to
+   * the profile's own level. A look-up carries nothing. ON for a coach (Sonnet 5.5, `medium` raised to `high`). OFF for a
+   * player: Claude Haiku 5.5 takes per-message effort (the claude-api skill's availability table lists it, thinking on), but
+   * the player's level is already `high` and a profile never goes above `high`, so there is nothing to raise it to.
+   */
+  turnEffort: boolean;
 }
 
 export type ChatModelId = 'claude-sonnet-5-5' | 'claude-haiku-5-5';
@@ -164,6 +173,8 @@ export interface ModelProfile {
   ledgerId: string;
   /** `output_config.effort`, sent on every request. Never `xhigh` or `max`. */
   effort: 'low' | 'medium' | 'high';
+  /** The level a "why" question's turn runs at, by per-message effort, when `features.turnEffort` is on. Never `xhigh` or `max`. */
+  whyEffort: 'low' | 'medium' | 'high';
   /** What a coach surface's requests are sent with on this model. A player's are the same without the model's code. */
   features: ChatFeatures;
 }
@@ -183,13 +194,15 @@ export const MODEL_PROFILES: Record<ChatModelId, ModelProfile> = {
     modelId: 'claude-sonnet-5-5',
     ledgerId: MODEL_FOR_TASK.coach_chat,
     effort: 'medium',
-    features: { dropStaleThinking: true, strictTools: STRICT_TOOLS.size > 0, citations: true, compaction: true, taskBudgetTokens: null, progressNotes: true, programmaticReads: true, refusalFallback: true, suggestions: true, toolSearch: true },
+    whyEffort: 'high',
+    features: { dropStaleThinking: true, strictTools: STRICT_TOOLS.size > 0, citations: true, compaction: true, taskBudgetTokens: null, progressNotes: true, programmaticReads: true, refusalFallback: true, suggestions: true, toolSearch: true, turnEffort: true },
   },
   'claude-haiku-5-5': {
     modelId: 'claude-haiku-5-5',
     ledgerId: PLAYER_CHAT_MODEL,
     effort: 'high',
-    features: { dropStaleThinking: true, strictTools: STRICT_TOOLS.size > 0, citations: true, compaction: true, taskBudgetTokens: null, progressNotes: false, programmaticReads: true, refusalFallback: false, suggestions: true, toolSearch: true },
+    whyEffort: 'high',
+    features: { dropStaleThinking: true, strictTools: STRICT_TOOLS.size > 0, citations: true, compaction: true, taskBudgetTokens: null, progressNotes: false, programmaticReads: true, refusalFallback: false, suggestions: true, toolSearch: true, turnEffort: false },
   },
 };
 
@@ -213,7 +226,7 @@ export function profileFor(surface: ChatSurface = 'ask', override: ChatModelId |
   if (!profile) {
     const base = MODEL_PROFILES[model];
     // A player's read-only Ask, on whichever model: the same request without the model's code, no suggestions after it, and nothing deferred to search for.
-    profile = surface === 'player' ? { ...base, features: { ...base.features, programmaticReads: false, suggestions: false, toolSearch: false } } : base;
+    profile = surface === 'player' ? { ...base, features: { ...base.features, programmaticReads: false, suggestions: false, toolSearch: false, turnEffort: false } } : base;
     profiles.set(key, profile);
   }
   return profile;
@@ -229,12 +242,16 @@ export const chatFeatures = (surface: ChatSurface = 'ask'): ChatFeatures => prof
  * The optional request features, as the API accepts or rejects them together, in the order they are given up when a
  * rejected request does not say which one it objects to: what is newest and costs the coach least to lose comes
  * first; the thinking-binding control comes last, because without it a stored conversation whose prompt has since
- * changed is a 400 instead of a dropped block.
+ * changed is a 400 instead of a dropped block. Without `turn_effort` a why question runs at the profile's own level, as every
+ * turn did before; the API names it when it refuses it, and a request that does not carry one never gives it up (`loop.ts`).
  */
-export const FEATURE_GROUPS = ['tool_search', 'progress_notes', 'refusal_fallback', 'task_budget', 'strict_tools', 'compaction', 'programmatic_reads', 'thinking_binding'] as const;
+export const FEATURE_GROUPS = ['tool_search', 'progress_notes', 'refusal_fallback', 'turn_effort', 'task_budget', 'strict_tools', 'compaction', 'programmatic_reads', 'thinking_binding'] as const;
 export type FeatureGroup = (typeof FEATURE_GROUPS)[number];
 
 const GROUPS: Record<FeatureGroup, { on: (f: ChatFeatures) => boolean; off: Partial<ChatFeatures>; named: RegExp }> = {
+  // The API's two answers to a per-message effort it will not take: "messages.N.output_config: Extra inputs are not permitted"
+  // (no beta, or Bedrock) and "output_config.effort requires a model that supports per-turn effort" (the model).
+  turn_effort: { on: (f) => f.turnEffort, off: { turnEffort: false }, named: /messages\.\d+\.output_config|per-turn effort|mid-conversation-output-config/i },
   // Given up first: without it every tool is simply loaded, which costs tokens, never an answer.
   tool_search: { on: (f) => f.toolSearch, off: { toolSearch: false }, named: /tool[-_ ]search|defer_loading|tool_reference/i },
   progress_notes: { on: (f) => f.progressNotes, off: { progressNotes: false }, named: /thinking-display-updates|display/i },
@@ -488,6 +505,9 @@ export function buildModelRequest(args: {
   if (f.taskBudgetTokens !== null) betas.push('task-budgets-2026-03-13');
   if (f.compaction) betas.push('compact-2026-01-12');
   if (f.refusalFallback) betas.push('server-side-fallback-2026-07-01');
+  // A why question's per-message effort, and every earlier turn's, stays in the messages; without the feature none is sent.
+  const messages = f.turnEffort ? [...args.messages] : withoutTurnEffort(args.messages);
+  if (f.turnEffort && carriesTurnEffort(messages)) betas.push(TURN_EFFORT_BETA);
   // The same bytes on every request of a turn: nothing here reads the step, the messages, the container or `answerOnly`.
   const tools: NonNullable<ModelRequest['tools']> = modelToolsFor(args.tools, f, args.strictAllowed);
   if (f.programmaticReads) tools.push({ type: CODE_EXECUTION, name: 'code_execution' });
@@ -500,7 +520,7 @@ export function buildModelRequest(args: {
     tools,
     // `auto`, never a forced tool: a forced call is a 400 on Sonnet 5.5 and skips thinking on Haiku 5.5. The prompt says when to use a tool.
     tool_choice: { type: args.answerOnly ? 'none' : 'auto' },
-    messages: [...args.messages],
+    messages,
     cache_control: { type: 'ephemeral' },
     thinking: {
       type: 'adaptive',

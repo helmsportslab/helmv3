@@ -150,6 +150,11 @@ export interface ChatTurnMeta {
   working_ms?: number;
   /** The model declined to answer and the words are the app's sentence. */
   declined?: true;
+  /**
+   * The API refused a per-message effort on this turn (`engine/effort.ts`): every later turn of the conversation is sent without
+   * one, so a refused request is paid once, not on every turn. The stored messages are not changed.
+   */
+  turn_effort_dropped?: true;
 }
 
 /**
@@ -214,7 +219,7 @@ export function suggestionsOf(parts: readonly ChatUIPart[]): ChatSuggestion[] {
 
 export function turnMetaOf(parts: readonly ChatUIPart[]): ChatTurnMeta | null {
   const data = parts.find((p) => p.type === TURN_META_PART)?.data as Partial<ChatTurnMeta> | undefined;
-  return data && typeof data.started_at === 'string' && typeof data.duration_ms === 'number' ? { started_at: data.started_at, duration_ms: data.duration_ms, reads: typeof data.reads === 'number' ? data.reads : 0, ...(typeof data.steps === 'number' ? { steps: data.steps } : {}), ...(typeof data.working_ms === 'number' ? { working_ms: data.working_ms } : {}), ...(data.declined ? { declined: true as const } : {}) } : null;
+  return data && typeof data.started_at === 'string' && typeof data.duration_ms === 'number' ? { started_at: data.started_at, duration_ms: data.duration_ms, reads: typeof data.reads === 'number' ? data.reads : 0, ...(typeof data.steps === 'number' ? { steps: data.steps } : {}), ...(typeof data.working_ms === 'number' ? { working_ms: data.working_ms } : {}), ...(data.declined ? { declined: true as const } : {}), ...(data.turn_effort_dropped ? { turn_effort_dropped: true as const } : {}) } : null;
 }
 
 export type ChatEvent =

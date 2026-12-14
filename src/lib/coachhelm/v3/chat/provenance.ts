@@ -255,6 +255,11 @@ export const ToolEnvelope = z.object({
   window_label: z.string().optional(),
   /** With `coverage: 'not_tracked'`: the closest figures the app does record, by the name a coach sees. Empty when nothing is close. */
   nearest: z.array(z.string()).optional(),
+  /**
+   * Set only by `get_verified_answer` (`verified-answers.ts`): this read is the saved answer to one of the questions coaches ask
+   * most. What was asked, the page the figures come from and the window, for the thread's "Verified" mark.
+   */
+  verified: z.object({ id: z.string().max(40), question: z.string().max(200), basis: z.string().max(80), window: z.string().max(80).nullable() }).optional(),
 });
 export type ToolEnvelope = z.infer<typeof ToolEnvelope>;
 

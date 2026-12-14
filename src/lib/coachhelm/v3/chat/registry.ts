@@ -44,6 +44,7 @@ import {
 import { strictInput } from './strict-input';
 import { taskTools } from './tasks';
 import { contextTaskTools } from './tasks/list';
+import { getVerifiedAnswer } from './verified-answers';
 
 export type { TaskProposal } from './tasks';
 
@@ -122,8 +123,8 @@ function coachTools(surface: Exclude<ChatSurface, 'player'>, who: ToolContext['w
   const drafts: ChatTool[] = quickChat ? [askPracticeBrief, draftPracticePlan, draftBoard] : [writeArtifact, askPracticeBrief, draftPracticePlan, draftMessage, draftPoll, draftBoard];
   // CONTEXT's tasks (`tasks/list.ts`, in its own fixed order) come next, so every earlier definition keeps its bytes. The reads
   // added for actions (11 Dec 2026: Messages back, and recruits for update_recruit_stage) are last, for the same reason. Loaded,
-  // like every read.
-  return [...reads, ...drafts, ...taskTools({ quickChat }), ...contextTaskTools(), getMessages, getRecruits];
+  // like every read. The verified answers (11 Dec 2026) come after them, last, for the same reason.
+  return [...reads, ...drafts, ...taskTools({ quickChat }), ...contextTaskTools(), getMessages, getRecruits, getVerifiedAnswer];
 }
 
 export const toolsFor: ToolsFor = (surface: ChatSurface, who: ToolContext['who']): ChatTool[] => {

@@ -168,8 +168,12 @@ export const READER_GUIDE: ReadonlyArray<{ reader: string; use: string; player?:
   { reader: 'query_team_data', use: 'rows from the tables listed below, only when no read above answers. It returns rows, so hand them to summarise_data for any count or average.' },
 ];
 
-/** Tools that are reads on the contract but are not ways to read the team's golf data; the map does not list them. */
-export const NOT_DATA_READERS: readonly string[] = ['summarise_data', 'show_visual', 'find_thread', 'find_in_app', 'save_note', 'remove_note', 'write_artifact', 'ask_practice_brief', 'draft_practice_plan', 'draft_message', 'draft_poll', 'draft_board'];
+/**
+ * Tools that are reads on the contract but are not ways to read the team's golf data; the map does not list them.
+ * `get_verified_answer` reads through the reads above, and only when the turn's note names it (`verified-answers.ts`): the map
+ * routes no question to it, so the map gains no line. Its definition is still loaded with the tools (about 200 tokens).
+ */
+export const NOT_DATA_READERS: readonly string[] = ['get_verified_answer', 'summarise_data', 'show_visual', 'find_thread', 'find_in_app', 'save_note', 'remove_note', 'write_artifact', 'ask_practice_brief', 'draft_practice_plan', 'draft_message', 'draft_poll', 'draft_board'];
 
 /** One line on each allowlisted table: what a row is and the caution that matters. A table added to the allowlist without a line here does not compile. */
 export const QUERY_TABLE_NOTES: Record<TeamQueryTable, string> = {

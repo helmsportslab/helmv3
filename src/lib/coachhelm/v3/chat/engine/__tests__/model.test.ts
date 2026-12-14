@@ -42,7 +42,7 @@ describe('the model each surface runs on', () => {
 
   it('one override puts every surface on one model, for the eval; a player still gets no code tool', () => {
     for (const surface of ['ask', 'quick_chat', 'practice_helper'] as const) expect(profileFor(surface, 'claude-haiku-5-5')).toBe(HAIKU);
-    expect(profileFor('player', 'claude-sonnet-5-5')).toMatchObject({ modelId: 'claude-sonnet-5-5', effort: 'medium', features: { ...SONNET.features, programmaticReads: false, suggestions: false, toolSearch: false } });
+    expect(profileFor('player', 'claude-sonnet-5-5')).toMatchObject({ modelId: 'claude-sonnet-5-5', effort: 'medium', features: { ...SONNET.features, programmaticReads: false, suggestions: false, toolSearch: false, turnEffort: false } });
     expect(profileFor('ask', 'claude-sonnet-5-5')).toBe(SONNET);
   });
 
@@ -57,7 +57,9 @@ describe('the model each surface runs on', () => {
     expect(sent.tool_choice).toEqual({ type: 'auto' });
     expect(request(undefined, { profile: SONNET, answerOnly: true }).tool_choice).toEqual({ type: 'none' });
     for (const rejected of ['temperature', 'top_p', 'top_k']) expect(sent).not.toHaveProperty(rejected);
-    expect(SONNET.features).toEqual({ dropStaleThinking: true, strictTools: false, citations: true, compaction: true, taskBudgetTokens: null, progressNotes: true, programmaticReads: true, refusalFallback: true, suggestions: true, toolSearch: true });
+    expect(SONNET.features).toEqual({ dropStaleThinking: true, strictTools: false, citations: true, compaction: true, taskBudgetTokens: null, progressNotes: true, programmaticReads: true, refusalFallback: true, suggestions: true, toolSearch: true, turnEffort: true });
+    // A why question is raised to high for its turn by a per-message effort (engine/effort.ts); every other turn runs at medium.
+    expect(SONNET.whyEffort).toBe('high');
   });
 
   it('Haiku 5.5: effort high, no fallbacks parameter at all, no progress notes', () => {
@@ -69,7 +71,9 @@ describe('the model each surface runs on', () => {
     expect(sent.thinking).toEqual({ type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } });
     expect(sent.betas).toEqual(['thinking-binding-controls-2026-08-01', 'compact-2026-01-12']);
     expect(sent.tool_choice).toEqual({ type: 'auto' });
-    expect(HAIKU.features).toEqual({ dropStaleThinking: true, strictTools: false, citations: true, compaction: true, taskBudgetTokens: null, progressNotes: false, programmaticReads: true, refusalFallback: false, suggestions: true, toolSearch: true });
+    expect(HAIKU.features).toEqual({ dropStaleThinking: true, strictTools: false, citations: true, compaction: true, taskBudgetTokens: null, progressNotes: false, programmaticReads: true, refusalFallback: false, suggestions: true, toolSearch: true, turnEffort: false });
+    // Haiku 5.5 takes per-message effort, but its level is already high and a profile never goes above high: nothing to raise.
+    expect(HAIKU.whyEffort).toBe(HAIKU.effort);
     // A player has nothing deferred, so their requests carry no search tool.
     expect(profileFor('player').features.toolSearch).toBe(false);
   });
@@ -126,7 +130,7 @@ describe('the model request', () => {
   });
 
   it('each optional feature is one field: on, the request carries its header and shape; off, neither', () => {
-    const off: ChatFeatures = { dropStaleThinking: false, strictTools: false, citations: false, compaction: false, taskBudgetTokens: null, progressNotes: false, programmaticReads: false, refusalFallback: false, suggestions: false, toolSearch: false };
+    const off: ChatFeatures = { dropStaleThinking: false, strictTools: false, citations: false, compaction: false, taskBudgetTokens: null, progressNotes: false, programmaticReads: false, refusalFallback: false, suggestions: false, toolSearch: false, turnEffort: false };
     const plain = request(off);
     expect(plain).not.toHaveProperty('betas');
     expect(plain).not.toHaveProperty('context_management');
@@ -155,6 +159,18 @@ describe('the model request', () => {
     expect(fallback.betas).toEqual(['server-side-fallback-2026-07-01']);
     expect(fallback.fallbacks).toBe('default');
     expect(plain).not.toHaveProperty('fallbacks');
+
+    // Per-message effort: the header goes only with a request whose messages carry one (a why question's turn, or a later turn
+    // of its conversation). Off, every per-message effort is taken out of the messages and the header is not sent.
+    const raised = [...messages, { role: 'system' as const, content: 'Today is Tuesday.', output_config: { effort: 'high' as const } }];
+    expect(request({ ...off, turnEffort: true }).betas).toBeUndefined();
+    const carried = request({ ...off, turnEffort: true }, { messages: raised });
+    expect(carried.betas).toEqual(['mid-conversation-output-config-2026-07-01']);
+    expect(carried.messages).toEqual(raised);
+    expect(carried.output_config).toEqual({ effort: 'high' });
+    const stripped = request(off, { messages: [...raised, { role: 'assistant' as const, content: 'ok' }, { role: 'user' as const, content: 'and?' }, { role: 'system' as const, content: [], output_config: { effort: 'medium' as const } }] });
+    expect(stripped).not.toHaveProperty('betas');
+    expect(stripped.messages).toEqual([...messages, { role: 'system', content: 'Today is Tuesday.' }, { role: 'assistant', content: 'ok' }, { role: 'user', content: 'and?' }]);
 
     // Programmatic calling is stable (no header): the code tool is offered, reads may be called from code and so are not strict.
     const code = request({ ...off, strictTools: true, programmaticReads: true }, { container: 'container_1', strictAllowed: 'any' });
@@ -244,10 +260,10 @@ describe('the model request', () => {
   });
 
   it('the features form groups, given up one at a time in a fixed order unless the API names one', () => {
-    expect(FEATURE_GROUPS).toEqual(['tool_search', 'progress_notes', 'refusal_fallback', 'task_budget', 'strict_tools', 'compaction', 'programmatic_reads', 'thinking_binding']);
+    expect(FEATURE_GROUPS).toEqual(['tool_search', 'progress_notes', 'refusal_fallback', 'turn_effort', 'task_budget', 'strict_tools', 'compaction', 'programmatic_reads', 'thinking_binding']);
     // `strict_tools` is still a group, but no profile carries it: nothing is sent strict.
-    expect(groupsOn(SONNET.features)).toEqual(['tool_search', 'progress_notes', 'refusal_fallback', 'compaction', 'programmatic_reads', 'thinking_binding']);
-    expect(groupsOn({ ...SONNET.features, strictTools: true })).toEqual(['tool_search', 'progress_notes', 'refusal_fallback', 'strict_tools', 'compaction', 'programmatic_reads', 'thinking_binding']);
+    expect(groupsOn(SONNET.features)).toEqual(['tool_search', 'progress_notes', 'refusal_fallback', 'turn_effort', 'compaction', 'programmatic_reads', 'thinking_binding']);
+    expect(groupsOn({ ...SONNET.features, strictTools: true })).toEqual(['tool_search', 'progress_notes', 'refusal_fallback', 'turn_effort', 'strict_tools', 'compaction', 'programmatic_reads', 'thinking_binding']);
     expect(groupsOn(chatFeatures('player'))).toEqual(['compaction', 'thinking_binding']);
     // Giving up a group changes that group's field and nothing else.
     expect(withoutGroup({ ...SONNET.features, strictTools: true }, 'strict_tools')).toEqual(SONNET.features);
@@ -265,6 +281,10 @@ describe('the model request', () => {
     expect(groupToDrop(STRICT, 'Structured outputs cannot be used when citations are enabled.')).toBe('strict_tools');
     expect(groupToDrop({ ...chatFeatures('player'), strictTools: true }, 'messages.3.content.0.tool_result.content.0.search_result.citations: not supported with this request')).toBe('strict_tools');
     expect(groupToDrop(SONNET.features, 'thinking.block_binding: Extra inputs are not permitted')).toBe('thinking_binding');
+    // The API's two refusals of a per-message effort (claude-api skill, model-migration.md: no beta header, or a model without it).
+    expect(groupToDrop(SONNET.features, 'messages.3.output_config: Extra inputs are not permitted')).toBe('turn_effort');
+    expect(groupToDrop(SONNET.features, 'output_config.effort requires a model that supports per-turn effort; this model does not')).toBe('turn_effort');
+    expect(groupToDrop({ ...SONNET.features, taskBudgetTokens: 60_000 }, 'output_config.task_budget: Input should be greater than or equal to 20000')).toBe('task_budget');
     expect(groupToDrop(SONNET.features, 'Unexpected value(s) `compact-2026-01-12` for the `anthropic-beta` header.')).toBe('compaction');
     expect(groupToDrop(SONNET.features, 'fallbacks: Input should be a valid list')).toBe('refusal_fallback');
     expect(groupToDrop(SONNET.features, 'thinking.display: Input should be \'summarized\' or \'omitted\'')).toBe('progress_notes');

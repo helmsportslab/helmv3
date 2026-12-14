@@ -751,6 +751,185 @@ describe('the optional request features', () => {
   });
 });
 
+describe('deeper thinking for a why question (per-message effort)', () => {
+  const EFFORT_BETA = 'mid-conversation-output-config-2026-07-01';
+  const usageOf = (events: ChatEvent[]) => events.find((e) => e.type === 'usage') as { features_dropped?: string[] };
+  const ledgerRows = () => ((h.admin as unknown as FakeDb).tables.golf_coachhelm_llm_calls ?? []) as Array<{ citations: { turn_effort?: string; features_dropped?: string[] } | null }>;
+  const turnLogExtra = () => (h.logServerEvent.mock.calls.map((c) => c as unknown[]).filter((c) => c[0] === 'chat/stream: turn').at(-1)![1] as { extra: { turnEffort: string | null } }).extra;
+
+  it('a why question carries high on its own system message, for that turn; the request’s own effort, tools and system are untouched', async () => {
+    const plain = script({ content: [text('74.2.')] });
+    await ask('What is the team scoring average?');
+    const why = script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [thinking('sig-w'), text('Putting fell off.')] });
+    const { events } = await ask('Why did scoring drop?');
+
+    expect(done(events)?.status).toBe('complete');
+    // The look-up sent nothing extra: no per-message effort, no header for one.
+    expect(lastRequestMessages(plain)).toEqual([{ role: 'user', content: 'What is the team scoring average?' }, sys]);
+    expect(plain.requests[0]!.betas).not.toContain(EFFORT_BETA);
+    // The why question: the date line carries the effort, and every request of the turn sends it and its header.
+    expect(why.requests).toHaveLength(2);
+    for (const request of why.requests) {
+      expect(request.messages.slice(0, 2)).toEqual([{ role: 'user', content: 'Why did scoring drop?' }, { ...sys, output_config: { effort: 'high' } }]);
+      expect(request.betas).toContain(EFFORT_BETA);
+      // The cached prefix is the look-up's, byte for byte: the level moved inside the messages, not in the request.
+      expect(request.output_config).toEqual({ effort: 'medium' });
+      expect(JSON.stringify(request.tools)).toBe(JSON.stringify(plain.requests[0]!.tools));
+      expect(JSON.stringify(request.system)).toBe(JSON.stringify(plain.requests[0]!.system));
+    }
+    // Stored with the turn, as sent; the cost ledger and the turn's log line say the turn ran raised (the look-up's row says nothing).
+    expect((assistantRows()[1]!.model_messages as unknown[])[1]).toEqual({ ...sys, output_config: { effort: 'high' } });
+    expect(ledgerRows()[0]!.citations ?? {}).not.toHaveProperty('turn_effort');
+    expect(ledgerRows()[1]!.citations).toMatchObject({ turn_effort: 'high' });
+    expect(turnLogExtra().turnEffort).toBe('high');
+  });
+
+  it('the turn after a raised one goes back to medium, the raised line replays byte for byte, and the turn after that carries nothing', async () => {
+    script({ content: [thinking('sig-1'), text('Putting fell off.')] });
+    const first = await ask('Why did scoring drop?');
+    const id = conversationOf(first.events);
+    const stored = JSON.stringify(assistantRows()[0]!.model_messages);
+
+    const second = script({ content: [thinking('sig-2'), text('Friday.')] });
+    await ask('What is coming up?', id);
+    const sent = lastRequestMessages(second);
+    // Everything the first turn stored goes back exactly as stored, its effort included.
+    expect(JSON.stringify(sent.slice(0, 3))).toBe(stored);
+    expect(sent.slice(3)).toEqual([{ role: 'user', content: 'What is coming up?' }, { ...sys, output_config: { effort: 'medium' } }]);
+    expect(second.requests[0]!.betas).toContain(EFFORT_BETA);
+    expect(ledgerRows()[1]!.citations).toMatchObject({ turn_effort: 'medium' });
+
+    const third = script({ content: [text('74.2.')] });
+    await ask('And the scoring average?', id);
+    const again = lastRequestMessages(third);
+    expect(JSON.stringify(again.slice(0, 6))).toBe(JSON.stringify([...(JSON.parse(stored) as unknown[]), ...(assistantRows()[1]!.model_messages as unknown[])]));
+    expect(again.slice(6)).toEqual([{ role: 'user', content: 'And the scoring average?' }, sys]);
+    // The earlier messages still carry effort, so the header still goes: without it the API refuses them.
+    expect(third.requests[0]!.betas).toContain(EFFORT_BETA);
+    expect(ledgerRows()[2]!.citations ?? {}).not.toHaveProperty('turn_effort');
+  });
+
+  it('a turn with no system line gets an effort-only message after the coach’s words', async () => {
+    const { turnContext } = await import('@/lib/coachhelm/v3/chat/context/screen-context');
+    vi.mocked(turnContext).mockResolvedValueOnce({ line: '', screen: null } as never);
+    const model = script({ content: [text('Approach.')] });
+    await ask('How come we are scoring worse?');
+    expect(lastRequestMessages(model)).toEqual([{ role: 'user', content: 'How come we are scoring worse?' }, { role: 'system', content: [], output_config: { effort: 'high' } }]);
+  });
+
+  it('refused by the API, the turn gives the effort up and answers at medium; what is stored is what its requests carried', async () => {
+    const model = script({ content: [], reject: rejected('messages.1.output_config: Extra inputs are not permitted') }, { content: [text('Putting fell off.')] });
+    const { events } = await ask('Why did scoring drop?');
+    expect(done(events)?.status).toBe('complete');
+    expect(textOf(events)).toBe('Putting fell off.');
+    expect(model.requests[0]!.messages[1]).toEqual({ ...sys, output_config: { effort: 'high' } });
+    expect(model.requests[1]!.messages.slice(0, 2)).toEqual([{ role: 'user', content: 'Why did scoring drop?' }, sys]);
+    expect(model.requests[1]!.betas).not.toContain(EFFORT_BETA);
+    // Only the effort was given up: everything else the request carried is still on.
+    expect(model.requests[1]!.betas).toEqual(model.requests[0]!.betas!.filter((b) => b !== EFFORT_BETA));
+    expect(usageOf(events).features_dropped).toEqual(['turn_effort']);
+    expect((assistantRows()[0]!.model_messages as unknown[])[1]).toEqual(sys);
+    expect(ledgerRows()[0]!.citations).toMatchObject({ features_dropped: ['turn_effort'] });
+    expect(ledgerRows()[0]!.citations).not.toHaveProperty('turn_effort');
+  });
+
+  it('once refused, no later turn of the conversation sends an effort or its header; what is stored is not changed', async () => {
+    script({ content: [thinking('sig-1'), text('Putting fell off.')] });
+    const first = await ask('Why did scoring drop?');
+    const id = conversationOf(first.events);
+    const stored = JSON.stringify(assistantRows()[0]!.model_messages);
+    // The next turn resets to medium and the API refuses the per-message effort: the turn gives it up and says so in its meta.
+    const second = script({ content: [], reject: rejected('messages.1.output_config: Extra inputs are not permitted') }, { content: [text('Friday.')] });
+    await ask('What is coming up?', id);
+    expect(second.requests).toHaveLength(2);
+    expect(JSON.stringify(second.requests[1]!.messages)).not.toContain('output_config');
+    // The third turn pays no refused request: one request, no effort anywhere in it, no header, a why question included.
+    const third = script({ content: [text('Approach.')] });
+    await ask('Why are we scoring worse?', id);
+    expect(third.requests).toHaveLength(1);
+    expect(JSON.stringify(third.requests[0]!.messages)).not.toContain('output_config');
+    expect(third.requests[0]!.betas ?? []).not.toContain(EFFORT_BETA);
+    // Stored history is append-only: the first turn's row still holds the effort it was sent with.
+    expect(JSON.stringify(assistantRows()[0]!.model_messages)).toBe(stored);
+    expect(ledgerRows()[2]!.citations ?? {}).not.toHaveProperty('turn_effort');
+  });
+
+  it('the ledger names an effort only for a turn that was stored with it', async () => {
+    // One request answered (so the turn costs something and has a ledger row), the next one fails: the turn is stored failed,
+    // with only the question, so no effort was stored and the row names none.
+    script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [], reject: new Error('socket hang up') });
+    const { events } = await ask('Why did scoring drop?');
+    expect(done(events)?.status).toBe('failed');
+    expect(assistantRows()[0]!.model_messages).toEqual([{ role: 'user', content: 'Why did scoring drop?' }]);
+    expect(ledgerRows()).toHaveLength(1);
+    expect(ledgerRows()[0]!.citations ?? {}).not.toHaveProperty('turn_effort');
+  });
+
+  it('a rejection on a turn that carries no effort never gives the effort up', async () => {
+    const model = script({ content: [], reject: rejected('messages.1: something the request does not say') }, { content: [], reject: rejected('messages.1: something the request does not say') }, { content: [text('74.2.')] });
+    const { events } = await ask('What is the team scoring average?');
+    expect(model.requests).toHaveLength(3);
+    expect(usageOf(events).features_dropped).toEqual(['tool_search', 'progress_notes']);
+  });
+
+  it('a player’s why question carries nothing extra: Haiku 5.5 is already at high', async () => {
+    h.role = 'player';
+    const model = script({ content: [text('Your putting.')] });
+    await ask('Why am I scoring worse?');
+    expect(JSON.stringify(model.requests[0]!.messages)).not.toContain('output_config');
+    expect(model.requests[0]!.betas ?? []).not.toContain(EFFORT_BETA);
+    expect(model.requests[0]!.output_config).toEqual({ effort: 'high' });
+  });
+});
+
+describe('a question with a verified answer', () => {
+  const ledgerRows = () => ((h.admin as unknown as FakeDb).tables.golf_coachhelm_llm_calls ?? []) as Array<{ citations: { verified_answer?: string } | null }>;
+  const turnLogExtra = () => (h.logServerEvent.mock.calls.map((c) => c as unknown[]).filter((c) => c[0] === 'chat/stream: turn').at(-1)![1] as { extra: { verifiedAnswer: string | null } }).extra;
+  const HINT = 'This question has a verified answer. Call get_verified_answer with id "team_putting" first and answer from its figures, saying what they cover.';
+
+  it('the turn’s own system message says to read the saved answer first; the prompt and tools are untouched; the ledger names the entry', async () => {
+    h.toolsFor.mockImplementation(() => asTools(readTool('get_team_stats', log, 74.2), readTool('get_verified_answer', log, 0.31)));
+    const plain = script({ content: [text('Friday.')] });
+    await ask('What is coming up for the Hawks?');
+    const model = script({ content: [toolUse('tu_1', 'get_verified_answer', { id: 'team_putting' })] }, { content: [text('The team gains 0.31 putting.')] });
+    const { events } = await ask('How is the team putting?');
+
+    expect(done(events)?.status).toBe('complete');
+    expect(textOf(events)).toBe('The team gains 0.31 putting.');
+    expect(model.requests[0]!.messages.at(-1)).toEqual({ role: 'system', content: `${TODAY}\n\n${HINT}` });
+    expect(JSON.stringify(model.requests[0]!.system)).toBe(JSON.stringify(plain.requests[0]!.system));
+    expect(JSON.stringify(model.requests[0]!.tools)).toBe(JSON.stringify(plain.requests[0]!.tools));
+    // Stored with the turn like the date line, so the next turn replays it where it was.
+    expect((assistantRows()[1]!.model_messages as unknown[])[1]).toEqual({ role: 'system', content: `${TODAY}\n\n${HINT}` });
+    expect(ledgerRows()[1]!.citations).toMatchObject({ verified_answer: 'team_putting' });
+    expect(turnLogExtra().verifiedAnswer).toBe('team_putting');
+    // The coach's words never reach the log line.
+    expect(JSON.stringify(h.logServerEvent.mock.calls)).not.toContain('How is the team putting');
+  });
+
+  it('a why question gets the deeper effort and the ordinary reads, never the verified hint', async () => {
+    h.toolsFor.mockImplementation(() => asTools(readTool('get_team_stats', log, 74.2), readTool('get_verified_answer', log, 0.31)));
+    const model = script({ content: [text('Short putts.')] });
+    await ask('Why is the team putting so badly?');
+    expect(lastRequestMessages(model).at(-1)).toEqual({ ...sys, output_config: { effort: 'high' } });
+    expect(ledgerRows()[0]!.citations ?? {}).not.toHaveProperty('verified_answer');
+  });
+
+  it('a question outside the catalogue, or a surface without the read, is not told about it', async () => {
+    h.toolsFor.mockImplementation(() => asTools(readTool('get_team_stats', log, 74.2), readTool('get_verified_answer', log, 0.31)));
+    const other = script({ content: [text('Mostly the putter.')] });
+    await ask('How did Avery play at the qualifier?');
+    expect(lastRequestMessages(other).at(-1)).toEqual(sys);
+    expect(ledgerRows()[0]!.citations ?? {}).not.toHaveProperty('verified_answer');
+
+    h.toolsFor.mockImplementation(() => asTools(readTool('get_team_stats', log, 74.2)));
+    const model = script({ content: [text('Putting is fine.')] });
+    await ask('How is the team putting?');
+    expect(lastRequestMessages(model).at(-1)).toEqual(sys);
+    expect(ledgerRows()[1]!.citations ?? {}).not.toHaveProperty('verified_answer');
+  });
+});
+
 describe('the screen the chat was opened from', () => {
   it('is told to the model as a system message after the coach’s words, with the date, and is stored with the turn', async () => {
     const model = script({ content: [text('You are on Roster.')] });

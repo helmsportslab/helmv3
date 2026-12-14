@@ -106,6 +106,16 @@ export const ASK_EV_PARTIAL = envelope({
   measurements: [measurement({ metric_id: 'putts_per_round', metric_label: 'Putts per round', entity: who('team-1', 'Finley University', 'team'), unit: 'score', value: 31.4, sample_size: 24, sample_unit: 'rounds', direction: 'lower_better', coverage: 'partial' })],
 });
 
+/** A verified answer (`get_verified_answer`): the Team Stats page's own figure, with the mark the leaf head draws. */
+export const ASK_EV_VERIFIED: ToolEnvelope = {
+  ...envelope({
+    summary: 'Strokes gained putting, the team',
+    measurements: [measurement({ metric_id: 'sg_putting', metric_label: 'SG putting', entity: who('team-1', 'Finley University', 'team'), unit: 'strokes', value: 0.31, sample_size: 40, sample_unit: 'rounds', direction: 'higher_better' })],
+  }),
+  window_label: 'last 10 rounds',
+  verified: { id: 'team_putting', question: 'How is the team putting?', basis: 'Team Stats page', window: 'last 10 rounds' },
+};
+
 /** A read that failed: never "no data". */
 export const ASK_EV_FAILED = envelope({ summary: 'Could not read rounds.', coverage: 'unavailable', coverage_note: 'The rounds query failed.' });
 
@@ -292,6 +302,8 @@ export const ASK_MSGS_REJECTED: UIMessage[] = [
 export const ASK_MSGS_READFAIL: UIMessage[] = [user('u1', 'How is the team putting?'), assistant('a1', [step(1, 'Reading the last 38 recorded rounds', 'get_recent_rounds'), ev('fail', ASK_EV_FAILED, 'get_recent_rounds'), text('I could not read your rounds just now, so I have no putting numbers to give you.')])];
 
 /** A partial read: the note stays on the figure. */
+export const ASK_MSGS_VERIFIED: UIMessage[] = [user('u1', 'How is the team putting?'), assistant('a1', [step(1, 'Reading the verified answer', 'get_verified_answer'), text('The team gains **0.31 strokes a round** putting over the last 10 rounds, from 40 rounds on the Team Stats page.'), ev('verified', ASK_EV_VERIFIED, 'get_verified_answer')])];
+
 export const ASK_MSGS_PARTIAL: UIMessage[] = [user('u1', 'How many putts per round are we taking?'), assistant('a1', [step(1, 'Reading recorded statistics', 'get_player_metrics'), text('The team averages **31.4 putts per round**.'), ev('partial', ASK_EV_PARTIAL)])];
 
 /** A long thread: five exchanges. */
@@ -574,6 +586,7 @@ export const ASK_THREAD_STATES: Record<string, { messages: UIMessage[]; busy?: b
   rejected: { messages: ASK_MSGS_REJECTED },
   readfail: { messages: ASK_MSGS_READFAIL },
   partial: { messages: ASK_MSGS_PARTIAL },
+  verified: { messages: ASK_MSGS_VERIFIED },
   long: { messages: ASK_MSGS_LONG },
   reads: { messages: ASK_MSGS_READS },
   readsother: { messages: ASK_MSGS_READS_OTHER },

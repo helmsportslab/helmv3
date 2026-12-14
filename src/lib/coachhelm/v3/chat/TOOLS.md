@@ -134,6 +134,13 @@ found with tool search), and the reads get_messages (threads, a thread's recent 
 acknowledgements) and get_recruits (coach only), both loaded. create_trip takes `event_id` and `announce`. Details and
 sizes: `engine/CONTRACT_NOTES.md`, "2026-12-11 (ACTIONS)"; what each wraps: `tasks/INVENTORY.md`.
 
+Added 11 Dec 2026 (depth), last: get_verified_answer (`verified-answers.ts`,
+coach surfaces only). It takes a catalogue id (and a player id for the two
+player entries), runs the existing read with that entry's fixed input, and
+stamps `verified` on the envelope for the thread's mark. The route names the
+id in the turn note when the question matches; see
+`engine/CONTRACT_NOTES.md`, "2026-12-11 (DEPTH)".
+
 ### Surfaces
 
 | Surface | Tools |

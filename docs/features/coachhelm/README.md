@@ -87,6 +87,16 @@ Older plans and audits stay where they are; link them here when they matter.
   the two file readers. Session replay is off in the iOS app (Sentry, Datadog,
   PostHog), and the privacy policy names Anthropic and PostHog.
 
+- 2026-12-11: Ask depth. A coach's "why" question (classifier in
+  `engine/effort.ts`, no model call) runs at effort high for that turn only,
+  by a per-message effort on the turn's system message (beta
+  `mid-conversation-output-config-2026-07-01`, feature group `turn_effort`);
+  the next turn goes back to medium. The player's Ask is unchanged (Haiku 5.5
+  is already at high). Verified answers: 15 of the most-asked questions
+  (`verified-answers.ts`) are matched from the words, the turn note tells the
+  model to call `get_verified_answer`, which runs the existing read with a
+  fixed input; the answer leaf shows a Verified mark. Details:
+  `src/lib/coachhelm/v3/chat/engine/CONTRACT_NOTES.md`, "2026-12-11 (DEPTH)".
 - 2026-12-11: Ask actions. New tasks (deferred, found by tool search):
   update_qualifier, confirm_qualifier_selection, publish_lineup, close_poll,
   unpublish_practice_plan, update_recruit_stage; create_trip can link its event

@@ -47,7 +47,7 @@ export const STUDIO_KINDS = [
   { kind: 'on_record', draws: 'What CoachHelm has on record for a player or the team: open reads, focus areas, goals and tasks, each a row that opens the thing', schema: ['read:get_coachhelm'] },
   // One object from proposed to saved or undone, never a swap of boxes: the receipt is a state of the preview. A hand-off to Messages is the same card with one key and no ring.
   { kind: 'action', draws: 'What a task will do, to check, edit, confirm or dismiss, and then what it did, with the way to the thing it made', schema: ['part:data-action-proposal', 'part:data-action-receipt', 'part:data-handoff', 'part:data-card-revision'] },
-  { kind: 'table', draws: 'Rows and columns with a caption that names the source: the fallback, always available', schema: ['block:table', 'part:data-evidence', 'part:data-computed', 'read:query_team_data', 'read:summarise_data', 'read:find_thread', 'read:get_messages', 'read:get_recruits'] },
+  { kind: 'table', draws: 'Rows and columns with a caption that names the source: the fallback, always available', schema: ['block:table', 'part:data-evidence', 'part:data-computed', 'read:query_team_data', 'read:summarise_data', 'read:find_thread', 'read:get_messages', 'read:get_recruits', 'read:get_verified_answer'] },
 ] as const satisfies readonly StudioKind[];
 
 export type StudioKindName = (typeof STUDIO_KINDS)[number]['kind'];
