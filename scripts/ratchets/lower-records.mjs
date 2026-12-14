@@ -139,22 +139,38 @@ function main(argv) {
     unplacedAll += unplaced.length;
     if (!dry && done.length) writeFileSync(file, source);
   }
-  if (!dry) {
-    for (const [cmd, args] of [
-      ['npm', ['run', '--silent', 'clubhouse:css', '--', '--ratchet']],
-      ['npm', ['run', '--silent', 'markdown:ratchet', '--', '--update']],
-    ]) {
-      const r = spawnSync(cmd, args, { encoding: 'utf-8' });
-      process.stdout.write(`  ${args.slice(2).join(' ')}: ${(r.stdout || r.stderr || '').trim().split('\n').pop()}\n`);
-    }
-  }
+  const updaterFailures = dry ? 0 : runRecordUpdaters();
   if (!dry && byFile.size) {
     const again = runVitest([...byFile.keys()]);
     const failed = [...failuresByFile(again.text).values()].flat();
     process.stdout.write(`ratchets:lower: re-ran ${byFile.size} file(s): ${failed.length} still failing\n`);
     if (failed.length) return 1;
   }
-  return otherFailures || unplacedAll ? 1 : 0;
+  return otherFailures || unplacedAll || updaterFailures ? 1 : 0;
+}
+
+/**
+ * The two record files kept outside the ratchet tests: the CSS counts and the Markdown baseline. Both run lowering only (Codex on #3000):
+ * `clubhouse:css -- --ratchet` refuses to raise a record, and `markdown:ratchet -- --lower` writes nothing when a rule rose, so this
+ * command can never accept a new violation. A failing updater is counted and its own output shown, so the command fails with it.
+ */
+export const RECORD_UPDATERS = [
+  ['npm', ['run', '--silent', 'clubhouse:css', '--', '--ratchet']],
+  ['npm', ['run', '--silent', 'markdown:ratchet', '--', '--lower']],
+];
+export function runRecordUpdaters(spawn = spawnSync, out = process.stdout, err = process.stderr) {
+  let failures = 0;
+  for (const [cmd, args] of RECORD_UPDATERS) {
+    const r = spawn(cmd, args, { encoding: 'utf-8' });
+    const name = args.slice(2).join(' ');
+    if (r.status !== 0 || r.error) {
+      failures += 1;
+      err.write(`  ${name}: FAILED (exit ${r.status ?? 'none'})\n${[r.stdout, r.stderr, r.error?.message].filter(Boolean).join('\n').trim()}\n`);
+    } else {
+      out.write(`  ${name}: ${(r.stdout || r.stderr || '').trim().split('\n').pop()}\n`);
+    }
+  }
+  return failures;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(main(process.argv.slice(2)));

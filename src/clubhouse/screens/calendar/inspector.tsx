@@ -237,6 +237,9 @@ export function Summary({ ctx }: { ctx: InspCtx }) {
     .filter((e) => (e.date === now.date ? !e.allDay && (e.start ?? 0) > now.hour : e.date > now.date))
     .sort((a, b) => a.date.localeCompare(b.date) || byStart(a, b))[0];
   const nextToday = next?.date === now.date;
+  // Today is not done while an event is still running or the day holds an all-day event: only once every timed event
+  // has ended does the plate say "Done for today".
+  const todayOn = nextToday || today.some((e) => e.allDay || (e.end ?? e.start ?? 0) > now.hour);
   const mins = next && nextToday ? Math.round(((next.start ?? 0) - now.hour) * 60) : 0;
   const until = mins < 60 ? `in ${mins} min` : `in ${Math.floor(mins / 60)} h ${mins % 60 ? `${mins % 60} min` : ''}`.trim();
   const nextDay = next && !nextToday ? (next.date === addDays(now.date, 1) ? 'Tomorrow' : `${dowOf(next.date)} ${dayNum(next.date)}`) : '';
@@ -244,7 +247,7 @@ export function Summary({ ctx }: { ctx: InspCtx }) {
   const title =
     today.length === 0 ? (
       <span data-ch-code="CH-6302">{next ? 'Nothing today' : 'Nothing scheduled'}</span>
-    ) : nextToday ? (
+    ) : todayOn ? (
       `${today.length} team ${pluralWord(today.length, 'event')} today`
     ) : (
       `Done for today · ${today.length} team ${pluralWord(today.length, 'event')}`

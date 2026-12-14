@@ -1111,6 +1111,18 @@ describe('Calendar · empty and loading', () => {
     expect(panel.querySelector('.ch-in__next')!.textContent).toMatch(/Fri 16.*Qualifier walk/);
   });
 
+  it('an event still running today keeps the day open, not done for today', () => {
+    wrap(cal({ events: [teamEvent('t0', 'Afternoon range', '2026-10-14', 13), teamEvent('t2', 'Qualifier walk', '2026-10-16', 9)] }), { frozen: true });
+    const panel = document.querySelector('.ch-in') as HTMLElement;
+    expect(panel.querySelector('.ch-in__title')!.textContent).toBe('1 team event today');
+  });
+
+  it('a day with only an all-day event is not done for today', () => {
+    wrap(cal({ events: [{ ...teamEvent('t0', 'Travel day', '2026-10-14', 0), start: null, end: null, allDay: true }] }), { frozen: true });
+    const panel = document.querySelector('.ch-in') as HTMLElement;
+    expect(panel.querySelector('.ch-in__title')!.textContent).toBe('1 team event today');
+  });
+
   it('CH-6401 the route skeleton is busy', () => {
     render(<CalendarSkeleton />);
     expect(code('CH-6401')!.getAttribute('aria-busy')).toBe('true');

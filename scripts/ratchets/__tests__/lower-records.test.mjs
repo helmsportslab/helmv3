@@ -69,3 +69,24 @@ AssertionError: nope
     expect(m.get('src/b/y.test.tsx')[0].title).toBe('other');
   });
 });
+
+// Codex on #3000: the record updaters run lowering only, and a failing one fails the command.
+describe('runRecordUpdaters', () => {
+  const sink = () => ({ text: '', write(s) { this.text += s; } });
+  it('asks the Markdown ratchet to lower, never to update', async () => {
+    const { RECORD_UPDATERS } = await import('../lower-records.mjs');
+    const flags = RECORD_UPDATERS.flatMap(([, args]) => args);
+    expect(flags).toContain('--lower');
+    expect(flags).not.toContain('--update');
+  });
+  it('counts a failing updater and shows its output', async () => {
+    const { runRecordUpdaters } = await import('../lower-records.mjs');
+    const out = sink();
+    const err = sink();
+    const spawn = (_cmd, args) => (args.includes('markdown:ratchet') ? { status: 1, stdout: '', stderr: 'MD013 rose' } : { status: 0, stdout: 'lowered', stderr: '' });
+    expect(runRecordUpdaters(spawn, out, err)).toBe(1);
+    expect(err.text).toMatch(/FAILED/);
+    expect(err.text).toMatch(/MD013 rose/);
+    expect(out.text).toMatch(/lowered/);
+  });
+});
