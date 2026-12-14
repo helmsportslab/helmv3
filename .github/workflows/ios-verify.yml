@@ -1,0 +1,267 @@
+name: ios-verify
+
+on:
+  pull_request:
+    paths:
+      - "ios/**"
+      - "capacitor.config.ts"
+      - "src/lib/native/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tools/ios/**"
+      - ".github/workflows/ios-verify.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# Why four jobs: GitHub's standard macOS runner (free on this public repo) has 7 GB of memory. Run in one job, the
+# simulator started on a machine still holding the 9-minute compile, and on 13 Dec 2026 the simulator service stopped
+# answering after every build (runs 49074689839 to 49124251396). Now one job builds the app and its UI tests once
+# (`build-for-testing`, no simulator), and the screenshots and the audit each run on a fresh machine from those
+# products, in parallel. The report job joins the three sets of results; a job that never reports is a fail there.
+env:
+  HELM_BUILD_FOR_TESTING: "1"
+  # Short boot waits inside a stage; the "Boot the simulator" step before it allows the first boot longer.
+  HELM_BOOT_WAIT: "60"
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      HELM_REPO: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version-file: package.json
+          cache: npm
+
+      - name: Tools
+        run: brew install swiftlint xcbeautify
+
+      - name: Quiet the runner
+        run: sudo mdutil -a -i off || true
+
+      - name: Dependencies
+        run: npm ci
+
+      - name: Pick a simulator
+        run: tools/ios/ci/pick-simulator.sh
+
+      - name: Doctor
+        run: tools/ios/bin/helm-ios doctor
+
+      - name: Verify · lint and review
+        timeout-minutes: 5
+        run: tools/ios/bin/helm-ios verify --ci --stage lint
+
+      - name: Verify · build (app and UI tests)
+        timeout-minutes: 20
+        run: tools/ios/bin/helm-ios verify --ci --stage build
+
+      # Tarred, because an artifact does not keep the executable bit the app and the test runner need.
+      - name: Pack the build
+        if: ${{ !cancelled() }}
+        run: |
+          cd .helm/ios
+          existing=()
+          for f in bundle_id .build-ok .verify-start derived/Build/Products; do [ -e "$f" ] && existing+=("$f"); done
+          tar -cf "$RUNNER_TEMP/ios-build.tar" "${existing[@]}"
+          ls -la "$RUNNER_TEMP/ios-build.tar"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ios-build
+          retention-days: 3
+          path: ${{ runner.temp }}/ios-build.tar
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: ios-results-build
+          retention-days: 14
+          path: |
+            .helm/ios/results.jsonl
+            .helm/ios/*.log
+
+  shots:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 58
+    env:
+      HELM_REPO: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Quiet the runner
+        run: sudo mdutil -a -i off || true
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ios-build
+          path: ${{ runner.temp }}
+
+      - name: Unpack the build
+        run: mkdir -p .helm/ios && tar -xf "$RUNNER_TEMP/ios-build.tar" -C .helm/ios
+
+      - name: Python venv for the visual diff
+        run: tools/ios/bin/helm-ios setup
+
+      - name: Boot the simulator
+        # Two listing tries of 5 minutes, then up to 4 minutes of boot.
+        timeout-minutes: 16
+        run: tools/ios/ci/pick-simulator.sh --boot
+
+      - name: Verify · screenshots
+        timeout-minutes: 25
+        # This runner is several times slower than a Mac on a desk: in run 49133338931 a screen took 90 s or more and
+        # the 7-minute budget held 3 of 7. The matrix stops itself at 18 minutes and reports how far it got.
+        env:
+          HELM_SHOTS_BUDGET: "1080"
+          HELM_LAUNCH_WAIT: "90"
+          HELM_SHOT_WAIT: "60"
+          HELM_PAINT_TIMEOUT: "120"
+        run: tools/ios/bin/helm-ios verify --ci --stage shots
+
+      - name: Verify · visual diff
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        run: tools/ios/bin/helm-ios verify --ci --stage diff
+
+      - name: Verify · flows
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        run: tools/ios/bin/helm-ios verify --ci --stage flows
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: ios-results-shots
+          retention-days: 14
+          path: |
+            .helm/ios/results.jsonl
+            .helm/ios/shots
+            .helm/ios/diffs
+            .helm/ios/flows
+
+  a11y:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 48
+    env:
+      HELM_REPO: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Quiet the runner
+        run: sudo mdutil -a -i off || true
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ios-build
+          path: ${{ runner.temp }}
+
+      - name: Unpack the build
+        run: mkdir -p .helm/ios && tar -xf "$RUNNER_TEMP/ios-build.tar" -C .helm/ios
+
+      - name: Boot the simulator
+        # Two listing tries of 5 minutes, then up to 4 minutes of boot.
+        timeout-minutes: 16
+        run: tools/ios/ci/pick-simulator.sh --boot
+
+      - name: Verify · accessibility audit
+        timeout-minutes: 25
+        # The audit takes about 100 s on a Mac on a desk and did not finish in 8 minutes here (run 49133338931). It
+        # stops itself at 20 minutes, setup included, kills xcodebuild outright and prints the end of its log.
+        env:
+          HELM_A11Y_TIMEOUT: "1200"
+        run: tools/ios/bin/helm-ios verify --ci --stage a11y
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: ios-results-a11y
+          retention-days: 14
+          path: |
+            .helm/ios/results.jsonl
+            .helm/ios/a11y.log
+            .helm/ios/a11y-issues.txt
+            .helm/ios/a11y.xcresult
+
+  report:
+    needs: [build, shots, a11y]
+    if: always()
+    runs-on: macos-26
+    timeout-minutes: 10
+    env:
+      HELM_REPO: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # By name, one folder each: with a pattern, a lone artifact lands in the folder itself, not in a subfolder
+      # (run 49142178822, where only the build's results existed and the report found none).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        continue-on-error: true
+        with:
+          name: ios-results-build
+          path: ${{ runner.temp }}/results/build
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        continue-on-error: true
+        with:
+          name: ios-results-shots
+          path: ${{ runner.temp }}/results/shots
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        continue-on-error: true
+        with:
+          name: ios-results-a11y
+          path: ${{ runner.temp }}/results/a11y
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        continue-on-error: true
+        with:
+          name: ios-build
+          path: ${{ runner.temp }}
+
+      # Results in stage order. A job that never uploaded leaves its stages out, and the report fails them.
+      - name: Join the results
+        run: |
+          mkdir -p .helm/ios
+          if [ -f "$RUNNER_TEMP/ios-build.tar" ]; then tar -xf "$RUNNER_TEMP/ios-build.tar" -C .helm/ios .verify-start || true; fi
+          : > .helm/ios/results.jsonl
+          for part in build shots a11y; do
+            f="$RUNNER_TEMP/results/$part/results.jsonl"
+            if [ -f "$f" ]; then cat "$f" >> .helm/ios/results.jsonl; else echo "no results from the $part job"; fi
+          done
+
+      - name: Verify · report
+        timeout-minutes: 3
+        run: tools/ios/bin/helm-ios verify --ci --stage report
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: ios-verify
+          retention-days: 14
+          path: |
+            .helm/ios/report.md
+            .helm/ios/verify.json
+            .helm/ios/results.jsonl
+
+      - name: Comment the report on the PR
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f .helm/ios/report.md ]; then
+            gh pr comment "${{ github.event.pull_request.number }}" --body-file .helm/ios/report.md --edit-last \
+              || gh pr comment "${{ github.event.pull_request.number }}" --body-file .helm/ios/report.md
+          fi

@@ -4,6 +4,7 @@ import { Ban, ChevronDown, ChevronUp, Target, TriangleAlert } from 'lucide-react
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { Button } from '../../ui/Button';
 import { Badge } from '../../ui/Badge';
+import { EmptyState } from '../../ui/States';
 import { Icon } from '../../ui/Icon';
 import { WasValue } from '../../ui/WasValue';
 import { haptic } from '../../lib/haptics';
@@ -818,6 +819,8 @@ export function AgendaView({
           </Button>
         </div>
       )}
+      {/* Only earlier days, folded (F22): the control alone left the page blank under it (iPhone pass, 12 Dec 2026). */}
+      {list.length === 0 && <EmptyState compact shape="week" title="Nothing coming up" body="New events show here as they’re scheduled." />}
       {list.map((d) => {
         const evs = events.filter((e) => e.date === d).sort(byStart);
         const rows: React.ReactNode[] = [];

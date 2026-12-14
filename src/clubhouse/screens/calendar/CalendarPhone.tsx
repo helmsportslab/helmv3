@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Ellipsis, Plus, Rss, TriangleAlert, X } from 'lucide-react';
+import { CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Ellipsis, Plus, CalendarSync, TriangleAlert, X } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ChCalendarData } from '../../data/calendar';
 import { Badge } from '../../ui/Badge';
@@ -127,7 +127,7 @@ export function CalendarPhone({
       {coach ? (
         <PhoneTop start title="Calendar" action={<PhoneIconAction data-ctl="CTL-P006-018" icon={Plus} label="New event" onClick={() => onNew(anchor)} />} />
       ) : (
-        <PhoneTop title="Calendar" start action={<PhoneIconAction data-ctl="CTL-P006-019" icon={Rss} label="Add to calendar app" onClick={onSubscribe} />} />
+        <PhoneTop title="Calendar" start action={<PhoneIconAction data-ctl="CTL-P006-019" icon={CalendarSync} label="Add to calendar app" onClick={onSubscribe} />} />
       )}
       {/* The page's opening (the Ledger kit's PageIntro, as an h2: the bar holds the page's h1): the team's timezone engraved
           over the month and its year (L-069: month then year, as the desk reads), and the view switch beside it. */}

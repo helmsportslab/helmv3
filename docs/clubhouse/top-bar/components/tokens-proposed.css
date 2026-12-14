@@ -1,0 +1,37 @@
+/* New tokens the top bar package needs. Everything else uses tokens that exist in styles/tokens.css.
+   Light values on :root, dark on [data-fw-theme='dark'], matching how tokens.css is written. */
+:root {
+  --ch-brass-glyph: #d9b66e;            /* the Glyph on the frame green: 6.6:1 on --ch-green-900 (#0b3a25) */
+
+  /* Glass overlays (desktop search and notifications). Fill is ~80% so text stays readable over any page. */
+  --ch-glass-fill: rgb(252 250 244 / 0.8);
+  --ch-glass-fill-2: rgb(255 255 255 / 0.55);
+  --ch-glass-rim: rgb(16 36 24 / 0.18);
+  --ch-glass-highlight: rgb(255 255 255 / 0.92); /* the 1px top edge, not a sheen */
+  --ch-glass-scrim: rgb(14 28 20 / 0.24);
+  --ch-glass-page-blur: 18px;                     /* how far the app behind is blurred */
+  --ch-glass-shadow: 0 0 0 0.5px var(--ch-glass-rim), inset 0 1px 0 var(--ch-glass-highlight),
+    0 44px 90px -34px rgb(6 22 13 / 0.6), 0 16px 34px -14px rgb(6 22 13 / 0.32);
+
+  /* Phone top bar groups ("Two groups"): a quiet capsule on the frame green. */
+  --ch-topbar-group-fill: rgb(255 255 255 / 0.1);
+  --ch-topbar-group-rim: rgb(255 255 255 / 0.16);
+  --ch-topbar-group-divider: rgb(255 255 255 / 0.18);
+  --ch-topbar-group-press: rgb(255 255 255 / 0.12);
+}
+
+[data-fw-theme='dark'] {
+  --ch-glass-fill: rgb(28 36 31 / 0.8);
+  --ch-glass-fill-2: rgb(255 255 255 / 0.06);
+  --ch-glass-rim: rgb(0 0 0 / 0.55);
+  --ch-glass-highlight: rgb(255 255 255 / 0.16);
+  --ch-glass-scrim: rgb(0 0 0 / 0.44);
+}
+
+/* Motion (MOTION.md). Durations sit beside the kit's --ch-dur-* scale. */
+:root {
+  --ch-glass-in: 320ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  --ch-glass-out: 180ms ease-in;
+  --ch-glass-blur-in: 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ch-glass-fade: 150ms ease-out; /* Reduce Motion */
+}

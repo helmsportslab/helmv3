@@ -15,8 +15,12 @@ import { SignIn } from '../screens/auth/SignIn';
 import { Welcome } from '../screens/auth/Welcome';
 import { ChPhoneHintProvider } from '../lib/use-phone';
 import { phoneHint } from '../lib/phone-hint';
+import { SplashHide } from '../shell/SplashHide';
 
 /**
+ * Every signed-out entry below mounts SplashHide after its screen: in the app, the launch splash comes down once that
+ * screen has painted and never before 2s from launch (owner, 2026-12-13). Welcome is after sign in, so it has none.
+ *
  * /golf/login in Clubhouse. The form is in the server HTML: the URL is read in the browser (`useQueryParam`), so nothing
  * here waits on a Suspense boundary. Nothing here reads the request either (no cookie, no header): an async route
  * that read the phone hint made the segment dynamic, so a tap on Log in painted the nearest loading boundary,
@@ -28,6 +32,7 @@ export function ClubhouseSignInRoute() {
   return (
     <ChPhoneHintProvider phone={false}>
       <SignIn />
+      <SplashHide />
     </ChPhoneHintProvider>
   );
 }
@@ -41,6 +46,7 @@ export async function ClubhouseSignedInResetRoute() {
   return (
     <ChPhoneHintProvider phone={false}>
       <SignedInReset email={user?.email ?? ''} />
+      <SplashHide />
     </ChPhoneHintProvider>
   );
 }
@@ -80,6 +86,7 @@ export function ClubhouseResetPasswordRoute() {
   return (
     <ChPhoneHintProvider phone={false}>
       <ResetPassword />
+      <SplashHide />
     </ChPhoneHintProvider>
   );
 }
@@ -89,6 +96,7 @@ export function ClubhouseJoinTeamRoute({ code, playerId, playerName, playerYear,
   return (
     <ChPhoneHintProvider phone={false}>
       <JoinTeam data={{ code, team, player: { name: playerName, year: playerYear, email } }} playerId={playerId} />
+      <SplashHide />
     </ChPhoneHintProvider>
   );
 }
@@ -98,6 +106,7 @@ export function ClubhouseJoinInvalidRoute() {
   return (
     <ChPhoneHintProvider phone={false}>
       <JoinInvalid />
+      <SplashHide />
     </ChPhoneHintProvider>
   );
 }
@@ -107,6 +116,7 @@ export function ClubhouseJoinUncheckedRoute() {
   return (
     <ChPhoneHintProvider phone={false}>
       <JoinUnchecked />
+      <SplashHide />
     </ChPhoneHintProvider>
   );
 }
@@ -116,6 +126,7 @@ export function ClubhouseStaffInviteRoute({ token, preview }: { token: string; p
   return (
     <ChPhoneHintProvider phone={false}>
       <StaffInvite token={token} preview={preview} />
+      <SplashHide />
     </ChPhoneHintProvider>
   );
 }
@@ -125,6 +136,7 @@ export function ClubhouseCoachPendingRoute({ programName, failed = false }: { pr
   return (
     <ChPhoneHintProvider phone={false}>
       <CoachPending programName={programName} failed={failed} />
+      <SplashHide />
     </ChPhoneHintProvider>
   );
 }
@@ -134,6 +146,7 @@ export function ClubhouseDemoRoute() {
   return (
     <ChPhoneHintProvider phone={false}>
       <DemoEntry />
+      <SplashHide />
     </ChPhoneHintProvider>
   );
 }

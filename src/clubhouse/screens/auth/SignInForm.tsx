@@ -10,6 +10,7 @@ import { loginAction } from '@/app/golf/actions/auth';
 import { logError } from '@/lib/error-logging';
 import {
   EMPTY_FIELDS_MESSAGE,
+  NETWORK_MESSAGE,
   SIGN_IN_NOTICES,
   STALE_BUNDLE_MESSAGE,
   UNEXPECTED_MESSAGE,
@@ -29,6 +30,7 @@ import { AuthKeyLabel } from './AuthKey';
 import { AuthNotice, type AuthTone } from './AuthNotice';
 import { useHydrated } from '../../lib/use-hydrated';
 import { KB_LIFT_QUERY, openingDone } from './auth-motion';
+import { lastEmail, rememberEmail } from './first-run';
 import { isPlainClick } from './ForgotPassword';
 import { failureFor, failureForServer, type SignInFailure } from './sign-in-state';
 import { useGlide, type Glider } from './use-glide';
@@ -66,6 +68,7 @@ export function SignInForm({
   onForgot,
   focusOnMount = false,
   stageRef,
+  remember = false,
 }: {
   onOpening: () => void;
   signIn?: typeof loginAction;
@@ -78,6 +81,8 @@ export function SignInForm({
   focusOnMount?: boolean;
   /** The centred stage the form sits in, which a refusal recentres (CH-15608). */
   stageRef?: RefObject<HTMLElement | null>;
+  /** The App Store build: the last address that signed in on this device is filled in, and a new one kept (first-run.ts). */
+  remember?: boolean;
 }) {
   const [email, setEmail] = useState(initial?.email ?? '');
   const [password, setPassword] = useState('');
@@ -177,15 +182,25 @@ export function SignInForm({
   useEffect(() => {
     if (present && focusOnMount) titleRef.current?.focus({ preventScroll: true });
   }, [present, focusOnMount]);
+  // A returning person types only the password. Filled after hydration (the server cannot know it) and only into an empty
+  // field; nothing takes focus, so no keyboard rises until they tap.
+  // Read once, at mount: a later `initial` is the address carried back from the reset form, handled below.
+  const mountEmail = useRef(initial?.email);
+  useEffect(() => {
+    if (!remember || mountEmail.current) return;
+    const kept = lastEmail();
+    if (kept) setEmail((cur) => cur || kept);
+  }, [remember]);
   const carriedEmail = initial?.email;
   useEffect(() => {
     if (carriedEmail !== undefined) setEmail(carriedEmail);
   }, [carriedEmail]);
 
-  // After a failed attempt focus moves to the first invalid field; role="alert" on the message covers the announcement.
+  // After a failed attempt focus moves to the field to fix: the one an empty-field refusal names, or Password after wrong
+  // credentials (the address is usually right); role="alert" on the message covers the announcement.
   useEffect(() => {
     if (errorNonce === 0 || !failure?.field) return;
-    (failure.field === 'password' ? passwordRef.current : emailRef.current)?.focus();
+    (failure.field === 'email' ? emailRef.current : passwordRef.current)?.focus();
   }, [errorNonce, failure]);
 
   // With the keyboard up, bring the button into view so it is not hidden under it.
@@ -215,6 +230,12 @@ export function SignInForm({
       fail({ message: EMPTY_FIELDS_MESSAGE, tone: 'danger', haptic: 'warning', field: !trimmedEmail ? 'email' : 'password', code: 'CH-15101' });
       return;
     }
+    // CH-15004 without a round trip: the device says it has no connection, so the attempt cannot reach the server. Sign in
+    // stays pressable for when it comes back.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      fail(failureFor(NETWORK_MESSAGE));
+      return;
+    }
 
     inFlight.current = true;
     setBusy(true);
@@ -236,6 +257,8 @@ export function SignInForm({
 
       // CH-15702: a sign-in lands; CH-15902: where it goes is decided once, for both forms (below).
       haptic('success');
+      // The app keeps the address for next time (first-run.ts).
+      if (remember) rememberEmail(trimmedEmail);
       // No router.refresh() here: refreshing /golf/login with the new session makes the proxy redirect the signed-in
       // user to /golf/dashboard, which painted the dashboard skeleton and a blank Home before the welcome (swap audit
       // F-29). The push below is a fresh dynamic request, so it carries the new cookies; give them a beat to settle
@@ -298,8 +321,8 @@ export function SignInForm({
     onForgot(email.trim());
   };
   // CH-15920: the href stays today's reset page, for a new tab and for no JavaScript; a plain click opens the panel's.
-  const forgot = (cls: string, ref?: RefObject<HTMLAnchorElement | null>) => (
-    <Link data-ctl="CTL-P015-031" ref={ref} href="/golf/forgot-password" className={`ch-au-forgot ${cls}`} onClick={openForgot}>
+  const forgot = (cls: string, ref?: RefObject<HTMLAnchorElement | null>, helmId?: string) => (
+    <Link data-ctl="CTL-P015-031" ref={ref} href="/golf/forgot-password" className={`ch-au-forgot ${cls}`} onClick={openForgot} id={helmId} data-helm-id={helmId}>
       Forgot password?
     </Link>
   );
@@ -337,13 +360,14 @@ export function SignInForm({
               kind="email"
               ref={emailRef}
               id="golf-signin-email"
+              data-helm-id="helm.auth.signin.email"
               // CH-15910: Enter in Email moves to Password (the email kind's "next"); Enter in Password signs in.
               autoComplete="username"
               required
               aria-required="true"
               aria-invalid={emailInvalid || undefined}
               aria-describedby={describedBy}
-              placeholder="you@school.edu"
+              placeholder="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               onFocus={revealSubmit}
@@ -367,6 +391,8 @@ export function SignInForm({
               kind="password"
               ref={passwordRef}
               id="golf-signin-password"
+              data-helm-id="helm.auth.signin.password"
+              placeholder="Password"
               type={showPassword ? 'text' : 'password'}
               required
               aria-required="true"
@@ -378,7 +404,10 @@ export function SignInForm({
             />
             {/* CH-15805: a named, pressed-state button with a hit area past 44px. CH-15610: the eye turns, crossfading to its slashed state. */}
             <Tooltip>
-              <button data-ctl="CTL-P015-033" type="button" className="ch-au-eye" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} aria-controls="golf-signin-password" onClick={() => setShowPassword((v) => !v)}>
+              <button data-ctl="CTL-P015-033" type="button" id="helm.auth.signin.reveal" data-helm-id="helm.auth.signin.reveal" className="ch-au-eye" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} aria-controls="golf-signin-password" onClick={() => {
+                  haptic('select');
+                  setShowPassword((v) => !v);
+                }}>
                 <Icon icon={Eye} size={16} className="ch-au-eye__show" />
                 <Icon icon={EyeOff} size={16} className="ch-au-eye__hide" />
               </button>
@@ -388,7 +417,7 @@ export function SignInForm({
       </div>
       {failure && (
         // A new refusal is a new node, so it is announced again; while the next attempt is in flight this one steps back.
-        <div className="ch-au-err" key={errorNonce} data-stale={busy ? '' : undefined}>
+        <div className="ch-au-err" key={errorNonce} data-stale={busy ? '' : undefined} data-helm-id="helm.auth.signin.error">
           <AuthNotice tone={failure.tone} id={ERROR_ID} code={failure.code}>
             {failure.message}
             {failure.detail && (
@@ -403,11 +432,11 @@ export function SignInForm({
       <div className="ch-au-submit" ref={submitRowRef}>
         {/* Held until hydrated (a press before then was a native form post), but drawn lit: drawn unlit, the key lit itself
             at hydration on every load of sign in, a flash that read as the page changing its mind (auth.css). */}
-        <button data-ctl="CTL-P015-034" ref={submitRef} type="submit" className="ch-btn ch-btn--primary ch-btn--lg" disabled={!hydrated || busy} data-ch-prehydrate={hydrated ? undefined : ''} aria-busy={busy || undefined} data-ch-code={busy ? 'CH-15402' : undefined}>
+        <button data-ctl="CTL-P015-034" ref={submitRef} type="submit" id="helm.auth.signin.submit" data-helm-id="helm.auth.signin.submit" className="ch-btn ch-btn--primary ch-btn--lg" disabled={!hydrated || busy} data-ch-prehydrate={hydrated ? undefined : ''} aria-busy={busy || undefined} data-ch-code={busy ? 'CH-15402' : undefined}>
           <AuthKeyLabel busy={busy} idle="Sign in" working="Signing in…" />
         </button>
       </div>
-      {forgot('ch-au-forgot--below', forgotBelowRef)}
+      {forgot('ch-au-forgot--below', forgotBelowRef, 'helm.auth.signin.forgot')}
     </form>
   );
 }

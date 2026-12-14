@@ -1922,8 +1922,13 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
 
 /* NA-9 (owner pick, 3 Dec 2026): chrome keeps the XXL cap. The reading roles grow to AX3 (--ch-type-k-read), but the
    bars, the dock, the section strip and the sidebar read them too, and at AX3 they would break the layout, so inside
-   them the five reading roles are re-declared on --ch-type-k (capped at XXL). Same sizes and weights as above. */
-[data-ui='clubhouse'] :is(.ch-pbar, .ch-topbar, .ch-dock, .ch-strip, .ch-sidebar, .ch-nav) {
+   them the five reading roles are re-declared on --ch-type-k (capped at XXL). Same sizes and weights as above.
+   The same holds for a figure's words in a fixed frame (iPhone pass, 12 Dec 2026): the week strip's days (at AX3 "10"
+   and "11" met as "1011"), CoachHelm's This week tiles (their lines drew at twice the tile's title and cut its key),
+   Roster's "players" under its figure (it outgrew the figure) and a pinned face's bubble (it covered the face). */
+[data-ui='clubhouse'] :is(.ch-pbar, .ch-topbar, .ch-dock, .ch-strip, .ch-sidebar, .ch-nav),
+[data-ui='clubhouse'] :is(.ch-wks, .ch-rs-tcard__n, .ch-msv-bubblet),
+[data-ui='clubhouse'] .ch-htb .tiles {
   --ch-type-headline: 600 calc(16 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-body: 400 calc(15 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-callout: 500 calc(14 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans);
@@ -1931,7 +1936,9 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   --ch-type-caption: 500 calc(12 * var(--ch-type-k))/calc(16 * var(--ch-type-k)) var(--ch-font-sans);
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  [data-ui='clubhouse'] :is(.ch-pbar, .ch-topbar, .ch-dock, .ch-strip, .ch-sidebar, .ch-nav) {
+  [data-ui='clubhouse'] :is(.ch-pbar, .ch-topbar, .ch-dock, .ch-strip, .ch-sidebar, .ch-nav),
+  [data-ui='clubhouse'] :is(.ch-wks, .ch-rs-tcard__n, .ch-msv-bubblet),
+  [data-ui='clubhouse'] .ch-htb .tiles {
     --ch-type-headline: 600 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
     --ch-type-body: 400 calc(17 * var(--ch-type-k))/calc(24 * var(--ch-type-k)) var(--ch-font-sans);
     --ch-type-callout: 500 calc(15 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans);
@@ -1996,7 +2003,9 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
     --ch-fw-500: 600;
     --ch-fw-600: 700;
   }
-  :root[data-bold-text] [data-ui='clubhouse'] :is(.ch-pbar, .ch-topbar, .ch-dock, .ch-strip, .ch-sidebar, .ch-nav) {
+  :root[data-bold-text] [data-ui='clubhouse'] :is(.ch-pbar, .ch-topbar, .ch-dock, .ch-strip, .ch-sidebar, .ch-nav),
+  :root[data-bold-text] [data-ui='clubhouse'] :is(.ch-wks, .ch-rs-tcard__n, .ch-msv-bubblet),
+  :root[data-bold-text] [data-ui='clubhouse'] .ch-htb .tiles {
     --ch-type-headline: 700 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
     --ch-type-body: 600 calc(17 * var(--ch-type-k))/calc(24 * var(--ch-type-k)) var(--ch-font-sans);
     --ch-type-callout: 600 calc(15 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans);

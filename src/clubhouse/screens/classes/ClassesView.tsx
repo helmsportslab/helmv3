@@ -424,7 +424,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
                 Classes
               </LargeTitle>
               <LargeTitleContext>
-                  {term.label} · {shortDay(term.start)} – {shortDay(term.end)}
+                  {/* The range holds together, so a long line breaks at the dot, never at the dash (iPhone pass, 12 Dec 2026). */}
+                  {term.label} · <span style={{ whiteSpace: 'nowrap' }}>{shortDay(term.start)} – {shortDay(term.end)}</span>
                 </LargeTitleContext>
             </>
           ) : (

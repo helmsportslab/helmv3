@@ -4,9 +4,9 @@
   "MD007/ul-indent": 3,
   "MD009/no-trailing-spaces": 1,
   "MD012/no-multiple-blanks": 3,
-  "MD013/line-length": 8083,
+  "MD013/line-length": 8082,
   "MD018/no-missing-space-atx": 1,
-  "MD022/blanks-around-headings": 537,
+  "MD022/blanks-around-headings": 536,
   "MD024/no-duplicate-heading": 19,
   "MD025/single-title": 2,
   "MD026/no-trailing-punctuation": 21,
@@ -25,5 +25,5 @@
   "MD050/strong-style": 36,
   "MD056/table-column-count": 11,
   "MD058/blanks-around-tables": 29,
-  "MD060/table-column-style": 3907
+  "MD060/table-column-style": 3905
 }
