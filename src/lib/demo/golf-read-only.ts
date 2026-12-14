@@ -37,7 +37,8 @@ export class GolfDemoReadOnlyError extends Error {
   readonly code = 'GOLF_DEMO_READ_ONLY' as const;
 
   constructor(
-    message = 'This is a shared read-only demo — sign up for a free account to save changes.',
+    // No sign-up prompt: this shows in the iOS app too, where accounts are never made (owner, 2026-12-14).
+    message = 'This is a shared read-only demo, so changes aren’t saved.',
   ) {
     super(message);
     this.name = 'GolfDemoReadOnlyError';
