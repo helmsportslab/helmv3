@@ -57,7 +57,17 @@ export interface StatsComparisonRow {
   /** Why there is no value yet ("Needs 20 putts"). */
   floor?: string;
   early?: string;
+  /** The canonical metric id (`metrics/registry.ts`) where the row has one. */
+  metric?: string;
+  /** What the value rests on, counted as the value was: the attempts behind a rate (`made` of `n`), the holes, shots or rounds behind an average. */
+  sample?: { n: number; unit: 'rounds' | 'holes' | 'attempts' | 'shots'; noun: string; made?: number };
 }
+
+/** A count behind a rate. */
+export type StatsCount = { made: number; of: number };
+/** Strokes gained a round over one window, with the rounds behind it. */
+export type StatsSgWindow = { total: number | null; tee: number | null; approach: number | null; around: number | null; putting: number | null; rounds: number };
+export type StatsBest = { value: number; date: string; course: string } | null;
 
 export interface StatsPuttBand {
   label: string;
@@ -81,6 +91,8 @@ export interface StatsRoundRow {
   putts: number | null;
   sg: number | null;
   sgLegs: [number | null, number | null, number | null, number | null];
+  /** The round's greens, fairways and scrambles as counts (null: none to count). Optional. */
+  counts?: { gir: StatsCount | null; fairways: StatsCount | null; scrambling: StatsCount | null };
 }
 
 /** Stats, one player (`loadPlayerProfile`). */
@@ -114,7 +126,30 @@ export interface PlayerStatsScreen {
     approachError: boolean;
     puttsError: boolean;
     truncated: boolean;
+    /** Personal bests over the window's 18-hole rounds (and its 9-hole rounds, apart). */
+    bests?: { score: StatsBest; toPar: StatsBest; gir: StatsBest; putts: StatsBest };
+    bests9?: { score: StatsBest; toPar: StatsBest; gir: StatsBest; putts: StatsBest } | null;
+    /** This window against the one before it; null where Stats has no earlier window (Season) or too few rounds. */
+    compare?: { lastRounds: number; previousRounds: number; lastHoleRounds: number; previousHoleRounds: number; rows: Array<{ label: string; last: number | null; previous: number | null; unit: '' | '%'; digits: number; lowerIsBetter: boolean; se: number | null }> } | null;
+    /** One point per round, oldest first: score and putts per 18, greens and fairways in percent. */
+    series?: Record<'score' | 'gir' | 'fairway' | 'putts', Array<{ label: string; value: number; at?: string }>>;
+    /** Strokes gained a round, total and by area, over the same two windows as `compare`. */
+    sgCompare?: { last: StatsSgWindow; previous: StatsSgWindow } | null;
+    /** The window's rounds by kind, practice included. */
+    byType?: Array<{ type: 'tournament' | 'qualifier' | 'practice'; rounds: number; avg: number | null; toPar: number | null; sg: number | null; sgRounds: number; gir: StatsCount | null; fairways: StatsCount | null; scrambling: StatsCount | null; putts: number | null; puttRounds: number }>;
+    /** Hole conversions over the window's scored holes: birdie or better on greens hit, par or better, birdie after a bogey or worse. */
+    holeSplits?: { birdieConversion: StatsCount; parOrBetter: StatsCount; bounceBack: StatsCount; rounds: number } | null;
+    /** How many of the window's rounds have their holes scored. */
+    holeRounds?: number;
   };
+  /** Of the window's rounds with strokes gained, how many were shot-tracked and how many estimated (Stats' own split). Null: the read failed or was not made. */
+  sgMix?: { measured: number; estimated: number; estimatedCounted: boolean; unknown?: true } | null;
+  /** The shot-level detail read: driving distance and putting by break. Null when it failed. */
+  stats?: {
+    drivingDistanceAvg: number | null;
+    drivingDistanceShots?: number;
+    puttingByBreak: Record<'left_to_right' | 'right_to_left' | 'straight' | 'multiple', { totalPutts: number; overallMakePct: number | null; makePct3_5: number | null; count3_5: number; makePct5_10: number | null; count5_10: number }>;
+  } | null;
   roundsError: boolean;
   statsError: boolean;
   cacheError: boolean;
@@ -125,7 +160,7 @@ export interface TeamStatsScreen {
   teamName: string;
   activeCount: number;
   roundCount: number;
-  figures: Array<{ key: string; label: string; value: number | null; unit: '' | '%'; digits: number; delta: number | null; lowerIsBetter: boolean; context: string; note?: string }>;
+  figures: Array<{ key: string; label: string; value: number | null; unit: '' | '%'; digits: number; delta: number | null; lowerIsBetter: boolean; context: string; note?: string; sample?: { n: number; made: number; unit: 'holes' | 'attempts'; noun: string }; early?: string }>;
   team: { sgMean: number | null; scoreMean: number | null };
   grid: Array<{ id: string; name: string; rounds: number; legs: Array<number | null>; total: number | null; change: number | null; avg: number | null; last?: { score: number; toPar: number | null; label: string } | null }>;
   legTotals: Array<number | null>;
@@ -135,6 +170,8 @@ export interface TeamStatsScreen {
   /** As on `PlayerStatsScreen`: how many of `sgRounds` had shots logged, and the baseline the loader used. Both optional. */
   sgShotRounds?: number;
   sgBaseline?: 'pga_tour' | 'womens';
+  /** Team Stats' own split of its strokes gained rounds into shot-tracked and estimated. Optional. */
+  sgMix?: { measured: number; estimated: number; estimatedCounted: boolean; unknown?: true } | null;
   roundsError: boolean;
   cacheError: boolean;
   puttsError: boolean;

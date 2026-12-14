@@ -2,6 +2,7 @@ import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { getDetailedStats } from '@/app/golf/actions/stats-data';
 import type { GolfStats } from '@/lib/utils/golf-stats-calculator-shots';
+import type { MetricId } from '@/lib/coachhelm/v3/metrics/registry';
 import { chLogServer } from '../lib/track-server';
 import { loadFocusLoops } from './focus-loop';
 import type { ChFocusLoop } from './focus-loop-shape';
@@ -20,6 +21,7 @@ import {
   previousInFilter,
   PUTT_BANDS_NINE,
   rate,
+  rateCount,
   rateSample,
   roundsInFilter,
   seasonOnly,
@@ -40,9 +42,14 @@ import { holeRounds } from './round-scope';
 import { floorRate } from '../lib/stats-signal';
 import { effectiveWindow, filterFor, roundKind, type ChFilter, type ChFilterOptions, type ChLast } from './stats-filter';
 import { bigNumberRate, effectiveCount, perEighteen, summarizeWindow, weightedMean, windowChangeSe, withRoundRates, type ChWindowSeason } from './stats-weight';
-import { figureSetOver } from './figure-window';
+import { figureSetOver, roundRate } from './figure-window';
 import { approachBands, inStatsContext, loadApproachShots, loadHoles, loadSpray, statsActionContext, type ChApproachBand, type ChSpray } from './stats-detail';
 import {
+  holeSplits,
+  splitByType,
+  type ChHoleSplits,
+  type ChSgCompare,
+  type ChTypeSplit,
   openingDelta,
   perRoundSeries,
   personalBests,
@@ -79,6 +86,56 @@ function pct(made: number | null | undefined, total: number | null | undefined):
   return typeof made === 'number' && typeof total === 'number' && total > 0 ? (made / total) * 100 : null;
 }
 
+/**
+ * Every comparison row's label, with its canonical metric id (`src/lib/coachhelm/v3/metrics/registry.ts`), or null where the registry has
+ * none. A row's label must be one of these (the row builders take this type), so a new row cannot reach Ask without an id decision;
+ * Ask's own table (`readers.ts`, `metricIdOf`) is held to this one by `stats-row-metric-ids.test.ts`.
+ */
+export const STATS_ROW_METRIC = {
+  'SG total': 'sg_total',
+  'SG off the tee': 'sg_ott',
+  'SG approach': 'sg_approach',
+  'SG around green': 'sg_around_green',
+  'SG putting': 'sg_putting',
+  'Scoring avg': null,
+  'Par 3 scoring': 'scoring_par_3',
+  'Par 4 scoring': 'scoring_par_4',
+  'Par 5 scoring': 'scoring_par_5',
+  'Big numbers': 'big_number_rate',
+  'Fairways hit': null,
+  'Greens in regulation': 'gir_pct',
+  'Proximity 50–125 yd': 'approach_proximity_50_125ft',
+  'Proximity 125–175 yd': 'approach_proximity_125_175ft',
+  'Proximity 175+ yd': 'approach_proximity_175_plus_ft',
+  Scrambling: null,
+  'Scrambling from the fairway': 'scrambling_pct_fairway',
+  'Scrambling from the rough': 'scrambling_pct_rough',
+  'Sand saves': 'scrambling_pct_sand',
+  'Putts per round': null,
+  '3-putts per round': null,
+  'Make 3–5 ft': 'putts_made_3_5ft_pct',
+  'Make 5–10 ft': 'putts_made_5_10ft_pct',
+  'Make 10–15 ft': 'putts_made_10_15ft_pct',
+  'Make 15–25 ft': 'putts_made_15_25ft_pct',
+  'Make 25+ ft': 'putts_made_25_plus_ft_pct',
+  'Penalty strokes': 'penalty_rate_per_round',
+  'Pressure gap': 'practice_tournament_delta',
+  'Opening hole': 'opening_hole_delta',
+} as const satisfies Record<string, MetricId | null>;
+export type StatsRowLabel = keyof typeof STATS_ROW_METRIC;
+const rowMetric = (label: StatsRowLabel): { metric?: string } => {
+  const id = STATS_ROW_METRIC[label];
+  return id ? { metric: id } : {};
+};
+
+const countPair =(p: { made: number; total: number } | null): { made: number; of: number } | null => (p ? { made: p.made, of: p.total } : null);
+
+/** Strokes gained a round over two windows, as each window's summary holds it (the same figures the hero chip and the comparisons read). */
+function sgCompareOf(last: ChPlayerSeason, previous: ChPlayerSeason): ChSgCompare {
+  const of = (w: ChPlayerSeason) => ({ total: w.sgPerRound, tee: w.sgLegs.tee, approach: w.sgLegs.approach, around: w.sgLegs.around, putting: w.sgLegs.putting, rounds: w.sgRounds });
+  return { last: of(last), previous: of(previous) };
+}
+
 export interface ChProfileRound {
   id: string;
   course: string;
@@ -102,6 +159,8 @@ export interface ChProfileRound {
   sgTracked?: ChSgTracked;
   /** Off the tee, approach, around the green, putting; null where the round has none. */
   sgLegs: [number | null, number | null, number | null, number | null];
+  /** The round's greens, fairways and scrambles as counts from its stats row (null: none to count), for Ask's pooled splits. Not drawn. */
+  counts?: { gir: { made: number; of: number } | null; fairways: { made: number; of: number } | null; scrambling: { made: number; of: number } | null };
 }
 
 export interface ChComparison {
@@ -123,6 +182,21 @@ export interface ChComparison {
   floor?: string;
   /** An early read: the value is shown muted with this tag ("Early read · 3 rounds"), under its steady floor (A7). */
   early?: string;
+  /**
+   * The canonical metric id (`src/lib/coachhelm/v3/metrics/registry.ts`) where the row has one; absent where it has none. Not drawn:
+   * Ask names the row by it, so a figure, a goal and a visual mean the same metric.
+   */
+  metric?: string;
+  /** What the value rests on, counted the way the value was: the attempts behind a rate, the holes, shots or rounds behind an average. Not drawn. */
+  sample?: ChRowSample;
+}
+
+/** The count behind one comparison row. `made` with a rate: the value is made over `n`. `noun` names one of `n` ("bunker chances"). */
+export interface ChRowSample {
+  n: number;
+  unit: 'rounds' | 'holes' | 'attempts' | 'shots';
+  noun: string;
+  made?: number;
 }
 
 /** What the profile's Game detail and Rounds tab show beyond the shot-level figures (the parity pass, PARITY.md). */
@@ -160,6 +234,14 @@ export interface ChProfileExtra {
   holeRounds?: number;
   /** Holes at triple bogey or worse in the detail read's rounds (a part of double or worse); null when the hole read failed. Absent: not read. */
   triplePlus?: number | null;
+  /**
+   * For Ask, not drawn: strokes gained a round, total and by area, against the same previous window as `compare` (null where
+   * `compare` has none); the window's rounds by kind, practice included (`splitByType`); and the hole conversions (`holeSplits`, null
+   * when the hole read failed).
+   */
+  sgCompare?: ChSgCompare | null;
+  byType?: ChTypeSplit[];
+  holeSplits?: ChHoleSplits | null;
 }
 
 /** A goal CoachHelm suggests: the stat (a metric id), the target it proposes and how many days the goal would run. */
@@ -392,6 +474,8 @@ export async function loadPlayerProfile(input: {
   const ownHole = holeRounds(ownWin);
   // The window before this one, for My stats' compare card: its greens, fairways and putts read the same stats rows (DF-P-01).
   const ownPrevHole = holeRounds(previousInFilter(counted(ownByPlayer.get(input.playerId) ?? []), f, start) ?? []);
+  // Ask's split by kind of round sets practice beside tournament play, so its rows are the uncut window's (practice included).
+  const ownUncutHole = holeRounds(roundsInFilter(ownByPlayer.get(input.playerId) ?? [], f, start));
   // Every shot-level figure counts exactly the window's own rounds with their holes (the ones the Rounds table lists, of the lengths the filter chose),
   // newest 100 at most: the detail read is given these ids instead of a date preset, which would count a different set.
   const scopeIds = ownHole.slice(0, DETAIL_MAX_ROUNDS).map((r) => r.id);
@@ -405,7 +489,7 @@ export async function loadPlayerProfile(input: {
           },
         )
       : Promise.resolve({ stats: null, error: false }),
-    loadRoundCache(supabase, [...new Set([...ownHole, ...ownPrevHole].map((r) => r.id))], 'stats'),
+    loadRoundCache(supabase, [...new Set([...ownHole, ...ownPrevHole, ...ownUncutHole].map((r) => r.id))], 'stats'),
     // The same shot-level bands as Team stats, so the make-rate curve reaches 25+ feet with exact counts.
     loadPutts(supabase, scopeIds),
     loadHoles(supabase, scopeIds),
@@ -479,7 +563,7 @@ export async function loadPlayerProfile(input: {
     return teamHole.filter((r) => ready.has(r.player_id));
   })();
   const sgPool = (pick: (r: ChRound) => number | null) => (effectiveCount(sgTeam, pick) >= MIN_SG_ROUNDS ? weightedMean(sgTeam, pick) : null);
-  const sgRow = (label: string, you: number | null, pick: (r: ChRound) => number | null): ChComparison => ({
+  const sgRow = (label: StatsRowLabel, you: number | null, pick: (r: ChRound) => number | null): ChComparison => ({
     label,
     group: 'Strokes gained',
     you,
@@ -489,6 +573,8 @@ export async function loadPlayerProfile(input: {
     digits: 1,
     lowerIsBetter: false,
     sg: true,
+    ...rowMetric(label),
+    sample: { n: holeWin.filter((r) => pick(r) != null).length, unit: 'rounds', noun: 'rounds' },
   });
 
   // getDetailedStats answers a failed read with zeroed stats. Rounds in the
@@ -552,14 +638,14 @@ export async function loadPlayerProfile(input: {
   const prox = (label: string) => approach?.find((b) => b.label === label)?.value ?? null;
   const row = (
     group: string,
-    label: string,
+    label: StatsRowLabel,
     you: number | null,
     team: number | null,
     benchMetric: string | null,
     unit: ChComparison['unit'],
     digits: number,
     lowerIsBetter: boolean,
-    opts: { signed?: boolean; floor?: string; early?: string; bench?: number | null } = {},
+    opts: { signed?: boolean; floor?: string; early?: string; bench?: number | null; sample?: ChRowSample | null } = {},
   ): ChComparison => ({
     label,
     group,
@@ -572,7 +658,36 @@ export async function loadPlayerProfile(input: {
     ...(opts.signed ? { signed: true } : {}),
     ...(opts.floor ? { floor: opts.floor } : {}),
     ...(opts.early ? { early: opts.early } : {}),
+    ...rowMetric(label),
+    ...(opts.sample ? { sample: opts.sample } : {}),
   });
+  // The counts behind a rate, over the same rows the rate pools (made over chances, never a mean of percentages).
+  const countOf = (rs: ChRoundCache[], made: keyof ChRoundCache, total: keyof ChRoundCache, unit: ChRowSample['unit'], noun: string): ChRowSample => rateCount(rs, made, total, unit, noun);
+  const roundsWith = (rs: ChRound[], pick: (r: ChRound) => number | null): ChRowSample => ({ n: rs.filter((r) => pick(r) != null).length, unit: 'rounds', noun: 'rounds' });
+  const bigNumberSample = (): ChRowSample => {
+    let big = 0;
+    let n = 0;
+    for (const r of holeWin) {
+      const c = cache.byRound.get(r.id);
+      if (!c || c.double_bogeys == null || c.triple_plus == null) continue;
+      big += c.double_bogeys + c.triple_plus;
+      n += r.holes_played ?? 18;
+    }
+    return { n, made: big, unit: 'holes', noun: 'holes' };
+  };
+  const parSample = (p: 3 | 4 | 5): ChRowSample | null => {
+    const d = s?.scoringByPar?.[`par${p}` as const];
+    return d ? { n: d.total, unit: 'holes', noun: `par ${p} holes` } : null;
+  };
+  const bandSample = (label: string): ChRowSample | null => {
+    const b = band(label);
+    return b ? { n: b.attempts, made: b.made, unit: 'attempts', noun: 'putts' } : null;
+  };
+  const proxSample = (label: string): ChRowSample | null => {
+    const b = approach?.find((x) => x.label === label);
+    return b ? { n: b.shots, unit: 'shots', noun: 'approaches' } : null;
+  };
+  const lieSample = (made: number | undefined, of: number | undefined): ChRowSample | null => (s && typeof of === 'number' ? { n: of, made: made ?? 0, unit: 'attempts', noun: 'scramble chances' } : null);
   // Fairways and greens need two rounds with a chance at them, scrambling and sand saves ten chances (FLOORS, A7).
   const floored = (kind: 'fraction' | 'scramble', made: keyof ChRoundCache, total: keyof ChRoundCache) => {
     const f = floorRate(kind, rateSample(mineCache, total, kind === 'fraction' ? 'round' : 'chance'), rate(mineCache, made, total));
@@ -590,30 +705,30 @@ export async function loadPlayerProfile(input: {
     sgRow('SG approach', win.sgLegs.approach, (r) => r.strokes_gained_approach),
     sgRow('SG around green', win.sgLegs.around, (r) => r.strokes_gained_around_green),
     sgRow('SG putting', win.sgLegs.putting, (r) => r.strokes_gained_putting),
-    row('Scoring', 'Scoring avg', win.avg, teamAvg, null, '', 1, true),
-    row('Scoring', 'Par 3 scoring', parAvg(3), null, 'scoring_par_3', '', 2, true),
-    row('Scoring', 'Par 4 scoring', parAvg(4), null, 'scoring_par_4', '', 2, true),
-    row('Scoring', 'Par 5 scoring', parAvg(5), null, 'scoring_par_5', '', 2, true),
-    row('Scoring', 'Big numbers', bigNumbersPct(holeWin), t ? bigNumbersPct(teamHole) : null, 'big_number_rate', '%', 1, true),
-    row('Driving', 'Fairways hit', fw.value, teamRate('fairways_hit', 'fairways_total'), null, '%', 0, false, fw.opts),
-    row('Approach', 'Greens in regulation', gir.value, teamRate('greens_hit', 'greens_total'), 'gir_pct', '%', 0, false, gir.opts),
-    row('Approach', 'Proximity 50–125 yd', prox('50-125 yd'), null, 'approach_proximity_50_125ft', ' ft', 0, true, { floor: PROX_FLOOR }),
-    row('Approach', 'Proximity 125–175 yd', prox('125-175 yd'), null, 'approach_proximity_125_175ft', ' ft', 0, true, { floor: PROX_FLOOR }),
-    row('Approach', 'Proximity 175+ yd', prox('175+ yd'), null, 'approach_proximity_175_plus_ft', ' ft', 0, true, { floor: PROX_FLOOR }),
-    row('Short game', 'Scrambling', scr.value, teamRate('scrambles_converted', 'scramble_attempts'), null, '%', 0, false, scr.opts),
-    row('Short game', 'Scrambling from the fairway', s?.scramblingPctFairway ?? null, null, 'scrambling_pct_fairway', '%', 0, false),
-    row('Short game', 'Scrambling from the rough', s?.scramblingPctRough ?? null, null, 'scrambling_pct_rough', '%', 0, false),
-    row('Short game', 'Sand saves', sand.value, teamRate('sand_saves', 'sand_attempts'), 'scrambling_pct_sand', '%', 0, false, sand.opts),
-    row('Putting', 'Putts per round', perPutts(holeWin, 'total_putts'), teamPerPutts('total_putts'), null, '', 1, true),
-    row('Putting', '3-putts per round', perPutts(holeWin, 'three_putts'), teamPerPutts('three_putts'), null, '', 2, true),
-    row('Putting', 'Make 3–5 ft', makeRate('3–5 ft'), null, 'putts_made_3_5ft_pct', '%', 0, false, { floor: BAND_FLOOR, bench: bandBench('3–5 ft') }),
-    row('Putting', 'Make 5–10 ft', makeRate('5–10 ft'), null, 'putts_made_5_10ft_pct', '%', 0, false, { floor: BAND_FLOOR, bench: bandBench('5–10 ft') }),
-    row('Putting', 'Make 10–15 ft', makeRate('10–15 ft'), null, 'putts_made_10_15ft_pct', '%', 0, false, { floor: BAND_FLOOR, bench: bandBench('10–15 ft') }),
-    row('Putting', 'Make 15–25 ft', makeRate('15–25 ft'), null, 'putts_made_15_25ft_pct', '%', 0, false, { floor: BAND_FLOOR, bench: bandBench('15–25 ft') }),
-    row('Putting', 'Make 25+ ft', makeRate('25+ ft'), null, 'putts_made_25_plus_ft_pct', '%', 0, false, { floor: BAND_FLOOR, bench: bandBench('25+ ft') }),
-    row('Course management', 'Penalty strokes', per(holeWin, 'penalty_strokes'), teamPer('penalty_strokes'), 'penalty_rate_per_round', '', 1, true),
-    row('Pressure', 'Pressure gap', pressure.gap, null, 'practice_tournament_delta', '', 1, true, { signed: true, floor: 'Needs 3 tournament or qualifier rounds and 3 practice rounds.' }),
-    row('Pressure', 'Opening hole', opening?.delta ?? null, null, 'opening_hole_delta', '', 1, true, { signed: true, floor: 'Needs 5 rounds scored hole by hole.' }),
+    row('Scoring', 'Scoring avg', win.avg, teamAvg, null, '', 1, true, { sample: roundsWith(winRounds, (r) => r.total_score) }),
+    row('Scoring', 'Par 3 scoring', parAvg(3), null, 'scoring_par_3', '', 2, true, { sample: parSample(3) }),
+    row('Scoring', 'Par 4 scoring', parAvg(4), null, 'scoring_par_4', '', 2, true, { sample: parSample(4) }),
+    row('Scoring', 'Par 5 scoring', parAvg(5), null, 'scoring_par_5', '', 2, true, { sample: parSample(5) }),
+    row('Scoring', 'Big numbers', bigNumbersPct(holeWin), t ? bigNumbersPct(teamHole) : null, 'big_number_rate', '%', 1, true, { sample: bigNumberSample() }),
+    row('Driving', 'Fairways hit', fw.value, teamRate('fairways_hit', 'fairways_total'), null, '%', 0, false, { ...fw.opts, sample: countOf(mineCache, 'fairways_hit', 'fairways_total', 'attempts', 'fairways') }),
+    row('Approach', 'Greens in regulation', gir.value, teamRate('greens_hit', 'greens_total'), 'gir_pct', '%', 0, false, { ...gir.opts, sample: countOf(mineCache, 'greens_hit', 'greens_total', 'holes', 'greens') }),
+    row('Approach', 'Proximity 50–125 yd', prox('50-125 yd'), null, 'approach_proximity_50_125ft', ' ft', 0, true, { floor: PROX_FLOOR, sample: proxSample('50-125 yd') }),
+    row('Approach', 'Proximity 125–175 yd', prox('125-175 yd'), null, 'approach_proximity_125_175ft', ' ft', 0, true, { floor: PROX_FLOOR, sample: proxSample('125-175 yd') }),
+    row('Approach', 'Proximity 175+ yd', prox('175+ yd'), null, 'approach_proximity_175_plus_ft', ' ft', 0, true, { floor: PROX_FLOOR, sample: proxSample('175+ yd') }),
+    row('Short game', 'Scrambling', scr.value, teamRate('scrambles_converted', 'scramble_attempts'), null, '%', 0, false, { ...scr.opts, sample: countOf(mineCache, 'scrambles_converted', 'scramble_attempts', 'attempts', 'scramble chances') }),
+    row('Short game', 'Scrambling from the fairway', s?.scramblingPctFairway ?? null, null, 'scrambling_pct_fairway', '%', 0, false, { sample: lieSample(s?.scrambleFairwayMade, s?.scrambleFairwayAttempts) }),
+    row('Short game', 'Scrambling from the rough', s?.scramblingPctRough ?? null, null, 'scrambling_pct_rough', '%', 0, false, { sample: lieSample(s?.scrambleRoughMade, s?.scrambleRoughAttempts) }),
+    row('Short game', 'Sand saves', sand.value, teamRate('sand_saves', 'sand_attempts'), 'scrambling_pct_sand', '%', 0, false, { ...sand.opts, sample: countOf(mineCache, 'sand_saves', 'sand_attempts', 'attempts', 'bunker chances') }),
+    row('Putting', 'Putts per round', perPutts(holeWin, 'total_putts'), teamPerPutts('total_putts'), null, '', 1, true, { sample: roundsWith(holeWin, (r) => cachedPutts(cache.byRound.get(r.id), 'total_putts')) }),
+    row('Putting', '3-putts per round', perPutts(holeWin, 'three_putts'), teamPerPutts('three_putts'), null, '', 2, true, { sample: roundsWith(holeWin, (r) => cachedPutts(cache.byRound.get(r.id), 'three_putts')) }),
+    row('Putting', 'Make 3–5 ft', makeRate('3–5 ft'), null, 'putts_made_3_5ft_pct', '%', 0, false, { floor: BAND_FLOOR, bench: bandBench('3–5 ft'), sample: bandSample('3–5 ft') }),
+    row('Putting', 'Make 5–10 ft', makeRate('5–10 ft'), null, 'putts_made_5_10ft_pct', '%', 0, false, { floor: BAND_FLOOR, bench: bandBench('5–10 ft'), sample: bandSample('5–10 ft') }),
+    row('Putting', 'Make 10–15 ft', makeRate('10–15 ft'), null, 'putts_made_10_15ft_pct', '%', 0, false, { floor: BAND_FLOOR, bench: bandBench('10–15 ft'), sample: bandSample('10–15 ft') }),
+    row('Putting', 'Make 15–25 ft', makeRate('15–25 ft'), null, 'putts_made_15_25ft_pct', '%', 0, false, { floor: BAND_FLOOR, bench: bandBench('15–25 ft'), sample: bandSample('15–25 ft') }),
+    row('Putting', 'Make 25+ ft', makeRate('25+ ft'), null, 'putts_made_25_plus_ft_pct', '%', 0, false, { floor: BAND_FLOOR, bench: bandBench('25+ ft'), sample: bandSample('25+ ft') }),
+    row('Course management', 'Penalty strokes', per(holeWin, 'penalty_strokes'), teamPer('penalty_strokes'), 'penalty_rate_per_round', '', 1, true, { sample: roundsWith(holeWin, (r) => cacheNum(r, 'penalty_strokes')) }),
+    row('Pressure', 'Pressure gap', pressure.gap, null, 'practice_tournament_delta', '', 1, true, { signed: true, floor: 'Needs 3 tournament or qualifier rounds and 3 practice rounds.', sample: { n: pressure.pressureRounds + pressure.practiceRounds, unit: 'rounds', noun: 'rounds' } }),
+    row('Pressure', 'Opening hole', opening?.delta ?? null, null, 'opening_hole_delta', '', 1, true, { signed: true, floor: 'Needs 5 rounds scored hole by hole.', sample: opening ? { n: opening.rounds, unit: 'rounds', noun: 'rounds scored hole by hole' } : null }),
   ];
 
   let nav: ChPlayerProfile['nav'] = null;
@@ -665,6 +780,9 @@ export async function loadPlayerProfile(input: {
       nineRounds: winRounds.filter((r) => r.holes_played === 9).length,
       series: perRoundSeries(winRounds, cacheOwn.byRound),
       compare: windowCompare(winRounds, prevList, cacheOwn.byRound),
+      sgCompare: prevList ? sgCompareOf(win, summarizeWindow(prevList)) : null,
+      byType: splitByType(roundsInFilter(allMine, f, start), cacheOwn.byRound),
+      holeSplits: holes.error ? null : holeSplits(holes.rows),
       pressure,
       opening,
       toughest,
@@ -701,6 +819,7 @@ export async function loadPlayerProfile(input: {
         putts: total ? null : c ? cachedPutts(c) : r.total_putts != null && r.total_putts > 0 ? r.total_putts : null,
         sg: r.strokes_gained_total,
         sgLegs: [r.strokes_gained_tee, r.strokes_gained_approach, r.strokes_gained_around_green, r.strokes_gained_putting],
+        counts: { gir: countPair(roundRate(r, cache.byRound, 'gir')), fairways: countPair(roundRate(r, cache.byRound, 'fairways')), scrambling: countPair(roundRate(r, cache.byRound, 'scrambling')) },
       };
     }), winRounds, ownRes.sgEarly),
     comparisons,

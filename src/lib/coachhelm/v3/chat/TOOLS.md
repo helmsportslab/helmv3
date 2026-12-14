@@ -36,7 +36,7 @@ written for Ask (`loadPlayersFigures`, `loadPlayerPuttBands`, `loadTeamStrokesGa
 | get_qualifiers | qualifiers and standings | own second implementation of the board (`rankStandings`) | Qualifiers `loadQualifierList`, `loadQualifierDetail` (`board`) |
 | get_qualifier_entries | who entered which qualifier | rows | `loadQualifierDetail` |
 | get_tournaments, get_tournament_notes | tournaments, results, notes | own, stored results | Tournaments `loadTournamentsHome` (injected as `ScreenLoaders.tournaments`; notes stay a direct read) |
-| get_benchmarks | level, team average and Tour for a metric | `golf_pga_standards`, `golf_player_standing.team_avg` (a third team average) | `loadPlayerProfile` (`comparisons.team`, `.bench`) |
+| get_benchmarks | team average and Tour for a metric (no level since 11 Dec 2026) | `golf_pga_standards`, `golf_player_standing.team_avg` (a third team average) | `loadPlayerProfile` (`comparisons.team`, `.bench`) |
 | get_metric_definitions, get_golf_reference | what a stat means; golf knowledge | catalogue, generated reference | none |
 | get_player_insights, get_root_causes, get_team_patterns | CoachHelm's open signals and causes | direct | none (events of the engine, not screen figures) |
 | get_focus_areas, get_focus_practice, get_goals | focus areas, their practice, goals | direct | none |
@@ -94,12 +94,27 @@ no screen draws it, the read is direct through the session client and says so in
 | get_tournaments | get_tournaments, get_tournament_notes | the Tournaments season home (`loadTournamentsHome`, injected), each player's rounds added up; the notes are a direct read. |
 | get_schedule | get_upcoming_events, get_calendar, get_class_times, get_team_travel, get_attendance_summary | direct: events between two dates with replies, check-ins and class conflicts; trips; attendance totals. |
 | get_coachhelm | get_player_insights, get_root_causes, get_team_patterns, get_focus_areas, get_focus_practice, get_goals, get_open_tasks, (player) get_my_reads | direct. |
-| get_practice | get_practice, get_drill_bank, get_plan_format | direct. |
+| explain_change | (new, 11 Dec 2026) | **screen**: Stats `loadPlayerProfile` for this window and the one before (`extra.compare`, `extra.sgCompare`). One player: the scoring change split into strokes gained areas and a remainder that sums to it. The team (coach, no player_id): every roster player's page, 4 at a time within 20 s (a page not read by then is named as not read in time), the pooled change split exactly into each player's part, areas pooled by strokes gained rounds with the rest as its own part, Team Stats' own delta beside it (it may differ: it pairs rounds differently). Each part is a Measurement, largest first. |
+| get_practice | get_practice, get_drill_bank, get_plan_format | direct. Part `drill_outcomes` (11 Dec 2026): `golf_practice_drill_results` with each drill's targeted stat (library `impacts_metric_id`, else the drill's area) before and after the player's first scored session, from the season Stats page's rounds (a round on that day counts as after), with attempts; the newest 1,000 results in the window, partial when the cap is hit; at most 6 players a read; says a before and after is not a cause. |
 | get_reference | get_metric_definitions, get_golf_reference, get_benchmarks (standards), get_course, get_documents, get_team_season_settings | catalogue, reference, direct. |
 | query_team_data | itself | unchanged allowlist, scope and 200-row bound. The column dictionary moves out of the description: `describe: true` returns it. |
 | summarise_data | itself | unchanged. |
 | show_visual | itself | unchanged: figures copied from the reads. |
 | find_thread | itself | direct. |
+
+Figures Ask reads from Stats (owner package, 11 Dec 2026):
+- Every rate carries the count it rests on, counted by Stats' own loader (`ChComparison.sample`, `ChFigure.sample`): the
+  measurement's `denominator` and `sample_unit`, and prose says "3 of 8 bunker chances". A row under Stats' floor is `partial`
+  with the floor in `coverage_note`.
+- Each Stats row carries its registry id (`STATS_ROW_METRIC` in `stats-player.ts`); Ask keeps its catalogue id where goals,
+  visuals and the standards read key on it. `stats-ask-splits.test.ts` holds every row to one of them or an allowlisted slug.
+- Strokes gained always says how many rounds were shot-tracked (`sgBasis`); when Stats cannot say, the figure is `partial`.
+- `get_player_stats` adds the change against the previous window, strokes gained by area against it, personal bests and
+  per-round series; section `splits` adds round type, event round (`golf_tournament_player_rounds` to `golf_tournament_rounds`),
+  course, birdie conversion, par or better, bounce-back (from `golf_holes`), putt make % by break and driving distance with
+  its shot count.
+- No division or level average, ever: `get_reference` topic `standards` gives the team and the Tour only; the standing's
+  `level_*` columns are not in `query_team_data`; the golf reference withholds the division and junior scoring tables.
 
 Dropped with nothing lost: `find_player` (the roster, with ids, is in the team block of the prompt).
 

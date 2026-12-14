@@ -46,28 +46,31 @@ describe('reads that are words never draw a card', () => {
 });
 
 describe('a benchmark read draws a picture of where the player stands, or nothing', () => {
-  it('is a track per metric with the player’s value and a tick for each of the three references, level, team and Tour', () => {
+  it('is a track per metric with the player’s value and a tick for the team and the Tour, never a level from a stored read', () => {
+    // Owner, 11 Dec 2026: no division or level average, ever. A stored read's level reference is not drawn.
     const b = benchmarkBlock(benchmark([standingRow]))!;
     expect(b.kind).toBe('bars');
-    expect(b.title).toBe('Owen Carter against the level, the team and the Tour');
+    expect(b.title).toBe('Owen Carter against the team and the Tour');
     expect(b.rows).toHaveLength(1);
-    expect(b.rows[0]).toMatchObject({ label: 'GIR %', display: '58%', tone: 'loss' });
-    expect(b.rows[0]!.ticks!.map((t) => t.kind)).toEqual(['level', 'team', 'tour']);
-    expect(b.rows[0]!.ticks!.map((t) => t.text)).toEqual(['Level 62%', 'Team 57%', 'Tour 66%']);
-    expect(b.rows[0]!.ticks!.map((t) => t.short)).toEqual(['Level 62%', 'Team 57%', 'Tour 66%']);
+    // Toned against the team over the same window (58 against 57), never the Tour.
+    expect(b.rows[0]).toMatchObject({ label: 'GIR %', display: '58%', tone: 'good' });
+    expect(b.rows[0]!.ticks!.map((t) => t.kind)).toEqual(['team', 'tour']);
+    expect(b.rows[0]!.ticks!.map((t) => t.text)).toEqual(['Team 57%', 'Tour 66%']);
+    expect(b.rows[0]!.ticks!.map((t) => t.short)).toEqual(['Team 57%', 'Tour 66%']);
     expect(b.note).toBeNull();
-    expect(b.table.columns).toEqual(['Metric', 'Value', 'Level', 'Team', 'Tour']);
-    expect(b.table.rows).toEqual([['GIR %', '58%', '62%', '57%', '66%']]);
+    expect(b.table.columns).toEqual(['Metric', 'Value', 'Team', 'Tour']);
+    expect(b.table.rows).toEqual([['GIR %', '58%', '57%', '66%']]);
   });
 
-  it('tags the level by its division ("D3 50%"), and prints the three in words under the figure, with no track and no tick to decode', () => {
+  it('never draws a stored division figure ("D3 50%"), and prints the team and the Tour in words under the figure, with no track and no tick to decode', () => {
     const div = { ...standingRow, comparisons: [ref('level', 50, { label: 'Division III average' }), ref('team', 33), ref('tour', 66)] };
     const b = benchmarkBlock(benchmark([div]))!;
-    expect(b.rows[0]!.ticks!.map((t) => t.short)).toEqual(['D3 50%', 'Team 33%', 'Tour 66%']);
+    expect(b.rows[0]!.ticks!.map((t) => t.short)).toEqual(['Team 33%', 'Tour 66%']);
     const { container } = render(<AskEvidenceView envelope={benchmark([div])} />);
     const refs = Array.from(container.querySelectorAll('.ch-aks-dist__refs > span'));
-    expect(refs.map((li) => li.textContent)).toEqual(['D3 50%', 'Team 33%', 'Tour 66%']);
-    expect(refs.map((li) => li.getAttribute('data-kind'))).toEqual(['level', 'team', 'tour']);
+    expect(refs.map((li) => li.textContent)).toEqual(['Team 33%', 'Tour 66%']);
+    expect(refs.map((li) => li.getAttribute('data-kind'))).toEqual(['team', 'tour']);
+    expect(container.textContent).not.toMatch(/D3|Division|Level/);
     expect(container.querySelector('[class*="track"], [class*="tick"], [class*="swatch"]')).toBeNull();
   });
 
@@ -83,23 +86,24 @@ describe('a benchmark read draws a picture of where the player stands, or nothin
     const b = benchmarkBlock(benchmark([row]))!;
     expect(b.rows[0]!.ticks!.map((t) => t.kind)).toEqual(['tour']);
     expect(b.rows[0]!.tone).toBe('neutral');
-    expect(b.table.rows[0]!.slice(2)).toHaveLength(3);
+    expect(b.table.rows[0]!.slice(2)).toHaveLength(2);
     expect(b.table.rows[0]![2]).not.toMatch(/\d/);
-    expect(b.table.rows[0]![3]).not.toMatch(/\d/);
-    expect(b.table.rows[0]![4]).toBe('66%');
-    // Plain sentences, one per metric (staging, 2026-11-08: "SG Putting: level no college figure SG Putting: team all rounds only").
-    expect(b.note).toBe('The team’s level is not set. No team figure for GIR % (fewer than 5 teammates).');
-    // A row with no references at all still says so for all three.
+    expect(b.table.rows[0]![3]).toBe('66%');
+    // Plain sentences, one per metric (staging, 2026-11-08: "SG Putting: level no college figure SG Putting: team all rounds only"). A stored
+    // level that was "not set" says nothing at all now.
+    expect(b.note).toBe('No team figure for GIR % (fewer than 5 teammates).');
+    // A row with no references at all still says so for both.
     const bare = benchmarkBlock(benchmark([{ ...standingRow, comparisons: [] }]))!;
     expect(bare.table.rows[0]!.slice(2).every((c) => !/\d/.test(c))).toBe(true);
-    expect(bare.note).toMatch(/level/i);
+    expect(bare.note).not.toMatch(/level/i);
+    expect(bare.note).toMatch(/team/i);
     expect(bare.note).toMatch(/tour/i);
   });
 
-  it('grades by the metric’s own direction: lower is better for proximity, against the level', () => {
+  it('grades by the metric’s own direction: lower is better for proximity, against the team', () => {
     const b = benchmarkBlock(benchmark([
       { metric_id: 'approach_proximity_50_125ft', metric_label: 'Approach Proximity 50-125 yd', player_value: 24, comparisons: [ref('level', 27), ref('team', 30), ref('tour', null, { note: 'Not measured the way the Tour’s is.' })] },
-      { metric_id: 'sg_putting', metric_label: 'SG: Putting', player_value: -0.4, comparisons: [ref('level', 0.1), ref('team', 0.1), ref('tour', 0)] },
+      { metric_id: 'sg_putting', metric_label: 'SG: Putting', player_value: -0.4, comparisons: [ref('level', 0.5), ref('team', 0.1), ref('tour', 0)] },
     ]))!;
     expect(b.rows.map((r) => [r.label, r.tone])).toEqual([['Approach Proximity 50-125 yd', 'good'], ['SG Putting', 'loss']]);
     expect(b.rows[0]!.display).toBe('24 ft');
@@ -107,7 +111,7 @@ describe('a benchmark read draws a picture of where the player stands, or nothin
   });
 
   it('says "You" for the player’s own, and draws nothing without a standing', () => {
-    expect(benchmarkBlock(benchmark([standingRow], { standing: { player: 'You', rows: [standingRow] } }))!.title).toBe('You against the level, the team and the Tour');
+    expect(benchmarkBlock(benchmark([standingRow], { standing: { player: 'You', rows: [standingRow] } }))!.title).toBe('You against the team and the Tour');
     expect(benchmarkBlock(benchmark([standingRow], { standing: { player: 'You', rows: [standingRow] } }))!.table.columns[1]).toBe('You');
     expect(benchmarkBlock(benchmark([]))).toBeNull();
     expect(benchmarkBlock(benchmark([{ metric_id: 'not_a_metric', player_value: 1 }]))).toBeNull();
@@ -115,20 +119,20 @@ describe('a benchmark read draws a picture of where the player stands, or nothin
     expect(benchmarkBlock(env('x', { kind: 'benchmark_read', benchmarks: [] }))).toBeNull();
   });
 
-  it('renders as one row with its three references in words, with the sentence a screen reader gets naming all three', () => {
+  it('renders as one row with its references in words, with the sentence a screen reader gets naming the team and the Tour, never a level', () => {
     const { container } = render(<AskEvidenceView envelope={benchmark([standingRow])} />);
     expect(container.querySelectorAll('.ch-aks-dist__row')).toHaveLength(1);
-    expect(container.querySelectorAll('.ch-aks-dist__refs > span')).toHaveLength(3);
-    expect(container.querySelector('.ch-aks-dist__row')!.getAttribute('aria-label')).toBe('GIR %: 58%. Level 62%. Team 57%. Tour 66%');
+    expect(container.querySelectorAll('.ch-aks-dist__refs > span')).toHaveLength(2);
+    expect(container.querySelector('.ch-aks-dist__row')!.getAttribute('aria-label')).toBe('GIR %: 58%. Team 57%. Tour 66%');
     // No raw table and no slug on the card.
     expect(container.querySelector('table')).toBeNull();
     expect(container.textContent).not.toMatch(/benchmark_read|1-the-strokes/);
   });
 });
 
-describe('comparison words (the chip and the card say the same three things)', () => {
-  it('lead with the level and its place, then the team and its place, then the Tour', () => {
-    expect(comparisonWords(allThree as never, 'percent')).toEqual(['Level 62% · ahead of 30% of 70 college players on Helm (all rounds)', 'Team 57% · 6th of 9', 'Tour 66%']);
+describe('comparison words (the chip and the card say the same things)', () => {
+  it('lead with the team and its place, then the Tour, and leave out a stored level (owner, 11 Dec 2026)', () => {
+    expect(comparisonWords(allThree as never, 'percent')).toEqual(['Team 57% · 6th of 9', 'Tour 66%']);
   });
 
   it('say a team place as a rank with its ordinal, never a percent, and say the old nightly share is over all rounds', () => {
@@ -137,17 +141,14 @@ describe('comparison words (the chip and the card say the same three things)', (
     expect(comparisonWords([ref('team', 57.2, { place_percent: 56, place_of: 9 })] as never, 'percent')).toEqual(['Team 57% · ahead of 56% of the team (all rounds)']);
   });
 
-  it('say why a level is missing: "not set" with no division, "no college figure" for strokes gained, with the team and the Tour still shown', () => {
-    expect(comparisonWords([ref('level', null, { missing_reason: 'not set' }), ref('team', 57.2), ref('tour', 66)] as never, 'percent')).toEqual(['Level: not set', 'Team 57%', 'Tour 66%']);
-    expect(comparisonWords([ref('level', null, { missing_reason: 'no college figure' }), ref('team', 0.3), ref('tour', 0)] as never, 'strokes')).toEqual(['Level: no college figure', expect.stringMatching(/^Team /), expect.stringMatching(/^Tour /)]);
+  it('say nothing of a stored missing level, with the team and the Tour still shown', () => {
+    expect(comparisonWords([ref('level', null, { missing_reason: 'not set' }), ref('team', 57.2), ref('tour', 66)] as never, 'percent')).toEqual(['Team 57%', 'Tour 66%']);
+    expect(comparisonWords([ref('level', null, { missing_reason: 'no college figure' }), ref('team', 0.3), ref('tour', 0)] as never, 'strokes')).toEqual([expect.stringMatching(/^Team /), expect.stringMatching(/^Tour /)]);
   });
 
   it('say what is missing, in the same order', () => {
     const words = comparisonWords([ref('level', null), ref('team', null), ref('tour', 66)] as never, 'percent');
-    expect(words).toHaveLength(3);
-    expect(words[0]).toBe('Level: not available');
-    expect(words[1]).toBe('Team: not available');
-    expect(words[2]).toBe('Tour 66%');
+    expect(words).toEqual(['Team: not available', 'Tour 66%']);
   });
 });
 
@@ -207,7 +208,7 @@ describe('the card’s "you" is the answer’s window figure', () => {
     const out = withWindowFigures(bench, [bench, windowRead(29)]);
     const b = benchmarkBlock(out)!;
     expect(b.rows[0]!.display).toBe('29%');
-    expect(b.note).toMatch(/Your figure is over your last 10 rounds\. The level’s figure and place are over all recorded rounds\./);
+    expect(b.note).toBe('Your figure is over your last 10 rounds.');
     // The envelope the model read is not changed.
     expect((bench.detail as { standing: { rows: Array<{ player_value: number }> } }).standing.rows[0]!.player_value).toBe(28);
   });
@@ -219,7 +220,7 @@ describe('the card’s "you" is the answer’s window figure', () => {
     expect(withWindowFigures(bench, [bench])).toBe(bench);
     const named = withWindowFigures(bench, [bench, windowRead(31, 'p1')]);
     expect(benchmarkBlock(named)!.rows[0]!.display).toBe('31%');
-    expect(benchmarkBlock(named)!.note).toMatch(/^The figure is over your last 10 rounds\. The level’s figure and place are over all recorded rounds/);
+    expect(benchmarkBlock(named)!.note).toBe('The figure is over your last 10 rounds.');
   });
 });
 
@@ -232,14 +233,14 @@ describe('the track never starts above zero (a fill under a truncated baseline o
     // Largest value 62 rounds up to 80 (a nice step), so the domain is 0 to 80.
     expect(row.zero).toBe(0);
     expect(row.pct).toBeCloseTo((29 / 80) * 100, 6);
-    expect(row.ticks!.map((t) => [t.kind, t.at])).toEqual([['level', (50 / 80) * 100], ['team', (33 / 80) * 100], ['tour', (62 / 80) * 100]]);
+    expect(row.ticks!.map((t) => [t.kind, t.at])).toEqual([['team', (33 / 80) * 100], ['tour', (62 / 80) * 100]]);
     expect(zeroBasedDomain('percent', [29, 50, 33, 62], false)).toEqual({ min: 0, max: 80 });
   });
 
   it('is drawn as its figure, in type: no track is filled, so no fill can overstate a gap', () => {
     const { container } = render(<AskEvidenceView envelope={benchmark([putt(29)])} />);
     expect(container.querySelector('.ch-aks-dist__val')!.textContent).toBe('29%');
-    expect(Array.from(container.querySelectorAll('.ch-aks-dist__refs > span')).map((r) => r.textContent)).toEqual(['D1 50%', 'Team 33%', 'Tour 62%']);
+    expect(Array.from(container.querySelectorAll('.ch-aks-dist__refs > span')).map((r) => r.textContent)).toEqual(['Team 33%', 'Tour 62%']);
     expect(container.querySelector('[class*="track"], [class*="zero"]')).toBeNull();
     expect(container.querySelector('[style*="width"]')).toBeNull();
   });
@@ -250,23 +251,21 @@ describe('the track never starts above zero (a fill under a truncated baseline o
     expect(zeroBasedDomain('count', [0.4, 1.2], false)).toEqual({ min: 0, max: 1.5 });
   });
 
-  // Team lead, 2026-11-08: the level compared the last-10 figure with an all-rounds mean. The card says what the level row is over.
-  it('the level row names the player’s all-rounds figure against the cohort mean, and the track grades that, not the window figure', () => {
+  // Team lead, 2026-11-08, then owner, 11 Dec 2026: a stored level row (a cohort mean beside the all-rounds figure) is not drawn at all.
+  it('a stored level row says nothing: no cohort sentence, no level place, and the tone is against the team', () => {
     const level = ref('level', -2.9, { label: 'Division I players on Helm (n=22)', your_value: -3.83, place_percent: 40, place_of: 71 });
     const sg = { metric_id: 'sg_approach', metric_label: 'SG: Approach', player_value: -4.16, window_label: 'the last 10 rounds', standing_value: -3.83, comparisons: [level, ref('team', -2.5, { place: 6, place_of: 7 }), ref('tour', 0)] };
     const b = benchmarkBlock(benchmark([sg], { standing: { player: 'You', player_id: 'p1', rows: [sg] } }))!;
-    expect(b.note).toContain('SG Approach: over all recorded rounds you’re at −3.8 against −2.9 for Division I players on Helm (n=22) (you’re ahead of 40% of 71 college players on Helm).');
-    expect(b.note).toContain('The level’s figure and place are over all recorded rounds.');
-    // The tone compares the all-rounds figure (-3.83) with the level (-2.9): behind it.
+    expect(b.note).toBe('Your figure is over the last 10 rounds.');
     expect(b.rows[0]!.tone).toBe('loss');
-    expect(comparisonWords([level, ref('tour', 0)] as never, 'strokes')[0]).toMatch(/^Level .*2\.9 \(you .*3\.8, all rounds\) · ahead of 40% of 71 college players on Helm/);
+    expect(comparisonWords([level, ref('tour', 0)] as never, 'strokes')).toEqual([expect.stringMatching(/^Tour /)]);
   });
 
   it('says what is missing for each metric as one sentence, not run-together labels', () => {
     const sg = { metric_id: 'sg_putting', metric_label: 'SG: Putting', player_value: -0.4, comparisons: [ref('level', null, { missing_reason: 'no college figure' }), ref('team', null, { missing_reason: 'all rounds only' }), ref('tour', 0)] };
     const gir = { ...standingRow, comparisons: [ref('level', 61.5), ref('team', null, { missing_reason: 'fewer than 5 teammates' }), ref('tour', 66)] };
     const note = benchmarkBlock(benchmark([sg, gir]))!.note;
-    expect(note).toBe('No college figure for SG Putting. No team figure for SG Putting (all rounds only). No team figure for GIR % (fewer than 5 teammates).');
+    expect(note).toBe('No team figure for SG Putting (all rounds only). No team figure for GIR % (fewer than 5 teammates).');
   });
 
   it('strokes gained is centred on zero in the read, and drawn as its signed figure', () => {
@@ -377,14 +376,14 @@ describe('a table says the unit of its columns', () => {
 });
 
 describe('a benchmark row the server read over a window is not replaced by another read', () => {
-  it('keeps the row’s own figure and window, and says the level’s place is over all recorded rounds', () => {
+  it('keeps the row’s own figure and window, and says the window', () => {
     const row = { metric_id: 'putts_made_5_10ft_pct', metric_label: 'Putts Made 5-10 ft', player_value: 29, window: 'last10', window_label: 'the last 10 rounds', standing_value: 28, comparisons: allThree };
     const bench = benchmark([row], { standing: { player: 'You', player_id: 'p1', rows: [row] } });
     const other = { ...env('Make rate by putt distance.', undefined), measurements: [{ metric_id: 'putt_make_pct_5-10 ft', unit: 'percent', value: 31, entity: { kind: 'player', id: 'p1', label: 'Cole' }, window_start: null, window_end: null, sample_size: 40, sample_unit: 'attempts', source: 'rounds', method: 'm', benchmark: null, direction: 'higher_better', denominator: null, metric_label: 'x' }] } as unknown as ToolEnvelope;
     expect(withWindowFigures(bench, [bench, other])).toBe(bench);
     const b = benchmarkBlock(bench)!;
     expect(b.rows[0]!.display).toBe('29%');
-    expect(b.note).toBe('Your figure is over the last 10 rounds. The level’s figure and place are over all recorded rounds.');
+    expect(b.note).toBe('Your figure is over the last 10 rounds.');
   });
 });
 

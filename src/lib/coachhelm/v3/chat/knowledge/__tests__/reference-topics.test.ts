@@ -39,7 +39,7 @@ describe('the on-demand golf reference, by topic', () => {
       for (const hit of searchGolfReference(q)) expect(hit.section.chapter).not.toMatch(/^2\. PGA Tour Baselines/);
       for (const r of detail(q).reference ?? []) expect(r.section).not.toMatch(/^2-pga-tour-baselines/);
     }
-    expect(getGolfReference({ topic: 'zzzz qqqq' }).coverage_note).toMatch(/Tour and level figures are on topic standards/);
+    expect(getGolfReference({ topic: 'zzzz qqqq' }).coverage_note).toMatch(/Tour figures are on topic standards/);
   });
 
   it('returns a topic by its name, in reading order, and says what else the topic holds', () => {

@@ -140,7 +140,10 @@ describe('the golf block of the cached prompt', () => {
       expect(text).toMatch(/Do not explain a result by the swing or the body/);
       expect(text).toMatch(/Do not give medical advice/);
       expect(text).toMatch(/Do not promise a result/);
-      expect(text).toMatch(/Do not state a Tour average, a level average or a "good" figure from memory/);
+      expect(text).toMatch(/Do not state a Tour average or a "good" figure from memory/);
+      // Owner, 11 Dec 2026: no division or level average, ever.
+      expect(text).toMatch(/Never compare a player or the team with a college division or level average/);
+      expect(text).not.toMatch(/a level average or|against their level|Their level, when/);
     }
     expect(golfBlock('player')).toMatch(/never compare them with a named teammate/);
   });

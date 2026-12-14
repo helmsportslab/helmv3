@@ -330,7 +330,8 @@ function measurementLine(m: Measurement, against?: string): string {
   // A strokes-gained figure names what it is measured against in the same line.
   const yardstick = sg && m.value !== null ? (against ?? (m.benchmark && !m.benchmark.omitted_for_cohort ? `against ${m.benchmark.source}` : '')) : '';
   const sample = m.sample_size > 0 ? `, ${sampleWords(m.sample_size, m.sample_unit.replace(/s$/, ''), m.sample_unit)}` : '';
-  const beside = (m.comparisons ?? []).map((c) => {
+  // A division or level average is never said, even from a read stored before the owner's rule of 11 Dec 2026.
+  const beside = (m.comparisons ?? []).filter((c) => c.kind !== 'level').map((c) => {
     const figure = c.value === null ? (c.missing_reason ?? 'no figure') : `${minus(c.value, sg)}${UNIT_SAID[m.unit]}`;
     const own = c.your_value === null || c.your_value === undefined ? '' : `, beside ${minus(c.your_value, sg)}${UNIT_SAID[m.unit]} on the same basis`;
     const place = c.place !== null && c.place_of !== null ? `, placed ${c.place} of ${c.place_of}` : '';

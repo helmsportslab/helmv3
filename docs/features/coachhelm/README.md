@@ -93,6 +93,12 @@ Older plans and audits stay where they are; link them here when they matter.
   and announce. New reads: get_messages, get_recruits. Player RSVP is not built
   (the action ledger is coach-only; needs a schema change). Details:
   `src/lib/coachhelm/v3/chat/engine/CONTRACT_NOTES.md`, "2026-12-11 (ACTIONS)".
+- 2026-12-11: Ask's figures carry their counts and Ask reads more of what the app holds (owner package): attempts
+  beside every rate, one metric id per Stats row, shot-tracked or estimated strokes gained always stated, the trend
+  against the previous window, splits (round type, event round, course, hole conversions, putts by break, driving
+  distance), a new `explain_change` read, and drill results against the targeted stat (`get_practice` part
+  `drill_outcomes`). Ask no longer compares with any division or level average (owner rule, 11 Dec). Detail:
+  `src/lib/coachhelm/v3/chat/TOOLS.md`.
 - 2026-12-10: the hidden v2 writer is retired. The after-round run
   (`triggerPlayerInsightsAfterRoundImpl`, `src/app/golf/actions/insights-coachhelm.ts`) writes no
   `metadata.v2_engine` rows, no longer sweeps them to `dismissed` after 3 days, and pushes the coach only

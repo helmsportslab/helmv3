@@ -1168,8 +1168,19 @@ export function benchName(source: string, version: string): string {
   return bare ? `${bare} (${v})` : src;
 }
 
-const benchOf = (b: Measurement['benchmark'] | MeasurementSeries['benchmark'], unit: Measurement['unit']): string | null =>
-  b && !b.omitted_for_cohort ? `${benchName(b.source, b.version)}: ${formatValue(b.value, unit)}` : null;
+/**
+ * A figure's benchmark when it may be drawn: not omitted for its cohort, and never a division, college or high-school level one from a
+ * read stored before 11 Dec 2026 (owner: no division or level average, ever). New reads only carry the Tour's.
+ */
+export function drawnBenchmark<B extends { source: string; omitted_for_cohort?: boolean } | null | undefined>(b: B): NonNullable<B> | null {
+  if (!b || b.omitted_for_cohort) return null;
+  return /division|college|high school|\blevel\b|\bD-?(?:I{1,3}|[123])\b|\bNAIA\b|\bJUCO\b/i.test(b.source) ? null : (b as NonNullable<B>);
+}
+
+const benchOf = (b: Measurement['benchmark'] | MeasurementSeries['benchmark'], unit: Measurement['unit']): string | null => {
+  const d = drawnBenchmark(b);
+  return d ? `${benchName(d.source, d.version)}: ${formatValue(d.value, unit)}` : null;
+};
 
 /**
  * The line under a card when its read was cut short. A coach reads a caption, never the model's note: a note written for the model (it names
@@ -1434,7 +1445,7 @@ export function trendBlock(s: MeasurementSeries, zone?: string | null): Extract<
     s.unit === 'percent' && weight > 0
       ? s.points.reduce((a, p) => a + p.value * p.sample_size, 0) / weight
       : values.reduce((a, b) => a + b, 0) / Math.max(1, values.length);
-  const bench = s.benchmark && !s.benchmark.omitted_for_cohort ? s.benchmark : null;
+  const bench = drawnBenchmark(s.benchmark);
   const first = values[0] as number;
   const last = values[values.length - 1] as number;
   return {
@@ -1592,8 +1603,9 @@ type RefKind = 'level' | 'team' | 'tour';
 const REF_WORD: Record<RefKind, string> = { level: 'Level', team: 'Team', tour: 'Tour' };
 
 /**
- * The three references of a figure in words, level first, team second, Tour third, each with where the player sits among them and a missing
- * one stated: "Level 62% · ahead of 30% of 71 players", "Team: no average yet", "Tour 66%". What the headline chip shows under its verdict.
+ * The references of a figure in words, team then Tour, each with where the player sits among them and a missing one stated: "Team 57% ·
+ * 3rd of 7", "Team: no average yet", "Tour 66%". What the headline chip shows under its verdict. A level (division) reference from a read
+ * stored before 11 Dec 2026 is never shown (owner: no division or level average, ever).
  */
 const ordinal = (n: number): string => {
   const v = n % 100;
@@ -1601,7 +1613,7 @@ const ordinal = (n: number): string => {
 };
 
 export function comparisonWords(comparisons: ReadonlyArray<{ kind: RefKind; value: number | null; your_value?: number | null; place_percent?: number | null; place?: number | null; place_of?: number | null; note?: string | null; missing_reason?: string | null }>, unit: Measurement['unit']): string[] {
-  const ordered = (['level', 'team', 'tour'] as const).flatMap((k) => comparisons.filter((c) => c.kind === k));
+  const ordered = (['team', 'tour'] as const).flatMap((k) => comparisons.filter((c) => c.kind === k));
   return ordered.map((c) => {
     if (c.value === null) return `${REF_WORD[c.kind]}: ${c.missing_reason ?? 'not available'}${c.kind === 'team' && c.place != null && c.place_of != null ? ` · ${ordinal(c.place)} of ${c.place_of}` : c.kind === 'level' && c.place_percent != null ? ` · ahead of ${c.place_percent}% of ${c.place_of ?? ''} college players on Helm (all rounds)`.replace(/ {2}/g, ' ') : ''}`;
     // The team: the rank among the players with a figure over the same window ("6th of 7"). The level: the share of the college players on Helm the
@@ -1689,8 +1701,9 @@ export function withWindowFigures(envelope: ToolEnvelope, all: readonly ToolEnve
 }
 
 /**
- * A benchmark read for one player as a compact figure: a track per metric with the player's value, a tick for the level average, one for the
- * team average (a player sees the team's, never a teammate) and one for the Tour; a reference with no value is said so under the figure. Nothing
+ * A benchmark read for one player as a compact figure: a track per metric with the player's value, a tick for the team average (a player
+ * sees the team's, never a teammate) and one for the Tour. A level (division) reference from a read stored before 11 Dec 2026 is dropped
+ * (owner: no division or level average, ever); a reference with no value is said so under the figure. Nothing
  * without a standing (a bare table of benchmark values is not a picture of anyone), and at most six metrics.
  */
 export function benchmarkBlock(envelope: ToolEnvelope): Extract<AskEvidence, { kind: 'bars' }> | null {
@@ -1703,55 +1716,47 @@ export function benchmarkBlock(envelope: ToolEnvelope): Extract<AskEvidence, { k
   const tableRows: string[][] = [];
   const missing: string[] = [];
   const windowed: string[] = [];
-  const who0 = d?.standing?.player === 'You' ? 'You' : (d?.standing?.player ?? 'The player');
-  const levelSentences: string[] = [];
   const out = rows.map((r) => {
     const cfg = METRIC_RENDER_CONFIG[r.metric_id as MetricId];
     const unit = BENCH_UNIT[cfg.unit] ?? 'count';
-    const refs = r.comparisons ?? [];
+    const refs = (r.comparisons ?? []).filter((c) => c.kind !== 'level');
     const val = (k: RefKind) => refs.find((c) => c.kind === k)?.value ?? null;
     const you = r.player_value as number;
-    const level = val('level');
-    const scale = zeroBasedDomain(cfg.unit, [you, level, val('team'), val('tour')], cfg.default_scale.min < 0);
+    const team = val('team');
+    const scale = zeroBasedDomain(cfg.unit, [you, team, val('tour')], cfg.default_scale.min < 0);
     const fmt = (v: number) => formatValue(v, unit);
-    // The level is over all recorded rounds, so the player's side of it is their all-rounds figure (the standing's), not the window's.
-    const levelRef = refs.find((c) => c.kind === 'level');
-    const youLevel = typeof levelRef?.your_value === 'number' ? levelRef.your_value : you;
-    const better = level === null ? null : cfg.direction === 'higher_better' ? youLevel > level : youLevel < level;
+    // The tone is against the team, over the same window: behind the Tour is normal for a college player, so the Tour sets no tone.
+    const better = team === null ? null : cfg.direction === 'higher_better' ? you > team : you < team;
     const label = benchLabel(r.metric_id as string, (r.metric_label ?? cfg.display_label).replace(/^SG:\s*/, 'SG '));
     // The standing is over all recorded rounds; when the figure shown is the answer's window, the places still come from the standing.
     if (num(r.standing_value) && fmt(r.standing_value) !== fmt(you)) windowed.push(r.window_label ?? 'the window');
     // Plain sentences, one per missing reference: "No college figure for SG Putting." / "No team figure for GIR % (fewer than 5 teammates)."
-    if (levelRef && levelRef.value !== null && typeof levelRef.your_value === 'number') {
-      const ahead = levelRef.place_percent == null ? '' : ` (${who0 === 'You' ? 'you’re ' : ''}ahead of ${levelRef.place_percent}% of ${levelRef.place_of ?? ''} college players on Helm)`.replace(/ {2}/g, ' ');
-      levelSentences.push(`${label}: over all recorded rounds ${who0 === 'You' ? 'you’re' : 'they’re'} at ${fmt(levelRef.your_value)} against ${fmt(levelRef.value)} for ${levelRef.label ?? 'the level'}${ahead}.`);
-    }
-    for (const k of ['level', 'team', 'tour'] as const) {
+    for (const k of ['team', 'tour'] as const) {
       if (val(k) !== null) continue;
       const reason = (refs.find((c) => c.kind === k)?.missing_reason ?? 'not available').replace(/\.$/, '');
-      const sentence = k === 'level' && reason === 'no college figure' ? `No college figure for ${label}.` : k === 'level' && reason === 'not set' ? 'The team’s level is not set.' : `No ${REF_WORD[k].toLowerCase()} figure for ${label} (${reason}).`;
+      const sentence = `No ${REF_WORD[k].toLowerCase()} figure for ${label} (${reason}).`;
       if (!missing.includes(sentence)) missing.push(sentence);
     }
-    tableRows.push([label, fmt(you), ...(['level', 'team', 'tour'] as const).map((k) => { const v = val(k); return v === null ? formatValue(null, unit) : fmt(v); })]);
+    tableRows.push([label, fmt(you), ...(['team', 'tour'] as const).map((k) => { const v = val(k); return v === null ? formatValue(null, unit) : fmt(v); })]);
     return {
       label,
       pct: domainPct(you, scale),
       zero: domainPct(0, scale),
       display: fmt(you),
       of: null,
-      tone: better === null || youLevel === level ? ('neutral' as const) : better ? ('good' as const) : ('loss' as const),
-      ticks: (['level', 'team', 'tour'] as const).flatMap((k) => { const v = val(k); return v === null ? [] : [{ at: domainPct(v, scale), kind: k, text: `${REF_WORD[k]} ${fmt(v)}`, short: `${refTag(k, refs.find((c) => c.kind === k)?.label)} ${fmt(v)}` }]; }),
+      tone: better === null || you === team ? ('neutral' as const) : better ? ('good' as const) : ('loss' as const),
+      ticks: (['team', 'tour'] as const).flatMap((k) => { const v = val(k); return v === null ? [] : [{ at: domainPct(v, scale), kind: k, text: `${REF_WORD[k]} ${fmt(v)}`, short: `${refTag(k, refs.find((c) => c.kind === k)?.label)} ${fmt(v)}` }]; }),
     };
   });
   const who = d?.standing?.player === 'You' ? 'You' : (d?.standing?.player ?? 'The player');
   return {
     kind: 'bars',
-    title: `${who} against the level, the team and the Tour`,
+    title: `${who} against the team and the Tour`,
     rows: out,
     source: null,
-    note: [windowed.length ? `${who === 'You' ? 'Your' : 'The'} figure is over ${windowed[0]!.replace(/^(last )/, 'the $1')}. The level’s figure and place are over all recorded rounds.` : '', ...levelSentences.slice(0, 2), ...missing.slice(0, 3)].filter(Boolean).join(' ') || null,
+    note: [windowed.length ? `${who === 'You' ? 'Your' : 'The'} figure is over ${windowed[0]!.replace(/^(last )/, 'the $1')}.` : '', ...missing.slice(0, 3)].filter(Boolean).join(' ') || null,
     bench: null,
-    table: { caption: `${who} against the level, the team and the Tour`, columns: ['Metric', who === 'You' ? 'You' : 'Value', 'Level', 'Team', 'Tour'], rows: tableRows },
+    table: { caption: `${who} against the team and the Tour`, columns: ['Metric', who === 'You' ? 'You' : 'Value', 'Team', 'Tour'], rows: tableRows },
   };
 }
 

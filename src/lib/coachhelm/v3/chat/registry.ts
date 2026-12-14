@@ -18,6 +18,7 @@ import { getMyStats, getMySeason, getPlayerStats, getQualifiers, getRounds, getS
 import { getMyRounds } from './my-rounds';
 import { getMessages } from './message-reads';
 import { getRecruits } from './recruit-reads';
+import { explainChange } from './explain-change';
 import {
   askPracticeBrief,
   draftBoard,
@@ -88,7 +89,7 @@ function strict(tool: ChatTool): ChatTool {
 /** A player's Ask: reads of their own data and a visual of them. */
 function playerTools(): ChatTool[] {
   // CONTEXT's reader (`context/find-in-app.ts`) is last, so everything before it keeps its place in the cached prefix.
-  return [getMyStats, getMyRounds, getRound, getShots, getMySeason, getMySchedule, getMyCoachHelm, getMyReference, SUMMARISE_PLAYER, showVisual, findInAppForPlayer];
+  return [getMyStats, getMyRounds, getRound, getShots, getMySeason, getMySchedule, getMyCoachHelm, getMyReference, SUMMARISE_PLAYER, showVisual, explainChange, findInAppForPlayer];
 }
 
 function coachTools(surface: Exclude<ChatSurface, 'player'>, who: ToolContext['who']): ChatTool[] {
@@ -110,6 +111,8 @@ function coachTools(surface: Exclude<ChatSurface, 'player'>, who: ToolContext['w
     SUMMARISE_COACH,
     showVisual,
     findThread,
+    // Added 11 Dec 2026, after the older readers so their place in the cached prefix does not move.
+    explainChange,
     // CONTEXT's tools (`context/**`), after every reader of ours. The two note tools save the coach's own standing note at once: they are
     // reads on the contract (no card), and are not in TASK_TOOL_NAMES.
     findInApp,

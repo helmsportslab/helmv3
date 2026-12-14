@@ -14,6 +14,8 @@ import { boardOrder } from '../qualifying/ranking';
 import { TEAM_FIGURES_KEY } from './read-tools';
 import { coachWords, empty, failed, nameOf, ownOr, ownOrOne, part, playerOf, round, sampleWords, say, sgAgainst, shotTracked, spoken, teamOf, toParWords, together, withText, wordsFor } from './reader-kit';
 import { screenLoaders, STATS_WINDOWS, type PlayerStatsScreen, type StatsComparisonRow, type StatsWindow, type TeamRoundRow } from './screen-loaders';
+import { eventRoundNumbers, splitParts, trendParts } from './stats-splits';
+import type { MetricId } from '../metrics/registry';
 
 const PlayerId = z.string().uuid();
 const Window = z.enum(STATS_WINDOWS).default('last10').describe('last10 unless the question names another.');
@@ -21,8 +23,12 @@ const Window = z.enum(STATS_WINDOWS).default('last10').describe('last10 unless t
 export const WINDOW_WORDS: Record<StatsWindow, string> = { last5: 'last 5 rounds', last10: 'last 10 rounds', last20: 'last 20 rounds', season: 'this season' };
 const SOURCE_STATS = 'Stats page';
 
-/** The catalogue id of a Stats row, so a visual and a goal name the same metric the old reads did. */
-const METRIC_ID: Record<string, string> = {
+/**
+ * One metric id per Stats row. Ask's own catalogue id (`metrics-catalog.ts`) where it names the row: goals, visuals and get_reference key
+ * on these, and three of them spell a registry metric differently (`CHAT_TO_STANDING` in benchmark-reads.ts: sg_tee is sg_ott,
+ * sand_save_pct is scrambling_pct_sand, penalties_per_round is penalty_rate_per_round).
+ */
+export const CATALOGUE_ID: Readonly<Record<string, string>> = {
   'SG total': 'sg_total',
   'SG off the tee': 'sg_tee',
   'SG approach': 'sg_approach',
@@ -36,8 +42,29 @@ const METRIC_ID: Record<string, string> = {
   'Putts per round': 'putts_per_round',
   'Penalty strokes': 'penalties_per_round',
 };
+/** Every other Stats row: its canonical id in `metrics/registry.ts`, the same id the Stats loader stamps on the row (`STATS_ROW_METRIC`). */
+export const REGISTRY_ID: Readonly<Record<string, MetricId>> = {
+  'Par 3 scoring': 'scoring_par_3',
+  'Par 4 scoring': 'scoring_par_4',
+  'Par 5 scoring': 'scoring_par_5',
+  'Big numbers': 'big_number_rate',
+  'Proximity 50–125 yd': 'approach_proximity_50_125ft',
+  'Proximity 125–175 yd': 'approach_proximity_125_175ft',
+  'Proximity 175+ yd': 'approach_proximity_175_plus_ft',
+  'Scrambling from the fairway': 'scrambling_pct_fairway',
+  'Scrambling from the rough': 'scrambling_pct_rough',
+  'Make 3–5 ft': 'putts_made_3_5ft_pct',
+  'Make 5–10 ft': 'putts_made_5_10ft_pct',
+  'Make 10–15 ft': 'putts_made_10_15ft_pct',
+  'Make 15–25 ft': 'putts_made_15_25ft_pct',
+  'Make 25+ ft': 'putts_made_25_plus_ft_pct',
+  'Pressure gap': 'practice_tournament_delta',
+  'Opening hole': 'opening_hole_delta',
+};
+/** Stats rows with neither: named by an explicit slug, on purpose (no registry metric counts three-putts a round). */
+export const STATS_SLUG_ID: Readonly<Record<string, string>> = { '3-putts per round': 'three_putts_per_round' };
 const slug = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-export const metricIdOf = (label: string): string => METRIC_ID[label] ?? slug(label);
+export const metricIdOf = (label: string): string => CATALOGUE_ID[label] ?? REGISTRY_ID[label] ?? STATS_SLUG_ID[label] ?? slug(label);
 
 /** A strokes figure: a label that starts "SG ", names a gap, or ends in "hole" (strokes per hole). Three tests, so no anchor reads across the others. */
 const inStrokes = (label: string): boolean => /^SG /i.test(label) || /gap/i.test(label) || /hole$/i.test(label);
@@ -49,12 +76,44 @@ function windowDates(page: PlayerStatsScreen): { start: string | null; end: stri
   return { start: days[0] ?? null, end: days[days.length - 1] ?? page.win.lastRoundDate?.slice(0, 10) ?? null };
 }
 
-function statMeasurements(page: PlayerStatsScreen, player: { id: string; name: string }): Measurement[] {
+type SgMix = { measured: number; estimated: number; estimatedCounted: boolean; unknown?: true } | null | undefined;
+
+/**
+ * How many of a strokes gained figure's rounds were shot-tracked, always said. `line` follows the figure in prose; `note` goes on its
+ * measurement. `known: false` when the page cannot say (the split's read failed or was not made): the figure is then `partial`, since
+ * a scorecard estimate and a shot-tracked figure read the same and are not.
+ */
+export function sgBasis(explicit: number | undefined, mix: SgMix, of: number): { known: boolean; line: string; note: string | null } {
+  if (of <= 0) return { known: true, line: '', note: null };
+  const tracked = explicit ?? (mix && !mix.unknown ? (mix.estimatedCounted ? mix.measured : of) : undefined);
+  if (tracked === undefined) {
+    const note = 'Not known how many of these rounds were shot-tracked and how many estimated from the scorecard.';
+    return { known: false, line: ', shot-tracked or estimated from the scorecard not known', note };
+  }
+  const left = mix && !mix.estimatedCounted && mix.estimated > 0 ? `; ${mix.estimated} estimated ${mix.estimated === 1 ? 'round' : 'rounds'} left out` : '';
+  const line = `${shotTracked(tracked, of)}${left}`;
+  return { known: true, line, note: tracked >= of && !left ? null : line.replace(/^, /, '').replace(/^./, (c) => c.toUpperCase()) + '.' };
+}
+
+type RowSample = NonNullable<StatsComparisonRow['sample']>;
+/** The count beside a figure: "3 of 8 bunker chances" for a rate, "over 41 par 4 holes" for an average. */
+export function sampleText(row: Pick<StatsComparisonRow, 'unit' | 'sample'>, fallback: number): string {
+  const s = row.sample;
+  if (!s) return sampleWords(fallback);
+  if (row.unit === '%' && typeof s.made === 'number') return `${s.made.toLocaleString('en-US')} of ${s.n.toLocaleString('en-US')} ${s.noun}`;
+  return `over ${s.n.toLocaleString('en-US')} ${s.n === 1 ? s.noun.replace(/s$/, '') : s.noun}`;
+}
+const EARLY_NOTE = (early: string) => `${early}: under the Stats page's floor for a steady figure, so an early read.`;
+
+function statMeasurements(page: PlayerStatsScreen, player: { id: string; name: string }, basis: { known: boolean; note: string | null }): Measurement[] {
   const { start, end } = windowDates(page);
   return page.comparisons
     .filter((row) => row.you !== null)
     .map((row) => {
       const sg = row.label.startsWith('SG ');
+      // Strokes gained keeps the page's own round count (the one the line above every figure states).
+      const s: RowSample | undefined = sg ? undefined : row.sample;
+      const notes = [row.early ? EARLY_NOTE(row.early) : null, sg ? basis.note : null].filter((x): x is string => !!x);
       return {
         metric_id: metricIdOf(row.label),
         metric_label: row.label,
@@ -63,14 +122,15 @@ function statMeasurements(page: PlayerStatsScreen, player: { id: string; name: s
         entity: { kind: 'player' as const, id: player.id, label: player.name },
         window_start: start,
         window_end: end,
-        sample_size: sg ? page.win.sgRounds : page.win.rounds,
-        sample_unit: 'rounds' as const,
+        sample_size: s ? s.n : sg ? page.win.sgRounds : page.win.rounds,
+        sample_unit: s ? s.unit : ('rounds' as const),
         as_of: nowIso(),
-        coverage: 'complete' as const,
-        coverage_note: row.early ?? null,
+        coverage: row.early || (sg && !basis.known) ? ('partial' as const) : ('complete' as const),
+        coverage_note: notes.length ? notes.join(' ') : null,
         source: SOURCE_STATS,
         method: 'stats_page_window',
-        denominator: null,
+        // A rate's attempts, so a chart and a sentence can say "25 of 43" and never a bare percentage.
+        denominator: s && row.unit === '%' ? s.n : null,
         benchmark: row.bench === null ? null : { source: 'Tour average, as Stats shows it', version: 'stats page', value: row.bench, omitted_for_cohort: false },
         comparisons: [
           { kind: 'team' as const, label: 'Team average, same window', value: row.team, place_percent: null, place: null, place_of: null, note: null, missing_reason: row.team === null ? 'no team figure on Stats' : null },
@@ -99,14 +159,14 @@ export function gapsToTeam(rows: readonly StatsComparisonRow[]): Array<{ label: 
 const bandWords = (b: { label: string; made: number; attempts: number; bench: number | null }): string =>
   b.attempts > 0 ? `${coachWords(b.label)}, ${b.made} of ${b.attempts} made, ${round((b.made / b.attempts) * 100, 0)}%${b.bench === null ? '' : ` against the Tour\u2019s ${round(b.bench, 0)}%`}` : `${coachWords(b.label)}, no attempts`;
 
-const SECTIONS = ['rounds', 'putting', 'approach', 'holes'] as const;
+const SECTIONS = ['rounds', 'putting', 'approach', 'holes', 'splits'] as const;
 type Section = (typeof SECTIONS)[number];
 const ROUNDS_LISTED = 20;
 
 function playerLines(page: PlayerStatsScreen, name: string, window: StatsWindow, sections: readonly Section[], against: string): { lines: string[]; detail: Record<string, unknown> } {
   const { start, end } = windowDates(page);
-  // Every line with a strokes-gained figure names its yardstick itself, and how many of its rounds had shots logged when the page says.
-  const tracked = shotTracked(page.win.sgShotRounds, page.win.sgRounds);
+  // Every line with a strokes-gained figure names its yardstick itself, and how many of its rounds were shot-tracked, or that this is not known.
+  const tracked = sgBasis(page.win.sgShotRounds, page.sgMix, page.win.sgRounds).line;
   const lines = [`${name}, ${WINDOW_WORDS[window]}: ${page.win.rounds} rounds${start && end ? `, from ${start} to ${end}` : ''}; strokes gained is measured ${against} on ${page.win.sgRounds} of them${tracked}. Source: ${SOURCE_STATS}.`];
   // Each line stands on its own (who, what, which rounds, how many): it is what gets quoted, and a small model copies a labelled figure more reliably than it reads a table.
   for (const row of page.comparisons) {
@@ -119,7 +179,9 @@ function playerLines(page: PlayerStatsScreen, name: string, window: StatsWindow,
     const digits = Math.max(row.digits, signed ? 2 : 0);
     const n = row.label.startsWith('SG ') ? page.win.sgRounds : page.win.rounds;
     const sg = row.label.startsWith('SG ');
-    lines.push(`${what}: ${say(row.you, row.unit, digits, signed)}${sg ? ` ${against}` : ''}, ${sampleWords(n)}${sg ? tracked : ''}${row.early ? `, ${row.early}` : ''}${row.team === null ? '' : ` | team average ${say(row.team, row.unit, digits, signed)}`}${row.bench === null ? '' : ` | Tour ${say(row.bench, row.unit, row.digits, signed)}`}`);
+    // A rate says its attempts ("3 of 8 bunker chances"), an average what it is over ("over 41 par 4 holes"); strokes gained its rounds.
+    const over = sg ? sampleWords(n) : sampleText(row, n);
+    lines.push(`${what}: ${say(row.you, row.unit, digits, signed)}${sg ? ` ${against}` : ''}, ${over}${sg ? tracked : ''}${row.early ? `, ${row.early}, an early read under the Stats page's floor` : ''}${row.team === null ? '' : ` | team average ${say(row.team, row.unit, digits, signed)}`}${row.bench === null ? '' : ` | Tour ${say(row.bench, row.unit, row.digits, signed)}`}`);
   }
   const gaps = gapsToTeam(page.comparisons);
   const detail: Record<string, unknown> = { window: WINDOW_WORDS[window], rounds: page.win.rounds, gaps_to_team: gaps };
@@ -191,7 +253,25 @@ async function runPlayerStats(ctx: ToolContext, input: PlayerStatsInput): Promis
   const read = ids.flatMap((id, i) => (pages[i] ? [{ id, name: nameOf(ctx, id), page: pages[i] as PlayerStatsScreen }] : []));
   const missing = ids.filter((_, i) => !pages[i]).map((id) => nameOf(ctx, id));
   if (read.length === 0) return failed(`the Stats page for ${missing.join(', ')}`, 'The Stats page could not be read.');
-  const built = read.map((p) => ({ ...p, ...playerLines(p.page, p.name, input.window, input.sections, sgAgainst(ctx, p.page.sgBaseline)) }));
+  const built = await Promise.all(
+    read.map(async (p) => {
+      const against = sgAgainst(ctx, p.page.sgBaseline);
+      const base = playerLines(p.page, p.name, input.window, input.sections, against);
+      const entity = { kind: 'player' as const, id: p.id, label: p.name };
+      const dates = windowDates(p.page);
+      // The trend and the bests travel with every read: they are the page's own, and cost no read.
+      const trend = trendParts(p.page, entity, dates, WINDOW_WORDS[input.window], against);
+      const split = input.sections.includes('splits') ? splitParts(p.page, entity, dates, WINDOW_WORDS[input.window], await eventRoundNumbers(ctx.sb, p.page.rounds.filter((r) => r.type === 'tournament').map((r) => r.id)).catch(() => null)) : null;
+      const basis = sgBasis(p.page.win.sgShotRounds, p.page.sgMix, p.page.win.sgRounds);
+      return {
+        ...p,
+        lines: [...base.lines, ...trend.lines, ...(split?.lines ?? [])],
+        detail: { ...base.detail, ...trend.detail, ...(split?.detail ?? {}) },
+        measurements: [...statMeasurements(p.page, p, basis), ...trend.measurements, ...(split?.measurements ?? [])],
+        series: trend.series,
+      };
+    }),
+  );
   const compared = read.length > 1 ? sideBySide(read) : [];
   const comparedLines = compared.length ? [`Side by side, ${WINDOW_WORDS[input.window]}, best first on each measure:`, ...compared.map((c) => `  ${c.metric}: ${c.best_first.map((x) => `${x.player} ${x.value}${c.unit}`).join('; ')}. Gap first to last: ${c.gap}${c.unit}.`)] : [];
   const broken = read.filter((p) => p.page.roundsError || p.page.statsError || p.page.cacheError).map((p) => p.name);
@@ -199,8 +279,8 @@ async function runPlayerStats(ctx: ToolContext, input: PlayerStatsInput): Promis
   const notes = [missing.length ? `Could not read: ${missing.join(', ')}.` : null, broken.length ? `Some of the page failed to load for ${broken.join(', ')}; a missing figure there is unread, not zero.` : null].filter(Boolean);
   const envelope: ToolEnvelope = {
     summary: `${read.map((p) => p.name).join(', ')}: Stats, ${WINDOW_WORDS[input.window]}.`,
-    measurements: read.flatMap((p) => statMeasurements(p.page, p)),
-    series: [],
+    measurements: built.flatMap((b) => b.measurements),
+    series: built.flatMap((b) => b.series),
     detail: read.length === 1 ? { player_id: read[0]!.id, ...built[0]!.detail } : { players: built.map((b) => ({ player_id: b.id, player: b.name, ...b.detail })), side_by_side: compared },
     coverage: notes.length ? 'partial' : noRounds ? 'empty' : 'complete',
     coverage_note: notes.length ? notes.join(' ') : noRounds ? `No rounds that count in ${WINDOW_WORDS[input.window]}.` : null,
@@ -210,7 +290,7 @@ async function runPlayerStats(ctx: ToolContext, input: PlayerStatsInput): Promis
   return withText(envelope, [...built.flatMap((b) => [...b.lines, '']), ...comparedLines]);
 }
 
-const sectionsField = z.array(z.enum(SECTIONS)).max(4).default([]).describe('Only when needed: rounds (each with its figures and id), putting (make rate by distance), approach (feet left by distance), holes (toughest holes, pressure gap).');
+const sectionsField = z.array(z.enum(SECTIONS)).max(5).default([]).describe('Only when needed: rounds (each with its figures and id), putting (make rate by distance), approach (feet left by distance), holes (toughest holes, pressure gap), splits (by round type, event round, course; birdie conversion, bounce-back; putts by break; driving distance).');
 
 export const getPlayerStats: ReadTool<PlayerStatsInput> = {
   kind: 'read',
@@ -263,19 +343,26 @@ async function runTeamStats(ctx: ToolContext, input: TeamStatsInput): Promise<To
   const base = { window_start: null, window_end: null, as_of: nowIso(), coverage: 'complete' as const, coverage_note: null, source: 'Team Stats page', method: 'team_stats_window', denominator: null, benchmark: null };
   const measurements: Measurement[] = [];
   const against = sgAgainst(ctx, page.sgBaseline);
-  const tracked = shotTracked(page.sgShotRounds, page.sgRounds);
+  const sgB = sgBasis(page.sgShotRounds, page.sgMix, page.sgRounds);
+  const tracked = sgB.line;
+  // Strokes gained whose split into shot-tracked and estimated rounds is not known is partial, and says so.
+  const sgCoverage = sgB.known ? { coverage: 'complete' as const, coverage_note: sgB.note } : { coverage: 'partial' as const, coverage_note: sgB.note };
   const lines = [`${who.team_name}, ${words}: ${page.activeCount} active players, ${page.roundCount} rounds in the window; strokes gained is measured ${against} on ${page.sgRounds} of them${tracked}. Source: Team Stats page.`];
   const teamFigureIds: Record<string, string> = { sg: 'sg_total', score: 'scoring_average', gir: 'gir_pct', putts: 'putts_per_round', scramble: 'scrambling_pct', birdies: 'birdies_per_round' };
   for (const f of page.figures) {
     if (f.value === null) continue;
     const signed = f.key === 'sg';
-    measurements.push({ ...base, metric_id: teamFigureIds[f.key] ?? slug(f.label), metric_label: f.label, unit: f.unit === '%' ? 'percent' : f.key === 'sg' ? 'strokes' : f.key === 'score' ? 'score' : 'count', value: round(f.value, Math.max(f.digits, signed ? 2 : 0)), entity: team, sample_size: page.roundCount, sample_unit: 'rounds', direction: f.lowerIsBetter ? 'lower_better' : 'higher_better' });
-    lines.push(`${who.team_name} team average, ${spoken(f.label)}, ${words}: ${say(f.value, f.unit, Math.max(f.digits, signed ? 2 : 0), signed)}${signed ? ` ${against}, ${sampleWords(page.sgRounds)}${tracked}` : `, ${sampleWords(page.roundCount)}`}${f.delta === null ? '' : `, ${say(f.delta, f.unit, Math.max(f.digits, 1), true)} ${f.context}`}`);
+    // A rate carries its attempts (greens, scramble chances) as Team Stats pooled them; strokes gained its rounds and its basis.
+    const fs = f.unit === '%' ? f.sample : undefined;
+    // A rate under Team Stats' steady floor is an early read: partial, with the floor said.
+    const early = f.early ? { coverage: 'partial' as const, coverage_note: EARLY_NOTE(f.early).replace('Stats page', 'Team Stats page') } : {};
+    measurements.push({ ...base, ...(signed ? sgCoverage : {}), ...early, metric_id: teamFigureIds[f.key] ?? slug(f.label), metric_label: f.label, unit: f.unit === '%' ? 'percent' : f.key === 'sg' ? 'strokes' : f.key === 'score' ? 'score' : 'count', value: round(f.value, Math.max(f.digits, signed ? 2 : 0)), entity: team, sample_size: fs ? fs.n : signed ? page.sgRounds : page.roundCount, sample_unit: fs ? fs.unit : 'rounds', denominator: fs ? fs.n : null, direction: f.lowerIsBetter ? 'lower_better' : 'higher_better' });
+    lines.push(`${who.team_name} team average, ${spoken(f.label)}, ${words}: ${say(f.value, f.unit, Math.max(f.digits, signed ? 2 : 0), signed)}${signed ? ` ${against}, ${sampleWords(page.sgRounds)}${tracked}` : fs ? `, ${fs.made} of ${fs.n} ${fs.noun}` : `, ${sampleWords(page.roundCount)}`}${f.early ? `, ${f.early}, an early read under the Team Stats page's floor` : ''}${f.delta === null ? '' : `, ${say(f.delta, f.unit, Math.max(f.digits, 1), true)} ${f.context}`}`);
   }
   page.legTotals.forEach((v, i) => {
     const label = LEG_LABELS[i];
     if (v === null || !label) return;
-    measurements.push({ ...base, metric_id: metricIdOf(label), metric_label: label, unit: 'strokes', value: round(v, 2), entity: team, sample_size: page.sgRounds, sample_unit: 'rounds', direction: 'higher_better' });
+    measurements.push({ ...base, ...sgCoverage, metric_id: metricIdOf(label), metric_label: label, unit: 'strokes', value: round(v, 2), entity: team, sample_size: page.sgRounds, sample_unit: 'rounds', direction: 'higher_better' });
     lines.push(`${who.team_name} team average, ${spoken(label)}, ${words}: ${say(v, '', 2, true)} ${against}, ${sampleWords(page.sgRounds)}${tracked}`);
   });
 

@@ -82,7 +82,7 @@ export const THINGS: readonly MapThing[] = [
   {
     id: 'standing',
     name: 'Standing',
-    means: 'Where each player stands against the team and their level, lifetime. Not a window and not the Stats page: never quote one as a recent figure or as the team average. For a recent or career figure use get_player_stats or get_team_stats.',
+    means: 'Where each player stands against the team, lifetime. Not a window and not the Stats page: never quote one as a recent figure or as the team average. For a recent or career figure use get_player_stats or get_team_stats.',
     readers: ['query_team_data'],
     backing: ['golf_player_standing'],
   },
@@ -134,10 +134,10 @@ export const THINGS: readonly MapThing[] = [
   {
     id: 'reference',
     name: 'Standards and definitions',
-    means: 'What each metric measures, and the published Tour and level figures for it, on the right tour for this team.',
+    means: 'What each metric measures, and the published Tour figures for it, on the right tour for this team.',
     readers: ['get_reference'],
     backing: ['golf_pga_standards', 'golf_metrics'],
-    player: { means: 'What a metric measures, and the published Tour and level figures for it.', readers: ['get_reference'] },
+    player: { means: 'What a metric measures, and the published Tour figures for it.', readers: ['get_reference'] },
   },
   {
     id: 'documents',
@@ -150,7 +150,8 @@ export const THINGS: readonly MapThing[] = [
 
 /** Which read answers which question. `{reader}: line`. Order is the order printed. Checked against the registry. */
 export const READER_GUIDE: ReadonlyArray<{ reader: string; use: string; player?: string }> = [
-  { reader: 'get_player_stats', use: 'how a player is playing over a window, players compared, where a player trails the team; sections add the rounds, putting by distance, approach by distance, and hole figures (toughest holes, pressure gap).', player: 'how you are playing over a window; sections add your rounds, putting by distance, approach by distance and hole figures.' },
+  { reader: 'get_player_stats', use: 'how a player is playing over a window, players compared, where a player trails the team; sections add the rounds, putting by distance, approach by distance, hole figures (toughest holes, pressure gap) and splits (round type, event round, course, birdie conversion, putts by break).', player: 'how you are playing over a window; sections add your rounds, putting by distance, approach by distance, hole figures and splits.' },
+  { reader: 'explain_change', use: 'why scoring moved against the window before: strokes gained areas and each player\'s part.', player: 'why your scoring moved against the window before, by strokes gained area.' },
   { reader: 'get_team_stats', use: 'the team\'s figures for a window, the team average, every player ranked on one measure, team putting by distance.' },
   { reader: 'get_rounds', use: 'which rounds were played, by player, kind and dates, with counts and averages. Its averages include practice rounds unless you give a kind.', player: 'how many rounds you recorded and which, by kind and dates, practice and rounds in progress included. Use it to count or list rounds; your Stats figures leave practice out.' },
   { reader: 'get_round', use: 'one round hole by hole, with its birdies, bogeys, putts and scoring by par counted.', player: 'one of your rounds hole by hole.' },
@@ -160,8 +161,8 @@ export const READER_GUIDE: ReadonlyArray<{ reader: string; use: string; player?:
   { reader: 'get_tournaments', use: 'tournaments, results, lineups and notes.' },
   { reader: 'get_schedule', use: 'events between two dates with replies and check-ins; travel, class conflicts and attendance on request.', player: 'your team\'s coming events and your own reply.' },
   { reader: 'get_coachhelm', use: 'CoachHelm\'s signals, causes and patterns; focus areas and their practice; goals; tasks.', player: 'your open reads and your focus areas.' },
-  { reader: 'get_practice', use: 'practices and plans, the drill bank, the plan format.' },
-  { reader: 'get_reference', use: 'by topic: golf knowledge, metric definitions, Tour and level standards, a course, document titles, team settings, and the column list of query_team_data.', player: 'by topic: golf knowledge, metric definitions, and Tour and level standards.' },
+  { reader: 'get_practice', use: 'practices and plans, the drill bank, the plan format, drill scores with the targeted stat before and after.' },
+  { reader: 'get_reference', use: 'by topic: golf knowledge, metric definitions, Tour standards, a course, document titles, team settings, and the column list of query_team_data.', player: 'by topic: golf knowledge, metric definitions, and Tour standards.' },
   { reader: 'get_messages', use: 'your threads; a thread\'s last messages and its polls\' answers and who has not answered; who has acknowledged announcements.' },
   { reader: 'get_recruits', use: 'the recruits list: stage, class, next step, notes.' },
   { reader: 'query_team_data', use: 'rows from the tables listed below, only when no read above answers. It returns rows, so hand them to summarise_data for any count or average.' },
@@ -173,7 +174,7 @@ export const NOT_DATA_READERS: readonly string[] = ['summarise_data', 'show_visu
 /** One line on each allowlisted table: what a row is and the caution that matters. A table added to the allowlist without a line here does not compile. */
 export const QUERY_TABLE_NOTES: Record<TeamQueryTable, string> = {
   golf_rounds: 'one row per round. round_date is a calendar day and a player can have several rounds on one day. An empty column means not recorded.',
-  golf_player_standing: 'one row per player and metric: lifetime value, team average and level average. Not the Stats page\'s team average.',
+  golf_player_standing: 'one row per player and metric: lifetime value and team average. Not the Stats page\'s team average.',
   golf_goals: 'one row per goal; baseline, current and target are in the unit of its metric.',
   golf_player_focus_areas: 'one row per focus area.',
   golf_focus_area_practice_sessions: 'one row per practice logged toward a focus area.',
@@ -228,7 +229,7 @@ export const NOT_RECORDED: readonly string[] = [
   'Anything about a swing, a body, an injury, sleep or fitness. Strength training lives in a separate product you cannot read.',
   'Other teams\' players and their statistics.',
   'Rounds a player never entered into the app. A missing round is not a round that was not played.',
-  'A published average for a college division: none is in the app.',
+  'A college division or level average: Ask never compares with one.',
 ];
 export const NOT_READABLE: readonly string[] = [
   'Messages and announcements (you can open a draft; you cannot read a thread).',

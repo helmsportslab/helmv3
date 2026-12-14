@@ -167,6 +167,8 @@ export interface GolfStats {
 
   // Driving
   drivingDistanceAvg: number | null;
+  /** How many tee shots `drivingDistanceAvg` averages. Optional: stats built elsewhere leave it out. */
+  drivingDistanceShots?: number;
   drivingDistanceDriverOnly: number | null;
   // ADDITIVE (Fairway redesign Phase A): avg tee-shot distance (yards) for holes where
   // a non-driver was used off the tee (usedDriver === false). null when no such holes.
@@ -2756,6 +2758,7 @@ function aggregateRoundStats(rounds: Array<{
     drivingDistances.reduce((a, b) => a + b, 0),
     drivingDistances.length
   );
+  stats.drivingDistanceShots = drivingDistances.length;
   stats.drivingDistanceDriverOnly = safeAverage(
     drivingDistancesDriverOnly.reduce((a, b) => a + b, 0),
     drivingDistancesDriverOnly.length

@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { buildPollPayload } from '@/lib/golf/message-polls';
 import type { ChatDataPart, ReadTool, ToolContext, ToolResult } from './engine/tool';
 import { getDocuments, getPractice, getTeamPatterns } from './ask-reads';
-import { BENCHMARK_LEVELS, BENCHMARK_METRIC_IDS, benchmarkSource, DEFINITION_CATEGORIES, getBenchmarks, getMetricDefinitions } from './benchmark-reads';
+import { BENCHMARK_METRIC_IDS, benchmarkSource, DEFINITION_CATEGORIES, getBenchmarks, getMetricDefinitions } from './benchmark-reads';
 import { METRIC_IDS } from './metrics-catalog';
 import { DraftBoardInput, DraftMessageInput, DraftPollInput, WriteArtifactInput } from './create-tools';
 import { getCalendar, getCourse, getRootCauses } from './engine-reads';
@@ -19,6 +19,7 @@ import { getGolfReference } from './golf-reference';
 import { myReads, myUpcomingEvents, inSecondPerson, ownsRound } from './player-reads';
 import { BriefInput, PracticeDraftInput, practiceDraft } from './practice-draft';
 import { getClassTimes, getDrillBank, getPlanFormat } from './practice-reads';
+import { getDrillOutcomes } from './drill-outcomes';
 import { nowIso, type Measurement, type ToolEnvelope } from './provenance';
 import { getFocusAreas, getOpenTasks, getPlayerInsights, getTeamTravel } from './read-tools';
 import { findNotTracked } from './not-tracked';
@@ -291,13 +292,13 @@ export const getMyCoachHelm: ReadTool<{ what: Array<'reads' | 'focus_areas'> }> 
 // Practice, reference
 // ---------------------------------------------------------------------------------------------------------------------
 
-const PRACTICE_PARTS = ['activity', 'drill_bank', 'plan_format'] as const;
-type PracticeInput = { what: Array<(typeof PRACTICE_PARTS)[number]>; since_days: number; category?: string };
+const PRACTICE_PARTS = ['activity', 'drill_bank', 'plan_format', 'drill_outcomes'] as const;
+type PracticeInput = { what: Array<(typeof PRACTICE_PARTS)[number]>; since_days: number; category?: string; player_id?: string };
 export const getPracticeTool: ReadTool<PracticeInput> = {
   kind: 'read',
   name: 'get_practice',
-  description: 'Practice, by part: activity (practices held, plans draft or published, sessions players logged), drill_bank (team drills and the GolfHelm library, with the refs a plan must use), plan_format (the team\'s plan sections in order; read it before drafting a plan).',
-  input: z.object({ what: z.array(z.enum(PRACTICE_PARTS)).min(1).max(3).default(['activity']), since_days: z.number().int().min(1).max(180).default(30), category: z.string().max(40).optional().describe('Drill bank category.') }),
+  description: 'Practice, by part: activity (practices held, plans draft or published, sessions players logged), drill_bank (team drills and the GolfHelm library, with the refs a plan must use), plan_format (the team\'s plan sections in order; read it before drafting a plan), drill_outcomes (drill scores, and the stat each drill targets before and after the player started it).',
+  input: z.object({ what: z.array(z.enum(PRACTICE_PARTS)).min(1).max(4).default(['activity']), since_days: z.number().int().min(1).max(180).default(30), category: z.string().max(40).optional().describe('Drill bank category.'), player_id: PlayerId.optional() }),
   progress: () => 'Reading practice',
   run: async (ctx, input) => {
     const who = teamOf(ctx);
@@ -305,6 +306,11 @@ export const getPracticeTool: ReadTool<PracticeInput> = {
     for (const what of [...new Set(input.what)]) {
       if (what === 'activity') parts.push(await part('practice', () => getPractice(ctx.sb, who, { since_days: input.since_days })));
       else if (what === 'drill_bank') parts.push(await part('drill bank', () => getDrillBank(ctx.sb, who, { category: input.category })));
+      else if (what === 'drill_outcomes') {
+        const load = screenLoaders(ctx).playerStats;
+        const player_id = ownOrOne(ctx, input.player_id);
+        parts.push(await part('drill outcomes', () => getDrillOutcomes(ctx.sb, who, { player_id, since_days: input.since_days }, load ? (id) => load(id, 'season') : undefined)));
+      }
       else parts.push(await part('plan format', () => getPlanFormat(ctx.sb, who)));
     }
     return together('', parts, wordsFor(ctx));
@@ -313,9 +319,9 @@ export const getPracticeTool: ReadTool<PracticeInput> = {
 
 const REFERENCE_TOPICS = ['golf', 'metric_definitions', 'standards', 'course', 'documents', 'team_settings', 'data_dictionary'] as const;
 const PLAYER_REFERENCE_TOPICS = ['golf', 'metric_definitions', 'standards'] as const;
-type ReferenceInput = { topic: (typeof REFERENCE_TOPICS)[number]; about?: string; metric_ids?: string[]; category?: (typeof DEFINITION_CATEGORIES)[number]; levels?: Array<(typeof BENCHMARK_LEVELS)[number]>; player_id?: string; window?: (typeof STATS_WINDOWS)[number]; course_id?: string; folder?: string };
+type ReferenceInput = { topic: (typeof REFERENCE_TOPICS)[number]; about?: string; metric_ids?: string[]; category?: (typeof DEFINITION_CATEGORIES)[number]; player_id?: string; window?: (typeof STATS_WINDOWS)[number]; course_id?: string; folder?: string };
 
-/** The team average is Team Stats' and only Team Stats': the standards read lists the level and the Tour, and its own team row is dropped. */
+/** The team average is Team Stats' and only Team Stats': the standards read lists the Tour, and its own team row is dropped. */
 const withoutTeamRow = (e: ToolEnvelope): ToolEnvelope => ({ ...e, measurements: e.measurements.map((m) => (m.comparisons ? { ...m, comparisons: m.comparisons.filter((c) => c.kind !== 'team') } : m)) });
 
 async function runReference(ctx: ToolContext, input: ReferenceInput): Promise<ToolResult> {
@@ -332,7 +338,7 @@ async function runReference(ctx: ToolContext, input: ReferenceInput): Promise<To
       if (!input.metric_ids?.length) return failed('the standards', 'Name the metrics to compare.');
       const source = benchmarkSource(ctx.sb, who.team_id, { ctx: who, figures: screenLoaders(ctx).playerFigures, role: me ? 'player' : 'coach' });
       const player_id = ownOrOne(ctx, input.player_id);
-      return plain(asOwn(ctx, withoutTeamRow(await getBenchmarks(ctx.sb, who, source, { metric_ids: input.metric_ids, levels: input.levels, player_id, window: input.window }, me ? { role: 'player', playerId: me } : { role: 'coach' }))), wordsFor(ctx));
+      return plain(asOwn(ctx, withoutTeamRow(await getBenchmarks(ctx.sb, who, source, { metric_ids: input.metric_ids, player_id, window: input.window }, me ? { role: 'player', playerId: me } : { role: 'coach' }))), wordsFor(ctx));
     }
     case 'course':
       return me || !input.course_id ? failed('the course', 'Give a course id (from a round or the team\'s records).') : plain(await getCourse(ctx.sb, who, { course_id: input.course_id }), wordsFor(ctx));
@@ -347,18 +353,18 @@ async function runReference(ctx: ToolContext, input: ReferenceInput): Promise<To
 
 /** The metrics a standard or a definition can be asked for by id: a closed list, so the model cannot misspell one. Others are reached by category. */
 const REFERENCE_METRIC_IDS = [...new Set([...METRIC_IDS, ...BENCHMARK_METRIC_IDS])] as [string, ...string[]];
-const referenceFields = { about: z.string().min(2).max(120).optional().describe('golf: a topic name from the golf section of your instructions, or the subject in a few words. Ask here for something the app may not record (ball speed, the club hit): it answers "not tracked" with the nearest figure that is.'), metric_ids: z.array(z.enum(REFERENCE_METRIC_IDS)).max(12).optional(), category: z.enum(DEFINITION_CATEGORIES).optional().describe('metric_definitions: every metric of one kind.'), levels: z.array(z.enum(BENCHMARK_LEVELS)).min(1).max(6).optional(), window: z.enum(STATS_WINDOWS).optional() };
+const referenceFields = { about: z.string().min(2).max(120).optional().describe('golf: a topic name from the golf section of your instructions, or the subject in a few words. Ask here for something the app may not record (ball speed, the club hit): it answers "not tracked" with the nearest figure that is.'), metric_ids: z.array(z.enum(REFERENCE_METRIC_IDS)).max(12).optional(), category: z.enum(DEFINITION_CATEGORIES).optional().describe('metric_definitions: every metric of one kind.'), window: z.enum(STATS_WINDOWS).optional() };
 export const getReference: ReadTool<ReferenceInput> = {
   kind: 'read',
   name: 'get_reference',
-  description: 'Reference, by topic. golf: golf knowledge from sourced research, not this team\'s data. metric_definitions: what a metric measures and which way is better. standards: published level and Tour figures for metric_ids, and with a player_id where that player sits against their level. course: a course\'s holes with this team\'s scoring. documents: titles and folders, never contents. team_settings: seasons, terms, scoring settings. data_dictionary: what query_team_data can read.',
+  description: 'Reference, by topic. golf: golf knowledge from sourced research, not this team\'s data. metric_definitions: what a metric measures and which way is better. standards: published Tour figures for metric_ids, and with a player_id that player against the team and Tour. course: a course\'s holes with this team\'s scoring. documents: titles and folders, never contents. team_settings: seasons, terms, scoring settings. data_dictionary: what query_team_data can read.',
   input: z.object({ topic: z.enum(REFERENCE_TOPICS), ...referenceFields, player_id: PlayerId.optional(), course_id: z.string().uuid().optional(), folder: z.string().max(60).optional() }),
   progress: (i) => (i.topic === 'golf' ? 'Looking it up in the golf reference' : i.topic === 'standards' ? 'Reading the standards' : 'Looking that up'),
   run: runReference,
 };
 export const getMyReference: ReadTool<ReferenceInput> = {
   ...getReference,
-  description: 'Reference material, by topic. golf: general golf knowledge from sourced research (not your own data). metric_definitions: what a metric measures and which direction is better. standards: the published level and Tour figures for the metric_ids you name, and where you sit against your level.',
+  description: 'Reference material, by topic. golf: general golf knowledge from sourced research (not your own data). metric_definitions: what a metric measures and which direction is better. standards: the published Tour figures for the metric_ids you name, and where you sit against your team and the Tour.',
   input: z.object({ topic: z.enum(PLAYER_REFERENCE_TOPICS), ...referenceFields }),
 };
 

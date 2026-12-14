@@ -162,7 +162,7 @@ describe('CoachComposition: a team table', () => {
   });
 });
 
-describe('CoachComposition: the headline compares with the level, the team and the Tour (owner, 2026-11-08)', () => {
+describe('CoachComposition: the headline compares with the team and the Tour (owner, 2026-11-08; no level since 11 Dec 2026)', () => {
   const girRef = (kind: 'level' | 'team' | 'tour', value: number | null, over: Record<string, unknown> = {}) => ({ kind, label: kind, value, place_percent: null, place_of: null, note: null, ...over });
   const gir = (comparisons: unknown[], benchmark: unknown) => ({
     ...JSON.parse(JSON.stringify(ASK_COMPOSITION.blocks[0]!.measurement)),
@@ -171,24 +171,26 @@ describe('CoachComposition: the headline compares with the level, the team and t
   const headline = (m: unknown) => ValidatedComposition.parse({ ...ASK_COMPOSITION, blocks: [{ type: 'headline', measurement: m, label: null }] });
   const lines = () => Array.from(document.querySelectorAll('.ch-aks-fig__ref')).map((li) => li.textContent);
 
-  it('lists all three under the figure, level first and the Tour last, each with where the player sits', () => {
-    const m = gir([girRef('level', 61.5, { place_percent: 30, place_of: 70 }), girRef('team', 57.2, { place: 6, place_of: 9 }), girRef('tour', 66)], { source: 'Division III average 2024', version: '2024', value: 61.5, omitted_for_cohort: false });
-    render(<CoachComposition composition={headline(m)} />);
-    expect(lines()).toEqual(['Level 62% · ahead of 30% of 70 college players on Helm (all rounds)', 'Team 57% · 6th of 9', 'Tour 66%']);
-    // Behind its benchmark: the figure is amber, and the words are there for a reader who does not see colour.
-    expect(document.querySelector('.ch-aks-fig__value')?.getAttribute('data-tone')).toBe('loss');
-    expect(screen.getByText('Behind Division III average 2024').className).toContain('ch-sr-only');
+  it('lists the team and the Tour under the figure, each with where the player sits, and never a stored level or its benchmark', () => {
+    // A composition stored before 11 Dec 2026 carries a level reference and a division benchmark: neither is drawn, so no verdict rests on it.
+    const stored = gir([girRef('level', 61.5, { place_percent: 30, place_of: 70 }), girRef('team', 57.2, { place: 6, place_of: 9 }), girRef('tour', 66)], { source: 'Division III average 2024', version: '2024', value: 61.5, omitted_for_cohort: false });
+    render(<CoachComposition composition={headline(stored)} />);
+    expect(lines()).toEqual(['Team 57% · 6th of 9', 'Tour 66%']);
+    expect(document.querySelector('.ch-aks-fig__value')?.hasAttribute('data-tone')).toBe(false);
+    expect(document.body.textContent).not.toMatch(/Division|Level/);
     expect(document.querySelector('.ch-aks-fig__vs')?.textContent).toBe('Compared with');
+    cleanup();
+    // Behind its Tour benchmark: the figure is amber, and the words are there for a reader who does not see colour.
+    render(<CoachComposition composition={headline(gir([girRef('team', 57.2), girRef('tour', 66)], { source: 'PGA Tour 2024', version: '2024', value: 66, omitted_for_cohort: false }))} />);
+    expect(document.querySelector('.ch-aks-fig__value')?.getAttribute('data-tone')).toBe('loss');
+    expect(screen.getByText('Behind PGA Tour 2024').className).toContain('ch-sr-only');
   });
 
   it('states a missing figure instead of dropping it or showing one alone', () => {
     const m = gir([girRef('level', null, { missing_reason: 'not set' }), girRef('team', null, { missing_reason: 'no team average yet' }), girRef('tour', 66)], { source: 'PGA Tour 2024', version: '2024', value: 66, omitted_for_cohort: false });
     render(<CoachComposition composition={headline(m)} />);
-    const l = lines();
-    expect(l).toHaveLength(3);
-    expect(l[0]).toBe('Level: not set');
-    expect(l[1]).toBe('Team: no team average yet');
-    expect(l[2]).toBe('Tour 66%');
+    // A stored level that was "not set" says nothing now; the team's missing average is still said.
+    expect(lines()).toEqual(['Team: no team average yet', 'Tour 66%']);
   });
 
   it('draws no comparison list for a figure the standards do not cover', () => {

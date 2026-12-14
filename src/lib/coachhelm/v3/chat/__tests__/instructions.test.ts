@@ -219,8 +219,9 @@ describe('how answers read', () => {
     expect(player).toMatch(/Write more only when they ask for more/);
   });
 
-  it('a Tour or level figure comes from a read made in the turn, never from memory', () => {
-    expect(rulesBlock('ask')).toMatch(/A Tour or level figure comes only from a read made in this turn, never from memory\. It is a reference point, not this team's result, so say which it is/);
+  it('a Tour figure comes from a read made in the turn, never from memory, and no division or level average is compared (owner, 11 Dec 2026)', () => {
+    expect(rulesBlock('ask')).toMatch(/A Tour figure comes only from a read made in this turn, never from memory\. It is a reference point, not this team's result, so say which it is\. Never compare with a college division or level average\./);
+    expect(rulesBlock('player')).toMatch(/beside the team average and the Tour from get_reference, never a division or level average/);
   });
 
   it('a name is written as it is stored, capitals included, even when it looks like ordinary words', () => {

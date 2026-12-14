@@ -77,7 +77,9 @@ describe('get_player_stats: the figure in chat is the figure on the Stats page',
     expect(out.window_label).toBe('last 20 rounds');
     expect(textOf(out)).toContain('Eli Brandt, scoring average, last 20 rounds: 74.2, over 10 rounds | team average 75.1');
     expect(textOf(out)).toContain('Eli Brandt, greens in regulation, last 20 rounds: 61%, over 10 rounds | team average 58% | Tour 66%');
-    expect(textOf(out)).toContain('Eli Brandt, strokes gained approach, last 20 rounds: \u22120.31 against the Tour benchmark, over 9 rounds | team average +0.05');
+    // The page does not say how many rounds were shot-tracked: that is said, and the figure is partial (item 3, owner package 11 Dec).
+    expect(textOf(out)).toContain('Eli Brandt, strokes gained approach, last 20 rounds: \u22120.31 against the Tour benchmark, over 9 rounds, shot-tracked or estimated from the scorecard not known | team average +0.05');
+    expect(out.measurements.find((m) => m.metric_id === 'sg_approach')).toMatchObject({ coverage: 'partial' });
     // A figure with no value yet is said to be missing with its reason, never printed as zero.
     expect(out.measurements.some((m) => m.metric_id === 'sand_save_pct')).toBe(false);
     expect(textOf(out)).toContain('Eli Brandt, sand saves, last 20 rounds: no figure yet, needs 10 chances.');
@@ -176,9 +178,11 @@ describe('every strokes-gained line names what it is measured against', () => {
     for (const line of sgLines(textOf(await stats(womens, statsPage('Eli Brandt', { sgBaseline: 'pga_tour' }))))) expect(line).toContain('against the Tour benchmark');
   });
 
-  it('says how many rounds had shots logged only when the Stats page says', async () => {
+  it('always says how many rounds had shots logged, and says so when the Stats page cannot', async () => {
     const page = statsPage('Eli Brandt');
-    expect(textOf(await stats(coach, page))).not.toMatch(/shot-tracked/);
+    // Unknown is stated, never left out: an estimate and a shot-tracked figure read the same.
+    expect(textOf(await stats(coach, page))).toContain('over 9 rounds, shot-tracked or estimated from the scorecard not known');
+    expect(textOf(await stats(coach, { ...page, sgMix: { measured: 6, estimated: 3, estimatedCounted: true } }))).toContain('over 9 rounds, 6 of 9 shot-tracked, the rest estimated from the scorecard');
     const tracked = textOf(await stats(coach, { ...page, win: { ...page.win, sgShotRounds: 6 } }));
     expect(tracked).toContain('strokes gained approach, last 10 rounds: \u22120.31 against the Tour benchmark, over 9 rounds, 6 of 9 shot-tracked, the rest estimated from the scorecard');
     expect(textOf(await stats(coach, { ...page, win: { ...page.win, sgShotRounds: 9 } }))).toContain('over 9 rounds, all 9 shot-tracked');
@@ -450,7 +454,7 @@ describe('what each surface is offered', () => {
   it('a coach keeps every capability, on fewer tools', () => {
     const ask = toolsFor('ask', coach);
     // 11 Dec 2026 (actions): six deferred tasks and two reads (Messages back, recruits) join the end of the list on purpose.
-    expect(names(ask)).toEqual(['get_player_stats', 'get_team_stats', 'get_rounds', 'get_round', 'get_shots', 'get_season', 'get_qualifiers', 'get_tournaments', 'get_schedule', 'get_coachhelm', 'get_practice', 'get_reference', 'query_team_data', 'summarise_data', 'show_visual', 'find_thread', 'find_in_app', 'save_note', 'remove_note', 'write_artifact', 'ask_practice_brief', 'draft_practice_plan', 'draft_message', 'draft_poll', 'draft_board', 'create_event', 'create_trip', 'create_qualifier', 'create_goal', 'add_round_note', 'add_blocked_time', 'add_team_break', 'save_team_term', 'set_availability_note', 'create_recruit', 'create_recurring_practice', 'create_focus_area', 'create_task', 'create_team_announcement', 'create_drill', 'publish_practice_plan', 'publish_artifact', 'set_lineup', 'lock_lineup', 'send_event_reminder', 'record_attendance', 'update_event', 'cancel_event', 'set_focus_area_status', 'set_goal_state', 'mark_signal_handled', 'set_qualifier_coach_pick', 'set_task_reminder', 'dismiss_signal', 'log_focus_progress', 'record_focus_outcome', 'update_qualifier', 'confirm_qualifier_selection', 'publish_lineup', 'close_poll', 'unpublish_practice_plan', 'update_recruit_stage', 'get_messages', 'get_recruits']);
+    expect(names(ask)).toEqual(['get_player_stats', 'get_team_stats', 'get_rounds', 'get_round', 'get_shots', 'get_season', 'get_qualifiers', 'get_tournaments', 'get_schedule', 'get_coachhelm', 'get_practice', 'get_reference', 'query_team_data', 'summarise_data', 'show_visual', 'find_thread', 'explain_change', 'find_in_app', 'save_note', 'remove_note', 'write_artifact', 'ask_practice_brief', 'draft_practice_plan', 'draft_message', 'draft_poll', 'draft_board', 'create_event', 'create_trip', 'create_qualifier', 'create_goal', 'add_round_note', 'add_blocked_time', 'add_team_break', 'save_team_term', 'set_availability_note', 'create_recruit', 'create_recurring_practice', 'create_focus_area', 'create_task', 'create_team_announcement', 'create_drill', 'publish_practice_plan', 'publish_artifact', 'set_lineup', 'lock_lineup', 'send_event_reminder', 'record_attendance', 'update_event', 'cancel_event', 'set_focus_area_status', 'set_goal_state', 'mark_signal_handled', 'set_qualifier_coach_pick', 'set_task_reminder', 'dismiss_signal', 'log_focus_progress', 'record_focus_outcome', 'update_qualifier', 'confirm_qualifier_selection', 'publish_lineup', 'close_poll', 'unpublish_practice_plan', 'update_recruit_stage', 'get_messages', 'get_recruits']);
     expect(new Set(names(ask)).size).toBe(ask.length);
   });
 
@@ -462,7 +466,7 @@ describe('what each surface is offered', () => {
 
   it('a player is offered reads of their own data and nothing that writes, ranks or reads the team', () => {
     const tools = toolsFor('player', maya);
-    expect(names(tools)).toEqual(['get_player_stats', 'get_rounds', 'get_round', 'get_shots', 'get_season', 'get_schedule', 'get_coachhelm', 'get_reference', 'summarise_data', 'show_visual', 'find_in_app']);
+    expect(names(tools)).toEqual(['get_player_stats', 'get_rounds', 'get_round', 'get_shots', 'get_season', 'get_schedule', 'get_coachhelm', 'get_reference', 'summarise_data', 'show_visual', 'explain_change', 'find_in_app']);
     expect(tools.every((t) => t.kind === 'read')).toBe(true);
     // get_rounds here is the player's own Rounds page (`my-rounds.ts`), not the team's: it takes no player id at all.
     const rounds = tools.find((t) => t.name === 'get_rounds')!;
