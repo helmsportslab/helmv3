@@ -248,6 +248,6 @@ describe('Team Hub "Next up"', () => {
     const card = screen.getByRole('heading', { name: 'Waiting on' }).closest('section')!;
     expect(within(card).queryByText(/Everyone is square/)).toBeNull();
     expect(within(card).queryByText(/Everyone else is square|all square/)).toBeNull();
-    expect(within(card).getByText(/Couldn’t load replies/)).toBeTruthy();
+    expect(within(card).getByText(/^Replies didn’t load/)).toBeTruthy();
   });
 });

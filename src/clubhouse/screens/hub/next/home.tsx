@@ -242,7 +242,7 @@ function WaitingOn({ p, order }: { p: HubNextProps; order: number }) {
         </p>
       )}
       {unknown.map(([, code, what]) => (
-        <RefreshNotice key={code} code={code} title={`Couldn’t load ${what}.`} body="Who owes them isn’t shown until they load." covered={p.covered} />
+        <RefreshNotice key={code} code={code} title={`${what[0].toUpperCase()}${what.slice(1)} didn’t load.`} body="Who owes them isn’t shown until they load." covered={p.covered} />
       ))}
       {!owing.length ? (
         unknown.length ? null : <HubQuiet icon={CircleCheck}>Everyone is square. No replies, posts or tasks are waiting.</HubQuiet>
