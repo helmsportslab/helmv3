@@ -1,6 +1,7 @@
 import Capacitor
 import CoreHaptics
 import Foundation
+import UIKit
 
 /// Helm's Core Haptics signature patterns (premium plan §22) — the rare,
 /// designed moments the stock UIFeedbackGenerator vocabulary can't express.
@@ -113,4 +114,97 @@ public class HelmHapticsPlugin: CAPPlugin, CAPBridgedPlugin {
             transient(0.24, intensity: 0.90, sharpness: 0.65),
         ],
     ]
+}
+
+/// The launch's wheel ticks (CapacitorView.swift, HelmLaunchOverlay). Core Haptics transients from a started engine with their players made up front, so the first tick
+/// has no start-up latency; UISelectionFeedbackGenerator where Core Haptics is not supported. The in-app haptics switch
+/// is honoured: the page passes it with every hand-off and the next launch reads it (`prefKey`).
+final class HelmLaunchTicks {
+    static let prefKey = "HelmLaunchHapticsEnabled"
+    private var engine: CHHapticEngine?
+    private var players: [CHHapticPatternPlayer] = []
+    private var running = false
+    private var fallback: UISelectionFeedbackGenerator?
+    private let enabled: Bool
+
+    /// Created and started as the overlay appears, about 230 ms before the first tick, so the first tick has no start-up
+    /// latency. The players are made up front too (one per tick), so a tick is one `start(atTime:)` on the frame that
+    /// shows the crossing. The engine lifecycle follows Apple's (WWDC21 10278; Axiom haptics, "CHHapticEngine
+    /// Lifecycle"): a stopped engine restarts on the next tick, a reset engine restarts and rebuilds its players.
+    init() {
+        enabled = UserDefaults.standard.object(forKey: Self.prefKey) as? Bool ?? true
+        guard enabled else { return }
+        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics, let engine = try? CHHapticEngine() else {
+            useFallback()
+            return
+        }
+        engine.playsHapticsOnly = true
+        engine.isAutoShutdownEnabled = false
+        // By reason (Axiom haptics, "CHHapticEngine Lifecycle"): an idle timeout or a system error restarts at once;
+        // an audio interruption or suspension waits for the next tick, which restarts it.
+        engine.stoppedHandler = { [weak self] reason in
+            DispatchQueue.main.async {
+                self?.running = false
+                NSLog("HelmLaunch ticks engine stopped %d", reason.rawValue)
+                if reason == .idleTimeout || reason == .systemError { self?.startEngine() }
+            }
+        }
+        engine.resetHandler = { [weak self] in
+            DispatchQueue.main.async { self?.startEngine() }
+        }
+        self.engine = engine
+        startEngine()
+        if !running { useFallback() }
+    }
+
+    private func startEngine() {
+        guard let engine = engine else { return }
+        do {
+            try engine.start()
+            players = try HelmLaunchMath.tickIntensity.map { intensity in
+                let event = CHHapticEvent(eventType: .hapticTransient, parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: HelmLaunchMath.tickSharpness)
+                ], relativeTime: 0)
+                return try engine.makePlayer(with: CHHapticPattern(events: [event], parameters: []))
+            }
+            running = true
+        } catch {
+            running = false
+            players = []
+        }
+    }
+
+    private func useFallback() {
+        let generator = UISelectionFeedbackGenerator()
+        generator.prepare()
+        fallback = generator
+    }
+
+    /// Spoke `spoke` (1-based) has crossed 12 o'clock.
+    func tick(_ spoke: Int) {
+        guard enabled else { return }
+        if engine != nil && !running { startEngine() }
+        if running, spoke - 1 < players.count, (try? players[spoke - 1].start(atTime: CHHapticTimeImmediate)) != nil {
+            return
+        }
+        if fallback == nil { useFallback() }
+        fallback?.selectionChanged()
+        fallback?.prepare()
+    }
+
+    /// After the last tick: the engine is not kept running (battery), and nothing else at launch plays a haptic.
+    func stop() {
+        engine?.stoppedHandler = { _ in }
+        engine?.resetHandler = {}
+        engine?.stop(completionHandler: nil)
+        engine = nil
+        running = false
+        players = []
+        fallback = nil
+    }
+
+    static func remember(enabled: Bool) {
+        UserDefaults.standard.set(enabled, forKey: prefKey)
+    }
 }

@@ -1358,6 +1358,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-consent-sheet-largest-text.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-13-launch-hold.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-redesigns-replace.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CONTRACT.md` | current | - | - | yes | - |
@@ -2584,6 +2585,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-03-screen-reads-a-join-and-pending-checks.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-05-fold-sheet-lip.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-10-old-layers-out.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P015-auth/changes/2026-12-13-first-run.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CONTRACT.md` | current | - | - | - | - |

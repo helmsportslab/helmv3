@@ -4,11 +4,15 @@ import WebKit
 
 /// Custom CAPBridgeViewController that monitors web navigation.
 /// If the user navigates away from /golf/ (e.g. back to the landing page),
-/// it notifies the SceneDelegate to return to the native home screen.
+/// it calls `onNavigateAway`, which loads GolfHelm's sign-in (CapacitorView).
 class GolfBridgeViewController: CAPBridgeViewController {
 
     /// Called when the user navigates away from the golf section
     var onNavigateAway: (() -> Void)?
+
+    /// The cold launch's overlay (CapacitorView.swift, HelmLaunchOverlay): made in viewDidLoad, before the first frame,
+    /// so the system's launch screen hands over to an identical picture; nil once it has handed off to the page.
+    private(set) var launchOverlay: HelmLaunchOverlay?
 
     private var urlObservation: NSKeyValueObservation?
     private var loadingObservation: NSKeyValueObservation?
@@ -58,6 +62,7 @@ class GolfBridgeViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(HelmHapticsPlugin())
         bridge?.registerPluginInstance(HelmAppearancePlugin())
+        bridge?.registerPluginInstance(HelmLaunchPlugin())
 
         // Native edge-swipe back/forward through the web history, like any
         // iOS navigation stack (Capacitor leaves this WKWebView default off).
@@ -184,6 +189,11 @@ class GolfBridgeViewController: CAPBridgeViewController {
             addViewportFit(to: webView)
         }
 
+        // The launch overlay, over the web view, before the first frame (a cold launch only: this runs once).
+        let overlay = HelmLaunchOverlay(in: view, above: webView)
+        overlay.onGone = { [weak self] in self?.launchOverlay = nil }
+        launchOverlay = overlay
+
         observeLoading()
         observeURL()
 
@@ -295,7 +305,7 @@ class GolfBridgeViewController: CAPBridgeViewController {
         }
 
         // If the URL is NOT a /golf/ page (e.g. landing page "/", "/products", etc.)
-        // then return to the native home screen
+        // then go back to sign-in (onNavigateAway)
         let isGolfPage = url.contains("/golf/")
         let isAboutPage = url.contains("/about") || url.contains("/privacy") || url.contains("/terms")
 
@@ -303,7 +313,11 @@ class GolfBridgeViewController: CAPBridgeViewController {
         // origin) is not "leaving golf". Treating it as such reloaded the online sign-in,
         // which failed offline and landed back here: a reload loop on an offline cold start.
         // offline.html retries on its own when the connection returns.
-        if Self.isBundledPage(url) { return }
+        if Self.isBundledPage(url) {
+            // The offline page never talks to the launch overlay: it fades once the hold is over.
+            launchOverlay?.fallback()
+            return
+        }
 
         if !isGolfPage && !isAboutPage && !url.isEmpty {
             // Small delay to let the navigation settle, then go back to native
@@ -311,6 +325,16 @@ class GolfBridgeViewController: CAPBridgeViewController {
                 self?.onNavigateAway?()
             }
         }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        view.window?.backgroundColor = UIColor(named: "LaunchIvory") ?? Self.canvasColor  // the default is black
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        launchOverlay?.didAppear()
     }
 
     deinit {

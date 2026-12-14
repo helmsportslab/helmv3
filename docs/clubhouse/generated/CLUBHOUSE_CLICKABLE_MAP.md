@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1901 controls in 417 files; 17 forward their caller's id.
+1902 controls in 417 files; 17 forward their caller's id.
 
 ## P001 Shell
 
@@ -2492,7 +2492,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P015 Auth
 
-91 controls.
+92 controls.
 
 ### `src/clubhouse/screens/auth/CoachPending.tsx`
 
@@ -2551,18 +2551,19 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/auth/SignIn.tsx`
 
-- CTL-P015-026 72 `a` "Skip to sign in" (link, href) CH-15801
-- CTL-P015-027 100 `Link` "Back to home" (link, href) CH-15905
-- CTL-P015-028 156 `Link` "Create an account" (link, href)
-- CTL-P015-029 160 `Link` "Privacy" (link, href)
-- CTL-P015-030 162 `Link` "Terms" (link, href)
+- CTL-P015-026 87 `a` "Skip to sign in" (link, href) CH-15801
+- CTL-P015-027 123 `Link` "Back to home" (link, href) CH-15905
+- CTL-P015-093 179 `Link` "Have a team code?" (link, href)
+- CTL-P015-028 184 `Link` "Create an account" (link, href)
+- CTL-P015-029 188 `Link` "Privacy" (link, href)
+- CTL-P015-030 190 `Link` "Terms" (link, href)
 
 ### `src/clubhouse/screens/auth/SignInForm.tsx`
 
-- CTL-P015-031 302 `Link` "Forgot password?" (link, onClick, href)
-- CTL-P015-032 308 `form` "Sign in to GolfHelm" (onPointerDown)
-- CTL-P015-033 381 `button` "{Hide password|Show password}" (button, onClick)
-- CTL-P015-034 406 `button` "Sign in (ledger)" (button)
+- CTL-P015-031 325 `Link` "Forgot password?" (link, onClick, href)
+- CTL-P015-032 331 `form` "Sign in to GolfHelm" (onPointerDown)
+- CTL-P015-033 407 `button` "{Hide password|Show password}" (button, onClick)
+- CTL-P015-034 435 `button` "Sign in (ledger)" (button)
 
 ### `src/clubhouse/screens/auth/StaffInvite.tsx`
 
