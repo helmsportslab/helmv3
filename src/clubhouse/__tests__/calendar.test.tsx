@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type Mock } from 'vitest';
 
 /**
  * Calendar: every numbered state in docs/clubhouse/catalog/calendar.md, found by its number, and every hand contract
@@ -92,6 +92,8 @@ import { CH_TOAST_ACTION_MS, ToastProvider } from '../ui/Toast';
 import { PREVIEW_CALENDAR, PREVIEW_CALENDAR_PLAYER } from '../preview/fixtures-calendar';
 import { clashesAt, snapQuarter } from '../screens/calendar/views';
 import './dialog-polyfill';
+import { asCommandDesk } from './command-desk';
+import { resetOneKey, setOneKey } from '../shell/command/one-key';
 import { accessibleName } from './label-in-name';
 
 /** A numbered element that is actually on screen: a closed <dialog> doesn't count. */
@@ -2431,6 +2433,9 @@ describe('Calendar · moving around', () => {
   });
 
   it('62001 N opens New event for a coach, T goes to today, the arrows step by the view, Esc closes the panel; none fires while typing, with a dialog open or in the agenda', async () => {
+    // N and T are page letters, which listen where the command layer runs (#2874).
+    const restore = asCommandDesk();
+    onTestFinished(restore);
     const user = userEvent.setup();
     const view = wrap(cal());
     await user.keyboard('{ArrowRight}{ArrowRight}');
@@ -2463,6 +2468,32 @@ describe('Calendar · moving around', () => {
     expect(title()).toBe('October');
     await user.keyboard('{ArrowRight}');
     expect(title()).toBe('October');
+  });
+
+  it('#2874 N and T do nothing with one-key shortcuts off or where the command layer is off; the arrows still step', async () => {
+    const restore = asCommandDesk();
+    onTestFinished(() => {
+      restore();
+      setOneKey(true);
+      resetOneKey();
+    });
+    setOneKey(false);
+    const user = userEvent.setup();
+    const view = wrap(cal());
+    await user.keyboard('{ArrowRight}');
+    expect(title()).toBe('Oct 18 – 24');
+    await user.keyboard('t');
+    expect(title()).toBe('Oct 18 – 24');
+    await user.keyboard('n');
+    expect(dialogOpen()).toBe(false);
+    view.unmount();
+    setOneKey(true);
+    restore();
+    wrap(cal());
+    await user.keyboard('n');
+    expect(dialogOpen()).toBe(false);
+    await user.keyboard('{ArrowRight}t');
+    expect(title()).toBe('Oct 18 – 24');
   });
 
   it('61402 Try again on a page notice has the server read the page again; on a section it reads only that section', async () => {

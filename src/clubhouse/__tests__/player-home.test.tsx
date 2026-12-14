@@ -1,7 +1,7 @@
 import { LazyMotion, domAnimation } from 'motion/react';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 /**
  * Player Home: the player's numbered states in docs/clubhouse/catalog/home.md, found by their number,
@@ -30,6 +30,7 @@ import { chReport, chTrail } from '../lib/track';
 import { PhoneChromeProvider } from '../shell/phone-chrome';
 import { ToastProvider } from '../ui/Toast';
 import './dialog-polyfill';
+import { asCommandDesk } from './command-desk';
 import { PREVIEW_HOME_NOW } from '../preview/fixtures';
 import { PREVIEW_PLAYER_HOME, PREVIEW_PLAYER_HOME_EMPTY, PREVIEW_PLAYER_HOME_FAILED } from '../preview/fixtures-player-home';
 import { crashReported } from './_crash-report';
@@ -446,6 +447,8 @@ describe('Player Home · the page’s own contracts (desktop)', () => {
   });
 
   it('20806 Player Home draws none of the coach’s controls or figures, and N does nothing', async () => {
+    // On a desk, where a page's N would listen (#2874).
+    onTestFinished(asCommandDesk());
     const user = userEvent.setup();
     show();
     for (const name of [/Message team/, /New event/, 'Plan', 'Add event', 'Full roster', 'Player stats']) expect(screen.queryByRole('link', { name })).toBeNull();

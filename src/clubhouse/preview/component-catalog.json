@@ -20368,6 +20368,8 @@
         "ch-cmd-label",
         "ch-cmd-list",
         "ch-cmd-near",
+        "ch-cmd-onekey",
+        "ch-cmd-onekey__l",
         "ch-cmd-row",
         "ch-cmd-rows",
         "ch-cmd-sheet",

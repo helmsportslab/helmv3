@@ -869,20 +869,31 @@ function CalendarBody({
         return;
       }
       if (t?.closest('input, textarea, select, [contenteditable="true"], dialog[open]') || e.metaKey || e.ctrlKey || e.altKey || editor || cancelling || deleting || subs || busyOpen) return;
-      // Arrows inside a widget that moves its own selection, or inside a popover, belong to it; N and T still work there.
+      // Arrows inside a widget that moves its own selection, or inside a popover, belong to it. N and T are page letters
+      // (usePageKeys below).
       if (e.key.startsWith('Arrow') && t?.closest(COMPOSITE)) return;
-      if (e.key === 'n' && coach) {
-        e.preventDefault();
-        setEditor({ event: null, date: view === 'day' ? anchor : undefined });
-      } else if (e.key === 't') goToday();
-      else if (e.key === 'ArrowLeft' && view !== 'agenda') step(-1);
+      if (e.key === 'ArrowLeft' && view !== 'agenda') step(-1);
       else if (e.key === 'ArrowRight' && view !== 'agenda') step(1);
       else if (e.key === 'Escape' && insp) setInsp(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [coach, editor, cancelling, deleting, subs, busyOpen, view, anchor, insp, goToday, step, undoLatest]);
-  usePageKeys('Calendar', coach ? CAL_COACH_KEYS : CAL_KEYS);
+  }, [editor, cancelling, deleting, subs, busyOpen, view, insp, step, undoLatest]);
+  // N (a coach's new event) and T (today): page letters, through the shell's one guard and desk gate (#2874). Not while
+  // the editor or one of the calendar's own sheets is up.
+  const calBusy = !!editor || !!cancelling || !!deleting || !!subs || busyOpen;
+  usePageKeys('Calendar', coach ? CAL_COACH_KEYS : CAL_KEYS, {
+    n: () => {
+      if (!coach || calBusy) return false;
+      setEditor({ event: null, date: view === 'day' ? anchor : undefined });
+      return true;
+    },
+    t: () => {
+      if (calBusy) return false;
+      goToday();
+      return true;
+    },
+  });
 
   const dates = view === 'day' ? [anchor] : weekDates(anchor);
   // P006-A1: the global light's sun at the team's place, on the team's clock; one read per day shown.
