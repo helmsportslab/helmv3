@@ -283,8 +283,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P002-058 146 `Button` "Message coach" (button, href)
 - CTL-P002-059 150 `Button` "New round" (button, href)
 - CTL-P002-060 170 `Link` "Up next · {TYPE_LABEL} {t} {title} {jo…" (link, href)
-- CTL-P002-061 231 `Button` "New round" (button, href) CH-2312
-- CTL-P002-062 238 `Button` "Add classes" (button, href) CH-2312
+- CTL-P002-061 233 `Button` "New round" (button, href) CH-2312
+- CTL-P002-062 240 `Button` "Add classes" (button, href) CH-2312
 
 ### `src/clubhouse/screens/home/PlayerHomePhone.tsx`
 
@@ -1394,8 +1394,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/TeamHub.tsx`
 
-- CTL-P010-001 507 `PhoneIconAction` "{label}" (onClick)
-- CTL-P010-002 517 `Button` "{label}" (button, onClick)
+- CTL-P010-001 517 `PhoneIconAction` "{label}" (onClick)
+- CTL-P010-002 527 `Button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/TravelerClasses.tsx`
 
@@ -1415,14 +1415,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P010-082 138 `button` "Edit trip" (button, onClick)
 - CTL-P010-101 144 `button` "Delete {name}" (button, onClick)
 - CTL-P010-083 176 `Button` "Open event" (button, href)
-- CTL-P010-084 243 `button` "{name} {owedWords} {{{plural}|N…" (button, onClick)
-- CTL-P010-085 278 `button` "{Show fewer|Show all {length}}" (button, onClick)
-- CTL-P010-086 291 `button` "{title}{, done|}" (button, onClick)
-- CTL-P010-087 427 `Button` "Calendar" (button, href)
-- CTL-P010-089 498 `Link` "{body}" (link, onClick, href)
-- CTL-P010-088 539 `button` "All posts" (button, onClick)
-- CTL-P010-090 551 `button` "Files {title} {date}" (button, onClick)
-- CTL-P010-091 578 `Button` "Plan a trip" (button, onClick)
+- CTL-P010-084 255 `button` "{name} {owedWords} {{{plural}|N…" (button, onClick)
+- CTL-P010-085 290 `button` "{Show fewer|Show all {length}}" (button, onClick)
+- CTL-P010-086 303 `button` "{title}{, done|}" (button, onClick)
+- CTL-P010-087 439 `Button` "Calendar" (button, href)
+- CTL-P010-089 510 `Link` "{body}" (link, onClick, href)
+- CTL-P010-088 551 `button` "All posts" (button, onClick)
+- CTL-P010-090 563 `button` "Files {title} {date}" (button, onClick)
+- CTL-P010-091 590 `Button` "Plan a trip" (button, onClick)
 
 ### `src/clubhouse/screens/hub/next/posts.tsx`
 

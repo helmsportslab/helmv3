@@ -177,13 +177,15 @@ let rememberedTrip: string | null = null;
 export function HubTravel({ p }: { p: HubNextProps }) {
   const coach = p.data.role === 'coach';
   const reduced = useChReducedMotion();
+  // Upcoming trips choose the default and list as later trips; any loaded trip (departures of the last 60 days too) can
+  // be shown, so a link or Home's Itinerary naming a recent past trip opens that trip, not the first upcoming one.
   const pool = p.upcoming.length ? p.upcoming : p.tripRows;
   const [chosen, setChosen] = useState<string | null>(() => p.tripToFocus ?? rememberedTrip);
-  const trip = pool.find((t) => t.id === chosen) ?? pool[0] ?? null;
+  const trip = p.tripRows.find((t) => t.id === chosen) ?? pool[0] ?? null;
   const top = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // A trip that isn't here keeps its link, so "That trip isn't here" (CH-10391) shows until Travel is left (GAP-S-26).
-    if (!p.tripToFocus || !pool.some((t) => t.id === p.tripToFocus)) return;
+    if (!p.tripToFocus || !p.tripRows.some((t) => t.id === p.tripToFocus)) return;
     setChosen(p.tripToFocus);
     p.onTripFocused();
     // Once, when a link names a trip.

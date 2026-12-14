@@ -197,6 +197,15 @@ function WaitingOn({ p, order }: { p: HubNextProps; order: number }) {
   const lateRows = owing.filter((r) => lateBy(r) > 0).length;
   const shown = all ? owing : owing.slice(0, WAITING_ROWS);
   if (p.data.playersError && !rows.length) return <HubFailed title="Waiting on" id="ch-hn-waiting" code="CH-10208" what="the team list" covered={p.covered} />;
+  // A ledger group that didn't load (null in loadTeamHub) is unknown, not zero: it says so under its own number and the
+  // card never says "Everyone is square" over it (SPEC 3.2: a read that failed is never "nothing waiting").
+  const unknown = (
+    [
+      [rows.some((r) => r.replies === null), 'CH-10201', 'replies'],
+      [rows.some((r) => r.posts === null), 'CH-10206', 'acknowledgements'],
+      [rows.some((r) => r.tasks === null), 'CH-10203', 'task progress'],
+    ] as const
+  ).filter(([f]) => f);
   const figures = [
     notAccepted ? { n: notAccepted, after: ' not accepted', warn: false } : null,
     unacked
@@ -231,8 +240,11 @@ function WaitingOn({ p, order }: { p: HubNextProps; order: number }) {
           ))}
         </p>
       )}
+      {unknown.map(([, code, what]) => (
+        <RefreshNotice key={code} code={code} title={`Couldn’t load ${what}.`} body="Who owes them isn’t shown until they load." covered={p.covered} />
+      ))}
       {!owing.length ? (
-        <HubQuiet icon={CircleCheck}>Everyone is square. No replies, posts or tasks are waiting.</HubQuiet>
+        unknown.length ? null : <HubQuiet icon={CircleCheck}>Everyone is square. No replies, posts or tasks are waiting.</HubQuiet>
       ) : (
         <ul className="ch-hn-rows">
           {shown.map((r) => {
@@ -279,7 +291,7 @@ function WaitingOn({ p, order }: { p: HubNextProps; order: number }) {
           {all ? 'Show fewer' : `Show all ${owing.length}`}
         </button>
       )}
-      {owing.length > 0 && square > 0 && <p className="ch-hn-sq-line">{square === 1 ? '1 player all square' : 'Everyone else is square'}</p>}
+      {owing.length > 0 && square > 0 && !unknown.length && <p className="ch-hn-sq-line">{square === 1 ? '1 player all square' : 'Everyone else is square'}</p>}
     </HubCard>
   );
 }
@@ -589,7 +601,7 @@ export function HubHome({ p }: { p: HubNextProps }) {
   const focal = p.data.trips.error ? (
     <HubFailed title="Next trip" id="ch-hn-trip" code="CH-10207" what="travel" covered={p.covered} />
   ) : trips.length ? (
-    <TripFocal trips={trips} coach={coach} order={0} onItinerary={() => p.go('travel')} onEdit={p.onEditTrip} />
+    <TripFocal trips={trips} coach={coach} order={0} onItinerary={(t) => p.openTrip(t.id)} onEdit={p.onEditTrip} />
   ) : (
     <UpNextFocal days={p.data.week.error ? [] : p.data.week.days} away={coach ? null : (p.upcoming[0] ?? null)} />
   );
