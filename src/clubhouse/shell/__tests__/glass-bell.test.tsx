@@ -226,6 +226,29 @@ const CSS = readFileSync(join(process.cwd(), 'src/clubhouse/styles/glass.css'), 
 const bellCss = CSS.slice(CSS.indexOf('.ch-gl-bellroot'));
 
 describe('the CSS', () => {
+  it('with More open, Tab cycles inside More only: never to the hidden card or the view switch behind it', async () => {
+    const { u, p } = await openGlass();
+    await within(p).findByText('1 of 3');
+    await u.keyboard(' ');
+    await waitFor(() => expect(document.querySelector('.ch-bf-x__panel')).toBeTruthy());
+    const more = document.querySelector<HTMLElement>('.ch-bf-x__panel')!;
+    for (let i = 0; i < 8; i++) {
+      await u.tab();
+      expect(more.contains(document.activeElement), String(document.activeElement?.textContent)).toBe(true);
+    }
+    for (let i = 0; i < 4; i++) {
+      await u.tab({ shift: true });
+      expect(more.contains(document.activeElement)).toBe(true);
+    }
+  });
+
+  it('a long Up next scrolls inside the panel, so its last rows and Keep until tomorrow stay reachable', () => {
+    const rule = /\.ch-gl-bell \.ch-bs \.ch-bf__mid \{([^}]*)\}/.exec(bellCss)?.[1] ?? '';
+    expect(rule).toMatch(/overflow-y:\s*auto/);
+    expect(rule).toMatch(/min-height:\s*0/);
+    expect(rule).not.toMatch(/flex:\s*none/);
+  });
+
   it('every Bell rule is scoped to a glass class', () => {
     const selectors = [...bellCss.matchAll(/(^|\})\s*([^{}@]+)\{/g)].map((m) => m[2]!.trim()).filter((s) => s && !s.startsWith('from') && !s.startsWith('to'));
     expect(selectors.length).toBeGreaterThan(10);

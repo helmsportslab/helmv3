@@ -321,7 +321,10 @@ export function Bell() {
       // The phone sheet is modal: Tab stays inside it.
       if (e.key === 'Tab' && (phone || glassDesk) && panel.current) {
         // Only what Tab can reach: a switch's unchosen keys and a card's tabIndex -1 parts are not stops.
-        const all = [...panel.current.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')].filter((el) => el.tabIndex >= 0 && !el.closest('[inert], [aria-hidden="true"]'));
+        // A card's More view is a dialog over the panel: Tab cycles inside it alone, never to the hidden card or the
+        // view switch behind it.
+        const scope = panel.current.querySelector<HTMLElement>('.ch-bf-x__panel') ?? panel.current;
+        const all = [...scope.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')].filter((el) => el.tabIndex >= 0 && !el.closest('[inert], [aria-hidden="true"]'));
         const first = all[0];
         const last = all[all.length - 1];
         const at = document.activeElement;

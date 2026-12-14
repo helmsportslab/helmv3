@@ -485,10 +485,14 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
   --ch-seg-on-ink: var(--ch-bell-ink);
   --ch-seg-on-shadow: var(--ch-bell-pill-shadow);
 }
-/* The panel is as tall as what it holds: the phone sheet's fill-the-screen column gives way, and Up next always shows
-   (on the phone it waits for a tall screen). */
+/* The panel is as tall as what it holds, up to its cap: the phone sheet's fill-the-screen column gives way, and Up next
+   always shows (on the phone it waits for a tall screen). Past the cap the middle scrolls, so a long queue's last rows
+   are reachable and Keep until tomorrow stays in view below it. */
 .ch-gl-bell .ch-bs .ch-bf__mid {
-  flex: none;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .ch-gl-bell .ch-bs .ch-bf__next {
   display: block;
