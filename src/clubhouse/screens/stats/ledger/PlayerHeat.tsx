@@ -168,8 +168,8 @@ export function PlayerList({ data }: { data: ChTeamStats }) {
               <Link data-ctl="CTL-P004-041"
                 href={teamPlayerHref(r.id, data.filter)}
                 className={'ch-stl-plist__row' + (early ? ' is-early' : '')}
-                data-ch-ledger-player="" onKeyDown={arrowRows}
-               
+                data-ch-ledger-player=""
+                onKeyDown={arrowRows}
                 aria-label={early ? `${r.name}, early read. Open their stats` : `${r.name}: ${formatSigned(r.total)} a round vs the Tour. Open their stats`}
               >
                 <Avatar name={r.name} id={r.id} size={28} />
