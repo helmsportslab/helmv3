@@ -251,7 +251,7 @@ const RAW_LONGHAND: Record<string, number> = {
   'styles/coachhelm-thread.css': 15,
   'styles/coachhelm-track.css': 2,
   'styles/coachhelm.css': 9,
-  'styles/command.css': 2,
+  'styles/command.css': 1,
   'styles/controls.css': 17,
   'styles/hero-tones.css': 2,
   'styles/home.css': 44,
@@ -266,7 +266,7 @@ const RAW_LONGHAND: Record<string, number> = {
   'styles/rounds-track.css': 27,
   'styles/rounds.css': 68,
   'styles/settings.css': 5,
-  'styles/shell.css': 18,
+  'styles/shell.css': 16,
   'styles/stats.css': 55,
   'styles/ui.css': 19,
 };

@@ -14,20 +14,19 @@ class GolfBridgeViewController: CAPBridgeViewController {
     /// so the system's launch screen hands over to an identical picture; nil once it has handed off to the page.
     private(set) var launchOverlay: HelmLaunchOverlay?
 
+    /// Dark glyphs while the ivory launch is up, in dark mode too (its light glyphs vanish on ivory); then the page's.
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        launchOverlay == nil ? super.preferredStatusBarStyle : .darkContent
+    }
+
     private var urlObservation: NSKeyValueObservation?
     private var loadingObservation: NSKeyValueObservation?
 
-    /// Edge swipe-back (MOT-13, RE-D1) is off while a round is being tracked
-    /// (a stray edge swipe must not leave the scorecard mid-hole) and while
-    /// the page reports an open sheet or dialog (the swipe would navigate the
-    /// page underneath it). The page reports overlays through the `helmNav`
-    /// message handler (src/components/golf/NativeSwipeBackBridge.tsx).
-    /// It is also off while a Clubhouse pushed screen runs its own in-page
-    /// edge swipe (`{ webSwipe }`, src/clubhouse/shell/edge-swipe.ts
-    /// claimWebSwipe). Every main-frame load drops that claim and asks the
-    /// page again, so a stale claim cannot leave a page with no back gesture.
-    /// The page reads the result as `window.__helmNativeSwipe`
-    /// (docs/clubhouse/phone/shell-gestures.md).
+    /// Edge swipe-back (MOT-13, RE-D1) is off while a round is tracked (a stray swipe must not leave the scorecard
+    /// mid-hole), while the page reports an open sheet or dialog (`helmNav`, NativeSwipeBackBridge.tsx), and while a
+    /// Clubhouse pushed screen runs its own edge swipe (`{ webSwipe }`, edge-swipe.ts claimWebSwipe). Every main-frame
+    /// load drops that claim and asks again, so a stale claim cannot leave a page with no back gesture. The page reads
+    /// the result as `window.__helmNativeSwipe` (docs/clubhouse/phone/shell-gestures.md).
     private var onTrackingRoute = false
     private var overlayOpen = false
     private var webHandlesSwipe = false
@@ -191,8 +190,12 @@ class GolfBridgeViewController: CAPBridgeViewController {
 
         // The launch overlay, over the web view, before the first frame (a cold launch only: this runs once).
         let overlay = HelmLaunchOverlay(in: view, above: webView)
-        overlay.onGone = { [weak self] in self?.launchOverlay = nil }
+        overlay.onGone = { [weak self] in
+            self?.launchOverlay = nil
+            self?.setNeedsStatusBarAppearanceUpdate()
+        }
         launchOverlay = overlay
+        setNeedsStatusBarAppearanceUpdate()
 
         observeLoading()
         observeURL()
@@ -239,12 +242,10 @@ class GolfBridgeViewController: CAPBridgeViewController {
     }
 
     private func addViewportFit(to webView: WKWebView) {
-        // Inject viewport-fit=cover as a safety net if the HTML is missing it.
-        // We intentionally do NOT inject body-level safe-area padding: the web
-        // code already handles env(safe-area-inset-*) at the component level
-        // (mobile page header, bottom nav, sidebar). Injecting body padding
-        // here caused double-padding at the top and pushed content ~120px
-        // below the Dynamic Island on notched iPhones.
+        // Inject viewport-fit=cover as a safety net if the HTML is missing it. We intentionally do NOT inject
+        // body-level safe-area padding: the web code handles env(safe-area-inset-*) per component (page header,
+        // bottom nav, sidebar). Body padding here doubled the top padding and pushed content ~120px below the
+        // Dynamic Island on notched iPhones.
         let script = """
             (function() {
                 var meta = document.querySelector('meta[name="viewport"]');
@@ -367,12 +368,10 @@ private final class HelmNavMessageHandler: NSObject, WKScriptMessageHandler {
     }
 }
 
-/// MOT-14: the web layer's theme choice, applied to the window so the dynamic
-/// `canvasColor` (web view, scroll view and root view backgrounds, which the
-/// rubber-band bounce exposes) and the status bar resolve against the APP's
-/// light/dark choice rather than only the system's. "system" clears the
-/// override. Lives in this file, not its own, so the Xcode target needs no new
-/// file reference. Web bridge: src/lib/native/helm-appearance.ts.
+/// MOT-14: the web layer's theme choice, applied to the window so the dynamic `canvasColor` (web view, scroll view
+/// and root view backgrounds, which the rubber-band bounce exposes) and the status bar resolve against the APP's
+/// light/dark choice rather than only the system's. "system" clears the override. Lives in this file so the Xcode
+/// target needs no new file reference. Web bridge: src/lib/native/helm-appearance.ts.
 @objc(HelmAppearancePlugin)
 public class HelmAppearancePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "HelmAppearancePlugin"

@@ -1,3 +1,5 @@
+// swiftlint:disable file_length
+// One file on purpose: project.pbxproj is never edited by hand, so the launch overlay cannot gain a file of its own.
 import Capacitor
 import SwiftUI
 import UIKit
@@ -6,8 +8,8 @@ import WebKit
 /// The web app's host. Capacitor 9 boots from SwiftUI (App.swift); this hands it our own bridge view controller,
 /// which the deleted Main.storyboard used to load: app-local plugins, native swipe-back, appearance mirroring.
 ///
-/// The launch overlay, its haptics, its plugin and its maths live in this file too (not files of their own) so the Xcode
-/// target needs no new file reference: project.pbxproj is never edited by hand.
+/// The launch overlay, its haptics, its plugin and its maths live in this file too (not files of their own) so the
+/// Xcode target needs no new file reference: project.pbxproj is never edited by hand.
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> CAPBridgeViewController {
         let bridgeVC = GolfBridgeViewController()
@@ -33,12 +35,14 @@ public struct CapacitorView: UIViewControllerRepresentable {
 //      scripts/ios/launch-layers.mjs). Each spoke crossing 12 o'clock fires a Core Haptics tick, read off the frame
 //      that shows the crossing, not a timer: 0.55, 0.42, 0.30 intensity, a slowing ratchet.
 //   2. It holds until 2 s from launch and the page's word (the HelmLaunch plugin, src/lib/native/helm-launch.ts).
-//   3. With the sign-in lockup's mark on screen the page sends its rect: the overlay snapshots that mark, the page hides
+//   3. With the sign-in lockup's mark on screen the page sends its rect: the overlay snapshots that mark, the page
+//      hides
 //      it, the Helm mark glides and shrinks into the rect on a gentle arc (critically damped, 550 ms) as the hills sink
 //      and the ivory clears, and in the last 120 ms it crossfades into the snapshot. The page shows its own mark under
 //      the snapshot and says so; the overlay goes. No frame has two marks, none has none.
 //   4. No mark (signed in: the dashboard, a gate screen) or Reduce Motion: a 250 ms fade once the page has painted.
-//   5. Safety: an 8 s ceiling always takes it away; it never takes touches once the hand-off starts; VoiceOver skips it.
+//   5. Safety: an 8 s ceiling always takes it away; it never takes touches once the hand-off starts; VoiceOver skips
+//      it.
 
 // BEGIN HelmLaunchMath
 /// Pure timing and geometry for the launch, with no UIKit: scripts/ios/launch-math-test.mjs compiles this block on its
@@ -85,7 +89,8 @@ enum HelmLaunchMath {
     }
 
     /// The spokes (1-based, in order) whose crossing of 12 o'clock lies in (from, to], skipping any already fired.
-    /// Spoke n is at 12 o'clock when the wheel has turned n x 45 degrees; each fires once, on its first crossing, so the
+    /// Spoke n is at 12 o'clock when the wheel has turned n x 45 degrees; each fires once, on its first crossing, so
+    /// the
     /// overshoot and settle past the third never fire it twice.
     static func crossings(from previous: Double, to current: Double, fired: Int) -> [Int] {
         guard current > previous else { return [] }
@@ -101,7 +106,9 @@ enum HelmLaunchMath {
     }
 
     /// When the crossing of `angle` happened between two frames, by linear interpolation.
-    static func crossingTime(of angle: Double, before: (time: Double, angle: Double), after: (time: Double, angle: Double)) -> Double {
+    static func crossingTime(
+        of angle: Double, before: (time: Double, angle: Double), after: (time: Double, angle: Double)
+    ) -> Double {
         guard after.angle != before.angle else { return after.time }
         return before.time + (angle - before.angle) / (after.angle - before.angle) * (after.time - before.time)
     }
@@ -143,14 +150,17 @@ enum HelmLaunchMath {
     /// px x the page zoom, offset by the scroll view's adjusted content inset (the page's scroll cancels against the
     /// content offset). The overlay then adds the web view's own origin in its coordinates.
     static func webViewRect(css: CGRect, inset: CGPoint, zoom: CGFloat) -> CGRect {
-        CGRect(x: css.minX * zoom + inset.x, y: css.minY * zoom + inset.y, width: css.width * zoom, height: css.height * zoom)
+        CGRect(
+            x: css.minX * zoom + inset.x, y: css.minY * zoom + inset.y,
+            width: css.width * zoom, height: css.height * zoom)
     }
 
     static func overlayRect(css: CGRect, webViewOrigin: CGPoint, inset: CGPoint, zoom: CGFloat) -> CGRect {
         webViewRect(css: css, inset: inset, zoom: zoom).offsetBy(dx: webViewOrigin.x, dy: webViewOrigin.y)
     }
 
-    /// The scale that takes the 120pt launch wheel to the page's mark: the HelmMark's spokes reach 115 of its 116 units.
+    /// The scale that takes the 120pt launch wheel to the page's mark: the HelmMark's spokes reach 115 of its 116
+    /// units.
     static func glideScale(markWidth: CGFloat, launchWidth: CGFloat = 120) -> CGFloat {
         markWidth * 115 / 116 / launchWidth
     }
@@ -179,7 +189,7 @@ final class HelmLaunchCanvas: UIView {
 }
 
 /// The overlay. Owned by GolfBridgeViewController for one cold launch; gone after the hand-off.
-final class HelmLaunchOverlay {
+final class HelmLaunchOverlay {  // swiftlint:disable:this type_body_length
     enum Mode: String { case glide, fade, fallback }
 
     let view = HelmLaunchCanvas()
@@ -247,7 +257,8 @@ final class HelmLaunchOverlay {
         view.backgroundColor = .clear
         host.addSubview(view)
 
-        ivory.backgroundColor = UIColor(named: "LaunchIvory") ?? UIColor(red: 0xF4 / 255, green: 0xF1 / 255, blue: 0xE8 / 255, alpha: 1)
+        ivory.backgroundColor =
+            UIColor(named: "LaunchIvory") ?? UIColor(red: 0xF4 / 255, green: 0xF1 / 255, blue: 0xE8 / 255, alpha: 1)
         view.addSubview(ivory)
 
         // As LaunchScreen.storyboard: the hills full width on the view's bottom edge (not the safe area's), 390:300.
@@ -275,7 +286,8 @@ final class HelmLaunchOverlay {
         backgroundObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
         ) { [weak self] _ in self?.ticks?.stop() }
-        ceilingTimer = Timer.scheduledTimer(withTimeInterval: max(0.5, HelmLaunchMath.ceiling - Self.sinceLaunch()), repeats: false) { [weak self] _ in
+        let untilCeiling = max(0.5, HelmLaunchMath.ceiling - Self.sinceLaunch())
+        ceilingTimer = Timer.scheduledTimer(withTimeInterval: untilCeiling, repeats: false) { [weak self] _ in
             Self.log("ceiling")
             self?.end(.fallback)
         }
@@ -287,8 +299,10 @@ final class HelmLaunchOverlay {
         guard !appeared else { return }
         appeared = true
         view.layoutIfNeeded()
-        Self.log("laid out view \(view.frame) in \(view.superview?.bounds ?? .zero) mark \(mark.frame) hills \(hills.frame) "
-                 + "ambiguous \(mark.hasAmbiguousLayout || hills.hasAmbiguousLayout)")
+        Self.log(
+            "laid out view \(view.frame) in \(view.superview?.bounds ?? .zero) "
+                + "mark \(mark.frame) hills \(hills.frame) "
+                + "ambiguous \(mark.hasAmbiguousLayout || hills.hasAmbiguousLayout)")
         if reduceMotion {
             turnDone = true
             tryHandoff()
@@ -384,8 +398,9 @@ final class HelmLaunchOverlay {
         view.addSubview(replica)
         self.replica = replica
         targetRect = rect
-        let note = String(format: "prepared css %.1f,%.1f %.1fx%.1f -> overlay %.1f,%.1f (web view %.1f,%.1f)",
-                          css.minX, css.minY, css.width, css.height, rect.minX, rect.minY, inWeb.minX, inWeb.minY)
+        let note = String(
+            format: "prepared css %.1f,%.1f %.1fx%.1f -> overlay %.1f,%.1f (web view %.1f,%.1f)",
+            css.minX, css.minY, css.width, css.height, rect.minX, rect.minY, inWeb.minX, inWeb.minY)
         Self.log(note)
         done(true)
     }
@@ -453,7 +468,8 @@ final class HelmLaunchOverlay {
             self.ivory.alpha = 0
         }
         if link == nil {
-            let link = CADisplayLink(target: HelmLaunchLinkProxy(self), selector: #selector(HelmLaunchLinkProxy.step(_:)))
+            let link = CADisplayLink(
+                target: HelmLaunchLinkProxy(self), selector: #selector(HelmLaunchLinkProxy.step(_:)))
             link.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
             link.add(to: .main, forMode: .common)
             self.link = link
@@ -474,15 +490,18 @@ final class HelmLaunchOverlay {
         // The mark's transform is about its own centre; place the wheel's centre on the arc.
         let markCentre = CGPoint(x: mark.bounds.midX, y: mark.bounds.midY)
         let laidOut = mark.center
-        let offset = CGPoint(x: (Self.wheelCentre.x - markCentre.x) * scale, y: (Self.wheelCentre.y - markCentre.y) * scale)
-        mark.transform = CGAffineTransform(a: scale, b: 0, c: 0, d: scale,
-                                           tx: centre.x - laidOut.x - offset.x, ty: centre.y - laidOut.y - offset.y)
+        let offset = CGPoint(
+            x: (Self.wheelCentre.x - markCentre.x) * scale, y: (Self.wheelCentre.y - markCentre.y) * scale)
+        mark.transform = CGAffineTransform(
+            a: scale, b: 0, c: 0, d: scale,
+            tx: centre.x - laidOut.x - offset.x, ty: centre.y - laidOut.y - offset.y)
         let degrees = HelmLaunchMath.turnDegrees + HelmLaunchMath.glideExtraDegrees * progress
         wheel.transform = CGAffineTransform(rotationAngle: CGFloat(degrees * .pi / 180))
         mark.alpha = 1 - fade
         if let replica = replica {
             let shrink = scale / glideScale
-            replica.transform = CGAffineTransform(a: shrink, b: 0, c: 0, d: shrink, tx: centre.x - target.x, ty: centre.y - target.y)
+            replica.transform = CGAffineTransform(
+                a: shrink, b: 0, c: 0, d: shrink, tx: centre.x - target.x, ty: centre.y - target.y)
             replica.alpha = fade
         }
         CATransaction.commit()
@@ -560,7 +579,8 @@ private final class HelmLaunchLinkProxy: NSObject {
 /// The page's side of the launch hand-off (src/lib/native/helm-launch.ts):
 ///   prepare({ rect })          the lockup mark's rect in CSS px; resolves { active, captured } once it is snapshotted
 ///   handoff({ mark, haptics }) the page has painted; resolves { active, mode } when the page should show its mark:
-///                              'glide' at the end of the glide (under the overlay's replica), 'fade' as the fade starts,
+///                              'glide' at the end of the glide (under the overlay's replica), 'fade' as the fade
+///                              starts,
 ///                              'fallback' if the overlay gave up (the ceiling)
 ///   finish()                   the page shows its mark; the overlay goes
 /// Every call resolves { active: false } when there is no overlay (a warm start, or it is already gone).
@@ -576,7 +596,8 @@ public class HelmLaunchPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private var overlay: HelmLaunchOverlay? {
         guard let host = bridge?.viewController as? GolfBridgeViewController,
-              let overlay = host.launchOverlay, !overlay.finished else { return nil }
+            let overlay = host.launchOverlay, !overlay.finished
+        else { return nil }
         return overlay
     }
 

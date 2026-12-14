@@ -133,7 +133,7 @@ describe('review 2026-10-15: a page change never shows two pages, and a faded ba
   });
   it('switching or a route skeleton takes the old bar buttons out of Tab and VoiceOver, after their fade', () => {
     const shell = css('shell.css');
-    const at = shell.indexOf(".ch-topbar[data-switching] :is(.ch-topbar__actions, .ch-topbar__team, .ch-pbar__right),");
+    const at = shell.indexOf(".ch-topbar[data-switching] :is(.ch-topbar__actions, .ch-pbar__right),");
     const rule = shell.slice(at, shell.indexOf('}', at));
     expect(rule).toMatch(/main\[aria-busy='true'\]\[aria-label\^='Loading'\]/);
     expect(rule).toMatch(/opacity: 0;\s*visibility: hidden;/);

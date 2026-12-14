@@ -67,7 +67,6 @@ const ALLOW_LEGACY: Record<string, number> = {
   'screens/stats/StatsTeamIslands.tsx': 2,
   'screens/stats/StatsTeamPhone.tsx': 3,
   'screens/stats/TeamRank.tsx': 1,
-  'shell/Bell.tsx': 1,
 };
 
 const ALLOW_HAND_ROLLED: Record<string, number> = {
