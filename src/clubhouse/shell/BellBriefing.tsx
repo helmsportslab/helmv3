@@ -12,6 +12,7 @@ import { CH_NOTIFICATION_KIND } from './notification-kind';
 import { BellHeldRow } from './BellHeldRow';
 import { KIND_WORDS, briefingKicker, briefingLine, buttonWordFor, kindCounts } from './bell-briefing';
 import { headlineFor, metaLine, previewFor, senderFor } from './bell-preview';
+import { BellViewSwitch } from './BellViewSwitch';
 import { ago, notificationKey } from './notification-stacks';
 import { otherTeamOf } from './notification-team';
 
@@ -32,6 +33,7 @@ export function BellBriefing({
   onGoThrough,
   onOpen,
   onRead,
+  glass = false,
 }: {
   items: readonly UnifiedNotificationItem[] | null;
   failed: boolean;
@@ -44,6 +46,8 @@ export function BellBriefing({
   onGoThrough: () => void;
   onOpen: (item: UnifiedNotificationItem) => void;
   onRead: (item: UnifiedNotificationItem) => void;
+  /** The desktop glass Bell (top bar part D): its head carries the One at a time / All switch. */
+  glass?: boolean;
 }) {
   const all = items ?? [];
   const allUnread = all.filter(isUnread);
@@ -56,12 +60,18 @@ export function BellBriefing({
 
   return (
     <div className="ch-bb">
-      <header className="ch-bb__head">
+      <header className={glass ? 'ch-bb__head ch-gl-bhead' : 'ch-bb__head'}>
         <h2>Notifications</h2>
         {!failed && allUnread.length + olderUnread > 0 && (
           <button data-ctl="CTL-P001-064" type="button" className="ch-bb__link" disabled={markAllPending} onClick={onMarkAll}>
             Mark all read
           </button>
+        )}
+        {glass && (
+          <>
+            <span className="ch-gl-bhead__sp" />
+            <BellViewSwitch view="list" canFocus={waiting.length > 0} onPick={(v) => v === 'focus' && onGoThrough()} />
+          </>
         )}
       </header>
       <BellHeldRow />

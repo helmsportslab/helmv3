@@ -148,6 +148,8 @@ describe('Bell', () => {
       </BellSourceProvider>,
     );
     await user.click(screen.getByRole('button', { name: /Notifications/ }));
+    // The desktop Bell is the glass panel: it opens on one at a time; All lists the row to open.
+    await user.click(await screen.findByRole('radio', { name: 'All' }));
     await user.click(await screen.findByRole('button', { name: /Ava/ }));
     window.removeEventListener(CH_RELINK_EVENT, onRelink);
     expect(armed).toEqual(['/golf/dashboard/messages?conversation=c2']);

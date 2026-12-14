@@ -103,7 +103,7 @@ const RETIRING_READS: Record<string, number> = {
   'styles/messages-inbox.css': 2,
   'styles/qualifiers.css': 15,
   'styles/roster.css': 13,
-  'styles/shell.css': 19,
+  'styles/shell.css': 17,
   'styles/stats-redesign.css': 3,
   'styles/stats.css': 13,
 };

@@ -92,7 +92,6 @@ the whole list is in `docs/clubhouse/generated/CLUBHOUSE_ACTION_MAP.md`.
 | Action | Control | Handler | Service | Data | Contracts |
 | --- | --- | --- | --- | --- | --- |
 | ACT-P001-OPEN-BELL | The bell | `setOpen` → load effect | `getUnifiedNotifications` | notifications feed | loading 10201 · refresh 10301 · empty 10402 · failed 10602 |
-| ACT-P001-FILTER-BELL | The bell's filter menu | `setFilter` | — | — | nothing of this kind 10403 |
 | ACT-P001-OPEN-NOTIFICATION | A notification row | `openItem` (`armRelink`, then `router.push(action_url)`; another team's item switches team first with `setActiveTeam`, 2026-11-13) | `markNotificationRead` (failure reported at low severity) | notifications feed | optimistic 11301 |
 | ACT-P001-MARK-ALL-READ | Mark all read | `markAll.run` (useAction `shell.markAllRead`) | `markAllNotificationsRead` | notifications feed | lands 10901 · fails 10601 · optimistic 11301 · Retry 11402 · offline 10703 |
 | ACT-P001-SWITCH-TEAM | The sidebar's team line (desktop); the Team list in the account sheet (phone) | `useTeamSwitch.pick` (useAction `shell.switchTeam`; the refresh and the sheet close are inside the action, so Retry finishes the job) | `setActiveTeam` | golf_team_coach_staff, golf_teams, the golf_active_team cookie | reads again 10103 · gate 10803 · plain label 10405 · fails 10611 · tick 11707 · menu 11813 · phone 11814 |
@@ -108,7 +107,7 @@ the whole list is in `docs/clubhouse/generated/CLUBHOUSE_ACTION_MAP.md`.
 | `shell/Sidebar.tsx` | Navigation by v2 section, badges, a player's Resume card (`ResumeRoundCard`); the brand block (a plain team label, or the switcher's button). The next-event card was removed on 2026-11-07 | 10802, 10404, 10405, 10608, 10609, 11803 |
 | `shell/TeamSwitch.tsx`, `shell/team-switch.ts` | The team switcher: `TeamSwitch` (the sidebar's menu button and listbox), `MoreTeamSwitch` (the account sheet's Team list), `teamSwitchFor` (the gate and the names) and `useTeamSwitch` (the action, the optimistic team, the refresh) | 10103, 10611, 10803, 11707, 11813, 11814 |
 | `shell/TopBar.tsx`, `shell/crumbs.tsx` | Breadcrumb, bell, settings (a coach on CoachHelm or Team Hub gets that page's section: `settings?section=coachhelm` or `team`); the phone title or a page's back link | 11810 |
-| `shell/Bell.tsx` | The bell: popover, phone sheet, filter, mark all read | 10201, 10301, 10402, 10403, 10601, 10602, 11301, 11805, 11811, 11612 |
+| `shell/Bell.tsx` | The bell: the desktop glass panel, the phone sheet, mark all read | 10201, 10301, 10402, 10601, 10602, 11301, 11805, 11811, 11612 |
 | `shell/SectionStrip.tsx`, `shell/section-switch.tsx` | The phone's section strip, which replaced the tab bar on 2026-10-13 (`phone/section-strip.md`): every section as a pill under the top bar, then the account pill | 11808, 11602, 11901, 11701, 11704 |
 | `shell/AccountSheet.tsx` | The phone's account sheet (was the More sheet): who you are, the team switch for a head coach on two or more teams, Help, Sign out; scrolls on a short screen | 11802, 11814 |
 | `shell/Dock.tsx` | The phone's dock (`PhoneDock`, `ThumbDock`), and the Resume round accessory with its discard (CH-1823, CH-1824) | — |

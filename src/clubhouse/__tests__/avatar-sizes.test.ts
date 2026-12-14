@@ -58,7 +58,6 @@ const ALLOW_NUMERIC: Record<string, number> = {
   'screens/stats/StatsTeamIslands.tsx': 2,
   'shell/AccountSheet.tsx': 1,
   'shell/Sidebar.tsx': 1,
-  'shell/command/Palette.tsx': 1,
   'ui/PlayerPeek.tsx': 1,
 };
 

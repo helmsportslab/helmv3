@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { retiredPreviewHref } from '@/clubhouse/preview/retired';
 import { longNames, rewriteDeep } from '@/clubhouse/preview/stress';
 import { ClubhouseFrame } from '@/clubhouse/shell/ClubhouseFrame';
+import { CAST_TEAM } from '@/clubhouse/preview/cast';
 import { HeroToneProvider } from '@/clubhouse/ui/PageHero';
 import { heroToneFrom } from '@/clubhouse/ui/hero-tone';
 import { previewLightTime } from '@/clubhouse/lib/light';
@@ -730,7 +731,7 @@ export default async function ClubhousePreview({
       <ClubhouseFrame
         userData={screen === 'coachhelm-player' || screen === 'coachhelm-views' ? { ...PREVIEW_PLAYER_USER, name: 'Jonah Okafor' } : user}
         // &round=1: the player has a round in progress (P001-C1: the dock's Resume accessory, the sidebar's card).
-        shell={{ ...PREVIEW_SHELL, ...(round ? { roundInProgress: PREVIEW_ROUND_IN_PROGRESS } : {}), ...(qc ? { askAvailable: true } : {}), sectionMenu: { extra: previewMenuExtra(viewer.role === 'player' ? 'player' : 'coach') } }}
+        shell={{ ...PREVIEW_SHELL, ...(round ? { roundInProgress: PREVIEW_ROUND_IN_PROGRESS } : {}), ...(qc ? { askAvailable: true } : {}), sectionMenu: { extra: previewMenuExtra(viewer.role === 'player' ? 'player' : 'coach') }, teamSchool: CAST_TEAM.name }}
         pathname={entry.path}
         // The preview's own query, as the live shell hands the frame the address's: `&section=` and a coach's `&player=` decide the phone bar (CH-1402).
         search={new URLSearchParams(Object.entries(await searchParams).filter((kv): kv is [string, string] => typeof kv[1] === 'string')).toString()}
