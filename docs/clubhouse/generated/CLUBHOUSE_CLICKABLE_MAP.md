@@ -3170,8 +3170,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/ui/Notices.tsx`
 
 - CTL-P000-027 99 `Button` "{Trying again…|Try again}" (button, onClick)
-- CTL-P000-028 333 `Button` "{Trying again…|{Reload|Try agai…" (button, onClick)
-- CTL-P000-029 337 `Button` "{Back to {place}|Back to Home}" (button, href)
+- CTL-P000-028 312 `Button` "{Trying again…|{Reload|Try agai…" (button, onClick)
+- CTL-P000-029 316 `Button` "{Back to {place}|Back to Home}" (button, href)
 
 ### `src/clubhouse/ui/Peek.tsx`
 

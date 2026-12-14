@@ -4,7 +4,7 @@ import { formatClock, formatWith, isoDay, partsWith } from '../lib/dates';
 import { formatAvg, formatSigned } from '../lib/format';
 import { pluralWord } from '../lib/plural';
 import { badgeCount } from './badge-count';
-import { EMPTY_COPY } from '../ui/Notices';
+import { EMPTY_COPY } from '../ui/empty-copy';
 
 /**
  * The phone section menu's content rules (docs/clubhouse/section-menu/SPEC.md 2 to 4) as pure functions, so every line of
