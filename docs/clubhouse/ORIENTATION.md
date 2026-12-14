@@ -136,8 +136,9 @@ Rounds library search.
 ## UI Constitution compliance (2026-12-12)
 
 Static check of `main` at `b0a82e2` against `docs/design/UI_CONSTITUTION.md`,
-article by article (full table:
-[issue-drafts/CONSTITUTION_CHECK.md](issue-drafts/CONSTITUTION_CHECK.md)).
+article by article. The full table was removed with the drafts folder once
+every draft was filed; it stays in git history
+([CONSTITUTION_CHECK.md at `2e0d2d6`][const-check]).
 Counts are rows in that table: Pass / Breach / Not checkable (NC). n/a = process
 article (4 rows, not counted).
 
@@ -184,11 +185,13 @@ Every issue above is filed with pictures taken from the preview fixtures on
 the production commit (`7aeac92`): phone in Playwright WebKit, desk in
 Chromium, images on the orphan `issue-assets` branch pinned by commit. The
 tracking issue, #2870, lists all of them, with what changed when each draft
-was re-checked against production. The second batch of drafts in
-[issue-drafts/](issue-drafts/) (`vibe/`, `design-rules/`) is filed the same
-way: #2884 to #2959, tracked in #2960, with the ten design-rule issues first
+was re-checked against production. The second batch of drafts (`vibe/`,
+`design-rules/`) is filed the same way: #2884 to #2959, tracked in #2960, with the ten design-rule issues first
 (#2884 to #2893) and one phone bug found while shooting (#2951, Putting
 tables).
+The draft files are no longer in the repo; the issues are the record.
+
+[const-check]: https://github.com/njrini99-code/helmv3/blob/2e0d2d6981ff0860f52bdc2b0da6fac1cc58b51a/docs/clubhouse/issue-drafts/CONSTITUTION_CHECK.md
 
 ## Not built
 

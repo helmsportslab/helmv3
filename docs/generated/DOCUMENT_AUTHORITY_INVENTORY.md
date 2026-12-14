@@ -554,7 +554,6 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/clubhouse/catalog/README.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/README.md` | current | - | - | - | - |
 | `docs/clubhouse/history/README.md` | current | - | - | - | 1 |
-| `docs/clubhouse/issue-drafts/README.md` | current | - | - | - | - |
 | `docs/clubhouse/live-rounds/README.md` | current | - | - | - | - |
 | `docs/clubhouse/notifications/README.md` | current | - | - | yes | - |
 | `docs/clubhouse/section-menu/README.md` | current | - | - | - | - |
@@ -1208,7 +1207,6 @@ them would bury everything above.
 | `docs/clubhouse/history/motion/2026-10-20-settings.md` | current | - | - | - | - |
 | `docs/clubhouse/history/motion/2026-10-20-shell.md` | current | - | - | - | - |
 | `docs/clubhouse/history/motion/2026-10-20-stats.md` | current | - | - | - | - |
-| `docs/clubhouse/issue-drafts/CONSTITUTION_CHECK.md` | current | - | - | - | - |
 | `docs/clubhouse/live-rounds/CHANGES.md` | current | - | - | - | - |
 | `docs/clubhouse/live-rounds/HANDOFFS.md` | current | - | - | - | - |
 | `docs/clubhouse/live-rounds/WIRING.md` | current | - | - | - | - |
