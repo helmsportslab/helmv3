@@ -24,8 +24,11 @@ import { resolve } from 'node:path';
 export const GENERATED = [
   { match: (p) => p === 'src/lib/flags/registry.generated.ts', cmd: ['node', 'scripts/flags/generate-flags.mjs'], inputs: ['config/feature-flags.yml'] },
   { match: (p) => p === 'src/clubhouse/preview/component-catalog.json', cmd: ['node', 'scripts/clubhouse/component-catalog.mjs'], inputs: [] },
+  // The clickable map is the one file in docs/clubhouse/generated that the registry sync does not write: it is read from the
+  // data-ctl attributes in the source (2026-12-14: a merge kept one side of it, stale).
+  { match: (p) => p === 'docs/clubhouse/generated/CLUBHOUSE_CLICKABLE_MAP.md', cmd: ['node', 'scripts/clubhouse/clickable-map.mjs'], inputs: [] },
   {
-    match: (p) => p.startsWith('docs/clubhouse/generated/'),
+    match: (p) => p.startsWith('docs/clubhouse/generated/') && p !== 'docs/clubhouse/generated/CLUBHOUSE_CLICKABLE_MAP.md',
     cmd: ['node', 'scripts/clubhouse/registry.mjs', 'sync'],
     inputs: ['config/clubhouse/bridge-contracts.json'],
   },
