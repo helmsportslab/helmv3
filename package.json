@@ -60,6 +60,7 @@
     "docs:path-drift": "node scripts/checks/check-doc-path-drift.mjs",
     "docs:regen": "node scripts/regen-docs.mjs",
     "regen:resolve": "node scripts/regen-resolve.mjs",
+    "ratchets:lower": "node scripts/ratchets/lower-records.mjs",
     "docs:rules-current": "node scripts/checks/check-rules-current.mjs",
     "docs:schema-drift": "node scripts/checks/check-doc-schema-drift.mjs",
     "db:retention-table": "node scripts/db/retention-table.mjs",
