@@ -41,11 +41,24 @@ PHASE="node-install"
 echo "=== [2/6] Node.js ==="
 export HOMEBREW_NO_AUTO_UPDATE=1
 export HOMEBREW_NO_INSTALL_CLEANUP=1
-if ! command -v node &> /dev/null; then
-    echo "Node.js not found, installing via Homebrew..."
-    brew install node || { echo "brew install node failed once — retrying"; brew install node; }
+# Node 24, the version package.json's engines asks for (24.x) and every working build uses. Plain
+# `brew install node` gave Homebrew's newest Node (26 in Dec 2026, with npm 12) on these images, and the
+# Swift package resolve has failed on every Xcode Cloud build since the Capacitor 9 bump with
+# "multiple similar targets 'Capacitor', 'CapacitorCordova', ... appear in package 'capacitor' and 'ios'":
+# Capacitor 9 reaches @capacitor/ios through node_modules paths, so how npm lays out node_modules decides
+# whether SwiftPM sees one Capacitor package or two. Locally (Node 24.24, npm 11) the same steps resolve clean.
+NODE_MAJOR=24
+if ! command -v node &> /dev/null || [ "$(node --version | sed -E 's/^v([0-9]+).*/\1/')" != "$NODE_MAJOR" ]; then
+    echo "Node.js $NODE_MAJOR not active (found: $(node --version 2>/dev/null || echo none)), installing node@$NODE_MAJOR via Homebrew..."
+    brew install "node@$NODE_MAJOR" || { echo "brew install node@$NODE_MAJOR failed once — retrying"; brew install "node@$NODE_MAJOR"; }
+    NODE_BIN="$(brew --prefix "node@$NODE_MAJOR")/bin"
+    export PATH="$NODE_BIN:$PATH"
 fi
 echo "node: $(node --version)  npm: $(npm --version)"
+if [ "$(node --version | sed -E 's/^v([0-9]+).*/\1/')" != "$NODE_MAJOR" ]; then
+    echo "ERROR: expected Node $NODE_MAJOR.x on PATH, got $(node --version)" >&2
+    exit 1
+fi
 
 PHASE="npm-ci"
 echo "=== [3/6] npm ci ==="
@@ -73,6 +86,11 @@ if [ "$MISSING" -ne 0 ]; then
     exit 1
 fi
 echo "All referenced @capacitor plugin paths present."
+# Where each Capacitor package really lives. One real directory per package is what SwiftPM needs; a
+# symlinked or nested layout here is what makes it see Capacitor twice.
+for pkg in node_modules/@capacitor/*/; do
+    echo "  $pkg -> $(cd "$pkg" && pwd -P)"
+done
 
 PHASE="cap-sync"
 echo "=== [5/6] Capacitor sync ==="
