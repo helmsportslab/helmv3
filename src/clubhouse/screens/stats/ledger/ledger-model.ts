@@ -6,7 +6,8 @@
 import type { ChFigure, ChTeamStats } from '../../../data/stats-team';
 import { LEGS_LIST as LEGS } from '../legs';
 import type { ChSgTour } from '../../../lib/sg';
-import { formatFixed, formatSigned, NO_DATA } from '../../../lib/format';
+import { changeTone, formatFixed, formatSigned, printedDelta } from '../../../lib/format';
+import { plural } from '../../../lib/plural';
 import { deltaTone } from '../../../lib/stats-signal';
 import { LEDGER_PILLARS, type LedgerPillar } from './ledger-pillars';
 
@@ -24,9 +25,8 @@ export function tourLine(tour: ChSgTour): string {
 
 /** Strokes gained's ink: gain above zero, loss below, flat at zero or with no value. */
 export function sgTone(v: number | null | undefined): LedgerTone {
-  if (v == null || Number.isNaN(v)) return 'flat';
-  const r = Number(v.toFixed(1));
-  return r > 0 ? 'gain' : r < 0 ? 'loss' : 'flat';
+  const t = changeTone(v, false, 1);
+  return t === 'is-gain' ? 'gain' : t === 'is-loss' ? 'loss' : 'flat';
 }
 
 export const figureOf = (data: Pick<ChTeamStats, 'figures'>, key: ChFigure['key']): ChFigure | null => data.figures.find((f) => f.key === key) ?? null;
@@ -39,7 +39,7 @@ export function changeChip(f: Pick<ChFigure, 'delta' | 'se' | 'lowerIsBetter' | 
   if (!f || f.delta == null) return null;
   const t = deltaTone(f.delta, f.se, f.lowerIsBetter);
   const tone: LedgerTone = t === 'is-gain' ? 'gain' : t === 'is-loss' ? 'loss' : 'flat';
-  const rounded = Number(f.delta.toFixed(f.digits));
+  const rounded = printedDelta(f.delta, f.digits);
   const dir = rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat';
   const words = /^vs /i.test(f.context) ? f.context : 'vs the window before';
   return { text: formatFixed(Math.abs(f.delta), f.digits), tone, dir, words };
@@ -146,7 +146,7 @@ export function coverageLine(data: Pick<ChTeamStats, 'sgMix' | 'sgRounds' | 'rou
   const mix = data.sgMix;
   if (mix && !mix.unknown) {
     const n = mix.measured;
-    return `${n} of ${data.roundCount} ${data.roundCount === 1 ? 'round' : 'rounds'} shot-tracked`;
+    return `${n} of ${plural(data.roundCount, 'round')} shot-tracked`;
   }
   return data.sgRounds > 0 ? `${data.sgRounds} of ${data.roundCount} rounds with strokes gained` : null;
 }
@@ -161,5 +161,3 @@ export function shortDay(iso: string): string {
   const m = MONTHS[Number(iso.slice(5, 7)) - 1]?.slice(0, 3) ?? '';
   return `${m} ${Number(iso.slice(8, 10))}`;
 }
-
-export { NO_DATA };

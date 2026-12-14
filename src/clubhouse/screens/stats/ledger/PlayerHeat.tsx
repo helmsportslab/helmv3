@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import type { ChTeamStats } from '../../../data/stats-team';
 import { formatFixed, formatSigned } from '../../../lib/format';
+import { TERMS } from '../../../lib/glossary';
+import { plural, pluralWord } from '../../../lib/plural';
 import { Avatar } from '../../../ui/Avatar';
 import { Icon } from '../../../ui/Icon';
 import { LinkPending } from '../../../shell/LinkPending';
@@ -14,7 +16,7 @@ import { changeChip, figureOf, heatMax, heatMix, heatRows, isEarlyRead, sgTone }
 import { LedgerChip, LedgerSpark } from './LedgerParts';
 
 const WEEKS = 8;
-const HEADS = ['Tee', 'Approach', 'Short game', 'Putting'] as const;
+const HEADS = ['Tee', 'Approach', TERMS.shortGame.short, 'Putting'] as const;
 
 /** Arrow keys move between the rows' links, as the player list does (changes/2026-10-24-player-list-arrow-keys.md). */
 function arrowRows(e: KeyboardEvent<HTMLElement>) {
@@ -67,7 +69,7 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
         </span>
       </div>
       <div className="ch-stl-heat__scroll">
-        <table className="ch-stl-heat__t">
+        <table className="ch-stl-heat__t ch-num">
           <thead>
             <tr>
               <th scope="col">Player</th>
@@ -79,7 +81,7 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
               <th scope="col">Total</th>
               <th scope="col">Last {WEEKS} weeks</th>
               <th scope="col">Change</th>
-              <th scope="col">Avg</th>
+              <th scope="col">{TERMS.avg.short}</th>
               <th scope="col">
                 <span className="ch-sr-only">Open</span>
               </th>
@@ -90,7 +92,7 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
               <th scope="row">
                 <span className="ch-stl-heat__who">
                   <b>Team</b>
-                  <span>{ranked.length} {ranked.length === 1 ? 'player' : 'players'}</span>
+                  <span>{plural(ranked.length, 'player')}</span>
                 </span>
               </th>
               {LEDGER_LEG_PILLARS.map((p) => (
@@ -111,7 +113,7 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
                   <tr key={r.id} className="is-early" data-ch-ledger-heat-row={idx + 1}>
                     <td colSpan={10}>
                       <Link data-ctl="CTL-P004-039" href={href} className="ch-stl-heat__early" data-ch-ledger-player="" onKeyDown={arrowRows}>
-                        {r.name} · Early read · {r.sgRounds ?? 0} of {r.rounds} {r.rounds === 1 ? 'round' : 'rounds'} with shots
+                        {r.name} · Early read · {r.sgRounds ?? 0} of {r.rounds} {pluralWord(r.rounds, 'round')} with shots
                         <LinkPending />
                       </Link>
                     </td>
@@ -122,11 +124,11 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
                 <tr key={r.id} data-ch-ledger-heat-row={idx + 1}>
                   <th scope="row">
                     <Link data-ctl="CTL-P004-040" href={href} className="ch-stl-heat__who" data-ch-ledger-player="" onKeyDown={arrowRows} aria-label={`${r.name}: ${formatSigned(r.total)} a round vs the Tour. Open their stats`}>
-                      <Avatar name={r.name} id={r.id} size={28} />
+                      <Avatar name={r.name} id={r.id} size="sm" />
                       <span>
                         <b>{r.name}</b>
                         <span>
-                          {r.rounds} {r.rounds === 1 ? 'round' : 'rounds'}
+                          {plural(r.rounds, 'round')}
                         </span>
                       </span>
                       <LinkPending />
@@ -172,10 +174,10 @@ export function PlayerList({ data }: { data: ChTeamStats }) {
                 onKeyDown={arrowRows}
                 aria-label={early ? `${r.name}, early read. Open their stats` : `${r.name}: ${formatSigned(r.total)} a round vs the Tour. Open their stats`}
               >
-                <Avatar name={r.name} id={r.id} size={28} />
+                <Avatar name={r.name} id={r.id} size="sm" />
                 <span className="ch-stl-plist__id" aria-hidden="true">
                   <b>{r.name}</b>
-                  <span>{early ? `Early read · ${r.sgRounds ?? 0} of ${r.rounds} with shots` : `${r.rounds} ${r.rounds === 1 ? 'round' : 'rounds'} · ${formatFixed(r.avg)} avg`}</span>
+                  <span>{early ? `Early read · ${r.sgRounds ?? 0} of ${r.rounds} with shots` : `${plural(r.rounds, 'round')} · ${formatFixed(r.avg)} avg`}</span>
                 </span>
                 {!early && (
                   <span className="ch-stl-plist__sw" aria-hidden="true">

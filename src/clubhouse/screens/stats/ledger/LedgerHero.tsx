@@ -38,7 +38,7 @@ export function LedgerHero({ data, phone = false }: { data: ChTeamStats; phone?:
             <p className="ch-stl-empty">Fills in once players have three rounds with shots in this window.</p>
           ) : (
             <>
-              <span className={`ch-stl-hero__v is-${sgTone(value)}`}>
+              <span className={`ch-stl-hero__v ch-num is-${sgTone(value)}`}>
                 <LedgerFigure value={value} format={(v) => formatSigned(v)} />
                 {est && <small> est.</small>}
               </span>

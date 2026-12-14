@@ -8,10 +8,14 @@ import type { changeChip } from './ledger-model';
  * assistive tech; the figure or words beside each carry its meaning.
  */
 
+/** Path and dash geometry, rounded so the markup stays short (not display rounding, CONS-15). */
+const tenth = (v: number) => Math.round(v * 10) / 10;
+const hundredth = (v: number) => Math.round(v * 100) / 100;
+
 export function LedgerChip({ chip, short = false }: { chip: NonNullable<ReturnType<typeof changeChip>>; short?: boolean }) {
   const words = `${chip.dir === 'up' ? 'Up' : chip.dir === 'down' ? 'Down' : 'No change'} ${chip.text} ${chip.words}`;
   return (
-    <span className={`ch-stl-chip is-${chip.tone}`} aria-label={chip.tone === 'flat' && chip.dir !== 'flat' ? `${words}, inside its likely error` : words}>
+    <span className={`ch-stl-chip ch-num is-${chip.tone}`} role="img" aria-label={chip.tone === 'flat' && chip.dir !== 'flat' ? `${words}, inside its likely error` : words}>
       {chip.dir === 'up' && <Icon icon={ArrowUp} size={12} />}
       {chip.dir === 'down' && <Icon icon={ArrowDown} size={12} />}
       <span aria-hidden="true">
@@ -46,7 +50,7 @@ export function LedgerSpark({ values, token, zero = false, width = 76, height = 
       pen = false;
       return;
     }
-    d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`;
+    d += `${pen ? 'L' : 'M'}${tenth(x(i))} ${tenth(y(v))}`;
     pen = true;
   });
   const lastIdx = values.reduce<number>((a, v, i) => (v != null ? i : a), -1);
@@ -76,7 +80,7 @@ export function LedgerRing({ pct, size }: { pct: number; size: number }) {
           cy={size / 2}
           r={r}
           strokeWidth={stroke}
-          strokeDasharray={`${(c * share).toFixed(2)} ${c.toFixed(2)}`}
+          strokeDasharray={`${hundredth(c * share)} ${hundredth(c)}`}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </svg>

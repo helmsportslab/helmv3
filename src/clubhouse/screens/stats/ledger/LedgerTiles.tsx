@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { CalendarDays, Medal, TrendingUp } from 'lucide-react';
 import type { ChTeamStats } from '../../../data/stats-team';
 import { formatSigned } from '../../../lib/format';
+import { pluralWord } from '../../../lib/plural';
 import { Avatar } from '../../../ui/Avatar';
 import { Icon } from '../../../ui/Icon';
 import { LinkPending } from '../../../shell/LinkPending';
@@ -56,7 +57,7 @@ function MoverTile({ data }: { data: ChTeamStats }) {
     <Link data-ctl="CTL-P004-034" href={legDetailHref(m.playerId, data.filter, LEGS_LIST[m.leg]!)} className="ch-stl-card ch-stl-tile" data-ch-ledger-card="" aria-label={`Biggest mover: ${m.name}, ${leg?.name ?? 'a leg'} ${formatSigned(m.delta)} a round, newer rounds against older. Open their ${leg?.name ?? ''} detail`}>
       <TileHead icon={TrendingUp} title="Biggest mover" tone="green" />
       <span className="ch-stl-tile__who" aria-hidden="true">
-        <Avatar name={m.name} id={m.playerId} size={28} />
+        <Avatar name={m.name} id={m.playerId} size="sm" />
         <span>
           <b>{m.name}</b>
           <span>{leg?.name}, newer rounds vs older</span>
@@ -77,7 +78,7 @@ function BestTile({ data }: { data: ChTeamStats }) {
     <a data-ctl="CTL-P004-035" href="#ch-stl-bests" className="ch-stl-card ch-stl-tile" data-ch-ledger-card="" aria-label={`Best round this season: ${b.name}, ${b.value}, ${b.meta}. Go to Season bests`}>
       <TileHead icon={Medal} title="Best round this season" tone="brass" />
       <span className="ch-stl-tile__who" aria-hidden="true">
-        <Avatar name={b.name} id={b.playerId} size={28} />
+        <Avatar name={b.name} id={b.playerId} size="sm" />
         <span>
           <b>{b.name}</b>
           <span>{b.meta}</span>
@@ -103,11 +104,11 @@ function NextTile({ data }: { data: ChTeamStats }) {
     );
   const days = data.ledgerToday ? daysUntil(data.ledgerToday, e.startDate) : null;
   return (
-    <Link data-ctl="CTL-P004-036" href={`/golf/dashboard/tournaments/${e.id}`} className="ch-stl-card ch-stl-tile" data-ch-ledger-card="" aria-label={`Up next: ${e.name}, ${shortDay(e.startDate)}${days != null ? `, in ${days} ${days === 1 ? 'day' : 'days'}` : ''}. Open the event`}>
+    <Link data-ctl="CTL-P004-036" href={`/golf/dashboard/tournaments/${e.id}`} className="ch-stl-card ch-stl-tile" data-ch-ledger-card="" aria-label={`Up next: ${e.name}, ${shortDay(e.startDate)}${days != null ? `, in ${days} ${pluralWord(days, 'day')}` : ''}. Open the event`}>
       <TileHead icon={CalendarDays} title="Up next" tone="green" />
       {days != null && (
         <span className="ch-stl-tile__count" aria-hidden="true">
-          <span className="ch-num">{days}</span> {days === 1 ? 'day' : 'days'}
+          <span className="ch-num">{days}</span> {pluralWord(days, 'day')}
         </span>
       )}
       <span className="ch-stl-tile__ev" aria-hidden="true">

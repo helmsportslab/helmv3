@@ -58,7 +58,7 @@ export function PillarWidget({ pillar, data, weakest, variant, onOpen, order = 0
           {sg ? 'Fills in from rounds posted with shots.' : 'No scoring average yet.'}
         </span>
       ) : (
-        <span className={`ch-stl-pillar__v is-${tone}`} aria-hidden="true">
+        <span className={`ch-stl-pillar__v ch-num is-${tone}`} aria-hidden="true">
           <LedgerFigure value={v} format={fmt} order={order} />
         </span>
       )}

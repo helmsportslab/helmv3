@@ -36,7 +36,7 @@ export function LedgerPhone({ data, onPillar }: { data: ChTeamStats; onPillar: (
       </SectionBoundary>
       <div className="ch-stl-sech">
         <h2 className="ch-shs-sech">Players</h2>
-        <span className="ch-stl-key" aria-label="Swatches: tee, approach, short game, putting">
+        <span className="ch-stl-key">
           tee · approach · short game · putting
         </span>
       </div>
