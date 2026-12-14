@@ -151,4 +151,3 @@ describe('motion gate (production audit 2026-11-15, Batch 4 item 7)', () => {
     expect(props.filter((p) => !COMPOSITOR.test(p))).toEqual([]);
   });
 });
-
