@@ -92,6 +92,16 @@
   position: absolute;
   inset: -6px 0;
 }
+/* #2864: the well scrolls sideways, and a scroller clips on both axes, so on a phone the hit box cannot reach past it. The page's main
+   control is drawn at md's 38 in a 44 well there: the finger's 44 is the well itself. */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-shs .ch-shs-ctl .ch-seg__b {
+    height: calc(38 * var(--ch-type-k));
+  }
+  .ch-shs-ctl .ch-seg__b::before {
+    inset: calc(-1 * var(--ch-seg-inset)) 0;
+  }
+}
 .ch-shs-ctl .ch-sw-last {
   display: none;
 }

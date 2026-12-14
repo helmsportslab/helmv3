@@ -58,6 +58,14 @@ describe('the spot pattern line (W-TEAM-6)', () => {
     expect(router.refresh).toHaveBeenCalledOnce();
   });
 
+  it('a failed players read is one card: the notice holds Re-check, with no second card (#2859)', () => {
+    render(ui({ data: { ...PREVIEW_TEAM_BOARD, record: undefined, players: { list: [], error: true } } as ChTeamBoardData }));
+    const failed = document.querySelector('.ch-htb-failed')!;
+    expect(failed.textContent).toContain('The team’s reads didn’t load');
+    expect(failed.querySelector('.recfoot')).not.toBeNull();
+    expect(document.querySelector('.ch-htb-orphan-rck')).toBeNull();
+  });
+
   it('a failed read says it did not load, never that there is no pattern', () => {
     spot({ patternsStatus: 'failed' });
     expect(screen.getByText('Couldn’t load this part.')).toBeTruthy();

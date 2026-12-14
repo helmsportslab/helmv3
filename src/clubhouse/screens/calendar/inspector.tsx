@@ -3,6 +3,7 @@
 import {
   ArrowRight,
   ArrowUpRight,
+  Plus,
   Flag,
   CalendarCheck,
   Check,
@@ -53,6 +54,7 @@ import type { ChClock } from '../../lib/clock-cookie';
 import {
   TYPE_LABEL,
   dayLabel,
+  addDays,
   dayNum,
   dowOf,
   fmtHour,
@@ -116,6 +118,8 @@ export interface InspCtx {
   onDelete?: (e: ChCalEvent) => void;
   /** Duplicate: New event seeded from this one (coach). Absent where the editor isn't offered. */
   onDuplicate?: (e: ChCalEvent) => void;
+  /** New event (coach): the Today plate's action when nothing is scheduled at all (#2855). */
+  onNew?: () => void;
   /** Compare schedules (a class, coach): New event on that day with the class's player invited, so Find a time shows them side by side. */
   onFind?: (date: string, invite: string[]) => void;
   /** P-5: the tournament tables answered for this page. */
@@ -224,10 +228,27 @@ export const attentionHeading = (role: InspCtx['role'], overlaps: number) => (ro
 export function Summary({ ctx }: { ctx: InspCtx }) {
   const { now, events, role } = ctx;
   const clock = useChClock();
-  const today = events.filter((e) => e.date === now.date && e.type !== 'class' && e.type !== 'busy' && !e.cancelled).sort((a, b) => (a.start ?? -1) - (b.start ?? -1));
-  const next = today.find((e) => !e.allDay && (e.start ?? 0) > now.hour);
-  const mins = next ? Math.round(((next.start ?? 0) - now.hour) * 60) : 0;
+  const team = events.filter((e) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled);
+  const byStart = (a: ChCalEvent, b: ChCalEvent) => (a.start ?? -1) - (b.start ?? -1);
+  const today = team.filter((e) => e.date === now.date).sort(byStart);
+  // #2855: the next event is looked for across the loaded range, not only today, so an empty or finished day still
+  // says what is next.
+  const next = team
+    .filter((e) => (e.date === now.date ? !e.allDay && (e.start ?? 0) > now.hour : e.date > now.date))
+    .sort((a, b) => a.date.localeCompare(b.date) || byStart(a, b))[0];
+  const nextToday = next?.date === now.date;
+  const mins = next && nextToday ? Math.round(((next.start ?? 0) - now.hour) * 60) : 0;
   const until = mins < 60 ? `in ${mins} min` : `in ${Math.floor(mins / 60)} h ${mins % 60 ? `${mins % 60} min` : ''}`.trim();
+  const nextDay = next && !nextToday ? (next.date === addDays(now.date, 1) ? 'Tomorrow' : `${dowOf(next.date)} ${dayNum(next.date)}`) : '';
+  const nextAt = next ? (next.allDay ? 'All day' : fmtHour(next.start!, false, clock)) : '';
+  const title =
+    today.length === 0 ? (
+      <span data-ch-code="CH-6302">{next ? 'Nothing today' : 'Nothing scheduled'}</span>
+    ) : nextToday ? (
+      `${today.length} team ${pluralWord(today.length, 'event')} today`
+    ) : (
+      `Done for today · ${today.length} team ${pluralWord(today.length, 'event')}`
+    );
   const classOwners = new Set(events.filter((e) => e.type === 'class' && e.owner).map((e) => e.owner));
 
   return (
@@ -241,7 +262,7 @@ export function Summary({ ctx }: { ctx: InspCtx }) {
           <span className="ch-num">{fmtHour(now.hour, true, clock)}</span>
         </div>
         <h2 className="ch-in__title">
-        {today.length === 0 ? <span data-ch-code="CH-6302">Nothing on the team calendar today</span> : `${today.length} team ${pluralWord(today.length, 'event')} today`}
+        {title}
       </h2>
       {next && (
         <button data-ctl="CTL-P006-117"
@@ -252,16 +273,21 @@ export function Summary({ ctx }: { ctx: InspCtx }) {
             ctx.go({ kind: 'event', id: next.id, date: next.date });
           }}
         >
-          <span className="ch-in__at">{fmtHour(next.start!, false, clock)}</span>
+          <span className="ch-in__at">{nextToday ? nextAt : nextDay}</span>
           <span style={{ minWidth: 0 }}>
             <span className="ch-in__na">{next.title}</span>
             <span className="ch-in__nb">
               {next.location ? `${next.location} · ` : ''}
-              {until}
+              {nextToday ? until : nextAt}
             </span>
           </span>
           <Icon icon={ArrowRight} size={15} />
         </button>
+      )}
+      {!next && today.length === 0 && role === 'coach' && ctx.onNew && (
+        <Button data-ctl="CTL-P006-181" variant="secondary" size="sm" leftIcon={Plus} onClick={ctx.onNew}>
+          New event
+        </Button>
       )}
       </div>
 

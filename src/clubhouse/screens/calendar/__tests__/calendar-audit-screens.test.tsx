@@ -55,7 +55,7 @@ function asPhone() {
   window.matchMedia = ((q: string) => ({ ...realMatch(q), matches: q === PHONE_Q })) as typeof window.matchMedia;
 }
 
-function wrap(data: ChCalendarData, props: { initialEvent?: string; initialNew?: boolean } = {}) {
+function wrap(data: ChCalendarData, props: { initialEvent?: string; initialNew?: boolean; frozen?: boolean } = {}) {
   return render(
     <LazyMotion features={domAnimation}>
       <ToastProvider>
@@ -152,8 +152,28 @@ describe('F22 · the phone List with only past events', () => {
     asPhone();
     wrap(cal([ev({ id: 'old', title: 'Old qualifier', type: 'qualifier', date: '2026-10-12', startIso: '2026-10-12T19:00:00Z' })], { view: 'agenda' }));
     expect(screen.queryByText('Nothing on the calendar in this range')).toBeNull();
-    // The list itself, with its earlier events folded behind its own control, as on the desktop.
+    // #2854: a "Nothing coming up" card, then the past events already open (not one "Show N earlier days" button).
     expect(document.querySelector('.ch-ag')).toBeTruthy();
+    expect(screen.getByText('Nothing coming up')).toBeTruthy();
+    expect(screen.getByText('Old qualifier')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Hide earlier days/ })).toBeTruthy();
+  });
+
+  it('a range with an event today or later keeps its earlier days folded and has no card', () => {
+    asPhone();
+    wrap(
+      cal(
+        [
+          ev({ id: 'old', title: 'Old qualifier', type: 'qualifier', date: '2026-10-12', startIso: '2026-10-12T19:00:00Z' }),
+          ev({ id: 'new', title: 'Range work', date: '2026-10-16', startIso: '2026-10-16T19:00:00Z' }),
+        ],
+        { view: 'agenda', today: '2026-10-14' },
+      ),
+      { frozen: true },
+    );
+    expect(screen.queryByText('Nothing coming up')).toBeNull();
+    expect(screen.queryByText('Old qualifier')).toBeNull();
+    expect(screen.getByRole('button', { name: /Show 1 earlier day/ })).toBeTruthy();
   });
   it('says nothing is coming up under the folded earlier days, instead of a blank page', () => {
     asPhone();

@@ -1013,6 +1013,7 @@ function CalendarBody({
     onRestore: (e) => void restore.run(e),
     onDelete: (e) => setDeleting(e),
     onDuplicate: (e) => setEditor({ event: null, copyOf: e }),
+    onNew: coach ? () => setEditor({ event: null }) : undefined,
     onFind: (date, invite) => setEditor({ event: null, date, invite }),
     tournamentsEnabled: !!data.tournamentsEnabled,
     onSetUp: (e) => setEditor({ event: e, track: true }),
@@ -1458,7 +1459,34 @@ function CalendarBody({
                   )}
                   {view === 'agenda' &&
                     (events.some((e) => e.date >= now.date) || events.length ? (
-                      <AgendaView events={events} people={people} now={now} selId={selId} flagged={flagged} onSelect={open} viewerId={data.viewerPlayerId} movedAway={data.movedAway} onOpenAt={open} countReplies={coach && !data.rsvpError} />
+                      <AgendaView
+                        events={events}
+                        people={people}
+                        now={now}
+                        selId={selId}
+                        flagged={flagged}
+                        onSelect={open}
+                        viewerId={data.viewerPlayerId}
+                        movedAway={data.movedAway}
+                        onOpenAt={open}
+                        countReplies={coach && !data.rsvpError}
+                        nothingAhead={
+                          <EmptyState
+                            kind="first-run"
+                            code="CH-6301"
+                            icon={CalendarDays}
+                            title="Nothing coming up"
+                            body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
+                            action={
+                              coach ? (
+                                <Button data-ctl="CTL-P006-179" variant="primary" leftIcon={Plus} onClick={() => setEditor({ event: null })}>
+                                  New event
+                                </Button>
+                              ) : undefined
+                            }
+                          />
+                        }
+                      />
                     ) : (
                       <div className="ch-cal-surface">
                         <EmptyState

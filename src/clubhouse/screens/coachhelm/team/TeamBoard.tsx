@@ -337,7 +337,7 @@ export function TeamBoard({ data, courseTab = true, writes = LIVE_COACHHELM_WRIT
       <RosterCard players={list} phone={phone} onPlayer={openPlayer} />
     </SectionBoundary>
   );
-  // In the record card's footer (AC-RECORD-04), and with no record to sit in, in a card of its own under the board: never loose on the page (QA-9).
+  // In the record card's footer (AC-RECORD-04); with no record, see orphanRecheck and the failed notice (#2859).
   const recheck = !data.off && data.roster.count > 0 ? <RecheckReads players={data.roster.count} /> : null;
   const record = (
     <SectionBoundary surface="coachhelm.team.record" label="How often CoachHelm is right" code="CH-13204">
@@ -358,6 +358,8 @@ export function TeamBoard({ data, courseTab = true, writes = LIVE_COACHHELM_WRIT
   const failedHole = (
     <section className="card ch-htb-failed" role="alert" data-ch-team-card="hole">
       <Notice title="The team’s reads didn’t load" body="Nothing here is wrong with your players’ rounds. Try again." onRetry={retry} />
+      {/* #2859: with no record card to sit in, Re-check is the notice's quiet second step, never a card of its own. */}
+      {recheck && <div className="recfoot">{recheck}</div>}
     </section>
   );
 
@@ -484,8 +486,10 @@ export function TeamBoard({ data, courseTab = true, writes = LIVE_COACHHELM_WRIT
           ? (data.course.history?.courses.find((c) => c.id === open.id)?.name ?? 'Course')
           : 'Story';
 
-  // Inside the page's own column, so it keeps the gutter the cards above it use (R-3: outside, it ran edge to edge).
-  const orphanRecheck = !data.record && recheck ? <section className="card recfoot ch-htb-orphan-rck">{recheck}</section> : null;
+  // The record part off with the board loaded: Re-check in a card of its own under the board, in the page's column (R-3).
+  // A failed players read never gets this card: its notice holds Re-check (#2859).
+  const failed = data.players.error || data.roster.error;
+  const orphanRecheck = !data.record && !failed && recheck ? <section className="card recfoot ch-htb-orphan-rck">{recheck}</section> : null;
   return (
     <ReadWorthContext.Provider value={worth}>
     <main ref={top} className={'ch-htb ' + (phone ? 'is-phone' : 'is-desk')} data-ch-screen="coachhelm-team">

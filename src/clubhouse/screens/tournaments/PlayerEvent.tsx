@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, Trophy } from 'lucide-react';
+import { CalendarDays, ChevronRight, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -134,7 +134,20 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
       {data.errors.events ? (
         <InlineNotice code="CH-16290" title="The events didn’t load" body="Nothing has changed. Try again." onRetry={refresh} retrying={refreshing} />
       ) : data.list.length === 0 ? (
-        <EmptyState compact kind="first-run" icon={Trophy} code="CH-16390" title="No tournaments yet" body="When your coach sets up an event, it shows here with the days and your scores." />
+        // The page card the coach sees here (#2853): a player cannot add events, so the one step is the calendar, where tournaments start.
+        <EmptyState
+          size="page"
+          kind="first-run"
+          icon={Trophy}
+          code="CH-16390"
+          title="No tournaments yet"
+          body="When your coach adds a tournament, it shows here with the days, tee times and your scores."
+          action={
+            <Button data-ctl="CTL-P016-157" variant="secondary" leftIcon={CalendarDays} href="/golf/dashboard/calendar">
+              Open the calendar
+            </Button>
+          }
+        />
       ) : (
         <div className={'ch-tour-pl-body ch-tour-pl-body--list' + (upcoming.length > 0 && played.length > 0 ? ' is-two' : '')}>
           {phone ? (

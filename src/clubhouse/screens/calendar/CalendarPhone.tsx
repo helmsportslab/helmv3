@@ -204,10 +204,37 @@ export function CalendarPhone({
             {/* CAL-2: a player's List (their home view) opens, quietly, with the events they still have to accept. */}
             {pv === 'list' && !coach && !data.rsvpError && <OwedReplies events={events} viewerId={viewerId} now={now} onOpen={onOpen} />}
             {pv === 'list' &&
-              // As the desktop's list: a range whose events are all past lists them, rather than saying there is nothing
-              // (calendar audit F22).
+              // As the desktop's list: a range whose events are all past lists them under a "Nothing coming up" card,
+              // rather than saying there is nothing (calendar audit F22) or showing only a button (#2854).
               (events.some((e) => e.date >= now.date) || events.length ? (
-                <AgendaView events={events} people={people} now={now} selId={selId} flagged={flagged} onSelect={(id) => onOpen(id, events.find((e) => e.id === id)?.date ?? anchor)} viewerId={viewerId} movedAway={data.movedAway} onOpenAt={onOpen} countReplies={countReplies} />
+                <AgendaView
+                  events={events}
+                  people={people}
+                  now={now}
+                  selId={selId}
+                  flagged={flagged}
+                  onSelect={(id) => onOpen(id, events.find((e) => e.id === id)?.date ?? anchor)}
+                  viewerId={viewerId}
+                  movedAway={data.movedAway}
+                  onOpenAt={onOpen}
+                  countReplies={countReplies}
+                  nothingAhead={
+                    <EmptyState
+                      kind="first-run"
+                            code="CH-6301"
+                      icon={CalendarDays}
+                      title="Nothing coming up"
+                      body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
+                      action={
+                        coach ? (
+                          <Button data-ctl="CTL-P006-180" variant="primary" leftIcon={Plus} onClick={() => onNew(now.date)}>
+                            New event
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                  }
+                />
               ) : (
                 <EmptyState code="CH-6301" icon={CalendarDays} title="Nothing on the calendar in this range" body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'} />
               ))}

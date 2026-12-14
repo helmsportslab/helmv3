@@ -163,7 +163,6 @@ export function AddCourseSheet({
                   className="ch-rsu-in ch-rsu-in--big"
                   value={f.name}
                   onChange={(e) => setF({ ...f, name: e.target.value })}
-                      placeholder="Chapel Ridge Golf Club"
                 />
               </label>
               <div className="ch-rsu-2">
@@ -215,21 +214,22 @@ export function AddCourseSheet({
               </div>
               <label className="ch-rsu-field">
                 <span>Tee name</span>
-                <Input kind="text" className="ch-rsu-in" value={f.teeName} onChange={(e) => setF({ ...f, teeName: e.target.value })} placeholder="Blue" />
+                <Input kind="text" className="ch-rsu-in" value={f.teeName} onChange={(e) => setF({ ...f, teeName: e.target.value })} placeholder="Colour or name" />
               </label>
               <div className="ch-rsu-2">
                 <label className="ch-rsu-field">
                   <span>Course rating (optional)</span>
-                  <Input kind="decimal" className="ch-rsu-in" value={f.rating} onChange={(e) => setF({ ...f, rating: e.target.value })} placeholder="72.8" />
+                  <Input kind="decimal" className="ch-rsu-in" value={f.rating} onChange={(e) => setF({ ...f, rating: e.target.value })} />
                 </label>
                 <label className="ch-rsu-field">
                   <span>Slope (optional)</span>
-                  <Input kind="numeric" className="ch-rsu-in" value={f.slope} onChange={(e) => setF({ ...f, slope: e.target.value })} placeholder="134" />
+                  <Input kind="numeric" className="ch-rsu-in" value={f.slope} onChange={(e) => setF({ ...f, slope: e.target.value })} />
                 </label>
               </div>
               <p className="ch-rsu-note">
                 <Icon icon={Info} size={14} />
-                Rating and slope are on the scorecard, usually beside the tee name.
+                {/* #2866: the typical ranges live here, not as example values inside the fields, where they read as entered. */}
+                Rating and slope are on the scorecard, usually beside the tee name. Rating is usually 67 to 77, slope 55 to 155.
               </p>
             </div>
           )}

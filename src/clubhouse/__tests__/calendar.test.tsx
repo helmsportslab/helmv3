@@ -103,7 +103,7 @@ async function expectCode(c: string, text?: RegExp) {
   await waitFor(() => expect(code(c)).not.toBeNull());
   if (text) expect(code(c)!.textContent).toMatch(text);
 }
-function wrap(data: ChCalendarData, props: { initialEvent?: string; initialNew?: boolean; initialWith?: string; initialType?: ChCalType } = {}) {
+function wrap(data: ChCalendarData, props: { initialEvent?: string; initialNew?: boolean; initialWith?: string; initialType?: ChCalType; frozen?: boolean } = {}) {
   return render(
     <LazyMotion features={domAnimation}>
       <ToastProvider>
@@ -1017,7 +1017,7 @@ describe('Calendar · reads that fail', () => {
 
   it('CH-6213 the roster does not load: the page says so, and the editor never claims an empty roster or "0 of 0"', async () => {
     const user = userEvent.setup();
-    wrap(cal({ people: [], membersError: true }));
+    wrap(cal({ people: [], membersError: true }), { frozen: true });
     expect(code('CH-6213')!.textContent).toMatch(/The roster didn’t load/);
     await user.click(screen.getByRole('button', { name: /New event/ }));
     await waitFor(() => expect(document.querySelectorAll('[data-ch-code="CH-6213"]').length).toBe(2));
@@ -1079,10 +1079,34 @@ describe('Calendar · empty and loading', () => {
     expect(code('CH-6309')).toBeNull();
   });
 
-  it('CH-6302 CH-6306 nothing today, nothing needing attention', () => {
-    wrap(cal({ events: [] }));
-    expect(code('CH-6302')!.textContent).toMatch(/Nothing on the team calendar today/);
+  it('CH-6302 CH-6306 nothing scheduled, nothing needing attention; a coach gets New event (#2855)', async () => {
+    const user = userEvent.setup();
+    wrap(cal({ events: [] }), { frozen: true });
+    expect(code('CH-6302')!.textContent).toBe('Nothing scheduled');
     expect(code('CH-6306')!.textContent).toMatch(/No overlaps, and nothing waiting to be accepted/);
+    const panel = document.querySelector('.ch-in') as HTMLElement;
+    await user.click(within(panel).getByRole('button', { name: 'New event' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  // #2855: the Today plate looks past today for the next event (fixture today: Wed 14 Oct, 2:40 PM).
+  const teamEvent = (id: string, title: string, date: string, start: number) => ({ ...PREVIEW_CALENDAR.events.find((e) => e.type === 'practice')!, id, title, date, start, end: start + 2, allDay: false, cancelled: false, location: null });
+
+  it('CH-6302 nothing today names tomorrow’s event with its day and time', () => {
+    wrap(cal({ events: [teamEvent('t1', 'Range and wedges', '2026-10-15', 15.5)] }), { frozen: true });
+    const panel = document.querySelector('.ch-in') as HTMLElement;
+    expect(code('CH-6302')!.textContent).toBe('Nothing today');
+    const nextRow = panel.querySelector('.ch-in__next')!;
+    expect(nextRow.textContent).toMatch(/Tomorrow/);
+    expect(nextRow.textContent).toMatch(/Range and wedges/);
+    expect(within(panel).queryByRole('button', { name: 'New event' })).toBeNull();
+  });
+
+  it('every event today has started: done for today, and still the next event', () => {
+    wrap(cal({ events: [teamEvent('t0', 'Morning lift', '2026-10-14', 7), teamEvent('t2', 'Qualifier walk', '2026-10-16', 9)] }), { frozen: true });
+    const panel = document.querySelector('.ch-in') as HTMLElement;
+    expect(panel.querySelector('.ch-in__title')!.textContent).toBe('Done for today · 1 team event');
+    expect(panel.querySelector('.ch-in__next')!.textContent).toMatch(/Fri 16.*Qualifier walk/);
   });
 
   it('CH-6401 the route skeleton is busy', () => {

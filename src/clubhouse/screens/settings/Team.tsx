@@ -55,7 +55,7 @@ export function TeamSection({ data, writes }: { data: ChSettingsData; writes: Ch
       <ReadsFailed parts={failed} onRetry={writes.refresh} />
       {/* The team code first: it is what a coach comes here for most, and Team details ran it under the fold (wave-6 #20). */}
       {data.joinCode?.error ? <ReadFailed what="Your team code" code="CH-8206" onRetry={writes.refresh} title="Invite players" description="Players who sign up with your team code or open your invite link join right away. You can remove anyone from Roster." covered={covered} /> : data.joinCode && <InviteCard code={data.joinCode.value} writes={writes} program={splitProgramCodes(data.programCodes, data.teamId)} />}
-      {data.team?.error ? <ReadFailed what="Team details" code="CH-8205" onRetry={writes.refresh} title="Team details" description="Shown to your players, and on invites and exports." covered={covered} /> : data.team && <TeamCard team={data.team.value} writes={writes} />}
+      {data.team?.error ? <ReadFailed what="Team details" code="CH-8205" onRetry={writes.refresh} title="Team details" description="Shown to your players, and on invites and exports." covered={covered} /> : data.team && <TeamCard team={data.team.value} writes={writes} season={data.seasonLabel} />}
       <StaffCards coachId={data.coachId} writes={writes} />
       {data.scoring?.error ? <ReadFailed what="Scoring settings" code="CH-8207" onRetry={writes.refresh} title="Scoring and format" description="Defaults for new rounds and events. The timezone sets when every event and reminder happens." covered={covered} /> : data.scoring && <ScoringCard scoring={data.scoring.value} writes={writes} />}
       {data.reminders?.error ? <ReadFailed what="Event reminders" code="CH-8208" onRetry={writes.refresh} title="Event reminders" description="Players who haven’t replied get a nudge before each event." covered={covered} /> : data.reminders && <RemindersCard reminders={data.reminders.value} writes={writes} />}
@@ -65,7 +65,7 @@ export function TeamSection({ data, writes }: { data: ChSettingsData; writes: Ch
   );
 }
 
-function TeamCard({ team, writes }: { team: ChTeamInfo; writes: ChSettingsWrites }) {
+function TeamCard({ team, writes, season }: { team: ChTeamInfo; writes: ChSettingsWrites; season: string }) {
   const f = useDraft(team);
   useReportDirty('team', f.dirty);
   const save = useSaveAction('settings.saveTeam', writes.saveTeam, SAVE_COPY.team, (_r, saved) => {
@@ -86,7 +86,8 @@ function TeamCard({ team, writes }: { team: ChTeamInfo; writes: ChSettingsWrites
     >
       <div className="ch-set-grid">
         <Field id="set-team-name" kind="text" label="Team name" error={errorAt('set-team-name')} value={f.draft.name} onChange={(e) => { const value = e.target.value; f.setDraft((d) => ({ ...d, name: value })); }} />
-        <Field id="set-team-season" kind="text" label="Season" placeholder="e.g. 2026–27" value={f.draft.season} onChange={(e) => { const value = e.target.value; f.setDraft((d) => ({ ...d, season: value })); }} />
+        {/* #2865: computed from 1 August in the team's zone, as every other tab reads it; a typed season never turned over. */}
+        <Field id="set-team-season" kind="text" label="Season" readOnly value={season} help="Turns over on 1 August." />
       </div>
       {org && (
         <>
