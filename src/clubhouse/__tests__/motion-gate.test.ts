@@ -139,4 +139,15 @@ describe('motion gate (production audit 2026-11-15, Batch 4 item 7)', () => {
     }
     expect(raised).toEqual([]);
   });
+
+  // The one named exception that runs here in script (owner's choice 2026-12-13, signed off 2026-12-14;
+  // docs/clubhouse/team-stats-ledger/MOTION.md): the Strokes ledger's first view. It adds no keyframes and moves compositor
+  // properties only. Nothing else is loosened.
+  it('the Strokes ledger exception: no keyframes in its stylesheet, compositor properties only in its script', () => {
+    expect(motionCounts(readFileSync(join(ROOT, 'src/clubhouse/styles/stats-ledger.css'), 'utf8')).keyframes).toBe(0);
+    const script = readFileSync(join(ROOT, 'src/clubhouse/screens/stats/ledger/ledger-motion.ts'), 'utf8');
+    const props = [...script.matchAll(/run\([^;]*?\[([^\]]*)\]/g)].flatMap((m) => [...m[1]!.matchAll(/([a-zA-Z]+):/g)].map((k) => k[1]!.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)));
+    expect(props.length).toBeGreaterThan(5);
+    expect(props.filter((p) => !COMPOSITOR.test(p))).toEqual([]);
+  });
 });

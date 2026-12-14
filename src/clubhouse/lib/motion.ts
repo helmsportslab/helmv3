@@ -426,3 +426,36 @@ export const CH_HUB_NEXT = {
   riseMaxSteps: 8,
   risePx: 10,
 } as const;
+
+/**
+ * Named exception (owner's choice 2026-12-13, signed off 2026-12-14; docs/clubhouse/team-stats-ledger/MOTION.md): the team
+ * Strokes ledger's first view in a session (flag clubhouse_team_stats_ledger). Cards rise (card i at 60 + i x 40 ms, over
+ * 460 ms, 10px), its figures count from 0 (at 120 ms, over 520 ms), the trend line draws (180 / 520) and its event pins fade
+ * in after it, the gap ring fills (300 / 360), the "Where the strokes go" bars grow from the Tour line (bar j at 200 + j x 40,
+ * over 360) and the heat table's rows fade in (row r at 380 + r x 40, over 180). All on the iOS curve, transform, opacity and
+ * stroke-dashoffset only. Reduce Motion: one 180 ms fade of the body. Animations off: the final frame. scripts/clubhouse/check.mjs
+ * allows the count in screens/stats/ledger/LedgerHero.tsx and PillarWidget.tsx alone.
+ */
+export const CH_STATS_LEDGER = {
+  cardStartMs: 60,
+  cardStepMs: 40,
+  cardMs: 460,
+  cardRisePx: 10,
+  figureStartMs: 120,
+  figureMs: 520,
+  lineStartMs: 180,
+  lineMs: 520,
+  ringStartMs: 300,
+  ringMs: 360,
+  barStartMs: 200,
+  barStepMs: 40,
+  barMs: 360,
+  rowStartMs: 380,
+  rowStepMs: 40,
+  rowMs: 180,
+  /** Pins land as the line finishes: lineStartMs + lineMs, over the quick beat. */
+  pinStartMs: 700,
+  pinMs: 180,
+  /** Reduce Motion: the body's one fade. */
+  fadeMs: 180,
+} as const;

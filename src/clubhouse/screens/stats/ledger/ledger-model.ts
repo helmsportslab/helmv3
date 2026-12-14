@@ -1,0 +1,163 @@
+/**
+ * The Strokes ledger's view model (docs/clubhouse/team-stats-ledger SPEC 3 and 4): pure, so the copy and the rules are tested
+ * without a render. Every figure is the page's own (`ChTeamStats`); nothing here invents one. Strokes gained is against the
+ * team's Tour (PGA Tour or LPGA Tour), never D1 or college.
+ */
+import type { ChFigure, ChTeamStats } from '../../../data/stats-team';
+import { LEGS_LIST as LEGS } from '../legs';
+import type { ChSgTour } from '../../../lib/sg';
+import { changeTone, formatFixed, formatSigned, printedDelta } from '../../../lib/format';
+import { plural } from '../../../lib/plural';
+import { deltaTone } from '../../../lib/stats-signal';
+import { LEDGER_PILLARS, type LedgerPillar } from './ledger-pillars';
+
+export type LedgerTone = 'gain' | 'loss' | 'flat';
+
+/** The baseline chip: "vs PGA Tour", "vs LPGA Tour"; a tour the page could not read claims neither (CH-4210). */
+export function tourChip(tour: ChSgTour): string {
+  return tour === 'pga' ? 'vs PGA Tour' : tour === 'lpga' ? 'vs LPGA Tour' : 'vs the baseline';
+}
+
+/** The Tour line's label on the chart and the ledger ("Tour pro"); a tour the page could not read is "Baseline". */
+export function tourLine(tour: ChSgTour): string {
+  return tour ? 'Tour pro' : 'Baseline';
+}
+
+/** Strokes gained's ink: gain above zero, loss below, flat at zero or with no value. */
+export function sgTone(v: number | null | undefined): LedgerTone {
+  const t = changeTone(v, false, 1);
+  return t === 'is-gain' ? 'gain' : t === 'is-loss' ? 'loss' : 'flat';
+}
+
+export const figureOf = (data: Pick<ChTeamStats, 'figures'>, key: ChFigure['key']): ChFigure | null => data.figures.find((f) => f.key === key) ?? null;
+
+/**
+ * A change chip from a figure's tested change (the page's own rule, Q4): the arrow and colour only when the change clears its
+ * standard error, else neutral. `words` is the figure's own comparison ("vs previous 10"). Null with no change to show.
+ */
+export function changeChip(f: Pick<ChFigure, 'delta' | 'se' | 'lowerIsBetter' | 'digits' | 'context'> | null): { text: string; tone: LedgerTone; dir: 'up' | 'down' | 'flat'; words: string } | null {
+  if (!f || f.delta == null) return null;
+  const t = deltaTone(f.delta, f.se, f.lowerIsBetter);
+  const tone: LedgerTone = t === 'is-gain' ? 'gain' : t === 'is-loss' ? 'loss' : 'flat';
+  const rounded = printedDelta(f.delta, f.digits);
+  const dir = rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat';
+  const words = /^vs /i.test(f.context) ? f.context : 'vs the window before';
+  return { text: formatFixed(Math.abs(f.delta), f.digits), tone, dir, words };
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** "From −2.8 in August to −2.2 now", or without the month when the page has no week starts. */
+export function gapWords(gap: NonNullable<ChTeamStats['gapClosed']>): string {
+  const m = gap.fromWeek ? MONTHS[Number(gap.fromWeek.slice(5, 7)) - 1] : undefined;
+  return `From ${formatFixed(gap.from)}${m ? ` in ${m}` : ''} to ${formatFixed(gap.to)} now`;
+}
+
+/** The phone hero's one caption: "21% of August’s gap to the Tour is closed. Dots are tournaments." */
+export function gapCaption(gap: NonNullable<ChTeamStats['gapClosed']>, pins: boolean): string {
+  const m = gap.fromWeek ? MONTHS[Number(gap.fromWeek.slice(5, 7)) - 1] : undefined;
+  return `${gap.pct}% of ${m ? `${m}’s` : 'the first week’s'} gap to the Tour is closed.${pins ? ' Dots are tournaments.' : ''}`;
+}
+
+/** The ledger note's one sentence (OPEN-DECISIONS 3: the 125-yard sentence is dropped). Null without a biggest gap. */
+export function ledgerNote(data: Pick<ChTeamStats, 'biggestGap' | 'gapShare'>): string | null {
+  if (data.biggestGap == null || data.gapShare == null) return null;
+  const p = LEDGER_PILLARS.find((x) => x.kind.type === 'sg' && x.kind.leg === data.biggestGap);
+  return p ? `${p.name} is ${data.gapShare}% of the gap.` : null;
+}
+
+/** The Up next tile's focus line, built from the biggest gap, never typed by hand. */
+export function focusLine(biggestGap: number | null | undefined): string | null {
+  const p = biggestGap == null ? null : LEDGER_PILLARS.find((x) => x.kind.type === 'sg' && x.kind.leg === biggestGap);
+  return p ? `${p.name} is the focus for the next block of practice` : null;
+}
+
+/** A pillar's figure: its leg's strokes gained a round, or the scoring average. */
+export function pillarValue(p: LedgerPillar, data: Pick<ChTeamStats, 'legTotals' | 'figures'>): number | null {
+  return p.kind.type === 'sg' ? (data.legTotals[p.kind.leg] ?? null) : (figureOf(data, 'score')?.value ?? null);
+}
+
+export function pillarFigure(p: LedgerPillar, data: Pick<ChTeamStats, 'legTotals' | 'figures'>): string {
+  const v = pillarValue(p, data);
+  return p.kind.type === 'sg' ? formatSigned(v) : formatFixed(v);
+}
+
+/** A pillar's weekly line: its leg's weeks, or the team's scoring weeks. */
+export function pillarSeries(p: LedgerPillar, data: Pick<ChTeamStats, 'legWeeks' | 'team'>): Array<number | null> {
+  if (p.kind.type === 'score') return data.team.score;
+  return data.legWeeks?.[LEGS[p.kind.leg]!] ?? [];
+}
+
+/** A pillar's change chip: the leg's halves (newer weeks against older), or the scoring average's change. */
+export function pillarChange(p: LedgerPillar, data: Pick<ChTeamStats, 'legHalves' | 'figures'>): ReturnType<typeof changeChip> {
+  if (p.kind.type === 'score') return changeChip(figureOf(data, 'score'));
+  const h = data.legHalves?.[LEGS[p.kind.leg]!];
+  if (!h) return null;
+  return changeChip({ delta: h.delta, se: h.se, lowerIsBetter: false, digits: 1, context: 'vs the earlier weeks' });
+}
+
+/** A pillar's key stat: label, value and the Tour's mark when there is one. Null when the stat has no value. */
+export function pillarKey(p: LedgerPillar, data: ChTeamStats): { label: string; value: string; tour?: string; meter?: { value: number; tour: number | null } } | null {
+  const k = p.keyStat;
+  if (k.from === 'fairways') {
+    if (data.fairwaysRate == null) return null;
+    return { label: k.label, value: `${data.fairwaysRate}%`, ...(data.fairwaysTour != null ? { tour: `Tour ${data.fairwaysTour}%` } : {}), meter: { value: data.fairwaysRate, tour: data.fairwaysTour ?? null } };
+  }
+  if (k.from === 'doubles') return data.doublesPerRound == null ? null : { label: k.label, value: `${formatFixed(data.doublesPerRound)} a round` };
+  const f = figureOf(data, k.key);
+  if (!f || f.value == null) return null;
+  const value = f.unit === '%' ? `${Math.round(f.value)}%` : formatFixed(f.value, f.digits);
+  const ref = f.gauge?.kind === 'rate' && f.gauge.ref != null && !f.gauge.refLabel ? f.gauge.ref : null;
+  return { label: k.label, value, ...(ref != null ? { tour: `Tour ${Math.round(ref)}%` } : {}), ...(f.unit === '%' ? { meter: { value: f.value, tour: ref } } : {}) };
+}
+
+/** The heat cell's fill strength (SPEC 3, heat table): 10 + |v|/max × 46 % light, × 34 % dark (the dark cap keeps text ≥ 5:1). */
+export function heatMix(v: number | null, max: number, dark = false): number {
+  if (v == null || !(max > 0)) return 0;
+  return Math.round(10 + (Math.min(Math.abs(v), max) / max) * (dark ? 34 : 46));
+}
+
+/** The largest leg value in the grid, the heat table's scale; at least 1. */
+export function heatMax(grid: ChTeamStats['grid']): number {
+  return Math.max(1, ...grid.flatMap((r) => r.legs.map((v) => (v == null ? 0 : Math.abs(v)))));
+}
+
+/** S9: a player with no strokes gained yet (under three rounds with it) is an early read, listed last on one line. */
+export function isEarlyRead(row: ChTeamStats['grid'][number]): boolean {
+  return row.total == null && row.legs.every((v) => v == null);
+}
+
+/** Players for the heat table: ranked by total (best first), early reads last, as the spec draws them. */
+export function heatRows(grid: ChTeamStats['grid']): ChTeamStats['grid'] {
+  const ranked = grid.filter((r) => !isEarlyRead(r)).sort((a, b) => (b.total ?? -Infinity) - (a.total ?? -Infinity));
+  return [...ranked, ...grid.filter(isEarlyRead)];
+}
+
+/** The footnote's lines, only those that are true (SPEC 4). */
+export function footnotes(data: Pick<ChTeamStats, 'sgMix' | 'eventsError' | 'team'>): string[] {
+  const out: string[] = [];
+  if (data.team.sgMean != null && data.sgMix && data.sgMix.estimatedCounted && data.sgMix.estimated > 0) out.push('Some rounds are estimated from scorecards.');
+  if (data.eventsError) out.push('Tournaments didn’t load, so the chart has no event dots.');
+  return out;
+}
+
+/** The coverage line under the hero: "79 of 89 rounds shot-tracked", from the page's own counts. Null when nothing says it. */
+export function coverageLine(data: Pick<ChTeamStats, 'sgMix' | 'sgRounds' | 'roundCount'>): string | null {
+  const mix = data.sgMix;
+  if (mix && !mix.unknown) {
+    const n = mix.measured;
+    return `${n} of ${plural(data.roundCount, 'round')} shot-tracked`;
+  }
+  return data.sgRounds > 0 ? `${data.sgRounds} of ${data.roundCount} rounds with strokes gained` : null;
+}
+
+/** Days from today to an event's first day (both YYYY-MM-DD), never below 0. */
+export function daysUntil(today: string, start: string): number {
+  return Math.max(0, Math.round((Date.parse(`${start}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000));
+}
+
+/** "Feb 9" from YYYY-MM-DD. */
+export function shortDay(iso: string): string {
+  const m = MONTHS[Number(iso.slice(5, 7)) - 1]?.slice(0, 3) ?? '';
+  return `${m} ${Number(iso.slice(8, 10))}`;
+}

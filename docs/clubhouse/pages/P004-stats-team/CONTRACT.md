@@ -152,6 +152,11 @@ Each failed read is handled on its own. The rounds or roster (40602), the round 
 | 40610 | CH-4209 | `D1_BENCHMARKS_DONT_LOAD` | Tour benchmarks don't load |
 | 40611 | CH-4210 | `THE_TEAMS_OWN_DETAILS_DONT_LOAD` | The team's own details (name, men's or women's) don't load |
 | 40612 | CH-4211 | `THE_SEASONS_LONGEST_PUTT_DOESNT_LOAD` | The season's longest putt doesn't load (the one-row read of Season bests) |
+| 40613 | CH-4220 | `STROKES_LEDGER_HERO_CRASHES` | Strokes ledger hero crashes (flag `clubhouse_team_stats_ledger` on) |
+| 40614 | CH-4221 | `WHERE_THE_STROKES_GO_CRASHES` | "Where the strokes go" crashes (flag on) |
+| 40615 | CH-4222 | `THE_FIVE_PILLARS_CRASH` | The five pillars crash (flag on) |
+| 40616 | CH-4223 | `THE_HEAT_TABLE_OR_THE_PHONES_PLAYERS` | The heat table or the phone's Players list crashes (flag on) |
+| 40617 | CH-4224 | `THE_TILES_CRASH_A_FAILED_TOURNAMENTS_READ` | The tiles crash (flag on). A failed tournaments read is not a crash: the chart has no pins, Up next says "Next event didn’t load. Try again." and the footnote says so |
 
 ## 07 — Network / offline
 

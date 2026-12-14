@@ -878,3 +878,26 @@ export const PREVIEW_TEAM_STATS_SGEST: ChTeamStats = {
   sgMix: { measured: 0, estimated: 50, estimatedCounted: true },
   grid: PREVIEW_TEAM_STATS.grid.map((g) => ({ ...g, sgMix: { measured: 0, estimated: g.rounds, estimatedCounted: true } })),
 };
+
+/**
+ * Preview only: the Strokes ledger's fields (clubhouse_team_stats_ledger) on the team fixture, for /clubhouse-preview/stats?ledger=1.
+ * Sample figures for the preview page; the app reads every one of these from the team's own rounds (data/stats-ledger.ts).
+ */
+export const PREVIEW_TEAM_LEDGER: ChTeamStats = {
+  ...PREVIEW_TEAM_STATS,
+  weekStarts: WEEKS.map((_, i) => new Date(Date.UTC(2026, 7, 31 + i * 7)).toISOString().slice(0, 10)),
+  fairwaysRate: 58,
+  fairwaysTour: 60,
+  doublesPerRound: 1.4,
+  biggestGap: 1,
+  gapShare: 55,
+  mover: { playerId: 'priya', name: 'Priya Natarajan', leg: 3, delta: 1.4 },
+  events: [
+    { id: 'ev-1', name: 'Old Town', startDate: '2026-09-21', endDate: '2026-09-22' },
+    { id: 'ev-2', name: 'Fall Classic', startDate: '2026-10-05', endDate: '2026-10-06' },
+  ],
+  nextEvent: { id: 'ev-3', name: 'Spring Opener', startDate: '2027-02-09', endDate: '2027-02-10' },
+  eventsError: false,
+  gapClosed: { pct: 21, from: -2.8, to: -2.2, fromWeek: '2026-08-31' },
+  ledgerToday: '2026-12-14',
+};

@@ -3,6 +3,7 @@ import { filterFor, hasRange, rangeOf, type ChFilter } from '../../data/stats-fi
 import { WindowSwitch } from './WindowSwitch';
 import { LargeTitleSkeleton } from '../../ui/LargeTitle';
 import '../../styles/stats-redesign.css';
+import { LedgerPhoneSkeleton } from './ledger/LedgerSkeleton';
 
 /** Each card keeps its loaded height (06 S-STATS loading, 393 wide), so nothing shifts as the page lands (08 criterion 93). */
 const SECTIONS: ReadonlyArray<{ name: string; cards: ReadonlyArray<{ title: string; height: number; feature?: boolean }> }> = [
@@ -44,13 +45,13 @@ export function ShsPlayerSkeleton({ filter, coach = false }: { filter?: ChFilter
 }
 
 /** Team Stats' (today's CH-4401 stays on the container). */
-export function ShsTeamSkeleton({ filter }: { filter?: ChFilter }) {
-  return <Skeleton sections={TEAM_SECTIONS} code="CH-4401" filter={filter} />;
+export function ShsTeamSkeleton({ filter, ledger = false }: { filter?: ChFilter; /** clubhouse_team_stats_ledger on: the ledger's own shape. */ ledger?: boolean }) {
+  return <Skeleton sections={TEAM_SECTIONS} code="CH-4401" filter={filter} ledger={ledger} />;
 }
 
 const still = () => {};
 
-function Skeleton({ sections, code, filter = filterFor(), head = false }: { sections: typeof SECTIONS; code?: string; filter?: ChFilter; /** A coach's view of a player opens with the player's head (the avatar, the name as the page's large title, the facts): its block stands here so the switch and the cards do not drop 85px when the page lands. */ head?: boolean }) {
+function Skeleton({ sections, code, filter = filterFor(), head = false, ledger = false }: { sections: typeof SECTIONS; code?: string; filter?: ChFilter; ledger?: boolean; /** A coach's view of a player opens with the player's head (the avatar, the name as the page's large title, the facts): its block stands here so the switch and the cards do not drop 85px when the page lands. */ head?: boolean }) {
   return (
     <main className="ch-st is-phone ch-shs" aria-busy="true" aria-label="Loading stats" data-ch-code={code}>
       {head && (
@@ -72,7 +73,7 @@ function Skeleton({ sections, code, filter = filterFor(), head = false }: { sect
         </div>
       </div>
       <div className="ch-shs-sheet ch-shs-is-loading">
-        {sections.map((s) => (
+        {ledger ? <LedgerPhoneSkeleton /> : sections.map((s) => (
           <section key={s.name} className="ch-shs-skel-sec">
             <h2 className="ch-shs-sech">{s.name}</h2>
             {s.cards.map((c) => (
