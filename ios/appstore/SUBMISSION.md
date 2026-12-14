@@ -78,17 +78,16 @@ Subtitle alternatives (≤30 chars): `College golf team HQ` (20) · `Strokes gai
 > • Team calendar, travel itineraries, tasks, documents, and messaging
 > • Qualifiers and lineup competitions
 > • CoachHelm — a coaching intelligence layer that surfaces each player's biggest strengths and leaks, explains the cause behind them, and recommends focus areas
-> • A triage workspace that puts the day's signals in priority order
-> • Recruiting HQ — track prospects from first look to letter of intent, with per-recruit notes, schedules, and documents
+> • Recruiting — track prospects from first look to letter of intent, with per-recruit notes, schedules, and documents
 > • Run a men's and a women's program from one login and switch between them instantly
 >
 > **For players**
 > • Log rounds and shots fast
 > • Your own strokes-gained dashboard, trends, and round reviews with shot-by-shot visuals
-> • Development plans, focus areas, and qualifier standings
+> • Focus areas, goals, and qualifier standings
 > • Choose yards or meters
 >
-> **Designed for the way coaches actually work** — a calm, dense interface, full light and dark modes, and haptic feedback throughout.
+> **Designed for the way coaches actually work** — a calm, dense interface, full light and dark modes, and haptics on the moments that matter.
 >
 > Helm Sports Labs is a team product — you'll need an account from your program to sign in.
 
@@ -109,19 +108,18 @@ golf,college golf,strokes gained,golf stats,team,coach,roster,recruiting,putting
 ```
 A complete rebuild of the app you already use.
 
-• An entirely new interface — calmer, denser, and faster on every screen.
-• Full dark mode, with Light / Dark / System control in Settings.
-• CoachHelm rebuilt: a grounded command center that tells you what changed,
-  why it changed, and what to do next.
-• A coach triage workspace that puts each day's signals in priority order.
+• A new interface: calmer, denser, and faster on every screen.
+• A new launch: the Helm wheel turns and hands you straight to sign in.
+• A new app icon.
+• Full dark mode, with Light / Dark / System in Settings.
+• CoachHelm rebuilt: it tells you what changed, why it changed, and what to do next.
+• One section menu instead of tabs, so every part of the app is a tap away.
 • Round review rebuilt with shot-by-shot visuals.
-• Navigation consolidated into a simpler set of coach hubs and player tabs — far less hunting.
-• Stats reorganized into a single cockpit with team and player views.
-• Development plans and focus areas redesigned, with progress tracked over the
-  goal window rather than your all-time average.
-• Premium password reset and branded account emails.
-• Haptic feedback throughout, tuned per interaction.
-• Hundreds of fixes to performance, accessibility, and reliability.
+• Stats in one place, with team and player views.
+• Focus areas and goals tracked over the goal window, not your all-time average.
+• Haptics on the moments that matter: logging a shot, saving, choosing.
+• Branded password reset and account emails.
+• Hundreds of fixes to speed, accessibility, and reliability.
 ```
 
 ---
@@ -189,9 +187,12 @@ will use it if they need to reach you, and a missing number slows escalation).
 
 ## 9. Age rating
 
-**4+.** Answer every category **None / No** (no violence, no mature/suggestive
-content, no gambling, no unrestricted web access — the web view is scoped to
-helmsportslabs.com). No Kids Category.
+Answer the content categories **None / No** (no violence, no mature/suggestive
+content, no gambling). Answer **Yes** to **Messaging and Chat** and to
+**User-Generated Content**: teams message each other and post in the app. Answer
+**No** to unrestricted web access: the web view is scoped to helmsportslabs.com and
+other links open in Safari View Controller. Take the rating the questionnaire
+gives (with messaging and UGC this is usually 13+, not 4+). No Kids Category.
 
 ---
 

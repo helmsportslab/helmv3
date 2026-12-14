@@ -24,7 +24,7 @@
 4. On a clean checkout of main: `tools/ios/bin/helm-ios verify` (it must pass
    for that exact commit, within 24 hours).
 5. Archive and upload, either way:
-   - Xcode: open `ios/App/App.xcworkspace`, set the build to 11, Product >
+   - Xcode: open `ios/App/App.xcodeproj`, set the build to 11, Product >
      Archive, then Distribute App > App Store Connect.
    - Or the kit: set `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` (an App
      Store Connect API key, Users and Access > Integrations), then run the
