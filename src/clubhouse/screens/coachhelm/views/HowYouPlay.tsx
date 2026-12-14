@@ -16,7 +16,7 @@ function wordsFor(voice: ChViewVoice) {
       line: 'Measures the stats above do not cover.',
       rest: 'The rest fill in as you post more.',
       empty: 'CoachHelm reads how you play from the rounds you post. Each measure has its own minimum, so they fill in one at a time.',
-      failed: { title: 'How you play didn’t load', body: 'The stats above are not affected. Try again in a moment.' },
+      failed: { title: 'How you play didn’t load', body: 'The stats above are not affected. Try again.' },
     };
   }
   const f = voice.first;
@@ -25,7 +25,7 @@ function wordsFor(voice: ChViewVoice) {
     line: 'Measures the stats above do not cover.',
     rest: `The rest fill in as ${f} posts more.`,
     empty: `CoachHelm reads how ${f} plays from the rounds ${f} posts. Each measure has its own minimum, so they fill in one at a time.`,
-    failed: { title: `How ${f} plays didn’t load`, body: 'The stats above are not affected. Try again in a moment.' },
+    failed: { title: `How ${f} plays didn’t load`, body: 'The stats above are not affected. Try again.' },
   };
 }
 

@@ -11,6 +11,7 @@ import { PREVIEW_PLAYER_SHS_SELF, previewShsPlayer } from '../../../preview/fixt
 import { PREVIEW_TEAM_STATS } from '../../../preview/fixtures-stats';
 import { ShsPlayerSkeleton, ShsTeamSkeleton } from '../ShsSkeleton';
 import { filterFor } from '../../../data/stats-filter';
+import { FAILURE_COPY } from '../../../ui/Notices';
 import { asDesktop, asPhone, cards, painted, resetAddress, showPlayer, showTeam } from './_shs-harness';
 
 const code = (c: string) => document.querySelector(`[data-ch-code="${c}"]`);
@@ -79,7 +80,7 @@ describe('My stats failed', () => {
     await waitFor(() => expect(code('CH-5201')).not.toBeNull());
     expect(code('CH-5201')!.getAttribute('role')).toBe('alert');
     expect(code('CH-5201')!.textContent).toContain('Rounds didn’t load');
-    expect(code('CH-5201')!.textContent).toContain('Posted rounds are safe. Every figure that reads them would be incomplete, so they’re hidden. Try again.');
+    expect(code('CH-5201')!.textContent).toContain(FAILURE_COPY.page); // #2910: the house line, not how figures are built
   });
 
   it('keeps the switch live and Development, and no other card', async () => {
@@ -165,7 +166,8 @@ describe('Team Stats states', () => {
     showTeam({ ...PREVIEW_TEAM_STATS, roundsError: true });
     await waitFor(() => expect(code('CH-4201')).not.toBeNull());
     expect(code('CH-4201')!.textContent).toContain('Team rounds didn’t load');
-    expect(code('CH-4201')!.textContent).toContain('Every figure would be incomplete, so none is shown.');
+    // #2910: the house failure line, not an explanation of how the figures are built.
+    expect(code('CH-4201')!.textContent).toContain(FAILURE_COPY.page);
     expect(cards()).toEqual([]);
     expect(document.querySelectorAll('.ch-shs-sech')).toHaveLength(0);
   });

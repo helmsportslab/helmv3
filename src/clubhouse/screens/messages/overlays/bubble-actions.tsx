@@ -339,7 +339,7 @@ export function useBubbleActions({ api, m, group, picking, setPicking, onEdit, o
     } catch (err) {
       chReport(err, { surface: "messages.thread", action: "copyMessage", severity: "low", extra: { messageId: m.id } });
       haptic("error");
-      toast({ tone: "error", title: "Couldn’t copy the message", body: "Try again in a moment.", code: "CH-7020" });
+      toast({ tone: "error", title: "Couldn’t copy the message", body: "Try again.", code: "CH-7020" });
     }
   };
   const pollActs = m.poll ? pollCardActions(m.id) : null;

@@ -436,7 +436,7 @@ describe('every state looks its own', () => {
   it('the holes behind a counted cause that did not load say so in their own card, with Try again; the count above stays', async () => {
     show('penalties', 'coach', { over: (v) => ({ ...v, failed: { ...v.failed, rounds: true }, read: v.read && { ...v.read, cause: v.read.cause?.state === 'counted' ? { ...v.read.cause, holes: [] } : v.read.cause } }) });
     const card = sec('where') as HTMLElement;
-    expect(card.textContent).toContain('Couldn’t load where it happened');
+    expect(card.textContent).toContain('Where it happened didn’t load');
     expect(card.querySelector('ol.ch-hr-holes')).toBeNull();
     expect((sec('cause') as HTMLElement).textContent).toContain('went this way');
     await userEvent.click(within(card).getByRole('button', { name: 'Try again' }));

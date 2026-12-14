@@ -4,6 +4,7 @@ import { CalendarDays } from 'lucide-react';
 import Link from 'next/link';
 import type { ChHomeEvent } from '../../data/home';
 import { Icon } from '../../ui/Icon';
+import { EmptyState } from '../../ui/States';
 import { chTrail } from '../../lib/track';
 import { useChClockText } from '../../lib/use-clock';
 import { LinkPending } from '../../shell/LinkPending';
@@ -28,18 +29,18 @@ export function NextBeyond({ e }: { e: ChHomeEvent }) {
           Up next
         </span>
       </span>
-      <div className="ch-hm-none">
-        <span className="ch-hm-none__ic" aria-hidden="true">
-          <Icon icon={TYPE_ICON[e.type]} size={22} />
-        </span>
-        <span>
-          <h2>{EMPTY_COPY.noEvents('left this week')}</h2>
-          <p className="ch-num">
+      <EmptyState
+        kind="first-run"
+        icon={TYPE_ICON[e.type]}
+        heading
+        title={EMPTY_COPY.noEvents('left this week')}
+        body={
+          <span className="ch-num">
             Next: {e.title}, {day}
             {time ? `, ${t(time)}` : ''}
-          </p>
-        </span>
-      </div>
+          </span>
+        }
+      />
       <LinkPending />
     </Link>
   );

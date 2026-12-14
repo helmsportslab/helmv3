@@ -247,7 +247,7 @@ export function MondayBrief({ load }: { load: ChViewLoad<ChMondayBrief> }) {
   if (load.status === 'failed') {
     return (
       <BriefFrame>
-        <RefreshNotice code="CH-13937" title="The Monday brief didn’t load" body="Nothing is lost. Your players’ reads are not affected; try again in a moment." />
+        <RefreshNotice code="CH-13937" title="The Monday brief didn’t load" body="Nothing is lost. Your players’ reads are not affected; try again." />
       </BriefFrame>
     );
   }

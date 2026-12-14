@@ -1,6 +1,6 @@
 'use client';
 
-import { Bandage, ChartColumn, Check, ChevronRight, CircleAlert, CircleCheck, Copy, Ellipsis, Mail, MessageSquare, Plane, RotateCw, Share, UserCheck, UserMinus, UserPlus, Users, UserX } from 'lucide-react';
+import { Bandage, ChartColumn, Check, ChevronRight, CircleAlert, CircleCheck, Copy, Ellipsis, Mail, MessageSquare, Plane, Share, UserCheck, UserMinus, UserPlus, Users, UserX } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { DocumentTitle } from '../../lib/document-title';
@@ -11,7 +11,7 @@ import { useChSessionState } from '../../lib/session-state';
 import type { ChAvailability, ChRoster, ChRosterPlayer } from '../../data/roster';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
-import { CrhStateBlock } from '../../ui/CrhStateBlock';
+import { EmptyState } from '../../ui/States';
 import { FormBars, FormRange } from '../../ui/FormLine';
 import { GroupList, GroupRow } from '../../ui/GroupList';
 import { Icon } from '../../ui/Icon';
@@ -218,23 +218,26 @@ export function RosterPhoneCrh({
         {!data.playersError && <PageRefreshNotice parts={failed} />}
 
         {data.playersError ? (
-          <Surface variant="card" level={2} padded={false} title="Players">
-            <CrhStateBlock kind="failed" code="CH-3201" title="The roster didn’t load" body={FAILURE_COPY.page}>
-              <Button data-ctl="CTL-P003-031" leftIcon={RotateCw} onClick={onRetry}>
-                Try again
-              </Button>
-            </CrhStateBlock>
+          <Surface variant="card" level={2} title="Players">
+            <InlineNotice code="CH-3201" title="The roster didn’t load" body={FAILURE_COPY.page} onRetry={onRetry} />
           </Surface>
         ) : empty ? (
           data.joinCode ? (
             <FirstRunCard teamName={data.teamName} code={data.joinCode} onEmail={onInvite} />
           ) : (
             <Surface variant="card" level={2} padded={false} title="Players">
-              <CrhStateBlock code="CH-3301" icon={Users} title="No players yet" body="Players fill this list themselves, with your team code or invite link. Invite players shows how.">
-                <Button data-ctl="CTL-P003-032" variant="primary" leftIcon={UserPlus} onClick={onInvite}>
-                  Invite players
-                </Button>
-              </CrhStateBlock>
+              <EmptyState
+                kind="first-run"
+                code="CH-3301"
+                icon={Users}
+                title="No players yet"
+                body="Players fill this list themselves, with your team code or invite link. Invite players shows how."
+                action={
+                  <Button data-ctl="CTL-P003-032" variant="primary" leftIcon={UserPlus} onClick={onInvite}>
+                    Invite players
+                  </Button>
+                }
+              />
             </Surface>
           )
         ) : (

@@ -89,12 +89,12 @@ export function usePushToggle(push: ChDevice['push']) {
       if (!r.ok) {
         haptic('error');
         if (r.error) chReport(new Error(r.error), { surface: 'settings.notifications', action: 'devicePush', severity: 'low' });
-        toast({ tone: 'error', title: v ? "Couldn’t turn on push here" : "Couldn’t turn off push here", body: r.error && r.error.length < 90 ? r.error : 'Try again in a moment.', code: 'CH-8007' });
+        toast({ tone: 'error', title: v ? "Couldn’t turn on push here" : "Couldn’t turn off push here", body: r.error && r.error.length < 90 ? r.error : 'Try again.', code: 'CH-8007' });
       }
     } catch (err) {
       haptic('error');
       chReport(err, { surface: 'settings.notifications', action: 'devicePush' });
-      toast({ tone: 'error', title: "Couldn’t change push on this device", body: 'Try again in a moment.', code: 'CH-8007' });
+      toast({ tone: 'error', title: "Couldn’t change push on this device", body: 'Try again.', code: 'CH-8007' });
     }
   };
 }
@@ -115,7 +115,7 @@ export function useTestPush(push: ChDevice['push']) {
       } else {
         chReport(new Error(r.error || 'test push failed'), { surface: 'settings.notifications', action: 'testPush', severity: 'low' });
         haptic('error');
-        toast({ tone: 'error', title: 'Couldn’t send a test', body: r.error && r.error.length < 90 ? r.error : 'Try again in a moment.', code: 'CH-8029' });
+        toast({ tone: 'error', title: 'Couldn’t send a test', body: r.error && r.error.length < 90 ? r.error : 'Try again.', code: 'CH-8029' });
       }
     } catch (err) {
       haptic('error');

@@ -97,6 +97,16 @@ const ALLOW_LITERAL_NO_EVENTS: Record<string, number> = {
   'screens/coachhelm/chat/studio/components.tsx': 1,
 };
 
+/**
+ * #2908: empty and failed states come from ui/States (EmptyState) and ui/Notices (InlineNotice). A screen does not draw
+ * its own glyph tile for one, so a new `*-empty__ic`, `*-none__ic`, `*-ste__ic` or `.empty__ic` outside ui.css and
+ * shell.css fails. The two left are ratcheted and may only fall.
+ */
+const ALLOW_STATE_TILE: Record<string, number> = {
+  'screens/recruiting/parts.tsx': 1,
+  'styles/recruiting.css': 2,
+};
+
 describe('honest empty states (CONS-11)', () => {
   it('no-events and empty-feed titles come from EMPTY_COPY, never a literal (#2912)', () => {
     expect(LITERAL_NO_EVENTS.test('title="Nothing scheduled"')).toBe(true);
@@ -132,6 +142,13 @@ describe('honest empty states (CONS-11)', () => {
 
   it('no new hand-rolled empty classes', () => {
     const r = ratchet(hits(/ch-(rec|bst|hm|qf)-empty\b|ch-rt--empty/, walk(ROOT, /\.(tsx|css)$/)), ALLOW_HAND_ROLLED);
+    expect(r.over).toEqual([]);
+    expect(r.stale).toEqual([]);
+  });
+
+  it('no screen-local state tiles outside ui.css and shell.css (#2908)', () => {
+    const files = walk(ROOT, /\.(tsx|css)$/).filter((f) => !/styles\/(ui|shell)\.css$/.test(f));
+    const r = ratchet(hits(/(empty|none|ste)__ic\b/, files), ALLOW_STATE_TILE);
     expect(r.over).toEqual([]);
     expect(r.stale).toEqual([]);
   });

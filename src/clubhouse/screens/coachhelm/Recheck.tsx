@@ -93,7 +93,7 @@ function useRecheckReads({ players, writes = LIVE_RECHECK_WRITES }: { players: n
       return;
     }
     if (res) chReport(new Error(res.error || 'recheck failed'), { surface: 'coachhelm', action: 'coachhelm.recheck', severity: 'low' });
-    setState({ kind: 'failed', line: `Couldn’t re-check the reads. ${friendlyReason(res?.error) ?? 'The board is as it was. Try again in a moment.'}` });
+    setState({ kind: 'failed', line: `Couldn’t re-check the reads. ${friendlyReason(res?.error) ?? 'The board is as it was. Try again.'}` });
   };
 
   const running = state.kind === 'running';

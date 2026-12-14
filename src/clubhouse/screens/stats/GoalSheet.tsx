@@ -119,7 +119,7 @@ export function GoalSheet({ open, onClose }: { open: boolean; onClose: () => voi
     () => ({
       done: 'Goal started',
       failed: 'Couldn’t start the goal',
-      hint: 'What you entered is still here. Try again in a moment.',
+      hint: 'What you entered is still here. Try again.',
       code: 'CH-5006',
     }),
     (result, copy) => (result.success && capWarned.current ? { ...copy, done: 'Goal started. That is more than five active goals, so consider finishing one.' } : copy),

@@ -92,7 +92,7 @@ export function BoardPartial({ missing, what, focus = true }: { missing: ChBoard
   if (missing.verdicts) parts.push('Verdicts on focus areas didn’t load, so a card may be missing its verdict.');
   if (missing.corrections) parts.push('Answers given to reads (Not this, Good read, Show later) didn’t load, so a card may show as unanswered.');
   if (parts.length === 0) return null;
-  return <RefreshNotice code="CH-13208" title={`Part of this ${what} didn’t load`} body={`${parts.join(' ')} Try again in a moment.`} />;
+  return <RefreshNotice code="CH-13208" title={`Part of this ${what} didn’t load`} body={`${parts.join(' ')} Try again.`} />;
 }
 
 /** The page's title block: the role chip, CoachHelm, one line. CH-13801: the h1 labels the page's main landmark (aria-labelledby), and each section below is a labelled region. */
@@ -273,7 +273,7 @@ export function FocusActions({ fa, target, missing, where, extra, noDismiss = fa
           {propose ? `Proposed to ${first} · now in Working on` : `Assigned as ${first}’s focus`}
         </span>
       ) : statusUnknown ? (
-        <RefreshNotice code="CH-13207" title="Assign as focus isn’t offered right now" body={`${focusStatusSaid(missing, first)} Dismiss still works. Try again in a moment.`} />
+        <RefreshNotice code="CH-13207" title="Assign as focus isn’t offered right now" body={`${focusStatusSaid(missing, first)} Dismiss still works. Try again.`} />
       ) : stale ? null : (
         <Button data-ctl="CTL-P013-169" variant="primary" leftIcon={propose ? undefined : Flag} busy={fa.here('assign', ins.id)} disabled={fa.busy && !fa.here('assign', ins.id)} onClick={() => void fa.assign.run(target)}>
           {fa.here('assign', ins.id) ? <span data-ch-code="CH-13403">Assigning…</span> : ins.declined ? 'Propose again' : 'Assign as focus'}

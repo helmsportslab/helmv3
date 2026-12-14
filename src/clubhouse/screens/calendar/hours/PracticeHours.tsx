@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarCheck, ChevronLeft, ChevronRight, Clock, SlidersHorizontal, Users } from 'lucide-react';
+import { CalendarCheck, ChevronLeft, ChevronRight, Clock, SlidersHorizontal, UserPlus, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Fragment, useMemo, useState, useTransition } from 'react';
 import type { ChHoursData } from '../../../data/hours';
@@ -419,6 +419,12 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
           icon={Users}
           title="No players on the team yet"
           body="Each player’s practice hours show here once they join the roster."
+          // #2922: the one way on from an empty roster is to invite, on Roster's invite sheet (it reads `?invite=1`).
+          action={
+            <Button data-ctl="CTL-P006-182" variant="primary" leftIcon={UserPlus} href="/golf/dashboard/roster?invite=1">
+              Invite players
+            </Button>
+          }
         />
       ) : (
         <>

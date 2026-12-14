@@ -1,5 +1,6 @@
 'use client';
 
+import { FAILURE_COPY } from '../../../ui/Notices';
 import { ArrowRight, ChevronDown, ChevronUp, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -315,7 +316,7 @@ function Ladder({ s, voice = PLAYER_VOICE }: { s: ChStanding; voice?: ChViewVoic
       </ol>
       {s.ladder.readsFailed && (
         <p className="ch-hs-ld__fail" data-ch-code="CH-13273">
-          The reads behind these didn’t load, so nothing opens under them. The strokes are not affected. Try again in a moment.
+          The reads behind these didn’t load, so nothing opens under them. The strokes are not affected. Try again.
         </p>
       )}
     </section>
@@ -382,9 +383,9 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
     return (
       <PlayerHelmFrame view="standing" line={LINE} voice={voice}>
         {f ? (
-          <RefreshNotice code="CH-13270" title={`${f}’s standing didn’t load`} body="Nothing is lost. The stats are still saved; try again in a moment." />
+          <RefreshNotice code="CH-13270" title={`${f}’s standing didn’t load`} body="Nothing is lost. The stats are still saved; try again." />
         ) : (
-          <RefreshNotice code="CH-13270" title="Your standing didn’t load" body="Nothing is lost. Your stats are still saved; try again in a moment." />
+          <RefreshNotice code="CH-13270" title="Your standing didn’t load" body="Nothing is lost. Your stats are still saved; try again." />
         )}
       </PlayerHelmFrame>
     );
@@ -398,7 +399,7 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
     <PlayerHelmFrame view="standing" line={LINE} voice={voice}>
       {s.state === 'empty' ? (
         <>
-          {s.baselineFailed && <RefreshNotice code="CH-13271" title={f ? `${f}’s scoring average didn’t load` : 'Your scoring average didn’t load'} body="Standing is empty for now, and projections need it. Try again in a moment." />}
+          {s.baselineFailed && <RefreshNotice code="CH-13271" title={f ? `${f}’s scoring average didn’t load` : 'Your scoring average didn’t load'} body="Standing is empty for now, and projections need it. Try again." />}
           {/* The whole view is empty: on the phone it is the page's empty state, centred on the parchment like the Board's first run
               (the Mobile clubhouse pass, 2026-10-08); desktop keeps the line on the Ledger. */}
           <EmptyState
@@ -429,16 +430,16 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
           <PageRefreshNotice parts={[s.baselineFailed && (f ? `${f}’s scoring average` : 'your scoring average'), s.cohortFailed && (f ? 'the team’s Tour' : 'your team’s Tour')].filter((x): x is string => !!x)} />
           {s.baselineFailed &&
             (f ? (
-              <RefreshNotice code="CH-13271" title={`${f}’s projections didn’t load`} body="The scoring average, which every projection starts from, didn’t load. The comparisons below are not affected. Try again in a moment." covered={s.cohortFailed} />
+              <RefreshNotice code="CH-13271" title={`${f}’s projections didn’t load`} body={FAILURE_COPY.shown} covered={s.cohortFailed} />
             ) : (
-              <RefreshNotice code="CH-13271" title="Your projections didn’t load" body="Your scoring average, which every projection starts from, didn’t load. The comparisons below are not affected. Try again in a moment." covered={s.cohortFailed} />
+              <RefreshNotice code="CH-13271" title="Your projections didn’t load" body={FAILURE_COPY.shown} covered={s.cohortFailed} />
             ))}
           {/* CH-13272: the Tour the rows are against is the men's default because the cohort lookup failed; it is not stated as theirs. */}
           {s.cohortFailed &&
             (f ? (
-              <RefreshNotice code="CH-13272" title="The team’s Tour couldn’t be confirmed" body="The rows below are against the men’s Tour, the default, which may not be the one for this team. The stats are not affected. Try again in a moment." covered={s.baselineFailed} />
+              <RefreshNotice code="CH-13272" title="The team’s Tour couldn’t be confirmed" body="The rows below are against the men’s Tour, the default, which may not be the one for this team. The stats are not affected. Try again." covered={s.baselineFailed} />
             ) : (
-              <RefreshNotice code="CH-13272" title="Your team’s Tour couldn’t be confirmed" body="The rows below are against the men’s Tour, the default, which may not be the one for your team. Your stats and your team’s are not affected. Try again in a moment." covered={s.baselineFailed} />
+              <RefreshNotice code="CH-13272" title="Your team’s Tour couldn’t be confirmed" body="The rows below are against the men’s Tour, the default, which may not be the one for your team. Your stats and your team’s are not affected. Try again." covered={s.baselineFailed} />
             ))}
           {s.state === 'early' && (
             <p className="ch-hs-early" role="note" data-ch-code="CH-13371">

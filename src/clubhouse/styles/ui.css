@@ -2533,47 +2533,6 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
 [data-ch-crh='on'] .ch-avatar[data-year='fr'] {
   --y: var(--ch-yr-fr);
 }
-/* The empty and failed block, inside the card that would hold the data. */
-[data-ch-crh='on'] .ch-crh-ste {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  padding: 24px 20px 20px;
-  text-align: center;
-}
-[data-ch-crh='on'] .ch-crh-ste__ic {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-bottom: 6px;
-  border-radius: 50%;
-  background: var(--ch-accent-tint);
-  color: var(--ch-accent-ink);
-}
-[data-ch-crh='on'] .ch-crh-ste.is-failed .ch-crh-ste__ic {
-  background: var(--ch-warn-bg);
-  color: var(--ch-warn-icon);
-}
-[data-ch-crh='on'] .ch-crh-ste > b {
-  font: var(--ch-type-headline);
-  color: var(--ch-text-primary);
-  text-wrap: balance; letter-spacing: var(--ch-track-16); }
-[data-ch-crh='on'] .ch-crh-ste > p {
-  max-width: 34ch;
-  margin: 0;
-  font: var(--ch-type-detail);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-crh-ink2);
-  text-wrap: pretty;
-}
-[data-ch-crh='on'] .ch-crh-ste__btns {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 12px;
-}
 /* The scoring line on the lane's cards. The area is flat, no gradient (SHARED-2). */
 [data-ch-crh='on'] .ch-crh-line {
   display: block;

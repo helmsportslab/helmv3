@@ -1,5 +1,6 @@
 'use client';
 
+import { FAILURE_COPY } from '../../../ui/Notices';
 import { Archive, ArrowRight, ChevronLeft, ChevronRight, Ellipsis, Link as LinkIcon, MessageCircleQuestion, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -162,7 +163,7 @@ export function ReadPage({
   if (load.status === 'off') return frame(<HelmOff reason={load.reason} voice={voice} />, 'off');
   if (load.status !== 'ready' || !data) {
     // CH-13866: the page's one read failed. The centred danger page, with Try again first (it re-runs the server render).
-    return frame(<EmptyState size="page" tone="danger" code="CH-13866" title="Couldn’t load this read" body="Nothing is lost. Check the connection and try again." />, 'failed');
+    return frame(<EmptyState size="page" tone="danger" code="CH-13866" title="This read didn’t load" body={FAILURE_COPY.page} />, 'failed');
   }
   if (!read) {
     return frame(
@@ -206,7 +207,7 @@ export function ReadPage({
   const extrasNote =
     extrasFailed.length > 0 ? (
       <p className="ch-hr-p" role="status" data-ch-code="CH-13949">
-        {[extrasFailed.includes('cache') && 'The round-by-round trend didn’t load, so the chart is left out.', extrasFailed.includes('holes') && 'Each hole’s score didn’t load, so the holes are listed without it.'].filter(Boolean).join(' ')} Try again in a moment.
+        {[extrasFailed.includes('cache') && 'The round-by-round trend didn’t load, so the chart is left out.', extrasFailed.includes('holes') && 'Each hole’s score didn’t load, so the holes are listed without it.'].filter(Boolean).join(' ')} Try again.
       </p>
     ) : null;
   const where = (

@@ -621,7 +621,7 @@ export function EventEditor({
       // Only an event that asks for replies notifies anyone (owner, 2026-10-08).
       done: !base ? `Published · ${title.trim()}${invited.length && rsvp ? ' · players notified' : ''}` : moved ? `Moved · ${title.trim()}` : `Saved · ${title.trim()}`,
       failed: !base ? `Couldn’t publish ${title.trim() || 'the event'}` : `Couldn’t save ${title.trim() || 'the event'}`,
-      hint: 'Your changes are still in the editor. Try again in a moment.',
+      hint: 'Your changes are still in the editor. Try again.',
       code: 'CH-6001',
     }),
     // A refine function changes which text a failure shows (its hint wins over the server's reason), so a failure

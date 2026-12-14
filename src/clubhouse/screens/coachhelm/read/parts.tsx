@@ -13,7 +13,7 @@ import { rebuiltHref } from '../../../shell/nav';
 import { Icon } from '../../../ui/Icon';
 import { Line } from '../../../ui/charts/Line';
 import { Segmented } from '../../../ui/Segmented';
-import { InlineNotice } from '../../../ui/Notices';
+import { InlineNotice, FAILURE_COPY } from '../../../ui/Notices';
 import { SerifText } from '../../../ui/SerifText';
 import { Surface } from '../../../ui/Surface';
 import { CorrectionChips, ReadLater } from '../Corrections';
@@ -426,7 +426,7 @@ export function Where({ d, failed = false }: { d: ChReadDetail; /** The rounds t
   if (c.holes.length === 0 && failed) {
     return (
       <Card sec="where" title="Where it happened">
-        <InlineNotice code="CH-13281" title="Couldn’t load where it happened" body="The cause above is current. The holes it was counted on didn’t come through." onRetry={refresh} retrying={refreshing} />
+        <InlineNotice code="CH-13281" title="Where it happened didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />
       </Card>
     );
   }
@@ -504,7 +504,7 @@ export function Rounds({ d, failed, voice }: { d: ChReadDetail; failed: boolean;
   return (
     <Card sec="rounds" title="The rounds behind it" aside={failed ? undefined : aside}>
       {failed ? (
-        <InlineNotice code="CH-13281" title="Couldn’t load the rounds" body="The read above is current. The list of rounds didn’t come through." onRetry={refresh} retrying={refreshing} />
+        <InlineNotice code="CH-13281" title="The rounds didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />
       ) : list.length > 0 ? (
         <ol className="ch-hd-rounds">
           {list.map((r) => (
@@ -618,7 +618,7 @@ export function Plan({ d, voice, failed, proposed, removed = false }: { d: ChRea
   return (
     <Card sec="plan" title="Where this goes">
       {failed ? (
-        <InlineNotice code="CH-13282" title="Couldn’t load the plan" body="Whether this read is part of a focus or a goal is missing for now. The read is not affected." onRetry={refresh} retrying={refreshing} />
+        <InlineNotice code="CH-13282" title="The plan didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />
       ) : focus || goal || proposed ? (
         <ul className="ch-hd-plan">
           {focus && row('focus', Flag, focusLabel, focus.title, focus.word, now, focus.live && b.assigned !== 'proposed')}

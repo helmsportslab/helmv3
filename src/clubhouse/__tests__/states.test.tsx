@@ -80,7 +80,7 @@ describe('The section empty is a line on the Ledger', () => {
 
 describe('The page empty and the route error share one anatomy', () => {
   it('the page empty names its title in the forest ink, in the card that holds the page\u2019s place (W19 B)', () => {
-    render(<EmptyState size="page" code="CH-3301" icon={Users} title="No players yet." body="Share your team code." />);
+    render(<EmptyState size="page" next="none" code="CH-3301" icon={Users} title="No players yet." body="Share your team code." />);
     // One anatomy for every page empty (W19 B): the honest states' card, not the route error's medallion.
     expect(screen.getByRole('heading', { level: 2, name: 'No players yet' }).className).toBe('ch-es__title');
     // One rule draws both titles: the route error's and every page empty's (Tournaments' first run is the reference).
@@ -147,7 +147,7 @@ describe('CH-1211 a page whose one read failed is the page empty in the danger t
     const html = renderToString(failed({ code: 'CH-4201' }));
     expect(html).toContain('role="alert"');
     expect(html).toContain('Try again');
-    render(<EmptyState size="page" code="CH-4301" icon={ChartColumn} title="No 18-hole rounds in this window yet" />);
+    render(<EmptyState size="page" next="none" code="CH-4301" icon={ChartColumn} title="No 18-hole rounds in this window yet" />);
     const quiet = document.querySelector('[data-ch-code="CH-4301"]')!;
     // W19 B: the page empty's card, its glyph tile first; no Try again, no actions it was not given.
     expect(quiet.className).toBe('ch-es ch-es--page ch-es--first-run');
@@ -214,7 +214,7 @@ describe('The waiting form: four states that read differently', () => {
   });
 
   it('on a phone a page-sized state keeps its glyph above the title, centred; only a section\'s line sets the glyph at its left', () => {
-    const { container } = render(<EmptyState size="page" kind="filtered" code="CH-10311" title="No rounds match these filters" body="Try a wider time." />);
+    const { container } = render(<EmptyState size="page" next="none" kind="filtered" code="CH-10311" title="No rounds match these filters" body="Try a wider time." />);
     const el = container.querySelector('[data-ch-code="CH-10311"]')!;
     // The glyph is the copy's first child, so the centred column draws it over the title.
     expect(el.classList.contains('ch-es--page')).toBe(true);
@@ -243,7 +243,7 @@ describe('The waiting form: four states that read differently', () => {
   });
 
   it('renders on the server', () => {
-    const html = renderToString(<EmptyState size="page" shape="chart" title="No trend yet." />);
+    const html = renderToString(<EmptyState size="page" next="none" shape="chart" title="No trend yet." />);
     expect(html).toContain('ch-es-shape--chart');
   });
 

@@ -506,7 +506,7 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
       )}
       {mine && dismissedFailed && (
         <p className="card__n" role="status" data-ch-code="CH-13948">
-          Dismissed reads didn’t load, so none are listed here to undo. Try again in a moment.
+          Dismissed reads didn’t load, so none are listed here to undo. Try again.
         </p>
       )}
       {moreLine && <p className="card__n">{moreLine}</p>}

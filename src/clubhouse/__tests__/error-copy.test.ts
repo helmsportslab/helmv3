@@ -53,4 +53,90 @@ describe('error copy (B10)', () => {
     expect(over).toEqual([]);
     expect(stale).toEqual([]);
   });
+
+  /**
+   * #2910: one failure voice. A load-failure title reads "[Thing] didn’t load" ("Couldn’t" stays for writes), there is no
+   * "Try again in a moment" (the button retries now), and the rotating reassurances ("are safe", "still saved", "not
+   * affected"…) give way to FAILURE_COPY. What is left of them is ratcheted per file and may only fall. The exceptions
+   * named here belong to other open work: CoachHelm Ask (#2871) and sign-in and onboarding (#2878).
+   */
+  it('load-failure titles read “[Thing] didn’t load”', () => {
+    expect(hits(/Couldn[’']t load/, src)).toEqual([]);
+  });
+  it('no “Try again in a moment”', () => {
+    const { over, stale } = ratchet(hits(/[Tt]ry again in a moment/, src), {
+      'screens/auth/CoachPending.tsx': 1,
+      'screens/auth/JoinTeam.tsx': 1,
+      'screens/coachhelm/chat/History.tsx': 1,
+      'screens/coachhelm/chat/States.tsx': 2,
+    });
+    expect(over).toEqual([]);
+    expect(stale).toEqual([]);
+  });
+  it('reassurance comes from FAILURE_COPY; the screen-written lines left may only fall', () => {
+    const { over, stale } = ratchet(hits(REASSURANCE, src), REASSURANCE_LEFT);
+    expect(over).toEqual([]);
+    expect(stale).toEqual([]);
+  });
 });
+
+const REASSURANCE = /are safe\b|still saved|Nothing is lost|not affected|unaffected|Nothing has changed|Everything below is current|are fine\b/;
+const REASSURANCE_LEFT: Record<string, number> = {
+  'preview/PreviewChatCapabilities.tsx': 1,
+  'routes/qualifiers.tsx': 1,
+  'screens/calendar/inspector.tsx': 1,
+  'screens/classes/ClassesCrh.tsx': 1,
+  'screens/coachhelm/chat/History.tsx': 1,
+  'screens/coachhelm/chat/States.tsx': 2,
+  'screens/coachhelm/chat/cards/NoteChip.tsx': 2,
+  'screens/coachhelm/views/DeepDive.tsx': 4,
+  'screens/coachhelm/views/HowYouPlay.tsx': 2,
+  'screens/coachhelm/views/MondayBrief.tsx': 1,
+  'screens/coachhelm/views/Standing.tsx': 5,
+  'screens/coachhelm/views/TrackRecord.tsx': 1,
+  'screens/home/CoachAsks.tsx': 1,
+  'screens/home/CoachLatest.tsx': 1,
+  'screens/home/DayCard.tsx': 1,
+  'screens/home/HomePhone.tsx': 2,
+  'screens/home/LatestRound.tsx': 1,
+  'screens/home/Leaderboard.tsx': 1,
+  'screens/home/LiveNowCard.tsx': 1,
+  'screens/home/PlayerGame.tsx': 1,
+  'screens/home/PlayerHomePhone.tsx': 3,
+  'screens/home/TeamScoring.tsx': 1,
+  'screens/home/Week.tsx': 1,
+  'screens/hub/TeamHub.tsx': 1,
+  'screens/hub/parts.tsx': 2,
+  'screens/hub/widgets.tsx': 2,
+  'screens/messages/details-v2.tsx': 1,
+  'screens/messages/inbox/PhoneInboxV2.tsx': 1,
+  'screens/messages/inbox/Rail.tsx': 1,
+  'screens/qualifiers/QualifiersList.tsx': 1,
+  'screens/roster/Roster.tsx': 1,
+  'screens/roster/RosterPhoneCrh.tsx': 1,
+  'screens/roster/RosterRequests.tsx': 1,
+  'screens/rounds/ReviewLoadFailed.tsx': 1,
+  'screens/rounds/RoundReview.tsx': 1,
+  'screens/rounds/RoundsLibrary.tsx': 2,
+  'screens/rounds/TeamRounds.tsx': 2,
+  'screens/rounds/entry/ContinueRound.tsx': 1,
+  'screens/rounds/entry/InProgressConflictDialog.tsx': 1,
+  'screens/rounds/entry/RoundRuntime.tsx': 5,
+  'screens/rounds/entry/SaveAsPracticeSheet.tsx': 1,
+  'screens/rounds/entry/failures.ts': 1,
+  'screens/rounds/entry/ports.ts': 1,
+  'screens/rounds/parts.tsx': 1,
+  'screens/rounds/recover/RoundRecover.tsx': 3,
+  'screens/tournaments/Compare.tsx': 1,
+  'screens/tournaments/EventDesk.tsx': 1,
+  'screens/tournaments/History.tsx': 2,
+  'screens/tournaments/HoleGrid.tsx': 1,
+  'screens/tournaments/LineupBuilder.tsx': 1,
+  'screens/tournaments/LinkInbox.tsx': 1,
+  'screens/tournaments/LiveRound.tsx': 1,
+  'screens/tournaments/PlayerEvent.tsx': 4,
+  'screens/tournaments/Review.tsx': 2,
+  'screens/tournaments/TournamentsHome.tsx': 1,
+  'screens/tournaments/parts.tsx': 1,
+  'shell/DiscardRoundModal.tsx': 1,
+};

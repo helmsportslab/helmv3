@@ -225,7 +225,7 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
       }
       return r.ok ? { success: true, data: r } : { success: false, error: r.error, data: r };
     },
-    (f) => ({ done: '', failed: `Couldn’t start your round at ${f.pick?.courseName ?? 'the course'}`, hint: 'Nothing was saved yet. Try again in a moment.', code: 'CH-11007', offline: isOffline }),
+    (f) => ({ done: '', failed: `Couldn’t start your round at ${f.pick?.courseName ?? 'the course'}`, hint: 'Nothing was saved yet. Try again.', code: 'CH-11007', offline: isOffline }),
     (result, c) => {
       const f = result.success ? null : (result.data as ChStartFailure | undefined);
       if (!f) return c;

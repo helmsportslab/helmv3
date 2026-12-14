@@ -107,7 +107,7 @@ export function ContinueRound({ qualifierRoundNumberOptions = [], qualifierRound
         roundTypeOptions.qualifiers.find((q) => q.id === choice.qualifierId),
       ),
       failed: 'Couldn’t change the round type',
-      hint: 'Your round and every shot are still saved. Try again in a moment.',
+      hint: 'Your round and every shot are still saved. Try again.',
       code: 'CH-11020',
       offline,
     }),

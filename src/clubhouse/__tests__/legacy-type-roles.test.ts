@@ -47,7 +47,8 @@ describe('type roles (MOTION-AND-VISUAL 4.3)', () => {
     // 2026-12-10 (dead-class sweep): 17 reads went with rules whose classes no code renders.
     // 2026-12-12 (#2918): the Compare group chip's rule went with the chip; the groups are the one Segmented.
     // 2026-12-12 (issues 2899 and 2901): How you play's and Deep dive's rewritten sheets read the detail role three times fewer.
-    expect(reads.length).toBe(282);
+    // 2026-12-12 (#2908): the stats empty tile's title and body rules went with it; EmptyState draws them.
+    expect(reads.length).toBe(280);
   });
   it('no older named role is defined or read anywhere in Clubhouse', () => {
     expect(hits(OLD, walk(ROOT, /\.(tsx?|css)$/))).toEqual([]);
@@ -84,7 +85,7 @@ const STEP_READS: Record<string, number> = {
   'styles/rounds.css': 152,
   'styles/settings.css': 50,
   'styles/shell.css': 43,
-  'styles/stats-redesign.css': 94,
+  'styles/stats-redesign.css': 91,
   'styles/stats.css': 180,
   'styles/tournaments-compare.css': 31,
   'styles/tournaments-home.css': 4,

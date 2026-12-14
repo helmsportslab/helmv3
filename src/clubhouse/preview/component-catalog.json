@@ -136,7 +136,6 @@
         "src/clubhouse/styles/classes.css",
         "src/clubhouse/styles/coachhelm-ask-cards.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
-        "src/clubhouse/styles/coachhelm-file.css",
         "src/clubhouse/styles/coachhelm-plan.css",
         "src/clubhouse/styles/coachhelm-read.css",
         "src/clubhouse/styles/coachhelm-team.css",
@@ -223,7 +222,6 @@
         "src/clubhouse/styles/classes.css",
         "src/clubhouse/styles/coachhelm-ask-cards.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
-        "src/clubhouse/styles/coachhelm-file.css",
         "src/clubhouse/styles/coachhelm-read.css",
         "src/clubhouse/styles/coachhelm-team.css",
         "src/clubhouse/styles/coachhelm-thread.css",
@@ -1171,7 +1169,6 @@
         "src/clubhouse/styles/classes.css",
         "src/clubhouse/styles/coachhelm-ask-cards.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
-        "src/clubhouse/styles/coachhelm-file.css",
         "src/clubhouse/styles/coachhelm-plan.css",
         "src/clubhouse/styles/coachhelm-read.css",
         "src/clubhouse/styles/coachhelm-team.css",
@@ -1378,7 +1375,6 @@
         "src/clubhouse/styles/classes.css",
         "src/clubhouse/styles/coachhelm-ask-cards.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
-        "src/clubhouse/styles/coachhelm-file.css",
         "src/clubhouse/styles/coachhelm-plan.css",
         "src/clubhouse/styles/coachhelm-read.css",
         "src/clubhouse/styles/coachhelm-team.css",
@@ -1490,7 +1486,6 @@
         "src/clubhouse/styles/classes.css",
         "src/clubhouse/styles/coachhelm-ask-cards.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
-        "src/clubhouse/styles/coachhelm-file.css",
         "src/clubhouse/styles/coachhelm-plan.css",
         "src/clubhouse/styles/coachhelm-read.css",
         "src/clubhouse/styles/coachhelm-team.css",
@@ -10572,7 +10567,6 @@
         "src/clubhouse/styles/classes.css",
         "src/clubhouse/styles/coachhelm-ask-cards.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
-        "src/clubhouse/styles/coachhelm-file.css",
         "src/clubhouse/styles/coachhelm-plan.css",
         "src/clubhouse/styles/coachhelm-read.css",
         "src/clubhouse/styles/coachhelm-team.css",
@@ -14335,7 +14329,6 @@
         "src/clubhouse/styles/classes.css",
         "src/clubhouse/styles/coachhelm-ask-cards.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
-        "src/clubhouse/styles/coachhelm-file.css",
         "src/clubhouse/styles/coachhelm-read.css",
         "src/clubhouse/styles/coachhelm-team.css",
         "src/clubhouse/styles/coachhelm-thread.css",
@@ -14506,18 +14499,6 @@
       "group": "ui",
       "exports": [
         "CrhSkelCard"
-      ],
-      "styles": [
-        "src/clubhouse/styles/ui.css"
-      ],
-      "examples": [],
-      "fixture": "Contextual module"
-    },
-    {
-      "file": "src/clubhouse/ui/CrhStateBlock.tsx",
-      "group": "ui",
-      "exports": [
-        "CrhStateBlock"
       ],
       "styles": [
         "src/clubhouse/styles/ui.css"
@@ -15115,6 +15096,7 @@
         "src/clubhouse/styles/calendar.css",
         "src/clubhouse/styles/class-awareness.css",
         "src/clubhouse/styles/coachhelm-ask.css",
+        "src/clubhouse/styles/coachhelm-file.css",
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/home.css",
@@ -19007,7 +18989,6 @@
     {
       "file": "src/clubhouse/styles/coachhelm-file.css",
       "classes": [
-        "ch-btn",
         "ch-btn--ghost",
         "ch-hf",
         "ch-hf-44",
@@ -19028,6 +19009,7 @@
         "ch-hl-h",
         "ch-hl-prop__a",
         "ch-hl-prop__t",
+        "ch-notice",
         "ch-seg__b"
       ],
       "tokens": [
@@ -20719,7 +20701,10 @@
         "ch-empty",
         "ch-es",
         "ch-es--page",
+        "ch-es__body",
         "ch-es__copy",
+        "ch-es__glyph",
+        "ch-es__title",
         "ch-fgr__note",
         "ch-h-agenda",
         "ch-h-agenda__a",
@@ -20901,8 +20886,6 @@
         "ch-hm-nextrow__ic",
         "ch-hm-nextrow__k",
         "ch-hm-nextrow__when",
-        "ch-hm-none",
-        "ch-hm-none__ic",
         "ch-hm-now",
         "ch-hm-queue",
         "ch-hm-queue__a",
@@ -26385,8 +26368,6 @@
         "ch-shs-duo__col",
         "ch-shs-early-key",
         "ch-shs-empty",
-        "ch-shs-empty__ic",
-        "ch-shs-empty__t",
         "ch-shs-failed",
         "ch-shs-feat",
         "ch-shs-feature",
@@ -35316,9 +35297,6 @@
         "ch-crh-line__t",
         "ch-crh-skcard",
         "ch-crh-skcard__r",
-        "ch-crh-ste",
-        "ch-crh-ste__btns",
-        "ch-crh-ste__ic",
         "ch-delta",
         "ch-delta--gain",
         "ch-delta--loss",

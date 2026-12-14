@@ -36,6 +36,7 @@ export function TourNotice({ kind, coach = true, title = 'Tournaments', phone: f
       {kind === 'not_set_up' ? (
         <EmptyState
           size="page"
+          next="none"
           code="CH-16302"
           icon={Database}
           title="Tournaments aren’t set up yet"

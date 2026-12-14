@@ -720,7 +720,7 @@ describe('the Standing screen', () => {
 
   it('CH-13271 projections that did not load say so, with Try again; the comparisons are untouched and it is not called an early read', async () => {
     show(standingLoad(PREVIEW_STANDING_NOBASELINE));
-    expect(code('CH-13271')!.textContent).toMatch(/Your projections didn’t load.*not affected/);
+    expect(code('CH-13271')!.textContent).toMatch(/Your projections didn’t load.*The rest of the page is fine/); // #2910: FAILURE_COPY.shown
     expect(code('CH-13371')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Putts made, 3–5 ft', level: 3 })).toBeTruthy();
     await userEvent.click(within(code('CH-13271') as HTMLElement).getByRole('button', { name: /Try again/ }));
@@ -817,7 +817,7 @@ describe('the Standing screen', () => {
     cleanup();
     show(standingLoad(PREVIEW_STANDING_READSFAILED));
     const ladder = screen.getByRole('region', { name: 'Where strokes go' });
-    expect(code('CH-13273')!.textContent).toBe('The reads behind these didn’t load, so nothing opens under them. The strokes are not affected. Try again in a moment.');
+    expect(code('CH-13273')!.textContent).toBe('The reads behind these didn’t load, so nothing opens under them. The strokes are not affected. Try again.');
     expect(within(ladder).queryByRole('button', { name: /Because/ })).toBeNull();
     expect(within(ladder).queryByText('No open read here.')).toBeNull();
   });

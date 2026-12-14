@@ -161,7 +161,7 @@ export function RoundRecover({ playerId, ports = LIVE_RECOVER_PORTS }: { playerI
   const retrySync = useAction(
     'rounds.recover.retry',
     syncAgain,
-    { done: 'Sync finished', failed: 'Couldn’t sync your rounds', hint: 'They are still saved on this device. Try again in a moment.', code: 'CH-11018' },
+    { done: 'Sync finished', failed: 'Couldn’t sync your rounds', hint: 'They are still saved on this device. Try again.', code: 'CH-11018' },
     (result, copy) => {
       if (!result.success) return { ...copy, hint: reasonText(result.error) ?? copy.hint };
       if (result.data?.declined) return { ...copy, done: 'A sync is already running' };

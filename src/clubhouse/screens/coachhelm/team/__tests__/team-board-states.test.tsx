@@ -68,7 +68,7 @@ describe('the spot pattern line (W-TEAM-6)', () => {
 
   it('a failed read says it did not load, never that there is no pattern', () => {
     spot({ patternsStatus: 'failed' });
-    expect(screen.getByText('Couldn’t load this part.')).toBeTruthy();
+    expect(screen.getByText('This part didn’t load')).toBeTruthy();
     expect(screen.queryByText(NONE)).toBeNull();
   });
 
@@ -132,7 +132,7 @@ describe('a part off or failed (W-TEAM-15)', () => {
     const onRetry = vi.fn();
     render(ui({ data: { ...PREVIEW_TEAM_BOARD, brief: { status: 'failed' } } as ChTeamBoardData, onRetry }));
     const card = document.querySelector('[data-ch-team-card="work"]') as HTMLElement;
-    expect(card.textContent).toContain('Couldn’t load this part');
+    expect(card.textContent).toContain('This part didn’t load');
     card.querySelector('button')?.click();
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
@@ -182,7 +182,7 @@ describe('the board’s counts and windows say only what they are (one number, o
       render(ui({ initialStation: 'course', data: { ...PREVIEW_TEAM_BOARD, course: { ...PREVIEW_TEAM_BOARD.course, against } } }));
       await against;
     });
-    expect(await screen.findByText('Couldn’t load this part')).toBeTruthy();
+    expect(await screen.findByText('This part didn’t load')).toBeTruthy();
   });
 });
 

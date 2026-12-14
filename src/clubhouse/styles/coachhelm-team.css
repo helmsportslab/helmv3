@@ -1570,7 +1570,8 @@
 /* Static blocks that wait the busy delay, as .ch-skel does (MOTION-AND-VISUAL 3.9; shell.css ch-busy-wait). */
 .ch-htb .skl {
   display:block;
-  background:var(--ch-well-bg-flat);
+  /* The one paper skeleton fill (ui/States Skeleton, issue 2914): a loading board reads as a loading Home. */
+  background:var(--ch-skel-base);
   border-radius: var(--ch-radius-sm);
   position:relative;
   overflow:hidden;

@@ -346,7 +346,7 @@ export function ComposeSheet({
       }
       return res;
     },
-    (i) => ({ done: `Posted “${i.title.trim()}”`, failed: 'Couldn’t post the announcement', hint: 'Your text is still here. Try again in a moment.', code: 'CH-10005' }),
+    (i) => ({ done: `Posted “${i.title.trim()}”`, failed: 'Couldn’t post the announcement', hint: 'Your text is still here. Try again.', code: 'CH-10005' }),
     // The toast above is this outcome's: the usual "Posted" would say the files went too.
     (result, c) => (result.success && result.data?.attachmentsError ? { ...c, quiet: true } : c),
   );
@@ -362,7 +362,7 @@ export function ComposeSheet({
       }
       return res;
     },
-    (_announcementId, i) => ({ done: `Saved “${i.title.trim()}”`, failed: 'Couldn’t save the announcement', hint: 'Your changes are still here. Try again in a moment.', code: 'CH-10010' }),
+    (_announcementId, i) => ({ done: `Saved “${i.title.trim()}”`, failed: 'Couldn’t save the announcement', hint: 'Your changes are still here. Try again.', code: 'CH-10010' }),
   );
   const pending = edit ? save.pending : create.pending;
   const submit = (e?: FormEvent) => {

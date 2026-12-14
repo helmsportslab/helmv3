@@ -10,7 +10,7 @@ import { useArrivals, useSeasonHomeLive } from './live';
 import type { ChTourSetupGroup } from './setup-groups';
 import { Button } from '../../ui/Button';
 import { FeatureCard, LedgerList, LedgerRow } from '../../ui/Ledger';
-import { EMPTY_COPY, InlineNotice } from '../../ui/Notices';
+import { EMPTY_COPY, FAILURE_COPY, InlineNotice } from '../../ui/Notices';
 import { Section } from '../../ui/Section';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
 import { useRefresh } from '../../lib/use-refresh';
@@ -348,7 +348,7 @@ function SetUpFromCalendar({ groups, failed, onRetry, retrying }: { groups: ChTo
   return (
     <Section id="ch-tour-home-setup" title="Set up from calendar" meta={failed ? undefined : `${plural(groups.length, 'tournament')} not tracked yet`}>
       {failed ? (
-        <InlineNotice code="CH-16253" title="Couldn’t load your tournaments" body="The calendar’s untracked tournaments didn’t load. Try again." onRetry={onRetry} retrying={retrying} />
+        <InlineNotice code="CH-16253" title="The calendar’s tournaments didn’t load" body={FAILURE_COPY.shown} onRetry={onRetry} retrying={retrying} />
       ) : (
         <LedgerList label="Untracked tournaments on the calendar" className="ch-tour-home-setup">
           {groups.map((g) => (

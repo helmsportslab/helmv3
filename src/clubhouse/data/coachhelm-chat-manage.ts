@@ -9,7 +9,7 @@ export type ChatManageResult = { ok: true; title?: string } | { ok: false; messa
 /** A title the server takes: 1 to 120 characters once trimmed. */
 export const CHAT_TITLE_MAX = 120;
 
-const FAILED = 'That didn’t save. Nothing changed; try again in a moment.';
+const FAILED = 'That didn’t save. Nothing changed; try again.';
 
 const url = (id: string) => `/api/coachhelm/v3/chat/conversations/${encodeURIComponent(id)}`;
 

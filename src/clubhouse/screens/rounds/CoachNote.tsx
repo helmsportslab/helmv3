@@ -40,7 +40,7 @@ export function CoachNote({ roundId, note, error, canWrite, playerFirst }: { rou
     () => ({
       done: playerFirst ? `Note saved. ${playerFirst} can read it` : 'Note saved',
       failed: 'Couldn’t save the note',
-      hint: 'What you wrote is still here. Try again in a moment.',
+      hint: 'What you wrote is still here. Try again.',
       code: 'CH-11023',
     }),
   );

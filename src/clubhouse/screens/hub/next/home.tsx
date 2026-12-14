@@ -564,6 +564,7 @@ export function HubHome({ p }: { p: HubNextProps }) {
     return (
       <EmptyState
         size="page"
+        next={coach ? 'page' : 'none'} // #2922: a coach acts from the page head; a player's coaches post
         code={coach ? 'CH-10305' : 'CH-10306'}
         shape="rows"
         icon={Megaphone}

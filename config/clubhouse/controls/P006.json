@@ -173,7 +173,8 @@
   {"id":"CTL-P006-178","page":"P006","file":"src/clubhouse/screens/calendar/inspector.tsx","element":"Button","label":"Accept","description":"\"Accept\" button: runs accept.run","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P006-179","page":"P006","file":"src/clubhouse/screens/calendar/Calendar.tsx","element":"Button","label":"New event","description":"\"New event\" button: runs setEditor","role":"both","viewport":"all","actions":[],"verdict":{"status":"works","board":"Coach - Calendar.html (coach, desktop)","control":"New event (N)"},"code":"CH-6301","via":"button, onClick"},
   {"id":"CTL-P006-180","page":"P006","file":"src/clubhouse/screens/calendar/CalendarPhone.tsx","element":"Button","label":"New event","description":"\"New event\" button: runs onNew","role":"both","viewport":"phone","actions":[],"verdict":{"status":"works","board":"Coach - Calendar - Mobile.html (coach, phone)","control":"New event (+)"},"code":"CH-6301","via":"button, onClick"},
-  {"id":"CTL-P006-181","page":"P006","file":"src/clubhouse/screens/calendar/inspector.tsx","element":"Button","label":"New event","description":"\"New event\" button: runs ctx.onNew","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
+  {"id":"CTL-P006-181","page":"P006","file":"src/clubhouse/screens/calendar/inspector.tsx","element":"Button","label":"New event","description":"\"New event\" button: runs ctx.onNew","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
+  {"id":"CTL-P006-182","page":"P006","file":"src/clubhouse/screens/calendar/hours/PracticeHours.tsx","element":"Button","label":"Invite players","description":"\"Invite players\" link: goes to Roster (/golf/dashboard/roster?invite=1)","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-6380","via":"button, href"}
  ],
  "tombstones": []
 }

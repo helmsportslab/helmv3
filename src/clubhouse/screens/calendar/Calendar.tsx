@@ -225,11 +225,11 @@ function useHeldMoves(timezone: string, events: ChCalEvent[], today: string, onS
             if (res.code === 'gone') return fail(`${base.title} was cancelled or deleted`, 'It was changed by someone else while you were moving it.', 'CH-6022');
             if (res.code === 'forbidden') return fail('Only coaches can move team events', 'Nothing was changed.', 'CH-6021');
             const reason = (res.message && friendlyReason(res.message)) || null;
-            if (scope === 'thisAndFuture') return fail('Couldn’t move the series', 'Nothing was changed. Try again in a moment.', 'CH-6019', new Error(res.message || 'Series move was not saved'));
-            if (kind === 'resize') return fail(`Couldn’t change the length of ${base.title}`, reason || 'It’s back as it was. Try again in a moment.', 'CH-6020', new Error(res.message || 'Resize was not saved'));
-            return fail(`Couldn’t move ${base.title}`, reason || 'It’s back where it was. Try again in a moment.', 'CH-6015', new Error(res.message || 'Move was not saved'));
+            if (scope === 'thisAndFuture') return fail('Couldn’t move the series', 'Nothing was changed. Try again.', 'CH-6019', new Error(res.message || 'Series move was not saved'));
+            if (kind === 'resize') return fail(`Couldn’t change the length of ${base.title}`, reason || 'It’s back as it was. Try again.', 'CH-6020', new Error(res.message || 'Resize was not saved'));
+            return fail(`Couldn’t move ${base.title}`, reason || 'It’s back where it was. Try again.', 'CH-6015', new Error(res.message || 'Move was not saved'));
           })
-          .catch((err) => fail(`Couldn’t move ${base.title}`, 'It’s back where it was. Try again in a moment.', 'CH-6015', err));
+          .catch((err) => fail(`Couldn’t move ${base.title}`, 'It’s back where it was. Try again.', 'CH-6015', err));
       };
       const write = () => {
         if (held.current !== entry) return;

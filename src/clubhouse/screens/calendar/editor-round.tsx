@@ -276,7 +276,7 @@ export function RoundEditor({
           <div className="ch-ed__col">
             {refFailed ? (
               <div className="ch-tfx-note ch-tfx-note--warning" data-ch-code="CH-6240" role="note">
-                <span>Couldn’t load the tournament for this round. You can still change its time.</span>
+                <span>The tournament for this round didn’t load. You can still change its time.</span>
               </div>
             ) : (
               <div className="ch-red__banner" role="note" aria-labelledby="ch-red-banner-1">

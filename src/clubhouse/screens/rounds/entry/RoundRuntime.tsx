@@ -216,7 +216,7 @@ export function RoundRuntime({
         chReport(ran.thrown ?? new Error(out.reason || 'save as practice failed'), { surface: 'rounds.entry', action: 'rounds.saveAsPractice', severity: 'high' });
         practicing.current = false;
         setRunning(null);
-        setFailed({ kind: 'practice', error: out.reason ?? 'Your round is still saved. Try again in a moment.' });
+        setFailed({ kind: 'practice', error: out.reason ?? 'Your round is still saved. Try again.' });
       }
       return out.failed ? { success: false, error: out.reason, data: { inline: true } } : { success: true, data: { pending: true } };
     },
@@ -244,7 +244,7 @@ export function RoundRuntime({
       failToast('discard-round', { course, reason, run: () => void discardRun.current('closed') });
     } else {
       practicing.current = false;
-      setFailed({ kind: 'practice', error: reasonText(reason) ?? 'Your round is still saved. Try again in a moment.' });
+      setFailed({ kind: 'practice', error: reasonText(reason) ?? 'Your round is still saved. Try again.' });
     }
     setRunning(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `failToast` and `course` follow the render; the effect runs when an attempt or the engine's error changes

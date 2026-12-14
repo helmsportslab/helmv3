@@ -12,7 +12,7 @@ import { basisWords, clearFilters, HOLES_ADJ, hasRange, per18, type ChHoles, isF
 import { Avatar } from '../../ui/Avatar';
 import { Button, IconButton } from '../../ui/Button';
 import { EmptyState } from '../../ui/States';
-import { InlineNotice } from '../../ui/Notices';
+import { InlineNotice, FAILURE_COPY } from '../../ui/Notices';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
@@ -458,7 +458,7 @@ export function StatsPlayer({
           </div>
         )}
         {data.roundsError && (
-          <InlineNotice code="CH-5201" title="Rounds didn’t load." body="Posted rounds are safe. Every figure that reads them would be incomplete, so they’re hidden. Try again." onRetry={() => router.refresh()} />
+          <InlineNotice code="CH-5201" title="Rounds didn’t load." body={FAILURE_COPY.page} onRetry={() => router.refresh()} />
         )}
 
         {/* Row 70: what changed, in words, before the tabs' figures; the same on every tab. */}
@@ -784,7 +784,7 @@ function FocusAreaSheet({ open, onClose, playerId, coachId, first }: { open: boo
     {
       done: `Focus area proposed to ${first}. It starts when ${first} accepts.`,
       failed: `Couldn’t add the focus area for ${first}`,
-      hint: 'Your text is still here. Try again in a moment.',
+      hint: 'Your text is still here. Try again.',
       code: 'CH-5001',
     },
   );

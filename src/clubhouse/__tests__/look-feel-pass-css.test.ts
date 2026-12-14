@@ -254,7 +254,7 @@ const RAW_LONGHAND: Record<string, number> = {
   'styles/command.css': 2,
   'styles/controls.css': 17,
   'styles/hero-tones.css': 2,
-  'styles/home.css': 45,
+  'styles/home.css': 44,
   'styles/hub.css': 36,
   'styles/messages.css': 10,
   'styles/onboard.css': 22,

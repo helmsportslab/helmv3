@@ -63,7 +63,7 @@ describe('loadSetupQualifiers (server)', () => {
       return { success: true, data: { nextRoundNumber: 2, availableRounds: [2, 3] } };
     });
     const list = await loadSetupQualifiers();
-    expect(list?.[0]).toMatchObject({ id: 'a', nextRound: null, blocked: 'We couldn’t check this qualifier. Try again in a moment.' });
+    expect(list?.[0]).toMatchObject({ id: 'a', nextRound: null, blocked: 'We couldn’t check this qualifier. Try again.' });
     expect(list?.[1]).toMatchObject({ id: 'b', nextRound: 2, blocked: null });
     expect(mocks.log).toHaveBeenCalledWith('rounds.new', 'qualifiers.next', expect.any(Error));
   });

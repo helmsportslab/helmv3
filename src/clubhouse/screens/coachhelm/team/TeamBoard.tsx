@@ -1,5 +1,6 @@
 'use client';
 
+import { FAILURE_COPY } from '../../../ui/Notices';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { boardRoundsWords, courseReads, stationOrder, readsDrawn, STATIONS, type ChReadWorth, type ChStation, type ChTeamBoardData, type ChTeamPlayer } from '../../../data/coachhelm-team-shape';
 import { formatSigned } from '../../../lib/format';
@@ -357,7 +358,7 @@ export function TeamBoard({ data, courseTab = true, writes = LIVE_COACHHELM_WRIT
   );
   const failedHole = (
     <section className="card ch-htb-failed" role="alert" data-ch-team-card="hole">
-      <Notice title="The team’s reads didn’t load" body="Nothing here is wrong with your players’ rounds. Try again." onRetry={retry} />
+      <Notice title="The team’s reads didn’t load" body={FAILURE_COPY.page} onRetry={retry} />
       {/* #2859: with no record card to sit in, Re-check is the notice's quiet second step, never a card of its own. */}
       {recheck && <div className="recfoot">{recheck}</div>}
     </section>

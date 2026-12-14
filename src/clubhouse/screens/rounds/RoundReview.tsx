@@ -69,7 +69,7 @@ export function reviewBack(r: ChRoundReview): { label: string; href: string } {
 /** CH-11216: what the review's supporting reads (the tee, the coach's read of the player's name) left out, in words. */
 function missingDetails(r: ChRoundReview): string {
   const gone = [r.teeError ? 'tee’s yardage' : null, r.playerError ? 'player’s name' : null].filter(Boolean);
-  return `The ${gone.join(' and the ')} ${gone.length > 1 ? 'are' : 'is'} missing; the scores are right. Try again in a moment.`;
+  return `The ${gone.join(' and the ')} ${gone.length > 1 ? 'are' : 'is'} missing; the scores are right. Try again.`;
 }
 
 /** The hole a review opens on: the first one over par (the board's choice), else the first. */
@@ -115,7 +115,7 @@ function StrokesGained({ review: r, onRetry, retrying }: { review: ChRoundReview
         <InlineNotice
           code="CH-11217"
           title="Which Tour this is measured against didn’t load"
-          body="The strokes gained numbers are the round’s own; only the baseline’s name is missing. Try again in a moment."
+          body="The strokes gained numbers are the round’s own; only the baseline’s name is missing. Try again."
           onRetry={onRetry}
           retrying={retrying}
         />
@@ -300,7 +300,7 @@ function HoleCard({
       {!shotsError && <ShotTrail key={hole.n} hole={hole} />}
       <Swap swapKey={hole.n} kind="slide" dir={dir}>
         {shotsError ? (
-          <InlineNotice code="CH-11205" title="The shots for this round didn’t load" body="The scorecard is right; only the shot-by-shot detail is missing. Try again in a moment." onRetry={onRetry} retrying={retrying} />
+          <InlineNotice code="CH-11205" title="The shots for this round didn’t load" body="The scorecard is right; only the shot-by-shot detail is missing. Try again." onRetry={onRetry} retrying={retrying} />
         ) : hole.shots.length === 0 ? (
           <p className="ch-rv-none" data-ch-code="CH-11306">
             No shots were tracked on this hole. It was scored as a total.
@@ -362,7 +362,7 @@ function ChangeRoundType({ roundId, edit }: { roundId: string; edit: ChReviewTyp
         edit.options.qualifiers.find((q) => q.id === choice.qualifierId),
       ),
       failed: 'Couldn’t change the round type',
-      hint: 'The round and its scores are unchanged. Try again in a moment.',
+      hint: 'The round and its scores are unchanged. Try again.',
       code: 'CH-11020',
     }),
     (result, c) => (result.success ? c : { ...c, hint: roundTypeFailure(result.error, edit.viewer) ?? c.hint }),
@@ -817,7 +817,7 @@ export function RoundReview({
 
         {r.holesError ? (
           <div className="ch-zn ch-zn--note">
-            <InlineNotice code="CH-11204" title="The scorecard didn’t load" body="The round’s totals are right; the hole-by-hole card is missing. Try again in a moment." onRetry={refresh} retrying={refreshing} />
+            <InlineNotice code="CH-11204" title="The scorecard didn’t load" body="The round’s totals are right; the hole-by-hole card is missing. Try again." onRetry={refresh} retrying={refreshing} />
           </div>
         ) : r.holes.length === 0 ? (
           <div className="ch-zn ch-zn--note">

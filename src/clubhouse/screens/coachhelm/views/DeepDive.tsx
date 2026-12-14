@@ -136,7 +136,7 @@ function Trend({ i, theme, themesFailed, covered = false, voice = PLAYER_VOICE }
   const any = !!(i.movement || i.outcome || trend || strip.length > 0);
   return (
     <Section id={`${i.base.id}-trend`} title="How it has moved">
-      {themesFailed && <RefreshNotice code="CH-13283" title={w.trends.title} body="The rest of this read is below. The trend for the category is missing for now. Try again in a moment." covered={covered} />}
+      {themesFailed && <RefreshNotice code="CH-13283" title={w.trends.title} body="The rest of this read is below. The trend for the category is missing for now. Try again." covered={covered} />}
       {any ? (
         <ul className="ch-hd-tr">
           {i.movement && (
@@ -192,7 +192,7 @@ function Rounds({ i, failed, covered = false, voice = PLAYER_VOICE }: { i: ChDee
   return (
     <Section id={`${i.base.id}-rounds`} title="The rounds behind it" aside={aside}>
       {failed && total > 0 ? (
-        <RefreshNotice code="CH-13281" title="The rounds behind this read didn’t load" body="The read itself is above and is not affected. Try again in a moment." covered={covered} />
+        <RefreshNotice code="CH-13281" title="The rounds behind this read didn’t load" body="The read itself is above and is not affected. Try again." covered={covered} />
       ) : list.length > 0 ? (
         <ol className="ch-hd-rounds">
           {list.map((r) => (
@@ -414,7 +414,7 @@ function Plan({ i, failed, covered = false, voice = PLAYER_VOICE }: { i: ChDeepI
   return (
     <Section id={`${i.base.id}-plan`} title="Where this goes">
       {failed ? (
-        <RefreshNotice code="CH-13282" title={w.plans.title} body="Whether this read is part of one is missing for now. The read is not affected. Try again in a moment." covered={covered} />
+        <RefreshNotice code="CH-13282" title={w.plans.title} body="Whether this read is part of one is missing for now. The read is not affected. Try again." covered={covered} />
       ) : focus || goal ? (
         <ul className="ch-hd-plan">
           {focus && row('focus', Target, focus.fromThis ? 'Focus area made from this' : 'Focus area on the same stat', focus.title, focus.word, null, focus.live)}
@@ -724,9 +724,9 @@ export function DeepDive({ load, initialId = null, voice = PLAYER_VOICE, writes 
     return (
       <PlayerHelmFrame view="deep-dive" line={LINE} voice={voice}>
         {f ? (
-          <RefreshNotice code="CH-13280" title={`${f}’s insights didn’t load`} body="Nothing is lost. The insights are still saved; try again in a moment." />
+          <RefreshNotice code="CH-13280" title={`${f}’s insights didn’t load`} body="Nothing is lost. The insights are still saved; try again." />
         ) : (
-          <RefreshNotice code="CH-13280" title="Your insights didn’t load" body="Nothing is lost. Your insights are still saved; try again in a moment." />
+          <RefreshNotice code="CH-13280" title="Your insights didn’t load" body="Nothing is lost. Your insights are still saved; try again." />
         )}
       </PlayerHelmFrame>
     );

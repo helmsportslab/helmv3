@@ -367,7 +367,7 @@ describe('Calendar · a held move comes back (P-4)', () => {
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'This and following' }));
     await expire();
     await act(async () => {});
-    expect(code('CH-6019')!.textContent).toMatch(/Couldn’t move the series.*Nothing was changed\. Try again in a moment\./);
+    expect(code('CH-6019')!.textContent).toMatch(/Couldn’t move the series.*Nothing was changed\. Try again\./);
   });
 });
 
@@ -2964,7 +2964,7 @@ describe('P-5 tournaments from the calendar', () => {
       </ToastProvider>,
     );
     const dlg = await screen.findByRole('dialog', { name: 'Edit round' });
-    expect(dlg.querySelector('[data-ch-code="CH-6240"]')?.textContent).toBe('Couldn’t load the tournament for this round. You can still change its time.');
+    expect(dlg.querySelector('[data-ch-code="CH-6240"]')?.textContent).toBe('The tournament for this round didn’t load. You can still change its time.');
     expect(within(dlg).queryByRole('radiogroup', { name: 'Start' })).toBeNull();
   });
 

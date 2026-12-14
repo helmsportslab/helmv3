@@ -188,7 +188,7 @@ export function TrackRecord({ load }: { load: ChViewLoad<ChTrackRecord> }) {
   if (load.status === 'failed') {
     return (
       <TrackFrame>
-        <RefreshNotice code="CH-13966" title="The track record didn’t load" body="Nothing is lost. Your players’ reads are not affected; try again in a moment." />
+        <RefreshNotice code="CH-13966" title="The track record didn’t load" body="Nothing is lost. Your players’ reads are not affected; try again." />
       </TrackFrame>
     );
   }

@@ -382,7 +382,7 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
         }
       />
       <div className="ch-tour-pl-body">
-        {data.errors.reveal ? <InlineNotice code="CH-16293" title="Your spot didn’t load" body="Nothing has changed. Try again in a moment." /> : <Lineup ev={ev} />}
+        {data.errors.reveal ? <InlineNotice code="CH-16293" title="Your spot didn’t load" body="Nothing has changed. Try again." /> : <Lineup ev={ev} />}
         <Section id="ch-tour-pl-rounds" title="Your rounds" meta="Days, tee times and your own score">
           {e.rounds.length === 0 ? (
             <EmptyState compact kind="first-run" code="CH-16391" title="No rounds set yet" body="Your coach hasn’t added the days. They show here once they do." />
@@ -534,7 +534,7 @@ function Reflection({ ev, started, error }: { ev: ChTourPlayerEvent; started: bo
   return (
     <Section id="ch-tour-pl-reflect" title="Your reflection" meta="Your coach reads this in the event’s review">
       {error ? (
-        <InlineNotice code="CH-16292" title="Your reflection didn’t load" body="Nothing has changed. Try again in a moment." />
+        <InlineNotice code="CH-16292" title="Your reflection didn’t load" body="Nothing has changed. Try again." />
       ) : !started ? (
         <p className="ch-tour-pl-quiet">You can write a reflection once the first round has started.</p>
       ) : (
