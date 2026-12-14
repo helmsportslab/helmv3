@@ -4,6 +4,7 @@ import { WindowSwitch } from './WindowSwitch';
 import { Skeleton, SkelLine } from '../../ui/States';
 import '../../styles/stats.css';
 import '../../styles/stats-redesign.css';
+import { LedgerDeskSkeleton } from './ledger/LedgerSkeleton';
 
 /*
  * The desktop route loading for the bento, the layout /stats lands on (StatsTeam's and StatsPlayer's default `layout`). It is the
@@ -82,7 +83,7 @@ function BestsSkeleton() {
 }
 
 /** Team stats on a desk while it loads (CH-4401): the head, the switch, Scoring average across the top, the team's game and its players side by side, then Season bests. */
-export function StatsTeamBentoSkeleton({ filter = filterFor() }: { filter?: ChFilter }) {
+export function StatsTeamBentoSkeleton({ filter = filterFor(), ledger = false }: { filter?: ChFilter; /** clubhouse_team_stats_ledger on: the ledger's own shape, then Team putting and Season bests as the page keeps them. */ ledger?: boolean }) {
   return (
     <main className="ch-st ch-st--shs" aria-busy="true" aria-label="Loading stats" data-ch-code="CH-4401" data-canopy="">
       <div className="ch-st-desk">
@@ -105,6 +106,13 @@ export function StatsTeamBentoSkeleton({ filter = filterFor() }: { filter?: ChFi
         </header>
         <div className="ch-shs ch-shs--desk ch-shs--desk-team">
           <Controls filter={filter} />
+          {ledger ? (
+            <div className="ch-stl-keep">
+              <LedgerDeskSkeleton />
+              <Card title="Team putting" height={420} />
+              <BestsSkeleton />
+            </div>
+          ) : (
           <div className="ch-shs-desk">
             <div className="ch-shs-desk__sum">
               <h2 className="ch-shs-sech">Overview</h2>
@@ -116,6 +124,7 @@ export function StatsTeamBentoSkeleton({ filter = filterFor() }: { filter?: ChFi
               <BestsSkeleton />
             </div>
           </div>
+          )}
         </div>
       </div>
     </main>

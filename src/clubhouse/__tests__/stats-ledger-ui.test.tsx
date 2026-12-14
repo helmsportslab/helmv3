@@ -17,6 +17,8 @@ import type { ChTeamStats } from '../data/stats-team';
 import { formatFixed, formatSigned } from '../lib/format';
 import { PREVIEW_TEAM_LEDGER as LEDGER, PREVIEW_TEAM_STATS as TEAM } from '../preview/fixtures-stats';
 import { StatsTeam } from '../screens/stats/StatsTeam';
+import { ShsTeamSkeleton } from '../screens/stats/ShsSkeleton';
+import { StatsTeamBentoSkeleton } from '../screens/stats/StatsBentoSkeleton';
 import { asDesktop, asPhone, painted, resetAddress, tree } from '../screens/stats/__tests__/_shs-harness';
 
 const show = (data: ChTeamStats, ledger?: boolean) => render(tree(ledger === undefined ? <StatsTeam data={data} /> : <StatsTeam data={data} ledger={ledger} />));
@@ -164,4 +166,27 @@ describe('the ledger’s states (SCREENS.md)', () => {
     quiet.mockRestore();
   });
 
+});
+
+describe('loading: the ledger’s own shape, only with the flag on', () => {
+  it.each([
+    ['desk', () => <StatsTeamBentoSkeleton ledger />],
+    ['phone', () => <ShsTeamSkeleton ledger />],
+  ] as const)('%s: one busy page that says Loading, the ledger’s cards with titles, static bars', (kind, skel) => {
+    render(tree(skel()));
+    const main = document.querySelector('main')!;
+    expect(main.getAttribute('aria-busy')).toBe('true');
+    expect(main.getAttribute('aria-label')).toMatch(/^Loading /);
+    expect(document.querySelector(`[data-ch-ledger-skel="${kind}"]`)).not.toBeNull();
+    expect(text()).toContain('Team strokes gained a round');
+    expect(document.querySelectorAll('[data-ch-ledger-skel] .ch-skel').length).toBeGreaterThan(3);
+    // Nothing to press while it loads.
+    expect(document.querySelector('[data-ch-ledger-skel] a, [data-ch-ledger-skel] button')).toBeNull();
+  });
+
+  it('flag off: today’s skeletons, no ledger shape', () => {
+    render(tree(<StatsTeamBentoSkeleton />));
+    render(tree(<ShsTeamSkeleton />));
+    expect(document.querySelector('[data-ch-ledger-skel]')).toBeNull();
+  });
 });

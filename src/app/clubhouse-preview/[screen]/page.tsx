@@ -443,7 +443,7 @@ export default async function ClubhousePreview({
       path: '/golf/dashboard/stats',
       node:
         state === 'loading' ? (
-          <StatsSkeletonFor profile={false} />
+          <StatsSkeletonFor profile={false} ledger={ledgerParam === '1'} />
         ) : state === 'noteam' ? (
           <StatsNoTeam coach />
         ) : state === 'empty' ? (
