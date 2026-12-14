@@ -27,11 +27,11 @@ import { WELCOME_AT, welcomeCard, welcomeItem, welcomeLine1 } from '../screens/a
 
 describe('CH-15001 CH-15002 CH-15003 CH-15004 CH-15005 CH-15006 CH-15007 the six sign-in messages, verbatim from getErrorMessage', () => {
   it('maps each server text to the words the design shows', () => {
-    expect(getErrorMessage('Invalid login credentials')).toBe('Incorrect email or password. Please check your credentials and try again.');
-    expect(getErrorMessage('Email not confirmed')).toBe('Please verify your email address before signing in. Check your inbox for the confirmation link.');
-    expect(getErrorMessage('Too many requests')).toBe('Too many sign-in attempts. Please wait a moment and try again.');
-    expect(getErrorMessage('rate limit exceeded')).toBe('Too many sign-in attempts. Please wait a moment and try again.');
-    expect(getErrorMessage('NetworkError when attempting to fetch')).toBe('Unable to reach the server. Please check your internet connection and try again.');
+    expect(getErrorMessage('Invalid login credentials')).toBe('That email and password don’t match. Check them and try again.');
+    expect(getErrorMessage('Email not confirmed')).toBe('Confirm your email before signing in. The link is in your inbox.');
+    expect(getErrorMessage('Too many requests')).toBe('Too many tries. Wait a minute, then try again.');
+    expect(getErrorMessage('rate limit exceeded')).toBe('Too many tries. Wait a minute, then try again.');
+    expect(getErrorMessage('NetworkError when attempting to fetch')).toBe('Couldn’t reach GolfHelm. What you entered is kept. Try again.');
   });
 
   it('passes the server own words through: a lockout, and the attempts-remaining warning', () => {

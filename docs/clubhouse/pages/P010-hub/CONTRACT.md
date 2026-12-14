@@ -82,7 +82,6 @@ search or filter, so it has no filtered empty state.
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
 | 100401 | CH-10301 | `NO_EVENTS_NEED_A_REPLY` | No events in the next 7 days |
-| 100402 | CH-10302 | `NO_UPDATES` | No updates |
 | 100403 | CH-10303 | `NO_TASKS` | No tasks |
 | 100404 | CH-10304 | `NO_DOCUMENTS` | No documents |
 | 100405 | CH-10305 | `A_COACH_WITH_NOTHING_POSTED` | A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach) |

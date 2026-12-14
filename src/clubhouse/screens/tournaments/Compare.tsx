@@ -2,14 +2,14 @@
 
 import { ArrowLeftRight, Plus, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { haptic } from '../../lib/haptics';
 import { useChReducedMotion } from '../../lib/reduced-motion';
-import { tabListKeys } from '../../lib/tabs';
 import { useRefresh } from '../../lib/use-refresh';
 import { Button, IconButton } from '../../ui/Button';
-import { InlineNotice } from '../../ui/Notices';
+import { InlineNotice, FAILURE_COPY } from '../../ui/Notices';
 import { Modal } from '../../ui/Modal';
+import { Segmented } from '../../ui/Segmented';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
 import { useHScroll, useKeepInView } from '../../ui/use-hscroll';
 import { CompareBlocks, CompareGrid } from './compare/CompareGrid';
@@ -52,7 +52,7 @@ export function Compare({ data, search, load, phone: forced, embedded = false }:
     failed: () =>
       embedded ? (
         <div className="ch-tour-cmp" data-ch-tour-view="compare">
-          <EmptyState size="page" tone="danger" code="CH-16201" title="Tournaments didn’t load" body="Nothing is lost. Your events and scores are still saved; try again in a moment." />
+          <EmptyState size="page" tone="danger" code="CH-16201" title="Tournaments didn’t load" body="Nothing is lost. Your events and scores are still saved; try again." />
         </div>
       ) : (
         <TourFailed view="compare" phone={phone} id={TITLE_ID} eyebrow={data.team.label} title="Tournaments" className="ch-tour-cmp" />
@@ -125,7 +125,6 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
   const range = { from: data.seasons[0]?.start ?? axis.from, to: data.now.slice(0, 10) };
 
   const open = (side: 'a' | 'b', k: TourMetricKey) => {
-    haptic('press');
     const sc = side === 'a' ? A : B;
     const rs = side === 'a' ? roundsA : roundsB;
     const fig = (side === 'a' ? figA : figB)[k]!;
@@ -153,25 +152,21 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
     const d = base();
     commit({ A: d.a, B: d.b });
   };
-  const pickGroup = (id: string) => {
-    if (id !== group) haptic('select');
-    commit({ group: id });
-  };
-  const ids = GROUPS.map((g) => g.id);
-  const groupKeys = tabListKeys(ids, group, pickGroup, (id) => `ch-tour-cmp-tab-${id}`);
+  // The groups' Segmented ticks its own press.
+  const pickGroup = (id: string) => commit({ group: id });
   const groupRow = useRef<HTMLDivElement>(null);
   const groupEdges = useHScroll<HTMLDivElement>(groupRow);
   useKeepInView(groupRow, '[aria-selected="true"]', group, useChReducedMotion());
 
   const noRounds = data.rounds.length === 0;
   const body = data.errors.rounds ? (
-    <InlineNotice code="CH-16250" title="The rounds didn’t load" body="Nothing has changed. Try again." onRetry={refresh} retrying={refreshing} />
+    <InlineNotice code="CH-16250" title="The rounds didn’t load" body={FAILURE_COPY.page} onRetry={refresh} retrying={refreshing} />
   ) : noRounds ? (
-    <EmptyState size="page" code="CH-16351" title="No rounds to compare yet" body="Rounds from events, qualifiers and practice show here once they are in, and you can set any two samples side by side." />
+    <EmptyState size="page" next="page" code="CH-16351" title="No rounds to compare yet" body="Rounds from events, qualifiers and practice show here once they are in. Add an event to start comparing." />
   ) : (
     <>
-      {data.errors.field && <InlineNotice code="CH-16251" title="The field didn’t load" body="Versus field needs it, so it is left blank. The other figures are unaffected. Try again." onRetry={refresh} retrying={refreshing} />}
-      {data.errors.holes && <InlineNotice code="CH-16252" title="The hole figures didn’t load" body="Birdies, greens, fairways and putts are left blank. Scores and strokes gained are unaffected. Try again." onRetry={refresh} retrying={refreshing} />}
+      {data.errors.field && <InlineNotice code="CH-16251" title="The field didn’t load" body={`Versus field is blank until the field loads. ${FAILURE_COPY.shown}`} onRetry={refresh} retrying={refreshing} />}
+      {data.errors.holes && <InlineNotice code="CH-16252" title="The hole figures didn’t load" body={`Birdies, greens, fairways and putts are blank until they load. ${FAILURE_COPY.shown}`} onRetry={refresh} retrying={refreshing} />}
       {!phone && (
         <div className="ch-tour-cmp-presets" role="group" aria-label="Comparison presets">
           {presets.map((p) => (
@@ -193,7 +188,7 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
               </section>
             ))}
           </div>
-          <Button data-ctl="CTL-P016-002" variant="primary" leftIcon={SlidersHorizontal} onClick={() => (haptic('press'), setEditing(true))}>
+          <Button data-ctl="CTL-P016-002" variant="primary" leftIcon={SlidersHorizontal} onClick={() => setEditing(true)}>
             Edit comparison
           </Button>
         </>
@@ -218,16 +213,17 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
         </p>
       ) : (
       <>
-      {/* The well holds still; the row inside it scrolls and fades at the edge that hides a group, so a word is never cut
-          with no sign of more, and the chosen group is always whole (ui/use-hscroll.ts). */}
-      <div className="ch-tour-cmp-groups">
-        <div ref={groupEdges} className="ch-tour-cmp-groups__row ch-hscroll" role="tablist" aria-label="Metric group">
-          {GROUPS.map((g) => (
-            <button data-ctl="CTL-P016-005" key={g.id} type="button" role="tab" id={`ch-tour-cmp-tab-${g.id}`} aria-selected={group === g.id} aria-controls="ch-tour-cmp-panel" tabIndex={group === g.id ? 0 : -1} onClick={() => pickGroup(g.id)} onKeyDown={(e: KeyboardEvent<HTMLElement>) => groupKeys(e)}>
-              {g.label}
-            </button>
-          ))}
-        </div>
+      {/* The metric groups: the one toggle in its tab-list form (#2918). Six groups run past a phone's width, so the row
+          scrolls and fades at the edge that hides a group, and the chosen group is always whole (ui/use-hscroll.ts). */}
+      <div ref={groupEdges} className="ch-tour-cmp-groups ch-hscroll">
+        <Segmented
+          label="Metric group"
+          size="sm"
+          value={group}
+          onChange={pickGroup}
+          panel={() => 'ch-tour-cmp-panel'}
+          options={GROUPS.map((g) => ({ value: g.id, id: `ch-tour-cmp-tab-${g.id}`, label: g.label }))}
+        />
       </div>
       <div role="tabpanel" id="ch-tour-cmp-panel" aria-labelledby={`ch-tour-cmp-tab-${group}`}>
         {phone ? (
@@ -275,7 +271,7 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
         title="Edit comparison"
         description="A and B are set separately"
         footer={
-          <Button data-ctl="CTL-P016-007" variant="primary" onClick={() => (haptic('success'), setEditing(false))}>
+          <Button data-ctl="CTL-P016-007" variant="primary" onClick={() => setEditing(false)}>
             Show comparison
           </Button>
         }

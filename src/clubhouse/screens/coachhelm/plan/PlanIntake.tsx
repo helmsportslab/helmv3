@@ -2,7 +2,8 @@
 
 import { Button } from '../../../ui/Button';
 
-import { ClipboardList, FileText } from 'lucide-react';
+import { FileText } from 'lucide-react';
+import { CH_SECTION_ICON } from '../../../shell/nav';
 import { useState } from 'react';
 import type { AskBriefData } from '../../../data/coachhelm-chat-thread';
 import { Icon } from '../../../ui/Icon';
@@ -19,7 +20,7 @@ export function PlanIntake({ brief, onSend }: { brief: AskBriefData; onSend: (li
       <section className="art intake" aria-label={brief.title}>
         <header className="art-h">
           <span className="tile">
-            <Icon icon={ClipboardList} size={18} />
+            <Icon icon={CH_SECTION_ICON.practice} size={18} />
           </span>
           <div className="hd">
             <span className="t">{brief.title}</span>

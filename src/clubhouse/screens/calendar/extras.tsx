@@ -62,6 +62,7 @@ export function BusyDetail({ e, now, zoneLabel, onBack, onDeleted }: { e: ChCalE
       done: `Removed · ${e.title}`,
       failed: `Couldn’t remove ${e.title}`,
       code: 'CH-6005',
+      destructive: true,
     },
   );
   return (
@@ -123,7 +124,6 @@ export function BusyDetail({ e, now, zoneLabel, onBack, onDeleted }: { e: ChCalE
             </Button>
             <Button data-ctl="CTL-P006-093"
               variant="danger"
-              feel="warning"
               busy={remove.pending}
               onClick={() => void remove.run()}
             >
@@ -384,7 +384,7 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
   const detach = async (f: EventFile) => {
     // Same rule as every save (CH-1903): offline, nothing is sent and nothing changes.
     if (isOffline()) {
-      haptic('error');
+      haptic('warning');
       toast({ tone: 'error', title: `Couldn’t remove ${f.title}: you’re offline`, body: 'Reconnect, then try again. Nothing was changed.', code: 'CH-1903' });
       return;
     }
@@ -406,7 +406,7 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
           label: 'Undo',
           run: () => {
             if (isOffline()) {
-              haptic('error');
+              haptic('warning');
               toast({ tone: 'error', title: `Couldn’t put ${f.title} back: you’re offline`, body: 'Reconnect, then attach it again from Documents. Nothing was changed.', code: 'CH-1903' });
               return;
             }
@@ -423,7 +423,7 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
       setFiles(prev);
       chReport(err, { surface: 'calendar.files', action: 'calendar.detachFile' });
       haptic('error');
-      toast({ tone: 'error', title: `Couldn’t remove ${f.title}`, body: 'It’s still attached. Try again in a moment.', code: 'CH-6008' });
+      toast({ tone: 'error', title: `Couldn’t remove ${f.title}`, body: 'It’s still attached. Try again.', code: 'CH-6008' });
     }
   };
 

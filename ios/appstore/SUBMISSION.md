@@ -1,5 +1,9 @@
 # Helm Sports Labs — App Store submission package (v2.0, build 9)
 
+> **Build 11 (2026-12-13):** read `RELEASE_CANDIDATE_2.0-11.md` first. It
+> replaces §7 (privacy: location, and diagnostics are now linked), §8 (review
+> accounts and notes), §9 (age rating) and §10 (screenshots) below.
+
 > Build 9 (2026-08-26) supersedes build 8: iOS premium update — safe-area
 > fixes in round chrome (web layer, deploy before archive), portrait-only
 > lock, Dark/Tinted app icon variants, tab selection haptics. See
@@ -74,17 +78,16 @@ Subtitle alternatives (≤30 chars): `College golf team HQ` (20) · `Strokes gai
 > • Team calendar, travel itineraries, tasks, documents, and messaging
 > • Qualifiers and lineup competitions
 > • CoachHelm — a coaching intelligence layer that surfaces each player's biggest strengths and leaks, explains the cause behind them, and recommends focus areas
-> • A triage workspace that puts the day's signals in priority order
-> • Recruiting HQ — track prospects from first look to letter of intent, with per-recruit notes, schedules, and documents
+> • Recruiting — track prospects from first look to letter of intent, with per-recruit notes, schedules, and documents
 > • Run a men's and a women's program from one login and switch between them instantly
 >
 > **For players**
 > • Log rounds and shots fast
 > • Your own strokes-gained dashboard, trends, and round reviews with shot-by-shot visuals
-> • Development plans, focus areas, and qualifier standings
+> • Focus areas, goals, and qualifier standings
 > • Choose yards or meters
 >
-> **Designed for the way coaches actually work** — a calm, dense interface, full light and dark modes, and haptic feedback throughout.
+> **Designed for the way coaches actually work** — a calm, dense interface, full light and dark modes, and haptics on the moments that matter.
 >
 > Helm Sports Labs is a team product — you'll need an account from your program to sign in.
 
@@ -105,19 +108,18 @@ golf,college golf,strokes gained,golf stats,team,coach,roster,recruiting,putting
 ```
 A complete rebuild of the app you already use.
 
-• An entirely new interface — calmer, denser, and faster on every screen.
-• Full dark mode, with Light / Dark / System control in Settings.
-• CoachHelm rebuilt: a grounded command center that tells you what changed,
-  why it changed, and what to do next.
-• A coach triage workspace that puts each day's signals in priority order.
+• A new interface: calmer, denser, and faster on every screen.
+• A new launch: the Helm wheel turns and hands you straight to sign in.
+• A new app icon.
+• Full dark mode, with Light / Dark / System in Settings.
+• CoachHelm rebuilt: it tells you what changed, why it changed, and what to do next.
+• One section menu instead of tabs, so every part of the app is a tap away.
 • Round review rebuilt with shot-by-shot visuals.
-• Navigation consolidated into a simpler set of coach hubs and player tabs — far less hunting.
-• Stats reorganized into a single cockpit with team and player views.
-• Development plans and focus areas redesigned, with progress tracked over the
-  goal window rather than your all-time average.
-• Premium password reset and branded account emails.
-• Haptic feedback throughout, tuned per interaction.
-• Hundreds of fixes to performance, accessibility, and reliability.
+• Stats in one place, with team and player views.
+• Focus areas and goals tracked over the goal window, not your all-time average.
+• Haptics on the moments that matter: logging a shot, saving, choosing.
+• Branded password reset and account emails.
+• Hundreds of fixes to speed, accessibility, and reliability.
 ```
 
 ---
@@ -167,16 +169,43 @@ Notes:
 > fully populated demo team (roster, rounds, stats, calendar, recruiting).
 >
 > Notes:
-> • This is a team/B2B product. There are no consumer sign-ups and no purchases
->   of any kind inside the app; accounts are provisioned by each program. Per
+> • This is a team/B2B product. There are no sign-ups and no purchases of any
+>   kind inside the app; accounts are provisioned by each program. Per
 >   Guideline 3.1.1 the iOS app does not display membership, pricing, or
 >   marketing surfaces.
 > • Camera/Photo access is used only when a user chooses to attach a photo to a
->   message, their profile, or a document.
+>   message, their profile, or a document. The microphone is used only while
+>   recording a video for a team message. Location is read once, when a coach
+>   asks, to set the team's course.
 > • Notifications are used for team announcements, calendar changes, and
 >   messages. They are optional and requested only after an in-app explanation.
 > • To see the core value: after login, open **Stats** for a player
->   (strokes-gained dashboard), **Roster**, **Calendar**, and **Recruiting HQ**.
+>   (strokes-gained dashboard), **Roster**, **Calendar**, and **Recruiting**
+>   (all in the section menu).
+> • The demo team is shared by everyone who tries the product, so it is
+>   read-only: browsing works everywhere, and saving a change shows a short
+>   notice that the demo is read-only instead of saving. Real teams can edit.
+> • Account deletion: Settings › Account › Delete account. The shared demo
+>   login refuses deletion ("The demo account can't be deleted.") so the demo
+>   stays available. For any other account it deletes the account and its
+>   personal data at once, with no support request.
+
+Why the demo login (owner's choice, 13 Dec 2026): it is the populated team
+reviewers need. Its two limits, read-only and no deletion, are guards that
+keep the shared demo intact, and the notes above say so before review asks.
+
+**No sign-up in the app, ever (owner, 14 Dec 2026; App Review refused it
+before).** Accounts are made on the web only. In the app:
+
+- Sign in shows no "Create an account" and no "Have a team code?"; the pending
+  coach screen shows no "Sign up with your team code".
+- The proxy sends any app request for a sign-up, team-code join or
+  staff-invite join page to sign in (`src/lib/native/account-creation-routes.ts`),
+  so an invite link that universal links open in the app cannot reach sign-up.
+- The demo's read-only notice does not mention signing up.
+
+Before submitting, check on the TestFlight build: sign in shows only the
+fields, "Forgot password?", Privacy and Terms.
 
 **Contact:** Nick Rini — njrini99@gmail.com — **add a phone number** (App Review
 will use it if they need to reach you, and a missing number slows escalation).
@@ -185,9 +214,12 @@ will use it if they need to reach you, and a missing number slows escalation).
 
 ## 9. Age rating
 
-**4+.** Answer every category **None / No** (no violence, no mature/suggestive
-content, no gambling, no unrestricted web access — the web view is scoped to
-helmsportslabs.com). No Kids Category.
+Answer the content categories **None / No** (no violence, no mature/suggestive
+content, no gambling). Answer **Yes** to **Messaging and Chat** and to
+**User-Generated Content**: teams message each other and post in the app. Answer
+**No** to unrestricted web access: the web view is scoped to helmsportslabs.com and
+other links open in Safari View Controller. Take the rating the questionnaire
+gives (with messaging and UGC this is usually 13+, not 4+). No Kids Category.
 
 ---
 

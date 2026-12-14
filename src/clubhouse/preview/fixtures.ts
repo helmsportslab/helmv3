@@ -7,6 +7,7 @@ import type { GolfUserData } from '@/contexts/golf-user-context';
 import type { ChCoachHome, ChCoachQueue, ChHoleScore, ChTeamLegs } from '../data/home';
 import type { ChShellData } from '../data/shell';
 import { homeSubline } from '../screens/home/model';
+import type { MenuExtra } from '../shell/menu-data';
 
 export const PREVIEW_COACH: GolfUserData = {
   role: 'coach',
@@ -36,6 +37,53 @@ export const PREVIEW_SHELL: ChShellData = {
   // Maya is the head coach (the boards' "Head coach · Varsity"); a player's line ignores it.
   viewerIsHeadCoach: true,
 };
+
+/**
+ * The section menu's reads, as the prototype shows them (docs/clubhouse/section-menu/prototype): the preview's &menu=1
+ * turns the menu on with these. Times are relative to now so the countdown pill shows; the coach's practice starts in
+ * 50 minutes, the player's qualifier is on Friday.
+ */
+export function previewMenuExtra(role: 'coach' | 'player', now = Date.now()): MenuExtra {
+  const iso = (ms: number) => new Date(ms).toISOString();
+  if (role === 'coach')
+    return {
+      nextEvent: { id: 'p1', href: '/golf/dashboard/calendar', kind: 'Practice', title: 'Short-game block', startsAt: iso(now + 50 * 60e3), endsAt: iso(now + 140 * 60e3), place: 'Practice green' },
+      waits: [
+        { count: 1, text: 'join request', href: '/golf/dashboard/roster' },
+        { count: 3, text: 'not accepted', href: '/golf/dashboard/calendar' },
+        { count: 2, text: 'tasks overdue', href: '/golf/dashboard/team-hub' },
+        { count: 1, text: 'to acknowledge', href: '/golf/dashboard/team-hub' },
+      ],
+      unreadInsights: { count: 1, newestTitle: 'Insight about Eli' },
+      rosterSize: 8,
+      average: { value: 73.4, toPar: -2.7 },
+      tails: { practice: { kind: 'when', text: 'Today' }, rounds: { kind: 'dot' }, qualifiers: { kind: 'when', text: 'Fri' } },
+    };
+  const fri = new Date(now);
+  fri.setDate(fri.getDate() + ((5 - fri.getDay() + 7) % 7 || 7));
+  fri.setHours(8, 42, 0, 0);
+  return {
+    nextEvent: {
+      id: 'q1',
+      href: '/golf/dashboard/qualifiers',
+      kind: 'Qualifier',
+      title: 'Pinehurst No. 2',
+      startsAt: fri.toISOString(),
+      endsAt: iso(fri.getTime() + 5 * 3600e3),
+      teeTime: 'Fri \u00b7 8:42 AM tee time',
+      tripFirstLeg: 'Bus leaves 6:15 AM',
+      rsvp: 'accepted',
+    },
+    waits: [
+      { count: 2, text: 'to accept', href: '/golf/dashboard/calendar' },
+      { count: 1, text: 'to acknowledge', href: '/golf/dashboard/team-hub' },
+      { count: 2, text: 'tasks due', href: '/golf/dashboard/team-hub' },
+    ],
+    average: { value: 74.2, toPar: -2.8 },
+    hubNewestAuthor: 'Coach Maya',
+    tails: { practice: { kind: 'when', text: '3:30 PM' } },
+  };
+}
 
 /** A round on the course (P001-C1): the preview's &round=1. */
 export const PREVIEW_ROUND_IN_PROGRESS = { id: '6f1c2a8e-4b5d-4c3e-9f7a-1b2c3d4e5f60', course: 'Oakmont CC', hole: 7 };

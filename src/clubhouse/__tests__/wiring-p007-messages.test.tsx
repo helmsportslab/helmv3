@@ -260,10 +260,10 @@ describe('P007 wiring · the group’s creator removes a member (removeGolfGroup
     const dlg = within(code('CH-7504') as HTMLElement);
     hapticSpy.mockClear();
     await user.click(dlg.getByRole('button', { name: 'Remove' }));
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('success');
     await waitFor(() => expect(a.removeGolfGroupMember).toHaveBeenCalledWith('team', 'eli'));
     expect(await screen.findByText(/Removed Eli from Varsity team/)).toBeTruthy();
-    expect(hapticSpy).toHaveBeenCalledWith('success');
+    expect(hapticSpy).toHaveBeenCalledWith('warning');
     expect(live.convs.refetch).toHaveBeenCalled();
     // The members are read again, without the skeleton coming back over the list.
     await waitFor(() => expect(a.getGolfConversationParticipantIdentities.mock.calls.length).toBeGreaterThanOrEqual(2));

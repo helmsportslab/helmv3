@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { GraduationCap, Ellipsis, Plus, RotateCw, Trash2, TriangleAlert, Upload } from 'lucide-react';
+import { GraduationCap, Ellipsis, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
 import { classClashes, classNameOf, conflictsOf, dayToken, groupConflicts, inTerm, orderClasses, shortDay, syncStartFor, toChClass, type ChClass, type ChClassesPage, type ChClassInput, type ChImportRow } from '../../data/classes-shape';
 import { chTrail } from '../../lib/track';
 import { friendlyReason, normalise, useAction, type ServerResult } from '../../lib/use-action';
@@ -28,7 +28,8 @@ import { MenuSheet } from '../../ui/ContextMenu';
 import { useDeepLinkSheet } from '../../shell/use-deep-link-sheet';
 import { useHomeDayRollover } from '../home/use-day-rollover';
 import { Surface } from '../../ui/Surface';
-import { CrhStateBlock } from '../../ui/CrhStateBlock';
+import { EmptyState } from '../../ui/States';
+import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
 import { OverlapsCardCrh, TermCard, TodayCard } from './ClassesCrh';
 import { ListPresence } from '../../ui/ListPresence';
 
@@ -195,6 +196,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     failed: `Couldn’t remove ${label(c)}`,
     hint: 'It is still on your schedule and your calendar. Try again.',
     code: 'CH-12003',
+    destructive: true,
   }));
 
   // ── Delete all classes (CH-12005, CH-12006) ────────────────────────────────
@@ -225,6 +227,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       failed: "Couldn’t delete your classes",
       hint: 'Nothing was deleted. Try again.',
       code: 'CH-12005',
+      destructive: true,
     }),
     (result, c) => {
       const data = (result.success ? undefined : result.data) as ChRemoveAllData | undefined;
@@ -422,7 +425,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
                 Classes
               </LargeTitle>
               <LargeTitleContext>
-                  {term.label} · {shortDay(term.start)} – {shortDay(term.end)}
+                  {/* The range holds together, so a long line breaks at the dot, never at the dash (iPhone pass, 12 Dec 2026). */}
+                  {term.label} · <span style={{ whiteSpace: 'nowrap' }}>{shortDay(term.start)} – {shortDay(term.end)}</span>
                 </LargeTitleContext>
             </>
           ) : (
@@ -451,23 +455,28 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       </header>
 
       {data.classes.error ? (
-        <Surface variant="card" level={2} padded={false} title="Your classes">
-          <CrhStateBlock kind="failed" code="CH-12201" title="Classes didn’t load" body="Try again. Nothing you added is lost.">
-            <Button data-ctl="CTL-P012-025" leftIcon={RotateCw} onClick={() => router.refresh()}>
-              Try again
-            </Button>
-          </CrhStateBlock>
+        <Surface variant="card" level={2} title="Your classes">
+          <InlineNotice code="CH-12201" title="Classes didn’t load" body={FAILURE_COPY.page} onRetry={() => router.refresh()} />
         </Surface>
       ) : nothing ? (
         <Surface variant="card" level={2} padded={false} title="Your classes">
-          <CrhStateBlock code="CH-12301" icon={GraduationCap} title="No classes yet" body="Add your schedule so practice and travel are planned around it. Your coach sees when you’re in class. Your teammates don’t.">
-            <Button data-ctl="CTL-P012-026" variant="primary" leftIcon={Upload} onClick={startImport}>
-              Import schedule
-            </Button>
-            <Button data-ctl="CTL-P012-027" leftIcon={Plus} onClick={startAdd}>
-              Add a class
-            </Button>
-          </CrhStateBlock>
+          <EmptyState
+            kind="first-run"
+            code="CH-12301"
+            icon={GraduationCap}
+            title="No classes yet"
+            body="Add your schedule so practice and travel are planned around it. Your coach sees when you’re in class. Your teammates don’t."
+            action={
+              <Button data-ctl="CTL-P012-026" variant="primary" leftIcon={Upload} onClick={startImport}>
+                Import schedule
+              </Button>
+            }
+            secondaryAction={
+              <Button data-ctl="CTL-P012-027" leftIcon={Plus} onClick={startAdd}>
+                Add a class
+              </Button>
+            }
+          />
         </Surface>
       ) : (
         <>

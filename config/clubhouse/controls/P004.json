@@ -28,7 +28,6 @@
   {"id":"CTL-P004-024","page":"P004","file":"src/clubhouse/screens/stats/StatsTeamIslands.tsx","element":"Link","label":null,"labelTemplate":"{name}, {toLowerCase} {formatSigned}: open game detail","description":"\"{name}, {toLowerCase} {formatSigned}: open game detail\" link: opens a page chosen at run time (legDetailHref)","role":"coach","viewport":"all","actions":[],"verdict":null,"via":"link, href"},
   {"id":"CTL-P004-025","page":"P004","file":"src/clubhouse/screens/stats/StatsTeamPhone.tsx","element":"button","label":null,"labelTemplate":"{label}, {no data|formatSigned}","description":"\"{label}, {no data|formatSigned}\" tab: runs onLeg","role":"coach","viewport":"phone","actions":[],"verdict":null,"via":"button, onClick, role=tab"},
   {"id":"CTL-P004-026","page":"P004","file":"src/clubhouse/screens/stats/StatsTeamPhone.tsx","element":"Link","label":null,"labelTemplate":"{name} {rounds} {pluralWord} {|{formatFixed}} {Early read|{formatSigned} SG{ est.|}}","description":"\"{name} {rounds} {pluralWord} {|{formatFixed}} {Early read|{formatSigned} SG{ est.|}}\" link: opens a page chosen at run time (teamPlayerHref)","role":"coach","viewport":"phone","actions":[],"verdict":null,"via":"link, href"},
-  {"id":"CTL-P004-027","page":"P004","file":"src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx","element":"Button","label":"Try again","description":"\"Try again\" button: runs setBusy","role":"coach","viewport":"phone","actions":[],"verdict":null,"code":"CH-4201","via":"button, onClick"},
   {"id":"CTL-P004-028","page":"P004","file":"src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx","element":"HowStatsCountLink","label":"How stats are counted","description":"Opens the sheet that explains which rounds count and how each figure is worked out (team phone, figures card)","role":"coach","viewport":"phone","actions":[],"verdict":null,"via":"link"},
   {"id":"CTL-P004-029","page":"P004","file":"src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx","element":"button","label":null,"labelTemplate":"{label}: {formatSigned} a round","description":"\"{label}: {formatSigned} a round\" button: runs setPin","role":"coach","viewport":"phone","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P004-030","page":"P004","file":"src/clubhouse/screens/stats/SummaryCard.tsx","element":"section","label":null,"labelTemplate":"{title} {{meta}|} {children}","description":"\"{title} {{meta}|} {children}\" button: runs onClick","role":"coach","viewport":"all","actions":[],"verdict":null,"via":"onClick"},
@@ -36,5 +35,7 @@
   {"id":"CTL-P004-032","page":"P004","file":"src/clubhouse/screens/stats/SummaryCard.tsx","element":"button","label":null,"labelTemplate":"Open {toLowerCase} details","description":"\"Open {toLowerCase} details\" button: runs open","role":"coach","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P004-033","page":"P004","file":"src/clubhouse/screens/stats/TeamRank.tsx","element":"Link","label":"Open player","description":"\"Open player\" link: opens a page chosen at run time (href)","role":"coach","viewport":"all","actions":[],"verdict":null,"via":"link, href"}
  ],
- "tombstones": []
+ "tombstones": [
+  {"id":"CTL-P004-027","file":"src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx","label":"Try again","removedAt":"2026-12-12"}
+ ]
 }

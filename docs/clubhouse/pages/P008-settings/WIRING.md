@@ -110,9 +110,10 @@ push on this device, sign out, copy and Report a problem check nothing first.
 | ACT-P008-SET-ANIMATIONS | Preferences › Animations | `updatePreferences` | `useAppearancePreferences` | this device's storage | motion 81608 |
 | ACT-P008-SET-HAPTICS | Preferences › Haptics (app) | `setHapticsEnabled` | `haptics-pref` | this device's storage | tick 81707 |
 | ACT-P008-SET-CLOCK | Preferences › Time format (12-hour, 24-hour; the phone's picker row) | `setClock` (`useDevicePrefs` → `ChClockProvider`) | cookie `ch_clock` (read by `clockHint` for the first frame) and `localStorage` `ch_clock` (other tabs); no server write | this device | every Clubhouse time redraws at once 80780 |
+| ACT-P008-SET-ONE-KEY | Preferences › One-key shortcuts (desk only, where the command layer runs) | `setOneKey` (`useDevicePrefs`) | `shell/command/one-key.ts` (shared with the Keyboard shortcuts sheet’s switch); no server write | `localStorage` `ch_one_key_shortcuts` (this device) | off: G, `/`, `?` and page letters do nothing; Cmd or Ctrl shortcuts keep working (#2874) |
 | ACT-P008-REPORT-PROBLEM | Help and legal › Report a problem | `report` | Sentry feedback, else mail | none | falls back to email 81001 |
 | ACT-P008-SIGN-OUT | Session › Sign out | `writes.signOut` | `writes.signOut` (push teardown, active team, session) | Supabase Auth | fails 80624 |
-| ACT-P008-DELETE-ACCOUNT | Session › Delete account | `del.run` (`settings.deleteAccount`) | `DELETE /api/account/delete`, then `cleanupAfterDelete` | the account and its rows | confirm 81101 · lands 80903 · fails 80623 · Retry 81402 |
+| ACT-P008-DELETE-ACCOUNT | Session › Delete account | `del.run` (`settings.deleteAccount`) | `DELETE /api/account/delete` (one atomic `auth.admin.deleteUser`; the shared demo accounts get 403 "The demo account can't be deleted."), then `cleanupAfterDelete` | the account and its rows (team rows it created stay, creator set to NULL: migration 20261213140000) | confirm 81101 · lands 80903 · fails 80623 · Retry 81402 |
 | ACT-P008-RETRY-READ | A notice's Try again | `onRetry` (`router.refresh`) | none | none | reads the page again 81401 |
 
 ### On the phone
@@ -196,7 +197,7 @@ anything new.
 | regenerateJoinCode, createTeamJoinRequest, cancelJoinRequest, getPlayerJoinRequests | golf/actions/teams.ts | Existing | invite code and join requests |
 | getTeamCoachHelmAccess, getOrCreateTeamCoachHelmSettings, updateTeamCoachHelmSettings | golf/actions/insights.ts | Existing | the team-wide CoachHelm switch (head coach) |
 | clearActiveTeam | golf/actions/team-switcher.ts | Existing | after sign out and delete |
-| DELETE /api/account/delete | app/api/account/delete/route.ts | Existing | delete the signed-in user's account |
+| DELETE /api/account/delete | app/api/account/delete/route.ts | Existing | delete the signed-in user's account in one atomic auth delete; refuses the shared demo accounts (403) |
 | Direct client writes | screens/settings/writes.ts | Existing | golf_coaches, golf_players, golf_team_settings, golf_teams, organizations, golf_team_members, golf_coachhelm_settings, golf_coach_philosophy, avatars, Supabase Auth |
 
 ## Data resources

@@ -58,9 +58,17 @@ describe('the spot pattern line (W-TEAM-6)', () => {
     expect(router.refresh).toHaveBeenCalledOnce();
   });
 
+  it('a failed players read is one card: the notice holds Re-check, with no second card (#2859)', () => {
+    render(ui({ data: { ...PREVIEW_TEAM_BOARD, record: undefined, players: { list: [], error: true } } as ChTeamBoardData }));
+    const failed = document.querySelector('.ch-htb-failed')!;
+    expect(failed.textContent).toContain('The team’s reads didn’t load');
+    expect(failed.querySelector('.recfoot')).not.toBeNull();
+    expect(document.querySelector('.ch-htb-orphan-rck')).toBeNull();
+  });
+
   it('a failed read says it did not load, never that there is no pattern', () => {
     spot({ patternsStatus: 'failed' });
-    expect(screen.getByText('Couldn’t load this part.')).toBeTruthy();
+    expect(screen.getByText('This part didn’t load')).toBeTruthy();
     expect(screen.queryByText(NONE)).toBeNull();
   });
 
@@ -124,7 +132,7 @@ describe('a part off or failed (W-TEAM-15)', () => {
     const onRetry = vi.fn();
     render(ui({ data: { ...PREVIEW_TEAM_BOARD, brief: { status: 'failed' } } as ChTeamBoardData, onRetry }));
     const card = document.querySelector('[data-ch-team-card="work"]') as HTMLElement;
-    expect(card.textContent).toContain('Couldn’t load this part');
+    expect(card.textContent).toContain('This part didn’t load');
     card.querySelector('button')?.click();
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
@@ -174,7 +182,7 @@ describe('the board’s counts and windows say only what they are (one number, o
       render(ui({ initialStation: 'course', data: { ...PREVIEW_TEAM_BOARD, course: { ...PREVIEW_TEAM_BOARD.course, against } } }));
       await against;
     });
-    expect(await screen.findByText('Couldn’t load this part')).toBeTruthy();
+    expect(await screen.findByText('This part didn’t load')).toBeTruthy();
   });
 });
 
@@ -214,6 +222,15 @@ describe('why the hole’s figures sit below zero (Q1, owner 12 Nov 2026)', () =
     expect(said('pga')).toEqual({ foot: expect.stringContaining('Measured against PGA Tour pros, so below zero is normal for nearly everyone else. Players stand where they lose most.'), times: 1 });
     expect(said('lpga').foot).toContain('Measured against LPGA Tour pros');
     expect(said(undefined).foot).toContain('Measured against Tour pros');
+  });
+
+  // #2860: the desk opened on the hole card with its h1 hidden (1 × 1 px), so the only visible name was the 14 px top-bar label.
+  it('the desk draws a visible page head: the CoachHelm title and the team scope as its meta line', () => {
+    render(ui());
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(h1.textContent).toBe('CoachHelm');
+    expect(h1.classList.contains('ch-sr-only')).toBe(false);
+    expect(h1.closest('header')?.textContent).toContain(PREVIEW_TEAM_BOARD.team.name);
   });
 
   // F-0024 (audit, 13 Nov 2026): the desk's hint said "Tap a spot" to a mouse. One verb that is right for a mouse, a trackpad and an

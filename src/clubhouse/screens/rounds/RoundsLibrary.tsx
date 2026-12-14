@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { ArrowRight, ChevronRight, Flag, Plus, ScrollText, Trash2, TriangleAlert } from 'lucide-react';
 import { countsTowardAverage, type ChLibraryRound, type ChRoundsLibrary, type ChUnfinishedRound } from '../../data/rounds-shape';
 import { formatFixed } from '../../lib/format';
-import { haptic } from '../../lib/haptics';
 import { normalise, useAction } from '../../lib/use-action';
 import { useChSessionState } from '../../lib/session-state';
 import { useLastGood } from '../../lib/use-last-good';
@@ -174,12 +173,10 @@ export function RoundsLibrary({
     failed: `Couldn’t discard the round at ${r.course}`,
     hint: 'It is still saved. Try again, or continue it instead.',
     code: 'CH-11001',
+    destructive: true,
   }));
-  // CH-11701: the warning comes before the question.
-  const askDiscard = (r: ChUnfinishedRound) => {
-    haptic('warning');
-    setAsking(r);
-  };
+  // CH-11701: the question opens silent; the confirmed discard plays the warning as it lands (Article XX).
+  const askDiscard = (r: ChUnfinishedRound) => setAsking(r);
   const confirmDiscard = async () => {
     const r = asking;
     if (!r) return;
@@ -292,7 +289,7 @@ export function RoundsLibrary({
               />
             </SectionBoundary>
             {data.rounds.error ? (
-              <InlineNotice code="CH-11201" title="Your rounds didn’t load" body="Nothing is lost. Your posted rounds are still saved; try again in a moment." onRetry={refresh} retrying={refreshing} />
+              <InlineNotice code="CH-11201" title="Your rounds didn’t load" body="Nothing is lost. Your posted rounds are still saved; try again." onRetry={refresh} retrying={refreshing} />
             ) : (
               <SectionBoundary surface="rounds.season" label="Season scoring" code="CH-11203">
                 <SeasonCard season={data.season} phone={phone} seenKey={seenKey} rollDelay={rollDelay} />
@@ -329,7 +326,7 @@ export function RoundsLibrary({
                           </Tooltip>
                         )}
                         {href && (
-                          <Link data-ctl="CTL-P011-053" prefetch={false} href={href} className="ch-rd-more__go" onClick={() => haptic('press')}>
+                          <Link data-ctl="CTL-P011-053" prefetch={false} href={href} className="ch-rd-more__go">
                             {r.readyToSubmit ? 'Post' : 'Continue'}
                           </Link>
                         )}
@@ -344,8 +341,8 @@ export function RoundsLibrary({
                     }
                     // NA-2 (owner pick, 3 Dec 2026): on the phone an unfinished round swipes left to Discard instead of
                     // carrying a trash key beside Continue. The swipe never deletes: a full swipe or a tap on the red
-                    // action asks the same "Discard this round?" (SwipeRow gives the warning tick as it asks, so the
-                    // question opens without a second one). A posted round never swipes. The same Discard is in the hold
+                    // action asks the same "Discard this round?" (the release and the question are silent; the confirmed
+                    // discard plays the warning as it lands, haptics v2). A posted round never swipes. The same Discard is in the hold
                     // menu (NA-1), and VoiceOver and a keyboard reach it through the row's Actions button (shown when
                     // focused), because a swipe is never the only way.
                     return (
@@ -453,7 +450,7 @@ export function RoundsLibrary({
             <Button data-ctl="CTL-P011-056" variant="ghost" onClick={() => setAsking(null)}>
               Keep it
             </Button>
-            {/* The warning came with the question (D-70): the yes is silent, and the result answers. */}
+            {/* The warning plays as the destructive write lands (useAction destructive): the yes is silent, the failure answers. */}
             <Button data-ctl="CTL-P011-057" variant="danger" busy={discard.pending} feel={null} onClick={() => void confirmDiscard()}>
               {discard.pending ? 'Discarding…' : 'Discard round'}
             </Button>

@@ -12,6 +12,17 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  * `golf_rounds.ai_recap`).
  */
 
+// The person these requests are about has allowed CoachHelm to send to Anthropic (App Store 5.1.2(i)). The gate itself
+// is tested in compose-consent.test.ts and in the "without the player's consent" cases of round-recap.test.ts and
+// round-review-narrative.test.ts.
+const consent = vi.hoisted(() => ({ player: true, asked: [] as string[] }));
+vi.mock('@/lib/coachhelm/ai-consent-admin', () => ({
+  composeSubjectConsented: async () => consent.player,
+  playerHasAiConsent: async (playerId: string) => {
+    consent.asked.push(playerId);
+    return consent.player;
+  },
+}));
 vi.mock('@/lib/auth/verify-player-access', () => ({
   verifyPlayerAccess: vi.fn(async () => ({ allowed: true, reason: 'self' })),
 }));
@@ -427,5 +438,49 @@ describe('round-review-narrative.ts', () => {
     expect(result.cached).toBe(false);
     expect(result.narrative).toBeTruthy();
     expect(reviewsTable.get('round-1')?.ai_narrative).toBe(result.narrative);
+  });
+});
+
+// App Store 5.1.2(i): the model sees the player's round, so the player decides, whoever opened it.
+describe("round-review-narrative.ts — without the player's consent", () => {
+  beforeEach(() => {
+    mockRound = { ...baseRound };
+    mockPlayerFirstName = 'Caden';
+    mockTeamId = 'team-1';
+    mockPrimaryCoachId = 'coach-1';
+    reviewsTable.clear();
+    adminGolfReviewsUpdateCalls.length = 0;
+    lockRows.clear();
+    lockClaimCallCount = 0;
+    lockClaimError = null;
+    adminRpcMock.mockClear();
+    generateTextMock.mockReset();
+    consent.asked.length = 0;
+  });
+
+  it('no grant: the template paragraph, no model call, no lock, nothing stored', async () => {
+    seedReview();
+    consent.player = false;
+    try {
+      const result = await getRoundReviewNarrative('round-1');
+      expect(generateTextMock).not.toHaveBeenCalled();
+      expect(lockClaimCallCount).toBe(0);
+      expect(adminGolfReviewsUpdateCalls).toHaveLength(0);
+      expect(reviewsTable.get('round-1')?.ai_narrative ?? null).toBeNull();
+      expect(result.cached).toBe(false);
+      expect(result.narrative).toMatch(/Caden/);
+      expect(consent.asked).toEqual(['player-1']);
+    } finally {
+      consent.player = true;
+    }
+  });
+
+  it('a grant: the model writes the paragraph and it is stored', async () => {
+    seedReview();
+    const goodText = 'Caden shot 74 at Pinehurst No. 2. Fairways held at 71.4%. Consistency next time.';
+    generateTextMock.mockResolvedValueOnce({ text: goodText, usage: { inputTokens: 20, outputTokens: 20 } });
+    const result = await getRoundReviewNarrative('round-1');
+    expect(generateTextMock).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ narrative: goodText, cached: false });
   });
 });

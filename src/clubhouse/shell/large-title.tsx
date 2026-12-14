@@ -26,7 +26,8 @@ export const CH_LARGE_TITLES = ['.ch-large-title'] as const;
 
 const SELECTOR = CH_LARGE_TITLES.join(', ');
 /** Never a large title: a visually hidden heading, or one inside a pushed screen or a dialog (they have their own bar). */
-const EXCLUDED = '.ch-sr-only, .ch-pscreen, dialog, .ch-topbar';
+// `[data-ch-phone-head='bar']`: a head the page hides on a phone, where the bar names it (Team Hub, docs/clubhouse/team-hub).
+const EXCLUDED = ".ch-sr-only, .ch-pscreen, dialog, .ch-topbar, [data-ch-phone-head='bar']";
 
 /** The page's large title inside `root`, or null when the page has none (its bar keeps its title). */
 export function findLargeTitle(root: ParentNode): HTMLElement | null {
@@ -69,10 +70,10 @@ export function barTitleOnScroll(y: number): number {
   return Math.min(1, Math.max(0, (y - from) / (to - from)));
 }
 
-/** The bar's pushed title, which a page's large title hides at rest (never the section switcher it may hold). */
+/** The bar's pushed title, which a page's large title hides at rest (never a section's own name, which a start bar keeps). */
 function barTitleOf(bar: HTMLElement): HTMLElement | null {
   for (const el of Array.from(bar.querySelectorAll<HTMLElement>('.ch-topbar__pslot > .ch-pbar__title, .ch-topbar__pstand .ch-pbar__title'))) {
-    if (!el.querySelector('.ch-sw')) return el;
+    if (!el.classList.contains('is-start')) return el;
   }
   return null;
 }

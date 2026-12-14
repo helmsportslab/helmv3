@@ -17,6 +17,7 @@ import { GateFrame, useGateView } from './GateFrame';
 import { GateChecking, GateInput, GateKey, PasswordInput, PasswordRules } from './gate-fields';
 import { gateWrites, type GateWrites } from './gate-writes';
 import { roleLabel, roleLine, staffProblem, wrongAccount, type StaffProblem } from './staff-state';
+import { AUTH_FAILURE_COPY } from '../../ui/auth-copy';
 
 type Stage = 'checking' | 'accept' | 'create' | 'joined';
 
@@ -198,12 +199,12 @@ function Accept({ preview, program, email, token, writes, returnTo, focusOnMount
     inFlight.current = true;
     setBusy(true);
     setFailure(null);
-    haptic('press');
+    // No press: the answer (joined, or refused) is this moment's one haptic.
     try {
       const result = await writes.redeemStaff(token);
       if (!result.success) {
         haptic(wrongAccount(result.error) ? 'warning' : 'error');
-        setFailure(result.error ?? 'Could not join the team. Please try again.');
+        setFailure(result.error ?? AUTH_FAILURE_COPY.join);
         inFlight.current = false;
         setBusy(false);
         return;
@@ -296,7 +297,7 @@ function Create({ preview, program, token, writes, returnTo, focusOnMount, probl
     inFlight.current = true;
     setBusy(true);
     setProblem(null);
-    haptic('press');
+    // No press: the answer (joined, or refused) is this moment's one haptic.
     try {
       const signup = await writes.signUpStaff(token, email.trim(), password, name.trim());
       if (!signup.success) {
@@ -310,7 +311,7 @@ function Create({ preview, program, token, writes, returnTo, focusOnMount, probl
       if (!redeemed.success) {
         // The account exists and this browser is signed in as it: carry on at the one-button accept, with the reason.
         haptic('error');
-        onSignedUp(email.trim(), redeemed.error ?? 'Could not join the team. Please try again.');
+        onSignedUp(email.trim(), redeemed.error ?? AUTH_FAILURE_COPY.join);
         return;
       }
       onJoined();

@@ -21,6 +21,7 @@ import { useQueryParam } from './use-query-param';
 import { fullPrefetchAllowed } from '../../lib/prefetch-guard';
 import { useWelcomeStage } from './WelcomeStage';
 import { HelmMark } from '../../ui/HelmMark';
+import { EMPTY_COPY } from '../../ui/Notices';
 
 const CATEGORY_ICON: Record<NotificationCategoryId, LucideIcon> = {
   messages: MessageSquare,
@@ -212,7 +213,7 @@ export function Welcome({ data, navigate }: { data: ChWelcome; /** The preview a
             ) : news.first ? (
               <NewsEmpty icon={Sparkles} code="CH-15302" title="Your team’s updates will show up here" body="Messages, posted rounds and RSVPs land here each time you sign in." custom={custom} />
             ) : (
-              <NewsEmpty icon={CircleCheck} code="CH-15301" title="You’re all caught up" body="Nothing new since your last visit." custom={custom} />
+              <NewsEmpty icon={CircleCheck} code="CH-15301" title={EMPTY_COPY.feedEmpty} body="Messages, posted rounds and RSVPs since your last visit show up here." custom={custom} />
             )}
           </div>
           <div className="ch-au-wl-cta">

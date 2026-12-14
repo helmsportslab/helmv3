@@ -14,8 +14,8 @@ const key = (k: string, extra: Partial<ChKeyInput> = {}): ChKeyInput => ({
   ...extra,
 });
 // A browser: Cmd or Ctrl and a digit are its own (tabs). `app` is the iOS app, where they are free (decision 13).
-const free = { typing: false, overlay: false, digits: false };
-const app = { ...free, digits: true };
+const free = { typing: false, overlay: false, digits: false, letters: true };
+const app = { ...free, digits: true, letters: true };
 
 describe('the G sequence', () => {
   it('arms on G and goes on the next letter inside the window', () => {
@@ -63,10 +63,24 @@ describe('the G sequence', () => {
 describe('suppression', () => {
   it('ignores bare shortcuts typed in a field or a dialog, and ends a pending G', () => {
     for (const k of ['g', '/', '?', 'r']) {
-      expect(interpretKey(key(k), { typing: true, overlay: false, digits: false }, null, 1).outcome.kind).toBe('none');
-      expect(interpretKey(key(k), { typing: false, overlay: true, digits: false }, null, 1).outcome.kind).toBe('none');
+      expect(interpretKey(key(k), { typing: true, overlay: false, digits: false, letters: true }, null, 1).outcome.kind).toBe('none');
+      expect(interpretKey(key(k), { typing: false, overlay: true, digits: false, letters: true }, null, 1).outcome.kind).toBe('none');
     }
-    expect(interpretKey(key('r'), { typing: true, overlay: false, digits: false }, 500, 600).armedAt).toBeNull();
+    expect(interpretKey(key('r'), { typing: true, overlay: false, digits: false, letters: true }, 500, 600).armedAt).toBeNull();
+  });
+
+  it('#2874 with one-key shortcuts off, G, /, ? and a pending G do nothing, while Cmd or Ctrl K, comma and digits still work', () => {
+    const off = { ...free, letters: false };
+    for (const k of ['g', 'G', '/', '?', 'r']) expect(interpretKey(key(k, { shiftKey: k === '?' || k === 'G' }), off, null, 1).outcome.kind).toBe('none');
+    // A G armed before the switch went off goes nowhere.
+    expect(interpretKey(key('r'), off, 500, 600)).toEqual({ outcome: { kind: 'none' }, armedAt: null });
+    expect(interpretKey(key('k', { metaKey: true }), off, null, 1).outcome.kind).toBe('palette');
+    expect(interpretKey(key('k', { ctrlKey: true }), off, null, 1).outcome.kind).toBe('palette');
+    expect(interpretKey(key(',', { metaKey: true }), off, null, 1).outcome.kind).toBe('settings');
+    expect(interpretKey(key('3', { metaKey: true }), { ...app, letters: false }, null, 1).outcome).toEqual({ kind: 'section', digit: 3 });
+    // On (the default), the same keys act.
+    expect(interpretKey(key('g'), free, null, 1).outcome.kind).toBe('arm');
+    expect(interpretKey(key('/'), free, null, 1).outcome.kind).toBe('search');
   });
 
   it('ignores a held modifier and mid-composition keys', () => {
@@ -89,16 +103,16 @@ describe('suppression', () => {
 
   it('B11 Cmd or Ctrl comma opens Settings, even from a field, but not over a dialog', () => {
     const key = (k: Partial<ChKeyInput>): ChKeyInput => ({ key: ',', metaKey: true, ctrlKey: false, altKey: false, shiftKey: false, repeat: false, isComposing: false, ...k });
-    expect(interpretKey(key({}), { typing: false, overlay: false, digits: false }, null, 0).outcome).toEqual({ kind: 'settings' });
-    expect(interpretKey(key({ metaKey: false, ctrlKey: true }), { typing: true, overlay: false, digits: false }, null, 0).outcome).toEqual({ kind: 'settings' });
-    expect(interpretKey(key({}), { typing: false, overlay: true, digits: false }, null, 0).outcome).toEqual({ kind: 'none' });
-    expect(interpretKey(key({ metaKey: false }), { typing: false, overlay: false, digits: false }, null, 0).outcome).toEqual({ kind: 'none' });
+    expect(interpretKey(key({}), { typing: false, overlay: false, digits: false, letters: true }, null, 0).outcome).toEqual({ kind: 'settings' });
+    expect(interpretKey(key({ metaKey: false, ctrlKey: true }), { typing: true, overlay: false, digits: false, letters: true }, null, 0).outcome).toEqual({ kind: 'settings' });
+    expect(interpretKey(key({}), { typing: false, overlay: true, digits: false, letters: true }, null, 0).outcome).toEqual({ kind: 'none' });
+    expect(interpretKey(key({ metaKey: false }), { typing: false, overlay: false, digits: false, letters: true }, null, 0).outcome).toEqual({ kind: 'none' });
   });
 
   it('Cmd or Ctrl K opens the palette even from a field, but not over another dialog', () => {
-    expect(interpretKey(key('k', { metaKey: true }), { typing: true, overlay: false, digits: false }, null, 1).outcome.kind).toBe('palette');
+    expect(interpretKey(key('k', { metaKey: true }), { typing: true, overlay: false, digits: false, letters: true }, null, 1).outcome.kind).toBe('palette');
     expect(interpretKey(key('K', { ctrlKey: true }), free, null, 1).outcome.kind).toBe('palette');
-    expect(interpretKey(key('k', { metaKey: true }), { typing: true, overlay: true, digits: false }, null, 1).outcome.kind).toBe('none');
+    expect(interpretKey(key('k', { metaKey: true }), { typing: true, overlay: true, digits: false, letters: true }, null, 1).outcome.kind).toBe('none');
     expect(interpretKey(key('k', { metaKey: true, shiftKey: true }), free, null, 1).outcome.kind).toBe('none');
   });
 

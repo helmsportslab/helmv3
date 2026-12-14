@@ -10,6 +10,7 @@ import { CH_PEEK_HOLD_MS } from '../lib/gesture-rules';
 import { chSafeAreaInsets } from '../lib/safe-area';
 import { CH_PHONE_QUERY } from '../lib/phone-query';
 import { haptic } from '../lib/haptics';
+import { hapticPrepare } from '../lib/haptic-prepare';
 import { holdIn, type HoldIn } from '../lib/hold-in';
 import { CH_DUR, CH_EASE, CH_EASE_SHEET, chSpring } from '../lib/motion';
 import { chMenuMotion } from '../lib/menu-motion';
@@ -257,6 +258,7 @@ export function PeekTarget({
           start.current = { x: e.clientX, y: e.clientY };
           const pointerId = e.pointerId;
           clear();
+          hapticPrepare('lift');
           timer.current = setTimeout(() => {
             timer.current = null;
             sink.current?.release();
@@ -264,8 +266,8 @@ export function PeekTarget({
             unscroll.current?.();
             unscroll.current = null;
             swallowClick.current = true;
-            // A threshold crossed is the light `press` (the haptic map), not a selection tick.
-            haptic('press');
+            // The hold lifts the card off the page: `lift` (the haptic map), prepared as the finger landed.
+            haptic('lift');
             const el = (wrap.current?.firstElementChild as HTMLElement | null) ?? null;
             const s = start.current;
             const l = liftRef.current;

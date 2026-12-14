@@ -29,6 +29,10 @@ import { HelmMark } from '../../ui/HelmMark';
  * The panel also holds the reset form and its check-your-email (CH-15920, owner
  * 2026-10-07, up for owner review): the course stays put and the panel's content
  * slides between the views (CH-15612), the lockup and the panel's chrome still.
+ *
+ * On the phone the sheet hugs what it holds and the course takes the rest of the screen, with GolfHelm's lockup in its
+ * lower left (P015 first run, 2026-12-13). In the app, the launch screen (an ivory screen with the Helm mark, held two
+ * seconds natively) fades straight to this.
  */
 export function SignIn({
   signIn,
@@ -51,6 +55,17 @@ export function SignIn({
   const stageGliders = useMemo<Glider[]>(() => [{ ref: stageRef }], []);
   const glide = useGlide(reduced, stageGliders);
   const { view, dir, moved, entry, openForgot, showSent, backToSignIn } = useAuthView(glide.capture);
+  // Light status-bar glyphs over the course in both themes (CapacitorProvider watches data-status-bar); what was there
+  // comes back when sign in unmounts, as the phone frame's edges do (lib/phone-edges.ts).
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    const was = html.dataset.statusBar;
+    html.dataset.statusBar = 'light';
+    return () => {
+      if (was === undefined) delete html.dataset.statusBar;
+      else html.dataset.statusBar = was;
+    };
+  }, []);
   // The address travels between the views, so it is typed once.
   const [carried, setCarried] = useState('');
   const [sentTo, setSentTo] = useState('');
@@ -62,31 +77,39 @@ export function SignIn({
   const opening = phase === 'opening';
   // P015-A1: the sun decides dusk, as it does for the sky behind.
   const hour = useSkyHour();
-  // At dusk and night the wordmark over the sky flips to ivory, as the welcome's type does.
+  // At dusk and night the course's type takes the dark-sky inks, as the welcome's does.
   const dark = hour !== null && isDarkSky(hour);
   // P015-A2: the sheet takes a few percent of the light outside.
   const tint = hour === null ? null : paperTint(hour);
 
   return (
-    <AuthFrame screen="signin" phase={phase}>
+    <AuthFrame screen="signin" phase={phase} hug>
       <a data-ctl="CTL-P015-026" className="ch-au-skip" href="#ch-au-form" data-ch-code="CH-15801">
         Skip to sign in
       </a>
       <div className="ch-au-photo" aria-hidden="true" data-ch-code="CH-15804" data-dark={dark ? '' : undefined}>
         <SceneMount camera="rest" />
         <div className="ch-au-veil" />
-        <div className="ch-au-mark">
-          <HelmMark size={28} />
-          <span>
-            Golf<b>Helm</b>
-          </span>
-        </div>
         <div className="ch-au-say">
           <h2>GolfHelm for college golf.</h2>
           <p>
             <i />
             Rounds, stats, travel and qualifiers in one place
           </p>
+        </div>
+      </div>
+      {/* Phone: a shade under the status bar so its light glyphs read over any sky, and the course's share of the screen
+          above the sheet, holding the lockup in its lower left (auth.css, first run). Decorative: the sheet names the app. */}
+      <div className="ch-au-scrim" aria-hidden="true" />
+      <div className="ch-au-art" aria-hidden="true">
+        <div className="ch-au-lockup">
+          <div className="ch-au-lockup__mark">
+            <HelmMark size={28} />
+            <span>
+              Golf<b>Helm</b>
+            </span>
+          </div>
+          <p className="ch-au-lockup__say">GolfHelm for college golf.</p>
         </div>
       </div>
       {/* Desk: the frame's green between the course and the form; it slides off with the panel (auth.css, the seam). */}
@@ -127,6 +150,7 @@ export function SignIn({
                 }}
                 focusOnMount={moved}
                 stageRef={stageRef}
+                remember={native}
               />
             ) : view === 'forgot' ? (
               <ResetForm
@@ -151,6 +175,13 @@ export function SignIn({
         </div>
         <div className="ch-au-bottom">
           <div className="ch-au-foot">
+            {/* A player or coach holding a team code starts there: quiet, under sign in. Web only: a team code makes an
+                account, and the app never creates one (owner, 2026-12-14; App Review refused it before). */}
+            {!native && (
+              <Link data-ctl="CTL-P015-093" data-ch-web-only="" href="/golf/join" className="ch-au-join" id="helm.auth.signin.joinCode" data-helm-id="helm.auth.signin.joinCode">
+                Have a team code?
+              </Link>
+            )}
             {!native && (
               <span data-ch-web-only="">
                 New here? <Link data-ctl="CTL-P015-028" href={signupHref}>Create an account</Link>

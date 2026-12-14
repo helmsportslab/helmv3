@@ -26,8 +26,10 @@ Route: <route>   Surface tag: `<screen>` (Sentry `surface=<screen>.<section>`)
   radius, depth)
 - [ ] Only Clubhouse tokens and classes are used, and `clubhouse:check` is clean
 - [ ] Numbers are tabular, with a true minus, `E` for even and `—` for no data
-- [ ] Red appears only for under par and the pin flag; gains are green and
-  losses amber
+- [ ] Red appears only for errors, destructive actions, the pin flag and a
+  penalty stake; gains are green and losses amber
+- [ ] A category colour (a strokes-gained leg) sits beside its name, on the
+  label, key and marks only, never on a card fill or edge
 - [ ] Copy is in sentence case, in the head-pro voice, and actions are a verb
   plus an object
 - [ ] Controls that point at an unbuilt screen are hidden via `rebuiltHref`,

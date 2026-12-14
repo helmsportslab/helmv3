@@ -167,7 +167,7 @@ CREATE TABLE IF NOT EXISTS "public"."baseball_announcements" (
     "urgency" "text" DEFAULT 'normal'::"text" NOT NULL,
     "is_pinned" boolean DEFAULT false,
     "published_at" timestamp with time zone DEFAULT "now"(),
-    "created_by_id" "uuid" NOT NULL,
+    "created_by_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "baseball_announcements_urgency_check" CHECK (("urgency" = ANY (ARRAY['low'::"text", 'normal'::"text", 'high'::"text", 'urgent'::"text"])))
@@ -330,7 +330,7 @@ CREATE TABLE IF NOT EXISTS "public"."baseball_box_score_uploads" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "team_id" "uuid" NOT NULL,
     "game_id" "uuid",
-    "coach_id" "uuid" NOT NULL,
+    "coach_id" "uuid",
     "filename" "text" NOT NULL,
     "upload_type" "text" DEFAULT 'manual'::"text" NOT NULL,
     "raw_content" "text",
@@ -362,7 +362,7 @@ ALTER TABLE "public"."baseball_camp_registrations" OWNER TO "postgres";
 
 CREATE TABLE IF NOT EXISTS "public"."baseball_camps" (
     "id" "uuid" DEFAULT "extensions"."uuid_generate_v4"() NOT NULL,
-    "coach_id" "uuid" NOT NULL,
+    "coach_id" "uuid",
     "organization_id" "uuid",
     "name" "text" NOT NULL,
     "description" "text",
@@ -600,7 +600,7 @@ CREATE TABLE IF NOT EXISTS "public"."baseball_conversations" (
     "team_id" "uuid",
     "is_team_chat" boolean DEFAULT false,
     "title" "text",
-    "created_by" "uuid" NOT NULL,
+    "created_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"()
 );
@@ -651,7 +651,7 @@ ALTER TABLE "public"."baseball_demo_sessions" OWNER TO "postgres";
 
 CREATE TABLE IF NOT EXISTS "public"."baseball_developmental_plans" (
     "id" "uuid" DEFAULT "extensions"."uuid_generate_v4"() NOT NULL,
-    "coach_id" "uuid" NOT NULL,
+    "coach_id" "uuid",
     "player_id" "uuid" NOT NULL,
     "team_id" "uuid",
     "title" "text" NOT NULL,
@@ -671,7 +671,7 @@ CREATE TABLE IF NOT EXISTS "public"."baseball_document_versions" (
     "document_id" "uuid" NOT NULL,
     "file_url" "text" NOT NULL,
     "version_number" integer DEFAULT 1 NOT NULL,
-    "uploaded_by" "uuid" NOT NULL,
+    "uploaded_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"(),
     "file_name" "text",
     "file_size" integer,
@@ -692,7 +692,7 @@ CREATE TABLE IF NOT EXISTS "public"."baseball_documents" (
     "file_size" integer,
     "category" "text" DEFAULT 'general'::"text",
     "is_player_visible" boolean DEFAULT true,
-    "uploaded_by" "uuid" NOT NULL,
+    "uploaded_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"(),
     "version_count" integer DEFAULT 1,
@@ -1303,7 +1303,7 @@ CREATE TABLE IF NOT EXISTS "public"."baseball_player_stats" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "player_id" "uuid" NOT NULL,
     "team_id" "uuid" NOT NULL,
-    "coach_id" "uuid" NOT NULL,
+    "coach_id" "uuid",
     "stat_type" "text" NOT NULL,
     "session_date" "date" NOT NULL,
     "session_name" "text",
@@ -1890,7 +1890,7 @@ ALTER TABLE "public"."baseball_stat_sources" OWNER TO "postgres";
 
 CREATE TABLE IF NOT EXISTS "public"."baseball_stat_uploads" (
     "id" "uuid" DEFAULT "extensions"."uuid_generate_v4"() NOT NULL,
-    "coach_id" "uuid" NOT NULL,
+    "coach_id" "uuid",
     "team_id" "uuid" NOT NULL,
     "filename" "text" NOT NULL,
     "file_url" "text",
@@ -1998,7 +1998,7 @@ CREATE TABLE IF NOT EXISTS "public"."baseball_task_templates" (
     "title" "text" NOT NULL,
     "description" "text",
     "category" "text" DEFAULT 'general'::"text",
-    "created_by_id" "uuid" NOT NULL,
+    "created_by_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"()
 );
 
@@ -2016,7 +2016,7 @@ CREATE TABLE IF NOT EXISTS "public"."baseball_tasks" (
     "reminder_at" timestamp with time zone,
     "is_recurring" boolean DEFAULT false,
     "recurrence_rule" "text",
-    "created_by_id" "uuid" NOT NULL,
+    "created_by_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"(),
     "reminder_sent" boolean DEFAULT false NOT NULL,
@@ -2083,7 +2083,7 @@ ALTER TABLE "public"."baseball_team_invitations" OWNER TO "postgres";
 CREATE TABLE IF NOT EXISTS "public"."baseball_team_lineups" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "team_id" "uuid" NOT NULL,
-    "created_by_coach_id" "uuid" NOT NULL,
+    "created_by_coach_id" "uuid",
     "name" "text" NOT NULL,
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"()
@@ -2190,7 +2190,7 @@ CREATE TABLE IF NOT EXISTS "public"."baseball_travel_itineraries" (
     "accommodation" "text",
     "transportation" "text",
     "notes" "text",
-    "created_by" "uuid" NOT NULL,
+    "created_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"()
 );

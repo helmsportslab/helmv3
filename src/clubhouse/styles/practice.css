@@ -2714,8 +2714,10 @@ main.ch-prc-planpage > .ch-backlink {
      cut at the screen's edge. */
   .ch-prc-week {
     display: flex;
-    margin: 0 calc(-1 * var(--ch-page-x-phone));
-    padding: 2px var(--ch-page-x-phone);
+    /* 8px above and below, taken back by the margin: a scroller clips at its padding box, and at 2px the tiles' shadows
+       ended on a hard line just under them. */
+    margin: calc(-1 * var(--ch-space-1_5)) calc(-1 * var(--ch-page-x-phone));
+    padding: var(--ch-space-2) var(--ch-page-x-phone);
     overflow-x: auto;
     scroll-padding-inline: var(--ch-page-x-phone);
     scroll-snap-type: x mandatory;
@@ -2990,6 +2992,12 @@ main.ch-prc-planpage > .ch-backlink {
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }
+  /* Today too: on the light page the selected fill is the linen a step below card paper, so today read as the one
+     recessed, disabled day of three (iPhone pass, 12 Dec 2026). The green date disc says which day it is. */
+  .ch-prc-tile.is-today {
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card);
+  }
 }
 
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
@@ -3017,7 +3025,8 @@ main.ch-prc-planpage > .ch-backlink {
   .ch-prt-frame,
   .ch-prc-dpane,
   .ch-prc-drills .ch-prc-list.is-drills,
-  .ch-prc-tile.is-off:not(.is-today) {
+  .ch-prc-tile.is-off,
+  .ch-prc-tile.is-today {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }

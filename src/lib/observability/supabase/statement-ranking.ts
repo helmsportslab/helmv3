@@ -89,3 +89,11 @@ export function selectStatementsToPage(
 export function slowStatementFingerprint(queryid: string): string {
   return `db:slow:${queryid}`;
 }
+
+/**
+ * The Sentry title of a slow-statement page (#2967). It names what it is, so the issue list and the error watch don't
+ * read a deliberate warning as a crash: "Slow statement: postgrest_query, 696 ms mean (queryid -48729…)".
+ */
+export function slowStatementTitle(queryClass: string | undefined, meanExecMs: number, queryid: string): string {
+  return `Slow statement: ${queryClass || 'unclassified'}, ${Math.round(meanExecMs)} ms mean (queryid ${queryid})`;
+}

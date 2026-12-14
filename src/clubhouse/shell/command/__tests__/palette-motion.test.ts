@@ -53,11 +53,11 @@ describe('the palette opens within 100ms, panel only', () => {
     expect(moving).toEqual([]);
   });
 
-  it('the palette asks for its own beat and names its panel for the motion gate, and draws no motion of its own', () => {
-    const src = readFileSync(join(process.cwd(), 'src/clubhouse/shell/command/Palette.tsx'), 'utf8');
+  it('the palette (the glass search) asks for its own beat and names its panel for the motion gate, and draws no motion of its own', () => {
+    const src = readFileSync(join(process.cwd(), 'src/clubhouse/shell/command/GlassSearch.tsx'), 'utf8');
     expect(src).toMatch(/pop="palette"/);
-    expect(src).toMatch(/panelClassName="ch-cmd-panel"/);
-    expect(src).toMatch(/className="ch-cmd-dialog"/);
+    expect(src).toMatch(/panelClassName="ch-cmd-panel /);
+    expect(src).toMatch(/className="ch-cmd-dialog /);
     expect(src).not.toMatch(/from 'motion\/react'/);
   });
 });
@@ -66,7 +66,7 @@ describe('desk hovers light at once and let go over about 150ms', () => {
   const FINE = '(hover: hover) and (pointer: fine)';
   const OUT = /^background-color calc\(var\(--ch-dur-press\) \* 1\.4\) var\(--ch-ease-out\)$/;
   const cases: Array<[file: string, base: string, hover: string]> = [
-    ['shell.css', '.ch-nav__team--switch', '.ch-nav__team--switch:hover'],
+    ['top-bar.css', 'button.ch-teamswitch', 'button.ch-teamswitch:hover'],
     ['roster.css', '.ch-rs-row', '.ch-rs-row:not(.ch-rs-row--head):hover'],
   ];
   it.each(cases)('%s %s', (file, base, hover) => {

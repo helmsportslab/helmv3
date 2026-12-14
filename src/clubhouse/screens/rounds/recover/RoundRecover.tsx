@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Flag, History, RotateCw, Trash2, TriangleAlert } from 'lucide-react';
-import { haptic } from '../../../lib/haptics';
 import { chReport } from '../../../lib/track';
 import { normalise, useAction } from '../../../lib/use-action';
 import { useChPhone } from '../../../lib/use-phone';
@@ -162,7 +161,7 @@ export function RoundRecover({ playerId, ports = LIVE_RECOVER_PORTS }: { playerI
   const retrySync = useAction(
     'rounds.recover.retry',
     syncAgain,
-    { done: 'Sync finished', failed: 'Couldn’t sync your rounds', hint: 'They are still saved on this device. Try again in a moment.', code: 'CH-11018' },
+    { done: 'Sync finished', failed: 'Couldn’t sync your rounds', hint: 'They are still saved on this device. Try again.', code: 'CH-11018' },
     (result, copy) => {
       if (!result.success) return { ...copy, hint: reasonText(result.error) ?? copy.hint };
       if (result.data?.declined) return { ...copy, done: 'A sync is already running' };
@@ -187,12 +186,10 @@ export function RoundRecover({ playerId, ports = LIVE_RECOVER_PORTS }: { playerI
     hint: 'It is still saved on this device. Try again.',
     code: 'CH-11019',
     offline: r.roundId ? undefined : () => false,
+    destructive: true,
   }));
-  // CH-11520: the warning comes before the question.
-  const askDiscard = (r: ChRecoverRound) => {
-    haptic('warning');
-    setAsking(r);
-  };
+  // CH-11520: the question opens silent; the confirmed discard plays the warning as it lands (Article XX).
+  const askDiscard = (r: ChRecoverRound) => setAsking(r);
 
   const busy = resumeRound.pending || retrySync.pending || discard.pending;
   const list = rounds ?? [];

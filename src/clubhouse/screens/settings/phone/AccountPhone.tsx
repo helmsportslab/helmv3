@@ -1,12 +1,15 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
+import { privacyWords } from '../privacy-words';
 import { initials } from '../../../lib/format';
 import { haptic } from '../../../lib/haptics';
 import { chTrail } from '../../../lib/track';
 import { emailProblem, passwordProblem, profileProblem, type ChProfileInput, type ChSettingsData, type ChSettingsWrites } from '../model';
 import { SAVE_COPY, useAvatarUpload, useDeleteAccount } from '../hooks';
 import { focusProblemField, ReadFailed, useSaveAction } from '../parts';
+import { useToast } from '../../../ui/Toast';
 import { ActionSheet, FormSheet, useSheetDraft } from './sheets';
 import { FieldRow, Group, NavRow, Problem } from './ui';
 
@@ -51,6 +54,7 @@ export function AccountPhone({
         <NavRow data-ctl="CTL-P008-054" label="Email" value={data.email ?? 'No email on file'} onClick={onEmail} />
         <NavRow data-ctl="CTL-P008-055" label="Password" disabled={!data.email} onClick={onPassword} />
       </Group>
+      <PrivacyGroup />
       <Group>
         <NavRow data-ctl="CTL-P008-056"
           label="Delete account"
@@ -95,6 +99,50 @@ export function AccountPhone({
           <FieldRow id="set-delete-type" kind="text" label="Type delete to confirm" autoCapitalize="none" value={typed} onChange={(e) => setTyped(e.target.value)} />
         </div>
       </FormSheet>
+    </>
+  );
+}
+
+/**
+ * Privacy on the phone: CoachHelm's permission to send to Anthropic (App Store 5.1.2(i)), the same choice as the
+ * desktop's Privacy card. Allowed: the row asks before withdrawing. Not allowed: the row opens the shell's consent
+ * sheet. Outside the shell's consent gate (a fixture with none) the group is not drawn.
+ */
+export function PrivacyGroup() {
+  const consent = useCoachHelmConsent();
+  const toast = useToast();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!consent) return null;
+  const allowed = consent.status === 'granted';
+  const words = privacyWords(consent.viewer);
+  const withdraw = async () => {
+    if (busy) return;
+    setBusy(true);
+    const ok = await consent.withdraw();
+    setBusy(false);
+    setAsking(false);
+    if (ok) {
+      haptic('success');
+      toast(words.withdrawn);
+    } else {
+      haptic('error');
+      toast({ title: 'That didn’t save', body: 'Nothing changed. Try again.', tone: 'error' });
+    }
+  };
+  return (
+    <>
+      <Group title="Privacy" note={allowed ? words.allowed : words.notAllowed}>
+        <NavRow data-ctl="CTL-P008-101" label="CoachHelm and Anthropic" value={allowed ? 'Allowed' : 'Not allowed'} onClick={() => (allowed ? setAsking(true) : consent.review())} />
+      </Group>
+      <ActionSheet
+        open={asking}
+        onClose={() => setAsking(false)}
+        busy={busy}
+        title="Withdraw permission?"
+        message={words.confirm}
+        actions={[{ label: 'Withdraw', onClick: () => void withdraw() }]}
+      />
     </>
   );
 }
@@ -291,7 +339,6 @@ export function PasswordSheet({ open, onClose, hasEmail, writes }: { open: boole
       onAction={() => {
         setTried(true);
         if (problem) {
-          haptic('warning');
           focusProblemField(problem);
           return;
         }

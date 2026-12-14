@@ -4,7 +4,7 @@ import { Button } from '../../../../ui/Button';
 
 import { Avatar } from '../../../../ui/Avatar';
 
-import { ClipboardList } from 'lucide-react';
+import { CH_SECTION_ICON } from '../../../../shell/nav';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { recordPracticePlanOpen } from '@/app/golf/actions/practice-plans';
@@ -81,7 +81,7 @@ export function PlayerPractice({ data, everyone, planId = null, scores = null, o
       <section className="art">
         <header className="art-h">
           <span className="tile">
-            <Icon icon={ClipboardList} size={18} />
+            <Icon icon={CH_SECTION_ICON.practice} size={18} />
           </span>
           <div className="hd">
             <span className="t">{data.title}</span>

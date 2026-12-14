@@ -9,7 +9,7 @@ import { InlineNotice } from '../../ui/Notices';
 import { Segmented } from '../../ui/Segmented';
 import { DECLINE_NOTE, distinctStaffTitle, pendingCoachName, staffInviteNote, staffRoleLabel, STAFF_ROLE_HELP, STAFF_ROLE_OPTIONS, type ChPendingCoach, type ChSettingsWrites } from './model';
 import { useCoachingStaff, useStaffInvite } from './hooks';
-import { Card, Row, useWarnOnOpen } from './parts';
+import { Card, Row } from './parts';
 import { ListPresence } from '../../ui/ListPresence';
 
 /**
@@ -24,7 +24,6 @@ export function StaffCards({ coachId, writes }: { coachId: string | null; writes
   const deciding = staff.approve.pending || staff.decline.pending;
   // Decline sits beside Approve, so it asks first (CH-8511); Approve does not.
   const [declining, setDeclining] = useState<ChPendingCoach | null>(null);
-  useWarnOnOpen(!!declining);
   return (
     <>
       {members && members.length > 0 && (

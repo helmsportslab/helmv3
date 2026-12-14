@@ -121,7 +121,8 @@ describe('the sign-in screen', () => {
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent('Enter your email and password to sign in.');
     expect(alert).toHaveAttribute('data-ch-code', 'CH-15101');
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    // Haptics v2 (on purpose): the form's own refusal is silent; the notice and the focused field say it (Article XX).
+    expect(hapticSpy).not.toHaveBeenCalled();
     expect(email()).toHaveAttribute('aria-invalid', 'true');
     expect(password()).not.toHaveAttribute('aria-invalid');
     expect(email()).toHaveFocus();
@@ -144,14 +145,14 @@ describe('the sign-in screen', () => {
     expect(submit()).toBeEnabled();
   });
 
-  it('CH-15001 CH-15802 CH-15701 CH-15704 a credentials rejection is about both fields, focuses the first, and buzzes an error', async () => {
+  it('CH-15001 CH-15802 CH-15701 CH-15704 a credentials rejection is about both fields, focuses Password, and buzzes an error', async () => {
     login.mockResolvedValue({ success: false, error: 'Invalid login credentials' });
     const user = userEvent.setup();
     render(<SignIn signIn={login} />);
     await fill(user);
     await user.click(submit());
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Incorrect email or password. Please check your credentials and try again.');
+    expect(alert).toHaveTextContent('That email and password don’t match. Check them and try again.');
     expect(alert).toHaveAttribute('data-ch-code', 'CH-15001');
     expect(alert).toHaveClass('ch-au-notice--danger');
     expect(email()).toHaveAttribute('aria-invalid', 'true');
@@ -159,9 +160,11 @@ describe('the sign-in screen', () => {
     // P015-A3: credentials name neither field, so neither is ringed; the flush notice says it.
     expect(document.querySelector('.ch-au-input[data-invalid]')).toBeNull();
     expect(email()).toHaveAttribute('aria-describedby', alert.id);
-    await waitFor(() => expect(email()).toHaveFocus());
-    expect(hapticSpy).toHaveBeenCalledWith('press');
-    expect(hapticSpy).toHaveBeenLastCalledWith('error');
+    // First run (owner, 2026-12-13): the address is usually right, so the cursor goes back to Password.
+    await waitFor(() => expect(password()).toHaveFocus());
+    // Haptics v2 (on purpose): no press on the tap; the answer is the moment's one haptic.
+    expect(hapticSpy).not.toHaveBeenCalledWith('press');
+    expect(hapticSpy.mock.calls).toEqual([['error']]);
     expect(login).toHaveBeenCalledWith('coach@example.com', 'hunter22', undefined);
     expect(router.push).not.toHaveBeenCalled();
   });
@@ -173,7 +176,7 @@ describe('the sign-in screen', () => {
     await fill(user);
     await user.click(submit());
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Incorrect email or password. Please check your credentials and try again.');
+    expect(alert).toHaveTextContent('That email and password don’t match. Check them and try again.');
     expect(alert).toHaveTextContent('2 attempts remaining before the account is locked for a while.');
     expect(alert).toHaveAttribute('data-ch-code', 'CH-15001');
     expect(email()).toHaveAttribute('aria-invalid', 'true');
@@ -192,9 +195,9 @@ describe('the sign-in screen', () => {
   });
 
   it.each([
-    ['CH-15002', 'Email not confirmed', 'Please verify your email address before signing in. Check your inbox for the confirmation link.', 'warning', 'warning'],
-    ['CH-15003', 'Too many requests', 'Too many sign-in attempts. Please wait a moment and try again.', 'warning', 'warning'],
-    ['CH-15004', 'fetch failed', 'Unable to reach the server. Please check your internet connection and try again.', 'danger', 'error'],
+    ['CH-15002', 'Email not confirmed', 'Confirm your email before signing in. The link is in your inbox.', 'warning', 'warning'],
+    ['CH-15003', 'Too many requests', 'Too many tries. Wait a minute, then try again.', 'warning', 'warning'],
+    ['CH-15004', 'fetch failed', 'Couldn’t reach GolfHelm. What you entered is kept. Try again.', 'danger', 'error'],
   ])('%s %s is worded, toned and felt as the design says (CH-15703 CH-15704)', async (code, server, words, tone, felt) => {
     login.mockResolvedValue({ success: false, error: server });
     const user = userEvent.setup();
@@ -347,7 +350,7 @@ describe('the sign-in screen', () => {
     await fill(user);
     await user.click(submit());
     // Info tone: it is announced politely (status), not as an alert, since nothing is wrong with the account.
-    const notice = (await screen.findByText('The app updated in the background. Please try signing in once more.')).closest('.ch-au-notice') as HTMLElement;
+    const notice = (await screen.findByText('The app just updated. Sign in once more.')).closest('.ch-au-notice') as HTMLElement;
     expect(notice).toHaveAttribute('role', 'status');
     expect(notice).toHaveAttribute('data-ch-code', 'CH-15005');
     expect(notice).toHaveClass('ch-au-notice--info');
@@ -362,7 +365,7 @@ describe('the sign-in screen', () => {
     await fill(user);
     await user.click(submit());
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('An unexpected error occurred. Please try again.');
+    expect(alert).toHaveTextContent('Couldn’t sign you in. Try again.');
     expect(alert).toHaveAttribute('data-ch-code', 'CH-15006');
     expect(logError).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ action: 'loginAction' }), 'high');
     expect(submit()).toBeEnabled();
@@ -371,7 +374,7 @@ describe('the sign-in screen', () => {
   it('CH-15904 shows the notice the URL names, for the middleware and the other auth pages', async () => {
     at('/golf/login?message=session_expired');
     render(<SignIn signIn={login} />);
-    const notice = await screen.findByText('Session expired. Please sign in again.');
+    const notice = await screen.findByText('Your session ended. Sign in again.');
     expect(notice.closest('[role="status"]')).toHaveAttribute('data-ch-code', 'CH-15904');
   });
 
@@ -745,8 +748,8 @@ describe('the welcome', () => {
   it('CH-15301 says nothing is new, with the time, when nothing is', () => {
     const { ui } = welcome(PREVIEW_WELCOME_CAUGHT_UP);
     render(ui);
-    expect(screen.getByText('You’re all caught up')).toBeInTheDocument();
-    expect(screen.getByText('Nothing new since your last visit.')).toBeInTheDocument();
+    expect(screen.getByText('Nothing new')).toBeInTheDocument();
+    expect(screen.getByText('Messages, posted rounds and RSVPs since your last visit show up here.')).toBeInTheDocument();
     expect(screen.getByText('Since you last signed in')).toBeInTheDocument();
     expect(screen.queryByRole('listitem')).toBeNull();
     expect(document.querySelector('[data-ch-code="CH-15301"]')).not.toBeNull();
@@ -768,7 +771,7 @@ describe('the welcome', () => {
     render(ui);
     expect(screen.getByText('Updates didn’t load')).toBeInTheDocument();
     expect(screen.getByText('They’ll be waiting in your notifications.')).toBeInTheDocument();
-    expect(screen.queryByText('You’re all caught up')).toBeNull();
+    expect(screen.queryByText('Nothing new')).toBeNull();
     expect(document.querySelector('[data-ch-code="CH-15201"]')).not.toBeNull();
     // Continue is there whatever the reads did.
     expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled();

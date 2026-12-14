@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useMemo, type MouseEvent } from 'react';
+import { Fragment, useLayoutEffect, useMemo, useRef, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Flag, UserPlus, Users } from 'lucide-react';
 import { countsTowardAverage } from '../../data/rounds-shape';
@@ -360,25 +360,28 @@ export function TeamRounds({
   const book = !data.rosterError && !data.rounds.error && !noRoster && !nothing;
   // The season's figures: under the title on the phone, beside it on desktop (design review, 10 Nov 2026: a strip as
   // wide as the page held four small figures in wide cells, under an empty band between two rules).
+  const figs = useFoldFigures(phone, !!book);
   const season = book && (
     <SectionBoundary surface="rounds.team.season" label="This season" code="CH-11203">
-      <FigureRow
-        label="The team this season"
-        code="CH-11319"
-        items={[
-          // Practice is listed and counted, and left out of the three figures beside it, as Stats leaves it out; the captions say so.
-          // A quarter of a phone holds one short caption a figure (the four share 358px on one line), so there the average alone says it.
-          { label: 'Rounds', value: s.rounds ? s.rounds : <NoData />, note: s.players ? note(`${plural(s.players, 'player')}${s.practice && !phone ? ` · ${s.practice} practice` : ''}`) : undefined },
-          { label: 'Average', value: s.avg == null ? <NoData /> : formatFixed(s.avg, 1), note: s.avg == null ? undefined : note(!s.practice ? '18 holes' : phone ? 'no practice' : '18 holes, no practice') },
-          { label: 'Under par', value: s.scored ? s.underPar : <NoData />, tone: s.underPar ? ('under' as const) : undefined, note: s.scored ? note(`of ${s.scored}`) : undefined },
-          // W30: the low round leaves practice out, as the average does, and says so where there is practice to leave out
-          // ("Low round 70, Cole −2" sat over a 68 practice round). The phone's quarter holds the name and score only; its
-          // average caption already reads "no practice".
-          { label: 'Low round', value: best ? best.score : <NoData />, note: best ? note(`${best.player.split(' ')[0]} · ${best.toPar == null ? shortDay(best.date) : formatToPar(best.toPar)}${s.practice && !phone ? ' · no practice' : ''}`) : undefined },
-          // Nick, 20 Nov 2026, on the phone's four figures: "Get rid of these words, the page is way too busy". The phone shows
-          // the label and the figure alone; desktop keeps its captions.
-        ].map((f) => (phone ? { ...f, note: undefined } : f))}
-      />
+      <div ref={figs} style={{ display: 'contents' }}>
+        <FigureRow
+          label="The team this season"
+          code="CH-11319"
+          items={[
+            // Practice is listed and counted, and left out of the three figures beside it, as Stats leaves it out; the captions say so.
+            // A quarter of a phone holds one short caption a figure (the four share 358px on one line), so there the average alone says it.
+            { label: 'Rounds', value: s.rounds ? s.rounds : <NoData />, note: s.players ? note(`${plural(s.players, 'player')}${s.practice && !phone ? ` · ${s.practice} practice` : ''}`) : undefined },
+            { label: 'Average', value: s.avg == null ? <NoData /> : formatFixed(s.avg, 1), note: s.avg == null ? undefined : note(!s.practice ? '18 holes' : phone ? 'no practice' : '18 holes, no practice') },
+            { label: 'Under par', value: s.scored ? s.underPar : <NoData />, tone: s.underPar ? ('under' as const) : undefined, note: s.scored ? note(`of ${s.scored}`) : undefined },
+            // W30: the low round leaves practice out, as the average does, and says so where there is practice to leave out
+            // ("Low round 70, Cole −2" sat over a 68 practice round). The phone's quarter holds the name and score only; its
+            // average caption already reads "no practice".
+            { label: 'Low round', value: best ? best.score : <NoData />, note: best ? note(`${best.player.split(' ')[0]} · ${best.toPar == null ? shortDay(best.date) : formatToPar(best.toPar)}${s.practice && !phone ? ' · no practice' : ''}`) : undefined },
+            // Nick, 20 Nov 2026, on the phone's four figures: "Get rid of these words, the page is way too busy". The phone shows
+            // the label and the figure alone; desktop keeps its captions.
+          ].map((f) => (phone ? { ...f, note: undefined } : f))}
+        />
+      </div>
     </SectionBoundary>
   );
 
@@ -409,9 +412,9 @@ export function TeamRounds({
       )}
 
       {data.rosterError ? (
-        <InlineNotice code="CH-11220" title="Your roster didn’t load" body="Nothing is lost. The team’s rounds are still saved; try again in a moment." onRetry={refresh} retrying={refreshing} />
+        <InlineNotice code="CH-11220" title="Your roster didn’t load" body="Nothing is lost. The team’s rounds are still saved; try again." onRetry={refresh} retrying={refreshing} />
       ) : data.rounds.error ? (
-        <InlineNotice code="CH-11221" title="The team’s rounds didn’t load" body="Nothing is lost. Posted rounds are still saved; try again in a moment." onRetry={refresh} retrying={refreshing} />
+        <InlineNotice code="CH-11221" title="The team’s rounds didn’t load" body="Nothing is lost. Posted rounds are still saved; try again." onRetry={refresh} retrying={refreshing} />
       ) : noRoster ? (
         <EmptyState
           size="page"
@@ -499,4 +502,39 @@ export function TeamRounds({
       )}
     </main>
   );
+}
+
+/**
+ * The phone's four season figures fold into two rows of two when their one-line labels and figures don't fit one row:
+ * at the largest Text Sizes "Under par" ran off the card and "Low round" off the screen (iPhone pass, 12 Dec 2026).
+ * Each check starts unfolded, so the answer follows the text size both ways; the narrow-phone rule (rounds.css) is the
+ * same two by two.
+ */
+function useFoldFigures(phone: boolean, shown: boolean) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const dl = box.current?.querySelector<HTMLElement>('.ch-fgr');
+    if (!dl || !phone || !shown) return;
+    const fit = () => {
+      dl.removeAttribute('data-fold');
+      if (dl.scrollWidth > dl.clientWidth + 1) dl.setAttribute('data-fold', '');
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    // The next frame, not inside the callback: a fold changes the row's height, and a change inside the callback is a
+    // resize the same notification cannot deliver (WebKit logs "ResizeObserver loop completed with undelivered
+    // notifications"). The frame after a fold finds it fits and changes nothing, so it settles.
+    let frame = 0;
+    const watch = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    });
+    watch.observe(dl);
+    return () => {
+      cancelAnimationFrame(frame);
+      watch.disconnect();
+      dl.removeAttribute('data-fold');
+    };
+  }, [phone, shown]);
+  return box;
 }

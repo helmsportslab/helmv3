@@ -14,8 +14,7 @@ export function PrintHead({ data }: { data: ChQDetailCore }) {
   const [printed, setPrinted] = useState('');
   useEffect(() => {
     const read = () => {
-      const t = document.querySelector('.ch-topbar__team')?.getAttribute('title');
-      setTeam(t && t !== 'GolfHelm' ? t : null);
+      setTeam(document.querySelector('.ch-topbar[data-team]')?.getAttribute('data-team') || null);
       const n = new Date();
       const two = (v: number) => String(v).padStart(2, '0');
       setPrinted(rangeLabel(`${n.getFullYear()}-${two(n.getMonth() + 1)}-${two(n.getDate())}`, null));

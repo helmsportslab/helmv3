@@ -440,7 +440,7 @@ describe('the composer', () => {
     expect(chat.calls.send).not.toHaveBeenCalled();
     await waitFor(() => expect(code('CH-1903')).not.toBeNull());
     expect(code('CH-1903')!.textContent).toMatch(/Couldn’t send: you’re offline.*Reconnect, then try again\. Nothing was sent\./);
-    expect(hapticSpy).toHaveBeenCalledWith('error');
+    expect(hapticSpy).toHaveBeenCalledWith('warning');
     expect(hapticSpy).not.toHaveBeenCalledWith('press');
     expect(box().value).toBe('Brief me');
   });

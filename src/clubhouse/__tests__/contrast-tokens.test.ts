@@ -250,24 +250,17 @@ const rule = (file: string, selector: string): string => {
 };
 const NIGHT_SURFACES = ['ch-bg-page', 'ch-workspace', 'ch-bg-surface', 'ch-ivory-25', 'ch-bg-elevated'];
 
-describe('F-0005: the zone number coin is deep green in both themes', () => {
-  it('ivory on every stop reads 4.5:1 and Lc 75', () => {
-    const bg = /background:\s*(linear-gradient\([^;]+\));/.exec(rule('ui.css', '.ch-zn__n'))![1]!;
-    for (const theme of ['light', 'dark'] as const) {
-      const on = ink('ch-on-fill-50', theme);
-      for (const s of stops(bg, theme)) {
-        expect(contrast(on, s), `${theme}`).toBeGreaterThanOrEqual(4.5);
-        expect(apcaLc(on, s), `${theme}`).toBeGreaterThanOrEqual(75);
-      }
-    }
+describe('F-0005: the zone number coin is gone (#2925)', () => {
+  it('no zone draws a numbered coin, so there is no ink-on-coin pair to hold', () => {
+    expect(css('ui.css')).not.toMatch(/\.ch-zn__n\b/);
   });
 });
 
 describe('F-0062: the big zone figure and quiet meta at night', () => {
-  it('the dark .ch-znbig gradient reads Lc 60 at both stops on its zone', () => {
-    const m = /:where\(html\[data-fw-theme='dark'\]\) \.ch-znbig:not\(\.is-gain, \.is-loss\) \{\s*background: (linear-gradient\([^;]+\));/.exec(css('ui.css'));
-    expect(m, 'a dark .ch-znbig rule').not.toBeNull();
-    for (const s of stops(m![1]!, 'dark')) expect(apcaLc(s, ink('ch-ivory-25', 'dark'))).toBeGreaterThanOrEqual(60);
+  it('the untoned .ch-znbig is solid primary ink, Lc 60 or more on its zone in both themes (#2917 replaced the gradient)', () => {
+    expect(rule('ui.css', '.ch-znbig')).toMatch(/color: var\(--ch-text-primary\)/);
+    expect(css('ui.css')).not.toMatch(/\.ch-znbig[^{]*\{[^}]*background-clip: text/);
+    for (const theme of ['light', 'dark'] as const) expect(Math.abs(apcaLc(ink('ch-text-primary', theme), ink('ch-ivory-25', theme))), theme).toBeGreaterThanOrEqual(60);
   });
 
   it('dark ink-500 reaches Lc 59 on the page and the surface', () => {
@@ -307,19 +300,19 @@ describe('F-0043: the tab labels at night', () => {
 });
 
 describe('F-0015: the tab count numeral at night', () => {
-  it('the idle and chosen counts reach Lc 75 on both stops of their wells', () => {
+  // #2919: the counts lost their pressed-in wells and sit on the page, so they are held to the page and the surface.
+  it('the idle count reaches Lc 75 on the page and the surface, and the chosen count reads the tab ink that does', () => {
     const stats = css('stats.css');
     const idle = /:where\(html\[data-fw-theme='dark'\]\) \.ch-tab-t__n \{([^}]*)\}/.exec(stats)![1]!;
-    const sel = /:where\(html\[data-fw-theme='dark'\]\) \.ch-tab-t\[aria-selected='true'\] \.ch-tab-t__n \{([^}]*)\}/.exec(stats)![1]!;
+    const sel = /\n\.ch-tab-t\[aria-selected='true'\] \.ch-tab-t__n \{([^}]*)\}/.exec(stats)![1]!;
     const color = (body: string) => /color: var\(--([\w-]+)\)/.exec(body)?.[1];
     expect(color(idle), 'the idle count names its ink').toBeTruthy();
-    expect(color(sel), 'the chosen count names its ink').toBeTruthy();
-    for (const s of stops(/background: (linear-gradient\([^;]+\));/.exec(idle)![1]!, 'dark')) expect(apcaLc(ink(color(idle)!, 'dark'), s)).toBeGreaterThanOrEqual(75);
-    for (const s of stops(/background: (linear-gradient\([^;]+\));/.exec(sel)![1]!, 'dark')) expect(apcaLc(ink(color(sel)!, 'dark'), s)).toBeGreaterThanOrEqual(75);
-  });
-
-  it('the phone count follows Text Size (no fixed px)', () => {
-    expect(css('stats.css')).not.toMatch(/\.ch-tab-t__n,[^{]*\{\s*font-size: 12px;/);
+    expect(color(sel)).toBe('ch-tab-ink-selected');
+    expect(idle).not.toMatch(/background/);
+    for (const bg of ['ch-bg-page', 'ch-bg-surface']) {
+      expect(apcaLc(ink(color(idle)!, 'dark'), ink(bg, 'dark')), `idle on ${bg}`).toBeGreaterThanOrEqual(75);
+      expect(apcaLc(ink('ch-tab-ink-selected', 'dark'), ink(bg, 'dark')), `chosen on ${bg}`).toBeGreaterThanOrEqual(75);
+    }
   });
 });
 

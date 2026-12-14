@@ -16,10 +16,12 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: claude-${{ github.event.issue.number || github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: false
-
+# Concurrency is set per job, not here. At workflow level every event for one
+# issue shared one queue, and GitHub keeps only one waiting run per queue: an
+# issue opened with eight labels sent `opened` plus eight `labeled` events, and
+# the labeled runs (which gate out) evicted the opened run. On 12 Dec 2026 a
+# batch of 77 issues gave 221 cancelled runs and no agent on most issues. A
+# job-level group applies only to a job whose `if` passed.
 jobs:
   claude:
     name: Claude guarded PR agent
@@ -48,6 +50,9 @@ jobs:
       id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    concurrency:
+      group: claude-${{ github.event.issue.number || github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: false
 
     steps:
       # Actions are pinned to a full commit SHA (mutable tags can be moved to
@@ -132,6 +137,9 @@ jobs:
       pull-requests: write
       issues: write
       id-token: write
+    concurrency:
+      group: claude-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 60
 

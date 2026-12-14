@@ -1,7 +1,7 @@
 'use client';
 
 import { usePushOnce } from '../../lib/nav-once';
-import { CalendarCheck, CalendarDays, Check, CopyPlus, Lock, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Ellipsis, Plus, Printer, Rss, Timer, TriangleAlert, Users, X } from 'lucide-react';
+import { CalendarCheck, CalendarDays, Check, CopyPlus, Lock, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Ellipsis, Plus, Printer, CalendarSync, Timer, TriangleAlert, Users, X } from 'lucide-react';
 import { AnimatePresence, m, useIsPresent } from 'motion/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type ComponentProps, type CSSProperties, type ReactNode, type RefObject } from 'react';
@@ -12,7 +12,7 @@ import { Avatar } from '../../ui/Avatar';
 import { Button, IconButton } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Menu } from '../../ui/Menu';
-import { InlineNotice, PageNotice } from '../../ui/Notices';
+import { EMPTY_COPY, InlineNotice, PageNotice } from '../../ui/Notices';
 import { EmptyState } from '../../ui/States';
 import { SearchField } from '../../ui/SearchField';
 import { SectionBoundary } from '../../ui/SectionBoundary';
@@ -182,7 +182,7 @@ function useHeldMoves(timezone: string, events: ChCalEvent[], today: string, onS
       const prior = held.current && held.current.id === e.id && !held.current.written ? held.current : null;
       if (!prior) flush();
       if (isOffline()) {
-        haptic('error');
+        haptic('warning');
         toast({ tone: 'error', title: `Couldn’t move ${e.title}: you’re offline`, body: 'Reconnect, then try again. Nothing was changed.', code: 'CH-1903' });
         return;
       }
@@ -225,11 +225,11 @@ function useHeldMoves(timezone: string, events: ChCalEvent[], today: string, onS
             if (res.code === 'gone') return fail(`${base.title} was cancelled or deleted`, 'It was changed by someone else while you were moving it.', 'CH-6022');
             if (res.code === 'forbidden') return fail('Only coaches can move team events', 'Nothing was changed.', 'CH-6021');
             const reason = (res.message && friendlyReason(res.message)) || null;
-            if (scope === 'thisAndFuture') return fail('Couldn’t move the series', 'Nothing was changed. Try again in a moment.', 'CH-6019', new Error(res.message || 'Series move was not saved'));
-            if (kind === 'resize') return fail(`Couldn’t change the length of ${base.title}`, reason || 'It’s back as it was. Try again in a moment.', 'CH-6020', new Error(res.message || 'Resize was not saved'));
-            return fail(`Couldn’t move ${base.title}`, reason || 'It’s back where it was. Try again in a moment.', 'CH-6015', new Error(res.message || 'Move was not saved'));
+            if (scope === 'thisAndFuture') return fail('Couldn’t move the series', 'Nothing was changed. Try again.', 'CH-6019', new Error(res.message || 'Series move was not saved'));
+            if (kind === 'resize') return fail(`Couldn’t change the length of ${base.title}`, reason || 'It’s back as it was. Try again.', 'CH-6020', new Error(res.message || 'Resize was not saved'));
+            return fail(`Couldn’t move ${base.title}`, reason || 'It’s back where it was. Try again.', 'CH-6015', new Error(res.message || 'Move was not saved'));
           })
-          .catch((err) => fail(`Couldn’t move ${base.title}`, 'It’s back where it was. Try again in a moment.', 'CH-6015', err));
+          .catch((err) => fail(`Couldn’t move ${base.title}`, 'It’s back where it was. Try again.', 'CH-6015', err));
       };
       const write = () => {
         if (held.current !== entry) return;
@@ -797,7 +797,7 @@ function CalendarBody({
 
   const step = useCallback(
     (dir: 1 | -1) => {
-      // CH-6701: a tick on changing view, week or players, opening an event, a day or a panel item.
+      // CH-6701: a tick only when the view, the week (day, month) or the players change; opening something is silent.
       haptic('select');
       const from = target.current ?? anchor;
       if (view === 'day') go(view, addDays(from, dir));
@@ -808,10 +808,11 @@ function CalendarBody({
   );
   const [focusTick, setFocusTick] = useState(1);
   const goToday = useCallback(() => {
-    haptic('select');
+    // A tick only when Today moves the calendar; on today already it only refocuses.
+    if ((target.current ?? anchor) !== now.date) haptic('select');
     setFocusTick((t) => t + 1);
     go(view, now.date);
-  }, [go, view, now.date]);
+  }, [go, view, anchor, now.date]);
 
   const refresh = useCallback(() => start(() => router.refresh()), [router]);
   // L6 (motion audit 2026-12-03): the day a save landed on is washed once it shows (the changed-wash, 520 ms, then it
@@ -868,20 +869,31 @@ function CalendarBody({
         return;
       }
       if (t?.closest('input, textarea, select, [contenteditable="true"], dialog[open]') || e.metaKey || e.ctrlKey || e.altKey || editor || cancelling || deleting || subs || busyOpen) return;
-      // Arrows inside a widget that moves its own selection, or inside a popover, belong to it; N and T still work there.
+      // Arrows inside a widget that moves its own selection, or inside a popover, belong to it. N and T are page letters
+      // (usePageKeys below).
       if (e.key.startsWith('Arrow') && t?.closest(COMPOSITE)) return;
-      if (e.key === 'n' && coach) {
-        e.preventDefault();
-        setEditor({ event: null, date: view === 'day' ? anchor : undefined });
-      } else if (e.key === 't') goToday();
-      else if (e.key === 'ArrowLeft' && view !== 'agenda') step(-1);
+      if (e.key === 'ArrowLeft' && view !== 'agenda') step(-1);
       else if (e.key === 'ArrowRight' && view !== 'agenda') step(1);
       else if (e.key === 'Escape' && insp) setInsp(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [coach, editor, cancelling, deleting, subs, busyOpen, view, anchor, insp, goToday, step, undoLatest]);
-  usePageKeys('Calendar', coach ? CAL_COACH_KEYS : CAL_KEYS);
+  }, [editor, cancelling, deleting, subs, busyOpen, view, insp, step, undoLatest]);
+  // N (a coach's new event) and T (today): page letters, through the shell's one guard and desk gate (#2874). Not while
+  // the editor or one of the calendar's own sheets is up.
+  const calBusy = !!editor || !!cancelling || !!deleting || !!subs || busyOpen;
+  usePageKeys('Calendar', coach ? CAL_COACH_KEYS : CAL_KEYS, {
+    n: () => {
+      if (!coach || calBusy) return false;
+      setEditor({ event: null, date: view === 'day' ? anchor : undefined });
+      return true;
+    },
+    t: () => {
+      if (calBusy) return false;
+      goToday();
+      return true;
+    },
+  });
 
   const dates = view === 'day' ? [anchor] : weekDates(anchor);
   // P006-A1: the global light's sun at the team's place, on the team's clock; one read per day shown.
@@ -1005,15 +1017,14 @@ function CalendarBody({
     covered,
     preview,
     teamId: data.teamId,
-    go: (n) => {
-      haptic('select');
-      setInsp(n);
-    },
+    // Opening a panel item is navigation: silent (CH-6701).
+    go: (n) => setInsp(n),
     onEdit: (e, proposal) => setEditor({ event: e, proposal }),
     onCancel: (e) => setCancelling(e),
     onRestore: (e) => void restore.run(e),
     onDelete: (e) => setDeleting(e),
     onDuplicate: (e) => setEditor({ event: null, copyOf: e }),
+    onNew: coach ? () => setEditor({ event: null }) : undefined,
     onFind: (date, invite) => setEditor({ event: null, date, invite }),
     tournamentsEnabled: !!data.tournamentsEnabled,
     onSetUp: (e) => setEditor({ event: e, track: true }),
@@ -1087,7 +1098,7 @@ function CalendarBody({
   const hoursItem = { label: coach ? 'Practice hours' : 'Your practice hours', icon: Timer, onSelect: () => void pushOnce('/golf/dashboard/calendar/hours') };
   const moreItems = [
     hoursItem,
-    { label: 'Add to calendar app', icon: Rss, onSelect: () => setSubs(true) },
+    { label: 'Add to calendar app', icon: CalendarSync, onSelect: () => setSubs(true) },
     // The board's Print week: the browser's print of what is on screen; the print rules (calendar.css, shell.css) drop the chrome.
     { label: `Print ${view}`, icon: Printer, onSelect: () => window.print() },
     ...(coach ? [{ label: 'Add busy time', icon: Lock, onSelect: () => setBusyOpen(true) }] : []),
@@ -1356,7 +1367,7 @@ function CalendarBody({
             <Icon icon={ChevronDown} size={16} />
           </button>
           <div className="ch-cal-sub">
-            {data.eventsError ? "Events didn’t load" : (count === 0 && view !== 'day' ? `Nothing scheduled this ${view === 'week' ? 'week' : 'month'}` : `${count} team ${pluralWord(count, 'event')}${view === 'week' ? ' this week' : view === 'day' ? '' : ' this month'}`)} · {data.zoneLabel}
+            {data.eventsError ? "Events didn’t load" : (count === 0 && view !== 'day' ? EMPTY_COPY.noEvents(view === 'week' ? 'this week' : 'this month') : `${count} team ${pluralWord(count, 'event')}${view === 'week' ? ' this week' : view === 'day' ? '' : ' this month'}`)} · {data.zoneLabel}
             {zoneGap && <span className="ch-zone-gap"> · {zoneGap}</span>}
           </div>
           <AnimatePresence>
@@ -1459,13 +1470,40 @@ function CalendarBody({
                   )}
                   {view === 'agenda' &&
                     (events.some((e) => e.date >= now.date) || events.length ? (
-                      <AgendaView events={events} people={people} now={now} selId={selId} flagged={flagged} onSelect={open} viewerId={data.viewerPlayerId} movedAway={data.movedAway} onOpenAt={open} countReplies={coach && !data.rsvpError} />
+                      <AgendaView
+                        events={events}
+                        people={people}
+                        now={now}
+                        selId={selId}
+                        flagged={flagged}
+                        onSelect={open}
+                        viewerId={data.viewerPlayerId}
+                        movedAway={data.movedAway}
+                        onOpenAt={open}
+                        countReplies={coach && !data.rsvpError}
+                        nothingAhead={
+                          <EmptyState
+                            kind="first-run"
+                            code="CH-6301"
+                            icon={CalendarDays}
+                            title="Nothing coming up"
+                            body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
+                            action={
+                              coach ? (
+                                <Button data-ctl="CTL-P006-179" variant="primary" leftIcon={Plus} onClick={() => setEditor({ event: null })}>
+                                  New event
+                                </Button>
+                              ) : undefined
+                            }
+                          />
+                        }
+                      />
                     ) : (
                       <div className="ch-cal-surface">
                         <EmptyState
                           code="CH-6301"
                           icon={CalendarDays}
-                          title={sel.length ? 'Nothing on these players’ schedules in this range.' : 'Nothing on the calendar in this range.'}
+                          title={sel.length ? `${EMPTY_COPY.noEvents('in this range')} for these players` : EMPTY_COPY.noEvents('in this range')}
                           body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
                         />
                       </div>

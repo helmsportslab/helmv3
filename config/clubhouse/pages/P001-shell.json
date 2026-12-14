@@ -92,20 +92,6 @@
       ]
     },
     {
-      "id": "ACT-P001-FILTER-BELL",
-      "label": "Filter the bell by kind",
-      "component": "src/clubhouse/shell/Bell.tsx#filterMenu",
-      "handler": "setFilter",
-      "service": null,
-      "data": [],
-      "bridge": {
-        "empty": 10403
-      },
-      "tests": [
-        "src/clubhouse/__tests__/shell.test.tsx"
-      ]
-    },
-    {
       "id": "ACT-P001-OPEN-NOTIFICATION",
       "label": "Open a notification",
       "component": "src/clubhouse/shell/Bell.tsx#openItem",
@@ -186,8 +172,8 @@
     },
     {
       "id": "ACT-P001-OPEN-MORE",
-      "label": "Open the account sheet on the phone (the strip's Account pill; once More)",
-      "component": "src/clubhouse/shell/SectionStrip.tsx",
+      "label": "Open the account sheet on the phone (the section menu's Account row; once the strip's Account pill)",
+      "component": "src/clubhouse/shell/SectionMenu.tsx",
       "handler": "setAccountOpen",
       "service": null,
       "data": [],

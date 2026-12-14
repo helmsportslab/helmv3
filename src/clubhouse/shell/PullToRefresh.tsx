@@ -4,6 +4,7 @@ import { CH_PHONE_QUERY } from '@/clubhouse/lib/phone-query';
 import { useEffect, useRef, useState } from 'react';
 import { isNativeApp } from '@/lib/utils/capacitor';
 import { haptic } from '../lib/haptics';
+import { hapticPrepare } from '../lib/haptic-prepare';
 import { CH_DUR, CH_DUR_MS, CH_EASE_IOS_CSS, chSpringAt } from '../lib/motion';
 import { useChReducedMotion } from '../lib/reduced-motion';
 import { chTranslateY } from '../lib/sheet-drag';
@@ -64,8 +65,8 @@ type Mode = 'idle' | 'maybe' | 'pull' | 'hold' | 'off';
  * Pull to refresh, in the iPhone app only (CH-1909, owner-approved 2026-10-08). The app has no native refresh control
  * and WKWebView gives a page none, so the page draws its own: at the top of a phone page a downward drag pulls the
  * parchment sheet down off the green chassis, with UIKit's rubber band (0.55), never more than 120 px. As it crosses
- * the 60 px trigger one light haptic marks it (`press`, a threshold crossing in the haptic map; motion audit 2026-12-03,
- * B7: it was the medium `commit`, CH-1709) and the spinner turns on the green. Let go, the page re-reads (`useRefresh`;
+ * the 60 px trigger one haptic marks it (`threshold`, rigid: a catch at the armed edge, prepared as the pull starts;
+ * haptics v2, 13 Dec 2026; it was the light `press`, and before that the medium `commit`, CH-1709) and the spinner turns on the green. Let go, the page re-reads (`useRefresh`;
  * on release, never mid-drag, S4.6), the sheet settles at the spinner on the smooth spring from the finger's speed, and
  * goes home once the read has landed (CH-1622), over the release beat (280 ms) on the iOS curve, on the compositor, so a
  * busy frame as the refreshed page renders cannot hold it back; a finger can catch it on the way. Never inside a sheet
@@ -265,6 +266,8 @@ export function PullToRefresh({ pathname }: { pathname: string }) {
         s.parts = canvas ? (Array.from(canvas.children) as HTMLElement[]).filter((c) => !c.classList.contains('ch-topbar')) : [];
         for (const part of s.parts) part.style.willChange = 'transform';
         el.dataset.state = 'pull';
+        // The trigger's generator wakes as the pull starts, so the catch at 60 px is not late.
+        hapticPrepare('threshold');
       }
       if (e.cancelable) e.preventDefault();
       const d = Math.min(PULL_MAX, rubber(Math.max(0, s.base + dy), window.innerHeight));
@@ -280,7 +283,7 @@ export function PullToRefresh({ pathname }: { pathname: string }) {
           spoke.style.opacity = '';
         });
         el.dataset.state = 'spin';
-        haptic('press');
+        haptic('threshold');
       }
     };
     const onEnd = () => {

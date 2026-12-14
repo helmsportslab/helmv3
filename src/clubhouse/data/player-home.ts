@@ -1,5 +1,6 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
+import { readSpan } from './read-span';
 import { chLogServer } from '../lib/track-server';
 import type { ChSgTour } from '../lib/sg';
 import { homeClock, latestWithHoles, loadHomeWeek, type ChHomeClock, type ChHomeEvent, type ChHomeWeek, type ChLatestRound } from './home';
@@ -13,6 +14,7 @@ import { legRows, type ChPlayerLeg } from './leg-rows';
 import { replyClosedAt } from '../screens/calendar/model';
 import { parsePlayerHubEvents } from '@/lib/golf/player-hub-events';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
+import { loadOwedAcks } from './owed-acks';
 import { applySgPolicy, loadRoundCache, loadTourBenchmarks, sgAsCounted, teamTour, TEAM_TOUR_COLUMNS, type ChRoundCache } from './stats-common';
 import { formatFixed } from '../lib/format';
 import { formatClock, formatWith, weekdayShortUtc } from '../lib/dates';
@@ -192,17 +194,17 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
     visibleMeetings: weekRead.then((w) => w.meetingIds),
   });
   const [{ greeting, todayLabel, tz, day }, wk, roundsRes, playerRes, teamRes, latest, cache, bench, coachUserId, asks, changes] = await Promise.all([
-    clockRead,
-    weekRead,
-    roundsRead,
-    playerRead,
-    teamRead,
-    latestRead,
-    cacheRead,
-    benchRead,
-    coachRead,
-    asksRead,
-    changesRead,
+    readSpan('home.player', 'clock', clockRead),
+    readSpan('home.player', 'week', weekRead),
+    readSpan('home.player', 'rounds', roundsRead),
+    readSpan('home.player', 'player', playerRead),
+    readSpan('home.player', 'team', teamRead),
+    readSpan('home.player', 'latest', latestRead),
+    readSpan('home.player', 'cache', cacheRead),
+    readSpan('home.player', 'bench', benchRead),
+    readSpan('home.player', 'coach', coachRead),
+    readSpan('home.player', 'asks', asksRead),
+    readSpan('home.player', 'changes', changesRead),
   ]);
   if (playerRes.error) log('player', playerRes.error);
   if (teamRes.error) log('team', teamRes.error);
@@ -300,39 +302,27 @@ export function briefFor(full: ChRound[], legs: ChPlayerLeg[]): string | null {
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
-type ChAckFlags = { id?: unknown; title?: unknown; body?: unknown; created_at?: unknown; requires_acknowledgement?: unknown; has_player_acknowledged?: unknown };
-
-/** get_player_hub_announcements answers a JSON list (none: an empty one); anything else is a failed read, not zero posts. */
-function announcementRows(data: unknown): ChAckFlags[] | null {
-  if (data == null) return [];
-  if (!Array.isArray(data)) return null;
-  return data.filter((a): a is ChAckFlags => typeof a === 'object' && a !== null);
-}
-
 /**
  * The counts behind "From your coach" (ChPlayerAsks), from Team Hub's own player reads: the hub's events
- * (get_player_hub_events, the same window) with the reply rules respondToEvent enforces (replyClosedAt, as the hub's replyIsClosed), the hub's
- * announcements (get_player_hub_announcements), and the player's task assignments. Any read failing returns null
+ * (get_player_hub_events, the same window) with the reply rules respondToEvent enforces (replyClosedAt, as the hub's replyIsClosed), the posts
+ * the player owes an acknowledgement (loadOwedAcks, Team Hub's queue and Messages' card count the same ones, however old), and the
+ * player's task assignments. Any read failing returns null
  * (logged): never an undercount; Home's row says it didn't load (`asksError`, CH-2225).
  */
 export async function loadPlayerAsks(supabase: Client, input: { teamId: string; playerId: string; now: Date; today: string | Promise<string>; /** HOME-6: the team's zone, for a reply's day and time. */ tz?: string | Promise<string> }): Promise<ChPlayerAsks | null> {
   const since = new Date(input.now.getTime() - 24 * 60 * 60 * 1000).toISOString();
-  const [eventsRes, annRes, assignRes] = await Promise.all([
+  // Started beside the first wave and awaited after the second: its two reads run while the events' rules are read.
+  // On Home's own client: RLS shows the player only their own posts and acknowledgements (owed-acks.ts).
+  // A throw is a failed read like any other (and never an unhandled rejection when an earlier read returns first).
+  const owedRead = loadOwedAcks(supabase, { teamId: input.teamId, playerId: input.playerId }).catch((error: unknown) => ({ ok: false as const, error }));
+  const [eventsRes, assignRes] = await Promise.all([
     supabase.rpc('get_player_hub_events', { p_team_id: input.teamId, p_player_id: input.playerId, p_since: since }),
-    // On Home's own client, like the events: the function checks who is asking (auth.uid()) itself, so a second
-    // client and a second sign-in check (getPlayerHubAnnouncements) would only add a round trip before it starts.
-    supabase.rpc('get_player_hub_announcements', { p_team_id: input.teamId, p_player_id: input.playerId }),
     // Open rows only: finished ones pile up over the years and would use up the cap.
     supabase.from('golf_task_assignments').select('task_id, status').eq('player_id', input.playerId).neq('status', 'completed').limit(1000),
   ]);
   const parsed = eventsRes.error ? null : parsePlayerHubEvents(eventsRes.data);
   if (!parsed?.ok) {
     log('asksEvents', eventsRes.error ?? (parsed && !parsed.ok ? parsed.reason : 'no events'));
-    return null;
-  }
-  const anns = annRes.error ? null : announcementRows(annRes.data);
-  if (!anns) {
-    log('asksAnnouncements', annRes.error ?? 'not a list');
     return null;
   }
   if (assignRes.error) {
@@ -352,10 +342,15 @@ export async function loadPlayerAsks(supabase: Client, input: { teamId: string; 
     log(ruleErr ? 'asksReplyRules' : 'asksTaskDates', ruleErr ?? taskErr);
     return null;
   }
+  const owed = await owedRead;
+  if (!owed.ok) {
+    log('asksAnnouncements', owed.error);
+    return null;
+  }
   const nowMs = input.now.getTime();
   const open = rules.flatMap((r) => r.data ?? []).filter((e) => !replyClosedAt(e, nowMs));
   const rsvps = open.length;
-  const toAck = anns.filter((a) => a.requires_acknowledgement && !a.has_player_acknowledged);
+  const toAck = owed.rows;
   const acks = toAck.length;
   const horizon = addDaysYmd(await input.today, ASK_TASK_DAYS);
   const due = tasks.flatMap((r) => r.data ?? []).filter((t) => !!t.due_date && t.due_date.slice(0, 10) <= horizon);
@@ -367,10 +362,9 @@ export async function loadPlayerAsks(supabase: Client, input: { teamId: string; 
   const replies: ChAskItem[] = [...open]
     .sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time))
     .map((e) => ({ kind: 'event', id: e.id, title: titleOf.get(e.id) ?? 'Team event', when: askWhen(e.start_time, !!e.all_day, tz) }));
-  const posts: ChAskItem[] = toAck
-    .filter((a) => typeof a.id === 'string')
+  const posts: ChAskItem[] = [...toAck]
     .sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))
-    .map((a) => ({ kind: 'ack', id: a.id as string, title: typeof a.title === 'string' && a.title.trim() ? a.title.trim() : 'Post from your coach', body: firstLine(a.body) }));
+    .map((a) => ({ kind: 'ack', id: a.id, title: a.title?.trim() || 'Post from your coach', body: firstLine(a.body) }));
   const todo: ChAskItem[] = [...due]
     .sort((a, b) => a.due_date!.localeCompare(b.due_date!))
     .map((t) => ({ kind: 'task', id: t.id, title: t.title?.trim() || 'Task', due: t.due_date!.slice(0, 10) }));

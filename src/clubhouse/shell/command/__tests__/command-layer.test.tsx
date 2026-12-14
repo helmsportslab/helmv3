@@ -4,6 +4,7 @@ import { LazyMotion, domAnimation } from 'motion/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../__tests__/dialog-polyfill';
 import { CommandLayer } from '../CommandLayer';
+import { CH_ONE_KEY_STORAGE_KEY, readOneKey, resetOneKey, setOneKey } from '../one-key';
 import { clearPeople, publishPeople, usePeople } from '../people';
 import { resetRecent } from '../recent';
 
@@ -33,6 +34,8 @@ beforeEach(() => {
   native.on = false;
   push.mockClear();
   window.sessionStorage.clear();
+  window.localStorage.removeItem(CH_ONE_KEY_STORAGE_KEY);
+  resetOneKey();
   resetRecent();
   clearPeople();
   vi.mocked(window.matchMedia).mockImplementation(
@@ -64,7 +67,8 @@ function mount(role: 'coach' | 'player' = 'coach', extra: React.ReactNode = null
 const key = (k: string, init: KeyboardEventInit = {}, target: Element | Window = window) => act(() => void fireEvent.keyDown(target, { key: k, ...init }));
 const palette = () => screen.getByRole('dialog', { name: 'Search Clubhouse' });
 const search = (value: string) => fireEvent.change(within(palette()).getByRole('combobox'), { target: { value } });
-const options = () => within(palette()).queryAllByRole('option').map((o) => o.querySelector('.ch-cmd-label')?.textContent);
+// A row's label in the glass search: a tile's or a row's name, or the person's name on the top hit card.
+const options = () => within(palette()).queryAllByRole('option').map((o) => o.querySelector('.ch-gl-tile > b, .ch-gl-tx > b, .ch-gl-hit__m > b')?.textContent);
 
 describe('the palette (Cmd or Ctrl K)', () => {
   it('opens on Cmd K and on Ctrl K, with Go to for the role, and closes on the same chord', () => {
@@ -104,10 +108,14 @@ describe('the palette (Cmd or Ctrl K)', () => {
     for (const coachOnly of ['New event', 'New qualifier', 'Post announcement']) expect(player).not.toContain(coachOnly);
   });
 
-  it('lists each role\'s own sections', () => {
+  it('finds each role\'s own sections (nothing typed shows the Jump to tiles)', () => {
     mount('player');
     key('k', { metaKey: true });
-    expect(options()).toEqual(expect.arrayContaining(['Rounds', 'Classes', 'Home']));
+    for (const s of ['Rounds', 'Classes', 'Home']) {
+      search(s.toLowerCase());
+      expect(options()).toContain(s);
+    }
+    search('recruiting');
     expect(options()).not.toContain('Recruiting');
   });
 
@@ -143,7 +151,7 @@ describe('the palette (Cmd or Ctrl K)', () => {
     search('rostr');
     expect(options()[0]).toBe('Roster');
     search('zzzqxw');
-    expect(within(palette()).getByRole('status').textContent).toMatch(/Nothing matches/);
+    expect(within(palette()).getByRole('status').textContent).toMatch(/No matches for “zzzqxw”/);
     // Players were read as it opened (decision 16), so it no longer sends the coach to the Roster first.
     expect(within(palette()).getByRole('status').textContent).not.toMatch(/Roster|your players/i);
     expect(within(palette()).queryAllByRole('option')).toHaveLength(0);
@@ -158,8 +166,10 @@ describe('the palette (Cmd or Ctrl K)', () => {
     search('rost');
     expect(options()).toContain('Roster');
     expect(within(palette()).getByRole('status').textContent).toBe('Looking up your players…');
+    // The glass search holds "no matches" until the players are here: only the wait is said.
     search('zzzqxw');
-    expect(within(palette()).getByRole('status').textContent).toMatch(/Nothing matches.*Looking up your players…/);
+    expect(within(palette()).getByRole('status').textContent).toBe('Looking up your players…');
+    expect(within(palette()).queryByText(/No matches/)).toBeNull();
     await act(async () => answer([{ id: 'p1', name: 'Mae Lindqvist' }]));
     expect(within(palette()).queryByText('Looking up your players…')).toBeNull();
     search('mae');
@@ -511,6 +521,61 @@ describe('G then a letter, / and ?', () => {
     expect(caps('Rounds').slice(-2)).toEqual(['Ctrl', '9']);
     expect(caps('Qualifiers')).toEqual(['G', 'Q']);
     expect(caps('Recruiting')).toEqual(['G', 'E']);
+  });
+
+  it('#2874 with one-key shortcuts off, G then a letter, / and ? do nothing; Cmd K, Cmd comma and Esc still work', () => {
+    setOneKey(false);
+    mount('coach', <input type="search" aria-label="Search players" />);
+    const field = screen.getByLabelText('Search players');
+    Object.defineProperty(field, 'getClientRects', { value: () => [{}] });
+    key('g');
+    key('r');
+    expect(document.querySelector('.ch-cmd-hint')).toBeNull();
+    key('?', { shiftKey: true });
+    expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).toBeNull();
+    const slash = new KeyboardEvent('keydown', { key: '/', cancelable: true, bubbles: true });
+    act(() => void window.dispatchEvent(slash));
+    expect(slash.defaultPrevented).toBe(false);
+    expect(field).not.toHaveFocus();
+    expect(push).not.toHaveBeenCalled();
+    // The modifier shortcuts are not character keys (WCAG 2.1.4 leaves them be).
+    key('k', { metaKey: true });
+    expect(palette()).toBeInTheDocument();
+    key('k', { metaKey: true });
+    expect(screen.queryByRole('dialog', { name: 'Search Clubhouse' })).toBeNull();
+    key(',', { ctrlKey: true });
+    expect(push).toHaveBeenCalledWith('/golf/dashboard/settings', { scroll: false });
+  });
+
+  it('#2874 the switch at the top of the shortcuts sheet turns one-key shortcuts off on this device, and back on', () => {
+    mount('coach');
+    key('?', { shiftKey: true });
+    const sheet = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    // jsdom is not an Apple platform, so the modifier is drawn as Ctrl (⌘ on a Mac).
+    expect(sheet.textContent).toContain('Single keys work anywhere except while you are typing. Shortcuts with Ctrl always work.');
+    const toggle = within(sheet).getByRole('switch', { name: 'One-key shortcuts' }) as HTMLInputElement;
+    // The switch is the sheet's first control, above every list.
+    expect(within(sheet).getAllByRole('switch')[0]).toBe(toggle);
+    expect(toggle.checked).toBe(true);
+    act(() => void fireEvent.click(toggle));
+    expect(toggle.checked).toBe(false);
+    expect(readOneKey()).toBe(false);
+    expect(window.localStorage.getItem(CH_ONE_KEY_STORAGE_KEY)).toBe('off');
+    act(() => void fireEvent.click(within(sheet).getByRole('button', { name: /close/i })));
+    expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).toBeNull();
+    key('g');
+    key('r');
+    key('?', { shiftKey: true });
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).toBeNull();
+    key('k', { metaKey: true });
+    expect(palette()).toBeInTheDocument();
+    key('k', { metaKey: true });
+    // On again (Settings, or the sheet in another tab): the next key acts.
+    act(() => setOneKey(true));
+    key('g');
+    key('r');
+    expect(push).toHaveBeenCalledWith('/golf/dashboard/roster', { scroll: false });
   });
 
   it('does nothing on a phone', () => {

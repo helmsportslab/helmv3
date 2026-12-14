@@ -11,13 +11,17 @@ import { practiceTables } from '@/lib/golf/practice-db';
 import { isPracticeMissing } from '@/lib/golf/practice-errors';
 import { resolveCoachChatContext } from '@/lib/coachhelm/v3/chat/context';
 import { getPreviewUrl } from './documents';
+import { readCoachHelmAiConsent } from '@/lib/coachhelm/ai-consent-server';
+import { AI_CONSENT_REFUSAL } from '@/lib/coachhelm/ai-consent';
 
 const Sections = z.object({ sections: z.array(z.object({ key: z.enum(['header', 'groups', 'schedule', 'bring', 'notes']), name: z.string().max(40) })).max(8) });
 export type FormatSections = z.infer<typeof Sections>['sections'];
 
 /** Layout only: section names and order. A new plan's drills, times and groups never come from the sample. */
-async function readPlanFormatImpl(documentId: string): Promise<{ success: true; sections: FormatSections } | { success: false; error: string }> {
-
+async function readPlanFormatImpl(documentId: string): Promise<{ success: true; sections: FormatSections } | { success: false; error: string; kind?: 'consent' }> {
+  // App Store 5.1.2(i): the sample goes to Anthropic, so the coach who sent it must have allowed CoachHelm to share with
+  // it. Asked before the file is fetched; the page asks first (the consent sheet), and this is the check it can't skip.
+  if (!(await readCoachHelmAiConsent(await createClient()))) return { success: false, error: AI_CONSENT_REFUSAL, kind: 'consent' };
   const preview = await getPreviewUrl(documentId);
   if (!preview.data) return { success: false, error: 'That file couldn’t be read.' };
   try {

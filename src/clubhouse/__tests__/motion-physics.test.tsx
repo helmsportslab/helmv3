@@ -3,7 +3,7 @@
  * (CH-1614), re-tapping the open tab (CH-1907), a Back iOS already animated (CH-1908) and slider scrubs (CH-1708).
  * The rendered motion itself is sampled in WebKit; these pin the mechanics.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { useRef, useState } from 'react';
@@ -233,7 +233,7 @@ describe('CH-1611 sheet physics', () => {
       window.dispatchEvent(pointer('pointerup', 230, 70));
     });
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(haptics.haptic).toHaveBeenCalledWith('commit');
+    expect(haptics.haptic).toHaveBeenCalledWith('settle');
     const click = new MouseEvent('click', { bubbles: true, cancelable: true });
     row.dispatchEvent(click);
     expect(click.defaultPrevented).toBe(true);
@@ -397,17 +397,23 @@ describe('CH-1614 a toast swipes away and waits while held', () => {
   });
 });
 
-describe('CH-1907 tapping the tab already open', () => {
+describe('CH-1907 choosing the section already open (the section menu, once the tab)', () => {
   const shell = { pendingJoinRequests: null };
+  /** Opens the menu with its button, as a tap does, and clears the button's own tick. */
+  const openMenu = () => {
+    fireEvent.click(screen.getByRole('button', { name: /^Menu/ }));
+    haptics.haptic.mockClear();
+    return screen.getByRole('dialog', { name: 'Sections' });
+  };
 
   it('at its root, scrolls to the top without a tick', () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
-    render(<PhoneNav pathname="/golf/dashboard" shell={shell} role="coach" />);
-    const home = screen.getByRole('link', { name: /Home/ });
+    render(<PhoneNav pathname="/golf/dashboard/calendar" shell={shell} role="coach" title="Calendar" />);
+    const calendar = within(openMenu()).getByRole('link', { name: /^Calendar/ });
     const click = new MouseEvent('click', { bubbles: true, cancelable: true });
     act(() => {
-      home.dispatchEvent(click);
+      calendar.dispatchEvent(click);
     });
     expect(click.defaultPrevented).toBe(true);
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
@@ -419,8 +425,8 @@ describe('CH-1907 tapping the tab already open', () => {
     window.history.replaceState({ chPhone: 2 }, '');
     try {
       // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
-      render(<PhoneNav pathname="/golf/dashboard" shell={shell} role="coach" />);
-      fireEvent.click(screen.getByRole('link', { name: /Home/ }));
+      render(<PhoneNav pathname="/golf/dashboard/calendar" shell={shell} role="coach" title="Calendar" />);
+      fireEvent.click(within(openMenu()).getByRole('link', { name: /^Calendar/ }));
       expect(go).toHaveBeenCalledWith(-2);
       expect(haptics.haptic).not.toHaveBeenCalled();
     } finally {

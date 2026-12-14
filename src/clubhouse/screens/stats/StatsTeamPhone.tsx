@@ -1,5 +1,6 @@
 'use client';
 
+import { FAILURE_COPY } from '../../ui/Notices';
 import { ChartColumn, ChevronRight, Medal, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useRef, type CSSProperties } from 'react';
@@ -116,7 +117,7 @@ export function StatsTeamPhone({ data }: { data: ChTeamStats }) {
             tone="danger"
             code="CH-4201"
             title="Team rounds didn’t load"
-            body="Every figure would be incomplete, so none is shown."
+            body={FAILURE_COPY.page}
           />
         )}
         <PageRefreshNotice parts={failed} />

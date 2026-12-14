@@ -77,7 +77,7 @@ describe('Subscribe (NA-5)', () => {
     expect(assign).toHaveBeenCalledWith('webcal://helm.test/api/calendar/feeds/mine');
     expect(hapticSpy).not.toHaveBeenCalled();
     await user.click(within(r).getByRole('button', { name: 'Copy link' }));
-    expect(hapticSpy).toHaveBeenCalledWith('success');
+    expect(hapticSpy).not.toHaveBeenCalled();
   });
 
   it('on Windows there is no Subscribe: Copy link is the row’s action, as before', async () => {

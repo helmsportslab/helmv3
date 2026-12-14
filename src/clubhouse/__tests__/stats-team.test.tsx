@@ -401,7 +401,7 @@ describe('Stats team · network', () => {
     await expectCode('CH-4901', /Couldn’t open the season: you’re offline/);
     expect(code('CH-4901')!.textContent).toMatch(/still the last 10 rounds/);
     expect(router.push).not.toHaveBeenCalled();
-    expect(hapticSpy).toHaveBeenCalledWith('error');
+    expect(hapticSpy).toHaveBeenCalledWith('warning');
     expect(screen.getByRole('radio', { name: 'Last 10' }).getAttribute('aria-checked')).toBe('true');
     online.mockRestore();
   });

@@ -158,7 +158,7 @@ function Recap({ rounds, onOpen }: { rounds: ChLatestRound[]; onOpen: (r: ChLate
       <ul className="ch-hm-day__rounds">
         {rounds.map((r) => (
           <li key={r.id}>
-            <button data-ctl="CTL-P002-013" type="button" onClick={() => (haptic('select'), chTrail('home open round'), onOpen(r))}>
+            <button data-ctl="CTL-P002-013" type="button" onClick={() => (chTrail('home open round'), onOpen(r))}>
               <span>{r.playerName}</span>
               <b className="ch-num">
                 {r.score} <em>{formatToPar(r.toPar)}</em>

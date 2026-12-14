@@ -1,0 +1,32 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/tools/ios/claude/hooks/session-doctor.sh" } ] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Bash", "hooks": [ { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/tools/ios/claude/hooks/guard-release.sh" } ] },
+      { "matcher": "Edit|Write|MultiEdit", "hooks": [ { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/tools/ios/claude/hooks/protect-paths.sh" } ] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Edit|Write|MultiEdit", "hooks": [ { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/tools/ios/claude/hooks/swift-lint-on-edit.sh" } ] }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(tools/ios/bin/helm-ios doctor:*)",
+      "Bash(tools/ios/bin/helm-ios lint:*)",
+      "Bash(tools/ios/bin/helm-ios build:*)",
+      "Bash(tools/ios/bin/helm-ios shots:*)",
+      "Bash(tools/ios/bin/helm-ios flows:*)",
+      "Bash(tools/ios/bin/helm-ios a11y:*)",
+      "Bash(tools/ios/bin/helm-ios perf:*)",
+      "Bash(tools/ios/bin/helm-ios review:*)",
+      "Bash(tools/ios/bin/helm-ios verify:*)",
+      "Bash(tools/ios/bin/helm-ios report:*)",
+      "Bash(xcrun simctl:*)"
+    ],
+    "deny": [
+      "Bash(tools/ios/bin/helm-ios release:*)"
+    ]
+  }
+}

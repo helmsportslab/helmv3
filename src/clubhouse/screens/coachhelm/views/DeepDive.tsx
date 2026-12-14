@@ -8,7 +8,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { clearedShown, DIVE_AREAS, type ChDeepDive, type ChDeepInsight, type ChDiveCleared, type ChDiveRound, type ChDiveTheme, type ChDiveTone, type ChDiveWhere } from '../../../data/coachhelm-dive-shape';
 import { meaningfulReason, readLines, writeUpFor } from '../../../data/coachhelm-read-shape';
 import { PLAYER_HELM_DEVELOPMENT_HREF, PLAYER_VOICE, type ChViewLoad, type ChViewVoice } from '../../../data/coachhelm-views-shape';
-import { haptic } from '../../../lib/haptics';
 import { useChSessionState } from '../../../lib/session-state';
 import { useChPhone } from '../../../lib/use-phone';
 import { useChReducedMotion } from '../../../lib/reduced-motion';
@@ -47,7 +46,8 @@ export function withoutDrill(why: string, drill: string | null | undefined): str
   return kept.join(' ').trim() || null;
 }
 
-const LINE = 'Every read CoachHelm has made on your game: what it measured, the rounds behind it, how it has moved, and where it goes in your plan.';
+/** The page's context line is its scope, one line on a phone (#2902); the first card says how many reads there are. */
+const LINE = 'Reads from your posted rounds';
 
 /** Where a read's plan rows go: the player's Development, or on a coach's page the player's Development on Stats (spec A). */
 const developmentHref = (voice: ChViewVoice = PLAYER_VOICE) =>
@@ -136,7 +136,7 @@ function Trend({ i, theme, themesFailed, covered = false, voice = PLAYER_VOICE }
   const any = !!(i.movement || i.outcome || trend || strip.length > 0);
   return (
     <Section id={`${i.base.id}-trend`} title="How it has moved">
-      {themesFailed && <RefreshNotice code="CH-13283" title={w.trends.title} body="The rest of this read is below. The trend for the category is missing for now. Try again in a moment." covered={covered} />}
+      {themesFailed && <RefreshNotice code="CH-13283" title={w.trends.title} body="The rest of this read is below. The trend for the category is missing for now. Try again." covered={covered} />}
       {any ? (
         <ul className="ch-hd-tr">
           {i.movement && (
@@ -192,7 +192,7 @@ function Rounds({ i, failed, covered = false, voice = PLAYER_VOICE }: { i: ChDee
   return (
     <Section id={`${i.base.id}-rounds`} title="The rounds behind it" aside={aside}>
       {failed && total > 0 ? (
-        <RefreshNotice code="CH-13281" title="The rounds behind this read didn’t load" body="The read itself is above and is not affected. Try again in a moment." covered={covered} />
+        <RefreshNotice code="CH-13281" title="The rounds behind this read didn’t load" body="The read itself is above and is not affected. Try again." covered={covered} />
       ) : list.length > 0 ? (
         <ol className="ch-hd-rounds">
           {list.map((r) => (
@@ -414,7 +414,7 @@ function Plan({ i, failed, covered = false, voice = PLAYER_VOICE }: { i: ChDeepI
   return (
     <Section id={`${i.base.id}-plan`} title="Where this goes">
       {failed ? (
-        <RefreshNotice code="CH-13282" title={w.plans.title} body="Whether this read is part of one is missing for now. The read is not affected. Try again in a moment." covered={covered} />
+        <RefreshNotice code="CH-13282" title={w.plans.title} body="Whether this read is part of one is missing for now. The read is not affected. Try again." covered={covered} />
       ) : focus || goal ? (
         <ul className="ch-hd-plan">
           {focus && row('focus', Target, focus.fromThis ? 'Focus area made from this' : 'Focus area on the same stat', focus.title, focus.word, null, focus.live)}
@@ -428,7 +428,7 @@ function Plan({ i, failed, covered = false, voice = PLAYER_VOICE }: { i: ChDeepI
           body={w.noPlan}
           action={
             href ? (
-              <Button data-ctl="CTL-P013-277" variant="secondary" size="sm" href={href} rightIcon={Compass} feel="select">
+              <Button data-ctl="CTL-P013-277" variant="secondary" size="sm" href={href} rightIcon={Compass}>
                 Open Development
               </Button>
             ) : undefined
@@ -547,10 +547,7 @@ function Item({ i, on, onPick, dismissed = false }: { i: ChDeepInsight; on: bool
         type="button"
         className={'ch-hd-it is-' + i.stance.cls + (on ? ' is-on' : '')}
         aria-current={on ? 'true' : undefined}
-        onClick={() => {
-          haptic('select');
-          onPick();
-        }}
+        onClick={() => onPick()}
       >
         <span className="ch-hd-it__d" aria-hidden="true" />
         <span className="ch-hd-it__b">
@@ -727,9 +724,9 @@ export function DeepDive({ load, initialId = null, voice = PLAYER_VOICE, writes 
     return (
       <PlayerHelmFrame view="deep-dive" line={LINE} voice={voice}>
         {f ? (
-          <RefreshNotice code="CH-13280" title={`${f}’s insights didn’t load`} body="Nothing is lost. The insights are still saved; try again in a moment." />
+          <RefreshNotice code="CH-13280" title={`${f}’s insights didn’t load`} body="Nothing is lost. The insights are still saved; try again." />
         ) : (
-          <RefreshNotice code="CH-13280" title="Your insights didn’t load" body="Nothing is lost. Your insights are still saved; try again in a moment." />
+          <RefreshNotice code="CH-13280" title="Your insights didn’t load" body="Nothing is lost. Your insights are still saved; try again." />
         )}
       </PlayerHelmFrame>
     );

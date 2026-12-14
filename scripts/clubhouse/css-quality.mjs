@@ -88,6 +88,9 @@ export const RATCHET_RULES = ['hex', 'svg-overflow-visible', 'crh-negative-margi
 export function ratchetCounts(css, file = 'fixture.css') {
   const counts = Object.fromEntries(RATCHET_RULES.map((rule) => [rule, 0]));
   const ast = parse(css, file);
+  // The sheet's own variables, so a box-shadow that reads one is judged by what it holds (#2920).
+  const local = new Map();
+  ast.walkDecls(/^--ch-/, (decl) => { if (!local.has(decl.prop)) local.set(decl.prop, decl.value); });
   ast.walkDecls((decl) => {
     const scope = context(decl);
     if (!/(?:^|\/)tokens\.css$/.test(file)) counts.hex += (decl.value.replace(/url\([^)]*\)/g, '').match(/#[\da-f]{3,8}\b/gi) ?? []).length;
@@ -95,7 +98,7 @@ export function ratchetCounts(css, file = 'fixture.css') {
     if (/^margin-inline/i.test(decl.prop) && /^\s*-/.test(decl.value) && (/data-ch-crh/.test(scope) || /(?:^|\/)(?:home|roster|classes)\.css$/.test(file))) counts['crh-negative-margin'] += 1;
     // The system's own values (config/stylelint.clubhouse.config.mjs, MOTION-AND-VISUAL build step 7).
     if (systemRatchet.isRadius(decl.prop) && !radiusIsToken(decl.value)) counts['raw-radius'] += 1;
-    if (decl.prop.toLowerCase() === 'box-shadow' && !shadowIsToken(decl.value, postcss.list.comma)) counts['raw-shadow'] += 1;
+    if (decl.prop.toLowerCase() === 'box-shadow' && !shadowIsToken(decl.value, postcss.list.comma, { local })) counts['raw-shadow'] += 1;
     if (!systemRatchet.tokenFile(file) && systemRatchet.isType(decl.prop) && !typeIsToken(decl.value)) counts['raw-type'] += 1;
     if (!systemRatchet.tokenFile(file) && systemRatchet.isSpace(decl.prop) && !spaceIsToken(decl.value)) counts['raw-space'] += 1;
     if (!systemRatchet.tokenFile(file) && RAW_MOTION.test(decl.value.replace(/var\([^()]*\)/g, ''))) counts['raw-motion'] += 1;

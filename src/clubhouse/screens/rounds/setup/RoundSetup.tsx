@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ChartColumn, ChevronLeft, ChevronRight, MapPin, Medal, Search } from 'lucide-react';
+import { ArrowRight, ChartColumn, ChevronLeft, ChevronRight, MapPin, Search } from 'lucide-react';
+import { CH_SECTION_ICON } from '../../../shell/nav';
 import type { ChRoundType } from '../../../data/rounds-shape';
 import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
@@ -224,7 +225,7 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
       }
       return r.ok ? { success: true, data: r } : { success: false, error: r.error, data: r };
     },
-    (f) => ({ done: '', failed: `Couldn’t start your round at ${f.pick?.courseName ?? 'the course'}`, hint: 'Nothing was saved yet. Try again in a moment.', code: 'CH-11007', offline: isOffline }),
+    (f) => ({ done: '', failed: `Couldn’t start your round at ${f.pick?.courseName ?? 'the course'}`, hint: 'Nothing was saved yet. Try again.', code: 'CH-11007', offline: isOffline }),
     (result, c) => {
       const f = result.success ? null : (result.data as ChStartFailure | undefined);
       if (!f) return c;
@@ -358,7 +359,7 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
           {offer && (
             <button data-ctl="CTL-P011-115" type="button" className="ch-rsu-qual" onClick={() => playQualifier(offer)}>
               <span className="ch-rsu-qual__ic" aria-hidden="true">
-                <Icon icon={Medal} size={17} />
+                <Icon icon={CH_SECTION_ICON.qualifiers} size={17} />
               </span>
               <span className="ch-rsu-qual__b">
                 <em>Open qualifier</em>
@@ -472,7 +473,7 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
                 ))}
               {chosenQ && chosenQ.nextRound != null && (
                 <p className="ch-rsu-qsel">
-                  <Icon icon={Medal} size={15} />
+                  <Icon icon={CH_SECTION_ICON.qualifiers} size={15} />
                   <span>
                     This counts as round {chosenQ.nextRound} of {chosenQ.rounds} in {chosenQ.name}.
                   </span>

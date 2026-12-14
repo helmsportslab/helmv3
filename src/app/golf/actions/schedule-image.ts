@@ -1,6 +1,8 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { readCoachHelmAiConsent } from '@/lib/coachhelm/ai-consent-server';
+import { AI_CONSENT_REFUSAL } from '@/lib/coachhelm/ai-consent';
 import { describeError } from '@/lib/utils/describe-error';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { gateUserAction, VISION_EXTRACT_RATE_LIMIT } from '@/lib/auth/action-rate-limit';
@@ -18,6 +20,8 @@ export interface ScheduleImageResult {
   classes?: ParsedClass[];
   warnings?: string[];
   error?: string;
+  /** `consent`: refused because the person has not allowed CoachHelm to send to Anthropic. */
+  kind?: 'consent';
 }
 
 const ALLOWED_MEDIA_TYPES = new Set([
@@ -50,6 +54,12 @@ async function extractClassesFromScheduleImageImpl(
   if (!user) {
     return { success: false, error: 'You must be signed in to import a schedule.' };
   }
+  // App Store 5.1.2(i): the photo goes to Anthropic, so the person sending it must have allowed CoachHelm to share with
+  // it. The importer asks first (the consent sheet); this is the check a caller can't skip. Before the rate limit, so a
+  // refusal spends nothing.
+  if (!(await readCoachHelmAiConsent(supabase))) {
+    return { success: false, error: AI_CONSENT_REFUSAL, kind: 'consent' };
+  }
 
   if (!Array.isArray(images) || images.length === 0 || images.length > MAX_IMAGES) {
     return { success: false, error: 'Please upload one schedule image.' };
@@ -59,7 +69,7 @@ async function extractClassesFromScheduleImageImpl(
     if (!img || typeof img.base64 !== 'string' || !ALLOWED_MEDIA_TYPES.has(img.mediaType)) {
       return {
         success: false,
-        error: 'Unsupported image type. Please upload a PNG, JPG, or WebP screenshot.',
+        error: 'Unsupported image type. Upload a PNG, JPG, or WebP screenshot.',
       };
     }
     totalChars += img.base64.length;
@@ -67,7 +77,7 @@ async function extractClassesFromScheduleImageImpl(
   if (totalChars === 0 || totalChars > MAX_TOTAL_BASE64_CHARS) {
     return {
       success: false,
-      error: 'That image is too large to process. Please upload an image under 12MB.',
+      error: 'That image is too large to process. Upload an image under 12MB.',
     };
   }
 
@@ -102,7 +112,7 @@ async function extractClassesFromScheduleImageImpl(
       const kind = extraction.document_kind.trim();
       return {
         success: false,
-        error: `This doesn't look like a class schedule${kind ? ` (it reads as: ${kind})` : ''}. Please upload a screenshot of your class schedule.`,
+        error: `This doesn't look like a class schedule${kind ? ` (it reads as: ${kind})` : ''}. Upload a screenshot of your class schedule.`,
       };
     }
 

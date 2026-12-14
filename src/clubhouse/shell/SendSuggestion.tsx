@@ -65,9 +65,8 @@ export function SendSuggestionHost({ role, pathname, search }: { role: ChRole; p
 
   const send = async () => {
     if (phase === 'sending' || !text.trim()) return;
-    haptic('press');
     if (offline()) {
-      haptic('error');
+      haptic('warning');
       setPhase('offline');
       return;
     }

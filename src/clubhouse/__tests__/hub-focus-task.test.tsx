@@ -1,9 +1,9 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-/** A task notification (`?task=<id>`) opens Team Hub on that task: its row scrolls into view and is lit once. */
+/** A task notification (`?task=<id>`) opens Team Hub on that task: its row scrolls into view once, and a coach's opens. */
 
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
@@ -49,39 +49,39 @@ function hub(data: ChTeamHub, tab: ChHubTab | undefined, focusTask: string | nul
     </LazyMotion>
   );
 }
-const rowOf = (title: string) => screen.getAllByText(title).map((e) => e.closest('.ch-hb-task')).find(Boolean) as HTMLElement;
+/** A coach's task row ("Next up" Tasks, SPEC 7). */
+const rowOf = (title: string) => screen.getAllByText(title).map((e) => e.closest('.ch-hn-trow')).find(Boolean) as HTMLElement;
+/** A player's task row, the one the Tasks tab draws (Home's queue draws its own). */
+const playerRowOf = (title: string) =>
+  screen.getAllByText(title).map((e) => e.closest('.ch-hb-panel .ch-hn-qi')).find(Boolean) as HTMLElement;
+const opened = (row: HTMLElement) => row.querySelector(':scope > button')!.getAttribute('aria-expanded');
 
 describe('100103 Team Hub · a notification’s task', () => {
-  it('a coach on the Tasks tab: the row is scrolled to and lit, and no other row is', async () => {
+  // "Next up" opens the named row instead of washing it (SPEC 7: a row expands to who hasn't done it).
+  it('a coach on the Tasks tab: the row is scrolled to and opened, and no other row is', async () => {
     render(hub(PREVIEW_HUB_COACH, 'tasks', 't2'));
     await waitFor(() => expect(scrolled).toHaveLength(1));
     const row = rowOf('Post two practice rounds');
     expect(scrolled[0]!.el).toBe(row);
-    expect(row.className).toMatch(/is-focus/);
-    expect(rowOf('Sign travel waiver').className).not.toMatch(/is-focus/);
+    expect(opened(row)).toBe('true');
+    expect(opened(rowOf('Sign travel waiver'))).toBe('false');
   });
 
-  // MOTION-AND-VISUAL 3.5, 3.12: first paint is still, so the wash no longer fades on its own; it stands until the row is used.
-  it('a player’s ?task= with no tab opens Tasks: the row is scrolled to; the still wash clears when the row is used', async () => {
+  it('a player’s ?task= with no tab opens Tasks, and the row is scrolled to', async () => {
     render(hub(PREVIEW_HUB_PLAYER, undefined, 't1'));
     expect(screen.getByRole('tab', { name: /^Tasks/ }).getAttribute('aria-selected')).toBe('true');
     await waitFor(() => expect(scrolled).toHaveLength(1));
-    const row = rowOf('Sign travel waiver');
-    expect(scrolled[0]!.el).toBe(row);
-    expect(row.className).toMatch(/\bis-focus\b/);
-    fireEvent.animationEnd(row);
-    expect(row.className).toMatch(/\bis-focus\b/);
-    fireEvent.pointerDown(row);
-    expect(row.className).not.toMatch(/is-focus/);
+    expect(scrolled[0]!.el).toBe(playerRowOf('Sign travel waiver'));
   });
 
-  it('only once: completing the task re-renders the list without scrolling back, and a rerender does not either', async () => {
+  it('only once: using the list or a rerender never scrolls back to the task', async () => {
     const user = userEvent.setup();
-    const view = render(hub(PREVIEW_HUB_PLAYER, undefined, 't1'));
+    const view = render(hub(PREVIEW_HUB_COACH, 'tasks', 't2'));
     await waitFor(() => expect(scrolled).toHaveLength(1));
-    await user.click(screen.getByRole('button', { name: 'Sign travel waiver' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Sign travel waiver, done' })).toBeTruthy());
-    view.rerender(hub(PREVIEW_HUB_PLAYER, undefined, 't1'));
+    await user.click(within(rowOf('Post two practice rounds')).getAllByRole('button')[0]!);
+    await user.click(within(rowOf('Sign travel waiver')).getAllByRole('button')[0]!);
+    expect(opened(rowOf('Sign travel waiver'))).toBe('true');
+    view.rerender(hub(PREVIEW_HUB_COACH, 'tasks', 't2'));
     expect(scrolled).toHaveLength(1);
   });
 
@@ -89,19 +89,20 @@ describe('100103 Team Hub · a notification’s task', () => {
     render(hub(PREVIEW_HUB_COACH, 'tasks', 'not-here'));
     await screen.findAllByText('Post two practice rounds');
     expect(scrolled).toHaveLength(0);
-    expect(document.querySelector('.ch-hb-task.is-focus')).toBeNull();
+    expect(document.querySelector('.ch-hn-trow.is-open')).toBeNull();
   });
 });
 
 describe('Team Hub · the trip Calendar’s View itinerary names (?tab=travel&trip=)', () => {
-  const passOf = (name: string) => screen.getAllByText(name).map((e) => e.closest('.ch-hb-pass')).find(Boolean) as HTMLElement;
-
-  it('Travel scrolls that trip into view once, for a later trip as for the next one', async () => {
+  // "Next up" opens Travel on the named trip (SPEC 5): it is the forest card at the top, a later trip as the next one.
+  it('Travel opens on that trip, for a later trip as for the next one, and a rerender keeps it', () => {
     const view = render(hub(PREVIEW_HUB_COACH, 'travel', null, 'sea'));
-    await waitFor(() => expect(scrolled).toHaveLength(1));
-    expect(scrolled[0]!.el).toBe(passOf('Seahawk Intercollegiate'));
+    const focal = () => document.querySelector('.ch-hn-focal')!;
+    expect(screen.getByRole('region', { name: 'Seahawk Intercollegiate' })).toBe(focal());
+    expect(screen.getByRole('heading', { name: 'Later trips' }).closest('section')!.textContent).toContain('Carolina Fall Invitational');
     view.rerender(hub(PREVIEW_HUB_COACH, 'travel', null, 'sea'));
-    expect(scrolled).toHaveLength(1);
+    expect(screen.getByRole('region', { name: 'Seahawk Intercollegiate' })).toBe(focal());
+    expect(scrolled).toHaveLength(0);
   });
 
   it('a trip that is not in the shown rows is left alone', async () => {

@@ -67,3 +67,49 @@ describe('a busy page that is written out says Loading', () => {
     expect(bad).toEqual([]);
   });
 });
+
+/**
+ * #2914: one skeleton fill on paper. A skeleton bar in a page stylesheet fills with `var(--ch-skel-base)` (the shared
+ * Skeleton's), or, on a green feature card, the feature ink's tint; a block may also be drawn as the Ledger draws it (a
+ * rule) or the loaded card's own ground. Anything else is a paler or darker bar a tap away from the shared one. The fills
+ * still on their own are ratcheted here and may only fall. `.ch-ak-th .sk i` (Ask) is held by the Ask PR train (#2871).
+ */
+const SKEL_SELECTOR = /skel|\.skl\b|\.sk\b|-sk\b/;
+const SKEL_FILL_OK = /^(var\(--ch-skel-base\)|none|transparent)|--ch-feature-(ink|bg)|--ch-on-green|--ch-ledger-rule|--ch-card-bg|--ch-hf-a-skel\b/; // --ch-hf-a-skel is --ch-skel-base
+const ALLOW_SKEL_FILL: Record<string, number> = {
+  'classes.css': 1, // a literal on-green ink on the term card
+  'coachhelm-ask-v2.css': 1, // `.ch-ak-th .sk i` on --ch-ak-ak-track (#2871 owns this sheet)
+  'home.css': 4, // literal on-green inks on the hero's bars
+  'shell.css': 1, // the Bell's stacks
+  'stats-redesign.css': 1, // the filter chip's face, on the well
+};
+
+describe('skeleton fills in the stylesheets (#2914)', () => {
+  it('a skeleton bar on paper is --ch-skel-base; on a green card, the feature ink', () => {
+    const dir = join(__dirname, '../styles');
+    const by: Record<string, string[]> = {};
+    for (const name of readdirSync(dir).filter((n) => n.endsWith('.css'))) {
+      const css = readFileSync(join(dir, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        // `:not(.is-skel)` names a loaded control, not a skeleton.
+        const selector = (m[1] ?? '').replace(/:not\([^)]*\)/g, '');
+        if (!SKEL_SELECTOR.test(selector)) continue;
+        for (const fill of (m[2] ?? '').matchAll(/background(?:-color)?\s*:\s*([^;]+)/g)) {
+          const v = (fill[1] ?? '').trim();
+          if (!SKEL_FILL_OK.test(v)) (by[name] ??= []).push(`${(m[1] ?? '').trim().split('\n')[0]}: ${v}`);
+        }
+      }
+    }
+    const over = Object.entries(by).filter(([f, list]) => list.length > (ALLOW_SKEL_FILL[f] ?? 0)).map(([f, list]) => `${f}: ${list.join(' | ')}`);
+    const stale = Object.entries(ALLOW_SKEL_FILL).filter(([f, n]) => (by[f]?.length ?? 0) < n).map(([f, n]) => `${f}: ${by[f]?.length ?? 0} < ${n}, lower the allowance`);
+    expect(over).toEqual([]);
+    expect(stale).toEqual([]);
+  });
+
+  it('the Team board, the inbox and the thread draw their bars in the shared fill', () => {
+    const css = (name: string) => readFileSync(join(__dirname, '../styles', name), 'utf8');
+    expect(css('coachhelm-team.css')).toMatch(/\.ch-htb \.skl \{[^}]*background:\s*var\(--ch-skel-base\)/);
+    expect(css('messages-inbox.css')).toMatch(/\.ch-inb-sk__seg \{[^}]*background:\s*var\(--ch-skel-base\)/);
+    expect(css('messages.css')).toMatch(/\.ch-msv-sk \{[^}]*background:\s*var\(--ch-skel-base\)/);
+  });
+});

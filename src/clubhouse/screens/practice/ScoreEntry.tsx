@@ -83,7 +83,7 @@ async function save(input: { planId: string; blockId: string; drillId: string; p
 /**
  * PRAC-5: sends the scores kept on this phone for a plan, oldest first, when Run opens, when the phone is back online and when
  * Run comes back into view. It runs from Run itself, above the live phase, so a score kept in practice's last minutes still sends
- * after it. A send the server confirms gives the success haptic (the haptic map's "saved"), once a batch, and the page re-reads
+ * after it. A send the server confirms lands silently (the tap that kept the score already happened), and the page re-reads
  * its results. Answers the plan's key for the score entry, or null with no one signed in.
  */
 export function useKeptScoreSender(userId: string | null | undefined, planId: string): string | null {
@@ -102,7 +102,7 @@ export function useKeptScoreSender(userId: string | null | undefined, planId: st
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       void sendKeptScores(key, sendOne).then((sent) => {
         if (gone || !sent.length) return;
-        if (document.visibilityState === 'visible') haptic('success');
+        // A background send of scores kept offline lands silently: the tap that kept them already happened.
         router.refresh();
       });
     };

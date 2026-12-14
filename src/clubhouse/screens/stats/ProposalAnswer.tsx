@@ -19,7 +19,7 @@ export function ProposalAnswer({ id, title }: { id: string; title: string }) {
       if (normalise(res).success) router.refresh();
       return res;
     },
-    () => ({ done: `Started · ${title}`, failed: `Couldn’t accept ${title}`, hint: 'It is still waiting for you. Try again in a moment.', code: 'CH-5003' }),
+    () => ({ done: `Started · ${title}`, failed: `Couldn’t accept ${title}`, hint: 'It is still waiting for you. Try again.', code: 'CH-5003' }),
   );
   const decline = useAction(
     'stats.declineFocusArea',
@@ -28,7 +28,7 @@ export function ProposalAnswer({ id, title }: { id: string; title: string }) {
       if (normalise(res).success) router.refresh();
       return res;
     },
-    () => ({ done: `Declined · ${title}`, failed: `Couldn’t decline ${title}`, hint: 'It is still waiting for you. Try again in a moment.', code: 'CH-5004' }),
+    () => ({ done: `Declined · ${title}`, failed: `Couldn’t decline ${title}`, hint: 'It is still waiting for you. Try again.', code: 'CH-5004' }),
   );
   const pending = accept.pending || decline.pending;
   return (

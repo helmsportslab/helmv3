@@ -492,7 +492,7 @@ describe('CoachHelm proposals, answered by the player', () => {
     showProposed(w);
     await u.click(within(row('Downhill putts inside 6 ft')).getByRole('button', { name: 'Accept' }));
     await expectCode('CH-13004', /Couldn’t accept Downhill putts inside 6 ft/);
-    expect(screen.getByText('It is still waiting for you. Try again in a moment.')).toBeTruthy();
+    expect(screen.getByText('It is still waiting for you. Try again.')).toBeTruthy();
     expect(hapticSpy).toHaveBeenCalledWith('error');
     expect(within(row('Downhill putts inside 6 ft')).getByRole('button', { name: 'Accept' })).toBeTruthy();
     expect(code('CH-13902')).toBeNull();

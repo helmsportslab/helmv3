@@ -37,39 +37,45 @@ const KIND_GLYPH: Record<EmptyKind, LucideIcon | undefined> = { 'first-run': und
 /** A page's first run with no glyph of its own takes its layout's: every page empty has its tile (W19 B). */
 const SHAPE_GLYPH: Record<EmptyShapeKind, LucideIcon> = { people: Users, time: Clock, rows: Rows3, columns: Columns3, chart: ChartLine, week: CalendarDays };
 
-export function EmptyState({
-  icon,
-  title,
-  body,
-  action,
-  secondaryAction,
-  progress,
-  compact = false,
-  size = 'section',
-  tone,
-  code,
-  shape,
-  kind,
-  shapeCount,
-}: {
+/**
+ * #2922: a page-size empty names where its next step is, so leaving a coach at a dead end is never the default:
+ *   action       the one primary action, here
+ *   next="page"  the page already holds that action (in its head, or beside the empty card); the line may say where
+ *   next="none"  the viewer cannot act, and the body names who does ("Your coach adds tournaments")
+ * A failed page (`tone="danger"`) brings its own Try again and a restricted one never offers an action, so neither needs
+ * it. Section and canvas empties keep `action` optional: a panel inside a full page may say "nothing yet" and stop.
+ * `next` draws nothing; it is the screen's decision, written down where TypeScript holds it.
+ */
+export type EmptyNext = 'page' | 'none';
+type EmptySize =
+  | {
+      /**
+       * `section` for a part of a page, compact: its glyph, title, sentence and action, in that order. `page` when the
+       * empty is the page's content (W19 B, owner, 12 Nov 2026): a roomy card that holds the space the content will
+       * take, a tinted glyph tile, a title that names what belongs, one sentence, its action (or `next`, above).
+       * `canvas` for a dead end that keeps the whole canvas (not found): the route error's medallion, without the
+       * danger tone.
+       */
+      size?: 'section' | 'page' | 'canvas';
+      /** The one primary action. */
+      action: ReactNode;
+      next?: undefined;
+    }
+  | { size: 'page'; action?: undefined; next: EmptyNext }
+  | { size?: 'section' | 'page' | 'canvas'; tone: 'danger'; action?: undefined; next?: undefined }
+  | { size?: 'section' | 'page' | 'canvas'; kind: 'restricted'; action?: undefined; next?: undefined }
+  | { size?: 'section' | 'canvas'; action?: undefined; next?: undefined };
+
+export type EmptyStateProps = EmptySize & {
   icon?: LucideIcon;
   /** Shown without a trailing full stop (`stateTitle`). */
   title: string;
   body?: ReactNode;
-  /** The one primary action. */
-  action?: ReactNode;
   /** An optional second action, never more (v2). */
   secondaryAction?: ReactNode;
   /** Page size only: how far the space is from filling in, for example 2 of 5 rounds posted. */
   progress?: { done: number; total: number; label: string };
   compact?: boolean;
-  /**
-   * `section` for a part of a page, compact: its glyph, title, sentence and action, in that order. `page` when the
-   * empty is the page's content (W19 B, owner, 12 Nov 2026): a roomy card that holds the space the content will take,
-   * a tinted glyph tile, a title that names what belongs, one sentence, its action. `canvas` for a dead end that keeps
-   * the whole canvas (not found): the route error's medallion, without the danger tone.
-   */
-  size?: 'section' | 'page' | 'canvas';
   /**
    * Page size only. `danger`: the page's one read failed, so nothing can show under its head (CH-1211). The route
    * error's anatomy (a brick medallion, CircleAlert unless `icon` is given), as an alert, with Try again first: it
@@ -88,7 +94,29 @@ export function EmptyState({
   kind?: EmptyKind;
   /** How many rows (or lanes) the shape draws, where its default is not the layout's. */
   shapeCount?: number;
-}) {
+  /**
+   * The title as a heading where a section empty stands in for a block that had one (Home's Up next was an `h2`).
+   * A page empty's title is always an `h2`.
+   */
+  heading?: boolean;
+};
+
+export function EmptyState({
+  icon,
+  title,
+  body,
+  action,
+  secondaryAction,
+  progress,
+  compact = false,
+  size = 'section',
+  tone,
+  code,
+  shape,
+  kind,
+  shapeCount,
+  heading: asHeading = false,
+}: EmptyStateProps) {
   const heading = stateTitle(title);
   const danger = tone === 'danger';
   // A page empty (W19 B) and a section's that opts in to the honest states share one anatomy, page or compact.
@@ -99,7 +127,7 @@ export function EmptyState({
     const glyph = icon ?? (state === 'first-run' ? (page && shape ? SHAPE_GLYPH[shape] : undefined) : KIND_GLYPH[state]);
     const drawn = shape && state === 'first-run' && !compact;
     const Root = page ? 'section' : 'div';
-    const Title = page ? 'h2' : 'p';
+    const Title = page || asHeading ? 'h2' : 'p';
     return (
       <Root
         className={`ch-es ch-es--${page ? 'page' : 'section'} ch-es--${state}${compact ? ' ch-es--line' : ''}${drawn ? ' ch-es--shaped' : ''}`}

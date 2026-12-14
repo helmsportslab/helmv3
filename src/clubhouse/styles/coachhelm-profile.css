@@ -1,37 +1,25 @@
-/* Standing's How you play (once the Game profile): the shape of the game, then each measure on its own scale.
-   Spec docs/clubhouse/pages/P013-coachhelm/DESIGN.md */
+/* Standing's How you play (once the Game profile): one card, its head and line inside it, then each measure as a row.
+   Spec docs/clubhouse/pages/P013-coachhelm/DESIGN.md. #2898 retired the Oct 2026 Ledger that set the section on the canvas
+   (DESIGN_LANGUAGE law 1); #2899 cut a measure to its title, verdict, figure and scale, the rest behind a tap. */
 
-/* Early read: some measures have enough rounds, the rest do not yet. */
-.ch-hg-early {
-  padding: 16px 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-champagne-100);
-  box-shadow: inset 0 0 0 1px var(--ch-champagne-ring);
-  font: var(--ch-type-detail);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-ink-700);
-}
-.ch-hg-early b {
-  font-weight: 600;
-  color: var(--ch-chart-loss-on-tint);
-}
-
-/* The measures */
+/* The section: the standard card, desk and phone. */
 .ch-hg-sec {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  padding: 24px 32px 16px;
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card);
 }
 .ch-hg-sec__h {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 20px;
+  flex-direction: column;
+  gap: 4px;
 }
 .ch-hg-sec h2 {
   font: var(--ch-type-title);
-  letter-spacing: -0.02em;
+  letter-spacing: var(--ch-track-title);
 }
 .ch-hg-sec__h p {
   max-width: 56ch;
@@ -56,9 +44,9 @@
 }
 .ch-hg-lede__s {
   max-width: 60ch;
-  font: var(--ch-type-headline);
+  font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-500);
-  letter-spacing: var(--ch-track-16);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
   text-wrap: pretty;
 }
@@ -66,206 +54,189 @@
   font: var(--ch-type-footnote);
   color: var(--ch-text-tertiary);
 }
+
+/* Early read: one line led by a gilt dot, not a box and not a rule at its edge (no side rails, 2026-10-19). */
+.ch-hg-early {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-hg-early::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--ch-champagne-500);
+  vertical-align: 0.12em;
+}
+.ch-hg-early b {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+
+/* The measures: rows on soft hairlines; two columns of rows on a wide card. */
 .ch-hg-grid {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 32px;
 }
+@container chhl (min-width: 901px) {
+  .ch-hg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A measure: title and verdict on one line, the figure under them, the scale, and a chevron. The disclosure's summary
+   reaches over the whole row, so a tap or a click anywhere on it opens what the measure means and how it is measured. */
 .ch-hg-m {
-  --ch-hg-tone: var(--ch-ink-500);
-  --ch-hg-ink: var(--ch-ink-700);
+  --ch-hg-tone: var(--ch-chart-gain-fill);
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   min-width: 0;
-  padding: 24px 24px 16px;
-  border-radius: var(--ch-radius-xl);
-  background: var(--ch-ivory-25);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-hg-m.is-good {
-  --ch-hg-tone: var(--ch-green-600);
-  --ch-hg-ink: var(--ch-green-700);
-  background: linear-gradient(180deg, rgb(230 242 234 / 0.6), var(--ch-ivory-25) 46%);
+  padding: 16px 0;
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
 .ch-hg-m.is-warn {
-  --ch-hg-tone: var(--ch-chart-loss);
-  --ch-hg-ink: var(--ch-chart-loss-on-tint);
-  background: linear-gradient(180deg, rgb(250 240 220 / 0.75), var(--ch-ivory-25) 46%);
+  --ch-hg-tone: var(--ch-chart-loss-fill);
 }
-.ch-hg-m.is-locked {
-  background: var(--ch-ivory-50);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+.ch-hg-grid > .ch-hg-m:first-child {
+  border-top-color: transparent;
 }
-.ch-hg-m__k {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 22px;
-  font: var(--ch-type-caption);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-tertiary);
+@container chhl (min-width: 901px) {
+  .ch-hg-grid > .ch-hg-m:nth-child(2) {
+    border-top-color: transparent;
+  }
 }
-.ch-hg-tag {
-  padding: 4px 8px;
-  border-radius: var(--ch-radius-full);
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-600);
-  line-height: var(--ch-lead-tight);
-  background: var(--ch-ivory-150);
-  color: var(--ch-text-secondary);
-}
-.ch-hg-tag.is-good {
-  background: var(--ch-positive-100);
-  color: var(--ch-positive-600);
-  box-shadow: inset 0 0 0 1px rgb(28 107 67 / 0.2);
-}
-.ch-hg-tag.is-warn {
-  background: var(--ch-warning-100);
-  color: var(--ch-chart-loss-on-tint);
-  box-shadow: inset 0 0 0 1px rgb(148 96 14 / 0.28);
-}
-.ch-hg-m h3 {
-  font: var(--ch-type-detail);
-  font-weight: var(--ch-fw-600);
-  color: var(--ch-text-secondary);
-}
-.ch-hg-m__word {
-  font: var(--ch-type-display);
-  line-height: var(--ch-lead-tight);
-  letter-spacing: -0.03em;
-  font-variation-settings: 'wdth' 96;
-  color: var(--ch-hg-ink);
-  text-wrap: balance;
-}
-.ch-hg-m__fig {
+.ch-hg-m__h {
   display: flex;
   align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 8px;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-right: 24px;
 }
-.ch-hg-m__fig b {
-  font: var(--ch-type-title);
-  line-height: var(--ch-lead-tight);
-
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-  color: var(--ch-hg-ink);
+.ch-hg-m h3 {
+  min-width: 0;
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
 }
-.ch-hg-m__fig span {
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-400);
-
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-text-tertiary);
+.ch-hg-m__word {
+  flex: none;
+  max-width: 60%;
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+  text-align: right;
 }
-.ch-hg-m__edge {
-  font: var(--ch-type-caption);
+.ch-hg-m.is-watch .ch-hg-m__word {
   color: var(--ch-chart-loss-on-tint);
 }
-.ch-hg-m__mean {
-  font: var(--ch-type-detail);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-ink-700);
-  text-wrap: pretty;
-}
 .ch-hg-m__lock {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font: var(--ch-type-title);
-  line-height: var(--ch-lead-tight);
-  letter-spacing: -0.02em;
-  color: var(--ch-ink-500);
+  gap: 4px;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-500);
+  color: var(--ch-text-secondary);
 }
+.ch-hg-m__fig,
 .ch-hg-m__floor {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
-  color: var(--ch-text-tertiary);
+  font-variant-numeric: tabular-nums;
+  color: var(--ch-text-secondary);
 }
-.ch-hg-m__f {
-  display: flex;
-  align-items: center;
-  margin-top: auto;
-  padding-top: 16px;
-  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-400);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-tertiary);
+.ch-hg-m__fig b {
+  margin-right: 6px;
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-secondary);
 }
-.ch-hg-m__how {
-  margin-top: -4px;
-}
+
+/* The disclosure: its summary draws only a chevron at the row's top right, and its hit area (::after) is the whole row, so
+   the row is the control (well over 44 on a phone). Focus rings the row. */
 .ch-hg-m__how summary {
   all: unset;
-  box-sizing: border-box;
+  display: block;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  min-height: 36px;
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-600);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-primary);
+}
+.ch-hg-m__how summary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ch-radius-sm);
 }
 .ch-hg-m__how summary::-webkit-details-marker {
   display: none;
 }
 .ch-hg-m__how summary svg {
+  position: absolute;
+  top: 18px;
+  right: 0;
   color: var(--ch-text-tertiary);
   transition: rotate var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-hg-m__how[open] summary svg {
   rotate: 180deg;
 }
-.ch-hg-m__how summary:focus-visible {
+.ch-hg-m__how summary:focus-visible::after {
   outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-  border-radius: var(--ch-radius-sm);
+  outline-offset: -2px;
 }
-.ch-hg-m__how p {
-  margin: 0 0 8px;
+.ch-hg-m__more {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+}
+.ch-hg-m__more p {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
   text-wrap: pretty;
 }
+.ch-hg-m__more .ch-hg-m__k,
+.ch-hg-m__more .ch-hg-m__f,
+.ch-hg-m__more .ch-hg-m__hk {
+  color: var(--ch-text-tertiary);
+}
+.ch-hg-m__more .ch-hg-m__mean {
+  color: var(--ch-text-primary);
+}
+.ch-hg-m__more .ch-hg-m__edge {
+  color: var(--ch-chart-loss-on-tint);
+}
+.ch-hg-m__more .ch-hg-m__hk {
+  margin-top: 4px;
+  font-weight: var(--ch-fw-600);
+}
 
-/* A measure on its own scale. The fill runs from "no difference" to the marker, in the stance's colour. */
+/* A measure on its own scale: the one bar (coachhelm.css, #2900), its fill the stance, the "no difference" tick and the
+   player's mark on it. */
 .ch-hg-sc {
-  --ch-hg-tone: var(--ch-ink-500);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 6px 0 2px;
-}
-.ch-hg-m.is-good .ch-hg-sc {
-  --ch-hg-tone: var(--ch-green-600);
-}
-.ch-hg-m.is-warn .ch-hg-sc {
-  --ch-hg-tone: var(--ch-chart-loss);
+  gap: 6px;
+  padding: 8px 0 0;
 }
 .ch-hg-sc__t {
   position: relative;
   height: 8px;
-  border-radius: var(--ch-radius-full);
-  background: rgb(28 25 18 / 0.08);
 }
 .ch-hg-sc__f {
+  --ch-bar-fill: var(--ch-hg-tone);
   position: absolute;
   top: 0;
   bottom: 0;
-  border-radius: var(--ch-radius-sm);
-  background: var(--ch-hg-tone);
-  opacity: 0.38;
 }
 .ch-hg-sc__a {
   position: absolute;
@@ -273,18 +244,17 @@
   bottom: -5px;
   width: 2px;
   margin-left: -1px;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-ink-400);
+  background: var(--ch-chart-zero);
 }
 .ch-hg-sc__d {
   position: absolute;
   top: 50%;
-  width: 16px;
-  height: 16px;
-  margin: -8px 0 0 -8px;
+  width: 14px;
+  height: 14px;
+  translate: -50% -50%;
   border-radius: 50%;
-  background: var(--ch-ivory-25);
-  box-shadow: 0 0 0 3px var(--ch-hg-tone);
+  background: var(--ch-hg-tone);
+  box-shadow: 0 0 0 2px var(--ch-card-bg);
 }
 .ch-hg-sc__e {
   display: flex;
@@ -297,319 +267,57 @@
   color: var(--ch-text-tertiary);
 }
 
-/* Narrow canvases: one column */
-@container chhl (max-width: 900px) {
-  .ch-hg-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* The measures still filling in, under their own head and count. */
+.ch-hg-grp {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-secondary);
+}
+.ch-hg-grp span {
+  font-weight: var(--ch-fw-400);
+  font-variant-numeric: tabular-nums;
+  color: var(--ch-text-tertiary);
 }
 
-/* Phone: the measures as list rows */
+/* Phone: the card at the phone's padding; a disclosure's tap area reaches 44. */
 @container chhl (max-width: 640px) {
-  .ch-hg-sec h2 {
-    font-size: calc(20 * var(--ch-type-k));
-  }
-  .ch-hg-grid {
-    gap: 12px;
-  }
-  .ch-hg-m {
-    padding: 16px 16px 16px;
-    border-radius: var(--ch-radius-lg);
-  }
-  .ch-hg-m__word {
-    font-size: calc(22 * var(--ch-type-k));
-  }
-}
-
-/* Phone: a disclosure's tap area reaches 44. */
-@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-hg-m__how summary {
-    min-height: 44px;
-  }
-}
-
-/* The Ledger (owner, 2026-10-07: "flush, not so card heavy"). On desktop How you play is a section on the canvas:
-   its heading over the engraved rule, the persona's sentence and its window, then every measure in one ruled table:
-   no card per measure and no stance wash; a measure's stance stays in its word, its tag and its scale. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  main[data-canopy] .ch-hg-m {
-    padding: 0;
-    overflow: visible;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  main[data-canopy] :is(.ch-hg-sec__h, .ch-hg-sec > h2) {
-    padding-bottom: 12px;
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
-  }
-  main[data-canopy] .ch-hg-sec {
-    gap: 0;
-  }
-  main[data-canopy] .ch-hg-sec__h {
-    align-items: flex-end;
-  }
-  main[data-canopy] .ch-hg-sec h2 {
-    font: var(--ch-type-title);
-    letter-spacing: var(--ch-track-title);
-  }
-  /* The measures: one table. A cell's figures align to the section's edge; columns split on a soft rule and rows on a
-     soft seam, as the profile's figure line does. One column on a narrow canvas. */
-  main[data-canopy] .ch-hg-grid {
-    gap: 0;
-  }
-  main[data-canopy] .ch-hg-grid > * {
-    padding: 24px 0 20px;
-  }
-  main[data-canopy] .ch-hg-grid > * + * {
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-  }
-  @container chhl (min-width: 901px) {
-    main[data-canopy] .ch-hg-grid > :nth-child(odd) {
-      padding-right: 32px;
-    }
-    main[data-canopy] .ch-hg-grid > :nth-child(even) {
-      padding-left: 32px;
-      box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-ledger-rule-soft), inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-    }
-    main[data-canopy] .ch-hg-grid > :nth-child(2) {
-      box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-ledger-rule-soft);
-    }
-    main[data-canopy] .ch-hg-grid > :nth-child(odd):not(:first-child) {
-      box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-    }
-  }
-  main[data-canopy] .ch-hg-m__f {
-    border-top-color: var(--ch-ledger-rule-soft);
-  }
-}
-
-/* The Mobile clubhouse pass (owner, 2026-10-08: "phone too cardy"). On the phone the measures are one section under
-   the engraved double rule, each a row between soft seams with no card and no stance wash (a measure's stance stays
-   in its word, its tag and its scale). */
-@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  /* An early read: one line led by a gilt dot, not a box and not a rule at its edge (no side rails, 2026-10-19). */
-  .ch-hg-early {
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .ch-hg-early::before {
-    content: '';
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    margin-right: 8px;
-    border-radius: 50%;
-    background: var(--ch-champagne-500);
-    vertical-align: 0.12em;
-  }
-
-  /* Every measure: the section's head under the double rule, then the measures as rows. */
   .ch-hg-sec {
-    gap: 4px;
-  }
-  .ch-hg-sec__h {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-    padding-top: 12px;
-    border-top: var(--ch-ledger-rule-double);
-  }
-  .ch-hg-sec > h2 {
-    padding-top: 12px;
-    border-top: var(--ch-ledger-rule-double);
-  }
-  .ch-hg-sec h2 {
-    font: var(--ch-type-title);
-    letter-spacing: var(--ch-track-title);
-    font-variation-settings: 'wdth' 88;
-    color: var(--ch-ledger-ink);
-  }
-  .ch-hg-sec__h p {
-    font-size: calc(13 * var(--ch-type-k));
-  }
-  .ch-hg-grid {
-    gap: 0;
-  }
-  .ch-hg-grid > .ch-hg-m {
-    padding: 20px 0 16px;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .ch-hg-grid > .ch-hg-m + .ch-hg-m {
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-hg-sc__d {
-    background: var(--ch-workspace);
-  }
-  .ch-hg-m__f {
-    border-top-color: var(--ch-ledger-rule-soft);
-  }
-  .ch-hg-m__how summary[data-ch-pressed] {
-    background: var(--ch-sel);
-  }
-  @media (hover: hover) {
-    .ch-hg-m__how summary:active {
-      background: var(--ch-sel);
-    }
+    padding: 16px 16px 8px;
   }
 }
-
-/* Phone text floor (high-fidelity audit F09, PROGRESS Q-141): on a phone no text in this stylesheet is drawn
-   under 12px. Desktop keeps the sizes above. SVG chart text is in viewBox units, so it takes 12.5px. Kept
-   exceptions: the tab bar labels (11.5px, Q-139) and the bell's count numeral. Keep this block last. */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-hg-tag,
   .ch-hg-sc__e {
     font-size: calc(12 * var(--ch-type-k));
   }
 }
 
-/* Dark (Clubhouse at night): the measure cards' washes start from a faint night green or amber, and ink hairlines and
-   tracks turn to ivory ink. `:where()` keeps each at its light rule's specificity. */
-:where(html[data-fw-theme='dark']) .ch-hg-m.is-good {
-  background: linear-gradient(180deg, rgb(107 187 140 / 0.09), var(--ch-ivory-25) 46%);
-}
-:where(html[data-fw-theme='dark']) .ch-hg-m.is-warn {
-  background: linear-gradient(180deg, rgb(227 169 79 / 0.09), var(--ch-ivory-25) 46%);
-}
-:where(html[data-fw-theme='dark']) .ch-hg-m.is-locked {
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
-}
-:where(html[data-fw-theme='dark']) .ch-hg-tag.is-good {
-  box-shadow: inset 0 0 0 1px rgb(107 187 140 / 0.24);
-}
-:where(html[data-fw-theme='dark']) .ch-hg-tag.is-warn {
-  box-shadow: inset 0 0 0 1px rgb(227 169 79 / 0.28);
-}
-:where(html[data-fw-theme='dark']) .ch-hg-m__f {
-  border-top-color: var(--ch-border-hairline);
-}
-:where(html[data-fw-theme='dark']) .ch-hg-sc__t {
-  background: rgb(237 231 216 / 0.1);
-}
-/* On the phone a measure is a row with no stance wash at night too (the phone's light rule has the same specificity and comes
-   earlier). */
-@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  :where(html[data-fw-theme='dark']) .ch-hg-grid > .ch-hg-m {
-    background: none;
-  }
-}
-
-/* The two groups of measures, each under a green head with its count. */
-.ch-hg-grp {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 24px 0 8px;
-  font: var(--ch-type-subhead);
-  font-weight: var(--ch-fw-600);
-  letter-spacing: var(--ch-track-15);
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-green-700);
-}
-.ch-hg-grp span {
-  display: inline-grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-green-fill-600);
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-600);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-on-fill-50);
-}
-.ch-hg-grp.is-locked span {
-  background: color-mix(in srgb, var(--ch-green-fill-600) 16%, transparent);
-  color: var(--ch-green-700);
-}
-/* What is read keeps the ruled table, with a green rule on top. */
-main[data-canopy] .ch-hg-grid:not(.is-locked) {
-  box-shadow: inset 0 2px 0 var(--ch-green-fill-600);
-}
-/* What is still filling in: three small tiles a row, green-tinted, each the measure, a quiet lock and what it needs. */
-main[data-canopy] .ch-hg-grid.is-locked,
-.ch-hg-grid.is-locked {
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 12px;
-}
-main[data-canopy] .ch-hg-grid.is-locked > .ch-hg-m,
-main[data-canopy] .ch-hg-grid.is-locked > .ch-hg-m:nth-child(n),
-.ch-hg-grid.is-locked > .ch-hg-m {
-  gap: 6px;
-  padding: 16px 16px;
-  border-radius: var(--ch-radius-lg);
-  background: color-mix(in srgb, var(--ch-green-100) 45%, var(--ch-bg-surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-green-fill-600) 18%, transparent);
-}
-.ch-hg-grid.is-locked .ch-hg-m h3 {
-  font-size: calc(15 * var(--ch-type-k));
-}
-.ch-hg-grid.is-locked .ch-hg-m__lock {
-  gap: 4px;
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-600);
-  letter-spacing: 0;
-  color: var(--ch-green-700);
-}
-.ch-hg-grid.is-locked .ch-hg-m__mean {
-  font-size: calc(13 * var(--ch-type-k));
-  line-height: 1.4;
-}
-.ch-hg-grid.is-locked .ch-hg-m__floor {
-  font-size: calc(12 * var(--ch-type-k));
-}
-html[data-fw-theme='dark'] .ch-hg-grid.is-locked > .ch-hg-m {
-  background: color-mix(in srgb, var(--ch-green-fill-600) 12%, var(--ch-bg-surface));
-}
-/* A measure with no stance reads on green rather than grey: the fill and marker take the field green. */
-[data-ui='clubhouse'] .ch-hg-m:not(.is-good):not(.is-warn) {
-  --ch-hg-tone: var(--ch-green-fill-600);
-}
-/* Bars you can see, as on Standing: a green-tinted track, the fill at full strength, the marker a solid dot. */
-[data-ui='clubhouse'] .ch-hg-sc__t {
-  height: 10px;
-  border-radius: var(--ch-radius-sm);
-  background: color-mix(in srgb, var(--ch-green-fill-600) 14%, var(--ch-bg-surface));
-  box-shadow: inset 0 1px 2px rgb(11 58 37 / 0.12);
-}
-[data-ui='clubhouse'] .ch-hg-sc__f {
-  border-radius: var(--ch-radius-sm);
-  opacity: 0.9;
-}
-[data-ui='clubhouse'] .ch-hg-sc__a {
-  width: 3px;
-  margin-left: -1.5px;
-  background: var(--ch-ink-900);
-}
-[data-ui='clubhouse'] .ch-hg-sc__d {
-  width: 18px;
-  height: 18px;
-  margin: -8px 0 0 -8px;
-  background: var(--ch-hg-tone);
-  box-shadow:
-    0 0 0 3px var(--ch-ivory-25),
-    0 0 0 4.5px color-mix(in srgb, var(--ch-hg-tone) 45%, transparent),
-    var(--ch-elevation-raised);
-}
-
-/* Hover on pointers that hover, the same surface steps the rows use (W4b, 2026-10-19). */
+/* Hover on pointers that hover. */
 @media (hover: hover) {
   .ch-hg-m__how summary:hover svg {
     color: var(--ch-text-primary);
   }
 }
 
-/* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
+/* Forced colours drop shadows: the player's mark keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {
   .ch-hg-sc__d {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+}
+
+/* One chart bar (#2900), as Where strokes go draws it (coachhelm.css): a square track, a square fill in the stance's chart tone. */
+:where(.ch-hg-sc__t) {
+  border-radius: 0;
+  background: var(--ch-chart-track);
+  box-shadow: none;
+}
+:where(.ch-hg-sc__f) {
+  border-radius: 0;
+  background: var(--ch-bar-fill, var(--ch-chart-gain-fill));
+  opacity: 1;
 }

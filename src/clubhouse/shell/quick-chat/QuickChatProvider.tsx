@@ -2,7 +2,6 @@
 
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { UseCoachHelmChatResult } from '@/hooks/coachhelm/useCoachHelmChat';
-import { haptic } from '../../lib/haptics';
 import { useChPhone } from '../../lib/use-phone';
 import { Keys } from '../command/Keys';
 import { useCommandDesktop } from '../command/palette-open';
@@ -55,6 +54,12 @@ export function QuickChatProvider({ plans = false, pathname, search, enabled, ch
   const [session, setSession] = useState<UseCoachHelmChatResult | null>(null);
   const keyRef = useRef<HTMLSpanElement | null>(null);
   const warm = useCallback(() => setLoaded(true), []);
+  const [seed, setSeed] = useState<{ text: string; at: number } | null>(null);
+  const ask = useCallback((text: string) => {
+    setLoaded(true);
+    setSeed({ text, at: Date.now() });
+    setOpen(true);
+  }, []);
   const toggle = useCallback(() => {
     setLoaded(true);
     setOpen((v) => !v);
@@ -79,7 +84,7 @@ export function QuickChatProvider({ plans = false, pathname, search, enabled, ch
     if (open) setFlag(false);
   }, [open]);
 
-  const value = useMemo(() => ({ pathname, on: on && !onCoachHelm, open, setOpen, toggle, warm, run, setRun, flag, setFlag, keyRef, session, setSession }), [pathname, on, onCoachHelm, open, toggle, warm, run, flag, session]);
+  const value = useMemo(() => ({ pathname, on: on && !onCoachHelm, open, setOpen, toggle, warm, run, setRun, flag, setFlag, keyRef, session, setSession, ask, seed }), [pathname, on, onCoachHelm, open, toggle, warm, run, flag, session, ask, seed]);
   const legacy = useMemo(() => ({ open, setOpen, warm, available: on && !onCoachHelm }), [open, warm, on, onCoachHelm]);
   return (
     <QcCtx.Provider value={value}>
@@ -131,7 +136,6 @@ export function HelmKey() {
         onFocus={warm}
         onPointerDown={warm}
         onClick={() => {
-          haptic('press');
           // MO-1-3: opening on the empty start, the phone's keyboard rises in this gesture: iOS only raises it for a focus made
           // inside the tap, and the composer may not be mounted yet, so a field the key owns takes it and hands it on.
           if (phone && !open && !session?.messages.length) keyRef.current?.querySelector<HTMLInputElement>('.ch-qc-kbd')?.focus({ preventScroll: true });

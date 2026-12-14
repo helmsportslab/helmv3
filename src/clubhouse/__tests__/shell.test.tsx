@@ -49,7 +49,7 @@ import { CH_SLOW_SAVE_AFTER, useAction } from '../lib/use-action';
 import { loadClubhouseShell, type ChShellData } from '../data/shell';
 import { ClubhouseFrame } from '../shell/ClubhouseFrame';
 import { badgeCount, Sidebar } from '../shell/Sidebar';
-import { CH_NAV_COACH, CH_NAV_PLAYER, phoneFullScreen, phonePushedTop } from '../shell/nav';
+import { CH_NAV_COACH, CH_NAV_PLAYER, phoneFullScreen, phonePushedTop, phoneSectionsFor } from '../shell/nav';
 import { PhoneNav } from './phone-nav-harness';
 import { TopBar } from '../shell/TopBar';
 import { ClubhouseMarker } from '../shell/context';
@@ -62,6 +62,11 @@ import type { GolfUserData } from '@/contexts/golf-user-context';
 import { cssValue } from '@/test/css-value';
 
 const code = (c: string) => document.querySelector(`[data-ch-code="${c}"]`);
+/** Opens the phone's section menu with the top bar's menu button, as a tap does (docs/clubhouse/section-menu). */
+const openSections = () => {
+  fireEvent.click(screen.getByRole('button', { name: /^Menu/ }));
+  return screen.getByRole('dialog', { name: 'Sections' });
+};
 async function expectCode(c: string, text?: RegExp) {
   await waitFor(() => expect(code(c)).not.toBeNull());
   if (text) expect(code(c)!.textContent).toMatch(text);
@@ -110,19 +115,26 @@ function bell(api: Partial<ChBellApi>) {
 
 beforeEach(() => hapticSpy.mockClear());
 
+/** The desktop Bell is the glass panel: it opens on one at a time when something waits, and All lists every row. */
+async function openAll(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: /Notifications/ }));
+  await user.click(await screen.findByRole('radio', { name: 'All' }));
+}
+const unreadRows = () => document.querySelectorAll('.ch-bb__row[data-unread]');
+
 describe('Shell · bell', () => {
-  it('CH-1705 CH-1805 opening the bell ticks, and it opens as a dialog', async () => {
+  it('CH-1705 CH-1805 opening the bell is silent, and it opens as a dialog', async () => {
     const user = userEvent.setup();
     bell({});
     await user.click(screen.getByRole('button', { name: /Notifications/ }));
-    expect(hapticSpy).toHaveBeenCalledWith('select');
+    expect(hapticSpy).not.toHaveBeenCalledWith('select');
     expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
   it('CH-1001 mark all read fails', async () => {
     const user = userEvent.setup();
     bell({ markAll: vi.fn(() => Promise.resolve({ success: false, error: 'nope' })) });
-    await user.click(screen.getByRole('button', { name: /Notifications/ }));
+    await openAll(user);
     await user.click(await screen.findByRole('button', { name: 'Mark all read' }));
     await expectCode('CH-1001', /mark your notifications read/);
   });
@@ -132,7 +144,7 @@ describe('Shell · bell', () => {
   it('CH-1804 an error toast is an alert, in the labelled Notifications region, which is not a live region itself', async () => {
     const user = userEvent.setup();
     bell({ markAll: vi.fn(() => Promise.resolve({ success: false, error: 'nope' })) });
-    await user.click(screen.getByRole('button', { name: /Notifications/ }));
+    await openAll(user);
     await user.click(await screen.findByRole('button', { name: 'Mark all read' }));
     await expectCode('CH-1001');
     expect(code('CH-1001')!.closest('[role="alert"]')).not.toBeNull();
@@ -188,7 +200,7 @@ describe('Shell · bell', () => {
     // The panel can't show what the badge counts, so its head says nothing of it and offers no Mark all read; the
     // bell keeps its count.
     const panel = screen.getByRole('dialog', { name: 'Notifications' });
-    expect(panel.querySelector('.ch-bellp__head')!.textContent).toBe('Notifications');
+    expect(within(panel).getByRole('heading', { level: 2 }).textContent).toBe('Notifications');
     expect(within(panel).queryByRole('button', { name: 'Mark all read' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Notifications, 3 unread' })).toBeTruthy();
   });
@@ -220,27 +232,25 @@ describe('Shell · bell', () => {
     expect(code('CH-1302')).toBeNull();
   });
 
-  it('A-30 the desktop panel closes when focus leaves it for the page', async () => {
+  // The glass Bell is modal (top bar package SPEC 4): the page behind is dimmed and takes no focus, so focus can no longer
+  // wander out of the panel as it could from the popover. A click on the dimmed page closes it, as leaving the popover did.
+  it('A-30 the desktop panel closes when the dimmed page behind it is clicked', async () => {
     const user = userEvent.setup();
     bell({ unread: 0, load: vi.fn(() => Promise.resolve({ success: true, data: { items: [] } })) });
-    const outside = document.createElement('button');
-    outside.textContent = 'page control';
-    document.body.append(outside);
     await user.click(screen.getByRole('button', { name: 'Notifications' }));
     expect(screen.getByRole('dialog', { name: 'Notifications' })).toBeTruthy();
-    act(() => outside.focus());
+    await user.click(document.querySelector('.ch-gl-scrim') as HTMLElement);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Notifications' })).toBeNull());
-    outside.remove();
   });
 
   it('CH-1302 nothing to show', async () => {
     const user = userEvent.setup();
     bell({ unread: 0, load: vi.fn(() => Promise.resolve({ success: true, data: { items: [] } })) });
     await user.click(screen.getByRole('button', { name: 'Notifications' }));
-    await expectCode('CH-1302', /all caught up/);
+    await expectCode('CH-1302', /Nothing new/);
     // The shared section empty, not a centred block of its own.
-    expect(code('CH-1302')!.className).toBe('ch-empty ch-empty--icon ch-empty--compact');
-    expect(code('CH-1302')!.querySelector('.ch-empty__title')!.textContent).toBe('You’re all caught up');
+    expect(code('CH-1302')!.classList).toContain('ch-es--section');
+    expect(code('CH-1302')!.querySelector('.ch-es__title')!.textContent).toBe('Nothing new');
   });
 
   it('CH-1811 on the phone the bell drops the stacks as a modal sheet: focus moves in, Tab stays inside, Esc gives focus back', async () => {
@@ -271,24 +281,6 @@ describe('Shell · bell', () => {
     }
   });
 
-  it('CH-1303 the filter has nothing after a refresh', async () => {
-    const user = userEvent.setup();
-    const two = [item(), item({ id: 'n2', category: 'events', title: 'Practice moved' })];
-    const load = vi
-      .fn()
-      .mockResolvedValueOnce({ success: true, data: { items: two } })
-      .mockResolvedValue({ success: true, data: { items: [item()] } });
-    bell({ load });
-    const btn = screen.getByRole('button', { name: /Notifications/ });
-    await user.click(btn);
-    await user.click(await screen.findByRole('button', { name: 'Show all' }));
-    await user.click(await screen.findByRole('menuitemradio', { name: 'Events' }));
-    expect(screen.getByText('Practice moved')).toBeTruthy();
-    await user.click(btn);
-    await user.click(btn);
-    await expectCode('CH-1303', /Nothing of this kind/);
-  });
-
   it('CH-1401 loading shows skeleton rows', async () => {
     const user = userEvent.setup();
     bell({ load: vi.fn(() => new Promise<never>(() => {})) });
@@ -305,7 +297,7 @@ describe('Shell · page states', () => {
     ['transient', 'CH-1204', /slow to respond/],
     ['load', 'CH-1205', /didn.t finish loading/],
     ['offline', 'CH-1290', /You’re offline.*It loads by itself when you’re back online/],
-    ['unknown', 'CH-1206', /Something went wrong/],
+    ['unknown', 'CH-1206', /This page didn’t load/],
   ] as const)('%s → %s', async (kind, c, text) => {
     wrap(<RouteErrorView kind={kind as RouteErrorKind} isRetrying={false} retryCount={0} onRetry={vi.fn()} homePath="/golf/dashboard" />);
     await expectCode(c, text);
@@ -316,8 +308,8 @@ describe('Shell · page states', () => {
     ['unknown', 'CH-1206', '/golf/dashboard/rounds/[id]/review', 'Rounds didn’t load', /Nothing you saved is lost\. Try again\./],
     ['unknown', 'CH-1206', '/golf/dashboard/team-hub', 'Team Hub didn’t load', /Nothing you saved is lost\. Try again\./],
     ['load', 'CH-1205', '/golf/dashboard/my-development', 'My development didn’t load', /^(?!.*connection).*Nothing you saved is lost\. Try again\./],
-    ['unknown', 'CH-1206', '/golf/dashboard', 'Something went wrong on this page', /Nothing you saved is lost\. Try again\./],
-    ['unknown', 'CH-1206', '/clubhouse-preview', 'Something went wrong on this page', /Nothing you saved is lost\. Try again\./],
+    ['unknown', 'CH-1206', '/golf/dashboard', 'This page didn’t load', /Nothing you saved is lost\. Try again\./],
+    ['unknown', 'CH-1206', '/clubhouse-preview', 'This page didn’t load', /Nothing you saved is lost\. Try again\./],
     ['chunk', 'CH-1202', '/golf/dashboard/rounds', 'A newer version of GolfHelm is ready', /older version/],
     ['transient', 'CH-1204', '/golf/dashboard/rounds', 'GolfHelm is slow to respond', /didn’t answer in time\. Nothing you saved is lost/],
   ] as const)('%s → %s names the page from its route %s', async (kind, c, route, title, body) => {
@@ -532,17 +524,18 @@ describe('Shell · sidebar data', () => {
         [...g.querySelectorAll('a')].map((a) => a.textContent?.replace(/\d+$/, '').trim()),
       ]);
     const { unmount } = wrap(<Sidebar userData={coach} shell={shell} pathname="/golf/dashboard" />);
-    // Owner, 2026-10-16: Team Hub and Qualifiers sit under Team, and the team's own name heads that group.
+    // Owner, 2026-10-16: Team Hub and Qualifiers sit under Team. The team's own name now heads the sidebar (top bar
+    // package SPEC 1), so the group's heading is plain Team.
     expect(read()).toEqual([
       ['', ['Home', 'CoachHelm', 'Calendar', 'Practice', 'Messages']],
-      ['Varsity', ['Team Hub', 'Roster', 'Stats', 'Rounds', 'Qualifiers', 'Tournaments', 'Recruiting']],
+      ['Team', ['Team Hub', 'Roster', 'Stats', 'Rounds', 'Qualifiers', 'Tournaments', 'Recruiting']],
     ]);
     unmount();
     const player = { role: 'player', name: 'Theo Marchetti', teamName: 'Varsity' } as unknown as GolfUserData;
     wrap(<Sidebar userData={player} shell={shell} pathname="/golf/dashboard" />);
     expect(read()).toEqual([
       ['', ['Home', 'CoachHelm', 'Calendar', 'Practice', 'Messages']],
-      ['Varsity', ['Team Hub', 'Roster', 'Qualifiers', 'Tournaments']],
+      ['Team', ['Team Hub', 'Roster', 'Qualifiers', 'Tournaments']],
       ['My game', ['Rounds', 'My stats']],
       ['School', ['Classes']],
     ]);
@@ -585,17 +578,19 @@ describe('Shell · navigation and accessibility', () => {
     // PhoneNav's `role` is the user's role, not an ARIA role; spread so jsx-a11y doesn't read it as one.
     const asPlayer = { role: 'player' as const };
     wrap(<PhoneNav pathname="/golf/dashboard" shell={shell} {...asPlayer} />);
-    const pill = screen.getByRole('link', { name: /Team Hub/ });
-    expect(pill.querySelector('.ch-strip__count')!.textContent).toMatch(/^3/);
+    // The player's Team Hub is a tile in the section menu: its figure is the count.
+    // (Its figure counts up as the menu opens; the tile's name carries the count at once.)
+    expect(within(openSections()).getByRole('link', { name: /^Team Hub, 3 posts,/ })).toBeTruthy();
     Object.assign(badgeState, { announcements: 0, tasks: 0, travel: 0 });
   });
 
-  it('CH-1808 CH-1816 a strip pill with a count is named with a space between its parts ("Messages 3 new"), and the title carries a dot', () => {
+  it('a section menu row with a count is named with its count ("Messages, 3 new"), and the shut menu button carries a dot', () => {
     badgeState.messages = 3;
     // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
     wrap(<PhoneNav pathname="/golf/dashboard" shell={shell} role="coach" />);
-    expect(within(code('CH-1808') as HTMLElement).getByRole('link', { name: 'Messages 3 new' })).toBeTruthy();
-    expect(code('CH-1816')!.querySelector('.ch-sw__dot')).not.toBeNull();
+    const button = screen.getByRole('button', { name: 'Menu, something new' });
+    expect(button.querySelector('.ch-menubtn__dot')).not.toBeNull();
+    expect(within(openSections()).getByRole('link', { name: 'Messages, 3 new' })).toBeTruthy();
     badgeState.messages = 0;
   });
 
@@ -623,7 +618,7 @@ describe('Shell · navigation and accessibility', () => {
     expect(gear().getAttribute('href')).toBe('/golf/dashboard/settings');
   });
 
-  it('CH-1802 the account sheet (the strip\'s last pill): who you are (to Settings), Help and Sign out; the sections are on the strip', async () => {
+  it('CH-1802 the account sheet: who you are (to Settings), Help and Sign out; the sections are in the section menu', async () => {
     const user = userEvent.setup();
     // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
     wrap(<PhoneNav pathname="/golf/dashboard" shell={shell} role="player" user={{ name: 'Maya Reyes', teamName: 'Varsity' }} />);
@@ -663,11 +658,11 @@ describe('Shell · navigation and accessibility', () => {
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
   });
 
-  it('CH-1802 OVL-12 the account sheet is the shared Modal: a native dialog (the top layer keeps Tab inside), its heading takes focus, and Esc gives focus back to the section title once the strip that held its opener has shut', async () => {
+  it('CH-1802 OVL-12 the account sheet is the shared Modal: a native dialog (the top layer keeps Tab inside), its heading takes focus, and Esc gives focus back to the menu button once its opener is gone', async () => {
     const user = userEvent.setup();
     // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
     wrap(<PhoneNav pathname="/golf/dashboard" shell={shell} role="coach" />);
-    const more = code('CH-1816') as HTMLElement;
+    const more = screen.getByRole('button', { name: /^Menu/ });
     const pill = screen.getByRole('button', { name: 'Account' });
     await user.click(pill);
     await expectCode('CH-1802');
@@ -676,8 +671,8 @@ describe('Shell · navigation and accessibility', () => {
     expect(sheet.hasAttribute('open')).toBe(true);
     expect(pill.getAttribute('aria-controls')).toBe(sheet.id);
     await waitFor(() => expect(document.activeElement).toBe(within(sheet).getByRole('heading', { name: 'Account' })));
-    // The strip shuts under the sheet (inert once its close has run).
-    document.getElementById('ch-strip')!.inert = true;
+    // The opener can no longer take focus (inert under the sheet): the phone's section switcher, the menu button, does.
+    pill.setAttribute('inert', '');
     fireEvent(sheet, new Event('cancel', { cancelable: true }));
     await waitFor(() => expect(document.activeElement).toBe(more));
     expect(sheet.hasAttribute('open')).toBe(false);
@@ -698,7 +693,7 @@ describe('Shell · navigation and accessibility', () => {
       });
     };
 
-    it('the account sheet springs back short of 80px, and closes past it with the medium settle (commit, D-70)', async () => {
+    it('the account sheet springs back short of 80px, and closes past it with the soft settle (settle, haptics v2)', async () => {
       // The account sheet is phone-only; the Modal under it drags on the phone.
       const real = window.matchMedia;
       window.matchMedia = ((q: string) => ({ ...real(q), matches: q === '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' })) as typeof window.matchMedia;
@@ -719,7 +714,7 @@ describe('Shell · navigation and accessibility', () => {
       expect(more.getAttribute('aria-expanded')).toBe('true');
       expect(hapticSpy).not.toHaveBeenCalled();
       await drag(head, sheet, 120);
-      expect(hapticSpy).toHaveBeenCalledWith('commit');
+      expect(hapticSpy).toHaveBeenCalledWith('settle');
       // Closed; the sheet itself leaves with its exit animation.
       expect(more.getAttribute('aria-expanded')).toBe('false');
     });
@@ -760,14 +755,16 @@ describe('Shell · navigation and accessibility', () => {
         expect(onCloseSpy).not.toHaveBeenCalled();
         await drag(head, dialog, 100);
         expect(onCloseSpy).toHaveBeenCalledTimes(1);
-        expect(hapticSpy).toHaveBeenCalledWith('commit');
+        expect(hapticSpy).toHaveBeenCalledWith('settle');
         await waitFor(() => expect(dialog.hasAttribute('open')).toBe(false));
       } finally {
         window.matchMedia = real;
       }
     });
 
-    it('the bell drop goes back up under the bar when its header is dragged up past a third of it', async () => {
+    // The phone bell is the one-at-a-time sheet now (BellSheet, docs/clubhouse/notifications): its header is the view's
+    // own (List or Focus), and the drop drags from its grab at the foot (.ch-bst__drag), as the sheet's one handle.
+    it('the bell drop goes back up under the bar when its grab is dragged up past a third of it', async () => {
       const real = window.matchMedia;
       window.matchMedia = ((q: string) => ({ ...real(q), matches: q === '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' })) as typeof window.matchMedia;
       try {
@@ -777,7 +774,7 @@ describe('Shell · navigation and accessibility', () => {
         await user.click(trigger);
         await expectCode('CH-1811');
         const sheet = code('CH-1811') as HTMLElement;
-        const head = sheet.querySelector('.ch-bst__head') as HTMLElement;
+        const head = sheet.querySelector('.ch-bst__drag') as HTMLElement;
         hapticSpy.mockClear();
         // jsdom lays nothing out, so the drop measures 0 tall and any upward drag is past a third of it.
         act(() => {
@@ -785,7 +782,7 @@ describe('Shell · navigation and accessibility', () => {
           head.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientY: 180 }));
           head.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientY: 180 }));
         });
-        expect(hapticSpy).toHaveBeenCalledWith('commit');
+        expect(hapticSpy).toHaveBeenCalledWith('settle');
         expect(trigger.getAttribute('aria-expanded')).toBe('false');
       } finally {
         window.matchMedia = real;
@@ -824,28 +821,19 @@ describe('Shell · navigation and accessibility', () => {
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy();
   });
 
-  it('CH-1704 opening the account sheet ticks; opening the strip is silent', async () => {
+  it('CH-1701 changing sections in the section menu ticks; the current section does not', async () => {
     const user = userEvent.setup();
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
-    wrap(<PhoneNav pathname="/golf/dashboard" shell={shell} role="coach" />);
-    await user.click(code('CH-1816') as HTMLElement);
+    wrap(<PhoneNav pathname="/golf/dashboard/calendar" shell={shell} role="coach" title="Calendar" />);
+    // The menu button's own tick (opening the menu) is not the section's.
+    let menu = openSections();
+    hapticSpy.mockClear();
+    await user.click(within(menu).getByRole('link', { name: /^Calendar/ }));
     expect(hapticSpy).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Account' }));
-    expect(hapticSpy).toHaveBeenCalledWith('select');
-  });
-
-  it('CH-1701 changing sections ticks; the current section does not', async () => {
-    const user = userEvent.setup();
-    // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
-    wrap(<PhoneNav pathname="/golf/dashboard" shell={shell} role="coach" />);
-    const tabs = within(code('CH-1808') as HTMLElement).getAllByRole('link');
-    const current = tabs.find((t) => t.getAttribute('aria-current') === 'page')!;
-    const other = tabs.find((t) => t !== current)!;
-    other.addEventListener('click', (e) => e.preventDefault());
-    current.addEventListener('click', (e) => e.preventDefault());
-    await user.click(current);
-    expect(hapticSpy).not.toHaveBeenCalled();
-    await user.click(other);
+    menu = openSections();
+    hapticSpy.mockClear();
+    await user.click(within(menu).getByRole('link', { name: /^Stats/ }));
     expect(hapticSpy).toHaveBeenCalledWith('select');
   });
 
@@ -875,19 +863,19 @@ describe('Shell · phone chrome', () => {
     badgeState.messages = 0;
   });
 
-  it('CH-1808 11901 each role gets its own sections on the strip, the old tabs first, then Settings and the account pill', () => {
+  it('11901 each role gets its own phone sections, the old tabs first, then Settings: the section roots the menu writes for the shell', () => {
     // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
     const { unmount } = wrap(<PhoneNav pathname="/golf/dashboard" shell={shell} role="coach" />);
-    const labels = () => [...code('CH-1808')!.querySelectorAll('.ch-strip__label')].map((el) => el.textContent);
+    const roots = () => document.getElementById('ch-smenu')!.getAttribute('data-ch-roots')!.split(' ');
+    const labels = (role: 'coach' | 'player') => roots().map((href) => phoneSectionsFor(role).find((s) => s.href === href)?.label);
     // D-66 (v2 GH.tabs) first: coach Home, CoachHelm, Calendar, Stats; then the sidebar's order.
-    expect(labels()).toEqual(['Home', 'CoachHelm', 'Calendar', 'Stats', 'Practice', 'Messages', 'Team Hub', 'Roster', 'Rounds', 'Qualifiers', 'Tournaments', 'Recruiting', 'Settings', 'Account']);
+    expect(labels('coach')).toEqual(['Home', 'CoachHelm', 'Calendar', 'Stats', 'Practice', 'Messages', 'Team Hub', 'Roster', 'Rounds', 'Qualifiers', 'Tournaments', 'Recruiting', 'Settings']);
     unmount();
     // Player: Home, CoachHelm, Rounds, Team Hub first.
     // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
     wrap(<PhoneNav pathname="/golf/dashboard/team-hub" shell={shell} role="player" />);
-    expect(labels()).toEqual(['Home', 'CoachHelm', 'Rounds', 'Team Hub', 'Calendar', 'Practice', 'Messages', 'Roster', 'Qualifiers', 'Tournaments', 'My stats', 'Classes', 'Settings', 'Account']);
-    expect(screen.getByRole('link', { name: /Team Hub/ }).getAttribute('aria-current')).toBe('page');
-    expect(code('CH-1816')!.getAttribute('aria-controls')).toBe('ch-strip');
+    expect(labels('player')).toEqual(['Home', 'CoachHelm', 'Rounds', 'Team Hub', 'Calendar', 'Practice', 'Messages', 'Roster', 'Qualifiers', 'Tournaments', 'My stats', 'Classes', 'Settings']);
+    expect(screen.getByRole('button', { name: /^Menu/ }).getAttribute('aria-controls')).toBe('ch-smenu');
   });
 
   it('a keyboard-aware pushed screen fits Safari\'s visible area while the keyboard is up, so its bar stays on screen', () => {
@@ -955,7 +943,7 @@ describe('Shell · phone chrome', () => {
     const screenEl = screen.getByRole('region', { name: 'Varsity team' });
     await waitFor(() => expect(document.activeElement).toBe(document.getElementById('t-title')));
     expect(screenEl.contains(document.activeElement)).toBe(true);
-    expect(document.querySelector('.ch-strip')!.hasAttribute('inert')).toBe(true);
+    expect(document.getElementById('ch-smenu')!.hasAttribute('inert')).toBe(true);
     expect(document.querySelector('.ch-topbar')!.hasAttribute('inert')).toBe(true);
     expect(document.querySelector('.ch-root')!.hasAttribute('data-phone-immersive')).toBe(true);
     rerender(
@@ -976,8 +964,9 @@ describe('Shell · phone chrome', () => {
     );
     const bar = document.querySelector('.ch-topbar')!;
     expect(bar.getAttribute('data-phone')).toBe('root');
-    // The title is the section switcher (CH-1816); its label is the section's name.
-    expect(bar.querySelector('.ch-topbar__ptitle .ch-sw__label')!.textContent).toBe('Stats');
+    // The title is the section's name, plain text; the menu button beside it is the switcher.
+    expect(bar.querySelector('.ch-topbar__ptitle')!.textContent).toBe('Stats');
+    expect(within(bar as HTMLElement).getByRole('button', { name: /^Menu/ })).toBeTruthy();
     expect(code('CH-1402')).toBeNull();
     // A player's stats open on the same address with their own top: back to the team.
     rerender(
@@ -992,7 +981,9 @@ describe('Shell · phone chrome', () => {
     expect(back).toHaveBeenCalled();
   });
 
-  it('CH-1810 a tab root that draws its own title (PhoneTop start) keeps the bell; one with an action is a page top', async () => {
+  // Section-menu redesign (owner 13 Dec 2026): every tab root's bar is the green bar, menu, disc and title, then the page's
+  // action, CoachHelm and the bell. A start title with an action is still a root: the action joins the keys, the bell stays.
+  it('CH-1810 a tab root that draws its own title (PhoneTop start) keeps the bell, with an action too', async () => {
     const { rerender } = render(
       <ClubhouseFrame userData={coach} shell={shell} pathname="/golf/dashboard/coachhelm" forceRebuilt>
         <PhoneTop start title="CoachHelm" />
@@ -1006,7 +997,9 @@ describe('Shell · phone chrome', () => {
         <PhoneTop start title="CoachHelm" action={<button type="button">New chat</button>} />
       </ClubhouseFrame>,
     );
-    await waitFor(() => expect(bar.getAttribute('data-phone')).toBe('page'));
+    await waitFor(() => expect(within(bar as HTMLElement).getByRole('button', { name: 'New chat' })).toBeTruthy());
+    expect(bar.getAttribute('data-phone')).toBe('start');
+    expect(bar.querySelector('.ch-topbar__actions .ch-bell, .ch-topbar__actions [aria-label^="Notifications"]')).not.toBeNull();
     rerender(
       <ClubhouseFrame userData={coach} shell={shell} pathname="/golf/dashboard/coachhelm" forceRebuilt>
         <p>CoachHelm</p>
@@ -1070,14 +1063,14 @@ describe('Shell · phone chrome', () => {
     expect(routerSpy.push).toHaveBeenCalledWith(`/golf/dashboard/qualifiers/${id}`);
   });
 
-  it('CH-1402 Settings is a section root (its title the switcher); a Settings section keeps its bar title for VoiceOver only; a route not rebuilt for the role keeps the plain bar', () => {
+  it('CH-1402 Settings is a section root (its plain title, the menu button beside it); a Settings section keeps its bar title for VoiceOver only; a route not rebuilt for the role keeps the plain bar', () => {
     let view = render(
       <ClubhouseFrame userData={coach} shell={shell} pathname="/golf/dashboard/settings" forceRebuilt>
         <p aria-busy="true">Loading</p>
       </ClubhouseFrame>,
     );
     expect(code('CH-1402')).toBeNull();
-    expect(document.querySelector('.ch-topbar .ch-sw__label')!.textContent).toBe('Settings');
+    expect(document.querySelector('.ch-topbar .ch-topbar__ptitle')!.textContent).toBe('Settings');
     view.unmount();
     view = render(
       <ClubhouseFrame userData={coach} shell={shell} pathname="/golf/dashboard/settings/notifications" forceRebuilt>
@@ -1325,7 +1318,7 @@ describe('Shell · behaviour contracts (P001)', () => {
   const shell: ChShellData = { pendingJoinRequests: 2 };
   const player = { role: 'player', name: 'Theo Marchetti', teamName: 'Varsity' } as unknown as GolfUserData;
 
-  it('10102 the frame is the sidebar, the top bar, the page and the phone section strip; 10802 a route not rebuilt for the role shows the notice, never the page', () => {
+  it('10102 the frame is the sidebar, the top bar, the page and the phone section menu; 10802 a route not rebuilt for the role shows the notice, never the page', () => {
     const { unmount } = render(
       <ClubhouseFrame userData={coach} shell={shell} pathname="/golf/dashboard/roster">
         <p>Roster body</p>
@@ -1333,7 +1326,8 @@ describe('Shell · behaviour contracts (P001)', () => {
     );
     expect(screen.getByRole('complementary', { name: 'Sidebar' })).toBeTruthy();
     expect(document.querySelector('.ch-topbar')).not.toBeNull();
-    expect(code('CH-1808')).not.toBeNull();
+    expect(document.getElementById('ch-smenu')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /^Menu/ }).getAttribute('aria-controls')).toBe('ch-smenu');
     expect(document.getElementById('ch-content')!.textContent).toMatch(/Roster body/);
     unmount();
     // rounds/continue is a real dashboard folder with no screen of its own for either role: a player on that address gets the notice.
@@ -1451,32 +1445,32 @@ describe('Shell · behaviour contracts (P001)', () => {
     const user = userEvent.setup();
     let fail: (v: { success: false; error: string }) => void = () => {};
     bell({ markAll: vi.fn(() => new Promise<{ success: false; error: string }>((r) => (fail = r))) });
-    await user.click(screen.getByRole('button', { name: /Notifications/ }));
+    await openAll(user);
     await screen.findByText('Ava in Varsity team');
-    expect(document.querySelectorAll('.ch-bellp__row.is-unread')).toHaveLength(1);
+    expect(unreadRows()).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Mark all read' }));
-    expect(document.querySelectorAll('.ch-bellp__row.is-unread')).toHaveLength(0);
+    expect(unreadRows()).toHaveLength(0);
     await act(async () => fail({ success: false, error: 'nope' }));
     await expectCode('CH-1001');
-    expect(document.querySelectorAll('.ch-bellp__row.is-unread')).toHaveLength(1);
+    expect(unreadRows()).toHaveLength(1);
   });
 
   it('CH-1004 opening a notification the server did not keep as read puts the row back unread and says so', async () => {
     const user = userEvent.setup();
     const api = bell({ markRead: vi.fn(() => Promise.resolve({ success: false, error: 'Failed to mark notification read' })) });
-    await user.click(screen.getByRole('button', { name: /Notifications/ }));
+    await openAll(user);
     await user.click(await screen.findByText('Ava in Varsity team'));
     expect(api.markRead).toHaveBeenCalledTimes(1);
     await expectCode('CH-1004', /Couldn’t mark it read/);
     expect(code('CH-1004')!.textContent).toMatch(/They show as unread again/);
-    await user.click(screen.getByRole('button', { name: /Notifications/ }));
-    await waitFor(() => expect(document.querySelectorAll('.ch-bellp__row.is-unread')).toHaveLength(1));
+    await openAll(user);
+    await waitFor(() => expect(unreadRows()).toHaveLength(1));
   });
 
   it('CH-1004 a read the server kept, or one with no answer, says nothing', async () => {
     const user = userEvent.setup();
     const api = bell({ markRead: vi.fn(() => Promise.resolve({ success: true })) });
-    await user.click(screen.getByRole('button', { name: /Notifications/ }));
+    await openAll(user);
     await user.click(await screen.findByText('Ava in Varsity team'));
     await waitFor(() => expect(api.markRead).toHaveBeenCalledTimes(1));
     await new Promise((r) => setTimeout(r, 20));
@@ -1487,7 +1481,7 @@ describe('Shell · behaviour contracts (P001)', () => {
     const user = userEvent.setup();
     const feed = Array.from({ length: 30 }, (_, i) => item({ id: `n${i}`, title: `Note ${i}`, read_at: i === 0 ? null : new Date().toISOString() }));
     bell({ unread: 4, load: vi.fn(() => Promise.resolve({ success: true, data: { items: feed } })) });
-    await user.click(screen.getByRole('button', { name: /Notifications/ }));
+    await openAll(user);
     await screen.findByText('Note 0');
     await expectCode('CH-1307', /^3 older unread aren’t listed here\. Mark all read clears them\./);
   });

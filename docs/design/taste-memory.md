@@ -23,6 +23,12 @@ choice, the context, and my inference (marked).
   wins, and it is solved by structure (a surface) before colour.
 - **Inferred (medium):** the Oct 2026 "flush, not so card heavy" Ledger sections
   are superseded wherever they leave text on the canvas.
+- **Follow-up (2026-12-12, design lead, for the owner's review):** the "solved
+  by a surface" half is narrowed. Legibility still wins and is measured at the
+  paint's worst point. A section header, a hero figure and a grouped list's
+  header and footer may sit on the page when they pass, as in iOS Settings and
+  Health. Body text, notes and empty states stay in their container
+  (DESIGN_LANGUAGE law 1).
 
 ## 2026-09-28 · Travel
 

@@ -97,7 +97,7 @@ export function ScoringMore({ s, x, onRetry }: { s: GolfStats; x: ChProfileExtra
           )}
         </div>
       </Panel>
-      <Panel title="By round type" note={mixed ? 'Average score per 18 holes of each type’s rounds in this window: a 9-hole score counts as half a round.' : 'Average score of 18-hole rounds of each type in this window.'}>
+      <Panel title="By round type" note={mixed ? 'Average score per 18 holes, by round type.' : 'Average score of 18-hole rounds of each type in this window.'} how={mixed ? 'Each type’s rounds in this window: a 9-hole score counts as half a round.' : undefined}>
         <Tiles
           label="Scoring by round type"
           items={types.map(([l, avg, n]) => ({
@@ -121,7 +121,7 @@ export function ScoringMore({ s, x, onRetry }: { s: GolfStats; x: ChProfileExtra
           ]}
         />
       </Panel>
-      <Panel title="Toughest holes" wide note={`Average to par by course and hole. A hole needs ${x.toughest?.minPlays ?? 3} plays on its course to be ranked.`}>
+      <Panel title="Toughest holes" wide note="Average to par by course and hole." how={`A hole needs ${x.toughest?.minPlays ?? 3} plays on its course to be ranked.`}>
         <Shots error={x.holesError} code="CH-5209" what="Toughest holes" onRetry={onRetry}>
           {x.toughest && x.toughest.holes.length > 0 ? (
             <ol className="ch-gx-rank">
@@ -219,7 +219,7 @@ export function ApproachMore({ s, x, onRetry }: { s: GolfStats; x: ChProfileExtr
           ]}
         />
       </Panel>
-      <Panel title="Strokes to hole out" wide note="Average strokes to hole out from each distance and lie, and the average finish when the green is hit. Averages only: the calculator keeps no count per cell.">
+      <Panel title="Strokes to hole out" wide note="Strokes to hole out by distance and lie, and the finish on greens hit." how="Averages only: the calculator keeps no count per cell.">
         {hasEff ? (
           <DataTable
             label="Strokes to hole out by distance and lie"
@@ -230,7 +230,7 @@ export function ApproachMore({ s, x, onRetry }: { s: GolfStats; x: ChProfileExtr
           <Empty code={NOTHING}>No approaches of 50 yards or more are logged in this window.</Empty>
         )}
       </Panel>
-      <Panel title="Misses by distance" wide note="Where missed greens finish, by the distance they were hit from. A miss that was short and left counts on both axes, so a row can add to more than 100%.">
+      <Panel title="Misses by distance" wide note="Where missed greens finish, by the distance they were hit from." how="A miss that was short and left counts on both axes, so a row can add to more than 100%.">
         {missRows.length ? (
           <DataTable
             label="Missed greens by distance"
@@ -247,7 +247,7 @@ export function ApproachMore({ s, x, onRetry }: { s: GolfStats; x: ChProfileExtr
       <Panel title="Greens by round" wide>
         <ByRound points={x.series.gir} unit="%" digits={0} label="Greens in regulation by round" what="greens in regulation" avg={x.series.avg?.gir} />
       </Panel>
-      <Panel title="Where approaches finish" wide note="Every approach shot, including lay-ups. Shots with no direction logged count as center.">
+      <Panel title="Where approaches finish" wide note="Every approach shot, including lay-ups." how="Shots with no direction logged count as center.">
         <Shots error={x.sprayError} code="CH-5212" what="Where shots finish" onRetry={onRetry}>
           {x.spray && x.spray.approach.shots > 0 ? <SectorGrid g={x.spray.approach} unit="approaches" /> : <Empty code="CH-5315">No approach shots with a finish are logged in this window.</Empty>}
         </Shots>
@@ -299,7 +299,8 @@ export function ShortMore({ s }: { s: GolfStats }) {
       <Panel
         title="Strokes to hole out from around the green"
         wide
-        note={`Average strokes to hole out from a chip or pitch within 50 yards, by distance and lie. Averages only.${asRows ? ' Green is fewer strokes than the All lies figure for that distance, amber more.' : ''}`}
+        note="Strokes to hole out from a chip within 50 yards, by distance and lie."
+        how={`Averages only.${asRows ? ' Green is fewer strokes than the All lies figure for that distance, amber more.' : ''}`}
       >
         {hasEff ? (
           <DataTable
@@ -320,7 +321,7 @@ export function ShortMore({ s }: { s: GolfStats }) {
           <Empty code={NOTHING}>No chips or pitches within 50 yards are logged in this window.</Empty>
         )}
       </Panel>
-      <Panel title="Up and down by where the green was missed" note="A miss that was short and left counts on both axes, so shares can add to more than 100%.">
+      <Panel title="Up and down by where the green was missed" how="A miss that was short and left counts on both axes, so shares can add to more than 100%.">
         {dir.length && asRows ? (
           // Each miss against the player's own up-and-down rate over every chance: the tick, and green at or above it.
           <HBars
@@ -345,7 +346,7 @@ export function ShortMore({ s }: { s: GolfStats }) {
           <Empty code={NOTHING}>No scrambles with a known miss direction are logged in this window.</Empty>
         )}
       </Panel>
-      <Panel title="Finish after the chip" note="Average distance left by chips and pitches that reached the green; a holed chip counts 0.">
+      <Panel title="Finish after the chip" note="Average distance left by chips and pitches that reached the green." how="A holed chip counts 0.">
         {prox.some((r) => r.value != null) && asRows ? (
           // Each lie against the overall finish: shorter is the gain.
           <HBars
@@ -418,12 +419,15 @@ export function PuttingMore({ s, x, sixBands }: { s: GolfStats; x: ChProfileExtr
     const n = bb[`count${field}`] ?? 0;
     return { p, n: Number(n) };
   };
+  // The make rate is the figure; the putts behind it sit under it. A rate from fewer putts than a practice target needs is greyed.
+  const breakCell = (p: number | null | undefined, n: number): Cell | string =>
+    n > 0 && p != null ? { v: `${Math.round(p)}%`, sub: plural(n, 'putt'), dim: n < TARGET_MIN } : NO_DATA;
   const breakRows = BANDS.map(([label, key, field]) => ({
     key,
     head: label,
     cells: BREAKS.map(([k]) => {
       const { p, n } = cell(k, field);
-      return n > 0 && p != null ? `${Math.round(p)}% · ${n}` : NO_DATA;
+      return breakCell(p, n);
     }),
   }));
   const breakTotal = BREAKS.reduce((a, [k]) => a + s.puttingByBreak[k].totalPutts, 0);
@@ -451,7 +455,8 @@ export function PuttingMore({ s, x, sixBands }: { s: GolfStats; x: ChProfileExtr
       <Panel
         title="Putting by distance"
         wide
-        note="Make rate and putts are counted from the putts logged with a distance. The first two bands share one figure for strokes to hole out and for the finish after a miss, and the four bands past 20 feet share one figure for the finish."
+        note="Make rate by distance, from putts logged with a distance."
+        how="The first two bands share one figure for strokes to hole out and for the finish after a miss, and the four bands past 20 feet share one figure for the finish."
       >
         {hasPutts ? (
           <DataTable label="Putting by distance" cols={['Distance', 'Make', 'Putts', 'First putts from here', 'Average leave', 'Strokes to hole out', 'Finish after a miss']} rows={rows} />
@@ -459,28 +464,34 @@ export function PuttingMore({ s, x, sixBands }: { s: GolfStats; x: ChProfileExtr
           <Empty code={NOTHING}>No putts are logged in this window.</Empty>
         )}
       </Panel>
-      <Panel title="Make rate by break and distance" wide note="Make rate, then the putts behind it. Putts with no break logged are left out.">
+      <Panel
+        title="Make rate by break and distance"
+        wide
+        note="Each make rate has the putts behind it underneath."
+        how={`A rate from fewer than ${TARGET_MIN} putts is greyed. Putts with no break logged are left out.`}
+      >
         {breakTotal > 0 ? (
           <DataTable
             label="Make rate by break and distance"
             cols={['Distance', ...BREAKS.map(([, l]) => l)]}
             rows={[
+              ...breakRows,
               {
                 key: 'all',
                 head: 'All distances',
+                total: true,
                 cells: BREAKS.map(([k]) => {
                   const b = s.puttingByBreak[k];
-                  return b.totalPutts > 0 && b.overallMakePct != null ? `${Math.round(b.overallMakePct)}% · ${b.totalPutts}` : NO_DATA;
+                  return breakCell(b.overallMakePct, b.totalPutts);
                 }),
               },
-              ...breakRows,
             ]}
           />
         ) : (
           <Empty code={NOTHING}>No putts with a break are logged in this window.</Empty>
         )}
       </Panel>
-      <Panel title="Short, low and high misses by break" note="Share of the missed putts on each break. Low is a miss that didn’t break enough; high broke too much.">
+      <Panel title="Short, low and high misses by break" note="Share of the missed putts on each break." how="Low is a miss that didn’t break enough; high broke too much.">
         {missRows.length ? (
           <DataTable label="Putt misses by break" cols={['Break', 'Short', 'Low', 'High']} rows={missRows.map(({ k, label, b }) => ({ key: k, head: label, cells: [pct(b.missShortPct), pct(b.missLowPct), pct(b.missHighPct)] }))} />
         ) : (
@@ -496,7 +507,7 @@ export function PuttingMore({ s, x, sixBands }: { s: GolfStats; x: ChProfileExtr
           <Empty code={NOTHING}>No distance and break has {TARGET_MIN} putts yet, so there is no reliable practice target.</Empty>
         )}
       </Panel>
-      <Panel title="Against the Tour" wide note="A band is graded once it has 10 putts. Putts inside 3 feet have no published Tour average; the last three bands are graded against the 25+ foot average.">
+      <Panel title="Against the Tour" wide note="Each band against the Tour average for its distance." how="A band is graded once it has 10 putts. Putts inside 3 feet have no published Tour average; the last three bands are graded against the 25+ foot average.">
         {tour.length ? (
           <DataTable
             label="Make rate by distance against the Tour"

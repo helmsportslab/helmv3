@@ -1,0 +1,197 @@
+name: Clubhouse UI/UX problem
+description: Something visible in Clubhouse (/golf/dashboard/*) looks wrong, reads wrong, or is hard to use. Screenshots required.
+title: "Clubhouse · <Screen> (<role>, <viewport>): <what is wrong>"
+labels: ["clubhouse", "kind:ui-ux", "product:golfhelm", "agent:needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read the [issue standard](https://github.com/njrini99-code/helmv3/blob/main/docs/operations/ISSUE_STANDARD.md) first. One problem per issue.
+        **Never upload real player data.** The repository is public: take screenshots from the preview fixtures (`/clubhouse-preview/<fixture>`) or the staging demo team.
+
+  - type: dropdown
+    id: screen
+    attributes:
+      label: Screen
+      options:
+        - Home
+        - CoachHelm
+        - Stats
+        - Roster
+        - Calendar
+        - Messages
+        - Rounds
+        - Log a round
+        - Practice
+        - Classes
+        - Qualifiers
+        - Tournaments
+        - Team Hub
+        - Recruiting
+        - Live
+        - Settings
+        - What's new
+        - Shell (sidebar, header, section strip, sheets)
+        - Sign-in / join
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: route
+    attributes:
+      label: Production route and preview fixture
+      description: The live address, and the fixture that draws the same state without signing in (see e2e/clubhouse-ui-check/screens.ts).
+      placeholder: /golf/dashboard/calendar · /clubhouse-preview/calendar-player?view=list
+    validations:
+      required: true
+
+  - type: dropdown
+    id: role
+    attributes:
+      label: Role
+      multiple: true
+      options:
+        - Coach
+        - Player
+    validations:
+      required: true
+
+  - type: dropdown
+    id: viewport
+    attributes:
+      label: Viewport
+      multiple: true
+      options:
+        - Phone (402 × 874, WebKit / iPhone)
+        - Desk (1440 × 900, Chromium)
+        - Real iPhone (Capacitor app)
+        - Other size (say which below)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Theme
+      multiple: true
+      options:
+        - Light
+        - Dark
+        - Both / not theme-specific
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Kind of problem
+      options:
+        - Layout or hierarchy
+        - Contrast or legibility
+        - Tap target or hit area
+        - Empty, loading or error state
+        - Copy or wrong text
+        - Wrong or inconsistent data shown
+        - Motion or performance
+        - Accessibility (keyboard, screen reader, axe)
+        - Breaks the design system (token, component, law)
+        - Other
+    validations:
+      required: true
+
+  - type: upload
+    id: screenshots
+    attributes:
+      label: Screenshots of the problem (required)
+      description: Crop to the problem and outline it. Phone and desk if both are affected; light and dark if the theme matters. Caption each with fixture, browser, size, theme and commit SHA.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open /clubhouse-preview/calendar-player?view=list at 402 × 874 in WebKit
+        2. Pick a date after the last event in range
+        3. See: the list is empty except a "Show 6 earlier days" button
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: What happens. Quote on-screen text exactly.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What should happen, and the rule, decision or user need behind it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: measurements
+    attributes:
+      label: Measurements
+      description: Contrast ratio, size in pt/px, duration in ms, counts. Say the tool and the element measured.
+      placeholder: "Ghost button ink #155a39 on linen #e8e3d5 = 6.41:1 (target 7:1), measured with tools/tod-contrast.mjs"
+
+  - type: textarea
+    id: code
+    attributes:
+      label: Code location
+      description: path:line and a permalink pinned to a commit SHA, and why that code causes it.
+      placeholder: "src/clubhouse/screens/calendar/views.tsx:806-818 (https://github.com/njrini99-code/helmv3/blob/<sha>/src/clubhouse/screens/calendar/views.tsx#L806-L818)"
+
+  - type: textarea
+    id: fix
+    attributes:
+      label: Proposed fix
+      description: A first attempt. Say if it crosses an owner decision.
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and how to verify
+      description: A checklist a reviewer can tick, plus the commands, fixtures and sizes to check it with.
+      placeholder: |
+        - [ ] …
+        - [ ] Checked at /clubhouse-preview/… on phone (WebKit) and desk (Chromium)
+        - [ ] `npm run test:file -- src/clubhouse/…` passes
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: "p0 production/data/demo-killing · p1 misleads or dead-ends a core flow · p2 meaningful, not urgent · p3 polish"
+      options:
+        - p0
+        - p1
+        - p2
+        - p3
+    validations:
+      required: true
+
+  - type: textarea
+    id: links
+    attributes:
+      label: Related audit, issues, PRs and decisions
+      placeholder: "docs/clubhouse/CLUBHOUSE_AUDIT_2026-12-10.md finding #16; #1234"
+
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Checks
+      options:
+        - label: The screenshots show fixture or staging demo data only, no real player names, scores or messages.
+          required: true
+        - label: I checked open issues for a duplicate.
+          required: true

@@ -76,7 +76,8 @@ function openBell() {
 
 async function showAll(u: ReturnType<typeof userEvent.setup>) {
   await u.click(screen.getByRole('button', { name: /Notifications/ }));
-  // The three unread messages are the only New stack, which opens by itself: each card is its own button.
+  // The desktop Bell is the glass panel: it opens on one at a time, and All is its list of every row.
+  await u.click(await screen.findByRole('radio', { name: 'All' }));
   await screen.findByText('Message from Ava');
 }
 
@@ -99,11 +100,15 @@ describe('another team’s notification', () => {
     expect(within(card('Message from Ava')).queryByText(/Golf/)).toBeNull();
   });
 
-  it('names its team on the phone’s cards too', async () => {
+  // The phone bell is the one-at-a-time sheet (BellSheet): it opens on Focus, one card at a time, and All is its list of
+  // every row. Another team's row names its team there, as the desktop's glass panel does.
+  it('names its team on the phone’s rows too', async () => {
     phone.on = true;
     const u = userEvent.setup();
     openBell();
-    await showAll(u);
+    await u.click(screen.getByRole('button', { name: /Notifications/ }));
+    await u.click(await screen.findByRole('button', { name: /^All$/ }));
+    await screen.findByText('Message from Ava');
     expect(within(card('Message from Cole Bennett')).getByText('Demo University Golf')).toBeTruthy();
     expect(within(card('Message from Samanyu')).queryByText(GUILFORD.name)).toBeNull();
   });

@@ -114,7 +114,7 @@ export function TeamRoster({ data }: { data: ChPlayerRoster; }) {
         />
       ) : players.length === 0 ? (
         // ROS-10 (CH-3307): players join themselves with the team's code, which their coach shares.
-        <EmptyState size="page" code="CH-3307" shape="people" title="No one on the roster yet" body={TEAMMATES_ARRIVE} />
+        <EmptyState size="page" next="none" code="CH-3307" shape="people" title="No one on the roster yet" body={TEAMMATES_ARRIVE} />
       ) : solo ? (
         <>
           {/* Nothing to search, sort or lay out for one row. */}

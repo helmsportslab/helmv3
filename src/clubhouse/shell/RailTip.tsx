@@ -19,7 +19,7 @@ export function useRailTip(folded: boolean) {
 
   const show = (target: EventTarget | null) => {
     if (!folded || !(target instanceof Element)) return;
-    const row = target.closest<HTMLElement>('.ch-navitem');
+    const row = target.closest<HTMLElement>('.ch-navitem, .ch-teamswitch');
     const label = row?.dataset.label;
     if (!row || !label) return;
     const r = row.getBoundingClientRect();

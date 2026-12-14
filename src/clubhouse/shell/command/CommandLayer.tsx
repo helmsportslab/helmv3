@@ -9,7 +9,9 @@ import type { ChPaletteEvent, ChPerson, ChRecent } from './commands';
 import { getPaletteEvents, getPalettePeople } from '../../data/palette-people';
 import { clearPeople, seedPeople, setPeopleScope, usePeople } from './people';
 import { CH_PALETTE_EVENT, useCommandDesktop } from './palette-open';
-import { Palette, type ChPeopleState } from './Palette';
+import { GlassSearch } from './GlassSearch';
+import type { ChPeopleState } from './GlassSearch';
+import { readOneKey } from './one-key';
 import { noteVisit, readRecent } from './recent';
 import { ShortcutsSheet } from './ShortcutsSheet';
 import { interpretKey, isApple, isInOverlay, isTypingTarget, itemForDigit, itemForLetter, modalOpen, navLetters, pageSearchField, SEQUENCE_WINDOW_MS, type ChKeyOutcome } from './shortcuts';
@@ -21,7 +23,9 @@ import { interpretKey, isApple, isInOverlay, isTypingTarget, itemForDigit, itemF
  *
  * It also remembers the sections the person has been in (the palette's Recent) and hands the roster a place to publish
  * the players it has already loaded (people.ts), which it empties when it unmounts (sign-out, the idle timeout). Its keys never fire while typing in a field or inside a dialog, a
- * menu or a list (shortcuts.ts); the sidebar's Cmd or Ctrl \ and Home's N keep their own handlers.
+ * menu or a list (shortcuts.ts), and its bare keys (G, `/`, `?`) not at all when one-key shortcuts are off on this device
+ * (one-key.ts, WCAG 2.1.4). The sidebar's Cmd or Ctrl \ keeps its own handler; a page's letters go through usePageKeys
+ * (page-keys.ts), which follows the same guard and the same desk gate.
  */
 const NO_EVENTS: readonly ChPaletteEvent[] = [];
 
@@ -151,9 +155,12 @@ export function CommandLayer({
         setPalette(false);
         return;
       }
+      // One glass overlay at a time (top bar part D): Cmd K in the glass Bell closes it (Bell.tsx) and opens the search,
+      // so for the chord the Bell's panel is not an overlay that swallows it.
+      const fromGlassBell = chord && e.target instanceof Element && !!e.target.closest('.ch-gl-bell');
       const result = interpretKey(
         e,
-        { typing: isTypingTarget(e.target), overlay: isInOverlay(e.target) || modalOpen(document), digits: isNativeApp() },
+        { typing: isTypingTarget(e.target), overlay: (isInOverlay(e.target) && !fromGlassBell) || modalOpen(document), digits: isNativeApp(), letters: readOneKey() },
         armed.current,
         performance.now(),
       );
@@ -234,7 +241,8 @@ export function CommandLayer({
   return (
     <>
       {waiting && <GoHint role={role} />}
-      {used.palette && <Palette open={palette} onClose={() => setPalette(false)} role={role} pathname={pathname} people={people} peopleState={peopleState} events={teamEvents} recent={recent} keyword={opens} />}
+      {/* The glass search (top bar package part C): the palette, drawn over the blurred app. */}
+      {used.palette && <GlassSearch open={palette} onClose={() => setPalette(false)} role={role} pathname={pathname} people={people} peopleState={peopleState} events={teamEvents} recent={recent} keyword={opens} />}
       {used.help && <ShortcutsSheet open={help} onClose={() => setHelp(false)} role={role} apple={apple} />}
     </>
   );

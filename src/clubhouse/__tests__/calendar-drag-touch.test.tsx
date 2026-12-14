@@ -154,8 +154,9 @@ const touchMove = (el: HTMLElement, x: number, y: number) => {
 const hold = (ms = PEEK_HOLD_MS) => act(() => vi.advanceTimersByTime(ms));
 
 describe('the hold', () => {
-  // The threshold tick is the light `press` (the haptic map, motion audit 2026-12-03, L4), once: never a selection tick too.
-  it('449ms does nothing; 450ms lifts with the peek’s one press tick and never select', () => {
+  // The pick-up is one `lift` (haptics v2; it was the light `press`, motion audit 2026-12-03, L4), from the peek's hold
+  // only: never a second one from the drag, never a press or a selection tick too.
+  it('449ms does nothing; 450ms lifts with the peek’s one lift tick and never press or select', () => {
     const { row } = phone();
     down(row());
     hold(PEEK_HOLD_MS - 1);
@@ -163,8 +164,7 @@ describe('the hold', () => {
     expect(hapticSpy).not.toHaveBeenCalled();
     hold(1);
     expect(row().classList.contains('is-lifted')).toBe(true);
-    expect(hapticSpy.mock.calls.filter(([k]) => k === 'press')).toHaveLength(1);
-    expect(hapticSpy).not.toHaveBeenCalledWith('select');
+    expect(hapticSpy.mock.calls.map(([k]) => k)).toEqual(['lift']);
     expect(touchClaim()).toBe('lifted');
     // No peek opened: the row is in hand.
     expect(document.querySelector('dialog.ch-peek[open]')).toBeNull();
@@ -244,6 +244,8 @@ describe('the drag', () => {
     fireEvent.touchEnd(touched);
     expect(onMove).toHaveBeenCalledWith(PRACTICE, { date: '2026-10-14', start: 16.5, end: 18.5 }, 'move');
     expect(scrubSpy).toHaveBeenCalledWith('end');
+    // Haptics v2: one `lift` for the pick-up (the hold's), one `snap` as it drops into the new slot.
+    expect(hapticSpy.mock.calls.map(([k]) => k)).toEqual(['lift', 'snap']);
     expect(container.querySelector('.ch-tl')).not.toBeNull();
     act(() => vi.advanceTimersByTime(FOLD_MS));
     expect(container.querySelector('.ch-tl')).toBeNull();

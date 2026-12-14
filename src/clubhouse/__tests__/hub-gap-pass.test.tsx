@@ -1,12 +1,12 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Team Hub, the Nov 15 gap pass (GAP-H-02, -03, -04, -13, -14, -15, -16, -20, -25; GAP-S-26 is in hub.test.tsx): what each fix does, on the
+ * Team Hub, the Nov 15 gap pass (GAP-H-02, -03, -04, -14, -15, -16, -20, -25; GAP-S-26 is in hub.test.tsx): what each fix does, on the
  * preview fixtures and through the loader.
  */
 
@@ -138,69 +138,68 @@ describe('GAP-H-02 · the player’s hero is their own trip', () => {
 
   it('counts down to the player’s own trip, never to a team trip they aren’t on', () => {
     show(PREVIEW_HUB_PLAYER);
-    const trip = screen.getByRole('region', { name: 'Next trip' });
-    expect(within(trip).getByText(CFI.name)).toBeTruthy();
+    const trip = screen.getByRole('region', { name: CFI.name });
+    expect(within(trip).getByText('Next trip')).toBeTruthy();
     expect(within(trip).getByText('You’re traveling')).toBeTruthy();
-    // The team's other trip (the player is not on it) is not a page of the hero.
+    // The team's other trip (the player is not on it) is not a page of the focal card.
     expect(within(trip).queryByRole('button', { name: 'Next trip' })).toBeNull();
     expect(within(trip).queryByText(SEA.name)).toBeNull();
   });
 
-  it('with no trip of their own, the team’s trip is one plain line under the week’s next event, with no countdown', () => {
+  it('with no trip of their own, the focal card is the week’s next event, with no countdown, and the team’s trip is one plain line', () => {
     show({ ...PREVIEW_HUB_PLAYER, trips: { rows: [SEA], error: false } });
-    expect(screen.queryByRole('region', { name: 'Next trip' })).toBeNull();
-    const next = screen.getByRole('region', { name: 'Up next' });
+    expect(screen.queryByText('Next trip')).toBeNull();
+    const next = screen.getByText('Up next').closest('section')!;
     expect(within(next).getByText('Short-game block')).toBeTruthy();
-    expect(within(next).queryByText('31')).toBeNull();
-    expect(next.querySelector('.ch-hw-you')!.textContent).toBe('Team away · Seahawk Intercollegiate · Fri 14 – Sun 16 Nov');
+    expect(next.querySelector('.ch-hn-count')).toBeNull();
+    // SPEC 3.1: "Under it the team-away line from today's Home when the team is away."
+    expect(next.textContent).toContain('Team away · Seahawk Intercollegiate · Fri 14 – Sun 16 Nov');
   });
 
-  it('GAP-H-25 with no trips at all a player is told about team travel, and a coach still about planning', () => {
-    show({ ...PREVIEW_HUB_PLAYER, trips: { rows: [], error: false } });
-    expect(screen.getByRole('region', { name: 'Up next' }).querySelector('.ch-hw-you')!.textContent).toBe('No team travel coming up');
+  it('GAP-H-25 with no trips at all a player is told about team travel, and a coach about planning', async () => {
+    show({ ...PREVIEW_HUB_PLAYER, trips: { rows: [], error: false } }, { tab: 'travel' });
+    expect(screen.getByText('No trips planned').closest('[data-ch-code="CH-10308"]')!.textContent).toContain('Trips your coaches plan show here');
     cleanup();
-    show({ ...PREVIEW_HUB_COACH, trips: { rows: [], error: false } });
-    expect(screen.getByRole('region', { name: 'Up next' }).querySelector('.ch-hw-you')!.textContent).toBe('No trips planned');
+    show({ ...PREVIEW_HUB_COACH, trips: { rows: [], error: false } }, { tab: 'travel' });
+    expect(screen.getByText('No trips planned').closest('[data-ch-code="CH-10308"]')!.textContent).toContain('Plan a trip and players see the itinerary here.');
   });
 });
 
 describe('GAP-H-20 · a page of the trip pager is said once', () => {
   it('the counter is not a live region; one polite line names the trip after a turn', async () => {
     const { user } = show(PREVIEW_HUB_COACH);
-    const trip = screen.getByRole('region', { name: 'Next trip' });
+    const trip = screen.getByRole('region', { name: CFI.name });
     const counter = within(trip).getByText('1 of 2');
     expect(counter.getAttribute('aria-live')).toBeNull();
     const live = trip.querySelectorAll('[aria-live]');
     expect(live).toHaveLength(1);
     expect(live[0]!.textContent).toBe('');
     await user.click(within(trip).getByRole('button', { name: 'Next trip' }));
-    const later = screen.getByRole('region', { name: 'Later trip' });
+    const later = screen.getByRole('region', { name: SEA.name });
     expect(later.querySelector('[aria-live]')!.textContent).toBe('Trip 2 of 2: Seahawk Intercollegiate, Fri 14 – Sun 16 Nov');
   });
 
-  it('the arrows are 36 on the desk with a 44 hit area, and a 44 key on the phone', () => {
-    const css = readFileSync(join(__dirname, '../styles/hub.css'), 'utf8');
+  it('the arrows are a 44 key on the desk and the phone', () => {
+    const css = readFileSync(join(__dirname, '../styles/team-hub.css'), 'utf8');
     const rule = (sel: string) => css.match(new RegExp(`^${sel.replace(/[.:]/g, '\\$&')} \\{([^}]*)\\}`, 'm'))?.[1] ?? '';
-    expect(rule('.ch-hw-pager button')).toMatch(/width: 36px;\s*height: 36px;/);
-    expect(rule('.ch-hw-pager button')).toContain('position: relative;');
-    expect(rule('.ch-hw-pager button::after')).toContain('inset: min(0px, calc(50% - 22px));');
-    expect(css).toMatch(/ {2}\.ch-hw-pager button \{\s*width: 44px;\s*height: 44px;/);
+    expect(rule('.ch-hn-pager button')).toMatch(/inline-size: 44px;\s*block-size: 44px;/);
+    // Nothing narrows them on a phone.
+    expect(css).not.toMatch(/\.is-phone \.ch-hn-pager button \{/);
   });
 });
 
 describe('GAP-H-04 · one place to accept, and no stack of filled keys', () => {
-  it('a pending event offers Accept once on Home, in the queue; the week shows the state', async () => {
-    const { user } = show(PREVIEW_HUB_PLAYER);
+  it('a pending event offers Accept once on Home, in the queue; the week shows the state', () => {
+    show(PREVIEW_HUB_PLAYER);
     const week = screen.getByRole('region', { name: 'Next 7 days' });
-    await user.click(within(week).getByRole('button', { name: /^Thu 16: / }));
     expect(screen.getAllByRole('button', { name: 'Accept Team dinner' })).toHaveLength(1);
     expect(within(screen.getByRole('region', { name: 'Your queue' })).getByRole('button', { name: 'Accept Team dinner' })).toBeTruthy();
     expect(within(week).queryAllByRole('button', { name: /^Accept / })).toHaveLength(0);
     // Accept is a row's secondary key, as Got it is.
     expect(screen.getByRole('button', { name: 'Accept Team dinner' }).className).toContain('ch-btn--secondary');
     // An answer given before this visit reads as its state on the week.
-    await user.click(within(week).getByRole('button', { name: /^Wed 15: / }));
-    expect(within(week).getByRole('link', { name: /Course prep/ }).closest('li')!.textContent).toContain('You: Accepted');
+    const prep = [...week.querySelectorAll('.ch-hn-ev')].find((e) => e.textContent?.includes('Course prep'))!;
+    expect(prep.querySelector('.ch-hn-st')!.textContent).toBe('Accepted');
   });
 
   it('Got it is a secondary key, so Home holds at most one filled primary', () => {
@@ -211,32 +210,17 @@ describe('GAP-H-04 · one place to accept, and no stack of filled keys', () => {
   });
 });
 
-describe('GAP-H-13 · "to accept" goes to what is asked', () => {
-  it('on Home it moves focus to the queue', async () => {
-    const { user } = show(PREVIEW_HUB_PLAYER);
-    await user.click(within(screen.getByRole('list', { name: 'Team at a glance' })).getByRole('button', { name: '2 to accept' }));
-    await waitFor(() => expect(document.activeElement?.id).toBe('ch-hw-queue'));
-  });
-
-  it('from another tab it opens Home and then moves focus to the queue', async () => {
-    const { user } = show(PREVIEW_HUB_PLAYER, { tab: 'tasks' });
-    await user.click(within(screen.getByRole('list', { name: 'Team at a glance' })).getByRole('button', { name: '2 to accept' }));
-    expect(screen.getByRole('tab', { name: 'Home', selected: true })).toBeTruthy();
-    await waitFor(() => expect(document.activeElement?.id).toBe('ch-hw-queue'));
-  });
-
-  it('a coach’s goes to the week, where who has accepted is', async () => {
-    const { user } = show(PREVIEW_HUB_COACH);
-    await user.click(within(screen.getByRole('list', { name: 'Team at a glance' })).getByRole('button', { name: '3 not accepted' }));
-    await waitFor(() => expect(document.activeElement?.id).toBe('ch-hw-week'));
-  });
-});
-
-describe('GAP-H-14 · the Files tile lists the newest files across every folder', () => {
-  it('newest first, whatever folder they are in', () => {
+describe('GAP-H-14 · Home’s Files row is the newest file across every folder', () => {
+  it('the newest, whatever folder it is in', () => {
+    const folders = PREVIEW_HUB_PLAYER.documents.folders.map((f, i, all) =>
+      i === all.length - 1 ? { ...f, files: [...f.files, { id: 'dz', title: 'Bus seating chart', type: 'PDF', size: '12 KB', date: 'Oct 15', at: '2026-10-15T09:00:00Z', isPublic: true }] } : f,
+    );
+    show({ ...PREVIEW_HUB_PLAYER, documents: { ...PREVIEW_HUB_PLAYER.documents, folders } });
+    const row = screen.getByText('Files').closest('button')!;
+    expect(row.querySelector('b')!.textContent).toBe('Bus seating chart');
+    cleanup();
     show(PREVIEW_HUB_PLAYER);
-    const files = screen.getByRole('region', { name: 'Files' });
-    expect([...files.querySelectorAll('.ch-hw-files b')].map((b) => b.textContent)).toEqual(['Pairings and tee times', 'NCAA hours log', 'Hotel confirmation', 'Travel waiver']);
+    expect(screen.getByText('Files').closest('button')!.querySelector('b')!.textContent).toBe('Pairings and tee times');
   });
 });
 
@@ -247,26 +231,26 @@ describe('GAP-H-15 · a folder with a space in its name keeps its accessible nam
   });
 });
 
-describe('GAP-H-16 · a player’s finished tasks are in a collapsed Done section', () => {
-  it('open tasks first; Done (N) opens the finished ones', async () => {
-    const { user } = show(PREVIEW_HUB_PLAYER, { tab: 'tasks' });
-    const done = screen.getByRole('button', { name: 'Done (1)' });
-    expect(done.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByText('Upload class schedule')).toBeNull();
-    expect(screen.getByText('Submit eligibility form')).toBeTruthy();
-    await user.click(done);
-    expect(done.getAttribute('aria-expanded')).toBe('true');
-    expect(within(screen.getByRole('group', { name: 'Done' })).getByText('Upload class schedule')).toBeTruthy();
+describe('GAP-H-16 · a player’s finished tasks are in their own Done section', () => {
+  // SPEC 7: two sections, To do then Done; "Next up" draws Done open instead of behind a "Done (N)" key.
+  it('open tasks first; the finished ones sit under Done', () => {
+    show(PREVIEW_HUB_PLAYER, { tab: 'tasks' });
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['To do', 'Done']);
+    const todo = screen.getByRole('region', { name: 'To do' });
+    const done = screen.getByRole('region', { name: 'Done' });
+    expect(within(todo).getByText('Submit eligibility form')).toBeTruthy();
+    expect(within(todo).queryByText('Upload class schedule')).toBeNull();
+    expect(within(done).getByText('Upload class schedule')).toBeTruthy();
   });
 
-  it('a link to a finished task opens the section', () => {
+  it('a link to a finished task opens Tasks with it in view', () => {
     show(PREVIEW_HUB_PLAYER, { focusTask: 't3' });
-    expect(screen.getByRole('button', { name: 'Done (1)' }).getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByText('Upload class schedule')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /^Tasks/, selected: true })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Done' })).getByText('Upload class schedule')).toBeTruthy();
   });
 
-  it('a coach’s list is unchanged: no Done section', () => {
+  it('a coach’s list is one list: no Done section', () => {
     show(PREVIEW_HUB_COACH, { tab: 'tasks' });
-    expect(screen.queryByRole('button', { name: /^Done \(/ })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Done' })).toBeNull();
   });
 });

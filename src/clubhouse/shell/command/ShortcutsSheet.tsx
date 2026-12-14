@@ -2,9 +2,12 @@
 
 import { Keyboard } from 'lucide-react';
 import { isNativeApp } from '@/lib/utils/capacitor';
+import { chTrail } from '../../lib/track';
 import type { ChRole } from '../nav';
 import { Modal } from '../../ui/Modal';
+import { Switch } from '../../ui/Switch';
 import { Keys } from './Keys';
+import { setOneKey, useOneKey } from './one-key';
 import { usePageKeysNow } from './page-keys';
 import { digitFor, modKey, navLetters } from './shortcuts';
 
@@ -13,7 +16,11 @@ interface Row {
   keys: readonly string[];
 }
 
-/** The sheet behind `?`: every shortcut the layer has, grouped, with the platform's own modifier. */
+/**
+ * The sheet behind `?`: every shortcut the layer has, grouped, with the platform's own modifier. At the top, the switch
+ * for one-key shortcuts on this device (WCAG 2.1.4, #2874), the same preference as Settings › Preferences: off, every bare
+ * key here does nothing and the ones with the modifier still work.
+ */
 export function ShortcutsSheet({ open, onClose, role, apple }: { open: boolean; onClose: () => void; role: ChRole; apple: boolean }) {
   const mod = modKey(apple);
   const general: Row[] = [
@@ -29,9 +36,31 @@ export function ShortcutsSheet({ open, onClose, role, apple }: { open: boolean; 
   // Drawn only once it is opened, so reading the platform here never differs from the server's HTML.
   const digits = isNativeApp();
   const here = usePageKeysNow();
+  const oneKey = useOneKey();
   return (
-    <Modal open={open} onClose={onClose} title="Keyboard shortcuts" description="They work anywhere except while you are typing." icon={Keyboard} width={600}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Keyboard shortcuts"
+      description={`Single keys work anywhere except while you are typing. Shortcuts with ${mod} always work.`}
+      icon={Keyboard}
+      width={600}
+    >
       <div className="ch-cmd-sheet">
+        <div className="ch-cmd-row ch-cmd-onekey">
+          <span className="ch-cmd-onekey__l" aria-hidden="true">
+            One-key shortcuts
+          </span>
+          <Switch
+            label="One-key shortcuts"
+            hideLabel
+            checked={oneKey}
+            onChange={(v) => {
+              chTrail(`shortcuts one-key ${v ? 'on' : 'off'}`);
+              setOneKey(v);
+            }}
+          />
+        </div>
         <section aria-labelledby="ch-cmd-general">
           <h3 id="ch-cmd-general">Anywhere</h3>
           <dl className="ch-cmd-rows">

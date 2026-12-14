@@ -1,7 +1,6 @@
 'use client';
 
 import { useId, useRef, useState } from 'react';
-import { haptic } from '../../../lib/haptics';
 import {
   HANDICAP_OPTIONS,
   hoursLabel,
@@ -28,7 +27,7 @@ import { TEES } from '../Team';
 import { ActionSheet, FormSheet, useSheetDraft } from './sheets';
 import { StaffPhone } from './StaffPhone';
 import { CourseLocationPhone } from '../course-location';
-import { FieldRow, Group, NavRow, PickerRow, Problem, SliderRow, SwitchRow } from './ui';
+import { FieldRow, Group, InfoRow, NavRow, PickerRow, Problem, SliderRow, SwitchRow } from './ui';
 import { NoTeam } from '../../../ui/NoTeam';
 
 /**
@@ -66,7 +65,7 @@ function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWr
           <ReadFailed bare what="Team details" code="CH-8205" onRetry={writes.refresh} covered={covered} />
         </Group>
       )}
-      {(team || scoring.s) && <DetailsPhone team={team} scoring={scoring} writes={writes} />}
+      {(team || scoring.s) && <DetailsPhone team={team} scoring={scoring} writes={writes} season={data.seasonLabel} />}
       {data.scoring?.error ? (
         <Group title="Scoring and format">
           <ReadFailed bare what="Scoring settings" code="CH-8207" onRetry={writes.refresh} covered={covered} />
@@ -214,16 +213,18 @@ function useScoring(initial: ChScoring | null, writes: ChSettingsWrites) {
 type Scoring = ReturnType<typeof useScoring>;
 
 /**
- * Team details: the name (which opens the details sheet: name, season and school) and the team timezone, which lives
+ * Team details: the name (which opens the details sheet: name and school), the computed season and the team timezone, which lives
  * with the scoring settings, so it needs their read too.
  */
-function DetailsPhone({ team, scoring, writes }: { team: ChTeamInfo | null; scoring: Scoring; writes: ChSettingsWrites }) {
+function DetailsPhone({ team, scoring, writes, season }: { team: ChTeamInfo | null; scoring: Scoring; writes: ChSettingsWrites; season: string }) {
   const [editing, setEditing] = useState(false);
   return (
     <>
       {/* The timezone row is here, so the sentence about it is too (wave-6 #19). */}
       <Group title="Team details" note={scoring.s ? 'The timezone sets when every event and reminder happens.' : undefined}>
         {team && <NavRow data-ctl="CTL-P008-090" label="Team name" value={team.name} onClick={() => setEditing(true)} />}
+        {/* #2865: the season is computed (1 August in the team's zone), as on every other tab; nothing for a coach to keep up to date. */}
+        {team && <InfoRow label="Season" value={season} help="Turns over on 1 August." />}
         {scoring.s && <PickerRow label="Team timezone" value={scoring.s.timezone} options={TIMEZONE_OPTIONS} disabled={scoring.busy} onPick={(v) => scoring.pick('timezone', v)} />}
       </Group>
       {team && <TeamSheet open={editing} onClose={() => setEditing(false)} team={team} writes={writes} />}
@@ -231,7 +232,7 @@ function DetailsPhone({ team, scoring, writes }: { team: ChTeamInfo | null; scor
   );
 }
 
-/** Team name, season and school, in a full-height sheet (CH-8011, CH-8108 to CH-8110). */
+/** Team name and school, in a full-height sheet (CH-8011, CH-8108 to CH-8110). The season is computed (#2865). */
 function TeamSheet({ open, onClose, team, writes }: { open: boolean; onClose: () => void; team: ChTeamInfo; writes: ChSettingsWrites }) {
   const { draft, setDraft, dirty } = useSheetDraft(team, open);
   const save = useSaveAction('settings.saveTeam', writes.saveTeam, SAVE_COPY.team, () => {
@@ -256,7 +257,6 @@ function TeamSheet({ open, onClose, team, writes }: { open: boolean; onClose: ()
     >
       <div className="ch-setm-card">
         <FieldRow id="set-team-name" kind="text" label="Team name" inline value={draft.name} onChange={(e) => { const value = e.target.value; setDraft((d) => ({ ...d, name: value })); }} />
-        <FieldRow id="set-team-season" kind="text" label="Season" inline placeholder="e.g. 2026–27" value={draft.season} onChange={(e) => { const value = e.target.value; setDraft((d) => ({ ...d, season: value })); }} />
       </div>
       {org && (
         <Group title="School">
@@ -309,10 +309,7 @@ function RemindersPhone({ reminders, writes }: { reminders: ChReminders; writes:
     const next = { ...r, enabled };
     const problem = remindersProblem(next);
     setRefused(problem);
-    if (problem) {
-      haptic('warning');
-      return;
-    }
+    if (problem) return;
     void save.run({
       key: 'enabled',
       apply: () => setR(next),

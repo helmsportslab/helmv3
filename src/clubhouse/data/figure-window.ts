@@ -1,5 +1,5 @@
 import { holeRounds, isScoreCountable } from './round-scope';
-import { countsForScoring, MIN_SG_ROUNDS, seasonStartDate, shortDate, type ChRound } from './season';
+import { countsForScoring, MIN_SG_ROUNDS, newestFirst, seasonStartDate, shortDate, type ChRound } from './season';
 import { cachedPutts, type ChRoundCache } from './stats-common';
 import { effectiveCount, sgOver, weightedMean } from './stats-weight';
 
@@ -22,12 +22,13 @@ export const LAST_TEN = 10;
 
 /**
  * The rounds in the default window, newest first: 18-hole rounds, as Stats' default filter reads them (`filterFor`), so a nine-hole round
- * neither moves the figure nor pushes an older 18 out of the ten. Ties on a date keep a stable order, so two pages never pick different rounds.
+ * neither moves the figure nor pushes an older 18 out of the ten. Ties on a date break as the season read orders them (`newestFirst`: the
+ * later posted first, then id), so the team headline and the rest of Team stats never pick different rounds at the tenth-round boundary.
  */
-export function lastTenRounds<T extends { round_type: string | null; status?: string | null; round_date: string; id: string; holes_played?: number | null }>(rounds: readonly T[]): T[] {
+export function lastTenRounds<T extends { round_type: string | null; status?: string | null; round_date: string; created_at?: string | null; id: string; holes_played?: number | null }>(rounds: readonly T[]): T[] {
   return roundsForFigures(rounds)
     .filter((r) => (r.holes_played ?? 18) === 18)
-    .sort((a, b) => (a.round_date < b.round_date ? 1 : a.round_date > b.round_date ? -1 : a.id.localeCompare(b.id)))
+    .sort(newestFirst)
     .slice(0, LAST_TEN);
 }
 

@@ -19,6 +19,7 @@ import {
 import type { ApproachMissDirection, PuttMissTag, RoundHole, ShotRecord } from '@/lib/types/golf';
 import { calculateShotDistanceWithDirection } from '@/lib/utils/shot-helpers';
 import { haptic } from '../../../lib/haptics';
+import { hapticPrepare } from '../../../lib/haptic-prepare';
 import { roving } from '../../../ui/use-roving';
 import { useChReducedMotion } from '../../../lib/reduced-motion';
 import { Button } from '../../../ui/Button';
@@ -55,7 +56,8 @@ export interface ShotEntryProps {
   /** isReadyForNextShot(), from useShotTracking. */
   ready: boolean;
   onResultSelect: (result: string) => void;
-  onNextShot: () => void;
+  /** Resolves true when this shot holed the hole out and the hole's save landed (the hook's handleNextShot). */
+  onNextShot: () => void | Promise<boolean>;
   onAddPenalty: () => void;
   onUndoLastShot: () => void;
   /** What a tap in would write here (useShotTracking's `tapIn`); null hides it. */
@@ -494,14 +496,27 @@ export function ShotEntry(p: ShotEntryProps) {
             disabled={review ? !review.action || review.action.disabled : !canRecord}
             aria-describedby={goBlocked ? BLOCKER_ID : undefined}
             aria-label={review ? (review.action ? undefined : `Hole out, score ${review.score}`) : holed ? `Hole out, score ${p.currentShot}` : 'Next shot'}
+            // The round's most repeated haptic: its generator wakes as the finger lands (AX Part 6 "Button Tap"), and a
+            // holing putt warms the signature's engine instead.
+            onPointerDown={() => {
+              if (!review) hapticPrepare(holed ? 'holed' : 'commit');
+            }}
             onClick={() => {
               if (review) {
                 review.action?.onClick();
                 return;
               }
+              if (holed) {
+                // CH-11710: the holing putt has one haptic, `holed` (the putt drops; `success` unless signatures are on),
+                // once the hole's save lands; no commit before it.
+                void Promise.resolve(p.onNextShot()).then((saved) => {
+                  if (saved) haptic('holed');
+                });
+                return;
+              }
               // CH-11705: a shot logged is the medium tap, once.
               haptic('commit');
-              p.onNextShot();
+              void p.onNextShot();
             }}
           >
             <span aria-hidden={goBlocked ? true : undefined}>{goLabel}</span>
@@ -525,11 +540,12 @@ function TapIn({ plan, pref, onTapIn }: { plan: TapInPlan; pref: DistancePrefere
         type="button"
         className="ch-btn ch-btn--ghost ch-btn--sm"
         aria-label={words.label}
+        onPointerDown={() => hapticPrepare('holed')}
         onClick={() => {
-          // CH-11705: a shot logged is the medium tap; CH-11710: success once the hole's save lands.
-          haptic('commit');
+          // CH-11710: one haptic, `holed` (the putt drops; `success` unless signatures are on), once the hole's save
+          // lands (a commit before it would be a second).
           void onTapIn().then((saved) => {
-            if (saved) haptic('success');
+            if (saved) haptic('holed');
           });
         }}
       >
@@ -570,8 +586,8 @@ export function UndoConfirm({ shots, saving, error, dispatch, onUndo }: { shots:
         )}
       </div>
       <Button data-ctl="CTL-P011-143" variant="ghost" onClick={() => dispatch({ type: 'HIDE_UNDO_CONFIRM' })}>Keep it</Button>
-      {/* CH-11707: removing a shot is a warning (a danger Button warns as it is pressed). */}
-      <Button data-ctl="CTL-P011-144" variant="danger" busy={saving} onClick={onUndo}>
+      {/* CH-11707: removing a shot is a warning, on this confirm. */}
+      <Button data-ctl="CTL-P011-144" variant="danger" feel="warning" busy={saving} onClick={onUndo}>
         {saving ? 'Undoing…' : 'Undo'}
       </Button>
     </div>

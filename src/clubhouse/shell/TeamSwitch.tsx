@@ -9,15 +9,25 @@ import { haptic } from '../lib/haptics';
 import { chMenuMotion } from '../lib/menu-motion';
 import { useChReducedMotion } from '../lib/reduced-motion';
 import { useTeamSwitch, type ChTeamSwitch } from './team-switch';
+import { HelmGlyph } from '../ui/HelmGlyph';
 
 const OPTION = '[role="option"]';
 
 /**
- * Desktop: the sidebar's Team group is headed by the team's name, a menu button (the boards draw its up-down chevrons) that opens the coach's
- * teams. A listbox in a portal, so the sidebar's scroll never clips it: arrows, Home and End move, Enter or Space
+ * Desktop: the Team switcher heads the sidebar in the brand slot (top bar package, docs/clubhouse/top-bar SPEC 1), led by
+ * the brass Glyph with the school under the team: a menu button (up-down chevrons) that opens the coach's teams. A listbox in a portal, so the sidebar's scroll never clips it: arrows, Home and End move, Enter or Space
  * picks, Esc closes and focus goes back to the button.
  */
-export function TeamSwitch({ model, teamName }: { model: ChTeamSwitch; teamName: string | null }) {
+export function TeamSwitch({
+  model,
+  teamName,
+  school = null,
+}: {
+  model: ChTeamSwitch;
+  teamName: string | null;
+  /** The school under the team's name, when a read supplies it; no line without it. */
+  school?: string | null;
+}) {
   const sw = useTeamSwitch(model);
   const reduced = useChReducedMotion();
   const id = useId();
@@ -101,7 +111,9 @@ export function TeamSwitch({ model, teamName }: { model: ChTeamSwitch; teamName:
       <button data-ctl="CTL-P001-037"
         ref={btn}
         type="button"
-        className="ch-nav__section ch-nav__team ch-nav__team--switch"
+        className="ch-teamswitch"
+        // The folded rail's name tip reads it (RailTip.tsx), as it reads a nav row's.
+        data-label={current ?? undefined}
         aria-label={`${current ?? 'Your team'}. Switch team`}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -116,9 +128,14 @@ export function TeamSwitch({ model, teamName }: { model: ChTeamSwitch; teamName:
           }
         }}
       >
-        {/* The team's name, then the up-down chevrons that say it opens (the boards' team chip). */}
-        <span>{current ?? 'Choose a team'}</span>
-        <Icon icon={ChevronsUpDown} size={13} />
+        <HelmGlyph size={30} />
+        <span className="ch-teamswitch__name">
+          <b>{current ?? 'Choose a team'}</b>
+          {school && <small>{school}</small>}
+        </span>
+        <span className="ch-teamswitch__chev">
+          <Icon icon={ChevronsUpDown} size={14} />
+        </span>
       </button>
       {typeof document !== 'undefined' &&
         createPortal(

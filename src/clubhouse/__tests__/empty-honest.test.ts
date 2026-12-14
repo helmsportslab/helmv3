@@ -49,8 +49,6 @@ const ALLOW_LEGACY: Record<string, number> = {
   'screens/home/PlayerGame.tsx': 2,
   'screens/home/TeamLegs.tsx': 1,
   'screens/home/Week.tsx': 1,
-  'screens/hub/parts.tsx': 2,
-  'screens/hub/widgets.tsx': 6,
   'screens/messages/MessagesView.tsx': 3,
   'screens/qualifiers/CoursePicker.tsx': 1,
   'screens/qualifiers/QualifierDetail.tsx': 1,
@@ -69,7 +67,6 @@ const ALLOW_LEGACY: Record<string, number> = {
   'screens/stats/StatsTeamIslands.tsx': 2,
   'screens/stats/StatsTeamPhone.tsx': 3,
   'screens/stats/TeamRank.tsx': 1,
-  'shell/Bell.tsx': 1,
 };
 
 const ALLOW_HAND_ROLLED: Record<string, number> = {
@@ -77,7 +74,6 @@ const ALLOW_HAND_ROLLED: Record<string, number> = {
   'screens/qualifiers/QualifiersList.tsx': 2,
   'screens/recruiting/parts.tsx': 1,
   'screens/rounds/track/RoundTracking.tsx': 1,
-  'shell/BellStacks.tsx': 1,
   // 11: player Home was reverted to its 2026-10-28 version by the owner (2026-11-07), with that day's empty classes.
   'styles/home.css': 11,
   'styles/qualifiers.css': 2,
@@ -86,7 +82,41 @@ const ALLOW_HAND_ROLLED: Record<string, number> = {
   'styles/shell.css': 2,
 };
 
+/**
+ * #2912: an empty schedule's title comes from `EMPTY_COPY.noEvents` ("No events today", "No events this week"…) and an
+ * empty feed's from `EMPTY_COPY.feedEmpty` (ui/Notices.tsx), so no screen writes its own "Nothing scheduled" or
+ * "You’re all caught up". The two left are lines another open change rewrites (Calendar's phone list and the
+ * inspector's Today title, #2964); they move to `EMPTY_COPY` once it lands. Counts may only fall.
+ */
+const LITERAL_NO_EVENTS = /['">`]\s*(Nothing scheduled|Nothing on (the|this) (team )?(calendar|day)|No events scheduled|No upcoming events|You’re all caught up)/;
+const ALLOW_LITERAL_NO_EVENTS: Record<string, number> = {
+  'screens/calendar/CalendarPhone.tsx': 1,
+  'screens/calendar/inspector.tsx': 1,
+  // CoachHelm Ask's studio (`screens/coachhelm/chat/**`), another open change's area.
+  'screens/coachhelm/chat/studio/components.tsx': 1,
+};
+
+/**
+ * #2908: empty and failed states come from ui/States (EmptyState) and ui/Notices (InlineNotice). A screen does not draw
+ * its own glyph tile for one, so a new `*-empty__ic`, `*-none__ic`, `*-ste__ic` or `.empty__ic` outside ui.css and
+ * shell.css fails. The two left are ratcheted and may only fall.
+ */
+const ALLOW_STATE_TILE: Record<string, number> = {
+  'screens/recruiting/parts.tsx': 1,
+  'styles/recruiting.css': 2,
+};
+
 describe('honest empty states (CONS-11)', () => {
+  it('no-events and empty-feed titles come from EMPTY_COPY, never a literal (#2912)', () => {
+    expect(LITERAL_NO_EVENTS.test('title="Nothing scheduled"')).toBe(true);
+    expect(LITERAL_NO_EVENTS.test("title={'Nothing on the calendar this week'}")).toBe(true);
+    expect(LITERAL_NO_EVENTS.test('<b>You’re all caught up</b>')).toBe(true);
+    expect(LITERAL_NO_EVENTS.test("title={EMPTY_COPY.noEvents('today')}")).toBe(false);
+    const r = ratchet(hits(LITERAL_NO_EVENTS, walk(ROOT, /\.tsx?$/)), ALLOW_LITERAL_NO_EVENTS);
+    expect(r.over).toEqual([]);
+    expect(r.stale).toEqual([]);
+  });
+
   it('EmptyState always says which honest state it is', () => {
     const r = ratchet(legacy(), ALLOW_LEGACY);
     expect(r.over).toEqual([]);
@@ -111,6 +141,13 @@ describe('honest empty states (CONS-11)', () => {
 
   it('no new hand-rolled empty classes', () => {
     const r = ratchet(hits(/ch-(rec|bst|hm|qf)-empty\b|ch-rt--empty/, walk(ROOT, /\.(tsx|css)$/)), ALLOW_HAND_ROLLED);
+    expect(r.over).toEqual([]);
+    expect(r.stale).toEqual([]);
+  });
+
+  it('no screen-local state tiles outside ui.css and shell.css (#2908)', () => {
+    const files = walk(ROOT, /\.(tsx|css)$/).filter((f) => !/styles\/(ui|shell)\.css$/.test(f));
+    const r = ratchet(hits(/(empty|none|ste)__ic\b/, files), ALLOW_STATE_TILE);
     expect(r.over).toEqual([]);
     expect(r.stale).toEqual([]);
   });

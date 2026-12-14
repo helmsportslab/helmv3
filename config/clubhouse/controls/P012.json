@@ -26,7 +26,6 @@
   {"id":"CTL-P012-022","page":"P012","file":"src/clubhouse/screens/classes/ClassesView.tsx","element":"PhoneIconAction","label":"Add or import a class","description":"\"Add or import a class\" button: runs setAddMenu","role":"player","viewport":"all","actions":[],"verdict":null,"via":"onClick"},
   {"id":"CTL-P012-023","page":"P012","file":"src/clubhouse/screens/classes/ClassesView.tsx","element":"Button","label":"Import schedule","description":"\"Import schedule\" button: runs startImport","role":"player","viewport":"all","actions":[],"verdict":{"status":"works","board":"Player - Classes.html (player, desktop)","control":"Import schedule"},"via":"button, onClick"},
   {"id":"CTL-P012-024","page":"P012","file":"src/clubhouse/screens/classes/ClassesView.tsx","element":"Button","label":"Add class","description":"\"Add class\" button: runs startAdd","role":"player","viewport":"all","actions":[],"verdict":{"status":"works","board":"Player - Classes.html (player, desktop)","control":"Add class"},"via":"button, onClick"},
-  {"id":"CTL-P012-025","page":"P012","file":"src/clubhouse/screens/classes/ClassesView.tsx","element":"Button","label":"Try again","description":"\"Try again\" button: runs router.refresh","role":"player","viewport":"all","actions":[],"verdict":null,"code":"CH-12201","via":"button, onClick"},
   {"id":"CTL-P012-026","page":"P012","file":"src/clubhouse/screens/classes/ClassesView.tsx","element":"Button","label":"Import schedule","description":"\"Import schedule\" button: runs startImport","role":"player","viewport":"all","actions":[],"verdict":{"status":"works","board":"Player - Classes.html (player, desktop)","control":"Import schedule"},"code":"CH-12301","via":"button, onClick"},
   {"id":"CTL-P012-027","page":"P012","file":"src/clubhouse/screens/classes/ClassesView.tsx","element":"Button","label":"Add a class","description":"\"Add a class\" button: runs startAdd","role":"player","viewport":"all","actions":[],"verdict":{"status":"works","board":"Player - Classes.html (player, desktop)","control":"Add a class"},"code":"CH-12301","via":"button, onClick"},
   {"id":"CTL-P012-028","page":"P012","file":"src/clubhouse/screens/classes/ClassesView.tsx","element":"Button","label":"Keep it","description":"\"Keep it\" button: runs setAsking","role":"player","viewport":"all","actions":[],"verdict":null,"code":"CH-12501","via":"button, onClick"},
@@ -70,5 +69,7 @@
   {"id":"CTL-P012-066","page":"P012","file":"src/clubhouse/screens/classes/parts.tsx","element":"Button","label":"Retry sync","description":"\"Retry sync\" button: runs onRetry","role":"player","viewport":"all","actions":[],"verdict":{"status":"works","board":"Player - Classes.html (player, desktop)","control":"Retry sync (sync failed state, \"1 class didn't sync\")"},"via":"button, onClick"},
   {"id":"CTL-P012-067","page":"P012","file":"src/clubhouse/ui/ClassStatusRow.tsx","element":"button","label":null,"labelTemplate":"{label}","description":"\"{label}\" button: runs onSelect","role":"player","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
  ],
- "tombstones": []
+ "tombstones": [
+  {"id":"CTL-P012-025","file":"src/clubhouse/screens/classes/ClassesView.tsx","label":"Try again","removedAt":"2026-12-12"}
+ ]
 }

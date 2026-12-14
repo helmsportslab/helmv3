@@ -186,7 +186,7 @@ export function CoachActions({
   const recheck = async () => {
     if (rechecking) return;
     if (isOffline()) {
-      haptic('error');
+      haptic('warning');
       toast({ tone: 'error', title: 'Couldn’t re-check: you’re offline', body: 'Reconnect, then try again. Nothing was changed.', code: 'CH-1903' });
       return;
     }
@@ -207,7 +207,7 @@ export function CoachActions({
     }
     haptic('error');
     const limited = res?.error === COACHHELM_ENGINE_RATE_LIMITED;
-    toast({ tone: 'error', title: limited ? 'Re-check is resting for a moment' : 'Couldn’t re-check this read', body: limited ? (res?.error ?? undefined) : (friendlyReason(res?.error) ?? 'The read is as it was. Try again in a moment.'), code: limited ? 'CH-13007' : 'CH-13006' });
+    toast({ tone: 'error', title: limited ? 'Re-check is resting for a moment' : 'Couldn’t re-check this read', body: limited ? (res?.error ?? undefined) : (friendlyReason(res?.error) ?? 'The read is as it was. Try again.'), code: limited ? 'CH-13007' : 'CH-13006' });
   };
 
   if (state === 'removed') {
@@ -260,8 +260,7 @@ export function CoachActions({
       disabled={fa.busy && !fa.here('dismiss', ins.id)}
       data={{ 'data-ch-read-act': 'dismiss' }}
       onClick={() => {
-        // CH-13703: the warning comes before the write, as before any destructive tap.
-        haptic('warning');
+        // CH-13703: the dismiss plays the warning as it lands (the action is destructive), never before the write.
         void fa.dismiss.run(target).then((res) => {
           if (res.success) toast({ title: 'Read dismissed', code: 'CH-13901', action: { label: 'Undo', run: () => void fa.undo.run(target) } });
         });
@@ -283,7 +282,7 @@ export function CoachActions({
   return (
     <div className="ch-hl-cact" data-ch-read-actions={state}>
       {state === 'unknown' ? (
-        <RefreshNotice code="CH-13207" title="Assign as focus isn’t offered right now" body={`${focusStatusSaid(missing, first)} Dismiss still works. Try again in a moment.`} />
+        <RefreshNotice code="CH-13207" title="Assign as focus isn’t offered right now" body={`${focusStatusSaid(missing, first)} Dismiss still works. Try again.`} />
       ) : state === 'stale' ? (
         <Button data-ctl="CTL-P013-231" variant="primary" leftIcon={RotateCw} busy={rechecking} onClick={() => void recheck()} data={{ 'data-ch-read-act': 'recheck' }}>
           Re-check now

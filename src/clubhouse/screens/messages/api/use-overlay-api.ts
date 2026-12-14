@@ -92,9 +92,9 @@ export function useOverlayApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'edit' |
       remove: async (id) => {
         // MOT-X-10: the row fades while the delete is on its way; a refusal brings it back.
         const fading = fadeRowOut(id);
-        const ok = await attempt('remove', { failed: "Couldn’t delete the message", hint: 'It’s back in the thread. Try again in a moment.', code: 'CH-7008' }, async () => {
+        const ok = await attempt('remove', { failed: "Couldn’t delete the message", hint: 'It’s back in the thread. Try again.', code: 'CH-7008' }, async () => {
           await msgs.removeMessage(id);
-          haptic('success');
+          haptic('warning');
           toast({ title: 'Deleted for everyone' });
           void refetch().catch((err: unknown) => chReport(err, { surface: 'messages.conversations', action: 'refetchAfterDelete', severity: 'low' }));
         });
@@ -117,7 +117,7 @@ export function useOverlayApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'edit' |
         });
         chain.current = chain.current.then(
           () =>
-            attempt('react', { failed: "Couldn’t save the reaction", hint: 'Try again in a moment.', code: 'CH-7009' }, async () => {
+            attempt('react', { failed: "Couldn’t save the reaction", hint: 'Try again.', code: 'CH-7009' }, async () => {
               // setReaction answers false (session gone, write refused) and never throws: that is a failure too.
               if ((await reactions.setReaction(messageId, emoji, active)) === false) throw new Error('Reaction was not saved');
             }).then((ok) => {

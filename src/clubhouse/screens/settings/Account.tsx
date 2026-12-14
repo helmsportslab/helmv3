@@ -1,12 +1,15 @@
 'use client';
 
-import { Camera, ArrowUpRight, KeyRound, LifeBuoy, LogOut, Trash2, UserRound } from 'lucide-react';
+import { Camera, ArrowUpRight, KeyRound, LifeBuoy, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
+import { privacyWords } from './privacy-words';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { Modal } from '../../ui/Modal';
+import { useToast } from '../../ui/Toast';
 import { haptic } from '../../lib/haptics';
 import { chTrail } from '../../lib/track';
 import { emailProblem, passwordProblem, profileProblem, type ChProfileInput, type ChSettingsData, type ChSettingsWrites } from './model';
@@ -20,6 +23,7 @@ export function AccountSection({ data, writes, onDeleted }: { data: ChSettingsDa
       <EmailCard email={data.email} writes={writes} />
       <PasswordCard writes={writes} hasEmail={!!data.email} />
       <HelpCard />
+      <PrivacyCard />
       <SessionCard writes={writes} />
       <DangerCard writes={writes} onDeleted={onDeleted} />
     </>
@@ -150,7 +154,6 @@ function EmailCard({ email, writes }: { email: string | null; writes: ChSettings
         onSave: () => {
           setTouched(true);
           if (problem || !next.trim()) {
-            haptic('warning');
             focusProblemField(problem);
             return;
           }
@@ -218,7 +221,6 @@ function PasswordCard({ writes, hasEmail }: { writes: ChSettingsWrites; hasEmail
         onSave: () => {
           setTried(true);
           if (problem) {
-            haptic('warning');
             focusProblemField(problem);
             return;
           }
@@ -271,6 +273,50 @@ function HelpCard() {
   );
 }
 
+/**
+ * Privacy: CoachHelm's permission to send to Anthropic (App Store 5.1.2(i)), withdrawn or given here. The shell's consent
+ * gate holds the answer; outside the shell (a fixture with no gate) the card is not drawn.
+ */
+export function PrivacyCard() {
+  const consent = useCoachHelmConsent();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  if (!consent) return null;
+  const allowed = consent.status === 'granted';
+  const words = privacyWords(consent.viewer);
+  const withdraw = async () => {
+    if (busy) return;
+    setBusy(true);
+    const ok = await consent.withdraw();
+    setBusy(false);
+    if (ok) {
+      haptic('success');
+      toast(words.withdrawn);
+    } else {
+      haptic('error');
+      toast({ title: 'That didn’t save', body: 'Nothing changed. Try again.', tone: 'error' });
+    }
+  };
+  return (
+    <Card id="set-privacy" title="Privacy" aside={<Icon icon={ShieldCheck} size={16} />}>
+      <Row
+        label="CoachHelm and Anthropic"
+        help={allowed ? `Allowed. ${words.allowed}` : `Not allowed. ${words.notAllowed}`}
+      >
+        {allowed ? (
+          <Button data-ctl="CTL-P008-099" size="sm" variant="secondary" busy={busy} onClick={() => void withdraw()}>
+            {busy ? 'Withdrawing…' : 'Withdraw'}
+          </Button>
+        ) : (
+          <Button data-ctl="CTL-P008-100" size="sm" onClick={consent.review}>
+            Allow
+          </Button>
+        )}
+      </Row>
+    </Card>
+  );
+}
+
 function SessionCard({ writes }: { writes: ChSettingsWrites }) {
   const { signOut, signingOut } = useSignOut(writes);
   return (
@@ -301,8 +347,6 @@ function DangerCard({ writes, onDeleted }: { writes: ChSettingsWrites; onDeleted
             variant="danger"
             leftIcon={Trash2}
             onClick={() => {
-              // CH-8704: the warning pattern as Delete account opens.
-              haptic('warning');
               chTrail('settings delete account open');
               setTyped('');
               setConfirming(true);

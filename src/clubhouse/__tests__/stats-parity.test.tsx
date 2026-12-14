@@ -649,7 +649,11 @@ describe('Game detail · More detail', () => {
     expect(rowOf(d, '35+ ft').querySelector('td')!.className).not.toMatch(/ch-(gain|loss)/);
     const b = panel('Make rate by break and distance');
     expect(b.querySelectorAll('tbody tr')).toHaveLength(10);
-    expect(cells(rowOf(b, '0–3 ft'))[0]).toBe('90% · 20');
+    // One figure per cell, the putts behind it on a second line (#2951); the total row sits last, under the firmer rule.
+    const c03 = rowOf(b, '0–3 ft').querySelector('td')!;
+    expect(c03.querySelector('.ch-gx-v')!.textContent).toBe('90%');
+    expect(c03.querySelector('.ch-gx-sub')!.textContent).toBe('20 putts');
+    expect([...b.querySelectorAll('tbody tr')].at(-1)!.className).toContain('is-total');
     expect(panel('Practice target').textContent).toContain('20–25 ft putts breaking left to right are converting at 8% (8 putts)');
     expect(cells(rowOf(panel('Short, low and high misses by break'), 'Straight'))).toEqual(['40%', '40%', '20%']);
     const tour = panel('Against the Tour');

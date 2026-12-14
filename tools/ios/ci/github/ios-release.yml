@@ -1,0 +1,73 @@
+name: ios-release
+
+# Manual only. The "testflight" environment must have required reviewers, so a person approves every upload.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    runs-on: macos-26
+    timeout-minutes: 90
+    environment: testflight
+    env:
+      HELM_REPO: ${{ github.workspace }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      HELM_TEAM_ID: ${{ secrets.HELM_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version-file: package.json
+          cache: npm
+
+      - run: brew install jq swiftlint xcbeautify maestro
+      - run: npm ci
+      - name: Pick a simulator
+        # Runner images do not all carry the kit's default iPhone model.
+        run: |
+          pick='[.devices | to_entries | sort_by(.key)[] | select(.key|test("iOS"))
+            | .value[] | .name | select(startswith("iPhone"))]
+            | if index("iPhone 18 Pro") then "iPhone 18 Pro"
+              else ((map(select(endswith(" Pro"))) | last) // last // empty) end'
+          name="$(xcrun simctl list devices available -j | jq -r "$pick")"
+          [ -n "$name" ] || { echo "no iPhone simulator on this runner"; exit 1; }
+          echo "Using $name"
+          echo "HELM_SIM_NAME=$name" >> "$GITHUB_ENV"
+
+      - run: tools/ios/bin/helm-ios setup
+
+      - name: App Store Connect key
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "${{ secrets.ASC_KEY_P8_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/keys/AuthKey.p8"
+          chmod 600 "$RUNNER_TEMP/keys/AuthKey.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/keys/AuthKey.p8" >> "$GITHUB_ENV"
+
+      - name: Verify this commit
+        run: tools/ios/bin/helm-ios verify --ci
+
+      - name: Gates (dry run)
+        run: tools/ios/bin/helm-ios release --dry-run
+
+      - name: Archive and upload
+        env:
+          HELM_CONFIRM_RELEASE: "yes"
+        run: tools/ios/bin/helm-ios release
+
+      - name: Remove key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: ios-release
+          retention-days: 14
+          path: |
+            .helm/ios/report.md
+            .helm/ios/release/*.log

@@ -515,14 +515,14 @@ describe('CH-1909 pull to refresh in the iPhone app', () => {
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
-  it('past the trigger: one light haptic (press, B7), one refresh, the spinner turning, the page held at it', () => {
+  it('past the trigger: one threshold haptic (haptics v2; B7 had press), one refresh, the spinner turning, the page held at it', () => {
     media({ reduce: true });
     const { band, row, route } = app();
     expect(band()!.dataset.state).toBe('rest');
     const moves = pull(row, 220);
     expect(moves.every((m) => m.defaultPrevented)).toBe(true);
     expect(haptics.haptic).toHaveBeenCalledTimes(1);
-    expect(haptics.haptic).toHaveBeenCalledWith('press');
+    expect(haptics.haptic).toHaveBeenCalledWith('threshold');
     expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(band()!.dataset.state).toBe('spin');
     // Reduced motion: let go, it settles at the spinner at once.
@@ -534,7 +534,7 @@ describe('CH-1909 pull to refresh in the iPhone app', () => {
     const { band, row } = app();
     touch(row, 'touchstart', 300);
     for (let i = 1; i <= 12; i++) touch(row, 'touchmove', 300 + (220 * i) / 12);
-    expect(haptics.haptic).toHaveBeenCalledWith('press');
+    expect(haptics.haptic).toHaveBeenCalledWith('threshold');
     expect(band()!.dataset.state).toBe('spin');
     expect(router.refresh).not.toHaveBeenCalled();
     touch(row, 'touchend', 520);

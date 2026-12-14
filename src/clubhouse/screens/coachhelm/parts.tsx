@@ -4,7 +4,6 @@ import { useState, type ReactNode } from 'react';
 import { Archive, Check, Flag } from 'lucide-react';
 import { ACTIVE_FOCUS_DUPLICATE_ERROR } from '@/lib/coachhelm/focus-areas/duplicate-guard';
 import { type ChBoardMissing, type ChHelmAssigned, type ChHelmEvidence, type ChInsight } from '../../data/coachhelm-shape';
-import { haptic } from '../../lib/haptics';
 import { normalise, useAction } from '../../lib/use-action';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -93,7 +92,7 @@ export function BoardPartial({ missing, what, focus = true }: { missing: ChBoard
   if (missing.verdicts) parts.push('Verdicts on focus areas didn’t load, so a card may be missing its verdict.');
   if (missing.corrections) parts.push('Answers given to reads (Not this, Good read, Show later) didn’t load, so a card may show as unanswered.');
   if (parts.length === 0) return null;
-  return <RefreshNotice code="CH-13208" title={`Part of this ${what} didn’t load`} body={`${parts.join(' ')} Try again in a moment.`} />;
+  return <RefreshNotice code="CH-13208" title={`Part of this ${what} didn’t load`} body={`${parts.join(' ')} Try again.`} />;
 }
 
 /** The page's title block: the role chip, CoachHelm, one line. CH-13801: the h1 labels the page's main landmark (aria-labelledby), and each section below is a labelled region. */
@@ -189,7 +188,7 @@ export function useFocusActions(writes: ChCoachHelmWrites) {
         setActing(null);
       }
     },
-    { done: '', failed: 'Couldn’t dismiss the insight', hint: 'It’s still on the board. Try again.', code: 'CH-13002' },
+    { done: '', failed: 'Couldn’t dismiss the insight', hint: 'It’s still on the board. Try again.', code: 'CH-13002', destructive: true },
   );
   const undo = useAction(
     'coachhelm.undo',
@@ -274,7 +273,7 @@ export function FocusActions({ fa, target, missing, where, extra, noDismiss = fa
           {propose ? `Proposed to ${first} · now in Working on` : `Assigned as ${first}’s focus`}
         </span>
       ) : statusUnknown ? (
-        <RefreshNotice code="CH-13207" title="Assign as focus isn’t offered right now" body={`${focusStatusSaid(missing, first)} Dismiss still works. Try again in a moment.`} />
+        <RefreshNotice code="CH-13207" title="Assign as focus isn’t offered right now" body={`${focusStatusSaid(missing, first)} Dismiss still works. Try again.`} />
       ) : stale ? null : (
         <Button data-ctl="CTL-P013-169" variant="primary" leftIcon={propose ? undefined : Flag} busy={fa.here('assign', ins.id)} disabled={fa.busy && !fa.here('assign', ins.id)} onClick={() => void fa.assign.run(target)}>
           {fa.here('assign', ins.id) ? <span data-ch-code="CH-13403">Assigning…</span> : ins.declined ? 'Propose again' : 'Assign as focus'}
@@ -285,11 +284,8 @@ export function FocusActions({ fa, target, missing, where, extra, noDismiss = fa
         leftIcon={Archive}
         busy={fa.here('dismiss', ins.id)}
         disabled={fa.busy && !fa.here('dismiss', ins.id)}
-        onClick={() => {
-          // CH-13703: the warning comes before the write, as before any destructive tap (D-70).
-          haptic('warning');
-          void fa.dismiss.run(target);
-        }}
+        // CH-13703: the dismiss plays the warning as it lands (the action is destructive), never before the write.
+        onClick={() => void fa.dismiss.run(target)}
       >
         {fa.here('dismiss', ins.id) ? <span data-ch-code="CH-13403">Dismissing…</span> : 'Dismiss'}
       </Button>}

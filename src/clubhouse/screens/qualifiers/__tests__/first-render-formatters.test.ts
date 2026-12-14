@@ -29,6 +29,9 @@ describe('F-0010 Qualifiers builds no formatter when its modules load', () => {
     expect(m.dayLabel('2026-09-22')).toBe('Sep 22');
     expect(m.rangeLabel('2026-09-22', '2026-10-01')).toBe('Sep 22 – Oct 1, 2026');
     expect(m.rangeLabel('2026-12-28', '2027-01-03')).toBe('Dec 28, 2026 – Jan 3, 2027');
+    // Inside one month the month is said once, with an en dash and no spaces (UI constitution, Article XVIII).
+    expect(m.shortRange('2026-09-25', '2026-09-29')).toBe('Sep 25–29');
+    expect(m.shortRange('2026-09-22', '2026-10-01')).toBe('Sep 22 – Oct 1');
     const afterFirst = built;
     for (let i = 0; i < 100; i++) m.rangeLabel('2026-09-22', '2026-10-01');
     expect(built).toBe(afterFirst);

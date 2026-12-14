@@ -25,3 +25,17 @@ describe('lastTenHoleRounds', () => {
     expect(holes).not.toContain('r04');
   });
 });
+
+// Codex on #3004: at the tenth-round boundary, two rounds on one day must break the tie as the season read orders them (`newestFirst`:
+// later posted first, then id), or the team headline reads a different round than the rest of Team stats.
+describe('lastTenRounds tie-break', () => {
+  it('keeps the later-posted round of a shared day, even when the other has the smaller id', () => {
+    const nine = Array.from({ length: 9 }, (_, i) => ({ ...round(i + 11), created_at: `2026-10-${i + 11}T12:00:00Z` }));
+    const earlier = { ...round(10), id: 'a-earlier', created_at: '2026-10-10T09:00:00Z' };
+    const later = { ...round(10), id: 'z-later', created_at: '2026-10-10T17:00:00Z' };
+    const ten = lastTenRounds([earlier, ...nine, later]).map((r) => r.id);
+    expect(ten).toHaveLength(10);
+    expect(ten).toContain('z-later');
+    expect(ten).not.toContain('a-earlier');
+  });
+});

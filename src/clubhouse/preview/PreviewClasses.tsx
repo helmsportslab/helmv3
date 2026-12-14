@@ -75,7 +75,7 @@ export function PreviewClasses({ data, state }: { data: ChClassesPage; state?: s
         if (source.kind === 'text') return readScheduleLive(source);
         await wait(null, 1200);
         if (state === 'read-notschedule')
-          return { ok: false, kind: 'notSchedule', message: "This doesn't look like a class schedule (it reads as: receipt). Please upload a screenshot of your class schedule." };
+          return { ok: false, kind: 'notSchedule', message: "This doesn't look like a class schedule (it reads as: receipt). Upload a screenshot of your class schedule." };
         if (state === 'read-fault') return { ok: false, kind: 'fault', message: 'The image reader timed out. Your schedule can still be added with Paste text.' };
         if (state === 'read-none') return { ok: false, kind: 'none', message: "We read the file but couldn't find course codes or times. Try pasting your schedule text again." };
         return { ok: true, rows: PREVIEW_PARSED.map(toImportRow), warnings: state === 'read-warn' ? ['ART 101: the room was cropped out of the screenshot.'] : [] };

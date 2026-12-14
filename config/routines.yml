@@ -305,3 +305,35 @@ routines:
     description: >-
       Nightly `--retire`: removes parkable worktree checkouts (branches kept)
       and deletes branches the lifecycle rules mark DELETE_MERGED_*.
+
+  - id: memguard
+    trigger: launchd
+    launchd_label: com.helm.memguard
+    source: ~/.local/bin/helm-memguard.sh
+    schedule: "every 20s"
+    status: active
+    description: >-
+      Keeps the 16 GB Mac out of the memory spiral that crashed it on
+      2026-12-12. Always kills orphaned tool processes (MCP servers, dev
+      servers, test browsers) whose Claude session died; on yellow memory
+      pressure writes ~/.helm-gates/PAUSE and pauses the largest dev server
+      or test browser; after 60 s of yellow, or on red, stops the single
+      largest restartable process. Never touches Claude, a live session's
+      MCP servers, git or a gate's tsc. Log:
+      ~/Library/Logs/helm-memguard.log. Machine-local: the script lives
+      outside this repo. Recorded 2026-12-13 after repo:doctor flagged it.
+
+  - id: git-maintenance
+    trigger: launchd
+    launchd_label: org.git-scm.git.hourly
+    source: "git maintenance start (git's own scheduler; repos listed in ~/.gitconfig maintenance.repo)"
+    schedule: "hourly prefetch and commit-graph; daily loose objects and incremental repack; weekly pack-refs"
+    status: active
+    description: >-
+      Git's background upkeep for the main checkout (shared by every
+      worktree): fetches in the background so `git fetch` is quick, keeps
+      the commit graph current for fast `git log`, and packs loose objects.
+      Also installs org.git-scm.git.daily and org.git-scm.git.weekly. On
+      2026-12-13 every run was found ending in an error because the list
+      still named a deleted checkout (~/Downloads/helmv3); repo:doctor's
+      git.maintenance-paths check now reports that.

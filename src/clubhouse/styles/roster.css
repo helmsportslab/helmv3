@@ -2178,6 +2178,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   letter-spacing: var(--ch-track-34);
 }
 [data-ch-crh='on'] .ch-rs-tcard__n span {
+  /* On its figure's scale, capped at XXL (tokens.css, NA-9 scope): on reading text's it outgrew the figure. */
   font: var(--ch-type-footnote);
   line-height: var(--ch-lead-tight);
   color: var(--ch-on-green-3);
@@ -2492,9 +2493,19 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   [data-ch-crh='on'] .ch-rsx-prow__in {
     display: flex;
     flex: 1;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
     min-width: 0;
+  }
+  /* The name asks for 150pt at the reading scale, so at the accessibility sizes the handicap drops under it, at the
+     row's end, as iOS lists stack an accessory, instead of the name breaking one word a line beside a column that kept
+     its width (iPhone pass, 12 Dec 2026). At the default sizes the name, its coin and the figure share one line. */
+  [data-ch-crh='on'] .ch-rsx-prow__in > .ch-rsx-row__b {
+    flex: 1 1 calc(150px * var(--ch-type-k-read));
+  }
+  [data-ch-crh='on'] .ch-rsx-prow__in > .ch-rsx-row__v {
+    margin-left: auto;
   }
   [data-ch-crh='on'] .ch-rsx-chip {
     margin-right: 6px;
