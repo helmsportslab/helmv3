@@ -123,7 +123,7 @@ export function getGolfReference(input: { topic: string }): ToolEnvelope {
       series: [],
       detail: { kind: 'reference', reference: [], topics: topicIndex(), chapters: [...new Set(SERVED_SECTIONS.map((s) => s.chapter))] },
       coverage: 'empty',
-      coverage_note: 'This is general golf knowledge, not this team’s data. Ask again with one of the topics or headings listed. Tour and level figures are on topic standards, not here.',
+      coverage_note: 'This is general golf knowledge, not this team’s data. Ask again with one of the topics or headings listed. Tour figures are on topic standards, not here.',
       as_of: nowIso(),
     };
   }

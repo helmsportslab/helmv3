@@ -9,6 +9,8 @@ import {
   ResolvedBlock,
   ValidatedComposition,
   blockProblem,
+  type ChartBlock,
+  type ChartSpec,
   type CompositionBlockSpec,
   type CompositionBlockSpecV2,
   type CompositionSpec,
@@ -51,10 +53,175 @@ const seriesKey = (s: MeasurementSeries) => canonical(s);
 const isBucketSeries = (s: MeasurementSeries) => s.points.some((p) => p.bucket !== null);
 const drawable = (m: Measurement) => m.value !== null && m.coverage !== 'unavailable';
 
-type Resolve = { ok: true; block: ResolvedBlock; drawn: { m: Measurement[]; s: MeasurementSeries[] } } | { ok: false; why: string };
+type Resolve = { ok: true; block: ResolvedBlock; drawn: { m: Measurement[]; s: MeasurementSeries[] }; notes?: string[] } | { ok: false; why: string };
+
+/* ------------------------------------------------------------------------------------------------ the chart grammar */
+
+/** Past these a chart stops reading on a phone: rows on one axis, small panels, lines on one panel. */
+const MAX_CHART_ROWS = 14;
+const MAX_PANELS = 6;
+const MAX_LINES = 4;
+/** A dot plot can set this many players side by side on each measure; more is a split. */
+const MAX_DOT_GROUPS = 4;
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
+
+/** Every way the model may name a round's point: its date as stored, "Sep 27", "27 Sep". */
+function dateNames(at: string): string[] {
+  const day = at.slice(0, 10);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!m) return [norm(at)];
+  const mon = MONTHS[Number(m[2]) - 1];
+  const d = String(Number(m[3]));
+  return [day, `${mon} ${d}`, `${d} ${mon}`];
+}
+
+/** The things on a chart a highlight or a note can name, each under the key the browser lays it out by. */
+function placesOf(ms: readonly Measurement[], series: readonly MeasurementSeries[]): Map<string, string> {
+  const places = new Map<string, string>();
+  const add = (name: string, key: string) => {
+    const n = norm(name);
+    if (n && !places.has(n)) places.set(n, key);
+  };
+  for (const m of ms) {
+    add(m.entity.id, m.entity.id);
+    add(m.entity.label, m.entity.id);
+    add(m.metric_id, m.metric_id);
+    add(m.metric_label, m.metric_id);
+  }
+  for (const s of series) {
+    add(s.entity.id, s.entity.id);
+    add(s.entity.label, s.entity.id);
+    add(s.metric_id, s.metric_id);
+    add(s.metric_label, s.metric_id);
+    for (const p of s.points) {
+      if (p.bucket !== null) add(p.bucket, p.bucket);
+      else for (const n of dateNames(p.at)) add(n, p.at.slice(0, 10));
+    }
+  }
+  return places;
+}
+
+/** Signed figures, such as strokes gained: a diverging chart and a zero line are for these. */
+const signedUnit = (unit: Measurement['unit']) => unit === 'strokes';
+
+function chartReferences(
+  kind: ChartSpec['reference'],
+  ms: readonly Measurement[],
+  series: readonly MeasurementSeries[],
+): { refs: ChartBlock['references']; why: string | null } {
+  const refs: ChartBlock['references'] = {};
+  if (kind === 'none') return { refs, why: null };
+  const metrics = new Map<string, Measurement['unit']>();
+  for (const x of [...ms, ...series]) metrics.set(x.metric_id, x.unit);
+  for (const [metric, unit] of metrics) {
+    if (kind === 'zero') {
+      if (signedUnit(unit)) refs[metric] = { kind: 'zero', label: 'Level with the baseline', value: 0 };
+      continue;
+    }
+    const comparison = ms.flatMap((m) => (m.metric_id === metric ? (m.comparisons ?? []) : [])).find((c) => c.kind === kind && c.value !== null);
+    if (comparison) {
+      refs[metric] = { kind, label: comparison.label, value: comparison.value! };
+      continue;
+    }
+    if (kind === 'tour') {
+      const bench = [...ms, ...series].find((x) => x.metric_id === metric && x.benchmark && !x.benchmark.omitted_for_cohort)?.benchmark;
+      if (bench) refs[metric] = { kind: 'tour', label: bench.source, value: bench.value };
+    }
+  }
+  const why = Object.keys(refs).length === 0 ? `no ${kind === 'zero' ? 'zero line for figures that are not signed' : kind === 'team' ? 'team average' : 'Tour figure'} in those reads, so the chart has no reference line` : null;
+  return { refs, why };
+}
+
+function resolveChart(block: ChartSpec, evidence: ReadonlyMap<string, ToolEnvelope>): Resolve {
+  if (block.title && hasDigit(block.title)) return { ok: false, why: 'a chart title may not contain a number' };
+  const envs: ToolEnvelope[] = [];
+  for (const ref of block.refs) {
+    const e = evidence.get(ref);
+    if (!e || e.coverage === 'unavailable') return { ok: false, why: `no usable read named ${ref} this answer` };
+    envs.push(e);
+  }
+  const want = block.metricIds ? new Set(block.metricIds) : null;
+  let ms: Measurement[] = [];
+  let series: MeasurementSeries[] = [];
+
+  if (block.by === 'player' || block.by === 'metric') {
+    if (block.mark === 'line') return { ok: false, why: 'a line runs over rounds; use by "round", or a bar or dot mark' };
+    const bySlot = new Map<string, Measurement>();
+    for (const m of envs.flatMap((e) => e.measurements)) {
+      if (!drawable(m) || (want && !want.has(m.metric_id))) continue;
+      const had = bySlot.get(slot(m));
+      if (had && had.value !== m.value && had.window_start === m.window_start && had.window_end === m.window_end) return { ok: false, why: `two reads disagree on ${m.metric_label}` };
+      bySlot.set(slot(m), m);
+    }
+    ms = [...bySlot.values()];
+    const players = new Set(ms.map((m) => m.entity.id));
+    const metrics = new Set(ms.map((m) => m.metric_id));
+    if (ms.length < 2) return { ok: false, why: 'a chart needs at least two figures; one figure is a kpis block' };
+    if (block.by === 'player' && block.split === 'player') return { ok: false, why: 'by player and split by player leaves one bar a panel; split by metric' };
+    if (block.by === 'metric' && block.split === 'metric') return { ok: false, why: 'by metric and split by metric leaves one bar a panel; split by player' };
+    if (block.by === 'player' && metrics.size > 1 && block.split !== 'metric') return { ok: false, why: 'several measures by player: name one with metricIds, or split by metric' };
+    if (block.by === 'metric') {
+      if (players.size > 1 && block.split !== 'player' && !(block.mark === 'dot' && players.size <= MAX_DOT_GROUPS)) {
+        return { ok: false, why: `several players by metric: split by player, or use dots for up to ${MAX_DOT_GROUPS} players` };
+      }
+      if (new Set(ms.map((m) => m.unit)).size > 1) return { ok: false, why: 'measures on one axis must share a unit; split by metric instead' };
+    }
+    const panels = block.split === 'player' ? players.size : block.split === 'metric' ? metrics.size : 1;
+    if (panels > MAX_PANELS) return { ok: false, why: `at most ${MAX_PANELS} panels; narrow the players or measures` };
+    const rows = block.by === 'player' ? players.size : metrics.size;
+    if (rows > MAX_CHART_ROWS) return { ok: false, why: `at most ${MAX_CHART_ROWS} rows on one axis; rank the top ones` };
+    if (block.mark === 'diverging' && !ms.every((m) => signedUnit(m.unit))) return { ok: false, why: 'diverging is for signed figures, such as strokes gained' };
+  } else {
+    const bucketed = block.by === 'band';
+    series = envs.flatMap((e) => e.series).filter((x) => isBucketSeries(x) === bucketed && (!want || want.has(x.metric_id)));
+    if (series.length === 0) return { ok: false, why: bucketed ? 'those reads have no distance bands' : 'those reads have no series over rounds' };
+    const short = series.filter((x) => x.points.length < (bucketed ? 2 : MIN_TREND_POINTS));
+    series = series.filter((x) => !short.includes(x));
+    if (series.length === 0) return { ok: false, why: bucketed ? 'bars need at least two bands' : `a chart over rounds needs at least ${MIN_TREND_POINTS} rounds` };
+    const entities = new Set(series.map((x) => x.entity.id));
+    const metrics = new Set(series.map((x) => x.metric_id));
+    const panels = block.split === 'player' ? entities.size : block.split === 'metric' ? metrics.size : 1;
+    if (panels > MAX_PANELS) return { ok: false, why: `at most ${MAX_PANELS} panels; narrow the players or measures` };
+    const perPanel = Math.ceil(series.length / panels);
+    if (perPanel > MAX_LINES) return { ok: false, why: `at most ${MAX_LINES} series on one panel; split by player or by metric` };
+    if (block.split !== 'metric' && new Set(series.map((x) => x.unit)).size > 1) return { ok: false, why: 'series on one panel must share a unit; split by metric' };
+    if (block.mark === 'diverging' && !series.every((x) => signedUnit(x.unit))) return { ok: false, why: 'diverging is for signed figures, such as strokes gained' };
+    if (block.mark !== 'line' && block.mark !== 'dot' && perPanel > 2) return { ok: false, why: 'bars hold two series a row at most; use dots, or split by player or by metric' };
+    if (series.some((x) => x.points.length > 40)) return { ok: false, why: 'at most forty points a series; use a shorter window' };
+  }
+
+  const notes: string[] = [];
+  const places = placesOf(ms, series);
+  const highlight = [...new Set(block.highlight.map((h) => places.get(norm(h))).filter((k): k is string => !!k))];
+  if (highlight.length < block.highlight.length) notes.push('a highlight named nothing on the chart and was left out');
+  const pinned: ChartBlock['notes'] = [];
+  for (const n of block.notes) {
+    if (hasDigit(n.text)) {
+      notes.push('a chart note may not contain a number and was left out');
+      continue;
+    }
+    const key = places.get(norm(n.on));
+    if (!key) {
+      notes.push(`a note on "${n.on}" named nothing on the chart and was left out`);
+      continue;
+    }
+    pinned.push({ key, text: n.text });
+  }
+  const { refs, why } = chartReferences(block.reference, ms, series);
+  if (why) notes.push(why);
+
+  return {
+    ok: true,
+    block: { type: 'chart', mark: block.mark, by: block.by, split: block.split, sort: block.sort, title: block.title ?? null, measurements: ms, series, references: refs, highlight, notes: pinned },
+    drawn: { m: ms, s: series },
+    notes,
+  };
+}
 
 /** A shot or engine block: figures come from the read's `detail`, and a ref that isn't that kind of read is refused. */
-function resolveV2(block: Exclude<CompositionBlockSpecV2, CompositionBlockSpec>, evidence: ReadonlyMap<string, ToolEnvelope>): Resolve {
+function resolveV2(block: Exclude<CompositionBlockSpecV2, CompositionBlockSpec | ChartSpec>, evidence: ReadonlyMap<string, ToolEnvelope>): Resolve {
   const d = evidence.get(block.ref)?.detail as Record<string, unknown> | undefined;
   const none = { ok: false as const, why: `read ${block.ref} is not a read this block can draw` };
   const drawn = { m: [], s: [] };
@@ -84,6 +251,7 @@ function resolveV2(block: Exclude<CompositionBlockSpecV2, CompositionBlockSpec>,
 }
 
 function resolveBlock(block: CompositionBlockSpecV2, evidence: ReadonlyMap<string, ToolEnvelope>): Resolve {
+  if (block.type === 'chart') return resolveChart(block, evidence);
   if (block.type === 'miss_pattern' || block.type === 'putt_profile' || block.type === 'season_compare' || block.type === 'hole_strip') return resolveV2(block, evidence);
   const read = (ref: string): ToolEnvelope | null => {
     const e = evidence.get(ref);
@@ -239,6 +407,7 @@ export function compileComposition(
       return;
     }
     blocks.push(checked.data);
+    r.notes?.forEach((n) => dropped.push(`block ${i + 1} (${b.type}): ${n}`));
     r.drawn.m.forEach((m) => drawnM.add(key(m)));
     r.drawn.s.forEach((s) => drawnS.add(seriesKey(s)));
   });
@@ -252,7 +421,8 @@ export function compileComposition(
     };
   }
 
-  // A read is hidden from the generic evidence only when this composition draws every figure in it.
+  // A read is hidden from the generic evidence only when this composition draws every figure in it. (A turn with a designed
+  // chart goes further in the thread: every read is a source under it, coachhelm-chat-thread.ts.)
   const refs = [...new Set(spec.blocks.flatMap((b) => ('ref' in b ? [b.ref] : 'refs' in b ? b.refs : [])))];
   const evidenceRefs = refs.filter((ref) => {
     const e = evidence.get(ref);
@@ -275,7 +445,7 @@ export function compileComposition(
   const dataHash = createHash('sha256').update(canonical(body)).digest('hex');
   const composition = {
     artifactId: `vc-${dataHash.slice(0, 12)}`,
-    schemaVersion: blocks.some((b) => b.type === 'miss_pattern' || b.type === 'putt_profile' || b.type === 'season_compare' || b.type === 'hole_strip') ? COMPOSITION_SCHEMA_V2 : COMPOSITION_SCHEMA_VERSION,
+    schemaVersion: blocks.some((b) => b.type === 'miss_pattern' || b.type === 'putt_profile' || b.type === 'season_compare' || b.type === 'hole_strip' || b.type === 'chart') ? COMPOSITION_SCHEMA_V2 : COMPOSITION_SCHEMA_VERSION,
     kind: 'compose' as const,
     ...body,
     evidenceRefs,

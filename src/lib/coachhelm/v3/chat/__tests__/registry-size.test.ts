@@ -11,7 +11,7 @@ const coach: CoachChatContext = { coach_id: 'c1', user_id: 'u1', team_id: 't1', 
 const player: PlayerChatContext = { ...coach, player_id: 'p1' };
 
 /** A tool as the model is sent it: name, description and the JSON Schema of its input (the engine's own conversion, engine/model.ts). */
-const definition = (t: ChatTool) => JSON.stringify({ name: t.name, description: t.description, input_schema: z.toJSONSchema(t.input, { io: 'input', unrepresentable: 'any' }) });
+const definition = (t: ChatTool) => JSON.stringify({ name: t.name, description: t.description, input_schema: z.toJSONSchema(t.input, { io: 'input', unrepresentable: 'any' }), ...(t.examples ? { input_examples: t.examples } : {}) });
 const tokens = (chars: number) => Math.round(chars / 4);
 
 /** The tools another worker owns and TOOLS only registers (CONTEXT's, `context/**` and `tasks/**`). Their size is theirs; it counts toward the whole prefix. */
@@ -80,6 +80,15 @@ describe('the cached prefix: tool definitions and policy', () => {
     for (const tool of deferred) expect(tokens(definition(tool).length), tool.name).toBeLessThan(600);
     expect(tokens(deferred.reduce((n, t) => n + definition(t).length, 0))).toBeLessThan(9_000);
     expect(toolsFor('player', player).filter((t) => t.deferred)).toEqual([]);
+  });
+
+  it('every worked example a tool is sent passes that tool\'s own schema, as registered', () => {
+    for (const surface of ['ask', 'player'] as const) {
+      for (const tool of toolsFor(surface, surface === 'player' ? player : coach)) {
+        for (const example of tool.examples ?? []) expect(tool.input.safeParse(example).success, `${tool.name}: ${JSON.stringify(example)}`).toBe(true);
+      }
+    }
+    expect(toolsFor('ask', coach).find((t) => t.name === 'show_visual')?.examples?.length).toBe(3);
   });
 
   it('the Ask tab and the practice helper send the same definitions, so they share one cache entry', () => {

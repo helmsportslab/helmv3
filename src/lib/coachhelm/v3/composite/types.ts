@@ -39,7 +39,7 @@ export interface EvidenceInsight {
       team_avg: number | null;
       team_n: number;
       team_pct: number | null;
-      /** College/division cohort baseline (null until the cohort RPC lands). */
+      /** College/division cohort figures on rows stored before 11 Dec 2026. Never written now and never shown (owner rule: "No division comparison ever"). */
       level_avg?: number | null;
       level_n?: number;
       level_pct?: number | null;

@@ -255,7 +255,7 @@ function PreviewAskPlay({ name, role }: { name?: string; role?: 'player' }) {
  * fixtures-ask-thread.ts: answer | visual (a strokes gained anatomy) | compose (a model-designed composition) | composelive (the same, arriving live, with
  * its motion) | staging (the 2026-10-29 staging transcript: roster, tasks, tournaments, events, a pipe table, a team ranking and
  * comparison) | thinking | working | action | confirmed | cancelled | receipt | receiptfailed | abandoned |
- * rejected | readfail | partial | long | reads (an answer that names Jonah's reads, each a link to his Deep dive) | readsother
+ * rejected | readfail | partial | verified (a verified answer, its mark in the leaf head) | long | reads (an answer that names Jonah's reads, each a link to his Deep dive) | readsother
  * (the same reads for a player not on the team: no links). Nothing reaches the server.
  */
 export function PreviewAsk(props: { state?: string; kind?: string; messages?: UIMessage[]; busy?: boolean; role?: 'player' }) {

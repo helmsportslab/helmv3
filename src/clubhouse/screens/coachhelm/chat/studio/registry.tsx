@@ -3,6 +3,7 @@
 import { Component, type ReactNode } from 'react';
 import { STUDIO_KINDS, type StudioKindName } from '@/lib/coachhelm/v3/chat/visuals/studio-kinds';
 import { Action, AppLink, Comparison, DistanceProfile, Document, Figure, Note, OnRecord, PracticePlan, QualifierBoard, RankingList, Round, Schedule, StrokesGained, Table, TrendFigure } from './components';
+import { Chart } from './Chart';
 import { tableOf } from './from';
 import type { StudioAsk, StudioProps, StudioSize } from './types';
 import type { CardPerson } from '../cards/types';
@@ -20,6 +21,7 @@ export const STUDIO_COMPONENTS: { readonly [K in StudioKindName]: (p: StudioProp
   figure: Figure,
   comparison: Comparison,
   ranking: RankingList,
+  chart: Chart,
   trend: TrendFigure,
   round: Round,
   strokes_gained: StrokesGained,

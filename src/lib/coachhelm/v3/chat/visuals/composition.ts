@@ -75,6 +75,58 @@ export const CompositionSpec = z.object({
 });
 export type CompositionSpec = z.infer<typeof CompositionSpec>;
 
+/**
+ * The chart grammar (2026-12-11): the model DESIGNS a chart for the question instead of picking one of the fixed blocks, and
+ * still supplies no value. It names the reads and metrics, the mark, what runs along the axis (`by`), an optional split into
+ * small panels, the order, a reference line, up to three things to highlight and up to three notes pinned to a bar, a dot or
+ * a round. The compiler copies every figure from the reads, resolves the reference from what the reads carried, and drops a
+ * highlight or a note it cannot place; a note is words with no figure in it.
+ */
+export const ChartMark = z.enum(['bar', 'dot', 'line', 'diverging']);
+export const ChartBy = z.enum(['player', 'metric', 'round', 'band']);
+export const ChartReference = z.enum(['none', 'zero', 'team', 'tour']);
+export const ChartSpec = z.object({
+  type: z.literal('chart'),
+  refs: z.array(Ref).min(1).max(6),
+  /** Which of the reads' measures to draw; all of one when omitted and the reads hold only one. */
+  metricIds: z.array(MetricId).min(1).max(4).optional(),
+  mark: ChartMark,
+  /** What runs along the axis: players or measures (from the reads' figures), rounds or distance bands (from their series). */
+  by: ChartBy,
+  /** Small multiples: one panel per player or per measure. */
+  split: z.enum(['none', 'player', 'metric']).default('none'),
+  sort: z.enum(['best_first', 'worst_first', 'as_read']).default('as_read'),
+  /** The line the figures are read against, from the reads: zero, the team average or the Tour. Never a division or level average (owner, 11 Dec 2026). */
+  reference: ChartReference.default('none'),
+  /** Players (name or id), bands, measures or rounds to set in ink; the rest stay quiet. */
+  highlight: z.array(z.string().trim().min(1).max(60)).max(3).default([]),
+  /** A few words pinned to one thing on the chart ("starts here", "the Oakmont rounds"). No figures. */
+  notes: z.array(z.object({ on: z.string().trim().min(1).max(60), text: Words(70) })).max(3).default([]),
+  /** The chart's own head when the composition holds more than one block. No figures. */
+  title: Words(80).optional(),
+});
+export type ChartSpec = z.infer<typeof ChartSpec>;
+
+const ChartRef = z.object({ kind: ChartReference.exclude(['none']), label: z.string(), value: z.number() });
+/** A chart as drawn: the design, with the reads' own figures. The browser lays it out; it never computes a figure. */
+export const ChartResolved = z.object({
+  type: z.literal('chart'),
+  mark: ChartMark,
+  by: ChartBy,
+  split: z.enum(['none', 'player', 'metric']),
+  sort: z.enum(['best_first', 'worst_first', 'as_read']),
+  title: z.string().nullable(),
+  /** The figures (by player or metric) or the series (by round or band) it draws, as the reads returned them. */
+  measurements: z.array(Measurement),
+  series: z.array(MeasurementSeries),
+  /** The reference line for each measure it draws, where the reads carried one. */
+  references: z.record(z.string(), ChartRef),
+  /** Keys as the chart lays them out: an entity id, a metric id, a band label or a round date. */
+  highlight: z.array(z.string()),
+  notes: z.array(z.object({ key: z.string(), text: z.string() })),
+});
+export type ChartBlock = z.infer<typeof ChartResolved>;
+
 /** One shot behind a wedge, as the Miss Compass's drawer lists it (shot-reads.ts `MissShot`). */
 export const MissShotResolved = z.object({
   id: z.string(),
@@ -139,6 +191,7 @@ export const ResolvedBlock = z.discriminatedUnion('type', [
   PuttProfileResolved,
   SeasonCompareResolved,
   HoleStripResolved,
+  ChartResolved,
 ]);
 export type ResolvedBlock = z.infer<typeof ResolvedBlock>;
 
@@ -185,6 +238,7 @@ export const CompositionBlockSpecV2 = z.union([
     z.object({ type: z.literal('season_compare'), ref: Ref }),
     z.object({ type: z.literal('hole_strip'), ref: Ref }),
   ]),
+  ChartSpec,
 ]);
 export type CompositionBlockSpecV2 = z.infer<typeof CompositionBlockSpecV2>;
 export const CompositionSpecV2 = CompositionSpec.extend({ blocks: z.array(CompositionBlockSpecV2).min(1).max(6) });

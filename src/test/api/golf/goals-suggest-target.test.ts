@@ -143,35 +143,47 @@ describe('suggestGoalTarget', () => {
     expect(s.no_target_reason).toBeNull();
   });
 
-  // Audit row 21 (owner decision 2026-09-28): the cohort is the anchor, the
-  // Tour is context.
-  it('behind a real cohort → halfway to the cohort, Tour kept as context', async () => {
+  // Audit row 21 (2026-09-28) anchored targets to a peer average with the Tour
+  // as context. The owner rule of 11 Dec 2026 ("No division comparison ever")
+  // replaced the college/division cohort with the player's own team, so these
+  // cases now read the team columns, and a cohort value is never used.
+  it('behind a real team average → halfway to the team, Tour kept as context', async () => {
     loadStandingForMetric.mockResolvedValue(
-      standing({ metric_id: 'sg_putting', player_value: -3, pga_value: 0, level_avg: -1, level_n: 40 }),
+      standing({ metric_id: 'sg_putting', player_value: -3, pga_value: 0, team_avg: -1, team_n: 8 }),
     );
     const s = await suggestGoalTarget('sg_putting');
-    expect(s.anchor).toBe('cohort');
-    expect(s.cohort_value).toBe(-1);
+    expect(s.anchor).toBe('team');
+    expect(s.team_value).toBe(-1);
     expect(s.pga_value).toBe(0);
     expect(s.suggested_target).toBeCloseTo(-2, 6);
   });
 
-  it('past the cohort but behind the Tour → halfway to the Tour', async () => {
+  it('past the team average but behind the Tour → halfway to the Tour', async () => {
     loadStandingForMetric.mockResolvedValue(
-      standing({ metric_id: 'sg_putting', player_value: -0.5, pga_value: 0, level_avg: -1, level_n: 40 }),
+      standing({ metric_id: 'sg_putting', player_value: -0.5, pga_value: 0, team_avg: -1, team_n: 8 }),
     );
     const s = await suggestGoalTarget('sg_putting');
     expect(s.anchor).toBe('tour');
     expect(s.suggested_target).toBeCloseTo(-0.25, 6);
   });
 
-  it('ignores a cohort of fewer than 5 players', async () => {
+  it('ignores a team of fewer than 5 players', async () => {
     loadStandingForMetric.mockResolvedValue(
-      standing({ metric_id: 'sg_putting', player_value: -3, pga_value: 0, level_avg: -1, level_n: 3 }),
+      standing({ metric_id: 'sg_putting', player_value: -3, pga_value: 0, team_avg: -1, team_n: 3 }),
     );
     const s = await suggestGoalTarget('sg_putting');
-    expect(s.cohort_value).toBeNull();
+    expect(s.team_value).toBeNull();
     expect(s.anchor).toBe('tour');
     expect(s.suggested_target).toBeCloseTo(-1.5, 6);
+  });
+
+  it('never aims at a college/division cohort average, however big the cohort (owner rule, 11 Dec 2026)', async () => {
+    loadStandingForMetric.mockResolvedValue(
+      standing({ metric_id: 'sg_putting', player_value: -3, pga_value: 0, level_avg: -1, level_n: 40 }),
+    );
+    const s = await suggestGoalTarget('sg_putting');
+    expect(s.anchor).toBe('tour');
+    expect(s.suggested_target).toBeCloseTo(-1.5, 6);
+    expect(JSON.stringify(s)).not.toMatch(/cohort|level/);
   });
 });

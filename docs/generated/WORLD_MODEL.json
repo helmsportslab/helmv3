@@ -22045,6 +22045,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/stats-splits.ts",
+          "anchor": "src/lib/supabase/chunk-ids"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/tasks/development-tasks.ts",
           "anchor": "src/lib/auth/verify-player-access"
         },
@@ -23611,6 +23616,16 @@
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/create-tools.ts",
           "anchor": "src/app/golf/actions/documents"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/drill-outcomes.ts",
+          "anchor": "src/lib/golf/practice-db"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/drill-outcomes.ts",
+          "anchor": "src/lib/golf/practice-errors"
         },
         {
           "kind": "import_graph",

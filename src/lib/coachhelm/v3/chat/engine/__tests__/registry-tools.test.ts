@@ -175,4 +175,10 @@ describe('the registry’s tools as the model is given them', () => {
     const loadedOnly = buildModelRequest({ tools: registry.filter((t) => !t.deferred), system: { stable: 'P', team: '' }, messages: [{ role: 'user', content: 'x' }] });
     expect((loadedOnly.tools as Array<{ name: string }>).map((t) => t.name)).not.toContain('tool_search_tool_bm25');
   });
+  it('a tool with worked examples is sent them as input_examples; a tool without sends no such field', () => {
+    const registry = toolsFor('ask', coach as never);
+    const sent = buildModelRequest({ tools: registry, system: { stable: 'P', team: '' }, messages: [{ role: 'user', content: 'x' }] }).tools as Array<{ name: string; input_examples?: unknown[] }>;
+    expect(sent.find((t) => t.name === 'show_visual')?.input_examples).toEqual(registry.find((t) => t.name === 'show_visual')?.examples);
+    expect(sent.filter((t) => 'input_examples' in t).map((t) => t.name)).toEqual(registry.filter((t) => t.examples).map((t) => t.name));
+  });
 });

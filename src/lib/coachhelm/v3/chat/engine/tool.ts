@@ -119,6 +119,12 @@ interface ToolBase<I> {
    * nothing until a turn needs it. Set by the registry, never by the tool; ignored when the request carries no tool search.
    */
   deferred?: boolean;
+  /**
+   * Worked inputs sent as `input_examples` (stable, no beta): how the fields go together, for a tool whose schema alone does
+   * not say it. Each must pass `input` (a test holds every registered tool to that). They cost prompt tokens on every request
+   * that loads the tool, so only where the model has been seen to fill the tool wrong or plainly.
+   */
+  examples?: readonly unknown[];
   /** What it returns and when to use it. No formats, no shouting. */
   description: string;
   /** zod 4. The engine converts it to JSON Schema for the model and validates every input with it before calling the tool. */

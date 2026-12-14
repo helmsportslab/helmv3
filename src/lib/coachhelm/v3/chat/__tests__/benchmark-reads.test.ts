@@ -5,13 +5,10 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(async () => {}) }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => { throw new Error('the service client must not be used'); } }));
 
-import { benchmarkSource, SOURCED_LEVEL_FIGURES, getBenchmarks, getMetricDefinitions, levelFromDivision, STANDING_ID_BY_CHAT_ID, tourForGender } from '../benchmark-reads';
+import { benchmarkSource, getBenchmarks, getMetricDefinitions, STANDING_ID_BY_CHAT_ID, tourForGender } from '../benchmark-reads';
 import { type ToolEnvelope } from '../provenance';
 import { auditNumericClaims, collectEnvelopeNumbers } from './grounded';
 import { person, pgrst, type Tables } from './pgrst-double';
-import { withSourcedLevels } from './level-figures-fixture';
-
-withSourcedLevels(['gir_pct', 'approach_proximity_50_125ft', 'scrambling_pct_sand']);
 
 const ctx: CoachChatContext = { coach_id: 'c1', user_id: 'u1', team_id: 'team-1', team_name: 'Varsity', timezone: 'America/New_York', roster: [person('p1', 'Owen Carter'), person('p2', 'Cole Bennett'), person('p3', 'Dylan Reed'), person('p4', 'Ethan Park'), person('p5', 'Max Hill'), person('p6', 'Leo Marsh'), person('p7', 'Sam Cole')] };
 
@@ -78,34 +75,6 @@ describe('tourForGender', () => {
   });
 });
 
-describe('levelFromDivision', () => {
-  it('reads the divisions teams write, and nothing that has no published average', () => {
-    expect(['d1', 'D1', 'Division I', 'div 1', '1'].map(levelFromDivision)).toEqual(['d1', 'd1', 'd1', 'd1', 'd1']);
-    expect(['d2', 'Division II'].map(levelFromDivision)).toEqual(['d2', 'd2']);
-    expect(['d3', 'Division III', 'DIII'].map(levelFromDivision)).toEqual(['d3', 'd3', 'd3']);
-    expect([null, '', 'NAIA', 'JUCO'].map(levelFromDivision)).toEqual([null, null, null, null]);
-  });
-
-  it('reads what Settings, Team, Division lets a coach type ("NCAA D1" is its placeholder)', () => {
-    expect(['NCAA D1', 'NCAA Division III', 'NCAA D-II', 'ncaa div. 2'].map(levelFromDivision)).toEqual(['d1', 'd3', 'd2', 'd2']);
-    expect(['NJCAA Division I', 'NAIA Division II', 'Big Ten'].map(levelFromDivision)).toEqual([null, null, null]);
-  });
-});
-
-describe('the team’s level source', () => {
-  it('is the newest season row, else the program’s Division on Settings, Team, else not set', async () => {
-    const season = pgrst(tables('mens', 'D2', 'NCAA D1'));
-    expect(await benchmarkSource(season.sb, 'team-1', { ctx }).level()).toBe('d2');
-    const org = pgrst(tables('mens', null, 'NCAA D1'));
-    expect(await benchmarkSource(org.sb, 'team-1', { ctx }).level()).toBe('d1');
-    expect(org.of('organizations').some((c) => c.method === 'select')).toBe(true);
-    const none = pgrst(tables('mens', null, null));
-    expect(await benchmarkSource(none.sb, 'team-1', { ctx }).level()).toBeNull();
-    const naia = pgrst(tables('mens', null, 'NAIA'));
-    expect(await benchmarkSource(naia.sb, 'team-1', { ctx }).level()).toBeNull();
-  });
-});
-
 type Ref = { kind: string; label: string; value: number | null; place_percent: number | null; place: number | null; place_of: number | null; note: string | null; missing_reason: string | null };
 type StandingRowOut = { metric_id: string; player_value: number; comparisons: Ref[]; gaps: Record<string, number | null> };
 const standingOf = (e: ToolEnvelope) => (e.detail as { standing: { player: string; rows: StandingRowOut[] } }).standing;
@@ -113,18 +82,19 @@ const row = (e: ToolEnvelope, id: string) => standingOf(e).rows.find((r) => r.me
 const kinds = (r: StandingRowOut) => r.comparisons.map((c) => c.kind);
 
 describe('get_benchmarks (coach)', () => {
-  it('reads a player against three references, level first, team second, Tour third, each with where the player sits', async () => {
+  // Owner, 11 Dec 2026: no division or level average, ever. Team and Tour stay.
+  it('reads a player against the team, then the Tour, each with where the player sits, and never a division', async () => {
     const { sb } = pgrst(tables());
     const e = await getBenchmarks(sb, ctx, benchmarkSource(sb, 'team-1', { ctx }), { metric_ids: ['gir_pct'], player_id: 'p1' }, { role: 'coach' });
     const r = row(e, 'gir_pct');
-    expect(kinds(r)).toEqual(['level', 'team', 'tour']);
+    expect(kinds(r)).toEqual(['team', 'tour']);
     expect(r.comparisons).toEqual([
-      { kind: 'level', label: 'Division III average', value: 50, place_percent: 30, place: null, place_of: 70, note: 'Source: test fixture. Place is among 70 college players on helm over all recorded rounds.', missing_reason: null },
       // The team is the roster's values over the figure's own window: here the stats cache's (all recorded rounds), mean 54.6, Owen 3rd of 7.
       { kind: 'team', label: 'Team average of the players’ figures, all rounds on record', value: 54.6, place_percent: null, place: 3, place_of: 7, note: 'Rank 3 of 7 players with a figure; 1 is best.', missing_reason: null },
       { kind: 'tour', label: 'PGA Tour', value: 66, place_percent: null, place: null, place_of: null, note: null, missing_reason: null },
     ]);
-    expect(r.gaps).toEqual({ vs_level: 8.3, vs_team: 3.7, vs_tour: -7.7 });
+    expect(r.gaps).toEqual({ vs_team: 3.7, vs_tour: -7.7 });
+    expect(JSON.stringify(e)).not.toMatch(/Division|college|"level"|vs_level|61\.5/i);
     // The row says the window its figures are over; the standing's own all-rounds figure is kept apart.
     expect(r).toMatchObject({ window: 'cache', player_value: 58.3, standing_value: 58.12 });
     expect(standingOf(e).player).toBe('Owen Carter');
@@ -132,95 +102,50 @@ describe('get_benchmarks (coach)', () => {
     expect(JSON.stringify(e.detail)).not.toContain('71.9');
   });
 
-  // Owner, 2026-11-08: the level is Helm's own data. Owen is in the cohort (his 58.123 is in the Division III mean), so the figure shown is the others'.
-  it('with no sourced college figure the level is the other Division III players on Helm, Owen left out, and no teammate’s figure appears', async () => {
-    const t = tables();
-    t.golf_division_cohort = { rows: [
-      { gender: 'mens', level: 'd3', metric_id: 'gir_pct', cohort_avg: 50.2, cohort_n: 24, computed_at: 'x' },
-      { gender: 'mens', level: 'd1', metric_id: 'gir_pct', cohort_avg: 80, cohort_n: 40, computed_at: 'x' },
-    ] };
-    const saved = SOURCED_LEVEL_FIGURES.gir_pct;
-    delete SOURCED_LEVEL_FIGURES.gir_pct;
-    try {
-      const { sb } = pgrst(t);
-      const e = await getBenchmarks(sb, ctx, benchmarkSource(sb, 'team-1', { ctx }), { metric_ids: ['gir_pct'], player_id: 'p1' }, { role: 'coach' });
-      const level = row(e, 'gir_pct').comparisons.find((c) => c.kind === 'level')!;
-      // (50.2 * 24 - 58.123) / 23 = 49.855
-      // Owen's row is over the window (58.3); the level is over all recorded rounds, so beside it is his standing's own figure (58.12), never 58.3.
-      expect(row(e, 'gir_pct')).toMatchObject({ player_value: 58.3, standing_value: 58.12 });
-      expect(level).toMatchObject({ label: 'Division III players on Helm (n=23)', value: 49.86, your_value: 58.12, place_percent: 30, place_of: 70, missing_reason: null });
-      expect(row(e, 'gir_pct').gaps.vs_level).toBe(8.26);
-      // The team and the Tour stay on the window figure.
-      expect(row(e, 'gir_pct').gaps).toMatchObject({ vs_team: 3.7, vs_tour: -7.7 });
-      // The cohort of another level is not used, and nobody else's figure is in what came back.
-      expect(JSON.stringify(e.detail)).not.toContain('71.9');
-      expect(JSON.stringify(e.detail)).not.toContain('80');
-    } finally {
-      SOURCED_LEVEL_FIGURES.gir_pct = saved!;
+  it('lists the Tour only, whatever division the team has on record and whatever the table holds for one', async () => {
+    for (const division of ['D3', null] as const) {
+      const { sb, of } = pgrst(tables('mens', division, 'NCAA D1'));
+      const e = await getBenchmarks(sb, ctx, benchmarkSource(sb, 'team-1', { ctx }), { metric_ids: ['gir_pct'] }, { role: 'coach' });
+      const d = e.detail as { team_level?: unknown; benchmarks: Array<{ levels: Record<string, { label: string; value: number }>; tour_percentiles?: unknown; source: string }> };
+      expect(d.team_level).toBeUndefined();
+      expect(d.benchmarks[0]!.levels).toEqual({ pga: { label: 'PGA Tour', value: 66 } });
+      expect(d.benchmarks[0]!.tour_percentiles).toEqual({ p25: 62, p50: 66, p75: 72 });
+      expect(d.benchmarks[0]!.source).toBe('PGA Tour 2024');
+      expect(e.coverage_note ?? '').not.toMatch(/Level|Division/);
+      expect(of('golf_team_seasons')).toEqual([]);
+      expect(of('organizations')).toEqual([]);
     }
   });
 
-  it('lists the team’s level and the Tour by default (only the Tour, and says the level is not set, with no division), and the levels asked for', async () => {
-    const { sb } = pgrst(tables());
-    const dflt = await getBenchmarks(sb, ctx, benchmarkSource(sb, 'team-1', { ctx }), { metric_ids: ['gir_pct'] }, { role: 'coach' });
-    const d = dflt.detail as { team_level: string; benchmarks: Array<{ levels: Record<string, { label: string; value: number }>; tour_percentiles?: unknown }> };
-    expect(d.team_level).toBe('Division III average');
-    expect(Object.keys(d.benchmarks[0]!.levels)).toEqual(['d3', 'pga']);
-    expect(d.benchmarks[0]!.levels.pga).toEqual({ label: 'PGA Tour', value: 66 });
-    expect(d.benchmarks[0]!.tour_percentiles).toEqual({ p25: 62, p50: 66, p75: 72 });
-    const none = pgrst(tables('mens', null));
-    const e = await getBenchmarks(none.sb, ctx, benchmarkSource(none.sb, 'team-1', { ctx }), { metric_ids: ['gir_pct'] }, { role: 'coach' });
-    expect(Object.keys((e.detail as { benchmarks: Array<{ levels: object }> }).benchmarks[0]!.levels)).toEqual(['pga']);
-    expect((e.detail as { team_level: unknown }).team_level).toBeNull();
-    expect(e.coverage_note).toMatch(/Level not set/);
-    expect(e.coverage_note).toMatch(/Settings, Team, Division/);
-    const asked = await getBenchmarks(sb, ctx, benchmarkSource(sb, 'team-1', { ctx }), { metric_ids: ['gir_pct'], levels: ['pga', 'd1', 'd3', 'hs'] }, { role: 'coach' });
-    const gir = (asked.detail as { benchmarks: Array<{ levels: Record<string, { value: number; label: string }>; source: string }> }).benchmarks[0]!;
-    expect(gir.levels).toMatchObject({ pga: { value: 66 }, d1: { value: 60 }, d3: { value: 50 }, hs: { value: 40 } });
-    // The row's own note also carries unsourced college estimates, so the benchmark's source is the Tour's; each level states its own.
-    expect(gir.source).toBe('PGA Tour 2024');
-  });
-
-  it('says the level is not set when no division is on record, and still gives the team and the Tour; a women’s team gets the LPGA', async () => {
+  it('gives the team and the Tour with no division on record; a women’s team gets the LPGA', async () => {
     const mens = pgrst(tables('mens', null));
     const m = row(await getBenchmarks(mens.sb, ctx, benchmarkSource(mens.sb, 'team-1', { ctx }), { metric_ids: ['gir_pct'], player_id: 'p1' }, { role: 'coach' }), 'gir_pct');
-    expect(kinds(m)).toEqual(['level', 'team', 'tour']);
-    expect(m.comparisons[0]).toMatchObject({ kind: 'level', value: null, missing_reason: 'not set' });
-    expect(m.comparisons[0]!.note).toMatch(/Level not set.*Settings, Team, Division/);
-    expect(m.comparisons[1]).toMatchObject({ kind: 'team', value: 54.6, place: 3, place_of: 7 });
-    expect(m.comparisons[2]).toMatchObject({ kind: 'tour', value: 66 });
-    expect(m.gaps).toEqual({ vs_level: null, vs_team: 3.7, vs_tour: -7.7 });
+    expect(kinds(m)).toEqual(['team', 'tour']);
+    expect(m.comparisons[0]).toMatchObject({ kind: 'team', value: 54.6, place: 3, place_of: 7 });
+    expect(m.comparisons[1]).toMatchObject({ kind: 'tour', value: 66 });
+    expect(m.gaps).toEqual({ vs_team: 3.7, vs_tour: -7.7 });
     const womens = pgrst(tables('womens', null));
     const w = row(await getBenchmarks(womens.sb, ctx, benchmarkSource(womens.sb, 'team-1', { ctx }), { metric_ids: ['gir_pct'], player_id: 'p1' }, { role: 'coach' }), 'gir_pct');
-    expect(w.comparisons[2]).toMatchObject({ kind: 'tour', label: 'LPGA Tour', value: 70 });
+    expect(w.comparisons[1]).toMatchObject({ kind: 'tour', label: 'LPGA Tour', value: 70 });
     expect(womens.of('golf_pga_standards').some((c) => c.method === 'eq' && c.args[0] === 'tour' && c.args[1] === 'lpga')).toBe(true);
-  });
-
-  it('takes the level from Settings, Team, Division when the season rows have none', async () => {
-    const { sb } = pgrst(tables('mens', null, 'NCAA D1'));
-    const r = row(await getBenchmarks(sb, ctx, benchmarkSource(sb, 'team-1', { ctx }), { metric_ids: ['gir_pct'], player_id: 'p1' }, { role: 'coach' }), 'gir_pct');
-    expect(r.comparisons[0]).toMatchObject({ kind: 'level', label: 'Division I average', value: 60 });
   });
 
   it('lists a missing reference with its reason, never drops it, and never fills it with another', async () => {
     const t = tables();
-    t.golf_player_standing!.rows!.push({ player_id: 'p1', metric_id: 'sg_putting', player_value: -0.4, level_avg: null, level_n: 0, level_pct: null, team_avg: 0.1, team_n: 2, team_pct: null, basis: null, computed_at: '2026-11-07T02:20:00+00:00' });
+    t.golf_player_standing!.rows!.push({ player_id: 'p1', metric_id: 'sg_putting', player_value: -0.4, team_avg: 0.1, team_n: 2, team_pct: null, basis: null, computed_at: '2026-11-07T02:20:00+00:00' });
     const { sb } = pgrst(t);
     const e = await getBenchmarks(sb, ctx, benchmarkSource(sb, 'team-1', { ctx }), { metric_ids: ['sg_putting', 'approach_proximity_50_125ft'], player_id: 'p1' }, { role: 'coach' });
     const sg = row(e, 'sg_putting');
-    expect(kinds(sg)).toEqual(['level', 'team', 'tour']);
-    // The player has a standing row but fewer than 8 other Division III players on Helm have the figure: said so, with the place kept.
-    expect(sg.comparisons[0]).toMatchObject({ kind: 'level', value: null, missing_reason: 'not enough Division III players on Helm yet' });
-    expect(sg.comparisons[0]!.note).toMatch(/not enough Division III players on Helm/i);
-    expect(sg.comparisons[1]).toMatchObject({ kind: 'team', value: null, missing_reason: 'fewer than 5 players' });
-    expect(sg.comparisons[1]!.note).toMatch(/Fewer than 5 players/);
-    expect(sg.comparisons[2]).toMatchObject({ kind: 'tour', value: 0 });
-    expect(sg.gaps).toEqual({ vs_level: null, vs_team: null, vs_tour: -0.4 });
-    // On-green proximity is not measured the way the Tour's is: the Tour is listed as not compared, the level (the cohort here) is there.
+    expect(kinds(sg)).toEqual(['team', 'tour']);
+    expect(sg.comparisons[0]).toMatchObject({ kind: 'team', value: null, missing_reason: 'fewer than 5 players' });
+    expect(sg.comparisons[0]!.note).toMatch(/Fewer than 5 players/);
+    expect(sg.comparisons[1]).toMatchObject({ kind: 'tour', value: 0 });
+    expect(sg.gaps).toEqual({ vs_team: null, vs_tour: -0.4 });
+    // On-green proximity is not measured the way the Tour's is: the Tour is listed as not compared.
     const ap = row(e, 'approach_proximity_50_125ft');
-    expect(ap.comparisons[2]).toMatchObject({ kind: 'tour', value: null });
-    expect(ap.comparisons[2]!.note).toMatch(/not measured the way/);
-    expect(ap.comparisons[2]!.missing_reason).toBe('not compared');
+    expect(ap.comparisons[1]).toMatchObject({ kind: 'tour', value: null });
+    expect(ap.comparisons[1]!.note).toMatch(/not measured the way/);
+    expect(ap.comparisons[1]!.missing_reason).toBe('not compared');
   });
 
   it('claims no Tour when the team’s tour cannot be read, and refuses a player off the roster before any query', async () => {
@@ -241,16 +166,16 @@ describe('get_benchmarks (coach)', () => {
     expect((await getBenchmarks(sb, ctx, benchmarkSource(sb, 'team-1', { ctx }), { metric_ids: ['putts_per_round'] }, { role: 'coach' })).coverage).toBe('empty');
   });
 
-  it('marks a metric with no published value at the level asked as partial', async () => {
+  it('marks a metric with no published Tour value as partial', async () => {
     const { sb } = pgrst(tables());
-    const e = await getBenchmarks(sb, ctx, benchmarkSource(sb, 'team-1', { ctx }), { metric_ids: ['putt_miss_bias_high_pct'], levels: ['pga', 'd1'] }, { role: 'coach' });
+    const e = await getBenchmarks(sb, ctx, benchmarkSource(sb, 'team-1', { ctx }), { metric_ids: ['putt_miss_bias_high_pct'] }, { role: 'coach' });
     expect(e.coverage).toBe('partial');
-    expect(e.coverage_note).toMatch(/No published value/);
+    expect(e.coverage_note).toMatch(/No published Tour value/);
   });
 });
 
 describe('get_benchmarks (player)', () => {
-  it('reads the session’s own standing against the same three references, whatever the input names, and shows no teammate', async () => {
+  it('reads the session’s own standing against the team and the Tour, whatever the input names, and shows no teammate', async () => {
     const { sb, of } = pgrst(tables());
     const solo = { ...ctx, roster: [person('p1', 'Owen Carter')] };
     const e = await getBenchmarks(sb, solo, benchmarkSource(sb, 'team-1', { ctx: solo, role: 'player' }), { metric_ids: ['gir_pct'], player_id: 'p2' }, { role: 'player', playerId: 'p1' });
@@ -261,9 +186,9 @@ describe('get_benchmarks (player)', () => {
     expect(wire).not.toContain('71.9');
     expect(standingOf(e).player).toBe('You');
     const r = row(e, 'gir_pct');
-    expect(kinds(r)).toEqual(['level', 'team', 'tour']);
+    expect(kinds(r)).toEqual(['team', 'tour']);
     // A player's team figure is the standing's, over all recorded rounds (a player cannot read teammates' windowed figures), with a share, not a rank.
-    expect(r.comparisons[1]).toMatchObject({ label: 'Team average over all recorded rounds', value: 57.2, place_percent: 56, place: null, place_of: 9 });
+    expect(r.comparisons[0]).toMatchObject({ label: 'Team average over all recorded rounds', value: 57.2, place_percent: 56, place: null, place_of: 9 });
   });
 });
 
@@ -271,26 +196,12 @@ describe('benchmarks in the audit', () => {
   const named = [{ id: 'p1', name: 'Owen Carter' }];
   const audit = (e: ToolEnvelope, text: string) => auditNumericClaims(text, e.measurements, e.series, collectEnvelopeNumbers(e), [], 'America/New_York', { players: named }).map((c) => c.value);
 
-  it('grounds each of the three, and the gap to each, in a sentence that names its source', async () => {
+  it('grounds the team and the Tour, and the gap to each, in a sentence that names its source', async () => {
     const { sb } = pgrst(tables());
     const e = await getBenchmarks(sb, ctx, benchmarkSource(sb, 'team-1', { ctx }), { metric_ids: ['gir_pct'], player_id: 'p1' }, { role: 'coach' });
-    expect(audit(e, 'Owen hits 58.3% of greens, 8.3 above the Division III average of 50%, 3.7 above the team average of 54.6%, and 7.7 behind the 66% PGA Tour mark.')).toEqual([]);
-    expect(audit(e, 'He is ahead of 30% of 70 college players at his level.')).toEqual([]);
+    expect(audit(e, 'Owen hits 58.3% of greens, 3.7 above the team average of 54.6%, and 7.7 behind the 66% PGA Tour mark.')).toEqual([]);
   });
 
-  it('grounds the all-rounds figure and its gap to the cohort mean, and not the window figure beside the level', async () => {
-    const t = tables();
-    t.golf_division_cohort = { rows: [{ gender: 'mens', level: 'd3', metric_id: 'gir_pct', cohort_avg: 50.2, cohort_n: 24, computed_at: 'x' }] };
-    const saved = SOURCED_LEVEL_FIGURES.gir_pct;
-    delete SOURCED_LEVEL_FIGURES.gir_pct;
-    try {
-      const { sb } = pgrst(t);
-      const e = await getBenchmarks(sb, ctx, benchmarkSource(sb, 'team-1', { ctx }), { metric_ids: ['gir_pct'], player_id: 'p1' }, { role: 'coach' });
-      expect(audit(e, 'Over all recorded rounds Owen hits 58.12% of greens against 49.86% for Division III players on Helm, 8.26 ahead.')).toEqual([]);
-    } finally {
-      SOURCED_LEVEL_FIGURES.gir_pct = saved!;
-    }
-  });
 
 });
 

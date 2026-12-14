@@ -57,6 +57,25 @@ answers the question goes first; two to four blocks; `split` layout only for
 two figure blocks worth reading side by side; one visual per answer, then two
 or three sentences that add what the visual cannot say.
 
+### The chart grammar (2026-12-11)
+
+The `chart` block is the default for a figure question. The model designs it;
+the compiler (`compile-composition.ts`, `resolveChart`) fills and checks it.
+
+| Field | Choices | What the compiler holds it to |
+| --- | --- | --- |
+| `by` | player, metric, round, band | player and metric from figures; round and band from series |
+| `mark` | bar, diverging, dot, line | line only over rounds or bands; diverging only for strokes |
+| `split` | none, player, metric | at most six panels; panels a player share one scale |
+| `sort` | best_first, as_read | by the measure's own direction, never a guess |
+| `reference` | zero, team, tour | drawn only where a read carried it; else said why; never a division or level average |
+| `highlight` | up to three names | a name that is not on the chart is dropped and said |
+| `notes` | up to three, `{ on, text }` | no digits; pinned to a player, measure, band or round |
+
+A turn with a chart answers with it alone: every read is a row in Sources,
+and a hidden read's partial-data note moves to the chart's foot. The preview is
+`/clubhouse-preview/coachhelm-ask-charts?chart=…` (seven questions).
+
 ## 2. Card anatomy (both renderers)
 
 Every visual is one card: entity (caption, tertiary) → title (body, semibold)

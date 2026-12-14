@@ -83,7 +83,7 @@ describe('get_benchmarks reads the window', () => {
     expect(row.gaps.vs_team).toBe(r2(-4.16 - POOLED.last10));
     expect(row.gaps.vs_tour).toBe(r2(-4.16 - 0));
     expect(standing.window).toMatch(/last 10 rounds/);
-    expect(standing.window).toMatch(/level's place is over all recorded rounds/);
+    expect(standing.window).not.toMatch(/level/);
   });
 
   it('with window cache it says all recorded rounds and uses the all-history values throughout', async () => {

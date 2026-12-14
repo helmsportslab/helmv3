@@ -106,6 +106,16 @@ export const ASK_EV_PARTIAL = envelope({
   measurements: [measurement({ metric_id: 'putts_per_round', metric_label: 'Putts per round', entity: who('team-1', 'Finley University', 'team'), unit: 'score', value: 31.4, sample_size: 24, sample_unit: 'rounds', direction: 'lower_better', coverage: 'partial' })],
 });
 
+/** A verified answer (`get_verified_answer`): the Team Stats page's own figure, with the mark the leaf head draws. */
+export const ASK_EV_VERIFIED: ToolEnvelope = {
+  ...envelope({
+    summary: 'Strokes gained putting, the team',
+    measurements: [measurement({ metric_id: 'sg_putting', metric_label: 'SG putting', entity: who('team-1', 'Finley University', 'team'), unit: 'strokes', value: 0.31, sample_size: 40, sample_unit: 'rounds', direction: 'higher_better' })],
+  }),
+  window_label: 'last 10 rounds',
+  verified: { id: 'team_putting', question: 'How is the team putting?', basis: 'Team Stats page', window: 'last 10 rounds' },
+};
+
 /** A read that failed: never "no data". */
 export const ASK_EV_FAILED = envelope({ summary: 'Could not read rounds.', coverage: 'unavailable', coverage_note: 'The rounds query failed.' });
 
@@ -292,6 +302,8 @@ export const ASK_MSGS_REJECTED: UIMessage[] = [
 export const ASK_MSGS_READFAIL: UIMessage[] = [user('u1', 'How is the team putting?'), assistant('a1', [step(1, 'Reading the last 38 recorded rounds', 'get_recent_rounds'), ev('fail', ASK_EV_FAILED, 'get_recent_rounds'), text('I could not read your rounds just now, so I have no putting numbers to give you.')])];
 
 /** A partial read: the note stays on the figure. */
+export const ASK_MSGS_VERIFIED: UIMessage[] = [user('u1', 'How is the team putting?'), assistant('a1', [step(1, 'Reading the verified answer', 'get_verified_answer'), text('The team gains **0.31 strokes a round** putting over the last 10 rounds, from 40 rounds on the Team Stats page.'), ev('verified', ASK_EV_VERIFIED, 'get_verified_answer')])];
+
 export const ASK_MSGS_PARTIAL: UIMessage[] = [user('u1', 'How many putts per round are we taking?'), assistant('a1', [step(1, 'Reading recorded statistics', 'get_player_metrics'), text('The team averages **31.4 putts per round**.'), ev('partial', ASK_EV_PARTIAL)])];
 
 /** A long thread: five exchanges. */
@@ -384,6 +396,67 @@ const composeTurn = (id: string) =>
     text('Putting is the only other leg below zero, and it is small. I would put the next two practices on approach shots from 125 to 175 yards before touching his putting.'),
   ]);
 export const ASK_MSGS_COMPOSE: UIMessage[] = [user('u1', 'How is Jonah doing, and where is he losing strokes?'), composeTurn('a1')];
+
+// ── A thread stored before 11 Dec 2026 (owner: no division or level average, ever) ──────────────────────────────────────
+// The standards read then returned a level reference beside the team and the Tour, and a figure could carry a division benchmark.
+// Stored threads keep them; the card and the headline must never draw either. Synthetic players and figures only.
+const lvl = (kind: 'level' | 'team' | 'tour', value: number | null, over: Record<string, unknown> = {}) => ({ kind, label: kind === 'level' ? 'Division III average' : kind === 'team' ? 'Team average' : 'PGA Tour', value, place_percent: null, place: null, place_of: null, note: null, missing_reason: null, ...over });
+const STORED_GIR = measurement({
+  ...WIN_OCT,
+  metric_id: 'gir_pct',
+  metric_label: 'Greens in regulation',
+  entity: who('p-jonah', 'Jonah Okafor'),
+  value: 58.1,
+  sample_size: 126,
+  sample_unit: 'holes',
+  source: 'stats cache',
+  method: 'gir',
+  benchmark: { source: 'Division III average 2024', version: '2024', value: 61.5, omitted_for_cohort: false },
+  comparisons: [lvl('level', 61.5, { place_percent: 30, place_of: 70 }), lvl('team', 57.2, { place: 6, place_of: 9 }), lvl('tour', 66)],
+} as Partial<Measurement> & Pick<Measurement, 'metric_id' | 'metric_label' | 'entity'>);
+export const ASK_EV_STORED_LEVEL = envelope({
+  summary: 'Division III average for 2 metrics, with 2 standing rows.',
+  as_of: WIN_OCT.as_of,
+  detail: {
+    kind: 'benchmark_read',
+    team_level: 'Division III average',
+    benchmarks: [{ kind: 'benchmark', metric_id: 'gir_pct', levels: { d3: { value: 61.5 }, pga: { value: 66 } } }],
+    standing: {
+      player: 'Jonah Okafor',
+      player_id: 'p-jonah',
+      rows: [
+        { metric_id: 'gir_pct', metric_label: 'GIR %', direction: 'higher_better', player_value: 58.1, comparisons: [lvl('level', 61.5, { place_percent: 30, place_of: 70, your_value: 58.1 }), lvl('team', 57.2, { place: 6, place_of: 9 }), lvl('tour', 66)] },
+        { metric_id: 'sg_putting', metric_label: 'SG: Putting', direction: 'higher_better', player_value: -0.4, comparisons: [lvl('level', null, { missing_reason: 'no college figure' }), lvl('team', 0.1, { place: 7, place_of: 9 }), lvl('tour', 0)] },
+      ],
+    },
+  },
+});
+const STORED_LEVEL_COMPOSITION = {
+  ...ASK_COMPOSITION,
+  artifactId: 'vc-preview-stored-level',
+  title: 'Jonah against the team and the Tour',
+  lede: 'A thread stored before 11 Dec 2026.',
+  layout: 'stack',
+  blocks: [{ type: 'headline', measurement: STORED_GIR, label: 'Greens in regulation' }],
+  evidenceRefs: ['e1'],
+};
+export const ASK_MSGS_STORED_LEVEL: UIMessage[] = [
+  // The read's own card (the benchmark card), as a turn with no visual draws it.
+  user('u1', 'How does Jonah compare on greens?'),
+  assistant('a1', [
+    step(1, 'Reading the standards', 'get_reference'),
+    text('Jonah hits 58% of greens, a little above the team average of 57% and behind the 66% PGA Tour mark.'),
+    ev('bench', ASK_EV_STORED_LEVEL, 'get_reference'),
+  ]),
+  // The same figure as a composed headline, carrying the stored division benchmark.
+  user('u2', 'Show that as a visual.'),
+  assistant('a2', [
+    step(1, 'Building the visual'),
+    text('Here it is against the team and the Tour.'),
+    evRef('bench2', 'e1', ASK_EV_STORED_LEVEL, 'get_reference'),
+    { type: 'data-visual-composition', id: 'visual-vc-preview-stored-level', data: STORED_LEVEL_COMPOSITION },
+  ]),
+];
 /** Ask v2's read chips: the same answer with the model's `[eN]` markers on its sentences. */
 export const ASK_MSGS_CHIPS: UIMessage[] = [
   user('u1', 'How is Jonah doing, and where is he losing strokes?'),
@@ -513,9 +586,12 @@ export const ASK_THREAD_STATES: Record<string, { messages: UIMessage[]; busy?: b
   rejected: { messages: ASK_MSGS_REJECTED },
   readfail: { messages: ASK_MSGS_READFAIL },
   partial: { messages: ASK_MSGS_PARTIAL },
+  verified: { messages: ASK_MSGS_VERIFIED },
   long: { messages: ASK_MSGS_LONG },
   reads: { messages: ASK_MSGS_READS },
   readsother: { messages: ASK_MSGS_READS_OTHER },
+  // A thread stored before 11 Dec 2026 with a level reference and a division benchmark: neither may be drawn.
+  storedlevel: { messages: ASK_MSGS_STORED_LEVEL },
   error: { messages: [user('u1', 'Who should play the qualifier on Oct 6?')], error: 'rate' },
   errorfault: { messages: [user('u1', 'Who should play the qualifier on Oct 6?')], error: 'fault' },
   errorbudget: { messages: [user('u1', 'Who should play the qualifier on Oct 6?')], error: 'budget' },

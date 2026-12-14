@@ -765,11 +765,9 @@ export abstract class BaseGenerator<A extends GeneratorAggregate = GeneratorAggr
             team_avg: standing.team_avg,
             team_n: standing.team_n,
             team_pct: standing.team_pct,
-            // College/division cohort baseline — null until the cohort RPC lands;
-            // carried so the StandingBar can render college + Tour markers.
-            level_avg: standing.level_avg,
-            level_n: standing.level_n,
-            level_pct: standing.level_pct,
+            // The college/division cohort (level_avg, level_n, level_pct) is not
+            // carried: owner rule, 11 Dec 2026, "No division comparison ever".
+            // A read's evidence holds only the team and Tour comparisons.
             pga_value: standing.pga_value,
             pga_delta: standing.pga_delta,
             // Gender-anchor omission flag (rescore item 1): set in-memory by

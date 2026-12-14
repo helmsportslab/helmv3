@@ -88,20 +88,12 @@ describe('get_golf_reference', () => {
   describe('the college baselines are only what a source supports', () => {
     const text = (topic: string) => JSON.stringify(getGolfReference({ topic }).detail);
 
-    it('lists the figures that have a citable source, with the source named', () => {
-      const t = text('published college baselines strokes gained NCAA D1 championship field');
-      expect(t).toMatch(/Published college baselines/);
-      expect(t).toMatch(/2\.3 strokes per round better/);
-      expect(t).toMatch(/datagolf\.com\/true-strokes-gained-am/);
-      expect(t).toMatch(/shot-quality index/i);
-      expect(t).toMatch(/mikkelgolf\.substack\.com/);
-    });
-
-    it('says plainly what is not published, so no division fills a missing figure from another or from the Tour', () => {
-      const t = text('published college baselines not published no college figure');
-      expect(t).toMatch(/Not published \(no college figure\)/);
-      expect(t).toMatch(/Division II, Division III, NAIA and junior college/);
-      expect(t).toMatch(/leave them unset/);
+    // Owner, 11 Dec 2026: Ask never compares with a division or level average, so the division tables are withheld whole.
+    it('serves no division figure, published or not, and no division or junior scoring table', () => {
+      for (const q of ['published college baselines strokes gained NCAA D1 championship field', 'college scoring averages recruiting D1 D2 D3', 'junior AJGA scoring']) {
+        const t = text(q);
+        expect(t).not.toMatch(/2\.3 strokes per round better|Top-25 D1|Mid\/Lower D1|AJGA-invitational/);
+      }
     });
 
     it('quotes no unsourced D1 range: the old typical-profile table is gone', () => {

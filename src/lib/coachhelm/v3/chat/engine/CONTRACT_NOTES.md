@@ -1591,3 +1591,105 @@ E39. **After the reruns at a863b56cc1 (11 Nov 2026).** Again outside the engine,
   needs a schema change first (owner). Series "this and following" on update_event / cancel_event: `deleteRecurringEvent`
   removes rows (the never-list) and `editRecurringEvent` would need a per-date preview of who is told. A coach's edit or
   completion of a task: no app action exists (INVENTORY, App gaps).
+
+## 2026-12-11 (DEPTH): deeper thinking for why questions, verified answers
+
+### Per-message effort
+
+- **API shape** (claude-api skill: `shared/model-migration.md`, Claude Fable
+  5.1 "New API features" item 1; `shared/prompt-caching.md`, invalidation
+  table; `shared/platform-availability.md`). Beta header
+  `mid-conversation-output-config-2026-07-01`. A `{ role: 'system' }` message
+  with `output_config: { effort }`, placed after a user turn with new input,
+  sets the level for that reply and holds until a later one changes it. It
+  does not invalidate the cached prefix (a top-level effort change would).
+  Sonnet 5.5 and Haiku 5.5 take it with thinking on. SDK 1.16.0
+  `BetaSystemMessageParam` has `content?` and `output_config?`.
+- **Where it goes.** On the turn's own date / screen system message, after
+  the coach's words; when a turn has no such line, an effort-only message
+  (`content: []`). Not a second system message beside the first: two adjacent
+  system messages with content must both meet the placement rules, and one
+  before the user message would split declined tool results from their
+  tool_use. Content plus `output_config` on one message is accepted by the SDK
+  type but not yet confirmed live: run the eval with `--require-features`.
+- **When.** `isWhyQuestion` (`engine/effort.ts`, regexes, no model call):
+  why, how come, what changed, what is causing / behind / going on with,
+  where are we losing strokes, explain the drop. A request to write or do
+  something is never raised. A why turn is sent `profile.whyEffort` (high on
+  Sonnet 5.5). Because the level holds, the next turn that is not a why
+  question is sent the profile's own level (medium) once; after that nothing
+  extra (`standingEffort` reads the stored history).
+- **Stored and replayed.** The message is stored with the turn, as sent, and
+  replays byte for byte; the header goes on every request whose messages
+  carry one. Feature off, every per-message effort is taken out of the
+  request (`withoutTurnEffort`).
+- **Degrade.** Feature group `turn_effort` (after `refusal_fallback`); named
+  by `messages.N.output_config`, "per-turn effort" or the beta name. A turn
+  whose messages carry no effort never gives it up. Given up, the turn's
+  stored messages carry no effort, so what is stored is what was accepted.
+- **Player.** `turnEffort: false` on the player profile: Haiku 5.5 runs at
+  high already and a profile never goes above high.
+- **Cost.** The ledger row's `citations.turn_effort` is the level the turn
+  sent ('high', or 'medium' for a reset); compare cost per turn with and
+  without it from `golf_coachhelm_llm_calls`. No migration.
+
+### Verified answers
+
+- **Catalogue** (`verified-answers.ts`, code, no migration): 15 entries.
+  Team: putting, where we lose strokes, who is struggling, who is playing
+  best, scoring average (last 10), scoring average (season, Roster page),
+  approach, greens, driving, fairways, short game, what is coming up, recent
+  rounds. Player: form, putting. Chosen from the production question log
+  (aggregates only: 135 coach messages, 92 conversations, 8 coaches; putting
+  35, weakness / work on 31, who is struggling 16, schedule 13, recent rounds
+  11, approach and greens 9) and the eval's data questions.
+- **Matching** is deterministic and strict: the topic words, no comparison
+  word (division, level, high school, than, versus), no other window, not a
+  request to write or draw, nobody named on a team entry and exactly one on a
+  player entry, and exactly one entry. Otherwise an ordinary turn.
+- **Flow.** The route adds one sentence to the turn's system message (ids
+  only). The model calls `get_verified_answer`, which runs the entry's
+  existing read (same loaders as the screen) with its fixed input and adds
+  `verified` to the envelope (`ToolEnvelope.verified`) and a leading line to
+  `model_text`. Level comparisons are removed. A failed read passes through
+  unmarked. The answer streams as ever; nothing is withheld.
+- **Ledger.** `citations.verified_answer` names the entry matched.
+- **Sizes** (characters / 4): Ask 18,528 to 18,725 of 24,000; its own tools
+  and rules 10,800 to 10,996 of 12,720; quick chat 18,492 to 18,689; the
+  player's Ask unchanged at 8,861.
+
+### After review (same day)
+
+- **Classifier.** A cause word counts only beside a word about play
+  (score, strokes, SG, putting, driving, approach, round, average, GIR,
+  fairways, lost, results and so on). "What is going on with", "what's wrong
+  with", "what happened" and "what's different" are gone. So logistics
+  ("why is practice at 3", "what changed in the app", "reason for the late
+  bus") stay at medium. "Tell me why we lost" counts.
+- **Compaction.** A compaction block after the last stored effort makes the
+  standing level unknown; the next turn sends its level explicitly.
+- **A refused effort is paid once.** The turn that gives up `turn_effort`
+  stores `turn_effort_dropped` in its turn meta (a UI part). Every later turn
+  of the conversation runs with the feature off: no effort, no header, and
+  the stored efforts are stripped from the request (not from the store, which
+  stays append-only). Stripping changes the replayed prefix, so earlier
+  thinking blocks may be dropped (`drop_block`), as in the refusing turn.
+- **Ledger.** `turn_effort` is recorded only for a turn stored with its
+  messages, so a failed turn's row names none.
+- **Matcher.** It leans hard toward no match:
+  - Broad entries need a word about play: where we lose strokes, who is
+    struggling or best, a player's form.
+  - It never matches:
+    - another subject (recruiting, class or school, practice and drills,
+      lineups, tournaments, qualifiers, events, posting, the app, travel);
+    - a yes-or-no question, or a count ("how many", three-putts);
+    - a why question, which gets the effort and ordinary reads;
+    - any week, month, weekend, day or date, except today, tomorrow and this
+      or next week for what is coming up.
+  - "What's next" alone and "next tournament" do not match.
+  - An unqualified scoring average does not match: only "lately", "last 10
+    rounds" and the like, or "this season", does.
+  - A read with an empty result is passed on unmarked.
+  - The recent-rounds window reads "every round on the Rounds page, the
+    newest 10 listed", which is what its averages cover.
+- **Mark.** Shown only when every read of the turn is the verified one.

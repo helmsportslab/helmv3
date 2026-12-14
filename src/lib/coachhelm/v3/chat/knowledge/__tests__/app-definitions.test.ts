@@ -194,11 +194,11 @@ describe('the app definitions the golf block states', () => {
     expect(read('src/clubhouse/data/season.ts')).toMatch(/export type ChForm = 'improving' \| 'steady' \| 'slipping' \| 'early';/);
   });
 
-  it('the Tour beside a figure is the team\'s own tour, and no college division average has passed the source check', () => {
+  it('the Tour beside a figure is the team\'s own tour, and no college division or level average is ever compared (owner, 11 Dec 2026)', () => {
     says('Read it with get_reference (topic standards), which uses the right tour for this team.');
-    says('No published average for a college division is in the app');
+    says('Never compare a player or the team with a college division or level average (none is read)');
     expect(read('src/clubhouse/data/stats-common.ts')).toMatch(/return gender === 'womens' \|\| gender === 'women' \|\| gender === 'female' \? 'lpga' : 'pga';/);
-    expect(read('src/lib/coachhelm/v3/chat/benchmark-reads.ts')).toMatch(/export const SOURCED_LEVEL_FIGURES: Record<string, Partial<Record<TableLevel, LevelFigureSource>>> = \{\};/);
+    expect(read('src/lib/coachhelm/v3/chat/benchmark-reads.ts')).not.toMatch(/div1_avg_value|golf_division_cohort|level_avg/);
   });
 
   it('toughest holes keep each hole on its own course', () => {

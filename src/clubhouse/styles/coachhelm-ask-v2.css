@@ -1416,6 +1416,25 @@ html[data-fw-theme='dark'] .ch-ak-push .ch-btn--primary[data-ch-pressed]:not(:di
 .ch-ak-leaf__head > :last-child:not(:first-child) {
   text-align: right;
 }
+/* A verified answer: a quiet mark before the window, the same figures as the page it names (Ask depth, 11 Dec 2026). */
+.ch-ak-leaf__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+.ch-ak-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-500);
+  white-space: nowrap;
+}
+.ch-ak-verified > svg {
+  align-self: center;
+  flex: none;
+}
 /* The lead: the leaf's first paragraph, set larger. It is the first paragraph from its first word, so it never changes size. */
 .ch-ak-leaf > .ch-ak-leaf__head + .prose .ch-th-prose > .ch-th-p:first-child {
   font: var(--ch-type-title);

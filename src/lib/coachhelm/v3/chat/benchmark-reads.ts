@@ -17,20 +17,18 @@ type Sb = SupabaseClient<Database>;
  * Benchmarks, metric definitions and where a player stands: `get_benchmarks` and `get_metric_definitions` (coach and player), plus
  * `applyComparisons`, which puts the three references on the measurements other reads return.
  *
- * A figure is always read against three things, in this order (owner, 2026-11-08): the player's LEVEL (the published Division I, II or III
- * average, or the college players of the same gender on Helm), the TEAM average, and the TOUR (PGA or LPGA by the team's gender). Each comes
- * with where the player sits among them when a standing exists. A missing one is listed with the reason, never dropped, and a team-level
- * figure carries the level and the Tour only (the team average is the figure itself). A player sees the team average and their own place in
- * the team, never a teammate.
+ * A figure is read against two things (owner, 2026-11-08, narrowed 2026-12-11): the TEAM average and the TOUR (PGA or LPGA by the team's
+ * gender). A missing one is listed with the reason, never dropped, and a team-level figure carries the Tour only (the team average is the
+ * figure itself). A player sees the team average and their own place in the team, never a teammate. Owner rule, 11 Dec 2026: Ask never
+ * compares a player or a team with a Division I, II or III average or any other college or high-school "level" average; this file reads
+ * none (no division, no division cohort, no level column of the standing or the standards).
  *
- * The values are `golf_pga_standards` (Tour, Korn Ferry, college and high-school averages, Tour percentiles, each with its source)
- * and `golf_player_standing` (the player's value, the team average and the level cohort). Both are read through the caller's own
+ * The values are `golf_pga_standards` (the Tour value and its percentiles) and `golf_player_standing` (the player's value and the team
+ * average). Both are read through the caller's own
  * session: `golf_pga_standards` and `golf_metrics` are readable by any signed-in user, `golf_player_standing` by the player and by
  * their team's coaches. Every figure sits in `detail` (or `measurements`), because the audit accepts nothing outside an envelope.
  */
 
-export const BENCHMARK_LEVELS = ['pga', 'korn_ferry', 'd1', 'd2', 'd3', 'hs'] as const;
-export type BenchmarkLevel = (typeof BENCHMARK_LEVELS)[number];
 export type Tour = 'pga' | 'lpga';
 
 /** Ask's own metric ids (`metrics-catalog.ts`) that the standards table names differently. */
@@ -53,13 +51,6 @@ const chatIdOf = (standingId: string): string => CHAT_ID_BY_STANDING[standingId]
 /** What the model may ask for: every standards metric, plus the two Ask names that differ (`sg_tee`, `sand_save_pct`, `penalties_per_round`). */
 export const BENCHMARK_METRIC_IDS = [...STANDING_METRIC_IDS, 'sg_tee', 'sand_save_pct', 'penalties_per_round'] as unknown as [string, ...string[]];
 
-const LEVEL_LABEL: Record<Exclude<BenchmarkLevel, 'pga'>, string> = {
-  korn_ferry: 'Korn Ferry Tour',
-  d1: 'Division I average',
-  d2: 'Division II average',
-  d3: 'Division III average',
-  hs: 'High school average',
-};
 const tourLabel = (tour: Tour): string => (tour === 'lpga' ? 'LPGA Tour' : 'PGA Tour');
 
 export function tourForGender(gender: string | null | undefined): Tour {
@@ -71,95 +62,32 @@ interface StandardRow {
   season: string;
   display_label: string;
   pga_tour_value: number | null;
-  korn_ferry_value: number | null;
-  div1_avg_value: number | null;
-  div2_avg_value: number | null;
-  div3_avg_value: number | null;
-  hs_avg_value: number | null;
   pga_p25: number | null;
   pga_p50: number | null;
   pga_p75: number | null;
   source: string | null;
 }
-const STANDARD_COLUMNS = 'metric_id, season, display_label, pga_tour_value, korn_ferry_value, div1_avg_value, div2_avg_value, div3_avg_value, hs_avg_value, pga_p25, pga_p50, pga_p75, source';
-
-/** The college level a team plays at, from the division on its newest season row. */
-export type TeamLevel = 'd1' | 'd2' | 'd3';
-/** "d1", "D1", "Division I", "div 2", "III": the level, or null for a division with no published average (NAIA, junior college, unset). */
-export function levelFromDivision(division: string | null | undefined): TeamLevel | null {
-  const t = (division ?? '').toLowerCase();
-  // Another association's divisions (NAIA, junior college) have no published college average.
-  if (/naia|njcaa|juco|junior|ccca|cccaa|nccaa/.test(t)) return null;
-  // "d1", "NCAA D1", "NCAA Division III", "div 2", "D-II", or a bare "1" / "iii".
-  const m = t.match(/(?:division|div|d)[\s._-]*(iii|ii|i|1|2|3)(?![a-z0-9])/) ?? t.trim().match(/^(iii|ii|i|1|2|3)$/);
-  const v = m?.[1];
-  return v === '1' || v === 'i' ? 'd1' : v === '2' || v === 'ii' ? 'd2' : v === '3' || v === 'iii' ? 'd3' : null;
-}
-const LEVEL_COLUMN: Record<TeamLevel, 'div1_avg_value' | 'div2_avg_value' | 'div3_avg_value'> = { d1: 'div1_avg_value', d2: 'div2_avg_value', d3: 'div3_avg_value' };
-
-/** The levels whose figures sit in `golf_pga_standards`' division columns. */
-type TableLevel = TeamLevel | 'hs';
-const TABLE_COLUMN: Record<TableLevel, 'div1_avg_value' | 'div2_avg_value' | 'div3_avg_value' | 'hs_avg_value'> = { ...LEVEL_COLUMN, hs: 'hs_avg_value' };
-
-/**
- * The level figures in the standards table that have a traceable basis, by standards metric id and level. A figure in `golf_pga_standards`' division
- * columns is a level figure only if it is listed here with where it comes from: `published` (a citable source: the published college average) or
- * `estimate` (a stated basis, drawn and worded as an estimate, never as an average). Everything else in those columns is not a figure Ask may state.
- *
- * Audit, 2026-11-08, of the seed rows (`20260610040300_seed_golf_pga_standards.sql`, `20260610170000_seed_lpga_standards.sql`): none qualifies.
- * Their notes cite an internal research document's "§3 college trend" (no published source behind it; its unsourced D1 profile was removed from
- * the golf reference for that reason), Shot Scope's 0-handicap amateurs (scratch golfers, not a college population), or nothing at all (every
- * Division II, Division III and high school value, and the Division I approach proximity, big-number, opening hole, penalty and practice-gap
- * values). `docs/v3-research-golf-domain.md` ("Published College Baselines") lists what college figures are published: strokes gained against
- * the Tour field, not these. So every level is "no college figure" until a figure is added here with its source.
- */
-export interface LevelFigureSource {
-  basis: 'published' | 'estimate';
-  /** Where it comes from, in the words the card shows. */
-  source: string;
-}
-export const SOURCED_LEVEL_FIGURES: Record<string, Partial<Record<TableLevel, LevelFigureSource>>> = {};
-
-/** A level's figure for a metric: its value and where it comes from, or null when the table holds none or holds one with no traceable basis. */
-export function levelFigure(std: StandardRow | undefined, level: TableLevel): { value: number; basis: LevelFigureSource['basis']; source: string } | null {
-  const v = std ? std[TABLE_COLUMN[level]] : null;
-  const src = std ? SOURCED_LEVEL_FIGURES[std.metric_id]?.[level] : undefined;
-  return typeof v === 'number' && src ? { value: v, basis: src.basis, source: src.source } : null;
-}
-
-/** "Division I average" for a published figure, "Division I estimate" for an estimate. */
-const levelName = (level: Exclude<BenchmarkLevel, 'pga'>, basis: LevelFigureSource['basis']): string => (basis === 'estimate' ? LEVEL_LABEL[level].replace(/ average$/, ' estimate') : LEVEL_LABEL[level]);
+const STANDARD_COLUMNS = 'metric_id, season, display_label, pga_tour_value, pga_p25, pga_p50, pga_p75, source';
 
 /** A `golf_player_standing` row, as the comparisons need it. */
 export interface StandingLite {
   player_id: string;
   metric_id: string;
   player_value: number;
-  level_avg: number | null;
-  level_n: number;
-  level_pct: number | null;
   team_avg: number | null;
   team_n: number;
   team_pct: number | null;
   basis: string | null;
 }
-const STANDING_COLUMNS = 'player_id, metric_id, player_value, level_avg, level_n, level_pct, team_avg, team_n, team_pct, basis';
+const STANDING_COLUMNS = 'player_id, metric_id, player_value, team_avg, team_n, team_pct, basis';
 
 export interface BenchmarkSource {
   /**
    * These players' standing on these metrics (standards ids), keyed `player_id|metric_id`. Row-level security decides whose rows come back.
    * An empty map means the read worked and there is no standing; NULL means it could not be read, which is not the same thing: the caller
-   * then says the level and the place are not known, never that there are none.
+   * then says the place is not known, never that there is none.
    */
   standing(playerIds: readonly string[], metricIds: readonly string[]): Promise<Map<string, StandingLite> | null>;
-  /** The team's level, or null when no division is on record or it could not be read. Nothing is compared with a level the team is not known to play at. */
-  level(): Promise<TeamLevel | null>;
-  /**
-   * The mean of each metric over the players on Helm whose team plays at `level`, same gender as the Tour says, over all recorded rounds (the
-   * stats cache), by standards metric id; only cohorts of 8 or more players exist. Aggregates only: no player's own figure comes back. Null when
-   * it could not be read (the table is not there yet): the caller falls back to the gender-wide college cohort on the standing row.
-   */
-  divisionCohort(level: TeamLevel, tour: Tour, metricIds: readonly string[]): Promise<Map<string, { avg: number; n: number }> | null>;
   /** The team's tour, or null when its gender could not be read (no benchmark is claimed then: a women's team is never graded on the men's). */
   tour(): Promise<Tour | null>;
   /** The newest season's row per metric for that tour; null when the read failed. */
@@ -194,19 +122,6 @@ export function benchmarkSource(sb: Sb, teamId: string, opts: { ctx?: CoachChatC
   const cohorts = new Map<string, Promise<Cohort | null>>();
   let tourRead: Promise<Tour | null> | undefined;
   let standardsRead: Promise<Map<string, StandardRow> | null> | undefined;
-  let levelRead: Promise<TeamLevel | null> | undefined;
-  const level = () =>
-    (levelRead ??= (async () => {
-      // The newest season row's division; failing that, the program's Division on Settings, Team (organizations.division, readable by any signed-in user).
-      const { data, error } = await sb.from('golf_team_seasons').select('division').eq('team_id', teamId).order('season', { ascending: false }).limit(1).maybeSingle();
-      const fromSeason = error || !data ? null : levelFromDivision(data.division);
-      if (fromSeason) return fromSeason;
-      const team = await sb.from('golf_teams').select('organization_id').eq('id', teamId).maybeSingle();
-      const orgId = (team.data as { organization_id?: string | null } | null)?.organization_id;
-      if (team.error || !orgId) return null;
-      const org = await sb.from('organizations').select('division').eq('id', orgId).maybeSingle();
-      return org.error || !org.data ? null : levelFromDivision((org.data as { division: string | null }).division);
-    })());
   const tour = () =>
     (tourRead ??= (async () => {
       const { data, error } = await sb.from('golf_teams').select('gender').eq('id', teamId).maybeSingle();
@@ -237,27 +152,6 @@ export function benchmarkSource(sb: Sb, teamId: string, opts: { ctx?: CoachChatC
     }
     return out;
   };
-  const divisionReads = new Map<string, Promise<Map<string, { avg: number; n: number }> | null>>();
-  const divisionCohort = (level: TeamLevel, t: Tour, metricIds: readonly string[]) => {
-    const ids = [...new Set(metricIds)].sort();
-    const key = `${level}|${t}|${ids.join(',')}`;
-    let hit = divisionReads.get(key);
-    if (!hit) {
-      hit = (async () => {
-        if (ids.length === 0) return new Map<string, { avg: number; n: number }>();
-        const { data, error } = await sb.from('golf_division_cohort' as never).select('metric_id, cohort_avg, cohort_n').eq('level', level).eq('gender', t === 'lpga' ? 'womens' : 'mens').in('metric_id', ids);
-        if (error) return null;
-        const out = new Map<string, { avg: number; n: number }>();
-        for (const r of (data ?? []) as unknown as Array<{ metric_id: string; cohort_avg: number | string; cohort_n: number }>) {
-          const avg = Number(r.cohort_avg);
-          if (Number.isFinite(avg) && r.cohort_n >= COHORT_FLOOR) out.set(r.metric_id, { avg, n: r.cohort_n });
-        }
-        return out;
-      })();
-      divisionReads.set(key, hit);
-    }
-    return hit;
-  };
   const cohort = (chatMetricId: string, window: CohortWindow): Promise<Cohort | null> => {
     const ctx = opts.ctx;
     if (!ctx) return Promise.resolve(null);
@@ -280,13 +174,9 @@ export function benchmarkSource(sb: Sb, teamId: string, opts: { ctx?: CoachChatC
     }
     return hit;
   };
-  return { level, tour, standards, standing, cohort, divisionCohort, role: opts.role ?? 'coach' };
+  return { tour, standards, standing, cohort, role: opts.role ?? 'coach' };
 }
 
-/** The fewest other players a level cohort may rest on: under it, no level figure is stated. */
-const COHORT_FLOOR = 8;
-const DIVISION_WORD: Record<TeamLevel, string> = { d1: 'Division I', d2: 'Division II', d3: 'Division III' };
-const LEVEL_NOT_SET_NOTE = 'Level not set: the team’s division is not on record. A coach sets it in Settings, Team, Division.';
 /** The standing read failed: what rests on it is not known. Never worded as "none". */
 const STANDING_UNREAD_REASON = 'could not be read';
 const STANDING_UNREAD_NOTE = 'The player’s standing could not be read just now, so this comparison is not known.';
@@ -340,44 +230,17 @@ export function teamRefFromStanding(standing: StandingLite | null): TeamRef {
 const rankWords = (rank: number, n: number): string => `Rank ${rank} of ${n} players with a figure; 1 is best.`;
 
 /**
- * The three references for one figure, level first, team second, Tour third. `standing` is the player's row when one exists (the level's
- * place comes from it, over all recorded rounds); `team` is the team average and place over the SAME window as the figure; without them
- * the level is the published division average (or missing) and the team is missing. The Tour is withheld where it is not measured the way
- * the player's figure is. `teamFigure`: the figure is the team's own, so it carries the level and the Tour only. `standingUnread`: the player's
- * standing could not be read, so `standing` is null because it is not known, not because there is none: what rests on it (the level from Helm's
- * own cohort, and whether the Tour is measured the same way) is listed as not read, never as absent.
+ * The references for one figure: the team, then the Tour. `team` is the team average and place over the SAME window as the figure; `standing`
+ * is the player's row when one exists (it says how the figure is measured, for the Tour). The Tour is withheld where it is not measured the way
+ * the player's figure is. `teamFigure`: the figure is the team's own, so it carries the Tour only. `standingUnread`: the player's standing could
+ * not be read, so whether the Tour is measured the same way is listed as not read, never as absent. No level or division average, ever (owner, 11 Dec).
  */
-export function comparisonsFor(a: { metricId: string; std: StandardRow | undefined; tour: Tour; teamLevel: TeamLevel | null; standing: StandingLite | null; team: TeamRef; teamFigure: boolean; divisionCohort?: { avg: number; n: number } | null; standingUnread?: boolean }): Comparison[] {
-  const { std, tour, teamLevel, standing } = a;
+export function comparisonsFor(a: { metricId: string; std: StandardRow | undefined; tour: Tour; standing: StandingLite | null; team: TeamRef; teamFigure: boolean; standingUnread?: boolean }): Comparison[] {
+  const { std, tour, standing } = a;
   const unread = !!a.standingUnread && !a.teamFigure;
   const out: Comparison[] = [];
 
-  // 1. The level, from the best real data there is. A published or estimated college figure with a stated source (none today); else Helm's own
-  //    cohort: the mean of the OTHER players on Helm at the team's division (Division I players on Helm), else of the other college players on Helm
-  //    of the same gender; each only if at least 8 others rest behind it. The place is among the college players on Helm of the same gender, over all
-  //    recorded rounds. With no division on record the level is "not set" and says where to set it.
-  const figure = teamLevel ? levelFigure(std, teamLevel) : null;
-  const published = figure?.value ?? null;
-  const cohortLabel = tour === 'lpga' ? 'Women’s college players on Helm' : 'College players on Helm';
-  const cohort = standing && standing.level_avg != null && standing.level_n > 0 ? standing : null;
-  const place = cohort && cohort.level_pct != null ? { place_percent: Math.round(cohort.level_pct), place_of: cohort.level_n } : { place_percent: null, place_of: null };
-  const placeNote = place.place_percent === null ? '' : `Place is among ${place.place_of} ${cohortLabel.toLowerCase()} over all recorded rounds.`;
-  // The player's own value is in the cohort's mean (it is built from the same standing rows), so the mean of the others is exact.
-  const own = standing?.player_value;
-  const yours = typeof own === 'number' ? round2(own) : null;
-  const without = (avg: number, n: number) => (typeof own === 'number' && n - 1 >= COHORT_FLOOR ? { avg: round2((avg * n - own) / (n - 1)), n: n - 1 } : null);
-  const division = !a.teamFigure && teamLevel && a.divisionCohort ? without(a.divisionCohort.avg, a.divisionCohort.n) : null;
-  const college = !a.teamFigure && cohort && cohort.level_avg != null ? without(cohort.level_avg, cohort.level_n) : null;
-  const others = (n: number, who: string) => `Mean of the other ${n} ${who} players on Helm over all recorded rounds; this player is left out.`;
-  if (typeof published === 'number') out.push({ kind: 'level', label: levelName(teamLevel as TeamLevel, figure!.basis), value: published, ...place, place: null, note: [figure!.basis === 'estimate' ? `An estimate: ${figure!.source}.` : `Source: ${figure!.source}.`, placeNote].filter(Boolean).join(' '), missing_reason: null });
-  else if (!teamLevel) out.push({ kind: 'level', label: 'Level', value: null, place_percent: null, place: null, place_of: null, note: LEVEL_NOT_SET_NOTE, missing_reason: 'not set' });
-  else if (unread) out.push({ kind: 'level', label: LEVEL_LABEL[teamLevel], value: null, place_percent: null, place: null, place_of: null, note: STANDING_UNREAD_NOTE, missing_reason: STANDING_UNREAD_REASON });
-  else if (division) out.push({ kind: 'level', label: `${DIVISION_WORD[teamLevel]} players on Helm (n=${division.n})`, value: division.avg, your_value: yours, ...place, place: null, note: [others(division.n, DIVISION_WORD[teamLevel]), placeNote].filter(Boolean).join(' '), missing_reason: null });
-  else if (college) out.push({ kind: 'level', label: `${cohortLabel} (n=${college.n})`, value: college.avg, your_value: yours, ...place, place: null, note: [others(college.n, tour === 'lpga' ? 'women’s college' : 'college'), `There are not yet ${COHORT_FLOOR} other ${DIVISION_WORD[teamLevel]} players on Helm with this figure, so the mean is across divisions.`, placeNote].filter(Boolean).join(' '), missing_reason: null });
-  else if (!a.teamFigure && standing) out.push({ kind: 'level', label: LEVEL_LABEL[teamLevel], value: null, ...place, place: null, note: `Not enough ${DIVISION_WORD[teamLevel]} players on Helm yet: a level figure needs at least ${COHORT_FLOOR} others with this stat.${placeNote ? ` ${placeNote}` : ''}`, missing_reason: `not enough ${DIVISION_WORD[teamLevel]} players on Helm yet` });
-  else out.push({ kind: 'level', label: LEVEL_LABEL[teamLevel], value: null, place_percent: null, place: null, place_of: null, note: 'There is no college figure for this metric.', missing_reason: 'no college figure' });
-
-  // 2. The team average and the place in the team, over the figure's own window (the standing's, over all recorded rounds, for a player).
+  // 1. The team average and the place in the team, over the figure's own window (the standing's, over all recorded rounds, for a player).
   if (!a.teamFigure) {
     const t = a.team;
     if (t.kind === 'cohort') {
@@ -389,7 +252,7 @@ export function comparisonsFor(a: { metricId: string; std: StandardRow | undefin
     else out.push({ kind: 'team', label: 'Team average', value: null, place_percent: null, place: null, place_of: null, note: t.note, missing_reason: t.reason });
   }
 
-  // 3. The Tour, where it is measured the way the player's figure is.
+  // 2. The Tour, where it is measured the way the player's figure is.
   const tourValue = std?.pga_tour_value;
   if (typeof tourValue !== 'number') out.push({ kind: 'tour', label: tourLabel(tour), value: null, place_percent: null, place: null, place_of: null, note: `The ${tourLabel(tour)} publishes no value for this metric.`, missing_reason: 'no Tour figure' });
   // The standing row says how the figure is measured. Unread, that is not known for the metrics where it matters: not compared, and not blamed on the measure.
@@ -424,7 +287,6 @@ async function teamRefFor(source: BenchmarkSource, chatId: string, window: Cohor
 const SCOPE_KEY: Record<string, string> = { scrambling_pct_sand: 'sand_save_pct', sg_ott: 'sg_tee' };
 const scopeKey = (standingId: string): string => SCOPE_KEY[standingId] ?? standingId;
 
-const levelValues = (s: StandardRow): Record<BenchmarkLevel, number | null> => ({ pga: s.pga_tour_value, korn_ferry: s.korn_ferry_value, d1: levelFigure(s, 'd1')?.value ?? null, d2: levelFigure(s, 'd2')?.value ?? null, d3: levelFigure(s, 'd3')?.value ?? null, hs: levelFigure(s, 'hs')?.value ?? null });
 
 interface MetricMeta {
   label: string;
@@ -441,9 +303,6 @@ async function readMetricMeta(sb: Sb, ids: string[]): Promise<Map<string, Metric
 interface StandingRow {
   metric_id: string;
   player_value: number;
-  level_avg: number | null;
-  level_n: number;
-  level_pct: number | null;
   team_avg: number | null;
   team_n: number;
   team_pct: number | null;
@@ -453,10 +312,9 @@ interface StandingRow {
 
 export interface BenchmarkInput {
   metric_ids: string[];
-  levels?: BenchmarkLevel[];
   /** Coach only: a roster player whose standing is read as well. A player's own read ignores it. */
   player_id?: string;
-  /** The window the player's figure and the team's are read over (default: the last 10 rounds). The level's place is always over all recorded rounds. */
+  /** The window the player's figure and the team's are read over (default: the last 10 rounds). */
   window?: CohortWindow;
 }
 
@@ -468,25 +326,16 @@ export async function getBenchmarks(sb: Sb, ctx: CoachChatContext, source: Bench
   if (wanted.length === 0) return { summary: 'None of those metrics has a benchmark.', measurements: [], series: [], detail: { benchmarks: [] }, coverage: 'empty', coverage_note: 'Benchmarks exist for strokes gained, putting by distance, approach proximity, scrambling, penalties, scoring by par, GIR and the pressure gaps.', as_of: nowIso() };
   const playerId = who.role === 'player' ? who.playerId : input.player_id ? requireRosterPlayer(ctx, input.player_id).id : null;
 
-  const [tour, standards, meta, teamLevel] = await Promise.all([source.tour(), source.standards(), readMetricMeta(sb, wanted), source.level()]);
-  // The team's own level and then the Tour by default; with no division on record the level is "not set" and only the Tour is listed (never a guessed level).
-  const levels: BenchmarkLevel[] = input.levels?.length ? [...new Set(input.levels)] : teamLevel ? [teamLevel, 'pga'] : ['pga'];
+  const [tour, standards, meta] = await Promise.all([source.tour(), source.standards(), readMetricMeta(sb, wanted)]);
   if (!tour) return unavailableEnvelope('Could not tell which Tour applies to this team.', 'The team read failed, so no benchmark is claimed.');
   if (!standards) return unavailableEnvelope('Could not read the benchmarks.', 'The benchmarks query failed.');
-  const divisions = teamLevel && playerId ? await source.divisionCohort(teamLevel, tour, wanted) : null;
 
   const benchmarks = wanted.flatMap((id) => {
     const std = standards.get(id);
     const m = meta?.get(id);
     if (!std) return [];
-    const values = levelValues(std);
-    const byLevel: Record<string, { label: string; value: number; basis?: 'published' | 'estimate'; source?: string }> = {};
-    for (const lv of levels) {
-      const v = values[lv];
-      if (typeof v !== 'number') continue;
-      const fig = lv === 'd1' || lv === 'd2' || lv === 'd3' || lv === 'hs' ? levelFigure(std, lv) : null;
-      byLevel[lv] = lv === 'pga' ? { label: tourLabel(tour), value: v } : { label: levelName(lv, fig?.basis ?? 'published'), value: v, ...(fig ? { basis: fig.basis, source: fig.source } : {}) };
-    }
+    // The Tour only: no college or high-school level is ever listed (owner, 11 Dec).
+    const byLevel: Record<string, { label: string; value: number }> = typeof std.pga_tour_value === 'number' ? { pga: { label: tourLabel(tour), value: std.pga_tour_value } } : {};
     return [
       {
         kind: 'benchmark' as const,
@@ -497,24 +346,23 @@ export async function getBenchmarks(sb: Sb, ctx: CoachChatContext, source: Bench
         direction: m?.direction ?? null,
         season: std.season,
         source_label: `${std.season} reference table`,
-        // The table's own note also carries unsourced college estimates; the Tour value is the row's, each level states its own source.
         source: `${tourLabel(tour)} ${std.season}`,
         levels: byLevel,
-        ...(levels.includes('pga') && typeof std.pga_p25 === 'number' && typeof std.pga_p50 === 'number' && typeof std.pga_p75 === 'number' ? { tour_percentiles: { p25: std.pga_p25, p50: std.pga_p50, p75: std.pga_p75 } } : {}),
+        ...(typeof std.pga_p25 === 'number' && typeof std.pga_p50 === 'number' && typeof std.pga_p75 === 'number' ? { tour_percentiles: { p25: std.pga_p25, p50: std.pga_p50, p75: std.pga_p75 } } : {}),
       },
     ];
   });
   const withoutValue = wanted.filter((id) => !benchmarks.some((b) => b.metric_id === id && Object.keys(b.levels).length > 0));
 
   // The player's figure is read over the window asked for, by the same computation as the ranking; the standing (all recorded rounds, nightly)
-  // gives the level's place and is the fallback for a metric the rounds do not hold. Every row says which window its figure is over.
+  // is the fallback for a metric the rounds do not hold. Every row says which window its figure is over.
   const askedWindow: CohortWindow = input.window ?? 'last10';
   let standing: Record<string, unknown> | null = null;
   let standingFailed = false;
   if (playerId) {
     const { data, error } = await sb
       .from('golf_player_standing')
-      .select('metric_id, player_value, level_avg, level_n, level_pct, team_avg, team_n, team_pct, basis, computed_at')
+      .select('metric_id, player_value, team_avg, team_n, team_pct, basis, computed_at')
       .eq('player_id', playerId)
       .in('metric_id', wanted);
     if (error) {
@@ -538,10 +386,9 @@ export async function getBenchmarks(sb: Sb, ctx: CoachChatContext, source: Bench
             const window: CohortWindow = useCohort ? (cohort as Cohort).window : 'cache';
             const lite = r ? ({ ...r, player_id: playerId } as StandingLite) : null;
             const team = await teamRefFor(source, chatId, window, playerId, lite, useCohort ? cohort : null);
-            const comparisons = comparisonsFor({ metricId: id, std, tour, teamLevel, standing: lite, team, teamFigure: false, divisionCohort: divisions?.get(id) ?? null });
+            const comparisons = comparisonsFor({ metricId: id, std, tour, standing: lite, team, teamFigure: false });
             const gap = (kind: Comparison['kind']) => {
               const c = comparisons.find((x) => x.kind === kind);
-              // The level is over all recorded rounds: the gap to it is the player's all-rounds figure's, not the window's.
               return typeof c?.value === 'number' ? round2((typeof c.your_value === 'number' ? c.your_value : value) - c.value) : null;
             };
             return {
@@ -550,39 +397,37 @@ export async function getBenchmarks(sb: Sb, ctx: CoachChatContext, source: Bench
               metric_label: meta?.get(id)?.label ?? std?.display_label ?? id,
               ...(meta?.get(id) ? { direction: meta.get(id)!.direction } : {}),
               player_value: round2(value),
-              // The window every figure on this row is over: the player's, the team's and the gaps. Levels and the Tour are not windowed.
+              // The window every figure on this row is over: the player's, the team's and the gaps. The Tour is not windowed.
               window,
               window_label: windowWords(window).replace(/^over /, ''),
               ...(r && useCohort && round2(r.player_value) !== round2(value) ? { standing_value: round2(r.player_value) } : {}),
-              // Level, then team, then Tour; one with no value is still here, with the reason.
+              // Team, then Tour; one with no value is still here, with the reason.
               comparisons,
               // How far the player is from each, signed (their value minus the reference), so the answer never subtracts the rounded figures itself.
-              gaps: { vs_level: gap('level'), vs_team: gap('team'), vs_tour: gap('tour') },
+              gaps: { vs_team: gap('team'), vs_tour: gap('tour') },
               computed_at: r?.computed_at ?? nowIso(),
             };
           }),
         )
       ).filter((row): row is NonNullable<typeof row> => row !== null);
-      standing = { player_id: playerId, player: name, window: `${windowWords(askedWindow)}; the level's place is over all recorded rounds, refreshed nightly`, rows };
+      standing = { player_id: playerId, player: name, window: `${windowWords(askedWindow)}; refreshed nightly`, rows };
     }
   }
 
   const standingRows = (standing?.rows as unknown[] | undefined)?.length ?? 0;
   const noteParts: string[] = [];
-  if (withoutValue.length) noteParts.push(`No published value at the requested level for ${withoutValue.length} of ${wanted.length} metrics.`);
-  if (!teamLevel && !input.levels?.length) noteParts.push(LEVEL_NOT_SET_NOTE);
+  if (withoutValue.length) noteParts.push(`No published Tour value for ${withoutValue.length} of ${wanted.length} metrics.`);
   if (standingFailed) noteParts.push('The player’s standing could not be read.');
   if (playerId && !standingFailed && standingRows === 0) noteParts.push('No standing rows yet for this player on these metrics.');
   const coverage: ToolEnvelope['coverage'] = benchmarks.length === 0 ? 'empty' : withoutValue.length || standingFailed ? 'partial' : 'complete';
   return {
-    summary: `${levels.map((l) => (l === 'pga' ? tourLabel(tour) : LEVEL_LABEL[l])).join(', ')} for ${benchmarks.length} metric${benchmarks.length === 1 ? '' : 's'}${playerId ? `, with ${standingRows === 0 ? 'no standing rows' : `${standingRows} standing row${standingRows === 1 ? '' : 's'}`}` : ''}.`,
+    summary: `${tourLabel(tour)} for ${benchmarks.length} metric${benchmarks.length === 1 ? '' : 's'}${playerId ? `, with ${standingRows === 0 ? 'no standing rows' : `${standingRows} standing row${standingRows === 1 ? '' : 's'}`}` : ''}.`,
     measurements: [],
     series: [],
     detail: {
       // Not 'benchmark': that tag marks a benchmark's own entries (reference figures); the standing beside them is the player's.
       kind: 'benchmark_read',
-      team_level: teamLevel ? LEVEL_LABEL[teamLevel] : null,
-      note: 'Benchmarks are published or estimated averages, never this team’s results. Name the level and the source when you use one.',
+      note: 'Benchmarks are published Tour averages, never this team’s results. Name the Tour when you use one.',
       benchmarks,
       ...(standing ? { standing } : {}),
     },

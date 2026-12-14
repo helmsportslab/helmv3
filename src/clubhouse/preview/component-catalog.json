@@ -3697,6 +3697,33 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/screens/coachhelm/chat/studio/Chart.tsx",
+      "group": "screens",
+      "exports": [
+        "Chart"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/coachhelm-ask-studio.css",
+        "src/clubhouse/styles/goals.css",
+        "src/clubhouse/styles/home.css",
+        "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/messages-details.css",
+        "src/clubhouse/styles/messages-inbox.css",
+        "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-desk.css",
+        "src/clubhouse/styles/ui.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/screens/coachhelm/chat/studio/MissCompass.tsx",
       "group": "screens",
       "exports": [
@@ -18367,6 +18394,40 @@
         "ch-aks-fig__sub",
         "ch-aks-fig__value",
         "ch-aks-foot",
+        "ch-aks-gc",
+        "ch-aks-gc__aside",
+        "ch-aks-gc__axis",
+        "ch-aks-gc__bar",
+        "ch-aks-gc__dot",
+        "ch-aks-gc__end",
+        "ch-aks-gc__foot",
+        "ch-aks-gc__glyph",
+        "ch-aks-gc__halo",
+        "ch-aks-gc__key",
+        "ch-aks-gc__label",
+        "ch-aks-gc__lane",
+        "ch-aks-gc__legend",
+        "ch-aks-gc__line",
+        "ch-aks-gc__mark",
+        "ch-aks-gc__marks",
+        "ch-aks-gc__mean",
+        "ch-aks-gc__note",
+        "ch-aks-gc__num",
+        "ch-aks-gc__panels",
+        "ch-aks-gc__path",
+        "ch-aks-gc__plot",
+        "ch-aks-gc__pt",
+        "ch-aks-gc__ptitle",
+        "ch-aks-gc__ref",
+        "ch-aks-gc__refname",
+        "ch-aks-gc__ring",
+        "ch-aks-gc__row",
+        "ch-aks-gc__rows",
+        "ch-aks-gc__rule",
+        "ch-aks-gc__shape",
+        "ch-aks-gc__span",
+        "ch-aks-gc__vals",
+        "ch-aks-gc__zero",
         "ch-aks-hole",
         "ch-aks-hole__base",
         "ch-aks-hole__cup",
@@ -18496,6 +18557,76 @@
           "name": "--ch-arrive-o",
           "value": "1",
           "scope": ".ch-aks-cv[data-live] .ch-aks-bar__fill"
+        },
+        {
+          "name": "--ch-gc-mark",
+          "value": "var(--ch-chart-s1)",
+          "scope": ".ch-aks-gc"
+        },
+        {
+          "name": "--ch-gc-focus",
+          "value": "var(--ch-chart-s2)",
+          "scope": ".ch-aks-gc"
+        },
+        {
+          "name": "--ch-gc-c",
+          "value": "var(--ch-chart-s1)",
+          "scope": ".ch-aks-gc [data-s='0']"
+        },
+        {
+          "name": "--ch-gc-c",
+          "value": "var(--ch-chart-s2)",
+          "scope": ".ch-aks-gc [data-s='1']"
+        },
+        {
+          "name": "--ch-gc-c",
+          "value": "var(--ch-chart-s3)",
+          "scope": ".ch-aks-gc [data-s='2']"
+        },
+        {
+          "name": "--ch-gc-c",
+          "value": "var(--ch-chart-s4)",
+          "scope": ".ch-aks-gc [data-s='3']"
+        },
+        {
+          "name": "--ch-gc-mark",
+          "value": "var(--ch-gc-focus)",
+          "scope": ".ch-aks-gc__row[data-on] .ch-aks-gc__bar:not([data-tone]):not([data-s])"
+        },
+        {
+          "name": "--ch-gc-mark",
+          "value": "var(--ch-gc-c)",
+          "scope": ".ch-aks-gc__bar[data-g]"
+        },
+        {
+          "name": "--ch-gc-mark",
+          "value": "var(--ch-chart-gain-fill)",
+          "scope": ":is(.ch-aks-gc__bar, .ch-aks-gc__dot)[data-tone='gain']"
+        },
+        {
+          "name": "--ch-gc-mark",
+          "value": "var(--ch-chart-loss-fill)",
+          "scope": ":is(.ch-aks-gc__bar, .ch-aks-gc__dot)[data-tone='loss']"
+        },
+        {
+          "name": "--ch-gc-mark",
+          "value": "var(--ch-gc-focus)",
+          "scope": ".ch-aks-gc__row[data-on] .ch-aks-gc__dot:not([data-s]):not([data-tone])"
+        },
+        {
+          "name": "--ch-gc-c",
+          "value": "var(--ch-chart-s1)",
+          "scope": ".ch-aks-gc__line"
+        },
+        {
+          "name": "--ch-arrive-t",
+          "value": "scaleX(0)",
+          "scope": ".ch-aks-cv[data-live] .ch-aks-gc__bar"
+        },
+        {
+          "name": "--ch-arrive-o",
+          "value": "1",
+          "scope": ".ch-aks-cv[data-live] .ch-aks-gc__bar"
         }
       ]
     },
@@ -18518,6 +18649,7 @@
         "ch-ak-knows__err",
         "ch-ak-leaf",
         "ch-ak-leaf__head",
+        "ch-ak-leaf__meta",
         "ch-ak-live",
         "ch-ak-lock",
         "ch-ak-lu",
@@ -18550,6 +18682,7 @@
         "ch-ak-tk",
         "ch-ak-top",
         "ch-ak-turn",
+        "ch-ak-verified",
         "ch-ak-vis",
         "ch-ak-wk",
         "ch-ak-wl",
@@ -28827,6 +28960,26 @@
           "scope": "[data-ui='clubhouse']"
         },
         {
+          "name": "--ch-chart-s1",
+          "value": "#1f7a4a",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-chart-s2",
+          "value": "#b07d12",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-chart-s3",
+          "value": "#2f63a8",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-chart-s4",
+          "value": "#b8402f",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-bg-page",
           "value": "#e8e3d5",
           "scope": "[data-ui='clubhouse']"
@@ -32882,6 +33035,26 @@
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
+          "name": "--ch-chart-s1",
+          "value": "#3fa86e",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-chart-s2",
+          "value": "#c9922a",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-chart-s3",
+          "value": "#6a8fd0",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-chart-s4",
+          "value": "#d9685a",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-bg-page",
           "value": "#111512",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
@@ -36744,6 +36917,10 @@
     {
       "name": "coachhelm-practice-plan",
       "href": "/clubhouse-preview/coachhelm-practice-plan"
+    },
+    {
+      "name": "coachhelm-ask-charts",
+      "href": "/clubhouse-preview/coachhelm-ask-charts"
     },
     {
       "name": "coachhelm-ask-v2",

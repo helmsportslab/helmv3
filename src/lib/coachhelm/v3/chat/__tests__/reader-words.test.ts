@@ -120,9 +120,9 @@ describe('a date the way a coach says it', () => {
 });
 
 describe('a read in words', () => {
-  it('reads a figure out with its unit, its sample and what it stands beside', () => {
+  it('reads a figure out with its unit, its sample and what it stands beside, and never a level (owner, 11 Dec 2026)', () => {
     const lines = inWords(envelope({ measurements: [figure({ comparisons: [{ kind: 'team', label: 'Team average', value: 0.05, place_percent: null, place: 4, place_of: 8, note: null, missing_reason: null }, { kind: 'level', label: 'Division III average', value: null, place_percent: null, place: null, place_of: null, note: null, missing_reason: 'not set' }] })] }), 'against the Tour benchmark');
-    expect(lines[0]).toBe('Eli Brandt, strokes gained approach: −0.31 strokes against the Tour benchmark, over 9 rounds | Team average: +0.05 strokes, placed 4 of 8 | Division III average: not set');
+    expect(lines[0]).toBe('Eli Brandt, strokes gained approach: −0.31 strokes against the Tour benchmark, over 9 rounds | Team average: +0.05 strokes, placed 4 of 8');
     expect(lines).toContain('Source: Stats page.');
   });
 

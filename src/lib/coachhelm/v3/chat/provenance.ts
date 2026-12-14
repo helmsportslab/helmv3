@@ -91,13 +91,13 @@ const BenchmarkRef = z.object({
 export type BenchmarkRef = z.infer<typeof BenchmarkRef>;
 
 /**
- * One of the three things a figure is read against, always in this order: the player's level (college players of the same gender, or the
- * published division average), the team average, the Tour. A reference with no value is still listed, with `note` saying why, so a missing
- * one is stated and never silently dropped. `place_percent` is where the player sits among them (higher is better, whichever way the metric runs).
+ * One of the things a figure is read against, in this order: the team average, the Tour. A reference with no value is still listed, with
+ * `note` saying why, so a missing one is stated and never silently dropped. `level` stays in the enum only so reads stored before 11 Dec 2026
+ * still parse: no read produces it and none is said (owner: no division or level average, ever). `place_percent` is where the player sits among them (higher is better, whichever way the metric runs).
  */
 export const Comparison = z.object({
   kind: z.enum(['level', 'team', 'tour']),
-  /** What the value is the average of, in words: "Division III average", "College players on Helm", "Team average", "PGA Tour". */
+  /** What the value is the average of, in words: "Team average", "PGA Tour". */
   label: z.string(),
   value: z.number().nullable(),
   place_percent: z.number().nullable().default(null),
@@ -106,8 +106,7 @@ export const Comparison = z.object({
   /** How many players the place is among. */
   place_of: z.number().nullable().default(null),
   /**
-   * The player's own figure on this reference's basis, when that is not the measurement's value: the level is over all recorded rounds, so beside it
-   * stands the player's all-rounds figure and never the window one. Level only; null elsewhere.
+   * The player's own figure on this reference's basis, when that is not the measurement's value. Only stored level references carried it.
    */
   your_value: z.number().nullable().optional(),
   note: z.string().nullable().default(null),
@@ -187,10 +186,10 @@ export const Measurement = z.object({
   /** Denominator when the value is a rate, so "58%" can be shown as 25/43. */
   denominator: z.number().nullable().default(null),
 
-  /** Only present when a real, versioned benchmark was retrieved. The level when there is one, else the Tour: what a chip grades against. */
+  /** Only present when a real, versioned benchmark was retrieved. The Tour: what a chip grades against. */
   benchmark: BenchmarkRef.nullable().default(null),
 
-  /** The level, the team average and the Tour, in that order, for a metric the standards cover; absent for any other. A team-level figure carries level and Tour only. */
+  /** The team average and the Tour, in that order, for a metric the standards cover; absent for any other. A team-level figure carries the Tour only. */
   comparisons: z.array(Comparison).optional(),
 
   /**
@@ -256,6 +255,11 @@ export const ToolEnvelope = z.object({
   window_label: z.string().optional(),
   /** With `coverage: 'not_tracked'`: the closest figures the app does record, by the name a coach sees. Empty when nothing is close. */
   nearest: z.array(z.string()).optional(),
+  /**
+   * Set only by `get_verified_answer` (`verified-answers.ts`): this read is the saved answer to one of the questions coaches ask
+   * most. What was asked, the page the figures come from and the window, for the thread's "Verified" mark.
+   */
+  verified: z.object({ id: z.string().max(40), question: z.string().max(200), basis: z.string().max(80), window: z.string().max(80).nullable() }).optional(),
 });
 export type ToolEnvelope = z.infer<typeof ToolEnvelope>;
 

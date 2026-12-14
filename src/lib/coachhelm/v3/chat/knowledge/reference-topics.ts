@@ -53,8 +53,8 @@ export const REFERENCE_TOPICS: readonly ReferenceTopic[] = [
   },
   {
     id: 'college_golf',
-    label: 'college levels, recruiting scoring ranges, what is and is not published about college players',
-    sections: [`${C3}/published-college-baselines-and-what-is-not-published`, `${C3}/where-college-differs-from-tour`, `${C3}/scoring-averages-recruiting-benchmarks`, `${C3}/junior-ajga-benchmarks`, `${C3}/shot-scope-make-by-handicap`],
+    label: 'how college golf differs from the Tour, putt make rates by handicap',
+    sections: [`${C3}/where-college-differs-from-tour`, `${C3}/shot-scope-make-by-handicap`],
   },
   {
     id: 'course_management',
@@ -87,12 +87,18 @@ export const REFERENCE_TOPICS: readonly ReferenceTopic[] = [
 const C2 = '2-pga-tour-baselines-2024-season';
 const TOUR_TABLE = 'A table of men’s Tour figures from one past season. The Tour figure this app shows comes from its standards table, for the team’s own tour (get_reference, topic standards); a second source would give a second number, and the men’s figure is wrong for a women’s team.';
 
+const NO_LEVEL = 'Ask never compares a player or a team with a division or level average (owner, 11 Dec 2026).';
+
 /** Sections never served, and why. */
 export const WITHHELD: Readonly<Record<string, string>> = {
   [`${C2}/2-pga-tour-baselines-2024-season`]: TOUR_TABLE,
   [`${C2}/putt-make-by-distance-tour-2024-dethier-broadie-data`]: TOUR_TABLE,
   [`${C2}/sg-benchmarks-good-top-30-tour`]: `${TOUR_TABLE} It also sets "good" thresholds, which the assistant does not state from memory.`,
   [`${C2}/proximity-benchmarks-tour-avg`]: TOUR_TABLE,
+  // Owner, 11 Dec 2026: Ask never compares a player or a team with a division or other college or junior level average.
+  [`${C3}/published-college-baselines-and-what-is-not-published`]: `${NO_LEVEL} It lists Division I field and shot-quality figures.`,
+  [`${C3}/scoring-averages-recruiting-benchmarks`]: `${NO_LEVEL} It is a table of scoring ranges by division and association.`,
+  [`${C3}/junior-ajga-benchmarks`]: `${NO_LEVEL} It is a table of junior scoring ranges.`,
   [`${C4}/wedge-play-75-125-yd-biggest-college-tour-gap`]: 'Its college range has no source, and its claim that wedge play is the biggest college-to-Tour gap is not what the one published comparison shows (section 3 cites around the green as the widest).',
   [`${C6}/wedge-gapping-standard-setup`]: 'Carry distances for men only, and the college column has no source.',
   [`${C9}/choking-mechanics`]: 'A chain from pressure to the body to the swing with no source. The assistant does not explain a result by a swing or a body.',
@@ -105,11 +111,7 @@ export const REDACTED: ReadonlyArray<{ section: string; cut: string; why: string
   { section: `${C4}/pressure-gap-tournament-vs-practice`, cut: ' For amateurs/college, practice-to-tournament gap typically **2-5 strokes** for sub-handicap players.', why: 'A college figure with no source: the cited study is of Tour players. The team’s own gap is on the Stats page.' },
   { section: `${C9}/tournament-vs-practice-gap`, cut: '\n- College/amateur: typical 2-5 stroke practice-to-tournament gap; widens with handicap', why: 'The same unsourced figure.' },
   { section: `${C3}/where-college-differs-from-tour`, cut: '\n4. **Wedge proximity from 75-125** is the largest D1 vs Tour gap', why: 'Not what the published comparison in the next section shows.' },
-  {
-    section: `${C3}/published-college-baselines-and-what-is-not-published`,
-    cut: ' An earlier "Typical College Stat Profile (D1)" table (fairway %, GIR %, putts per round, scrambling, 3-putt rate, driving distance) had no single published source and was removed: do not reintroduce those ranges.',
-    why: 'A note to the document\'s editors about its own history, not golf knowledge.',
-  },
+  { section: `${C3}/where-college-differs-from-tour`, cut: ' (see the next section for the few that have one)', why: 'The next section is withheld: it lists division figures (owner, 11 Dec 2026).' },
 ];
 
 const TOPIC_BY_ID = new Map(REFERENCE_TOPICS.map((t) => [t.id, t]));

@@ -1,4 +1,5 @@
 import type { ActionProposal, ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
+import type { ChartLayout } from './chart-layout';
 import type { HoleStripBlock, MissPatternBlock, PuttProfileBlock, SeasonCompareBlock } from '@/lib/coachhelm/v3/chat/visuals/composition';
 import type { StudioKindName } from '@/lib/coachhelm/v3/chat/visuals/studio-kinds';
 import type { AskBriefData, AskEvidence, AskHandoffData, AskRankRow, AskTable, AskTeamTable } from '../../../../data/coachhelm-chat-thread';
@@ -46,7 +47,7 @@ export interface StudioFigure {
   tone: StudioTone;
   /** What it is set against, in words: "Team average 30.4". */
   refs?: readonly string[];
-  /** The tone in words ("Loses to the baseline", "Behind Division I average"): the figure says it by its colour, a screen reader by these. */
+  /** The tone in words ("Loses to the baseline", "Behind the team average"; never a division's average, owner rule 11 Dec 2026): the figure says it by its colour, a screen reader by these. */
   verdict?: string | null;
   /** The screen that shows it. */
   href?: string | null;
@@ -131,6 +132,8 @@ export interface StudioData {
   /** One object from proposed to saved or undone (the engine's list, studio-kinds.ts): with a `receipt` it is drawn in the receipt's tense, without one in `phase` (proposed when left out). */
   action: { tool: string; proposal: ActionProposal; receipt?: ActionReceipt | null; phase?: CardPhase };
   table: { table: AskTable; /** The block's own name, when it is not the table's caption. */ title?: string | null };
+  /** A chart the model designed for the question, laid out (chart-layout.ts). */
+  chart: { chart: ChartLayout };
 }
 
 export type StudioPart = { [K in StudioKindName]: { kind: K; data: StudioData[K] } }[StudioKindName];

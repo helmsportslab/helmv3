@@ -1655,7 +1655,7 @@ export class StatsInsightGenerator {
 
         const body = weakZones.length > 0
           ? `${totalShortMissPct.toFixed(0)}% of approach misses are short (including short-left/right). Worst distance zones: ${weakZones.join(', ')}. This pattern strongly suggests playing for too little carry: you're consistently playing for one full step too little carry. From rough, the problem compounds because grass grabs the face at impact and reduces distance further.`
-          : `${totalShortMissPct.toFixed(0)}% of approach misses are short. This is the #1 sign of playing for too little carry. The average amateur/college golfer plays for one full step too little carry on approach shots. Factor in: (1) shots rarely come out as pure as on the range, (2) rough reduces carry 5-10%, (3) the front of greens is always harder to hold.`;
+          : `${totalShortMissPct.toFixed(0)}% of approach misses are short. This is the #1 sign of playing for too little carry. Most golfers play for one full step too little carry on approach shots. Factor in: (1) shots rarely come out as pure as on the range, (2) rough reduces carry 5-10%, (3) the front of greens is always harder to hold.`;
 
         insights.push({
           id: 'root-cause-club-selection',

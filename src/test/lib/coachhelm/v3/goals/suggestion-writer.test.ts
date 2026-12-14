@@ -6,9 +6,11 @@
  *     * skips metrics with an active goal already targeting them
  *     * skips metrics without drill coverage
  *     * caps at maxSuggestions (default 1 since audit row 21)
- *     * ranks worst-first by cohort percentile
- *     * skips players at or above their cohort average (owner decision
- *       2026-09-28: the cohort is the anchor, the Tour is context)
+ *     * ranks worst-first by team percentile
+ *     * skips players at or above their team average (audit row 21: a peer
+ *       average is the anchor, the Tour is context; the owner rule of
+ *       11 Dec 2026, "No division comparison ever", made that peer average
+ *       the team's instead of the college/division cohort's)
  *     * skips unknown metric_ids
  *   - runSuggestionWriter (orchestration, mocked Supabase)
  *     * inserts exactly the expected rows
@@ -34,18 +36,20 @@ import {
 } from '@/lib/coachhelm/v3/goals/suggestion-writer';
 
 /**
- * Cohort fields for a fixture row whose second number is the anchor. The
+ * Team fields for a fixture row whose second number is the anchor. The
  * percentile is shaped so a bigger gap behind the anchor ranks worse (lower
- * level_pct), which is what the production standing refresh produces.
+ * team_pct), which is what the production standing refresh produces. These
+ * were the cohort (level_*) fields until the owner rule of 11 Dec 2026 ("No
+ * division comparison ever") moved the anchor to the team.
  */
-function cohortFields(
+function teamFields(
   player_value: number,
   anchor: number,
   direction: 'higher_better' | 'lower_better',
-): { level_avg: number; level_n: number; level_pct: number } {
+): { team_avg: number; team_n: number; team_pct: number } {
   const signedGap = direction === 'higher_better' ? anchor - player_value : player_value - anchor;
-  const level_pct = Math.max(0, Math.min(100, 50 - signedGap * 100));
-  return { level_avg: anchor, level_n: 20, level_pct };
+  const team_pct = Math.max(0, Math.min(100, 50 - signedGap * 100));
+  return { team_avg: anchor, team_n: 8, team_pct };
 }
 
 // ---------------------------------------------------------------------------
@@ -66,12 +70,12 @@ describe('selectSuggestionsForPlayer', () => {
       pga_value,
       pga_delta: player_value - pga_value,
       direction,
-      ...cohortFields(player_value, pga_value, direction),
+      ...teamFields(player_value, pga_value, direction),
     };
   }
 
-  it('caps at 1 suggestion per player by default, the worst cohort percentile', () => {
-    // Make 5 candidates, all higher_better, all behind the cohort, all drilled.
+  it('caps at 1 suggestion per player by default, the worst team percentile', () => {
+    // Make 5 candidates, all higher_better, all behind the team average, all drilled.
     const standings = [
       row('sg_putting', 0.1, 0.5), // gap 0.4
       row('sg_approach', 0.0, 0.5), // gap 0.5 (worst)
@@ -145,7 +149,7 @@ describe('selectSuggestionsForPlayer', () => {
     expect(drafts[0]?.metric_id).toBe('sg_putting');
   });
 
-  it('skips players at or above their cohort average (no improvement gap)', () => {
+  it('skips players at or above their team average (no improvement gap)', () => {
     const standings = [
       row('sg_putting', 0.5, 0.5), // even
       row('sg_approach', 0.6, 0.5), // above
@@ -226,7 +230,7 @@ describe('computeTargetValue', () => {
           pga_value: 51,
           pga_delta: -46,
           direction: 'higher_better',
-          ...cohortFields(5, 51, 'higher_better'),
+          ...teamFields(5, 51, 'higher_better'),
         },
       ],
       metricsWithDrillCoverage: new Set(['scrambling_pct_sand']),
@@ -341,15 +345,15 @@ function makeSupabase(opts: {
         return { data: opts.drills ?? [], error: null };
       }
       if (table === 'golf_player_standing') {
-        // Fixture rows name one anchor (pga_value); the cohort sits there too
-        // unless a test sets level_* itself.
+        // Fixture rows name one anchor (pga_value); the team average sits there
+        // too unless a test sets team_* itself.
         const dirOf = (m: string) =>
           (opts.metrics ?? []).find((x) => x.metric_id === m)?.direction === 'lower_better'
             ? 'lower_better'
             : 'higher_better';
         return {
           data: (opts.standings ?? []).map((r) => ({
-            ...cohortFields(r.player_value, r.pga_value, dirOf(r.metric_id)),
+            ...teamFields(r.player_value, r.pga_value, dirOf(r.metric_id)),
             ...r,
           })),
           error: null,
@@ -389,7 +393,7 @@ describe('runSuggestionWriter', () => {
     vi.useRealTimers();
   });
 
-  it('inserts one suggestion per eligible player, the worst cohort percentile', async () => {
+  it('inserts one suggestion per eligible player, the worst team percentile', async () => {
     const { client, inserts } = makeSupabase({
       metrics: [
         { metric_id: 'sg_putting', direction: 'higher_better', active: true },
@@ -561,12 +565,12 @@ describe('severityForMetric', () => {
       pga_value,
       pga_delta: player_value - pga_value,
       direction,
-      ...cohortFields(player_value, pga_value, direction),
+      ...teamFields(player_value, pga_value, direction),
     };
   }
 
-  it('returns 100 - cohort percentile for a behind-cohort, drilled, windowed metric', () => {
-    // cohortFields puts a 0.4 gap at the 10th percentile.
+  it('returns 100 - team percentile for a behind-team, drilled, windowed metric', () => {
+    // teamFields puts a 0.4 gap at the 10th percentile.
     const sev = severityForMetric([row('sg_putting', 0.1, 0.5)], 'sg_putting', new Set(['sg_putting']));
     expect(sev).toBeCloseTo(90, 6);
   });
@@ -575,7 +579,7 @@ describe('severityForMetric', () => {
     expect(severityForMetric([row('sg_putting', 0.1, 0.5)], 'sg_putting', new Set())).toBeNull();
   });
 
-  it('returns null when the player is at/above the cohort average (no gap)', () => {
+  it('returns null when the player is at/above the team average (no gap)', () => {
     expect(severityForMetric([row('sg_putting', 0.6, 0.5)], 'sg_putting', new Set(['sg_putting']))).toBeNull();
   });
 
@@ -617,7 +621,7 @@ describe('approach-proximity basis rule (addendum A2)', () => {
       pga_value,
       pga_delta: player_value - pga_value,
       direction,
-      ...cohortFields(player_value, pga_value, direction),
+      ...teamFields(player_value, pga_value, direction),
     };
   }
 
@@ -829,7 +833,9 @@ describe('runSuggestionWriter — reconciliation (P1-08)', () => {
   });
 });
 
-describe('cohort anchor (audit row 21, owner decision 2026-09-28)', () => {
+// Owner rule, 11 Dec 2026 ("No division comparison ever"): the anchor these cases test moved from the
+// college/division cohort (level_*) to the player's own team (team_*); the expectations are otherwise unchanged.
+describe('team anchor (audit row 21; owner rule 11 Dec 2026)', () => {
   const base = { player_id: 'p1', pga_delta: null, direction: 'higher_better' as const };
   const select = (standings: StandingRowWithDirection[]) =>
     selectSuggestionsForPlayer({
@@ -841,34 +847,40 @@ describe('cohort anchor (audit row 21, owner decision 2026-09-28)', () => {
       maxSuggestions: 5,
     });
 
-  it('does not ask a player already past their cohort to chase the Tour', () => {
-    // -0.5 is behind the Tour (0) but ahead of the cohort (-1.2).
+  it('does not ask a player already past their team average to chase the Tour', () => {
+    // -0.5 is behind the Tour (0) but ahead of the team (-1.2).
     expect(
-      select([{ ...base, metric_id: 'sg_putting', player_value: -0.5, pga_value: 0, level_avg: -1.2, level_n: 40, level_pct: 70 }]),
+      select([{ ...base, metric_id: 'sg_putting', player_value: -0.5, pga_value: 0, team_avg: -1.2, team_n: 8, team_pct: 70 }]),
     ).toEqual([]);
   });
 
-  it('aims halfway to the cohort, not to the Tour', () => {
+  it('aims halfway to the team average, not to the Tour', () => {
     const [d] = select([
-      { ...base, metric_id: 'sg_putting', player_value: -3, pga_value: 0, level_avg: -1, level_n: 40, level_pct: 12 },
+      { ...base, metric_id: 'sg_putting', player_value: -3, pga_value: 0, team_avg: -1, team_n: 8, team_pct: 12 },
     ]);
     expect(d?.suggested_target_value).toBeCloseTo(-2, 6);
   });
 
-  it('ranks by cohort percentile, so units do not decide (feet vs strokes)', () => {
+  it('ranks by team percentile, so units do not decide (feet vs strokes)', () => {
     const drafts = select([
-      { ...base, metric_id: 'penalty_rate_per_round', direction: 'lower_better', player_value: 1.4, pga_value: 0.3, level_avg: 0.9, level_n: 40, level_pct: 8 },
-      { ...base, metric_id: 'gir_pct', player_value: 40, pga_value: 66, level_avg: 60, level_n: 40, level_pct: 30 },
+      { ...base, metric_id: 'penalty_rate_per_round', direction: 'lower_better', player_value: 1.4, pga_value: 0.3, team_avg: 0.9, team_n: 8, team_pct: 8 },
+      { ...base, metric_id: 'gir_pct', player_value: 40, pga_value: 66, team_avg: 60, team_n: 8, team_pct: 30 },
     ]);
     expect(drafts.map((x) => x.metric_id)).toEqual(['penalty_rate_per_round', 'gir_pct']);
   });
 
-  it('skips a cohort of fewer than 5 players and metrics a goal cannot track', () => {
+  it('skips a team of fewer than 5 players and metrics a goal cannot track', () => {
     expect(
       select([
-        { ...base, metric_id: 'sg_putting', player_value: -3, pga_value: 0, level_avg: -1, level_n: 3, level_pct: 10 },
-        { ...base, metric_id: 'scoring_par_4', direction: 'lower_better', player_value: 4.6, pga_value: 3.97, level_avg: 4.2, level_n: 40, level_pct: 5 },
+        { ...base, metric_id: 'sg_putting', player_value: -3, pga_value: 0, team_avg: -1, team_n: 3, team_pct: 10 },
+        { ...base, metric_id: 'scoring_par_4', direction: 'lower_better', player_value: 4.6, pga_value: 3.97, team_avg: 4.2, team_n: 8, team_pct: 5 },
       ]),
+    ).toEqual([]);
+  });
+
+  it('never anchors to a college/division cohort, however big (owner rule, 11 Dec 2026)', () => {
+    expect(
+      select([{ ...base, metric_id: 'sg_putting', player_value: -3, pga_value: 0, level_avg: -1, level_n: 40, level_pct: 12 } as StandingRowWithDirection]),
     ).toEqual([]);
   });
 });
