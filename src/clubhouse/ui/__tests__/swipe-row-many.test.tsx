@@ -107,10 +107,10 @@ describe('30191 SwipeRow · a row that only opens (ROS-2)', () => {
     expect(injured).not.toHaveBeenCalled();
   });
 
-  it('31790 marks the threshold once with the light press, never the selection tick', () => {
+  it('31790 marks the threshold once with the threshold haptic, never the selection tick', () => {
     const { drag } = mount();
     drag(-300);
-    expect(haptic).toHaveBeenCalledWith('press');
+    expect(haptic).toHaveBeenCalledWith('threshold');
     expect(haptic).toHaveBeenCalledTimes(1);
     expect(haptic).not.toHaveBeenCalledWith('select');
   });

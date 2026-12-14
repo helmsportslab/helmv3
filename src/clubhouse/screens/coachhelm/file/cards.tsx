@@ -7,7 +7,7 @@ import { Badge, type BadgeTone } from '../../../ui/Badge';
 import { pluralWord } from '../../../lib/plural';
 
 import Link from 'next/link';
-import { Check, Eye, Flag, Lock, MessageSquare, Target, Users, X } from 'lucide-react';
+import { Check, ChevronRight, Eye, Flag, Lock, MessageSquare, Target, Users, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
 import { FILE_SG_FLOOR, FILE_SIGN, fileAimLabel, fileAlertLabel, fileAreaLabel, playerKicker, type ChFileCards, type ChFileField, type ChFileIntent, type ChFilePlan, type ChFileSg, type ChFileStage, type ChFileTrack } from '../../../data/coachhelm-file-shape';
@@ -448,9 +448,7 @@ function readRow(d: ChDeepInsight, lens: FileLens, assigned: boolean, onOpen: (i
         <small className="ch-num">{[area, d.base.value, firm].filter(Boolean).join(' · ')}</small>
       </span>
       <span className="r__e">
-        <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true">
-          <path d="M1.5 1.5 6.5 7l-5 5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Icon icon={ChevronRight} size={16} />
       </span>
     </button>
   );
@@ -508,7 +506,7 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
       )}
       {mine && dismissedFailed && (
         <p className="card__n" role="status" data-ch-code="CH-13948">
-          Dismissed reads didn’t load, so none are listed here to undo. Try again in a moment.
+          Dismissed reads didn’t load, so none are listed here to undo. Try again.
         </p>
       )}
       {moreLine && <p className="card__n">{moreLine}</p>}

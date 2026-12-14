@@ -117,8 +117,7 @@ export function ResetForm({
     }
     inFlight.current = true;
     setBusy(true);
-    // CH-15720: Send reset link is tapped.
-    haptic('press');
+    // CH-15720: Send reset link is tapped, silently: the answer (CH-15721 success, or the refusal) is the one haptic.
     try {
       // Rate limited on the server, and the same answer whether or not the address has an account (no enumeration).
       const result = await requestReset(normalized);

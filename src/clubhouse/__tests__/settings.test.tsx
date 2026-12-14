@@ -2690,13 +2690,16 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       expect(screen.getByRole('region', { name: 'Scoring and format' }).textContent).not.toMatch(/timezone/);
     });
 
-    it('81901 CH-8011 CH-8108 Team name opens the details sheet with the season and school; a cleared name keeps Save off', async () => {
+    it('81901 CH-8011 CH-8108 Team name opens the details sheet with the school; a cleared name keeps Save off', async () => {
       const { user, writes } = phone();
       await openRow(user, /^Team/);
       const details = await screen.findByRole('region', { name: 'Team details' });
+      // #2865: the season is the computed one, read-only beside the name, never a field in the sheet.
+      expect(details.textContent).toContain(coachData().seasonLabel);
+      expect(details.textContent).toContain('Turns over on 1 August.');
       await user.click(within(details).getByRole('button', { name: /^Team name Varsity/ }));
       const sheet = dialog('Team details');
-      expect(within(sheet).getByLabelText('Season')).toHaveValue('2026–27');
+      expect(within(sheet).queryByLabelText('Season')).toBeNull();
       expect(within(sheet).getByLabelText('Conference')).toHaveValue('ACC');
       expect(within(sheet).getByRole('button', { name: 'Save' })).toBeDisabled();
       await user.clear(within(sheet).getByLabelText('Team name'));

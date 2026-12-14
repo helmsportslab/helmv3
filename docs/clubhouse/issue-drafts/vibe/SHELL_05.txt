@@ -1,0 +1,73 @@
+TITLE: Clubhouse · Desk top bar (coach + player, desk): the breadcrumb repeats the page title right above it, names a "Team" page that does not exist, and on detail pages marks the parent list as the current page beside a second Back link
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, surface:shell
+
+## Screen
+The desk top bar's breadcrumb, on every page. Clubhouse is one level deep with a persistent sidebar, so the trail adds nothing on a section page: "Team › Roster" sits about 48px above a 40px "Roster". "Team" is the sidebar group's internal name, but the sidebar shows that word only when the team name is missing (it heads the group with the team's own name). On a detail page the trail is not updated, so the bold "current page" crumb is the parent ("Team › **Qualifiers**" on a qualifier's page), while the page draws its own "‹ Qualifiers" back link just below. Ornamental breadcrumbs that repeat the heading are a template default, not a decision.
+
+## Production route and preview fixture
+- Routes: `/golf/dashboard/roster`, `/golf/dashboard/qualifiers/<id>`, `/golf/dashboard/calendar/hours`, `/golf/dashboard/stats/<player>`
+- Fixtures: `/clubhouse-preview/roster`, `/clubhouse-preview/qualifier`, `/clubhouse-preview/player`; Practice hours has no preview fixture in screens.ts (state needed: the hours page for a coach)
+
+## Role, viewport, theme
+- Role: coach (Roster, Qualifier detail, Practice hours, player stats); player sees the same on "My game › My stats", "School › Classes"
+- Viewport: desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/roster`, desk, light: outline "Team › Roster" in the bar and the "Roster" title under it, plus the sidebar group head showing the team's name (not "Team")
+- `/clubhouse-preview/qualifier`, desk, light: outline "Team › Qualifiers" (Qualifiers bold green, as current) and the "‹ Qualifiers" back link under it, and the qualifier's name as the h1
+- `/clubhouse-preview/player`, desk, light: outline "Stats › <name>", the "‹ Team stats" ghost button and the h1 "<name>"
+What the screen looks like, in words, so the picture can be matched: top-left of the clear desk bar, 14px medium grey text "Team", a 13px chevron, then the current crumb in green 700. Directly below on the canvas, the page's back link and/or its 40px title naming the same thing.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/roster` at 1440 × 900: read the bar, then the title.
+2. Open `/clubhouse-preview/qualifier`: the bar's bold current crumb says "Qualifiers" while the page is one qualifier; a "‹ Qualifiers" link sits under the bar.
+3. Open `/clubhouse-preview/player`: three ways back to the same place ("Stats" crumb link, "‹ Team stats" button) plus the name twice (crumb, h1).
+
+## Actual
+- Section pages: crumbs = `[item.section, item.label]` → "Team › Roster", "Team › Stats", "My game › My stats", "School › Classes"; the h1 under it repeats the last crumb.
+- "Team" is not a link (no page has that label, `crumbHref` returns null) and the sidebar heads that group with `userData.teamName`, so the word "Team" appears only in the breadcrumb.
+- Detail pages without `usePageCrumbs` (only 4 screens call it): the trail falls back to the owning nav item, so `/qualifiers/<id>` shows "Team › **Qualifiers**" with `aria-current="page"` on "Qualifiers", and `/calendar/hours` shows "**Calendar**" as current; both pages also draw a `BackLink` to that same parent.
+- The current crumb is drawn in `--ch-green-700`, a brand colour on a non-interactive word, next to grey links.
+
+## Expected
+Wayfinding said once. With a persistent sidebar and a page title, a one-level trail is redundant copy (brief: "redundant copy, heading repeated by body text"); Apple's desktop apps show the title, not a trail, at the top level. Proposal: on a section root the bar shows no trail (or only the page's view controls); on a detail page the trail is parent link › object name and REPLACES the page's own BackLink on desk, so there is one way back. The current crumb uses the primary ink, not green (green means interactive or brand). No crumb may name something the sidebar doesn't (UI_CONSTITUTION: one name per thing).
+
+## Measurements
+- On a tight head the title starts about 48px under the bar (tokens.css:489-494 says so: main top 12px + head 12px + an 18px eyebrow line + 6px), so the crumb and the title sit in one eyeful. Derived from code, not measured.
+- `usePageCrumbs` callers: 4 (StatsPlayer, PlayerFile, CoachHelm Frame, ReadPage); `BackLink` used in 14 screen files, so most detail pages keep a parent-as-current trail.
+- Player stats coach view: 2 links back to Team stats and the player's name drawn twice within about 80px (derived from the bar height and the head's back row, not measured).
+
+## Code location
+- `src/clubhouse/shell/TopBar.tsx:61-69` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/TopBar.tsx#L61-L69 — the trail is section + label, falling back to the nav item on any sub-route
+- `src/clubhouse/shell/TopBar.tsx:80-99` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/TopBar.tsx#L80-L99 — last crumb always `aria-current="page"`
+- `src/clubhouse/shell/nav.ts:199-207` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/nav.ts#L199-L207 — longest-prefix item, so a detail page inherits its list's crumb
+- `src/clubhouse/shell/Sidebar.tsx:74-82` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/Sidebar.tsx#L74-L82 — the sidebar names the group by the team, not "Team"
+- `src/clubhouse/styles/shell.css:432-435` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/shell.css#L432-L435 — current crumb in green 700
+- `src/clubhouse/screens/qualifiers/QualifierDetail.tsx:210` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/qualifiers/QualifierDetail.tsx#L210 — second way back
+- `src/clubhouse/screens/calendar/hours/PracticeHours.tsx:338` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/calendar/hours/PracticeHours.tsx#L338
+- `src/clubhouse/screens/stats/StatsPlayer.tsx:163` and `:279-283` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/StatsPlayer.tsx#L279-L283 — crumb plus back button plus h1
+- Test that should catch it: new case in `src/clubhouse/shell/__tests__/` (for example `topbar-crumbs.test.tsx`): on `/golf/dashboard/qualifiers/<uuid>` the `aria-current` crumb is not "Qualifiers"; on a section root the trail does not equal the page h1.
+
+## Proposed fix (proposal)
+1. TopBar: on a section root (pathname === item.href) render no crumbs (keep the `DeskSlot`).
+2. On a sub-route with no page trail, render `[parent link, routeLabel or the page's own short name]`; better, make `BackLink` on desk call `usePageCrumbs([parent, objectName])` and render nothing itself, so the bar is the one way back.
+3. Drop `item.section` from the trail (no "Team", "My game", "School").
+4. `.ch-topbar__crumb b { color: var(--ch-text-primary) }`.
+
+## Acceptance criteria and how to verify
+- [ ] Section roots: no breadcrumb text in the bar that repeats the h1.
+- [ ] Detail pages: exactly one way back on desk, and the current crumb names the object on screen.
+- [ ] The word "Team" no longer appears as a crumb.
+- Verify: `npm run clubhouse:check`, the three fixtures at 1440 × 900.
+
+## Severity
+p2 — on every desk page; on detail pages the "current" marker is wrong, which is a wayfinding bug as well as noise.
+
+## Related
+ISSUE_CH_HEAD (CoachHelm desk title is sr-only, which leans on this bar) is separate. 02-desk-page-heads-hand-rolled-per-tab.md.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

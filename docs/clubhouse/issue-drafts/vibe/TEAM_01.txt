@@ -1,0 +1,77 @@
+TITLE: Clubhouse · Team Hub Home (coach, player, both): a six-tile bento dashboard that says the same counts three and four times
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, surface:team-hub
+
+## Screen
+Team Hub, Home tab. The tab is a 12-column "bento" of six identical raised tiles (Up next, Next 7 days, Waiting on, Latest post, Tasks, Updates), each with the same small grey heading and a "More →" link, under a KPI strip and tabs that repeat the tiles' own figures. A dashboard of equal tiles with the same numbers in several places is the most recognisable AI-dashboard layout; nothing on the page says what matters first.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/team-hub` (Home tab)
+- Fixture: `/clubhouse-preview/hub` (coach), `/clubhouse-preview/hub-player` (player)
+
+## Role, viewport, theme
+- Role: coach (six tiles) and player (Up next, Your queue, Next 7 days, Latest post, Updates, Files)
+- Viewport: desk 1440 × 900 Chromium (the bento) and phone 402 × 874 WebKit (the same six tiles stacked in one column)
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/hub`, desk 1440 × 900, light: outline the whole bento (three rows of two tiles, each pair split differently: 7+5, 8+4, 5+7)
+- `/clubhouse-preview/hub`, desk 1440 × 900, light: outline the strip item "… tasks overdue", the Tasks tab's figure, and the Tasks tile's "overdue" figure (three boxes, same number)
+- `/clubhouse-preview/hub`, phone 402 × 874, light: outline the 8 px dots on the section tabs and the strip directly above them
+- `/clubhouse-preview/hub`, phone 402 × 874, light, full page: outline the six stacked tiles
+What the screen looks like, in words, so the picture can be matched: under "Team Hub" and the team line, a row of figures ("2 posts unacknowledged", "7 tasks overdue"), then the five-section toggle with numbers (desk) or dots (phone) on Posts and Tasks, then a grid of white tiles: a dark green "Up next" tile beside "Next 7 days"; "Waiting on" (a sortable table) beside "Latest post"; "Tasks" (three big figures "open / overdue / complete", a progress bar, and "N of M player assignments done") beside "Updates".
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/hub` at 1440 × 900.
+2. Read the strip, then the Tasks tab label, then the Tasks tile.
+3. Resize to 402 × 874 and scroll the Home tab.
+
+## Actual
+- Six tiles drawn by one `Tile` component with the same chrome: a 14px secondary-ink heading ("Up next", "Next 7 days", "Waiting on", "Latest post", "Tasks", "Updates") and a quiet "Calendar →" / "All tasks →" link, on the same raised card with the same 20/24px padding.
+- The overdue-task count appears in the strip ("7 tasks overdue"), on the Tasks tab (a number on desk, an amber dot on the phone), and in the Tasks tile as a 28px figure under "overdue"; the open count appears in the strip ("N tasks open" when none are late) and as the tile's 28px "open" figure.
+- The Tasks tile then says progress twice more: a bar and the line "N of M player assignments done".
+- The unacknowledged-post count appears in the strip and on the Posts tab.
+- On the phone the section counts become bare 8px dots (green, or amber for Tasks) with the number hidden.
+
+## Expected
+- One lead and a short ranked list, not a grid of equals: taste-memory ("one to three hero figures", "one primary action per screen") and DESIGN_LANGUAGE §10 "loose cards with no grouping". The page should open on what the viewer must do (the coach's Waiting on, the player's queue) and let the rest be rows in one grouped card.
+- Each count said once. If the strip stays, the tab figures and the Tasks tile's three hero figures go; if the tile stays, the strip drops its task item. A status dot that hides its number is the "meaningless status dot" tell; the phone tab should carry the word or nothing.
+- Prior audit finding 8 ("the Tasks card repeats it") was answered by moving the strip onto a card (`33a33616d`), not by removing the repetition.
+
+## Measurements
+- Tiles on coach Home: 6 (TeamHub.tsx:682-746). Desk spans from code: Up next 7, Next 7 days 5, Waiting on 8, Latest post 4, Tasks 5, Updates 7, so three rows with three different splits.
+- Times the overdue count is drawn for a coach on desk: 3 (strip, tab, tile figure); with the tile's bar and note, 5 elements describe task progress.
+- Phone tab dot: 8 × 8 px, `text-indent:100%` hides the figure (hub.css:2872-2889). Derived from code, not measured on screen.
+
+## Code location
+- `src/clubhouse/screens/hub/TeamHub.tsx:682-746` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/hub/TeamHub.tsx#L682-L746 — the bento of six SectionBoundary tiles
+- `src/clubhouse/screens/hub/TeamHub.tsx:643-649` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/hub/TeamHub.tsx#L643-L649 — "The same figures the strip says, drawn on the tab"
+- `src/clubhouse/screens/hub/widgets.tsx:34-61` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/hub/widgets.tsx#L34-L61 — the one `Tile` chrome every tile shares
+- `src/clubhouse/screens/hub/widgets.tsx:808-832` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/hub/widgets.tsx#L808-L832 — Tasks tile: three hero figures, a bar and a note
+- `src/clubhouse/screens/hub/hub-summary.ts:41-68` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/hub/hub-summary.ts#L41-L68 — `hubStrip` and `tabAttention` (the tab figures are read from the strip)
+- `src/clubhouse/styles/hub.css:2903-2924` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/hub.css#L2903-L2924 — "A twelve-column bento"
+- `src/clubhouse/styles/hub.css:2870-2889` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/hub.css#L2870-L2889 — the phone's tab dots
+- Test that should catch it: `src/clubhouse/screens/hub/__tests__/hub-redesign.test.tsx` (new case: a count from `hubStrip` is rendered once on Home)
+
+## Proposed fix (proposal)
+1. Coach Home: lead with Waiting on as the page's one wide card; render Up next, Next 7 days and Latest post as rows of one grouped card ("This week") instead of three tiles; drop the Tasks tile from Home (the Tasks tab already has `TaskBoard`, band.tsx:42).
+2. Player Home: lead with Your queue; same grouping for the rest.
+3. Keep `HubStrip` as the only count; delete the tab figures (`attention`, TeamHub.tsx:643-649) and `.ch-hb-seg__n` rules (hub.css:2522-2540, 2872-2889, 4144).
+4. Replace `.ch-hb-bento`'s 12-column spans with a two-column desk layout (main 8, side 4) so the page has one lead.
+
+## Acceptance criteria and how to verify
+- [ ] Coach Home desk shows at most one wide lead card plus one grouped card; no 12-column tile grid.
+- [ ] The overdue-task count is drawn once on the page.
+- [ ] No status dot without its number on the phone tabs.
+- [ ] Every state still has a home (failed read, empty, partial) in the card that would have held it.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/screens/hub`, `/clubhouse-preview/hub` and `/clubhouse-preview/hub-player` at 402 and 1440, light and dark, plus `?state=partial` and `?state=empty`.
+
+## Severity
+p2 — the first thing a coach or player sees in Team Hub, and it reads as a generic dashboard.
+
+## Related
+CLUBHOUSE_AUDIT_2026-12-10 finding 8 (strip repeated by Tasks card), finding 10 (owner hold on "No trips planned", not touched here). Do not duplicate ISSUE_HUB_LATEST (Latest post tile) or ISSUE_HUB_FILE (Files icon).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

@@ -1,0 +1,90 @@
+TITLE: Clubhouse · All tabs (coach + player, phone): card titles use five sizes from 14 to 22px instead of the one "headline" role
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:typography
+
+## Screen
+The title inside each card ("This week", "Announcements", "Leaderboard", a Stats panel). The printed Practice sheet (`.ch-prt-card`, 28px) is print-only and out of scope. DESIGN_LANGUAGE §6 gives card heads one role (headline, 17px on phone), but each tab picks its own token, and several selectors are re-declared three or four times in the same file with a different size each round. Moving between tabs, the card head jumps between 14, 15, 17, 20 and 22px. An inconsistent type scale is a top "vibe coded" tell.
+
+## Production route and preview fixture
+- Home `/golf/dashboard` — `/clubhouse-preview/home`
+- Team Hub `/golf/dashboard/team-hub` — `/clubhouse-preview/hub`
+- Messages `/golf/dashboard/messages` — `/clubhouse-preview/messages?state=design&view=inbox` (panel heads)
+- Stats (coach team) `/golf/dashboard/stats` — `/clubhouse-preview/stats`
+- Qualifiers `/golf/dashboard/qualifiers` — `/clubhouse-preview/qualifiers`
+- Calendar inspector — `/clubhouse-preview/calendar` (open an event)
+- CoachHelm deep dive — `/clubhouse-preview/coachhelm-views`
+- Live `/golf/dashboard/live` — `/clubhouse-preview/live`
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: phone 402 × 874 WebKit (primary); desk 1440 × 900 Chromium where noted
+- Theme: both (type does not change with theme)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/home`, phone, light, outline a section head (22px, `--ch-type-title`)
+- `/clubhouse-preview/hub`, phone, light, outline a card head (20px)
+- `/clubhouse-preview/stats`, phone, light, outline a team panel head (17px)
+- `/clubhouse-preview/qualifiers`, phone, light, outline a qualifier card h3 (15px)
+- `/clubhouse-preview/calendar`, desk, light, open an event, outline an inspector section head (14px bold)
+- Stack the crops with the same scale so the size jump is visible.
+What the screen looks like, in words, so the picture can be matched: the bold title in the top-left of an ivory card; on Home it is large (22), on Hub medium (20), on Qualifiers small (15), in the Calendar inspector 14.
+
+## Steps to reproduce
+1. Open each fixture at 402 × 874.
+2. Inspect the card's title element (selectors below) and read its computed `font-size`.
+
+## Actual
+Final computed size on phone (later rule wins in the same media block; derived from code at default Text Size, k = 1):
+
+| Tab | Selector | Token (final) | px | Earlier dead declarations of the same selector |
+|---|---|---|---|---|
+| Home (coach, phone) | `.ch-hm-sec__h h2` | `--ch-type-title` | 22 | home.css:1155 set 17-strong |
+| Team Hub (phone) | `.ch-hb-card__h h2` | `--ch-type-20-strong` | 20 | hub.css:61 title 22; hub.css:3989 14-strong (feed variant) |
+| Roster tile (crh) | `.ch-rs-tcard__h b` | `--ch-type-20-strong` | 20 | — |
+| Messages panel (phone) | `.ch-msp-panel__h h3` | `--ch-type-20-strong` | 20 | — |
+| CoachHelm deep dive (phone) | `.ch-hd-sec h3` | `--ch-type-title` | 22 | desk: headline 16 |
+| Qualifiers card (phone) | `.ch-qf .ch-qf-card h3` | `--ch-type-15-strong` | 15 | qualifiers.css:239 16-medium |
+| Live card | `.ch-lv-card__head h2` | `--ch-type-subhead` + 600 | 15 | — |
+| Calendar inspector (desk) | `.ch-in__sechead b` | headline then `font-size: calc(14 * k)` | 14 | — |
+| Stats team (phone) | `.ch-shs-screen .ch-stm-panel__h h2` | `--ch-type-17-strong` | 17 | stats.css:2170 `--ch-type-22` (400) also matches these heads (the panels `Players` and `Putting` are imported from StatsTeamPhone.tsx into StatsTeamPhoneShs.tsx:41) but loses to the `.ch-shs-screen` rule; :3722 20-strong and :4325 footnote 13 are scoped to the old `.ch-stm` root, which StatsTeam.tsx:66 no longer renders: dead CSS |
+
+Five distinct sizes (14, 15, 17, 20, 22) for one role; 17 is the headline role's own phone size, so only Stats (via a size-named token) and the shared `EmptyState` land on it.
+
+## Expected
+DESIGN_LANGUAGE.md §6: "Nine roles ... headline (card heads, bar titles, row titles that lead)". Banned list §10: "A type token other than the nine roles in a new rule". Card heads should be `--ch-type-headline` (17/22 phone, 16/22 desk) everywhere; a card that genuinely leads a screen uses `--ch-type-title` and that is the only other option.
+
+## Measurements
+- Card/section/panel title selectors with a `font` declaration: 94 (light context); they use 18 different type tokens (script over src/clubhouse/styles/*.css matching `*card*|*sec*|*panel*` + `title|h|head|t|h2|h3`).
+- Across all page CSS, 54 distinct `--ch-type-*` tokens are read, of which 9 are the roles. Size-named tokens read most: `--ch-type-13` 399×, `--ch-type-14-strong` 110×, `--ch-type-15-strong` 109×, `--ch-type-20-strong` 55×.
+- `config/clubhouse/css-ratchet.json` still holds 197 raw `font`/`font-size` declarations (rounds.css 33, auth.css 30, stats.css 23).
+- Derived from code, not measured on screen.
+
+## Code location
+- `src/clubhouse/styles/home.css:1155` and `:3141` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/home.css#L3141 — Home section head, 17 then 22
+- `src/clubhouse/styles/hub.css:61`, `:1277`, `:3989` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/hub.css#L1277 — Hub card head, three sizes
+- `src/clubhouse/styles/stats.css:2170`, `:3722`, `:4325` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/stats.css#L4325 — one losing and two dead sizes for the Stats phone panel head; the live one is `src/clubhouse/styles/stats-redesign.css:2061` (17-strong, a size token, not the role)
+- `src/clubhouse/styles/qualifiers.css:239`, `:1786` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/qualifiers.css#L1786
+- `src/clubhouse/styles/calendar.css:2041-2042` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/calendar.css#L2041-L2042 — role then overridden by raw 14
+- `src/clubhouse/styles/live.css:48-49`, `messages.css:1921`, `roster.css:2160`, `coachhelm-dive.css:324`, `:1122`
+- `src/clubhouse/ui/Surface.tsx` — the shared card already has a `title` prop; most of these cards do not use it
+- Test that should catch it: `scripts/clubhouse/type-roles.mjs` exists; extend it (or add `src/clubhouse/styles/__tests__/card-head-role.test.ts`) to fail when a selector matching a card/section/panel head sets a `font` other than `--ch-type-headline` or `--ch-type-title`.
+
+## Proposed fix (proposal)
+1. Set every card head listed above to `font: var(--ch-type-headline)`; Home's first section and the deep-dive lead may keep `--ch-type-title` if the owner wants a lead size, documented in DESIGN_LANGUAGE §6.
+2. Delete the dead earlier declarations (home.css:1155, hub.css:61, qualifiers.css:239) and the old `.ch-stm` panel-head rules (stats.css:2170, :3722, :4325) so each selector is set once.
+3. Move cards with a hand-made head onto `Surface title=` where the markup allows.
+
+## Acceptance criteria and how to verify
+- [ ] Every card head on Home, Hub, Messages, Stats, Qualifiers, Calendar inspector, Live, Roster and CoachHelm computes to the headline role (17px phone / 16px desk) or the documented title exception.
+- [ ] No card-head selector is declared more than once per media block.
+- Verify: `npm run clubhouse:check`, `node scripts/clubhouse/type-roles.mjs`, fixtures above at 402 and 1440.
+
+## Severity
+p2 — visible on every tab switch; one of the main reasons screens feel made separately.
+
+## Related
+docs/clubhouse/PREMIUM_AUDIT.md (type); ISSUE_DOCS (doc contradictions) for any role-table changes.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

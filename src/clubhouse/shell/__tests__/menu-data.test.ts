@@ -130,7 +130,7 @@ describe('menuUpNext: SPEC 3.1', () => {
   });
 
   it('an empty week and a calendar not read say different things', () => {
-    expect(menuUpNext('coach', { nextEvent: null }, NOW, TZ)).toMatchObject({ title: 'Nothing on the calendar this week', when: 'Add an event', waits: [] });
+    expect(menuUpNext('coach', { nextEvent: null }, NOW, TZ)).toMatchObject({ title: 'No events this week', when: 'Add an event', waits: [] });
     expect(menuUpNext('player', { nextEvent: null }, NOW, TZ).when).toBeNull();
     expect(menuUpNext('coach', {}, NOW, TZ)).toMatchObject({ title: 'Calendar couldn’t load', startsAt: null });
   });

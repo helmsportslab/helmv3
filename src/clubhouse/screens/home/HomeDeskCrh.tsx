@@ -14,6 +14,7 @@ import { formatToPar } from '../../lib/format';
 import { Avatar } from '../../ui/Avatar';
 import { rebuiltHref } from '../../shell/nav';
 import { latestRows } from './model';
+import { EMPTY_COPY } from '../../ui/Notices';
 
 /** The rows Latest rounds shows (06 11). */
 const DESK_ROUNDS = 4;
@@ -75,7 +76,7 @@ export function DeskToday({ events, now }: { events: readonly ChHomeEvent[]; now
     <section className="ch-dh-card" aria-labelledby="ch-dh-today">
       <DeskHead data-ctl="CTL-P002-025" id="ch-dh-today" title="Today" href={CALENDAR} link="Calendar" />
       {events.length === 0 ? (
-        <EmptyState compact kind="first-run" code="CH-2301" title="Nothing scheduled" body="Players can still post rounds from the course." />
+        <EmptyState compact kind="first-run" code="CH-2301" title={EMPTY_COPY.noEvents('today')} body="Players can still post rounds from the course." />
       ) : (
         <ul className="ch-dh-rows ch-dh-rows--today">
           {events.map((e) => {
@@ -116,7 +117,7 @@ export function DeskTodayFirst() {
         compact
         kind="first-run"
         code="CH-2301"
-        title="Nothing on the calendar today"
+        title={EMPTY_COPY.noEvents('today')}
         body="New events show here with who’s accepted."
         action={
           <Button data-ctl="CTL-P002-028" size="sm" leftIcon={CalendarPlus} href="/golf/dashboard/calendar?new=1">

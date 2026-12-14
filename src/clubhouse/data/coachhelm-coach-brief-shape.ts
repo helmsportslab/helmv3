@@ -232,7 +232,7 @@ function goalsOf(roster: CoachBriefInputs['roster'], goals: ReadonlyMap<string, 
 function missingLine(parts: string[]): string | null {
   if (parts.length === 0) return null;
   const list = parts.length === 1 ? (parts[0] as string) : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
-  return `${list.charAt(0).toUpperCase()}${list.slice(1)} did not load. The rest of the brief is current; try again in a moment.`;
+  return `${list.charAt(0).toUpperCase()}${list.slice(1)} did not load. The rest of the brief is current; try again.`;
 }
 
 export function toChCoachBrief(input: CoachBriefInputs): ChCoachBrief {

@@ -1,0 +1,72 @@
+TITLE: Clubhouse · CoachHelm Standing, Deep dive and brief views (player, and coach viewing a player; both): the pages explain themselves: two-line context lines, a methodology footnote on the paint, and a "Keep reading" block that restates the page
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:player, role:coach, severity:p3, source:claude, surface:coachhelm-player-views
+
+## Screen
+CoachHelm's view pages (Standing, Deep dive, Monday brief, Track record). Each opens with a context line that lists what the page contains, Standing ends with a grey footnote on how ranks and the Tour mark are computed, and Standing closes with a "Keep reading" block whose sentence restates what the page was ("This is where you stand and how you play.") before linking the Deep dive. "How you play" adds "Each sits on its own scale; none is a grade." Copy that narrates the page and pre-empts objections is a strong generated-text tell, and here it also adds lines on the paint that law 1 does not allow.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/coachhelm?view=standing`, `?view=deep-dive`, `?view=monday-brief`, `?view=track-record` (coach and player as each view applies)
+- Fixture: `/clubhouse-preview/coachhelm-views?view=standing`, `?view=deep-dive`; `/clubhouse-preview/coachhelm-coach-player?view=standing`
+
+## Role, viewport, theme
+- Role: player; coach viewing a player (Monday brief and Track record are coach views)
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/coachhelm-views?view=standing`, phone 402, light: outline the context line under the title (wraps to two or three lines)
+- same, phone 402, light, scrolled to the bottom: outline the grey "Ranks come from…" note and the "Keep reading" block
+- `/clubhouse-preview/coachhelm-views?view=deep-dive`, phone 402, light: outline the context line
+What the screen looks like, in words, so the picture can be matched: under "Standing", a grey sentence "Where you stand on every stat CoachHelm tracks, against the Tour and against your team, and how you play."; near the bottom a smaller grey paragraph starting "Ranks come from your team's refresh overnight…", then "Keep reading", the sentence "This is where you stand and how you play. The Deep dive says what is behind your biggest gaps." and one Deep dive row.
+
+## Steps to reproduce
+1. Open the Standing fixture at 402 and read the head and the foot of the page.
+2. Open Deep dive and read its head.
+
+## Actual
+- Context lines (shown under the title by `PlayerHelmFrame`): Standing 105 characters (`Standing.tsx:25`), Deep dive 133 (`DeepDive.tsx:50`), Track record 94 (`TrackRecord.tsx:17`), Monday brief 79 (`MondayBrief.tsx:22`). At 402 wide in footnote/body type the first two wrap to two or three lines (derived from code, not measured on screen).
+- Methodology note on the paint: `Standing.tsx:452-455` ("Ranks come from… The Tour mark is the Tour's value for the same stat; where it is not comparable, the row says so and draws none."), styled `.ch-hl-note` in tertiary ink with no surface (`coachhelm.css:363-367`).
+- "Keep reading" `Standing.tsx:457-470` via `KeepReading.tsx:8`: the line restates the page, then a single link whose note ("The insights behind your biggest gaps") says the same thing a third time.
+- `HowYouPlay.tsx:16-18`: "…Each sits on its own scale; none is a grade." and "none is estimated in the meantime."
+
+## Expected
+- DESIGN_LANGUAGE law 1: on the paint only the title and one context line, "No exceptions for 'small' captions"; law 6 / §10: captions no more than two lines.
+- A context line that says what is new or what to do, not an inventory of the page (e.g. Standing: "Against the Tour and your team."; Deep dive: "Every read on your game.").
+- Method notes behind a disclosure inside the card they explain (the How you play cards already do this with "How it is measured").
+- A next-step link needs no sentence restating the current page.
+
+## Measurements
+- Character counts from the source strings: 105, 133, 94, 79; note 182 characters (player wording); KeepReading line 92.
+
+## Code location
+- `src/clubhouse/screens/coachhelm/views/Standing.tsx:25` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/views/Standing.tsx#L25 — context line
+- `src/clubhouse/screens/coachhelm/views/Standing.tsx:452-470` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/views/Standing.tsx#L452-L470 — method note and Keep reading
+- `src/clubhouse/screens/coachhelm/views/DeepDive.tsx:50` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/views/DeepDive.tsx#L50 — context line
+- `src/clubhouse/screens/coachhelm/views/HowYouPlay.tsx:16-18` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/views/HowYouPlay.tsx#L16-L18 — defensive lines
+- `src/clubhouse/screens/coachhelm/views/KeepReading.tsx:8-30` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/views/KeepReading.tsx#L8-L30 — block shape
+- `src/clubhouse/styles/coachhelm.css:363-367` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm.css#L363-L367 — note on no surface
+- Test that should catch it: a copy-length check over `PlayerHelmFrame line=` props (≤ 60 characters, like the other tabs' context lines) in `src/clubhouse/screens/coachhelm/__tests__/`; the law-1 fixture check (finding 05) catches `.ch-hl-note` on the paint.
+
+## Proposed fix (proposal)
+1. Cut each context line to one short clause (proposals above; Track record: "How often CoachHelm's reads held."; Monday brief: "Who to talk to before practice.").
+2. Move the ranks/Tour note into a "How ranks work" disclosure on the first stats card, or into the row's own info sheet.
+3. Drop KeepReading's `line`; keep the Deep dive row (title + note) inside the last card.
+4. Delete "none is a grade" / "none is estimated" lines; the locked cards already say "Needs more rounds".
+Copy changes may need the owner's voice pass (UX_COPY); flagged as proposals.
+
+## Acceptance criteria and how to verify
+- [ ] Every CoachHelm view context line fits one line at 402 (≤ 60 characters)
+- [ ] No `.ch-hl-note` paragraph on the paint
+- [ ] Keep reading has no restating sentence
+- Verify: fixtures at 402 and 1440; `npm run test:file -- src/clubhouse/screens/coachhelm/views` (update copy snapshots).
+
+## Severity
+p3 — words, not layout, but on every player view and adds to the law-1 load.
+
+## Related
+Finding 01 (Ask home's capability sentence and footer, same habit); finding 05 (the note sits on the paint because of the Ledger strip). DESIGN_LANGUAGE law 1, law 6. Not ISSUE_CH_HEAD (the sr-only desk title). No open PR touches these files.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

@@ -1,0 +1,73 @@
+TITLE: Clubhouse · Home vs Stats (phone and desk): the same ivory card has three different gaps, two paddings and two chip shapes, so moving between the two tabs visibly changes rhythm
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:home, surface:stats
+
+## Screen
+Home and Stats are the two tabs a player opens most, and both are now stacks of ivory cards. Tab between them on a phone and the cards jump closer together, the card's top padding shrinks, and the round-ended "+0.4" chip on Home becomes a square-cornered tag on Stats. Each screen was tuned on its own; nothing ties them to one card spec. That inconsistency is a classic generated-UI tell.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard` and `/golf/stats`
+- Fixture: `/clubhouse-preview/home-player` and `/clubhouse-preview/player?state=self` (coach: `/clubhouse-preview/home`, `/clubhouse-preview/stats`)
+
+## Role, viewport, theme
+- Role: player and coach
+- Viewport: phone 402 × 874 WebKit; desk 1440 × 900 Chromium
+- Theme: light (same in dark)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/home-player`, phone, light: full page; outline the gap between two cards and one card's top padding.
+- `/clubhouse-preview/player?state=self`, phone, light: full page; outline the same two things.
+- Side-by-side crop of Home's "Your game" part chip (round) and Stats' part card pill (square-ish); outline both.
+- `/clubhouse-preview/home-player` and `/clubhouse-preview/player?state=self`, desk, light: outline the gutter between two cards in each.
+What the screen looks like, in words, so the picture can be matched: Home's phone cards sit well apart with even padding; Stats' cards sit about half as far apart and their titles sit closer to the top edge; Home's change chips are full pills, Stats' are small rounded rectangles.
+
+## Steps to reproduce
+1. Open player Home on a phone; note card spacing and padding.
+2. Tap Stats; compare.
+3. Repeat on desk.
+
+## Actual
+| | Home | Stats |
+|---|---|---|
+| Gap between cards, phone | 24 px (home.css 5634-5636) | 12 px (stats-redesign.css 127-132) |
+| Gap between cards, desk | 24 px (home.css 2617-2621, `.ch-h-dash`) | 16 px, `--ch-space-4` (stats-redesign.css 2650-2656) |
+| Card padding, phone | 16 px all round (home.css 5637-5642) | 12 / 16 / 16 (stats-redesign.css 144-153) |
+| Card padding, desk | 20 px (home.css 2641-2645, `.ch-h-dash__card`) | 12 / 16 / 16, unchanged (no desk override in stats-redesign.css) |
+| Change chip radius | `--ch-radius-full` 999 (home.css 1954-1960, `.ch-ph-leg__sg`) | `--ch-radius-sm` 8 (stats-redesign.css 404-412, `.ch-shs-pill`) |
+| Card colour token | `--ch-card-bg` | `--ch-shs-s-card` → `--ch-card-bg` (stats-redesign.css 10), one of 47 private `--ch-shs-s-*` aliases (6-35) |
+Both chips use the same type token (`--ch-type-13-strong`) and the same 4 × 8 padding, so they are meant to be the same object.
+
+## Expected
+DESIGN_LANGUAGE law 6: "24pt between cards, 16pt card padding on a phone, 20 on desk". One card spec and one chip spec, shared by every card screen.
+
+## Measurements
+Derived from code, not measured on screen: phone gap 24 vs 12 px (Stats at half the law); desk gap 24 vs 16 px; desk padding 20 vs 12 top / 16 sides; chip radius 999 vs 8 px. Stats has 47 private surface aliases that add nothing over the shared tokens.
+
+## Code location
+- `src/clubhouse/styles/home.css:5634-5642` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/home.css#L5634-L5642 — Home phone cards (law 6 values).
+- `src/clubhouse/styles/home.css:2617-2621` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/home.css#L2617-L2621 — Home desk gap 24.
+- `src/clubhouse/styles/stats-redesign.css:127-132` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/stats-redesign.css#L127-L132 — Stats sheet gap 12.
+- `src/clubhouse/styles/stats-redesign.css:144-153` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/stats-redesign.css#L144-L153 — Stats card padding.
+- `src/clubhouse/styles/stats-redesign.css:2650-2656` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/stats-redesign.css#L2650-L2656 — Stats desk bento gap 16.
+- `src/clubhouse/styles/home.css:1954-1960` and `src/clubhouse/styles/stats-redesign.css:404-412` — the two chip shapes.
+- `src/clubhouse/styles/stats-redesign.css:6-35` — private `--ch-shs-s-*` aliases.
+- Test that should catch it: none today. Add `src/clubhouse/styles/__tests__/card-rhythm.test.ts` reading computed styles from the gate run (or the CSS) and asserting one gap, one padding and one chip radius per width across Home and Stats.
+
+## Proposed fix (proposal)
+Add card tokens to tokens.css (`--ch-card-gap: 24px`, `--ch-card-pad: 16px` phone / `20px` desk, `--ch-chip-radius`) and use them in `.ch-hm-body`, `.ch-h-dash`, `.ch-shs-sheet`, `.ch-shs-desk__sum`, `.ch-shs-card`, `.ch-h-dash__card`. Pick one chip radius (Nick's call; Home's full pill is the older approved shape) and point `.ch-shs-pill` and `.ch-ph-leg__sg` at it. Replace `--ch-shs-s-*` aliases with the shared tokens.
+
+## Acceptance criteria and how to verify
+- [ ] On phone and desk, the gap between cards and card padding are identical on Home and Stats.
+- [ ] Change chips on Home and Stats are the same shape.
+- [ ] `grep -c "\-\-ch-shs-s-" src/clubhouse/styles/stats-redesign.css` drops to 0 or near it.
+- Verify: `npm run clubhouse:check`, then compare the four shots above.
+
+## Severity
+p2 — on the two most-used tabs, both roles, every width.
+
+## Related
+05-chips-that-carry-no-state.md; 07-home-crh-rules-never-match.md (Home's dead rules include a 12 px gap that would have matched Stats); DESIGN_LANGUAGE law 6.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

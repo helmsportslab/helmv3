@@ -6,7 +6,7 @@
  */
 import { m } from 'motion/react';
 import type { LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { Icon } from '../../../ui/Icon';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
 import { CH_EASE_IOS, CH_HUB_NEXT, CH_DUR } from '../../../lib/motion';
@@ -14,15 +14,23 @@ import { useChMotionMode } from '../../../lib/reduced-motion';
 import { initials } from '../../../lib/hub-tab-logic';
 
 /**
+ * Whether a tab's cards rise as they mount (HubNext): false for the tab the page opened on, true once the person has
+ * moved to another tab. Content is visible on the first frame (src/clubhouse/AGENTS.md: no first-paint stagger), so the
+ * page's opening tab draws in place and only a tab change plays the rise.
+ */
+export const HubRiseContext = createContext(false);
+
+/**
  * One card in a tab's rise (owner exception, MOTION 3; CH_HUB_NEXT): 10px up and in, 60 ms after the panel, 40 ms per
- * step, at most 8 steps. Reduce Motion fades; Animations off draws it in place. Mounted with its tab, so a refresh or a
- * Try again that keeps the tab does not play it again.
+ * step, at most 8 steps. Reduce Motion fades; Animations off draws it in place, and so does the tab the page opened on
+ * (HubRiseContext). Mounted with its tab, so a refresh or a Try again that keeps the tab does not play it again.
  */
 export function HubStep({ order, children, className, as = 'div' }: { order: number; children: ReactNode; className?: string; as?: 'div' | 'section' }) {
   const mode = useChMotionMode();
+  const rise = useContext(HubRiseContext);
   const step = Math.min(order, CH_HUB_NEXT.riseMaxSteps - 1);
   const Tag = as === 'section' ? m.section : m.div;
-  if (mode === 'off') return as === 'section' ? <section className={className}>{children}</section> : <div className={className}>{children}</div>;
+  if (mode === 'off' || !rise) return as === 'section' ? <section className={className}>{children}</section> : <div className={className}>{children}</div>;
   return (
     <Tag
       className={className}
@@ -94,11 +102,16 @@ export function HubQuiet({ icon, code, children }: { icon: LucideIcon; /** The c
   );
 }
 
+/** A load failure's title in the one failure voice (#2910): "[Thing] didn’t load." ("Couldn’t" is for writes). */
+export function hubLoadFailed(what: string): string {
+  return `${what.charAt(0).toUpperCase()}${what.slice(1)} didn’t load.`;
+}
+
 /** A card whose read failed keeps its heading and says so (SPEC 8); the page's notice carries Try again when covered. */
 export function HubFailed({ title, id, code, what, covered }: { title: string; id: string; code: string; what: string; covered: boolean }) {
   return (
     <HubCard title={title} id={id}>
-      <RefreshNotice code={code} title={`Couldn’t load ${what}.`} body="Everything else on this page is up to date." covered={covered} />
+      <RefreshNotice code={code} title={hubLoadFailed(what)} body="Everything else on this page is up to date." covered={covered} />
     </HubCard>
   );
 }

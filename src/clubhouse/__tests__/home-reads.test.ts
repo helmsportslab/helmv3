@@ -93,9 +93,10 @@ describe('Home reads: how deep', () => {
     tables.current = base();
     const { result, waves: depth } = await waves.run(loadPlayerHome({ teamId: 't1', playerId: 'p1', firstName: 'Ada' }));
     // The player's own replies go with the events (Decision B, `mine`), and their task assignments with them (From your
-    // coach); the reply counts follow the events as before.
+    // coach); the reply counts follow the events as before. The posts the player owes an acknowledgement (owed-acks.ts)
+    // start with them too: they were the hub's function (an RPC, not counted here) until 13 Dec 2026.
     expect(depth).toEqual([
-      ['golf_event_attendance', 'golf_events', 'golf_events', 'golf_events', 'golf_players', 'golf_rounds', 'golf_task_assignments', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries'],
+      ['golf_announcements', 'golf_event_attendance', 'golf_events', 'golf_events', 'golf_events', 'golf_players', 'golf_rounds', 'golf_task_assignments', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries'],
       ['golf_coaches', 'golf_event_attendance', 'golf_holes', 'golf_pga_standards', 'golf_round_stats_cache', 'golf_shots'],
     ]);
     expect(result.coachUserId).toBe('u1');

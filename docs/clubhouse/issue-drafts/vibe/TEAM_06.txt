@@ -1,0 +1,81 @@
+TITLE: Clubhouse · Settings (coach, player, desk): a stock SaaS settings template — icon rail with hint lines, a card per field group each with a description and its own Save bar, and a red "Danger zone"
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, surface:settings
+
+## Screen
+Settings on desktop. It is the GitHub/Vercel settings page almost line for line: a left rail of icon + label + grey hint ("Profile, email, password"), then a column of cards, each with a title and a one-sentence description ("How players and staff see you across GolfHelm.", "Where GolfHelm sends sign-in links and email notifications.", "You'll confirm your current password first."), each with its own "Unsaved changes · Discard · Save changes" bar, a whole card for a single Sign out row, and a last red card titled "Danger zone" with "Things that can't be undone." Nothing about it says golf or this team.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/settings?section=account` (and the other sections)
+- Fixture: `/clubhouse-preview/settings?section=account` (coach); `/clubhouse-preview/settings?state=player&section=account` (player); `&section=coachhelm`, `&section=team`
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: desk 1440 × 900 Chromium (the phone screen is a separate iOS-style grouped list and is not this issue)
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/settings?section=account`, desk 1440 × 900, light: outline the rail (icons + hint lines) and the first two cards' description lines
+- `/clubhouse-preview/settings?section=account`, desk 1440 × 900, light, after typing in Full name and in Email: outline the two Save bars open at once
+- `/clubhouse-preview/settings?section=account`, desk 1440 × 900, light, scrolled to the end: outline the Session card (one row) and the "Danger zone" card
+- `/clubhouse-preview/settings?section=coachhelm`, desk 1440 × 900, dark: outline the seven cards' descriptions
+What the screen looks like, in words, so the picture can be matched: left, a card holding a list: a person icon "Account / Profile, email, password", a bell "Notifications / Email, push", people "Team / Scoring, reminders, invites", sparkles "CoachHelm / Priorities, alerts", sliders "Preferences / Motion, haptics, units". Right, stacked cards: Profile (photo + two fields), Email, Password (with a key icon at its top right), Help and legal, Session (one "Sign out" row), Danger zone (red title, "Delete account").
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/settings?section=account` at 1440 × 900.
+2. Type in Full name, then in New email: two Save bars open.
+3. Scroll to the bottom.
+4. Open `&section=coachhelm`.
+
+## Actual
+- Rail: every item `<Icon> <b>label</b> <span>hint</span>` (SettingsView.tsx:193-197); hints from `SECTIONS` (model.ts:19-29).
+- Account section: 6 cards (Profile, Email, Password, Help and legal, Session, Danger zone); 4 carry a description sentence; 3 carry their own `SaveBar`.
+- Session card: title "Session", one row "Sign out / Signs you out on this device." (Account.tsx:277-286).
+- Danger zone: "Danger zone" / "Things that can't be undone." then the row help "Removes your account and everything tied to it. This can't be undone." (the same sentence twice, Account.tsx:297-299).
+- CoachHelm section: 7 cards, every one with a description, three with a further description per field ("Strokes gained lost over five rounds before a decline is flagged.").
+- Description sentences across desk settings: 30 `description=` props in screens/settings/*.tsx (grep).
+
+## Expected
+- Taste-memory: "readable first", "one primary action per screen". One Save per section (or save-on-change, which Notifications already uses: "Changes save as you make them."), not one bar per card.
+- DESIGN_LANGUAGE §7 (lists and rows): settings are grouped rows; a group head is a word, not a heading plus a sentence. Keep a sentence only where it changes what the user does (the Live rounds privacy line, the class-hold line).
+- "Danger zone / Things that can't be undone" is the generic template line (brief tells: "AI-sounding microcopy", "redundant copy"). The destructive row can sit last in Account with its red key and its confirm, without a red-titled card.
+- A rail item is a word; the hint lines and icons are icon-above-every-heading furniture.
+
+## Measurements
+- Cards per section (desk): Account 6, Team 4, Golf 4, Notifications 3, Staff 4, CoachHelm 7, Preferences 1, Live rounds 1 (grep `<Card` per file).
+- `description=` props: 30 across screens/settings (includes ReadFailed cards that repeat the card's description).
+- Save bars that can be open at once in Account: 3. Derived from code.
+
+## Code location
+- `src/clubhouse/screens/settings/parts.tsx:30-92` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/settings/parts.tsx#L30-L92 — `Card`: title, description, aside, per-card `SaveBar`
+- `src/clubhouse/screens/settings/parts.tsx:211-260` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/settings/parts.tsx#L211-L260 — `SaveBar` with "Unsaved changes" dot
+- `src/clubhouse/screens/settings/Account.tsx:16-27` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/settings/Account.tsx#L16-L27 — six cards
+- `src/clubhouse/screens/settings/Account.tsx:274-299` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/settings/Account.tsx#L274-L299 — Session card; Danger zone
+- `src/clubhouse/screens/settings/SettingsView.tsx:34-41` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/settings/SettingsView.tsx#L34-L41 — rail icons
+- `src/clubhouse/screens/settings/SettingsView.tsx:193-197` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/settings/SettingsView.tsx#L193-L197 — icon + label + hint
+- `src/clubhouse/screens/settings/model.ts:17-30` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/settings/model.ts#L17-L30 — hints
+- `src/clubhouse/screens/settings/CoachHelm.tsx:147-280` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/settings/CoachHelm.tsx#L147-L280 — seven described cards
+- Test that should catch it: new `src/clubhouse/screens/settings/__tests__/settings-desk-anatomy.test.tsx` (one save surface per section; no "Danger zone" string)
+
+## Proposed fix (proposal)
+1. Rail: label only (drop `ICON` and `hint`), the open section bold with the selected fill, as §3 asks.
+2. Each section is one card of grouped rows with group heads as words; descriptions survive only where they change a decision (Live rounds, During class, Strokes-gained baseline).
+3. One save model per section: Notifications, Preferences and CoachHelm already save on change; Profile/Team/Golf share one section-level Save in the section head (the unsaved-changes guard, SettingsView.tsx:226-232, already works per section).
+4. Merge Session into Account's last group ("Sign out", then "Delete account" in red text with its confirm); delete the "Danger zone" card in Account.tsx and Golf.tsx:81.
+
+## Acceptance criteria and how to verify
+- [ ] Rail items are words; no icon or hint line.
+- [ ] At most one Save control visible per section.
+- [ ] No "Danger zone" and no sentence said twice in one row.
+- [ ] Every read-failed card still says what failed (ReadFailed keeps its title).
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/screens/settings`, `/clubhouse-preview/settings` every `&section=` at 1440, light and dark, `?state=player`, `?state=failwrites`, `?state=partial`.
+
+## Severity
+p2 — the most templated page in the app; owner asked for "Apple level".
+
+## Related
+CLUBHOUSE_AUDIT_2026-12-10 findings 2-3 (Settings on the canvas, fixed in `5680bd263`). Issue 07 (Sparkles on the CoachHelm rail item and card).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

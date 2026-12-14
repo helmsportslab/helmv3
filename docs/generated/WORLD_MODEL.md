@@ -76,7 +76,7 @@ Admin SLO Center · active · criticality high · owner platform
 
 Auth Onboarding And Join · active · criticality high · owner platform
 
-- **Relations:** 1 doc/structurally-evidenced, 31 import-graph-only (weak)
+- **Relations:** 1 doc/structurally-evidenced, 32 import-graph-only (weak)
 - **Tables:** none
 - **RPCs:** `check_rate_limit_atomic`, `golf_team_by_join_code`
 - **Test surfaces:** 4
@@ -176,7 +176,7 @@ Golf Round Lifecycle · active · criticality high · owner product
 
 iOS Native Shell · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 2 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 3 import-graph-only (weak)
 - **Tables:** none
 - **RPCs:** none
 - **Test surfaces:** 5
@@ -318,7 +318,7 @@ Team Operations · active · criticality high · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 9 import-graph-only (weak)
 - **Tables:** `golf_practice_drill_results`, `golf_practice_groups`, `golf_practice_plan_formats`, `golf_practice_plan_line_done`, `golf_practice_plan_lines`, `golf_practice_plan_opens`, `golf_practice_plan_versions`, `golf_practice_plans`, `golf_practice_templates`
-- **RPCs:** `get_player_hub_announcements`, `get_player_hub_events`
+- **RPCs:** `get_player_hub_events`
 - **Test surfaces:** 4
 - **Sentry/admin_events signals:** `coach_dashboard`, `documents`, `practice_plans`, `task_management`, `travel`
 
@@ -406,6 +406,7 @@ Team Operations · active · criticality high · owner product
 | `auth_onboarding_join` | `crm_outreach` | import_graph (weak) |
 | `auth_onboarding_join` | `email_outbound` | import_graph (weak) |
 | `auth_onboarding_join` | `golf_round_lifecycle` | import_graph (weak) |
+| `auth_onboarding_join` | `ios_native_shell` | import_graph (weak) |
 | `auth_onboarding_join` | `observability_sentry` | import_graph (weak) |
 | `auth_onboarding_join` | `roster_team` | import_graph (weak) |
 | `auth_onboarding_join` | `shot_tracking` | import_graph (weak) |

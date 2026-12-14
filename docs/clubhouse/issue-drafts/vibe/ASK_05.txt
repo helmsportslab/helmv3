@@ -1,0 +1,73 @@
+TITLE: Clubhouse · CoachHelm Standing and Deep dive (player, and coach viewing a player; both): the October "Ledger" strip still takes the cards away, so groups of stats sit on the paint under engraved 3px double rules
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:player, role:coach, severity:p2, source:claude, design-system, surface:coachhelm-player-views
+
+## Screen
+CoachHelm › Standing and CoachHelm › Deep dive (the player's own views, and the same views when a coach opens a player). On desk and on phone, page stylesheets from 7-8 Oct 2026 ("flush, not so card heavy", "phone too cardy") strip the cards off the Standing hero, every stats group, the Deep dive's reads list, open read and drill, and the "Keep reading" block. What is left is headings, notes and numbers on the parchment, separated by engraved double rules. The 10 Dec audit reversed this on Stats, Settings, Hub and Home (S3) but marked CoachHelm "No change: law 1 holds", which these rules contradict. A ledger of hairlines and double rules on a cream page is one of the surface habits that reads as a template.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/coachhelm?view=standing`, `?view=deep-dive` (player); the coach's player views under `/golf/dashboard/coachhelm` for a chosen player
+- Fixture: `/clubhouse-preview/coachhelm-views?view=standing`, `?view=deep-dive`; `/clubhouse-preview/coachhelm-coach-player?view=standing`, `?view=deep-dive`
+
+## Role, viewport, theme
+- Role: player; coach viewing a player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/coachhelm-views?view=standing`, desk 1440, light: outline one stats group (heading, note, rows) sitting on the paint
+- `/clubhouse-preview/coachhelm-views?view=standing`, phone 402, light: outline the double rule above a group heading
+- `/clubhouse-preview/coachhelm-views?view=deep-dive`, phone 402, dark: outline a reads group under its double rule
+- `/clubhouse-preview/coachhelm-coach-player?view=standing`, desk 1440, light: outline the hero (headline and "most to gain" column) with no card behind it
+What the screen looks like, in words, so the picture can be matched: below the page title, the player's standing headline and stat rows run straight on the cream page; each group starts with a thin brown double line, a small heading and a grey note, then rows split by hairlines; no ivory card behind any of it.
+
+## Steps to reproduce
+1. Open the Standing fixture at 1440; inspect a `.ch-hs-g` group: `padding: 0; border-radius: 0; background: none; box-shadow: none`.
+2. Resize to 402: `.ch-hs-g` is flattened again and `.ch-hs-g__h` gets `border-top: var(--ch-ledger-rule-double)` (3px double).
+3. Repeat on Deep dive (`.ch-hd-grp`, `.ch-hd-dos`, `.ch-hd-dx`, `.ch-hd-plan__i`) and on the closing "Keep reading" block (`.ch-hv-next`).
+
+## Actual
+- Standing, desk: `coachhelm-standing.css:388-395` strips `.ch-hs-hero`, `.ch-hs-g` and their skeletons. Phone: `:508-519` strips `.ch-hs-g` and rules each head with the double rule.
+- Closing block ("Keep reading"), desk: `coachhelm-views.css:108-116` strips `.ch-hv-next`; phone `:122-131` rules it with the double rule.
+- Deep dive, desk: `coachhelm-dive.css:895-905` strips the rail, the open read, the diagnosis and the plan item; phone `:1024-1046` strips each group under the double rule. File header (`:3`): "one sentence, flush on the page".
+- `--ch-ledger-rule-double` (tokens.css:801, dark 1424, high-contrast 1683/1714) is used in six CoachHelm stylesheets: coachhelm.css (4), dive (3), standing (2), profile (2), views (1), ask (1).
+- The desk Deep dive rail is then re-carded by a later rule (see finding 08), so the same view has one card and three stripped sections.
+
+## Expected
+- DESIGN_LANGUAGE law 1: text lives on a surface; only the large title and one context line sit on the paint. Law 3: depth from surfaces.
+- The 10 Dec audit's S3: "Each page's Ledger card-stripping is removed where it puts text on the canvas" (`docs/clubhouse/CLUBHOUSE_AUDIT_2026-12-10.md:232`), and its systemic note 7 that the double rule "goes wherever those heads move onto cards" (`:218`).
+
+## Measurements
+- Derived from code, not measured on screen: group padding 0, radius 0, background none on desk and phone; double rule 3px at `rgb(110 98 62 / 0.22)` light.
+
+## Code location
+- `src/clubhouse/styles/coachhelm-standing.css:388-395` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-standing.css#L388-L395 — desk strip
+- `src/clubhouse/styles/coachhelm-standing.css:508-519` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-standing.css#L508-L519 — phone strip and double rule
+- `src/clubhouse/styles/coachhelm-views.css:108-131` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-views.css#L108-L131 — Keep reading block
+- `src/clubhouse/styles/coachhelm-dive.css:895-905` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-dive.css#L895-L905 — desk strip
+- `src/clubhouse/styles/coachhelm-dive.css:1024-1046` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-dive.css#L1024-L1046 — phone strip
+- `docs/clubhouse/CLUBHOUSE_AUDIT_2026-12-10.md:362` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/docs/clubhouse/CLUBHOUSE_AUDIT_2026-12-10.md#L362 — CoachHelm marked "No change"
+- Test that should catch it: the law-1 sweep used for S3 on Stats (`npm run clubhouse:css` ratchet on `background: none` + `border-radius: 0` over a section class) extended to `coachhelm-*.css`; a fixture-level check that every heading in `.ch-hs-g`/`.ch-hd-grp` has a card ancestor.
+
+## Proposed fix (proposal)
+1. Remove the four Ledger blocks above so `.ch-hs-hero`, `.ch-hs-g`, `.ch-hd-grp`, `.ch-hd-dos`, `.ch-hd-dx`, `.ch-hd-plan__i`, `.ch-hv-next` keep their base card (radius 16, `--ch-card-bg`, `--ch-elevation-card`), as Stats did in `bc0b1808e`.
+2. Drop the double rule from these heads (heads on cards need no rule); keep soft hairlines between rows inside a card.
+3. On phone, merge small adjacent groups into one card with inner rows instead of one card per group, to avoid the "too cardy" complaint the strip answered.
+4. Update the CoachHelm row of the audit's after-table.
+Needs the owner's call because it reverses two of their own October notes; the 10 Dec plan already made that call for the other tabs.
+
+## Acceptance criteria and how to verify
+- [ ] On both fixtures, desk and phone, no heading, note or stat row of a group sits directly on the paint
+- [ ] No `--ch-ledger-rule-double` in `coachhelm-standing.css`, `coachhelm-views.css`, `coachhelm-dive.css`
+- [ ] Skeletons match the loaded shapes (they are flattened in the same rules)
+- Verify: the four fixtures at 402 and 1440, light and dark; `npm run clubhouse:css`; `npm run test:file -- src/clubhouse/screens/coachhelm`.
+
+## Severity
+p2 — every player's main CoachHelm views, every visit; it is the specific law-1 break the audit fixed elsewhere.
+
+## Related
+CLUBHOUSE_AUDIT_2026-12-10 S3 and systemic notes 1 and 7; finding 08 (Deep dive rail re-carded against this strip); finding 06 (How you play cards, the one part that kept cards). Not ISSUE_CH_HEAD (that is the desk title). No open PR touches these stylesheets.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

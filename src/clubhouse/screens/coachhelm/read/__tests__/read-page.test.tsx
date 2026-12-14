@@ -27,6 +27,8 @@ import type { ChCoachHelmWrites } from '../../writes';
 import type { ChReadWrites } from '../actions';
 import { ReadPage, ReadSkeleton, readBarTitle } from '../ReadPage';
 import '../../../../__tests__/dialog-polyfill';
+import { asCommandDesk } from '../../../../__tests__/command-desk';
+import { resetOneKey, setOneKey } from '../../../../shell/command/one-key';
 
 /**
  * Every Undo window is ten seconds (NP-06), whatever hold a caller asks for: run it on a fake clock that also moves with
@@ -183,18 +185,43 @@ describe('desktop: the player’s reads beside the read', () => {
   });
 
   it('J opens the next read and K the one before, and neither fires while typing', () => {
+    // Page letters listen where the command layer runs (#2874).
+    const restore = asCommandDesk();
+    try {
+      show('penalties', 'coach');
+      fireEvent.keyDown(window, { key: 'j' });
+      expect(router.replace).toHaveBeenLastCalledWith('/read/in-dbl');
+      fireEvent.keyDown(window, { key: 'k' });
+      expect(router.replace).toHaveBeenLastCalledWith('/read/in-tee');
+      router.replace.mockClear();
+      const field = document.createElement('input');
+      document.body.appendChild(field);
+      fireEvent.keyDown(field, { key: 'j' });
+      fireEvent.keyDown(window, { key: 'j', metaKey: true });
+      expect(router.replace).not.toHaveBeenCalled();
+      field.remove();
+    } finally {
+      restore();
+    }
+  });
+
+  it('#2874 J and K do nothing with one-key shortcuts off, and nothing where the command layer is off', () => {
+    const restore = asCommandDesk();
+    try {
+      setOneKey(false);
+      show('penalties', 'coach');
+      fireEvent.keyDown(window, { key: 'j' });
+      fireEvent.keyDown(window, { key: 'k' });
+      expect(router.replace).not.toHaveBeenCalled();
+    } finally {
+      restore();
+      setOneKey(true);
+      resetOneKey();
+    }
+    cleanup();
     show('penalties', 'coach');
     fireEvent.keyDown(window, { key: 'j' });
-    expect(router.replace).toHaveBeenLastCalledWith('/read/in-dbl');
-    fireEvent.keyDown(window, { key: 'k' });
-    expect(router.replace).toHaveBeenLastCalledWith('/read/in-tee');
-    router.replace.mockClear();
-    const field = document.createElement('input');
-    document.body.appendChild(field);
-    fireEvent.keyDown(field, { key: 'j' });
-    fireEvent.keyDown(window, { key: 'j', metaKey: true });
     expect(router.replace).not.toHaveBeenCalled();
-    field.remove();
   });
 
   it('the steps stop at the ends', async () => {
@@ -409,7 +436,7 @@ describe('every state looks its own', () => {
   it('the holes behind a counted cause that did not load say so in their own card, with Try again; the count above stays', async () => {
     show('penalties', 'coach', { over: (v) => ({ ...v, failed: { ...v.failed, rounds: true }, read: v.read && { ...v.read, cause: v.read.cause?.state === 'counted' ? { ...v.read.cause, holes: [] } : v.read.cause } }) });
     const card = sec('where') as HTMLElement;
-    expect(card.textContent).toContain('Couldn’t load where it happened');
+    expect(card.textContent).toContain('Where it happened didn’t load');
     expect(card.querySelector('ol.ch-hr-holes')).toBeNull();
     expect((sec('cause') as HTMLElement).textContent).toContain('went this way');
     await userEvent.click(within(card).getByRole('button', { name: 'Try again' }));

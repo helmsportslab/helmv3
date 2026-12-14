@@ -159,15 +159,15 @@
 .ch-rsu-course {
   overflow: hidden;
 }
+/* The course card's title: the course name on the card's own paper, the place under it (#2926: the setup head is the
+   screen's one green surface). */
 .ch-rsu-course__band {
-  min-height: 110px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   gap: 4px;
-  padding: 16px 16px;
-  color: var(--ch-on-fill-100);
-  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.03) 0 14px, transparent 14px 28px), linear-gradient(160deg, var(--ch-green-600), var(--ch-green-800));
+  padding: 16px 16px 4px;
+  color: var(--ch-text-primary);
 }
 .ch-rsu-course__band b {
   font: var(--ch-type-title);
@@ -180,7 +180,7 @@
   gap: 4px;
   font: var(--ch-type-13);
   line-height: var(--ch-lead-tight);
-  color: rgb(244 241 232 / 0.85);
+  color: var(--ch-text-secondary);
 }
 .ch-rsu-course__f {
   display: flex;
@@ -669,16 +669,6 @@
 .ch-rsu-psec h4 span {
   font-weight: 500;
   color: var(--ch-text-tertiary);
-}
-.ch-rsu-crs__ic {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--ch-radius-md);
-  color: var(--ch-on-fill-100);
-  background: linear-gradient(160deg, var(--ch-green-600), var(--ch-green-800));
 }
 .ch-rsu-crs__b {
   flex: 1;
@@ -1348,10 +1338,8 @@ html[data-fw-theme='dark'] .ch-rsu-band__back,
 html[data-fw-theme='dark'] .ch-rsu-band h1,
 html[data-fw-theme='dark'] .ch-rsu-spine .is-on em,
 html[data-fw-theme='dark'] .ch-rsu-spine .is-done em,
-html[data-fw-theme='dark'] .ch-rsu-course__band,
 html[data-fw-theme='dark'] .ch-rsu-qual__cta,
-html[data-fw-theme='dark'] .ch-rsu-hole.is-edited .ch-rsu-hole__n,
-html[data-fw-theme='dark'] .ch-rsu-crs__ic {
+html[data-fw-theme='dark'] .ch-rsu-hole.is-edited .ch-rsu-hole__n {
   color: var(--ch-on-green-ink);
 }
 html[data-fw-theme='dark'] .ch-rsu-band {
@@ -1364,12 +1352,6 @@ html[data-fw-theme='dark'] .ch-rsu-spine--sm i {
 }
 html[data-fw-theme='dark'] .ch-rsu-card {
   box-shadow: var(--ch-elevation-card);
-}
-html[data-fw-theme='dark'] .ch-rsu-course__band {
-  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.03) 0 14px, transparent 14px 28px), linear-gradient(160deg, var(--ch-green-fill-600), var(--ch-green-800));
-}
-html[data-fw-theme='dark'] .ch-rsu-crs__ic {
-  background: linear-gradient(160deg, var(--ch-green-fill-600), var(--ch-green-800));
 }
 html[data-fw-theme='dark'] .ch-rsu-course__ic,
 html[data-fw-theme='dark'] .ch-rsu-qual,
@@ -1933,9 +1915,6 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
 
 /* ---- The course ---- */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-rsu-course__band {
-    box-shadow: inset 0 -3px 0 var(--ch-champagne-500);
-  }
   .ch-rsu-course__band b {
     font-size: calc(28 * var(--ch-type-k));
     font-variation-settings: 'wdth' 96;
@@ -2021,73 +2000,29 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
     column-gap: 12px;
     padding: 0 20px 20px;
   }
-  /* Each nine is a field-green board: the hole numbers debossed into it, the par keys and the yardage on ivory plates. */
-  .ch-rsu-nine {
-    padding: 12px 8px 6px;
-    border-radius: var(--ch-radius-lg);
-    /* The board is field green in either theme (the ramp's green flips at night), so its inks are written out. */
-    background: linear-gradient(180deg, #0f4a2f, #082b1c);
-    box-shadow:
-      0 0 0 1px #082b1c,
-      var(--ch-elevation-card);
-  }
+  /* Each nine is a column of rows on the card's own paper (#2926): hairlines between rows, plain hole numbers, the
+     shared par well and the yardage field, all following the theme. An edited hole carries the selected ring. */
   .ch-rsu-nine__h {
-    padding: 0 4px 8px;
-  }
-  .ch-rsu-nine__h b {
-    font-size: calc(16 * var(--ch-type-k));
-    color: #dccda6;
-  }
-  .ch-rsu-nine__h span {
-    color: rgb(222 214 190 / 0.78);
+    padding: 0 0 8px;
   }
   .ch-rsu .ch-rsu-nine .ch-rsu-hole {
     grid-template-columns: 26px auto minmax(0, 1fr);
     gap: 8px;
     min-height: 44px;
-    padding: 0 2px;
-    border-bottom: var(--ch-hairline-w) solid var(--ch-board-rule);
-    transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
   }
   .ch-rsu .ch-rsu-nine .ch-rsu-hole:last-child {
     border-bottom: 0;
   }
   .ch-rsu .ch-rsu-nine .ch-rsu-hole__n {
-    width: 26px;
-    height: 26px;
-    background: rgb(0 0 0 / 0.24);
-    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4);
-    color: rgb(240 233 214 / 0.86);
+    background: none;
+    color: var(--ch-text-secondary);
   }
   .ch-rsu .ch-rsu-nine .ch-rsu-hole.is-edited .ch-rsu-hole__n {
-    background: #dccda6;
-    box-shadow: none;
-    color: #1c1b18;
+    background: none;
+    box-shadow: var(--ch-ring-accent-inset);
+    color: var(--ch-text-primary);
   }
-  .ch-rsu .ch-rsu-nine .ch-rsu-yds {
-    gap: 0;
-  }
-  .ch-rsu .ch-rsu-nine .ch-rsu-yds input {
-    width: 54px;
-    height: 30px;
-    padding: 0 8px;
-    border-radius: var(--ch-radius-sm);
-    background: #f4f1e8;
-    box-shadow: inset 0 -1px 0 rgb(28 25 18 / 0.12);
-    color: #1c1b18;
-    font: 600 14px/30px var(--ch-font-sans);
-    font-variant-numeric: tabular-nums;
-    transition: box-shadow var(--ch-dur-quick) var(--ch-ease-out);
-  }
-  .ch-rsu .ch-rsu-nine .ch-rsu-yds input:focus-visible {
-    box-shadow:
-      0 0 0 2px var(--ch-border-focus-on-dark),
-      0 0 0 5px color-mix(in srgb, var(--ch-border-focus-on-dark) 20%, transparent);
-  }
-  .ch-rsu .ch-rsu-nine .ch-rsu-yds input[aria-invalid='true'] {
-    box-shadow: 0 0 0 2px var(--ch-stage-red);
-  }
-  /* The unit is said once, in the board's head. */
+  /* The unit is said once, in the nine's head. */
   .ch-rsu .ch-rsu-nine .ch-rsu-yds em {
     display: none;
   }
@@ -2118,16 +2053,6 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
 }
 
 /* ---- The picker ---- */
-.ch-rsu-crs__ic {
-  background: linear-gradient(180deg, var(--ch-ivory-0), var(--ch-ivory-100));
-  box-shadow:
-    inset 0 0 0 1px rgb(176 149 96 / 0.5),
-    var(--ch-elevation-flat);
-  color: var(--ch-green-700);
-  transition:
-    background-color var(--ch-dur-quick) var(--ch-ease-out),
-    color var(--ch-dur-quick) var(--ch-ease-out);
-}
 .ch-rsu-tee__bar i {
   background: linear-gradient(90deg, var(--ch-green-400), var(--ch-green-700));
 }

@@ -5,7 +5,7 @@ import { EmptyState } from '../../../ui/States';
 import { formatWith } from '../../../lib/dates';
 
 import { useRefresh } from '../../../lib/use-refresh';
-import { Check, TriangleAlert, Eye, MessageSquare, Ellipsis, Users } from 'lucide-react';
+import { Check, Eye, MessageSquare, Ellipsis, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -21,7 +21,7 @@ import { PhoneTop } from '../../../shell/phone-chrome';
 import { Icon } from '../../../ui/Icon';
 import { Menu } from '../../../ui/Menu';
 import { Modal } from '../../../ui/Modal';
-import { FAILURE_COPY } from '../../../ui/Notices';
+import { FAILURE_COPY, InlineNotice } from '../../../ui/Notices';
 import { PhoneIconAction } from '../../../ui/PhoneBar';
 import { Segmented } from '../../../ui/Segmented';
 import { Swap } from '../../../ui/Swap';
@@ -118,17 +118,8 @@ export interface FileHostProps {
 /** The failed file: one card, no lens control, Try again (06 §13). */
 export function FileFailed({ who, onRetry }: { who: string; onRetry: () => void }) {
   return (
-    <section className="card" role="alert">
-      <div className="empty">
-        <span className="empty__ic warn">
-          <Icon icon={TriangleAlert} size={22} />
-        </span>
-        <b>Couldn’t load {who}</b>
-        <p>{FAILURE_COPY.page}</p>
-        <Button data-ctl="CTL-P013-149" data={{ 'data-ch-hf-retry': '' }} variant="secondary" size="lg" onClick={onRetry}>
-          Try again
-        </Button>
-      </div>
+    <section className="card">
+      <InlineNotice title={`${who.charAt(0).toUpperCase()}${who.slice(1)} didn’t load`} body={FAILURE_COPY.page} onRetry={onRetry} />
     </section>
   );
 }
@@ -427,7 +418,7 @@ export function PartFailed({ title }: { title: string }) {
         <h4>{title}</h4>
       </div>
       <p className="card__n ch-hf-partfail" data-ch-code="CH-13761">
-        Couldn’t load this part
+        This part didn’t load
         <button data-ctl="CTL-P013-156" type="button" disabled={refreshing} onClick={refresh}>
           Try again
         </button>

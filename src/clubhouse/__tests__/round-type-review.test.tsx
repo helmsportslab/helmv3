@@ -258,7 +258,7 @@ describe('setup: a qualifier the server says has no round (qualifierBlockedReaso
     [{ error: 'You have more than one saved round for this qualifier. Do not start another one; use Continue Round so your existing scorecards stay intact.' }, 3, 'You have more than one saved round in this qualifier. Continue one from Rounds.'],
     [{ error: 'You are not entered in this qualifier' }, 3, 'You’re no longer entered in this qualifier. Ask your coach.'],
     [{ error: 'Qualifier not found' }, 3, 'This qualifier isn’t there any more. Ask your coach.'],
-    [{ error: 'We could not verify your qualifier round history. Please try again.' }, 3, 'We couldn’t check this qualifier. Try again in a moment.'],
+    [{ error: 'We could not verify your qualifier round history. Please try again.' }, 3, 'We couldn’t check this qualifier. Try again.'],
   ])('%j', (next, rounds, words) => {
     expect(qualifierBlockedReason(next, rounds)).toBe(words);
   });

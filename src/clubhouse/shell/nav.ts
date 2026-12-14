@@ -20,6 +20,22 @@ import {
 export type ChNavSection = 'Team' | 'My game' | 'School';
 export const CH_NAV_SECTIONS: readonly (ChNavSection | undefined)[] = [undefined, 'Team', 'My game', 'School'];
 
+/**
+ * One glyph per section (#2905, UI Constitution Art. VI "One icon family"): the nav item and every page, sheet,
+ * palette command and card about that section draw the same glyph, and no glyph stands for two sections. Tournaments
+ * are the trophy (what a team wins at an event); Qualifiers the medal (a ranking among teammates); a practice plan
+ * the target. Screens import from here rather than naming the lucide glyph per file.
+ */
+export const CH_SECTION_ICON = {
+  hub: ClipboardList,
+  roster: Users,
+  stats: ChartColumn,
+  rounds: Flag,
+  qualifiers: Medal,
+  tournaments: Trophy,
+  practice: Target,
+} as const satisfies Record<string, LucideIcon>;
+
 export interface ChNavItem {
   id: string;
   label: string;
@@ -43,11 +59,11 @@ export const CH_NAV_COACH: readonly ChNavItem[] = [
   { id: 'calendar', label: 'Calendar', href: '/golf/dashboard/calendar', icon: CalendarDays },
   { id: 'messages', label: 'Messages', href: '/golf/dashboard/messages', icon: MessageSquare, badge: 'messages' },
   // Team Hub sits under Team, with the roster (owner, 2026-10-16).
-  { id: 'hub', label: 'Team Hub', href: '/golf/dashboard/team-hub', icon: ClipboardList, badge: 'hub', section: 'Team' },
-  { id: 'roster', label: 'Roster', href: '/golf/dashboard/roster', icon: Users, section: 'Team', badge: 'joinRequests' },
-  { id: 'stats', label: 'Stats', href: '/golf/dashboard/stats', icon: ChartColumn, section: 'Team' },
-  { id: 'rounds', label: 'Rounds', href: '/golf/dashboard/rounds', icon: Flag, section: 'Team' },
-  { id: 'qualifiers', label: 'Qualifiers', href: '/golf/dashboard/qualifiers', icon: Trophy, section: 'Team' },
+  { id: 'hub', label: 'Team Hub', href: '/golf/dashboard/team-hub', icon: CH_SECTION_ICON.hub, badge: 'hub', section: 'Team' },
+  { id: 'roster', label: 'Roster', href: '/golf/dashboard/roster', icon: CH_SECTION_ICON.roster, section: 'Team', badge: 'joinRequests' },
+  { id: 'stats', label: 'Stats', href: '/golf/dashboard/stats', icon: CH_SECTION_ICON.stats, section: 'Team' },
+  { id: 'rounds', label: 'Rounds', href: '/golf/dashboard/rounds', icon: CH_SECTION_ICON.rounds, section: 'Team' },
+  { id: 'qualifiers', label: 'Qualifiers', href: '/golf/dashboard/qualifiers', icon: CH_SECTION_ICON.qualifiers, section: 'Team' },
   { id: 'recruiting', label: 'Recruiting', href: '/golf/dashboard/recruiting', icon: GraduationCap, section: 'Team' },
 ];
 
@@ -65,21 +81,21 @@ export const CH_NAV_PLAYER: readonly ChNavItem[] = [
   { id: 'calendar', label: 'Calendar', href: '/golf/dashboard/calendar', icon: CalendarDays },
   { id: 'messages', label: 'Messages', href: '/golf/dashboard/messages', icon: MessageSquare, badge: 'messages' },
   // Team Hub sits under Team, with the roster (owner, 2026-10-16).
-  { id: 'hub', label: 'Team Hub', href: '/golf/dashboard/team-hub', icon: ClipboardList, badge: 'hub', section: 'Team' },
-  { id: 'roster', label: 'Roster', href: '/golf/dashboard/roster', icon: Users, section: 'Team' },
-  { id: 'qualifiers', label: 'Qualifiers', href: '/golf/dashboard/qualifiers', icon: Trophy, section: 'Team' },
-  { id: 'rounds', label: 'Rounds', href: '/golf/dashboard/rounds', icon: Flag, section: 'My game' },
-  { id: 'stats', label: 'My stats', href: '/golf/dashboard/stats', icon: ChartColumn, section: 'My game' },
+  { id: 'hub', label: 'Team Hub', href: '/golf/dashboard/team-hub', icon: CH_SECTION_ICON.hub, badge: 'hub', section: 'Team' },
+  { id: 'roster', label: 'Roster', href: '/golf/dashboard/roster', icon: CH_SECTION_ICON.roster, section: 'Team' },
+  { id: 'qualifiers', label: 'Qualifiers', href: '/golf/dashboard/qualifiers', icon: CH_SECTION_ICON.qualifiers, section: 'Team' },
+  { id: 'rounds', label: 'Rounds', href: '/golf/dashboard/rounds', icon: CH_SECTION_ICON.rounds, section: 'My game' },
+  { id: 'stats', label: 'My stats', href: '/golf/dashboard/stats', icon: CH_SECTION_ICON.stats, section: 'My game' },
   { id: 'classes', label: 'Classes', href: '/golf/dashboard/classes', icon: GraduationCap, section: 'School' },
 ];
 
 export type ChRole = 'coach' | 'player';
 
 /** Practice (N-00, practice-plan S-PRC.home): after Calendar for coaches and players, as the design's sidebar draws it; a section on the phone's strip. */
-export const CH_NAV_PRACTICE: ChNavItem = { id: 'practice', label: 'Practice', href: '/golf/dashboard/practice', icon: Target };
+export const CH_NAV_PRACTICE: ChNavItem = { id: 'practice', label: 'Practice', href: '/golf/dashboard/practice', icon: CH_SECTION_ICON.practice };
 
 /** Tournaments (P016, D-80): the Team group after Qualifiers, for coaches and players; a More row on the phone. */
-export const CH_NAV_TOURNAMENTS: ChNavItem = { id: 'tournaments', label: 'Tournaments', href: '/golf/dashboard/tournaments', icon: Medal, section: 'Team' };
+export const CH_NAV_TOURNAMENTS: ChNavItem = { id: 'tournaments', label: 'Tournaments', href: '/golf/dashboard/tournaments', icon: CH_SECTION_ICON.tournaments, section: 'Team' };
 
 /**
  * Tournaments' routes (P016's nine). Both roles: a player on a coach's address (the form, the lineup) gets the page's own

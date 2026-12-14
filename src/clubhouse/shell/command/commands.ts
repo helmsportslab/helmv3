@@ -1,5 +1,5 @@
-import { ChartColumn, Flag, GraduationCap, Medal, Megaphone, Lightbulb, MessageSquarePlus, MessageSquareWarning, CalendarPlus, Sparkles, Trophy, type LucideIcon } from 'lucide-react';
-import { activeNavItem, CH_SETTINGS_ITEM, navFor, rebuiltHref, type ChNavItem, type ChRole } from '../nav';
+import { ChartColumn, Flag, GraduationCap, Megaphone, Lightbulb, MessageSquarePlus, MessageSquareWarning, CalendarPlus, Sparkles, type LucideIcon } from 'lucide-react';
+import { activeNavItem, CH_SECTION_ICON, CH_SETTINGS_ITEM, navFor, rebuiltHref, type ChNavItem, type ChRole } from '../nav';
 import { letterFor } from './shortcuts';
 import { openReportProblem } from '../report-open';
 import { openSendSuggestion } from '../suggestion-open';
@@ -77,7 +77,7 @@ const ACTIONS: readonly ActionSpec[] = [
   { id: 'new-event', label: 'New event', icon: CalendarPlus, roles: ['coach'], href: '/golf/dashboard/calendar?new=1', where: 'Calendar', keywords: ['schedule', 'practice', 'meeting', 'add'] },
   { id: 'new-message', label: 'New message', icon: MessageSquarePlus, roles: ['coach', 'player'], href: `${MESSAGES}?compose=1`, where: 'Messages', keywords: ['write', 'chat', 'send', 'dm'] },
   { id: 'post-announcement', label: 'Post announcement', icon: Megaphone, roles: ['coach'], href: '/golf/dashboard/team-hub?tab=ann&compose=1', where: 'Team hub', keywords: ['announce', 'tell', 'team', 'new announcement'] },
-  { id: 'new-qualifier', label: 'New qualifier', icon: Trophy, roles: ['coach'], href: '/golf/dashboard/qualifiers/new', where: 'Qualifiers', keywords: ['qualifying', 'tournament', 'create'] },
+  { id: 'new-qualifier', label: 'New qualifier', icon: CH_SECTION_ICON.qualifiers, roles: ['coach'], href: '/golf/dashboard/qualifiers/new', where: 'Qualifiers', keywords: ['qualifying', 'tournament', 'create'] },
   { id: 'whats-new', label: 'What’s new', icon: Sparkles, roles: ['coach'], href: '/golf/dashboard/whats-new', where: 'CoachHelm', keywords: ['activity', 'updates', 'insights', 'patterns', 'focus areas', 'week', 'recent'] },
   { id: 'add-class', label: 'Add class', icon: GraduationCap, roles: ['player'], href: '/golf/dashboard/classes?new=1', where: 'Classes', keywords: ['course', 'schedule', 'timetable', 'school'] },
 ];
@@ -165,7 +165,7 @@ export function eventCommands(role: ChRole, events: readonly ChPaletteEvent[]): 
     const tournament = e.kind === 'tournament';
     const href = rebuiltHref(`/golf/dashboard/${tournament ? 'tournaments' : 'qualifiers'}/${encodeURIComponent(e.id)}`, role);
     return href
-      ? [{ id: `event:${e.kind}:${e.id}`, group: 'events', label: e.name, href, icon: tournament ? Medal : Trophy, detail: eventDetail(e), keywords: tournament ? ['tournament', 'event'] : ['qualifier', 'qualifying'] }]
+      ? [{ id: `event:${e.kind}:${e.id}`, group: 'events', label: e.name, href, icon: tournament ? CH_SECTION_ICON.tournaments : CH_SECTION_ICON.qualifiers, detail: eventDetail(e), keywords: tournament ? ['tournament', 'event'] : ['qualifier', 'qualifying'] }]
       : [];
   });
 }

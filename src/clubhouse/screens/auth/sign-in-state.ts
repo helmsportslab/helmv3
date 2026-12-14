@@ -22,7 +22,8 @@ export interface SignInFailure {
   /** A second line the server added, kept as it was said ("2 attempts remaining"). */
   detail?: string;
   tone: FailureTone;
-  haptic: 'warning' | 'error';
+  /** The refusal's haptic; null for the form's own refusal (empty fields), which is silent (Article XX). */
+  haptic: 'warning' | 'error' | null;
   field: InvalidField;
   code: string;
 }

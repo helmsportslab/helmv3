@@ -3,7 +3,6 @@
 import { Bell } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { requestPushPermission, setPushSoftAskState, shouldShowPushSoftAsk } from '@/lib/utils/push-registration';
-import { haptic } from '../lib/haptics';
 import { chTrail } from '../lib/track';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
@@ -82,10 +81,9 @@ export function PushAsk({ pathname, role, screenKey = '' }: { pathname: string; 
     try {
       const answer = await requestPushPermission();
       setOpen(false);
-      if (answer === 'granted') {
-        haptic('success');
-        toast({ title: 'Notifications are on' });
-      }
+      // Silent: the answer is the system prompt's, not a write the person made, and iOS's own alert already gave the
+      // feedback (Article XX: an outcome only for the person's write).
+      if (answer === 'granted') toast({ title: 'Notifications are on' });
     } finally {
       askingRef.current = false;
       setAsking(false);

@@ -78,7 +78,7 @@ export function ExportButton({
         tone: 'error',
         title: failed,
         body: read
-          ? 'The scores didn’t load, so nothing was exported. Try again in a moment.'
+          ? 'The scores didn’t load, so nothing was exported. Try again.'
           : 'Your browser didn’t take the file. Try again, or export from a computer.',
         code,
         replace: 'ch-export',

@@ -733,7 +733,7 @@
 .ch-inb-sk__ctx,
 .ch-inb-sk__seg {
   display: block;
-  background: color-mix(in srgb, var(--ch-text-primary) 9%, transparent);
+  background: var(--ch-skel-base); /* the one paper skeleton fill, issue 2914 */
   animation: ch-busy-wait 0s var(--ch-dur-busy-delay) backwards;
 }
 .ch-inb-sk {

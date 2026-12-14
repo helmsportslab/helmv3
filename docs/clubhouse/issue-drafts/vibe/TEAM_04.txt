@@ -1,0 +1,80 @@
+TITLE: Clubhouse · Roster "Team view" (coach, player, desk): a grid of identical player cards, each a big monogram, a glowing status dot and a sparkline
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, surface:roster, needs-partner-decision
+
+## Screen
+Roster on desktop, Team view (the grid icon in the toolbar). It is the canonical AI "team directory": an auto-fill grid of same-size cards, each centred on a 76px initials coin, with a name, a meta line, a tiny form sparkline, a figure strip, and (coach, under All) a green status dot with a halo. It is the player's default desk view, so every player opening Roster on a laptop sees it first. Eleven identical cards say less than eleven rows and take four times the space.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/roster` (desk)
+- Fixture: `/clubhouse-preview/roster` then the grid icon (coach; list is the coach default); `/clubhouse-preview/roster-player` (player; Team view is the default)
+
+## Role, viewport, theme
+- Role: coach (opt-in view) and player (default view)
+- Viewport: desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/roster-player`, desk 1440 × 900, light: outline the grid of cards (each a coin, name, class line, "Handicap" figure)
+- `/clubhouse-preview/roster`, desk 1440 × 900, light, Layout = grid, Status = All: outline one card's "• Active" dot and its halo, and the form sparkline
+- `/clubhouse-preview/roster`, desk 1440 × 900, dark, Layout = grid: outline the full grid
+- `/clubhouse-preview/roster-player`, desk 1440 × 900, light: outline the two-icon layout toggle (not the shared Segmented)
+What the screen looks like, in words, so the picture can be matched: under the search field, rows of white cards about 210px wide. Each card: a large round monogram (e.g. "TM") in a soft tint, the player's name in bold, a grey "Junior · Raleigh, NC" line, a thin line chart, then "Scoring 72.4 · 3rd of 11" with a strip of tick marks and a strokes-gained bar; on the player's roster only the coin, name, class and "Handicap 4.2".
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/roster-player` at 1440 × 900 (Team view opens by default).
+2. Open `/clubhouse-preview/roster`, choose the grid icon, set Status to All.
+
+## Actual
+- `.ch-rs-faces { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px }` of `.ch-rs-face` cards (`--ch-sheet-bg`, `--ch-elevation-reading`, centred text).
+- Each card: `<Avatar size={76}>` (off the coin scale 24/28/36/40/64), name, meta, `<FormLine width={150} height={30}>`, `FaceFigures` (scoring average, place, a dot-strip of every teammate's average, a strokes-gained bar), and a note.
+- Under All: `.ch-rs-face__dot.is-active { background: var(--ch-green-fill-500); box-shadow: 0 0 0 3px rgb(31 107 69 / 0.15) }` beside the word "Active" / "Inactive".
+- Player view: the default is `useState<View>('faces')`; its layout toggle is a private two-button group `.ch-rs-vt`, while the coach's is `Segmented`.
+
+## Decision (design lead, Dec 12)
+- Decision: Retire Team view. Desk Roster has one layout, the list, for both roles, with no layout toggle; the player's desk default becomes the list. One person's face, larger, lives only in the peek and the profile, at the 64 px step chosen in TEAM_09.
+- Why: Contacts is a list on every Apple device, iPhone, iPad and Mac: a name, a small coin, and the detail one tap away, never a grid of cards. Eleven rows read in one glance, while eleven 210 px cards take two screen rows on desk to say the same thing.
+- Rejected: Keeping Team view as a coach opt in with the halo and the sparkline removed. It would keep two layouts and a toggle (one of them the private `.ch-rs-vt` group outside Segmented) for one list of the same people, and the cards would still be the stat card grid this issue is about.
+- Reversible: yes. Nick can overturn this in review; if he does, the faces branch comes back from git as an opt in only, toggled by Segmented, with the 64 px coin and no sparkline and no halo.
+
+## Expected
+- DESIGN_LANGUAGE §7: people are rows (52/64 pt, 32 pt coin, value, chevron). The list that already exists (`DataTable` for the coach, `.ch-rs-list--team` for the player) is the only desk view. taste-memory: "readable first".
+- Status is the word ("Active", "Inactive") or the Status filter, not a dot with a glow ring (§3; the halo is a literal colour, §10).
+- No sparkline decoration on a roster (§9), and no toggle family other than Segmented (§10), which the single layout settles by having no toggle.
+
+## Measurements
+- Card min width 210px; at 1440 with the desk frame, about 5 cards per row (derived from the grid rule and the canvas width, not measured).
+- Coin 76px vs the list's 32/36px coin; 9 elements per card on the coach view (top row, coin, name, meta, form, two figures, strip, note).
+- Avatar 76 is drawn in three places: Roster.tsx:951, TeamRoster.tsx:241, RosterPeek.tsx:135.
+
+## Code location
+- `src/clubhouse/screens/roster/Roster.tsx:907-982` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/roster/Roster.tsx#L907-L982 — coach face cards
+- `src/clubhouse/screens/roster/Roster.tsx:635-644` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/roster/Roster.tsx#L635-L644 — coach layout toggle
+- `src/clubhouse/screens/roster/TeamRoster.tsx:49` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/roster/TeamRoster.tsx#L49-L49 — player default `'faces'`
+- `src/clubhouse/screens/roster/TeamRoster.tsx:132-150` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/roster/TeamRoster.tsx#L132-L150 — player's private `.ch-rs-vt` toggle
+- `src/clubhouse/screens/roster/TeamRoster.tsx:234-253` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/roster/TeamRoster.tsx#L234-L253 — player face cards
+- `src/clubhouse/styles/roster.css:229-248` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/roster.css#L229-L248 — the grid and card
+- `src/clubhouse/styles/roster.css:285-297` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/roster.css#L285-L297 — status dot and halo
+- Test that should catch it: `src/clubhouse/screens/roster/__tests__/roster-picks.test.tsx` (update: no faces view); `src/clubhouse/ui/__tests__/segmented-weight-css.test.ts` should flag `.ch-rs-vt`.
+
+## Proposed fix
+1. Delete the `faces` branch in `screens/roster/Roster.tsx:907-982` and `screens/roster/TeamRoster.tsx:234-253`, both layout toggles (`Roster.tsx:635-644`, `TeamRoster.tsx:132-150`), the session key `view`, and the CSS `.ch-rs-faces`, `.ch-rs-face*` and `.ch-rs-vt` (`styles/roster.css:229-248`, `:285-297`).
+2. `TeamRoster.tsx:49`: the player renders the list (`.ch-rs-list--team`) with the md coin.
+3. `RosterPeek.tsx:135` uses the xl step (64) in place of 76.
+4. Update `src/clubhouse/screens/roster/__tests__/roster-picks.test.tsx` (no faces view) and let `src/clubhouse/ui/__tests__/segmented-weight-css.test.ts` confirm `.ch-rs-vt` is gone.
+
+## Acceptance criteria and how to verify
+- [ ] Desk Roster has one layout (the list) for both roles and no layout toggle.
+- [ ] No status dot with a halo; status is the word or the filter.
+- [ ] No `Avatar size={76}` left under screens/roster.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/screens/roster`, `/clubhouse-preview/roster` and `/clubhouse-preview/roster-player` at 1440, light and dark, `?state=long` and `?state=empty`.
+
+## Severity
+p2 — the player's default desk Roster, and the most template-looking surface in the slice.
+
+## Related
+Issue 09 (coin sizes). CLUBHOUSE_AUDIT_2026-12-10 finding 4 (Handicap column, fixed). Retiring the view is decided above; Nick reviews.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

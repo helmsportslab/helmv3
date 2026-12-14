@@ -1,0 +1,72 @@
+TITLE: Clubhouse · Design rules: one card anatomy, one card title size and "everything else is ivory paper" flatten every screen to the same weight
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:docs, needs-partner-decision
+
+## The rule today
+Four rules together fix one shape for every group of content:
+
+1. Law 5, `design/refresh/DESIGN_LANGUAGE.md:29`: "**One feature card per view.** Deep green, flat, used once [...] Everything else is ivory paper."
+2. The card anatomy, `DESIGN_LANGUAGE.md:214-225`: "header: title 17/600 primary, meta secondary, 16px pad", hairline, body rows, note.
+3. The Stats pattern, `DESIGN_LANGUAGE.md:293`: "Each area gets one summary card: title, the lead figure, one visual, a one-line note and a chevron."
+4. Numbers, `DESIGN_LANGUAGE.md:252`: "One number per card is the headline; it should not shout." And law 6, `DESIGN_LANGUAGE.md:34`: "Same gaps on every screen so the rhythm is predictable."
+
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/design/refresh/DESIGN_LANGUAGE.md#L29-L36
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/design/refresh/DESIGN_LANGUAGE.md#L214-L225
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/design/refresh/DESIGN_LANGUAGE.md#L293-L293
+
+Enforced in code: `src/clubhouse/ui/Surface.tsx:10-17` ("the ONE card depth", `feature` "at most one per view", "A screen never writes its own card"); the four elevations only (`DESIGN_LANGUAGE.md:208`, held by `src/clubhouse/__tests__/elevation-roles.test.ts`); "No card inside a card" (`:208`).
+
+## What it produces on screen
+Every group is the same ivory rectangle with the same 17/600 head, the same hairline and the same note, so a screen has two weights: the green feature card and "everything else". Within "everything else" nothing can be larger, quieter, more open or more important than its neighbour except by the number inside it. Home (`/clubhouse-preview/home-player`) stacks "This week", "Your latest round", "Scoring", "Your game" as identical ivory cards; Stats stacks one summary card per area, each title, figure, visual, note, chevron. With law 1 (text must be in a card) there is no way to make a section feel like a chapter heading and its items feel like items.
+
+Related vibe-coded findings: "All tabs: card titles use five sizes from 14 to 22px instead of the one headline role" (`/home/claude/vibe/vibe/DS_02`): those five sizes are authors trying to express a hierarchy the rule does not allow; the fix there should be two named tiers, not forcing one size. Also "Home: 14 big figures and up to 8 stacked cards" (`vibe/HOME_01`) and "Stats glance duplicates part figures" (`vibe/HOME_03`).
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take:
+- `/clubhouse-preview/stats`, phone 402×874 WebKit, light, full page: outline each summary card; note they share one anatomy.
+- `/clubhouse-preview/home-player`, phone 402×874 WebKit, light, full page.
+- `/clubhouse-preview/stats`, desk 1440×900 Chromium, light.
+- Apple reference: Health > Summary (a bold "Highlights" header, then highlight tiles of different heights, each with a coloured category title, a large rounded figure and a chart), Fitness > Summary (one large Activity tile with rings, then a two-column grid of smaller tiles: Steps, Distance, Sessions), Weather (a full-width hourly module, then half-width UV and Sunset modules), side by side.
+
+## Why it limits the design (the Apple comparison)
+Apple's data apps make hierarchy with size of container and size of type, not only with one coloured card:
+- **Fitness Summary**: the Activity ring tile is full width and tall; Steps and Distance are half-width tiles; Trends is a list. Three sizes of container on one screen.
+- **Weather**: full-width modules (hourly, 10-day) and square half-width modules (UV index, feels like, wind) in one scroll, each with a different internal layout (a gauge, a compass, a number).
+- **Health Highlights**: tiles vary in height with the chart they carry; titles are footnote-size and coloured by category, the figure is the big thing.
+- **HIG Layout** ("Group related items... use visual weight to communicate importance") and the constitution's own `docs/design/UI_CONSTITUTION.md:310` ("Everything the same visual weight: the eye has nowhere to land").
+One card spec with one title size and "everything else ivory" is the opposite: consistent, but monotonous. Consistency should be in the parts (radius, ring, padding steps, title roles), not in forcing every group to the same size and shape.
+
+## Decision (design lead, Dec 12)
+- Decision: Adopt "a lead, then supporting groups, then detail" with two head roles, narrowed to two card widths. A screen has one lead (the feature card or an open hero figure); supporting cards are full width or half width and may differ in height; detail is grouped lists and "Show all".
+- Why: Apple's data apps vary the container with the job inside one family of parts. Fitness Summary sets a full-width Activity tile over half-width Steps and Distance tiles; Weather mixes full-width hourly and 10-day modules with square half-width UV and wind modules; Health Highlights vary in height with the chart they carry. All of them keep one radius, one fill and one padding scale. The constitution names the failure this rule causes: "Everything the same visual weight: the eye has nowhere to land" (`docs/design/UI_CONSTITUTION.md:310`).
+- Rejected: Free-form tile sizes (a Weather-style bento with thirds, quarters and tall tiles). Two widths cover every Clubhouse screen read so far, and more sizes would bring back the hand-rolled variety the DS_02 finding counts. Keeping one anatomy was also rejected, because it leaves size of container unusable for hierarchy. The draft's coloured category head (footnote in the category's colour, as Health does) is not adopted as a card head: RULES_05 (decided the same night) lets a category hue sit on a label, key, icon or line beside its name, but never on a card's frame, so a card head stays in secondary ink and the hue goes on the category label inside it.
+- Reversible: yes. Nick can overturn this in review; if he does, `Surface` keeps one layout, the half-width and figure-led variants are not built, and DS_02 is fixed by moving every card title onto the one headline role instead of the two head roles.
+
+## Proposed replacement wording (proposal)
+For `DESIGN_LANGUAGE.md`, replacing law 5 and the card anatomy note:
+
+> 5. **A screen has a lead, then supporting groups, then detail.** One lead per screen: the feature card, or an open hero figure on the page (law 1). Supporting cards are full width or half width (two up on phone, a grid on desk) and may differ in height by what they hold; no other widths. Detail is grouped lists and "Show all".
+>
+> Card anatomy is a set of parts, not one layout. Heads take one of two roles: the **section header** (the title role at 700, on the page, naming a group of cards or a list; law 1) and the **card head** (headline 17/600, or footnote 13/600 in secondary ink above a lead figure, as Health does). A card may lead with its figure instead of its title. Padding, radius, ring and elevation stay on the tokens; width (full or half), height and internal layout vary with the content. Every screen passes the squint test (UI_CONSTITUTION XIV.2): one place lands first.
+
+Keep: one feature card per view (the green), no card in a card, no coloured edges.
+
+## What changes in code if adopted
+- `src/clubhouse/ui/Surface.tsx`: add `size` (`full`, `half`) and a `lead="figure"` head layout; keep the one card elevation (`--ch-elevation-card`).
+- A tile grid primitive for two-up cards on phone, container-query based, collapsing to one column at the largest text size.
+- `src/clubhouse/ui/Header.tsx`: two named head roles (section, card) replacing per-page title sizes; the vibe/DS_02 finding is fixed by mapping its five sizes onto these two.
+- Screens to revisit: Home (both roles), Stats summary cards, Player stats, Hub.
+- Tests: none need relaxing for the parts; add a check that a page uses only the two head roles and only the two card widths.
+
+## Acceptance criteria
+- [ ] Nick reviews the decision: keep it, or overturn it and keep one card anatomy.
+- [ ] Surface gains the half-width and figure-led variants; one PR moves Home player phone to them with before and after shots.
+- [ ] Card heads on every tab use one of the two roles (no 14, 15, 20 or 22px one-offs), and no card uses a width other than full or half.
+- [ ] The squint test on Home and Stats lands on one element first (recorded by two reviewers).
+- [ ] Two-up cards reflow to one column at XXL Text Size; 44pt targets kept.
+
+## Severity
+p2: together with law 1 this rule decides the look of every screen; it is why tabs feel interchangeable.
+
+Read from main 2908308; decided by the design lead on 12 Dec 2026 against the Apple first-party bar; Nick reviews.

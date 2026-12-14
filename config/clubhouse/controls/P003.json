@@ -31,7 +31,6 @@
   {"id":"CTL-P003-028","page":"P003","file":"src/clubhouse/screens/roster/RosterPeek.tsx","element":"Button","label":"Open full profile","description":"\"Open full profile\" link: opens a page chosen at run time (profileHref)","role":"both","viewport":"all","actions":[],"verdict":{"status":"works","board":"Coach - Roster.html (coach, desktop)","control":"Open full profile"},"via":"button, href"},
   {"id":"CTL-P003-029","page":"P003","file":"src/clubhouse/screens/roster/RosterPeek.tsx","element":"Link","label":"View insights","description":"\"View insights\" link: opens a page chosen at run time (href)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, href"},
   {"id":"CTL-P003-030","page":"P003","file":"src/clubhouse/screens/roster/RosterPhoneCrh.tsx","element":"PhoneIconAction","label":"Invite players","description":"\"Invite players\" button: runs onInvite","role":"both","viewport":"phone","actions":[],"verdict":null,"via":"onClick"},
-  {"id":"CTL-P003-031","page":"P003","file":"src/clubhouse/screens/roster/RosterPhoneCrh.tsx","element":"Button","label":"Try again","description":"\"Try again\" button: runs onRetry","role":"both","viewport":"phone","actions":[],"verdict":null,"code":"CH-3201","via":"button, onClick"},
   {"id":"CTL-P003-032","page":"P003","file":"src/clubhouse/screens/roster/RosterPhoneCrh.tsx","element":"Button","label":"Invite players","description":"\"Invite players\" button: runs onInvite","role":"both","viewport":"phone","actions":[],"verdict":null,"code":"CH-3301","via":"button, onClick"},
   {"id":"CTL-P003-034","page":"P003","file":"src/clubhouse/screens/roster/RosterPhoneCrh.tsx","element":"PhoneIconAction","label":"Player actions","description":"\"Player actions\" button: runs setActing","role":"both","viewport":"phone","actions":[],"verdict":null,"via":"onClick"},
   {"id":"CTL-P003-035","page":"P003","file":"src/clubhouse/screens/roster/RosterPhoneCrh.tsx","element":"Button","label":"Keep editing","description":"\"Keep editing\" button: runs keepEditing","role":"both","viewport":"phone","actions":[],"verdict":null,"via":"button, onClick"},
@@ -51,7 +50,6 @@
   {"id":"CTL-P003-049","page":"P003","file":"src/clubhouse/screens/roster/RosterStatus.tsx","element":"Button","label":null,"labelTemplate":"{Saving…|{Mark inactive|Mark active}}","description":"\"{Saving…|{Mark inactive|Mark active}}\" button","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-3502","via":"button, onClick"},
   {"id":"CTL-P003-050","page":"P003","file":"src/clubhouse/screens/roster/TeamRoster.tsx","element":"button","label":null,"labelTemplate":"{label}","description":"Search, change the layout and sort the teammates (a player's read-only roster)","role":"player","viewport":"all","actions":["ACT-P003-PLAYER-VIEW"],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P003-051","page":"P003","file":"src/clubhouse/screens/roster/TeamRoster.tsx","element":"Button","label":"Show everyone","description":"\"Show everyone\" button: runs onClearSearch","role":"player","viewport":"all","actions":[],"verdict":null,"code":"CH-3302","via":"button, onClick"},
-  {"id":"CTL-P003-052","page":"P003","file":"src/clubhouse/screens/roster/TeamRosterPhoneCrh.tsx","element":"Button","label":"Try again","description":"\"Try again\" button: runs onRetry","role":"both","viewport":"phone","actions":[],"verdict":null,"code":"CH-3210","via":"button, onClick"},
   {"id":"CTL-P003-053","page":"P003","file":"src/clubhouse/ui/DataTable.tsx","element":"button","label":null,"labelTemplate":"{headerLabel}","description":"\"{headerLabel}\" button: runs onSort","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P003-054","page":"P003","file":"src/clubhouse/screens/roster/RosterPeek.tsx","element":"Button","label":"Still injured","description":"\"Still injured\" button","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P003-055","page":"P003","file":"src/clubhouse/screens/roster/RosterPeek.tsx","element":"Button","label":null,"labelTemplate":"{firstName}’s available","description":"\"{firstName}’s available\" button","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
@@ -67,6 +65,8 @@
  ],
  "tombstones": [
   {"id":"CTL-P003-008","file":"src/clubhouse/screens/roster/Roster.tsx","label":"Copy team code","removedAt":"2026-12-04"},
-  {"id":"CTL-P003-033","file":"src/clubhouse/screens/roster/RosterPhoneCrh.tsx","label":"Copy team code","removedAt":"2026-12-04"}
+  {"id":"CTL-P003-031","file":"src/clubhouse/screens/roster/RosterPhoneCrh.tsx","label":"Try again","removedAt":"2026-12-12"},
+  {"id":"CTL-P003-033","file":"src/clubhouse/screens/roster/RosterPhoneCrh.tsx","label":"Copy team code","removedAt":"2026-12-04"},
+  {"id":"CTL-P003-052","file":"src/clubhouse/screens/roster/TeamRosterPhoneCrh.tsx","label":"Try again","removedAt":"2026-12-12"}
  ]
 }

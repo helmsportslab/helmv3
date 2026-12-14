@@ -1,0 +1,78 @@
+TITLE: Clubhouse · Home, Stats, Messages, Rounds, Qualifiers stylesheets (coach + player, both): each redesign was appended over the last one, so 294 values are silently overwritten and banned looks sit in dead rules
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system, tooling
+
+## Screen
+Not one screen: the page stylesheets. Each design pass (the 8 Oct "Mobile clubhouse pass", the 15 Nov audit, the crh lane, the desk canopy, the 9 Dec "readable first") was written as a new block at the end of the file that restates the same selectors, instead of editing the rule. home.css says it plainly: the coach Home phone board is "ported from its m-clubhouse.css (rounds 1 to 3, in order, so its last word wins)" (home.css:2726-2728). The result is that what a user sees depends on which of three to six rules wins in that viewport and lane, so a fix to the first rule does nothing, a removed lane suddenly exposes an old look, and reviewers read banned values (hex gradients, champagne bars, mint fills) that are dead and miss the ones that are live. This is the mechanism behind findings 02 to 04: several of their "is it live?" answers took reading 3 to 7 rules.
+
+## Production route and preview fixture
+- Coach Home phone `/golf/dashboard` — `/clubhouse-preview/home` (402)
+- Stats team desk `/golf/dashboard/stats` — `/clubhouse-preview/stats` (1440)
+- Qualifiers list desk `/golf/dashboard/qualifiers` — `/clubhouse-preview/qualifiers` (1440)
+- Round review `/golf/dashboard/rounds/[id]` — `/clubhouse-preview/round` (both)
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: both
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/home`, phone, light, outline the scores block (`.ch-hm-score`): it should show no well, though two earlier rules give it one
+- Web Inspector on that element, Styles pane, outline the struck-through `background` and `box-shadow` lines from home.css:1492-1493 and 2854-2855 above the live `none` from 2930-2931
+- `/clubhouse-preview/qualifiers`, desk, light, Web Inspector on the hero, outline the six crossed-out `background`/`box-shadow` pairs
+What the screen looks like, in words, so the picture can be matched: the page itself looks normal; the evidence is the inspector's Styles pane, where one element carries a long stack of crossed-out backgrounds and shadows from the same file.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/home` at 402 × 874 in Safari, inspect `.ch-hm-score`.
+2. Count the crossed-out `background` and `box-shadow` declarations from home.css.
+3. Repeat on `.ch-qf-hero` at `/clubhouse-preview/qualifiers` (1440).
+
+## Actual
+- 294 declarations are overwritten by a later rule in the same file with the identical selector, the identical media/lane context and a different value (rules more than 12 lines apart, custom properties excluded; script over src/clubhouse/styles/*.css). Per file: home 86, stats 49, messages 25, rounds 19, rounds-setup 15, hub 13, recruiting 13, qualifiers 12, coachhelm-plan 11.
+- 14 selectors are restyled 4 or more times in one context: `.ch-hm-score` 8 values (home.css: well at 1491-1493, tinted sheet at 2853-2855, none at 2930-2931), `.ch-hm-next` 7, `.ch-hm-next__when` 6, `.ch-hm-none__ic` 6 (1120-1133, 2793-2805, 2978-2988), `.ch-st[data-canopy] .ch-sgt` 6, `.ch-st[data-canopy] .ch-tp__dial` 5, `.ch-qf--list[data-canopy] .ch-qf-hero` 4 values.
+- Across contexts, `.ch-qf-hero` has its fill and shadow set in 6 rules and its box in 2 more (qualifiers.css:114, 1634, 2439, 2844, 3577, 3951; 3999, 4017).
+- Dead rules that still carry banned values (they read as live to a reviewer and would come back if the winning rule is deleted):
+  - `.ch-rv-hero { background: linear-gradient(160deg, #0f4430, #082b1c); box-shadow: inset 0 -3px 0 var(--ch-champagne-500), … }` (rounds.css:4096-4103): a gradient hero with a coloured bottom bar, overridden on phone (3487-3493) and desk canopy (2849-2854; shell.css:2121).
+  - `.ch-rv-nine { background: #fff }` (rounds.css:1374) and `td.is-sel #e3eee6` (1437), overridden by 2933-2941 and 3017.
+  - `.ch-stm .ch-stm-panel__h h2` at stats.css:3721 and `.ch-stm.is-team …` at 4324 are scoped to the `.ch-stm` root of `StatsTeamPhone`, which `StatsTeam.tsx:66` no longer renders (it renders StatsTeamPhoneShs, which only borrows the `Players` and `Putting` panels, StatsTeamPhoneShs.tsx:41). The unscoped 22px head at stats.css:2169 still matches and loses to stats-redesign.css:2060.
+  - `.ch-hm-tl__r.is-now` mint gradient (home.css:1221-1222) set to none at 3015.
+  - `.ch-rs-row.is-sel { background: #edf4ef }` (roster.css:533-535): every Roster that selects rows is the coach crh lane (`Roster.tsx:510`), which overrides it at 2950.
+- File sizes: stats.css 7,491 lines, rounds.css 6,577, home.css 6,090, calendar.css 5,330, qualifiers.css 4,652; 108,134 lines of CSS in src/clubhouse/styles.
+
+## Expected
+- One rule per selector per viewport/lane; a redesign edits it. DESIGN_LANGUAGE "Every page follows this file" can only be checked if the live value is the one written.
+- Dead rules removed when the screen or lane that read them goes.
+
+## Measurements
+- 294 overwritten values, 14 selectors restyled 4+ times, 5 dead rules with banned values (above). Derived from code with a comment-stripping parser, not measured on screen; the count ignores specificity differences across contexts, so it is a floor.
+
+## Code location
+- `src/clubhouse/styles/home.css:2726-3086` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/home.css#L2726-L3086 — the "rounds 1 to 3" block over the earlier phone rules
+- `src/clubhouse/styles/home.css:1491-1493` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/home.css#L1491-L1493 ; `:2853-2855`, `:2930-2931`
+- `src/clubhouse/styles/rounds.css:4096-4103` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds.css#L4096-L4103 — dead gradient hero
+- `src/clubhouse/styles/stats.css:2170` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/stats.css#L2170 ; `:3722`, `:4325` — rules for a screen no longer rendered
+- `src/clubhouse/styles/qualifiers.css:3577-3579` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/qualifiers.css#L3577-L3579
+- Test that should catch it: none today. Add a ratchet in `scripts/clubhouse/css-quality.mjs` ("redeclared": same selector, same at-rule context, same property, different value, in one file) recorded per file in css-ratchet.json so it can only fall; and a dead-selector check that fails when a `.ch-*` class in a sheet appears in no `.tsx` under src/clubhouse.
+
+## Proposed fix (proposal)
+1. Add the "redeclared" count to `npm run clubhouse:css` and record today's 294 so it can only fall.
+2. Fold the three Home phone rounds into one rule per selector (start with `.ch-hm-score`, `.ch-hm-next`, `.ch-hm-none__ic`), keeping the live value.
+3. Delete the dead rules listed above, including the `.ch-stm`-scoped rules; keep the unscoped `.ch-stm-panel*` rules the Shs screen still reads, folded into stats-redesign.css.
+4. Fold `.ch-qf-hero` to one phone rule and one desk rule.
+5. Each later visual fix in this set (02 to 07) edits the winning rule and deletes the losers in the same change.
+
+## Acceptance criteria and how to verify
+- [ ] `npm run clubhouse:css` reports a redeclared count per file, and home.css's falls by at least the Home phone block.
+- [ ] No rule in src/clubhouse/styles targets a class that no component renders (dead-selector check green or allow-listed).
+- [ ] Fixtures unchanged after the fold (no visual diff): `npm run test:e2e` clubhouse UI check (e2e/clubhouse-ui-check/screens.ts) at 402 and 1440, light and dark.
+- Verify: `npm run clubhouse:css`, `npm run clubhouse:check`, then the e2e UI check at both sizes.
+
+## Severity
+p3 — not seen directly, but it is why fixes regress and why reviews keep finding looks that were "already removed".
+
+## Related
+Findings 02, 03, 04 and 07 in this set; ISSUE_SEASON / ISSUE_HOME_PERF may touch the same Home blocks.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

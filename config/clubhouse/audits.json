@@ -5,8 +5,8 @@
     "kind": "audit",
     "date": "2026-12-10",
     "scope": "Both roles, phone (WebKit 402) and desktop (Chromium 1440), staging: before/after reviewer scorecards, time-of-day contrast of text on the page paint (five hours, light and dark, Increase Contrast), law-1 architecture per screen, findings P0-P3 and the system-first polish plan for the owner's 9 Dec 2026 direction. Evidence in ~/helm-audit-runs/2026-12-10-golfhelm-ultra-polish/.",
-    "status": "in_progress",
-    "note": "Tier W/C/S only: no real iPhone, no Sentry; owner sign-off needed on the eyebrow ink change.",
+    "status": "done",
+    "note": "Checked 2026-12-12 against main b0a82e2. Fixes shipped in #2827, #2831, #2832, #2834. Still open: findings 10, 11, 14 (partly), 16 (partly), 25, 26, 27, 28 and DB2/DB3; each is tracked in docs/clubhouse/ORIENTATION.md. Never covered: real iPhone (tier D) and Sentry.",
     "allPages": true
   },
   {
@@ -26,8 +26,8 @@
     "kind": "plan",
     "date": "2026-10-18",
     "scope": "Phone and desktop: the signature layer (scorecard, waiting pages, desktop command layer, native-feeling controls, readable stats), front-door completion and the open audit backlog, built in lanes on one integration branch.",
-    "status": "in_progress",
-    "note": "owner delegated decisions on 2026-10-18; no deploy or production migration",
+    "status": "superseded",
+    "note": "Checked 2026-12-12 against main b0a82e2. Pre-go-live work, not re-checked item by item; the 2026-11-13 and 2026-12-10 audits cover the same screens. Was: owner delegated decisions on 2026-10-18; no deploy or production migration",
     "allPages": true,
     "pages": []
   },
@@ -37,8 +37,8 @@
     "kind": "audit",
     "date": "2026-10-08",
     "scope": "All 15 families, desktop and phone: 135 look/feel/feature ideas, 189 findings, 120 owner questions with the owner's answers and the resulting build backlog.",
-    "status": "in_progress",
-    "note": "answered 2026-10-08; build after the release",
+    "status": "superseded",
+    "note": "Checked 2026-12-12 against main b0a82e2. Pre-go-live work, not re-checked item by item; the 2026-11-13 and 2026-12-10 audits cover the same screens. Was: answered 2026-10-08; build after the release",
     "allPages": true,
     "pages": []
   },
@@ -60,7 +60,7 @@
     "date": "2026-09-30",
     "scope": "Finding register for the owner's complete swap audit: role by route table, scorecard, findings with evidence labels, schema compatibility, release package.",
     "status": "in_progress",
-    "note": "fix as I go; section 7 lists what is done",
+    "note": "Checked 2026-12-12 against main b0a82e2. Open today: F-01 owner picks, F-05 P0 gate (authenticated writes, fault injection, iPhone pass), F-07 held migrations, F-09 P013 wiring, F-10/F-19 tests, Calendar two-session test. The allowlist item is obsolete.",
     "allPages": true,
     "pages": []
   },
@@ -94,8 +94,8 @@
     "kind": "audit",
     "date": "2026-10-01",
     "scope": "The owner's high-fidelity app audit: findings F01 to F12, acceptance tests T01 to T32, and the phone audit at 390px.",
-    "status": "in_progress",
-    "note": "some items blocked on a real iPhone; owner decisions Q-139, Q-140",
+    "status": "superseded",
+    "note": "Checked 2026-12-12 against main b0a82e2. Pre-go-live work, not re-checked item by item; the 2026-11-13 and 2026-12-10 audits cover the same screens. Was: some items blocked on a real iPhone; owner decisions Q-139, Q-140",
     "allPages": true,
     "pages": []
   },
@@ -105,8 +105,8 @@
     "kind": "audit",
     "date": "2026-10-01",
     "scope": "The owner's component depth and native fidelity audit: one depth ladder by role (cards, controls, overlays, bubbles, switches), Messages as the worked example.",
-    "status": "in_progress",
-    "note": "owner decision Q-142",
+    "status": "superseded",
+    "note": "Checked 2026-12-12 against main b0a82e2. Pre-go-live work, not re-checked item by item; the 2026-11-13 and 2026-12-10 audits cover the same screens. Was: owner decision Q-142",
     "allPages": true,
     "pages": [
       "P007"
@@ -119,7 +119,7 @@
     "date": "2026-10-01",
     "scope": "The working standard for how Clubhouse moves, loads and saves, with where each rule stands and the iPhone layout brief.",
     "status": "in_progress",
-    "note": "measurements in PROGRESS.md, Page performance",
+    "note": "Checked 2026-12-12 against main b0a82e2. Open today: about 350 ms skeleton reveal, phone strip CLS 0.036 to 0.093 (F-43, F-54), player desktop Home sheet 128px.",
     "allPages": true,
     "pages": [
       "P009",
@@ -133,8 +133,8 @@
     "kind": "audit",
     "date": "2026-10-01",
     "scope": "The owner's targeted aesthetic audit: Messages list and thread, Home, shot tracking, Calendar, Qualifiers and CoachHelm, with before and after screenshots, measured and design-judgment verdicts, and the external tools' results.",
-    "status": "in_progress",
-    "note": "owner questions Q-147 to Q-152; a real iPhone is not tested",
+    "status": "superseded",
+    "note": "Checked 2026-12-12 against main b0a82e2. Pre-go-live work, not re-checked item by item; the 2026-11-13 and 2026-12-10 audits cover the same screens. Was: owner questions Q-147 to Q-152; a real iPhone is not tested",
     "allPages": false,
     "pages": [
       "P002",
@@ -167,8 +167,8 @@
     "kind": "plan",
     "date": "2026-10-02",
     "scope": "Candidate behavior, local authenticated WebKit evidence, recovery boundaries and owner production release conditions.",
-    "status": "in_progress",
-    "note": "candidate checks and physical phone acceptance; production remains unchanged",
+    "status": "superseded",
+    "note": "Checked 2026-12-12 against main b0a82e2. Its own header says Historical; Clubhouse went live for every team on 2026-11-15.",
     "allPages": true,
     "pages": []
   },
@@ -178,8 +178,8 @@
     "kind": "plan",
     "date": "2026-10-02",
     "scope": "Remaining custom overlays, narrow round setup, person-specific messaging and complete mobile/desktop task coverage.",
-    "status": "in_progress",
-    "note": "custom overlays, narrow controls, scoped feedback and measured phone Stats correction verified locally; physical Safari and intended-user validation remain open",
+    "status": "superseded",
+    "note": "Checked 2026-12-12 against main b0a82e2. Pre-go-live work, not re-checked item by item; the 2026-11-13 and 2026-12-10 audits cover the same screens. Was: custom overlays, narrow controls, scoped feedback and measured phone Stats correction verified locally; physical Safari and intended-user validation remain open",
     "allPages": true,
     "pages": []
   },
@@ -190,7 +190,7 @@
     "date": "2026-10-06",
     "scope": "All-page overlay/control inventory, current-source motion findings, stable appearance subscriptions and remaining Safari/iPhone profiling checks.",
     "status": "in_progress",
-    "note": "appearance defect reproduced/repaired; Settings reduced-motion delay measured; physical-device profiling open",
+    "note": "Checked 2026-12-12 against main b0a82e2. Open today: SM-05 physical Safari trace, SM-06 physical keyboard, VoiceOver and frame pacing. SM-02 to SM-04 repaired.",
     "allPages": true,
     "pages": []
   },
@@ -201,7 +201,7 @@
     "date": "2026-10-06",
     "scope": "All 15 page families: overlay and motion call sites, package/style owners, action/test mapping and current source/browser evidence.",
     "status": "in_progress",
-    "note": "305 state cases, 60 WebKit page renders and 24 onboarding renders; physical-device and authenticated release checks open",
+    "note": "Checked 2026-12-12 against main b0a82e2. Open today: physical iPhone keyboard, Safari frame pacing, VoiceOver and authenticated writes.",
     "allPages": true,
     "pages": []
   },
@@ -212,7 +212,7 @@
     "date": "2026-10-06",
     "scope": "Complete popup call-site inventory, native-layer menu repairs, narrow/short viewport stress and keyboard/accessibility evidence.",
     "status": "in_progress",
-    "note": "source and local browser repairs; physical device acceptance remains open",
+    "note": "Checked 2026-12-12 against main b0a82e2. Open today: physical Safari and iPhone keyboard, VoiceOver and OS pickers.",
     "allPages": true,
     "pages": []
   },
@@ -234,7 +234,7 @@
     "date": "2026-10-06",
     "scope": "All 15 families: semantic materials, critical visual hierarchy, complete source catalog, rendered state evidence, focused accessibility/motion repairs and unresolved release risks.",
     "status": "in_progress",
-    "note": "383 local Chromium/WebKit cases; partial visual rubric; physical iPhone, authenticated performance and full manual state acceptance remain open",
+    "note": "Checked 2026-12-12 against main b0a82e2. Open today: P1 design proposals (player metric cards, CoachHelm pulse, Recruiting pipeline) and P2 polish items; physical iPhone never run.",
     "allPages": true,
     "pages": []
   },
@@ -244,8 +244,8 @@
     "kind": "audit",
     "date": "2026-10-08",
     "scope": "Coach phone screens on the iPhone 17 Pro simulator against the Vercel preview: frame-timed transitions, gestures, scroll, and the production query and RLS cost behind them.",
-    "status": "in_progress",
-    "note": "Tab switches 715-1350 ms with full skeletons; golf_shots/golf_holes RLS re-checked per row (553 ms vs 4.7 ms raw). Fix plan inside.",
+    "status": "superseded",
+    "note": "Checked 2026-12-12 against main b0a82e2. Pre-go-live work, not re-checked item by item; the 2026-11-13 and 2026-12-10 audits cover the same screens. Was: Tab switches 715-1350 ms with full skeletons; golf_shots/golf_holes RLS re-checked per row (553 ms vs 4.7 ms raw). Fix plan inside.",
     "allPages": true
   },
   {
@@ -254,8 +254,8 @@
     "kind": "audit",
     "date": "2026-10-08",
     "scope": "Sourced research on iOS-native feel and desktop-to-phone transfer: a 27-item checklist (tab bar, revisits, pushes, edge swipe, large titles, pressed states, frames, offline launch), each with a simulator test, plus conflicts with Clubhouse rules for the owner.",
-    "status": "in_progress",
-    "note": "Checklist runs against the native app after the transition fixes; SF vs Instrument Sans and the page crossfade are owner calls.",
+    "status": "superseded",
+    "note": "Checked 2026-12-12 against main b0a82e2. Pre-go-live work, not re-checked item by item; the 2026-11-13 and 2026-12-10 audits cover the same screens. Was: Checklist runs against the native app after the transition fixes; SF vs Instrument Sans and the page crossfade are owner calls.",
     "allPages": true
   }
 ]

@@ -589,10 +589,10 @@ describe('Round entry: a round that posts, is slow, or fails (CH-11603, CH-11005
   it('110902 CH-11603 a posted round ticks once and opens its review after a beat, once, however often the screen redraws', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const view = runtime(fakeSession({ submitting: true, completedRoundId: 'r-77' }));
-    // W2: the success tick lands with the drawn check's ink, POSTED_INK_DELAY_MS after the ring.
-    expect(mocks.haptic.mock.calls.filter(([k]) => k === 'success')).toHaveLength(0);
+    // W2: the posted tick (`posted`; lib/haptics.ts plays success until signatures are approved) lands with the drawn check's ink, POSTED_INK_DELAY_MS after the ring.
+    expect(mocks.haptic.mock.calls.filter(([k]) => k === 'posted')).toHaveLength(0);
     act(() => void vi.advanceTimersByTime(POSTED_INK_DELAY_MS));
-    expect(mocks.haptic.mock.calls.filter(([k]) => k === 'success')).toHaveLength(1);
+    expect(mocks.haptic.mock.calls.filter(([k]) => k === 'posted')).toHaveLength(1);
     expect(document.querySelector('.ch-rt-subm__ok[data-draw] .ch-rt-subm__tick .ch-rt-subm__ink svg')).not.toBeNull();
     expect(mocks.router.replace).not.toHaveBeenCalled();
     expect(screen.getByRole('link', { name: /View round review/ }).getAttribute('href')).toBe('/golf/dashboard/rounds/r-77?just=submitted');
@@ -602,7 +602,7 @@ describe('Round entry: a round that posts, is slow, or fails (CH-11603, CH-11005
     act(() => void vi.advanceTimersByTime(POSTED_OPEN_MS + 10));
     expect(mocks.router.replace).toHaveBeenCalledTimes(1);
     expect(mocks.router.replace).toHaveBeenCalledWith('/golf/dashboard/rounds/r-77?just=submitted');
-    expect(mocks.haptic.mock.calls.filter(([k]) => k === 'success')).toHaveLength(1);
+    expect(mocks.haptic.mock.calls.filter(([k]) => k === 'posted')).toHaveLength(1);
     // MO-1: the sheet fades as the review opens (its dialog closes on the lifetime's fade).
     expect(screen.queryByRole('link', { name: /View round review/ })).toBeNull();
   });

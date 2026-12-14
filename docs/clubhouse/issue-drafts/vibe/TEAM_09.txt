@@ -1,0 +1,86 @@
+TITLE: Clubhouse · Messages, Roster, Team Hub, Onboarding (coach, player, both): the person and group coin is drawn at 15 sizes and the Messages group coin is repainted by 18 rules with four different fills, one a gradient
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system, surface:messages, needs-partner-decision
+
+## Screen
+The leading coin of every person row (initials on a tint) and the Messages group/announcement coin. In the screens of this slice the coin has no fixed scale: it is 18, 20, 22, 26, 28, 30, 32, 36, 40, 44, 55, 64, 72, 76 or 84px depending on who wrote the screen, and the Messages group coin changes size (36/38/40/44/64) and fill (pale green-100, solid green fill, a 160° green gradient, a grey inset) between the phone inbox, the desk rail, search hits and the old screen's rules that still load. Rows that should match across tabs do not, which is the "every screen built separately" tell.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/messages`, `/golf/dashboard/roster`, `/golf/dashboard/team-hub`, onboarding `/golf/signup`
+- Fixture: `/clubhouse-preview/messages?state=design&view=inbox` (group coin, phone and rail); `/clubhouse-preview/messages?state=design&view=details` (84px); `/clubhouse-preview/hub?tab=ann` (32px byline coin); `/clubhouse-preview/roster` (36/40 in the table, 76 in Team view); `/clubhouse-preview/onboard?step=done` (55px)
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/messages?state=design&view=inbox`, phone 402 × 874, light: outline a group conversation's coin (gradient) and an announcement's coin (flat) in the same list
+- `/clubhouse-preview/messages?state=design&view=inbox`, desk 1440 × 900, light: outline the rail's group coin and, after a search, the search hit's grey coin
+- `/clubhouse-preview/hub?tab=ann`, phone 402 × 874, light: outline the 32px byline coin; then `/clubhouse-preview/messages?state=design&view=inbox` the 40px row coin (side by side for comparison)
+- `/clubhouse-preview/messages?state=design&view=details`, phone 402 × 874, dark: outline the 84px coin
+What the screen looks like, in words, so the picture can be matched: round coins with two initials, plus green coins with a people or megaphone glyph for groups and announcements; on the phone inbox a group coin is a green-to-dark-green gradient while the announcement coin under it is flat green, and in search results the same group coin turns grey.
+
+## Steps to reproduce
+1. Open the inbox fixture at 402 and 1440; compare group, announcement and person coins.
+2. Search "team" in the desk rail; compare the hit's coin.
+3. Open Hub announcements and Roster; compare person coins in rows.
+
+## Actual
+Numeric `Avatar` sizes in this slice (the steps are xs 24, sm 28, md 36, lg 40, xl 64):
+- 18 polls.tsx:332 · 20 details/NewMessage.tsx:258 · 22 NewMessagePane.tsx:74, details/PhoneNewMessage.tsx:212, onboard/Steps.tsx:189 · 26 hub/sheets.tsx:114 · 30 announcements.tsx:354, 364, thread/TypingRows.tsx:31 · 32 hub/parts.tsx:178, 882, details-v2.tsx:338, polls.tsx:410, roster/RosterRequests.tsx:64 · 36 thread/Thread.tsx:154 · 44 onboard/CoachSteps.tsx:257 · 55 onboard/MemberCard.tsx:121 · 72 HelloCard.tsx:30 · 76 roster/Roster.tsx:951, TeamRoster.tsx:241, RosterPeek.tsx:135 · 84 details/PhoneDetails.tsx:69.
+`.ch-ms-grp` (group/announcement coin) rules:
+- messages.css:165 (36px, green-100 / green-700), :175 (38px), :179 (64px), :319 (44px, green-fill-700), :372 (selected: white 20%), :1252 (announcement), :1256 (urgent, literal `rgb(148 96 14 / 0.22)` inset), :1423 (search hit: inset grey), :1641 (phone 44px), :1647, :1683 (phone announcement 36px)
+- messages-inbox.css:186, :216 (40px), :418 (`linear-gradient(160deg, var(--ch-green-500), var(--ch-green-800))`), :422 (40px), :625, :692, :698
+
+## Decision (design lead, Dec 12)
+- Decision: Five coin steps and no others: xs 24, sm 28, md 32, lg 40, xl 64, with md moving from 36 to 32 (`ui/Avatar.tsx:19`). A list row uses md, a Messages inbox row uses lg, and the one profile or details head uses xl. Group and announcement coins are drawn by `Avatar` as a group kind, flat `--ch-green-fill-700` with the glyph at half the coin, at the same step as the person coins in that list; all 18 `.ch-ms-grp` blocks go, the gradient (`styles/messages-inbox.css:418`) included.
+- Why: In Messages a group conversation's coin is the same size and the same flat material as a person's in the same list, and Contacts uses one coin size per context. One step per context is what makes rows from different tabs read as one app.
+- Rejected: Keeping md at 36. It sits between the 32 pt that §7 asks for in a list row and the 40 the inbox uses, so two neighbouring steps 4 px apart read as a mistake. A separate 84 px details head (`screens/messages/details/PhoneDetails.tsx:69`) was also rejected: Contacts does use a large coin on its card, but an extra step for one screen is how 15 sizes came about.
+- Reversible: yes. Nick can overturn this in review; if he does, md returns to 36 in `AVATAR_SIZES` (one line) and the call sites mapped to md follow it; the five step rule and the flat group coin stay.
+
+## Expected
+- One coin per row type, the same in every tab (DESIGN_LANGUAGE §7: "Leading: 32pt avatar coin or 28pt icon tile"). Every `Avatar` takes a named step; `src/clubhouse/__tests__/avatar-sizes.test.ts` allows no numeric size in the slice's files.
+- Mapping of today's numeric sizes: 18, 20 and 22 become xs; 26 and 30 become sm; 32 and 36 become md; 44 becomes lg; 55, 72, 76 and 84 become xl.
+- Group and announcement coins are flat like every other coin (§10 bans decorative gradients), the same size as the person coins in the same list on phone, the desk rail and search hits, and have one owner: `Avatar`. The old screen's `.ch-ms-grp` rules in messages.css are deleted, since `data-ch-ms-v2` is always set (`screens/messages/MessagesScreen.tsx:36-41`).
+
+## Measurements
+- Distinct coin sizes in the slice: 15 (four steps used by name, sm 28, md 36, lg 40, xl 64, plus 11 other numeric sizes; derived from grep of `<Avatar … size=`).
+- `.ch-ms-grp` rule blocks: 18 across 2 files; sizes 36, 38, 40, 44, 64; fills 4 (green-100, green-fill-700, gradient, bg-inset).
+- Messages stylesheet lines with no `[data-ch-ms-v2]` scope although the scope is always set: about 4,170 of messages.css's 4,322 lines (grep -vc). Derived from code.
+
+## Code location
+- `src/clubhouse/ui/Avatar.tsx:18-21` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/ui/Avatar.tsx#L18-L21 — the step scale
+- `src/clubhouse/__tests__/avatar-sizes.test.ts:23-50` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/__tests__/avatar-sizes.test.ts#L23-L50 — the numeric allow-list
+- `src/clubhouse/styles/messages.css:165-182` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/messages.css#L165-L182 — base group coin
+- `src/clubhouse/styles/messages.css:319-324` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/messages.css#L319-L324 — 44px override
+- `src/clubhouse/styles/messages.css:1252-1260` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/messages.css#L1252-L1260 — announcement and urgent
+- `src/clubhouse/styles/messages.css:1423-1426` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/messages.css#L1423-L1426 — search-hit grey
+- `src/clubhouse/styles/messages.css:1641-1690` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/messages.css#L1641-L1690 — phone copies
+- `src/clubhouse/styles/messages-inbox.css:416-429` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/messages-inbox.css#L416-L429 — gradient coin
+- `src/clubhouse/screens/messages/MessagesScreen.tsx:36-41` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/messages/MessagesScreen.tsx#L36-L41 — the v2 scope is always on
+- Test that should catch it: `src/clubhouse/__tests__/avatar-sizes.test.ts` (drop the slice's files from `ALLOW_NUMERIC` as they move to steps); new `messages-group-coin.test.ts` counting `.ch-ms-grp` blocks (one owner)
+
+## Proposed fix
+1. `ui/Avatar.tsx:19`: `AVATAR_SIZES = { xs: 24, sm: 28, md: 32, lg: 40, xl: 64 }`; check that `AVATAR_TYPE` still reads well at md 32.
+2. Replace every numeric `size` on `Avatar` in the slice with its step, by the mapping above (call sites listed under Actual), and remove those files from `ALLOW_NUMERIC` in `avatar-sizes.test.ts:23-50`.
+3. Add a group kind to `Avatar` (flat `--ch-green-fill-700`, glyph at 50%, same steps) and use it for group and announcement coins in Messages.
+4. Delete all 18 `.ch-ms-grp` blocks in `styles/messages.css` and `styles/messages-inbox.css`, including the gradient, the urgent literal `rgb(148 96 14 / 0.22)` and the grey search hit inset; an urgent announcement shows its state in the row text, not in the coin.
+5. Then delete messages.css rules for selectors that only the retired non v2 screen drew, starting with every `.ch-msp` block that a v2 rule overrides.
+6. Add `messages-group-coin.test.ts`: no `.ch-ms-grp` rule in any stylesheet.
+
+## Acceptance criteria and how to verify
+- [ ] `AVATAR_SIZES` is 24, 28, 32, 40, 64, and no numeric `size={...}` on `Avatar` in screens/hub, messages, roster or onboard.
+- [ ] Group and announcement coins are flat and the same size as the person coins in the same list, on phone, rail and search hits.
+- [ ] `grep -c "ch-ms-grp" src/clubhouse/styles/*.css` is 0.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/__tests__/avatar-sizes.test.ts src/clubhouse/screens/messages`, the inbox fixture at 402 and 1440, light and dark.
+
+## Severity
+p3 — each case is small, together they make rows look assembled from different kits.
+
+## Related
+Issue 04 (Roster 76px faces), issue 08 (72px hello coin). CONS-33.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

@@ -1,0 +1,83 @@
+TITLE: Clubhouse · Home, Calendar, Team Hub, Tournaments, Messages, bell (coach + player, both): "nothing on the calendar" is worded ten different ways, and "nothing to show" swings between "Nothing here", "You're all caught up" and "No X yet"
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, surface:copy
+
+## Screen
+The same empty schedule appears on Home (phone and desk), Calendar (phone and desk), Team Hub, Tournaments, Practice hours and CoachHelm Ask, and each wrote its own title. Home phone alone says "No events scheduled" in the hero and "Nothing scheduled" further down; the desk Home says "Nothing scheduled" and "Nothing on the calendar today". The general "nothing to show" titles also contradict a rule the code states: RailEmpty's comment says Messages "never says 'caught up'", while the bell, Welcome and the Calendar inspector all say "You're all caught up". Copy that is almost-but-not-quite the same across tabs reads as generated per screen.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard`, `/golf/dashboard/calendar`, `/golf/dashboard/team-hub`, `/golf/dashboard/tournaments`, `/golf/dashboard/calendar/hours`, `/golf/dashboard/messages`, the bell, `/golf/welcome`
+- Fixture: `/clubhouse-preview/home?state=noevents` (phone and desk), `/clubhouse-preview/home-player?state=noevents`, `/clubhouse-preview/calendar?state=empty`, `/clubhouse-preview/calendar?state=firstrun`, `/clubhouse-preview/hub?state=empty`, `/clubhouse-preview/tournaments?state=empty`, `/clubhouse-preview/messages?state=empty`, any screen `&bell=empty`
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both (copy only)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/home?state=noevents`, phone, light: "No events scheduled" in the hero and "Nothing scheduled" below it, both boxed
+- `/clubhouse-preview/home?state=noevents`, desk, light: "Nothing scheduled" and "Nothing on the calendar today"
+- `/clubhouse-preview/calendar?state=empty`, phone, light: "Nothing on the calendar in this range"
+- `/clubhouse-preview/hub?state=empty`, desk, light: "Nothing on the calendar in the next 7 days"
+- `/clubhouse-preview/messages?state=empty`, phone, light: "Nothing here"; and `&bell=empty`: "You're all caught up"
+What the screen looks like, in words, so the picture can be matched: short bold one-line empty titles in cards across Home, Calendar, Team Hub and Messages, each phrased differently for the same situation.
+
+## Steps to reproduce
+1. Open the fixtures above and note each empty title.
+
+## Actual
+No-events titles (exact):
+- "No events scheduled" — HomePhone.tsx:224, PlayerHomePhone.tsx:102
+- "Nothing scheduled" — HomePhone.tsx:254, HomeDeskCrh.tsx:78
+- "Nothing on the calendar today" — HomeDeskCrh.tsx:119; "Nothing on the calendar today." — Week.tsx:103 (same code CH-2301 as HomeDeskCrh.tsx:78's "Nothing scheduled")
+- "Nothing on the calendar" — CalendarFirstRun.tsx:22, TournamentsHome.tsx:138, :157
+- "Nothing on the calendar in this range" — CalendarPhone.tsx:212, Calendar.tsx:1468
+- "Nothing on this day" — CalendarPhone.tsx:551
+- "Nothing scheduled this week/month" — Calendar.tsx:1359
+- "Nothing on the calendar in the next 7 days" — hub/widgets.tsx:311
+- "Nothing on the calendar this week" — calendar/hours/PracticeHours.tsx:460
+- "No upcoming events in the next four months." — hub/sheets.tsx:724
+- "Nothing else this week" — NextBeyond.tsx:35
+General nothing-to-show titles: "Nothing here" (Messages RailEmpty, h2 + aria-label), "You're all caught up" (Bell.tsx:528, BellStacks.tsx:156, Welcome.tsx:215, calendar/inspector.tsx:313), "Nothing new", "Nothing new this week", "Nothing of this kind", "Nothing is asked of you".
+Of 152 titled empty states: 44 "No X yet", 39 "No X", 20 "Nothing …", 5 "You …", 32 other.
+
+## Expected
+One phrase per situation, from one place. UI Constitution line 411 ("Empty states say what will appear and offer one action") and line 413 ("Voice is constant"). Proposal: "No events" + the range in the meta line ("Today", "This week", "Next 7 days"), never "scheduled" in one card and "on the calendar" in the next; one "nothing new" title for feeds (bell, Welcome, Team Hub updates, What's new), and RailEmpty's own rule (no "caught up") either applied everywhere or dropped.
+
+## Measurements
+- 11 distinct titles for "no events in a range" across 10 files (grep, listed above).
+- 2 different titles on the same phone Home screen for the same fact (HomePhone.tsx:224 and :254).
+- 1 catalog code (CH-2301) shared by two differently worded titles.
+
+## Code location
+- `src/clubhouse/screens/home/HomePhone.tsx:219-226`, `:254` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/HomePhone.tsx#L219-L254
+- `src/clubhouse/screens/home/PlayerHomePhone.tsx:97-104` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/PlayerHomePhone.tsx#L97-L104
+- `src/clubhouse/screens/home/HomeDeskCrh.tsx:78`, `:115-120` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/HomeDeskCrh.tsx#L78-L120
+- `src/clubhouse/screens/home/Week.tsx:103` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/Week.tsx#L103
+- `src/clubhouse/screens/calendar/CalendarPhone.tsx:212`, `:551`; `src/clubhouse/screens/calendar/Calendar.tsx:1359`, `:1468`; `src/clubhouse/screens/calendar/CalendarFirstRun.tsx:22` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/calendar/CalendarPhone.tsx#L212
+- `src/clubhouse/screens/hub/widgets.tsx:311`, `src/clubhouse/screens/hub/sheets.tsx:724` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/hub/widgets.tsx#L308-L311
+- `src/clubhouse/screens/tournaments/TournamentsHome.tsx:138`, `:157`; `src/clubhouse/screens/calendar/hours/PracticeHours.tsx:460`; `src/clubhouse/screens/home/NextBeyond.tsx:35`
+- `src/clubhouse/screens/messages/RailEmpty.tsx:3-6`, `:14` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/messages/RailEmpty.tsx#L3-L27 — "never says caught up" rule
+- `src/clubhouse/shell/Bell.tsx:528`, `src/clubhouse/shell/BellStacks.tsx:156`, `src/clubhouse/screens/auth/Welcome.tsx:215`, `src/clubhouse/screens/calendar/inspector.tsx:313` — "You're all caught up"
+- Test that should catch it: `src/clubhouse/__tests__/calendar-copy-week.test.tsx` exists; add a case to `src/clubhouse/__tests__/empty-honest.test.ts` that only allows the chosen no-events title (from a shared constant) in Home, Calendar, Hub, Tournaments
+
+## Proposed fix (proposal)
+- Add `EMPTY_COPY` beside `FAILURE_COPY` in `ui/Notices.tsx` (or ui/States.tsx): `noEvents: 'No events'`, `feedEmpty: 'Nothing new'`, `firstRun(thing) => `No ${thing} yet``.
+- Replace the 11 no-events titles with `EMPTY_COPY.noEvents`, the range moving to the card's meta.
+- Decide "caught up": proposal, drop it everywhere (it is the cliché RailEmpty already avoids) and use `EMPTY_COPY.feedEmpty`.
+
+## Acceptance criteria and how to verify
+- [ ] One no-events title across Home, Calendar, Team Hub, Tournaments, Practice hours
+- [ ] Phone Home shows the no-events fact once
+- [ ] "You're all caught up" either everywhere or nowhere
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/__tests__/empty-honest.test.ts`, the fixtures above at both sizes
+
+## Severity
+p3 — small strings, but seen daily on Home and Calendar and repeated twice on one phone screen.
+
+## Related
+issue 05 (state anatomies), issue 07 (failure copy).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

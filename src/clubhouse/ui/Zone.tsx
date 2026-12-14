@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { DigitRoll } from './DigitRoll';
 
 /**
- * A zone: one area of a page set off by a gold rule. On the left what the area is, in a sentence, and one reading; on the right
- * the picture that fits it. Player stats (Overview, Rounds, Development) and the round review share it, so a page of zones
+ * A zone: one area of a page, set off from the next by a hairline. On the left what the area is, in a sentence, and one
+ * reading; on the right the picture that fits it. No numeral, stripe or accent dash on the head (#2925): a review is not a
+ * sequence, and the title's size and the figure's weight carry the hierarchy. Player stats (Overview, Rounds, Development) and the round review share it, so a page of zones
  * reads as one family. Wrap a page's zones in `Zones` (it sets the width the columns collapse at).
  */
 export function Zones({ children, className }: { children: ReactNode; className?: string }) {
@@ -11,32 +12,25 @@ export function Zones({ children, className }: { children: ReactNode; className?
 }
 
 export function Zone({
-  n,
   title,
   def,
-  alt = false,
   wide = false,
   read,
   children,
 }: {
-  n: number;
   title: string;
-  def: ReactNode;
-  alt?: boolean;
+  def?: ReactNode;
   /** The picture needs the full width (a table): the sentence moves above it. */
   wide?: boolean;
   read?: ReactNode;
   children: ReactNode;
 }) {
-  const id = `ch-zn-${zoneId(title, n)}`;
+  const id = `ch-zn-${zoneId(title)}-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
-    <section className={'ch-zn' + (alt ? ' ch-zn--alt' : '') + (wide ? ' ch-zn--wide' : '')} aria-labelledby={id}>
+    <section className={'ch-zn' + (wide ? ' ch-zn--wide' : '')} aria-labelledby={id}>
       <div className="ch-zn__id">
-        <span className="ch-zn__n" aria-hidden="true">
-          {n}
-        </span>
         <h2 id={id}>{title}</h2>
-        <p className="ch-zn__def">{def}</p>
+        {def && <p className="ch-zn__def">{def}</p>}
         {read && <div className="ch-zn__read">{read}</div>}
       </div>
       <div className="ch-zn__vis">{children}</div>
@@ -78,6 +72,6 @@ export function ZoneNote({ children }: { children: ReactNode }) {
   return <p className="ch-znmiss">{children}</p>;
 }
 
-function zoneId(title: string, n: number) {
-  return `${n}-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+function zoneId(title: string) {
+  return title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }

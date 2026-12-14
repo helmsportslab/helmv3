@@ -1,0 +1,73 @@
+TITLE: Clubhouse · Home and Stats: charts come with reading instructions ("dashed line, …", "Up is fewer", "Lower scores sit higher", "oldest first; best in green") and Stats opens with two paragraph-long system notes
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, surface:home, surface:stats
+
+## Screen
+Home's Scoring, Team scoring and The team's game headers; Stats overview and its details. When a chart needs a caption telling you which way is good, what the dashed line is and what green means, the chart is not doing its job, and the captions read like a model explaining its own output. Stats also opens, for new players or players without shot data, with two grey paragraphs of system rules before the first card.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard`, `/golf/stats`
+- Fixture: `/clubhouse-preview/home-player`, `/clubhouse-preview/home`, `/clubhouse-preview/player?state=self`, `/clubhouse-preview/player?state=early` (early-window note)
+
+## Role, viewport, theme
+- Role: player and coach
+- Viewport: phone 402 × 874 WebKit; desk 1440 × 900 Chromium (Home desk headers carry the longest captions)
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/home`, desk, light: Team scoring header; outline "· dashed line, the team average 74.2" and The team's game subtitle.
+- `/clubhouse-preview/home-player`, desk, light: Scoring header; outline "· dashed line, your mean …".
+- `/clubhouse-preview/player?state=self`, phone, light: Round by round card; outline "Each round’s score, oldest first; best in green", and At a glance's "Tap one for more".
+- `/clubhouse-preview/player?state=early`, phone, light: top of overview; outline the CH-5305 paragraph.
+What the screen looks like, in words, so the picture can be matched: grey one-line captions under card titles that explain how to read the chart; on an early player's Stats a three-sentence grey paragraph sits above the first card.
+
+## Steps to reproduce
+1. Open each fixture above; read the grey text under each chart title and above the first Stats card.
+
+## Actual
+Chart-reading captions (count: 8):
+- Home Scoring: `· dashed line, your mean {x}` (PlayerGame.tsx:173).
+- Home Team scoring: `· dashed line, the team average {x}` (TeamScoring.tsx:180).
+- Home The team's game: "Last 10 rounds · strokes gained per round {vs} · the same rounds as the team average" (TeamGame.tsx:32).
+- Stats Round by round summary: "Each round’s score, oldest first; best in green" (StatsPlayerPhoneShs.tsx:838).
+- Stats details: "Par dashed" (966), "Tour dashed" (1001), "Up is fewer" (1007), "Lower scores sit higher" (1201).
+Interaction filler: At a glance meta "Tap one for more" (292), when every summary card in the sheet is tappable anyway.
+System notes before the first card:
+- CH-5305 (270-273): "From N rounds. Every figure shows, with its range, but nothing is coloured until a difference is clear. Strokes gained starts from the third round. Comparisons appear once there are earlier rounds to compare with." (4 sentences, ~45 words).
+- CH-5308 (275-278): "Strokes gained needs three rounds posted with shots. … so strokes gained shows a dash until there are three." (~35 words).
+Both can show together, ahead of the Scoring card.
+
+## Expected
+DESIGN_LANGUAGE law 1 (readable first) and taste-memory "every state designed": a chart is legible without a manual (label the dashed line on the line itself, e.g. "Avg 74.2" at its right end, as Stats' desk feature chart already labels par; orient axes so "better" needs no caption). A state note is one short line on the card it affects (a dash in Strokes gained with "Needs 3 rounds with shots" under it), not a preamble.
+
+## Measurements
+Derived from code: 8 chart-reading captions, 1 tap hint, 2 preamble notes (~80 words together) on Stats for an early or no-shots player.
+
+## Code location
+- `src/clubhouse/screens/home/PlayerGame.tsx:173` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/PlayerGame.tsx#L173 — dashed-line caption.
+- `src/clubhouse/screens/home/TeamScoring.tsx:176-182` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/TeamScoring.tsx#L176-L182 — same.
+- `src/clubhouse/screens/home/TeamGame.tsx:28-34` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/TeamGame.tsx#L28-L34 — three-part subtitle.
+- `src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx:268-278` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx#L268-L278 — CH-5305 and CH-5308.
+- `src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx:292` — "Tap one for more".
+- `src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx:836-839` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx#L836-L839 — Round by round caption.
+- `src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx:966, 1001, 1007, 1201` — detail metas.
+- Test that should catch it: `docs` copy check (`ui-ux-behaves:copy-check`) has no rule for this; add a unit test that no card meta in Home/Stats contains "dashed", "Up is", "sit higher" or "Tap".
+
+## Proposed fix (proposal)
+Label reference lines in the chart (value at the line's end), remove the "dashed line, …" suffixes; cut The team's game subtitle to "Last 10 rounds"; drop "Tap one for more" and the Round by round caption; make up-is-better consistent so "Up is fewer"/"Lower scores sit higher" can go; turn CH-5305/5308 into one-line notes on the Strokes gained card (and the comparisons card) where they apply.
+
+## Acceptance criteria and how to verify
+- [ ] No Home or Stats card meta explains how to read its chart.
+- [ ] Reference lines carry their own value label.
+- [ ] An early/no-shots player's Stats opens on the Scoring card, with the explanation on the affected card in one line.
+- Verify: `npm run clubhouse:check`; shots above; `?state=early`.
+
+## Severity
+p3 — copy only, but on every chart of both main tabs.
+
+## Related
+02-home-decorative-micro-charts.md; 04-same-data-different-charts-home-vs-stats.md. Owner exception respected: Stats' section names ("Overview" etc.) are kept as drawn and not flagged here.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

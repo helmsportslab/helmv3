@@ -55,13 +55,13 @@ const hold = (el: Element) => {
 };
 
 describe('Rounds on the phone: a hold opens the row menu (NA-1)', () => {
-  it('a posted round held opens Open round and Scorecard, with the press tick, and never Discard', () => {
+  it('a posted round held opens Open round and Scorecard, with the lift tick, and never Discard', () => {
     vi.useFakeTimers();
     render(tree);
     const posted = screen.getAllByRole('link').find((l) => /\/rounds\/a0000000-/.test(l.getAttribute('href') ?? ''))!;
     hold(posted);
     expect(menuLabels()).toEqual(['Open round', 'Scorecard']);
-    expect(haptic).toHaveBeenCalledWith('press');
+    expect(haptic).toHaveBeenCalledWith('lift');
   });
 
   it('the tap the hold ends in does not open the round under the menu', () => {
@@ -106,7 +106,7 @@ describe('Rounds on the phone: an unfinished round swipes to Discard (NA-2)', ()
     expect(document.querySelector('.ch-rd-book .ch-swipe')).toBeNull();
   });
 
-  it('a full swipe asks "Discard this round?" with one warning tick and deletes nothing', async () => {
+  it('a full swipe asks "Discard this round?" with one threshold tick, no warning until it is confirmed, and deletes nothing', async () => {
     render(tree);
     const row = document.querySelector('.ch-rd-more__row')! as HTMLElement;
     const root = row.closest('.ch-swipe') as HTMLElement;
@@ -120,7 +120,9 @@ describe('Rounds on the phone: an unfinished round swipes to Discard (NA-2)', ()
     at(root, 'pointerMove', 1400, 40);
     at(root, 'pointerUp', 1600, 40);
     expect(await screen.findByRole('dialog', { name: 'Discard this round?' })).toBeInTheDocument();
-    expect(haptic.mock.calls.filter(([k]) => k === 'warning')).toHaveLength(1);
+    // The danger action's release is silent (haptics v2): the confirmed write plays the warning, and nothing was confirmed.
+    expect(haptic.mock.calls.filter(([k]) => k === 'warning')).toHaveLength(0);
+    expect(haptic.mock.calls.filter(([k]) => k === 'threshold')).toHaveLength(1);
     expect(discard).not.toHaveBeenCalled();
   });
 

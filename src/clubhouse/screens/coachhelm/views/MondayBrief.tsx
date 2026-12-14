@@ -19,7 +19,8 @@ import { BackLink } from '../../../ui/Section';
 import '../../../styles/coachhelm-brief.css';
 import { LargeTitle } from '../../../ui/LargeTitle';
 
-const LINE = 'Who needs a conversation before practice, and what the team works on this week.';
+/** The page's context line is its scope, one line on a phone (#2902). */
+const LINE = 'This week, before practice';
 
 /**
  * On the phone a pushed screen's bar (back to CoachHelm, "Monday brief"); on desktop a back link above the page's own header.
@@ -246,7 +247,7 @@ export function MondayBrief({ load }: { load: ChViewLoad<ChMondayBrief> }) {
   if (load.status === 'failed') {
     return (
       <BriefFrame>
-        <RefreshNotice code="CH-13937" title="The Monday brief didn’t load" body="Nothing is lost. Your players’ reads are not affected; try again in a moment." />
+        <RefreshNotice code="CH-13937" title="The Monday brief didn’t load" body="Nothing is lost. Your players’ reads are not affected; try again." />
       </BriefFrame>
     );
   }
