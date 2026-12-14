@@ -1690,6 +1690,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-10-verdicts-flag-removed.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-11-ask-counts.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-11-no-division-goal-target.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P004-stats-team/changes/2026-12-11-season-rounds-team-scope.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-12-ch-states.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-12-flat-tab-counts.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-12-glyph-strokes.md` | current | - | - | - | - |
@@ -1806,6 +1807,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-10-verdicts-flag-removed.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-11-ask-counts.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-11-no-division-goal-target.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P005-stats-player/changes/2026-12-11-season-rounds-team-scope.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-12-ch-states.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-12-flat-tab-counts.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-12-glyph-strokes.md` | current | - | - | - | - |
@@ -2171,6 +2173,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-03-motion-picks.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-03-rank-chip-tones.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-10-status-segmented.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-11-detail-loader-client.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-12-section-glyphs.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
@@ -2581,6 +2584,9 @@ them would bury everything above.
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-11-ask-action-cards.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-11-ask-chart-grammar.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-11-ask-depth.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-11-ask-digests.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-11-ask-measure.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-11-ask-player-actions.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-11-no-division.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-11-no-level-in-ask-cards.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-12-ch-states.md` | current | - | - | - | - |

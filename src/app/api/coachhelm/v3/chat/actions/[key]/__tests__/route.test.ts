@@ -1,17 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
-const hold = vi.hoisted(() => ({ cancelHeld: vi.fn(), commitHeldNow: vi.fn(), receiptFor: vi.fn(), heldCommitFor: vi.fn() }));
-const state = vi.hoisted(() => ({ user: { id: 'u1' } as { id: string } | null, coach: { id: 'coach-1' } as { id: string } | null, ctx: { coach_id: 'coach-1' } as { coach_id: string } | null }));
+const hold = vi.hoisted(() => ({ cancelHeld: vi.fn(), commitHeldNow: vi.fn(), receiptFor: vi.fn(), heldCommitFor: vi.fn(), playerHeldCommitFor: vi.fn() }));
+const state = vi.hoisted(() => ({
+  user: { id: 'u1' } as { id: string } | null,
+  coach: { id: 'coach-1' } as { id: string } | null,
+  player: null as { id: string } | null,
+  ctx: { coach_id: 'coach-1' } as { coach_id: string } | null,
+  playerCtx: null as { player_id: string; team_id: string } | null,
+}));
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: state.user } }) },
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: state.coach, error: null }) }) }) }),
+    from: (table: string) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: table === 'golf_players' ? state.player : state.coach, error: null }) }) }) }),
   }),
 }));
 vi.mock('@/lib/coachhelm/v3/chat/context', () => ({ resolveCoachChatContext: async () => state.ctx }));
-vi.mock('@/lib/coachhelm/v3/chat/held-runner', () => ({ heldCommitFor: hold.heldCommitFor }));
+vi.mock('@/lib/coachhelm/v3/chat/player-context', () => ({ resolvePlayerChatContext: async () => state.playerCtx }));
+vi.mock('@/lib/coachhelm/v3/chat/registry', () => ({ toolsFor: () => [] }));
+vi.mock('@/lib/coachhelm/v3/chat/held-runner', () => ({ heldCommitFor: hold.heldCommitFor, playerHeldCommitFor: hold.playerHeldCommitFor }));
 vi.mock('@/lib/coachhelm/v3/chat/undo-hold', () => ({ cancelHeld: hold.cancelHeld, commitHeldNow: hold.commitHeldNow, receiptFor: hold.receiptFor }));
 
 import { DELETE, GET, POST } from '../route';
@@ -27,6 +35,8 @@ beforeEach(() => {
   state.user = { id: 'u1' };
   state.coach = { id: 'coach-1' };
   state.ctx = { coach_id: 'coach-1' };
+  state.player = null;
+  state.playerCtx = null;
   for (const f of Object.values(hold)) f.mockReset();
 });
 
@@ -41,13 +51,35 @@ describe('whose key it is', () => {
     expect(hold.commitHeldNow).not.toHaveBeenCalled();
   });
 
-  it('a signed-in player or a signed-out caller is a 404 before any read', async () => {
+  // Changed on purpose (owner, 11 Dec 2026: a player's Ask may act). A signed-in player used to be a 404 here; their own held card
+  // is now theirs to Undo, Open and read, by their player id. Someone who is neither, or nobody, is still a 404 before any read.
+  it('a caller who is neither a coach nor a player, or a signed-out caller, is a 404 before any read', async () => {
     state.coach = null;
     expect((await DELETE(req('', 'DELETE'), params)).status).toBe(404);
     state.coach = { id: 'coach-1' };
     state.user = null;
     expect((await POST(req('?now=1'), params)).status).toBe(404);
     expect(hold.receiptFor).not.toHaveBeenCalled();
+  });
+
+  it('a player reads, undoes and opens only their own key, by their player id, and a held row is rebuilt only for them', async () => {
+    state.coach = null;
+    state.player = { id: 'player-me' };
+    state.playerCtx = { player_id: 'player-me', team_id: 'team-1' };
+    hold.receiptFor.mockResolvedValue(null);
+    expect((await GET(req('', 'GET'), params)).status).toBe(404);
+    expect(hold.receiptFor).toHaveBeenCalledWith(expect.anything(), { player_id: 'player-me', idempotency_key: KEY });
+    hold.receiptFor.mockResolvedValue(held());
+    hold.cancelHeld.mockResolvedValue('cancelled');
+    expect((await DELETE(req('', 'DELETE'), params)).status).toBe(200);
+    expect(hold.cancelHeld).toHaveBeenCalledWith(expect.anything(), { player_id: 'player-me', idempotency_key: KEY });
+    expect((await POST(req('?now=1'), params)).status).toBe(200);
+    const args = hold.commitHeldNow.mock.calls[0]?.[1] as { player_id: string; coach_id?: string; resolve: (row: unknown) => unknown };
+    expect(args).toMatchObject({ player_id: 'player-me', idempotency_key: KEY, due_only: false });
+    expect(args.coach_id).toBeUndefined();
+    args.resolve({ id: 'r1' });
+    expect(hold.playerHeldCommitFor).toHaveBeenCalledTimes(1);
+    expect(hold.heldCommitFor).not.toHaveBeenCalled();
   });
 });
 

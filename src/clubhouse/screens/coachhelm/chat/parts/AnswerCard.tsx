@@ -20,6 +20,8 @@ import { sentencesSince, TURN_TIMING } from '../turn-timing';
 import { CoachComposition } from '../visual/CoachComposition';
 import { CoachVisualArtifact } from '../visual/CoachVisualArtifact';
 import { FollowUps } from './FollowUps';
+import { RatingKeys, RatingReasons, useAnswerRating } from './Rating';
+import type { AnswerRatingValue, RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 import { ReadChip } from './ReadChip';
 import { Sources } from './Sources';
 import { ArtifactCard } from './Artifact';
@@ -86,7 +88,10 @@ export interface AnswerCardProps {
   showFollowUps: boolean;
   playersByName: Record<string, string>;
   players: Array<{ id: string; name: string }>;
-  onSend: (text: string) => boolean | void;
+  /** `chip`: the text is the follow-up chip at this position under the answer (measurement only). */
+  onSend: (text: string, options?: { chip?: number }) => boolean | void;
+  /** Thumbs on this answer: how a rating is saved, and the one it already has. Left out, the answer has none (a preview, quick chat). */
+  rating?: { rate: RateAnswer; initial: AnswerRatingValue | null } | null;
   actions: (b: Extract<AskBlock, { kind: 'proposal' | 'receipt' }>) => ReactNode;
   onArtifact?: (a: AskArtifact) => void;
   /** When its question was sent (performance.now), while this browser waits on it. */
@@ -128,7 +133,9 @@ const figuresOnly = (run: BodyRun) => run.blocks.every(isFigure);
  * card (a draft, a brief, a handoff) never sits inside a leaf: it stands alone between two runs of the answer.
  * Nothing in it moves once drawn.
  */
-export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players, onSend, actions, onArtifact, sentAt = null, started = true, end = null, offline = false, changed = { changedNothing: false, unconfirmedWrite: false }, onRetry, onNewChat, onOpenRead, openRef = null, island, subject = null }: AnswerCardProps) {
+const NO_RATE: RateAnswer = async () => 'failed';
+
+export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players, onSend, rating = null, actions, onArtifact, sentAt = null, started = true, end = null, offline = false, changed = { changedNothing: false, unconfirmedWrite: false }, onRetry, onNewChat, onOpenRead, openRef = null, island, subject = null }: AnswerCardProps) {
   const flow = !island;
   const live = turn.active;
   // How long it worked: this browser's own count for a turn it watched, else the server's stored figure (a restored turn), else unknown.
@@ -259,10 +266,16 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
   // Only when it is the turn's only read: an answer that also read something else is not the saved answer alone.
   const verified = turn.envelopes.length > 0 && turn.envelopes.every((e) => e.verified) ? (turn.envelopes[0]!.verified ?? null) : null;
   const foot = settled && (reads.length > 0 || (!!turn.answerText && !turn.note));
+  // Thumbs: on a settled answer with words of its own (not a notice), once the server has named it.
+  const rated = useAnswerRating({ messageId: turn.id, initial: rating?.initial ?? null, rate: rating?.rate ?? NO_RATE });
+  const rateable = !!rating && settled && !!turn.answerText && !turn.note;
   const copyKey = turn.answerText && !turn.note && (
-    <button data-ctl="CTL-P013-061" type="button" className="sb" aria-label="Copy" onClick={() => void copy()}>
-      <Icon icon={Copy} size={16} />
-    </button>
+    <>
+      {rateable && <RatingKeys value={rated.value} onThumb={rated.thumb} />}
+      <button data-ctl="CTL-P013-061" type="button" className="sb" aria-label="Copy" onClick={() => void copy()}>
+        <Icon icon={Copy} size={16} />
+      </button>
+    </>
   );
   const drawBlock = (b: BodyBlock, inLeaf: boolean) => {
     if (b.kind === 'text')
@@ -329,6 +342,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
         {papers}
         {/* Plain words keep their sources and the copy key on one quiet row under them. */}
         {foot && !(lastBody && isLeaf(lastBody)) && <Sources reads={reads} onOpen={onOpenRead} openRef={openRef} action={copyKey} plain />}
+        {rateable && rated.asking && rated.value && <RatingReasons rating={rated.value.rating} onReason={rated.because} />}
         {end && onRetry && onNewChat && <TurnNotice end={end} offline={offline} changed={changed} onRetry={onRetry} onNewChat={onNewChat} />}
         {/* What a screen reader hears of the answer: sentences, not words. The words themselves are not a live region. */}
         <span className="ch-sr-only" aria-live="polite" aria-atomic="true">

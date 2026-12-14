@@ -2,6 +2,7 @@
 
 import type { ComponentType } from 'react';
 import { AnnouncementBody, AvailabilityBody, DrillBody, FocusBody, GoalBody, MessageBody, PlanBody, PublishDocBody, PublishPlanBody, RecruitBody, RoundNoteBody, TaskBody } from './bodies-people';
+import { AckBody, ReplyBody } from './bodies-player';
 import { AttendanceBody, BlockedBody, BreakBody, EventBody, LineupBody, LockBody, QualifierBody, ReminderBody, SeriesBody, TermBody, TripBody, type BodyProps } from './bodies-schedule';
 import { cardCopy } from './catalog';
 import type { CardBodyProps } from './types';
@@ -55,6 +56,9 @@ const BODIES: Record<string, ComponentType<BodyProps>> = {
   close_poll: PlanBody,
   unpublish_practice_plan: PlanBody,
   update_recruit_stage: PlanBody,
+  // A player's own Ask (11 Dec 2026, tasks/player-tasks.ts): the event or the announcement, and their answer.
+  rsvp_event: ReplyBody,
+  acknowledge_announcement: AckBody,
 };
 
 /** The body draws the thing itself (its name, its day, its words), so the shell adds no second title. The generic plan body does not. */

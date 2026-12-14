@@ -37,7 +37,7 @@ export interface CapTask {
   name: string;
   ref: string;
   /** Where it is offered. */
-  surface: 'Ask and quick chat' | 'Ask' | 'Quick chat' | 'Behind the tournaments flag';
+  surface: 'Ask and quick chat' | 'Ask' | 'Quick chat' | 'Behind the tournaments flag' | 'Player Ask';
   proposal: ActionProposal;
   saved: ActionReceipt;
   failed: ActionReceipt;
@@ -1267,6 +1267,85 @@ const MORE_TASKS: CapTask[] = [
     },
     saved: done('update_recruit_stage', 'Mara Ellison is updated in Recruiting.', [{ kind: 'recruit', count: 1, href: '/golf/dashboard/recruiting', label: 'Mara Ellison' }]),
     failed: failed('update_recruit_stage', 'That didn’t go through. Nothing was changed.'),
+  },
+  // The player's own Ask (owner, 11 Dec 2026): the words are the ones `tasks/player-tasks.ts` writes.
+  {
+    tool: 'rsvp_event',
+    name: 'Reply to an event (player)',
+    ref: 'A39',
+    surface: 'Player Ask',
+    proposal: {
+      action: 'Reply not going',
+      summary: 'Reply not going to Short-game practice, Thu, Nov 12 · 3:00 PM.',
+      facts: [
+        { label: 'Event', value: 'Short-game practice' },
+        { label: 'When', value: 'Thu, Nov 12 · 3:00 PM at Short-game area, Ridgeline GC' },
+        { label: 'Your reply', value: 'Not going (was Going)' },
+        { label: 'Replies close', value: 'Wed, Nov 11 · 9:00 PM' },
+        { label: 'Who sees it', value: 'Your coaches see your reply on the event. Teammates see only the totals.' },
+        { label: 'Who is told', value: 'The coach who made the event gets a note in the app.' },
+      ],
+      affects: [{ kind: 'event', id: 'ev-thu', label: 'Short-game practice' }],
+      notifications: ['The coach who made the event gets a note in the app.'],
+      missing: [],
+      idempotency_key: 'rsvp_event:ev-thu:declined',
+      recipients: [],
+      delivery: null,
+      visible_note: 'Your coaches see your reply on the event, and the coach who made it gets a note in the app. Teammates see only the totals.',
+      undo: { window: true, after: 'Change your reply in Calendar until replies close.' },
+    },
+    saved: done('rsvp_event', 'You are down as not going for Short-game practice, Thu, Nov 12 · 3:00 PM.', [{ kind: 'rsvp', count: 1, href: '/golf/dashboard/calendar?event=ev-thu', label: 'Short-game practice' }]),
+    failed: failed('rsvp_event', 'RSVP deadline has passed for this event. Nothing was changed.', false),
+    variants: {
+      first: {
+        label: 'A first reply, no deadline',
+        proposal: {
+          action: 'Reply going',
+          summary: 'Reply going to Team meeting, Mon, Nov 16 · 7:00 PM.',
+          facts: [
+            { label: 'Event', value: 'Team meeting' },
+            { label: 'When', value: 'Mon, Nov 16 · 7:00 PM at Golf office' },
+            { label: 'Your reply', value: 'Going' },
+            { label: 'Who sees it', value: 'Your coaches see your reply on the event. Teammates see only the totals.' },
+            { label: 'Who is told', value: 'The coach who made the event gets a note in the app.' },
+          ],
+          affects: [{ kind: 'event', id: 'ev-mtg', label: 'Team meeting' }],
+          notifications: ['The coach who made the event gets a note in the app.'],
+          missing: [],
+          idempotency_key: 'rsvp_event:ev-mtg:accepted',
+          recipients: [],
+          delivery: null,
+          visible_note: 'Your coaches see your reply on the event, and the coach who made it gets a note in the app. Teammates see only the totals.',
+          undo: { window: true, after: 'Change your reply in Calendar until replies close.' },
+        },
+      },
+    },
+  },
+  {
+    tool: 'acknowledge_announcement',
+    name: 'Acknowledge an announcement (player)',
+    ref: 'A40',
+    surface: 'Player Ask',
+    proposal: {
+      action: 'Acknowledge',
+      summary: 'Acknowledge “Travel release due Friday”.',
+      facts: [
+        { label: 'Announcement', value: 'Travel release due Friday' },
+        { label: 'Posted', value: 'Mon, Nov 9' },
+        { label: 'Who sees it', value: 'Your coaches see that you acknowledged it, and when.' },
+        { label: 'Who is told', value: 'Nobody gets a notification.' },
+      ],
+      affects: [],
+      notifications: ['Nobody gets a notification.'],
+      missing: [],
+      idempotency_key: 'acknowledge_announcement:ann-release',
+      recipients: [],
+      delivery: null,
+      visible_note: 'Your coaches see that you acknowledged it, and when. Nobody gets a notification.',
+      undo: { window: true, after: 'None after the window: an acknowledgement cannot be taken back in the app.' },
+    },
+    saved: done('acknowledge_announcement', 'You acknowledged “Travel release due Friday”.', [{ kind: 'acknowledgement', count: 1, href: '/golf/dashboard/team-hub', label: 'Travel release due Friday' }]),
+    failed: failed('acknowledge_announcement', 'That didn’t go through. Nothing was changed.'),
   },
 ];
 

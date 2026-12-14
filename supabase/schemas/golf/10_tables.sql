@@ -338,7 +338,7 @@ ALTER TABLE "public"."golf_coaches" OWNER TO "postgres";
 
 CREATE TABLE IF NOT EXISTS "public"."golf_coachhelm_action_runs" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "coach_id" "uuid" NOT NULL,
+    "coach_id" "uuid",
     "team_id" "uuid" NOT NULL,
     "conversation_id" "uuid",
     "message_id" "uuid",
@@ -352,6 +352,9 @@ CREATE TABLE IF NOT EXISTS "public"."golf_coachhelm_action_runs" (
     "proposed_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "decided_at" timestamp with time zone,
     "completed_at" timestamp with time zone,
+    -- CoachHelm Ask player actions (HELD 20261211130000): a player owner; coach_id is nullable since then.
+    "player_id" "uuid",
+    CONSTRAINT "golf_coachhelm_action_runs_one_owner" CHECK ((("coach_id" IS NULL) <> ("player_id" IS NULL))),
     CONSTRAINT "golf_coachhelm_action_runs_status_check" CHECK (("status" = ANY (ARRAY['proposed'::"text", 'approved'::"text", 'denied'::"text", 'completed'::"text", 'failed'::"text"])))
 );
 
@@ -405,6 +408,33 @@ CREATE TABLE IF NOT EXISTS "public"."golf_coachhelm_coach_weights" (
 );
 
 ALTER TABLE "public"."golf_coachhelm_coach_weights" OWNER TO "postgres";
+
+CREATE TABLE IF NOT EXISTS "public"."golf_coachhelm_ask_digests" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "team_id" "uuid" NOT NULL,
+    "coach_id" "uuid" NOT NULL,
+    "event_kind" "text" NOT NULL,
+    "event_id" "uuid" NOT NULL,
+    "event_name" "text" NOT NULL,
+    "finished_at" timestamp with time zone NOT NULL,
+    "lines" "jsonb" NOT NULL,
+    "figures" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
+    "wording" "text" DEFAULT 'template'::"text" NOT NULL,
+    "wording_batch_id" "text",
+    "wording_requested_at" timestamp with time zone,
+    "wording_settled_at" timestamp with time zone,
+    "cost_usd" numeric(10,6) DEFAULT 0 NOT NULL,
+    "push_sent_at" timestamp with time zone,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "golf_coachhelm_ask_digests_cost_usd_check" CHECK (("cost_usd" >= (0)::numeric)),
+    CONSTRAINT "golf_coachhelm_ask_digests_event_kind_check" CHECK (("event_kind" = ANY (ARRAY['tournament'::"text", 'qualifier'::"text"]))),
+    CONSTRAINT "golf_coachhelm_ask_digests_event_name_check" CHECK ((("char_length"("event_name") >= 1) AND ("char_length"("event_name") <= 200))),
+    CONSTRAINT "golf_coachhelm_ask_digests_figures_check" CHECK (("jsonb_typeof"("figures") = 'object'::"text")),
+    CONSTRAINT "golf_coachhelm_ask_digests_lines_check" CHECK (("jsonb_typeof"("lines") = 'array'::"text")),
+    CONSTRAINT "golf_coachhelm_ask_digests_wording_check" CHECK (("wording" = ANY (ARRAY['template'::"text", 'pending'::"text", 'model'::"text"])))
+);
+
+ALTER TABLE "public"."golf_coachhelm_ask_digests" OWNER TO "postgres";
 
 CREATE TABLE IF NOT EXISTS "public"."golf_coachhelm_llm_budget" (
     "coach_id" "uuid" NOT NULL,
@@ -2807,3 +2837,31 @@ END, false))
 );
 
 ALTER TABLE "public"."golf_practice_drill_results" OWNER TO "postgres";
+
+-- CoachHelm Ask measure (HELD 20261211120000): the model-call ledger's five chat-turn measures, and thumbs on an Ask answer.
+ALTER TABLE ONLY "public"."golf_coachhelm_llm_calls"
+    ADD COLUMN IF NOT EXISTS "cache_read_tokens" integer,
+    ADD COLUMN IF NOT EXISTS "cache_write_tokens" integer,
+    ADD COLUMN IF NOT EXISTS "first_text_ms" integer,
+    ADD COLUMN IF NOT EXISTS "surface" "text",
+    ADD COLUMN IF NOT EXISTS "stop_reason" "text";
+
+CREATE TABLE "public"."golf_coachhelm_chat_feedback" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "rater_user_id" "uuid" DEFAULT "auth"."uid"() NOT NULL,
+    "coach_id" "uuid",
+    "player_id" "uuid",
+    "conversation_id" "uuid",
+    "message_id" "uuid" NOT NULL,
+    "rating" "text" NOT NULL,
+    "reason" "text",
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "golf_coachhelm_chat_feedback_coach_conversation" CHECK ((("coach_id" IS NULL) OR ("conversation_id" IS NOT NULL))),
+    CONSTRAINT "golf_coachhelm_chat_feedback_one_owner" CHECK ((("coach_id" IS NULL) <> ("player_id" IS NULL))),
+    CONSTRAINT "golf_coachhelm_chat_feedback_rating_check" CHECK (("rating" = ANY (ARRAY['up'::"text", 'down'::"text"]))),
+    CONSTRAINT "golf_coachhelm_chat_feedback_reason_check" CHECK ((("reason" IS NULL) OR ("reason" = ANY (ARRAY['wrong_numbers'::"text", 'didnt_answer'::"text", 'too_long'::"text", 'chart_unclear'::"text", 'great'::"text"])))),
+    CONSTRAINT "golf_coachhelm_chat_feedback_reason_fits" CHECK ((("reason" IS NULL) OR (("reason" = 'great'::"text") = ("rating" = 'up'::"text"))))
+);
+
+ALTER TABLE "public"."golf_coachhelm_chat_feedback" OWNER TO "postgres";

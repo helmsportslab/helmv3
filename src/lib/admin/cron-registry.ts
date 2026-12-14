@@ -25,6 +25,9 @@ export const CRON_REGISTRY: readonly CronRegistryEntry[] = [
   { jobType: 'coachhelm-roster-sweep', path: '/api/cron/coachhelm-roster-sweep', cadenceMinutes: DAILY, schedule: '0 2 * * *' },
   // CoachHelm task chs-28: the coach Monday brief, Mondays 05:00 UTC. sendEmail honours HELM_CUSTOMER_EMAIL_ENABLED.
   { jobType: 'coachhelm-monday-brief', path: '/api/cron/coachhelm-monday-brief', cadenceMinutes: 7 * DAILY, schedule: '0 5 * * 1' },
+  // CoachHelm Ask digests: hourly, finds tournaments and qualifiers that finished, writes each coach's digest, collects the model's
+  // wording from the Message Batch. A 200 no-op until 20261211150000 (held) is applied; push stays off per team until switched on.
+  { jobType: 'coachhelm-ask-digest', path: '/api/cron/coachhelm-ask-digest', cadenceMinutes: 60, schedule: '50 * * * *' },
   { jobType: 'event-reminders', path: '/api/cron/event-reminders', cadenceMinutes: 60, schedule: '0 * * * *' },
   // Moved off "0 * * * *" 2026-09-06 (cron consolidation) — it fired the same
   // minute as event-reminders, which owns the top of the hour.

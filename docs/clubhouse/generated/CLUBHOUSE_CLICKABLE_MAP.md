@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1911 controls in 422 files; 17 forward their caller's id.
+1915 controls in 424 files; 17 forward their caller's id.
 
 ## P001 Shell
 
@@ -1929,7 +1929,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P013 CoachHelm
 
-293 controls.
+297 controls.
 
 ### `src/clubhouse/screens/coachhelm/CoachHelmOffNotice.tsx`
 
@@ -1959,11 +1959,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
-- CTL-P013-012 535 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-013 545 `PhoneIconAction` "Chat settings" (onClick) CH-13820
-- CTL-P013-014 546 `PhoneIconAction` "New chat" (onClick) CH-13820
-- CTL-P013-015 583 `button` "Show chats" (button, onClick) CH-13820
-- CTL-P013-016 589 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-012 542 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-013 552 `PhoneIconAction` "Chat settings" (onClick) CH-13820
+- CTL-P013-014 553 `PhoneIconAction` "New chat" (onClick) CH-13820
+- CTL-P013-015 590 `button` "Show chats" (button, onClick) CH-13820
+- CTL-P013-016 596 `button` "New chat" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 
@@ -1973,6 +1973,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P013-020 483 `button` "{{label}|Any dates}" (button) CH-13821
 - CTL-P013-021 493 `button` "{pickLabel}" (button, onClick) CH-13821
 - CTL-P013-022 513 `button` "{command}…" (button, onClick, role=option) CH-13821
+
+### `src/clubhouse/screens/coachhelm/chat/DigestCard.tsx`
+
+- CTL-P013-311 30 `button` "{text} Ask: {question}" (button, onClick) CH-13901
 
 ### `src/clubhouse/screens/coachhelm/chat/EarlierMessages.tsx`
 
@@ -2000,9 +2004,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Home.tsx`
 
-- CTL-P013-032 60 `button` "{text}" (button, onClick)
-- CTL-P013-033 73 `button` "{headline}" (button, onClick)
-- CTL-P013-034 86 `button` "{text} {{TAG}|}" (button, onClick) CH-13721
+- CTL-P013-032 61 `button` "{text}" (button, onClick)
+- CTL-P013-033 74 `button` "{headline}" (button, onClick)
+- CTL-P013-034 87 `button` "{text} {{TAG}|}" (button, onClick) CH-13721
 
 ### `src/clubhouse/screens/coachhelm/chat/Prose.tsx`
 
@@ -2016,7 +2020,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Thread.tsx`
 
-- CTL-P013-039 415 `button` "{More below. Jump to t…" (button, onClick) CH-13850
+- CTL-P013-039 423 `button` "{More below. Jump to t…" (button, onClick) CH-13850
 
 ### `src/clubhouse/screens/coachhelm/chat/cards/ApproveAll.tsx`
 
@@ -2065,7 +2069,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/AnswerCard.tsx`
 
-- CTL-P013-061 263 `button` "Copy" (button, onClick)
+- CTL-P013-061 275 `button` "Copy" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/Artifact.tsx`
 
@@ -2101,7 +2105,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/FollowUps.tsx`
 
-- CTL-P013-085 14 `button` "{f}" (button, onClick)
+- CTL-P013-085 15 `button` "{f}" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/HandoffCard.tsx`
 
@@ -2114,6 +2118,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P013-089 124 `Button` "Cancel" (button, onClick)
 - CTL-P013-090 130 `button` "Edit what it knows" (button, onClick)
 - CTL-P013-091 134 `button` "What CoachHelm can see" (button, onClick)
+
+### `src/clubhouse/screens/coachhelm/chat/parts/Rating.tsx`
+
+- CTL-P013-312 58 `button` "Good answer" (button, onClick)
+- CTL-P013-313 61 `button` "Bad answer" (button, onClick)
+- CTL-P013-314 74 `button` "{REASON_LABEL}" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/ReadChip.tsx`
 

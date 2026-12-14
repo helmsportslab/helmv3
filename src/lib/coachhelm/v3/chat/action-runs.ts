@@ -24,6 +24,23 @@ type Sb = SupabaseClient<Database>;
 
 const TABLE = 'golf_coachhelm_action_runs';
 
+/**
+ * Whose ledger row: a coach's (their Ask, quick chat, the practice helper) or a player's (their own Ask; owner, 11 Dec 2026).
+ * Exactly one is set on every row (migration 20261211130000, CHECK `golf_coachhelm_action_runs_one_owner`), and each finds its
+ * rows by its own column: a coach's key is unique per coach, a player's per player.
+ */
+export type RunOwner = { coach_id: string; player_id?: undefined } | { player_id: string; coach_id?: undefined };
+
+/** The owner column and value to filter on. */
+export const ownerColumn = (owner: RunOwner): ['coach_id' | 'player_id', string] => (owner.player_id !== undefined ? ['player_id', owner.player_id] : ['coach_id', owner.coach_id]);
+
+/**
+ * The database cannot hold a player's row yet: migration 20261211130000 is not applied (no `player_id` column: Postgres 42703, or
+ * PostgREST's PGRST204 for a column missing from its schema cache; or `coach_id` still NOT NULL: 23502). The player is told that
+ * actions are not available in their Ask yet; nothing was written.
+ */
+export const PLAYER_LEDGER_MISSING = new Set(['42703', 'PGRST204', '23502']);
+
 export type ActionRunStatus = 'proposed' | 'approved' | 'denied' | 'completed' | 'failed' | 'held' | 'cancelled';
 
 export interface ActionRun {
@@ -96,19 +113,19 @@ const STALE_RUN_MESSAGE =
  */
 export async function recordProposal(
   sb: Sb,
-  args: {
-    coach_id: string;
+  args: RunOwner & {
     team_id: string;
     conversation_id: string | null;
     tool_name: string;
     proposed_input: unknown;
     idempotency_key: string;
   },
-): Promise<{ run_id: string } | { error: string }> {
+): Promise<{ run_id: string } | { error: string; code?: string }> {
+  const [column, owner] = ownerColumn(args);
   const { data, error } = await fromUntyped(sb, TABLE)
     .upsert(
       {
-        coach_id: args.coach_id,
+        [column]: owner,
         team_id: args.team_id,
         conversation_id: args.conversation_id,
         tool_name: args.tool_name,
@@ -116,19 +133,19 @@ export async function recordProposal(
         idempotency_key: args.idempotency_key,
         status: 'proposed',
       },
-      { onConflict: 'coach_id,idempotency_key', ignoreDuplicates: true },
+      { onConflict: `${column},idempotency_key`, ignoreDuplicates: true },
     )
     .select('id')
     .maybeSingle();
 
-  if (error) return { error: error.message };
+  if (error) return { error: error.message, ...(error.code ? { code: String(error.code) } : {}) };
   const id = (data as { id?: string } | null)?.id;
   if (id) return { run_id: id };
 
   // A conflict inserts nothing and returns no row — read the existing one.
   const { data: existing, error: readErr } = await fromUntyped(sb, TABLE)
     .select('id')
-    .eq('coach_id', args.coach_id)
+    .eq(column, owner)
     .eq('idempotency_key', args.idempotency_key)
     .maybeSingle();
   if (readErr) return { error: readErr.message };
@@ -148,11 +165,11 @@ export async function recordProposal(
  */
 export async function claimForExecution(
   sb: Sb,
-  args: { coach_id: string; idempotency_key: string },
+  args: RunOwner & { idempotency_key: string },
 ): Promise<ClaimResult> {
   const { data: existing, error: readErr } = await fromUntyped(sb, TABLE)
     .select('id, status, result, decided_at')
-    .eq('coach_id', args.coach_id)
+    .eq(...ownerColumn(args))
     .eq('idempotency_key', args.idempotency_key)
     .maybeSingle();
 
@@ -219,11 +236,11 @@ export async function releaseClaim(sb: Sb, args: { run_id: string }): Promise<bo
 /** Record that the coach declined (or asked something else instead). Kept as evidence, not discarded. False when the row could not be updated. */
 export async function recordDenial(
   sb: Sb,
-  args: { coach_id: string; idempotency_key: string },
+  args: RunOwner & { idempotency_key: string },
 ): Promise<boolean> {
   const { error } = await fromUntyped(sb, TABLE)
     .update({ status: 'denied', decided_at: new Date().toISOString() })
-    .eq('coach_id', args.coach_id)
+    .eq(...ownerColumn(args))
     .eq('idempotency_key', args.idempotency_key)
     .in('status', ['proposed']);
   return !error;
@@ -249,11 +266,11 @@ export const isStoredProposal = (value: unknown): value is StoredProposal =>
 /** One ledger row by its key, the coach's own. Null when there is none or it could not be read. */
 export async function readRun(
   sb: Sb,
-  args: { coach_id: string; idempotency_key: string },
+  args: RunOwner & { idempotency_key: string },
 ): Promise<{ id: string; status: ActionRunStatus; tool_name: string; proposed_input: unknown; result: ActionReceipt | null } | null> {
   const { data, error } = await fromUntyped(sb, TABLE)
     .select('id, status, tool_name, proposed_input, result')
-    .eq('coach_id', args.coach_id)
+    .eq(...ownerColumn(args))
     .eq('idempotency_key', args.idempotency_key)
     .maybeSingle();
   if (error || !data) return null;
@@ -263,11 +280,11 @@ export async function readRun(
 /** Replace what a still-undecided row holds (the resume state of its turn). Only a `proposed` row is touched. */
 export async function updateProposedInput(
   sb: Sb,
-  args: { coach_id: string; idempotency_key: string; proposed_input: StoredProposal },
+  args: RunOwner & { idempotency_key: string; proposed_input: StoredProposal },
 ): Promise<boolean> {
   const { error } = await fromUntyped(sb, TABLE)
     .update({ proposed_input: args.proposed_input as never })
-    .eq('coach_id', args.coach_id)
+    .eq(...ownerColumn(args))
     .eq('idempotency_key', args.idempotency_key)
     .eq('status', 'proposed');
   return !error;
@@ -279,11 +296,11 @@ export async function updateProposedInput(
  */
 export async function replaceProposal(
   sb: Sb,
-  args: { coach_id: string; idempotency_key: string; proposed_input: StoredProposal },
+  args: RunOwner & { idempotency_key: string; proposed_input: StoredProposal },
 ): Promise<'replaced' | 'not_proposed' | 'error'> {
   const { data, error } = await fromUntyped(sb, TABLE)
     .update({ proposed_input: args.proposed_input as never })
-    .eq('coach_id', args.coach_id)
+    .eq(...ownerColumn(args))
     .eq('idempotency_key', args.idempotency_key)
     .eq('status', 'proposed')
     .select('id');
@@ -328,7 +345,7 @@ export async function linkProposalsToMessage(
   if (keys.length === 0) return;
   await fromUntyped(sb, TABLE)
     .update({ message_id: args.message_id })
-    .eq('coach_id', args.coach_id)
+    .eq(...ownerColumn(args))
     .in('idempotency_key', keys)
     .is('message_id', null);
 }

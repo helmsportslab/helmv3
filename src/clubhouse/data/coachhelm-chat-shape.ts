@@ -2,6 +2,7 @@ import type { UIMessage } from 'ai';
 import type { PulseItem } from '@/lib/coachhelm/v3/chat/program-pulse';
 import type { ChPulseMissing } from './coachhelm-shape';
 import { isoDay } from '../lib/dates';
+import type { AnswerRatingValue } from '@/lib/coachhelm/v3/chat/feedback';
 
 /**
  * Ask CoachHelm's frame data (Clubhouse P013, the Ask sub-tab): the shapes the loader
@@ -184,6 +185,8 @@ export interface ChAskThread {
   messages: UIMessage[];
   /** Set when the chat has messages older than the ones drawn: `before` is the oldest drawn message's time, the cursor for the next page. Null: nothing older. */
   earlier?: { before: string } | null;
+  /** The coach's own thumbs on this chat's answers, by message id. Empty where there are none, or the table is not there yet. */
+  ratings?: Readonly<Record<string, AnswerRatingValue>>;
 }
 
 export interface ChAskData {
@@ -216,6 +219,21 @@ export interface ChAskData {
   /** The player's own focus lines on Ask's home. */
   /** `trend`: how it's going, when the focus area has an outcome. Left out, its dot says nothing. */
   focus?: Array<{ text: string; ask: string | null; trend?: 'up' | 'warn' }>;
+  /** The coach's newest post-event digest (finished in the last week). Absent or null: no card (none yet, the table not set up, or the read failed). */
+  digest?: ChAskDigest | null;
+}
+
+/**
+ * A post-event digest at the top of Ask's home (coach only): two to six lines computed after a tournament or qualifier finished. Each line
+ * puts its question in the message box; it never sends on its own.
+ */
+export interface ChAskDigest {
+  id: string;
+  eventKind: 'tournament' | 'qualifier';
+  eventName: string;
+  /** "Sun, Dec 7", in the team's zone. */
+  finishedLabel: string;
+  lines: Array<{ id: string; text: string; question: string }>;
 }
 
 export type ChAskLoad =

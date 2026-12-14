@@ -151,11 +151,16 @@ export function lastTenFloor(now = new Date(), tz: string = SEASON_DEFAULT_TZ): 
 /** How many id chunks are read at once: the 200-id slices of a big roster go side by side, not one after another (F-0013). */
 export const SEASON_CHUNKS_AT_ONCE = 4;
 
-/** Newest first. `error` is true when any page failed; rounds then holds nothing (a partial season is never drawn as a whole one). */
+/**
+ * Newest first. `error` is true when any page failed; rounds then holds nothing (a partial season is never drawn as a whole one).
+ * `teamId` keeps the read to that team's rounds and rounds with no team (`team_id = teamId or team_id is null`). The screens leave it
+ * out: they read with the viewer's session, which RLS already scopes. A service-role caller (the Ask digest cron) passes it, so a
+ * player who also played for another team does not bring that team's rounds into this team's figures.
+ */
 export async function loadSeasonRounds(
   supabase: Supabase,
   playerIds: string[],
-  opts: { surface: string; since?: string | null },
+  opts: { surface: string; since?: string | null; teamId?: string },
 ): Promise<{ rounds: ChRound[]; error: boolean }> {
   const since = opts.since === undefined ? seasonStartDate() : opts.since;
   // Each chunk is paged on its own (PostgREST sends at most 1000 rows per request, `fetchAllRowsResult` asks for the next page until a
@@ -174,6 +179,7 @@ export async function loadSeasonRounds(
           .eq('status', 'completed')
           .not('total_score', 'is', null);
         if (since) q = q.gte('round_date', since);
+        if (opts.teamId) q = q.or(`team_id.eq.${opts.teamId},team_id.is.null`);
         return q.order('round_date', { ascending: false }).order('created_at', { ascending: false, nullsFirst: false }).order('id', { ascending: true }).range(from, to);
       },
       undefined,

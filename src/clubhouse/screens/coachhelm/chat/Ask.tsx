@@ -39,6 +39,8 @@ import { useViewSwitch } from '../use-view-switch';
 import { COACHHELM_HREF } from './SubTabs';
 import { AskThread } from './Thread';
 import { MissCompassGate, type MissCompassGateValue } from './studio/compass-gate';
+import { rateAnswer } from '@/app/golf/actions/coachhelm-feedback';
+import type { RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 
 /** The chat implementation: the production hook, or a stand-in for the preview and the tests (nothing goes over the network). */
 export type ChAskChat = typeof useCoachHelmChat;
@@ -103,7 +105,8 @@ export function askScope(question: string, team: string, names: readonly string[
   return window ? `${who} · ${window}` : who;
 }
 
-export function Ask({ load, chat = useCoachHelmChat, initial, slashFlags }: { slashFlags?: { plans: boolean; lineup: boolean }; load: ChAskLoad; chat?: ChAskChat; initial?: ChAskInitial }) {
+/** `rate`: how a thumb on an answer is saved. The server action in production; the preview hands in a stand-in. */
+export function Ask({ load, chat = useCoachHelmChat, initial, slashFlags, rate = rateAnswer }: { slashFlags?: { plans: boolean; lineup: boolean }; load: ChAskLoad; chat?: ChAskChat; initial?: ChAskInitial; rate?: RateAnswer }) {
   if (load.status === 'noRoster') {
     return (
       <AskFrame team={load.teamName}>
@@ -119,10 +122,10 @@ export function Ask({ load, chat = useCoachHelmChat, initial, slashFlags }: { sl
     );
   }
   // A different conversation is a different chat: the hook reads its starting messages once.
-  return <AskChat key={load.data.notFound ? 'gone' : (load.data.thread?.id ?? 'new')} data={load.data} useChatImpl={chat} initial={initial} slashFlags={slashFlags} />;
+  return <AskChat key={load.data.notFound ? 'gone' : (load.data.thread?.id ?? 'new')} data={load.data} useChatImpl={chat} initial={initial} slashFlags={slashFlags} rate={rate} />;
 }
 
-function AskChat({ data, useChatImpl, initial, slashFlags }: { data: ChAskData; useChatImpl: ChAskChat; initial?: ChAskInitial; slashFlags?: { plans: boolean; lineup: boolean } }) {
+function AskChat({ data, useChatImpl, initial, slashFlags, rate }: { data: ChAskData; useChatImpl: ChAskChat; initial?: ChAskInitial; slashFlags?: { plans: boolean; lineup: boolean }; rate: RateAnswer }) {
   const phone = useChPhone();
   const router = useRouter();
   // The switch to the Team page (a player's: Board, Standing, Deep dive) is the route's, mounted once above this view in the same
@@ -229,7 +232,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags }: { data: ChAskData; 
   }, []);
   // FID-ASK-7: read once, then off the address (below), and taken once: the first send ends it.
   const [seededQuestion, consumeSeed] = useSeedOnce(typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('q'));
-  const send = (text: string, about?: { evidence_ref: string; key: string }) => {
+  const send = (text: string, about?: { evidence_ref: string; key: string }, chip?: number) => {
     // A question in the new chat makes it the coach's choice: the Undo that would bring the last chat back goes.
     undoNew.current?.abort();
     undoNew.current = null;
@@ -239,15 +242,18 @@ function AskChat({ data, useChatImpl, initial, slashFlags }: { data: ChAskData; 
     expecting.current = openId === null ? epoch.current : null;
     setGone(false);
     if (about) chat.send(text, { about });
+    else if (chip !== undefined) chat.send(text, { chip });
     else chat.send(text);
   };
-  /** False when it wasn't sent, so a card that sends through this can stay open. */
-  const ask = (text: string): boolean => {
+  /** False when it wasn't sent, so a card that sends through this can stay open. `chip`: a follow-up chip, by its position. */
+  const ask = (text: string, options?: { chip?: number }): boolean => {
     // A card that waits does not block the next question: the server sets the card aside first (chat v3, SPEC ST-3.card-waiting).
     if (chat.busy || refuseOffline()) return false;
-    send(text);
+    send(text, undefined, options?.chip);
     return true;
   };
+  // Thumbs on each answer, with the ratings the loader read back for this thread's answers.
+  const rating = useMemo(() => ({ rate, ratings: data.thread?.ratings ?? {} }), [rate, data.thread?.ratings]);
   // `send`, for the composer, is the same without the gate: it already refused offline and blocked sends.
 
   const toast = useToast();
@@ -466,6 +472,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags }: { data: ChAskData; 
         onApprove={chat.approve}
         onDeny={chat.deny}
         onSend={ask}
+        rating={rating}
         onStop={stop}
         stoppedTurn={stoppedTurn}
         stoppedRestored={restored !== null && stoppedTurn === restored.turnId}

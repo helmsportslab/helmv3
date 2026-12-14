@@ -4,8 +4,8 @@ import type { Database } from '@/lib/types/database';
 import { isStoredProposal } from './action-runs';
 import type { ActionProposal, ActionReceipt } from './action-types';
 import type { CoachChatContext } from './context';
-import { proposalIsSealed } from './engine/tasks';
-import type { ChatTool, TaskTool, ToolContext } from './engine/tool';
+import { proposalIsSealed, sealOwnerOf } from './engine/tasks';
+import type { ChatTool, PlayerChatContext, TaskTool, ToolContext } from './engine/tool';
 import type { HeldCommit, HeldRow } from './undo-hold';
 
 const unwritable = (tool: string): HeldCommit => ({
@@ -27,5 +27,20 @@ export function heldCommitFor(sb: SupabaseClient<Database>, ctx: CoachChatContex
   if (!proposalIsSealed(ctx.coach_id, row.idempotency_key, row.proposed_input)) return unwritable(row.tool_name);
   const proposal = row.proposed_input.proposal as ActionProposal;
   const toolContext: ToolContext = { sb, who: ctx, conversationId: row.conversation_id ?? '', surface: 'ask', loaders: {}, signal: new AbortController().signal, reads: new Map() };
+  return { run: () => tool.commit(toolContext, proposal) };
+}
+
+/**
+ * The same, for a player's own held row (their Ask, 11 Dec 2026): Open, and the card's ring ending after the request that held it
+ * was cut off. Only a plan this server sealed for THIS player is written (`player:<id>`, engine/tasks.ts), only for their own
+ * team, and the write is the app's own action in the player's own session.
+ */
+export function playerHeldCommitFor(sb: SupabaseClient<Database>, ctx: PlayerChatContext, row: HeldRow, tools: readonly ChatTool[]): HeldCommit | null {
+  if (row.team_id !== ctx.team_id) return null;
+  const tool = tools.find((t): t is TaskTool<unknown> => t.kind === 'task' && t.name === row.tool_name);
+  if (!tool || !isStoredProposal(row.proposed_input)) return unwritable(row.tool_name);
+  if (!proposalIsSealed(sealOwnerOf({ playerId: ctx.player_id }), row.idempotency_key, row.proposed_input)) return unwritable(row.tool_name);
+  const proposal = row.proposed_input.proposal as ActionProposal;
+  const toolContext: ToolContext = { sb, who: ctx, conversationId: `player-${ctx.player_id}`, surface: 'player', loaders: {}, signal: new AbortController().signal, reads: new Map() };
   return { run: () => tool.commit(toolContext, proposal) };
 }

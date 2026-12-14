@@ -10,6 +10,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, Json } from '@/lib/types/database';
 import { createHash } from 'node:crypto';
 import { fromUntyped } from '@/lib/supabase/untyped';
+import { ASK_SOURCE_PART } from './engine/protocol';
 import type {
   ChatConversation,
   ChatMessage,
@@ -362,9 +363,15 @@ export async function appendMessage(
  * that made the row. A second request of the same turn finds the row there and gets `false`, so two sends of one question cannot both run
  * (audit review 2026-12-02). The caller decides what a lost claim means (the first request is still working, or it died).
  */
-export async function claimUserTurn(sb: Sb, args: { conversation_id: string; content: string; client_turn_id: string }): Promise<boolean> {
+/**
+ * `chip`: the question is a follow-up chip the coach tapped (its position under the answer). It is kept on the row as one
+ * `data-ask-source` part, for the usage report; the words are the row's `content` and are not repeated, and the part is never
+ * restored or drawn (`restore.ts` does not list it).
+ */
+export async function claimUserTurn(sb: Sb, args: { conversation_id: string; content: string; client_turn_id: string; chip?: number }): Promise<boolean> {
+  const source = args.chip === undefined ? {} : { ui_parts: [{ type: ASK_SOURCE_PART, id: 'ask-source', data: { kind: 'chip', index: args.chip } }] };
   const { data, error } = await fromUntyped(sb, 'golf_coachhelm_chat_messages')
-    .upsert({ conversation_id: args.conversation_id, role: 'user', content: args.content, client_turn_id: args.client_turn_id }, { onConflict: 'conversation_id,role,client_turn_id', ignoreDuplicates: true })
+    .upsert({ conversation_id: args.conversation_id, role: 'user', content: args.content, client_turn_id: args.client_turn_id, ...source }, { onConflict: 'conversation_id,role,client_turn_id', ignoreDuplicates: true })
     .select('id');
   if (error) throw new Error(`claimUserTurn: ${error.message}`);
   return (data?.length ?? 0) > 0;

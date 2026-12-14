@@ -300,6 +300,8 @@ ALTER TABLE "public"."golf_coachhelm_chat_messages" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."golf_coachhelm_coach_weights" ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE "public"."golf_coachhelm_ask_digests" ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE "public"."golf_coachhelm_llm_budget" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."golf_coachhelm_llm_calls" ENABLE ROW LEVEL SECURITY;
@@ -641,3 +643,6 @@ ALTER TABLE "public"."golf_tournament_score_notes" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."golf_practice_plan_line_done" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."golf_practice_drill_results" ENABLE ROW LEVEL SECURITY;
+
+-- CoachHelm Ask measure (HELD 20261211120000).
+ALTER TABLE "public"."golf_coachhelm_chat_feedback" ENABLE ROW LEVEL SECURITY;

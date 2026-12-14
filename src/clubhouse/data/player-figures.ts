@@ -27,8 +27,8 @@ export function filterForFigureWindow(window: FigureWindow): ChFilter {
 /** Each round's stats row by round id: where greens, fairways and putts come from. */
 export type ChStatsRows = ReadonlyMap<string, ChRoundCache>;
 
-/** The figures of a window of rounds that is already cut (one player's, or every player's pooled), in Ask's names. */
-function figuresOfWindow(window: readonly ChRound[], rows: ChStatsRows): PlayerFigures {
+/** The figures of a window of rounds that is already cut (one player's, or every player's pooled), in Ask's names. The Ask digest reads an event's rounds through it. */
+export function figuresOfWindow(window: readonly ChRound[], rows: ChStatsRows): PlayerFigures {
   const set = figureSetOver(window, rows);
   return {
     rounds: set.n,

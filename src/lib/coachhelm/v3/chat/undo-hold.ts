@@ -3,7 +3,7 @@ import type { Database } from '@/lib/types/database';
 import { askTables } from './ask-db';
 import type { ActionReceipt } from './action-types';
 import { logServerError } from '@/lib/server-error-logger';
-import { recordOutcome } from './action-runs';
+import { ownerColumn, recordOutcome, type RunOwner } from './action-runs';
 
 type Sb = SupabaseClient<Database>;
 const TABLE = 'golf_coachhelm_action_runs';
@@ -106,10 +106,10 @@ async function execute(sb: Sb, run_id: string, run: () => Promise<ActionReceipt>
 }
 
 /** Undo. Held to cancelled only while `run_at` is still ahead; nothing else may stop it. */
-export async function cancelHeld(sb: Sb, args: { coach_id: string; idempotency_key: string; now?: number }): Promise<'cancelled' | 'late' | 'error'> {
+export async function cancelHeld(sb: Sb, args: RunOwner & { idempotency_key: string; now?: number }): Promise<'cancelled' | 'late' | 'error'> {
   const { data, error } = await askTables(sb).from(TABLE)
     .update({ status: 'cancelled' } as never)
-    .eq('coach_id', args.coach_id)
+    .eq(...ownerColumn(args))
     .eq('idempotency_key', args.idempotency_key)
     .eq('status', 'held')
     .gt('run_at', new Date(args.now ?? Date.now()).toISOString())
@@ -120,8 +120,8 @@ export async function cancelHeld(sb: Sb, args: { coach_id: string; idempotency_k
 }
 
 /** Open (`due_only` off): commits now. The ring ending (`due_only`): commits only once `run_at` has passed, if `after()` died. The losing `after()` then finds nothing to take. */
-export async function commitHeldNow(sb: Sb, args: { coach_id: string; idempotency_key: string; resolve: HeldResolver; due_only?: boolean; now?: number }): Promise<ActionReceipt | null> {
-  const { data, error } = await askTables(sb).from(TABLE).select(HELD_COLUMNS).eq('coach_id', args.coach_id).eq('idempotency_key', args.idempotency_key).eq('status', 'held').maybeSingle();
+export async function commitHeldNow(sb: Sb, args: RunOwner & { idempotency_key: string; resolve: HeldResolver; due_only?: boolean; now?: number }): Promise<ActionReceipt | null> {
+  const { data, error } = await askTables(sb).from(TABLE).select(HELD_COLUMNS).eq(...ownerColumn(args)).eq('idempotency_key', args.idempotency_key).eq('status', 'held').maybeSingle();
   if (error || !data) return null;
   const row = data as unknown as HeldRow;
   if (args.due_only && Date.parse(row.run_at) > (args.now ?? Date.now())) return null;
@@ -132,8 +132,9 @@ export async function commitHeldNow(sb: Sb, args: { coach_id: string; idempotenc
 }
 
 /** On the next chat request: runs any overdue held row once. The function that held it may have been cut off; the take keeps it single, and the write starts only after the take. Returns how many it committed, or `null` when the read failed (unknown, not "none overdue"). */
-export async function sweepHeld(sb: Sb, args: { coach_id: string; team_id: string; resolve: HeldResolver }): Promise<number | null> {
-  const { data, error } = await askTables(sb).from(TABLE).select(HELD_COLUMNS).eq('coach_id', args.coach_id).eq('team_id', args.team_id).eq('status', 'held').lte('run_at', new Date().toISOString()).order('run_at').limit(10);
+export async function sweepHeld(sb: Sb, args: RunOwner & { team_id: string; resolve: HeldResolver }): Promise<number | null> {
+  // Only the caller's own rows (a coach's by coach_id, a player's by player_id), on their team, whose Undo window has closed.
+  const { data, error } = await askTables(sb).from(TABLE).select(HELD_COLUMNS).eq(...ownerColumn(args)).eq('team_id', args.team_id).eq('status', 'held').lte('run_at', new Date().toISOString()).order('run_at').limit(10);
   if (error || !data) return null;
   let done = 0;
   for (const row of data as unknown as HeldRow[]) {
@@ -148,8 +149,8 @@ export async function sweepHeld(sb: Sb, args: { coach_id: string; team_id: strin
 }
 
 /** The ledger's receipt for a key: what the client fetches when the ring ends, and on reload. */
-export async function receiptFor(sb: Sb, args: { coach_id: string; idempotency_key: string }): Promise<{ status: string; receipt: ActionReceipt | null; run_at: string | null } | null> {
-  const { data, error } = await askTables(sb).from(TABLE).select('status, result, run_at').eq('coach_id', args.coach_id).eq('idempotency_key', args.idempotency_key).maybeSingle();
+export async function receiptFor(sb: Sb, args: RunOwner & { idempotency_key: string }): Promise<{ status: string; receipt: ActionReceipt | null; run_at: string | null } | null> {
+  const { data, error } = await askTables(sb).from(TABLE).select('status, result, run_at').eq(...ownerColumn(args)).eq('idempotency_key', args.idempotency_key).maybeSingle();
   if (error || !data) return null;
   const row = data as unknown as { status: string; result: ActionReceipt | null; run_at: string | null };
   return { status: row.status, receipt: row.result, run_at: row.run_at };

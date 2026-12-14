@@ -293,7 +293,8 @@ describe('Copy, follow-ups and the coach\'s line', () => {
     const pills = within(screen.getByRole('list', { name: 'Next steps' })).getAllByRole('button');
     expect(pills.map((b) => b.textContent)).toEqual(['Create a focus area for Jonah Okafor on putting', 'Build a putting practice for Jonah Okafor']);
     await userEvent.click(pills[0]!);
-    expect(p.onSend).toHaveBeenCalledWith('Create a focus area for Jonah Okafor on putting');
+    // The chip's position travels with it (ask-measure): the question is stored as one from a chip.
+    expect(p.onSend).toHaveBeenCalledWith('Create a focus area for Jonah Okafor on putting', { chip: 0 });
     expect(hapticSpy).toHaveBeenCalledWith('select');
     update({ messages: ASK_MSGS_ANSWER, busy: true });
     expect(screen.queryByRole('list', { name: 'Next steps' })).toBeNull();

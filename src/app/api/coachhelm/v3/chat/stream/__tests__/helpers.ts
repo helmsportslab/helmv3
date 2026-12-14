@@ -22,6 +22,8 @@ export interface FakeDb {
   surfaceColumn: boolean;
   /** The held migration that lets the model-call ledger take the chat's own task keys (`player_chat`, `chat_suggestions`). */
   chatTasks: boolean;
+  /** The held migration 20261211120000's five measurement columns on the model-call ledger. */
+  ledgerMeasure: boolean;
   client: unknown;
 }
 
@@ -38,8 +40,8 @@ const nextId = () => `00000000-0000-4000-8000-${String((seq += 1)).padStart(12, 
 /** The account metadata of a person who allowed CoachHelm to send to Anthropic, under the current disclosure. */
 export const CONSENTED_METADATA = { coachhelm_ai_consent: { status: 'granted', at: '2026-12-13T12:00:00.000Z', version: 1 } };
 
-export function fakeDb(opts: { modelColumns?: boolean; holdColumn?: boolean; surfaceColumn?: boolean; chatTasks?: boolean } = {}): FakeDb {
-  const db: FakeDb = { tables: {}, modelColumns: opts.modelColumns ?? true, holdColumn: opts.holdColumn ?? true, surfaceColumn: opts.surfaceColumn ?? true, chatTasks: opts.chatTasks ?? true, client: null };
+export function fakeDb(opts: { modelColumns?: boolean; holdColumn?: boolean; surfaceColumn?: boolean; chatTasks?: boolean; ledgerMeasure?: boolean } = {}): FakeDb {
+  const db: FakeDb = { tables: {}, modelColumns: opts.modelColumns ?? true, holdColumn: opts.holdColumn ?? true, surfaceColumn: opts.surfaceColumn ?? true, chatTasks: opts.chatTasks ?? true, ledgerMeasure: opts.ledgerMeasure ?? true, client: null };
   const rowsOf = (table: string) => (db.tables[table] ??= []);
   const missing = (table: string, keys: string[]): { code: string; message: string } | null => {
     if (table === 'golf_coachhelm_chat_messages' && !db.modelColumns && keys.some((k) => k === 'model_messages' || k === 'pending_decision')) {
@@ -47,6 +49,10 @@ export function fakeDb(opts: { modelColumns?: boolean; holdColumn?: boolean; sur
     }
     if (table === 'golf_coachhelm_action_runs' && !db.holdColumn && keys.includes('run_at')) return { code: '42703', message: 'column "run_at" does not exist' };
     if (table === 'golf_coachhelm_chat_conversations' && !db.surfaceColumn && keys.includes('surface')) return { code: 'PGRST204', message: "Could not find the 'surface' column" };
+    const ledgerMeasure = ['cache_read_tokens', 'cache_write_tokens', 'first_text_ms', 'surface', 'stop_reason'];
+    if (table === 'golf_coachhelm_llm_calls' && !db.ledgerMeasure && keys.some((k) => ledgerMeasure.includes(k))) {
+      return { code: 'PGRST204', message: "Could not find the 'cache_read_tokens' column of 'golf_coachhelm_llm_calls' in the schema cache" };
+    }
     return null;
   };
 

@@ -158,6 +158,81 @@ export interface ChatTurnMeta {
 }
 
 /**
+ * How one tool call of a turn ended, for measurement only: the tool's name and a closed kind, never its input or what it
+ * returned. `ok`: a read returned. `unavailable`: a read ran and had nothing it could stand behind. `error`: it threw.
+ * `refused`: it was not allowed here (from code, or off this surface) or the caller may not have it. `invalid`: the model's
+ * input did not pass the tool's schema. `unknown_tool`: no tool has that name. `proposed`: a task was planned and its card
+ * shown. `not_prepared`: a task could not be planned.
+ */
+export const TOOL_OUTCOMES = ['ok', 'unavailable', 'error', 'refused', 'invalid', 'unknown_tool', 'proposed', 'not_prepared'] as const;
+export type ChatToolOutcomeKind = (typeof TOOL_OUTCOMES)[number];
+export interface ChatToolOutcome {
+  tool: string;
+  outcome: ChatToolOutcomeKind;
+}
+
+/**
+ * `data-turn-measure` (id `turn-measure`): how a turn went, for the usage report. Stored with the assistant row and never sent on
+ * the stream, never replayed (`eventsForStoredParts`) and never restored (`restore.ts` lists what it restores): nobody draws it.
+ * Aggregates only: no question, answer, name, id or figure is in it. Written again in place each time the turn is stored, adding
+ * up over the requests that worked on the turn (a card's Confirm continues the same turn).
+ */
+export const TURN_MEASURE_PART = 'data-turn-measure' as const;
+export interface ChatTurnMeasure {
+  /** The shape's version. */
+  v: 1;
+  /** The surface the turn ran on (`ask`, `quick_chat`, `practice_helper`, `player`). */
+  surface: string;
+  /** 1 for a first try; a retry that replaces a failed attempt of the same question is the next number. */
+  attempt: number;
+  /** Requests that worked on the turn (the question, then each decision on its cards). */
+  requests: number;
+  /** The question came from a follow-up chip under the previous answer: the chip's position (0 first). */
+  chip?: number;
+  /** How the turn's last request ended (`engine/loop.ts`, `LoopStop`): complete, awaiting_decision, refusal, truncated, aborted, error, none. */
+  stop: string;
+  /** The API's own stop reason on the last model call (`end_turn`, `tool_use`, `max_tokens`, `refusal`, ...); null when no call was made. */
+  api_stop: string | null;
+  /** What the turn cost in US dollars at the reported tokens (`engine/model.ts`, `turnCostUsd`). This attempt only. */
+  cost_usd: number;
+  /** What the failed attempts this one replaced cost, when there were any. The row's `cost_usd` column is both together. */
+  prior_attempts_cost_usd?: number;
+  /** Uncached input tokens, output tokens, and the input tokens read from and written to the prompt cache. */
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cache_write_tokens: number;
+  /** Model calls made. */
+  calls: number;
+  /** Milliseconds to the first word, from the start of the request that wrote it. Null when the turn had no words. */
+  first_text_ms: number | null;
+  /** Milliseconds the server worked on the turn, over every request. */
+  total_ms: number;
+  /** Model calls the loop made (its steps). */
+  steps: number;
+  /** Request feature groups the API rejected and the turn gave up (`FEATURE_GROUPS`). */
+  features_dropped: string[];
+  /** The substitute model that answered after a refusal fallback; null otherwise. */
+  fallback_model: string | null;
+  /** The API's category when the model declined; null otherwise. */
+  refusal_category: string | null;
+  /** Each tool call, in the order it ended: its name and how it ended. */
+  tools: ChatToolOutcome[];
+}
+
+/** The measure a stored turn carries, or null (a turn stored before it existed, or one whose part is not in the shape). */
+export function turnMeasureOf(parts: readonly ChatUIPart[] | null | undefined): ChatTurnMeasure | null {
+  const data = parts?.find((p) => p.type === TURN_MEASURE_PART)?.data as Partial<ChatTurnMeasure> | undefined;
+  return data && data.v === 1 && typeof data.attempt === 'number' && typeof data.cost_usd === 'number' ? (data as ChatTurnMeasure) : null;
+}
+
+/**
+ * `data-ask-source` (id `ask-source`), on a USER row: where the question came from when it was not typed. Only a follow-up chip
+ * today (`{ kind: 'chip', index }`). The words are the row's `content` and are not repeated here. Never restored or drawn.
+ */
+export const ASK_SOURCE_PART = 'data-ask-source' as const;
+
+/**
  * `data-computed`: the model worked a figure out in code. One part per run of its code, sent when the run ends and stored with the
  * turn. Figures in such an answer carry no read markers (a read the code calls cannot be cited), so this is how the answer shows
  * its work: the reads the code called are the evidence parts named in `refs` (each also says `via: 'code'`).
@@ -500,6 +575,8 @@ export function eventsForStoredParts(parts: readonly ChatUIPart[]): ChatEvent[] 
       if (items.length > 0) events.push({ type: 'suggestions', items });
       continue;
     }
+    // The turn's measurement is the server's own record: it is never sent to a browser.
+    if (part.type === TURN_MEASURE_PART) continue;
     if (part.type.startsWith('data-') && part.type !== 'data-progress') {
       events.push(eventForPart({ type: part.type as WireDataPart['type'], ...(typeof part.id === 'string' ? { id: part.id } : {}), data: part.data }));
       continue;

@@ -118,7 +118,7 @@ vi.mock('@/lib/coachhelm/v3/chat/undo-hold', async (original) => {
 import { POST } from '../route';
 import { restoreUIMessages } from '@/lib/coachhelm/v3/chat/restore';
 import { resetPlayerLedgerFault } from '@/lib/coachhelm/v3/chat/player-turn';
-import { resetLedgerTasks } from '@/lib/coachhelm/v3/chat/ledger';
+import { resetLedgerMeasureColumns, resetLedgerTasks } from '@/lib/coachhelm/v3/chat/ledger';
 import { recordSpend } from '@/lib/coachhelm/v3/llm/budget';
 import { CHAT_FEATURES, MissingModelKeyError, plainFeatures } from '@/lib/coachhelm/v3/chat/engine/model';
 import { cancelHeld } from '@/lib/coachhelm/v3/chat/undo-hold';
@@ -141,6 +141,7 @@ let turn = 0;
 function setup(opts: { modelColumns?: boolean; holdColumn?: boolean; surfaceColumn?: boolean } = {}) {
   resetSurfaceColumnCheck();
   resetLedgerTasks();
+  resetLedgerMeasureColumns();
   db = fakeDb(opts);
   h.db = db;
   h.admin = fakeDb();
@@ -310,7 +311,7 @@ describe('reads', () => {
     const [row] = assistantRows();
     expect(row!.status).toBe('complete');
     expect((row!.model_messages as unknown[]).length).toBe(5);
-    expect((row!.ui_parts as Array<{ type: string }>).map((p) => p.type)).toEqual(['data-progress', 'data-progress', 'data-evidence', 'data-evidence', 'text', 'data-turn-meta']);
+    expect((row!.ui_parts as Array<{ type: string }>).map((p) => p.type)).toEqual(['data-progress', 'data-progress', 'data-evidence', 'data-evidence', 'text', 'data-turn-measure', 'data-turn-meta']);
   });
 
   it('an input the schema rejects is never run: the model is told, as an error result', async () => {
@@ -341,7 +342,7 @@ describe('reads', () => {
     expect(events.some((e) => e.type === 'evidence')).toBe(false);
     expect(events.find((e) => e.type === 'part')).toEqual({ type: 'part', part: { type: 'data-brief', id: 'brief-1', data: { questions: ['How long?'] } } });
     const [row] = assistantRows();
-    expect((row!.ui_parts as Array<{ type: string }>).map((p) => p.type)).toEqual(['text', 'data-progress', 'data-brief', 'data-turn-meta']);
+    expect((row!.ui_parts as Array<{ type: string }>).map((p) => p.type)).toEqual(['text', 'data-progress', 'data-brief', 'data-turn-measure', 'data-turn-meta']);
     // The stored turn ends with the tool's result, so the call is answered and the next question simply follows it.
     const stored = row!.model_messages as Array<{ role: string; content: unknown }>;
     expect(stored.map((m) => m.role)).toEqual(['user', 'system', 'assistant', 'user']);
@@ -3139,6 +3140,12 @@ describe('a player’s turn', () => {
       citations: null,
       verified: true,
       fallback_to_template: false,
+      // The held migration 20261211120000's measurement columns (the test after the next is without them).
+      cache_read_tokens: 0,
+      cache_write_tokens: 0,
+      first_text_ms: expect.any(Number),
+      surface: 'player',
+      stop_reason: 'complete',
     });
     expect(h.logServerError.mock.calls.some((c) => String((c as unknown[])[0]).includes('llm ledger failed'))).toBe(false);
   });
@@ -3185,19 +3192,155 @@ describe('a player’s turn', () => {
     resetPlayerLedgerFault();
   });
 
-  it('cannot make a change: a task call is refused before it is planned, and no ledger row is written', async () => {
-    const model = script({ content: [toolUse('tu_1', 'create_focus_area', { title: 'Mine' })] }, { content: [text('I can’t do that here.')] });
+  // Changed on purpose (owner, 11 Dec 2026: a player's Ask may act, behind the player's own Confirm). These two tests asserted that a
+  // player's task call was refused before it was planned and that a decision from a player was a 400; a player's task now makes a
+  // card in their OWN ledger row, and their Confirm runs it, with no model call. What a player may do is still decided by the
+  // registry (their two tasks) and by each task (`tasks/player-tasks.ts`), never by the model.
+  it('a player\'s task makes a card in their own ledger row, and the turn waits for their Confirm', async () => {
+    const model = script({ content: [toolUse('tu_1', 'create_focus_area', { title: 'Mine' })] });
     const { events } = await ask('Make me a focus area');
-    expect(log.plans).toHaveLength(0);
-    expect(runs()).toHaveLength(0);
-    expect(events.some((e) => e.type === 'proposal' || e.type === 'decision_needed')).toBe(false);
-    const [result] = lastRequestMessages(model)[3]!.content as Array<{ is_error?: boolean; content: string }>;
-    expect(result).toMatchObject({ is_error: true, content: 'Changes cannot be made from here. Nothing was written.' });
+    expect(log.plans).toEqual([{ title: 'Mine' }]);
+    expect(log.commits).toHaveLength(0);
+    expect(runs()).toHaveLength(1);
+    expect(runs()[0]).toMatchObject({ player_id: 'player-me', team_id: 'team-1', conversation_id: null, tool_name: 'create_focus_area', status: 'proposed' });
+    expect(runs()[0]).not.toHaveProperty('coach_id');
+    expect(events.some((e) => e.type === 'decision_needed')).toBe(true);
+    expect(done(events)?.status).toBe('awaiting_decision');
+    expect(model.requests).toHaveLength(1);
   });
 
-  it('a decision is not accepted from a player', async () => {
-    const { response } = await post({ conversation_id: '7b0c8c5e-5d0e-4d58-9d0b-0d2d1f1f4a11', decision: { key: 'k', approved: true } });
+  it('the player\'s Confirm, sent with the thread id their Ask gave them, holds for Undo and then writes, with no model call', async () => {
+    const model = script({ content: [toolUse('tu_1', 'create_focus_area', { title: 'Mine' })] });
+    const asked = await ask('Make me a focus area');
+    expect(conversationOf(asked.events)).toBe('player-player-me');
+    const { response, events } = await decide(conversationOf(asked.events), keyOf(asked.events), true);
+    expect(response.status).toBe(200);
+    expect(receiptStates(events)).toEqual(['held', 'completed']);
+    expect(log.commits).toHaveLength(1);
+    expect(runs()[0]).toMatchObject({ status: 'completed' });
+    expect(model.requests).toHaveLength(1);
+  });
+
+  it('a player\'s Cancel writes nothing, and a key that is not their own row is refused with nothing written', async () => {
+    script({ content: [toolUse('tu_1', 'create_focus_area', { title: 'Mine' })] });
+    const asked = await ask('Make me a focus area');
+    const stranger = await decide('player-player-me', 'someone-elses-key', true);
+    expect(receiptStates(stranger.events)).toEqual(['failed']);
+    const cancelled = await decide('player-player-me', keyOf(asked.events), false);
+    expect(cancelled.events.find((e) => e.type === 'decision')).toMatchObject({ approved: false });
+    expect(runs()[0]).toMatchObject({ status: 'denied' });
+    expect(log.commits).toHaveLength(0);
+  });
+
+  it('a follow-up question sent with the thread id their Ask gave them is answered, not refused', async () => {
+    script({ content: [text('You are averaging 73.1.')] });
+    const first = await ask('How am I scoring?');
+    script({ content: [text('Your putting is steady.')] });
+    const { response, events } = await ask('And my putting?', conversationOf(first.events));
+    expect(response.status).toBe(200);
+    expect(done(events)?.status).toBe('complete');
+  });
+});
+
+describe('measuring a turn (the usage report; nothing of the question, the answer or a figure)', () => {
+  const LEDGER = 'golf_coachhelm_llm_calls';
+  type Measure = { v: number; surface: string; attempt: number; chip?: number; stop: string; api_stop: string | null; cost_usd: number; tools: Array<{ tool: string; outcome: string }>; first_text_ms: number | null; total_ms: number; steps: number; cache_read_tokens: number; cache_write_tokens: number };
+  const measureOf = (row: Record<string, unknown> | undefined): Measure | undefined =>
+    ((row?.ui_parts ?? []) as Array<{ type: string; data?: unknown }>).find((p) => p.type === 'data-turn-measure')?.data as Measure | undefined;
+  const ledgerRows = () => ((h.admin as unknown as FakeDb).tables[LEDGER] ?? []) as Array<Record<string, unknown>>;
+
+  it('is stored with the answer and never sent: cost on the row, the browser’s message id is the row’s id, the ledger carries the five measures', async () => {
+    script({ content: [text('Avery is averaging 71.4.')], usage: { input_tokens: 1000, output_tokens: 100, cache_read_input_tokens: 4000, cache_creation_input_tokens: 500 } });
+    const { events } = await ask('How is Avery scoring?');
+    expect(done(events)?.status).toBe('complete');
+    // Never on the stream.
+    expect(JSON.stringify(events)).not.toContain('data-turn-measure');
+    const [row] = assistantRows();
+    const measure = measureOf(row);
+    expect(measure).toMatchObject({ v: 1, surface: 'ask', attempt: 1, stop: 'complete', api_stop: 'end_turn', cache_read_tokens: 4000, cache_write_tokens: 500, steps: 1, tools: [] });
+    expect(measure!.chip).toBeUndefined();
+    expect(measure!.first_text_ms).toEqual(expect.any(Number));
+    expect(measure!.total_ms).toBeGreaterThanOrEqual(measure!.first_text_ms!);
+    // The row's cost is the turn's.
+    expect(row!.cost_usd).toBeGreaterThan(0);
+    expect(row!.cost_usd).toBe(measure!.cost_usd);
+    // A thumb on the live answer names the stored row.
+    expect((events.find((e) => e.type === 'message_start') as { message_id: string }).message_id).toBe(row!.id);
+    // Restoring the thread does not draw it.
+    const restored = restoreUIMessages((db.tables[MESSAGES] ?? []) as never);
+    expect(JSON.stringify(restored)).not.toContain('data-turn-measure');
+    // The ledger row: the measures, and nothing of the question or the answer.
+    const [ledger] = ledgerRows();
+    expect(ledger).toMatchObject({ task: 'coach_chat', cache_read_tokens: 4000, cache_write_tokens: 500, surface: 'ask', stop_reason: 'complete', first_text_ms: expect.any(Number) });
+    // (`citations` is the grounding check's own record and predates this; the measures add nothing of the turn's words.)
+    const { citations: _c, ...rest } = ledger!;
+    expect(JSON.stringify(rest)).not.toMatch(/Avery|71\.4/);
+  });
+
+  it('records how each tool call ended, by name and kind only', async () => {
+    script(
+      { content: [toolUse('tu_1', 'get_player_stats', { player_id: 'player-a' }), toolUse('tu_2', 'no_such_tool', {})] },
+      { content: [text('Avery 71.4.')] },
+    );
+    await ask('Avery?');
+    const measure = measureOf(assistantRows()[0]);
+    expect(measure!.steps).toBe(2);
+    expect([...measure!.tools].sort((a, b) => a.tool.localeCompare(b.tool))).toEqual([
+      { tool: 'get_player_stats', outcome: 'ok' },
+      { tool: 'no_such_tool', outcome: 'unknown_tool' },
+    ]);
+    expect(JSON.stringify(measure)).not.toContain('player-a');
+  });
+
+  it('a retry that replaces a failed attempt is attempt 2, and keeps the failed attempt’s id', async () => {
+    script({ content: [text('Partial')], fail: new Error('socket closed') });
+    const first = await post({ message: 'How is Avery scoring?', conversation_id: null, client_turn_id: 'measure-retry' });
+    expect(done(first.events)?.status).toBe('failed');
+    const failedId = assistantRows()[0]!.id;
+    script({ content: [text('71.4.')] });
+    const again = await post({ message: 'How is Avery scoring?', conversation_id: conversationOf(first.events), client_turn_id: 'measure-retry' });
+    expect(done(again.events)?.status).toBe('complete');
+    expect(assistantRows()).toHaveLength(1);
+    expect(assistantRows()[0]!.id).toBe(failedId);
+    expect((again.events.find((e) => e.type === 'message_start') as { message_id: string }).message_id).toBe(failedId);
+    expect(measureOf(assistantRows()[0])).toMatchObject({ attempt: 2, stop: 'complete' });
+  });
+
+  it('a question from a follow-up chip is stored as one, by position, with its words once', async () => {
+    script({ content: [text('Blake is steady.')] });
+    await ask('And Blake?', null, { chip: 1 });
+    const [user] = (db.tables[MESSAGES] ?? []).filter((r) => r.role === 'user');
+    expect(user!.content).toBe('And Blake?');
+    expect(user!.ui_parts).toEqual([{ type: 'data-ask-source', id: 'ask-source', data: { kind: 'chip', index: 1 } }]);
+    expect(measureOf(assistantRows()[0])).toMatchObject({ chip: 1 });
+    // The thread still draws the question from its words.
+    const restored = restoreUIMessages((db.tables[MESSAGES] ?? []) as never);
+    expect(JSON.stringify(restored.find((m) => m.role === 'user'))).toContain('And Blake?');
+    expect(JSON.stringify(restored)).not.toContain('data-ask-source');
+  });
+
+  it('a chip position out of range is refused before anything runs', async () => {
+    const model = script();
+    const { response } = await ask('And Blake?', null, { chip: 12 });
     expect(response.status).toBe(400);
+    expect(model.requests).toHaveLength(0);
+  });
+
+  it('on a ledger without the held measurement columns, the row is written without them, nothing is logged, and they are not tried again', async () => {
+    h.admin = fakeDb({ ledgerMeasure: false });
+    script({ content: [text('71.4.')] }, { content: [text('74.2.')] });
+    const first = await ask('Avery?');
+    await ask('The team?', conversationOf(first.events));
+    const rows = ledgerRows();
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row).toMatchObject({ task: 'coach_chat' });
+      for (const column of ['cache_read_tokens', 'cache_write_tokens', 'first_text_ms', 'surface', 'stop_reason']) expect(row).not.toHaveProperty(column);
+    }
+    expect(h.logServerError.mock.calls.some((c) => String((c as unknown[])[0]).includes('ledger'))).toBe(false);
+    // The turn itself is untouched: answered, stored, measured in its own row.
+    expect(assistantRows().map((r) => r.status)).toEqual(['complete', 'complete']);
+    expect(measureOf(assistantRows()[1])).toMatchObject({ v: 1 });
   });
 });
 

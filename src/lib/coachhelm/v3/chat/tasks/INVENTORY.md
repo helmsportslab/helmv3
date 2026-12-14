@@ -22,9 +22,25 @@ as it is two entry points. Each was set against the tools in `../tasks.ts`, `../
 | Performed by a tool in this folder | 30 | Eighteen task tools over twenty-eight actions, and the two note tools over two (six tools and nine actions added 11 Dec 2026). |
 | Performed by the chat's own cards | 12 | Save draft, Undo, folders, the tone switch, the player's Request more: a button on a card calls the action; the model does not. |
 | Left to the app on purpose | 83 | The never-list below. |
-| A player's own action | 21 | Player Ask has no writes (owner's call, AGENT_KIT lane 4). |
+| A player's own action | 21 | Two are tools (owner, 11 Dec 2026): `rsvp_event`, `acknowledge_announcement`, below. The other 19 stay in the app. |
 | Not a request anyone makes | 42 | Read state, generation, caches, bookkeeping. |
 | Left for later | 95 | Below, in order, each with its reason. |
+
+## A player's own tools (`player-tasks.ts`)
+
+Offered only in the player's Ask, after every read. The player id comes from the
+session; a card is a ledger row the player owns (`player_id`, held migration
+20261211130000) and is sealed for them; their Confirm and Undo work as a
+coach's, with no model call after Confirm.
+
+| Tool | Wraps | Card shows | Who is told |
+|---|---|---|---|
+| `rsvp_event` | `respondToEvent` (`golf/actions/calendar-events.ts`), with all its rules (deadline, class events, a started event). | The event and when, the reply and what it was, when replies close, who sees it. | The event's creator coach gets the app's own in-app note. Coaches see the reply; teammates see only the totals. |
+| `acknowledge_announcement` | `acknowledgeAnnouncement` (`golf/actions/communication.ts`), for one that asks for it and is not yet acknowledged (`get_player_hub_announcements`). | The announcement and when it was posted; that it cannot be taken back after the window. | Nobody; the coaches see it on the announcement. |
+
+Not built: a note on an RSVP (the app has no player note and clears `notes` on a
+player's write) and answering a poll (`hooks/golf/use-message-responses.ts`
+writes the vote from the browser; there is no server action to wrap).
 
 ## The test a task tool must pass (the brief's, all three)
 

@@ -465,10 +465,12 @@ describe('what each surface is offered', () => {
     for (const absent of ['publish_artifact', 'write_artifact', 'draft_message', 'draft_poll']) expect(quick).not.toContain(absent);
   });
 
-  it('a player is offered reads of their own data and nothing that writes, ranks or reads the team', () => {
+  // Changed on purpose (owner, 11 Dec 2026: a player's Ask may act). The reads are unchanged and in their places; the player's own two
+  // tasks (tasks/player-tasks.ts) come last, and they are the only tools that write. Nothing ranks or reads the team.
+  it('a player is offered reads of their own data, then only their own two tasks, and nothing that ranks or reads the team', () => {
     const tools = toolsFor('player', maya);
-    expect(names(tools)).toEqual(['get_player_stats', 'get_rounds', 'get_round', 'get_shots', 'get_season', 'get_schedule', 'get_coachhelm', 'get_reference', 'summarise_data', 'show_visual', 'explain_change', 'find_in_app']);
-    expect(tools.every((t) => t.kind === 'read')).toBe(true);
+    expect(names(tools)).toEqual(['get_player_stats', 'get_rounds', 'get_round', 'get_shots', 'get_season', 'get_schedule', 'get_coachhelm', 'get_reference', 'summarise_data', 'show_visual', 'explain_change', 'find_in_app', 'rsvp_event', 'acknowledge_announcement']);
+    expect(tools.filter((t) => t.kind !== 'read').map((t) => t.name)).toEqual(['rsvp_event', 'acknowledge_announcement']);
     // get_rounds here is the player's own Rounds page (`my-rounds.ts`), not the team's: it takes no player id at all.
     const rounds = tools.find((t) => t.name === 'get_rounds')!;
     expect(rounds.description).toMatch(/^Your own rounds from your Rounds page/);

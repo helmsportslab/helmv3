@@ -1,6 +1,8 @@
 import {
   AlarmClock,
   BellRing,
+  BookCheck,
+  CalendarCheck,
   CalendarClock,
   CalendarOff,
   CalendarPlus,
@@ -133,6 +135,9 @@ const ROWS: Record<string, Row> = {
   close_poll: { head: 'Close the poll', icon: Vote, primary: 'Close the poll', busy: 'Closing…', badge: 'Closed', reach: 'visible', undone: 'Undone. The poll is still open.', home: 'the thread', dismiss: 'Keep it open' },
   unpublish_practice_plan: { head: 'Take the plan down', icon: ClipboardX, primary: 'Take it down', busy: 'Taking down…', badge: 'Taken down', reach: sendsWhenTold, told: (p) => p.recipients?.length ?? 0, undone: 'Undone. The plan is still published, and nobody was told.', home: 'the plan', dismiss: 'Keep it up' },
   update_recruit_stage: { head: 'Recruit', icon: UserCog, primary: 'Save', busy: 'Saving…', badge: 'Saved', reach: 'private', mark: 'Coaches only', undone: 'Undone. The recruit is as it was.', home: 'Recruiting' },
+  // A player's own Ask (11 Dec 2026, tasks/player-tasks.ts). Nothing goes to a teammate; their coaches see the answer.
+  rsvp_event: { head: 'Your reply', icon: CalendarCheck, primary: 'Send reply', busy: 'Replying…', badge: 'Replied', reach: 'private', mark: 'Your coaches see it', undone: 'Undone. Your reply is as it was.', home: 'Calendar' },
+  acknowledge_announcement: { head: 'Acknowledge', icon: BookCheck, primary: 'Acknowledge', busy: 'Saving…', badge: 'Acknowledged', reach: 'private', mark: 'Your coaches see it', undone: 'Undone. It is not acknowledged.', home: 'Team Hub' },
   record_attendance: { head: 'Attendance', icon: ListChecks, primary: 'Save attendance', busy: 'Saving…', badge: 'Saved', reach: 'private', mark: 'Nothing is sent', undone: 'Undone. No marks were saved.', home: 'the event' },
 };
 

@@ -10,18 +10,34 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { logServerError } from '@/lib/server-error-logger';
 import { getServiceRoleKey } from '@/lib/supabase/admin';
 import type { ActionProposal, ActionReceipt } from '../action-types';
-import { claimForExecution, isStoredProposal, readRun, recordDenial, recordOutcome, recordProposal, releaseClaim, replaceProposal, type StoredProposal } from '../action-runs';
+import { claimForExecution, isStoredProposal, PLAYER_LEDGER_MISSING, readRun, recordDenial, recordOutcome, recordProposal, releaseClaim, replaceProposal, type RunOwner, type StoredProposal } from '../action-runs';
 import { holdForExecution, releaseHeld, runTaken, takeHeldMany } from '../undo-hold';
 import type { TaskTool, ToolContext } from './tool';
 
-export interface TaskDeps {
-  /** The ledger's owner. Tasks are a coach's: a player context never gets a `TaskDeps`. */
-  coachId: string;
+/**
+ * The ledger's owner: the signed-in coach, or the signed-in player (their own Ask may act, behind their own Confirm; owner,
+ * 11 Dec 2026). Exactly one is set, and it comes from the session, never from the model.
+ */
+type TaskOwner = { coachId: string; playerId?: undefined } | { playerId: string; coachId?: undefined };
+
+export type TaskDeps = TaskOwner & {
   teamId: string;
   timezone: string;
   /** Runs work after the response is sent (`after()` in a route). The hold's release goes here. */
   defer: (work: () => Promise<unknown>) => void;
-}
+};
+
+/** The ledger row's owner column for these deps. */
+export const runOwnerOf = (deps: TaskOwner): RunOwner => (deps.playerId !== undefined ? { player_id: deps.playerId } : { coach_id: deps.coachId });
+/**
+ * Who a seal is made for. A coach's is their coach id, exactly as before (every sealed card already in a ledger stays valid); a
+ * player's is marked as a player's, so a seal made for one can never be read as made for the other.
+ */
+export const sealOwnerOf = (deps: TaskOwner): string => (deps.playerId !== undefined ? `player:${deps.playerId}` : deps.coachId);
+const userOf = (deps: TaskOwner): string => (deps.playerId !== undefined ? deps.playerId : deps.coachId);
+
+/** What a player is told when the database cannot hold their card yet (migration 20261211130000 not applied). */
+export const PLAYER_ACTIONS_NOT_YET = 'Actions are not available in your Ask yet, so nothing is offered to confirm and nothing was changed. You can do this in the app.';
 
 /**
  * A proposal as the card and the ledger hold it: the tool's plan, its key made unique to this one request by the model, and the
@@ -72,14 +88,15 @@ function canonical(value: unknown): string {
  * coach, the key and the plan with a secret only the server holds, so only a plan this server's planner produced, for
  * this coach and this card, can be committed. Null when the server has no secret to seal with.
  */
-export function proposalSeal(coachId: string, key: string, proposal: unknown): string | null {
+export function proposalSeal(owner: string, key: string, proposal: unknown): string | null {
   const secret = getServiceRoleKey();
   if (!secret) return null;
-  return createHmac('sha256', secret).update(`coachhelm-action-proposal-v1\n${coachId}\n${key}\n${canonical(proposal)}`).digest('hex');
+  return createHmac('sha256', secret).update(`coachhelm-action-proposal-v1\n${owner}\n${key}\n${canonical(proposal)}`).digest('hex');
 }
 
-export function proposalIsSealed(coachId: string, key: string, stored: StoredProposal): boolean {
-  const expected = proposalSeal(coachId, key, stored.proposal);
+/** `owner`: a coach's id, or `sealOwnerOf` a player's deps (`player:<id>`). */
+export function proposalIsSealed(owner: string, key: string, stored: StoredProposal): boolean {
+  const expected = proposalSeal(owner, key, stored.proposal);
   if (!expected || typeof stored.seal !== 'string') return false;
   const given = Buffer.from(stored.seal);
   const wanted = Buffer.from(expected);
@@ -118,27 +135,30 @@ export async function proposeTask(deps: TaskDeps, tool: TaskTool<unknown>, ctx: 
   try {
     planned = await tool.plan(ctx, input);
   } catch (err) {
-    void logServerError(`coachhelm task plan failed: ${tool.name}`, { action: `coachhelm.tool.${tool.name}.propose`, feature: 'coachhelm_chat', userId: deps.coachId, handled: true, skipSentry: true }, 'warning');
+    void logServerError(`coachhelm task plan failed: ${tool.name}`, { action: `coachhelm.tool.${tool.name}.propose`, feature: 'coachhelm_chat', userId: userOf(deps), handled: true, skipSentry: true }, 'warning');
     return { ok: false, message: err instanceof Error && err.message ? err.message : 'That could not be prepared.' };
   }
   const proposal: CardProposal = { ...planned, idempotency_key: scopedKey(planned.idempotency_key, ctx.conversationId, toolUseId), tool: tool.name };
-  const seal = proposalSeal(deps.coachId, proposal.idempotency_key, proposal);
+  const seal = proposalSeal(sealOwnerOf(deps), proposal.idempotency_key, proposal);
   if (!seal) {
     // A card that could never be confirmed must not be shown.
-    void logServerError('coachhelm task proposal not sealed: the server secret is not available', { action: `coachhelm.tool.${tool.name}.propose`, feature: 'coachhelm_chat', userId: deps.coachId, handled: true }, 'error');
+    void logServerError('coachhelm task proposal not sealed: the server secret is not available', { action: `coachhelm.tool.${tool.name}.propose`, feature: 'coachhelm_chat', userId: userOf(deps), handled: true }, 'error');
     return { ok: false, message: 'That could not be prepared safely, so nothing is offered to confirm. Nothing was written.' };
   }
   const stored: StoredProposal = { v: 2, input, proposal, seal, ...(resume === undefined ? {} : { resume }) };
   const recorded = await recordProposal(ctx.sb, {
-    coach_id: deps.coachId,
+    ...runOwnerOf(deps),
     team_id: deps.teamId,
-    conversation_id: ctx.conversationId,
+    // A player's Ask stores no conversation (its id is not a conversation row), so their row names none.
+    conversation_id: deps.playerId !== undefined ? null : ctx.conversationId,
     tool_name: tool.name,
     proposed_input: stored,
     idempotency_key: proposal.idempotency_key,
   });
   if ('error' in recorded) {
-    void logServerError(`coachhelm task proposal not recorded: ${tool.name}`, { action: `coachhelm.tool.${tool.name}.propose`, feature: 'coachhelm_chat', userId: deps.coachId, handled: true }, 'error');
+    // A player's card on a database that cannot hold it yet: said plainly, and not an error to page anyone about.
+    if (deps.playerId !== undefined && recorded.code && PLAYER_LEDGER_MISSING.has(recorded.code)) return { ok: false, message: PLAYER_ACTIONS_NOT_YET };
+    void logServerError(`coachhelm task proposal not recorded: ${tool.name}`, { action: `coachhelm.tool.${tool.name}.propose`, feature: 'coachhelm_chat', userId: userOf(deps), handled: true }, 'error');
     return { ok: false, message: 'That could not be prepared safely, so nothing is offered to confirm. Nothing was written.' };
   }
   return { ok: true, proposal };
@@ -195,7 +215,7 @@ type Prepared = { kind: 'done'; outcome: DecisionOutcome } | { kind: 'in_flight'
  */
 async function prepareConfirm(deps: TaskDeps, tool: TaskTool<unknown> | undefined, ctx: ToolContext, key: string, seen?: number): Promise<Prepared> {
   const done = (outcome: DecisionOutcome): Prepared => ({ kind: 'done', outcome });
-  const run = await readRun(ctx.sb, { coach_id: deps.coachId, idempotency_key: key });
+  const run = await readRun(ctx.sb, { ...runOwnerOf(deps), idempotency_key: key });
   const gone: DecisionOutcome = {
     // A receipt, so the card shows that it failed instead of reading as confirmed with nothing under it.
     receipt: failedReceipt(tool?.name ?? 'Action', 'That didn’t go through. Nothing was saved.', undefined, false),
@@ -203,15 +223,15 @@ async function prepareConfirm(deps: TaskDeps, tool: TaskTool<unknown> | undefine
     isError: true,
   };
   if (!run || !tool || run.tool_name !== tool.name || !isStoredProposal(run.proposed_input)) return done(gone);
-  if (!proposalIsSealed(deps.coachId, key, run.proposed_input)) {
-    void logServerError(`coachhelm task refused: the stored proposal does not carry this server's seal (${tool.name})`, { action: `coachhelm.tool.${tool.name}.confirm`, feature: 'coachhelm_chat', userId: deps.coachId, handled: true }, 'error');
+  if (!proposalIsSealed(sealOwnerOf(deps), key, run.proposed_input)) {
+    void logServerError(`coachhelm task refused: the stored proposal does not carry this server's seal (${tool.name})`, { action: `coachhelm.tool.${tool.name}.confirm`, feature: 'coachhelm_chat', userId: userOf(deps), handled: true }, 'error');
     return done(gone);
   }
   let proposal = run.proposed_input.proposal as CardProposal;
   // Only a card still waiting can have changed under the coach; one already decided is answered below with what happened to it.
   if (run.status === 'proposed' && revisionOf(proposal) !== (seen ?? 0)) return { kind: 'changed', proposal };
 
-  const claim = await claimForExecution(ctx.sb, { coach_id: deps.coachId, idempotency_key: key });
+  const claim = await claimForExecution(ctx.sb, { ...runOwnerOf(deps), idempotency_key: key });
   if (claim.kind === 'already_completed') return done({ receipt: claim.receipt, result: `Already done earlier: ${claim.receipt.summary} Nothing new was written.`, isError: false });
   if (claim.kind === 'in_flight') return { kind: 'in_flight' };
   if (claim.kind === 'stale_failed') return done({ receipt: failedReceipt(proposal.action, claim.message, undefined, false), result: `Failed: ${claim.message}`, isError: true });
@@ -223,7 +243,7 @@ async function prepareConfirm(deps: TaskDeps, tool: TaskTool<unknown> | undefine
   // claim; after the claim it cannot. So the claimed plan is checked again: this server's seal, and the revision the coach saw.
   if (claim.proposed_input !== undefined) {
     const taken = claim.proposed_input;
-    if (!isStoredProposal(taken) || !proposalIsSealed(deps.coachId, key, taken)) {
+    if (!isStoredProposal(taken) || !proposalIsSealed(sealOwnerOf(deps), key, taken)) {
       await recordOutcome(ctx.sb, { run_id: claim.run_id, receipt: gone.receipt as ActionReceipt });
       return done(gone);
     }
@@ -254,7 +274,7 @@ const heldReceipt = (proposal: CardProposal, until: string): ActionReceipt => ({
 
 /** What happened to a held row this request did not get to write: the coach undid it, or it was opened early by the card's own request. */
 async function notTaken(deps: TaskDeps, ctx: ToolContext, key: string, proposal: CardProposal): Promise<DecisionOutcome> {
-  const after = await readRun(ctx.sb, { coach_id: deps.coachId, idempotency_key: key });
+  const after = await readRun(ctx.sb, { ...runOwnerOf(deps), idempotency_key: key });
   if (after?.status === 'cancelled') return { receipt: undoneReceipt(proposal.action), result: UNDONE_RESULT, isError: false };
   if (after?.result) return outcomeOf(after.result);
   return { receipt: null, result: `It is being written by another request (opened early at ${clock(new Date().toISOString(), deps.timezone)}). The card shows the outcome; do not say it is done.`, isError: false };
@@ -301,7 +321,7 @@ async function writeNow(deps: TaskDeps, ctx: ToolContext, card: Claimed, noUndo:
   const receipt: ActionReceipt = noUndo && ran.status === 'completed' ? { ...ran, summary: `${ran.summary} Undo isn’t on here yet.` } : ran;
   const recorded = await recordOutcome(ctx.sb, { run_id: card.run_id, receipt });
   if (!recorded) {
-    void logServerError(`coachhelm task outcome not recorded: ${card.proposal.tool}`, { action: `coachhelm.tool.${card.proposal.tool}.outcome`, feature: 'coachhelm_chat', userId: deps.coachId, handled: true, extra: { status: receipt.status } }, 'error');
+    void logServerError(`coachhelm task outcome not recorded: ${card.proposal.tool}`, { action: `coachhelm.tool.${card.proposal.tool}.outcome`, feature: 'coachhelm_chat', userId: userOf(deps), handled: true, extra: { status: receipt.status } }, 'error');
   }
   return receipt;
 }
@@ -335,8 +355,8 @@ export async function startConfirmAll(deps: TaskDeps, ctx: ToolContext, wanted: 
   // Before any row is touched: is every card the one on the coach's screen?
   const changed: Array<{ key: string; proposal: CardProposal }> = [];
   for (const card of wanted) {
-    const run = await readRun(ctx.sb, { coach_id: deps.coachId, idempotency_key: card.key });
-    if (!run || run.status !== 'proposed' || !isStoredProposal(run.proposed_input) || !proposalIsSealed(deps.coachId, card.key, run.proposed_input)) continue;
+    const run = await readRun(ctx.sb, { ...runOwnerOf(deps), idempotency_key: card.key });
+    if (!run || run.status !== 'proposed' || !isStoredProposal(run.proposed_input) || !proposalIsSealed(sealOwnerOf(deps), card.key, run.proposed_input)) continue;
     const proposal = run.proposed_input.proposal as CardProposal;
     if (revisionOf(proposal) !== (card.seen ?? 0)) changed.push({ key: card.key, proposal });
   }
@@ -449,8 +469,8 @@ export type ReviseResult = { ok: true; proposal: CardProposal } | { ok: false; k
  * waiting. Whatever goes wrong, the stored plan is untouched and is handed back as it stands with a reason the coach can read.
  */
 export async function reviseTask(deps: TaskDeps, tool: TaskTool<unknown> | undefined, ctx: ToolContext, key: string, edits: Record<string, unknown>, seen?: number): Promise<ReviseResult> {
-  const run = await readRun(ctx.sb, { coach_id: deps.coachId, idempotency_key: key });
-  if (!run || !tool || run.tool_name !== tool.name || !isStoredProposal(run.proposed_input) || !proposalIsSealed(deps.coachId, key, run.proposed_input)) {
+  const run = await readRun(ctx.sb, { ...runOwnerOf(deps), idempotency_key: key });
+  if (!run || !tool || run.tool_name !== tool.name || !isStoredProposal(run.proposed_input) || !proposalIsSealed(sealOwnerOf(deps), key, run.proposed_input)) {
     return { ok: false, kind: 'gone', reason: 'This card can no longer be changed. Ask for it again.', proposal: null };
   }
   const stored = run.proposed_input;
@@ -468,12 +488,12 @@ export async function reviseTask(deps: TaskDeps, tool: TaskTool<unknown> | undef
   }
   // The card keeps its own key (the planner's would change with the title), and counts the edit.
   const proposal: CardProposal = { ...revised, idempotency_key: key, tool: tool.name, revision: revisionOf(current) + 1 };
-  const seal = proposalSeal(deps.coachId, key, proposal);
+  const seal = proposalSeal(sealOwnerOf(deps), key, proposal);
   if (!seal) return refuse('invalid', 'That change could not be saved. The card is as it was.');
-  const replaced = await replaceProposal(ctx.sb, { coach_id: deps.coachId, idempotency_key: key, proposed_input: { ...stored, proposal, seal } });
+  const replaced = await replaceProposal(ctx.sb, { ...runOwnerOf(deps), idempotency_key: key, proposed_input: { ...stored, proposal, seal } });
   if (replaced === 'not_proposed') return refuse('decided', 'This card has already been answered, so it can no longer be changed.');
   if (replaced === 'error') {
-    void logServerError(`coachhelm task revision not recorded: ${tool.name}`, { action: `coachhelm.tool.${tool.name}.revise`, feature: 'coachhelm_chat', userId: deps.coachId, handled: true }, 'error');
+    void logServerError(`coachhelm task revision not recorded: ${tool.name}`, { action: `coachhelm.tool.${tool.name}.revise`, feature: 'coachhelm_chat', userId: userOf(deps), handled: true }, 'error');
     return refuse('invalid', 'That change could not be saved. The card is as it was.');
   }
   return { ok: true, proposal };
@@ -486,7 +506,7 @@ export async function reviseTask(deps: TaskDeps, tool: TaskTool<unknown> | undef
  * what the ledger says, never "nothing was written" about something that was.
  */
 export async function settleAbandonedTask(deps: TaskDeps, ctx: ToolContext, key: string): Promise<DecisionOutcome & { declined: boolean }> {
-  const run = await readRun(ctx.sb, { coach_id: deps.coachId, idempotency_key: key });
+  const run = await readRun(ctx.sb, { ...runOwnerOf(deps), idempotency_key: key });
   if (run && run.status !== 'proposed') {
     if (run.status === 'completed' && run.result) return { ...outcomeOf(run.result), declined: false };
     if (run.status === 'cancelled') {
@@ -501,9 +521,9 @@ export async function settleAbandonedTask(deps: TaskDeps, ctx: ToolContext, key:
 
 /** Cancel, or a new question asked while the card was still waiting. `commit` is never called. */
 export async function declineTask(deps: TaskDeps, ctx: ToolContext, key: string, why: 'declined' | 'superseded'): Promise<DecisionOutcome> {
-  const recorded = await recordDenial(ctx.sb, { coach_id: deps.coachId, idempotency_key: key });
+  const recorded = await recordDenial(ctx.sb, { ...runOwnerOf(deps), idempotency_key: key });
   if (!recorded) {
-    void logServerError('coachhelm task denial not recorded', { action: 'coachhelm.tool.denial', feature: 'coachhelm_chat', userId: deps.coachId, handled: true }, 'warning');
+    void logServerError('coachhelm task denial not recorded', { action: 'coachhelm.tool.denial', feature: 'coachhelm_chat', userId: userOf(deps), handled: true }, 'warning');
   }
   return {
     receipt: null,

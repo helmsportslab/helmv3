@@ -35,6 +35,7 @@ import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { AskArtifact } from './parts/artifacts';
 import { AskUserText } from './Prose';
 import { scopeWho } from './ask-scope-window';
+import type { AnswerRatingValue, RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 import '../../../styles/coachhelm-thread.css';
 
 /** A sent question is an insert (MOTION-AND-VISUAL 3.5): the base beat on the iOS curve, for its rise and the pages above it. */
@@ -61,7 +62,13 @@ export interface AskThreadProps {
   /** Both receive the APPROVAL id (`part.approval.id`). */
   onApprove: (approvalId: string) => void;
   onDeny: (approvalId: string) => void;
-  onSend: (text: string) => boolean | void;
+  /** `chip`: the text is a follow-up chip under the last answer, at this position (measurement only). */
+  onSend: (text: string, options?: { chip?: number }) => boolean | void;
+  /**
+   * Thumbs on each answer: how a rating is saved, and the ratings this thread's answers already have (by message id). Left out, no
+   * answer offers them (quick chat, a preview).
+   */
+  rating?: { rate: RateAnswer; ratings: Readonly<Record<string, AnswerRatingValue>> } | null;
   onStop: () => void;
   onRetry: () => void;
   onNewChat: () => void;
@@ -121,7 +128,7 @@ const pendingTurn = (id: string): AskAssistantTurn => ({ role: 'assistant', id, 
  * open and fold, charts land and text streams without the thread scrolling. It follows the newest words only when the coach
  * has scrolled to the live edge; otherwise the Latest key says there is more below.
  */
-export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedRestored = false, onArtifact, messages, busy, error, offline, phone, players, onApprove, onDeny, onSend, onRetry, onNewChat, evidenceFocus, onOpenEvidence, density = 'full', jumpHost, onCardPhase, onEditCard, onApproveAll, onOpenReceipt, island }: AskThreadProps) {
+export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedRestored = false, onArtifact, messages, busy, error, offline, phone, players, onApprove, onDeny, onSend, rating = null, onRetry, onNewChat, evidenceFocus, onOpenEvidence, density = 'full', jumpHost, onCardPhase, onEditCard, onApproveAll, onOpenReceipt, island }: AskThreadProps) {
   const toast = useToast();
   const reduced = useChReducedMotion();
   const turns = useMemo(() => buildTurns(messages, { busy }), [messages, busy]);
@@ -320,6 +327,7 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
                     showFollowUps={showFollowUps}
                     playersByName={playersByName}
                     onSend={onSend}
+                    rating={rating && !turn.active ? { rate: rating.rate, initial: rating.ratings[turn.id] ?? null } : null}
                     sentAt={answersQuestion && turn.active ? (sentAt.current.get(question.id) ?? null) : null}
                     end={end}
                     offline={offline}

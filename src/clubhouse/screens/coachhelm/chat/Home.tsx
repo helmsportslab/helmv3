@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { type ChAskData, type ChAskSuggestion } from '../../../data/coachhelm-chat-shape';
 import { Icon } from '../../../ui/Icon';
 import { BallMark } from './BallMark';
+import { AskDigestCard } from './DigestCard';
 import { getGreeting, timeOfDayForHour } from '@/lib/utils/time-of-day';
 
 /** Players, and not one recorded round between them: nothing to report yet, and the chat still works. */
@@ -106,6 +107,8 @@ export function AskHomeV2({ data, phone, heroComposer, onAsk, focus }: { data: C
         <p>{player ? 'I read your rounds and shots. Only you and your coaches see this.' : `I can read every round, shot, practice and event for ${data.teamName}.`}</p>
       </div>
       {data.noRounds && <NothingYet phone={phone} />}
+      {/* The newest post-event digest sits above everything else on the home: the answer that came to the coach. */}
+      {!player && data.digest && <AskDigestCard digest={data.digest} />}
       {phone ? (
         <>
           {pulse}

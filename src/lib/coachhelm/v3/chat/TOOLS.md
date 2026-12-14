@@ -58,12 +58,16 @@ set_lineup and lock_lineup (flag), create_drill, publish_practice_plan.
 Drafts that write nothing and hand the coach a card: draft_practice_plan, write_artifact, draft_message, draft_poll,
 draft_board, ask_practice_brief; find_thread resolves a Messages thread for them.
 
-### Player (reads only)
+### Player
 
 get_player_metrics, get_player_trend, get_putting_distance_profile, get_recent_rounds, get_shot_pattern,
 get_round_detail, get_season_scoring, compare_seasons, get_focus_areas, get_upcoming_events, get_my_reads,
 get_benchmarks, get_metric_definitions, get_golf_reference, summarise_data, show_visual. Every `player_id` is
 overwritten with the caller's own; a round is checked for ownership; the schedule carries only the caller's reply.
+
+Two tasks (owner, 11 Dec 2026; `tasks/player-tasks.ts`): rsvp_event and
+acknowledge_announcement. Neither takes a player id; each card is the player's
+own ledger row and waits for their Confirm. See `tasks/INVENTORY.md`.
 
 ### Where two readers could give two numbers (verified in code)
 

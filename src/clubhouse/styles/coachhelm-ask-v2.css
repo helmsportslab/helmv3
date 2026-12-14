@@ -1595,6 +1595,34 @@ button.ch-ak-src__row {
   position: absolute;
   inset: calc(-1 * var(--ch-space-1_5));
 }
+/* The thumbs, before the copy key: the same quiet keys; the one pressed takes the Ask accent. Each key's hit area is the 44 pt
+   its ::after gives it, so the gap only keeps the two from touching. */
+.ch-ak-th .ch-ak-rate {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  margin-left: auto;
+  margin-right: var(--ch-space-2);
+}
+.ch-ak-th .ch-ak-rate .sb {
+  margin-right: 0;
+}
+.ch-ak-th .sb.is-on {
+  color: var(--ch-ask-accent);
+}
+.ch-ak-th .sb:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+/* Why, after a thumb: the follow-ups' ruled rows, under the answer's foot. */
+.ch-ak-th .ch-ak-rate__why {
+  margin-top: var(--ch-space-1);
+}
+/* A reason has no arrow: its words sit at the start, as a follow-up's do. */
+.ch-ak-th .ch-ak-rate__why .chip {
+  flex-direction: row;
+  justify-content: flex-start;
+}
 
 /* What the coach might ask next: ruled rows under the answer, as the sources are, not pills. */
 .ch-ak-th .chips {
@@ -1670,8 +1698,69 @@ button.ch-ak-src__row[data-ch-pressed] {
   .ch-isl .sh,
   .ch-isl .sh::after,
   .ch-ak-isl,
-  .ch-ak-leaf {
+  .ch-ak-leaf,
+  .ch-ak-digest {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+}
+
+/* CoachHelm Ask digests: the post-event card at the top of the home. Rows are 44px targets (ASK-10); a row fills the box, never sends. */
+.ch-ak-digest {
+  display: grid;
+  gap: var(--ch-space-1);
+  padding: var(--ch-space-4);
+  border-radius: var(--ch-radius-xl);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card);
+  text-align: left;
+}
+.ch-ak-digest header {
+  display: grid;
+  margin-bottom: var(--ch-space-1);
+}
+.ch-ak-digest header b {
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+}
+.ch-ak-digest header small,
+.ch-ak-digest .ch-ak-digest__foot {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-ak-digest ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-ak-digest li + li {
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+.ch-ak-digest button {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--ch-space-2) 0;
+  border: 0;
+  background: none;
+  color: var(--ch-text-primary);
+  text-align: left;
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  cursor: pointer;
+}
+.ch-ak-digest button span {
+  flex: 1;
+  min-width: 0;
+}
+.ch-ak-digest button svg {
+  flex: none;
+  color: var(--ch-text-tertiary);
+}
+.ch-ak-digest button:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--ch-radius-sm);
 }

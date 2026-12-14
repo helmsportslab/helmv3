@@ -20,7 +20,7 @@ import type { ToolEnvelope } from '../provenance';
 import { addUsage, buildModelRequest, groupToDrop, isModelApiError, isRejectedRequest, MODEL_CALL_MIN_MS, MODEL_CALL_TIMEOUT_MS, rejectionOf, withoutGroup, type ChatFeatures, type FeatureGroup, type ModelRejection, type ModelClient, type ModelMessage, type ModelProfile, type ModelResponse, type SearchResultBlock, type SystemPrompt, type ToolResultBlock, type ToolUseBlock, type UsageTotals } from './model';
 import { partialInput } from './draft';
 import { carriesTurnEffort } from './effort';
-import { COMPUTED_PART, eventForPart, type ChatComputed, type ChatEvent, type ChatStep, type ChatStepSubject } from './protocol';
+import { COMPUTED_PART, eventForPart, type ChatComputed, type ChatEvent, type ChatStep, type ChatStepSubject, type ChatToolOutcome, type ChatToolOutcomeKind } from './protocol';
 import { countOfEnvelope, doneLabelOf, playersCovered, stepKindOf, subjectFields, subjectsDeclared, subjectsOfEnvelope, subjectsOfInput, withSubjects } from './steps';
 import { proposeTask, type TaskDeps } from './tasks';
 import type { ChatTool, ReadTool, TaskTool, ToolContext } from './tool';
@@ -79,7 +79,16 @@ export interface LoopState {
   seq?: number;
   /** Tool calls whose input is being shown as a draft and has not been settled yet, by tool_use id. In memory only. */
   drafts?: Set<string>;
+  /** How each tool call of this request ended, for the turn's measurement: a name and a kind, never an input or a result. */
+  toolOutcomes?: ChatToolOutcome[];
+  /** The API's stop reason on the last model call of this request. */
+  apiStop?: string | null;
 }
+
+/** Note how one tool call ended (measurement only). */
+const noteTool = (state: LoopState, tool: string, outcome: ChatToolOutcomeKind): void => {
+  (state.toolOutcomes ??= []).push({ tool, outcome });
+};
 
 export interface LoopDeps {
   model: ModelClient;
@@ -499,6 +508,7 @@ async function runRead(deps: LoopDeps, state: LoopState, tool: ReadTool<unknown>
       seq: nextSeq(state),
     });
 
+    noteTool(state, tool.name, finished ? 'ok' : 'unavailable');
     const lines = typeof envelope.model_text === 'string' && envelope.model_text.trim() ? capToolText(envelope.model_text) : null;
     const wholeEnvelope = (): string => capToolText(JSON.stringify(envelope));
     let content: StoredToolResult['content'];
@@ -510,18 +520,19 @@ async function runRead(deps: LoopDeps, state: LoopState, tool: ReadTool<unknown>
   } catch (err) {
     if (deps.signal.aborted) throw err;
     const expected = err instanceof CoachContextError;
+    noteTool(state, tool.name, expected ? 'refused' : 'error');
     void logServerError(`coachhelm tool read failed: ${tool.name}`, { action: `coachhelm.tool.${tool.name}`, feature: 'coachhelm_chat', handled: true, skipSentry: expected }, 'warning');
     deps.emit({ type: 'read_finished', id: progressId, label, tool: tool.name, state: 'failed', ...facts, ...subjectFields(named), ended_at: nowIso(), seq: nextSeq(state) });
     return { result: { is_error: true, content: expected ? (err as Error).message : 'That read could not be completed. Say so plainly; do not guess the figure.' }, endTurn: false };
   }
 }
 
-async function runTask(deps: LoopDeps, state: LoopState, tool: TaskTool<unknown>, input: unknown, block: ToolUseBlock, progressId: string, codeWaiting: boolean): Promise<{ result: StoredToolResult | null; task: PendingTask | null }> {
-  if (!deps.tasks) return { result: { is_error: true, content: 'Changes cannot be made from here. Nothing was written.' }, task: null };
+async function runTask(deps: LoopDeps, state: LoopState, tool: TaskTool<unknown>, input: unknown, block: ToolUseBlock, progressId: string, codeWaiting: boolean): Promise<{ result: StoredToolResult | null; task: PendingTask | null; refused?: true }> {
+  if (!deps.tasks) return { result: { is_error: true, content: 'Changes cannot be made from here. Nothing was written.' }, task: null, refused: true };
   // A change is only ever asked for by the model itself, where it can be planned, shown and confirmed: never from its code.
-  if (isProgrammatic(block)) return { result: { is_error: true, content: 'A change cannot be made from code. Ask for it directly, once, and the coach will be shown it to confirm. Nothing was written.' }, task: null };
+  if (isProgrammatic(block)) return { result: { is_error: true, content: 'A change cannot be made from code. Ask for it directly, once, and the coach will be shown it to confirm. Nothing was written.' }, task: null, refused: true };
   // A card cannot wait on the coach while the model's code waits on a read: the code would be left hanging for as long as the coach takes.
-  if (codeWaiting) return { result: { is_error: true, content: 'Not prepared: your code is still running. Ask for this change on its own after the code has finished. Nothing was written.' }, task: null };
+  if (codeWaiting) return { result: { is_error: true, content: 'Not prepared: your code is still running. Ask for this change on its own after the code has finished. Nothing was written.' }, task: null, refused: true };
   const label = safeLabel(tool, input);
   const named = withSubjects(subjectsOfInput(deps.toolContext.who, input), subjectsDeclared(tool, input, { ...deps.toolContext, reads: state.reads }));
   const facts = { kind: stepKindOf(tool), started_at: nowIso(), ...subjectFields(named) };
@@ -561,6 +572,7 @@ export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<Lo
     }
     state.steps += 1;
     addUsage(state.usage, response, state.profile.modelId);
+    state.apiStop = typeof response.stop_reason === 'string' ? response.stop_reason : null;
     if (response.container?.id) state.container = response.container.id;
 
     // A refusal can arrive after words were streamed and can cut a tool call off mid-input: the content is not read.
@@ -609,6 +621,7 @@ export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<Lo
       await Promise.all(
         jobs.map(async ({ block, tool, progressId, refNumber }) => {
           if (!tool) {
+            noteTool(state, String(block.name ?? ''), 'unknown_tool');
             results[block.id] = { is_error: true, content: `There is no tool named ${block.name}.` };
             return;
           }
@@ -617,11 +630,13 @@ export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<Lo
           if (!parsed.success) {
             // A draft the coach watched being written, and the schema does not accept: it ends as failed, in front of them.
             endDraft(deps, state, block.id, false);
+            noteTool(state, tool.name, 'invalid');
             results[block.id] = invalidInput(parsed.error.issues);
             return;
           }
           if (tool.kind === 'read') {
             if (tool.direct_only && isProgrammatic(block)) {
+              noteTool(state, tool.name, 'refused');
               results[block.id] = { is_error: true, content: 'This cannot be called from code. Call it directly. Nothing was changed.' };
               return;
             }
@@ -632,6 +647,7 @@ export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<Lo
             return;
           }
           const planned = await runTask(deps, state, tool, parsed.data, block, progressId, codeWaiting);
+          noteTool(state, tool.name, planned.task ? 'proposed' : planned.refused ? 'refused' : 'not_prepared');
           // (An accepted draft is ended inside `runTask`, just before its card.) One that could not be planned failed.
           endDraft(deps, state, block.id, false);
           if (planned.result) results[block.id] = planned.result;

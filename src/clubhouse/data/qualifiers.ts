@@ -614,8 +614,12 @@ async function readRoundCourses(supabase: Supabase, qualifierIds: string[]): Pro
  * The scorecards start as soon as the rounds are in and the tees as soon as the round courses are, not after the
  * whole core.
  */
-export async function loadQualifierDetail(input: { role: Role; teamId: string; playerId: string | null; qualifierId: string }): Promise<ChQDetailLoad | null> {
-  const supabase = await createClient();
+/**
+ * `client`: the session client by default. The Ask digest cron (no session) passes the service-role client so its figures come from this
+ * same board; everything else leaves it out.
+ */
+export async function loadQualifierDetail(input: { role: Role; teamId: string; playerId: string | null; qualifierId: string }, client?: Supabase): Promise<ChQDetailLoad | null> {
+  const supabase = client ?? (await createClient());
   const now = new Date();
   // The class year turns on 1 August in the team's zone (decision 9); read beside the page's other reads.
   const tzRead = loadTeamZone(supabase, input.teamId, 'qualifiers');

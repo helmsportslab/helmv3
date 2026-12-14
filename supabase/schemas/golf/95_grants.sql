@@ -130,6 +130,10 @@ GRANT ALL ON TABLE "public"."golf_coachhelm_coach_weights" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."golf_coachhelm_coach_weights" TO "service_role";
 
+GRANT SELECT ON TABLE "public"."golf_coachhelm_ask_digests" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."golf_coachhelm_ask_digests" TO "service_role";
+
 GRANT ALL ON TABLE "public"."golf_coachhelm_llm_budget" TO "anon";
 
 GRANT ALL ON TABLE "public"."golf_coachhelm_llm_budget" TO "authenticated";
@@ -812,3 +816,8 @@ GRANT ALL ON TABLE "public"."golf_practice_plan_line_done" TO "service_role";
 REVOKE ALL ON TABLE "public"."golf_practice_drill_results" FROM "anon", "authenticated";
 GRANT SELECT,DELETE ON TABLE "public"."golf_practice_drill_results" TO "authenticated";
 GRANT ALL ON TABLE "public"."golf_practice_drill_results" TO "service_role";
+
+-- CoachHelm Ask measure (HELD 20261211120000).
+REVOKE ALL ON TABLE "public"."golf_coachhelm_chat_feedback" FROM "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."golf_coachhelm_chat_feedback" TO "authenticated";
+GRANT ALL ON TABLE "public"."golf_coachhelm_chat_feedback" TO "service_role";

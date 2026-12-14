@@ -49,6 +49,10 @@
       "schedule": "0 5 * * 1"
     },
     {
+      "path": "/api/cron/coachhelm-ask-digest",
+      "schedule": "50 * * * *"
+    },
+    {
       "path": "/api/cron/event-reminders",
       "schedule": "0 * * * *"
     },

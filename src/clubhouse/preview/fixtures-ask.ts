@@ -71,6 +71,35 @@ export const PREVIEW_ASK_DATA: ChAskData = {
   threadFailed: false,
 };
 
+/**
+ * CoachHelm Ask digests (`?state=digest`, `?state=digestqualifier`): what the cron writes after an event, in the template's words
+ * (src/lib/coachhelm/v3/ask-digest/select.ts), so the preview shows the fallback a coach sees when the model is off.
+ */
+export const PREVIEW_ASK_DIGEST: NonNullable<ChAskData['digest']> = {
+  id: 'dg-1',
+  eventKind: 'tournament',
+  eventName: 'Bayou City Invitational',
+  finishedLabel: 'Sun, Oct 5',
+  lines: [
+    { id: 'above', text: 'Theo: 71.3 a round here against a season average of 73.6 (2.3 better).', question: 'What went right for Theo Marchetti at the Bayou City Invitational compared with their season?' },
+    { id: 'below', text: 'Priya: 77.0 a round here against a season average of 74.2 (2.8 worse).', question: 'What went wrong for Priya Natarajan at the Bayou City Invitational compared with their season?' },
+    { id: 'sg', text: 'Biggest strokes-gained swing: Ava, +1.9 a round against their season, most of it approach (+1.2).', question: "Break down Ava Lindqvist's strokes gained at the Bayou City Invitational against their season." },
+    { id: 'round', text: "Round of the event: Theo's 68 (\u22124) in round 2.", question: "Walk me through Theo Marchetti's round 2 at the Bayou City Invitational." },
+    { id: 'hole', text: 'Hole 14 cost the team most: +6 over the event.', question: 'What happened on hole 14 at the Bayou City Invitational?' },
+  ],
+};
+
+export const PREVIEW_ASK_DIGEST_QUALIFIER: NonNullable<ChAskData['digest']> = {
+  id: 'dg-2',
+  eventKind: 'qualifier',
+  eventName: 'Fall qualifier',
+  finishedLabel: 'Thu, Oct 2',
+  lines: [
+    { id: 'qualifier', text: "Squad not confirmed: Theo, Ava and Jonah hold the 3 places on score; 2 coach's picks are open.", question: 'Who should I pick for the open spots after the Fall qualifier?' },
+    { id: 'bubble', text: 'Priya missed a place on score by 2 strokes.', question: 'Where did Priya Natarajan lose the strokes that cost a place in the Fall qualifier?' },
+  ],
+};
+
 /** A player's starters, built as the real player loader builds them (coachhelm-chat.ts): no team openers, only the week. */
 export const PREVIEW_ASK_PLAYER_SUGGESTIONS = buildAskSuggestions({ openers: [], recentCovered: 0, rosterCount: 1 });
 

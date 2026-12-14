@@ -1588,7 +1588,8 @@ E39. **After the reruns at a863b56cc1 (11 Nov 2026).** Again outside the engine,
   on their own there.
 - **Not built.** Player RSVP from the player's Ask: the ledger `golf_coachhelm_action_runs` is coach-only (`coach_id` NOT
   NULL, RLS `coach_id = current_coach_id()`), the player turn has no task deps and the actions route resolves a coach; it
-  needs a schema change first (owner). Series "this and following" on update_event / cancel_event: `deleteRecurringEvent`
+  needs a schema change first (owner). Since built the same day: `tasks/player-tasks.ts` (rsvp_event,
+  acknowledge_announcement) on a player-owned ledger row, held migration 20261211130000. Series "this and following" on update_event / cancel_event: `deleteRecurringEvent`
   removes rows (the never-list) and `editRecurringEvent` would need a per-date preview of who is told. A coach's edit or
   completion of a task: no app action exists (INVENTORY, App gaps).
 

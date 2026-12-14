@@ -584,12 +584,13 @@ export function sgAsCounted<T extends { id: string; sg: number | null; sgTracked
  * The season's rounds with the strokes gained policy already applied (S2, stats audit 2026-12-02): `loadSeasonRounds`, then
  * `sgPolicyAtSource`, so a screen outside Stats (Coach Home, Player Home, Roster, CoachHelm's season figures, Ask) draws the same strokes
  * gained Stats does for the same player. `sgEarly` is the measured read (`sgSourceFor` takes it); `sgUnknown` is true when that read
- * failed, so the figures keep their stored values and the screen can say "SG basis unknown" (S10).
+ * failed, so the figures keep their stored values and the screen can say "SG basis unknown" (S10). `teamId` scopes the read to one team
+ * (see `loadSeasonRounds`); the screens leave it out.
  */
 export async function loadSgRounds(
   supabase: Supabase,
   playerIds: string[],
-  opts: { surface: string; since?: string | null },
+  opts: { surface: string; since?: string | null; teamId?: string },
 ): Promise<{ rounds: ChRound[]; error: boolean; sgEarly: ChSgSourceRead | null; sgUnknown: boolean }> {
   return applySgPolicy(supabase, await loadSeasonRounds(supabase, playerIds, opts), opts.surface);
 }

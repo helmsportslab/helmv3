@@ -9,11 +9,15 @@ import { askScript, installScriptedChat, isAskPace, SCRIPTED_CHAT_ENDPOINT, type
 import type { ChAskData, ChAskLoad } from '../data/coachhelm-chat-shape';
 import { Ask, type ChAskChat, type ChAskInitial } from '../screens/coachhelm/chat/Ask';
 import { AskSkeleton } from '../screens/coachhelm/chat/AskSkeleton';
-import { ASK_RAW_ERRORS, PREVIEW_ASK_DATA, PREVIEW_ASK_NOROUNDS, PREVIEW_ASK_PLAYER_SUGGESTIONS } from './fixtures-ask';
+import { ASK_RAW_ERRORS, PREVIEW_ASK_DATA, PREVIEW_ASK_DIGEST, PREVIEW_ASK_DIGEST_QUALIFIER, PREVIEW_ASK_NOROUNDS, PREVIEW_ASK_PLAYER_SUGGESTIONS } from './fixtures-ask';
 import { ASK_CARD_STATES } from './fixtures-ask-cards';
 import { ASK_PROPOSAL, ASK_RECEIPT_DONE, ASK_THREAD_STATES } from './fixtures-ask-thread';
+import type { RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 
 type Part = { type: string; [key: string]: unknown };
+
+/** Thumbs in the preview: every rating is taken, and nothing reaches a server. */
+const previewRate: RateAnswer = async () => 'saved';
 
 /**
  * A stand-in for `useCoachHelmChat` (nothing goes over the network): it starts from the messages, busy flag and error the
@@ -245,11 +249,11 @@ function PreviewAskPlay({ name, role }: { name?: string; role?: 'player' }) {
     return { status: 'ready', data };
   }, [role]);
   if (!ready) return <AskSkeleton />;
-  return <Ask load={load} chat={useScriptedChat} />;
+  return <Ask load={load} chat={useScriptedChat} rate={previewRate} />;
 }
 
 /**
- * Ask CoachHelm in the dev preview. `?state=`: new (default) | norounds | noroster | failed | unavailable | loading |
+ * Ask CoachHelm in the dev preview. `?state=`: new (default) | digest | digestqualifier (the post-event card) | norounds | noroster | failed | unavailable | loading |
  * pulsefailed | historyempty | historyfailed | threadfailed | history (the phone drawer open) | historyclosed (the desktop
  * panel folded) | offline | error (with `&q=rate|budget|gone|fault|dropped`), and any conversation state of
  * fixtures-ask-thread.ts: answer | visual (a strokes gained anatomy) | compose (a model-designed composition) | composelive (the same, arriving live, with
@@ -282,7 +286,9 @@ function PreviewAskStill({ state, kind, messages, busy, role }: { state?: string
     let data: ChAskData = base;
     let start: { busy?: boolean; error?: unknown; messages?: UIMessage[] } = {};
     const init: ChAskInitial = {};
-    if (state === 'pulsefailed') data = { ...base, pulse: null };
+    if (state === 'digest') data = { ...base, digest: PREVIEW_ASK_DIGEST };
+    else if (state === 'digestqualifier') data = { ...base, digest: PREVIEW_ASK_DIGEST_QUALIFIER };
+    else if (state === 'pulsefailed') data = { ...base, pulse: null };
     else if (state === 'historyempty') data = { ...base, conversations: { list: [], error: false } };
     else if (state === 'historyfailed') data = { ...base, conversations: { list: [], error: true } };
     else if (state === 'unavailable') data = { ...base, notFound: true };
@@ -314,5 +320,5 @@ function PreviewAskStill({ state, kind, messages, busy, role }: { state?: string
   }, [state, kind, messages, busy, role]);
 
   if (state === 'loading') return <AskSkeleton />;
-  return <Ask load={load} chat={chat} initial={initial} />;
+  return <Ask load={load} chat={chat} initial={initial} rate={previewRate} />;
 }

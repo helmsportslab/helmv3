@@ -10,6 +10,14 @@ CREATE UNIQUE INDEX "golf_coachhelm_chat_messages_conv_turn_uniq" ON "public"."g
 
 COMMENT ON INDEX "public"."golf_coachhelm_chat_messages_conv_turn_uniq" IS 'Idempotency arbiter for the user-turn upsert. Deliberately NOT partial: PostgREST on_conflict cannot express an index predicate, and a partial index made every idempotent send fail. Null client_turn_id rows stay unconstrained because Postgres treats NULLs as distinct.';
 
+CREATE INDEX "golf_coachhelm_ask_digests_coach_finished_idx" ON "public"."golf_coachhelm_ask_digests" USING "btree" ("coach_id", "finished_at" DESC);
+
+CREATE INDEX "golf_coachhelm_ask_digests_created_idx" ON "public"."golf_coachhelm_ask_digests" USING "btree" ("created_at");
+
+CREATE INDEX "golf_coachhelm_ask_digests_pending_idx" ON "public"."golf_coachhelm_ask_digests" USING "btree" ("wording_batch_id") WHERE ("wording" = 'pending'::"text");
+
+CREATE INDEX "golf_coachhelm_ask_digests_team_idx" ON "public"."golf_coachhelm_ask_digests" USING "btree" ("team_id");
+
 CREATE INDEX "golf_coachhelm_llm_budget_date_idx" ON "public"."golf_coachhelm_llm_budget" USING "btree" ("date" DESC);
 
 CREATE INDEX "golf_coachhelm_llm_calls_coach_task_idx" ON "public"."golf_coachhelm_llm_calls" USING "btree" ("coach_id", "task", "created_at" DESC);
@@ -199,6 +207,9 @@ CREATE INDEX "idx_coach_player_intent_coach" ON "public"."golf_coach_player_inte
 CREATE INDEX "idx_coachhelm_action_runs_coach_time" ON "public"."golf_coachhelm_action_runs" USING "btree" ("coach_id", "proposed_at" DESC);
 
 CREATE INDEX "idx_coachhelm_action_runs_conversation" ON "public"."golf_coachhelm_action_runs" USING "btree" ("conversation_id") WHERE ("conversation_id" IS NOT NULL);
+
+-- CoachHelm Ask player actions (HELD 20261211130000).
+CREATE UNIQUE INDEX "golf_coachhelm_action_runs_player_idem_unique" ON "public"."golf_coachhelm_action_runs" USING "btree" ("player_id", "idempotency_key");
 
 CREATE INDEX "idx_drill_attachments_insight" ON "public"."golf_insight_drill_attachments" USING "btree" ("insight_id", "rank");
 
@@ -838,3 +849,12 @@ CREATE INDEX "golf_practice_drill_results_drill_idx" ON "public"."golf_practice_
 CREATE INDEX "golf_practice_drill_results_player_idx" ON "public"."golf_practice_drill_results" USING "btree" ("player_id", "entered_at" DESC);
 
 CREATE INDEX "golf_practice_drill_results_team_idx" ON "public"."golf_practice_drill_results" USING "btree" ("team_id");
+
+-- CoachHelm Ask measure (HELD 20261211120000).
+CREATE INDEX "golf_coachhelm_chat_feedback_conversation_idx" ON "public"."golf_coachhelm_chat_feedback" USING "btree" ("conversation_id") WHERE ("conversation_id" IS NOT NULL);
+
+CREATE INDEX "golf_coachhelm_chat_feedback_coach_idx" ON "public"."golf_coachhelm_chat_feedback" USING "btree" ("coach_id") WHERE ("coach_id" IS NOT NULL);
+
+CREATE INDEX "golf_coachhelm_chat_feedback_player_idx" ON "public"."golf_coachhelm_chat_feedback" USING "btree" ("player_id") WHERE ("player_id" IS NOT NULL);
+
+CREATE INDEX "golf_coachhelm_chat_feedback_created_idx" ON "public"."golf_coachhelm_chat_feedback" USING "btree" ("created_at");

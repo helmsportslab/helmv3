@@ -240,6 +240,10 @@ export async function saveResumeToLedger(sb: Sb, coachId: string, state: ResumeS
 export interface TurnWrite {
   /** An existing assistant row to update: the turn being continued, or the failed attempt a retry replaces. */
   id?: string;
+  /** The id a NEW row is inserted under: the message id the browser was given on `message_start`, so what it holds names the stored row. */
+  insertId?: string;
+  /** What the turn has cost so far (US dollars, reported tokens), for the row's `cost_usd`. Left out, the column is not written. */
+  cost_usd?: number;
   conversation_id: string;
   client_turn_id: string | null;
   content: string;
@@ -257,18 +261,26 @@ export interface TurnWrite {
  */
 export async function saveTurn(sb: Sb, mode: StoreMode, turn: TurnWrite): Promise<{ id: string; mode: StoreMode }> {
   const base = { content: turn.content, status: turn.status, ui_parts: turn.ui_parts as never };
-  const write = async (withModel: boolean) => {
-    const values = withModel ? { ...base, model_messages: turn.model_messages as never, pending_decision: turn.pending as never } : base;
+  const write = async (withModel: boolean, withCost: boolean) => {
+    const measured = withCost && turn.cost_usd !== undefined ? { ...base, cost_usd: turn.cost_usd } : base;
+    const values = withModel ? { ...measured, model_messages: turn.model_messages as never, pending_decision: turn.pending as never } : measured;
     return turn.id
       ? fromUntyped(sb, TABLE).update(values).eq('id', turn.id).select('id').maybeSingle()
-      : fromUntyped(sb, TABLE).insert({ ...values, conversation_id: turn.conversation_id, role: 'assistant', client_turn_id: turn.client_turn_id }).select('id').maybeSingle();
+      : fromUntyped(sb, TABLE).insert({ ...values, ...(turn.insertId ? { id: turn.insertId } : {}), conversation_id: turn.conversation_id, role: 'assistant', client_turn_id: turn.client_turn_id }).select('id').maybeSingle();
   };
-  let used = mode;
-  let res = await write(mode === 'columns');
-  if (res.error && mode === 'columns' && MISSING_COLUMN.has(String(res.error.code))) {
-    used = 'legacy';
-    res = await write(false);
+  // A database without a column gets the row without it: the model columns (the held shape) go when they are what is missing, and the
+  // cost goes when it is, because it is measurement and never a reason to lose the answer.
+  let withModel = mode === 'columns';
+  let withCost = turn.cost_usd !== undefined;
+  let res = await write(withModel, withCost);
+  for (let i = 0; i < 2 && res.error && MISSING_COLUMN.has(String(res.error.code)); i++) {
+    if (withCost && /cost_usd/.test(String(res.error.message))) withCost = false;
+    else if (withModel) withModel = false;
+    else if (withCost) withCost = false;
+    else break;
+    res = await write(withModel, withCost);
   }
+  const used: StoreMode = withModel ? 'columns' : 'legacy';
   if (res.error) throw new Error(`chat turn not saved: ${res.error.message}`);
   // An update that matched no row (the row is gone, or not this coach's) returns none: that is not a save.
   const id = (res.data as { id?: string } | null)?.id;

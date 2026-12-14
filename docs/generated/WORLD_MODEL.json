@@ -3380,6 +3380,18 @@
         ]
       },
       {
+        "id": "golf_coachhelm_ask_digests",
+        "definedIn": [
+          "supabase/migrations/20261211150000_golf_coachhelm_ask_digests.sql"
+        ]
+      },
+      {
+        "id": "golf_coachhelm_chat_feedback",
+        "definedIn": [
+          "supabase/migrations/20261211120000_coachhelm_ask_measure.sql"
+        ]
+      },
+      {
         "id": "golf_coachhelm_coach_facts",
         "definedIn": [
           "supabase/migrations/20261101090100_coachhelm_ask_tone_and_facts.sql"
@@ -5329,6 +5341,12 @@
         "kind": "vercel_cron",
         "path": "/api/cron/class-holds-release",
         "schedule": "*/1 * * * *"
+      },
+      {
+        "id": "vercel_cron:/api/cron/coachhelm-ask-digest",
+        "kind": "vercel_cron",
+        "path": "/api/cron/coachhelm-ask-digest",
+        "schedule": "50 * * * *"
       },
       {
         "id": "vercel_cron:/api/cron/coachhelm-calibration",
@@ -15858,6 +15876,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/coachhelm-feedback.ts",
+          "anchor": "src/lib/admin/observed-action"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/coachhelm-plan-format.ts",
           "anchor": "src/lib/admin/observed-action"
         },
@@ -16118,6 +16141,21 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/coachhelm-data.ts",
           "anchor": "src/lib/auth/verify-player-access"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/coachhelm-feedback.ts",
+          "anchor": "src/lib/supabase/server"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/coachhelm-feedback.ts",
+          "anchor": "src/lib/supabase/untyped"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/coachhelm-feedback.ts",
+          "anchor": "src/lib/auth/rate-limit"
         },
         {
           "kind": "import_graph",
@@ -16598,6 +16636,28 @@
     },
     {
       "source": "coachhelm_ai",
+      "target": "golf_coachhelm_ask_digests",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261211150000_golf_coachhelm_ask_digests.sql"
+        }
+      ]
+    },
+    {
+      "source": "coachhelm_ai",
+      "target": "golf_coachhelm_chat_feedback",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261211120000_coachhelm_ask_measure.sql"
+        }
+      ]
+    },
+    {
+      "source": "coachhelm_ai",
       "target": "golf_coachhelm_coach_facts",
       "kind": "feature_table",
       "evidence": [
@@ -16841,6 +16901,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/coachhelm-corrections.ts",
           "anchor": "src/lib/coachhelm/v3/corrections/types"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/coachhelm-feedback.ts",
+          "anchor": "src/lib/coachhelm/v3/chat/feedback"
         },
         {
           "kind": "import_graph",
@@ -21955,6 +22020,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/ask-digest/run.ts",
+          "anchor": "src/lib/supabase/chunk-ids"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/causality/attribute.ts",
           "anchor": "src/lib/supabase/fetch-all-rows"
         },
@@ -22358,6 +22428,16 @@
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/tasks/event-tasks.ts",
+          "anchor": "src/lib/calendar/timezone"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/tasks/player-tasks.ts",
+          "anchor": "src/app/golf/actions/calendar-events"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/tasks/player-tasks.ts",
           "anchor": "src/lib/calendar/timezone"
         },
         {
@@ -22903,6 +22983,18 @@
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/notifications/dispatch.ts",
           "anchor": "src/lib/notifications/email"
+        }
+      ]
+    },
+    {
+      "source": "player_coachhelm_development",
+      "target": "get_player_hub_announcements",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/lib/coachhelm/v3/chat/tasks/player-tasks.ts",
+          "anchor": "get_player_hub_announcements"
         }
       ]
     },
@@ -23584,6 +23676,11 @@
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/practice-draft.ts",
           "anchor": "src/app/actions/messages"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/tasks/player-tasks.ts",
+          "anchor": "src/app/golf/actions/communication"
         }
       ]
     },
