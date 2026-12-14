@@ -3,6 +3,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { haptic } from '../lib/haptics';
+import { hapticPrepare } from '../lib/haptic-prepare';
 import { CH_DUR, CH_EASE, chSpringCurve } from '../lib/motion';
 import { useChReducedMotion } from '../lib/reduced-motion';
 import { chSupportsLinear, releaseSpeed } from '../lib/sheet-drag';
@@ -14,7 +15,7 @@ import { PresenceRow } from './ListPresence';
 export interface SwipeAction {
   label: string;
   icon: LucideIcon;
-  /** Danger reads red and gives the warning tick when a full swipe runs it (D-70); accent is the green fill. */
+  /** Danger reads red; its release is silent and the write it confirms plays the warning (haptics v2). Accent is the green fill. */
   /** `warn` (amber) and `plain` (ink) are for a row that only opens: Roster's Injured and Away (ROS-2). */
   tone: 'accent' | 'danger' | 'warn' | 'plain';
   run: () => void;
@@ -52,8 +53,8 @@ export function SwipeRow({
   onClaim?: () => void;
   /**
    * False (ROS-2, Roster): no full-swipe commit. A side opens to all its actions and letting go never runs one, so a pick is
-   * always a tap; the light `press` marks the drag passing its actions' width. True (the default): one action a side, run
-   * by a swipe past the full mark, with the selection tick there.
+   * always a tap; a `threshold` marks the drag passing its actions' width. True (the default): one action a side, run
+   * by a swipe past the full mark, with a `threshold` there.
    */
   full?: boolean;
   /** Each action's width in px (Roster's are 84, the full row height). */
@@ -146,8 +147,8 @@ export function SwipeRow({
     setOpen(null);
     settle(0, speed);
     if (!action) return;
-    // A destructive one warns (it then asks to confirm); the other's own write gives its success.
-    if (action.tone === 'danger') haptic('warning');
+    // Silent at release: a destructive one only opens its confirm (the question), and the confirmed write plays the
+    // warning as it lands (Article XX); the other's own write gives its success.
     action.run();
   };
 
@@ -195,6 +196,8 @@ export function SwipeRow({
           if (e.pointerType === 'touch') claimTouch('lifted');
           (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
           onClaim?.();
+          // The arm threshold's generator wakes as the row takes the finger, so the catch is not late.
+          hapticPrepare('threshold');
           swallow.current = true;
           setOpen(null);
         }
@@ -205,10 +208,9 @@ export function SwipeRow({
         const armed = swipeArmed(d.offset, width, shape);
         if (armed !== d.armed) {
           d.armed = armed;
-          // A full swipe ticks each way across its mark; a row that only opens marks its threshold once, going out, with
-          // the light `press` (a threshold crossing in the haptic map), and nothing else on the drag.
-          if (full) haptic('select');
-          else if (armed) haptic('press');
+          // The arm threshold is a `threshold` (rigid: a catch, not a value): a full swipe marks it each way across, a
+          // row that only opens marks it once, going out, and nothing else plays on the drag.
+          if (full || armed) haptic('threshold');
         }
         paint(d.offset);
         setShowing(d.offset > 0 ? 'leading' : d.offset < 0 ? 'trailing' : null);

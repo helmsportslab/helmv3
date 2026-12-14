@@ -106,7 +106,7 @@ in flight it steps back to half strength, and the answer replaces it in place
 
 | # | When | They see | How | Test |
 | --- | --- | --- | --- | --- |
-| CH-15101 | Submitted with an empty email or password (the button is off until both are filled, so this is the belt and braces for a pre-hydration submit) | "Enter your email and password to sign in." in a danger notice, the empty field marked and focused. Nothing is sent: an empty pair would record a failed attempt against a blank identity. Felt: warning (CH-15703) | `handleSubmit` in `SignInForm` | auth.test › CH-15101 |
+| CH-15101 | Submitted with an empty email or password (the button is off until both are filled, so this is the belt and braces for a pre-hydration submit) | "Enter your email and password to sign in." in a danger notice, the empty field marked and focused. Nothing is sent: an empty pair would record a failed attempt against a blank identity. Felt: nothing (a form's own refusal is silent, Article XX) | `handleSubmit` in `SignInForm` | auth.test › CH-15101 |
 | CH-15110 | Sign up: the team code matches no team (or the gate is throttled, which the server reports the same way on purpose, Q-99) | The slots shake and turn red, "That code didn't match a team" under them, and a danger notice "Check the code with your coach and try again. Assistant coaches use the staff code from their head coach." Felt: error. A code of 8 checks itself after a pause; any other length (production has 6 and 9) is checked on Continue | `checkCode`, `codeAutoChecks`, `Code` | onboard.test › CH-15110 |
 | CH-15120 | Reset password: Send with no address | "Enter your email address." in a danger notice; the field marked, focused and shaken once (CH-15609); nothing is sent. Editing the address clears it (today's page). Felt: warning (CH-15703). Up for owner review (no board) | `resetEmailProblem`, `ResetForm` | auth-forgot.test › CH-15120 |
 | CH-15121 | Reset password: an address that is not one | "Enter a valid email address." the same way. A malformed address never reaches the server (the 2026-09-02 audit's false "sent" screen). Up for owner review (no board) | `resetEmailProblem` | auth-forgot.test › CH-15121 |
@@ -184,12 +184,12 @@ Only through `src/clubhouse/lib/haptics.ts`. On the web they do nothing.
 
 | # | When | They feel | How | Test |
 | --- | --- | --- | --- | --- |
-| CH-15701 | Sign in is tapped | Light (`press`) | `SignInForm` | auth.test › CH-15701 |
+| CH-15701 | Sign in is tapped | Nothing: the attempt's answer (CH-15702 or CH-15704) is the one haptic (haptics v2, 13 Dec 2026) | `SignInForm` | auth.test › CH-15701 |
 | CH-15702 | A sign-in lands | Success | `SignInForm` | auth.test › CH-15702 |
-| CH-15703 | A warning-toned refusal (an empty field, an unverified email, a rate limit; the reset form's missing or malformed address) | Warning | `failureFor` | auth.test › CH-15703 |
+| CH-15703 | A warning-toned refusal (an unverified email, a rate limit; the reset form's missing or malformed address) | Warning | `failureFor` | auth.test › CH-15703 |
 | CH-15704 | A danger-toned refusal (the credentials, the network, a stale bundle, anything unexpected; a reset request that fails) | Error | `failureFor` | auth.test › CH-15704 |
 | CH-15705 | Continue on the welcome | Medium (`commit`) | `Welcome.proceed` | auth.test › CH-15705 |
-| CH-15720 | Send reset link is tapped | Light (`press`) | `ResetForm` | auth-forgot.test › CH-15720 |
+| CH-15720 | Send reset link is tapped | Nothing: the answer (CH-15721 or the refusal) is the one haptic (haptics v2, 13 Dec 2026) | `ResetForm` | auth-forgot.test › CH-15720 |
 | CH-15721 | A reset link is asked for and the server accepts | Success | `ResetForm` | auth-forgot.test › CH-15721 |
 
 ## 158xx Accessibility

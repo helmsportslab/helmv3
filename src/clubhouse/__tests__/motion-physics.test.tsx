@@ -233,7 +233,7 @@ describe('CH-1611 sheet physics', () => {
       window.dispatchEvent(pointer('pointerup', 230, 70));
     });
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(haptics.haptic).toHaveBeenCalledWith('commit');
+    expect(haptics.haptic).toHaveBeenCalledWith('settle');
     const click = new MouseEvent('click', { bubbles: true, cancelable: true });
     row.dispatchEvent(click);
     expect(click.defaultPrevented).toBe(true);

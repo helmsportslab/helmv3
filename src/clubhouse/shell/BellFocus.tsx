@@ -335,7 +335,7 @@ function FocusCard({
       const nextArmed = isArmed ? dir : null;
       if (nextArmed !== armedNow) {
         armedNow = nextArmed;
-        if (nextArmed) haptic('select');
+        if (nextArmed) haptic('threshold'); // a commit threshold crossed, not a value changing
         setArmed(nextArmed);
       }
     };

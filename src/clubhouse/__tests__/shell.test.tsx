@@ -705,7 +705,7 @@ describe('Shell · navigation and accessibility', () => {
       });
     };
 
-    it('the account sheet springs back short of 80px, and closes past it with the medium settle (commit, D-70)', async () => {
+    it('the account sheet springs back short of 80px, and closes past it with the soft settle (settle, haptics v2)', async () => {
       // The account sheet is phone-only; the Modal under it drags on the phone.
       const real = window.matchMedia;
       window.matchMedia = ((q: string) => ({ ...real(q), matches: q === '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' })) as typeof window.matchMedia;
@@ -726,7 +726,7 @@ describe('Shell · navigation and accessibility', () => {
       expect(more.getAttribute('aria-expanded')).toBe('true');
       expect(hapticSpy).not.toHaveBeenCalled();
       await drag(head, sheet, 120);
-      expect(hapticSpy).toHaveBeenCalledWith('commit');
+      expect(hapticSpy).toHaveBeenCalledWith('settle');
       // Closed; the sheet itself leaves with its exit animation.
       expect(more.getAttribute('aria-expanded')).toBe('false');
     });
@@ -767,7 +767,7 @@ describe('Shell · navigation and accessibility', () => {
         expect(onCloseSpy).not.toHaveBeenCalled();
         await drag(head, dialog, 100);
         expect(onCloseSpy).toHaveBeenCalledTimes(1);
-        expect(hapticSpy).toHaveBeenCalledWith('commit');
+        expect(hapticSpy).toHaveBeenCalledWith('settle');
         await waitFor(() => expect(dialog.hasAttribute('open')).toBe(false));
       } finally {
         window.matchMedia = real;
@@ -794,7 +794,7 @@ describe('Shell · navigation and accessibility', () => {
           head.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientY: 180 }));
           head.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientY: 180 }));
         });
-        expect(hapticSpy).toHaveBeenCalledWith('commit');
+        expect(hapticSpy).toHaveBeenCalledWith('settle');
         expect(trigger.getAttribute('aria-expanded')).toBe('false');
       } finally {
         window.matchMedia = real;

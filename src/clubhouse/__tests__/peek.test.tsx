@@ -59,8 +59,8 @@ describe('press-and-hold peek (P003-C1 primitive)', () => {
     render(<Harness onRow={onRow} />);
     fireEvent.pointerDown(row(), { pointerType: 'touch', isPrimary: true, clientX: 10, clientY: 10 });
     act(() => vi.advanceTimersByTime(PEEK_HOLD_MS + 10));
-    // A threshold crossing ticks `press` (motion audit 2026-12-03, L4).
-    expect(hapticSpy).toHaveBeenCalledWith('press');
+    // A long press lifting the card plays `lift` (haptics v2; it was `press`, motion audit 2026-12-03, L4).
+    expect(hapticSpy).toHaveBeenCalledWith('lift');
     const dialog = document.querySelector('dialog.ch-peek')!;
     expect(dialog.hasAttribute('open')).toBe(true);
     expect(screen.getByRole('menu', { name: 'Theo Marchetti actions' })).toBeTruthy();

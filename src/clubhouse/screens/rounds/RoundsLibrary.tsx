@@ -341,8 +341,8 @@ export function RoundsLibrary({
                     }
                     // NA-2 (owner pick, 3 Dec 2026): on the phone an unfinished round swipes left to Discard instead of
                     // carrying a trash key beside Continue. The swipe never deletes: a full swipe or a tap on the red
-                    // action asks the same "Discard this round?" (SwipeRow gives the warning tick as it asks, so the
-                    // question opens without a second one). A posted round never swipes. The same Discard is in the hold
+                    // action asks the same "Discard this round?" (the release and the question are silent; the confirmed
+                    // discard plays the warning as it lands, haptics v2). A posted round never swipes. The same Discard is in the hold
                     // menu (NA-1), and VoiceOver and a keyboard reach it through the row's Actions button (shown when
                     // focused), because a swipe is never the only way.
                     return (
@@ -450,7 +450,7 @@ export function RoundsLibrary({
             <Button data-ctl="CTL-P011-056" variant="ghost" onClick={() => setAsking(null)}>
               Keep it
             </Button>
-            {/* The warning came with the question (D-70): the yes is silent, and the result answers. */}
+            {/* The yes itself is silent: the confirmed discard plays the warning as it lands (destructive), or the failure answers. */}
             <Button data-ctl="CTL-P011-057" variant="danger" busy={discard.pending} feel={null} onClick={() => void confirmDiscard()}>
               {discard.pending ? 'Discarding…' : 'Discard round'}
             </Button>

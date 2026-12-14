@@ -150,14 +150,14 @@ describe('CH-1911 when the push ask may show', () => {
 });
 
 describe('CH-1911 answering the push ask', () => {
-  it('Turn on: no tap before the iOS prompt; allowed, the success tap and "Notifications are on"', async () => {
+  it('Turn on: no tap before the iOS prompt; allowed, no tap after it either (the system alert was the feedback) and "Notifications are on"', async () => {
     render(tree(HOME));
     await settle();
     await act(async () => {
       screen.getByRole('button', { name: 'Turn on' }).click();
     });
     expect(push.requestPushPermission).toHaveBeenCalledTimes(1);
-    expect(hapticSpy.mock.calls.map(([k]) => k)).toEqual(['success']);
+    expect(hapticSpy.mock.calls.map(([k]) => k)).toEqual([]);
     expect(sheet()).toBeNull();
     expect(screen.getByText('Notifications are on')).toBeTruthy();
     // requestPushPermission stores the answer itself; the ask does not write "dismissed" over it.
