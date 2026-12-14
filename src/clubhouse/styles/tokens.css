@@ -2108,3 +2108,22 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-hn-warn-bg: rgb(242 171 144 / 0.13);
   --ch-hn-chip: rgb(255 255 255 / 0.07);
 }
+
+/*
+ * Team stats "Strokes ledger" (docs/clubhouse/team-stats-ledger SPEC 5): a colour for each strokes gained leg. Identity
+ * only (dots, sparklines): never text, always beside the leg's name, so a leg is never told by colour alone. Each is at
+ * least 3:1 on the card (SPEC 6). Scoring has no leg colour: its marker is --ch-ink-500.
+ */
+[data-ui='clubhouse'] {
+  --ch-leg-tee: #2f5f9e;
+  --ch-leg-approach: #b8690c;
+  --ch-leg-short: #8a4a8f;
+  --ch-leg-putting: #17804c;
+}
+
+html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+  --ch-leg-tee: #5f8fd6;
+  --ch-leg-approach: #d0862a;
+  --ch-leg-short: #b375c0;
+  --ch-leg-putting: #3fa96e;
+}

@@ -33,9 +33,12 @@ export function StatsTeam({
   data,
   initialArea,
   layout = 'bento',
+  ledger = false,
 }: {
   data: ChTeamStats;
   initialArea?: string;
+  /** clubhouse_team_stats_ledger, read by the route (server side): the Strokes ledger body on the desk and the phone. Off is today's page. */
+  ledger?: boolean;
   /**
    * The desktop page. `bento` (the default, what a browser shows): the rebuilt cards with the chosen card's drill beside them.
    * `board`: the one long board, which paper still prints (printing always takes it). The phone has one page and ignores this.
@@ -63,7 +66,7 @@ export function StatsTeam({
     // One group per rendered tree (the phone view groups its own): sections that crash together are told once (CH-1210).
     <StatsTeamFrame
       filter={data.filter}
-      phone={<StatsTeamPhoneShs data={data} initialArea={initialArea} />}
+      phone={<StatsTeamPhoneShs data={data} initialArea={initialArea} ledger={ledger} />}
       desk={
         layout === 'bento' ? (
           <>
@@ -87,6 +90,7 @@ export function StatsTeam({
               desk
               data={data}
               initialArea={initialArea}
+              ledger={ledger}
               extra={
                 <SectionBoundary surface="stats.team.bests" label="Season bests" code="CH-4208">
                   <SeasonBests bests={data.bests} filter={data.filter} longestError={data.longestError} covered={covered} />

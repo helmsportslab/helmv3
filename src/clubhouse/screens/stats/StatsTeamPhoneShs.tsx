@@ -100,6 +100,7 @@ export function StatsTeamPhoneShs({
   initialArea,
   desk = false,
   extra,
+  ledger = false,
 }: {
   data: ChTeamStats;
   /** The address's production `?area=`. */
@@ -111,6 +112,8 @@ export function StatsTeamPhoneShs({
   desk?: boolean;
   /** Desk only: what the desktop page has that no phone card carries (Season bests), drawn after the cards. */
   extra?: ReactNode;
+  /** clubhouse_team_stats_ledger (read by the route): the Strokes ledger body. Off is today's page. */
+  ledger?: boolean;
 }) {
   const noRounds = !data.roundsError && data.roundCount === 0;
   const nineOnly = noRounds && nineRoundsInWindow(data.filter, data.filterOptions);
@@ -234,7 +237,7 @@ export function StatsTeamPhoneShs({
   if (desk)
     return (
       <SectionGroup>
-        <div ref={root} className="ch-shs ch-shs--desk ch-shs--desk-team" data-ch-shs-open={ready && deskDetail ? deskDetail : undefined}>
+        <div ref={root} className="ch-shs ch-shs--desk ch-shs--desk-team" data-ch-ledger={ledger || undefined} data-ch-shs-open={ready && deskDetail ? deskDetail : undefined}>
           {ready && deskDetail ? (
             <DeskDetail detail={deskDetail} hash={hashOf(deskDetail)} title={TITLE[deskDetail]} back="Overview" onBack={deskBack} controls={controls}>
               {drill(deskDetail)}
@@ -259,6 +262,7 @@ export function StatsTeamPhoneShs({
       <div
         ref={root}
         className={'ch-shs' + (big ? ' is-big' : '')}
+        data-ch-ledger={ledger || undefined}
         onKeyDownCapture={(e) => {
           if (e.key === 'Enter' || e.key === ' ') keyboard.current = true;
         }}
