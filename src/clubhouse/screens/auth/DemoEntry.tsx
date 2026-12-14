@@ -14,6 +14,7 @@ import { demoProblem, DEMO_EXPIRED_NOTICE, refEmail, type DemoField } from './de
 import { GateFrame, useGateView } from './GateFrame';
 import { GateChecking, GateInput, GateKey } from './gate-fields';
 import { useQueryParam } from './use-query-param';
+import { AUTH_FAILURE_COPY } from '../../ui/auth-copy';
 
 export interface DemoWrites {
   enter: typeof enterDemo;
@@ -110,7 +111,7 @@ export function DemoEntry({ writes = defaultWrites, initial, navigate }: { write
       logError(err instanceof Error ? err : new Error(String(err)), { component: 'ClubhouseDemoEntry', action: 'enterDemo', sport: 'golf' });
       inFlight.current = false;
       setBusy(false);
-      refuse({ field: null, message: 'Something went wrong. Please try again.', server: true });
+      refuse({ field: null, message: AUTH_FAILURE_COPY.demo, server: true });
     }
   }
 

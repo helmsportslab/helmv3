@@ -23,6 +23,7 @@ import { Segmented } from '../../ui/Segmented';
 import { isoDay } from '../../lib/dates';
 import { plural } from '../../lib/plural';
 import { Input, Textarea } from '../../ui/Input';
+import { EMPTY_COPY } from '../../ui/Notices';
 
 /*
  * Team Hub's forms, each a Modal (a bottom sheet on the phone). A form keeps
@@ -345,7 +346,7 @@ export function ComposeSheet({
       }
       return res;
     },
-    (i) => ({ done: `Posted “${i.title.trim()}”`, failed: 'Couldn’t post the announcement', hint: 'Your text is still here. Try again in a moment.', code: 'CH-10005' }),
+    (i) => ({ done: `Posted “${i.title.trim()}”`, failed: 'Couldn’t post the announcement', hint: 'Your text is still here. Try again.', code: 'CH-10005' }),
     // The toast above is this outcome's: the usual "Posted" would say the files went too.
     (result, c) => (result.success && result.data?.attachmentsError ? { ...c, quiet: true } : c),
   );
@@ -361,7 +362,7 @@ export function ComposeSheet({
       }
       return res;
     },
-    (_announcementId, i) => ({ done: `Saved “${i.title.trim()}”`, failed: 'Couldn’t save the announcement', hint: 'Your changes are still here. Try again in a moment.', code: 'CH-10010' }),
+    (_announcementId, i) => ({ done: `Saved “${i.title.trim()}”`, failed: 'Couldn’t save the announcement', hint: 'Your changes are still here. Try again.', code: 'CH-10010' }),
   );
   const pending = edit ? save.pending : create.pending;
   const submit = (e?: FormEvent) => {
@@ -710,7 +711,7 @@ export function TripSheet({
             )}
             {!events.error && events.rows.length === 0 && (
               <span className="ch-field__help" data-ch-code="CH-10312">
-                No upcoming events in the next four months. Add the tournament in Calendar to choose its travelers here.
+                {EMPTY_COPY.noEvents('in the next four months')}. Add the tournament in Calendar to choose its travelers here.
               </span>
             )}
           </div>

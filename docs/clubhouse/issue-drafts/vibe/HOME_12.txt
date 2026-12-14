@@ -1,0 +1,68 @@
+TITLE: Clubhouse · Home and Stats stylesheets: about 76 class families no screen renders, plus 161 lines of preview-lab hero tones with hard-coded colours and a serif, loaded on Team stats in production
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system, surface:home, surface:stats
+
+## Screen
+No single screen; this is the stylesheet layer behind Home and Stats. Old versions of cards (Home's form strip, Stats' figure grid, "your game" panel, sparkline, notice, player header) were replaced in the markup but their CSS stayed, often next to the new rules for the same idea. It makes the CSS unreadable, invites re-use of a dead pattern, and is why the same card has several competing rule sets (see 07, 08). The hero-tones file is a design-lab experiment (framed, archival, plaque, scorecard, topo, board) shipped with the production bundle.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard`, `/golf/stats` (Team stats loads hero-tones.css via PageHero)
+- Fixture: `/clubhouse-preview/home`, `/clubhouse-preview/stats`; lab tones only via `/clubhouse-preview/stats?tone=plaque` (or framed, archival, scorecard, topo, board)
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: all
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/stats`, desk, light: DevTools Coverage tab after load; outline the unused-bytes bar for home.css, stats.css, stats-redesign.css and hero-tones.css.
+- `/clubhouse-preview/stats?tone=plaque`, desk, light: the hero; outline the serif plaque title (the lab look that production never shows).
+What the screen looks like, in words, so the picture can be matched: production Team stats shows the normal canopy head; only the preview's `?tone=` switch shows the serif, brass-ruled lab heads that hero-tones.css styles.
+
+## Steps to reproduce
+1. List every `.ch-*` class defined in home.css, stats.css, stats-redesign.css.
+2. Search all .ts/.tsx outside `__tests__` for each; drop names built at runtime (`ch-es--${…}`, `${base}__…` in CoachQueue.tsx:72, `ch-shs-${tone}`, prefix fragments).
+3. Grep production code for `HeroToneProvider`.
+
+## Actual
+Class names defined but never rendered (after removing runtime-built names):
+- home.css, 26: `ch-h-form` family (3739-3821: `__bar __delta __dot __figs __lead __plot __svg`), `ch-hm-form` family (1347+, 2841+: `__basis __figs __fill __head __svg __top`), `ch-hm-delta` (1379-1395), `ch-hm-legs`, `ch-dh-legs__sg`, `ch-dh-brief`, `ch-hm-count`, `ch-hm-list`, `ch-hm-need__a`, `ch-hm-hero__bar`, `ch-hm-rd__b`, `ch-ca-home--desktop`.
+- stats.css, about 22: `ch-fg` grid family (159+: `--hold --lead --profile __c __c--lead __c--skel __d __group __n __v`; only `ch-fg__gauge/__track/__end` are still used, charts.tsx 57-84), `ch-st-head`/`__row` (86-107), `ch-pf-bar`, `ch-sgt__team-row`, `ch-spm-more`, `ch-spm-round`, `ch-stm-chart__mean`, `ch-stm-chart__t`, `ch-stm-figs`, `ch-stm-overview__meta`, `ch-stm-panel--sg`.
+- stats-redesign.css, 28: `ch-shs-yg` family (2312+), `ch-shs-leg` family (`__bench __h __m __n __s __v`), `ch-shs-spark` family (2413-2435), `ch-shs-who` family (2277-2301), `ch-shs-notice` family, `ch-shs-btn`, `ch-shs-feat`, `ch-shs-fill-loss`, `ch-shs-fill-was`, `ch-shs-hero-top`, `ch-shs-home`.
+- Selectors repeated across the same file, e.g. `.ch-hm-score` at 1483, 2852, 2929, 3029, 3048; `.ch-hm-link` ×6; `.ch-hm-form__figs` ×6 (dead and repeated).
+- hero-tones.css (161 lines): every rule is scoped to `.ch-hero[data-tone]:not([data-tone='canopy'])` or a named lab tone, plus `.ch-hero__motif` (drawn only for `topo`, PageHero.tsx:64) and `.ch-hero__figs` (only for `board`, PageHero.tsx:70). `useHeroTone()` defaults to `'canopy'` (PageHero.tsx:8) and the only `HeroToneProvider` is in the preview route (`src/app/clubhouse-preview/[screen]/page.tsx:740`). So in production none of it applies, yet PageHero.tsx:4 imports it into the Team stats bundle (StatsTeam.tsx:102). It holds literal colours outside tokens: `#19392d` (5, 129), `#4f5a52` (26), `#f7f4ea` (40-41), `#f2efe4` (48), `#9d8249` (81, 88), and a 38 px serif title (19).
+
+## Expected
+DESIGN_RULES / tokens: every colour from tokens.css; no stylesheet rule without a rendering element. Lab work lives in the preview, not in a production import.
+
+## Measurements
+Derived from code (grep of class names against .ts/.tsx outside tests): ~76 dead class names across the three stylesheets (26 + ~22 + 28); 161 lines of hero-tones.css unreachable in production; 6 literal hex colours in it. Roughly 300 dead lines: about 128 in home.css, 107 in stats.css, 69 in stats-redesign.css (not counting 07's 149 never-matching selectors).
+
+## Code location
+- `src/clubhouse/styles/home.css:3739-3821` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/home.css#L3739-L3821 — dead `ch-h-form`.
+- `src/clubhouse/styles/home.css:1347-1395` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/home.css#L1347-L1395 — dead `ch-hm-form`, `ch-hm-delta`.
+- `src/clubhouse/styles/stats.css:86-107`, `159+` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/stats.css#L86-L107 — dead `ch-st-head`, `ch-fg` grid.
+- `src/clubhouse/styles/stats-redesign.css:2277-2301`, `2312+`, `2413-2435` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/stats-redesign.css#L2277-L2301 — dead `ch-shs-who`, `ch-shs-yg`, `ch-shs-spark`.
+- `src/clubhouse/styles/hero-tones.css:1-161` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/hero-tones.css#L1-L161 — lab tones.
+- `src/clubhouse/ui/PageHero.tsx:4-14` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/ui/PageHero.tsx#L4-L14 — import and canopy default.
+- `src/app/clubhouse-preview/[screen]/page.tsx:740` — the only provider.
+- Test that should catch it: none. Add a CSS hygiene test (or a stylelint rule) that fails on a `.ch-*` class with no reference in source outside tests, with an allow-list for runtime-built names; and extend the existing hex-colour check to hero-tones.css.
+
+## Proposed fix (proposal)
+Delete the listed dead families (and their test-only references). Move hero-tones.css into the preview (import it from the preview page, keep PageHero's canopy path only), or delete the tones Nick doesn't want; any kept tone uses tokens. Collapse repeated selectors into one rule per class per breakpoint.
+
+## Acceptance criteria and how to verify
+- [ ] The hygiene test reports 0 dead `.ch-*` classes in home.css, stats.css, stats-redesign.css.
+- [ ] Production bundles do not include hero-tones.css; `?tone=` still works in the preview.
+- [ ] Gate screenshots for Home and Stats unchanged.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/styles/__tests__/`.
+
+## Severity
+p3 — invisible today, but it keeps old patterns one class name away and makes every visual fix slower and riskier.
+
+## Related
+07-home-crh-rules-never-match.md; 08-card-rhythm-differs-home-vs-stats.md.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

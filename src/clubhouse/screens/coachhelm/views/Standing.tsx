@@ -1,5 +1,6 @@
 'use client';
 
+import { FAILURE_COPY } from '../../../ui/Notices';
 import { ArrowRight, ChevronDown, ChevronUp, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -22,7 +23,8 @@ import { plural, pluralWord } from '../../../lib/plural';
 /** Below this many rounds the ladder's bars are drawn hollow: a figure, but not one to lean on yet (the studio's under-5 rule). */
 const THIN_ROUNDS = 5;
 
-const LINE = 'Where you stand on every stat CoachHelm tracks, against the Tour and against your team, and how you play.';
+/** The page's context line is its scope, one line on a phone (#2902): the hero below says where they stand. */
+const LINE = 'Against the Tour and your team';
 
 /**
  * `?view=profile` (Game profile's old address) opens Standing at "How you play" (CH-13913): once, as the page opens, with no
@@ -314,15 +316,15 @@ function Ladder({ s, voice = PLAYER_VOICE }: { s: ChStanding; voice?: ChViewVoic
       </ol>
       {s.ladder.readsFailed && (
         <p className="ch-hs-ld__fail" data-ch-code="CH-13273">
-          The reads behind these didn’t load, so nothing opens under them. The strokes are not affected. Try again in a moment.
+          The reads behind these didn’t load, so nothing opens under them. The strokes are not affected. Try again.
         </p>
       )}
     </section>
   );
 }
 
-/** A group of stats: its name and tally over the rule, then its rows. */
-function Group({ g, voice, readHref }: { g: ChStanding['groups'][number]; voice: ChViewVoice; readHref: (metric: string) => string | null }) {
+/** A group of stats: a card, its name and tally, then its rows. `about`: the note on how the figures are made, behind a disclosure at the card's foot (#2902). */
+function Group({ g, voice, readHref, about }: { g: ChStanding['groups'][number]; voice: ChViewVoice; readHref: (metric: string) => string | null; about?: string }) {
   return (
     <section className="ch-hs-g" aria-labelledby={`ch-hs-g-${g.id}`}>
       <div className="ch-hs-g__h">
@@ -337,6 +339,15 @@ function Group({ g, voice, readHref }: { g: ChStanding['groups'][number]; voice:
           <Row key={r.id} r={r} voice={voice} readHref={readHref(r.id)} />
         ))}
       </ol>
+      {about && (
+        <details className="ch-hs-about">
+          <summary data-ctl="CTL-P013-308">
+            <span>About these numbers</span>
+            <Icon icon={ChevronDown} size={15} />
+          </summary>
+          <p>{about}</p>
+        </details>
+      )}
     </section>
   );
 }
@@ -358,6 +369,8 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
   const coach = voice.role === 'coach' ? voice : null;
   const startHref = coach ? null : coachHelmLinks.startRound();
   const f = coach?.first;
+  // How ranks and the Tour mark are made: behind "About these numbers" at the foot of the first stats card, not on the page (#2902).
+  const about = `${f ? 'Ranks come from the team’s overnight refresh' : 'Ranks come from your team’s refresh overnight'} and use the teammates who have the stat. The Tour mark is the Tour’s value for the same stat; where it is not comparable, the row says so and draws none.`;
 
   if (load.status === 'off') {
     return (
@@ -370,9 +383,9 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
     return (
       <PlayerHelmFrame view="standing" line={LINE} voice={voice}>
         {f ? (
-          <RefreshNotice code="CH-13270" title={`${f}’s standing didn’t load`} body="Nothing is lost. The stats are still saved; try again in a moment." />
+          <RefreshNotice code="CH-13270" title={`${f}’s standing didn’t load`} body="Nothing is lost. The stats are still saved; try again." />
         ) : (
-          <RefreshNotice code="CH-13270" title="Your standing didn’t load" body="Nothing is lost. Your stats are still saved; try again in a moment." />
+          <RefreshNotice code="CH-13270" title="Your standing didn’t load" body="Nothing is lost. Your stats are still saved; try again." />
         )}
       </PlayerHelmFrame>
     );
@@ -386,7 +399,7 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
     <PlayerHelmFrame view="standing" line={LINE} voice={voice}>
       {s.state === 'empty' ? (
         <>
-          {s.baselineFailed && <RefreshNotice code="CH-13271" title={f ? `${f}’s scoring average didn’t load` : 'Your scoring average didn’t load'} body="Standing is empty for now, and projections need it. Try again in a moment." />}
+          {s.baselineFailed && <RefreshNotice code="CH-13271" title={f ? `${f}’s scoring average didn’t load` : 'Your scoring average didn’t load'} body="Standing is empty for now, and projections need it. Try again." />}
           {/* The whole view is empty: on the phone it is the page's empty state, centred on the parchment like the Board's first run
               (the Mobile clubhouse pass, 2026-10-08); desktop keeps the line on the Ledger. */}
           <EmptyState
@@ -417,16 +430,16 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
           <PageRefreshNotice parts={[s.baselineFailed && (f ? `${f}’s scoring average` : 'your scoring average'), s.cohortFailed && (f ? 'the team’s Tour' : 'your team’s Tour')].filter((x): x is string => !!x)} />
           {s.baselineFailed &&
             (f ? (
-              <RefreshNotice code="CH-13271" title={`${f}’s projections didn’t load`} body="The scoring average, which every projection starts from, didn’t load. The comparisons below are not affected. Try again in a moment." covered={s.cohortFailed} />
+              <RefreshNotice code="CH-13271" title={`${f}’s projections didn’t load`} body={FAILURE_COPY.shown} covered={s.cohortFailed} />
             ) : (
-              <RefreshNotice code="CH-13271" title="Your projections didn’t load" body="Your scoring average, which every projection starts from, didn’t load. The comparisons below are not affected. Try again in a moment." covered={s.cohortFailed} />
+              <RefreshNotice code="CH-13271" title="Your projections didn’t load" body={FAILURE_COPY.shown} covered={s.cohortFailed} />
             ))}
           {/* CH-13272: the Tour the rows are against is the men's default because the cohort lookup failed; it is not stated as theirs. */}
           {s.cohortFailed &&
             (f ? (
-              <RefreshNotice code="CH-13272" title="The team’s Tour couldn’t be confirmed" body="The rows below are against the men’s Tour, the default, which may not be the one for this team. The stats are not affected. Try again in a moment." covered={s.baselineFailed} />
+              <RefreshNotice code="CH-13272" title="The team’s Tour couldn’t be confirmed" body="The rows below are against the men’s Tour, the default, which may not be the one for this team. The stats are not affected. Try again." covered={s.baselineFailed} />
             ) : (
-              <RefreshNotice code="CH-13272" title="Your team’s Tour couldn’t be confirmed" body="The rows below are against the men’s Tour, the default, which may not be the one for your team. Your stats and your team’s are not affected. Try again in a moment." covered={s.baselineFailed} />
+              <RefreshNotice code="CH-13272" title="Your team’s Tour couldn’t be confirmed" body="The rows below are against the men’s Tour, the default, which may not be the one for your team. Your stats and your team’s are not affected. Try again." covered={s.baselineFailed} />
             ))}
           {s.state === 'early' && (
             <p className="ch-hs-early" role="note" data-ch-code="CH-13371">
@@ -441,31 +454,23 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
           {s.groups[0]?.id === 'sg' ? (
             <div className="ch-hs-pair">
               <Ladder s={s} voice={voice} />
-              <Group g={s.groups[0]} voice={voice} readHref={readHref} />
+              <Group g={s.groups[0]} voice={voice} readHref={readHref} about={about} />
             </div>
           ) : (
             <Ladder s={s} voice={voice} />
           )}
-          {(s.groups[0]?.id === 'sg' ? s.groups.slice(1) : s.groups).map((g) => (
-            <Group key={g.id} g={g} voice={voice} readHref={readHref} />
+          {(s.groups[0]?.id === 'sg' ? s.groups.slice(1) : s.groups).map((g, i) => (
+            <Group key={g.id} g={g} voice={voice} readHref={readHref} about={s.groups[0]?.id !== 'sg' && i === 0 ? about : undefined} />
           ))}
-          <p className="ch-hl-note">
-            {f ? 'Ranks come from the team’s overnight refresh and use the teammates who have the stat.' : 'Ranks come from your team’s refresh overnight and use the teammates who have the stat.'} The Tour mark is the Tour’s value for the same stat; where it is not comparable, the row says so and draws none.
-          </p>
           {game && <HowYouPlay load={game} voice={voice} />}
           {f ? (
             <KeepReading
               id="ch-hs-next-t"
               title={`Also for ${f}`}
-              line={`This is where ${f} stands and how ${f} plays. The Deep dive says what is behind the biggest gaps.`}
-              items={[{ href: helmViewHref('deep-dive', voice), title: 'Deep dive', note: `The insights behind ${f}’s biggest gaps` }]}
+              items={[{ href: helmViewHref('deep-dive', voice), title: 'Deep dive', note: `What is behind ${f}’s biggest gaps` }]}
             />
           ) : (
-            <KeepReading
-              id="ch-hs-next-t"
-              line="This is where you stand and how you play. The Deep dive says what is behind your biggest gaps."
-              items={[{ href: PLAYER_HELM_HREF['deep-dive'], title: 'Deep dive', note: 'The insights behind your biggest gaps' }]}
-            />
+            <KeepReading id="ch-hs-next-t" items={[{ href: PLAYER_HELM_HREF['deep-dive'], title: 'Deep dive', note: 'What is behind your biggest gaps' }]} />
           )}
         </SectionBoundary>
       )}

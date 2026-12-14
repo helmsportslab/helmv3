@@ -1264,9 +1264,10 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
   width: 176px;
   height: 228px;
   padding: 12px;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-sample-paper, #fff);
-  box-shadow: 0 0 0 1px var(--ch-pl-cpv-sep);
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-sample-paper);
+  box-shadow: var(--ch-sample-edge);
+  overflow: hidden;
 }
 .ch-cpv .smp .sh1 {
   position: relative;
@@ -1276,14 +1277,14 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
 .ch-cpv .smp .sh1 i {
   width: 74px;
   height: 7px;
-  border-radius: var(--ch-radius-full);
-  background: #3b3934;
+  border-radius: var(--ch-radius-sample);
+  background: var(--ch-sample-ink);
 }
 .ch-cpv .smp .sh2 {
   width: 110px;
   height: 3px;
-  border-radius: var(--ch-radius-full);
-  background: #c9c3b6;
+  border-radius: var(--ch-radius-sample);
+  background: var(--ch-sample-rule);
 }
 .ch-cpv .smp .sbx {
   position: relative;
@@ -1293,13 +1294,16 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
 }
 .ch-cpv .smp .sbx span {
   height: 30px;
-  border-radius: var(--ch-radius-full);
-  background: #e2ddd2;
+  border-radius: var(--ch-radius-sample);
+  background: var(--ch-sample-fill);
 }
 .ch-cpv .smp .stb {
   position: relative;
-  border-radius: var(--ch-radius-full);
-  overflow: visible;
+  border-radius: var(--ch-radius-sample);
+  overflow: hidden;
+  /* The table's 1px ring sits over its striped rows (an inset shadow would paint under them). */
+  outline: var(--ch-hairline-w) solid var(--ch-sample-rule);
+  outline-offset: calc(-1 * var(--ch-hairline-w));
 }
 .ch-cpv .smp .stb > div {
   display: flex;
@@ -1307,16 +1311,16 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
   align-items: center;
   height: 13px;
   padding: 0 4px;
-  background: #ede9e0;
+  background: var(--ch-sample-fill);
 }
 .ch-cpv .smp .stb > div:nth-child(even) {
-  background: #fff;
+  background: var(--ch-sample-paper);
 }
 .ch-cpv .smp .stb i {
   flex: 1;
   height: 3px;
-  border-radius: var(--ch-radius-full);
-  background: #c9c3b6;
+  border-radius: var(--ch-radius-sample);
+  background: var(--ch-sample-rule);
 }
 .ch-cpv .tagr {
   position: absolute;
@@ -1446,12 +1450,13 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
   width: 34px;
   height: 44px;
   padding: 4px;
-  border-radius: var(--ch-radius-full);
-  background: #fff;
+  border-radius: var(--ch-radius-sample);
+  background: var(--ch-sample-paper);
+  box-shadow: var(--ch-sample-edge);
 }
 .ch-cpv-sheet .thb i {
   height: 2px;
-  background: #c9c3b6;
+  background: var(--ch-sample-rule);
 }
 .ch-cpv-ply .ctx {
   margin: -8px 0 0;

@@ -323,16 +323,17 @@ lift, press, halo and focus (CH-15624); reduced motion makes them instant too.
 
 Status: DEFINED
 
-The README's haptic table, through `haptics.ts`: sign in tapped (CH-15701), a
-sign-in landing (CH-15702), warnings (CH-15703), errors (CH-15704) and Continue
-(CH-15705). The reset form: Send tapped is light (CH-15720), a link asked for is
-success (CH-15721), and its refusals are the same warning and error.
+The README's haptic table, through `haptics.ts`: sign in tapped (CH-15701, silent
+since haptics v2: the answer is the one haptic), a sign-in landing (CH-15702),
+warnings (CH-15703; empty fields are silent), errors (CH-15704) and Continue
+(CH-15705). The reset form: Send tapped is silent (CH-15720), a link asked for
+is success (CH-15721), and its refusals are the same warning and error.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
 | 151701 | CH-15701 | `SIGN_IN_IS_TAPPED` | Sign in is tapped |
 | 151702 | CH-15702 | `A_SIGN_IN_LANDS` | A sign-in lands |
-| 151703 | CH-15703 | `A_WARNING_TONED_REFUSAL` | A warning-toned refusal (an empty field, an unverified email, a rate limit; the reset form's missing or malformed address) |
+| 151703 | CH-15703 | `A_WARNING_TONED_REFUSAL` | A warning-toned refusal (an unverified email, a rate limit; the reset form's missing or malformed address) |
 | 151704 | CH-15704 | `A_DANGER_TONED_REFUSAL` | A danger-toned refusal (the credentials, the network, a stale bundle, anything unexpected; a reset request that fails) |
 | 151705 | CH-15705 | `CONTINUE_ON_THE_WELCOME` | Continue on the welcome |
 | 151706 | CH-15720 | `SEND_RESET_LINK_IS_TAPPED` | Send reset link is tapped |

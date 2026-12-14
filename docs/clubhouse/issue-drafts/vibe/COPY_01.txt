@@ -1,0 +1,85 @@
+TITLE: Clubhouse · CoachHelm everywhere (coach + player, both): CoachHelm is drawn with three different glyphs, and the AI sparkle also means "What's new" and "Animations"
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:icons
+
+## Screen
+Every place CoachHelm (the AI coach) is named by an icon: the nav, the bell, Settings, Stats, Roster, Home, Classes import. The sparkle is the single most recognisable "this was AI-generated" mark (NN/g, and our own UI Constitution lists it as a dated tell), and here it is not even used consistently: the same product is a brain on one screen, three sparkles on the next and one sparkle on the phone copy of the same Settings page.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard` (nav), `/golf/dashboard/settings`, `/golf/dashboard/stats?player=…`, `/golf/dashboard/roster`, `/golf/dashboard/whats-new`, `/golf/dashboard/classes` (import), `/golf/welcome`
+- Fixture: `/clubhouse-preview/home`, `/clubhouse-preview/settings`, `/clubhouse-preview/player?state=self`, `/clubhouse-preview/roster`, `/clubhouse-preview/whats-new?state=empty`, `/clubhouse-preview/classes` (import sheet open), any screen `&bell=` for the bell
+
+## Role, viewport, theme
+- Role: coach (nav, Settings, Roster, What's new, Stats) and player (nav, Settings, Stats, Classes import)
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both (glyph choice is theme-independent)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/home`, desk, light: the sidebar "CoachHelm" row (brain glyph) and the account menu "What's new" row (sparkles) in one shot
+- `/clubhouse-preview/settings`, desk, light: the section list "CoachHelm" row (three-star Sparkles)
+- `/clubhouse-preview/settings`, phone, light: the same "CoachHelm" row (single-star Sparkle) and the "Animations" row in Preferences (also Sparkle)
+- `/clubhouse-preview/player?state=self`, desk, light: the "CoachHelm" button with the sparkles left icon
+- `/clubhouse-preview/roster`, desk, light: a player row's menu open, "View insights" row with sparkles
+- `/clubhouse-preview/whats-new?state=empty`, desk, light: the page empty medallion with sparkles
+What the screen looks like, in words, so the picture can be matched: the sidebar shows a brain-circuit icon beside "CoachHelm"; the bell groups CoachHelm notifications under the same brain; Settings on desk shows a three-star sparkle beside "CoachHelm", Settings on phone a single four-point star; the Stats player page has a secondary button reading "CoachHelm" with a sparkle; Classes import has a green primary button "Read schedule" with a sparkle.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/home` at desk size and look at the sidebar CoachHelm row, then open the account menu.
+2. Open `/clubhouse-preview/settings` at desk, then at phone; compare the CoachHelm row glyph.
+3. Open `/clubhouse-preview/player?state=self` and `/clubhouse-preview/roster` (row menu).
+
+## Actual
+One product, three glyphs:
+- BrainCircuit: nav "CoachHelm" (coach and player), bell group "CoachHelm", player peek "CoachHelm", Home brief "CoachHelm" ghost button.
+- Sparkles (three stars): Settings desk section "CoachHelm", Settings CoachHelm card aside and its "Turn off CoachHelm on your dashboards?" modal, Stats player "CoachHelm" button (twice), Roster row menu "View insights", Welcome feed category "coachhelm", Classes import "Read schedule" primary button.
+- Sparkle (one star): Settings phone section "CoachHelm".
+And Sparkles/Sparkle also mean things that are not CoachHelm: "What's new" (sidebar account menu and phone More sheet), the What's new empty state, and "Animations" / "Gesture curve (testing)" in Preferences.
+Settings desk vs phone also disagree on Preferences: Settings2 on desk, SlidersVertical on phone.
+
+## Expected
+One glyph for CoachHelm, the one the nav already uses (BrainCircuit, or the CoachHelm mark if the brand has one), used on every surface that means CoachHelm; no sparkle anywhere. UI Constitution Art. VI "One icon family" and the dated list at docs/design/UI_CONSTITUTION.md:311 ("Sparkles for AI … says 'generated' before the user reads a word; name the actual action") and :461 ("the sparkle icon standing in for the action"). "Read schedule" should name its action without an AI ornament. "What's new" and "Animations" need their own literal glyphs (e.g. Bell/Newspaper-style and a motion glyph) or none (see the menu-row issue in this set).
+
+## Measurements
+- 9 files import Sparkles, 2 import Sparkle, 3 import BrainCircuit (grep of `from 'lucide-react'` under src/clubhouse, tests excluded).
+- 3 distinct glyphs for CoachHelm; 3 distinct meanings for the sparkle (CoachHelm/AI, What's new, Animations).
+- Settings section icons differ desk vs phone on 2 of 6 rows (coachhelm, preferences).
+
+## Code location
+- `src/clubhouse/shell/nav.ts:42` and `:64` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/nav.ts#L42-L64 — nav CoachHelm = BrainCircuit (coach, player)
+- `src/clubhouse/shell/BellStacks.tsx:22` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/BellStacks.tsx#L18-L24 — bell CoachHelm = BrainCircuit
+- `src/clubhouse/screens/auth/Welcome.tsx:30` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/auth/Welcome.tsx#L25-L33 — same notification category = Sparkles
+- `src/clubhouse/screens/settings/SettingsView.tsx:39` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/settings/SettingsView.tsx#L35-L41 — desk Settings CoachHelm = Sparkles, Preferences = Settings2
+- `src/clubhouse/screens/settings/phone/SettingsPhone.tsx:33` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/settings/phone/SettingsPhone.tsx#L28-L35 — phone Settings CoachHelm = Sparkle, Preferences = SlidersVertical
+- `src/clubhouse/screens/settings/CoachHelm.tsx:332`, `:378` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/settings/CoachHelm.tsx#L332-L380 — card aside and modal icon Sparkles
+- `src/clubhouse/screens/settings/Preferences.tsx:29`, `:33` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/settings/Preferences.tsx#L29-L33 — Sparkle for "Animations"
+- `src/clubhouse/screens/stats/StatsPlayer.tsx:316`, `:394` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/StatsPlayer.tsx#L314-L397 — "CoachHelm" button with Sparkles
+- `src/clubhouse/screens/roster/Roster.tsx:395` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/roster/Roster.tsx#L395 — "View insights" with Sparkles
+- `src/clubhouse/screens/classes/ImportSchedule.tsx:457` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/classes/ImportSchedule.tsx#L454-L467 — "Read schedule" primary with Sparkles
+- `src/clubhouse/shell/Sidebar.tsx:169`, `src/clubhouse/shell/AccountSheet.tsx:115`, `src/clubhouse/screens/whats-new/WhatsNew.tsx:155` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/Sidebar.tsx#L166-L175 — "What's new" = Sparkles
+- `src/clubhouse/ui/PlayerPeek.tsx:44`, `src/clubhouse/screens/home/Brief.tsx:94` — BrainCircuit
+- Test that should catch it: extend `src/clubhouse/__tests__/icon-aliases.test.ts` (or add the lucide names to the ESLint ban list in `eslint-rules/import-restrictions.mjs`) so `Sparkles` and `Sparkle` cannot be imported under src/clubhouse; new `src/clubhouse/__tests__/icon-meaning.test.ts` that asserts the nav item's glyph for a section equals the glyph every `coachhelm` key map uses (BellStacks, Welcome, SettingsView, SettingsPhone).
+
+## Proposed fix (proposal)
+1. Add one exported constant, e.g. `CH_SECTION_ICON` in `src/clubhouse/shell/nav.ts`, and make BellStacks, Welcome CATEGORY_ICON, SettingsView ICON, SettingsPhone ICON, PlayerPeek, Brief, StatsPlayer and Roster read from it.
+2. Ban `Sparkles` and `Sparkle` via the existing lucide importNames ban (the same mechanism CONS-19 uses for BarChart3).
+3. "Read schedule": no left icon (it is the one primary on that sheet; the label is enough).
+4. Preferences "Animations": drop the leading glyph (no other Preferences row has one).
+5. Desk and phone Settings share one icon map.
+
+## Acceptance criteria and how to verify
+- [ ] `grep -rn "Sparkles\|Sparkle\b" src/clubhouse --include=*.tsx` returns nothing outside tests
+- [ ] Every surface that names CoachHelm shows the same glyph as the nav item
+- [ ] Settings desk and phone section lists show the same glyph per row
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/__tests__/icon-aliases.test.ts`, fixtures above at 402 × 874 and 1440 × 900
+
+## Severity
+p2 — visible on the nav, Settings and Stats for every user, and the sparkle is the most cited "AI made this" tell.
+
+## Related
+UI Constitution Art. VI and lines 311, 461; issue 02 in this set (other icon meanings); issue 04 (icon on every menu row); issue 08 (CoachHelm output named five ways).
+- Also covers the old drafts on the CoachHelm icon in the sidebar and in Team (merged here).
+- CONST_SPARKLE (other-session draft): owns the sparkle meanings; this issue owns CoachHelm's mark.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

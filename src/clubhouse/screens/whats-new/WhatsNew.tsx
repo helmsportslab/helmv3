@@ -11,7 +11,7 @@ import { useRefresh } from '../../lib/use-refresh';
 import { PhoneTop } from '../../shell/phone-chrome';
 import { rebuiltHref } from '../../shell/nav';
 import { LedgerList, LedgerRow } from '../../ui/Ledger';
-import { InlineNotice } from '../../ui/Notices';
+import { InlineNotice, FAILURE_COPY } from '../../ui/Notices';
 import { Section } from '../../ui/Section';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Segmented } from '../../ui/Segmented';
@@ -150,9 +150,9 @@ export function WhatsNew({ data: fresh }: { data: ChWhatsNew }) {
       {data.noTeam ? (
         <NoTeam code="CH-13385" coach body="Your team’s new insights, validated patterns and focus areas show up here once your team is set up." />
       ) : data.error ? (
-        <InlineNotice code="CH-13231" title="What’s new didn’t load" body="Nothing is lost. The activity is still saved; try again in a moment." onRetry={refresh} retrying={refreshing} />
+        <InlineNotice code="CH-13231" title="What’s new didn’t load" body={FAILURE_COPY.page} onRetry={refresh} retrying={refreshing} />
       ) : nothing ? (
-        <EmptyState size="page" code="CH-13330" icon={Sparkles} title="Nothing new this week" body="New insights, validated patterns and focus areas for your team show up here as they happen." />
+        <EmptyState size="page" next="none" code="CH-13330" icon={Sparkles} title="Nothing new this week" body="New insights, validated patterns and focus areas for your team show up here as they happen." />
       ) : (
         <SectionBoundary surface="whatsnew.feed" label="What’s new" code="CH-13232">
           {missing.length > 0 && (

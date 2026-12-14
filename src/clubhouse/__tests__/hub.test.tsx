@@ -451,7 +451,7 @@ describe('Team Hub · player', () => {
     cleanup();
     // A week with nothing on it says so in its tile.
     show({ ...PREVIEW_HUB_PLAYER, week: PREVIEW_HUB_PLAYER_EMPTY.week });
-    expect(code('CH-10301')!.textContent).toMatch(/Nothing on the calendar in the next 7 days/);
+    expect(code('CH-10301')!.textContent).toMatch(/No events in the next 7 days/);
   });
 
   it('CH-10303 CH-10304 CH-10307 CH-10308 each empty tab says what fills it', async () => {
@@ -662,7 +662,7 @@ describe('Team Hub · coach', () => {
     // Waiting on keeps its heading and says the team list didn't load (SPEC 8), without a Try again of its own; the page
     // draws no second team-list notice under its head.
     const owe = screen.getByRole('region', { name: 'Waiting on' });
-    expect(owe.textContent).toMatch(/Couldn’t load the team list/);
+    expect(owe.textContent).toMatch(/The team list didn’t load/);
     expect(within(owe).queryByRole('button', { name: 'Try again' })).toBeNull();
     expect([...document.querySelectorAll('[data-ch-code="CH-10208"]')].filter((e) => !owe.contains(e))).toHaveLength(0);
   });
@@ -1002,7 +1002,7 @@ describe('Team Hub · coach', () => {
   it('CH-10201 the coach’s failed reads', () => {
     show(PREVIEW_HUB_COACH_FAILED);
     // SPEC 8's words: "Couldn't load {what}."
-    expect(code('CH-10201')!.textContent).toMatch(/Couldn’t load the next 7 days/);
+    expect(code('CH-10201')!.textContent).toMatch(/The next 7 days didn’t load/);
   });
 
   it('CH-10309 no team: coach and player each get their own words', async () => {
@@ -1045,6 +1045,25 @@ describe('Team Hub · the loader', () => {
     expect(data.announcements.error).toBe(false);
     expect(data.players).toEqual([]);
     expect(logServer).toHaveBeenCalledWith('hub', 'playerSummary', expect.anything());
+  });
+
+  // Player audit 13 Dec 2026: the aggregate lists the newest five posts of the last 30 days, so a July post still owed
+  // was in Messages' card and nowhere on Team Hub ("Nothing is asked of you"). The owed read (owed-acks.ts) adds it.
+  it('a player: a post owed from months ago is listed asking for its Got it; a failed owed read fails the posts', async () => {
+    base();
+    const owedPosts = (answer: { data?: unknown; error?: unknown }) => (filters: Array<[string, unknown[]]>) =>
+      filters.some(([k, a]) => k === 'eq' && a[0] === 'requires_acknowledgement') ? answer : { data: [] };
+    const july = { id: 'jul7', title: 'Tournament Conduct & Uniform Policy Reminder', body: 'Read it.', urgency: 'normal', created_by: null, created_at: '2026-07-07T10:00:00Z', published_at: '2026-07-07T10:00:00Z', is_test: false, requires_acknowledgement: true, golf_announcement_documents: [{ count: 0 }] };
+    tables.current = { golf_teams: team, golf_team_members: { data: [] }, golf_announcements: owedPosts({ data: [july] }), golf_announcement_acknowledgements: { data: [] } };
+    actions.summary.mockResolvedValue({ events: [], trips: [], tasks: [], announcements: [], announcementsLoadError: false });
+    const data = await loadTeamHub({ role: 'player', teamId: 't1', userId: 'u1', playerId: 'p1' });
+    expect(data.announcements.error).toBe(false);
+    expect(data.announcements.rows.map((a) => [a.id, a.needAck, a.acked])).toEqual([['jul7', true, false]]);
+
+    tables.current = { ...tables.current, golf_announcements: owedPosts({ error: { message: 'timeout' } }) };
+    const failed = await loadTeamHub({ role: 'player', teamId: 't1', userId: 'u1', playerId: 'p1' });
+    expect(failed.announcements.error).toBe(true);
+    expect(logServer).toHaveBeenCalledWith('hub', 'owedAcks', expect.anything());
   });
 
   it('C-19 a player’s failed invite read leaves a trip unknown (—), never “Not traveling”', async () => {

@@ -5,8 +5,8 @@ import { holeRounds } from './round-scope';
 import { countsForScoring, groupByPlayer, loadSeasonRounds, seasonStartDate, type ChRound } from './season';
 import { loadSince, practiceCut, roundsInFilter, sgPolicyAtSource, sgSourceFor } from './stats-common';
 import { sgMixOf, type ChSgMix } from './stats-sg-mix';
-import { filterFor, type ChFilter } from './stats-filter';
-import { teamStrokesGained } from './stats-team-sg';
+import { filterFor, isDefaultLastTen, type ChFilter } from './stats-filter';
+import { teamLastTenRounds, teamStrokesGained } from './stats-team-sg';
 
 /**
  * The team's strokes gained per round, the one calculation Team Stats' cards, Home's four parts, CoachHelm Team and CoachHelm's Ask
@@ -22,10 +22,13 @@ export function teamStrokesGainedOver(rounds: readonly ChRound[], playerIds: rea
 
 /** The figure, and the rounds with their holes of the players it counts (what the measured-or-estimated split is taken over). */
 export function teamSgRead(rounds: readonly ChRound[], playerIds: readonly string[], f: ChFilter, seasonStart: string): { figures: TeamSgFigures; counted: ChRound[] } {
-  const scoring = practiceCut(f) ? rounds.filter(countsForScoring) : [...rounds];
-  const byPlayer = groupByPlayer(scoring);
-  const window: ChRound[] = [];
-  for (const id of playerIds) window.push(...roundsInFilter(byPlayer.get(id) ?? [], f, seasonStart));
+  // #2863: Stats' default chooses its rounds with `teamLastTenRounds`, as CoachHelm Team does; Ask follows Stats.
+  const window: ChRound[] = isDefaultLastTen(f) ? teamLastTenRounds(rounds, playerIds) : [];
+  if (!isDefaultLastTen(f)) {
+    const scoring = practiceCut(f) ? rounds.filter(countsForScoring) : [...rounds];
+    const byPlayer = groupByPlayer(scoring);
+    for (const id of playerIds) window.push(...roundsInFilter(byPlayer.get(id) ?? [], f, seasonStart));
+  }
   const sg = teamStrokesGained(holeRounds(window), playerIds);
   const counted = holeRounds(window).filter((r) => sg.ready.has(r.player_id));
   const dates = counted.filter((r) => r.strokes_gained_total != null).map((r) => r.round_date.slice(0, 10)).sort();

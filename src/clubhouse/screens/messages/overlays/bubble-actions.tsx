@@ -10,6 +10,7 @@ import { type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEve
 import { REACTIONS, REACTION_ICON } from './reactions';
 import { personOf } from '../person-of';
 import { haptic } from '../../../lib/haptics';
+import { hapticPrepare } from '../../../lib/haptic-prepare';
 import { chReport } from '../../../lib/track';
 import { Icon } from '../../../ui/Icon';
 import { createPortal } from 'react-dom';
@@ -198,9 +199,11 @@ export function useLongPress(onFire: (() => void) | undefined, onSwipe?: (direct
       if (e.pointerType === "mouse" && !onSwipe) return;
       clear();
       origin.current = { x: e.clientX, y: e.clientY };
+      // The hold lifts the bubble (`lift`); its generator wakes as the finger lands, so the lift is not late.
+      hapticPrepare("lift");
       timer.current = window.setTimeout(() => {
         clear();
-        haptic("press");
+        haptic("lift");
         onFire();
       }, HOLD_MS);
     },
@@ -334,12 +337,12 @@ export function useBubbleActions({ api, m, group, picking, setPicking, onEdit, o
   const copyText = async () => {
     try {
       await navigator.clipboard.writeText(m.text);
-      haptic("success");
+      // A copy is silent (Article XX): the toast says it.
       toast({ title: "Copied" });
     } catch (err) {
       chReport(err, { surface: "messages.thread", action: "copyMessage", severity: "low", extra: { messageId: m.id } });
       haptic("error");
-      toast({ tone: "error", title: "Couldn’t copy the message", body: "Try again in a moment.", code: "CH-7020" });
+      toast({ tone: "error", title: "Couldn’t copy the message", body: "Try again.", code: "CH-7020" });
     }
   };
   const pollActs = m.poll ? pollCardActions(m.id) : null;

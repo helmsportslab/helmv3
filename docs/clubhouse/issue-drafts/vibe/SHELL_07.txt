@@ -1,0 +1,63 @@
+TITLE: Clubhouse · Sidebar and section strip (coach + player, both): the Team Hub badge is one number summing announcements, tasks, travel and overdue tasks, and the same count is a bare 12px numeral on desk but a champagne pill on phone
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system, surface:shell
+
+## Screen
+Navigation counts. Team Hub's count adds four unrelated sources into one figure, so "5" on Team Hub cannot be acted on (five what?) and does not match any number the Hub page itself shows. The count is also drawn two ways: a plain 12px numeral at the right of the desk sidebar row (raw size, not a type role) and a filled champagne pill in the phone strip. A badge that does not say what it counts is decoration.
+
+## Production route and preview fixture
+- Route: any `/golf/dashboard/*` page (sidebar on desk, section strip on phone)
+- Fixture: `/clubhouse-preview/hub-player` (a player has the polled announcements/tasks/travel counts); a fixture state with non-zero badge counts is needed if the preview's badge provider returns zeros
+
+## Role, viewport, theme
+- Role: player (full sum), coach (overdue tasks only, plus Roster join requests and Messages)
+- Viewport: desk 1440 × 900 Chromium and phone 402 × 874 WebKit
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/hub-player`, desk, light: outline the Team Hub row's numeral in the sidebar and the Hub page's own section counts
+- `/clubhouse-preview/hub-player`, phone, light, strip open: outline the Team Hub pill's champagne count
+What the screen looks like, in words, so the picture can be matched: desk sidebar row "Team Hub" with a small grey number flush right; phone strip pill "Team Hub" with a small champagne rounded badge.
+
+## Steps to reproduce
+1. As a player with an unread announcement, an open task and a travel item, open the Hub fixture at 1440 × 900 and read the sidebar count.
+2. Open the Hub's sections and try to find that number.
+3. Repeat at 402 × 874 with the strip open.
+
+## Actual
+- `badgeCount` for `hub`: `announcements + tasks + travel + overdueTasks` as one number (badge-count.ts:16-21).
+- Desk: `.ch-navitem__count { font: 500 12px/1 var(--ch-font-sans) }`, no fill (shell.css:279-283), a raw size outside the type roles.
+- Phone: `.ch-strip__count` pill, `--ch-champagne-300` fill, `--ch-radius-sm` (shell.css:3405-3414).
+
+## Expected
+A count says one thing the person can clear in one place (UI_CONSTITUTION banned list: "Badges ... on everything: every label shouts, so none is heard"). Either count only unread announcements on Team Hub (the thing a player opens the Hub for) and let the Hub's own section tabs carry the other counts, or show a dot without a number when the sum spans kinds. One badge treatment on both sizes, on a type role (`--ch-type-caption` with tabular figures), per DESIGN_LANGUAGE §6 ("a type token other than the nine roles in a new rule" is banned).
+
+## Measurements
+- 4 sources in one Team Hub figure (player).
+- 2 visual treatments for one count; desk uses a literal `12px` (shell.css:281).
+
+## Code location
+- `src/clubhouse/shell/badge-count.ts:16-21` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/badge-count.ts#L16-L21 — the sum
+- `src/clubhouse/shell/Sidebar.tsx:89-101` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/Sidebar.tsx#L89-L101 — desk count
+- `src/clubhouse/styles/shell.css:279-283` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/shell.css#L279-L283 — bare 12px numeral
+- `src/clubhouse/shell/SectionStrip.tsx:154-160` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/SectionStrip.tsx#L154-L160 and `src/clubhouse/styles/shell.css:3405-3414` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/shell.css#L3405-L3414 — phone pill
+- Test that should catch it: `src/clubhouse/shell/__tests__/` new `badge-count.test.ts`: Team Hub's count equals the Hub's own unread announcements count.
+
+## Proposed fix (proposal)
+- `badgeCount('hub')` returns `badges.announcements` (player) and `shell.overdueTasks` (coach), each named in the row's accessible name ("Team Hub, 2 unread announcements").
+- One `.ch-navcount` class (caption role, tabular, champagne pill on the green phone strip and a neutral `--ch-chip-flat-bg` pill on the ivory sidebar, same radius and padding), used by both.
+
+## Acceptance criteria and how to verify
+- [ ] The Team Hub number matches a number visible on the Hub page.
+- [ ] Desk and phone counts share one class and one type role; no literal font size.
+- Verify: `npm run clubhouse:check`, Hub fixtures at both sizes.
+
+## Severity
+p3 — small, but a meaningless number on the nav is a trust tell.
+
+## Related
+The phone bar's champagne "news in another section" dot is owner-specified (DESIGN_LANGUAGE §5.1) and is not part of this issue.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

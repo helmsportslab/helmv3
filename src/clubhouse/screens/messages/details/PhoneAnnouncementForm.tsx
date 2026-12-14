@@ -3,7 +3,6 @@
 import type { ChMessagesApi } from '../api/types';
 import { type AnnDraft, NO_ANN } from './phone-types';
 import { useState } from 'react';
-import { haptic } from '../../../lib/haptics';
 import { PhoneScreen } from '../../../shell/PhoneScreen';
 import { PhoneBar, PhoneTextAction } from '../../../ui/PhoneBar';
 import { Switch } from '../../../ui/Switch';
@@ -24,10 +23,8 @@ export function PhoneAnnouncementForm({ api, onCancel, draft, onDraft }: { api: 
   const needsBody = !body.trim();
   const post = async () => {
     setTouched(true);
-    if (needsTitle || needsBody) {
-      haptic("warning");
-      return;
-    }
+    // A form refusing to post is silent (Article XX): the marked fields say it.
+    if (needsTitle || needsBody) return;
     setBusy(true);
     const ok = await api.createAnnouncement({ title: title.trim(), body: body.trim(), urgent, ack });
     setBusy(false);

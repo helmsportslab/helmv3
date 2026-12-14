@@ -11,7 +11,7 @@ Physical Safari/iPhone acceptance and production-build profiling remain open.
 
 How a mobile design in `design/handoff/mobile/` becomes the phone version of
 a Clubhouse page, running in the iOS app. Desktop steps are in `README.md`,
-and the rules that hold throughout are in `.claude/rules/clubhouse.md`. The
+and the rules that hold throughout are in `docs/clubhouse/DESIGN_RULES.md`. The
 phone is **iPhone only, portrait** (D-22). It follows the GolfHelm Appearance
 setting, light or dark: the dark theme ("Clubhouse at night", owner
 2026-10-08) supersedes D-22's light-only rule.
@@ -38,13 +38,13 @@ setting, light or dark: the dark theme ("Clubhouse at night", owner
 
 | Piece | Where | State |
 | --- | --- | --- |
-| Haptics, one grammar (select, press, commit, success, warning, error), honouring the user's setting: silent by default, outcomes only for the person's own writes, a destructive warning on its confirm, one haptic per moment (coalesced in `haptic()`) | `src/clubhouse/lib/haptics.ts` | done |
+| Haptics, one grammar (select, press, commit, threshold, lift, snap, settle, success, warning, error; signatures holed and posted behind a tester switch), honouring the user's setting: silent by default, outcomes only for the person's own writes, a destructive warning on its confirm, one haptic per moment (coalesced in `haptic()`, touch kinds at once); haptics v2 plays them on prepared native generators, an older binary on @capacitor/haptics | `src/clubhouse/lib/haptics.ts`, `ios/App/App/HelmHapticsPlugin.swift` | done (feel needs the owner's iPhone pass) |
 | Safe areas: top bar, tab bar and toasts pad by `env(safe-area-inset-*)` | `src/clubhouse/styles/shell.css`, `ui.css` | done |
 | Swipe-back guard: no edge swipe while a sheet or dialog is open | `NativeSwipeBackBridge` in `ClubhouseShell`; an overlay is `<dialog open>`, or `role="dialog"` with `data-state="open"` | done |
 | Edge swipe back on a pushed screen: the in-page gesture, not WKWebView's whole-app snapshot | `claimWebSwipe` in `shell/edge-swipe.ts` posts `{ webSwipe }` to `helmNav` while a `PhoneScreen` with a chevron Back is up; the shell turns its own swipe off and sets `window.__helmNativeSwipe` ([phone/shell-gestures.md](phone/shell-gestures.md), section 1). Old builds ignore it and keep their own swipe | web done; native in `GolfBridgeViewController.swift`, needs a Simulator check and an App Store build |
 | Sign-out stops this phone getting the old account's pushes | `teardownDeviceTokenOnSignOut()` first in `writes.signOut` | done |
 | Push permission prompt (soft ask before the iOS dialog) | Fairway's version can't be reused; needs a Clubhouse sheet | waits for the foundation design |
-| Pull to refresh (every phone page, at its top; the app only, Safari keeps its own) | `PullToRefresh` in the shell: `router.refresh()`, the medium haptic at the trigger (owner-approved 2026-10-08, CH-1909) | done |
+| Pull to refresh (every phone page, at its top; the app only, Safari keeps its own) | `PullToRefresh` in the shell: `router.refresh()`, the `threshold` haptic at the trigger, prepared as the pull starts (owner-approved 2026-10-08, CH-1909; haptics v2 2026-12-13) | done |
 | Keyboard: anything pinned to the bottom (composer, sheet footer) lifts by `var(--keyboard-height)` and carries `data-fw-keyboard-aware` | the page | per page |
 
 A Clubhouse test (`src/clubhouse/__tests__/native.test.tsx`) pins the done

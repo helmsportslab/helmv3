@@ -216,7 +216,7 @@ describe('real data only: missing data hides', () => {
 
   it('nothing waiting: the panel opens on All with the caught-up state, and One at a time is unlit', async () => {
     const { p } = await openGlass([]);
-    await within(p).findByText('You’re all caught up');
+    await within(p).findByText('Nothing new');
     expect((within(p).getByRole('radio', { name: 'One at a time' }) as HTMLButtonElement).disabled).toBe(true);
     expect(within(p).queryByRole('button', { name: 'Mark all read' })).toBeNull();
   });

@@ -1,7 +1,7 @@
 'use client';
 
 import { AnimatePresence, m } from 'motion/react';
-import { Trophy } from 'lucide-react';
+import { CH_SECTION_ICON } from '../../shell/nav';
 import { forwardRef } from 'react';
 import { Icon } from '../../ui/Icon';
 import { Button } from '../../ui/Button';
@@ -55,7 +55,7 @@ export const TournamentSection = forwardRef<HTMLElement, {
     <section ref={ref} className="ch-tfx" role="group" aria-labelledby="ch-tfx-title" data-ch-code="CH-6640" inert={disabled || undefined}>
       <div className="ch-tfx__head">
         <h3 id="ch-tfx-title" className="ch-tfx__title">
-          <Icon icon={Trophy} size={18} />
+          <Icon icon={CH_SECTION_ICON.tournaments} size={18} />
           Tournament details
         </h3>
         <label className="ch-switch ch-tfx__track">

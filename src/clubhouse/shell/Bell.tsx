@@ -191,6 +191,12 @@ export function Bell() {
       b.focus({ preventScroll: true });
     };
     back();
+    // A focus the panel queued as it opened (the card's headline, a frame after it shows) can land after an Esc in that
+    // first frame: a frame on, focus that sits in the closing panel, or nowhere, comes back to the Bell.
+    requestAnimationFrame(() => {
+      const a = document.activeElement;
+      if (!a || a === document.body || panel.current?.contains(a)) back();
+    });
   }, []);
   const sw = useSectionSwitch();
   // CH-1612 (owner 2026-10-12, with the section strip): on the phone the sheet drops from under the top bar, as the strip

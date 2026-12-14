@@ -15,6 +15,7 @@ export const BRIDGE_VERSION = 1 as const;
 /** Mirrors src/lib/native/capabilities.ts. A feature is usable only when native reports it. */
 export type Capability =
   | 'coreHapticsV1'
+  | 'hapticsV2'
   | 'badgeV1'
   | 'liveActivityV1'
   | 'notificationActionsV1'
@@ -26,18 +27,24 @@ export type Capability =
   | 'appIntentsV1'
   | 'spotlightV1';
 
-/** The haptic vocabulary. Names describe meaning, never strength; native owns the pattern. */
+/**
+ * The haptic vocabulary: the same list as `CH_HAPTICS` in src/clubhouse/lib/haptics.ts and `HelmHapticsMath.kinds` in
+ * ios/App/App/HelmHapticsPlugin.swift (haptics plan §4.1). Names describe meaning, never strength; native owns the
+ * pattern. Today it travels on the `helmHaptic` handler (src/lib/native/helm-haptics.ts), not this envelope.
+ */
 export type HapticName =
-  | 'tap' // routine press confirmed
-  | 'select' // value changed in a picker, segmented control, stepper
-  | 'toggle' // switch flipped
-  | 'snap' // drag settled into place
-  | 'scrub' // detent while dragging a slider or timeline
-  | 'pullRelease' // pull-to-refresh crossed its threshold
-  | 'success' // async work finished well
-  | 'warning' // needs attention, recoverable
-  | 'error' // failed
-  | 'destructive'; // irreversible action confirmed
+  | 'select' // a picker, segment, switch, choice or checkbox changing
+  | 'press' // a committing primary key with no outcome after it
+  | 'commit' // a drag-drop commit, a shot logged
+  | 'threshold' // a threshold crossed mid-gesture: a pull armed, a swipe armed
+  | 'lift' // a long press lifting a thing, a drag picked up
+  | 'snap' // a drag snapping to a detent, slot or end stop
+  | 'settle' // a soft landing: a sheet dragged shut
+  | 'success' // a write the person made landed
+  | 'warning' // a confirmed destructive action, a write refused offline
+  | 'error' // a write the person made failed
+  | 'holed' // signature: a hole's score saved with the ball holed
+  | 'posted'; // signature: a round posted
 
 export type TabId = 'home' | 'roster' | 'rounds' | 'schedule' | 'more' | (string & {});
 

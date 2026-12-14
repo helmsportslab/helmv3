@@ -3,6 +3,9 @@ contact_links:
   - name: 🔒 Report a security vulnerability (private)
     url: https://github.com/njrini99-code/helmv3/security/advisories/new
     about: Found auth bypass, RLS gap, exposed secret, or PII leak? Report it privately here — do NOT open a public issue.
+  - name: 📐 Issue standard (read before filing)
+    url: https://github.com/njrini99-code/helmv3/blob/main/docs/operations/ISSUE_STANDARD.md
+    about: One problem per issue, exact route/role/viewport, screenshots, measurements, code permalink, acceptance criteria, severity.
   - name: 🧭 Helm Mission Control Operating System
     url: https://github.com/njrini99-code/helmv3/blob/main/docs/operations/HELM_MISSION_CONTROL_OS.md
     about: Read the partner intake, Claude fixing, Git timeline, n8n, Huly, telemetry, and roadmap operating model.

@@ -181,7 +181,7 @@ export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: Ch
     toast({
       tone: 'error',
       title: `Couldn’t open ${d.title}`,
-      body: noContent ? 'That file has no stored copy to open.' : 'Try again in a moment.',
+      body: noContent ? 'That file has no stored copy to open.' : 'Try again.',
       code: 'CH-7021',
     });
   };

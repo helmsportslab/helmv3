@@ -2197,7 +2197,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 151617 | CH-15624 | 16 Micro animation | `SIGN_UP_AN_ANSWER_IS_TOUCHED_OR` | implemented | Sign up: an answer is touched or refused |
 | 151701 | CH-15701 | 17 Haptic | `SIGN_IN_IS_TAPPED` | implemented | Sign in is tapped |
 | 151702 | CH-15702 | 17 Haptic | `A_SIGN_IN_LANDS` | implemented | A sign-in lands |
-| 151703 | CH-15703 | 17 Haptic | `A_WARNING_TONED_REFUSAL` | implemented | A warning-toned refusal (an empty field, an unverified email, a rate limit; the reset form's missing or malformed address) |
+| 151703 | CH-15703 | 17 Haptic | `A_WARNING_TONED_REFUSAL` | implemented | A warning-toned refusal (an unverified email, a rate limit; the reset form's missing or malformed address) |
 | 151704 | CH-15704 | 17 Haptic | `A_DANGER_TONED_REFUSAL` | implemented | A danger-toned refusal (the credentials, the network, a stale bundle, anything unexpected; a reset request that fails) |
 | 151705 | CH-15705 | 17 Haptic | `CONTINUE_ON_THE_WELCOME` | implemented | Continue on the welcome |
 | 151706 | CH-15720 | 17 Haptic | `SEND_RESET_LINK_IS_TAPPED` | implemented | Send reset link is tapped |

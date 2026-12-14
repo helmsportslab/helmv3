@@ -89,11 +89,19 @@ body:
     validations:
       required: true
 
+  - type: upload
+    id: screenshots
+    attributes:
+      label: Screenshot or screen recording
+      description: A picture of the problem helps most. Please no real player names, scores or messages if you can avoid it; the repository is public.
+    validations:
+      required: false
+
   - type: textarea
     id: evidence
     attributes:
-      label: Screenshot, video, link, account, or extra notes
-      description: Paste links, screenshots, screen recordings, browser, device, or anything else useful.
+      label: Link, device, account, or extra notes
+      description: Which phone or browser, which team or account (no passwords), and anything else useful.
 
   - type: checkboxes
     id: safety

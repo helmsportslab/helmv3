@@ -124,7 +124,7 @@ export function BellSheet({
     <div className="ch-bs" data-view={view} data-glass={glass || undefined}>
       {view === 'focus' && items ? (
         <m.div key={`focus-${run}`} className="ch-bs__view" initial={enter} animate={shown}>
-          <BellFocus items={items} kept={kept} activeTeamId={activeTeamId} onBack={() => go('list')} onOpen={onOpen} onRead={read} onKeep={keep} glass={glass} />
+          <BellFocus items={items} kept={kept} activeTeamId={activeTeamId} onBack={() => go('list')} onOpen={onOpen} onRead={read} onKeep={keep} glass={glass} open={open} />
         </m.div>
       ) : (
         <m.div key="list" className="ch-bs__view ch-bs__view--scroll" initial={enter} animate={shown}>

@@ -1,0 +1,129 @@
+TITLE: Clubhouse · Why Clubhouse still looks vibe coded on phone and desk, and the design rules that hold it there (tracking)
+LABELS: clubhouse, kind:tracking, product:golfhelm, source:claude, severity:p2, design-system
+
+## What Clubhouse should feel like
+The bar is Apple's own apps: Fitness, Weather, Stocks, Messages, Settings. Those apps feel designed because they make a few choices and keep them everywhere.
+
+- **Type does the work:** one big number or title per view, then a clear step down. Hierarchy comes from size and weight, not from boxes, tints and icons.
+- **Restraint:** no decoration that carries no meaning. No gradients, glows, gloss or stripes behind data, no icon in front of every row, no chip that holds no state.
+- **One of each thing:** one page head, one card, one toggle, one empty state, one chip, one way to say "nothing yet". The same thing never looks two ways one tap apart.
+- **Materials, not paper and paint:** layers read as layers (bar, sheet, menu, card), each with its own material, legible on its fill alone.
+- **Motion that explains:** a chart that draws in once, a push that carries you to the detail, a sheet that rises from where you tapped. Never motion for its own sake, and never a dead page.
+- **Density fit to the task:** the phone shows the next action; the desk can show the table. A desktop table shrunk onto a phone is not a phone design.
+- **Native controls and patterns:** segmented controls, lists, ContentUnavailableView, context menus, a tab bar on phone.
+
+Clubhouse has the hard standards right (contrast, targets, Dynamic Type, speed; see design-rules/KEEP.txt). What it lacks is the restraint and the "one of each". Each redesign was layered over the last one, so the code holds several generations at once, and the rules ban some of the moves Apple uses to create hierarchy. The issues below split into those two causes.
+
+## How this list was made
+Read from `main` `290830854a6c5ecb12b74a5c5b7b24c8455ac5e1` on 12 Dec 2026, by reading code. Nothing was rendered: the cloud session could not run a browser. Pictures come from the Mac session, from preview fixtures only. Each issue names its fixture, viewport and theme. The vibe-coded tells checked come from the Fountain Institute's "7 signs of vibe-coded UI" and the pixelslop AI-slop catalog. Checked against the 28 drafts already in this folder: duplicates were merged or linked, not filed twice.
+
+Measured across Clubhouse CSS: 525 hex and 935 rgb literals outside tokens, 606 distinct box-shadows against 47 shadow tokens, 290 gradients, about 108,000 lines of CSS.
+
+## The design rules (decided by the design lead, Dec 12)
+Every open call in this batch was decided on 12 Dec by the design lead against the Apple bar and written into its draft as "Decision (design lead, Dec 12)", with the reason, the rejected option and what changes if Nick overturns it. The needs-partner-decision label stays so Nick reviews each one. RULES_01, 03, 05 and 09 carry ready-to-apply patches to the rule docs; apply them in the order 09, 01 (with `git apply --3way`, keep 01's law 1 and 09's laws 2 and 3), 03, then 05 with the `--ch-cat-*` tokens. The rule docs themselves are not edited yet.
+
+In short: text sits on the page where it reads, cards are two widths with a lead and supporting groups, type uses iOS text styles with a 700-weight hero at 44 px phone and 56 px desk, category hues are allowed on labels and lines, the lead chart draws in once, motion is pinned in tokens instead of prose, there are two materials (bar and menu), the docs follow one order of authority, and a phone tab bar is built behind a flag and tried on a real iPhone.
+
+- [ ] design-rules/RULES_01 (p2, decided, Nick reviews): "text lives on a surface" wraps everything in cards. Apple: grouped lists and type on the page (Settings, Health).
+- [ ] design-rules/RULES_02 (p2, decided, Nick reviews): one card anatomy flattens every screen to one weight. Apple: Weather modules of different size and role.
+- [ ] design-rules/RULES_03 (p2, decided, Nick reviews): one font, nine roles, weight cap 700. Apple: SF Pro Display and Text, Rounded for figures, Heavy for the hero number.
+- [ ] design-rules/RULES_04 (p3, decided, Nick reviews): the hero number may not shout. Apple: the Fitness ring total and the Stocks price.
+- [ ] design-rules/RULES_05 (p2, decided, Nick reviews): colour closed to five meanings, no categories. Apple: system colours for categories (Calendar, Health).
+- [ ] design-rules/RULES_06 (p3, decided, Nick reviews): no first-paint draw-ins, so charts arrive dead. Apple: Fitness rings and Weather charts animate in once.
+- [ ] design-rules/RULES_07 (p2, decided, Nick reviews): 42 millisecond values pinned in prose by 45 regex tests. Apple: a handful of named springs.
+- [ ] design-rules/RULES_08 (p3, decided, Nick reviews): one ivory, no materials, glass only on the bar. Apple: HIG Materials (thin to thick, plus vibrancy).
+- [ ] design-rules/RULES_09 (p2, decided, Nick reviews): five design documents disagree. Links DOCS, which covers the other half.
+- [ ] design-rules/RULES_10 (p3, decided, Nick reviews): green bar frozen and no tab bar. Apple: a tab bar on phone, with large titles under it.
+
+## Shell and navigation
+- [ ] vibe/SHELL_01 (p2): phone page head built differently on each tab. Apple: one large-title nav bar.
+- [ ] vibe/SHELL_02 (p2): 17 hand-rolled desk page heads. Apple: one toolbar and title pattern (Mail, Notes on Mac).
+- [ ] vibe/SHELL_03 (p2): the add action sits in a different place on each tab. Apple: + in the trailing nav bar slot.
+- [ ] vibe/SHELL_05 (p2): the desk breadcrumb repeats the title and names a page that doesn't exist.
+- [ ] vibe/SHELL_06 (p3): every bell row has the same mint tile.
+- [ ] vibe/SHELL_07 (p3): one nav badge sums unlike things. Apple: a badge counts one kind of thing.
+
+## Home and Stats
+- [ ] vibe/HOME_01 (p2, decided, Nick reviews): 14 big figures on Home. Apple: one to three, as taste-memory already says.
+- [ ] vibe/HOME_02 (p2): decorative micro charts.
+- [ ] vibe/HOME_03 (p2): Stats "At a glance" repeats the part cards.
+- [ ] vibe/HOME_04 (p2): the same data drawn as different charts one tap apart.
+- [ ] vibe/HOME_05 (p3): chips that hold no state.
+- [ ] vibe/HOME_06 (p2): page-colour halos and dots painted on cards.
+- [ ] vibe/HOME_07 (p2, decided, Nick reviews): 149 Home rules that never match, and tests that only read CSS text.
+- [ ] vibe/HOME_08 (p2): Home and Stats cards use different rhythm.
+- [ ] vibe/HOME_09 (p3): decorative icon tiles and a misleading pencil.
+- [ ] vibe/HOME_10 (p3, decided, Nick reviews): three equal buttons in the coach's Stats head. Apple: one primary.
+- [ ] vibe/HOME_11 (p3): charts come with reading instructions. Apple: the axis and the label explain it.
+- [ ] vibe/HOME_12 (p3): about 76 unused class families and lab tones.
+
+## CoachHelm
+- [ ] vibe/ASK_01 (p2): Ask home is the stock AI chat starter.
+- [ ] vibe/ASK_02 (p2): a green work pill on every answer.
+- [ ] vibe/ASK_03 (p3): three generations of Ask CSS loaded at once.
+- [ ] vibe/ASK_04 (p2): plan sample drawn as a capsule.
+- [ ] vibe/ASK_05 (p2): Ledger text on the page paint.
+- [ ] vibe/ASK_06 (p2): templated How you play cards.
+- [ ] vibe/ASK_07 (p3): skeuomorphic stat bars. Apple: flat bars (Screen Time, Health).
+- [ ] vibe/ASK_08 (p3): Deep dive green edge and mint selected row. Apple: the system selection in a sidebar list.
+- [ ] vibe/ASK_09 (p3): pages that explain themselves.
+- [ ] vibe/ASK_10 (p3): old addresses draw a retired skeleton.
+Open PRs #2840, #2844, #2848 and #2849 touch the files behind ASK_01 to ASK_03, so check them before starting.
+
+## Rounds, Tournaments, Qualifiers, Practice
+- [ ] vibe/GOLF_01 (p2): Round review "premium pass" gradients and gloss.
+- [ ] vibe/GOLF_02 (p2): green stage cards nested in ivory cards.
+- [ ] vibe/GOLF_03 (p2): zone medallions and gold stripes.
+- [ ] vibe/GOLF_04 (p3): skeuomorphic round-entry boards.
+- [ ] vibe/GOLF_06 (p2, decided, Nick reviews): three chip components for one status.
+- [ ] vibe/GOLF_07 (p3): event desk head is a row of pills for plain facts.
+- [ ] vibe/GOLF_08 (p2): desktop tables on the phone. Apple: a list that drills into the detail.
+- [ ] vibe/GOLF_09 (p3): Round review explainer copy.
+- [ ] vibe/GOLF_10 (p3, decided, Nick reviews): Practice's own green band and raised cards.
+
+## Team, Messages, Settings
+- [ ] vibe/TEAM_01 (p2): Team Hub bento dashboard.
+- [ ] vibe/TEAM_02 (p2): sun rims, letterpress and ticket notches on Team Hub.
+- [ ] vibe/TEAM_03 (p2): stock upload illustration on Import schedule.
+- [ ] vibe/TEAM_04 (p2, decided, Nick reviews): Roster faces card grid. Apple: a Contacts-style list.
+- [ ] vibe/TEAM_05 (p2): Recruiting filter drawn as a stepper. Apple: a segmented control.
+- [ ] vibe/TEAM_06 (p2): Settings is a SaaS template. Apple: grouped Settings lists.
+- [ ] vibe/TEAM_08 (p3): chatbot starter chips in an empty thread. Apple: Messages shows an empty thread.
+- [ ] vibe/TEAM_09 (p3, decided, Nick reviews): avatar coins in 15 sizes.
+- [ ] vibe/MSG_GLASS (p3, decided, Nick reviews): glass on Messages menus, previews and toasts against the written rule.
+
+## Icons, copy, states
+- [ ] vibe/COPY_01 (p2): CoachHelm drawn with three marks. CONST_SPARKLE owns the sparkle part.
+- [ ] vibe/COPY_02 (p2): Qualifiers and Tournaments icons swapped.
+- [ ] vibe/COPY_03 (p3): 20+ hand-drawn glyphs outside the icon set.
+- [ ] vibe/COPY_04 (p3, decided, Nick reviews): an icon on 110 of 135 menu rows. Apple: icons in menus only where they help.
+- [ ] vibe/COPY_05 (p2): nine empty and failed state anatomies. Apple: ContentUnavailableView.
+- [ ] vibe/COPY_06 (p2, decided, Nick reviews): the ring medallion on 63 page-size states.
+- [ ] vibe/COPY_07 (p2): failure copy said 98 ways. CONST_COPY covers onboarding.
+- [ ] vibe/COPY_08 (p2, decided, Nick reviews): CoachHelm's output has five names.
+- [ ] vibe/COPY_09 (p3): "nothing on the calendar" said ten ways.
+- [ ] vibe/COPY_10 (p2): Stats Game detail methodology captions.
+- [ ] vibe/COPY_11 (p3): 39 skeleton files in four fills.
+- [ ] vibe/EMPTY_ACTIONS (p3): 98 empty states with no next step.
+
+## Design system
+- [ ] vibe/DS_02 (p2): card titles in five sizes.
+- [ ] vibe/DS_03 (p2, decided, Nick reviews): coloured card edges and mixed elevations.
+- [ ] vibe/DS_04 (p2): green gradient plates and gradient-filled numbers (covers both gradient-text rules, `.ch-znbig` and `.ch-rzpair`).
+- [ ] vibe/DS_05 (p2): seven hand-built toggles beside Segmented. Apple: one segmented control.
+- [ ] vibe/DS_06 (p3): gradient faces and lit rims on controls.
+- [ ] vibe/DS_07 (p3): page-local shadow variables slip past the ratchet.
+- [ ] vibe/DS_08 (p3): 294 values overwritten by stacked restyles.
+
+## Checked and not filed
+- Calendar hover sticking after a tap: the five bare `:hover` rules in `calendar.css` (531, 534, 537, 546, 4138) are all repeated without `:not(:hover)` in an `@media (hover: none)` block at 563, so a tap does not leave them stuck. No issue needed.
+- Gradient text: covered by DS_04 and GOLF_01.
+
+## Fix order (follows the Dec 12 decisions)
+1. Apply the rule-doc patches (RULES_09, 01, 03, then 05 with its tokens) so every fix below has one written rule.
+2. Clear the stacked generations, no design work needed: HOME_07 (delete 146 dead rules), HOME_12, ASK_03, DS_08, GOLF_01, DS_07.
+3. Primitives, one of each: type roles and the hero figure (RULES_03, RULES_04, DS_02), the card frame and two widths (RULES_02, DS_03), one chip (GOLF_06), one segmented control (DS_05), five coin sizes (TEAM_09), label-only menus with a checkmark (COPY_04), the menu material (RULES_08, MSG_GLASS), the empty state (COPY_06, COPY_05, then EMPTY_ACTIONS), the open Section on the page (RULES_01).
+4. Shell: one page head on phone and desk (SHELL_01, SHELL_02, GOLF_10), the add action (SHELL_03), breadcrumb and badges (SHELL_05 to 07), then the flagged tab bar prototype (RULES_10).
+5. Words: one name for CoachHelm's output, "read" (COPY_08), then COPY_01, COPY_07, COPY_09 and the explainer copy (GOLF_09, HOME_11, ASK_09, COPY_10).
+6. Screens, restraint per tab, in this order: Home (HOME_01 three figures, then HOME_02 to 06, 08 to 10), Round review (GOLF_02 to 04, DS_04), Team Hub and Roster (TEAM_01 to 06, TEAM_04 list only), CoachHelm (ASK_01 to 10), Messages (TEAM_08).
+7. Motion last, once the screens are calm: lead charts draw in once (RULES_06), and motion values move to tokens (RULES_07).

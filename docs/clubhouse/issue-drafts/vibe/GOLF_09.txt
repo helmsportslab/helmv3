@@ -1,0 +1,76 @@
+TITLE: Clubhouse · Round review (player and coach, both): every zone and chart opens with a paragraph explaining how to read it ("A lower score is better.", "One dot a hole …", "A filled dot found it, a hollow dot missed it …")
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:player, role:coach, severity:p3, source:claude, surface:rounds
+
+## Screen
+Round review. Each of the six zones has a definition paragraph under its title, and most charts inside a zone add a second "note" that reads the legend out in prose and tells the user what to click. Teaching text above every chart (including "A lower score is better." to golfers) is the over-explaining, AI-sounding microcopy tell, and it pushes the round's actual figures down.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/rounds/<roundId>`
+- Fixture: `/clubhouse-preview/round` (player) and `/clubhouse-preview/round?state=coach`
+
+## Role, viewport, theme
+- Role: player and coach
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/round`, phone 402, light: outline zone 1 from its title to the top of the chart (definition + block title + note).
+- `/clubhouse-preview/round`, desk 1440, light: outline the left column of "Tee to green" (definition) and the "Fairways and greens" note.
+- `/clubhouse-preview/round`, desk 1440, light: outline the "Putting" definition and the "Putts on each hole" note.
+What the screen looks like, in words, so the picture can be matched: each zone starts with its title, then a 15px secondary paragraph with one bold sentence; inside, each chart has a 14px heading and another grey sentence under it before the picture.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/round` at phone 402.
+2. Scroll from "The round" to "Putting" and count the explanatory sentences before each chart.
+
+## Actual
+Zone definitions (`def`) and block notes (`note`) in `RoundReview.tsx` and `RoundZones.tsx`, verbatim:
+- The round: "The score hole by hole against par. The line rises when you gain on par and falls when strokes go back. **A lower score is better.**" (`RoundReview.tsx:695`); note: "One dot a hole; the columns under it are each hole’s strokes against par. Pick a hole to read it and see its shots." (`:727`).
+- Where the strokes went: "Strokes won or lost against the Tour, shot by shot. **Zero is the … .** Each leg counts its own shots, so the round shows where the strokes went." (`:791-792`); note: "The holes that cost the most against par. Pick one on the scorecard to see its shots." (`:812`).
+- Tee to green: "Fairways found off the tee, and **greens in regulation**: the green reached in par minus two strokes." (`:854`); note: "A filled dot found it, a hollow dot missed it, a dash does not apply (a par 3 has no fairway)." (`:881`).
+- Putting: "Putts a hole, and the first putt on each green by its length. **Fewer is better,** and a three-putt is the stroke most worth finding." (`:911`); notes: "One putt is green, two is neutral, three or more is gold." and "Putts holed out of the putts hit first on each green." (`RoundZones.tsx:423`, `:446`).
+- Scorecard zone: "Every hole’s score, putts, fairway and green. Tap a hole number to see each shot on it, in order, and where it finished." (`RoundReview.tsx:962`).
+
+## Expected
+- Law 6: "Notes stay short (one or two lines)"; §10 banned "captions over two lines".
+- Taste memory: readable first, precise numbers, Apple level. Apple's own Health/Fitness charts carry a title, the figure and a legend, not a reading guide.
+- Brief's tell list: "redundant copy (heading repeated by body text)", "filler/explanatory copy, AI-sounding microcopy, over-long helper text".
+Keep one short line per zone only where it adds a fact (the strokes-gained baseline name is worth keeping; "greens in regulation" can be a `StatTerm` tooltip). Legends become legend keys (swatch + word), interaction hints go (a hover/press state already says it), "A lower score is better." / "Fewer is better" go.
+
+## Measurements
+Derived from code, not measured on screen.
+- Explanatory sentences before charts on a full-data round: 6 zone definitions (about 12 sentences) + 6 block notes (about 8 sentences) = about 20 sentences of reading guide (counted by hand from the strings above).
+- "Pick a hole / Tap a hole" instructions: 3.
+- Legends written as prose: 2 ("A filled dot found it …", "One putt is green …").
+- Notes render in `.ch-znb p`; definitions in `.ch-zn__def` at `--ch-type-subhead` (15/20) secondary ink (`ui.css:1801-1806`).
+
+## Code location
+- `src/clubhouse/screens/rounds/RoundReview.tsx:690-700` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/rounds/RoundReview.tsx#L690-L700 — The round definition
+- `src/clubhouse/screens/rounds/RoundReview.tsx:725-728` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/rounds/RoundReview.tsx#L725-L728 — running score note
+- `src/clubhouse/screens/rounds/RoundReview.tsx:789-812` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/rounds/RoundReview.tsx#L789-L812 — strokes definition and costliest-holes note
+- `src/clubhouse/screens/rounds/RoundReview.tsx:852-881` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/rounds/RoundReview.tsx#L852-L881 — tee-to-green definition and dot legend in prose
+- `src/clubhouse/screens/rounds/RoundReview.tsx:909-912` and `:960-963` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/rounds/RoundReview.tsx#L909-L963 — putting and scorecard definitions
+- `src/clubhouse/screens/rounds/RoundZones.tsx:423` and `:446` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/rounds/RoundZones.tsx#L423-L446 — putting notes
+- Test that should catch it: `src/clubhouse/__tests__/live-rounds-copy.test.ts` is the nearest copy test; add a review copy test capping each `def`/`note` at one sentence and banning "is better".
+
+## Proposed fix (proposal)
+1. Zone definitions: one line each, facts only. E.g. The round: none (the chart's title says it); Where the strokes went: "Against the PGA Tour baseline"; Tee to green: drop, wrap "greens in regulation" in `StatTerm`; Putting: drop; Scorecard: drop.
+2. Block notes: replace legend prose with a legend row (the stats pages' legend key pattern), drop "Pick a hole …" hints; keep `turning.words` (the round's own finding) as the only note on the running score.
+3. Coach and player wording branches (`coach ? 'the player gains' : 'you gain'`) disappear with the sentences.
+
+## Acceptance criteria and how to verify
+- [ ] No zone definition longer than one line at desk 1440; none explains that lower or fewer is better.
+- [ ] No chart note that only describes its own legend or tells the user to click.
+- [ ] The strokes-gained baseline name still shows.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/screens/rounds`, `/clubhouse-preview/round` at phone 402 and desk 1440.
+
+## Severity
+p3 — copy weight, not a defect; every round review reads like a tutorial.
+
+## Related
+Finding 03 (the Zone ornaments around the same copy). Stats uses the same `Zone` with its own defs; owner's "as drawn" Stats call (law 1 exception) may cover its copy, so this issue is scoped to Round review.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

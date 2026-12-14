@@ -1,4 +1,5 @@
 import { EMAIL_RE, passwordProblem } from '../onboard/logic';
+import { AUTH_FAILURE_COPY } from '../../ui/auth-copy';
 
 /** The staff invitation's words and checks: today's `staff-join-client.tsx`, in Clubhouse's voice. */
 
@@ -15,7 +16,7 @@ export function staffProblem(f: { name: string; email: string; password: string 
   if (!f.name.trim()) return { field: 'name', message: 'Enter your name.', code: 'CH-15142' };
   const email = f.email.trim();
   if (!email) return { field: 'email', message: 'Enter your email.', code: 'CH-15142' };
-  if (!EMAIL_RE.test(email)) return { field: 'email', message: 'Please enter a valid email address.', code: 'CH-15142' };
+  if (!EMAIL_RE.test(email)) return { field: 'email', message: AUTH_FAILURE_COPY.email, code: 'CH-15142' };
   const pw = passwordProblem(f.password);
   if (pw) return { field: 'password', message: f.password ? pw : 'Choose a password.', code: 'CH-15142' };
   return null;

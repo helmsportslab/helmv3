@@ -6,8 +6,8 @@ import { holeRounds } from './round-scope';
 import { countsForScoring, groupByPlayer, loadSeasonRounds, seasonStartDate, type ChRound } from './season';
 import { bandPutts, loadPutts, loadRoundCache, loadSgRounds, loadSince, practiceCut, roundsInFilter, type ChPuttRow, type ChRoundCache } from './stats-common';
 import { DETAIL_MAX_ROUNDS } from './stats-player';
-import { filterFor, type ChFilter } from './stats-filter';
-import { teamStrokesGained } from './stats-team-sg';
+import { filterFor, isDefaultLastTen, type ChFilter } from './stats-filter';
+import { teamLastTenStrokesGained, teamStrokesGained } from './stats-team-sg';
 
 /**
  * One player's scoring, putts and strokes gained for a window, the figures Stats prints for it (QA-1): the player's rounds in the
@@ -81,7 +81,8 @@ export function teamFiguresOver(rounds: readonly ChRound[], playerIds: readonly 
   for (const id of playerIds) window.push(...playerWindow(byPlayer.get(id) ?? [], f, seasonStart));
   // Strokes gained is the one team figure (`teamStrokesGained`): only the players with three rounds that have it count, as on Team
   // Stats. Scoring, putts and the rates stay every round's, pooled, which is Team Stats' rule for those.
-  const sg = teamStrokesGained(holeRounds(window), playerIds);
+  // #2863: on Stats' default the figure's rounds are `teamLastTenRounds`', as Stats and CoachHelm Team choose them.
+  const sg = isDefaultLastTen(f) ? teamLastTenStrokesGained([...rounds], playerIds) : teamStrokesGained(holeRounds(window), playerIds);
   return {
     ...figuresOfWindow(window, rows),
     sg_total: sg.total,

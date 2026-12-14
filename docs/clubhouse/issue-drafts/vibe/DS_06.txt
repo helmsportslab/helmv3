@@ -1,0 +1,79 @@
+TITLE: Clubhouse · Shared controls (coach + player, both): the danger key, slider thumb, avatar coins, Inset well and Stats tab counts keep gradient faces and white lit rims the design language retired
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system, surface:control
+
+## Screen
+The primary key went solid on 15 Nov ("the 4-stop gradient read as a sticker", ui.css:129-131), and §4 bans "lit inset rim". Five shared controls did not follow: the red danger key is still a vertical gradient with a white top light, the settings slider's thumb is a white gradient bead with a white rim, every avatar coin has a white inset rim, the `Inset` well has a white lip under it, and the Stats profile's tab counts are pressed-in gradient lozenges with a white lip. Next to the flat primary key, these read as 2012 skeuomorphism, and because they are shared they repeat on most screens (119 avatar uses, 46 danger keys).
+
+## Production route and preview fixture
+- Danger key: any destructive confirm, e.g. Roster phone discard (`RosterPhoneCrh.tsx:415`), Qualifier form leave (`QualifierForm.tsx:643`) — `/clubhouse-preview/qualifiers` (new qualifier, then leave) or the component gallery
+- Slider: Settings → CoachHelm (`CoachHelm.tsx:166-212`) `/golf/dashboard/settings` — `/clubhouse-preview/settings`
+- Avatar coins: Roster, Messages, Home — `/clubhouse-preview/roster`
+- Inset well: Settings → Team join code (`settings/Team.tsx:176`), CoachHelm Monday brief lead (`MondayBrief.tsx:98`) — `/clubhouse-preview/settings`
+- Tab counts: Stats profile (desk) — `/clubhouse-preview/player?state=self`
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: both; tab counts desk 1440 × 900 only
+- Theme: light (avatar rim, Inset lip and tab-count lip have dark overrides that drop them: ui.css:1303-1305, 1397; stats.css:4070-4080). The danger key gradient and its white top light are the same at night (no dark value for `--ch-danger-fill-top/-bottom`, tokens.css:124-125); the slider thumb stays a gradient at night (controls.css:1529-1531).
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- Component gallery or a discard dialog, phone, light and dark, outline the red key next to the green primary key
+- `/clubhouse-preview/settings`, desk, light, CoachHelm section, outline a slider thumb (zoom 3x)
+- `/clubhouse-preview/roster`, desk, light, outline two avatar coins (zoom 3x to show the white top rim)
+- `/clubhouse-preview/settings`, desk, light, Team section, outline the join code well (white line under its bottom edge)
+- `/clubhouse-preview/player?state=self`, desk, light, outline a tab count lozenge
+What the screen looks like, in words, so the picture can be matched: the green primary key is one flat colour; the red key beside it is lighter at the top than the bottom with a faint white line along its top edge; the slider knob is a white bead shaded darker toward the bottom; avatar coins have a thin bright arc along their top; the join code sits in a sunken tray with a white highlight under its lower edge.
+
+## Steps to reproduce
+1. Open each fixture and zoom the browser to 300% on the outlined control.
+2. Compare the face with the primary key (`.ch-btn--primary`, solid).
+
+## Actual
+- Danger key `.ch-btn--danger`: `linear-gradient(180deg, #c0463a, #a5352a)` + `--ch-danger-elevation` = ring + `inset 0 1px 0 rgb(255 255 255 / 0.2)` + red cast (controls.css:558-562; tokens.css:124-131). Ink is `#fff` (tokens.css:129).
+- Slider thumb: `linear-gradient(180deg, #fff 0%, #f4f1ea 70%, #e9e5db 100%)` + `inset 0 1px 0 #fff` (controls.css:1017-1025, and the -moz twin). Pure white on a page where "nothing is white" (law 2).
+- Avatar `.ch-avatar`: `inset 0 1px 0 rgb(255 255 255 / 0.45)` first in its shadow (ui.css:291).
+- Inset `.ch-inset`: literal `#efece3` + `0 1px 0 rgb(255 255 255 / 0.7)` lip (ui.css:763-768). `Surface.tsx:77-78` calls it "toasted-ivory sunken well" while §4 says a tile or well inside a card is `--ch-bg-subtle` with a hairline.
+- Stats tab count `.ch-tab-t__n`: gradients `#ddd8cc→#e8e4da` / `#d3e3d7→#e3ede5`, inset shadow and `0 1px 0 #fff` (stats.css:1336-1353).
+
+## Expected
+- §9 Keys: "the primary key is solid `--ch-primary-bg` ... never a gradient". The danger key should follow the primary's pattern (one fill, hover and press step the fill).
+- §4: "No lit inset rim." "Message bubbles, pills and chips are flat." The only allowed control highlight is the Segmented thumb's `--ch-seg-on-shadow`.
+- Law 2: "nothing is white: no surface reaches #fcfcfc."
+- §3: a literal colour lives in tokens.css with a dark value.
+
+## Measurements
+- Uses: danger key 46 call sites in `screens/` and `ui/`; avatar 119 `ch-avatar`/`<Avatar` call sites in `screens/`; slider 4 on Settings CoachHelm (+ phone twins); Inset 2; tab counts 1 screen.
+- White in a face: slider thumb top stop `#fff` and rim `#fff`; tab pill lip `#fff`; avatar rim 45% white; Inset lip 70% white; danger rim 20% white. Derived from code, not measured on screen.
+
+## Code location
+- `src/clubhouse/styles/controls.css:558-562` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/controls.css#L558-L562 — danger gradient
+- `src/clubhouse/styles/tokens.css:124-131` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/tokens.css#L124-L131 — danger fills and rim, no dark value
+- `src/clubhouse/styles/controls.css:1017-1035` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/controls.css#L1017-L1035 — slider thumb
+- `src/clubhouse/styles/ui.css:291` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/ui.css#L291 — avatar rim
+- `src/clubhouse/styles/ui.css:763-768` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/ui.css#L763-L768 — Inset
+- `src/clubhouse/styles/stats.css:1336-1353` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/stats.css#L1336-L1353 — tab count pill
+- Test that should catch it: `raw-colour.test.ts` counts literals but not white rims; add a test over `controls.css`, `ui.css` and page sheets that fails on `inset 0 1px 0 rgb(255 255 255` / `inset 0 1px 0 #fff` / `0 1px 0 #fff` outside `--ch-seg-on-shadow`, and on `linear-gradient` in a `.ch-btn--*` rule.
+
+## Proposed fix (proposal)
+1. Danger key: `background: var(--ch-danger-bg)` (new token = `#a5352a`, dark value from the existing night danger ring family), `box-shadow: var(--ch-primary-shadow)`-style token without the white rim; hover/press step the fill as the primary does.
+2. Slider thumb: `--ch-raised-bg` face, `--ch-elevation-raised` shadow, no rim.
+3. Avatar: drop the white inset from ui.css:291 (keep the ring and contact shadow), so light matches the dark rule at 1303.
+4. Inset: `background: var(--ch-bg-subtle)`, hairline only, no lip; or retire `Inset` for the §4 tile.
+5. Tab counts: plain secondary ink after the label (goes away with finding 05's move to Segmented).
+
+## Acceptance criteria and how to verify
+- [ ] No `linear-gradient` in `.ch-btn--danger`, `.ch-slider` thumb, `.ch-tab-t__n`.
+- [ ] No white inset or white lip in `.ch-avatar`, `.ch-inset`, `.ch-btn--danger`.
+- [ ] `raw-colour.test.ts` baseline lowered by the removed literals.
+- Verify: `npm run clubhouse:check`; `npm run test:file -- src/clubhouse/styles/__tests__/raw-colour.test.ts`; the fixtures at 300% zoom, light and dark.
+
+## Severity
+p3 — small surfaces, but repeated on most screens; each is a direct breach of the §4 and §9 rules written on 15 Nov.
+
+## Related
+Finding 05 (tab families) in this set; DESIGN_LANGUAGE §4, §9, law 2.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

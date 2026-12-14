@@ -5,7 +5,7 @@ import { CH_MOTION_LAB_KEY, SETTLE_OPTIONS, useMotionLab } from '../motion-lab';
 
 vi.mock('@/lib/golf/theme', () => ({ useGolfTheme: () => ({ theme: 'system', setTheme: vi.fn() }) }));
 vi.mock('../hooks', () => ({
-  useDevicePrefs: () => ({ animations: true, setAnimations: vi.fn(), distance: 'yards', setDistance: vi.fn(), clock: '12', setClock: vi.fn(), haptics: true, setHaptics: vi.fn() }),
+  useDevicePrefs: () => ({ animations: true, setAnimations: vi.fn(), distance: 'yards', setDistance: vi.fn(), clock: '12', setClock: vi.fn(), oneKey: true, setOneKey: vi.fn(), haptics: true, setHaptics: vi.fn() }),
 }));
 
 import { PreferencesPhone } from '../phone/PreferencesPhone';

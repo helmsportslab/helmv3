@@ -2,11 +2,9 @@
 
 import { MessageSquare, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
 import { Button } from '../../ui/Button';
 import { chTrail } from '../../lib/track';
 import { usePageKeys, type ChPageKey } from '../../shell/command/page-keys';
-import { isInOverlay, isTypingTarget, modalOpen } from '../../shell/command/shortcuts';
 
 const NEW_EVENT = '/golf/dashboard/calendar?new=1';
 const HOME_KEYS: readonly ChPageKey[] = [{ label: 'New event', keys: ['N'] }];
@@ -17,18 +15,14 @@ const HOME_KEYS: readonly ChPageKey[] = [{ label: 'New event', keys: ['N'] }];
  */
 export function HomeActions({ teamChatId, phone = false }: { teamChatId: string | null; phone?: boolean }) {
   const router = useRouter();
-  usePageKeys('Home', HOME_KEYS);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      // B11: the shell's own tests for a field, a dialog or menu (a native <dialog> has no role attribute), or any modal open.
-      if (e.key !== 'n' || e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (isTypingTarget(e.target) || isInOverlay(e.target) || modalOpen(document)) return;
+  // B11, #2874: N through the shell's one guard for page letters (a field, a dialog or menu, any modal open, one-key
+  // shortcuts off on this device) and its desk gate.
+  usePageKeys('Home', HOME_KEYS, {
+    n: () => {
       chTrail('home new event (keyboard)');
       router.push(NEW_EVENT);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [router]);
+    },
+  });
   const chat = teamChatId ? `/golf/dashboard/messages?conversation=${teamChatId}` : '/golf/dashboard/messages';
   if (phone)
     return (

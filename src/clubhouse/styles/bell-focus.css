@@ -609,7 +609,7 @@
   height: 196px;
   margin: var(--ch-space-0_5) 0 var(--ch-space-6);
   border-radius: var(--ch-radius-xl);
-  background: var(--ch-bell-chip-bg);
+  background: var(--ch-skel-base);
 }
 .ch-bs .ch-bb__skel-row {
   display: flex;

@@ -1,0 +1,75 @@
+TITLE: Clubhouse · Team Hub (coach, player, both): the next trip and the latest post are "lit" with sun rims, letterpress shadows, perforated ticket notches and gradient bars
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:team-hub
+
+## Screen
+Team Hub, Travel tab (the next trip) and Announcements tab (the latest post). Both carry a 10 Oct "premium polish" pass: a light rim whose colour and angle follow a simulated sun, a warm paper tint, a debossed headline, a "lacquered" green plate with a wide-gamut glow, a perforated boarding-pass stub with punched notches, and gradient-filled meters. Decorative lighting and skeuomorphic tickets are the "made to look premium" tell; they are also on the design language's banned list.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/team-hub` (Travel and Announcements tabs)
+- Fixture: `/clubhouse-preview/hub?tab=travel` and `/clubhouse-preview/hub?tab=ann` (coach); `/clubhouse-preview/hub-player?tab=ann` (player)
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: desk 1440 × 900 Chromium (rim, deboss, perforation) and phone 402 × 874 WebKit (lacquered plate, P3 glow, notched stub)
+- Theme: both (dark swaps the rim and the deboss for its own values)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/hub?tab=travel`, desk 1440 × 900, light: outline the next trip's card edge (rim) and the dashed perforation with its two half-circle notches
+- `/clubhouse-preview/hub?tab=ann`, desk 1440 × 900, light: outline the lead post's headline (white 1px text-shadow) and the gradient read bar under it
+- `/clubhouse-preview/hub?tab=ann`, phone 402 × 874, light: outline the green lead post (inset rim highlights, pressed headline)
+- `/clubhouse-preview/hub?tab=travel`, phone 402 × 874, dark: outline the stub's notches
+What the screen looks like, in words, so the picture can be matched: on Travel, the first trip is a paper card with a brighter top edge, a faint warm cast, and a dashed vertical line splitting it into a ticket body and a stub, with two half-circle bites at the top and bottom of the line. On Announcements, the newest post's title has a hairline white shadow under each letter (desk), or the whole post is a green card with a bright inner top edge and a dark shadow over the title (phone). "N of M read" sits beside a short bar filled with a light-to-dark green gradient.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/hub?tab=travel` at 1440 × 900; look at the first trip's edges and the stub.
+2. Open `?tab=ann`; zoom on the lead headline and the read bar.
+3. Repeat at 402 × 874.
+
+## Actual
+- Next trip (desk): `box-shadow: inset 0 1px 0 var(--ch-light-rim), inset var(--ch-light-rim-x) 0 0 var(--ch-light-rim-soft), 0 0 0 1px rgb(28 25 18 / 0.05), var(--ch-elevation-cast)` over `background: var(--ch-light-paper), …`. The rim's colour mixes toward warm by `--ch-sun-warmth` and leans by `--ch-sun-dir` (tokens.css:592-594, 633-634), so the card's edge changes with the time of day.
+- Perforation: `border-left: 1.5px dashed rgb(28 25 18 / 0.16)` with two 20px `::before/::after` discs painted in the page colour to fake punched notches (desk), and 10px notches on the phone.
+- Lead post (desk): `text-shadow: 0 1px 0 rgb(255 255 255 / 0.7)` "pressed into the paper"; dark: `0 -1px 0 rgb(0 0 0 / 0.5)`.
+- Lead post (phone): two inset rim lights plus `text-shadow: 0 -1px 0 rgb(0 0 0 / 0.28), 0 1px 0 rgb(244 238 221 / 0.1)`; on a P3 screen a `radial-gradient(… color(display-p3 0.5 0.79 0.6 / 0.14) …)` glow in the top right corner.
+- Read bar: `.ch-hb-reads__t i { background: linear-gradient(90deg, var(--ch-green-400), var(--ch-green-700)) }`, overriding the flat fill written 1,900 lines earlier.
+- Dead rules from the same pass still ship: `.ch-hb-rsvp__bar .is-going/.is-maybe` gradients and the gilt `.ch-hb-rsvp__d` date tile (no component renders these classes).
+
+## Expected
+DESIGN_LANGUAGE §10 bans "a lit inset rim", "a drop shadow that is not an elevation token" and decoration on data; SHARED-2 says "no radial light anywhere"; §4 allows four named elevations and nothing else. The trip and the post should be ordinary cards (`--ch-elevation-card`, flat fill) whose hierarchy comes from type and position. A meter is a flat `--ch-green-fill-600` bar (it already is, at hub.css:438-445, until the gradient overrides it).
+
+## Measurements
+- Rules in hub.css that draw a light rim, deboss, glow, notch or gradient on these two objects: 9 blocks (lines 2131-2215, 2227-2247, 2366-2383). Derived from code.
+- Literal colours inside those blocks: 8 (`rgb(28 25 18 / 0.05)`, `/0.16`, `rgb(255 255 255 / 0.7)`, `/0.06`, `/0.14`, `rgb(0 0 0 / 0.28)`, `/0.5`, `rgb(244 238 221 / 0.1)`), plus one `color(display-p3 …)`.
+
+## Code location
+- `src/clubhouse/styles/hub.css:2131-2178` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/hub.css#L2131-L2178 — "Premium pass": sun rim, paper tint, perforation and notches
+- `src/clubhouse/styles/hub.css:2179-2197` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/hub.css#L2179-L2197 — dark rim; debossed headline
+- `src/clubhouse/styles/hub.css:2199-2215` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/hub.css#L2199-L2215 — phone notches
+- `src/clubhouse/styles/hub.css:2227-2247` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/hub.css#L2227-L2247 — lacquered plate, pressed title, P3 glow
+- `src/clubhouse/styles/hub.css:2364-2383` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/hub.css#L2364-L2383 — gradient meters and gilt date tile (partly dead)
+- `src/clubhouse/screens/hub/parts.tsx:395-396` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/hub/parts.tsx#L395-L396 — "the page's one paper object"
+- `src/clubhouse/styles/tokens.css:592-594` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/tokens.css#L592-L594 — the sun-driven rim tokens
+- Test that should catch it: `src/clubhouse/styles/__tests__/raw-colour.test.ts` (existing ratchet) plus a new rule in `scripts/clubhouse/check.mjs`: no `--ch-light-rim` and no `text-shadow` in page stylesheets.
+
+## Proposed fix (proposal)
+1. Delete hub.css 2131-2247 except the `grid-template-columns: 96px 1fr` label column (2141-2146); the next trip keeps `.ch-hb-pass.is-big` and `--ch-elevation-card`.
+2. Replace the perforation with nothing (the stub is already a separate column) or a plain `--ch-border-hairline` rule.
+3. Delete 2364-2383 (the reads bar returns to its flat fill at 438-445; the rsvp rules are dead).
+4. If no other page reads `--ch-light-rim*` and `--ch-light-paper*` after this, retire them from tokens.css.
+
+## Acceptance criteria and how to verify
+- [ ] No `--ch-light-rim`, `text-shadow`, radial gradient or `color(display-p3` in hub.css.
+- [ ] The next trip and the lead post use only named elevation tokens.
+- [ ] The read bar is a flat fill in both themes.
+- [ ] `raw-colour.test.ts` count for hub.css falls by at least 8.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/screens/hub src/clubhouse/styles`, both fixtures at 402 and 1440, light and dark, Increase Contrast on.
+
+## Severity
+p2 — visible on every Travel and Announcements visit and breaks two banned-list items.
+
+## Related
+DESIGN_LANGUAGE §4 and §10; SHARED-2. Not ISSUE_HUB_LATEST (Home's Latest post tile) and not the owner-held "No trips planned" card.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

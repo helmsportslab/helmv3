@@ -1,0 +1,68 @@
+TITLE: Clubhouse · Home and Stats (coach + player, both): grey pills that say nothing ("No clear change" boxed as a chip, the coach's part pills always grey, flat deltas still boxed)
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, surface:home, surface:stats
+
+## Screen
+Stats summary cards and detail heroes, Team stats' round figures, and coach Home's The team's game. A chip is the loudest small element on a card; here several chips exist only to say "nothing happened" or never change colour at all. Status chips with no status are a listed AI-slop tell ("meaningless status dots/badges/chips").
+
+## Production route and preview fixture
+- Route: `/golf/dashboard` (coach), `/golf/dashboard/stats` (both)
+- Fixture: `/clubhouse-preview/home` (coach Home), `/clubhouse-preview/stats` (Team stats), `/clubhouse-preview/player?state=early` (player stats with few rounds, so every chip is grey)
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/home`, phone, light: outline the grey "+0.4" pill at the right of each part's title in "The team's game" (all four grey, whatever the sign).
+- `/clubhouse-preview/player?state=early`, phone, light: outline the "No clear change" pill on the green Scoring average card.
+- `/clubhouse-preview/stats`, phone, light: open the Scoring average card, outline a grey boxed signed delta (for example "−0.9") in "The round" figures.
+What the screen looks like, in words, so the picture can be matched: coach Home part rows read "Approach … [+0.4]" with the pill on a pale grey wash in secondary ink; the player's green card reads "[No clear change] −0.8 vs previous 10".
+
+## Steps to reproduce
+1. Open each fixture and find the pills named above.
+
+## Actual
+- `ShsChangeChip`, flat case: draws a pill reading "No clear change", then the signed figure as plain text (SummaryCard.tsx 174-184). Used on the player's Scoring average card (StatsPlayerPhoneShs.tsx 523), the scoring detail hero (958) and the team feature card (StatsTeamPhoneShs.tsx 83).
+- Coach Home The team's game: every part's strokes gained pill is hard-coded `is-flat` (TeamGame.tsx 80, "Plain ink with its sign"), so four grey pills that never change, whatever the value. The grey is a literal `rgb(28 25 18 / 0.06)` (home.css 1970-1973).
+- Team stats "The round" figures: a change inside its error is still boxed as a grey pill with its signed number (StatsTeamPhoneShs.tsx 499-503), the exact "boxed −0.9 beside No clear change" the owner flagged on 27 Nov 2026 (SummaryCard.tsx comment 166-169), fixed on the player's chip and not here.
+- Part cards and rows: "+0.0 SG" in a grey pill when the value rounds inside ±0.05 (`sgTone`, shs-figures.ts 33-37; call sites StatsPlayerPhoneShs.tsx 782, 904, 1176, 1224). Under three rounds every SG pill is grey.
+
+## Expected
+DESIGN_LANGUAGE §3: "Gain means better and loss means worse … ink for a change within noise". Law 4: status shows as "a dot, a chip or coloured text". A chip should mean "look here". Within noise, show the words in plain secondary ink ("No clear change vs previous 10") and the number unboxed; a value that never takes a tone should not wear a chip.
+
+## Measurements
+Derived from code.
+- Chip call sites that can render a grey, state-less pill: 8 (SummaryCard flat case ×3 callers, TeamGame ×4 parts always, StatsTeamPhoneShs 501, ShsPill flat at 4 sites).
+- `.ch-shs-pill` is 13 px semibold on `--ch-shs-s-flat-tint`, padding 4 × 8, radius 8 (stats-redesign.css 404-428); Home's `.ch-ph-leg__sg` is the same idea on a different radius (`--ch-radius-full`, home.css 1954-1973), so the two tabs' pills differ in shape too.
+
+## Code location
+- `src/clubhouse/screens/stats/SummaryCard.tsx:171-197` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/SummaryCard.tsx#L171-L197 — "No clear change" as a pill.
+- `src/clubhouse/screens/home/TeamGame.tsx:78-84` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/TeamGame.tsx#L78-L84 — pill always `is-flat`.
+- `src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx:499-503` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx#L499-L503 — flat delta still boxed.
+- `src/clubhouse/screens/stats/shs-figures.ts:33-37` — `sgTone` flat band.
+- `src/clubhouse/styles/home.css:1954-1973`, `src/clubhouse/styles/stats-redesign.css:404-428` — the two pill styles.
+- Test that should catch it: `src/clubhouse/screens/stats/__tests__/shs-change-chip.test.tsx` and `honest-deltas.test.tsx` (exist) — add: a flat change renders no `.ch-shs-pill`; `team-average-roll.test.tsx` or a new Home test: a part's SG renders no pill.
+
+## Proposed fix (proposal)
+1. `ShsChangeChip`: flat case returns plain text only (`<span class="ch-shs-flatline">No clear change · −0.8 vs previous 10</span>` in `--ch-shs-s-ink-2`); the pill is kept for a clear gain or loss.
+2. `ShsPill` with `tone="flat"` renders a plain `ch-num` span, no background.
+3. TeamGame: drop the pill wrapper; print "+0.4 SG" as plain secondary text (or toned, as the player's `Leg` does).
+4. One pill style for Home and Stats (radius `--ch-radius-sm`, as Stats), and delete the literal grey in home.css 1970-1973.
+
+## Acceptance criteria and how to verify
+- [ ] No pill renders for a change inside its error or an SG inside ±0.05 on Home or Stats.
+- [ ] Coach Home part strokes gained shows no grey pill.
+- [ ] Home and Stats pills share one radius and padding.
+- Verify: `npm run test:file -- src/clubhouse/screens/stats src/clubhouse/screens/home`, `npm run clubhouse:check`, the three fixtures at both sizes, light and dark.
+
+## Severity
+p3 — small, but repeated on most cards; each one makes the page busier without a signal.
+
+## Related
+DESIGN_LANGUAGE §3 colour rules; owner 27 Nov 2026 screenshot (SummaryCard.tsx 166-169); ISSUE_SG.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

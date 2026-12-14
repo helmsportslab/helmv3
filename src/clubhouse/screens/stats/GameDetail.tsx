@@ -17,7 +17,7 @@ import type { ChReadArea } from '../../data/coachhelm-classify';
 import type { ChStatsReads } from '../../data/stats-reads';
 import type { ChProfileExtra } from '../../data/stats-player';
 import { Icon } from '../../ui/Icon';
-import { InlineNotice } from '../../ui/Notices';
+import { InlineNotice, FAILURE_COPY } from '../../ui/Notices';
 import { useRefresh } from '../../lib/use-refresh';
 import { EmptyState } from '../../ui/States';
 import { haptic } from '../../lib/haptics';
@@ -1002,7 +1002,7 @@ function ReadsFailedNotice() {
     <InlineNotice
       code="CH-5215"
       title="CoachHelm’s reads didn’t load"
-      body="The sections don’t say how many there are."
+      body={FAILURE_COPY.shown}
       onRetry={refresh}
       retrying={refreshing}
     />

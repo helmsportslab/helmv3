@@ -3827,17 +3827,36 @@ html[data-fw-theme='dark'] .ch-hb-prog i::after {
   }
 }
 .ch-hw-files__ty {
+  position: relative;
   display: grid;
   place-items: end center;
   width: 36px;
   height: 44px;
   padding-bottom: 6px;
-  background: var(--ch-bg-surface);
-  box-shadow: inset 0 0 0 1px var(--ch-border-strong);
-  clip-path: polygon(0 0, 70% 0, 100% 22%, 100% 100%, 0 100%);
   font: 700 calc(11 * var(--ch-type-k))/1 var(--ch-font-sans);
   letter-spacing: 0.04em;
   color: var(--ch-green-700);
+}
+.ch-hw-files__ty > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ch-hw-files__sheet {
+  fill: var(--ch-bg-surface);
+  stroke: var(--ch-border-strong);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.ch-hw-files__fold {
+  fill: var(--ch-bg-inset);
+  stroke: var(--ch-border-strong);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.ch-hw-files__ty > span {
+  position: relative;
 }
 .ch-hw-files__b {
   display: flex;

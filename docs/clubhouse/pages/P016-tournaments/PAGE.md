@@ -6,7 +6,12 @@ Clubhouse handoff's section 4.33; decisions D-80 to D-101, approved by the owner
 result, review), a season home, the comparison workspace, the lineup builder,
 the live round and the player's own view.
 
-Where it stands (as written 2026-10-25): **wired behind `golf_tournaments_v1`**
+Where it stands today (2026-12-12): always on, no flag; every route is a working
+screen. Not built: the review engines behind the empty review sections
+(`src/clubhouse/data/tournaments.ts`) and held migrations 5 and 6, which are not
+written. The rest of this paragraph is history.
+
+As written 2026-10-25: **wired behind `golf_tournaments_v1`**
 (off in production). Since 2026-12-10 the flag is removed and Tournaments is
 always on. The nine routes, the loaders, the server actions and the
 nav entry are in (WIRING.md); held migration 3 (the RPCs and the lineup guard)

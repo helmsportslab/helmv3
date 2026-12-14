@@ -1,0 +1,87 @@
+TITLE: Clubhouse · Every tab (coach + player, phone): the page head is built differently on each tab: the context line sits above the large title on some tabs, below it on others, in five different text styles
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:shell
+
+## Screen
+The phone page head (large title + its one context line) on the section roots: Rounds, Team rounds, Team Hub, Practice, Qualifiers, CoachHelm, Classes, Roster. Swiping or switching sections through the strip, the line that says "whose / which season / how many" jumps from above the title to below it and changes size, weight and ink from tab to tab. That inconsistency is the classic sign of screens built one prompt at a time: each tab rolled its own head instead of using the shared one.
+
+## Production route and preview fixture
+- Routes: `/golf/dashboard/rounds`, `/golf/dashboard/team-hub`, `/golf/dashboard/practice`, `/golf/dashboard/qualifiers`, `/golf/dashboard/coachhelm`, `/golf/dashboard/classes`, `/golf/dashboard/roster`
+- Fixtures: `/clubhouse-preview/rounds`, `/clubhouse-preview/team-rounds`, `/clubhouse-preview/hub`, `/clubhouse-preview/coachhelm-practice-home`, `/clubhouse-preview/qualifiers`, `/clubhouse-preview/coachhelm-team`, `/clubhouse-preview/classes`, `/clubhouse-preview/roster`
+
+## Role, viewport, theme
+- Role: coach (Team rounds, Team Hub, Practice, Qualifiers, CoachHelm, Roster) and player (Rounds, Classes)
+- Viewport: phone 402 × 874 WebKit
+- Theme: both (same structure; light is enough to show it)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/rounds`, phone, light: outline the "Since August 1 · N counted rounds" line ABOVE "Rounds" and the title
+- `/clubhouse-preview/team-rounds`, phone, light: outline the team · season line above "Team rounds"
+- `/clubhouse-preview/hub`, phone, light: outline "Team Hub" and the team · season line BELOW it
+- `/clubhouse-preview/coachhelm-practice-home`, phone, light: outline "Practice", its week line and the "Insights and planned hours" button below it
+- `/clubhouse-preview/qualifiers`, phone, light: outline "Qualifiers" and its lede paragraph below
+- `/clubhouse-preview/classes`, phone, light: outline "Classes" and the term line below it
+Put the six crops side by side in one image so the head-to-head difference is visible.
+What the screen looks like, in words, so the picture can be matched: under the green bar, a 34pt sans large title on the ivory sheet. On Rounds a small olive line sits on top of it; on Team Hub, Classes, Roster and CoachHelm a grey or olive line sits under it; on Practice a larger 15pt grey line plus a small ghost button sits under it; on Qualifiers a 15pt paragraph sits under it.
+
+## Steps to reproduce
+1. Open each fixture above at 402 × 874 in WebKit.
+2. Compare the block directly under the green bar: title, context line, anything else.
+
+## Actual
+Derived from code (not measured on screen):
+
+| Tab | Context line position | Element / class | Style on phone |
+|---|---|---|---|
+| Rounds (player) | above title | `span.ch-rd-k` "Since August 1 · N counted rounds" | caption role, `--ch-ledger-eyebrow`, tracked 0.01em |
+| Team rounds (coach) | above title | `span.ch-rd-k` "Team · Since August 1 · N counted rounds" | same caption |
+| Team Hub | below title | `span.ch-hb-muted` "Team · Season" | caption role, `--ch-ledger-eyebrow`, tracked 0.01em |
+| Practice | below title | `p.ch-prc-h__line` + a ghost `sm` button "Insights and planned hours" | `--ch-type-15`, `--ch-text-secondary` |
+| Qualifiers | below title (eyebrow hidden on phone) | `.ch-qf-head p` lede | `--ch-type-15`, secondary |
+| CoachHelm, Classes, Roster | below title | `LargeTitleContext` (the shared component) | footnote role (13), secondary |
+
+So: two positions, five text treatments (caption olive tracked; 13 footnote secondary; 15 secondary; 15 secondary paragraph; plus a button inside the head on Practice). Only 4 files in the app use the shared `LargeTitleContext`.
+
+## Expected
+One phone page-head anatomy on every section root: large title, then ONE context line under it in one style, then the page's controls (DESIGN_LANGUAGE.md §5.2 to §5.4: "Context line under the large title: 15pt secondary, one line"). Law 1 says the large title and its one context line are the only text on the page, which presumes one context line in one place. UI_CONSTITUTION banned list: "Everything the same visual weight" / no system consistency reads as generated. The shared component exists (`ui/LargeTitle.tsx` `LargeTitleContext`) and its own style (13 footnote) disagrees with the spec's 15pt, so fix the component first, then route every head through it.
+
+## Measurements
+- 8 phone section roots checked; context line above the title on 2 (Rounds, Team rounds), below on 6.
+- 5 distinct text treatments for the same role (table above), derived from the CSS rules cited below.
+- `LargeTitleContext` used by 4 files (`grep -rl LargeTitleContext src/clubhouse/screens`): ClassesView, CoachHelmHead, RosterPhoneCrh, TeamRosterPhoneCrh.
+- Spec size 15pt vs the shared component's footnote 13: a 2pt gap in the one component meant to enforce it. Its own docstring (LargeTitle.tsx:34) still calls it "The one 15pt context line".
+
+- The head's distance from the bar is also set per page, so the title does not hold still between sections: the main's phone top padding is 8px (Practice, practice.css:2709; Tournaments, tournaments.css:26), 14px `--ch-page-top-phone-docked` (Classes classes.css:810, Rounds rounds.css:2173, CoachHelm coachhelm.css:940), 16px (Team stats, stats.css:2071) and 26px `--ch-page-top-phone` (Team Hub hub.css:1178, Roster roster.css:1096, Calendar calendar.css:3184, Settings settings.css:803, Qualifiers qualifiers.css:1539, Recruiting recruiting.css:824), before each head's own offsets (Classes adds 8px over its title, Rounds 8px of head padding plus its eyebrow line). Derived from code, not measured; the exact title y per tab needs the screenshots. The same `PageHeader` fix removes these per-page offsets.
+
+## Code location
+- `src/clubhouse/ui/LargeTitle.tsx:34-38` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/ui/LargeTitle.tsx#L34-L38 — the shared context line, used by only 4 screens
+- `src/clubhouse/styles/shell.css:4317-4321` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/shell.css#L4317-L4321 — the shared line is footnote (13), not the spec's 15pt
+- `src/clubhouse/screens/rounds/RoundsLibrary.tsx:228-244` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/rounds/RoundsLibrary.tsx#L228-L244 — context line placed before the LargeTitle
+- `src/clubhouse/screens/rounds/TeamRounds.tsx:388-397` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/rounds/TeamRounds.tsx#L388-L397 — same, above the title
+- `src/clubhouse/styles/rounds.css:2189-2194` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds.css#L2189-L2194 — caption, olive, tracked
+- `src/clubhouse/screens/hub/TeamHub.tsx:606-612` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/hub/TeamHub.tsx#L606-L612 and `src/clubhouse/styles/hub.css:1238-1243` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/hub.css#L1238-L1243 — own span, own style
+- `src/clubhouse/screens/practice/PracticeHome.tsx:195-202` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/practice/PracticeHome.tsx#L195-L202 and `src/clubhouse/styles/practice.css:37-41` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/practice.css#L37-L41 — own line plus a button in the head
+- `src/clubhouse/screens/qualifiers/QualifiersList.tsx:99-103` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/qualifiers/QualifiersList.tsx#L99-L103 and `src/clubhouse/styles/qualifiers.css:1562-1567` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/qualifiers.css#L1562-L1567
+- Test that should catch it: `src/clubhouse/__tests__/large-title.test.tsx` (existing; extend: every section root's large title is followed by exactly one `.ch-large-title__context` and nothing text-bearing precedes it)
+
+## Proposed fix (proposal)
+1. Set `.ch-large-title__context` to the spec: `font: var(--ch-type-subhead)` (15/20), `color: var(--ch-text-secondary)`, margin-top 4px.
+2. Replace `.ch-rd-k`, `.ch-hb-muted` (head use only), `.ch-prc-h__line`, `.ch-qf-head p` (phone) with `LargeTitleContext` placed after the title. Delete the per-page phone font/colour rules listed above.
+3. Move Practice's "Insights and planned hours" out of the head (a row in the first card, or the page's More), so the head holds title + context only.
+4. Better still, render all of it through `PageHeader` (ui/Header.tsx) on phone too, see the desk head issue in this batch.
+
+## Acceptance criteria and how to verify
+- [ ] On every phone section root, nothing text-bearing sits between the bar and the large title.
+- [ ] Exactly one context line follows the title, drawn by `LargeTitleContext`, 15/20 secondary.
+- [ ] No page stylesheet sets font or colour for a head context line.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/__tests__/large-title.test.tsx`, the six fixtures above at 402 × 874 side by side.
+
+## Severity
+p2 — seen on every tab switch on the phone; it is the most repeated "each screen made separately" tell in the shell.
+
+## Related
+Desk counterpart: 02-desk-page-heads-hand-rolled-per-tab.md (this batch). DESIGN_LANGUAGE.md §5, law 1. Excludes the Stats phone page (owner exception "no large title, as drawn") and Qualifiers section heads on the paint (owner hold).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

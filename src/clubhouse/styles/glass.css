@@ -287,7 +287,7 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
   color: var(--ch-gl-on-green);
 }
 .ch-gl-act--pri .ch-gl-kbd {
-  background: rgb(255 255 255 / 0.14);
+  background: var(--ch-gl-kbd-on-green);
   box-shadow: none;
   color: var(--ch-gl-on-green);
 }
@@ -330,7 +330,7 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
 .ch-gl-busy {
   width: 12px;
   height: 12px;
-  border: 1.6px solid var(--ch-gl-sk);
+  border: 1.6px solid var(--ch-skel-base);
   border-top-color: var(--ch-gl-ink-3);
   border-radius: var(--ch-radius-full);
   animation: ch-spinner-turn var(--ch-gl-spin);
@@ -346,7 +346,7 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
   display: block;
   height: 11px;
   border-radius: var(--ch-radius-xs);
-  background: var(--ch-gl-sk);
+  background: var(--ch-skel-base);
 }
 .ch-gl-sk--a {
   width: 58%;

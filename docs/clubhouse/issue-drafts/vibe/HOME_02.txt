@@ -1,0 +1,70 @@
+TITLE: Clubhouse · Home (coach + player, both): 6 to 10 tiny bars under figures that the code itself calls "Decorative"
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, surface:home
+
+## Screen
+Home's latest-round card, Scoring / Team scoring and the coach's The team's game. Under almost every number sits a 6 to 8 px pill track with a coloured fill or a row of dots. They are `aria-hidden`, carry no axis or reference a reader can see, and the source says they are decoration. A mini bar under every metric is the "decorative sparkline" tell: it adds ink, not a decision.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard`
+- Fixture: `/clubhouse-preview/home` (coach), `/clubhouse-preview/home-player` (player)
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/home-player`, phone, light: outline the GIR / Putts / SG row in "Your latest round" with the three tracks under the numbers.
+- `/clubhouse-preview/home-player`, phone, light: outline the 2 × 2 figure grid in "Scoring" (the track under "Scoring avg", the bar under "Strokes gained", the dot row under "Under par").
+- `/clubhouse-preview/home`, desk, light: outline one part card in "The team's game" with its "Team 64% · Tour 65%" bar.
+- `/clubhouse-preview/home`, phone, dark: same latest-round row, to show the tracks in dark.
+What the screen looks like, in words, so the picture can be matched: under "GIR 12/18" a row of 18 tiny squares, 12 lit; under "Putts 31" a 72 px pill partly filled green with a tick near its right end; under "SG +1.2" a pill filled from its centre to the right.
+
+## Steps to reproduce
+1. Open the fixture.
+2. Look under each figure in the latest-round card, the Scoring card and (coach) The team's game.
+
+## Actual
+- `GirViz`, `PuttsViz`, `SgViz` under the latest round's three figures, on player phone, coach phone and both desks (4 call sites). File header: "Decorative; the figure beside each says it in words."
+- PuttsViz draws putts on a track "to 40, ticked at 36" and colours 36 or fewer green; SgViz scales to "three strokes to an end". Neither scale is shown or explained; the code notes "Whether exactly 36 is even waits on the owner."
+- Player Scoring: a was/now track under "Scoring avg", a centre-zero bar under "Strokes gained", one dot per round under "Under par". Comment: "Decorative: the words carry it."
+- Coach Team scoring: the same was/now track under "Average" ("decorative, the words carry it").
+- Coach The team's game: a bench bar per part ("Team 64% · Tour 65%"), four of them, repeating the two numbers printed beside it.
+Count per screen: player phone 6 decorative marks (3 + 3), coach phone 4 (3 + 1) plus 4 bench bars = 8, coach desk 8, player desk 6.
+
+## Expected
+DESIGN_LANGUAGE law 6: "Picture first, words second: a chart, bar or ring carries the data". A mark that the words already carry, with no visible scale, is not a picture of the data. UI_CONSTITUTION line 311 lists "meaningless stat cards" as a dated tell. Keep only marks that answer a question the number alone cannot (for example a putts figure against a stated benchmark, with the benchmark labelled); drop the rest so the figures stand on clean rows.
+
+## Measurements
+Derived from code, not measured on screen.
+- `.ch-rviz` track 72 × 6 px, fill `rgb(28 25 18 / 0.07)` literal (home.css 2386-2395); `.ch-ph-viz` 8 px tall with an inset shadow (home.css 1803-1811); both are literal colours in a page stylesheet with dark overrides at home.css 3454-3463.
+- Decorative marks per player phone Home: 6; coach phone Home: 8 (counting the four bench bars).
+
+## Code location
+- `src/clubhouse/screens/home/RoundViz.tsx:1-47` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/RoundViz.tsx#L1-L47 — the three marks, "Decorative" at line 4, the 40 / 36 scale at 25-35.
+- `src/clubhouse/screens/home/PlayerHomePhone.tsx:290-296`, `CoachLatest.tsx:127-138`, `LatestRound.tsx:184-199` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/PlayerHomePhone.tsx#L290-L296 — call sites.
+- `src/clubhouse/screens/home/PlayerGame.tsx:65-96` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/PlayerGame.tsx#L65-L96 — Scoring's three marks, "Decorative" at line 67.
+- `src/clubhouse/screens/home/TeamScoring.tsx:78-90` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/TeamScoring.tsx#L78-L90 — "decorative, the words carry it".
+- `src/clubhouse/screens/home/TeamGame.tsx:91-104` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/TeamGame.tsx#L91-L104 — bench bar per part.
+- `src/clubhouse/styles/home.css:1803-1883, 1999-2025, 2386-2430` — the marks' styles.
+- Test that should catch it: `src/clubhouse/screens/home/__tests__/round-viz.test.tsx` (exists; today it asserts the marks render). Change it to assert they are gone, or add a check that no `aria-hidden` mark sits under a `.ch-fgr` / `.ch-ph-figs` value.
+
+## Proposed fix (proposal)
+Delete `RoundViz.tsx` and its three call sites' `note` props, the `viz` map in `PlayerGame.tsx` Scoring, `avgViz` in `TeamScoring.tsx`, and the `.ch-rviz` / `.ch-ph-viz` rules. Keep the change words ("−0.8 · Better than previous 10") as the figure's caption. For The team's game, keep one bench comparison only if the owner wants it, drawn the way Stats draws a part's rail (`MiniRails`, see 04), with "Tour 65%" as a labelled tick, not a second copy of both numbers.
+
+## Acceptance criteria and how to verify
+- [ ] No `aria-hidden` bar, track or dot row sits under a figure on either Home.
+- [ ] Each figure keeps its label and its change line.
+- [ ] `grep -rn "Decorative" src/clubhouse/screens/home` returns nothing.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/screens/home`, both fixtures at both sizes, light and dark.
+
+## Severity
+p2 — repeated on every Home load for both roles; the most "generated" detail on the page and free to remove.
+
+## Related
+01-home-hero-figure-overload.md; 04-same-data-different-charts-home-vs-stats.md; owner 2026-10-06 "no bare numbers" (the reason these were added; a labelled change line meets it).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

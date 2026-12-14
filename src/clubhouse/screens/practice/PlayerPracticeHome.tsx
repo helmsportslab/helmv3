@@ -1,6 +1,6 @@
 'use client';
 
-import { ClipboardList } from 'lucide-react';
+import { CH_SECTION_ICON } from '../../shell/nav';
 import { useState, type ReactNode } from 'react';
 import type { ChPlayerPracticeHome } from '../../data/practice-home-shape';
 import { formatWith } from '../../lib/dates';
@@ -79,7 +79,7 @@ export function PlayerPracticeHome({ data, makeups = null, ownWork = null }: { d
           <section className="art" aria-label="Next practice">
             <header className="art-h">
               <span className="tile">
-                <Icon icon={ClipboardList} size={18} />
+                <Icon icon={CH_SECTION_ICON.practice} size={18} />
               </span>
               <div className="hd">
                 <span className="t">{next.title}</span>

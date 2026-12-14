@@ -1,0 +1,68 @@
+TITLE: Clubhouse · Section roots (coach + player, phone): the page's "add" action is a + in the green bar on six tabs but a filled 44px primary button inside the page head on Qualifiers and Rounds
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:shell
+
+## Screen
+Phone section roots. On Calendar, Classes, Team Hub, Practice, Recruiting and Roster the way to add something is a bare 44pt icon at the right of the green bar, as the phone spec draws it. On Qualifiers ("New qualifier") and Rounds ("New round") there is no bar action; instead a full green primary button sits in the page head beside the large title. The same job has two homes and two weights depending on which tab you are on, which reads as screens assembled separately rather than one app.
+
+## Production route and preview fixture
+- Routes: `/golf/dashboard/qualifiers` (coach), `/golf/dashboard/rounds` (player); for comparison `/golf/dashboard/team-hub`, `/golf/dashboard/classes`
+- Fixtures: `/clubhouse-preview/qualifiers`, `/clubhouse-preview/rounds` (the head button draws while a round is in progress or the unfinished-round check failed: `/clubhouse-preview/rounds?state=unfinished-failed`); comparison `/clubhouse-preview/hub`, `/clubhouse-preview/classes`
+
+## Role, viewport, theme
+- Role: coach (Qualifiers, Team Hub, Calendar, Practice, Recruiting, Roster), player (Rounds, Classes)
+- Viewport: phone 402 × 874 WebKit
+- Theme: light
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/qualifiers`, phone, light: outline the green "New qualifier" button in the head and the empty right side of the green bar
+- `/clubhouse-preview/rounds?state=unfinished-failed`, phone, light: outline "New round" at the end of the title's line
+- `/clubhouse-preview/hub`, phone, light: outline the + at the right of the green bar
+- `/clubhouse-preview/classes`, phone, light: outline the + at the right of the green bar
+What the screen looks like, in words, so the picture can be matched: Hub/Classes: green bar with "Team Hub ⌄" left and a plain + right, then the large title alone. Qualifiers: green bar with the title and the bell, then "Qualifiers" with a solid green pill "+ New qualifier" in the head block.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/hub` at 402 × 874: the add action is the + in the bar.
+2. Open `/clubhouse-preview/qualifiers` at the same size: the bar has no action; "New qualifier" is a primary button in the head.
+
+## Actual
+Derived from code:
+- Bar + (`PhoneIconAction` in `PhoneTop`): Calendar "New event", Classes "Add or import a class", Team Hub (the page's primary), Practice "New plan", Recruiting "New prospect", Roster "Invite players" (UserPlus).
+- Head primary button: Qualifiers "New qualifier" (`variant="primary"`, 44px tall on phone), Rounds "New round" (`variant="primary"`, absolutely placed at the end of the title's line, 44px).
+Team Hub even renders its head button only when `!phone`, so the pattern was understood there and not carried to Qualifiers and Rounds.
+
+## Expected
+DESIGN_LANGUAGE.md §5.1: "Right: the bell with its count badge, or the page's own action in its place where the page has one today (+ on Classes, add-player on Roster). Bare 44pt icons." §5.2: the large title "opens nothing". Law 1: on phone only the title and its context line sit on the page. So Qualifiers and Rounds should put their add action in the bar like the other six, and the head should carry only the title and its line. The empty states keep their own button (one primary per screen still holds).
+
+## Measurements
+- 8 section roots with an add action: 6 in the bar, 2 in the head (25% off-pattern).
+- Head buttons are 44px filled primaries (qualifiers.css:1568-1571, rounds.css:2183-2188) vs a bare 44pt icon in the bar: the heaviest control on the screen in one case, the lightest in the other, for the same job.
+
+## Code location
+- `src/clubhouse/screens/qualifiers/QualifiersList.tsx:92` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/qualifiers/QualifiersList.tsx#L92 — PhoneTop without an action
+- `src/clubhouse/screens/qualifiers/QualifiersList.tsx:106-112` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/qualifiers/QualifiersList.tsx#L106-L112 — primary in the head on every width
+- `src/clubhouse/styles/qualifiers.css:1568-1571` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/qualifiers.css#L1568-L1571
+- `src/clubhouse/screens/rounds/RoundsLibrary.tsx:227` and `:248-252` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/rounds/RoundsLibrary.tsx#L227-L252
+- `src/clubhouse/styles/rounds.css:2183-2188` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds.css#L2183-L2188
+- Pattern to copy: `src/clubhouse/screens/hub/TeamHub.tsx:604` and `:613` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/hub/TeamHub.tsx#L604-L613; `src/clubhouse/screens/calendar/CalendarPhone.tsx:128` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/calendar/CalendarPhone.tsx#L128; `src/clubhouse/screens/classes/ClassesView.tsx:408` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/classes/ClassesView.tsx#L408
+- Test that should catch it: new `src/clubhouse/__tests__/phone-root-action.test.tsx`: on each phone section root, no `.ch-btn--primary` is a descendant of the page head; an add action, if any, is the `PhoneTop` action.
+
+## Proposed fix (proposal)
+- Qualifiers: `<PhoneTop ... action={coach && items.length > 0 ? <PhoneIconAction icon={Plus} label="New qualifier" onClick={() => router.push(`${LIST}/new`)} /> : undefined} />`, and render the head button only when `!phone` (as Team Hub does).
+- Rounds: same, `label="New round"`, shown under the same condition the head button uses today; drop rounds.css:2183-2188.
+- Keep the empty-state primaries as they are.
+
+## Acceptance criteria and how to verify
+- [ ] On phone, Qualifiers and Rounds show their add action as the bar's + and nothing button-like in the head.
+- [ ] Desk unchanged.
+- Verify: `npm run clubhouse:check`, the four fixtures at 402 × 874.
+
+## Severity
+p2 — visible on two primary tabs and breaks the one place a phone user learns to look for "add".
+
+## Related
+ISSUE_TAP (small buttons under 44pt) is a different issue. DESIGN_LANGUAGE.md §5.1.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

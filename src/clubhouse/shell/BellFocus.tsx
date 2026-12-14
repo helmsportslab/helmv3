@@ -55,6 +55,7 @@ export function BellFocus({
   onRead,
   onKeep,
   glass = false,
+  open = true,
 }: {
   items: readonly UnifiedNotificationItem[];
   kept: ReadonlySet<string>;
@@ -63,6 +64,11 @@ export function BellFocus({
   onOpen: (item: UnifiedNotificationItem) => void;
   onRead: (item: UnifiedNotificationItem) => void;
   onKeep: (item: UnifiedNotificationItem) => void;
+  /**
+   * Whether the panel is open. A close cancels the headline's pending focus: an Esc in the frame after the panel opens
+   * would otherwise move focus from the Bell into the panel on its way out, and onto the body once it is gone.
+   */
+  open?: boolean;
   /**
    * The desktop glass Bell (top bar package part D): the head carries the One at a time / All
    * switch, the swipe hint gives way to the key legend, and the keys work: left clears, right keeps until tomorrow,
@@ -94,9 +100,10 @@ export function BellFocus({
   // Focus follows the run: the card's headline, then "Back to the list" at the end (SPEC 9).
   const currentKey = current ? notificationKey(current) : null;
   useEffect(() => {
+    if (!open) return;
     const id = requestAnimationFrame(() => (done ? backRef.current : titleRef.current)?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(id);
-  }, [currentKey, done]);
+  }, [currentKey, done, open]);
 
   const handle = useCallback(
     (item: UnifiedNotificationItem, how: Leave) => {
@@ -422,7 +429,7 @@ function FocusCard({
       const nextArmed = isArmed ? dir : null;
       if (nextArmed !== armedNow) {
         armedNow = nextArmed;
-        if (nextArmed) haptic('select');
+        if (nextArmed) haptic('threshold'); // a commit threshold crossed, not a value changing
         setArmed(nextArmed);
       }
     };

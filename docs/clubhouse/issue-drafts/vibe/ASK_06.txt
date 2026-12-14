@@ -1,0 +1,77 @@
+TITLE: Clubhouse · CoachHelm Standing "How you play" (player, and coach viewing a player; both): a grid of identical ten-part measure cards with green/amber gradient washes, ringed tone pills and a display-size coloured word in each
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:player, role:coach, severity:p2, source:claude, design-system, surface:coachhelm-player-views
+
+## Screen
+CoachHelm › Standing, the "How you play" section (folded in from the old Game profile). Each measure is a card stacking about ten parts: category eyebrow, a "Strength"/"Worth watching" pill, title, a display-size coloured verdict word, a figure, a scale, a bound line, a meaning paragraph, a confidence word, and a "How it is measured" disclosure. Good and warn cards get a pale green or amber gradient wash at the top. Shown two-up on desk and stacked on phone, the result is a wall of same-shaped, tinted cards with coloured headlines: the generated "feature grid" look, and the one place on the page that keeps cards while everything around it is stripped (finding 05).
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/coachhelm?view=standing` (scroll to "How you play"); coach's view of a player, same view
+- Fixture: `/clubhouse-preview/coachhelm-views?view=standing`; `/clubhouse-preview/coachhelm-coach-player?view=standing`
+
+## Role, viewport, theme
+- Role: player; coach viewing a player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/coachhelm-views?view=standing`, desk 1440, light: outline the two-column grid of measure cards
+- same, phone 402, light: outline one "Strength" card from eyebrow to "How it is measured"
+- same, desk 1440, dark: outline a warn card's amber wash
+What the screen looks like, in words, so the picture can be matched: heading "How you play" with a grey line on the cream page, then rounded cards two per row; each has a small grey category and a green or amber pill top right, a title, a big green or amber word, a number, a thin bar with a dot, two or three grey sentences, a word like "Firm", and a "How it is measured" row with a chevron; the green cards fade from pale mint at the top.
+
+## Steps to reproduce
+1. Open the Standing fixture and scroll to "How you play".
+2. Inspect a `.ch-hg-m.is-good` card: `background: linear-gradient(180deg, rgb(230 242 234 / 0.6), var(--ch-ivory-25) 46%)`, `border-radius: var(--ch-radius-xl)` (20px).
+3. Inspect `.ch-hg-tag.is-good`: positive tint with a literal `rgb(28 107 67 / 0.2)` inset ring; `.ch-hg-m__word`: display type in the tone colour.
+4. At 402, read the comment "Phone: the measures as list rows"; the rules under it keep cards (radius 16, gap 12).
+
+## Actual
+- Card anatomy `HowYouPlay.tsx:63-107`: ten stacked parts per measure; the pill (66) repeats what the colour wash and the coloured word already say.
+- Washes `coachhelm-profile.css:89-98` (light) and `:473-478` (dark): gradient from tinted literal rgb to `--ch-ivory-25` at 46%.
+- Card `:77-88`: radius-xl 20, `--ch-ivory-25` (not `--ch-card-bg`), `--ch-elevation-card`; the locked card `:99-102` uses a third ivory, `--ch-ivory-50`.
+- Pill `:113-131`: radius-full with literal-colour inset rings.
+- Verdict word `:137-141`: display type, tone colour, one per card, so a two-up grid of six shows six large coloured words.
+- Section head `:20-41` and line `HowYouPlay.tsx:16` ("…Each sits on its own scale; none is a grade.") sit on the paint above the grid.
+- Phone `:307-321`: comment promises list rows; the code keeps separate cards.
+
+## Expected
+- DESIGN_LANGUAGE §10 bans a gradient behind text in a card and pale tinted highlight areas; law 3 (depth from surfaces, not colour); §4 card radius 16 on `--ch-card-bg`.
+- One signal for stance, not three (wash + pill + coloured word).
+- Law 1: the section head belongs on the first card, not the paint.
+- Phone: rows inside one card, as its own comment says.
+
+## Measurements
+- Derived from code, not measured on screen: card padding 24/24/16 desk, 16 phone; radius 20 desk, 16 phone; wash tint ends at 46% of card height; grid gap 16 desk, 12 phone.
+
+## Code location
+- `src/clubhouse/screens/coachhelm/views/HowYouPlay.tsx:63-107` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/views/HowYouPlay.tsx#L63-L107 — card anatomy
+- `src/clubhouse/screens/coachhelm/views/HowYouPlay.tsx:16` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/views/HowYouPlay.tsx#L16 — section line
+- `src/clubhouse/styles/coachhelm-profile.css:77-141` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-profile.css#L77-L141 — card, washes, pill, word
+- `src/clubhouse/styles/coachhelm-profile.css:307-321` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-profile.css#L307-L321 — phone "list rows" that are still cards
+- `src/clubhouse/styles/coachhelm-profile.css:473-478` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-profile.css#L473-L478 — dark washes
+- Test that should catch it: the §10 banned-list check (`npm run clubhouse:css`) should flag `linear-gradient(` in any `background` of a card selector in `coachhelm-*.css`, and literal `rgb(` outside tokens.css.
+
+## Proposed fix (proposal)
+1. Remove the washes; all measure cards on `--ch-card-bg`, radius 16.
+2. Keep one stance signal: the coloured verdict word at headline size (not display), or the pill, not both; drop the pill's literal ring.
+3. Fold bound and meaning into one sentence, and move "How it is measured" plus the confidence word into the disclosure, so a card is: category · title · verdict + figure · scale · one sentence · disclosure.
+4. On phone, one card holding the measures as rows (title + verdict + figure, scale beneath), tap to expand.
+5. Move the section heading and line onto the first card, or shorten the line to "Measures the stats above do not cover."
+
+## Acceptance criteria and how to verify
+- [ ] No gradient on `.ch-hg-m*` in light or dark
+- [ ] Measure cards share radius and fill with every other card on the page
+- [ ] One stance cue per measure
+- [ ] Phone shows rows in one card, matching the stylesheet's comment
+- Verify: both fixtures at 402 and 1440, light and dark; `npm run test:file -- src/clubhouse/screens/coachhelm/views`.
+
+## Severity
+p2 — the largest block on the player's Standing view; the repeated tinted card grid is a strong template tell.
+
+## Related
+Finding 05 (the rest of Standing is stripped, so this grid is the only card group); finding 07 (the scale bars inside these cards). DESIGN_LANGUAGE §4, §10, law 3. No open PR touches `HowYouPlay.tsx` or `coachhelm-profile.css`.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

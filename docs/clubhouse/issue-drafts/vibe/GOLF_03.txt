@@ -1,0 +1,76 @@
+TITLE: Clubhouse · Round review (player and coach, both): numbered gradient medallions, a 3px gold stripe across every zone and a gold gradient bar under every heading
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:player, role:coach, severity:p2, source:claude, design-system, surface:rounds
+
+## Screen
+Round review's zones ("The round", "Where the strokes went", "Tee to green", "Putting", the scorecard zone, the notes zone). Each zone opens with a numbered "1, 2, 3, 4" coin (green gradient, double gold ring, drop shadow), a 36px gold gradient dash under its title, and a 3px gold line along its top edge, with zones alternating two paper tones. Numbered step-coins and accent dashes under headings are a stock template tell; nothing about a round review is a sequence the numbers help with.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/rounds/<roundId>`
+- Fixture: `/clubhouse-preview/round` and `/clubhouse-preview/round?state=coach`
+
+## Role, viewport, theme
+- Role: player and coach
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/round`, desk 1440, light: outline the left column of zone 1 (the "1" coin, "The round", the gold dash) and the gold line at the zone's top edge.
+- `/clubhouse-preview/round`, desk 1440, light: outline the boundary between zone 1 and zone 2 to show the alternating band tone and the second gold stripe.
+- `/clubhouse-preview/round`, phone 402, dark: outline the "2" coin and its double ring.
+What the screen looks like, in words, so the picture can be matched: on desk each zone is a full-width band 32px padded, a 280px sticky left column and the chart on the right. The left column starts with a 34px round coin holding a white bold numeral on a green gradient, ringed ivory then gold, with a shadow; then the 28px title; then a short gold bar fading to transparent; then a paragraph explaining the zone. A thin gold rule runs across the top of every band.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/round` at desk 1440.
+2. Scroll the zones; note the coin numbers 1 to 6, the gold stripe at each band's top and the gold dash under each title.
+
+## Actual
+`ui/Zone.tsx` renders `<span className="ch-zn__n">{n}</span>` before every zone title, and Round review passes `n={1}` … `n={6}` (`RoundReview.tsx:688`, `786`, `850`, `906`, `936`, `1003`). In `styles/ui.css`:
+- `.ch-zn` — `box-shadow: inset 0 3px 0 var(--ch-champagne-500)`: a 3px gold edge bar on every zone; `.ch-zn--alt` switches the band to `--ch-bg-subtle`, so bands alternate tone (zebra).
+- `.ch-zn__n` — 34px circle, `linear-gradient(160deg, var(--ch-green-fill-700), var(--ch-green-900))`, `font: 700 14px/1` (a raw size, not a type role), `box-shadow: 0 0 0 2px var(--ch-ivory-25), 0 0 0 3.5px var(--ch-champagne-500), var(--ch-elevation-raised)`.
+- `.ch-zn__id h2::after` — a 36 × 3px bar, `linear-gradient(90deg, var(--ch-champagne-500), rgb(176 149 96 / 0))`.
+
+## Expected
+- Law 4: "No thick left rule, no coloured edge bar, no stripe" — the 3px top stripe is a coloured edge bar.
+- Law 3: depth from surfaces, "never a coloured border, a tinted fill or a gradient to separate" — alternating band tints and the gold rule separate zones by colour.
+- §4: pills and chips are flat; elevations are for surfaces. The coin carries the raised (sheet) elevation and a gradient.
+- §5 Type: weights and sizes come from the nine roles (`700 14px` is a raw value counted by the raw-type ratchet).
+- Owner taste (taste-memory: "readable first", one to three hero figures): ornaments that carry no information compete with the zone's one figure.
+Zone headings should be the card head anatomy of §4: the title in `--ch-type-headline`/display, no numeral, no decorative rule; zones separated by the standard 24pt gap or a hairline `--ch-separator`.
+
+## Measurements
+Derived from code, not measured on screen.
+- Ornaments per round review with full data: up to 6 coins + 6 gold stripes + 5 gold dashes (a `--wide` zone such as the scorecard hides its dash, `ui.css:1906`) = up to 17 decorative marks.
+- Coin: 34 × 34px, 3.5px combined ring, raised elevation (`0 16px 36px -10px` ambient fall from `--ch-elevation-raised`, tokens.css:761).
+- The same component draws Stats (`screens/stats/OverviewZones.tsx` 7 zones, `StatsPlayer.tsx` 3, `RoundsExtra.tsx` 2), so the fix lands there too.
+
+## Code location
+- `src/clubhouse/ui/Zone.tsx:31-44` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/ui/Zone.tsx#L31-L44 — renders the numeral span before every title
+- `src/clubhouse/styles/ui.css:1749-1759` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/ui.css#L1749-L1759 — 3px champagne top stripe, alternating band fill
+- `src/clubhouse/styles/ui.css:1772-1783` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/ui.css#L1772-L1783 — gradient coin, gold double ring, raised shadow, raw 700 14px
+- `src/clubhouse/styles/ui.css:1792-1800` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/ui.css#L1792-L1800 — gold gradient dash under every zone title
+- `src/clubhouse/screens/rounds/RoundReview.tsx:687-690` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/rounds/RoundReview.tsx#L687-L690 — first numbered Zone (others at 786, 850, 906, 936, 1003)
+- Test that should catch it: `src/clubhouse/__tests__/elevation-roles.test.ts` (an elevation on a non-surface) and a new assertion in `src/clubhouse/styles/__tests__/depth.test.ts` banning `inset 0 Npx 0 <colour>` edge bars.
+
+## Proposed fix (proposal)
+1. Drop the `n` prop from `Zone` (and the `.ch-zn__n` span and rules, and its line in the forced-colours list at `ui.css:3131`).
+2. `.ch-zn`: remove the champagne inset; separate zones with `border-top: var(--ch-hairline-w) solid var(--ch-separator)` or the 24pt card gap. Remove `.ch-zn--alt` (one paper for all zones).
+3. Delete `.ch-zn__id h2::after` and its `--wide` override.
+4. Check Stats' zone pages in the same PR since they share the component (Stats keeps its owner-approved "as drawn" layout per law 1's exception, but the ornaments are not part of that drawing; confirm with the owner if in doubt).
+
+## Acceptance criteria and how to verify
+- [ ] No numeral coin before any zone title on Round review or Stats.
+- [ ] No coloured stripe at a zone edge; zones share one paper tone.
+- [ ] No decorative bar under zone titles.
+- [ ] `ui.css` raw-type count drops by 1 in the ratchet.
+- Verify: `npm run clubhouse:check`, `npm run clubhouse:css`, `/clubhouse-preview/round` and `/clubhouse-preview/player?state=self` at phone 402 and desk 1440, light and dark.
+
+## Severity
+p2 — repeated 4-5 times on every round review and on Stats; the strongest "template" signal on the page after the gradients.
+
+## Related
+Finding 01 (premium pass gradients), finding 09 (zone explainer copy). DESIGN_LANGUAGE laws 3-4, §4, §5. ISSUE_CH_OPTIONF (title bars on CoachHelm green cards) is the same "decorative bar on a heading" pattern on another screen.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

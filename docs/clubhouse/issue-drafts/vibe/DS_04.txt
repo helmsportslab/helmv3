@@ -1,0 +1,84 @@
+TITLE: Clubhouse · Round review, Rounds library, Team rounds, Log a round, Stats profile (coach + player, desk mostly): green gradient plates and gradient-filled numbers behind scores, many per screen
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:card
+
+## Screen
+Scores and headline figures sit on dark-green vertical gradients (some with hex stops, not tokens), or are themselves filled with a green gradient via `background-clip: text`. On phone, Round review stacks two green surfaces (the green hero, then a green gradient scorecard), and on desk the Rounds library repeats a green gradient mini-scorecard on every row. Decorative gradients behind data and gradient-filled type are the most recognisable AI-template tells, and they break law 5 (one flat green feature card per view).
+
+## Production route and preview fixture
+- Round review `/golf/dashboard/rounds/[id]` — `/clubhouse-preview/round`
+- Rounds library (player) `/golf/dashboard/rounds` — `/clubhouse-preview/rounds`
+- Team rounds (coach) `/golf/dashboard/rounds` — `/clubhouse-preview/team-rounds`
+- Log a round, hole setup (desk) `/golf/dashboard/rounds/new` — `/clubhouse-preview/setup` (go to the holes step)
+- Stats player profile `/golf/dashboard/stats` (player) — `/clubhouse-preview/player?state=self`
+- Coach Home leaderboard (desk) `/golf/dashboard` — `/clubhouse-preview/home`
+
+## Role, viewport, theme
+- Role: player (rounds, review, profile), coach (team rounds, home)
+- Viewport: phone 402 × 874 WebKit (Round review: hero + scorecard) and desk 1440 × 900 Chromium (Rounds mini scorecards and the setup nine are desk-only rules); Zone figures on both
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/round`, phone, light, outline the green hero and the green gradient scorecard below it (two green surfaces on one screen)
+- `/clubhouse-preview/round`, desk, light, outline the green gradient scorecard (the only green surface on the desk page, drawn as a gradient)
+- `/clubhouse-preview/rounds`, desk, light, outline three consecutive rows' Out/In/Tot mini scorecards (green gradient plate per row)
+- `/clubhouse-preview/setup`, desk, light, holes step, outline the Out and In nine boards
+- `/clubhouse-preview/player?state=self`, desk, light, outline a 64px zone figure (green-to-black gradient type)
+What the screen looks like, in words, so the picture can be matched: dark green rounded panels that fade from a lighter green at the top to near-black at the bottom, with ivory score plates on them; on the Stats profile a very large number whose glyphs fade from green to near-black top to bottom.
+
+## Steps to reproduce
+1. Open each fixture at 1440 × 900.
+2. Inspect the listed elements; read `background` / `background-clip`.
+
+## Actual
+- Round review scorecard `.ch-rv .ch-rv-nine` (phone and desk): `linear-gradient(180deg, var(--ch-green-800), var(--ch-green-900))` with ivory score cells. On phone it sits under the green hero (`.ch-rv.is-phone .ch-rv-hero`, `--ch-feature-bg`, rounds.css:3487-3493): two green surfaces in one view.
+- Dead layers on the same element: `.ch-rv-hero` at rounds.css:4096-4103 (`linear-gradient(160deg, #0f4430, #082b1c)` + 3px champagne bar) is overridden on phone (3487) and desk (`.ch-rv[data-canopy] .ch-rv-hero { background: none }`, 2849-2854); `.ch-rv-nine { background: #fff }` (1374) is overridden by 2938. Neither draws, but both keep banned values (hex, white) in the file and in the raw-colour count.
+- Rounds library and Team rounds desk rows `.ch-rd[data-canopy] .ch-rd-sc__grid`: `linear-gradient(180deg, #0f4a2f, #082b1c)` per row, with each Out/In/Tot plate on `linear-gradient(180deg, var(--ch-ivory-0), var(--ch-ivory-100))`. A list of 20 rounds draws 20 green gradient plates.
+- Log a round desk nine boards `.ch-rsu-nine`: `linear-gradient(180deg, #0f4a2f, #082b1c)`, par buttons in literal `#dccda6`, `#082b1c`, `rgb(222 214 190 / 0.78)`.
+- Zone big figure `.ch-znbig` (shared `ZoneBig`, Stats player profile and Round review): 64px, `background: linear-gradient(180deg, var(--ch-green-600), var(--ch-green-900)); background-clip: text; color: transparent`. The Round review hero already dropped gradient-clipped type for legibility (rounds.css:4104 comment), but the shared figure kept it; Round review's `.ch-rzpair b` does the same.
+- Zone step disc `.ch-zn__n`: 34px gradient disc with a 2px ivory + 1.5px champagne double ring and the raised elevation.
+- Coach Home leaderboard leader `.ch-h-lb__pos.is-lead`: gradient fill + eagle shadow.
+
+## Expected
+- DESIGN_LANGUAGE.md law 5: "One feature card per view. Deep green, flat, used once." §10 banned: "A gradient behind text inside a card", "Glass behind data". Keys table: "solid (no gradient)".
+- Colour from tokens: hex stops `#0f4a2f`, `#082b1c` (and `#0f4430` in the dead hero layer) belong in tokens.css with night values (§3 rule "a literal colour lives in tokens.css with a dark value").
+- Scores on ivory cells inside an ivory card, or on the one flat `--ch-feature-bg` card; figures in solid ink (`--ch-text-primary`, or the gain/loss ink as `.ch-znbig.is-gain` already does).
+
+## Measurements
+- Gradient declarations in page stylesheets: 269 (stats.css 40, rounds.css 37, shell.css 25, onboard.css 24, rounds-setup.css 18, ui.css 18).
+- Green gradient plates behind text listed above: 7 rules across 4 files; 2 use hex stops with no dark value (the Rounds grid and the setup nine).
+- The hex stops `#0f4a2f → #082b1c` on the Rounds grid and the setup nine have no night value; at night `--ch-green-800` lifts to `#123d29` (tokens.css:1281) but these plates stay at the day values. Derived from code, not measured.
+- `background-clip: text` gradient figures: 2 (`.ch-znbig`, `.ch-rzpair b`).
+
+## Code location
+- `src/clubhouse/styles/rounds.css:3487-3493` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds.css#L3487-L3493 — phone hero (the first green); `rounds.css:4096-4103` and `:1374` are dead layers to delete
+- `src/clubhouse/styles/rounds.css:2933-2941` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds.css#L2933-L2941 — green gradient scorecard (`RoundReview.tsx:166`)
+- `src/clubhouse/styles/rounds.css:4741-4757` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds.css#L4741-L4757 — per-row mini scorecard plates (`screens/rounds/parts.tsx:710`)
+- `src/clubhouse/styles/rounds-setup.css:2066` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds-setup.css#L2066 — nine board (`screens/rounds/setup/HoleConfig.tsx:87`)
+- `src/clubhouse/styles/ui.css:1772-1782`, `:1820-1829` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/ui.css#L1820-L1829 — `ZoneBig` gradient type and the step disc (`ui/Zone.tsx:35`, `:69`)
+- `src/clubhouse/styles/rounds.css:4071-4075`, `src/clubhouse/styles/home.css:717-721`
+- Test that should catch it: new `src/clubhouse/styles/__tests__/no-gradient-behind-text.test.ts` — fail on `background-clip: text` with a gradient, and on a gradient `background` in a rule whose element holds text (ratchet per file, start at today's count).
+
+## Proposed fix (proposal)
+1. Round review: keep the phone hero as the one feature card; make the scorecard ivory (`--ch-card-bg` frame, `--ch-bg-subtle` cells, `--ch-text-primary` numerals) so the screen has one green; delete the dead hero layer (4096-4103) and `.ch-rv-nine { background: #fff }` (1374).
+2. Rounds library / Team rounds desk: draw Out/In/Tot as plain figures in the row (`--ch-type-figure`), no plate, no gradient.
+3. Log a round nine board: `--ch-bg-subtle` well inside the card, par chips via `Segmented sm` or the existing hole-chip tokens; delete the literal colours.
+4. `ZoneBig`: solid `color: var(--ch-text-primary)` for the untoned case; delete the gradient and the dark gradient override (ui.css:1833-1838). Same for `.ch-rzpair b`.
+5. `.ch-zn__n`: flat `--ch-bg-subtle` disc with `--ch-text-secondary` numeral, no ring, no elevation (or drop the number: law 6 says the heading carries the group).
+
+## Acceptance criteria and how to verify
+- [ ] Round review shows at most one green surface on phone and desk, light and dark.
+- [ ] No `linear-gradient` behind score text in rounds.css, rounds-setup.css or ui.css (`.ch-rv-nine`, `.ch-rd-sc__grid`, `.ch-rsu-nine`, `.ch-h-lb__pos.is-lead`).
+- [ ] No `background-clip: text` gradient in Clubhouse CSS.
+- [ ] No hex literal greens left in these rules (raw-colour baseline drops for rounds.css and rounds-setup.css).
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/styles/__tests__/raw-colour.test.ts`, fixtures above at 1440 (and 402 for Round review), light and dark.
+
+## Severity
+p2 — Round review and Rounds are the most-used player screens after logging a round; gradient plates on every row read as template decoration.
+
+## Related
+ISSUE_CH_CHARTS (charts on the CoachHelm green card) and ISSUE_CH_OPTIONF (CoachHelm green card title bars) cover CoachHelm, not these screens; finding 03 in this set (mixed card edges) and 08 (the dead gradient hero layer in rounds.css).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

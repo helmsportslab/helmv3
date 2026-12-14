@@ -168,7 +168,7 @@ export function WorkingCard({ working, proposed, failed, onRetry }: { working: r
         )}
       </div>
       {failed ? (
-        <Notice title="Couldn’t load this part" onRetry={onRetry} />
+        <Notice title="This part didn’t load" onRetry={onRetry} />
       ) : (
         <div data-work="">
           {workingRows(working).map(({ key, title, areas }) => {

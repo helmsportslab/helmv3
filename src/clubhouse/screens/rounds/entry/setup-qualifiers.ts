@@ -21,7 +21,7 @@ export function qualifierBlockedReason(next: { error?: string; code?: string }, 
   if (/more than one saved round/i.test(error)) return 'You have more than one saved round in this qualifier. Continue one from Rounds.';
   if (/not entered in this qualifier/i.test(error)) return 'You’re no longer entered in this qualifier. Ask your coach.';
   if (/qualifier not found/i.test(error)) return 'This qualifier isn’t there any more. Ask your coach.';
-  return 'We couldn’t check this qualifier. Try again in a moment.';
+  return 'We couldn’t check this qualifier. Try again.';
 }
 
 type Result<T> = { success: true; data: T } | { success: false; error?: string; code?: string };
@@ -69,7 +69,7 @@ export async function readSetupQualifiers(reads: SetupQualifierReads): Promise<C
           return { ...base, nextRound: round, blocked: round == null ? 'No round is open to you right now.' : null };
         } catch (err) {
           reads.report(err, 'next');
-          return { ...base, nextRound: null, blocked: 'We couldn’t check this qualifier. Try again in a moment.' };
+          return { ...base, nextRound: null, blocked: 'We couldn’t check this qualifier. Try again.' };
         }
       }),
     );

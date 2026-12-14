@@ -1,0 +1,79 @@
+TITLE: Clubhouse · Design system tooling (coach + player, both): page sheets hide raw shadows in local `--ch-*` variables, so the shadow ratchet and stylelint count them as tokens
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system, tooling
+
+## Screen
+Not one screen: the guard that is meant to keep every shadow on the four elevations. `shadowIsToken` (config/stylelint.clubhouse.config.mjs:50-54) accepts any layer of the form `var(--ch-anything)`, and `css-quality.mjs:98` only counts the `box-shadow` property. A page that writes `--ch-qc-shadow-11: 0 8px 22px -8px rgb(…)` and then `box-shadow: var(--ch-qc-shadow-11)` passes as "token" and never shows in `config/clubhouse/css-ratchet.json`. The variable names (`--ch-messages-x4`, `--ch-qc-shadow-13`, `--ch-home-shadow-2`, `--ch-classes-x2`) look like the output of an automated "replace literals with variables" pass: the literals moved, the drift stayed. Users see the result as cards, panels and keys whose depth does not match their neighbours (finding 03).
+
+## Production route and preview fixture
+Examples that render:
+- CoachHelm quick chat panel and composer (`shell/quick-chat/QuickChatSession.tsx`), any desk page — `/clubhouse-preview/home`, open quick chat
+- Coach Home phone green hero (`.ch-hm[data-ch-crh='on'] .ch-hm-hero`) — `/clubhouse-preview/home` at 402
+- Messages, Classes, Roster, Stats (shs), CoachHelm file/plan/ask sheets (list under Actual)
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: both
+- Theme: both (several variables have a separate night value, e.g. quick-chat.css:9-11)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/home`, desk, light, open quick chat, outline the panel edge and its long soft drop shadow next to a card on the page (`--ch-elevation-card`)
+- `/clubhouse-preview/home`, phone, light, outline the green hero's bottom edge and the green-tinted shadow under it
+- A terminal crop: `npm run clubhouse:css` output showing messages.css raw-shadow count unchanged while `--ch-messages-x4` holds a raw white rim
+What the screen looks like, in words, so the picture can be matched: the quick chat panel is a frosted, see-through ivory panel with a bright top edge and a shadow that spreads about twice as far as a sheet's; the Home phone hero casts a green-tinted shadow below it.
+
+## Steps to reproduce
+1. `grep -n "^\s*--ch-[a-z-]*\(x[0-9]\|shadow-[0-9]\)" src/clubhouse/styles/*.css` — numbered page-local shadow variables.
+2. Open `src/clubhouse/styles/quick-chat.css:6` and `:109-112`; see raw shadows assigned to variables.
+3. Run `npm run clubhouse:css`; quick-chat.css's raw-shadow record does not include them.
+
+## Actual
+- 1,041 custom-property declarations live in page sheets (not tokens.css). Of them, 45 declarations (39 names, 12 sheets) hold a raw shadow with offsets and literal or ring colours, read 49 times. Top sheets: messages 11, home 5, classes 4, quick-chat 4.
+- Real drop shadows hidden this way (not rings):
+  - `--ch-qc-a-pshadow: … 0 36px 72px -26px rgb(28 25 18 / 0.4), 0 12px 28px -12px …` (quick-chat.css:6), with `--ch-qc-shadow-14` adding a white inset top light (112), on the panel `.ch-qcs .qc` together with a see-through `rgb(253 252 248 / 0.84)` fill and the glass filter (167). The raised elevation is `0 16px 36px -10px` (tokens.css:761). The file says "The glass values are the approved page's" (quick-chat.css:2), while §4 says the bar material is "Never behind data, sheets or menus".
+  - `--ch-qc-shadow-11` own card shadow on the quick chat composer (quick-chat.css:109, read at 28 and 146).
+  - `--ch-home-shadow-1: 0 18px 40px -24px rgb(11 58 37 / 0.6)` green cast under the coach Home phone hero (home.css:4785, read at 4290).
+  - `--ch-plan-shadow-1` three-layer card shadow on the CoachHelm plan sheet (coachhelm-plan.css:99, read at 14).
+  - `--ch-stats-redesign-shadow-3: -10px 0 28px rgb(0 0 0 / 0.1)` (stats-redesign.css:2506).
+  - `--ch-classes-shadow-1` green 4px glow + drop (classes.css:1646).
+- Lit inset rims hidden the same way (banned in §4): `--ch-messages-x4` (messages.css:4243), `--ch-home-shadow-2` and `--ch-home-x1` (home.css:4786, 4789), `--ch-qc-shadow-13` (quick-chat.css:111), `--ch-classes-x2` (classes.css:1650).
+- The written ratchet still records 1,050 raw `box-shadow` declarations (config/clubhouse/css-ratchet.json, sum of `raw-shadow`), so the real figure is that plus these.
+
+## Expected
+- §4: "Four named elevations are the only depth a surface reads … A drop shadow written in a page stylesheet instead of a token is counted per file by `npm run clubhouse:css` … and may only fall."
+- A token means a value from tokens.css, not any variable with a `--ch-` prefix.
+
+## Measurements
+- Page-local raw-shadow variables: 45 declarations, 39 names, 12 sheets, 49 reads (script over src/clubhouse/styles/*.css, tokens.css and auth-tokens.css excluded).
+- Quick chat panel blur radius 72px vs raised 36px; offset 36px vs 16px. Derived from code, not measured on screen.
+
+## Code location
+- `config/stylelint.clubhouse.config.mjs:50-54` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/config/stylelint.clubhouse.config.mjs#L50-L54 — any `var(--ch-*)` passes
+- `scripts/clubhouse/css-quality.mjs:98` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/scripts/clubhouse/css-quality.mjs#L98 — only the `box-shadow` property is counted
+- `src/clubhouse/styles/quick-chat.css:1-12` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/quick-chat.css#L1-L12 ; `:104-112`, `:167`
+- `src/clubhouse/styles/messages.css:4239-4247` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/messages.css#L4239-L4247
+- `src/clubhouse/styles/home.css:4784-4792` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/home.css#L4784-L4792
+- Test that should catch it: `scripts/clubhouse/__tests__/css-quality.test.mjs` (asserts raw-shadow counting at :78) should get a case where a page sheet defines `--ch-x: 0 2px 4px rgb(0 0 0 / .2)` and reads it in `box-shadow`, expecting one raw-shadow.
+
+## Proposed fix (proposal)
+1. In `css-quality.mjs`, also count custom-property declarations outside tokens.css whose value parses as a shadow with a non-token layer, as `raw-shadow`; record the new baseline once with `--ratchet` so nothing fails today but the hidden ones show and can only fall.
+2. Make `shadowIsToken` accept only names defined in tokens.css (the script already builds that set at css-quality.mjs:163).
+3. Replace the drop shadows above with `--ch-elevation-card` / `--ch-elevation-raised`; drop the white rims.
+4. Quick chat: ask Nick whether the approved glass panel stands against §4 ("never behind data, sheets or menus"); if not, opaque `--ch-sheet-bg` with `--ch-elevation-overlay`.
+
+## Acceptance criteria and how to verify
+- [ ] `npm run clubhouse:css` counts page-local raw-shadow variables; the record lists them per file.
+- [ ] css-quality test covers the variable route.
+- [ ] Quick chat, Home hero, plan sheet read named elevations only (or an owner decision is recorded for quick chat).
+- Verify: `npm run clubhouse:css`, `node --test scripts/clubhouse/__tests__/css-quality.test.mjs`, `npm run clubhouse:check`.
+
+## Severity
+p3 — the guard is quietly blind; the visible cost is the mismatched depth reported in finding 03.
+
+## Related
+Finding 03 (mixed card edges) and 08 (stacked overrides) in this set; DESIGN_LANGUAGE §4.
+- vibe/MSG_GLASS: the Messages glass decision.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

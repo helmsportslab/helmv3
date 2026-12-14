@@ -158,6 +158,46 @@
   border-block-start-color: var(--ch-border-strong);
 }
 
+/* Phone (#2929): each table is a grouped list on the card. The name and its secondary words on the left, the figure that
+   matters on the right with the row's other figures under it; the hairlines run edge to edge inside the card. */
+.ch-pin-list .ch-group__row {
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 0;
+}
+.ch-pin-row__l,
+.ch-pin-row__r {
+  display: grid;
+  gap: calc(var(--ch-space-1) / 2);
+  min-width: 0;
+}
+.ch-pin-row__r {
+  flex: none;
+  justify-items: end;
+  text-align: end;
+}
+.ch-pin-row__t {
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+}
+.ch-pin-row__s {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-pin-row__v {
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+  white-space: nowrap;
+}
+.ch-pin-row.is-planned .ch-pin-row__t,
+.ch-pin-row.is-planned .ch-pin-row__v {
+  color: var(--ch-text-secondary);
+}
+.ch-pin-week__t .ch-pin-week__sg {
+  display: block;
+  text-align: end;
+}
+
 /* Print (the browser's own): the sheet alone, in the print inks; the shell's chrome already goes (shell.css). */
 @media print {
   .ch-pin-controls,

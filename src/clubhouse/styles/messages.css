@@ -3185,7 +3185,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-ms-poll {
 [data-ch-ms-v2] .ch-msv-sk {
   display: block;
   border-radius: var(--ch-radius-sm);
-  background: color-mix(in srgb, var(--ch-text-primary) 9%, transparent);
+  background: var(--ch-skel-base); /* the one paper skeleton fill, issue 2914 */
   animation: ch-busy-wait 0s var(--ch-dur-busy-delay) backwards;
 }
 @media (prefers-reduced-motion: reduce) {

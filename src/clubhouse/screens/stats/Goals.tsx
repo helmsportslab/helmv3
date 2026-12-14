@@ -7,7 +7,7 @@ import { abandonGoal, acceptGoalSuggestion, dismissGoalSuggestion, pauseGoal, re
 import type { ChGoalSuggestion } from '../../data/stats-player';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
-import { InlineNotice } from '../../ui/Notices';
+import { InlineNotice, FAILURE_COPY } from '../../ui/Notices';
 import { normalise, useAction } from '../../lib/use-action';
 import { devValue } from './dev-format';
 import { GoalSheet } from './GoalSheet';
@@ -38,7 +38,7 @@ function SuggestionRow({ s }: { s: ChGoalSuggestion }) {
       if (normalise(res).success) router.refresh();
       return res;
     },
-    () => ({ done: `Goal started · ${label}`, failed: `Couldn’t start ${label}`, hint: 'It is still suggested. Try again in a moment.', code: 'CH-5007' }),
+    () => ({ done: `Goal started · ${label}`, failed: `Couldn’t start ${label}`, hint: 'It is still suggested. Try again.', code: 'CH-5007' }),
   );
   const dismiss = useAction(
     'stats.dismissGoalSuggestion',
@@ -47,7 +47,7 @@ function SuggestionRow({ s }: { s: ChGoalSuggestion }) {
       if (normalise(res).success) router.refresh();
       return res;
     },
-    () => ({ done: 'Suggestion dismissed', failed: `Couldn’t dismiss ${label}`, hint: 'It is still suggested. Try again in a moment.', code: 'CH-5008' }),
+    () => ({ done: 'Suggestion dismissed', failed: `Couldn’t dismiss ${label}`, hint: 'It is still suggested. Try again.', code: 'CH-5008' }),
   );
   const pending = accept.pending || dismiss.pending;
   const days = s.days;
@@ -75,7 +75,7 @@ function SuggestionRow({ s }: { s: ChGoalSuggestion }) {
  */
 export function GoalSuggestions({ items, error }: { items: ChGoalSuggestion[] | undefined; error: boolean | undefined }) {
   const router = useRouter();
-  if (error) return <InlineNotice code="CH-5214" title="Suggested goals didn’t load." body="Your goals are fine. Try again in a moment." onRetry={() => router.refresh()} />;
+  if (error) return <InlineNotice code="CH-5214" title="Suggested goals didn’t load." body={FAILURE_COPY.shown} onRetry={() => router.refresh()} />;
   if (!items?.length) return null;
   return (
     <section className="ch-gs" aria-label="Suggested goals">
@@ -101,7 +101,7 @@ function useChange(name: string, run: () => ReturnType<typeof pauseGoal>, done: 
       if (normalise(res).success) router.refresh();
       return res;
     },
-    () => ({ done, failed, hint: 'Nothing was changed. Try again in a moment.', code: 'CH-5009' }),
+    () => ({ done, failed, hint: 'Nothing was changed. Try again.', code: 'CH-5009' }),
   );
 }
 

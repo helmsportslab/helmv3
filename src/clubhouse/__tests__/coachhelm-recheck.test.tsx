@@ -103,7 +103,7 @@ describe('Re-check reads (CH-13944)', () => {
   it('CH-13006: a thrown action is a failure with the default line, never a silent spinner', async () => {
     show({ recheck: vi.fn(() => Promise.reject(new Error('Load failed'))) });
     tap();
-    await waitFor(() => expect(code('CH-13006')?.textContent).toBe('Couldn’t re-check the reads. The board is as it was. Try again in a moment.'));
+    await waitFor(() => expect(code('CH-13006')?.textContent).toBe('Couldn’t re-check the reads. The board is as it was. Try again.'));
     expect(screen.getByRole('button', { name: 'Re-check reads' }).getAttribute('aria-busy')).toBeNull();
   });
 

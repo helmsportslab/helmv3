@@ -1,0 +1,68 @@
+TITLE: Clubhouse · Tournament event desk (coach, both): the page head is a row of up to five pills for plain facts ("54 holes · stroke play", "6 count 5 each round", "Completed", "Final", "n scorecards · m with shot data")
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, severity:p3, source:claude, surface:tournaments
+
+## Screen
+Tournament event desk, head area. Under the event name the desk lays out every fact about the event as a separate rounded pill, including two state pills that say nearly the same thing. A row of tag-like pills for facts that are not filters or states is a "chips with no meaning" tell; on the phone those pills sit on the page paint between the large title and the tabs.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/tournaments/<eventId>`
+- Fixture: `/clubhouse-preview/tournament-desk?event=e32` (finished event: all five pills), `/clubhouse-preview/tournament-desk?state=live`
+
+## Role, viewport, theme
+- Role: coach
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/tournament-desk?event=e32`, desk 1440, light: outline the pill row under "Dogwood Collegiate".
+- `/clubhouse-preview/tournament-desk?event=e32`, phone 402, light: outline the same row between the large title and the section tabs (on the paint).
+What the screen looks like, in words, so the picture can be matched: under the event title and its date/course eyebrow, a wrapping row of 24px rounded pills: grey "54 holes · stroke play", grey "6 count 5 each round", green-tinted "● Completed", a square-cornered trust chip (for example "Final"), grey or amber "n scorecards · m with shot data". On phone the row wraps to two lines.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/tournament-desk?event=e32` at desk 1440 and at phone 402.
+2. Read the head under the title.
+
+## Actual
+`EventDesk.tsx:212-231` builds `meta` as up to five chips: `<TourChip>{holesLabel} · {playLabel}</TourChip>`, `<TourChip>{countLabel} each round</TourChip>`, the state `TourChip` ("Completed" / "Needs closing" / "Live" / "Today" / "Upcoming"), `<TrustChip state={e.trust} />` ("Final" / "Official" / "Suspended") and `<TourChip>{covered} scorecards · {withShots} with shot data</TourChip>`. `TourHead` passes it as `detail` on desk and renders it bare after the `PageIntro` on phone (`parts.tsx:73-80`), i.e. on the page paint. The Overview tab's first section then repeats the counting rule as its meta ("Lowest 5 whole-round scores each round make the team total" for a 6-count-5 event, `EventDesk.tsx:264`).
+
+## Expected
+- Law 1 (phone): "the only text allowed directly on the page is the large title and its one context line"; the eyebrow is already that line.
+- Taste memory: "one to three hero figures", readable first; facts read as one sentence of meta, not as tags.
+- Chips are for a state or a filter (DESIGN_LANGUAGE law 4 "Status shows as a dot, a chip or coloured text"), and one state is enough.
+Head: title, one meta line ("54 holes · stroke play · 6 count 5"), one state chip, actions. Shot-data coverage belongs with the scores (Who counted section meta or the Holes tab), where it explains something.
+
+## Measurements
+Derived from code, not measured on screen.
+- Pills in the head: up to 5 (`EventDesk.tsx:214-229`), from 2 components with 2 radii (TourChip full, TrustChip 8px).
+- State pills shown together on a finished event: 2 ("Completed" + "Final").
+- Counting rule stated twice above the fold: the head pill and the Overview section's meta.
+
+## Code location
+- `src/clubhouse/screens/tournaments/EventDesk.tsx:212-231` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/tournaments/EventDesk.tsx#L212-L231 — the five-pill meta
+- `src/clubhouse/screens/tournaments/parts.tsx:72-98` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/tournaments/parts.tsx#L72-L98 — phone renders `meta` straight onto the page after the intro
+- `src/clubhouse/styles/tournaments-desk.css:16-24` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/tournaments-desk.css#L16-L24 — the wrapping pill row
+- `src/clubhouse/screens/tournaments/EventDesk.tsx:264` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/tournaments/EventDesk.tsx#L264 — counting rule repeated
+- Test that should catch it: `src/clubhouse/styles/__tests__/page-colour.test.ts` holds law 1's paint; a phone assertion that nothing but `.ch-large-title`, its context line and actions renders between the bar and the first card would catch this (new, in `src/clubhouse/__tests__/`).
+
+## Proposed fix (proposal)
+1. Replace the three fact pills with one meta line passed as `line` to `TourHead` (holes, play format, counting rule, joined with " · ", e.g. "54 holes · stroke play · 6 count 5").
+2. Keep one state chip (the shared Badge from finding 06); drop `TrustChip` from the head, or show only TrustChip when the state is finished (Final/Official), never both.
+3. Move "n scorecards · m with shot data" to the Who counted / Holes section meta.
+4. On phone render the state chip inside the first card's head or beside the title, not as a loose row on the paint.
+
+## Acceptance criteria and how to verify
+- [ ] Desk head shows title, one meta line, at most one state chip and actions.
+- [ ] Phone shows nothing on the paint between the title/context line and the tabs except actions.
+- [ ] The counting rule appears once above the fold.
+- Verify: `npm run clubhouse:check`, `/clubhouse-preview/tournament-desk?event=e32` and `?state=live` at phone 402 and desk 1440.
+
+## Severity
+p3 — cosmetic clutter at the top of every event, nothing wrong with the data.
+
+## Related
+Finding 06 (state chips), DESIGN_LANGUAGE law 1, taste-memory "one primary action, one to three hero figures".
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

@@ -16,7 +16,7 @@ import { courseGlances, type ChCourseGlance, type ChGlanceRow } from '../../../d
  * would (VERIFY.md, "Found and not fixed").
  */
 
-const words = (err: unknown) => (err instanceof Error && err.message ? err.message : 'Something went wrong.');
+const words = (err: unknown) => (err instanceof Error && err.message ? err.message : 'This didn’t load.');
 
 async function read<T>(action: string, run: () => Promise<ChResult<T>>): Promise<ChResult<T>> {
   try {
