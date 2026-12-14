@@ -2661,16 +2661,16 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P016-013 194 `Button` "Manage lineup" (button, href)
 - CTL-P016-014 201 `Button` "{label}" (button, href)
 - CTL-P016-015 205 `Button` "{label}" (button, onClick)
-- CTL-P016-016 242 `TourCrumb` "Tournaments (ledger)" (href)
-- CTL-P016-017 284 `Button` "Follow live" (button, href)
-- CTL-P016-018 310 `Button` "Enter holes" (button, onClick)
-- CTL-P016-019 336 `Button` "Compare {short}" (button, href)
-- CTL-P016-020 340 `Button` "{name}" (button, href)
-- CTL-P016-022 406 `button` "{All rounds|{R{r}|Round {r}}}" (button, onClick)
-- CTL-P016-023 413 `button` "{Team|Players}" (button, onClick)
-- CTL-P016-024 446 `Button` "Import results" (button, onClick) CH-16320
-- CTL-P016-025 463 `button` "{label}" (button, onClick)
-- CTL-P016-026 468 `button` "Show the rounds" (button, onClick)
+- CTL-P016-016 248 `TourCrumb` "Tournaments (ledger)" (href)
+- CTL-P016-017 290 `Button` "Follow live" (button, href)
+- CTL-P016-018 324 `Button` "Enter holes" (button, onClick)
+- CTL-P016-019 350 `Button` "Compare {short}" (button, href)
+- CTL-P016-020 354 `Button` "{name}" (button, href)
+- CTL-P016-022 420 `button` "{All rounds|{R{r}|Round {r}}}" (button, onClick)
+- CTL-P016-023 427 `button` "{Team|Players}" (button, onClick)
+- CTL-P016-024 460 `Button` "Import results" (button, onClick) CH-16320
+- CTL-P016-025 477 `button` "{label}" (button, onClick)
+- CTL-P016-026 482 `button` "Show the rounds" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/EventForm.tsx`
 
@@ -2893,11 +2893,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/InsightsPage.tsx`
 
-- CTL-P017-145 73 `Button` "Go to Practice" (button, href)
-- CTL-P017-170 235 `Button` "Set your division and season in Ca…" (button, href)
-- CTL-P017-146 241 `ExportButton` "Export CSV" (button) CH-13204
-- CTL-P017-107 244 `Button` "Go to Practice" (button, href)
-- CTL-P017-108 277 `BackLink` "Practice" (link, href)
+- CTL-P017-145 110 `Button` "Go to Practice" (button, href)
+- CTL-P017-170 339 `Button` "Set your division and season in Ca…" (button, href)
+- CTL-P017-146 345 `ExportButton` "Export CSV" (button) CH-13204
+- CTL-P017-107 348 `Button` "Go to Practice" (button, href)
+- CTL-P017-108 381 `BackLink` "Practice" (link, href)
 
 ### `src/clubhouse/screens/practice/LibraryPages.tsx`
 
