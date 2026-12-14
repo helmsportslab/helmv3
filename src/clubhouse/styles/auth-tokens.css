@@ -37,14 +37,27 @@
   --ch-au-t-sheet-fade: 500ms;
   /* The phone's sheet rising over the keyboard and settling back, about the keyboard's own pace. */
   --ch-au-t-kb: 420ms;
-  /* The course fading in on sign in's first paint (P015 first run); Reduce Motion's crossfade beat under reduced motion. */
+  /* The course fading in on sign in's first paint (P015 first run); the quick fade under reduced motion (tokens.css 3.11). */
   --ch-au-t-art: var(--ch-dur-base);
   /* Sign in's sheet on the phone (P015 first run, auth.css): its depth over the course, the page colour reaching past
      its foot, the grouped fields' ring, the rows' focus ring and the autofill fill. Declared here on the root, where
      the theme and forced colours set the colours they read (the invalid ring is at the end of the file). */
+  /* Sign in on the phone (P015 first run): the status bar's shade over a bright sky, and the course's own deep green
+     under the lockup, at the strengths the art's foot, the mark's and the type's shadows use. */
+  --ch-au-scrim-top: rgb(8 43 28 / 0.55);
+  --ch-au-scrim-clear: rgb(8 43 28 / 0);
+  --ch-au-shade-0: rgb(10 51 31 / 0);
+  --ch-au-shade-40: rgb(10 51 31 / 0.4);
+  --ch-au-shade-50: rgb(10 51 31 / 0.5);
+  --ch-au-shade-66: rgb(10 51 31 / 0.66);
+  --ch-au-shade-88: rgb(10 51 31 / 0.88);
+  /* Sign in's display type over the course (P015 first run): the lockup's name and its line. Both grow a little with
+     Text Size and then stop, so they never climb into the status bar; the app's scale has no capped display step. */
+  --ch-type-au-lockup-mark: 600 min(calc(17 * var(--ch-type-k)), 22px)/1 var(--ch-font-sans);
+  --ch-type-au-lockup-say: 600 min(calc(40 * var(--ch-type-k)), 46px)/1.02 var(--ch-font-sans);
   --ch-au-sheet-depth: 0 -1px 0 rgb(255 255 255 / 0.6) inset, 0 -18px 40px -20px rgb(0 0 0 / 0.5);
   --ch-au-sheet-foot: 0 45vh 0 0 var(--ch-bg-page);
-  --ch-au-fields-ring: 0 0 0 1px var(--ch-ink-rule);
+  --ch-au-fields-ring: 0 0 0 var(--ch-hairline-w) var(--ch-ink-rule);
   --ch-au-input-focus: inset 0 0 0 2px var(--ch-border-focus);
   --ch-au-autofill: 0 0 0 100px var(--ch-bg-surface) inset;
   /* The camera: a slow push to the pin, and the pine and bough moving out of frame. */
@@ -94,7 +107,7 @@
     --ch-au-t-sheet: 1ms;
     --ch-au-t-sheet-fade: 1ms;
     --ch-au-t-kb: 1ms;
-    --ch-au-t-art: var(--ch-dur-crossfade-rm);
+    --ch-au-t-art: var(--ch-dur-quick);
     --ch-au-t-cam: 1ms;
     --ch-au-t-phone-cam: 1ms;
     --ch-au-t-pine: 1ms;
@@ -125,7 +138,7 @@
   --ch-au-t-sheet: 1ms;
   --ch-au-t-sheet-fade: 1ms;
   --ch-au-t-kb: 1ms;
-  --ch-au-t-art: var(--ch-dur-crossfade-rm);
+  --ch-au-t-art: var(--ch-dur-quick);
   --ch-au-t-cam: 1ms;
   --ch-au-t-phone-cam: 1ms;
   --ch-au-t-pine: 1ms;

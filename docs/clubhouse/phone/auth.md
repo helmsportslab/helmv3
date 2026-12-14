@@ -101,7 +101,7 @@ wins over the boards where they differ.
   fades; `useKeyboardLift` measures how far the sheet rises (`--ch-au-kb-lift`)
   because the sheet's height is its content's.
 - **Reduce Motion**: the art's first-paint fade is Reduce Motion's crossfade
-  beat (`--ch-dur-crossfade-rm`, 180ms).
+  beat (`--ch-dur-quick`, 180ms).
 - Gate screens (join, staff invite, reset link, pending) keep the older layout
   below.
 
