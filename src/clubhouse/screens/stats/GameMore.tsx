@@ -467,7 +467,8 @@ export function PuttingMore({ s, x, sixBands }: { s: GolfStats; x: ChProfileExtr
       <Panel
         title="Make rate by break and distance"
         wide
-        note={`Each make rate has the putts behind it underneath. A rate from fewer than ${TARGET_MIN} putts is greyed. Putts with no break logged are left out.`}
+        note="Each make rate has the putts behind it underneath."
+        how={`A rate from fewer than ${TARGET_MIN} putts is greyed. Putts with no break logged are left out.`}
       >
         {breakTotal > 0 ? (
           <DataTable
