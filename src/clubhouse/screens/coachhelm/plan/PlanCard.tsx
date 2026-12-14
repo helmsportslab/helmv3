@@ -3,7 +3,8 @@
 import { CH_DESK_QUERY } from '@/clubhouse/lib/phone-query';
 import { Button } from '../../../ui/Button';
 
-import { ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Ellipsis, FolderClosed, Minus, Plus, Printer, Share, X } from 'lucide-react';
+import { ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, FolderClosed, Minus, Plus, Printer, Share, X } from 'lucide-react';
+import { CH_SECTION_ICON } from '../../../shell/nav';
 import { useRouter } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import { safeSave } from './safe-save';
@@ -427,7 +428,7 @@ export function PlanCard({ plan, onSend, fresh = false }: { plan: PlanPartData; 
       <section ref={artRef} className="art">
         <header className="art-h">
           <span className="tile">
-            <Icon icon={ClipboardList} size={18} />
+            <Icon icon={CH_SECTION_ICON.practice} size={18} />
           </span>
           <div className="hd">
             <span className="t">{redrafted.length ? `Changed ${plural(redrafted.length, 'block')}` : plan.title}</span>

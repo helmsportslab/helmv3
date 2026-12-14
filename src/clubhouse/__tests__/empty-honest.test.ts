@@ -83,7 +83,31 @@ const ALLOW_HAND_ROLLED: Record<string, number> = {
   'styles/shell.css': 2,
 };
 
+/**
+ * #2912: an empty schedule's title comes from `EMPTY_COPY.noEvents` ("No events today", "No events this week"…) and an
+ * empty feed's from `EMPTY_COPY.feedEmpty` (ui/Notices.tsx), so no screen writes its own "Nothing scheduled" or
+ * "You’re all caught up". The two left are lines another open change rewrites (Calendar's phone list and the
+ * inspector's Today title, #2964); they move to `EMPTY_COPY` once it lands. Counts may only fall.
+ */
+const LITERAL_NO_EVENTS = /['">`]\s*(Nothing scheduled|Nothing on (the|this) (team )?(calendar|day)|No events scheduled|No upcoming events|You’re all caught up)/;
+const ALLOW_LITERAL_NO_EVENTS: Record<string, number> = {
+  'screens/calendar/CalendarPhone.tsx': 1,
+  'screens/calendar/inspector.tsx': 1,
+  // CoachHelm Ask's studio (`screens/coachhelm/chat/**`), another open change's area.
+  'screens/coachhelm/chat/studio/components.tsx': 1,
+};
+
 describe('honest empty states (CONS-11)', () => {
+  it('no-events and empty-feed titles come from EMPTY_COPY, never a literal (#2912)', () => {
+    expect(LITERAL_NO_EVENTS.test('title="Nothing scheduled"')).toBe(true);
+    expect(LITERAL_NO_EVENTS.test("title={'Nothing on the calendar this week'}")).toBe(true);
+    expect(LITERAL_NO_EVENTS.test('<b>You’re all caught up</b>')).toBe(true);
+    expect(LITERAL_NO_EVENTS.test("title={EMPTY_COPY.noEvents('today')}")).toBe(false);
+    const r = ratchet(hits(LITERAL_NO_EVENTS, walk(ROOT, /\.tsx?$/)), ALLOW_LITERAL_NO_EVENTS);
+    expect(r.over).toEqual([]);
+    expect(r.stale).toEqual([]);
+  });
+
   it('EmptyState always says which honest state it is', () => {
     const r = ratchet(legacy(), ALLOW_LEGACY);
     expect(r.over).toEqual([]);

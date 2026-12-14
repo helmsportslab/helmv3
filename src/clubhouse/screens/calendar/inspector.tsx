@@ -336,7 +336,7 @@ export function NeedsAttention({ ctx, limit = 3 }: { ctx: InspCtx; limit?: numbe
       )}
       {weekOverlaps.length + pendingRows.length === 0 && !ctx.rsvpError ? (
         <p className="ch-in__quiet" data-ch-code="CH-6306">
-          {role === 'coach' ? 'No overlaps, and nothing waiting to be accepted.' : 'You’re all caught up.'}
+          {role === 'coach' ? 'No overlaps, and nothing waiting to be accepted.' : 'No overlaps, and nothing waiting for your reply.'}
         </p>
       ) : (
         <div>

@@ -451,7 +451,7 @@ describe('Team Hub · player', () => {
     cleanup();
     // A week with nothing on it says so in its tile.
     show({ ...PREVIEW_HUB_PLAYER, week: PREVIEW_HUB_PLAYER_EMPTY.week });
-    expect(code('CH-10301')!.textContent).toMatch(/Nothing on the calendar in the next 7 days/);
+    expect(code('CH-10301')!.textContent).toMatch(/No events in the next 7 days/);
   });
 
   it('CH-10303 CH-10304 CH-10307 CH-10308 each empty tab says what fills it', async () => {

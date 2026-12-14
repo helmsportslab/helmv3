@@ -8,7 +8,7 @@ import { Avatar } from '../../../ui/Avatar';
 import { Button, IconButton } from '../../../ui/Button';
 import { ExportButton } from '../../../ui/ExportButton';
 import { LargeTitle } from '../../../ui/LargeTitle';
-import { InlineNotice } from '../../../ui/Notices';
+import { EMPTY_COPY, InlineNotice } from '../../../ui/Notices';
 import { BackLink, Section } from '../../../ui/Section';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
@@ -457,7 +457,7 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
                 code="CH-6382"
                 compact
                 icon={Clock}
-                title="Nothing on the calendar this week"
+                title={EMPTY_COPY.noEvents('this week')}
                 body={
                   coach
                     ? 'Practices, qualifiers, tournaments and meetings you add show here with their hours.'

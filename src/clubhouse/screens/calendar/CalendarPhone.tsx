@@ -35,6 +35,7 @@ import { myAnswer, useAnswerLandings } from './reply-landing';
 import { tallyKey, useAttendanceTallies, type ChAttendanceTally } from './attendance-tally';
 import { MonthGrid } from './month';
 import { plural, pluralWord } from '../../lib/plural';
+import { EMPTY_COPY } from '../../ui/Notices';
 
 /** The phone's three views (board: Day, Month, List); the desktop's week is the phone's Day. */
 export type ChCalPhoneView = 'day' | 'month' | 'list';
@@ -575,7 +576,7 @@ function DayPage({
           compact
           code="CH-6308"
           icon={CalendarDays}
-          title="Nothing on this day"
+          title={EMPTY_COPY.noEvents('on this day')}
           body={coach ? 'Plan something for the team.' : 'Events your coach invites you to will show up here.'}
           action={
             coach && onNew ? (

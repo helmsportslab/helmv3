@@ -1058,13 +1058,13 @@ describe('Calendar · reads that fail', () => {
 describe('Calendar · empty and loading', () => {
   it('CH-6301 nothing in the agenda range', () => {
     wrap(cal({ events: [], view: 'agenda' }));
-    expect(code('CH-6301')!.textContent).toMatch(/Nothing on the calendar in this range/);
+    expect(code('CH-6301')!.textContent).toMatch(/No events in this range/);
   });
 
   it('CH-6309 a team that has never scheduled anything: the page is the first-run empty; its one New event opens the editor', async () => {
     const user = userEvent.setup();
     wrap(cal({ events: [], firstRun: true }));
-    expect(code('CH-6309')!.textContent).toMatch(/Nothing on the calendar/);
+    expect(code('CH-6309')!.textContent).toMatch(/No events yet/);
     expect(code('CH-6301')).toBeNull();
     // The head's New event steps aside: the empty state's is the one action, under the verb used everywhere else.
     expect(screen.getAllByRole('button', { name: /New event/ })).toHaveLength(1);
@@ -1460,7 +1460,7 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     const user = userEvent.setup();
     wrap(cal());
     await user.click(within(screen.getByRole('list', { name: 'This week' })).getByRole('button', { name: /^S 11, Sun 11/ }));
-    await expectCode('CH-6308', /Nothing on this day/);
+    await expectCode('CH-6308', /No events on this day/);
     // The coach's empty day has its own New event (the neighbouring days drawn for the swipe have none), and no
     // "0 events" over the empty state.
     expect(within(live('[data-ch-code="CH-6308"]') as HTMLElement).getByRole('button', { name: 'New event' })).toBeTruthy();

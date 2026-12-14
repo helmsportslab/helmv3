@@ -746,8 +746,8 @@ describe('the welcome', () => {
   it('CH-15301 says nothing is new, with the time, when nothing is', () => {
     const { ui } = welcome(PREVIEW_WELCOME_CAUGHT_UP);
     render(ui);
-    expect(screen.getByText('You’re all caught up')).toBeInTheDocument();
-    expect(screen.getByText('Nothing new since your last visit.')).toBeInTheDocument();
+    expect(screen.getByText('Nothing new')).toBeInTheDocument();
+    expect(screen.getByText('Messages, posted rounds and RSVPs since your last visit show up here.')).toBeInTheDocument();
     expect(screen.getByText('Since you last signed in')).toBeInTheDocument();
     expect(screen.queryByRole('listitem')).toBeNull();
     expect(document.querySelector('[data-ch-code="CH-15301"]')).not.toBeNull();
@@ -769,7 +769,7 @@ describe('the welcome', () => {
     render(ui);
     expect(screen.getByText('Updates didn’t load')).toBeInTheDocument();
     expect(screen.getByText('They’ll be waiting in your notifications.')).toBeInTheDocument();
-    expect(screen.queryByText('You’re all caught up')).toBeNull();
+    expect(screen.queryByText('Nothing new')).toBeNull();
     expect(document.querySelector('[data-ch-code="CH-15201"]')).not.toBeNull();
     // Continue is there whatever the reads did.
     expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled();

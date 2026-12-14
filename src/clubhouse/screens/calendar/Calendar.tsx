@@ -12,7 +12,7 @@ import { Avatar } from '../../ui/Avatar';
 import { Button, IconButton } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Menu } from '../../ui/Menu';
-import { InlineNotice, PageNotice } from '../../ui/Notices';
+import { EMPTY_COPY, InlineNotice, PageNotice } from '../../ui/Notices';
 import { EmptyState } from '../../ui/States';
 import { SearchField } from '../../ui/SearchField';
 import { SectionBoundary } from '../../ui/SectionBoundary';
@@ -1367,7 +1367,7 @@ function CalendarBody({
             <Icon icon={ChevronDown} size={16} />
           </button>
           <div className="ch-cal-sub">
-            {data.eventsError ? "Events didn’t load" : (count === 0 && view !== 'day' ? `Nothing scheduled this ${view === 'week' ? 'week' : 'month'}` : `${count} team ${pluralWord(count, 'event')}${view === 'week' ? ' this week' : view === 'day' ? '' : ' this month'}`)} · {data.zoneLabel}
+            {data.eventsError ? "Events didn’t load" : (count === 0 && view !== 'day' ? EMPTY_COPY.noEvents(view === 'week' ? 'this week' : 'this month') : `${count} team ${pluralWord(count, 'event')}${view === 'week' ? ' this week' : view === 'day' ? '' : ' this month'}`)} · {data.zoneLabel}
             {zoneGap && <span className="ch-zone-gap"> · {zoneGap}</span>}
           </div>
           <AnimatePresence>
@@ -1503,7 +1503,7 @@ function CalendarBody({
                         <EmptyState
                           code="CH-6301"
                           icon={CalendarDays}
-                          title={sel.length ? 'Nothing on these players’ schedules in this range.' : 'Nothing on the calendar in this range.'}
+                          title={sel.length ? `${EMPTY_COPY.noEvents('in this range')} for these players` : EMPTY_COPY.noEvents('in this range')}
                           body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
                         />
                       </div>

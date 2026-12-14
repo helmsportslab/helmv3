@@ -52,6 +52,7 @@ import { ClassHomeLine } from './ClassHomeLine';
 import { NextBeyond } from './NextBeyond';
 import { moreThisWeek, noCardNote } from './latest-round-model';
 import { Abbr } from '../../ui/Abbr';
+import { EMPTY_COPY } from '../../ui/Notices';
 const newEventHref = (type?: ChHomeEvent['type']) => `${CALENDAR}?new=1${type ? `&type=${type}` : ''}`;
 
 /**
@@ -221,7 +222,7 @@ function NoEvents() {
           <Icon icon={CalendarPlus} size={22} />
         </span>
         <span>
-          <h2>No events scheduled</h2>
+          <h2>{EMPTY_COPY.noEvents('coming up')}</h2>
           <p>Practices, qualifiers and travel show up here with a countdown.</p>
         </span>
       </div>
@@ -251,7 +252,7 @@ export function Today({ list, now, failed, quiet, canPlan = true, inline = false
     <div className="ch-hm-empty" data-ch-code="CH-2301">
       <Icon icon={Sun} size={18} />
       <span>
-        <b>Nothing scheduled</b>
+        <b>{EMPTY_COPY.noEvents('today')}</b>
         <span>{canPlan ? 'Players can still post rounds from the course.' : 'A good day to play a round.'}</span>
       </span>
       {canPlan && !quiet && (

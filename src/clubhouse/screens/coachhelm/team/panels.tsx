@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { Badge } from '../../../ui/Badge';
 import { pluralWord } from '../../../lib/plural';
 
-import { X } from 'lucide-react';
+import { Clock, Flag, Target, X } from 'lucide-react';
 import { worthWords, type ChTeamBoardData, type ChTeamPlayer } from '../../../data/coachhelm-team-shape';
 import type { ChInsight } from '../../../data/coachhelm-shape';
 import { coachReadHref, playerFileHref, readHref } from '../../../data/coachhelm-views-shape';
@@ -221,10 +221,7 @@ export function ReadPanel({
         <section className="card">
           <div className="drill">
             <span className="dicon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="8" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
+              <Icon icon={Target} size={20} />
             </span>
             <span>
               <b>{read.week.title}</b>
@@ -239,10 +236,7 @@ export function ReadPanel({
           <section className="card">
             <div className="drill">
               <span className="dicon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="8" />
-                  <path d="M12 8v4l3 2" />
-                </svg>
+                <Icon icon={Clock} size={20} />
               </span>
               <span>
                 <b>What to work on</b>
@@ -310,9 +304,7 @@ export function CourseSheet({ row, data, onPlayer, onRead, onClose, story = null
       <Head
         lead={
           <span className="cicon" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 14.5V2m0 .5h7.5l-1.8 2.8 1.8 2.7H4" />
-            </svg>
+            <Icon icon={Flag} size={16} />
           </span>
         }
         name={row.name}

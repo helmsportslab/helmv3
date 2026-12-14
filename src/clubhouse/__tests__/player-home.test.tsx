@@ -214,7 +214,7 @@ describe('Player Home · phone (Player - Home - Mobile.html)', () => {
     show(home({ next: null, today: [], after }));
     expect(code('CH-2309')).toBeNull();
     const card = code('CH-2316') as HTMLElement;
-    expect(card.textContent).toContain('Nothing else this week');
+    expect(card.textContent).toContain('No events left this week');
     expect(card.textContent).toContain('Next: Range session, Tue 20 Oct, 4:00 PM');
     expect(card.closest('a')!.getAttribute('href')).toBe('/golf/dashboard/calendar?date=2026-10-20&event=range');
     expect(screen.queryByRole('link', { name: /Add event/ })).toBeNull();

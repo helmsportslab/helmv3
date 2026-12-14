@@ -242,10 +242,10 @@ describe('Shell · bell', () => {
     const user = userEvent.setup();
     bell({ unread: 0, load: vi.fn(() => Promise.resolve({ success: true, data: { items: [] } })) });
     await user.click(screen.getByRole('button', { name: 'Notifications' }));
-    await expectCode('CH-1302', /all caught up/);
+    await expectCode('CH-1302', /Nothing new/);
     // The shared section empty, not a centred block of its own.
     expect(code('CH-1302')!.className).toBe('ch-empty ch-empty--icon ch-empty--compact');
-    expect(code('CH-1302')!.querySelector('.ch-empty__title')!.textContent).toBe('You’re all caught up');
+    expect(code('CH-1302')!.querySelector('.ch-empty__title')!.textContent).toBe('Nothing new');
   });
 
   it('CH-1811 on the phone the bell drops the stacks as a modal sheet: focus moves in, Tab stays inside, Esc gives focus back', async () => {

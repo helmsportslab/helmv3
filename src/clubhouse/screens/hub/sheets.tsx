@@ -23,6 +23,7 @@ import { Segmented } from '../../ui/Segmented';
 import { isoDay } from '../../lib/dates';
 import { plural } from '../../lib/plural';
 import { Input, Textarea } from '../../ui/Input';
+import { EMPTY_COPY } from '../../ui/Notices';
 
 /*
  * Team Hub's forms, each a Modal (a bottom sheet on the phone). A form keeps
@@ -710,7 +711,7 @@ export function TripSheet({
             )}
             {!events.error && events.rows.length === 0 && (
               <span className="ch-field__help" data-ch-code="CH-10312">
-                No upcoming events in the next four months. Add the tournament in Calendar to choose its travelers here.
+                {EMPTY_COPY.noEvents('in the next four months')}. Add the tournament in Calendar to choose its travelers here.
               </span>
             )}
           </div>

@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowRight, CalendarPlus, ChevronDown, ClipboardCheck, Flag, GitCompare, Link2, Plus, Radio, Send, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { ArrowRight, CalendarPlus, ChevronDown, ClipboardCheck, Flag, GitCompare, Link2, Plus, Radio, Send, Users, type LucideIcon } from 'lucide-react';
+import { CH_SECTION_ICON } from '../../shell/nav';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { todayIsoInZone } from '@/lib/golf/timezone';
@@ -9,7 +10,7 @@ import { useArrivals, useSeasonHomeLive } from './live';
 import type { ChTourSetupGroup } from './setup-groups';
 import { Button } from '../../ui/Button';
 import { FeatureCard, LedgerList, LedgerRow } from '../../ui/Ledger';
-import { InlineNotice } from '../../ui/Notices';
+import { EMPTY_COPY, InlineNotice } from '../../ui/Notices';
 import { Section } from '../../ui/Section';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
 import { useRefresh } from '../../lib/use-refresh';
@@ -135,7 +136,7 @@ function HomeReady({ data, phone, live }: { data: ChTourHomeData; phone: boolean
             // The phone board (MEvents): the card, then the ledger's own season headings. Other events on the calendar
             // are not on the board; they follow the card so none is unreachable.
             <>
-              {hero ? <NextCard event={hero} data={data} phone today={madeToday(hero)} arrived={arrived.has(hero.id)} /> : <EmptyState compact kind="first-run" code="CH-16312" title="Nothing on the calendar" body="Add an event and it shows here with its lineup." />}
+              {hero ? <NextCard event={hero} data={data} phone today={madeToday(hero)} arrived={arrived.has(hero.id)} /> : <EmptyState compact kind="first-run" code="CH-16312" title={EMPTY_COPY.noEvents('coming up')} body="Add an event and it shows here with its lineup." />}
               {others.length > 0 && (
                 <Section id="ch-tour-home-more" title="Coming up">
                   <OtherEvents events={others} data={data} madeToday={madeToday} arrived={arrived} phone />
@@ -154,7 +155,7 @@ function HomeReady({ data, phone, live }: { data: ChTourHomeData; phone: boolean
                     {others.length > 0 && <OtherEvents events={others} data={data} madeToday={madeToday} arrived={arrived} />}
                   </div>
                 ) : (
-                  <EmptyState compact kind="first-run" code="CH-16312" title="Nothing on the calendar" body="Add an event and it shows here with its lineup." />
+                  <EmptyState compact kind="first-run" code="CH-16312" title={EMPTY_COPY.noEvents('coming up')} body="Add an event and it shows here with its lineup." />
                 )}
               </Section>
               {setUp}
@@ -295,7 +296,7 @@ function FirstRun({ untracked, newEvent }: { untracked: ChTourSetupGroup[]; newE
           compact
           kind="first-run"
           code="CH-16352"
-          icon={Trophy}
+          icon={CH_SECTION_ICON.tournaments}
           title={`${plural(untracked.length, 'tournament')} on your calendar to set up`}
           body="Set one up and it shows here with its rounds, lineup and results."
           action={
@@ -316,7 +317,7 @@ function FirstRun({ untracked, newEvent }: { untracked: ChTourSetupGroup[]; newE
     <EmptyState
       size="page"
       code="CH-16352"
-      icon={Trophy}
+      icon={CH_SECTION_ICON.tournaments}
       title="Your season starts on the calendar"
       body="Add a tournament on the calendar and it shows up here with its rounds, lineup and results."
       action={
@@ -356,7 +357,7 @@ function SetUpFromCalendar({ groups, failed, onRetry, retrying }: { groups: ChTo
               href={setUpHref(g)}
               lead={
                 <span className="ch-tour-home-setup__plate" aria-hidden="true">
-                  <Icon icon={Trophy} size={16} />
+                  <Icon icon={CH_SECTION_ICON.tournaments} size={16} />
                 </span>
               }
               title={g.title}

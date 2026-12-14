@@ -1,6 +1,7 @@
 'use client';
 
-import { Flag, Medal } from 'lucide-react';
+import { Flag } from 'lucide-react';
+import { CH_SECTION_ICON } from '../../../shell/nav';
 import { useEffect, useState } from 'react';
 import { EDITABLE_ROUND_TYPES, type EditableRoundType } from '@/lib/golf/round-type-options';
 import { haptic } from '../../../lib/haptics';
@@ -148,7 +149,7 @@ export function RoundTypeSheet({
                 {options.qualifiers.map((q) => (
                   <Opt data-ctl="CTL-P011-080"
                     key={q.id}
-                    icon={Medal}
+                    icon={CH_SECTION_ICON.qualifiers}
                     tone={qualifierId === q.id ? 'primary' : undefined}
                     label={q.name}
                     hint={qualifierHint(q, live)}

@@ -10,6 +10,7 @@ import { LinkPending } from '../../shell/LinkPending';
 import { TYPE_LABEL } from '../calendar/model';
 import { TYPE_ICON } from '../calendar/views';
 import { afterWhen, eventHref } from './event-links';
+import { EMPTY_COPY } from '../../ui/Notices';
 
 /**
  * Up next once this week has nothing left (CH-2316, F-0006): it says so, and names the next event or trip after it, with its
@@ -32,7 +33,7 @@ export function NextBeyond({ e }: { e: ChHomeEvent }) {
           <Icon icon={TYPE_ICON[e.type]} size={22} />
         </span>
         <span>
-          <h2>Nothing else this week</h2>
+          <h2>{EMPTY_COPY.noEvents('left this week')}</h2>
           <p className="ch-num">
             Next: {e.title}, {day}
             {time ? `, ${t(time)}` : ''}
@@ -56,7 +57,7 @@ export function DeskNextBeyond({ e }: { e: ChHomeEvent }) {
       <span className="ch-ph-next__k">
         <span>
           <Icon icon={CalendarDays} size={13} />
-          Nothing else this week
+          {EMPTY_COPY.noEvents('left this week')}
         </span>
         <span className="ch-num">{t([day, time].filter(Boolean).join(' · '))}</span>
       </span>

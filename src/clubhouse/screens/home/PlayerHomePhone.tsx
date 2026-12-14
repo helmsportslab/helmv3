@@ -35,6 +35,7 @@ import { GirViz, PuttsViz, SgViz } from './RoundViz';
 import { noCardNote, pageIndex, pageStep, roundSaid } from './latest-round-model';
 import { carryTo } from '../../lib/carry';
 import { carriedLatestRound } from './latest-carry';
+import { EMPTY_COPY } from '../../ui/Notices';
 
 /**
  * The player's phone Home (v2, design/handoff/Player - Home - Mobile.html,
@@ -99,7 +100,7 @@ export function PlayerHomePhone({ data, now: frozen, live, playerId }: { data: C
                   <Icon icon={CalendarDays} size={22} />
                 </span>
                 <span>
-                  <h2>No events scheduled</h2>
+                  <h2>{EMPTY_COPY.noEvents('coming up')}</h2>
                   <p>Your coach’s practices and events will show here with a countdown.</p>
                 </span>
               </div>
