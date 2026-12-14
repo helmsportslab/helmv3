@@ -200,6 +200,14 @@ export function watchingLine(s: Record<string, unknown>, reasons: readonly strin
   return 'Watching: it does not hold up yet across everything checked this run.';
 }
 
+/**
+ * A support pass stored before 11 Dec 2026 could test a read against the college cohort (`benchmark.source` 'cohort'). Owner
+ * rule, 11 Dec 2026: "No division comparison ever", so its gap range and its "Compared with" source are never said.
+ */
+function testedAgainstCollege(s: Record<string, unknown> | null | undefined): boolean {
+  return str(rec(s?.benchmark)?.source) === 'cohort';
+}
+
 /** The support pass's words for a coach. A player never sees them (and the player feed drops the fields). */
 export function supportOf(ev: unknown, viewer: ChViewer | undefined): ChEngineSupport | null {
   if (viewer?.role !== 'coach') return null;
@@ -211,7 +219,7 @@ export function supportOf(ev: unknown, viewer: ChViewer | undefined): ChEngineSu
   return {
     rung,
     word: LADDER_WORD[rung],
-    range: s.testable === false ? null : rangeWords(s),
+    range: s.testable === false || testedAgainstCollege(s) ? null : rangeWords(s),
     watching: rung === 'not_enough_yet' ? watchingLine(s, reasons) : null,
   };
 }
@@ -370,7 +378,6 @@ export function verdictOf(
 
 const SOURCE_WORD: Record<string, string> = {
   team: 'Teammates: the team’s average',
-  cohort: 'Players at the same level',
   tour: 'The Tour',
   target: 'A fixed target',
   self: 'Their own other side',
@@ -438,7 +445,7 @@ export function auditOf(
   if (cmp) out.push({ k: 'Compared with', v: cmp });
   if (s) {
     const test = str(s.test);
-    const range = s.testable === false ? null : rangeWords(s);
+    const range = s.testable === false || testedAgainstCollege(s) ? null : rangeWords(s);
     const m = num(s.tests_in_run);
     const q = num(s.q_adj);
     const held = q == null ? null : q <= 0.1 ? 'It holds up' : 'It does not hold up';

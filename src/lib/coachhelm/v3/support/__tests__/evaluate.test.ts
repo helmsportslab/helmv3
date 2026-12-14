@@ -133,9 +133,14 @@ describe('buildCandidate', () => {
     expect(c.why).toBe('not_traced');
   });
 
-  it('falls back to the cohort, then to the row comparison', () => {
+  // Owner rule, 11 Dec 2026 ("No division comparison ever"): the college cohort (level_avg) is no longer a fallback, so a
+  // team too small to count goes straight to the row's own comparison, and a college comparison is never tested at all.
+  it('skips the college cohort and falls back to the row comparison', () => {
     expect(buildCandidate(puttDistance({ standing: { team_avg: 80, team_n: 2, level_avg: 78, level_n: 40 } })).benchmark)
-      .toEqual({ source: 'cohort', value: 78, basis: 'cohort' });
+      .toEqual({ source: 'tour', value: 96, basis: 'row_comparison' });
+    const college = buildCandidate(puttDistance({ standing: null, comparison_source: 'cohort_avg', comparison_value: 78 }));
+    expect(college.benchmark).toBeNull();
+    expect(college.prior).toBeNull();
     const tour = buildCandidate(puttDistance({ standing: null }));
     expect(tour.benchmark).toEqual({ source: 'tour', value: 96, basis: 'row_comparison' });
     expect(tour.cap).toBe('working_hypothesis');

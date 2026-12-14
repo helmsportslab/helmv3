@@ -43,3 +43,18 @@ describe('Ask’s tone setting', () => {
     expect(radio('Straight')!.getAttribute('aria-checked')).toBe('true');
   });
 });
+
+// Owner rule, 11 Dec 2026: "No division comparison ever". What Ask says it can see names the Tour, never a college,
+// division or high-school average.
+describe('What CoachHelm can see', () => {
+  it('lists the Tour as the only benchmark', async () => {
+    // jsdom has no modal dialog: open and close just toggle the attribute.
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute('open', ''); };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.removeAttribute('open'); };
+    render(<AskKnowsPanel knows={knows} conversationId={null} />);
+    await userEvent.click(screen.getByRole('button', { name: 'What CoachHelm can see' }));
+    const text = (await screen.findByText(/sourced golf reference/)).textContent ?? '';
+    expect(text).toMatch(/Tour/);
+    expect(text).not.toMatch(/college|high-school|high school|division|level/i);
+  });
+});

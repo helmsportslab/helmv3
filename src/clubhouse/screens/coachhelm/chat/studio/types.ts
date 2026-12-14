@@ -47,7 +47,7 @@ export interface StudioFigure {
   tone: StudioTone;
   /** What it is set against, in words: "Team average 30.4". */
   refs?: readonly string[];
-  /** The tone in words ("Loses to the baseline", "Behind Division I average"): the figure says it by its colour, a screen reader by these. */
+  /** The tone in words ("Loses to the baseline", "Behind the team average"; never a division's average, owner rule 11 Dec 2026): the figure says it by its colour, a screen reader by these. */
   verdict?: string | null;
   /** The screen that shows it. */
   href?: string | null;

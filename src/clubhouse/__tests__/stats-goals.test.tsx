@@ -47,8 +47,9 @@ const standing = {
   hasStanding: true,
   baseline: -0.8,
   pga_value: 0,
-  cohort_value: -0.2,
-  anchor: 'cohort',
+  // Owner rule, 11 Dec 2026 ("No division comparison ever"): the target aims at the team's average, never a college one.
+  team_value: -0.2,
+  anchor: 'team',
   suggested_target: -0.5,
   no_target_reason: null,
 };
@@ -75,7 +76,9 @@ describe('Set a goal', () => {
     await expectCode('CH-5406', /Finding your starting point/);
     release(standing);
     await waitFor(() => expect((screen.getByLabelText('Target') as HTMLInputElement).value).toBe('-0.5'));
-    expect(document.getElementById('gs-target-help')!.textContent).toMatch(/Filled in: .*halfway to the college average/);
+    expect(document.getElementById('gs-target-help')!.textContent).toMatch(/Filled in: .*halfway to the team average/);
+    // Owner rule, 11 Dec 2026: no college, division or level average is ever named.
+    expect(document.getElementById('gs-target-help')!.textContent).not.toMatch(/college|division|level/i);
     expect(goals.suggestGoalTarget).toHaveBeenCalledWith('sg_putting');
   });
 

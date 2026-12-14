@@ -18,8 +18,8 @@ import { Input } from '../../ui/Input';
 
 /**
  * Set a goal (par-18): the player picks a stat the goal is measured by and how long it runs, and the target fills in from
- * where they are now (`suggestGoalTarget`, the engine's own rule: halfway to the college average, or to the Tour once past
- * it). Only stats that can be measured round by round are offered (`isWindowedMetric`); `createGoal` refuses the rest and
+ * where they are now (`suggestGoalTarget`, the engine's own rule: halfway to the team's average, or to the Tour once past
+ * it; never a division's average, owner rule 11 Dec 2026). Only stats that can be measured round by round are offered (`isWindowedMetric`); `createGoal` refuses the rest and
  * measures the starting point itself from the player's last 90 days, so nothing here is trusted as the baseline.
  */
 
@@ -48,7 +48,7 @@ function targetNote(metric: MetricId, s: GoalTargetSuggestion | null, loading: b
   if (!s.hasStanding || s.baseline == null) return { text: 'No starting point yet. Set a target to aim for.', code: 'CH-5325' };
   const from = devValue(s.baseline, metric);
   if (s.suggested_target != null) {
-    const toward = s.anchor === 'tour' ? `halfway to the Tour (${devValue(s.pga_value, metric)})` : `halfway to the college average${s.cohort_value != null ? ` (${devValue(s.cohort_value, metric)})` : ''}`;
+    const toward = s.anchor === 'tour' ? `halfway to the Tour (${devValue(s.pga_value, metric)})` : `halfway to the team average${s.team_value != null ? ` (${devValue(s.team_value, metric)})` : ''}`;
     return { text: `${edited ? 'Suggested' : 'Filled in'}: ${devValue(s.suggested_target, metric)}, ${toward}, from your ${from}.` };
   }
   switch (s.no_target_reason) {
