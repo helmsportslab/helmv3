@@ -109,7 +109,7 @@ export function StatsTeamBentoSkeleton({ filter = filterFor(), ledger = false }:
           {ledger ? (
             <div className="ch-stl-keep">
               <LedgerDeskSkeleton />
-              <Card title="Team putting" height={420} />
+              <Card title="Team putting" height={369} />
               <BestsSkeleton />
             </div>
           ) : (

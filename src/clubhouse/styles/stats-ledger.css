@@ -898,6 +898,7 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
 /* Loading (LedgerSkeleton): the ledger's cards in their slots, titles drawn, the shared static bars (.ch-skel) inside. */
 .ch-stl-skel {
   gap: var(--ch-space-3);
+  overflow: hidden;
 }
 
 .ch-stl-skel__t {
@@ -915,14 +916,3 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
   min-height: 44px;
 }
 
-.ch-stl-skel--hero {
-  min-height: calc(380 * var(--ch-type-k));
-}
-
-.ch-stl-skel--pillar {
-  min-height: calc(230 * var(--ch-type-k));
-}
-
-.ch-stl--phone .ch-stl-skel--hero {
-  min-height: calc(310 * var(--ch-type-k));
-}
