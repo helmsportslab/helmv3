@@ -43,6 +43,28 @@ describe('parsePullRequestBody', () => {
     expect(parsed.area).toBe('baseball');
   });
 
+  it('splits at the labelled "What changed?", not at the same words inside the problem sentence', () => {
+    const body = [
+      '## Summary',
+      '',
+      'Pull requests follow one format.',
+      '',
+      '## Partner-readable summary',
+      '',
+      'What was broken or missing? Descriptions were short, so it was hard to tell what changed and what was tested. What changed? Every pull request uses one layout. Why it matters? The history explains itself.',
+    ].join('\n');
+    const parsed = parsePullRequestBody(body, 'docs: pr format');
+    expect(parsed.problem).toBe('Descriptions were short, so it was hard to tell what changed and what was tested.');
+    expect(parsed.fix).toMatch(/^Every pull request uses one layout\./);
+  });
+
+  it('still splits an older body that writes the bare words with no label punctuation', () => {
+    const body = '## Partner-readable summary\n\nPractices showed a day early what changed events keep the team timezone';
+    const parsed = parsePullRequestBody(body, 'fix(calendar): timezone');
+    expect(parsed.problem).toBe('Practices showed a day early');
+    expect(parsed.fix).toBe('events keep the team timezone');
+  });
+
   it('uses summary when partner block is absent', () => {
     const parsed = parsePullRequestBody('## Summary\n\nHarden admin Sentry read API.', 'fix(admin): sentry errors tab');
     expect(parsed.area).toBe('bridge');

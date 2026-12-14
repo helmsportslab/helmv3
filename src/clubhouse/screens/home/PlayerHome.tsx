@@ -18,7 +18,7 @@ import { rebuiltHref } from '../../shell/nav';
 import { LinkPending } from '../../shell/LinkPending';
 import { TYPE_LABEL } from '../calendar/model';
 import { TYPE_ICON } from '../calendar/views';
-import { CoachAsks, MineBadge } from './CoachAsks';
+import { CoachAsks, MineBadge, asksParts } from './CoachAsks';
 import { Countdown } from './Countdown';
 import { countdownTo } from './event-links';
 import { eventHref, whenLabel } from './HomePhone';
@@ -199,6 +199,7 @@ export function isPlayerFirstRun(data: ChPlayerHome): boolean {
     !data.week.error &&
     !data.afterError &&
     !data.asksError &&
+    !asksParts(data.asks).length &&
     !data.changesError &&
     !data.next &&
     !data.after &&

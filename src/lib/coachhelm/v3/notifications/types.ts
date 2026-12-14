@@ -109,8 +109,10 @@ export const DELIVERY_NOTIFICATION_GROUPS: readonly DeliveryNotificationGroup[] 
   },
   {
     id: 'pipeline',
-    label: 'Recruiting updates',
-    description: 'Pipeline and recruiting activity.',
+    // Its rows are team invites, join requests, approvals and rejections (unified-notifications-model.ts), not recruiting:
+    // named for what they are, in the bell and Settings alike (docs/clubhouse/notifications SPEC 4, decided Dec 13).
+    label: 'Team updates',
+    description: 'Invites and requests to join your team.',
     emailKey: 'email_pipeline_updates',
     quietExempt: false,
   },

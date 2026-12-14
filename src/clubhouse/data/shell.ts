@@ -7,6 +7,7 @@ import type { ChPaletteEvent } from '../shell/command/commands';
 import { todayIsoInZone } from '@/lib/golf/timezone';
 import { fullName } from './season';
 import { toParOf } from '../live/model';
+import type { MenuExtra } from '../shell/menu-data';
 
 export interface ChShellData {
   /** Null when the read failed: the badge hides rather than claiming zero. */
@@ -45,6 +46,18 @@ export interface ChShellData {
    * email): the frame mounts the demo's pricing nudge for this session only. Set by the dashboard layout, server side.
    */
   demo?: boolean;
+  /**
+   * The signed-in person's answer to CoachHelm's consent sheet (lib/coachhelm/ai-consent.ts): granted, declined, or never
+   * asked (null). Read from the account's metadata by the dashboard layout, server side; the shell's consent gate starts
+   * from it. The chat route checks the stored answer itself on every request.
+   */
+  aiConsent?: 'granted' | 'declined' | null;
+  /**
+   * The phone section menu (docs/clubhouse/section-menu): `extra` carries the reads the shell does not make yet (next
+   * event, averages, newest insight; PLACEMENT.md step 4): the preview's fixtures fill it, the live loader leaves it out
+   * and the menu draws SPEC 3's fallbacks.
+   */
+  sectionMenu?: { extra?: MenuExtra };
 }
 
 /** A shell value whose read can fail without taking anything away: the Resume accessory and the head coach's title. */

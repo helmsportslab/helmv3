@@ -117,7 +117,7 @@ describe('the questions', () => {
     fireEvent.click(screen.getByRole('button', { name: /Continue/ }));
     expect(await screen.findByText('Enter your school or organization.')).toBeTruthy();
     expect(screen.getByLabelText('School or organization')).toHaveAttribute('aria-invalid', 'true');
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
   });
 
   it('the member card beside them is the coach’s, and fills in with the program as it is typed', () => {

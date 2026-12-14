@@ -55,6 +55,7 @@ import { withAdminObserved } from '@/lib/admin/observed-action';
 import { pct } from '@/lib/golf/stat-formulas';
 import { acquireRoundLockOrWait, type RoundLockOutcome } from '@/lib/coachhelm/round-single-flight-lock';
 import { composeRoundReviewNarrative } from '@/lib/coachhelm/v3/llm/round-review-narrative';
+import { playerHasAiConsent } from '@/lib/coachhelm/ai-consent-admin';
 
 interface RoundContext {
   id: string;
@@ -145,6 +146,13 @@ async function getRoundReviewNarrativeImpl(roundId: string): Promise<RoundReview
   if (reviewRow.ai_narrative) return { narrative: reviewRow.ai_narrative, cached: true };
   if (isPublished(reviewRow) || isCoachAnnotated(reviewRow)) return NOT_GENERATED;
 
+  // App Store 5.1.2(i): the model sees this player's round, so it is the player's choice, whoever opened it. Without their
+  // grant the paragraph is the template, not stored, so the next view after they allow CoachHelm writes the model's.
+  // compose() checks again, so no other path can send it.
+  if (!(await playerHasAiConsent(round.player_id))) {
+    return { narrative: buildDeterministicNarrative(round, await loadPlayerName(roundId, round, user.id, supabase)), cached: false };
+  }
+
   const rateLimit = await gateUserAction(
     'round_review_narrative',
     user.id,
@@ -177,12 +185,12 @@ async function getRoundReviewNarrativeImpl(roundId: string): Promise<RoundReview
   }
 }
 
-async function runNarrativeGeneration(
+async function loadPlayerName(
   roundId: string,
   round: RoundContext,
   userId: string,
   supabase: Awaited<ReturnType<typeof createClient>>,
-): Promise<RoundReviewNarrativeResult> {
+): Promise<string> {
   const { data: playerRow, error: playerError } = await supabase
     .from('golf_players')
     .select('first_name')
@@ -195,7 +203,16 @@ async function runNarrativeGeneration(
       'warning',
     );
   }
-  const playerName = promptSafeName(playerRow?.first_name);
+  return promptSafeName(playerRow?.first_name);
+}
+
+async function runNarrativeGeneration(
+  roundId: string,
+  round: RoundContext,
+  userId: string,
+  supabase: Awaited<ReturnType<typeof createClient>>,
+): Promise<RoundReviewNarrativeResult> {
+  const playerName = await loadPlayerName(roundId, round, userId, supabase);
   const fallback = buildDeterministicNarrative(round, playerName);
 
   const coachId = await resolveBillingCoachId(supabase, round.player_id);

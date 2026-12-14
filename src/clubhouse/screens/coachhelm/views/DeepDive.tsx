@@ -8,7 +8,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { clearedShown, DIVE_AREAS, type ChDeepDive, type ChDeepInsight, type ChDiveCleared, type ChDiveRound, type ChDiveTheme, type ChDiveTone, type ChDiveWhere } from '../../../data/coachhelm-dive-shape';
 import { meaningfulReason, readLines, writeUpFor } from '../../../data/coachhelm-read-shape';
 import { PLAYER_HELM_DEVELOPMENT_HREF, PLAYER_VOICE, type ChViewLoad, type ChViewVoice } from '../../../data/coachhelm-views-shape';
-import { haptic } from '../../../lib/haptics';
 import { useChSessionState } from '../../../lib/session-state';
 import { useChPhone } from '../../../lib/use-phone';
 import { useChReducedMotion } from '../../../lib/reduced-motion';
@@ -428,7 +427,7 @@ function Plan({ i, failed, covered = false, voice = PLAYER_VOICE }: { i: ChDeepI
           body={w.noPlan}
           action={
             href ? (
-              <Button data-ctl="CTL-P013-277" variant="secondary" size="sm" href={href} rightIcon={Compass} feel="select">
+              <Button data-ctl="CTL-P013-277" variant="secondary" size="sm" href={href} rightIcon={Compass}>
                 Open Development
               </Button>
             ) : undefined
@@ -547,10 +546,7 @@ function Item({ i, on, onPick, dismissed = false }: { i: ChDeepInsight; on: bool
         type="button"
         className={'ch-hd-it is-' + i.stance.cls + (on ? ' is-on' : '')}
         aria-current={on ? 'true' : undefined}
-        onClick={() => {
-          haptic('select');
-          onPick();
-        }}
+        onClick={() => onPick()}
       >
         <span className="ch-hd-it__d" aria-hidden="true" />
         <span className="ch-hd-it__b">

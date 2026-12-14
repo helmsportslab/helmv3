@@ -1,15 +1,14 @@
 'use client';
 
+import { Segmented } from '../../ui/Segmented';
 import { Pencil } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import type { ChHubTrip } from '../../data/hub';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
-import { haptic } from '../../lib/haptics';
 import { normalise, useAction } from '../../lib/use-action';
 import { Field, TRANSPORTS } from './sheets';
 import type { ChHubWrites, ChTripEdit, ChTripInput } from './writes';
-import { radioKeys, rovingRadios } from './radio';
 import { Input, Textarea } from '../../ui/Input';
 
 type Draft = Omit<ChTripEdit, 'id'>;
@@ -89,7 +88,6 @@ export function TripEditSheet({
     if (!t) return;
     setTried(true);
     if (invalid) {
-      haptic('warning');
       // The refusal is said beside the field (role=alert) and focus moves to the first one, as Add a class does.
       const first = v.name.trim().length < 3 ? 'name' : !v.destination.trim() ? 'destination' : !v.departDate ? 'departDate' : 'returnDate';
       document.getElementById(`${id}-${first}`)?.focus();
@@ -147,22 +145,7 @@ export function TripEditSheet({
         {input('destination', 'Where', 'text', errs.destination, 'CH-10104')}
         <div className="ch-field">
           <span className="ch-field__label">Getting there</span>
-          <div className="ch-hb-aud" role="radiogroup" tabIndex={-1} ref={rovingRadios} onKeyDown={radioKeys()} aria-label="Getting there">
-            {TRANSPORTS.map(([k, l]) => (
-              <button data-ctl="CTL-P010-049"
-                key={k}
-                type="button"
-                role="radio"
-                aria-checked={v.transport === k}
-                onClick={() => {
-                  haptic('select');
-                  setV((cur) => ({ ...cur, transport: k }));
-                }}
-              >
-                {l}
-              </button>
-            ))}
-          </div>
+          <Segmented label="Getting there" block value={v.transport} onChange={(k) => setV((cur) => ({ ...cur, transport: k }))} options={TRANSPORTS.map(([k, l]) => ({ value: k, label: l }))} />
         </div>
         <div className="ch-hb-2">
           {input('departDate', 'Departs', 'date', errs.departDate, 'CH-10105')}

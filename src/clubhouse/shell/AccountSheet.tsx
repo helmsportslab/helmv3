@@ -47,7 +47,6 @@ export function AccountSheet({
   const toast = useToast();
   const [leaving, setLeaving] = useState(false);
   const signOut = async () => {
-    haptic('press');
     setLeaving(true);
     try {
       await chSignOut();
@@ -66,7 +65,6 @@ export function AccountSheet({
   // A row that navigates (native-feel audit 2026-10-08, P0-3): the sheet and its dim leave at once, in the tap, before
   // the router starts. Left to slide out, they sat in the page transition's snapshot over the old page and the new one.
   const leaveForPage = useCallback(() => {
-    haptic('select');
     const dialog = document.getElementById(SHEET_ID);
     if (dialog) {
       dialog.style.visibility = 'hidden';
@@ -76,13 +74,11 @@ export function AccountSheet({
   }, [setMoreOpen]);
   // Report a problem (CH-1912): this sheet shuts and the shell's report sheet (ReportProblem.tsx) opens in its place.
   const reportProblem = useCallback(() => {
-    haptic('select');
     setMoreOpen(false);
     openReportProblem();
   }, [setMoreOpen]);
   // Send a suggestion (CH-1913): the same hand-over, to the shell's suggestion sheet (SendSuggestion.tsx).
   const sendSuggestion = useCallback(() => {
-    haptic('select');
     setMoreOpen(false);
     openSendSuggestion();
   }, [setMoreOpen]);

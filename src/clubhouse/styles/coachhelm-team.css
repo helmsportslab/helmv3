@@ -161,6 +161,7 @@
 .ch-htb .tile b {
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-14); }
+/* The tiles keep the chrome scale's XXL cap (tokens.css, NA-9 scope): a tile is a fixed-width card in a sideways row. */
 .ch-htb .tile .tm {
   display:flex;
   align-items:center;

@@ -40,11 +40,11 @@ describe('SummaryCard', () => {
     return { onOpen, el: screen.getByRole('button', { name: /Scoring average 73/ }) };
   };
 
-  it('a tap opens, with the select haptic', () => {
+  it('a tap opens, silently (opening is navigation, Article XX)', () => {
     const { onOpen, el } = one();
     fireEvent.click(el);
     expect(onOpen).toHaveBeenCalledTimes(1);
-    expect(hapticSpy).toHaveBeenCalledWith('select');
+    expect(hapticSpy).not.toHaveBeenCalled();
   });
 
   it('its keyboard and VoiceOver path is one real button, and nothing inside is nested in it (STATS-8)', () => {

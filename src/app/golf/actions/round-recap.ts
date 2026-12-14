@@ -47,6 +47,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { compose, markCallFellBackToTemplate } from '@/lib/coachhelm/v3/llm/compose';
+import { playerHasAiConsent } from '@/lib/coachhelm/ai-consent-admin';
 import { buildRecapEvidencePacket, buildRecapFieldEvidence } from '@/lib/coachhelm/v3/llm/recap-evidence';
 import {
   buildDeterministicRecap,
@@ -157,6 +158,13 @@ async function generateRoundRecapImpl(
   // cache hit on purpose.
   if (round.is_test) return { recap: null, cached: false };
   if (round.ai_recap) return { recap: round.ai_recap, cached: true };
+
+  // App Store 5.1.2(i): the model sees this player's round, so it is the player's choice, whoever opened the round. Without
+  // their grant the recap is the template, and it is not stored: once they allow CoachHelm, the next view writes the
+  // model's recap. compose() checks again (the same read), so no other path can send it.
+  if (!(await playerHasAiConsent(round.player_id))) {
+    return { recap: buildDeterministicRecap(round, await loadRecapSeasonContext(supabase, round)), cached: false };
+  }
 
   // DS: LLM generation is expensive and compose()'s per-team budget gate is
   // skipped entirely when the round's player has no primary coach on file

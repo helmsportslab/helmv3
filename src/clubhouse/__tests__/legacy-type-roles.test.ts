@@ -45,7 +45,8 @@ describe('type roles (MOTION-AND-VISUAL 4.3)', () => {
     // 2026-12-03 (CoachHelm audit): the note chip's line and Undo, and the chat rename field, read the detail role.
     // 2026-12-10 (S6): the player's phone view chips (.ch-hv-chip) are gone, one Segmented at both widths.
     // 2026-12-10 (dead-class sweep): 17 reads went with rules whose classes no code renders.
-    expect(reads.length).toBe(286);
+    // 2026-12-12 (#2918): the Compare group chip's rule went with the chip; the groups are the one Segmented.
+    expect(reads.length).toBe(285);
   });
   it('no older named role is defined or read anywhere in Clubhouse', () => {
     expect(hits(OLD, walk(ROOT, /\.(tsx?|css)$/))).toEqual([]);
@@ -84,6 +85,6 @@ const STEP_READS: Record<string, number> = {
   'styles/shell.css': 43,
   'styles/stats-redesign.css': 94,
   'styles/stats.css': 180,
-  'styles/tournaments-compare.css': 32,
+  'styles/tournaments-compare.css': 31,
   'styles/tournaments-home.css': 4,
 };

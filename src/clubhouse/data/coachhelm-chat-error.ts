@@ -20,10 +20,11 @@
  */
 
 /** What the failed answer's notice offers, so a button never promises a retry that cannot work. */
-import { CHAT_ERROR_GENERIC, describeChatError as describeRefusalLib } from '@/lib/coachhelm/v3/chat/error-message';
+import { CHAT_ERROR_CONSENT, CHAT_ERROR_GENERIC, describeChatError as describeRefusalLib } from '@/lib/coachhelm/v3/chat/error-message';
 
 /** One wording for each refusal, the server mapper's. */
 export {
+  CHAT_ERROR_CONSENT,
   CHAT_ERROR_CONVERSATION_GONE,
   CHAT_ERROR_GENERIC,
   CHAT_ERROR_HELM_OFF,
@@ -69,6 +70,8 @@ export function describeChatError(error: unknown): ChatErrorNotice {
     if (!said || NETWORK_FAILURE.test(said)) return { message: CHAT_ERROR_LOST, recovery: 'retry' };
   }
   if (kind === 'card_retry') return { message: CHAT_ERROR_CARD_RETRY, recovery: 'retry' };
+  // Not now in the consent sheet: nothing was sent. Try again opens the sheet again.
+  if (kind === 'consent') return { message: CHAT_ERROR_CONSENT, recovery: 'retry' };
   // A failure the server sent on the stream says what to offer; a button never promises a retry that cannot work.
   const told = typeof (error as { message?: unknown } | null)?.message === 'string' ? (error as { message: string }).message.trim() : '';
   if (told && !told.startsWith('{') && !NETWORK_FAILURE.test(told) && (action === 'none' || action === 'new-chat' || action === 'retry')) return { message: told, recovery: action };

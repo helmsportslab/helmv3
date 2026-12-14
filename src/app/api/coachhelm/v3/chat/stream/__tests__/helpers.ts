@@ -35,6 +35,9 @@ let seq = 0;
 const nextId = () => `00000000-0000-4000-8000-${String((seq += 1)).padStart(12, '0')}`;
 
 /** A PostgREST-shaped query builder over arrays. Only what the chat code calls. */
+/** The account metadata of a person who allowed CoachHelm to send to Anthropic, under the current disclosure. */
+export const CONSENTED_METADATA = { coachhelm_ai_consent: { status: 'granted', at: '2026-12-13T12:00:00.000Z', version: 1 } };
+
 export function fakeDb(opts: { modelColumns?: boolean; holdColumn?: boolean; surfaceColumn?: boolean; chatTasks?: boolean } = {}): FakeDb {
   const db: FakeDb = { tables: {}, modelColumns: opts.modelColumns ?? true, holdColumn: opts.holdColumn ?? true, surfaceColumn: opts.surfaceColumn ?? true, chatTasks: opts.chatTasks ?? true, client: null };
   const rowsOf = (table: string) => (db.tables[table] ??= []);
@@ -175,7 +178,9 @@ export function fakeDb(opts: { modelColumns?: boolean; holdColumn?: boolean; sur
     return builder;
   };
 
-  db.client = { from, auth: { getUser: async () => ({ data: { user: { id: 'user-1' } } }) } };
+  // A person who has allowed CoachHelm to send to Anthropic (lib/coachhelm/ai-consent.ts): the route refuses everyone else.
+  // The consent suite swaps `getUser` for a person who has not.
+  db.client = { from, auth: { getUser: async () => ({ data: { user: { id: 'user-1', user_metadata: CONSENTED_METADATA } }, error: null }) } };
   return db;
 }
 

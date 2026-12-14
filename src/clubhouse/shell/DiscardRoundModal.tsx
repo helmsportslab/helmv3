@@ -50,8 +50,7 @@ export function DiscardRoundModal({ roundId, playerId, label, open, onClose }: {
             router.refresh();
             return;
           }
-          // A confirmed destructive action: the warning (the haptic map), not success.
-          haptic('warning');
+          // The confirm already played the warning (DiscardConfirm's danger key); the landing is silent, not a success.
           onClose();
           router.refresh();
         }}

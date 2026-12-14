@@ -103,6 +103,9 @@ export function TeamHole({
   return (
     <div className="holebox">
     <svg ref={svg} className="holesvg" viewBox={`0 0 ${H.w} ${H.h}`} {...named}>
+      {/* The drawn hole is scenery: inside the live hole's group WebKit gave every shape to VoiceOver as an unnamed image
+          (seven of them, iPhone accessibility audit, 12 Dec 2026). The stations and the "+N" coins carry the words. */}
+      <g aria-hidden="true">
       <path className="fair" d={H.path} strokeWidth={H.fw} />
       <path className="mow" d={H.path} strokeWidth={H.fw * 0.42} />
       <ellipse className="fringe" {...H.fringe} />
@@ -114,6 +117,7 @@ export function TeamHole({
       <line className="pole" x1={H.flag.x} y1={H.flag.y} x2={H.flag.x} y2={H.flag.y - 34} />
       <path className="flag" d={`M${H.flag.x} ${H.flag.y - 34} l16 5 -16 5z`} />
       <path className="flight" d={H.path} />
+      </g>
       {!bare &&
         STATIONS.map((s) => {
           const t = H.st[s];

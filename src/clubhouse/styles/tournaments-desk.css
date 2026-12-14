@@ -86,10 +86,10 @@
   letter-spacing: var(--ch-track-15);
 }
 
-/* The sections (Hub's tab strip: an underline under the selected one, the row scrolls on a phone). */
+/* The sections: ui/Segmented in its tab-list form (#2918), in a row that scrolls on a phone when six run past its width. The
+   row's padding keeps the well's focus ring clear of the scroller's clip. */
 .ch-tour-desk-tabs {
   display: flex;
-  gap: 24px;
   max-width: calc(100% + 8px);
   margin: -8px -4px -4px;
   padding: 4px;
@@ -99,41 +99,8 @@
 .ch-tour-desk-tabs::-webkit-scrollbar {
   display: none;
 }
-.ch-tour-desk-tabs button {
-  position: relative;
+.ch-tour-desk-tabs > .ch-seg {
   flex: none;
-  height: 34px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: var(--ch-type-detail);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-secondary);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color var(--ch-dur-quick) var(--ch-ease-out);
-}
-.ch-tour-desk-tabs button[aria-selected='true'] {
-  color: var(--ch-text-primary);
-}
-.ch-tour-desk-tabs button:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-  border-radius: var(--ch-radius-sm);
-}
-@media (hover: hover) {
-  .ch-tour-desk-tabs button:not([aria-selected='true']):hover {
-    color: var(--ch-text-primary);
-  }
-}
-.ch-tour-desk-tabs__bar {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-forest-800);
 }
 .ch-tour-desk-tabs__n {
   display: inline-grid;
@@ -151,16 +118,6 @@
   color: var(--ch-green-700);
   vertical-align: 1px;
 }
-.ch-tour-desk.is-phone .ch-tour-desk-tabs button {
-  height: 44px;
-}
-/* A short word ("Holes" is 37px wide) still reaches 44 across (F-0021): the reach is a layer inside the 24px gap. */
-.ch-tour-desk.is-phone .ch-tour-desk-tabs button::after {
-  position: absolute;
-  inset: 0 min(0px, calc(50% - 22px));
-  content: '';
-}
-
 .ch-tour-desk-line {
   margin: 0 0 12px;
   max-width: 60ch;

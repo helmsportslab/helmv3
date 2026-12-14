@@ -4,7 +4,6 @@ import { useState, type ReactNode } from 'react';
 import { Archive, Check, Flag } from 'lucide-react';
 import { ACTIVE_FOCUS_DUPLICATE_ERROR } from '@/lib/coachhelm/focus-areas/duplicate-guard';
 import { type ChBoardMissing, type ChHelmAssigned, type ChHelmEvidence, type ChInsight } from '../../data/coachhelm-shape';
-import { haptic } from '../../lib/haptics';
 import { normalise, useAction } from '../../lib/use-action';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -189,7 +188,7 @@ export function useFocusActions(writes: ChCoachHelmWrites) {
         setActing(null);
       }
     },
-    { done: '', failed: 'Couldn’t dismiss the insight', hint: 'It’s still on the board. Try again.', code: 'CH-13002' },
+    { done: '', failed: 'Couldn’t dismiss the insight', hint: 'It’s still on the board. Try again.', code: 'CH-13002', destructive: true },
   );
   const undo = useAction(
     'coachhelm.undo',
@@ -285,11 +284,8 @@ export function FocusActions({ fa, target, missing, where, extra, noDismiss = fa
         leftIcon={Archive}
         busy={fa.here('dismiss', ins.id)}
         disabled={fa.busy && !fa.here('dismiss', ins.id)}
-        onClick={() => {
-          // CH-13703: the warning comes before the write, as before any destructive tap (D-70).
-          haptic('warning');
-          void fa.dismiss.run(target);
-        }}
+        // CH-13703: the dismiss plays the warning as it lands (the action is destructive), never before the write.
+        onClick={() => void fa.dismiss.run(target)}
       >
         {fa.here('dismiss', ins.id) ? <span data-ch-code="CH-13403">Dismissing…</span> : 'Dismiss'}
       </Button>}

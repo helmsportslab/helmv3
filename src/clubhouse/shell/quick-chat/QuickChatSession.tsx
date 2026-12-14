@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useCoachHelmChat } from '@/hooks/coachhelm/useCoachHelmChat';
 import type { ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
-import { haptic } from '../../lib/haptics';
 import { useChMotionMode } from '../../lib/reduced-motion';
 import { sheetSettleHaptic } from '../../lib/sheet-drag';
 import { useChPhone } from '../../lib/use-phone';
@@ -213,7 +212,6 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
   );
   const conversationId = session?.conversationId ?? null;
   const toAsk = () => {
-    haptic('press');
     leaveTo(conversationId ? conversationHref(conversationId) : ASK_HOME);
   };
 

@@ -2,6 +2,7 @@
 
 import { extractClassesFromScheduleImage } from '@/app/golf/actions/schedule-image';
 import { parseScheduleText } from '@/lib/utils/schedule-parser';
+import { AI_CONSENT_NOT_READ } from '@/lib/coachhelm/ai-consent';
 import { toImportRow, type ChImportRow } from '../../data/classes-shape';
 import { chReport } from '../../lib/track';
 
@@ -17,7 +18,7 @@ import { chReport } from '../../lib/track';
 export type ChReadSource = { kind: 'file'; file: File } | { kind: 'text'; text: string };
 
 /** The importer's failures, named for the board's error views (`ERR` in classes.jsx). */
-export type ChReadFail = 'notSchedule' | 'tooLarge' | 'unsupported' | 'fault' | 'none' | 'offline' | 'empty';
+export type ChReadFail = 'notSchedule' | 'tooLarge' | 'unsupported' | 'fault' | 'none' | 'offline' | 'empty' | 'consent';
 
 export type ChReadResult = { ok: true; rows: ChImportRow[]; warnings: string[] } | { ok: false; kind: ChReadFail; message: string };
 
@@ -252,6 +253,8 @@ export async function readScheduleLive(source: ChReadSource): Promise<ChReadResu
     // Only an image the browser could not downscale (sent as it is) can still be past the action's ceiling.
     if (images.reduce((n, i) => n + i.base64.length, 0) > MAX_IMAGE_BASE64_CHARS) return { ok: false, kind: 'tooLarge', message: 'That image is too large to send. Use a PNG or JPG screenshot, or paste the text.' };
     const result = await extractClassesFromScheduleImage(images);
+    // Refused for want of permission (App Store 5.1.2(i)): nothing was sent to Anthropic.
+    if (result.kind === 'consent') return { ok: false, kind: 'consent', message: AI_CONSENT_NOT_READ };
     if (!result.success || !result.classes?.length) {
       const kind = classifyReadError(result.error);
       return { ok: false, kind, message: result.error ?? "We read the image but couldn’t find course codes or times. Try a clearer screenshot, or paste the text." };

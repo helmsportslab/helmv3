@@ -1,7 +1,7 @@
 'use client';
 
 import { usePushOnce } from '../../lib/nav-once';
-import { CalendarCheck, CalendarDays, Check, CopyPlus, Lock, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Ellipsis, Plus, Printer, Rss, Timer, TriangleAlert, Users, X } from 'lucide-react';
+import { CalendarCheck, CalendarDays, Check, CopyPlus, Lock, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Ellipsis, Plus, Printer, CalendarSync, Timer, TriangleAlert, Users, X } from 'lucide-react';
 import { AnimatePresence, m, useIsPresent } from 'motion/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type ComponentProps, type CSSProperties, type ReactNode, type RefObject } from 'react';
@@ -182,7 +182,7 @@ function useHeldMoves(timezone: string, events: ChCalEvent[], today: string, onS
       const prior = held.current && held.current.id === e.id && !held.current.written ? held.current : null;
       if (!prior) flush();
       if (isOffline()) {
-        haptic('error');
+        haptic('warning');
         toast({ tone: 'error', title: `Couldn’t move ${e.title}: you’re offline`, body: 'Reconnect, then try again. Nothing was changed.', code: 'CH-1903' });
         return;
       }
@@ -797,7 +797,7 @@ function CalendarBody({
 
   const step = useCallback(
     (dir: 1 | -1) => {
-      // CH-6701: a tick on changing view, week or players, opening an event, a day or a panel item.
+      // CH-6701: a tick only when the view, the week (day, month) or the players change; opening something is silent.
       haptic('select');
       const from = target.current ?? anchor;
       if (view === 'day') go(view, addDays(from, dir));
@@ -808,10 +808,11 @@ function CalendarBody({
   );
   const [focusTick, setFocusTick] = useState(1);
   const goToday = useCallback(() => {
-    haptic('select');
+    // A tick only when Today moves the calendar; on today already it only refocuses.
+    if ((target.current ?? anchor) !== now.date) haptic('select');
     setFocusTick((t) => t + 1);
     go(view, now.date);
-  }, [go, view, now.date]);
+  }, [go, view, anchor, now.date]);
 
   const refresh = useCallback(() => start(() => router.refresh()), [router]);
   // L6 (motion audit 2026-12-03): the day a save landed on is washed once it shows (the changed-wash, 520 ms, then it
@@ -1005,10 +1006,8 @@ function CalendarBody({
     covered,
     preview,
     teamId: data.teamId,
-    go: (n) => {
-      haptic('select');
-      setInsp(n);
-    },
+    // Opening a panel item is navigation: silent (CH-6701).
+    go: (n) => setInsp(n),
     onEdit: (e, proposal) => setEditor({ event: e, proposal }),
     onCancel: (e) => setCancelling(e),
     onRestore: (e) => void restore.run(e),
@@ -1087,7 +1086,7 @@ function CalendarBody({
   const hoursItem = { label: coach ? 'Practice hours' : 'Your practice hours', icon: Timer, onSelect: () => void pushOnce('/golf/dashboard/calendar/hours') };
   const moreItems = [
     hoursItem,
-    { label: 'Add to calendar app', icon: Rss, onSelect: () => setSubs(true) },
+    { label: 'Add to calendar app', icon: CalendarSync, onSelect: () => setSubs(true) },
     // The board's Print week: the browser's print of what is on screen; the print rules (calendar.css, shell.css) drop the chrome.
     { label: `Print ${view}`, icon: Printer, onSelect: () => window.print() },
     ...(coach ? [{ label: 'Add busy time', icon: Lock, onSelect: () => setBusyOpen(true) }] : []),

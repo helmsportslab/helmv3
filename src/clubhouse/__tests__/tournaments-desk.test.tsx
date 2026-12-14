@@ -272,7 +272,9 @@ describe('Event desk, phone', () => {
     expect(text(rowOf(table, 'Priya'))).toContain('Individual');
     expect(text(rowOf(table, 'Team'))).toContain('858 −6');
     expect(c.querySelectorAll('.ch-btn--primary')).toHaveLength(1);
-    expect(c.querySelector('[role="tablist"]')).toHaveClass('ch-hscroll');
+    // The sections are the one toggle (#2918) inside the scroller, not a hand-built tab row.
+    expect(c.querySelector('[role="tablist"]')).toHaveClass('ch-seg');
+    expect(c.querySelector('[role="tablist"]')?.parentElement).toHaveClass('ch-hscroll');
   });
 
   it('scrolls the hole grid sideways inside a focusable region and says so', () => {

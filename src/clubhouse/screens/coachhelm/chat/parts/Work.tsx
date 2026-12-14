@@ -3,7 +3,6 @@
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useId, useReducer, useRef, useState } from 'react';
 import { stepsReceipt, type AskStep } from '../../../../data/coachhelm-chat-thread';
-import { haptic } from '../../../../lib/haptics';
 import { Icon } from '../../../../ui/Icon';
 import { nextReadChange, nextWaitingChange, readRowState, TURN_TIMING, waitingWords, type ReadRowState } from '../turn-timing';
 
@@ -118,10 +117,7 @@ export function useWork({ steps, live, sentAt, started, hasText, waitingForCoach
     line,
     textReady: !(folding || foldPending),
     open,
-    toggle: () => {
-      haptic('select');
-      setOpen((v) => !v);
-    },
+    toggle: () => setOpen((v) => !v),
   };
 }
 

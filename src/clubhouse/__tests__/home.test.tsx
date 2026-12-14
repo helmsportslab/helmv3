@@ -1080,13 +1080,13 @@ describe('Home · the phone, the page’s own contracts', () => {
     expect(when()).toBe('Happening now');
   });
 
-  it('21703 on the phone only the primary taps on an empty week (links are silent, A14), and a round opens with a tick', async () => {
+  it('21703 on the phone the empty week’s links are silent (Article XX), and paging rounds ticks', async () => {
     const user = userEvent.setup();
     const none = wrap(<CoachHome data={PREVIEW_HOME_NO_EVENTS} now={PREVIEW_HOME_NOW} />);
     // Finding 24 (10 Dec 2026): the typed adds (silent links) are gone; the page's New event, its primary, is the empty
     // week's one way in, and a primary taps once (HomeActions).
     await user.click(screen.getByRole('link', { name: /^New event/ }));
-    expect(hapticSpy.mock.calls).toEqual([['press']]);
+    expect(hapticSpy.mock.calls).toEqual([]);
     hapticSpy.mockClear();
     await user.click(screen.getByRole('link', { name: 'Message team' }));
     expect(hapticSpy.mock.calls).toEqual([]);

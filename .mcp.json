@@ -2,21 +2,16 @@
   "mcpServers": {
     "next-devtools": {
       "type": "stdio",
-      "command": "npx",
-      "args": [
-        "--no-install",
-        "next-devtools-mcp"
-      ],
+      "command": "node_modules/.bin/next-devtools-mcp",
+      "args": [],
       "env": {
         "NEXT_TELEMETRY_DISABLED": "1"
       }
     },
     "playwright": {
       "type": "stdio",
-      "command": "npx",
+      "command": "node_modules/.bin/playwright",
       "args": [
-        "--no-install",
-        "playwright",
         "mcp",
         "--browser",
         "chromium",
@@ -42,10 +37,8 @@
     },
     "chrome-devtools": {
       "type": "stdio",
-      "command": "npx",
+      "command": "node_modules/.bin/chrome-devtools-mcp",
       "args": [
-        "--no-install",
-        "chrome-devtools-mcp",
         "--isolated",
         "--channel",
         "canary",
@@ -67,10 +60,8 @@
     },
     "playwright-webkit": {
       "type": "stdio",
-      "command": "npx",
+      "command": "node_modules/.bin/playwright",
       "args": [
-        "--no-install",
-        "playwright",
         "mcp",
         "--browser",
         "webkit",
@@ -103,10 +94,8 @@
     },
     "playwright-test": {
       "type": "stdio",
-      "command": "npx",
+      "command": "node_modules/.bin/playwright",
       "args": [
-        "--no-install",
-        "playwright",
         "run-test-mcp-server",
         "--config",
         "playwright.agents.config.ts"

@@ -277,7 +277,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     const view = views.current.find((v) => v.receipt?.created.some((c) => c.href && (askLinkHref(c.href) ?? c.href) === href));
     const made = view?.receipt?.created.find((c) => c.href);
     if (view) saveLanding({ key: view.key, tool: view.tool, lands: view.proposal.lands ?? null, label: made?.label ?? view.proposal.summary, id: made?.id ?? null, subject: view.proposal.affects.find((x) => x.kind === 'player')?.id ?? null });
-    haptic('press');
     if ((href.split(/[?#]/)[0] ?? '').replace(/\/$/, '') === pathname.replace(/\/$/, '')) onClose();
     else leaveTo(href);
   };
@@ -289,7 +288,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   const openReceipt = (view: AskProposalView, receipt: ActionReceipt, href: string) => {
     const made = receipt.created.find((c) => c.href) ?? receipt.created[0];
     saveLanding({ key: view.key, tool: view.tool, lands: view.proposal.lands ?? null, label: made?.label ?? view.proposal.summary, id: made?.id ?? null, subject: view.proposal.affects.find((x) => x.kind === 'player')?.id ?? null });
-    haptic('press');
     if ((href.split(/[?#]/)[0] ?? '').replace(/\/$/, '') === pathname.replace(/\/$/, '')) onClose();
     else leaveTo(href);
   };

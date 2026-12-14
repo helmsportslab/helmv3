@@ -28,7 +28,7 @@ export interface Goal {
   id: string;
   player_id: string;
   team_id: string | null;
-  created_by_user_id: string;
+  created_by_user_id: string | null;
   creator_role: GoalCreatorRole;
   coach_id_if_assigned: string | null;
 

@@ -44,8 +44,9 @@ describe('Session Replay privacy options', () => {
     expect(replayOptionsBlock()).not.toContain('networkResponseHeaders');
   });
 
-  it('replay is gated to production only (skipped in dev — DOM-mutation recording overhead)', () => {
-    expect(instrumentationClient).toContain('...(!isDev ? [Sentry.replayIntegration({');
+  it('replay is gated to production only (skipped in dev — DOM-mutation recording overhead), and never in the iOS app', () => {
+    // 2026-12-13 (App Store 5.1.2): the iOS app's web view loads no recorder either (native-app-replay.test.ts).
+    expect(instrumentationClient).toContain('...(!isDev && !nativeAppShell ? [Sentry.replayIntegration({');
   });
 });
 

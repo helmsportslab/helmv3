@@ -112,3 +112,16 @@ test('the ratchet judges the merged tree against its own record, so a base that 
   assert.deepEqual(ratchetHelp(compareRatchet({ [f]: { hex: 2 } }, { [f]: { hex: 2 } })), []);
   assert.deepEqual(ratchetHelp(compareRatchet({ [f]: { keyframes: 0 } }, { [f]: { keyframes: 1 } })), []);
 });
+test('a page-local shadow variable is a raw shadow, not a token (#2920)', async () => {
+  const { ratchetCounts } = await import('../css-quality.mjs');
+  const { shadowIsToken } = await import('../../../config/stylelint.clubhouse.config.mjs');
+  const comma = (v) => v.split(/,(?![^(]*\))/);
+  // A page sheet defines its own variable holding a raw drop and reads it in box-shadow: one raw shadow.
+  assert.equal(ratchetCounts('.ch-x{--ch-x: 0 2px 4px rgb(0 0 0 / .2)} .ch-y{box-shadow: var(--ch-x)}', 'src/clubhouse/styles/page.css')['raw-shadow'], 1);
+  // An alias of a design token in the same sheet is still a token.
+  assert.equal(ratchetCounts('.ch-x{--ch-x: var(--ch-elevation-card)} .ch-y{box-shadow: var(--ch-x)}', 'src/clubhouse/styles/page.css')['raw-shadow'], 0);
+  // A name no design-token file defines is not a token, wherever it was defined.
+  assert.equal(shadowIsToken('var(--ch-qc-shadow-11)', comma), false);
+  assert.equal(shadowIsToken('var(--ch-elevation-raised)', comma), true);
+  assert.equal(shadowIsToken('var(--ch-x)', comma, { tokens: new Set(), local: new Map([['--ch-x', 'var(--ch-x)']]) }), false);
+});

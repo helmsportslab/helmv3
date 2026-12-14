@@ -44,7 +44,7 @@ Clubhouse (`src/clubhouse/**`) is GolfHelm's only coach and player UI. This file
 ## Done
 The change works and the checks that fit it ran with real exit codes; anything not run is named.
 Update the feature hub in `docs/features/` when behavior changes. Commit on a task branch, push,
-open a PR, and say what changed, what was verified and what was left alone.
+open a PR, and write its title and body in the format of `docs/operations/PR_FORMAT.md`.
 
 <!-- Written and kept by Next.js (`experimental.agentUpgrade`, on by default as
 'security'): `next dev` re-adds the block between the markers if it is

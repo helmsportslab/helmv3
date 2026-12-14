@@ -1,0 +1,14 @@
+# Coach screens for `helm-ios signed-in --role coach` (src/clubhouse/shell/nav.ts).
+/golf/dashboard
+/golf/dashboard/coachhelm
+/golf/dashboard/calendar
+/golf/dashboard/messages
+/golf/dashboard/team-hub
+/golf/dashboard/roster
+/golf/dashboard/stats
+/golf/dashboard/rounds
+/golf/dashboard/qualifiers
+/golf/dashboard/recruiting
+/golf/dashboard/tournaments
+/golf/dashboard/practice
+/golf/dashboard/settings

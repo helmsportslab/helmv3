@@ -6,7 +6,6 @@
   {"id":"CTL-P016-002","page":"P016","file":"src/clubhouse/screens/tournaments/Compare.tsx","element":"Button","label":"Edit comparison","description":"\"Edit comparison\" button","role":"coach","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P016-003","page":"P016","file":"src/clubhouse/screens/tournaments/Compare.tsx","element":"IconButton","label":"Swap sides","description":"\"Swap sides\" button: runs swap","role":"coach","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P016-004","page":"P016","file":"src/clubhouse/screens/tournaments/Compare.tsx","element":"IconButton","label":"Reset to preset","description":"\"Reset to preset\" button: runs reset","role":"coach","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
-  {"id":"CTL-P016-005","page":"P016","file":"src/clubhouse/screens/tournaments/Compare.tsx","element":"button","label":null,"labelTemplate":"{label}","description":"\"{label}\" tab: runs pickGroup","role":"coach","viewport":"all","actions":[],"verdict":null,"via":"button, onClick, role=tab"},
   {"id":"CTL-P016-006","page":"P016","file":"src/clubhouse/screens/tournaments/Compare.tsx","element":"Button","label":"Add event","description":"\"Add event\" link: opens a page chosen at run time (newEvent)","role":"coach","viewport":"all","actions":[],"verdict":null,"via":"button, href"},
   {"id":"CTL-P016-007","page":"P016","file":"src/clubhouse/screens/tournaments/Compare.tsx","element":"Button","label":"Show comparison","description":"\"Show comparison\" button","role":"coach","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P016-008","page":"P016","file":"src/clubhouse/screens/tournaments/Compare.tsx","element":"button","label":null,"labelTemplate":"{label}","description":"\"{label}\" button","role":"coach","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
@@ -22,7 +21,6 @@
   {"id":"CTL-P016-018","page":"P016","file":"src/clubhouse/screens/tournaments/EventDesk.tsx","element":"Button","label":"Enter holes","description":"\"Enter holes\" button: runs setEntering","role":"coach","viewport":"desktop","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P016-019","page":"P016","file":"src/clubhouse/screens/tournaments/EventDesk.tsx","element":"Button","label":null,"labelTemplate":"Compare {short}","description":"\"Compare {short}\" link: opens a page chosen at run time (compare)","role":"coach","viewport":"desktop","actions":[],"verdict":null,"via":"button, href"},
   {"id":"CTL-P016-020","page":"P016","file":"src/clubhouse/screens/tournaments/EventDesk.tsx","element":"Button","label":null,"labelTemplate":"{name}","description":"\"{name}\" link: opens a page chosen at run time (desk)","role":"coach","viewport":"desktop","actions":[],"verdict":null,"via":"button, href"},
-  {"id":"CTL-P016-021","page":"P016","file":"src/clubhouse/screens/tournaments/EventDesk.tsx","element":"button","label":null,"labelTemplate":"{TAB_LABEL}","description":"\"{TAB_LABEL}\" tab: runs onPick","role":"coach","viewport":"desktop","actions":[],"verdict":null,"via":"button, onClick, role=tab"},
   {"id":"CTL-P016-022","page":"P016","file":"src/clubhouse/screens/tournaments/EventDesk.tsx","element":"button","label":null,"labelTemplate":"{All rounds|{R{r}|Round {r}}}","description":"\"{All rounds|{R{r}|Round {r}}}\" button","role":"coach","viewport":"desktop","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P016-023","page":"P016","file":"src/clubhouse/screens/tournaments/EventDesk.tsx","element":"button","label":null,"labelTemplate":"{Team|Players}","description":"\"{Team|Players}\" button","role":"coach","viewport":"desktop","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P016-024","page":"P016","file":"src/clubhouse/screens/tournaments/EventDesk.tsx","element":"Button","label":"Import results","description":"\"Import results\" button: runs onImport","role":"coach","viewport":"desktop","actions":[],"verdict":null,"code":"CH-16320","via":"button, onClick"},
@@ -159,5 +157,8 @@
   {"id":"CTL-P016-155","page":"P016","file":"src/clubhouse/screens/tournaments/round-actions.tsx","element":"Button","label":"Reopen results","description":"\"Reopen results\" button: runs setReopening","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P016-156","page":"P016","file":"src/clubhouse/screens/tournaments/round-actions.tsx","element":"Button","label":"Mark official","description":"\"Mark official\" button: runs mark.run","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
  ],
- "tombstones": []
+ "tombstones": [
+  {"id":"CTL-P016-005","file":"src/clubhouse/screens/tournaments/Compare.tsx","label":"{label}","removedAt":"2026-12-12"},
+  {"id":"CTL-P016-021","file":"src/clubhouse/screens/tournaments/EventDesk.tsx","label":"{TAB_LABEL}","removedAt":"2026-12-12"}
+ ]
 }

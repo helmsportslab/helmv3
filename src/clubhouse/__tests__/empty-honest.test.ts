@@ -49,8 +49,6 @@ const ALLOW_LEGACY: Record<string, number> = {
   'screens/home/PlayerGame.tsx': 2,
   'screens/home/TeamLegs.tsx': 1,
   'screens/home/Week.tsx': 1,
-  'screens/hub/parts.tsx': 2,
-  'screens/hub/widgets.tsx': 6,
   'screens/messages/MessagesView.tsx': 3,
   'screens/qualifiers/CoursePicker.tsx': 1,
   'screens/qualifiers/QualifierDetail.tsx': 1,
@@ -77,7 +75,6 @@ const ALLOW_HAND_ROLLED: Record<string, number> = {
   'screens/qualifiers/QualifiersList.tsx': 2,
   'screens/recruiting/parts.tsx': 1,
   'screens/rounds/track/RoundTracking.tsx': 1,
-  'shell/BellStacks.tsx': 1,
   // 11: player Home was reverted to its 2026-10-28 version by the owner (2026-11-07), with that day's empty classes.
   'styles/home.css': 11,
   'styles/qualifiers.css': 2,

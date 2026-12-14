@@ -192,7 +192,6 @@ export function Builder({ data, autoFill = false, preview, drift = [] }: { data:
   };
   const doneBlock = (draft: BlockDraft, done: BlockDone) => {
     setBody((b) => applyBlockDone(b, draft, done));
-    haptic('success');
     setEditing(null);
     if (draft.isNew && !phone) {
       setSelected(done.block.id);
@@ -427,9 +426,12 @@ export function Builder({ data, autoFill = false, preview, drift = [] }: { data:
     try {
       const res = await deletePracticePlan({ planId: data.planId });
       if (!res.success) {
+        haptic('error');
         toast({ title: 'Couldn’t delete the plan', tone: 'error', code: 'CH-13082' });
         return;
       }
+      // The confirmed delete landed: its one haptic is the warning (Article XX), never as the question opened.
+      haptic('warning');
       router.push('/golf/dashboard/practice');
     } finally {
       setDeleting(false);
@@ -950,7 +952,7 @@ export function Builder({ data, autoFill = false, preview, drift = [] }: { data:
       {data.status === 'draft' && (
         // Away from Publish, at the end, and red (owner, 1 Dec 2026): the one key here that takes the plan away.
         <div className="ch-prc-review__end">
-          <Button data-ctl="CTL-P017-086" variant="ghost" className="ch-prc-destructive" leftIcon={Trash2} feel="warning" onClick={() => setAskDelete(true)}>
+          <Button data-ctl="CTL-P017-086" variant="ghost" className="ch-prc-destructive" leftIcon={Trash2} onClick={() => setAskDelete(true)}>
             Delete draft
           </Button>
         </div>

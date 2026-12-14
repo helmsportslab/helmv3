@@ -300,7 +300,7 @@ describe('31590 ROS-7 · when the phone roster was read', () => {
   it('rides the team’s line under the title (finding 22, 10 Dec 2026)', () => {
     show(OUT, true);
     const stamp = screen.getByText('· Updated 4:52 PM', { exact: false });
-    expect(stamp.textContent).toBe(' · Updated 4:52 PM');
+    expect(stamp.textContent).toBe('\u00a0· Updated 4:52 PM');
     expect(stamp.parentElement!.className).toContain('ch-large-title__context');
   });
 });

@@ -11,7 +11,6 @@ import { Checkbox } from '../../ui/Checkbox';
 import { Modal } from '../../ui/Modal';
 import { Select } from '../../ui/Select';
 import { useAction } from '../../lib/use-action';
-import { haptic } from '../../lib/haptics';
 import { devValue } from './dev-format';
 import { goalMetricLabel } from './goal-words';
 import '../../styles/goals.css';
@@ -130,7 +129,6 @@ export function GoalSheet({ open, onClose }: { open: boolean; onClose: () => voi
     e?.preventDefault();
     setTouched(true);
     if (invalid || parsed == null) {
-      haptic('warning');
       document.getElementById('gs-target')?.focus();
       return;
     }

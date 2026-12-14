@@ -357,7 +357,6 @@
 .ch-rsu-in[aria-invalid='true'] {
   box-shadow: 0 0 0 1.5px var(--ch-danger-600);
 }
-.ch-rsu-par button:focus-visible,
 .ch-rsu-tee:focus-visible,
 .ch-rsu-opt:focus-visible,
 .ch-rsu-sw button:focus-visible {
@@ -510,33 +509,6 @@
 .ch-rsu-hole.is-edited .ch-rsu-hole__n {
   background: var(--ch-green-fill-700);
   color: var(--ch-on-fill-100);
-}
-.ch-rsu-par {
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-well-bg);
-  box-shadow: var(--ch-well-shadow);
-}
-.ch-rsu-par button {
-  all: unset;
-  cursor: pointer;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--ch-radius-sm);
-  text-align: center;
-  font: 500 13px/30px var(--ch-font-sans);
-  color: var(--ch-text-tertiary);
-}
-.ch-rsu-par button.is-rare:not([aria-checked='true']) {
-  color: var(--ch-text-disabled);
-}
-.ch-rsu-par button[aria-checked='true'] {
-  font-weight: 600;
-  color: var(--ch-text-primary);
-  background: var(--ch-ivory-0);
-  box-shadow: 0 1px 2px rgb(28 25 18 / 0.14);
 }
 .ch-rsu-yds {
   justify-self: end;
@@ -1312,11 +1284,6 @@ html[data-fw-theme='dark'] .ch-acs-sum > div:last-child {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 12px;
   }
-  .ch-rsu-par button {
-    width: 36px;
-    height: 36px;
-    line-height: 36px;
-  }
   .ch-rsu-yds input {
     height: 40px;
     width: 64px;
@@ -1450,10 +1417,6 @@ html[data-fw-theme='dark'] .ch-rsu-hc__sum > div + div {
 }
 html[data-fw-theme='dark'] .ch-rsu-hole {
   border-color: var(--ch-border-hairline);
-}
-html[data-fw-theme='dark'] .ch-rsu-par button[aria-checked='true'] {
-  background: var(--ch-ivory-200);
-  box-shadow: var(--ch-elevation-flat);
 }
 html[data-fw-theme='dark'] .ch-rsu-dock {
   background: rgb(27 32 28 / 0.97);
@@ -2101,40 +2064,6 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
     box-shadow: none;
     color: #1c1b18;
   }
-  .ch-rsu .ch-rsu-nine .ch-rsu-par {
-    padding: 2px;
-    gap: 1px;
-    border-radius: var(--ch-radius-md);
-    background: rgb(0 0 0 / 0.24);
-    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4);
-  }
-  .ch-rsu .ch-rsu-nine .ch-rsu-par button {
-    width: 26px;
-    height: 28px;
-    line-height: 28px;
-    color: rgb(222 214 190 / 0.78);
-    transition:
-      background-color var(--ch-dur-quick) var(--ch-ease-out),
-      color var(--ch-dur-quick) var(--ch-ease-out);
-  }
-  .ch-rsu .ch-rsu-nine .ch-rsu-par button.is-rare:not([aria-checked='true']) {
-    color: rgb(222 214 190 / 0.5);
-  }
-  .ch-rsu .ch-rsu-nine .ch-rsu-par button[aria-checked='true'] {
-    background: #f4f1e8;
-    box-shadow: var(--ch-elevation-flat);
-    color: #082b1c;
-  }
-  @media (hover: hover) {
-    .ch-rsu .ch-rsu-nine .ch-rsu-par button[aria-checked='false']:hover {
-      background: rgb(255 255 255 / 0.1);
-      color: #f4eedd;
-    }
-  }
-  .ch-rsu .ch-rsu-nine .ch-rsu-par button:focus-visible {
-    outline: 2px solid var(--ch-border-focus-on-dark);
-    outline-offset: 2px;
-  }
   .ch-rsu .ch-rsu-nine .ch-rsu-yds {
     gap: 0;
   }
@@ -2201,19 +2130,6 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
 }
 .ch-rsu-tee__bar i {
   background: linear-gradient(90deg, var(--ch-green-400), var(--ch-green-700));
-}
-
-/* Phone: touch areas reach 44 x 44 without changing how they are drawn (W4b, 2026-10-19). */
-@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-rsu-par button {
-    position: relative;
-  }
-  .ch-rsu-par button::after {
-    content: '';
-    position: absolute;
-    /* Down the page only: the par keys sit edge to edge. */
-    inset: min(0px, calc(50% - 22px)) 0;
-  }
 }
 
 /* -- W4c tablet tier --------------------------------------------------------------------------------------------------

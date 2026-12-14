@@ -1,8 +1,6 @@
 'use client';
 
-import { haptic } from '../../../lib/haptics';
 import { Segmented } from '../../../ui/Segmented';
-import { roving } from '../../../ui/use-roving';
 import { editedCount, holesForRound, MAX_HOLE_YARDS, parOf, PARS, yardsOf, type ChSetupHole } from './shape';
 import { plural } from '../../../lib/plural';
 import { Input } from '../../../ui/Input';
@@ -101,23 +99,12 @@ export function HoleConfig({
                     <span className="ch-rsu-hole__n" aria-hidden="true">
                       {h.n}
                     </span>
-                    <div className="ch-rsu-par" role="radiogroup" aria-label={`Hole ${h.n} par`} {...roving}>
-                      {PARS.map((p) => (
-                        <button data-ctl="CTL-P011-111"
-                          key={p}
-                          type="button"
-                          role="radio"
-                          aria-checked={h.par === p}
-                          className={p === 6 ? 'is-rare' : undefined}
-                          onClick={() => {
-                            haptic('select');
-                            set(h.n, { par: p });
-                          }}
-                        >
-                          {p}
-                        </button>
-                      ))}
-                    </div>
+                    <Segmented
+                      label={`Hole ${h.n} par`}
+                      value={String(h.par)}
+                      onChange={(p) => set(h.n, { par: Number(p) })}
+                      options={PARS.map((p) => ({ value: String(p), label: p, className: p === 6 ? 'is-rare' : undefined }))}
+                    />
                     <label className="ch-rsu-yds">
                       <Input
                         kind="numeric"
