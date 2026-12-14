@@ -35575,6 +35575,46 @@
           "name": "--ch-hn-chip",
           "value": "rgb(255 255 255 / 0.07)",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-leg-tee",
+          "value": "#2f5f9e",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-leg-approach",
+          "value": "#b8690c",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-leg-short",
+          "value": "#8a4a8f",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-leg-putting",
+          "value": "#17804c",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-leg-tee",
+          "value": "#5f8fd6",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-leg-approach",
+          "value": "#d0862a",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-leg-short",
+          "value": "#b375c0",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-leg-putting",
+          "value": "#3fa96e",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         }
       ]
     },
