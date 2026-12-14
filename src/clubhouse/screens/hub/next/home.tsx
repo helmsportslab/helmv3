@@ -10,6 +10,7 @@ import { useState } from 'react';
 import type { ChHubAnnouncement, ChHubDay, ChHubLedgerRow, ChHubRsvp, ChHubTask, ChHubTrip, ChRsvp } from '../../../data/hub';
 import { Button } from '../../../ui/Button';
 import { EmptyState } from '../../../ui/States';
+import { EMPTY_COPY } from '../../../ui/Notices';
 import { Icon } from '../../../ui/Icon';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
@@ -18,7 +19,7 @@ import { plural, pluralWord } from '../../../lib/plural';
 import { countdownWords, owedWords } from '../../../lib/hub-tab-logic';
 import { lateBy, ledgerSorted, owedBy, tripStay } from '../hub-summary';
 import { Acknowledgement, ReplyChoices, useTaskSave } from '../parts';
-import { HubCard, HubCoin, HubFaces, HubFailed, HubQuiet, HubSquare, HubStep, keepTokens } from './cards';
+import { HubCard, HubCoin, HubFaces, HubFailed, HubQuiet, HubSquare, HubStep, hubLoadFailed, keepTokens } from './cards';
 import { HubFigure } from './HubFigure';
 import type { HubNextProps } from './types';
 
@@ -334,7 +335,7 @@ function YourQueue({ p }: { p: HubNextProps }) {
   return (
     <HubCard title="Your queue" id="ch-hw-queue" aside={q.left ? <span className="ch-hn-aside ch-num">{q.left} to do</span> : null}>
       {failed.map(([, code, what]) => (
-        <RefreshNotice key={code} code={code} title={`Couldn’t load ${what}.`} body="Everything else on this page is up to date." covered={p.covered} />
+        <RefreshNotice key={code} code={code} title={hubLoadFailed(what)} body="Everything else on this page is up to date." covered={p.covered} />
       ))}
       {!q.items.length ? (
         failed.length ? null : (
@@ -430,7 +431,7 @@ function NextDays({ p }: { p: HubNextProps }) {
       }
     >
       {!days.length ? (
-        <HubQuiet icon={CalendarDays} code="CH-10301">Nothing on the calendar in the next 7 days.</HubQuiet>
+        <HubQuiet icon={CalendarDays} code="CH-10301">{EMPTY_COPY.noEvents('in the next 7 days')}.</HubQuiet>
       ) : (
         <ul className="ch-hn-rows">
           {days.map((d, i) => (
@@ -474,7 +475,7 @@ function NextDays({ p }: { p: HubNextProps }) {
 /** The newest three updates (SPEC 3.4); a failed read says so (SPEC 8). An update with a safe link opens where it points. */
 function HubUpdates({ p }: { p: HubNextProps }) {
   if (p.data.updates.error) {
-    return <RefreshNotice code="CH-10202" title="Couldn’t load updates." body="Everything else on this page is up to date." covered={p.covered} />;
+    return <RefreshNotice code="CH-10202" title="Updates didn’t load." body="Everything else on this page is up to date." covered={p.covered} />;
   }
   const updates = p.data.updates.rows.slice(0, 3);
   if (!updates.length) return null;
@@ -519,7 +520,7 @@ function LatestPost({ p }: { p: HubNextProps }) {
   if (!failed && !a && !updates && !file) return null;
   return (
     <HubCard title="Latest post" id="ch-hn-post" aside={a ? <span className="ch-hn-aside ch-num">{a.when}</span> : null}>
-      {failed ? <RefreshNotice code="CH-10206" title="Couldn’t load announcements." body="Everything else on this page is up to date." covered={p.covered} /> : null}
+      {failed ? <RefreshNotice code="CH-10206" title="Announcements didn’t load." body="Everything else on this page is up to date." covered={p.covered} /> : null}
       {a ? (
         <div className="ch-hn-lp">
           {(a.urgency === 'high' || a.urgency === 'urgent') && <span className="ch-hn-urg">{a.urgency === 'urgent' ? 'Urgent' : 'High priority'}</span>}

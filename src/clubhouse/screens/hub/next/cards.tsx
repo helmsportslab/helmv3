@@ -94,11 +94,16 @@ export function HubQuiet({ icon, code, children }: { icon: LucideIcon; /** The c
   );
 }
 
+/** A load failure's title in the one failure voice (#2910): "[Thing] didn’t load." ("Couldn’t" is for writes). */
+export function hubLoadFailed(what: string): string {
+  return `${what.charAt(0).toUpperCase()}${what.slice(1)} didn’t load.`;
+}
+
 /** A card whose read failed keeps its heading and says so (SPEC 8); the page's notice carries Try again when covered. */
 export function HubFailed({ title, id, code, what, covered }: { title: string; id: string; code: string; what: string; covered: boolean }) {
   return (
     <HubCard title={title} id={id}>
-      <RefreshNotice code={code} title={`Couldn’t load ${what}.`} body="Everything else on this page is up to date." covered={covered} />
+      <RefreshNotice code={code} title={hubLoadFailed(what)} body="Everything else on this page is up to date." covered={covered} />
     </HubCard>
   );
 }

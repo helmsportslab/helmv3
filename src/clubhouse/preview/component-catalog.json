@@ -2323,6 +2323,7 @@
         "src/clubhouse/styles/messages-details.css",
         "src/clubhouse/styles/messages-inbox.css",
         "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice-insights.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/stats-redesign.css",
@@ -9245,6 +9246,7 @@
         "src/clubhouse/styles/messages-details.css",
         "src/clubhouse/styles/messages-inbox.css",
         "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice-insights.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/roster.css",
@@ -9275,6 +9277,7 @@
         "src/clubhouse/styles/messages-details.css",
         "src/clubhouse/styles/messages-inbox.css",
         "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice-insights.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/roster.css",
@@ -9311,6 +9314,7 @@
         "src/clubhouse/styles/component-playground.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/home.css",
+        "src/clubhouse/styles/practice-insights.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/roster.css",
         "src/clubhouse/styles/settings.css",
@@ -14761,6 +14765,7 @@
       ],
       "styles": [
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/practice-insights.css",
         "src/clubhouse/styles/ui.css"
       ],
       "examples": [],
@@ -15086,6 +15091,7 @@
       "file": "src/clubhouse/ui/Notices.tsx",
       "group": "ui",
       "exports": [
+        "EMPTY_COPY",
         "FAILURE_COPY",
         "InlineNotice",
         "PageNotice",
@@ -16018,6 +16024,16 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/ui/golf-glyphs.tsx",
+      "group": "ui",
+      "exports": [
+        "GolfGlyph"
+      ],
+      "styles": [],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/ui/point-span.tsx",
       "group": "ui",
       "exports": [],
@@ -16136,6 +16152,76 @@
         {
           "name": "--ch-au-t-art",
           "value": "var(--ch-dur-base)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-au-scrim-top",
+          "value": "rgb(8 43 28 / 0.55)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-au-scrim-clear",
+          "value": "rgb(8 43 28 / 0)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-au-shade-0",
+          "value": "rgb(10 51 31 / 0)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-au-shade-40",
+          "value": "rgb(10 51 31 / 0.4)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-au-shade-50",
+          "value": "rgb(10 51 31 / 0.5)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-au-shade-66",
+          "value": "rgb(10 51 31 / 0.66)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-au-shade-88",
+          "value": "rgb(10 51 31 / 0.88)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-au-lockup-mark",
+          "value": "600 min(calc(17 * var(--ch-type-k)), 22px)/1 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-au-lockup-say",
+          "value": "600 min(calc(40 * var(--ch-type-k)), 46px)/1.02 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-au-sheet-depth",
+          "value": "0 -1px 0 rgb(255 255 255 / 0.6) inset, 0 -18px 40px -20px rgb(0 0 0 / 0.5)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-au-sheet-foot",
+          "value": "0 45vh 0 0 var(--ch-bg-page)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-au-fields-ring",
+          "value": "0 0 0 var(--ch-hairline-w) var(--ch-ink-rule)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-au-input-focus",
+          "value": "inset 0 0 0 2px var(--ch-border-focus)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-au-autofill",
+          "value": "0 0 0 100px var(--ch-bg-surface) inset",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -16325,7 +16411,7 @@
         },
         {
           "name": "--ch-au-t-art",
-          "value": "120ms",
+          "value": "var(--ch-dur-quick)",
           "scope": "@media (prefers-reduced-motion: reduce) → [data-ui='clubhouse']"
         },
         {
@@ -16465,7 +16551,7 @@
         },
         {
           "name": "--ch-au-t-art",
-          "value": "120ms",
+          "value": "var(--ch-dur-quick)",
           "scope": "[data-ui='clubhouse'][data-motion='off']"
         },
         {
@@ -16537,6 +16623,11 @@
           "name": "--ch-au-t-out",
           "value": "1ms",
           "scope": "[data-ui='clubhouse'][data-motion='off']"
+        },
+        {
+          "name": "--ch-au-input-invalid",
+          "value": "inset 0 0 0 2px var(--ch-danger-600)",
+          "scope": "[data-ui='clubhouse'] [data-invalid='true']"
         }
       ]
     },
@@ -23034,6 +23125,7 @@
       "file": "src/clubhouse/styles/practice-insights.css",
       "classes": [
         "ch-backlink",
+        "ch-group__row",
         "ch-pin",
         "ch-pin-areas",
         "ch-pin-assumed",
@@ -23042,7 +23134,14 @@
         "ch-pin-foot",
         "ch-pin-h",
         "ch-pin-hours",
+        "ch-pin-list",
         "ch-pin-nw",
+        "ch-pin-row",
+        "ch-pin-row__l",
+        "ch-pin-row__r",
+        "ch-pin-row__s",
+        "ch-pin-row__t",
+        "ch-pin-row__v",
         "ch-pin-sg",
         "ch-pin-short",
         "ch-pin-sub",
@@ -23054,6 +23153,7 @@
         "ch-pin-warn",
         "ch-pin-week",
         "ch-pin-week__h",
+        "ch-pin-week__sg",
         "ch-pin-week__t"
       ],
       "tokens": []
@@ -34847,6 +34947,7 @@
         "ch-sec__head",
         "ch-seg",
         "ch-tour-desk",
+        "ch-tour-desk-cov",
         "ch-tour-desk-ct",
         "ch-tour-desk-ct__alts",
         "ch-tour-desk-ct__c",

@@ -662,7 +662,7 @@ describe('Team Hub · coach', () => {
     // Waiting on keeps its heading and says the team list didn't load (SPEC 8), without a Try again of its own; the page
     // draws no second team-list notice under its head.
     const owe = screen.getByRole('region', { name: 'Waiting on' });
-    expect(owe.textContent).toMatch(/Couldn’t load the team list/);
+    expect(owe.textContent).toMatch(/The team list didn’t load/);
     expect(within(owe).queryByRole('button', { name: 'Try again' })).toBeNull();
     expect([...document.querySelectorAll('[data-ch-code="CH-10208"]')].filter((e) => !owe.contains(e))).toHaveLength(0);
   });
@@ -1002,7 +1002,7 @@ describe('Team Hub · coach', () => {
   it('CH-10201 the coach’s failed reads', () => {
     show(PREVIEW_HUB_COACH_FAILED);
     // SPEC 8's words: "Couldn't load {what}."
-    expect(code('CH-10201')!.textContent).toMatch(/Couldn’t load the next 7 days/);
+    expect(code('CH-10201')!.textContent).toMatch(/The next 7 days didn’t load/);
   });
 
   it('CH-10309 no team: coach and player each get their own words', async () => {
