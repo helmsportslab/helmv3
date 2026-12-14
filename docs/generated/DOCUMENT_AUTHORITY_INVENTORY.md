@@ -559,6 +559,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/clubhouse/notifications/README.md` | current | - | - | yes | - |
 | `docs/clubhouse/section-menu/README.md` | current | - | - | - | - |
 | `docs/clubhouse/team-hub/README.md` | current | - | - | yes | - |
+| `docs/clubhouse/top-bar/README.md` | current | - | - | - | - |
 | `docs/db/drafts/README.md` | current | - | - | - | - |
 | `docs/features/baseballhelm/README.md` | current | - | - | - | - |
 | `docs/features/calendar/README.md` | current | - | - | - | - |
@@ -1653,6 +1654,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-10-readable-first.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-10-verdicts-flag-removed.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-12-flat-tab-counts.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P004-stats-team/changes/2026-12-12-putting-tables.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-13-section-strip-retired.md` | current | - | - | - | - |
@@ -1755,6 +1757,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-10-readable-first.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-10-verdicts-flag-removed.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-12-flat-tab-counts.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P005-stats-player/changes/2026-12-12-putting-tables.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-13-section-strip-retired.md` | current | - | - | - | - |
@@ -2768,6 +2771,12 @@ them would bury everything above.
 | `docs/clubhouse/templates/PAGE.md` | current | - | - | yes | - |
 | `docs/clubhouse/templates/VERIFY.md` | current | - | - | - | - |
 | `docs/clubhouse/templates/WIRING.md` | current | - | - | - | - |
+| `docs/clubhouse/top-bar/IMPLEMENTATION-BRIEF.md` | current | - | - | yes | 1 |
+| `docs/clubhouse/top-bar/MOTION.md` | current | - | - | - | - |
+| `docs/clubhouse/top-bar/OPEN-DECISIONS.md` | current | - | - | - | - |
+| `docs/clubhouse/top-bar/PLACEMENT.md` | current | - | - | - | 1 |
+| `docs/clubhouse/top-bar/SCREENS.md` | current | - | - | - | - |
+| `docs/clubhouse/top-bar/SPEC.md` | current | - | - | - | - |
 | `docs/design/DESIGN-SYSTEM.md` | current | - | - | yes | - |
 | `docs/design/UI_CONSTITUTION.md` | current | - | - | - | - |
 | `docs/design/taste-memory.md` | current | - | - | - | - |

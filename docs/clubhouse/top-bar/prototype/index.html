@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clubhouse top bar, round 6</title>
+<style>
+@font-face{font-family:"Instrument Sans";src:url(img6/instrument.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{--ink:#16231a;--ink2:#46524a;--paper:#efeadd;--card:#faf8f1;--green:#0b3a25;--brass:#b8893a;--line:rgb(22 35 26 / .12);--chg-font:"Instrument Sans",-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--chg-font);-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+header{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;margin-bottom:28px}
+header svg{width:56px;height:56px;color:#b8893a}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.08;letter-spacing:-.025em;margin:0;font-weight:640}
+.sub{color:var(--ink2);margin:6px 0 0;max-width:62ch}
+h2{font-size:24px;letter-spacing:-.015em;margin:56px 0 6px;font-weight:640}
+h2+p{color:var(--ink2);margin:0 0 18px;max-width:66ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.bar button,.bar label{font:600 14px/1 var(--chg-font);height:40px;padding:0 16px;border-radius:12px;border:0;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.bar button.pri{background:var(--green);color:#f6f2e7;box-shadow:none}
+.bar button[aria-pressed=true]{background:var(--ink);color:#f6f2e7;box-shadow:none}
+.bar input{accent-color:var(--green);width:18px;height:18px}
+.hint{font-size:14px;color:var(--ink2);margin:0 0 12px}
+kbd{font:600 12px/1 var(--chg-font);padding:3px 6px;border-radius:6px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+#frame{position:relative;width:100%;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 30px 60px -30px rgb(10 30 18 / .45);background:#163a26}
+#stage{position:absolute;left:0;top:0;width:1440px;height:900px;transform-origin:0 0;overflow:hidden;cursor:default}
+#shot{display:block;width:1440px;height:900px}
+#layer.chg{position:absolute}
+body.rm .chg[data-anim] .chg-panel{animation-name:chgFade!important;animation-duration:.15s!important}
+body.rm .chg[data-closing] .chg-panel{animation-name:chgFadeOut!important}
+body.rm .chg-blurred{transition:filter .15s linear!important;transform:none!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px}
+.grid.two{grid-template-columns:repeat(auto-fill,minmax(520px,1fr))}
+.grid.phone{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+figure{margin:0}
+figure img{display:block;width:100%;height:auto;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
+figcaption{font-size:14px;color:var(--ink2);margin-top:8px;line-height:1.4}
+figcaption b{color:var(--ink);font-weight:600}
+.note{background:var(--card);border-radius:14px;padding:18px 20px;box-shadow:inset 0 0 0 1px var(--line);max-width:760px}
+.note p{margin:0 0 8px}.note p:last-child{margin:0}
+footer{margin-top:56px;font-size:14px;color:var(--ink2)}
+footer a{color:var(--green)}
+@media (max-width:600px){.wrap{padding:24px 16px 60px}.grid,.grid.two{grid-template-columns:1fr}.grid.phone{grid-template-columns:1fr 1fr;gap:12px}header svg{width:44px;height:44px}h2{margin-top:40px}}
+</style>
+<style id="chgcss"></style>
+</head>
+<body>
+<div class="wrap">
+<header><svg viewBox="0 0 300 300" aria-hidden="true"><defs><mask id="chGlyphMask"><rect width="300" height="300" fill="#fff"/><circle cx="150" cy="126" r="14.5" fill="#000"/><circle cx="124" cy="144" r="13.05" fill="#000"/><circle cx="176" cy="144" r="13.05" fill="#000"/><circle cx="137" cy="169" r="12.325" fill="#000"/><circle cx="163" cy="169" r="12.325" fill="#000"/></mask></defs><g fill="none" stroke="currentColor"><circle cx="150" cy="150" r="94" stroke-width="26"/><line x1="150" y1="46" x2="150" y2="17" stroke-width="30" stroke-linecap="round" transform="rotate(0 150 150)"/><line x1="150" y1="46" x2="150" y2="17" stroke-width="30" stroke-linecap="round" transform="rotate(45 150 150)"/><line x1="150" y1="46" x2="150" y2="17" stroke-width="30" stroke-linecap="round" transform="rotate(90 150 150)"/><line x1="150" y1="46" x2="150" y2="17" stroke-width="30" stroke-linecap="round" transform="rotate(135 150 150)"/><line x1="150" y1="46" x2="150" y2="17" stroke-width="30" stroke-linecap="round" transform="rotate(180 150 150)"/><line x1="150" y1="46" x2="150" y2="17" stroke-width="30" stroke-linecap="round" transform="rotate(225 150 150)"/><line x1="150" y1="46" x2="150" y2="17" stroke-width="30" stroke-linecap="round" transform="rotate(270 150 150)"/><line x1="150" y1="46" x2="150" y2="17" stroke-width="30" stroke-linecap="round" transform="rotate(315 150 150)"/></g><circle cx="150" cy="150" r="58" fill="currentColor" mask="url(#chGlyphMask)"/></svg><div><h1>The top bar package</h1><p class="sub">Team switcher on desktop and Two groups on iPhone, both with the brass Glyph. On desktop, search and notifications open as glass over a blurred app.</p></div></header>
+
+<h2>Try it on desktop</h2>
+<p>This is the real Roster page with the Team switcher layout. Click the search field or the bell, or press <kbd>⌘</kbd> <kbd>K</kbd>. In search, type theo, jo, pinehurst or anything else. In notifications, use ← and → or the buttons. Esc closes.</p>
+<div class="bar">
+<button class="pri" id="try-search" type="button">Open search</button>
+<button class="pri" id="try-bell" type="button">Open notifications</button>
+<button type="button" data-theme="light" aria-pressed="true">Light</button>
+<button type="button" data-theme="dark" aria-pressed="false">Dark</button>
+<label><input type="checkbox" id="rm"> Reduce motion</label>
+</div>
+<div id="frame"><div id="stage"><img id="shot" src="../screens/d-rest.jpg" alt="Clubhouse Roster page on desktop with the Team switcher sidebar and brass Glyph"><div id="layer" class="chg"></div></div></div>
+
+<h2>Search, every state</h2>
+<p>One field for pages, people, rounds and CoachHelm. Tab hands what you typed to CoachHelm. Rendered in WebKit on the real app.</p>
+<div class="grid">
+<figure><img loading="lazy" src="../screens/s-open.jpg" alt=""><figcaption><b>Open.</b> Jump-to tiles with live counts, recent items and one suggested question.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/s-typing.jpg" alt=""><figcaption><b>Typing.</b> Matches update on each key, with the matched letters marked.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/s-results.jpg" alt=""><figcaption><b>Results.</b> A strong match becomes a top hit you can act on without opening it.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/s-loading.jpg" alt=""><figcaption><b>Loading.</b> Fast results show at once; slower groups hold their place.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/s-none.jpg" alt=""><figcaption><b>No matches.</b> The question goes to CoachHelm instead of a dead end.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/s-results-dark.jpg" alt=""><figcaption><b>Dark.</b> The same glass, tinted green-black.</figcaption></figure>
+</div>
+
+<h2>Notifications, every state</h2>
+<p>The phone bell's one-at-a-time model, made for a keyboard and a pointer. The bell stays sharp above the blur so you can see where the panel came from.</p>
+<div class="grid">
+<figure><img loading="lazy" src="../screens/b-focus.jpg" alt=""><figcaption><b>One at a time.</b> The oldest first, with what's up next listed below.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/b-more.jpg" alt=""><figcaption><b>More.</b> The whole update, with Mark read and Tomorrow.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/b-list.jpg" alt=""><figcaption><b>All.</b> A summary card, then New and Earlier.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/b-done.jpg" alt=""><figcaption><b>Done.</b> What you read and what you kept.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/b-loading.jpg" alt=""><figcaption><b>Loading.</b> Still shapes, no shimmer.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/b-empty.jpg" alt=""><figcaption><b>Empty.</b> All caught up.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/b-focus-dark.jpg" alt=""><figcaption><b>Dark.</b> One at a time.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/b-list-dark.jpg" alt=""><figcaption><b>Dark.</b> All.</figcaption></figure>
+</div>
+
+<h2>iPhone: Two groups</h2>
+<p>Only the top bar changes. The menu button and the brass Glyph share one capsule and both open the sections menu. CoachHelm and the bell share the other. The tabs and the section menu from last night stay exactly as they are.</p>
+<div class="grid phone">
+<figure><img loading="lazy" src="../screens/i-before.jpg" alt=""><figcaption><b>Today.</b> Four separate circles.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/i-home.jpg" alt=""><figcaption><b>Two groups.</b> Home.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/i-home-dark.jpg" alt=""><figcaption><b>Two groups.</b> Dark.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/i-roster.jpg" alt=""><figcaption><b>Two groups.</b> Roster, with its own invite action beside it.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/i-menu.jpg" alt=""><figcaption><b>Sections menu open.</b> Unchanged.</figcaption></figure>
+</div>
+
+<h2>Desktop at rest</h2>
+<p>The Team switcher heads the sidebar with the brass Glyph. The top bar keeps the sidebar toggle, the path and the search field.</p>
+<div class="grid two">
+<figure><img loading="lazy" src="../screens/d-rest.jpg" alt=""><figcaption><b>Light,</b> 1440 wide.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/d-rest-dark.jpg" alt=""><figcaption><b>Dark,</b> 1440 wide.</figcaption></figure>
+<figure><img loading="lazy" src="../screens/d-home-1280.jpg" alt=""><figcaption><b>Home,</b> 1280 wide.</figcaption></figure>
+</div>
+
+<h2>What was checked</h2>
+<div class="note"><p>Every frame here was rendered in WebKit, the engine Safari uses, on the real app at 1440 by 900 and 390 by 844, then looked at and fixed. Chromium could not be installed here, and nothing was checked on a real iPhone yet.</p><p>The round results in search and the longer CoachHelm write-up in notifications are made-up sample content.</p></div>
+
+<footer>Earlier rounds: <a href="round-5.html">5</a> · <a href="round-4.html">4</a> · <a href="round-3.html">3</a> · <a href="round-2.html">2</a> · <a href="round-1.html">1</a></footer>
+</div>
+<script src="img6/panels.js"></script>
+<script>document.getElementById('chgcss').textContent=CHG.css;</script>
+<script src="img6/proto.js"></script>
+</body>
+</html>

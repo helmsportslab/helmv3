@@ -85,8 +85,9 @@ rows. Add to it when a row lands.
    state (a sheet, a gesture) gets a new number in the page's block, and a
    test like any other. Toasts sit above the tab bar.
 4. **Motion and haptics.** Same doctrine:
-   - Screens push and pop with a 260ms slide, and sheets rise in 260ms and
-     follow the finger.
+   - Screens push over 520ms and pop over 312ms on the iOS curve, and sheets
+     rise over 520ms and follow the finger (`--ch-motion-page`,
+     `--ch-motion-sheet-in`; pinned by `motion-durations-pinned.test.ts`).
    - Reduced motion swaps both for fades.
    - Haptics go only through `haptic()`.
 
