@@ -60,6 +60,7 @@ import '../styles/command.css';
 import '../styles/section-menu.css';
 import '../styles/bell-focus.css';
 import '../styles/top-bar.css';
+import '../styles/glass.css';
 import { useCanvasSmoothScroll, useSmoothWheelEverywhere } from '../lib/smooth-scroll';
 
 /** Set under ChMotionFeatures, so a frame rendered inside it doesn't render a second one. */
@@ -256,7 +257,7 @@ export function ClubhouseFrame({
                       {/* The phone section menu (docs/clubhouse/section-menu): the top bar's menu button opens it. */}
                       <SectionMenu />
                       {/* Desktop only: Cmd K's palette, G-then-letter jumps, / and ? (shell/command). */}
-                      <CommandLayer role={role} pathname={pathname} userId={userData.userId} teamId={userData.teamId ?? null} askRow={!!shell.topBar?.teamSwitcher} />
+                      <CommandLayer role={role} pathname={pathname} userId={userData.userId} teamId={userData.teamId ?? null} askRow={!!shell.topBar?.teamSwitcher} glass={!!shell.topBar?.glassSearch} />
                       <AccountSheet pathname={pathname} role={role} user={{ name: userData.name, teamName: userData.teamName ?? null, headCoach: shell.viewerIsHeadCoach ?? false }} teamSwitch={teamSwitch} />
                       {/* Report a problem (CH-1912): the one sheet the account menu, the account sheet and the palette open. */}
                       <ReportProblemHost role={role} pathname={pathname} search={search} />

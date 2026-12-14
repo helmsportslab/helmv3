@@ -1,0 +1,380 @@
+/* Glass overlays (top bar package, docs/clubhouse/top-bar SPEC 3-5): the desktop search (part C, flag
+   clubhouse_glass_search) and, later, the desktop Bell (part D). Desktop only: the phone keeps its sheets and stays flat.
+   Every rule is scoped to a class only a flagged overlay draws (.ch-gl-*), so with the flags off nothing here applies. */
+
+/* C0, the blur layer. While a glass panel is open the app behind it (.ch-app, never the dialog, which sits in the top
+   layer) is blurred, lifted a touch and dimmed by the dialog's scrim. A class on the app, not backdrop-filter, so it
+   works wherever the backdrop is not painted; backdrop-filter on the panel only adds to it. */
+.ch-app.ch-gl-blurred {
+  filter: blur(var(--ch-gl-page-blur)) saturate(1.08);
+  transform: scale(1.015);
+  transform-origin: 50% 30%;
+  transition:
+    filter var(--ch-gl-blur-in),
+    transform var(--ch-gl-blur-in);
+}
+.ch-app.ch-gl-unblurring {
+  transition:
+    filter var(--ch-gl-out),
+    transform var(--ch-gl-out);
+}
+
+/* The dialog: no box of its own. The panel stands 14px from the top of the window, over the bar, its field where the
+   bar's field was (the frames and proto.js; SPEC 3's words say under the bar), centred on the canvas column it came from
+   (GlassSearch measures that into --ch-gl-x). The scrim is the dialog's own backdrop. */
+.ch-modal.ch-gl-dialog {
+  --ch-gl-top: calc(var(--ch-space-3) + var(--ch-space-0_5));
+  --ch-scrim: var(--ch-gl-scrim);
+  position: fixed;
+  top: var(--ch-gl-top);
+  left: calc(var(--ch-gl-x, 50vw) - var(--ch-modal-w) / 2);
+  width: var(--ch-modal-w);
+  max-height: calc(100dvh - var(--ch-gl-top) - var(--ch-space-6));
+  margin: 0;
+}
+.ch-modal.ch-gl-dialog .ch-modal__panel {
+  --ch-modal-max-h: min(600px, calc(100dvh - var(--ch-gl-top) - var(--ch-space-6)));
+  border-radius: var(--ch-radius-xl);
+  background: var(--ch-gl-fill);
+  box-shadow: var(--ch-gl-shadow);
+  color: var(--ch-gl-ink);
+  /* The house glass material (Mat1) as the enhancement; the blurred app under the scrim does the work. */
+  -webkit-backdrop-filter: var(--ch-glass-filter);
+  backdrop-filter: var(--ch-glass-filter);
+  /* In: 320ms from 8px up and .965, on the shared pop keyframe (MOTION.md). Out is the dialog's own fade (dialog-lifetime). */
+  --ch-pop-from: translateY(-8px) scale(0.965);
+  animation: ch-pop var(--ch-gl-in);
+}
+/* Reduce Motion: a 150ms fade, no slide or scale (base.css lets a rule that only fades keep its duration). */
+@media (prefers-reduced-motion: reduce) {
+  .ch-modal.ch-gl-dialog .ch-modal__panel {
+    --ch-rm-animation: var(--ch-gl-fade);
+    --ch-pop-from: none;
+  }
+  .ch-app.ch-gl-blurred,
+  .ch-app.ch-gl-unblurring {
+    transform: none;
+  }
+}
+
+/* The search panel. */
+.ch-gl-search {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.ch-gl-field {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ch-space-3);
+  height: 60px;
+  padding: 0 var(--ch-space-4) 0 var(--ch-space-5);
+  border-bottom: var(--ch-hairline-w) solid var(--ch-gl-hair);
+  color: var(--ch-gl-ink-2);
+}
+.ch-gl-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ch-gl-ink);
+  font: var(--ch-type-title);
+  caret-color: var(--ch-gl-ok);
+}
+.ch-gl-input::placeholder {
+  color: var(--ch-text-placeholder);
+}
+.ch-root .ch-gl-input:focus-visible {
+  outline: none;
+}
+.ch-gl-kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--ch-space-1);
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-gl-kbd);
+  box-shadow: var(--ch-gl-kbd-edge);
+  color: var(--ch-gl-ink-2);
+  font: var(--ch-type-caption);
+}
+.ch-gl-keys {
+  display: inline-flex;
+  flex: none;
+  gap: var(--ch-space-0_5);
+}
+.ch-gl-list {
+  flex: 1;
+  min-height: 0;
+  padding: var(--ch-space-1_5) var(--ch-space-2) var(--ch-space-2);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ch-gl-list [cmdk-group] {
+  padding-top: var(--ch-space-1_5);
+}
+.ch-gl-list [cmdk-group-heading] {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  padding: var(--ch-space-1_5) var(--ch-space-3);
+  color: var(--ch-gl-ink-3);
+  font: var(--ch-type-caption);
+}
+
+/* A row: one calm fill with a hairline when selected, no colour flash. */
+.ch-gl-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 46px;
+  padding: var(--ch-space-1_5) var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  color: var(--ch-gl-ink);
+  cursor: pointer;
+}
+.ch-gl-row[data-selected='true'],
+.ch-gl-tile[data-selected='true'],
+.ch-gl-hit[data-selected='true'] {
+  background: var(--ch-gl-sel);
+  box-shadow: var(--ch-gl-sel-edge);
+}
+.ch-gl-lead {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-gl-fill-2);
+  box-shadow: var(--ch-gl-edge);
+  color: var(--ch-gl-ink-2);
+}
+.ch-gl-lead--av {
+  background: transparent;
+  box-shadow: none;
+}
+.ch-gl-tx {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.ch-gl-tx > b {
+  overflow: hidden;
+  font: var(--ch-type-figure);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-gl-tx > small {
+  overflow: hidden;
+  color: var(--ch-gl-ink-2);
+  font: var(--ch-type-footnote);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-gl-search mark {
+  padding: 0 calc(var(--ch-space-0_5) / 2);
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-gl-mark);
+  color: inherit;
+}
+
+/* Jump to: four tiles, each a real section of the role with its G-key shortcut. */
+.ch-gl-tiles [cmdk-group-items] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ch-space-2);
+  padding: var(--ch-space-0_5) var(--ch-space-1) var(--ch-space-1);
+}
+.ch-gl-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-0_5);
+  min-height: 92px;
+  padding: var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-gl-fill-2);
+  box-shadow: var(--ch-gl-edge);
+  color: var(--ch-gl-ink);
+  cursor: pointer;
+}
+.ch-gl-tile__i {
+  display: flex;
+  margin-bottom: var(--ch-space-2);
+  color: var(--ch-gl-green);
+}
+html[data-fw-theme='dark'] .ch-gl-tile__i {
+  color: var(--ch-brass-glyph);
+}
+.ch-gl-tile > b {
+  font: var(--ch-type-figure);
+}
+.ch-gl-tile > small {
+  overflow: hidden;
+  color: var(--ch-gl-ink-2);
+  font: var(--ch-type-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-gl-tile .ch-gl-keys {
+  position: absolute;
+  top: var(--ch-space-2);
+  right: var(--ch-space-2);
+}
+
+/* The top hit: the best match when it is a person. Figures only from a read that exists; none does in the browser yet,
+   so the card carries the name, its line and the two ways on. */
+.ch-gl-hit {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-4);
+  padding: var(--ch-space-3) var(--ch-space-3);
+  border-radius: var(--ch-radius-lg);
+  color: var(--ch-gl-ink);
+  cursor: pointer;
+}
+.ch-gl-hit__m {
+  flex: 1;
+  min-width: 0;
+}
+.ch-gl-hit__m > b {
+  display: block;
+  font: var(--ch-type-title);
+}
+.ch-gl-hit__m > small {
+  display: block;
+  color: var(--ch-gl-ink-2);
+  font: var(--ch-type-footnote);
+}
+.ch-gl-acts {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--ch-space-1_5);
+}
+.ch-gl-act {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
+  min-width: 140px;
+  height: 32px;
+  padding: 0 var(--ch-space-1_5) 0 var(--ch-space-3);
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-gl-fill-2);
+  box-shadow: var(--ch-gl-edge);
+  color: var(--ch-gl-ink);
+  font: var(--ch-type-callout);
+}
+/* Drawn 32 tall, reached at 44: 6px above and below (the card itself is the row Enter takes). */
+.ch-gl-act {
+  position: relative;
+}
+.ch-gl-act::after {
+  position: absolute;
+  inset: calc(-1 * var(--ch-space-1_5)) 0;
+  content: '';
+}
+.ch-gl-act--pri {
+  background: var(--ch-gl-green);
+  box-shadow: none;
+  color: var(--ch-gl-on-green);
+}
+.ch-gl-act--pri .ch-gl-kbd {
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: none;
+  color: var(--ch-gl-on-green);
+}
+
+/* Nothing found: said plainly, never an empty panel; asking CoachHelm is the row Enter takes. */
+.ch-gl-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--ch-space-6) var(--ch-space-5) var(--ch-space-4);
+  text-align: center;
+}
+.ch-gl-empty__i {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--ch-space-3);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-gl-fill-2);
+  box-shadow: var(--ch-gl-edge);
+  color: var(--ch-gl-ink-2);
+}
+.ch-gl-empty > b {
+  font: var(--ch-type-headline);
+}
+.ch-gl-empty > small {
+  margin-top: var(--ch-space-1);
+  color: var(--ch-gl-ink-2);
+  font: var(--ch-type-footnote);
+}
+
+/* A slow source: the rows found so far stay, the waiting group shows a small spinner and two skeleton rows. */
+.ch-gl-busy {
+  width: 12px;
+  height: 12px;
+  border: 1.6px solid var(--ch-gl-sk);
+  border-top-color: var(--ch-gl-ink-3);
+  border-radius: var(--ch-radius-full);
+  animation: ch-spinner-turn var(--ch-gl-spin);
+}
+.ch-gl-skrow {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 46px;
+  padding: var(--ch-space-1_5) var(--ch-space-3);
+}
+.ch-gl-sk {
+  display: block;
+  height: 11px;
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-gl-sk);
+}
+.ch-gl-sk--a {
+  width: 58%;
+}
+.ch-gl-sk--b {
+  width: 44%;
+}
+.ch-gl-sk--c {
+  width: 34%;
+  height: 9px;
+  margin-top: var(--ch-space-1_5);
+}
+.ch-gl-sk--av {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ch-radius-full);
+}
+
+.ch-gl-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ch-space-4);
+  height: 42px;
+  padding: 0 var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-gl-hair);
+  color: var(--ch-gl-ink-3);
+  font: var(--ch-type-caption);
+}
+.ch-gl-foot > span {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+}
+.ch-gl-foot > .ch-gl-sp {
+  flex: 1;
+}

@@ -1222,6 +1222,41 @@
   --ch-topbar-group-edge: inset 0 0 0 0.5px var(--ch-topbar-group-rim);
   --ch-topbar-group-divider: rgb(255 255 255 / 0.18);
   --ch-topbar-group-press: rgb(255 255 255 / 0.12);
+  /* Glass overlays, desktop search (part C) and the desktop Bell (part D) of the top bar package: Nick's one exception to
+     "no glass" (IMPLEMENTATION-BRIEF, Visual language). About 80% opaque, so text holds its SPEC 6 contrast over any page;
+     the page behind is blurred by a class on the app (glass.css), backdrop-filter on the panel only adds to it. */
+  --ch-gl-fill: rgb(252 250 244 / 0.8);
+  --ch-gl-fill-2: rgb(255 255 255 / 0.55);
+  --ch-gl-rim: rgb(16 36 24 / 0.18);
+  --ch-gl-hi: rgb(255 255 255 / 0.92);
+  --ch-gl-inner: rgb(255 255 255 / 0.35);
+  --ch-gl-hair: rgb(18 38 26 / 0.09);
+  --ch-gl-sel: rgb(11 58 37 / 0.085);
+  --ch-gl-sel-rim: rgb(11 58 37 / 0.16);
+  --ch-gl-mark: rgb(217 182 110 / 0.38);
+  --ch-gl-kbd: rgb(255 255 255 / 0.7);
+  --ch-gl-kbd-rim: rgb(16 36 24 / 0.16);
+  --ch-gl-sk: rgb(16 36 24 / 0.08);
+  --ch-gl-ink: #16231a;
+  --ch-gl-ink-2: #3b4840;
+  --ch-gl-ink-3: #545f57;
+  --ch-gl-link: #1f6b40;
+  --ch-gl-green: #0b3a25;
+  --ch-gl-on-green: #f6f2e7;
+  --ch-gl-ok: #2f7a4e;
+  --ch-gl-scrim: rgb(14 28 20 / 0.24);
+  --ch-gl-page-blur: 18px;
+  --ch-gl-shadow:
+    0 0 0 0.5px var(--ch-gl-rim), inset 0 1px 0 var(--ch-gl-hi), inset 0 0 0 1px var(--ch-gl-inner),
+    0 44px 90px -34px rgb(6 22 13 / 0.6), 0 16px 34px -14px rgb(6 22 13 / 0.32);
+  --ch-gl-edge: inset 0 0 0 0.5px var(--ch-gl-hair);
+  --ch-gl-sel-edge: inset 0 0 0 0.5px var(--ch-gl-sel-rim);
+  --ch-gl-kbd-edge: inset 0 0 0 0.5px var(--ch-gl-kbd-rim), 0 1px 0 var(--ch-gl-kbd-rim);
+  --ch-gl-in: 320ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  --ch-gl-out: 180ms ease-in;
+  --ch-gl-spin: 0.8s linear infinite;
+  --ch-gl-blur-in: 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ch-gl-fade: 150ms;
 }
 
 /*
@@ -1234,6 +1269,26 @@
  * recedes. Selector weight (0,2,1) puts this over the light block and the phone block below.
  */
 html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+  /* Glass overlays in the dark (top bar package, glass.css). */
+  --ch-gl-fill: rgb(28 36 31 / 0.8);
+  --ch-gl-fill-2: rgb(255 255 255 / 0.06);
+  --ch-gl-rim: rgb(0 0 0 / 0.55);
+  --ch-gl-hi: rgb(255 255 255 / 0.16);
+  --ch-gl-inner: rgb(255 255 255 / 0.05);
+  --ch-gl-hair: rgb(255 255 255 / 0.08);
+  --ch-gl-sel: rgb(217 182 110 / 0.14);
+  --ch-gl-sel-rim: rgb(217 182 110 / 0.28);
+  --ch-gl-mark: rgb(217 182 110 / 0.32);
+  --ch-gl-kbd: rgb(255 255 255 / 0.08);
+  --ch-gl-kbd-rim: rgb(255 255 255 / 0.14);
+  --ch-gl-sk: rgb(255 255 255 / 0.08);
+  --ch-gl-ink: #f2eee3;
+  --ch-gl-ink-2: #cdc8ba;
+  --ch-gl-ink-3: #aaa598;
+  --ch-gl-link: #7fd3a0;
+  --ch-gl-green: #276842;
+  --ch-gl-ok: #5fbf86;
+  --ch-gl-scrim: rgb(0 0 0 / 0.44);
   --ch-run-group-a: #4fa877;
   --ch-run-group-b: var(--ch-plan-group-b-night);
   --ch-run-group-c: var(--ch-plan-group-c-night);
@@ -1715,6 +1770,10 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
     --ch-glass-strong: var(--ch-bg-page);
     --ch-scrim-blur-msg: 0px;
     --ch-phone-tabbar-bg: var(--ch-phone-tabbar-shelf-bg);
+  /* The glass overlays turn solid, the page behind is not blurred, and the scrim deepens to half (SPEC 5). */
+  --ch-gl-fill: #faf8f1;
+  --ch-gl-scrim: rgb(14 28 20 / 0.5);
+  --ch-gl-page-blur: 0px;
   }
   html[data-fw-theme='dark'] [data-ui='clubhouse'] {
     --ch-glass-bg: var(--ch-bg-page);
@@ -1723,6 +1782,9 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
     --ch-glass-strong: var(--ch-bg-page);
     --ch-scrim-blur-msg: 0px;
     --ch-phone-tabbar-bg: var(--ch-phone-tabbar-shelf-bg);
+  --ch-gl-fill: #202823;
+  --ch-gl-scrim: rgb(0 0 0 / 0.5);
+  --ch-gl-page-blur: 0px;
   }
 }
 :root[data-reduce-transparency] [data-ui='clubhouse'],
@@ -1733,6 +1795,15 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   --ch-glass-strong: var(--ch-bg-page);
   --ch-scrim-blur-msg: 0px;
   --ch-phone-tabbar-bg: var(--ch-phone-tabbar-shelf-bg);
+  /* The glass overlays turn solid, the page behind is not blurred, and the scrim deepens to half (SPEC 5). */
+  --ch-gl-fill: #faf8f1;
+  --ch-gl-scrim: rgb(14 28 20 / 0.5);
+  --ch-gl-page-blur: 0px;
+}
+
+:root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse'] {
+  --ch-gl-fill: #202823;
+  --ch-gl-scrim: rgb(0 0 0 / 0.5);
 }
 
 /* Increase Contrast (P001-D7): the engraved rules, hairlines and the champagne eyebrow gain definition, and glass is

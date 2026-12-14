@@ -16,11 +16,11 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1901 controls in 417 files; 17 forward their caller's id.
+1902 controls in 418 files; 17 forward their caller's id.
 
 ## P001 Shell
 
-75 controls.
+76 controls.
 
 ### `src/clubhouse/screens/whats-new/WhatsNew.tsx`
 
@@ -76,7 +76,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/ClubhouseFrame.tsx`
 
-- CTL-P001-021 217 `a` "Skip to content" (link, href) CH-1801
+- CTL-P001-021 218 `a` "Skip to content" (link, href) CH-1801
 
 ### `src/clubhouse/shell/CoachHelmConsent.tsx`
 
@@ -137,6 +137,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P001-040 115 `Link` "{shown}" (link, href)
 - CTL-P001-063 134 `MenuButton` "Menu (ledger)" (button)
 - CTL-P001-041 163 `Link` "{label}" (link, href)
+
+### `src/clubhouse/shell/command/GlassSearch.tsx`
+
+- CTL-P001-087 363 `span` "Message" (onClick, role=button)
 
 ### `src/clubhouse/shell/command/SearchPill.tsx`
 

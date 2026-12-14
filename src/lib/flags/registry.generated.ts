@@ -13,6 +13,23 @@ import type { FlagDefinition } from './types';
 
 export const FLAG_REGISTRY: readonly FlagDefinition[] = [
   {
+    feature_id: "clubhouse_glass_search",
+    owner: "nick",
+    purpose: "Desktop Clubhouse glass search, part C of docs/clubhouse/top-bar: Cmd or Ctrl K opens a glass panel over the blurred app, with today's ranking, Jump to tiles, a top hit card and Tab to ask CoachHelm.",
+    type: "release",
+    status: "active",
+    created_at: "2026-12-13",
+    expires_at: "2027-02-11",
+    default: false,
+    environment: {
+      production: false,
+      preview: false,
+      development: false,
+    },
+    kill_switch_behavior: null,
+    cleanup_plan: "Remove the flag and the old palette look (the plain Modal around the command list) two weeks after it is on in production.",
+  },
+  {
     feature_id: "clubhouse_topbar_phone_groups",
     owner: "nick",
     purpose: "iPhone Clubhouse top bar, part B of docs/clubhouse/top-bar: Two groups, the menu button and brass Glyph in one capsule on the left and CoachHelm and the bell in one on the right. Tabs and the section menu are unchanged.",

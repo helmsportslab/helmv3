@@ -15,6 +15,8 @@ export interface ChTopBarFlags {
   teamSwitcher?: boolean;
   /** `clubhouse_topbar_phone_groups`: the iPhone Two groups top bar (menu and Glyph left, CoachHelm and the bell right). */
   phoneGroups?: boolean;
+  /** `clubhouse_glass_search`: the desktop glass search (⌘K) over the blurred app. */
+  glassSearch?: boolean;
 }
 
 export interface ChShellData {

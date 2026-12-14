@@ -1,0 +1,364 @@
+'use client';
+
+import { Command } from 'cmdk';
+import { ArrowRight, ArrowDown, ArrowUp, Command as CommandKey, CornerDownLeft, Search } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Fragment, useContext, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useNotificationBadges } from '@/contexts/notification-badge-context';
+import { QcCtx } from '../quick-chat/qc-context';
+import { chTrail } from '../../lib/track';
+import { rebuiltHref, type ChRole } from '../nav';
+import { Avatar } from '../../ui/Avatar';
+import { HelmGlyph } from '../../ui/HelmGlyph';
+import { Icon } from '../../ui/Icon';
+import { Modal } from '../../ui/Modal';
+import { buildCommands, nearestSection, shellActions, type ChCmdGroup, type ChCommand, type ChPaletteEvent, type ChPerson, type ChRecent } from './commands';
+import type { ChPeopleState } from './Palette';
+import { rankCommands } from './rank';
+import { useGlassBlur } from '../glass-blur';
+
+/**
+ * The glass search (top bar package part C, SPEC 3; flag `clubhouse_glass_search`, desktop only). The same palette as
+ * today in what it finds and how it ranks (commands.ts, people.ts, rank.ts, recent.ts): only the look changes, and a
+ * typed search can be handed to CoachHelm (Tab, or its row).
+ *
+ * It is the shared Modal, so it opens in the top layer with the page inert behind it, Esc closes it, focus stays inside
+ * and goes back to whatever opened it. While it is open the app behind is blurred (`useGlassBlur`, glass.css C0) and a
+ * click on the blurred page only closes it (the dialog's backdrop).
+ */
+const HEADINGS: Record<ChCmdGroup, string> = { recent: 'Recent', goto: 'Pages', people: 'People', events: 'Events', actions: 'Actions' };
+/** Jump to: four sections, each a tile, in this order when the role has them (SPEC 3, Open). */
+const TILES = ['roster', 'calendar', 'stats', 'messages'] as const;
+/** Typed, it searches everything but Recent, which would only repeat Pages. */
+const SEARCHING: readonly ChCmdGroup[] = ['people', 'goto', 'events', 'actions'];
+const ASK = '__ask';
+const NEAREST = '__nearest';
+
+export function GlassSearch({
+  open,
+  onClose,
+  role,
+  pathname,
+  people,
+  peopleState = 'idle',
+  events = [],
+  recent,
+  keyword,
+}: {
+  open: boolean;
+  onClose: () => void;
+  role: ChRole;
+  pathname: string;
+  people: readonly ChPerson[];
+  peopleState?: ChPeopleState;
+  events?: readonly ChPaletteEvent[];
+  recent: readonly ChRecent[];
+  keyword: number;
+}) {
+  useGlassBlur(open);
+  return (
+    <Modal open={open} onClose={onClose} title="Search Clubhouse" width={640} initialFocus=".ch-gl-input" pop="palette" className="ch-cmd-dialog ch-gl-dialog" panelClassName="ch-cmd-panel ch-gl-panel ch-gl-search">
+      <GlassBody key={keyword} onClose={onClose} role={role} pathname={pathname} people={people} peopleState={peopleState} events={events} recent={recent} />
+    </Modal>
+  );
+}
+
+/** The typed letters, marked where they land in a label (soft brass, SPEC 3 Typing). Case is ignored; the label's own is kept. */
+export function markMatch(label: string, query: string): ReactNode {
+  const q = query.trim();
+  if (!q) return label;
+  const at = label.toLowerCase().indexOf(q.toLowerCase());
+  if (at < 0) return label;
+  return (
+    <>
+      {label.slice(0, at)}
+      <mark>{label.slice(at, at + q.length)}</mark>
+      {label.slice(at + q.length)}
+    </>
+  );
+}
+
+function GlassBody({
+  onClose,
+  role,
+  pathname,
+  people,
+  peopleState,
+  events,
+  recent,
+}: {
+  onClose: () => void;
+  role: ChRole;
+  pathname: string;
+  people: readonly ChPerson[];
+  peopleState: ChPeopleState;
+  events: readonly ChPaletteEvent[];
+  recent: readonly ChRecent[];
+}) {
+  const router = useRouter();
+  const qc = useContext(QcCtx);
+  const badges = useNotificationBadges();
+  const askTo = qc?.on && qc.ask ? qc.ask : null;
+  const [q, setQ] = useState('');
+  const query = q.trim();
+  const searching = query.length > 0;
+  const commands = [...buildCommands({ role, pathname, people, events, recent }), ...shellActions()];
+  const goto = commands.filter((c) => c.group === 'goto');
+  const tiles = TILES.flatMap((id) => goto.filter((c) => c.id === `goto:${id}`));
+  const recents = rankCommands(commands, '', ['recent'])[0]?.rows ?? [];
+  const groups = searching ? rankCommands(commands, q, SEARCHING) : [];
+  // A coach's players still on their way: the waiting group shows, and "no matches" waits until they are here.
+  const waiting = role === 'coach' && searching && peopleState === 'loading';
+  const noMatches = searching && groups.length === 0 && !waiting;
+  const near = noMatches && !askTo ? nearestSection(query, role) : null;
+  // The top hit is the best match when it is a person (SPEC 3, Results).
+  const first = groups[0]?.rows[0];
+  const hit = first?.group === 'people' ? first : null;
+  const asking = !!askTo && searching;
+  const top = searching ? (first?.id ?? (asking ? ASK : near ? NEAREST : '')) : (tiles[0]?.id ?? recents[0]?.id ?? '');
+  const [lit, setLit] = useState(top);
+  const [litFor, setLitFor] = useState(top);
+  if (litFor !== top) {
+    setLitFor(top);
+    setLit(top);
+  }
+  const go = (c: ChCommand) => {
+    chTrail('command palette go', { group: c.group, glass: true });
+    onClose();
+    if (c.run) c.run();
+    else router.push(c.href, { scroll: false });
+  };
+  const ask = () => {
+    if (!askTo || !searching) return;
+    chTrail('command palette ask', { glass: true });
+    onClose();
+    askTo(query);
+  };
+  const messageHref = (c: ChCommand) => rebuiltHref(`/golf/dashboard/messages?player=${encodeURIComponent(c.id.slice('person:'.length))}`, role);
+  const message = (c: ChCommand) => {
+    const href = messageHref(c);
+    if (!href) return;
+    chTrail('command palette message', { glass: true });
+    onClose();
+    router.push(href, { scroll: false });
+  };
+  // Tab hands the words to CoachHelm (SPEC 3 footer); Cmd or Ctrl Enter on the top hit messages them.
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Tab' && !e.shiftKey && asking) {
+      e.preventDefault();
+      ask();
+      return;
+    }
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && hit && lit === hit.id && messageHref(hit)) {
+      e.preventDefault();
+      message(hit);
+    }
+  };
+  const tileLine = (id: string): string | null => {
+    if (id === 'goto:messages' && badges.messages) return `${badges.messages} unread`;
+    return null;
+  };
+
+  return (
+    <Command className="ch-cmd ch-gl-cmd" label="Search Clubhouse" loop shouldFilter={false} value={lit} onValueChange={setLit} onKeyDown={onKeyDown}>
+      <div className="ch-gl-field">
+        <Icon icon={Search} size={18} />
+        <Command.Input className="ch-gl-input" value={q} onValueChange={setQ} placeholder={askTo ? 'Search or ask CoachHelm' : 'Search Clubhouse'} autoComplete="off" spellCheck={false} />
+        <kbd className="ch-gl-kbd">esc</kbd>
+      </div>
+      <Command.List className="ch-gl-list">
+        {!searching && (
+          <>
+            {tiles.length > 0 && (
+              <Command.Group heading="Jump to" className="ch-gl-tiles">
+                {tiles.map((c) => {
+                  const line = tileLine(c.id);
+                  return (
+                    <Command.Item key={c.id} value={c.id} className="ch-gl-tile" onSelect={() => go(c)}>
+                      <span className="ch-gl-tile__i">
+                        <Icon icon={c.icon} size={18} />
+                      </span>
+                      <b>{c.label}</b>
+                      {line && <small>{line}</small>}
+                      {c.keys && <GlassKeys keys={c.keys} />}
+                    </Command.Item>
+                  );
+                })}
+              </Command.Group>
+            )}
+            {recents.length > 0 && (
+              <Command.Group heading="Recent">
+                {recents.map((c) => (
+                  <Row key={c.id} c={c} query="" onGo={go} />
+                ))}
+              </Command.Group>
+            )}
+          </>
+        )}
+        {groups.map(({ group, rows }) => (
+          <Command.Group key={group} heading={hit && group === 'people' ? 'Top hit' : HEADINGS[group]}>
+            {rows.map((c) =>
+              c === hit ? (
+                <TopHit key={c.id} c={c} query={query} onOpen={() => go(c)} onMessage={messageHref(c) ? () => message(c) : null} />
+              ) : (
+                <Row key={c.id} c={c} query={query} onGo={go} />
+              ),
+            )}
+          </Command.Group>
+        ))}
+        {waiting && (
+          <Command.Group
+            heading={
+              <>
+                People <span className="ch-gl-busy" aria-hidden="true" />
+              </>
+            }
+          >
+            {[0, 1].map((i) => (
+              <div key={i} className="ch-gl-skrow" aria-hidden="true">
+                <span className="ch-gl-sk ch-gl-sk--av" />
+                <span className="ch-gl-tx">
+                  <span className={i ? 'ch-gl-sk ch-gl-sk--b' : 'ch-gl-sk ch-gl-sk--a'} />
+                  <span className="ch-gl-sk ch-gl-sk--c" />
+                </span>
+              </div>
+            ))}
+            <p className="ch-sr-only" role="status">
+              Looking up your players…
+            </p>
+          </Command.Group>
+        )}
+        {noMatches && (
+          <div className="ch-gl-empty" role="status">
+            <span className="ch-gl-empty__i" aria-hidden="true">
+              <Icon icon={Search} size={20} />
+            </span>
+            <b>No matches for “{query}”</b>
+            <small>{askTo ? 'Check the spelling, or ask CoachHelm about it.' : near ? `The closest section is ${near.label}.` : 'Try a section, a player or an action.'}</small>
+          </div>
+        )}
+        {near && (
+          <Command.Item value={NEAREST} className="ch-gl-row" onSelect={() => go({ id: `goto:${near.id}`, group: 'goto', label: near.label, href: near.href, icon: near.icon, keywords: [] })}>
+            <span className="ch-gl-lead">
+              <Icon icon={near.icon} size={16} />
+            </span>
+            <span className="ch-gl-tx">
+              <b>Go to {near.label}</b>
+            </span>
+            <Icon icon={ArrowRight} size={15} />
+          </Command.Item>
+        )}
+        {asking && (
+          <Command.Group heading="Ask CoachHelm">
+            <Command.Item value={ASK} className="ch-gl-row ch-gl-ask" onSelect={ask}>
+              <span className="ch-gl-lead">
+                <HelmGlyph size={18} />
+              </span>
+              <span className="ch-gl-tx">
+                <b>{noMatches ? `Ask CoachHelm about “${query}”` : `Ask about “${query}”`}</b>
+              </span>
+              <kbd className="ch-gl-kbd">Tab</kbd>
+            </Command.Item>
+          </Command.Group>
+        )}
+      </Command.List>
+      <div className="ch-gl-foot" aria-hidden="true">
+        <span>
+          <span className="ch-gl-keys">
+            <KeyCap icon={ArrowUp} />
+            <KeyCap icon={ArrowDown} />
+          </span>{' '}
+          to move
+        </span>
+        <span>
+          <KeyCap icon={CornerDownLeft} /> to open
+        </span>
+        <span className="ch-gl-sp" />
+        {askTo ? (
+          <span>
+            <kbd className="ch-gl-kbd">Tab</kbd> ask CoachHelm
+          </span>
+        ) : (
+          <span>
+            <kbd className="ch-gl-kbd">esc</kbd> to close
+          </span>
+        )}
+      </div>
+    </Command>
+  );
+}
+
+/** A key drawn as an icon in its cap: the arrows, Return and Command, which the text face does not draw (glyph subset A23). */
+function KeyCap({ icon }: { icon: typeof Search }) {
+  return (
+    <kbd className="ch-gl-kbd" aria-hidden="true">
+      <Icon icon={icon} size={11} />
+    </kbd>
+  );
+}
+
+function GlassKeys({ keys }: { keys: readonly string[] }) {
+  return (
+    <span className="ch-gl-keys" aria-hidden="true">
+      {keys.map((k, i) => (
+        <Fragment key={i}>
+          <kbd className="ch-gl-kbd">{k}</kbd>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+function Row({ c, query, onGo }: { c: ChCommand; query: string; onGo: (c: ChCommand) => void }) {
+  return (
+    <Command.Item value={c.id} className="ch-gl-row" onSelect={() => onGo(c)}>
+      <span className={c.avatarName ? 'ch-gl-lead ch-gl-lead--av' : 'ch-gl-lead'}>{c.avatarName ? <Avatar name={c.avatarName} size="md" /> : <Icon icon={c.icon} size={16} />}</span>
+      <span className="ch-gl-tx">
+        <b>{markMatch(c.label, query)}</b>
+        {c.detail && <small>{c.detail}</small>}
+      </span>
+      {c.keys && <GlassKeys keys={c.keys} />}
+    </Command.Item>
+  );
+}
+
+/**
+ * The best match when it is a person. Its figures (Avg, SG a round, Handicap, Last 5) wait for a read the browser has:
+ * none does today, so the card shows the name, its line and the two ways on, never a placeholder (data contract).
+ */
+function TopHit({ c, query, onOpen, onMessage }: { c: ChCommand; query: string; onOpen: () => void; onMessage: (() => void) | null }) {
+  return (
+    <Command.Item value={c.id} className="ch-gl-hit" onSelect={onOpen}>
+      <Avatar name={c.avatarName ?? c.label} size="xl" />
+      <span className="ch-gl-hit__m">
+        <b>{markMatch(c.label, query)}</b>
+        {c.detail && <small>{c.detail}</small>}
+      </span>
+      <span className="ch-gl-acts">
+        <span className="ch-gl-act ch-gl-act--pri">
+          Open profile <KeyCap icon={CornerDownLeft} />
+        </span>
+        {onMessage && (
+          <span data-ctl="CTL-P001-087"
+            className="ch-gl-act"
+            role="button"
+            tabIndex={-1}
+            onClick={(e) => {
+              e.stopPropagation();
+              onMessage();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') onMessage();
+            }}
+          >
+            Message
+            <span className="ch-gl-keys">
+              <KeyCap icon={CommandKey} />
+              <KeyCap icon={CornerDownLeft} />
+            </span>
+          </span>
+        )}
+      </span>
+    </Command.Item>
+  );
+}

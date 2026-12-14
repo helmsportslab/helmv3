@@ -88,8 +88,8 @@ describe('Top bar part B: iPhone Two groups (flag clubhouse_topbar_phone_groups)
   });
 
   it('the preview override turns part B on only when asked', () => {
-    expect(previewTopBarFlags('phone')).toEqual({ teamSwitcher: false, phoneGroups: true });
-    expect(previewTopBarFlags('team')).toEqual({ teamSwitcher: true, phoneGroups: false });
+    expect(previewTopBarFlags('phone')).toMatchObject({ teamSwitcher: false, phoneGroups: true });
+    expect(previewTopBarFlags('team')).toMatchObject({ teamSwitcher: true, phoneGroups: false });
   });
 
   it('hit areas: every slice of each capsule is at least 44 x 44', () => {
