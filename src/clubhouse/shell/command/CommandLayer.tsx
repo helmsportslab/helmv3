@@ -158,9 +158,12 @@ export function CommandLayer({
         setPalette(false);
         return;
       }
+      // One glass overlay at a time (top bar part D): Cmd K in the glass Bell closes it (Bell.tsx) and opens the search,
+      // so for the chord the Bell's panel is not an overlay that swallows it.
+      const fromGlassBell = chord && e.target instanceof Element && !!e.target.closest('.ch-gl-bell');
       const result = interpretKey(
         e,
-        { typing: isTypingTarget(e.target), overlay: isInOverlay(e.target) || modalOpen(document), digits: isNativeApp() },
+        { typing: isTypingTarget(e.target), overlay: (isInOverlay(e.target) && !fromGlassBell) || modalOpen(document), digits: isNativeApp() },
         armed.current,
         performance.now(),
       );

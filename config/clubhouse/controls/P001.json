@@ -76,7 +76,9 @@
   {"id":"CTL-P001-084","page":"P001","file":"src/clubhouse/shell/CoachHelmConsent.tsx","element":"Button","label":"Not now","description":"\"Not now\" button: runs onNotNow","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P001-085","page":"P001","file":"src/clubhouse/shell/CoachHelmConsent.tsx","element":"Button","label":"Allow","description":"\"Allow\" button: runs onAllow","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P001-086","page":"P001","file":"src/clubhouse/shell/CoachHelmConsent.tsx","element":"a","label":"Read the privacy policy","description":"\"Read the privacy policy\" link: goes to /privacy#ai","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, href"},
-  {"id":"CTL-P001-087","page":"P001","file":"src/clubhouse/shell/command/GlassSearch.tsx","element":"span","label":"Message","description":"\"Message\" button: runs onMessage","role":"both","viewport":"all","actions":[],"verdict":null,"via":"onClick, role=button"}
+  {"id":"CTL-P001-087","page":"P001","file":"src/clubhouse/shell/command/GlassSearch.tsx","element":"span","label":"Message","description":"\"Message\" button: runs onMessage","role":"both","viewport":"all","actions":[],"verdict":null,"via":"onClick, role=button"},
+  {"id":"CTL-P001-088","page":"P001","file":"src/clubhouse/shell/Bell.tsx","element":"div","label":"Glass Bell scrim (closes notifications)","description":"The glass Bell's scrim over the blurred app: a click closes the panel","role":"both","viewport":"all","actions":[],"verdict":null,"via":"onClick"},
+  {"id":"CTL-P001-089","page":"P001","file":"src/clubhouse/shell/Bell.tsx","element":"button","label":"Close notifications","description":"\"Close notifications\" button: runs close","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
  ],
  "tombstones": [
   {"id":"CTL-P001-012","file":"src/clubhouse/shell/Bell.tsx","label":"Notifications {Mark all read|}","removedAt":"2026-12-13"},

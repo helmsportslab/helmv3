@@ -46,6 +46,7 @@ export function TopBar({
   pushed = null,
   rail = null,
   groups = false,
+  glassBell = false,
 }: {
   item: ChNavItem | undefined;
   pathname: string;
@@ -62,6 +63,8 @@ export function TopBar({
    * in one capsule on the left, CoachHelm and the bell in one on the right. False draws today's bar.
    */
   groups?: boolean;
+  /** The desktop glass Bell (part D, flag `clubhouse_glass_bell`). The phone's bell is unchanged. */
+  glassBell?: boolean;
 }) {
   const pageTrail = useCrumbTrail();
   const { pageTop, rootTitle, immersive, setSlot } = usePhoneChromeState();
@@ -152,12 +155,12 @@ export function TopBar({
           // CoachHelm and the bell share one capsule on the phone; on a desktop the group is not drawn (display: contents).
           <span className="ch-topbar__group ch-topbar__group--trail">
             <HelmKey />
-            <Bell />
+            <Bell glass={glassBell} />
           </span>
         ) : (
           <>
             <HelmKey />
-            <Bell />
+            <Bell glass={glassBell} />
           </>
         )}
         <Link data-ctl="CTL-P001-041"

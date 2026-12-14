@@ -337,7 +337,7 @@ export default async function GolfDashboardLayout({
       <SplashHide />
       {/* The demo session rides in the shell's data: the frame is drawn on the client, the session is read here. */}
       {/* The top bar package's parts (docs/clubhouse/top-bar), each off until its flag is on: read here, isFlagEnabled is server-only. */}
-      <ClubhouseShell userData={userData} shell={{ ...shell, aiConsent, ...(demo ? { demo: true } : {}), topBar: { teamSwitcher: isFlagEnabled('clubhouse_topbar_team_switcher'), phoneGroups: isFlagEnabled('clubhouse_topbar_phone_groups'), glassSearch: isFlagEnabled('clubhouse_glass_search') } }} phone={phone} folded={folded} clock={clock}>
+      <ClubhouseShell userData={userData} shell={{ ...shell, aiConsent, ...(demo ? { demo: true } : {}), topBar: { teamSwitcher: isFlagEnabled('clubhouse_topbar_team_switcher'), phoneGroups: isFlagEnabled('clubhouse_topbar_phone_groups'), glassSearch: isFlagEnabled('clubhouse_glass_search'), glassBell: isFlagEnabled('clubhouse_glass_bell') } }} phone={phone} folded={folded} clock={clock}>
         {children}
       </ClubhouseShell>
     </>

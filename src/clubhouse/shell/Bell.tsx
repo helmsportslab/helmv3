@@ -39,6 +39,7 @@ import { useSectionSwitch } from './section-switch';
 import { CH_NOTIFICATION_KIND } from './notification-kind';
 import { BellHeldRow } from './BellHeldRow';
 import { BellSheet } from './BellSheet';
+import { useGlassBlur } from './glass-blur';
 import { ago, markLocallyRead, notificationKey } from './notification-stacks';
 import { armRelink } from './relink';
 import { bellOpenPlan, otherTeamOf } from './notification-team';
@@ -138,7 +139,16 @@ const CATEGORY = CH_NOTIFICATION_KIND;
 
 export { ago };
 
-export function Bell() {
+/** The glass Bell's panel width (top bar SPEC, part D). */
+const GLASS_W = 420;
+
+/**
+ * `glass`: the desktop glass Bell (top bar part D, flag `clubhouse_glass_bell`). The Bell opens a 420px glass panel
+ * whose top right sits under it, over the blurred, dimmed and inert app; the panel holds the phone's one-at-a-time
+ * sheet (BellSheet: Focus and All, today's queue, no new kinds) with the desktop's keys. A glass copy of the Bell, with
+ * its badge, stays sharp above the blur and closes it. The phone's bell is unchanged.
+ */
+export function Bell({ glass = false }: { glass?: boolean } = {}) {
   const preview = useContext(BellSource);
   const live = useLiveBell();
   const api = preview ?? live;
@@ -150,11 +160,15 @@ export function Bell() {
   // Reduce Motion fades the drop and its veil over the quick beat (owner decision 2, OQ-15); Animations off is instant.
   const mode = useChMotionMode();
   const phone = useChPhone();
+  const glassDesk = glass && !phone;
   // The portal waits for hydration: the server has no document, and the phone drop is always rendered once it exists.
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   const btn = useRef<HTMLButtonElement | null>(null);
   const panel = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
+  // C0, shared with the glass search: the app behind is blurred and dimmed, and inert (this panel is no native dialog).
+  useGlassBlur(open && glassDesk, { inert: true });
+  const [bellAt, setBellAt] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   // F-25 (audit 2026-11-19): the phone's drop is a sheet, so the page behind it holds still, as behind every other sheet.
   useOverlayScrollLock(phone && open);
   // B11: ↑ and ↓ walk the notifications in the open popover; the list is one Tab stop.
@@ -187,7 +201,11 @@ export function Bell() {
   const close = useCallback((focus = true) => {
     setOpen(false);
     setPrimed(false);
-    if (focus) btn.current?.focus({ preventScroll: true });
+    if (!focus) return;
+    // The glass Bell's app is inert until this close renders: focus goes back to the Bell a frame later, once it isn't.
+    const back = () => btn.current?.focus({ preventScroll: true });
+    if (btn.current?.closest('[inert]')) requestAnimationFrame(back);
+    else back();
   }, []);
   const sw = useSectionSwitch();
   // CH-1612 (owner 2026-10-12, with the section strip): on the phone the sheet drops from under the top bar, as the strip
@@ -289,33 +307,53 @@ export function Bell() {
     if (!open || !btn.current) return;
     const place = () => {
       const r = btn.current!.getBoundingClientRect();
+      if (glassDesk) {
+        // Its top right under the Bell (the prototype: right 80, top 64, under a Bell at 1314 to 1354, 16 to 56).
+        setPos({ left: Math.max(8, Math.min(r.right + 6, window.innerWidth - 8) - GLASS_W), top: r.bottom + 8 });
+        setBellAt({ left: r.left, top: r.top, width: r.width, height: r.height });
+        return;
+      }
       setPos({ left: Math.max(8, Math.min(r.right - W, window.innerWidth - W - 8)), top: r.bottom + 6 });
     };
     place();
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
-  }, [open]);
+  }, [open, glassDesk]);
 
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
+      // The glass Bell closes from its scrim and its Bell, both its own.
+      if (glassDesk) return;
       const t = e.target as Node;
       // The filter menu portals outside the panel; a pick in it isn't an outside click.
       if (t instanceof Element && t.closest('.ch-menu')) return;
       if (!panel.current?.contains(t) && !btn.current?.contains(t)) close(false);
     };
     const onKey = (e: KeyboardEvent) => {
+      // One glass overlay at a time: Cmd or Ctrl K closes the Bell as the search opens.
+      if (glassDesk && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') return close(false);
       if (document.querySelector('.ch-menu')) return;
       // A card's full view is open over the sheet: its own Esc closes it first (BellFocus).
       if (e.key === 'Escape' && document.querySelector('.ch-bf-x')) return;
       if (e.key === 'Escape') close();
       // The phone sheet is modal: Tab stays inside it.
-      if (e.key === 'Tab' && phone && panel.current) {
-        const all = [...panel.current.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')];
+      if (e.key === 'Tab' && (phone || glassDesk) && panel.current) {
+        // Only what Tab can reach: a switch's unchosen keys and a card's tabIndex -1 parts are not stops.
+        const all = [...panel.current.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')].filter((el) => el.tabIndex >= 0 && !el.closest('[inert], [aria-hidden="true"]'));
         const first = all[0];
         const last = all[all.length - 1];
         const at = document.activeElement;
         if (!first || !last) return;
+        // The glass Bell walks its stops itself: Safari's Tab skips buttons unless the user turned that on, so the
+        // browser's own order would leave the panel from its first stop.
+        if (glassDesk) {
+          e.preventDefault();
+          const i = at instanceof HTMLElement ? all.indexOf(at) : -1;
+          const next = i < 0 ? (e.shiftKey ? last : first) : all[(i + (e.shiftKey ? all.length - 1 : 1)) % all.length];
+          next?.focus();
+          return;
+        }
         if (!panel.current.contains(at) || (e.shiftKey && at === first) || (!e.shiftKey && at === last)) {
           e.preventDefault();
           (e.shiftKey ? last : first).focus();
@@ -326,7 +364,7 @@ export function Bell() {
     // staying open over a page the keyboard is now walking (audit A-30).
     const onFocusIn = (e: FocusEvent) => {
       const t = e.target;
-      if (phone || !(t instanceof Element) || t.closest('.ch-menu')) return;
+      if (phone || glassDesk || !(t instanceof Element) || t.closest('.ch-menu')) return;
       if (!panel.current?.contains(t) && !btn.current?.contains(t)) close(false);
     };
     document.addEventListener('mousedown', onDown);
@@ -340,7 +378,7 @@ export function Bell() {
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('focusin', onFocusIn);
     };
-  }, [open, close, phone]);
+  }, [open, close, phone, glassDesk]);
   // The phone's drop is shown a painted frame after it opens (`moving`, lib/use-painted.ts); focus goes in once it is.
   useEffect(() => {
     if (!phone || !open || !moving) return;
@@ -697,7 +735,62 @@ export function Bell() {
               </m.div>
             )}
             <AnimatePresence>
-              {open && !phone && (
+              {open && glassDesk && (
+                <m.div
+                  key="glass"
+                  className="ch-gl-bellroot"
+                  data-ui="clubhouse"
+                  data-motion={reduced ? 'off' : undefined}
+                  initial={false}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, transition: reduced ? chFade(mode) : { duration: CH_DUR.quick, ease: CH_EASE_OUT } }}
+                >
+                  <div data-ctl="CTL-P001-088" className="ch-gl-scrim" aria-hidden="true" onClick={() => close()} />
+                  {bellAt && (
+                    <button data-ctl="CTL-P001-089"
+                      type="button"
+                      className="ch-gl-bellkey"
+                      style={{ left: bellAt.left, top: bellAt.top, width: bellAt.width, height: bellAt.height }}
+                      aria-label="Close notifications"
+                      aria-controls={id}
+                      aria-expanded
+                      onClick={() => close()}
+                    >
+                      <Icon icon={BellIcon} size={16} />
+                      {unread > 0 && (
+                        <span className="ch-bell__count ch-num" aria-hidden>
+                          {unread > 99 ? '99+' : unread}
+                        </span>
+                      )}
+                    </button>
+                  )}
+                  <div
+                    ref={panel}
+                    id={id}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Notifications"
+                    tabIndex={-1}
+                    className="ch-gl-panel ch-gl-bell"
+                    style={{ left: pos?.left ?? -9999, top: pos?.top ?? 0, width: GLASS_W }}
+                  >
+                    <BellSheet
+                      glass
+                      open={open}
+                      items={items}
+                      failed={listFailed}
+                      olderUnread={olderUnread}
+                      activeTeamId={activeTeamId}
+                      markAllPending={markAll.pending}
+                      onRetry={() => setAttempt((x) => x + 1)}
+                      onMarkAll={() => void markAllNow()}
+                      onOpen={openItem}
+                      onClear={clearItems}
+                    />
+                  </div>
+                </m.div>
+              )}
+              {open && !phone && !glassDesk && (
                 <m.div
                   key="popover"
                   ref={panel}

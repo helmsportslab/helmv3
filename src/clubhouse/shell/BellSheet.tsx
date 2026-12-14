@@ -49,6 +49,7 @@ export function BellSheet({
   onMarkAll,
   onOpen,
   onClear,
+  glass = false,
 }: {
   open: boolean;
   items: UnifiedNotificationItem[] | null;
@@ -60,6 +61,8 @@ export function BellSheet({
   onMarkAll: () => void;
   onOpen: (item: UnifiedNotificationItem) => void;
   onClear: (items: UnifiedNotificationItem[]) => void;
+  /** The desktop glass Bell (top bar part D, flag `clubhouse_glass_bell`): the same two views in the glass panel. */
+  glass?: boolean;
 }) {
   const toast = useToast();
   const mode = useChMotionMode();
@@ -118,10 +121,10 @@ export function BellSheet({
   const shown = { opacity: 1, transform: 'translateY(0px)', transition: mode === 'full' ? { duration: CH_DUR.base, ease: [...CH_EASE_IOS] as [number, number, number, number] } : chFade(mode) };
 
   return (
-    <div className="ch-bs" data-view={view}>
+    <div className="ch-bs" data-view={view} data-glass={glass || undefined}>
       {view === 'focus' && items ? (
         <m.div key={`focus-${run}`} className="ch-bs__view" initial={enter} animate={shown}>
-          <BellFocus items={items} kept={kept} activeTeamId={activeTeamId} onBack={() => go('list')} onOpen={onOpen} onRead={read} onKeep={keep} />
+          <BellFocus items={items} kept={kept} activeTeamId={activeTeamId} onBack={() => go('list')} onOpen={onOpen} onRead={read} onKeep={keep} glass={glass} />
         </m.div>
       ) : (
         <m.div key="list" className="ch-bs__view ch-bs__view--scroll" initial={enter} animate={shown}>
@@ -137,6 +140,7 @@ export function BellSheet({
             onGoThrough={() => go('focus')}
             onOpen={onOpen}
             onRead={read}
+            glass={glass}
           />
         </m.div>
       )}

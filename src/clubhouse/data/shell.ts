@@ -17,6 +17,8 @@ export interface ChTopBarFlags {
   phoneGroups?: boolean;
   /** `clubhouse_glass_search`: the desktop glass search (⌘K) over the blurred app. */
   glassSearch?: boolean;
+  /** `clubhouse_glass_bell`: the desktop glass Bell, one notification at a time over the blurred app. */
+  glassBell?: boolean;
 }
 
 export interface ChShellData {

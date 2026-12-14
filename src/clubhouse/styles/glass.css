@@ -1,5 +1,5 @@
 /* Glass overlays (top bar package, docs/clubhouse/top-bar SPEC 3-5): the desktop search (part C, flag
-   clubhouse_glass_search) and, later, the desktop Bell (part D). Desktop only: the phone keeps its sheets and stays flat.
+   clubhouse_glass_search) and the desktop Bell (part D, flag clubhouse_glass_bell). Desktop only: the phone keeps its sheets and stays flat.
    Every rule is scoped to a class only a flagged overlay draws (.ch-gl-*), so with the flags off nothing here applies. */
 
 /* C0, the blur layer. While a glass panel is open the app behind it (.ch-app, never the dialog, which sits in the top
@@ -377,4 +377,132 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
 }
 .ch-gl-foot > .ch-gl-sp {
   flex: 1;
+}
+
+/* D, the glass Bell. A layer over the window: the scrim (its click closes), a glass copy of the Bell that stays sharp
+   above the blur with its badge, and the 420px panel, its top right under the Bell (Bell.tsx places it). The panel
+   holds the phone's one-at-a-time sheet (bell-focus.css paints its cards); this paints the glass around them. */
+.ch-gl-bellroot {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ch-z-overlay);
+}
+.ch-gl-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--ch-gl-scrim);
+  --ch-pop-from: none;
+  animation: ch-pop var(--ch-gl-fade);
+}
+.ch-gl-bellkey {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-gl-fill);
+  box-shadow: var(--ch-gl-edge);
+  color: var(--ch-gl-ink);
+  -webkit-backdrop-filter: var(--ch-glass-filter);
+  backdrop-filter: var(--ch-glass-filter);
+  cursor: pointer;
+}
+/* The badge's cut ring reads the bar's ground (shell.css); here the ground is the glass. */
+.ch-gl-bellkey {
+  --ch-phone-bar-bg: var(--ch-gl-fill-2);
+}
+.ch-gl-bellkey:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+.ch-gl-panel.ch-gl-bell {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--ch-space-12) - var(--ch-space-10));
+  overflow: hidden;
+  border-radius: var(--ch-radius-xl);
+  background: var(--ch-gl-fill);
+  box-shadow: var(--ch-gl-shadow);
+  color: var(--ch-gl-ink);
+  -webkit-backdrop-filter: var(--ch-glass-filter);
+  backdrop-filter: var(--ch-glass-filter);
+  outline: none;
+  transform-origin: top right;
+  --ch-pop-from: translateY(-8px) scale(0.965);
+  animation: ch-pop var(--ch-gl-in);
+}
+.ch-gl-bell .ch-bs {
+  color: var(--ch-gl-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-gl-panel.ch-gl-bell {
+    --ch-rm-animation: var(--ch-gl-fade);
+    --ch-pop-from: none;
+  }
+}
+.ch-gl-bellroot[data-motion='off'] .ch-gl-panel.ch-gl-bell {
+  --ch-pop-from: none;
+  animation: ch-pop var(--ch-gl-fade);
+}
+.ch-gl-bell .ch-bs .ch-gl-bhead {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+.ch-gl-bhead > h2 {
+  margin: 0;
+  font: var(--ch-type-headline);
+  color: var(--ch-gl-ink);
+}
+.ch-gl-bhead__sp {
+  flex: 1;
+}
+.ch-gl-bkeys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-3);
+  margin: 0;
+  color: var(--ch-gl-ink-3);
+  font: var(--ch-type-caption);
+}
+.ch-gl-bkeys__k {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+}
+/* The view switch: a light thumb on the glass well, as the frames draw it (the house switch's green thumb would be the
+   panel's loudest thing). */
+.ch-gl-bswitch {
+  --ch-seg-on-bg: var(--ch-bell-card);
+  --ch-seg-on-ink: var(--ch-bell-ink);
+  --ch-seg-on-shadow: var(--ch-bell-pill-shadow);
+}
+/* The panel is as tall as what it holds: the phone sheet's fill-the-screen column gives way, and Up next always shows
+   (on the phone it waits for a tall screen). */
+.ch-gl-bell .ch-bs .ch-bf__mid {
+  flex: none;
+}
+.ch-gl-bell .ch-bs .ch-bf__next {
+  display: block;
+  flex: none;
+  margin-top: var(--ch-space-3);
+}
+/* The card's actions sit at its right, More then Open, 44px tall. */
+.ch-gl-bell .ch-bs .ch-bf-card__acts {
+  display: flex;
+  justify-content: flex-end;
+}
+.ch-gl-bell .ch-bs .ch-bf-btn {
+  min-height: 44px;
+}
+/* The head is the panel's, not a phone screen's: a headline, and Mark all read on one line beside it. */
+.ch-gl-bell .ch-bs .ch-gl-bhead > h2 {
+  flex: none;
+  font: var(--ch-type-headline);
+  letter-spacing: normal;
+}
+.ch-gl-bell .ch-bs .ch-gl-bhead .ch-bb__link {
+  white-space: nowrap;
 }
