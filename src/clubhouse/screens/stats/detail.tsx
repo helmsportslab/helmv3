@@ -114,6 +114,8 @@ export function Tiles({ label, items }: { label: string; items: TileItem[] }) {
 
 export interface Cell {
   v: string;
+  /** A second, quieter line under the figure: the sample behind it ("96 putts"), so a cell never holds two numbers side by side. */
+  sub?: string;
   tone?: Tone;
   dim?: boolean;
 }
@@ -154,9 +156,17 @@ export function DataTable({
                 <th scope="row">{r.head}</th>
                 {r.cells.map((c, i) => {
                   const cell = typeof c === 'string' ? { v: c } : c;
+                  const fig = cell.tone ? <span className="ch-gx-tone">{cell.v}</span> : cell.v;
                   return (
-                    <td key={i} className={`r ch-num${cell.tone ? ` ch-${cell.tone}` : ''}${cell.dim ? ' is-dim' : ''}${i === keyCol ? ' is-key' : ''}`}>
-                      {cell.tone ? <span className="ch-gx-tone">{cell.v}</span> : cell.v}
+                    <td key={i} className={`r ch-num${cell.tone ? ` ch-${cell.tone}` : ''}${cell.dim ? ' is-dim' : ''}${i === keyCol ? ' is-key' : ''}${cell.sub ? ' has-sub' : ''}`}>
+                      {cell.sub ? (
+                        <>
+                          <span className="ch-gx-v">{fig}</span>
+                          <span className="ch-gx-sub ch-num">{cell.sub}</span>
+                        </>
+                      ) : (
+                        fig
+                      )}
                     </td>
                   );
                 })}
