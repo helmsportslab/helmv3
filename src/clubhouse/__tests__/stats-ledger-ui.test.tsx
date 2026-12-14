@@ -12,6 +12,9 @@ vi.mock('../lib/haptics', () => ({ haptic: vi.fn(), hapticScrub: vi.fn() }));
 vi.mock('../lib/track', () => ({ chReport: reportSpy, chTrail: vi.fn(), chTagSession: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/stats' }));
 vi.mock('@/app/golf/actions/development', () => ({ createFocusArea: vi.fn() }));
+// The motion mode the ledger reads: Animations off by default (the final frame), set per test below.
+const motion = vi.hoisted(() => ({ mode: 'off' as 'full' | 'fade' | 'off' }));
+vi.mock('../lib/reduced-motion', async (orig) => ({ ...(await orig<typeof import('../lib/reduced-motion')>()), useChMotionMode: () => motion.mode }));
 
 import type { ChTeamStats } from '../data/stats-team';
 import { formatFixed, formatSigned } from '../lib/format';
@@ -19,6 +22,8 @@ import { PREVIEW_TEAM_LEDGER as LEDGER, PREVIEW_TEAM_STATS as TEAM } from '../pr
 import { StatsTeam } from '../screens/stats/StatsTeam';
 import { ShsTeamSkeleton } from '../screens/stats/ShsSkeleton';
 import { StatsTeamBentoSkeleton } from '../screens/stats/StatsBentoSkeleton';
+import { resetLedgerMotion } from '../screens/stats/ledger/ledger-motion';
+import { CH_STATS_LEDGER } from '../lib/motion';
 import { asDesktop, asPhone, painted, resetAddress, tree } from '../screens/stats/__tests__/_shs-harness';
 
 const show = (data: ChTeamStats, ledger?: boolean) => render(tree(ledger === undefined ? <StatsTeam data={data} /> : <StatsTeam data={data} ledger={ledger} />));
@@ -28,7 +33,11 @@ const ledgerText = () => document.querySelector('[data-ch-ledger]')?.textContent
 /** React's generated ids (useId) differ between two renders in one test; the markup is otherwise compared as is. */
 const stable = (html: string) => html.replace(/_r_[a-z0-9]+_/gi, '_r_');
 
-beforeEach(() => resetAddress());
+beforeEach(() => {
+  resetAddress();
+  resetLedgerMotion();
+  motion.mode = 'off';
+});
 afterEach(() => {
   cleanup();
   asDesktop();
@@ -188,5 +197,83 @@ describe('loading: the ledger’s own shape, only with the flag on', () => {
     render(tree(<StatsTeamBentoSkeleton />));
     render(tree(<ShsTeamSkeleton />));
     expect(document.querySelector('[data-ch-ledger-skel]')).toBeNull();
+  });
+});
+
+describe('the first view’s motion (owner’s choice 2026-12-13, signed off 2026-12-14; MOTION.md)', () => {
+  const calls: Array<{ el: Element; keyframes: Keyframe[]; opts: KeyframeAnimationOptions }> = [];
+  const proto = Element.prototype as Element & { animate?: unknown };
+  const had = proto.animate;
+  let frames: FrameRequestCallback[] = [];
+  beforeEach(() => {
+    calls.length = 0;
+    frames = [];
+    proto.animate = function (this: Element, keyframes: Keyframe[], opts: KeyframeAnimationOptions) {
+      calls.push({ el: this, keyframes, opts });
+      return {} as Animation;
+    };
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      frames.push(cb);
+      return frames.length;
+    });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    proto.animate = had;
+    vi.restoreAllMocks();
+  });
+  const flush = (now: number) =>
+    act(() => {
+      const run = frames;
+      frames = [];
+      for (const cb of run) cb(now);
+    });
+  const hero = () => document.querySelector('.ch-stl-hero__v .ch-num')!;
+
+  it('Animations off: the final frame on the first render, and nothing runs', () => {
+    motion.mode = 'off';
+    show(LEDGER, true);
+    expect(hero().textContent).toBe(formatSigned(LEDGER.team.sgMean));
+    expect(calls).toEqual([]);
+    // Other parts of the page may ask for a frame; the figure never runs, so it stays final after them.
+    flush(5000);
+    expect(hero().textContent).toBe(formatSigned(LEDGER.team.sgMean));
+    expect(hero().getAttribute('aria-label')).toBeNull();
+  });
+
+  it('Reduce Motion: one 180 ms fade of the body, figures at once, no rise, draw, fill or grow', () => {
+    motion.mode = 'fade';
+    show(LEDGER, true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.el.getAttribute('data-ch-ledger')).toBe('desk');
+    expect(calls[0]!.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+    expect(calls[0]!.opts.duration).toBe(CH_STATS_LEDGER.fadeMs);
+    expect(hero().textContent).toBe(formatSigned(LEDGER.team.sgMean));
+  });
+
+  it('full motion: cards rise, the line draws, the ring fills, bars grow and rows fade, once; the figure ends on the exact value', () => {
+    motion.mode = 'full';
+    show(LEDGER, true);
+    const of = (attr: string) => calls.filter((c) => c.el.hasAttribute(attr));
+    expect(of('data-ch-ledger-card').map((c) => c.opts.delay)).toEqual(of('data-ch-ledger-card').map((_, i) => CH_STATS_LEDGER.cardStartMs + i * CH_STATS_LEDGER.cardStepMs));
+    expect(of('data-ch-ledger-line')[0]!.opts).toMatchObject({ delay: 180, duration: 520 });
+    expect(of('data-ch-ledger-ring')[0]!.opts).toMatchObject({ delay: 300, duration: 360 });
+    expect(of('data-ch-ledger-bar').length).toBe(5);
+    expect(of('data-ch-ledger-heat-row')[0]!.opts).toMatchObject({ delay: 380, duration: 180 });
+    expect(calls.every((c) => c.opts.fill === 'backwards')).toBe(true);
+    // The figure counts from 0 and names its final value throughout.
+    expect(hero().getAttribute('aria-label')).toBe(formatSigned(LEDGER.team.sgMean));
+    flush(1000);
+    flush(1000 + CH_STATS_LEDGER.figureStartMs + CH_STATS_LEDGER.figureMs / 2);
+    expect(hero().textContent).not.toBe('');
+    flush(1000 + CH_STATS_LEDGER.figureStartMs + CH_STATS_LEDGER.figureMs + 1);
+    expect(hero().textContent).toBe(formatSigned(LEDGER.team.sgMean));
+    expect(hero().getAttribute('aria-label')).toBeNull();
+    // Once per session: the next view draws the final frame.
+    cleanup();
+    calls.length = 0;
+    show(LEDGER, true);
+    expect(calls).toEqual([]);
+    expect(hero().textContent).toBe(formatSigned(LEDGER.team.sgMean));
   });
 });

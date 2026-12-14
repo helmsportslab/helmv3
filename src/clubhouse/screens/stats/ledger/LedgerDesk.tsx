@@ -8,6 +8,7 @@ import { LedgerLegs } from './LedgerLegs';
 import { PillarWidget } from './PillarWidget';
 import { PlayerHeat } from './PlayerHeat';
 import { LedgerTiles } from './LedgerTiles';
+import { LedgerPlayingProvider, useLedgerMotion } from './ledger-motion';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 
 /**
@@ -17,8 +18,10 @@ import { SectionBoundary } from '../../../ui/SectionBoundary';
  */
 export function LedgerDesk({ data, onPillar }: { data: ChTeamStats; onPillar: (p: LedgerPillar) => void }) {
   const notes = footnotes(data);
+  const { ref, playing } = useLedgerMotion<HTMLDivElement>();
   return (
-    <div className="ch-stl ch-stl--desk" data-ch-ledger="desk">
+    <LedgerPlayingProvider value={playing}>
+    <div ref={ref} className="ch-stl ch-stl--desk" data-ch-ledger="desk">
       <div className="ch-stl-row1">
         <SectionBoundary surface="stats.team.ledger.hero" label="Team strokes gained" code="CH-4220">
           <LedgerHero data={data} />
@@ -48,5 +51,6 @@ export function LedgerDesk({ data, onPillar }: { data: ChTeamStats; onPillar: (p
         </p>
       )}
     </div>
+    </LedgerPlayingProvider>
   );
 }

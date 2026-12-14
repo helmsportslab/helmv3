@@ -7,6 +7,7 @@ import { LedgerHero } from './LedgerHero';
 import { PillarWidget } from './PillarWidget';
 import { PlayerList } from './PlayerHeat';
 import { LedgerTiles } from './LedgerTiles';
+import { LedgerPlayingProvider, useLedgerMotion } from './ledger-motion';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 
 /**
@@ -15,8 +16,10 @@ import { SectionBoundary } from '../../../ui/SectionBoundary';
  */
 export function LedgerPhone({ data, onPillar }: { data: ChTeamStats; onPillar: (p: LedgerPillar) => void }) {
   const notes = footnotes(data);
+  const { ref, playing } = useLedgerMotion<HTMLDivElement>();
   return (
-    <div className="ch-stl ch-stl--phone" data-ch-ledger="phone">
+    <LedgerPlayingProvider value={playing}>
+    <div ref={ref} className="ch-stl ch-stl--phone" data-ch-ledger="phone">
       <SectionBoundary surface="stats.team.ledger.hero" label="Team strokes gained" code="CH-4220">
         <LedgerHero data={data} phone />
       </SectionBoundary>
@@ -46,5 +49,6 @@ export function LedgerPhone({ data, onPillar }: { data: ChTeamStats; onPillar: (
         </p>
       )}
     </div>
+    </LedgerPlayingProvider>
   );
 }

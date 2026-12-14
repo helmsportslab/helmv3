@@ -106,7 +106,7 @@ export function LedgerTrend({
           </g>
         ))}
         {lastIdx >= 0 && (
-          <g className="ch-stl-trend__last">
+          <g className="ch-stl-trend__last" data-ch-ledger-end="">
             <circle className="ch-stl-trend__halo" cx={x(lastIdx)} cy={y(weeks[lastIdx]!)} r={9} />
             <circle cx={x(lastIdx)} cy={y(weeks[lastIdx]!)} r={4} />
           </g>

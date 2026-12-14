@@ -1,6 +1,9 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import type { ChTeamStats } from '../../../data/stats-team';
+import { CH_EASE_IOS, CH_STATS_LEDGER, chBezier } from '../../../lib/motion';
+import { useLedgerPlaying } from './ledger-motion';
 import { formatSigned } from '../../../lib/format';
 import { sgIsEstimate } from '../../../data/stats-sg-mix';
 import { changeChip, coverageLine, figureOf, gapCaption, gapWords, sgTone, tourChip, tourLine } from './ledger-model';
@@ -83,6 +86,49 @@ export function LedgerHero({ data, phone = false }: { data: ChTeamStats; phone?:
 /**
  * A ledger figure: the value as formatted text, the accessible name from the first frame.
  */
+/**
+ * The ledger's counting figure (owner exception, CH_STATS_LEDGER; check.mjs allows the count here and in PillarWidget alone):
+ * on the view that plays, 0 to the figure over 520 ms from 120 ms on the iOS curve, in the figure's own format, ending on the
+ * exact figure. Otherwise, and under Reduce Motion or Animations off, the figure at once. The element's name is always the
+ * final figure; the counting text is hidden from assistive tech.
+ */
+export function useLedgerCountUp(value: number, playing: boolean): number | null {
+  const [shown, setShown] = useState<number | null>(null);
+  const started = useRef(false);
+  useEffect(() => {
+    if (!playing || started.current) return;
+    started.current = true;
+    let raf = 0;
+    let t0 = 0;
+    const tick = (now: number) => {
+      if (!t0) t0 = now + CH_STATS_LEDGER.figureStartMs;
+      const p = Math.min(1, Math.max(0, (now - t0) / CH_STATS_LEDGER.figureMs));
+      if (p >= 1) {
+        setShown(null);
+        return;
+      }
+      setShown(value * countEase(p));
+      raf = requestAnimationFrame(tick);
+    };
+    setShown(0);
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      setShown(null);
+    };
+  }, [playing, value]);
+  return shown;
+}
+
+const countEase = chBezier(CH_EASE_IOS);
+
 export function LedgerFigure({ value, format }: { value: number; format: (v: number) => string; /** Its card's place in the cascade. */ order?: number }) {
-  return <span className="ch-num">{format(value)}</span>;
+  const shown = useLedgerCountUp(value, useLedgerPlaying());
+  const final = format(value);
+  if (shown == null) return <span className="ch-num">{final}</span>;
+  return (
+    <span className="ch-num" role="img" aria-label={final}>
+      <span aria-hidden="true">{format(shown)}</span>
+    </span>
+  );
 }
