@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { haptic } from '../lib/haptics';
+import { hapticPrepare } from '../lib/haptic-prepare';
 import { useChReducedMotion } from '../lib/reduced-motion';
 import { useSlidePlate } from '../lib/slide-plate';
 
@@ -99,6 +100,8 @@ export function Segmented<V extends string>({
     return x >= r.left && x < r.right;
   });
   const onDragStart = (e: PointerEvent) => {
+    // A tap or a drag on the well picks with the selection tick: it wakes as the finger lands.
+    if (e.button === 0) hapticPrepare('select');
     const b = (e.target as Element).closest?.('.ch-seg__b');
     if (!b || !b.classList.contains('is-on') || e.button !== 0) return;
     dragging.current = e.pointerId;

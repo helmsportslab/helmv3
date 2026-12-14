@@ -79,11 +79,12 @@ describe('SwipeRow (C8, owner decision 14)', () => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 
-  it('past the full mark, letting go runs the side: Delete warns first, Unread does not', () => {
+  it('past the full mark, letting go runs the side, silently: neither Delete nor Unread warns at release', () => {
     const a = mount();
     a.drag(-300);
     expect(a.del).toHaveBeenCalledTimes(1);
-    expect(haptic).toHaveBeenCalledWith('warning');
+    // Haptics v2: a danger action's release is silent; the write it confirms plays the warning as it lands.
+    expect(haptic).not.toHaveBeenCalledWith('warning');
     cleanup();
     haptic.mockClear();
     const b = mount();
@@ -95,7 +96,8 @@ describe('SwipeRow (C8, owner decision 14)', () => {
   it('crossing the full mark ticks once on the way out', () => {
     const { drag } = mount();
     drag(-300);
-    expect(haptic.mock.calls.filter((c) => c[0] === 'select')).toHaveLength(1);
+    expect(haptic.mock.calls.filter((c) => c[0] === 'threshold')).toHaveLength(1);
+    expect(haptic).not.toHaveBeenCalledWith('select');
   });
 
   // A touch that moved fires no click, so nothing consumes the drag's swallow: the first tap on the revealed button

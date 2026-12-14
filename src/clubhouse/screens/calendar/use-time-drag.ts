@@ -14,7 +14,7 @@
  * peek here.
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
-import { hapticScrub } from '../../lib/haptics';
+import { haptic, hapticScrub } from '../../lib/haptics';
 import { chDragScrollBy, chDragScroller } from '../../lib/smooth-scroll';
 import { isOffline } from '../../lib/use-action';
 import { autoScrollStep, clashesAt, columnAt, draggable, FINE_SNAP_H, hourAt, MIN_LEN_H, moveTarget, resizeTarget, SNAP_H, type ChMoveTarget } from './drag-model';
@@ -160,6 +160,9 @@ export function useTimeDrag(opts: UseTimeDragOptions) {
         }
         started = true;
         moved.current = true;
+        // The pick-up (`lift`), then the scrub's detents; the drop snaps into its slot (`snap`) and the write's own
+        // outcome follows when it lands.
+        haptic('lift');
         hapticScrub('start');
         raf = requestAnimationFrame(frame);
       }
@@ -194,7 +197,10 @@ export function useTimeDrag(opts: UseTimeDragOptions) {
       const to = last;
       const did = started && to && !same(to, origin);
       finish();
-      if (did) live.current.onDrop(e, to!, kind);
+      if (did) {
+        haptic('snap');
+        live.current.onDrop(e, to!, kind);
+      }
     };
     const cancel = () => {
       last = null;

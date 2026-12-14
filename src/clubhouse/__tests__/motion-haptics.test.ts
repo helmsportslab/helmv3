@@ -1,3 +1,6 @@
+/**
+ * @vitest-environment jsdom
+ */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,9 +13,11 @@ const bridge = vi.hoisted(() => ({
   selectionChanged: vi.fn(async () => {}),
   selectionEnd: vi.fn(async () => {}),
 }));
+const prefs = vi.hoisted(() => ({ on: true, signatures: false }));
 vi.mock('@/lib/utils/capacitor', () => bridge);
-vi.mock('@/lib/utils/haptics-pref', () => ({ areHapticsEnabled: () => true }));
+vi.mock('@/lib/utils/haptics-pref', () => ({ areHapticsEnabled: () => prefs.on, areSignatureHapticsEnabled: () => prefs.signatures }));
 
+import { hapticPrepare } from '../lib/haptic-prepare';
 import { __resetHapticsForTests, CH_HAPTIC_COALESCE_MS, CH_HAPTIC_REPEAT_MS, CH_HAPTICS, haptic, hapticScrub } from '../lib/haptics';
 
 /**
@@ -34,10 +39,13 @@ beforeEach(() => {
   vi.useFakeTimers();
   __resetHapticsForTests();
   for (const fn of Object.values(bridge)) fn.mockClear();
+  prefs.on = true;
+  prefs.signatures = false;
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  delete (window as { webkit?: unknown }).webkit;
 });
 
 /** Let one frame window close (and the outcome repeat guard lapse), then let the bridge's promise run. */
@@ -46,27 +54,34 @@ async function settle(ms = CH_HAPTIC_REPEAT_MS + CH_HAPTIC_COALESCE_MS) {
 }
 
 describe('the haptic map', () => {
-  it('six kinds, each on one native feedback', () => {
-    expect(Object.fromEntries(Object.entries(CH_HAPTICS).map(([k, v]) => [k, v.native]))).toEqual({
-      select: 'selection',
-      press: 'light',
-      commit: 'medium',
-      success: 'success',
-      warning: 'warning',
-      error: 'error',
+  it('twelve kinds, each on one native feedback (haptics v2), with the stand-in an older binary plays', () => {
+    expect(Object.fromEntries(Object.entries(CH_HAPTICS).map(([k, v]) => [k, [v.native, v.legacy]]))).toEqual({
+      select: ['selection', 'selection'],
+      press: ['light', 'light'],
+      commit: ['medium', 'medium'],
+      threshold: ['rigid 0.75', 'light'],
+      lift: ['heavy 0.6', 'light'],
+      snap: ['rigid 0.5', 'light'],
+      settle: ['soft 0.8', 'medium'],
+      success: ['success', 'success'],
+      warning: ['warning', 'warning'],
+      error: ['error', 'error'],
+      holed: ['signature holed', 'success'],
+      posted: ['signature posted', 'success'],
     });
   });
 
-  it('haptic() plays the mapped feedback and nothing else', async () => {
-    for (const kind of ['press', 'commit', 'success', 'warning', 'error'] as const) {
+  it('haptic() plays the mapped feedback and nothing else (an older binary: @capacitor/haptics)', async () => {
+    const impacts = ['press', 'commit', 'threshold', 'lift', 'snap', 'settle', 'success', 'warning', 'error'] as const;
+    for (const kind of impacts) {
       haptic(kind);
       await settle();
-      expect(bridge.triggerHaptic).toHaveBeenLastCalledWith(CH_HAPTICS[kind].native);
+      expect(bridge.triggerHaptic).toHaveBeenLastCalledWith(CH_HAPTICS[kind].legacy);
     }
     haptic('select');
     await settle();
     expect(bridge.triggerSelectionHaptic).toHaveBeenCalledTimes(1);
-    expect(bridge.triggerHaptic).toHaveBeenCalledTimes(5);
+    expect(bridge.triggerHaptic).toHaveBeenCalledTimes(impacts.length);
     expect(bridge.triggerHaptic).not.toHaveBeenCalledWith('heavy');
   });
 
@@ -81,7 +96,7 @@ describe('the haptic map', () => {
     const offenders = files(join(ROOT, 'src/clubhouse'))
       .map((path) => ({ file: relative(ROOT, path), src: readFileSync(path, 'utf8') }))
       .filter(({ file }) => file !== HAPTICS)
-      .filter(({ src }) => /@capacitor\/haptics|\b(?:triggerHaptic|triggerSelectionHaptic|selectionStart|selectionChanged|selectionEnd|impactAsync|Haptics\.impact)\b/.test(src))
+      .filter(({ src }) => /@capacitor\/haptics|native\/helm-haptics|helmHaptic|\b(?:triggerHaptic|triggerSelectionHaptic|selectionStart|selectionChanged|selectionEnd|impactAsync|Haptics\.impact|postHapticV2)\b/.test(src))
       .map(({ file }) => file);
     expect(offenders).toEqual([]);
   });
@@ -116,12 +131,49 @@ describe('one haptic per moment (haptics pass 2026-12-13)', () => {
     }
   });
 
-  it('nothing plays before the window closes', async () => {
-    haptic('press');
+  // Haptics v2 (plan §4.2.1) changed this on purpose: the window used to hold every kind 30 ms; now only an outcome
+  // waits it out, and a touch-coupled kind plays at once (AX-C: a haptic late on the touch loses its cause).
+  it('an outcome plays when the window closes, never before', async () => {
+    haptic('success');
     await vi.advanceTimersByTimeAsync(CH_HAPTIC_COALESCE_MS - 1);
     expect(bridge.triggerHaptic).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
-    expect(bridge.triggerHaptic).toHaveBeenCalledWith('light');
+    expect(bridge.triggerHaptic).toHaveBeenCalledWith('success');
+  });
+
+  it('a touch-coupled kind plays at once, with no timer (the end of the task that asked for it)', async () => {
+    for (const kind of ['press', 'commit', 'threshold', 'lift', 'snap', 'settle'] as const) {
+      __resetHapticsForTests();
+      bridge.triggerHaptic.mockClear();
+      haptic(kind);
+      expect(bridge.triggerHaptic).not.toHaveBeenCalled();
+      await Promise.resolve();
+      expect(bridge.triggerHaptic).toHaveBeenCalledWith(CH_HAPTICS[kind].legacy);
+    }
+  });
+
+  it('after a touch kind plays, an equal or weaker one within the window is dropped; a stronger one plays', async () => {
+    haptic('commit');
+    await vi.advanceTimersByTimeAsync(5);
+    haptic('press');
+    haptic('settle');
+    await vi.advanceTimersByTimeAsync(5);
+    expect(bridge.triggerHaptic.mock.calls).toEqual([['medium']]);
+    haptic('success');
+    await settle(CH_HAPTIC_COALESCE_MS);
+    expect(bridge.triggerHaptic.mock.calls).toEqual([['medium'], ['success']]);
+    await settle(CH_HAPTIC_COALESCE_MS);
+    haptic('press');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(bridge.triggerHaptic).toHaveBeenLastCalledWith('light');
+  });
+
+  it('while an outcome waits its window, a touch kind joins it: the moment plays once', async () => {
+    haptic('error');
+    await vi.advanceTimersByTimeAsync(5);
+    haptic('lift');
+    await settle(CH_HAPTIC_COALESCE_MS);
+    expect(bridge.triggerHaptic.mock.calls).toEqual([['error']]);
   });
 
   it('kinds in separate windows each play', async () => {
@@ -166,5 +218,126 @@ describe('one haptic per moment (haptics pass 2026-12-13)', () => {
     }
     expect(bridge.selectionChanged).toHaveBeenCalledTimes(2);
     hapticScrub('end');
+  });
+});
+
+describe('haptics v2: the native handler (plan §4.2), and the fallback to an older binary', () => {
+  function installV2() {
+    const postMessage = vi.fn();
+    (window as unknown as { webkit: unknown }).webkit = { messageHandlers: { helmHaptic: { postMessage } } };
+    return postMessage;
+  }
+
+  it('with the handler, each haptic is one message to native and nothing goes through @capacitor/haptics', async () => {
+    const post = installV2();
+    haptic('threshold');
+    await settle();
+    haptic('select');
+    await settle();
+    haptic('success');
+    await settle();
+    expect(post.mock.calls).toEqual([[{ k: 'threshold' }], [{ k: 'select' }], [{ k: 'success' }]]);
+    for (const fn of [bridge.triggerHaptic, bridge.triggerSelectionHaptic]) expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('without the handler (an older App Store build), the same calls take the plugin path', async () => {
+    haptic('threshold');
+    await settle();
+    expect(bridge.triggerHaptic).toHaveBeenCalledWith('light');
+  });
+
+  it('a handler that throws falls back to the plugin, so the moment still plays', async () => {
+    const post = installV2();
+    post.mockImplementation(() => {
+      throw new Error('gone');
+    });
+    haptic('commit');
+    await settle();
+    expect(bridge.triggerHaptic).toHaveBeenCalledWith('medium');
+  });
+
+  it('a prepare (lib/haptic-prepare.ts) reaches native as { p }, plays nothing, and honours the switch', async () => {
+    const post = installV2();
+    hapticPrepare('lift');
+    expect(post).toHaveBeenLastCalledWith({ p: 'lift' });
+    prefs.on = false;
+    hapticPrepare('press');
+    expect(post).toHaveBeenCalledTimes(1);
+    hapticPrepare('bogus' as never);
+    expect(post).toHaveBeenCalledTimes(1);
+    await settle();
+    expect(bridge.triggerHaptic).not.toHaveBeenCalled();
+  });
+
+  it('a prepare on an older binary does nothing at all', () => {
+    hapticPrepare('lift');
+    for (const fn of Object.values(bridge)) if (fn !== bridge.isNativeApp) expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('a scrub posts its phases to the kept selection generator, still at most 12 detents a second', async () => {
+    const post = installV2();
+    hapticScrub('start');
+    for (let i = 0; i < 10; i++) {
+      hapticScrub('step');
+      await vi.advanceTimersByTimeAsync(10);
+    }
+    hapticScrub('end');
+    expect(post.mock.calls).toEqual([[{ s: 'start' }], [{ s: 'step' }], [{ s: 'step' }], [{ s: 'end' }]]);
+    expect(bridge.selectionChanged).not.toHaveBeenCalled();
+  });
+
+  it('the in-app switch changing is mirrored to native ({ on }) for the haptics native plays itself', () => {
+    const post = installV2();
+    window.dispatchEvent(new CustomEvent('helm:haptics-switch', { detail: false }));
+    window.dispatchEvent(new CustomEvent('helm:haptics-switch', { detail: true }));
+    expect(post.mock.calls).toEqual([[{ on: false }], [{ on: true }]]);
+  });
+
+  it('the switch off silences v2 as well', async () => {
+    const post = installV2();
+    prefs.on = false;
+    haptic('success');
+    hapticScrub('step');
+    await settle();
+    expect(post).not.toHaveBeenCalled();
+  });
+});
+
+describe('signatures (holed, posted): off by default, behind the tester switch', () => {
+  it('off (the default), a signature moment plays the stock success, on either binary', async () => {
+    haptic('holed');
+    await settle();
+    expect(bridge.triggerHaptic).toHaveBeenLastCalledWith('success');
+    const post = vi.fn();
+    (window as unknown as { webkit: unknown }).webkit = { messageHandlers: { helmHaptic: { postMessage: post } } };
+    haptic('posted');
+    await settle();
+    expect(post).toHaveBeenLastCalledWith({ k: 'success' });
+    hapticPrepare('posted');
+    expect(post).toHaveBeenLastCalledWith({ p: 'success' });
+  });
+
+  it('on, haptics v2 plays the signature itself; an older binary still plays success', async () => {
+    prefs.signatures = true;
+    haptic('holed');
+    await settle();
+    expect(bridge.triggerHaptic).toHaveBeenLastCalledWith('success');
+    const post = vi.fn();
+    (window as unknown as { webkit: unknown }).webkit = { messageHandlers: { helmHaptic: { postMessage: post } } };
+    haptic('posted');
+    await settle();
+    expect(post).toHaveBeenLastCalledWith({ k: 'posted' });
+  });
+
+  it('a signature is an outcome: it waits the window and outranks a success in it', async () => {
+    prefs.signatures = true;
+    const post = vi.fn();
+    (window as unknown as { webkit: unknown }).webkit = { messageHandlers: { helmHaptic: { postMessage: post } } };
+    haptic('success');
+    haptic('holed');
+    await vi.advanceTimersByTimeAsync(CH_HAPTIC_COALESCE_MS - 1);
+    expect(post).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(post.mock.calls).toEqual([[{ k: 'holed' }]]);
   });
 });

@@ -121,7 +121,8 @@ describe('the sign-in screen', () => {
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent('Enter your email and password to sign in.');
     expect(alert).toHaveAttribute('data-ch-code', 'CH-15101');
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    // Haptics v2 (on purpose): the form's own refusal is silent; the notice and the focused field say it (Article XX).
+    expect(hapticSpy).not.toHaveBeenCalled();
     expect(email()).toHaveAttribute('aria-invalid', 'true');
     expect(password()).not.toHaveAttribute('aria-invalid');
     expect(email()).toHaveFocus();
@@ -161,8 +162,9 @@ describe('the sign-in screen', () => {
     expect(email()).toHaveAttribute('aria-describedby', alert.id);
     // First run (owner, 2026-12-13): the address is usually right, so the cursor goes back to Password.
     await waitFor(() => expect(password()).toHaveFocus());
-    expect(hapticSpy).toHaveBeenCalledWith('press');
-    expect(hapticSpy).toHaveBeenLastCalledWith('error');
+    // Haptics v2 (on purpose): no press on the tap; the answer is the moment's one haptic.
+    expect(hapticSpy).not.toHaveBeenCalledWith('press');
+    expect(hapticSpy.mock.calls).toEqual([['error']]);
     expect(login).toHaveBeenCalledWith('coach@example.com', 'hunter22', undefined);
     expect(router.push).not.toHaveBeenCalled();
   });
