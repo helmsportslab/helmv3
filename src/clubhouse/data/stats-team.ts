@@ -39,6 +39,9 @@ import { holeCoverage, holeRounds } from './round-scope';
 import { effectiveWindow, filterFor, hasPrevious, isDefaultLastTen, previousWords, type ChFilter, type ChFilterOptions, type ChLast } from './stats-filter';
 import { effectiveCount, effectiveRounds, roundHalves, roundValues, summarizeWindow, weightedMean, windowChangeSe, type ChHalves } from './stats-weight';
 import { teamLastTenStrokesGained, teamStrokesGained } from './stats-team-sg';
+import { doublesOf, ledgerFields, legHalfChange, type ChTeamLedgerFields } from './stats-ledger';
+import { loadLedgerEvents } from './stats-ledger-events';
+import { isoDay } from '../lib/dates';
 
 export type { ChHalves } from './stats-weight';
 import { changeSe, floorRate, halvesTone, meanSe, needsText, type DeltaTone, type SpreadKind } from '../lib/stats-signal';
@@ -112,7 +115,11 @@ export type ChGauge =
   | { kind: 'putts' }
   | { kind: 'holes' };
 
-export interface ChTeamStats {
+/**
+ * `ChTeamLedgerFields` (stats-ledger.ts): the Strokes ledger's derived figures and tournaments, read only while
+ * clubhouse_team_stats_ledger is on (`loadTeamStats({ ledger: true })`), each absent without data.
+ */
+export interface ChTeamStats extends ChTeamLedgerFields {
   teamName: string;
   /** The current season ("2026–27", from 1 August in the team's zone, F-0002), beside its name in the head's eyebrow as Roster's. */
   season?: string | null;
@@ -208,7 +215,13 @@ export function sgLegs(r: ChRound): Array<number | null> {
   return [r.strokes_gained_tee, r.strokes_gained_approach, r.strokes_gained_around_green, r.strokes_gained_putting];
 }
 
-export async function loadTeamStats(input: { teamId: string; window: ChWindow; filter?: ChFilter; }): Promise<ChTeamStats> {
+export async function loadTeamStats(input: {
+  teamId: string;
+  window: ChWindow;
+  filter?: ChFilter;
+  /** clubhouse_team_stats_ledger: derive the ledger's fields and read its tournaments. Off, the read is today's. */
+  ledger?: boolean;
+}): Promise<ChTeamStats> {
   const f = input.filter ?? filterFor(input.window);
   const supabase = await createClient();
   const [teamRes, membersRes, tz] = await Promise.all([
@@ -475,7 +488,35 @@ export async function loadTeamStats(input: { teamId: string; window: ChWindow; f
   // Season bests stay season-wide whatever the filter (and a custom range that reads earlier rounds): the section says so.
   const bests = seasonBests(seasonOnly(seasonFull, start), players, cache.byRound, longest.error ? null : { longest: longest.longest, rounds: seasonRounds });
 
+  // The Strokes ledger (flag on only): figures derived from the rounds and cache rows read above, and the tournaments read,
+  // whose failure is its own (`eventsError`) and never the page's. Off, nothing below runs and no field is added.
+  let ledger: ChTeamLedgerFields = {};
+  if (input.ledger) {
+    const from = windowRounds.reduce<string | null>((a, r) => (a == null || r.round_date.slice(0, 10) < a ? r.round_date.slice(0, 10) : a), null);
+    const today = isoDay(new Date(), tz);
+    const events = loadLedgerEvents(supabase, input.teamId, { from, today });
+    ledger = {
+      ledgerToday: today,
+      ...ledgerFields({
+        fairwayRows: cur,
+        doubleRounds: holeWindow.map((r) => ({ holes_played: r.holes_played, doubles: doublesOf(cache.byRound.get(r.id)) })),
+        teamSgWeeks: weekKeys.map((wk) => avgOf(inWeek(sgWindow, wk), sgOf)),
+        weekStarts: weekKeys,
+        legTotals: teamSg.legs,
+        playerLegChanges: players.map((p) => {
+          // Oldest first, as the grid's change reads a player's rounds.
+          const mine = holeRounds(roundsInFilter(byPlayer.get(p.id) ?? [], f, start)).slice().sort((a, b) => a.round_date.localeCompare(b.round_date));
+          return { playerId: p.id, name: fullName(p), legs: LEGS.map((_, i) => legHalfChange(mine, (r) => sgLegs(r)[i])) };
+        }),
+      }),
+      ...(await events),
+    };
+    const fairwaysTour = bench.get('fairway_pct');
+    if (ledger.fairwaysRate != null && fairwaysTour != null) ledger.fairwaysTour = Math.round(fairwaysTour);
+  }
+
   return {
+    ...ledger,
     teamName: teamRes.data?.name ?? 'Your team',
     // Computed from 1 August in the team's zone, never the stored free text (F-0002).
     season: currentSeasonLabel(new Date(), tz),

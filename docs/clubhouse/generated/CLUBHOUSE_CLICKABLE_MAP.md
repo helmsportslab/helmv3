@@ -434,7 +434,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/routes/stats.tsx`
 
-- CTL-P004-001 95 `Button` "Back to roster" (button, href)
+- CTL-P004-001 98 `Button` "Back to roster" (button, href)
 
 ### `src/clubhouse/screens/stats/DeskPane.tsx`
 
@@ -464,8 +464,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/StatsTeam.tsx`
 
-- CTL-P004-016 124 `HowStatsCountLink` "How stats are counted (ledger)" (link)
-- CTL-P004-017 307 `Link` "{name} {meta}" (link, href)
+- CTL-P004-016 128 `HowStatsCountLink` "How stats are counted (ledger)" (link)
+- CTL-P004-017 311 `Link` "{name} {meta}" (link, href)
 
 ### `src/clubhouse/screens/stats/StatsTeamFirstRun.tsx`
 
@@ -487,8 +487,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx`
 
-- CTL-P004-028 502 `HowStatsCountLink` "How stats are counted (ledger)" (link)
-- CTL-P004-029 607 `button` "{label}: {formatSigned} a round" (button, onClick)
+- CTL-P004-028 506 `HowStatsCountLink` "How stats are counted (ledger)" (link)
+- CTL-P004-029 611 `button` "{label}: {formatSigned} a round" (button, onClick)
 
 ### `src/clubhouse/screens/stats/SummaryCard.tsx`
 
