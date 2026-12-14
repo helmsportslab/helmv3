@@ -106,6 +106,11 @@ export function TeamHub({
   const tripFocused = () => setTripToFocus(null);
   // The thumb moves on the press (CH-10602, now ui/Segmented's); the panel renders just behind it.
   const shownTab = useDeferredValue(tab);
+  // The tab the page opened on draws in place (src/clubhouse/AGENTS.md: no first-paint stagger); every tab shown after a
+  // change plays its rise (HubStep). Kept here, above the Swap that remounts each tab's body.
+  const [openedTab] = useState(shownTab);
+  const [tabMoved, setTabMoved] = useState(false);
+  if (!tabMoved && shownTab !== openedTab) setTabMoved(true);
   // "Next up" slides the panel the way the tabs were travelled (MOTION 2): right of the old tab, in from the right.
   const [tabDir, setTabDir] = useState<1 | -1>(1);
   const [replies, setReplies] = useState(() => new Map<string, ChRsvp>());
@@ -443,6 +448,11 @@ export function TeamHub({
     haptic('select');
     choose(t);
   };
+  // Home's Itinerary opens the trip its card shows (Travel would otherwise open its remembered or first trip).
+  const openTrip = (id: string) => {
+    setTripToFocus(id);
+    pick('travel');
+  };
   // P010 D2: the tab is in the URL (?tab=), so a reload, Back from a page it opened and a shared link land on it.
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -564,6 +574,7 @@ export function TeamHub({
           <HubNext
               data={data}
               tab={shownTab}
+              rise={tabMoved || shownTab !== openedTab}
               phone={phone}
               covered={covered}
               go={pick}
@@ -591,6 +602,7 @@ export function TeamHub({
               upcoming={upcoming}
               tripToFocus={tripToFocus}
               onTripFocused={tripFocused}
+              openTrip={openTrip}
               tripGone={tripGone}
               onPlanTrip={coach ? planTrip : undefined}
               onEditTrip={coach ? setEditingTrip : undefined}

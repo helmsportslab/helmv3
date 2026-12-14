@@ -123,7 +123,7 @@ export function UnfinishedCard({
   if (error) {
     return (
       <div className="ch-rd-unf is-idle">
-        <InlineNotice code="CH-11202" title="Couldn’t check for a round in progress" body="Any round you started is still saved. Try again in a moment." onRetry={onRetry} retrying={retrying} />
+        <InlineNotice code="CH-11202" title="Couldn’t check for a round in progress" body="Any round you started is still saved. Try again." onRetry={onRetry} retrying={retrying} />
       </div>
     );
   }

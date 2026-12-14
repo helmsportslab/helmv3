@@ -254,6 +254,14 @@
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-600);
 }
+/* #2874: the one-key shortcuts switch, a row of its own at the top of the sheet. */
+.ch-cmd-onekey {
+  min-height: 44px;
+}
+.ch-cmd-onekey__l {
+  color: var(--ch-text-primary);
+  font-weight: var(--ch-fw-600);
+}
 .ch-cmd-rows {
   display: grid;
   grid-template-columns: 1fr;

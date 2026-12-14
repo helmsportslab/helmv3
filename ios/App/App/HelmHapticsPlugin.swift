@@ -1,25 +1,503 @@
+// swiftlint:disable file_length
+// One file on purpose: project.pbxproj is never edited by hand, so the haptics owner cannot gain a file of its own.
 import Capacitor
 import CoreHaptics
 import Foundation
 import UIKit
+import WebKit
+import os
 
-/// Helm's Core Haptics signature patterns (premium plan §22) — the rare,
-/// designed moments the stock UIFeedbackGenerator vocabulary can't express.
-/// Exposed to the web layer as the `HelmHaptics` Capacitor plugin, gated
-/// there by `hasNativeCapability('coreHapticsV1')` (build ≥ 10).
+// MARK: - Haptics v2 (haptics plan, 13 Dec 2026)
+//
+// One native owner for every haptic the app plays, web or native:
+//   - HelmHapticsMath (below, pure, no UIKit): the vocabulary, what each kind plays, the message format and the
+//     signature patterns. scripts/ios/haptics-math-test.mjs compiles that block on its own with
+//     ios/App/HapticsMathTests/main.swift and runs the tests (the Simulator cannot play a haptic, so the mapping is
+//     what is tested).
+//   - HelmHaptics: kept, prepared UIFeedbackGenerators (light, medium, heavy, soft, rigid, selection, notification)
+//     and the app's one CHHapticEngine, shared with the launch's wheel ticks (HelmLaunchTicks).
+//   - HelmHapticMessageHandler: the `helmHaptic` WKScriptMessageHandler. The page posts `{ k: 'press' }` and does not
+//     wait: no Capacitor promise, no shared `bridge` queue, no second main-queue hop. It arrives on the main thread
+//     and goes straight to a prepared generator. Its presence is the `hapticsV2` capability the page checks
+//     (src/lib/native/helm-haptics.ts): an older binary has no handler, and the page keeps @capacitor/haptics.
+//   - HelmHapticsPlugin: the Capacitor plugin `HelmHaptics` (coreHapticsV1, build 10), kept for its contract and
+//     routed through the same owner.
+//
+// The in-app haptics switch is enforced on the web side; the page mirrors it here (`{ on }`) for the haptics native
+// starts itself (the launch ticks). System Haptics off is iOS's: it mutes UIKit and Core Haptics on its own, and is
+// never guessed at. Every number is a starting value for the owner's on-device pass.
+
+// BEGIN HelmHapticsMath
+/// Pure: no UIKit, no Core Haptics. What each kind plays and how a message from the page reads.
+enum HelmHapticsMath {
+    enum Impact: String, Equatable { case light, medium, heavy, soft, rigid }
+    enum Note: String, Equatable { case success, warning, error }
+
+    /// What a kind plays on the native side.
+    enum Feedback: Equatable {
+        case selection
+        case impact(Impact, intensity: Double)
+        case notification(Note)
+        /// A Core Haptics signature, with the stock notification that stands in when the engine cannot play it.
+        case signature(String, fallback: Note)
+    }
+
+    /// The vocabulary: `CH_HAPTICS` in src/clubhouse/lib/haptics.ts, the same names. Names say what the moment means;
+    /// this table owns how it feels (UIKit for the stock vocabulary, Core Haptics only for the two signatures).
+    static let kinds: [String: Feedback] = [
+        "select": .selection,
+        "press": .impact(.light, intensity: 1.0),
+        "commit": .impact(.medium, intensity: 1.0),
+        // A threshold crossed mid-gesture (a pull armed, a swipe armed): a crisp, rigid catch.
+        "threshold": .impact(.rigid, intensity: 0.75),
+        // A long press lifting a thing off the page: heavy, held back to 0.6 so it does not desensitise.
+        "lift": .impact(.heavy, intensity: 0.6),
+        // A drag snapping to a detent, a slot or an end stop.
+        "snap": .impact(.rigid, intensity: 0.5),
+        // A soft, elastic landing: a sheet dragged shut.
+        "settle": .impact(.soft, intensity: 0.8),
+        "success": .notification(.success),
+        "warning": .notification(.warning),
+        "error": .notification(.error),
+        "holed": .signature("holed", fallback: .success),
+        "posted": .signature("posted", fallback: .success),
+    ]
+
+    enum ScrubPhase: String, Equatable { case start, step, end }
+
+    /// One message from the page.
+    enum Command: Equatable {
+        /// `{ k: kind }`: play it now.
+        case play(String)
+        /// `{ p: kind }`: a finger is down on something that will play `kind`: wake its generator (or the engine).
+        case prepare(String)
+        /// `{ s: 'start' | 'step' | 'end' }`: a scrub's detents.
+        case scrub(ScrubPhase)
+        /// `{ on: Bool }`: the in-app haptics switch, for the haptics native starts itself.
+        case enabled(Bool)
+    }
+
+    /// Reads a message body (a dictionary from WebKit). Unknown kinds and malformed bodies read as nil: ignored,
+    /// never a crash.
+    static func command(from body: Any) -> Command? {
+        guard let dict = body as? [String: Any] else { return nil }
+        if let kind = dict["k"] as? String { return kinds[kind] == nil ? nil : .play(kind) }
+        if let kind = dict["p"] as? String { return kinds[kind] == nil ? nil : .prepare(kind) }
+        if let phase = dict["s"] as? String { return ScrubPhase(rawValue: phase).map { .scrub($0) } }
+        if let enabled = dict["on"] as? Bool { return .enabled(enabled) }
+        return nil
+    }
+
+    /// The kind the old `HelmHaptics.play({ pattern })` names stand for (coreHapticsV1). helmCommit is the stock
+    /// medium impact, helmReject the system error (a notification type is never repurposed), helmMilestone is `posted`.
+    static func legacyKind(_ pattern: String) -> String? {
+        switch pattern {
+        case "helmCommit": return "commit"
+        case "helmReject": return "error"
+        case "helmMilestone": return "posted"
+        default: return kinds[pattern] == nil ? nil : pattern
+        }
+    }
+
+    // MARK: Patterns
+
+    struct Event: Equatable {
+        var time: Double
+        /// nil: a transient. A number: a continuous event of that many seconds.
+        var duration: Double?
+        var intensity: Double
+        var sharpness: Double
+        var attack: Double?
+        var decay: Double?
+    }
+
+    struct Curve: Equatable {
+        var time: Double
+        var points: [(time: Double, value: Double)]
+
+        static func == (lhs: Curve, rhs: Curve) -> Bool {
+            lhs.time == rhs.time && lhs.points.map(\.time) == rhs.points.map(\.time)
+                && lhs.points.map(\.value) == rhs.points.map(\.value)
+        }
+    }
+
+    struct Pattern: Equatable {
+        var events: [Event]
+        /// Intensity-control curves (HapticIntensityControl), scaling every event under them.
+        var curves: [Curve] = []
+
+        /// When the last event ends.
+        var duration: Double { events.map { $0.time + ($0.duration ?? 0) }.max() ?? 0 }
+    }
+
+    static func transient(_ time: Double, _ intensity: Double, _ sharpness: Double) -> Event {
+        Event(time: time, duration: nil, intensity: intensity, sharpness: sharpness, attack: nil, decay: nil)
+    }
+
+    /// The longest a signature may run: short, event-driven, never looping (plan §3, AUC-01 "Continuous haptics").
+    static let maxSignatureSeconds = 0.4
+
+    /// `holed`: the putt drops. A soft roll, the rim's knock (light, sharp), the drop into the cup (strong and dull:
+    /// the weight lands, AX-H), a soft settle. Under 0.3 s, so it lands while the hole's score comes in.
+    static let holed = Pattern(events: [
+        Event(time: 0, duration: 0.12, intensity: 0.22, sharpness: 0.10, attack: 0.03, decay: 0.04),
+        transient(0.12, 0.45, 0.85),
+        transient(0.17, 0.95, 0.30),
+        transient(0.25, 0.30, 0.15),
+    ])
+
+    /// `posted`: the round is posted. It follows the drawn check (ch-check-ink): a pen-down tap, a stroke that builds,
+    /// then the check landing. The page starts it with the ink (POSTED_INK_DELAY_MS), so the two begin together.
+    static let posted = Pattern(
+        events: [
+            transient(0, 0.45, 0.55),
+            Event(time: 0.02, duration: 0.22, intensity: 0.35, sharpness: 0.25, attack: nil, decay: nil),
+            transient(0.26, 1.0, 0.70),
+        ],
+        curves: [Curve(time: 0.02, points: [(0, 0.4), (0.22, 1.0)])]
+    )
+
+    static let signatures: [String: Pattern] = ["holed": holed, "posted": posted]
+
+    /// The launch's wheel ticks (HelmLaunchMath.tickIntensity), one single-transient pattern per spoke.
+    static func launchTicks(intensities: [Double], sharpness: Double) -> [Pattern] {
+        intensities.map { Pattern(events: [transient(0, $0, sharpness)]) }
+    }
+}
+// END HelmHapticsMath
+
+/// The app's one haptics owner. Main thread only: WebKit delivers script messages there, the launch overlay ticks from
+/// a display link there, and the Capacitor plugin hops there before calling in.
+final class HelmHaptics {
+    static let shared = HelmHaptics()
+
+    static let log = Logger(subsystem: "com.helmsportslabs.golfhelm", category: "haptics")
+    /// Points of Interest in Instruments: one event per haptic played, to line up against touches (plan §1, "How to
+    /// measure it").
+    private static let signposter = OSSignposter(subsystem: "com.helmsportslabs.golfhelm", category: .pointsOfInterest)
+
+    /// The view the generators attach to on iOS 17.5 and later (the web view): set by HelmHapticsPlugin.load().
+    weak var host: UIView?
+
+    fileprivate var impacts: [HelmHapticsMath.Impact: UIImpactFeedbackGenerator] = [:]
+    fileprivate var selectionGenerator: UISelectionFeedbackGenerator?
+    fileprivate var notificationGenerator: UINotificationFeedbackGenerator?
+
+    private var engine: CHHapticEngine?
+    private var engineRunning = false
+    private var engineStarting = false
+    /// While the launch overlay ticks, the engine stays up (no auto shutdown) and an idle stop restarts it at once.
+    private var keepAlive = false
+    /// Built once from HelmHapticsMath; a pattern survives an engine reset, a player does not (AX-P3).
+    private var patterns: [String: CHHapticPattern] = [:]
+    private var players: [String: CHHapticPatternPlayer] = [:]
+    private var backgroundObserver: NSObjectProtocol?
+
+    private let supportsCoreHaptics = CHHapticEngine.capabilitiesForHardware().supportsHaptics
+
+    private init() {
+        // A backgrounded app keeps no engine running (AUC-03 "Engine never stopped"); the next prepare starts it.
+        backgroundObserver = NotificationCenter.default.addObserver(
+            forName: UIScene.didEnterBackgroundNotification, object: nil, queue: .main
+        ) { [weak self] _ in self?.stopEngine() }
+    }
+
+    // MARK: Web-facing
+
+    func handle(_ command: HelmHapticsMath.Command) {
+        switch command {
+        case .play(let kind): play(kind)
+        case .prepare(let kind): prepare(kind)
+        case .scrub(let phase): scrub(phase)
+        case .enabled(let enabled): HelmLaunchTicks.remember(enabled: enabled)
+        }
+    }
+
+    /// Plays a kind at once, then prepares its generator again for the next one (AUC-02 "UIKit fallback"; AX-P2).
+    func play(_ kind: String) {
+        guard let feedback = HelmHapticsMath.kinds[kind] else { return }
+        Self.signposter.emitEvent("haptic", "\(kind, privacy: .public)")
+        Self.log.debug("play \(kind, privacy: .public)")
+        switch feedback {
+        case .selection:
+            let generator = selection()
+            generator.selectionChanged()
+            generator.prepare()
+        case .impact(let style, let intensity):
+            let generator = impact(style)
+            generator.impactOccurred(intensity: CGFloat(intensity))
+            generator.prepare()
+        case .notification(let note):
+            playNotification(note)
+        case .signature(let name, let fallback):
+            if !playPattern(name) {
+                // A cold engine never makes the moment late (AX-C): the stock notification plays now, and the engine
+                // starts for the next one.
+                playNotification(fallback)
+                startEngine()
+            }
+        }
+    }
+
+    /// A finger is down on something that will play `kind`: wake its generator, so the haptic is not ~50 ms late
+    /// (AHE: "call prepare() during touchesBegan or gesture start"). For a signature, start the engine.
+    func prepare(_ kind: String) {
+        guard let feedback = HelmHapticsMath.kinds[kind] else { return }
+        switch feedback {
+        case .selection: selection().prepare()
+        case .impact(let style, _): impact(style).prepare()
+        case .notification: notification().prepare()
+        case .signature:
+            notification().prepare()
+            startEngine()
+        }
+    }
+
+    /// A scrub's detents on the kept selection generator: start prepares it, each step ticks and prepares again.
+    func scrub(_ phase: HelmHapticsMath.ScrubPhase) {
+        switch phase {
+        case .start: selection().prepare()
+        case .step:
+            Self.signposter.emitEvent("haptic", "scrub")
+            selection().selectionChanged()
+            selection().prepare()
+        case .end: break  // The generator is kept; it idles on its own after a few seconds.
+        }
+    }
+
+    // MARK: Core Haptics (one engine, shared with the launch ticks)
+
+    /// Registers the launch ticks' patterns and starts the engine synchronously (the overlay appears about 230 ms
+    /// before the first tick, so the first tick has no start-up latency). Returns whether it is running.
+    @discardableResult
+    func startForLaunch(ticks: [HelmHapticsMath.Pattern]) -> Bool {
+        for (index, tick) in ticks.enumerated() {
+            if let pattern = try? Self.makePattern(tick) { patterns["launchTick\(index + 1)"] = pattern }
+        }
+        keepAlive = true
+        guard let engine = makeEngine() else { return false }
+        engine.isAutoShutdownEnabled = false
+        do {
+            try engine.start()
+            didStart()
+        } catch {
+            engineRunning = false
+        }
+        return engineRunning
+    }
+
+    /// After the last tick: the engine is not kept running (battery); a later signature starts it again.
+    func endLaunch() {
+        keepAlive = false
+        for key in players.keys where key.hasPrefix("launchTick") { players[key] = nil }
+        stopEngine()
+    }
+
+    /// Plays a cached pattern on a running engine. False when the engine is not up (the caller falls back).
+    @discardableResult
+    func playPattern(_ name: String) -> Bool {
+        guard engineRunning, let player = players[name] else { return false }
+        do {
+            try player.start(atTime: CHHapticTimeImmediate)
+            return true
+        } catch {
+            Self.log.error("pattern \(name, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+    }
+
+    /// Starts the engine without blocking the caller (a cold start is tens of milliseconds); players are made once it
+    /// is up. Low Power Mode or a busy audio session can refuse: the stock fallback covers it (Axiom, "Engine fails to
+    /// start").
+    func startEngine() {
+        guard !engineRunning, !engineStarting, let engine = makeEngine() else { return }
+        engineStarting = true
+        engine.isAutoShutdownEnabled = !keepAlive
+        engine.start { [weak self] error in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.engineStarting = false
+                if let error = error {
+                    Self.log.error("engine start failed: \(error.localizedDescription, privacy: .public)")
+                    self.engineRunning = false
+                    return
+                }
+                self.didStart()
+            }
+        }
+    }
+
+    func stopEngine() {
+        guard let engine = engine else { return }
+        players = [:]
+        engineRunning = false
+        engineStarting = false
+        engine.stop(completionHandler: nil)
+    }
+
+    private func makeEngine() -> CHHapticEngine? {
+        guard supportsCoreHaptics else { return nil }
+        if let engine = engine { return engine }
+        guard let created = try? CHHapticEngine() else { return nil }
+        // No audio session: never ducks the person's music.
+        created.playsHapticsOnly = true
+        // By reason (AX-P3): an audio interruption or a suspension waits for the next play; an idle timeout or a
+        // system error restarts at once while the launch needs it, and otherwise waits too.
+        created.stoppedHandler = { [weak self] reason in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.engineRunning = false
+                self.players = [:]
+                Self.log.info("engine stopped \(reason.rawValue)")
+                if self.keepAlive && (reason == .idleTimeout || reason == .systemError) { self.restartNow() }
+            }
+        }
+        // A reset loses every player: start again and rebuild them (the patterns are kept).
+        created.resetHandler = { [weak self] in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.engineRunning = false
+                self.players = [:]
+                self.restartNow()
+            }
+        }
+        engine = created
+        return created
+    }
+
+    private func restartNow() {
+        guard let engine = engine else { return }
+        do {
+            try engine.start()
+            didStart()
+        } catch {
+            engineRunning = false
+        }
+    }
+
+    /// The engine is up: build the patterns (once) and a player for each.
+    private func didStart() {
+        guard let engine = engine else { return }
+        for (name, spec) in HelmHapticsMath.signatures where patterns[name] == nil {
+            if let pattern = try? Self.makePattern(spec) { patterns[name] = pattern }
+        }
+        var made: [String: CHHapticPatternPlayer] = [:]
+        for (name, pattern) in patterns {
+            if !keepAlive && name.hasPrefix("launchTick") { continue }
+            if let player = try? engine.makePlayer(with: pattern) { made[name] = player }
+        }
+        players = made
+        engineRunning = true
+    }
+
+    static func makePattern(_ spec: HelmHapticsMath.Pattern) throws -> CHHapticPattern {
+        let events = spec.events.map { event -> CHHapticEvent in
+            var parameters = [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: Float(event.intensity)),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: Float(event.sharpness)),
+            ]
+            if let attack = event.attack {
+                parameters.append(CHHapticEventParameter(parameterID: .attackTime, value: Float(attack)))
+            }
+            if let decay = event.decay {
+                parameters.append(CHHapticEventParameter(parameterID: .decayTime, value: Float(decay)))
+            }
+            if let duration = event.duration {
+                return CHHapticEvent(
+                    eventType: .hapticContinuous, parameters: parameters, relativeTime: event.time,
+                    duration: duration)
+            }
+            return CHHapticEvent(eventType: .hapticTransient, parameters: parameters, relativeTime: event.time)
+        }
+        let curves = spec.curves.map { curve in
+            CHHapticParameterCurve(
+                parameterID: .hapticIntensityControl,
+                controlPoints: curve.points.map {
+                    CHHapticParameterCurve.ControlPoint(relativeTime: $0.time, value: Float($0.value))
+                },
+                relativeTime: curve.time)
+        }
+        return try CHHapticPattern(events: events, parameterCurves: curves)
+    }
+}
+
+extension HelmHaptics {
+    // MARK: Generators (made once, kept)
+
+    fileprivate func impact(_ style: HelmHapticsMath.Impact) -> UIImpactFeedbackGenerator {
+        if let generator = impacts[style] { return generator }
+        let uiStyle: UIImpactFeedbackGenerator.FeedbackStyle
+        switch style {
+        case .light: uiStyle = .light
+        case .medium: uiStyle = .medium
+        case .heavy: uiStyle = .heavy
+        case .soft: uiStyle = .soft
+        case .rigid: uiStyle = .rigid
+        }
+        let generator: UIImpactFeedbackGenerator
+        if #available(iOS 17.5, *), let host = host {
+            generator = UIImpactFeedbackGenerator(style: uiStyle, view: host)
+        } else {
+            generator = UIImpactFeedbackGenerator(style: uiStyle)
+        }
+        impacts[style] = generator
+        return generator
+    }
+
+    func selection() -> UISelectionFeedbackGenerator {
+        if let generator = selectionGenerator { return generator }
+        let generator: UISelectionFeedbackGenerator
+        if #available(iOS 17.5, *), let host = host {
+            generator = UISelectionFeedbackGenerator(view: host)
+        } else {
+            generator = UISelectionFeedbackGenerator()
+        }
+        selectionGenerator = generator
+        return generator
+    }
+
+    fileprivate func notification() -> UINotificationFeedbackGenerator {
+        if let generator = notificationGenerator { return generator }
+        let generator: UINotificationFeedbackGenerator
+        if #available(iOS 17.5, *), let host = host {
+            generator = UINotificationFeedbackGenerator(view: host)
+        } else {
+            generator = UINotificationFeedbackGenerator()
+        }
+        notificationGenerator = generator
+        return generator
+    }
+
+    fileprivate func playNotification(_ note: HelmHapticsMath.Note) {
+        let generator = notification()
+        switch note {
+        case .success: generator.notificationOccurred(.success)
+        case .warning: generator.notificationOccurred(.warning)
+        case .error: generator.notificationOccurred(.error)
+        }
+        generator.prepare()
+    }
+}
+
+/// Receives the page's haptics (`window.webkit.messageHandlers.helmHaptic`). WebKit calls it on the main thread.
+/// Installed by HelmHapticsPlugin.load(); holds nothing, so it retains nothing.
+final class HelmHapticMessageHandler: NSObject, WKScriptMessageHandler {
+    static let name = "helmHaptic"
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let command = HelmHapticsMath.command(from: message.body) else { return }
+        HelmHaptics.shared.handle(command)
+    }
+}
+
+/// The Capacitor plugin `HelmHaptics` (coreHapticsV1, build 10; src/lib/native/helm-haptics.ts). Kept so its contract
+/// holds for any page that still calls it; it routes through HelmHaptics.
 ///
-/// Contract with the web layer:
-/// - `play({ pattern })` never rejects for sensory reasons: on hardware
-///   without haptics (or any engine failure) it resolves `{ played: false }`
-///   and the caller falls back to the UIFeedbackGenerator grammar.
-/// - Patterns are short (≤ 0.4 s), transient-only, event-driven — never
-///   continuous background work (plan §43).
-/// - The user's in-app haptics preference is enforced on the WEB side at the
-///   shared `triggerHaptic`/`fwHaptic` gate; this plugin is dumb on purpose.
+/// - `isAvailable()` resolves `{ available }`: whether this device has a Taptic Engine for Core Haptics.
+/// - `play({ pattern })` never rejects for sensory reasons: it resolves `{ played }`, true when the signature itself
+///   played (false when a stock stand-in did). The old names map to the vocabulary (HelmHapticsMath.legacyKind).
 ///
-/// Registered in `GolfBridgeViewController.capacitorDidLoad()` — app-local
-/// plugin, no pod/SPM packaging (CapApp-SPM's manifest is CLI-managed and
-/// regenerated by `cap sync`, so it cannot host first-party targets).
+/// Registered in `GolfBridgeViewController.capacitorDidLoad()`: an app-local plugin, no pod or SPM package.
 @objc(HelmHapticsPlugin)
 public class HelmHapticsPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "HelmHapticsPlugin"
@@ -29,179 +507,73 @@ public class HelmHapticsPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise),
     ]
 
-    private var engine: CHHapticEngine?
-
-    private var supportsHaptics: Bool {
-        CHHapticEngine.capabilitiesForHardware().supportsHaptics
+    /// Registered once, in GolfBridgeViewController.capacitorDidLoad (registerPluginInstance calls this with the web
+    /// view set): installs the `helmHaptic` handler, whose presence is the `hapticsV2` capability, and attaches the
+    /// generators to the web view. The handler holds nothing, so WebKit retaining it keeps nothing else alive.
+    override public func load() {
+        guard let webView = webView else { return }
+        HelmHaptics.shared.host = webView
+        let controller = webView.configuration.userContentController
+        controller.removeScriptMessageHandler(forName: HelmHapticMessageHandler.name)
+        controller.add(HelmHapticMessageHandler(), name: HelmHapticMessageHandler.name)
     }
 
     @objc func isAvailable(_ call: CAPPluginCall) {
-        call.resolve(["available": supportsHaptics])
+        call.resolve(["available": CHHapticEngine.capabilitiesForHardware().supportsHaptics])
     }
 
     @objc func play(_ call: CAPPluginCall) {
-        guard supportsHaptics else {
-            call.resolve(["played": false])
-            return
-        }
-        guard let name = call.getString("pattern"),
-            let events = Self.patterns[name]
-        else {
+        guard let name = call.getString("pattern"), let kind = HelmHapticsMath.legacyKind(name) else {
             call.reject("Unknown pattern")
             return
         }
-        do {
-            let engine = try readyEngine()
-            let pattern = try CHHapticPattern(events: events, parameters: [])
-            let player = try engine.makePlayer(with: pattern)
-            try player.start(atTime: CHHapticTimeImmediate)
-            call.resolve(["played": true])
-        } catch {
-            // Sensory failure is never a product failure — the web layer
-            // falls back to the UIFeedbackGenerator grammar.
+        // Off Capacitor's shared bridge queue: nothing queued behind it waits on the Taptic Engine.
+        DispatchQueue.main.async {
+            let haptics = HelmHaptics.shared
+            if case .signature(let signature, _)? = HelmHapticsMath.kinds[kind], haptics.playPattern(signature) {
+                call.resolve(["played": true])
+                return
+            }
+            haptics.play(kind)
             call.resolve(["played": false])
         }
     }
-
-    /// Lazily create and start the engine, recovering from resets. The
-    /// engine is released by the system opportunistically; `resetHandler`
-    /// and a nil-out on stop make the next `play` self-heal (§22: handle
-    /// engine reset/interruption, never block UI).
-    private func readyEngine() throws -> CHHapticEngine {
-        if let engine { return engine }
-        let created = try CHHapticEngine()
-        created.playsHapticsOnly = true
-        created.resetHandler = { [weak self] in
-            self?.engine = nil
-        }
-        created.stoppedHandler = { [weak self] _ in
-            self?.engine = nil
-        }
-        try created.start()
-        engine = created
-        return created
-    }
-
-    // MARK: - Signature patterns (§22 — tuned on hardware, kept subtle)
-
-    private static func transient(_ time: TimeInterval, intensity: Float, sharpness: Float) -> CHHapticEvent {
-        CHHapticEvent(
-            eventType: .hapticTransient,
-            parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
-            ],
-            relativeTime: time
-        )
-    }
-
-    /// helmCommit — "subtle transient → slightly firmer landing".
-    /// helmReject — a soft descending pair; clearly not-success, never alarming.
-    /// helmMilestone — a rare, short three-step lift (§19: milestones feel
-    /// special precisely because the app does not celebrate everything).
-    private static let patterns: [String: [CHHapticEvent]] = [
-        "helmCommit": [
-            transient(0.0, intensity: 0.45, sharpness: 0.40),
-            transient(0.09, intensity: 0.80, sharpness: 0.60),
-        ],
-        "helmReject": [
-            transient(0.0, intensity: 0.60, sharpness: 0.30),
-            transient(0.12, intensity: 0.35, sharpness: 0.20),
-        ],
-        "helmMilestone": [
-            transient(0.0, intensity: 0.45, sharpness: 0.45),
-            transient(0.11, intensity: 0.65, sharpness: 0.55),
-            transient(0.24, intensity: 0.90, sharpness: 0.65),
-        ],
-    ]
 }
 
-/// The launch's wheel ticks (CapacitorView.swift, HelmLaunchOverlay). Core Haptics transients from a started engine with their players made up front, so the first tick
-/// has no start-up latency; UISelectionFeedbackGenerator where Core Haptics is not supported. The in-app haptics switch
-/// is honoured: the page passes it with every hand-off and the next launch reads it (`prefKey`).
+/// The launch's wheel ticks (CapacitorView.swift, HelmLaunchOverlay), on the app's one engine (HelmHaptics): it is
+/// started as the overlay appears, about 230 ms before the first tick, with a player made up front for each tick, so
+/// a tick is one `start(atTime:)` on the frame that shows the crossing. A prepared UISelectionFeedbackGenerator stands
+/// in where Core Haptics cannot run. The in-app haptics switch is honoured: the page passes it with every hand-off
+/// and on every change (`prefKey`), and the next launch reads it.
 final class HelmLaunchTicks {
     static let prefKey = "HelmLaunchHapticsEnabled"
-    private var engine: CHHapticEngine?
-    private var players: [CHHapticPatternPlayer] = []
-    private var running = false
-    private var fallback: UISelectionFeedbackGenerator?
     private let enabled: Bool
+    private var engineUp = false
 
-    /// Created and started as the overlay appears, about 230 ms before the first tick, so the first tick has no start-up
-    /// latency. The players are made up front too (one per tick), so a tick is one `start(atTime:)` on the frame that
-    /// shows the crossing. The engine lifecycle follows Apple's (WWDC21 10278; Axiom haptics, "CHHapticEngine
-    /// Lifecycle"): a stopped engine restarts on the next tick, a reset engine restarts and rebuilds its players.
     init() {
         enabled = UserDefaults.standard.object(forKey: Self.prefKey) as? Bool ?? true
         guard enabled else { return }
-        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics, let engine = try? CHHapticEngine() else {
-            useFallback()
-            return
-        }
-        engine.playsHapticsOnly = true
-        engine.isAutoShutdownEnabled = false
-        // By reason (Axiom haptics, "CHHapticEngine Lifecycle"): an idle timeout or a system error restarts at once;
-        // an audio interruption or suspension waits for the next tick, which restarts it.
-        engine.stoppedHandler = { [weak self] reason in
-            DispatchQueue.main.async {
-                self?.running = false
-                NSLog("HelmLaunch ticks engine stopped %d", reason.rawValue)
-                if reason == .idleTimeout || reason == .systemError { self?.startEngine() }
-            }
-        }
-        engine.resetHandler = { [weak self] in
-            DispatchQueue.main.async { self?.startEngine() }
-        }
-        self.engine = engine
-        startEngine()
-        if !running { useFallback() }
-    }
-
-    private func startEngine() {
-        guard let engine = engine else { return }
-        do {
-            try engine.start()
-            players = try HelmLaunchMath.tickIntensity.map { intensity in
-                let event = CHHapticEvent(eventType: .hapticTransient, parameters: [
-                    CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
-                    CHHapticEventParameter(parameterID: .hapticSharpness, value: HelmLaunchMath.tickSharpness)
-                ], relativeTime: 0)
-                return try engine.makePlayer(with: CHHapticPattern(events: [event], parameters: []))
-            }
-            running = true
-        } catch {
-            running = false
-            players = []
-        }
-    }
-
-    private func useFallback() {
-        let generator = UISelectionFeedbackGenerator()
-        generator.prepare()
-        fallback = generator
+        let ticks = HelmHapticsMath.launchTicks(
+            intensities: HelmLaunchMath.tickIntensity.map(Double.init),
+            sharpness: Double(HelmLaunchMath.tickSharpness))
+        engineUp = HelmHaptics.shared.startForLaunch(ticks: ticks)
+        if !engineUp { HelmHaptics.shared.selection().prepare() }
     }
 
     /// Spoke `spoke` (1-based) has crossed 12 o'clock.
     func tick(_ spoke: Int) {
         guard enabled else { return }
-        if engine != nil && !running { startEngine() }
-        if running, spoke - 1 < players.count, (try? players[spoke - 1].start(atTime: CHHapticTimeImmediate)) != nil {
-            return
-        }
-        if fallback == nil { useFallback() }
-        fallback?.selectionChanged()
-        fallback?.prepare()
+        if HelmHaptics.shared.playPattern("launchTick\(spoke)") { return }
+        let fallback = HelmHaptics.shared.selection()
+        fallback.selectionChanged()
+        fallback.prepare()
     }
 
-    /// After the last tick: the engine is not kept running (battery), and nothing else at launch plays a haptic.
+    /// After the last tick, or the app leaving mid-launch: the engine is not kept running (battery), and nothing else
+    /// at launch plays a haptic.
     func stop() {
-        engine?.stoppedHandler = { _ in }
-        engine?.resetHandler = {}
-        engine?.stop(completionHandler: nil)
-        engine = nil
-        running = false
-        players = []
-        fallback = nil
+        guard enabled else { return }
+        HelmHaptics.shared.endLaunch()
     }
 
     static func remember(enabled: Bool) {

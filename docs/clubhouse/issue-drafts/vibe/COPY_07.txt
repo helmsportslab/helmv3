@@ -1,0 +1,82 @@
+TITLE: Clubhouse · Failed-load copy (coach + player, both): 98 distinct failure sentences and 137 distinct failure titles say the same thing ten ways, while the shared FAILURE_COPY is used 30 times
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:copy
+
+## Screen
+Every "didn't load" notice on every tab. Each notice was written on the spot, so the reassurance rotates through "Nothing is lost", "Nothing you saved is lost", "Nothing was changed", "Nothing has changed", "X are safe", "X are fine", "X is unaffected", "X is not affected", "X is correct / right", "still saved", and the instruction alternates between "Try again." and "Try again in a moment." Several explain internal mechanics to the coach ("The sections don't say how many there are.", "Versus field needs it, so it is left blank."). Hand-rolled, slightly-different-every-time error prose is a strong AI-generated tell; a product voice says one thing one way.
+
+## Production route and preview fixture
+- Route: all tabs; e.g. `/golf/dashboard`, `/golf/dashboard/stats?player=…` (Game detail), `/golf/dashboard/team-hub`, `/golf/dashboard/tournaments/<id>`, `/golf/dashboard/coachhelm`
+- Fixture: `/clubhouse-preview/home?state=failed`, `/clubhouse-preview/hub?state=partial`, `/clubhouse-preview/player?state=readsfailed` (Game tab), `/clubhouse-preview/coachhelm-team?state=failed`, `/clubhouse-preview/coachhelm-views?view=standing&state=nobaseline`, `/clubhouse-preview/tournament-compare?state=partial`, `/clubhouse-preview/home?state=error`
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both (copy only)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/home?state=failed`, desk, light: two or three section notices with different reassurance lines
+- `/clubhouse-preview/hub?state=partial`, desk, light: the Announcements and Tasks notices
+- `/clubhouse-preview/player?state=readsfailed`, desk, light, Game tab: "CoachHelm's reads didn't load" / "The sections don't say how many there are."
+- `/clubhouse-preview/home?state=error`, desk, light: the route error page (title wording)
+What the screen looks like, in words, so the picture can be matched: inline notices with a small alert glyph, a bold one-line title "… didn't load" and a grey sentence under it, with a Try again button; the grey sentences differ in structure from notice to notice on the same page.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/home?state=failed` and read each notice's second line.
+2. Repeat on `/clubhouse-preview/hub?state=partial` and the Game tab of `/clubhouse-preview/player?state=readsfailed`.
+
+## Actual
+Examples (exact strings):
+- "Posted rounds are safe. Try again." (Home, CH-2202) vs "Your events are safe. Try again." (Home phone, CH-2201) vs "Scores are saved; they just can't be shown right now. Try again." (Tournament desk, CH-16222)
+- "Nothing is lost. Your events and scores are still saved; try again in a moment." (Tournaments) vs "Nothing you saved is lost. Try again." (FAILURE_COPY.page) vs "Nothing was changed. Reload to try again." (Settings)
+- "Your goals are fine. Try again in a moment." (Stats Goals, CH-5214)
+- "Your notifications are safe; the bell may still have them. Try again." (Team Hub updates, CH-10202)
+- "Nothing here is wrong with your players' rounds. Try again." (CoachHelm Team board)
+- "The sections don't say how many there are." (Game detail, CH-5205 area, GameDetail.tsx:1005)
+- "Every figure would be incomplete, so none is shown." (Stats team, 3 copies)
+- "The rows below are against the men's Tour, the default, which may not be the one for your team. Your stats and your team's are not affected. Try again in a moment." (Standing, 168 characters)
+- Titles in two grammars: "X didn't load" (≈267 uses) and "Couldn't load X" (13 distinct, e.g. "Couldn't load the plan", "Couldn't load {who}"), plus "Something went wrong on this page" (route error unknown kind, `ui/Notices.tsx:191`, `shell/ClubhouseRouteError.tsx:40`) and "Something went wrong. Please try again." (demo sign-in).
+
+## Expected
+One failure grammar and a closed set of sentences, owned by `FAILURE_COPY` in `ui/Notices.tsx`: "[Thing] didn't load." + one reassurance from a fixed list + "Try again." UI Constitution line 408 ("Errors say what happened, then what to do … without 'please' … Replace 'Something went wrong' with the case") and line 413 ("Voice is constant"). Owner taste-memory: readable first; one way to say one thing. Internals ("the sections don't say how many", "the default, which may not be the one") are cut: say what the person sees and what to do.
+
+## Measurements
+- 98 distinct failure bodies (strings in `body=`/`line=`/`hint=` containing Try again, lost, safe, unaffected or not affected; deduplicated), 137 distinct failure titles (`title=` containing didn't load / Couldn't load / could not load / failed to load / went wrong / isn't available), derived by grep over src/clubhouse .tsx, tests excluded.
+- Reassurance phrase frequencies across all .tsx (raw occurrences; "Nothing was changed" is mostly write-failure toasts, the rest load failures): "Nothing was changed" 43, "still saved" 35, "are safe" 28, "Nothing is lost" 19, "not affected" 12, "Nothing has changed" 11, "unaffected" 8, "Nothing you saved is lost" 7.
+- "Try again in a moment" 70 occurrences vs plain "Try again." elsewhere.
+- `FAILURE_COPY.` referenced 30 times.
+- 3 "Something went wrong" strings.
+
+## Code location
+- `src/clubhouse/ui/Notices.tsx:122-132` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/ui/Notices.tsx#L122-L132 — the shared copy that most call sites bypass
+- `src/clubhouse/ui/Notices.tsx:190-193` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/ui/Notices.tsx#L190-L193 — "Something went wrong on this page"
+- `src/clubhouse/shell/ClubhouseRouteError.tsx:40` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/ClubhouseRouteError.tsx#L36-L44 — same title
+- `src/clubhouse/screens/auth/DemoEntry.tsx:113` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/auth/DemoEntry.tsx#L113 — "Something went wrong. Please try again."
+- `src/clubhouse/screens/stats/GameDetail.tsx:999-1006` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/GameDetail.tsx#L999-L1006 — internals sentence
+- `src/clubhouse/screens/coachhelm/views/Standing.tsx:429` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/views/Standing.tsx#L429 — 168-character failure body
+- `src/clubhouse/screens/coachhelm/team/TeamBoard.tsx:360`, `src/clubhouse/screens/hub/parts.tsx:514`, `src/clubhouse/screens/stats/Goals.tsx:78`, `src/clubhouse/screens/tournaments/EventDesk.tsx:427`, `src/clubhouse/screens/tournaments/Compare.tsx:173`, `src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx:305`, `src/clubhouse/screens/stats/StatsTeam.tsx:138`, `src/clubhouse/screens/stats/StatsTeamPhone.tsx:119`, `src/clubhouse/screens/home/HomePhone.tsx:102`, `:113`, `src/clubhouse/screens/home/CoachLatest.tsx:96` — examples above
+- Test that should catch it: `src/clubhouse/__tests__/error-copy.test.ts` exists (bans "reported", guesses); add a ratchet there on distinct failure bodies not built from `FAILURE_COPY`, and a ban on `/Something went wrong|Please try again/`
+
+## Proposed fix (proposal)
+- Extend `FAILURE_COPY` to a closed set: `page` "Nothing you saved is lost. Try again.", `part` "The rest of the page is right. Try again.", `save` (exists), `offline` (exists). Retire "Nothing is lost / still saved / are safe / are fine / unaffected / not affected / correct" in load-failure bodies in favour of those two. Write failures (a save or change that did not happen) keep one line, "Nothing was changed. Try again." — merge "Nothing has changed" into it.
+- Titles: always "[Thing] didn't load"; convert the 13 "Couldn't load X" titles.
+- Route error unknown kind: "This page didn't load" (the load kind's title already exists; merge).
+- DemoEntry: use `FAILURE_COPY.page`.
+- Move any genuinely needed caveat (Standing's default baseline) into the section's normal note, not the failure body.
+
+## Acceptance criteria and how to verify
+- [ ] Every failure body in src/clubhouse comes from `FAILURE_COPY` or is on a short, reviewed allow-list
+- [ ] No "Something went wrong", no "Please" in failure copy
+- [ ] One title grammar
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/__tests__/error-copy.test.ts`, the fixtures above
+
+## Severity
+p2 — read on every partial failure; the variety is what makes it sound machine-written.
+
+## Related
+issue 05 (failure visuals), issue 09 (empty wording); docs/design/UI_CONSTITUTION.md:408-413.
+- CONST_COPY (other-session draft): the onboarding and sign-in errors; this issue covers the rest of the app.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

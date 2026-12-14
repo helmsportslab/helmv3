@@ -1,0 +1,50 @@
+# Clubhouse design rules worth keeping
+
+Read from main 2908308. These rules are good, match or beat Apple practice, and should stay as they are (or with only the edits noted in the drafts). One line each.
+
+## Hard standards
+- Contrast floors 4.5:1 text, 3:1 marks and controls, 7:1 the aim for phone body text, checked at the paint's worst point in light and dark: `design/refresh/DESIGN_LANGUAGE.md:42`, `docs/design/UI_CONSTITUTION.md:28-40`.
+- Tertiary ink never for a sentence; placeholder on its own measured token: `design/refresh/DESIGN_LANGUAGE.md:41`.
+- No text under 11pt, body 17 on phone, inputs 16px, never block pinch zoom: `docs/design/UI_CONSTITUTION.md:108`.
+- 44pt minimum touch target, 16/20px page edges: `design/refresh/DESIGN_LANGUAGE.md:244`.
+- Dynamic Type through `--ch-type-k` on every role: `design/refresh/DESIGN_LANGUAGE.md:187`.
+- Frame budget: animate transform and opacity only, no animated blur or shadow on scroll: `design/refresh/DESIGN_LANGUAGE.md:283`.
+- Speed as a premium signal (tap answers under 100 ms, budgets): `docs/design/UI_CONSTITUTION.md:251`.
+- Glass legible on its fill alone; solid under Increase Contrast and Reduce Transparency: `design/refresh/DESIGN_LANGUAGE.md:206`.
+- Forced-colors outline on every elevated surface: `design/refresh/DESIGN_LANGUAGE.md:208`.
+
+## Colour and data
+- Colours from tokens only, with a dark value; the raw-colour ratchet only falls: `design/refresh/DESIGN_LANGUAGE.md:43`.
+- Gain green, loss amber (colour-blind safer than red/green), ink for noise, and every gain or loss carries a sign or arrow: `design/refresh/DESIGN_LANGUAGE.md:44`.
+- Red never means "under par"; red for errors and destructive actions (keep; 05 only adds category colours beside it): `design/refresh/DESIGN_LANGUAGE.md:45`.
+- Selected state always has a non-colour cue: `design/refresh/DESIGN_LANGUAGE.md:49`.
+- No accent left-border or coloured-edge cards, ever: `design/refresh/DESIGN_LANGUAGE.md:28`.
+- Nothing white (the owner's 15 Nov "too much white" call): `design/refresh/DESIGN_LANGUAGE.md:26`.
+- Tabular figures, a true minus, "E" for even, "—" for no data, window and sample stated: `design/refresh/DESIGN_LANGUAGE.md:252`.
+- Charts with almost no chrome (one line style, at most three dashed gridlines, "Lower is better" said once, never on a green slab): `design/refresh/DESIGN_LANGUAGE.md:292`.
+- Class-year and group colours always paired with a letter or label, never colour alone: `design/refresh/DESIGN_LANGUAGE.md:351`.
+
+## Structure and components
+- One feature card per view (keep the restraint; 02 adds other ways to lead, not more green): `design/refresh/DESIGN_LANGUAGE.md:29`.
+- Group by question, keep all content, collapse long groups behind "Show all": `design/refresh/DESIGN_LANGUAGE.md:30-36`.
+- No card inside a card; four named elevations; five radii with concentric nesting: `design/refresh/DESIGN_LANGUAGE.md:208-210`.
+- 4px spacing grid as tokens, raw lengths ratcheted down: `design/refresh/DESIGN_LANGUAGE.md:212`.
+- Rows 52/64, hairline inset 16, none after the last row, wash on press not scale: `design/refresh/DESIGN_LANGUAGE.md:256-260`.
+- One toggle family (Segmented) with fixed sizes: `design/refresh/DESIGN_LANGUAGE.md:290`.
+- Summary to detail: each area's summary opens its full detail page, nothing cut: `design/refresh/DESIGN_LANGUAGE.md:293`.
+- Empty and failed states inside the place the data would be: `design/refresh/DESIGN_LANGUAGE.md:295`.
+- No emoji, no exclamation marks, sentence case: `docs/clubhouse/DESIGN_RULES.md:36`, `design/refresh/DESIGN_LANGUAGE.md:248`.
+
+## Motion and haptics (the values; 07 only moves where they are pinned)
+- Two curves (iOS curve and ease-out), no ease-in, springs bounce 0, exits about 0.6 of entrances, everything interruptible, release carries the finger's speed: `docs/clubhouse/DESIGN_RULES.md:32`, `docs/design/UI_CONSTITUTION.md:194-216`.
+- Loading through `useBusy`: nothing for 150 ms, a static skeleton held 300 ms, no shimmer: `docs/clubhouse/DESIGN_RULES.md:32`.
+- Reduce Motion is a 180 ms crossfade, a different design rather than zero: `docs/clubhouse/DESIGN_RULES.md:32`.
+- No count-ups; earned change only on a real new value (DigitRoll, ring fill once per new value): `docs/clubhouse/DESIGN_RULES.md:32`.
+- One haptic map, nothing on scroll, hover or navigation: `docs/clubhouse/DESIGN_RULES.md:34`.
+
+## Method
+- Standards versus craft principles, "break one on purpose": `docs/design/UI_CONSTITUTION.md:11-14`.
+- The vibe-coded tells table and "was it decided?": `docs/design/UI_CONSTITUTION.md:294-315`.
+- The ten-step critique (five seconds, squint, grayscale, 3x, worst case, side by side): `docs/design/UI_CONSTITUTION.md:317-332`.
+- Testing matrix by engine: `docs/design/UI_CONSTITUTION.md:671`.
+- "When a look and legibility conflict, legibility wins" (keep the principle; 01 changes only the "solved by a card" part): `docs/design/taste-memory.md:22-23`.

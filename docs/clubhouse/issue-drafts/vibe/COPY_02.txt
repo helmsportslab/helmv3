@@ -1,0 +1,79 @@
+TITLE: Clubhouse · Nav and in-page icons (coach + player, both): Qualifiers and Tournaments swap Trophy and Medal between the nav and their own pages, and three nav glyphs also mean something else
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:icons
+
+## Screen
+The sidebar and phone tab glyphs are the app's vocabulary. Here the nav says Qualifiers = trophy and Tournaments = medal, but the Qualifiers page, the round-type sheet and Round setup draw qualifiers as a medal, and the Tournaments pages and the calendar draw tournaments as a trophy. Glyphs chosen per screen ("something golf-trophy-ish") instead of from one map is a classic assembled-by-prompt tell.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/qualifiers`, `/golf/dashboard/tournaments`, `/golf/dashboard/rounds/new`, `/golf/dashboard/calendar` (tournament editor), `/golf/dashboard/classes`, `/golf/dashboard/recruiting`, `/golf/dashboard/team-hub`, `/golf/dashboard/practice`
+- Fixture: `/clubhouse-preview/qualifiers?state=empty`, `/clubhouse-preview/tournaments?state=empty`, `/clubhouse-preview/tournament-history?state=empty`, `/clubhouse-preview/setup`, `/clubhouse-preview/classes?state=empty`, `/clubhouse-preview/coachhelm-practice-player`, `/clubhouse-preview/home` (sidebar)
+
+## Role, viewport, theme
+- Role: coach (Qualifiers, Tournaments, Recruiting, Team Hub, practice plan) and player (Qualifiers, Classes, Round setup, practice)
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/qualifiers?state=empty`, desk, light: the sidebar "Qualifiers" trophy AND the page empty medallion (medal) in one frame
+- `/clubhouse-preview/tournaments?state=empty`, desk, light: the sidebar "Tournaments" medal AND the page's trophy
+- `/clubhouse-preview/setup`, phone, light: the qualifier option rows (medal)
+- `/clubhouse-preview/classes?state=empty`, phone, light: the "No classes yet" graduation cap; then `/clubhouse-preview/recruiting` desk sidebar "Recruiting" graduation cap
+- `/clubhouse-preview/coachhelm-practice-player`, phone, light: the clipboard tile on the plan card; then the sidebar "Team Hub" clipboard
+What the screen looks like, in words, so the picture can be matched: in the desk sidebar the Team group reads Team Hub (clipboard with lines), Roster (two people), Stats (bar chart), Rounds (flag), Qualifiers (trophy cup), Recruiting (graduation cap); Tournaments sits with a ribbon medal. On the Qualifiers empty page the large green tile shows a ribbon medal; on the Tournaments page the setup rows and empty tile show a trophy cup.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/qualifiers?state=empty` at desk; compare the sidebar Qualifiers glyph with the page's tile.
+2. Open `/clubhouse-preview/tournaments?state=empty`; compare the sidebar Tournaments glyph with the page's tile.
+3. As a player open `/clubhouse-preview/classes?state=empty`; note the graduation cap. As a coach note Recruiting uses the same cap.
+
+## Actual
+- Qualifiers: nav = Trophy; QualifiersList page empty = Medal; RoundTypeSheet qualifier options = Medal; QualifierRoundSheet = Medal (2×); RoundSetup = Medal (2×); but CoachHelm chat "New qualifier" confirm card = Trophy.
+- Tournaments: nav = Medal; TournamentsHome setup rows and empties = Trophy (3×); History empty = Trophy; PlayerEvent empty = Trophy; calendar "Tournament details" heading = Trophy.
+- Trophy also = "Lowest average" leader card on Roster.
+- GraduationCap = Recruiting (coach nav) and Classes (player nav, Classes empty, calendar class group).
+- ClipboardList = Team Hub (nav) and the practice plan tile on four plan cards, the CoachHelm brief card and the staff crest in onboarding.
+
+## Expected
+One glyph per concept, declared once and imported (nav item id → glyph), and no glyph standing for two sections. UI Constitution Art. VI "One icon family"; DESIGN_LANGUAGE law of one vocabulary across tabs (taste-memory: "readable first"). Concretely: the page that a nav item opens draws the nav item's glyph; Recruiting and Classes get different glyphs (a graduation cap reads "school", which fits Classes, not a prospect pipeline); practice plans stop borrowing Team Hub's clipboard.
+
+## Measurements
+- Qualifiers: 1 Trophy (nav) vs 6 Medal uses + 1 Trophy (chat card) — counted by grep `icon={Medal}\|icon: Medal\|Icon icon={Medal}`.
+- Tournaments: 1 Medal (nav) vs 6 Trophy uses.
+- 3 nav glyphs (Trophy, GraduationCap, ClipboardList) carry a second meaning elsewhere.
+- 174 distinct lucide glyphs imported across 338 of 716 Clubhouse .tsx files (178 names minus the LucideIcon type and three alias pairs: AlertTriangle/TriangleAlert, AlertCircle/CircleAlert, XCircle/CircleX), derived by grep of lucide import lists.
+
+## Code location
+- `src/clubhouse/shell/nav.ts:46-51`, `:68-73`, `:82` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/nav.ts#L41-L82 — Team Hub ClipboardList, Qualifiers Trophy, Recruiting/Classes GraduationCap, Tournaments Medal
+- `src/clubhouse/screens/qualifiers/QualifiersList.tsx:127` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/qualifiers/QualifiersList.tsx#L124-L130 — Medal
+- `src/clubhouse/screens/rounds/entry/RoundTypeSheet.tsx:151` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/rounds/entry/RoundTypeSheet.tsx#L148-L154 — Medal
+- `src/clubhouse/screens/rounds/entry/QualifierRoundSheet.tsx:50`, `:71` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/rounds/entry/QualifierRoundSheet.tsx#L50-L71 — Medal
+- `src/clubhouse/screens/rounds/setup/RoundSetup.tsx:361`, `:475` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/rounds/setup/RoundSetup.tsx#L361-L475 — Medal
+- `src/clubhouse/screens/coachhelm/chat/parts/ConfirmCard.tsx:84` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/chat/parts/ConfirmCard.tsx#L84 — create_qualifier Trophy
+- `src/clubhouse/screens/tournaments/TournamentsHome.tsx:298`, `:319`, `:359` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/tournaments/TournamentsHome.tsx#L295-L360 — Trophy
+- `src/clubhouse/screens/tournaments/History.tsx:117`, `src/clubhouse/screens/tournaments/PlayerEvent.tsx:137`, `src/clubhouse/screens/calendar/editor-tournament.tsx:58` — Trophy
+- `src/clubhouse/screens/roster/RosterLeaders.tsx:16` — Trophy = Lowest average
+- `src/clubhouse/screens/classes/ClassesView.tsx:463`, `src/clubhouse/screens/calendar/class-group.tsx:204` — GraduationCap
+- `src/clubhouse/screens/coachhelm/plan/PlanCard.tsx:430`, `plan/player/PlayerPractice.tsx:84`, `plan/PlanIntake.tsx:22`, `chat/parts/BriefCard.tsx:67`, `src/clubhouse/screens/practice/PlayerPracticeHome.tsx:82`, `src/clubhouse/screens/onboard/Steps.tsx:422` — ClipboardList
+- Test that should catch it: new `src/clubhouse/__tests__/icon-meaning.test.ts`: for each nav item, scan its screen folder and fail if another nav item's glyph is used as that section's subject (Medal in screens/qualifiers, Trophy in screens/tournaments), with a short allow-list
+
+## Proposed fix (proposal)
+- Decide one pair and apply both ways. Suggested: Qualifiers = Medal (a ranking among teammates), Tournaments = Trophy (the event), since 12 of 14 page-level uses already agree with that; change only nav.ts:50, :70, :82 and ConfirmCard.tsx:84. Roster "Lowest average" stops using Trophy (use the stat's own glyph or none).
+- Recruiting: a person-search glyph (UserSearch is already imported twice) so GraduationCap means school only.
+- Practice plan tile: Target (the Practice nav glyph) instead of ClipboardList.
+- Export `CH_NAV_ICON` from nav.ts and import it in the screens instead of naming lucide glyphs per file.
+
+## Acceptance criteria and how to verify
+- [ ] The page each nav item opens shows the same glyph as the nav item, on desk and phone
+- [ ] No nav glyph is used as the subject of a different section
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/__tests__/icon-meaning.test.ts`, the fixtures above at both sizes
+
+## Severity
+p2 — seen on every Qualifiers and Tournaments visit; makes the icon set read as picked per screen.
+
+## Related
+ISSUE_TOURN_EMPTY (tournaments empty trophy; this issue only changes which glyph is canonical, coordinate there); issue 01 (CoachHelm glyphs); issue 06 (page empty medallion).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

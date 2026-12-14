@@ -34,7 +34,7 @@ export function Review({ data, load, phone: forced, embedded = false }: ReviewPr
               <Skeleton width="100%" height={160} radius={16} shape="solid" />
             </div>
           ),
-          failed: () => <EmptyState size="page" tone="danger" code="CH-16201" title="Tournaments didn’t load" body="Nothing is lost. Your events and scores are still saved; try again in a moment." />,
+          failed: () => <EmptyState size="page" tone="danger" code="CH-16201" title="Tournaments didn’t load" body="Nothing is lost. Your events and scores are still saved; try again." />,
           ready: () => <ReviewBody data={data} phone={phone} />,
         })}
       </div>

@@ -1,0 +1,83 @@
+TITLE: Clubhouse · CoachHelm Ask (coach + player, both): three generations of chat styling are loaded at once (v1 thread.css, v2, v3 flags always on), half of thread.css is dead, and a retired confirm card still ships
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system, surface:coachhelm-ask
+
+## Screen
+CoachHelm › Ask (and the quick-chat sheet, which loads the same CSS). The chat's look is the sum of five stylesheets written for three successive designs, each overriding the last. That is why small things drift between states (a chip, a bubble, a card edge) and why every fix to Ask lands as one more override: the "many one-off CSS files for the same surface" tell. Users see the drift, not the files, but this is the cause.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/coachhelm?view=ask` (and the quick chat on any page)
+- Fixture: `/clubhouse-preview/coachhelm-ask?state=answer` (any thread state); the retired card renders only in tests (no fixture draws it; that is part of the finding)
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/coachhelm-ask?state=answer`, desk 1440, light, DevTools Styles pane on the coach's question slip: outline the three stacked rule blocks for `.ch-th-user` (thread.css green bubble, v2 reset, v3 slip)
+- same, phone 402, dark: outline the question slip
+What the screen looks like, in words, so the picture can be matched: the coach's question sits at the right as an ivory slip with an 18 px radius and a 6 px tail corner, ringed by a 1 px card ring; in the Styles pane above it are struck-through rules for a green Messages-style bubble.
+
+## Steps to reproduce
+1. Open the fixture, inspect the coach's question.
+2. Read the cascade: `coachhelm-thread.css` paints a green bubble on `.ch-th-user`; `coachhelm-ask-v2.css` `.ch-ak-th .ch-th-user` strips it; `.ch-ak-th[data-v3] .ch-th-user p` paints an ivory slip on the inner `<p>`.
+3. Inspect the thread root: it always carries both `data-v2=""` and `data-v3=""`.
+
+## Actual
+- Ask's look is loaded from six files totalling 6,971 lines: `coachhelm-ask.css` 1,443, `coachhelm-ask-v2.css` 1,658, `coachhelm-thread.css` 982, `coachhelm-ask-cards.css` 345, `coachhelm-ask-studio.css` 1,733 (the route imports the first two plus `coachhelm.css`; components import the rest), and `coachhelm-ask-look.css` 810 (a preview-only "three directions" lab, `preview/ask-look/AskLook.tsx`).
+- The thread root hard-codes both version flags (`Thread.tsx:289` `data-v2="" data-v3=""`), so every `[data-v2]`/`[data-v3]` selector is unconditional and the v1 rules underneath are always overridden. Example: the user line is styled three times (thread.css 38-58 green bubble → v2 557-562 reset to nothing → v2 1155-1172 ivory slip).
+- 43 of the 87 `.ch-*` classes in `coachhelm-thread.css` are not referenced by any `.ts`/`.tsx` file (e.g. `ch-th-bar*`, `ch-th-rank*`, `ch-th-leg*`, `ch-th-team*`, `ch-th-receipt*`, `ch-th-error*`, `ch-th-chip`, `ch-th-link`). The file still loads with every thread.
+- `ConfirmCard` (the old action card, `parts/ConfirmCard.tsx:121-347`) and all of `parts/DraftVisual.tsx` (318 lines: the lock-screen mock `LockPreview`, the week/trip/lineup drafts) are rendered only by tests; the live cards are `chat/cards/*`. Their CSS stays in `coachhelm-ask-v2.css` (e.g. `.ch-ak-lock` 681-690, whose banner is a literal near-white `rgb(253 251 247 / 0.9)` with `--ch-text-secondary` ink that would be light-on-white at night), and the dead card still uses the retired ship's-wheel `CoachMark` while the live chat uses the golf-ball `BallMark` (owner, 11 Nov: "No wheel").
+- v2 carries its own literal palette: `--ch-ak-ak-track: #ebe5d8`, `--ch-ak-ak-feature: #0b3a25` (+ dark `#2c322d`, `#123d29`), `--ch-ak-ak-hair: rgb(28 27 24 / 0.14)` (`coachhelm-ask-v2.css:1-15`), duplicating `--ch-chart-track`, `--ch-feature-bg` and `--ch-border-hairline`.
+- `coachhelm-ask.css:1197-1221` redefines the global inks for light mode inside Ask only (`--ch-text-secondary: var(--ch-ink-900)`, `--ch-text-tertiary: var(--ch-ink-700)`, five ink steps re-pinned to hexes), so secondary and tertiary text in Ask are a different colour from the same roles on every other tab.
+
+## Expected
+- One stylesheet per surface (UI_CONSTITUTION / DESIGN_RULES: shared primitives, no per-page token redefinition); §10: "A literal colour in a page stylesheet".
+- No version flags that are always on; no dead component kept alive by tests.
+- If Ask needs more contrast, the global ink tokens change (law 1, 9 Dec "readable first"), not a screen-local palette.
+
+## Measurements
+- Line counts from `wc -l` on main 2908308.
+- Dead-class count: classes matched by `\.(ch-[A-Za-z0-9_-]+)` in each stylesheet (comments stripped) with no literal occurrence in `src/**/*.ts(x)`; checked that no `'ch-th-' +` or template-built class names exist. thread.css 43/87; plan.css 9/31 (`ch-cp-card`, `-folder`, `-foot`, `-inert`, `-menu`, `-receipt`, `-row`, `-strip`, `-why`).
+- Selectors under `[data-v3]` in v2: 24 (grep count).
+
+## Code location
+- `src/clubhouse/screens/coachhelm/chat/Thread.tsx:289` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/chat/Thread.tsx#L289 — both version flags always set
+- `src/clubhouse/styles/coachhelm-thread.css:38-58` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-thread.css#L38-L58 — v1 green bubble, always overridden
+- `src/clubhouse/styles/coachhelm-ask-v2.css:557-562` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-ask-v2.css#L557-L562 — v2 reset
+- `src/clubhouse/styles/coachhelm-ask-v2.css:1155-1172` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-ask-v2.css#L1155-L1172 — v3 slip
+- `src/clubhouse/styles/coachhelm-ask-v2.css:1-15` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-ask-v2.css#L1-L15 — literal palette
+- `src/clubhouse/styles/coachhelm-ask-v2.css:681-690` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-ask-v2.css#L681-L690 — dead lock-screen mock CSS
+- `src/clubhouse/styles/coachhelm-ask.css:1197-1221` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-ask.css#L1197-L1221 — Ask-only ink palette
+- `src/clubhouse/screens/coachhelm/chat/parts/ConfirmCard.tsx:121-347` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/chat/parts/ConfirmCard.tsx#L121-L347 — component only tests render
+- `src/clubhouse/screens/coachhelm/chat/parts/DraftVisual.tsx:136-160` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/chat/parts/DraftVisual.tsx#L136-L160 — `LockPreview`, only reachable from `ConfirmCard`
+- `src/clubhouse/screens/coachhelm/chat/CoachMark.tsx:18` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/chat/CoachMark.tsx#L18 — wheel mark, used only by the dead card
+- Test that should catch it: new `src/clubhouse/__tests__/coachhelm-ask-css-sprawl.test.ts` (every `.ch-th-*`/`.ch-ak-*` class in Ask stylesheets is referenced; no `[data-v2]`/`[data-v3]` selectors; no hex in `coachhelm-ask*.css`)
+
+## Proposed fix (proposal)
+1. Remove the `data-v2`/`data-v3` attributes and fold each `[data-v3]` rule into its base selector; delete the v1 rules it replaces (start with `.ch-th-user`, `.ch-th-mark`).
+2. Delete the 43 unreferenced thread.css classes and the 9 in plan.css.
+3. Move `Receipt`/`landsOf`/`phaseOfReceipt` out of `ConfirmCard.tsx`; delete `ConfirmCard`, `DraftVisual.tsx`, `CoachMark.tsx`, their CSS (`.ch-ak-lock`, `.ch-ak-wk`, `.ch-ak-qual`, `.ch-ak-hs`, `.ch-th-mark`) and the tests that only exercise them (`confirm-flight.test.tsx`, parts of `ask-design-reconcile.test.tsx`).
+4. Replace `--ch-ak-ak-*` with `--ch-chart-track`, `--ch-feature-bg`, `--ch-border-hairline`, `--ch-selected-tint`.
+5. Drop Ask's local ink palette; if the owner wants the darker secondary, change it in `tokens.css` for all tabs (needs owner sign-off).
+6. Move `coachhelm-ask-look.css` and its preview under `src/clubhouse/preview/` or delete it now that the direction is chosen.
+7. End state: `coachhelm-ask.css` (frame, history, composer) + one thread stylesheet + cards + studio.
+
+## Acceptance criteria and how to verify
+- [ ] No `data-v2`/`data-v3` in `src/`
+- [ ] 0 unreferenced classes in `coachhelm-thread.css` and `coachhelm-ask-v2.css`
+- [ ] `ConfirmCard`, `DraftVisual`, `CoachMark` gone; `Receipt` still works (TaskCard, Thread)
+- [ ] No hex literal in `coachhelm-ask*.css` outside comments
+- [ ] Ask's secondary text matches the same token on Stats/Home in light mode (or the token changed globally)
+- Verify: `npm run clubhouse:check`, `npm run clubhouse:css` (ratchet should fall), `npm run test:file -- src/clubhouse/screens/coachhelm/chat`, Ask fixtures `answer`, `action`, `receipt`, `staging` at 402 and 1440 light/dark unchanged pixel-wise except the intended ink.
+
+## Severity
+p3 — not one visible bug by itself, but the cause of Ask's state-to-state drift and of every fix becoming another override.
+
+## Related
+UI_CONSTITUTION (shared primitives), DESIGN_LANGUAGE §10 literal colour. Open PRs #2840 (adds to `coachhelm-ask-studio.css`), #2844, #2848, #2849 (add to `coachhelm-ask-v2.css`) will conflict with any consolidation: land this after them, or rebase them onto the merged file. Finding 02 (green work pill) lives in the same v2 file.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Flag, Medal, Play, Plus, Search } from 'lucide-react';
+import { ArrowRight, Flag, Play, Plus, Search } from 'lucide-react';
+import { CH_SECTION_ICON } from '../../shell/nav';
 import { useMemo, type MouseEvent } from 'react';
 import type { ChQList, ChQListItem } from '../../data/qualifiers';
 import { Button } from '../../ui/Button';
@@ -124,7 +125,7 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
         <EmptyState
           size="page"
           code="CH-09301"
-          icon={Medal}
+          icon={CH_SECTION_ICON.qualifiers}
           title="No qualifiers yet"
           body={coach ? 'Set up a qualifier to rank players across counted rounds and pick your lineup.' : 'Your coach’s qualifiers show here once they’re set up.'}
           action={

@@ -1,0 +1,65 @@
+TITLE: Clubhouse · Design rules: "drawn in place, no first-paint draw-ins" makes every chart and ring appear dead on arrival, the opposite of Fitness and Weather
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system, surface:docs, surface:motion, needs-partner-decision
+
+## The rule today
+`docs/clubhouse/DESIGN_RULES.md:32` (inside one 10,241-character bullet):
+
+> No count-ups or routine staggers, and no first-paint draw-ins on charts or graphics (Q-153) except one: a bar chart's first view in a session grows its bars from the origin [...] once per screen per session (`useFirstViewGrow`), never on a revisit, never for a line chart [...]; anything else is drawn in place, and only a value that changes afterwards may move (MOTION-AND-VISUAL 3.7).
+
+and "Routine first-paint staggering is retired: content is visible immediately". A named goal ring "may fill [...] once per new value since the last view". Banned list `design/refresh/DESIGN_LANGUAGE.md:311`: "Count-up numbers, entrance staggers on page load."
+
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/docs/clubhouse/DESIGN_RULES.md#L32-L32
+
+Enforced: `src/clubhouse/__tests__/no-first-paint-draw-ins.test.ts:1-34` (decision of 21 Oct 2026, "three independent votes, 3 to 0": Home's team form, Roster and Qualifiers spreads, Rounds' ribbon and round review must not wipe, glide or rise; `useInViewOnce` banned in `RoundZones.tsx`, `parts.tsx`, `StandingsSpread.tsx`); `src/clubhouse/__tests__/motion-gate.test.ts` (retiring motion may only lose uses); `src/clubhouse/lib/motion-glide.ts` (`useFirstViewGrow`, used by `screens/stats/LegBars.tsx` and `StatsTeamPhone.tsx`).
+
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/__tests__/no-first-paint-draw-ins.test.ts#L1-L34
+
+And it contradicts its own design system: `design/refresh/DESIGN_LANGUAGE.md:278` still says "Chart marks | 360ms once, when first scrolled into view | Bars grow from the zero axis".
+
+## What it produces on screen
+Home's team form line, the Rounds ribbon, the round review zones, the Roster and Qualifiers spreads and every line chart are simply there when the page lands. The rule makes six named exceptions (a first-view bar grow, CoachHelm live visuals, the course-view shot playback, the completion tick, the brand entrance, the Team board hole flight), which shows the team keeps wanting entrance motion and has to argue each one past the rule. The result on most screens is static: correct, fast, and lifeless next to Apple's data apps.
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026 (screen recordings, not stills).
+Shots to take:
+- `/clubhouse-preview/home-player`, phone 402×874 WebKit, light: record the first 1.5 s after load (form line, scoring chart).
+- `/clubhouse-preview/round`, phone, light: the round review opening.
+- Apple reference: Fitness > Summary opening (rings sweep to today's value in under a second, numbers settle), Health > a Highlight opening, Weather opening (the temperature and the sky settle in), recorded side by side at the same size.
+
+## Why it limits the design (the Apple comparison)
+- **Fitness** animates the Activity rings from zero to today's value every time Summary opens; it is the app's signature, and it explains the data (how far round each ring is).
+- **Health** highlight charts and **Stocks** charts draw their line in on first show; **Weather** settles its conditions and modules in.
+- HIG Motion: "Use motion to communicate... how things change", "Make motion optional"; WWDC23 "Animate with springs". The 2026 Apple Design Award for visuals went to Tide Guide for chart animation that explains data (`docs/design/UI_CONSTITUTION.md` Article XIX).
+- The constitution itself only asks: no stagger "on a normal page load", a reason for every motion, Reduce Motion as a different design (`docs/design/UI_CONSTITUTION.md:209`, Article IX). A sub-second chart reveal that shows magnitude meets all three; a blanket ban does not follow from them.
+The concern behind Q-153 (motion that delays reading, repeats on every visit, or janks) is right; the rule over-corrects by banning the kind of motion Apple uses to make data feel alive.
+
+## Decision (design lead, Dec 12)
+- Decision: Allow one data reveal per screen. The screen's lead chart or ring may draw in on its first view in a session (a ring sweeps to its value, bars grow, a line draws) in 360 ms, with the values readable as text from the first frame; everything else stays drawn in place.
+- Why: Fitness sweeps its rings to today's value when Summary opens, and Health and Stocks draw their lines in. In those apps the motion is the explanation: it shows how far round the ring is, or which way the line went. HIG Motion asks for motion that communicates change and stays optional, which the Reduce Motion fallback keeps. The concern behind Q-153 (motion that delays reading, repeats, or janks) is met by the limits: one graphic, once per session, values in the text from the start.
+- Rejected: Keeping "drawn in place" with its six one-off exceptions, because it leaves the data screens lifeless and makes every good reveal argue its way past the rule. I also rejected animating on every visit as Fitness does, because coaches switch sections many times a day and a repeated reveal becomes a wait.
+- Reversible: yes. Nick can overturn this in review; if he does, the six named exceptions and `no-first-paint-draw-ins.test.ts` stay as they are, and only the contradiction in the `DESIGN_LANGUAGE.md` motion table (line 278 on main) is fixed to say drawn in place.
+
+## Proposed replacement wording
+For `docs/clubhouse/DESIGN_RULES.md` motion doctrine and `DESIGN_LANGUAGE.md` §8, replacing the draw-in sentence:
+
+> **Data may arrive once, if the motion shows the data.** A screen's lead chart or ring may reveal on its first view in a session: a ring sweeps to its value, bars grow from their origin, a line draws along its path, over the marks beat (360 ms) on the iOS curve, starting no later than 100 ms after the content paints, with the final values readable in the text from the first frame. At most one revealing graphic per screen, never on a revisit or a back navigation, never on a table, never a count-up. Reduce Motion and Animations off show it drawn. Everything else on the page is drawn in place.
+
+This replaces the six one-off exceptions with one principle; the named moments (course playback, completion tick, brand entrance, live CoachHelm visuals) stay as listed.
+
+## What changes in code if adopted
+- `src/clubhouse/lib/motion-glide.ts`: generalise `useFirstViewGrow` to rings and line charts (`ui/charts/Line.tsx` already has an opt-in `drawIn`).
+- `src/clubhouse/__tests__/no-first-paint-draw-ins.test.ts`: replace the per-selector bans with "at most one first-view reveal per screen, through the shared hook, never under reduced motion".
+- `design/refresh/DESIGN_LANGUAGE.md:278`: align the table with the doctrine (it contradicts it today).
+- Screens: Home (scoring line or form), Player season ring, Stats leg bars (already), round review.
+
+## Acceptance criteria
+- [ ] Nick confirms or overturns the decision above in review.
+- [ ] One shared hook drives every reveal; each reveal runs 360 ms, starts within 100 ms of paint, never repeats on revisit; values are in the DOM text from the first frame (screen readers and the test read them).
+- [ ] Reduce Motion and Animations off: no reveal (Playwright WebKit with `reducedMotion: 'reduce'`).
+- [ ] Hitch check on a real iPhone (Instruments) under 5 ms/s during the reveal.
+
+## Severity
+p3: a polish rule, but it is the difference between "correct" and "alive" on the data screens.
+
+Read from main 2908308; decided by the design lead on 12 Dec 2026, Nick reviews.

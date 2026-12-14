@@ -155,7 +155,8 @@
   {"id":"CTL-P016-153","page":"P016","file":"src/clubhouse/screens/tournaments/round-actions.tsx","element":"Button","label":"Add a team","description":"\"Add a team\" button: runs setRows","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P016-154","page":"P016","file":"src/clubhouse/screens/tournaments/round-actions.tsx","element":"button","label":"Save the field","description":"Hidden \"Save the field\" submit: Enter in the field form saves it","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button"},
   {"id":"CTL-P016-155","page":"P016","file":"src/clubhouse/screens/tournaments/round-actions.tsx","element":"Button","label":"Reopen results","description":"\"Reopen results\" button: runs setReopening","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
-  {"id":"CTL-P016-156","page":"P016","file":"src/clubhouse/screens/tournaments/round-actions.tsx","element":"Button","label":"Mark official","description":"\"Mark official\" button: runs mark.run","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
+  {"id":"CTL-P016-156","page":"P016","file":"src/clubhouse/screens/tournaments/round-actions.tsx","element":"Button","label":"Mark official","description":"\"Mark official\" button: runs mark.run","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
+  {"id":"CTL-P016-157","page":"P016","file":"src/clubhouse/screens/tournaments/PlayerEvent.tsx","element":"Button","label":"Open the calendar","description":"\"Open the calendar\" link: goes to Calendar (/golf/dashboard/calendar)","role":"player","viewport":"all","actions":[],"verdict":null,"code":"CH-16390","via":"button, href"}
  ],
  "tombstones": [
   {"id":"CTL-P016-005","file":"src/clubhouse/screens/tournaments/Compare.tsx","label":"{label}","removedAt":"2026-12-12"},

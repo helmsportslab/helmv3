@@ -1,0 +1,72 @@
+TITLE: Clubhouse · Practice insights and Planned hours (coach, phone): desktop data tables (4 and 5 columns) shrunk onto the phone, with a three-sentence footnote under them
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, severity:p2, source:claude, surface:practice
+
+## Screen
+Practice › Insights (the "Minutes by area" card) and its "Planned hours" view (one card per week). Both put an HTML table with a header row into the card and draw the same table on a phone, with no phone layout; under the area table a caption-size paragraph explains the column. Tables on phone are on the banned list, and a squeezed desktop table is the "phone is a shrunken desktop" tell.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/practice/insights` and `/golf/dashboard/practice/insights?view=hours`
+- Fixture: `/clubhouse-preview/coachhelm-practice-insights` (Insights) and `/clubhouse-preview/coachhelm-practice-insights?state=hours` (Planned hours)
+
+## Role, viewport, theme
+- Role: coach
+- Viewport: phone 402 × 874 WebKit (primary), desk 1440 × 900 Chromium for comparison
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/coachhelm-practice-insights`, phone 402, light: outline the "Minutes by area" table and the paragraph under it that starts "SG change:".
+- `/clubhouse-preview/coachhelm-practice-insights?state=hours`, phone 402, light: outline one week card's five-column table (Day, Start, End, Minutes, Own work).
+- `/clubhouse-preview/coachhelm-practice-insights?state=hours`, phone 402, light, Text Size XXL if the fixture supports it: same table, to show columns colliding.
+What the screen looks like, in words, so the picture can be matched: inside an ivory card a table with small grey column heads ("Area, Time, Share, SG change"), hairline rows, a bold Total row, then a grey caption paragraph of three sentences. Planned hours: a card per week, its head "Week of …" with a figure on the right, then a table "Day · Start · End · Minutes · Own work", times like "3:30 PM" kept on one line.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/coachhelm-practice-insights` at phone 402.
+2. Read the Minutes by area card; then switch to "Planned hours".
+
+## Actual
+- `InsightsTab` renders `<table className="ch-pin-tbl">` with four columns (Area, Time, Share, SG change) and a tfoot Total (`InsightsPage.tsx:85-124`), then `<p className="ch-pin-foot">`: "SG change: the team’s strokes gained a round in these 4 weeks against the 4 before, tournament and qualifying rounds only. Unassigned blocks have no drill and no area. Breaks are left out (…)." (`InsightsPage.tsx:125-127`).
+- `WeekCard` renders a five-column table (Day, Start, End, Minutes, Own work) per week (`InsightsPage.tsx:174-214`).
+- `.ch-pin-tbl` has no phone or container rule; every `td` and non-first `th` is `white-space: nowrap` (`practice-insights.css:98-160`). The only media blocks in the file are print and forced-colours. The page knows it is on a phone (`useChPhone()` at `InsightsPage.tsx:258`) and uses it only for the bar and the toggles.
+
+## Expected
+- DESIGN_LANGUAGE §10 banned list: "tables on phone (law 6)".
+- Law 6: "Notes stay short (one or two lines) and inside their card"; banned "captions over two lines".
+- On phone, each row becomes a grouped list row (`ui/GroupList` or the Ledger row): title left (the area or the day + plan title), the one figure right (time, or minutes), the secondary figures (share, SG change; start-end, own work) as the row's second line. Desktop can keep the table.
+- The footnote's definition belongs in a term tooltip (`ui/StatTerm.tsx` already exists for this) on the "SG change" heading; the two remaining facts fold into the card's one-line note.
+
+## Measurements
+Derived from code, not measured on screen.
+- Card content width on phone: 402 − 2 × 16 (page edge, `--ch-page-x-phone` below 414) − 2 × 16 (card padding, `.ch-prc-card` `padding: 16px`, `practice.css:51`) = 338px for 5 columns, of which 4 are nowrap.
+- Cell padding: `var(--ch-space-2) calc(var(--ch-space-1) * 1.5)` per cell (`practice-insights.css:106`).
+- Footnote: 3 sentences, about 190 characters, in `--ch-type-caption` and `--ch-text-tertiary` (`practice-insights.css:45-49`).
+
+## Code location
+- `src/clubhouse/screens/practice/InsightsPage.tsx:85-127` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/practice/InsightsPage.tsx#L85-L127 — 4-column table and the three-sentence footnote
+- `src/clubhouse/screens/practice/InsightsPage.tsx:174-214` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/practice/InsightsPage.tsx#L174-L214 — 5-column week table
+- `src/clubhouse/styles/practice-insights.css:98-160` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/practice-insights.css#L98-L160 — table styles, no phone rule, nowrap cells
+- `src/clubhouse/styles/practice-insights.css:45-49` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/practice-insights.css#L45-L49 — footnote style
+- Test that should catch it: new case in `src/clubhouse/__tests__/practice-hours.test.tsx` or a new `practice-insights-phone.test.tsx`: with `useChPhone` true, no `<table>` renders.
+
+## Proposed fix (proposal)
+1. In `InsightsTab` and `WeekCard`, branch on `phone`: render rows with `GroupList` (or `Ledger`) on phone, the table on desk.
+   - Area row: title "Putting" + leg; trailing "2 h 15 min"; second line "18% · SG +0.4".
+   - Day row: title "Tue 9 · Short game day"; trailing "90 min"; second line "3:30 to 5:00 PM · 20 min own work".
+2. Put the SG change definition on the column head / row term via `StatTerm`; reduce `.ch-pin-foot` to one line ("Breaks left out (40 min).") or drop it.
+3. Keep the desk table as is.
+
+## Acceptance criteria and how to verify
+- [ ] No `<table>` on Practice insights or Planned hours below 820px.
+- [ ] No caption over two lines in the Minutes by area card.
+- [ ] Desk layout unchanged.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/__tests__/practice-hours.test.tsx`, both fixtures at phone 402 (also at XXL Text Size) and desk 1440.
+
+## Severity
+p2 — the coach's main read of practice minutes; on a phone it is a cramped spreadsheet.
+
+## Related
+DESIGN_LANGUAGE law 6, §10. Not the Practice empty state (owner hold, PracticeHome.tsx:345).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

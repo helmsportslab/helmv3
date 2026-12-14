@@ -126,6 +126,14 @@ export function isFiltered(f: ChFilter): boolean {
   return f.types.length > 0 || f.holes !== '18' || f.from != null || f.to != null || f.courses.length > 0 || f.pick != null;
 }
 
+/**
+ * Stats' untouched default, the newest ten each (#2863): the one window whose team strokes gained is chosen by `teamLastTenRounds`, the
+ * function CoachHelm Team reads, so the two pages cannot pick different rounds for the figure they both call "last 10".
+ */
+export function isDefaultLastTen(f: ChFilter): boolean {
+  return f.window === 'last10' && f.last === DEFAULT_LAST && !isFiltered(f) && !isAllTime(f);
+}
+
 /** Filters cleared; the window stays. */
 export function clearFilters(f: ChFilter): ChFilter {
   return filterFor(f.window, f.last, f.span);

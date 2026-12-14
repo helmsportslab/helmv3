@@ -2,15 +2,17 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { haptic } from './haptics';
+import { hapticPrepare } from './haptic-prepare';
 import { CH_DUR, CH_EASE_IOS_CSS, chSpringCurve } from './motion';
 import { CH_SHEET_FLICK_MIN_PX, CH_SHEET_FLICK_PX_PER_MS, CH_SHEET_MEDIUM_DIM, CH_SHEET_MEDIUM_MIN_PX, CH_SHEET_MEDIUM_SHARE, sheetDragCloses } from './gesture-rules';
 
 /**
- * The settle a dragged sheet closes with (CONS-25: `commit` is kept for a sheet settling). A sheet that follows the finger
- * with its own motion (the quick chat) closes through this, so the heavy haptic keeps one owner.
+ * The settle a dragged sheet closes with: `settle`, a soft elastic landing, not a collision (haptics v2, 13 Dec 2026; it
+ * was the medium `commit`). A sheet that follows the finger with its own motion (the quick chat) closes through this, so
+ * the landing keeps one owner.
  */
 export function sheetSettleHaptic(): void {
-  haptic('commit');
+  haptic('settle');
 }
 
 // The close rule and its numbers live with every other gesture's (lib/gesture-rules.ts): 25% of the height or 0.4 px/ms.
@@ -330,7 +332,7 @@ function glide(el: HTMLElement, from: number, to: number, speed: number, o: { re
 
 /**
  * A phone sheet follows the finger down, and closes past a quarter of its height or on a flick faster than 0.4 px/ms
- * (motion spec 15 Nov 3.4) with the medium settle haptic;
+ * (motion spec 15 Nov 3.4) with the soft `settle` haptic, and a drag that lands it on the other detent snaps (`snap`);
  * let go sooner and it springs back on the smooth spring, starting at the speed it was moving, and a finger can catch
  * it on the way. Pulled up past its open position it gives like a rubber band, its own colour reaching under it, and
  * thrown back up hard it carries on a little past that position over the same floor. Its body drags it too, once that is
@@ -415,6 +417,8 @@ export function useSheetDrag(
       };
       el.style.transition = 'none';
       if (pin) pin.style.transition = 'none';
+      // The landing's generator wakes as the drag starts, so the settle is not late.
+      hapticPrepare('settle');
       // Caught mid spring-back, it stays under the finger (dropping its transition would jump it to rest).
       if (shown) put(shown);
       let dy = shown;
@@ -455,7 +459,7 @@ export function useSheetDrag(
         if (lands === 'close') {
           if (floored) el.style.boxShadow = '';
           flings.set(el, { speed: Math.max(0, speed), at: performance.now() });
-          haptic('commit');
+          sheetSettleHaptic();
           close.current();
           // A close the sheet's owner refuses (unsaved changes: it asks first) leaves it open: it goes back to the detent
           // it was on rather than hanging where the finger let go (CB-2).
@@ -471,7 +475,13 @@ export function useSheetDrag(
           }
           return;
         }
-        if (d && lands) d.rest = lands === 'medium' ? d.medium : 0;
+        if (d && lands) {
+          const rest = lands === 'medium' ? d.medium : 0;
+          // A drag that lands the sheet on the other detent snaps into it (`snap`); one that returns to its detent, or a
+          // programmatic present, plays nothing.
+          if (rest !== d.rest) haptic('snap');
+          d.rest = rest;
+        }
         springBack(speed);
       };
       stop.current = () => {

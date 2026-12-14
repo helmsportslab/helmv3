@@ -344,17 +344,18 @@ export function useShotTracking(
     dispatch({ type: 'HANDLE_RESULT_SELECT', payload: { result, isTeeShot, isPutting, isApproachOrAroundGreen } });
   };
 
-  const handleNextShot = async () => {
-    if (!resultOfShot) return;
+  /** Resolves true only when this shot holed the hole out and the hole's checkpoint landed (recordRows). */
+  const handleNextShot = async (): Promise<boolean> => {
+    if (!resultOfShot) return false;
 
     // Concurrency guard: prevent double-tap from recording duplicate shots
-    if (isProcessingShotRef.current) return;
+    if (isProcessingShotRef.current) return false;
     isProcessingShotRef.current = true;
 
     // Prevent adding shots to an already-completed hole
     if (shotHistory.some(s => s.result === 'hole')) {
       isProcessingShotRef.current = false;
-      return;
+      return false;
     }
 
     // Calculate distances
@@ -381,7 +382,7 @@ export function useShotTracking(
 
       if (distanceAfter === 0) {
         isProcessingShotRef.current = false;
-        return;
+        return false;
       }
     }
 
@@ -435,7 +436,7 @@ export function useShotTracking(
       approachMissLieType: (isApproachOrAroundGreen && approachMissLieType) ? approachMissLieType : undefined,
     };
 
-    await recordRows([shotRecord]);
+    return recordRows([shotRecord]);
   };
 
   /**

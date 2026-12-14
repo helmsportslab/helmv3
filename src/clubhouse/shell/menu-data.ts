@@ -4,6 +4,7 @@ import { formatClock, formatWith, isoDay, partsWith } from '../lib/dates';
 import { formatAvg, formatSigned } from '../lib/format';
 import { pluralWord } from '../lib/plural';
 import { badgeCount } from './badge-count';
+import { EMPTY_COPY } from '../ui/empty-copy';
 
 /**
  * The phone section menu's content rules (docs/clubhouse/section-menu/SPEC.md 2 to 4) as pure functions, so every line of
@@ -157,7 +158,7 @@ export function menuUpNext(role: ChRole, extra: MenuExtra, now: Date, timeZone?:
       eyebrow,
       startsAt: null,
       kind: 'Up next',
-      title: 'Nothing on the calendar this week',
+      title: EMPTY_COPY.noEvents('this week'),
       when: role === 'coach' ? 'Add an event' : null,
       where: null,
       status: null,

@@ -1,0 +1,227 @@
+TITLE: Clubhouse · Design rules: five design documents give opposite answers on push timing, overshoot, the large title, chart reveals, card depth and the desk title, so no designer can make a call
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:docs, needs-partner-decision
+
+## The rule today
+Clubhouse design is defined in at least five places: `design/refresh/DESIGN_LANGUAGE.md` (368 lines, "the one source", line 3), `docs/clubhouse/DESIGN_RULES.md` ("Code and tests outrank it", line 5), `docs/design/UI_CONSTITUTION.md` (735 lines), `DESIGN.md` and `docs/design/taste-memory.md`, plus component comments that restate rules. They disagree:
+
+| Topic | One says | Another says |
+|---|---|---|
+| Push to detail | `DESIGN_LANGUAGE.md:274`: "462ms, `--ch-ease-spring-smooth`" | `DESIGN_RULES.md:32`: "over 520 ms on the one curve"; `DESIGN_LANGUAGE.md:154` (generated): `--ch-motion-page` 520ms |
+| Overshoot | `DESIGN_LANGUAGE.md:276`: segmented thumb "`--ch-ease-spring` (slight overshoot)" | `DESIGN_RULES.md:32`: "Nothing a tap opens overshoots", springs "all bounce 0" |
+| Large title on scroll | `DESIGN_LANGUAGE.md:277`: "Title scales to 86% and fades" | `DESIGN_LANGUAGE.md:238`: "fades to 10% [...] and never scales (the 14% shrink is gone)" |
+| Chart reveal | `DESIGN_LANGUAGE.md:278`: "360ms once, when first scrolled into view" | `DESIGN_RULES.md:32`: "no first-paint draw-ins [...] anything else is drawn in place"; `no-first-paint-draw-ins.test.ts` |
+| Reduce Motion | `DESIGN_LANGUAGE.md:281`: "every duration above goes to 0 [...] add the 120ms crossfade exception" | same line: `CH_FADE_MS` "180ms today"; `DESIGN_RULES.md:32`: "a 180 ms fade" |
+| Elevations | Law 3, `DESIGN_LANGUAGE.md:27`: "Three elevations and no others" | `DESIGN_LANGUAGE.md:208`: "Four named elevations are the only depth" |
+| Lit edges | `DESIGN_LANGUAGE.md:208`: "No lit inset rim" | `DESIGN.md:57-60`: "lit faces [...] so their depth remains visible"; `src/clubhouse/ui/Surface.tsx:10`: "a lit top edge" |
+| Desk page title | Law 1, `DESIGN_LANGUAGE.md:25`: "the 40px desk title" (generated table `:173`: 700, 40/46) | Law 2, `DESIGN_LANGUAGE.md:26`: "The desk page title is the 30px large title" |
+| Section | `DESIGN_LANGUAGE.md:288`: on desktop "the Section is itself a card" | `src/clubhouse/ui/Section.tsx:7-11`: "flush, not so card heavy [...] the body sits flush below, with no card" |
+| Type roles | `DESIGN_LANGUAGE.md:248` and `DESIGN_RULES.md:33`: "Nine roles" | generated table `DESIGN_LANGUAGE.md:171-185`: thirteen roles |
+| Scale size | `UI_CONSTITUTION.md:100`: "About 5–7 text styles" | nine, or thirteen, roles on twelve steps |
+| Grouping | `UI_CONSTITUTION.md:123,306`: "space, then fill, then a hairline, then a shadow"; "Group with space first" | law 1: every group in a shadowed card |
+
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/design/refresh/DESIGN_LANGUAGE.md#L262-L283
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/design/refresh/DESIGN_LANGUAGE.md#L23-L29
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/docs/clubhouse/DESIGN_RULES.md#L1-L5
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/ui/Section.tsx#L7-L11
+
+## What it produces on screen
+Authors pick whichever document they read first, then stack fixes: the vibe-coded findings "Stacked restyles overwrite each other" (`/home/claude/vibe/vibe/DS_08`), "Card titles use five sizes" (`vibe/DS_02`), "Desk page heads hand-rolled per tab" (`vibe/SHELL_02`) and "CoachHelm player views: the Ledger strip still takes the cards away" (`vibe/ASK_05`, built from `Section.tsx`'s comment) are what conflicting rules look like on screen. The desk title alone has three answers (30, 40, and whatever each tab hand-rolled).
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take:
+- `/clubhouse-preview/home`, `/clubhouse-preview/stats`, `/clubhouse-preview/roster`, desk 1440×900 Chromium, light: the page head of each, to show the title size each tab chose.
+- A phone 402×874 WebKit recording of a push and a large-title scroll on `/clubhouse-preview/roster` (to show which spec won: 520 ms, no scale).
+- Apple reference: HIG's single page per topic (Typography, Motion, Materials): one source per subject, linked from the others.
+
+## Why it limits the design (the Apple comparison)
+Apple's HIG has one page per subject and components link to it; it states principles and defaults once. A designer with contradictory sources cannot make a call, because any choice breaks one of them; an agent picks one at random. The owner's direction ("you're in charge [...] the product designer") needs one design system a designer can own and change.
+
+## Decision (design lead, Dec 12)
+- Decision: Put one order of authority at the top of `DESIGN_LANGUAGE.md` (values in tokens, components and their tests; visual rules in `DESIGN_LANGUAGE.md`; owner decisions and the motion and haptics doctrine in `DESIGN_RULES.md`; standards in the constitution; everything else points), and resolve every row of the table to the answer the code and its tests already hold, with the 40px desk title as the one design call.
+- Why: Apple's HIG states each subject once (Typography, Motion, Materials) and every component page links to it, so a designer always knows which page wins. Where Clubhouse's docs disagree, the shipped behaviour is already pinned by tests (`motion-durations-pinned.test.ts`, `reduced-motion.test.tsx`, `no-first-paint-draw-ins.test.ts`), so the prose should follow it rather than reopen it. The desk title goes to 40 because it is Nick's latest call (24 Nov, "just black and small and basic", `docs/clubhouse/changes/2026-11-24-desk-title.md`) and the token (`src/clubhouse/styles/tokens.css:439`).
+- Rejected: Moving the whole motion doctrine out of `DESIGN_RULES.md` into `DESIGN_LANGUAGE.md`, as the draft proposed. The tests read `DESIGN_RULES.md` text directly (`motion-durations-pinned.test.ts:117-158`, `DigitRoll.test.tsx:149`), so a move would break them and is RULES_07's job; instead §8 is made to match it and says so. Linking the order of authority from the constitution was also dropped, because the constitution is product neutral and names no product's sources.
+- Reversible: yes. Nick can overturn this in review; if he does, the patch below is dropped and the table stays open. If he overturns only the desk title, law 2 says 30px and the tokens go back to 30/36 in the same PR.
+
+How each row resolves:
+
+| Topic | Answer | Where the code holds it | Fixed by |
+|---|---|---|---|
+| Push to detail | 520 ms push, 312 ms tapped Back pop, the iOS curve; the page beneath draws back 30% under a 0.075 dim | `tokens.css` generated motion table, `--ch-push-parallax` and `--ch-push-dim` (`tokens.css:1567-1568`), `lib/motion.ts:56` | this patch (§8 row, `MOBILE.md:88`), matching DOCS.txt C6 |
+| Overshoot | None. The segmented thumb slides over 260 ms on the iOS curve, bounce 0 | `src/clubhouse/ui/Segmented.tsx:25` | this patch (§8 row) |
+| Large title on scroll | Fades to 10% over 52px and never scales | `src/clubhouse/shell/large-title.tsx:46-57` | this patch (§8 row) |
+| Chart reveal | Only a bar chart's first view in a session grows from the origin, 360 ms on the iOS curve; everything else is drawn in place | `src/clubhouse/lib/motion-glide.ts:107-116`, `no-first-paint-draw-ins.test.ts` | this patch (§8 row). RULES_06 may widen the doctrine; if it does, `DESIGN_RULES.md` and this row change together |
+| Reduce Motion | Anything that travels becomes a 180 ms fade; no 120 ms exception | `CH_FADE_MS` (`src/clubhouse/lib/motion.ts:96`) | this patch (§8 paragraph) |
+| Elevations | Four: flat, card, raised, overlay | generated elevation table; `--ch-elevation-overlay` (`tokens.css:980`) | this patch (law 3, §4 sheet row, §10), matching DOCS.txt C3 |
+| Lit edges | No lit inset rim; green controls keep their inset highlight | `--ch-elevation-card` has no inset layer (generated table) | this patch (`DESIGN.md` Elevation); the `Surface.tsx:10` comment is a code follow-up below |
+| Desk page title | 40px large title in the forest title ink | `tokens.css:439`, `--ch-title-ink` (`tokens.css:794`) | this patch (law 2) |
+| Section | One open section on both widths | `src/clubhouse/ui/Section.tsx:7-11` | RULES_01's patch (§9), so the two patches do not rewrite the same line |
+| Type roles | The generated table is the list; prose names no count | generated type table | RULES_03's patch (§6, §10, `DESIGN_RULES.md:33`), matching DOCS.txt C5 |
+| Scale size | About 5 to 7 styles on one screen, drawn from the full set | not a code value | this patch (`UI_CONSTITUTION.md:100`) |
+| Grouping | Space first, containers by job | not a code value | RULES_01's patch (law 1) |
+
+DOCS.txt's other rows (contrast target C4, tab bar C7, minimum text size C8, tap target C9, screenshots C14) are left to that draft; nothing here contradicts its proposed fixes.
+
+## Proposed replacement wording (proposal)
+Add to the top of `DESIGN_LANGUAGE.md` (the exact text is in the patch below):
+
+> **Order of authority** (12 Dec 2026). For how Clubhouse looks and moves: (1) `tokens.css`, the shared components in `src/clubhouse/ui` and the tests that pin them hold the values, and they win over any prose; (2) this file holds the laws, the generated tables and the visual rules, and is the only place a visual rule is written; (3) `DESIGN_RULES.md` holds the owner decisions (D-numbers) and the motion and haptics doctrine, and §8 here must match it; (4) `UI_CONSTITUTION.md` holds the cross-product standards and craft guidance; (5) `DESIGN.md` and component comments describe and point here, and never restate a law. A rule written in two places is a bug: keep it here, and link to it there.
+
+Then fix each row of the table above as its last column says, in this patch and the RULES_01 and RULES_03 patches.
+
+## Ready-to-apply patch to the rule docs
+Built against this branch's HEAD (4a33b5d) and checked with `git -C /home/claude/helmv3 apply --check` (passes). It touches `design/refresh/DESIGN_LANGUAGE.md`, `DESIGN.md`, `docs/clubhouse/DESIGN_RULES.md`, `docs/clubhouse/MOBILE.md` and `docs/design/UI_CONSTITUTION.md`. New lines in the `docs/` files stay under 80 columns or replace a line that was already longer, so the docs lint ratchet does not rise. It leaves the text the motion tests read in `DESIGN_RULES.md` untouched. Apply it before RULES_01's and RULES_03's patches; RULES_01's then needs `git apply --3way` and one conflict kept from both sides (its law 1, this patch's laws 2 and 3), and RULES_03's applies cleanly after (tested in that order).
+
+```diff
+diff --git a/DESIGN.md b/DESIGN.md
+index 878cee0..6a8ecd2 100644
+--- a/DESIGN.md
++++ b/DESIGN.md
+@@ -53,11 +53,12 @@ and the ownership map in `docs/clubhouse/UI_OWNERSHIP.md`.
+
+ ## Elevation & Depth
+
+-`design/handoff/depth.css` is the visual reference. Runtime sheet, well, raised
+-control and bubble tokens implement lit faces, contact shadows and restrained
+-ambient depth. The owner’s October 2 revision removes decorative green rails
+-and outline rings from cards and quoted replies. Raised cards use soft contact
+-and ambient shadows, with lit faces, so their depth remains visible at rest.
++`design/refresh/DESIGN_LANGUAGE.md` §4 owns depth and wins over
++`design/handoff/depth.css`, which is history. Four named elevations (flat,
++card, raised, overlay) are the only depth: a hairline ring, a contact shadow
++and one ambient fall, with no lit inset rim. Green controls keep their inset
++highlight as part of the control. The owner’s October 2 revision removes
++decorative green rails and outline rings from cards and quoted replies.
+ Focus outlines and meaningful chart markings remain. Static cards remain readable immediately; motion does not hide
+ them. Routine page changes crossfade together, while the auth course has its
+ own documented choreography and reduced-motion path.
+diff --git a/design/refresh/DESIGN_LANGUAGE.md b/design/refresh/DESIGN_LANGUAGE.md
+index 75d8e6f..c223f42 100644
+--- a/design/refresh/DESIGN_LANGUAGE.md
++++ b/design/refresh/DESIGN_LANGUAGE.md
+@@ -2,6 +2,8 @@
+
+ The one source for how Clubhouse (the GolfHelm coach and player UI) looks: the laws, the surfaces, the colour, the type, the toggle, the charts and what is banned. Every page follows this file. The values are not typed here: the tables in §3 are generated from `src/clubhouse/styles/tokens.css` by `scripts/clubhouse/design-language.mjs`, and `clubhouse:check` fails when they drift. Change a value in tokens.css, run the script, and say why in the same pull request.
+
++**Order of authority** (12 Dec 2026). For how Clubhouse looks and moves: (1) `src/clubhouse/styles/tokens.css`, the shared components in `src/clubhouse/ui` and the tests that pin them hold the values, and they win over any prose; (2) this file holds the laws, the generated tables and the visual rules, and is the only place a visual rule is written; (3) `docs/clubhouse/DESIGN_RULES.md` holds the owner decisions (D-numbers) and the motion and haptics doctrine, and §8 here must match it; (4) `docs/design/UI_CONSTITUTION.md` holds the cross-product standards and craft guidance; (5) `DESIGN.md` and component comments describe and point here, and never restate a law. A rule written in two places is a bug: keep it here, and link to it there.
++
+ Bar: Apple's own iOS apps. Smooth, accurate motion. Handcrafted, not basic.
+
+ Last change: 9 Dec 2026, Nick's "readable first" direction (law 1 held on every screen and both widths, the contrast floors and the 7:1 target below; the overnight polish of 10 Dec, `docs/clubhouse/CLUBHOUSE_AUDIT_2026-12-10.md`). Before that, 19 Nov 2026, Nick's desktop calls (premium plan batch 2: law 1 on desktop, the mist off the page head, the flat 30px desk title). Before that, 15 Nov 2026, the production audit (`clubhouse-handoff/prod-audit-2026-11-15/CLUBHOUSE-PROD-AUDIT-FINAL.md`, specs S1.1 to S2.8), Nick's calls of that day ("Bring the ivory gradient back", "Ivory cards, deeper page", "The Practice-style toggle everywhere") and the visual half of his motion and visual system (`clubhouse-handoff/launch-readiness-2026-11-15/MOTION-AND-VISUAL.md` §4.1 to §4.8: one bar material, the Practice style's three sizes, nine type roles, five radii, three elevations, and colour roles: red for errors only, under par in the gain). Where that file differs from the audit (the hero figure's weight, the bubble radius), it wins. It replaces the 31 Oct flat page (#2497, law 2 then read "The page is one flat color").
+@@ -24,8 +26,8 @@ The 31 Oct edition flattened the page to one #f2f0e9 and pushed cards to near-wh
+ ## 2. The six laws
+
+ 1. **Text lives on a surface.** On phone, the only text allowed directly on the page is the large title and its one context line. On desktop too (Nick, 19 Nov 2026, G1b): the only text on the canvas is the page head (the 40px desk title in the forest title ink, owner 24 Nov 2026; its one meta line and its actions); section titles, notes, KPIs, empty states and the calendar grid sit in cards with the title inside the card (§4 anatomy), and the calendar grid sits on `--ch-light-surface` over the card. Section titles, meta, notes, counts and captions go inside a card or a grouped list. No exceptions for "small" captions. Readable first (Nick, 9 Dec 2026): what stays on the paint (the title and its context line) passes at the paint's worst point at every time of day, light and dark: 4.5:1 for body, 3:1 for large text, and 7:1 is the aim for phone body text and figures. Grey secondary text that is hard to read on a card is the same bug and is fixed the same way. One agreed exception, Nick's call on 31 Oct ("Keep as drawn"): the Stats page as drawn (v7) has no large title and puts section names such as "Overview" on the page. Build it as drawn.
+-2. **The page is the ivory light over a deeper linen** (Nick, 15 Nov). One paint, `--ch-page-paint` (the time-of-day light, the paper tint, the linen `--ch-workspace`), serves the phone page, a pushed screen, a crash screen and every page copy that slides during a push, so one walk through the app crosses one page. The desktop canvas paints the same layers plus the sidebar bleed and the green mist in its top-left corner, scrolling with the page (the pre-11 Nov gradient, Nick 15 Nov); the mist ends before the page head (Nick, 19 Nov 2026, G1 option A): it fills only the margin left of the content, at most 240px, so at 1280 and 1440 it is no more than the bleed and no text ever sits on it. The desk page title is the 30px large title in `--ch-text-primary`, set flat (no letterpress edge). The desk top bar is clear at rest so that corner shows, solid once the canvas scrolls under it, and solid always under Reduce Transparency. Cards are ivory paper on it, tiles and wells inside a card are a step deeper, and **nothing is white**: no surface reaches #fcfcfc, and none is lighter than the elevated #fcfaf5. Every text spot holds 4.5:1 at the light's darkest point, light and dark. `src/clubhouse/styles/__tests__/page-colour.test.ts` holds this law.
+-3. **Depth comes from surfaces, not from colour.** Three elevations and no others (§4, MOTION-AND-VISUAL 4.6): flat (the page), card, and raised (sheets, menus, the palette, pins), plus the scrim under a sheet. Never a coloured border, a tinted fill or a gradient to separate a card.
++2. **The page is the ivory light over a deeper linen** (Nick, 15 Nov). One paint, `--ch-page-paint` (the time-of-day light, the paper tint, the linen `--ch-workspace`), serves the phone page, a pushed screen, a crash screen and every page copy that slides during a push, so one walk through the app crosses one page. The desktop canvas paints the same layers plus the sidebar bleed and the green mist in its top-left corner, scrolling with the page (the pre-11 Nov gradient, Nick 15 Nov); the mist ends before the page head (Nick, 19 Nov 2026, G1 option A): it fills only the margin left of the content, at most 240px, so at 1280 and 1440 it is no more than the bleed and no text ever sits on it. The desk page title is the 40px large title in the forest title ink, `--ch-title-ink` (owner, 24 Nov 2026, `docs/clubhouse/changes/2026-11-24-desk-title.md`), set flat (no letterpress edge). The desk top bar is clear at rest so that corner shows, solid once the canvas scrolls under it, and solid always under Reduce Transparency. Cards are ivory paper on it, tiles and wells inside a card are a step deeper, and **nothing is white**: no surface reaches #fcfcfc, and none is lighter than the elevated #fcfaf5. Every text spot holds 4.5:1 at the light's darkest point, light and dark. `src/clubhouse/styles/__tests__/page-colour.test.ts` holds this law.
++3. **Depth comes from surfaces, not from colour.** Four elevations and no others (§4, MOTION-AND-VISUAL 4.6, named in dsx-07): flat (the page and what sits on it), card, raised (menus, the palette, pins, a lifted control) and overlay (sheets, dialogs, popovers, toasts; the raised step today), plus the scrim under a sheet or dialog. Never a coloured border, a tinted fill or a gradient to separate a card.
+ 4. **No accent left-border cards, ever** (Nick, Oct 24). No thick left rule, no coloured edge bar, no stripe. Status shows as a dot, a chip or coloured text.
+ 5. **One feature card per view.** Deep green, flat, used once, for the single most important thing on the screen. Everything else is ivory paper.
+ 6. **Organized, airy, visual first** (Nick, 31 Oct, on the first Stats page: "too busy, complicated, and not airy modern and visual", then "Not fewer. Just better organized."). Keep all the content; organize it so the screen reads calmly:
+@@ -202,7 +204,7 @@ Sizes are at the default Text Size: every role multiplies by `--ch-type-k`, so t
+ | Card | `--ch-card-bg`, ivory paper | `--ch-elevation-card`: ring plus two soft layers (a contact shadow and one ambient fall), by day and at night | 16 (`--ch-radius-lg`) | Every content group; `ui/Surface.tsx` |
+ | Tile or well in a card | `--ch-bg-subtle` | a hairline, or the toggle well's inset | 12 | Evidence bands, figure tiles, the search field |
+ | Raised | `--ch-bg-elevated` | `--ch-elevation-raised` | 12 or 16 | Menus, popovers, the palette, pins, the floating compose key, toasts |
+-| Sheet | `--ch-sheet-bg` (the card) over `--ch-scrim` (`rgb(28 25 18 / 0.24)` by day) | `--ch-elevation-raised` (`--ch-elevation-sheet` names it) | 20 (`--ch-radius-xl`) | Sheets and dialogs |
++| Sheet | `--ch-sheet-bg` (the card) over `--ch-scrim` (`rgb(28 25 18 / 0.24)` by day) | `--ch-elevation-overlay`, the raised step today (`--ch-elevation-sheet` names it) | 20 (`--ch-radius-xl`) | Sheets and dialogs |
+ | Feature card | `--ch-feature-bg`, flat deep green, text `--ch-on-green-ink` | `--ch-elevation-feature` | 16 | Once per view |
+ | The bar material | `--ch-glass-bg`: `color-mix(in oklab, var(--ch-workspace) 78%, transparent)` under `blur(20px) saturate(140%)`, both themes | a hairline once content is under it | n/a | The one material, for the bar that appears on scroll and other chrome over scrolling content (the strip, the message composer, its date pill and jump key, the round bar). Never behind data, sheets or menus, and never on something nothing scrolls under (MOT-16): Home's today key and the course view's keys are opaque. Increase Contrast and Reduce Transparency make it the solid page |
+
+@@ -272,14 +274,14 @@ Motion roles (dsx-07, 27 Nov 2026): a rule names what moves and reads one role,
+ |---|---|---|---|
+ | Press (buttons, cards that open) | 110ms down, 280ms release | `--ch-ease-out` | Scale 0.97 on buttons and tappable cards; rows wash instead |
+ | Tab switch | 260ms | crossfade, `--ch-ease-out` | Content only; bars do not move |
+-| Push to detail | 462ms | `--ch-ease-spring-smooth` (the `linear()` spring) | Incoming slides 100% → 0, outgoing to −24% (`CH_UNDERLAY_SHIFT` 0.24; `--ch-vt-parallax` moves to −24% in PR 1) and dims to 0.9 |
+-| Sheet up | 462ms spring; down 280ms `--ch-ease-out` | | Follows the finger; velocity hands off to the spring |
+-| Segmented thumb | 360ms | `--ch-ease-spring` (slight overshoot) | Thumb slides, label weights cross-fade |
+-| Large title on scroll | scroll-linked | none | Title scales to 86% and fades as it scrolls under; nothing moves into the green bar, whose title is always shown; the 14px shade fades in under the bar after 8px. Reduce Motion: fade only |
+-| Chart marks | 360ms once, when first scrolled into view | `--ch-ease-out` | Bars grow from the zero axis; never on re-render, never count-ups. Marks inside the shared read sheet and other sheets are drawn at rest (completeness pass, 4 Nov) |
++| Push to detail | 520ms push, 312ms tapped Back pop | `--ch-motion-page`, the iOS curve, bounce 0 | Incoming slides 100% → 0; the page beneath draws back 30% (`--ch-push-parallax`) under a 0.075 black dim (`--ch-push-dim`); pinned by `motion-durations-pinned.test.ts` |
++| Sheet up | 520ms up (`--ch-motion-sheet-in`); down 280ms (`--ch-motion-sheet-out`) | iOS curve up, `--ch-ease-out` down | Follows the finger; a released sheet finishes on the `gesture` spring, bounce 0 |
++| Segmented thumb | 260ms | the iOS curve, no overshoot | Thumb slides; the view under it swaps at once (`ui/Segmented.tsx`) |
++| Large title on scroll | scroll-linked | none | Title fades to 10% over the first 52px as it scrolls under and never scales (S4.3, MOT-06; `shell/large-title.tsx`); nothing moves into the green bar; the 14px shade fades in under the bar after 8px. Reduce Motion: the same fade, since the scroll drives it |
++| Chart marks | 360ms, once per screen per session, bar charts only | the iOS curve | A bar chart's first view in a session grows its bars from the origin (`useFirstViewGrow`, `lib/motion-glide.ts`); never on a revisit, never for a line chart, never count-ups; a goal ring fills only for a new value; every other chart is drawn in place (`DESIGN_RULES.md` motion doctrine, Q-153). Marks inside the shared read sheet and other sheets are drawn at rest (completeness pass, 4 Nov) |
+ | New message, new row | 260ms | spring | Height opens, then content fades and rises 6px |
+
+-Reduce Motion: every duration above goes to 0 except crossfades, which become opacity only (no movement) over `CH_FADE_MS` (180ms today, owner decision of 24 Oct, pinned by `reduced-motion.test.tsx`). Any lane file that says 120ms for the Reduce Motion crossfade means `CH_FADE_MS`. Today's override block at `tokens.css` 1094–1108 already zeroes them; add the 120ms crossfade exception.
++Reduce Motion: anything that travels becomes a fade, opacity only with no movement, over `CH_FADE_MS` (180ms, the quick beat, owner decision of 24 Oct, pinned by `reduced-motion.test.tsx`); a press keeps its beats, and Animations off swaps at once. There is no 120ms Reduce Motion crossfade: any lane file that says 120ms for it means `CH_FADE_MS`.
+
+ Frame budget: animate only transform and opacity. No animated blur, no animated box-shadow on scroll.
+
+@@ -303,7 +305,7 @@ Frame budget: animate only transform and opacity. No animated blur, no animated
+ - Accent left-border or coloured edge cards
+ - Pale mint or tinted highlight rows
+ - Brown for losses (use `--ch-loss` amber)
+-- A fourth elevation, a lit inset rim, a drop shadow under a sheet, a drop shadow that is not an elevation token
++- A fifth elevation, a lit inset rim, a drop shadow under a sheet, a drop shadow that is not an elevation token
+ - A radius off the five steps; a raw `999px` (use `--ch-radius-full`)
+ - A type token other than the nine roles in a new rule
+ - A toggle, segment or tab family other than Segmented
+diff --git a/docs/clubhouse/DESIGN_RULES.md b/docs/clubhouse/DESIGN_RULES.md
+index 34c3af2..7e1ef6c 100644
+--- a/docs/clubhouse/DESIGN_RULES.md
++++ b/docs/clubhouse/DESIGN_RULES.md
+@@ -3,6 +3,9 @@
+ Reference, read on demand: the owner decisions (D-numbers), motion doctrine and screen rules that code
+ comments and tests cite. Moved here from `.claude/rules/clubhouse.md` on 9 Dec 2026 so it no longer
+ loads into every Clubhouse session. Code and tests outrank it where they disagree.
++For how Clubhouse looks, `design/refresh/DESIGN_LANGUAGE.md` is the source and
++its order of authority decides; this file keeps the owner decisions and the
++motion and haptics doctrine, which that file's §8 must match.
+
+ ## Clubhouse (the from-scratch GolfHelm UI)
+
+diff --git a/docs/clubhouse/MOBILE.md b/docs/clubhouse/MOBILE.md
+index c519a45..a671046 100644
+--- a/docs/clubhouse/MOBILE.md
++++ b/docs/clubhouse/MOBILE.md
+@@ -85,8 +85,9 @@ rows. Add to it when a row lands.
+    state (a sheet, a gesture) gets a new number in the page's block, and a
+    test like any other. Toasts sit above the tab bar.
+ 4. **Motion and haptics.** Same doctrine:
+-   - Screens push and pop with a 260ms slide, and sheets rise in 260ms and
+-     follow the finger.
++   - Screens push over 520ms and pop over 312ms on the iOS curve, and sheets
++     rise over 520ms and follow the finger (`--ch-motion-page`,
++     `--ch-motion-sheet-in`; pinned by `motion-durations-pinned.test.ts`).
+    - Reduced motion swaps both for fades.
+    - Haptics go only through `haptic()`.
+
+diff --git a/docs/design/UI_CONSTITUTION.md b/docs/design/UI_CONSTITUTION.md
+index 1c12720..ef110dc 100644
+--- a/docs/design/UI_CONSTITUTION.md
++++ b/docs/design/UI_CONSTITUTION.md
+@@ -97,7 +97,7 @@ Two lessons from applying this to a real product. First, make the standards bloc
+
+ Type is most of what a product UI paints, so a few well-tuned text styles do more for perceived quality than any other choice. Which typeface is yours to choose; how it is set is not arbitrary.
+
+-- **A small scale.** About 5–7 text styles, each with its own size, line-height and tracking ([Material type scale](https://m3.material.io/styles/typography/type-scale-tokens), [Apple typography](https://developer.apple.com/design/human-interface-guidelines/typography)).
++- **A small scale.** About 5–7 text styles on any one screen, each with its own size, line-height and tracking, drawn from the product's full set (Apple's iOS set has eleven) ([Material type scale](https://m3.material.io/styles/typography/type-scale-tokens), [Apple typography](https://developer.apple.com/design/human-interface-guidelines/typography)).
+ - **Tracking from the font's own table, in em.** It does not simply tighten as size grows. Apple's system font is tightest around 17 pt and loosens again from about 22 pt; Inter tightens steadily ([Inter dynamic metrics](https://d.rsms.me/inter-website/v3/dynmetrics/)).
+ - **Line-height falls as size rises:** about 1.5 for body, 1.1–1.2 for display ([Practical Typography](https://practicaltypography.com/line-spacing.html)). Layouts must survive WCAG 1.4.12's spacing overrides (a standard, Article II).
+ - **Measure.** Reading columns around 65 characters; Butterick allows 45–90 ([line length](https://practicaltypography.com/line-length.html)).
+```
+
+## What changes in code if adopted
+- The patch above, docs only.
+- Code follow-ups that make the comments match: `src/clubhouse/ui/Surface.tsx:10` drops "a lit top edge" from its description of the card depth; `src/clubhouse/ui/Section.tsx` follows RULES_01.
+- `scripts/clubhouse/design-language.mjs`: generate the §8 table from the `--ch-motion-*` tokens so it cannot drift again (RULES_07 owns where the values are pinned).
+- `scripts/clubhouse/check.mjs`: flag a millisecond value or a px size typed in design prose outside a generated block.
+
+## Acceptance criteria
+- [ ] Nick reviews the decision and the one design call in it (the 40px desk title); he can overturn either.
+- [ ] One order of authority at the top of `DESIGN_LANGUAGE.md`, pointed to from `DESIGN_RULES.md` and `DESIGN.md`.
+- [ ] Every row of the table resolves to one answer: this patch, plus RULES_01's for Section and Grouping and RULES_03's for Type roles.
+- [ ] `grep -n "462ms\|Three elevations\|scales to 86%\|slight overshoot\|120ms crossfade exception\|30px large title\|lit faces" design/refresh/DESIGN_LANGUAGE.md DESIGN.md docs/clubhouse/MOBILE.md` returns nothing.
+- [ ] `npm run clubhouse:check` and the motion tests pass unchanged.
+- [ ] No component comment restates a law (spot check Surface, Section, GroupList, Segmented).
+
+## Severity
+p2: contradictions are a direct cause of the inconsistency findings in the vibe-coded audit, and they block any designer, human or agent, from owning the system.
+
+## Related
+- DOCS (other-session draft): elevations, push time, tap target and the orientation table; this issue covers overshoot, the large title, chart reveals and card depth.
+
+Read from main 2908308; decided by the design lead on 12 Dec 2026 against the Apple first-party bar; Nick reviews.

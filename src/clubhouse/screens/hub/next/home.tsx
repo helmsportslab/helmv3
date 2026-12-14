@@ -10,6 +10,7 @@ import { useState } from 'react';
 import type { ChHubAnnouncement, ChHubDay, ChHubLedgerRow, ChHubRsvp, ChHubTask, ChHubTrip, ChRsvp } from '../../../data/hub';
 import { Button } from '../../../ui/Button';
 import { EmptyState } from '../../../ui/States';
+import { EMPTY_COPY } from '../../../ui/Notices';
 import { Icon } from '../../../ui/Icon';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
@@ -18,7 +19,7 @@ import { plural, pluralWord } from '../../../lib/plural';
 import { countdownWords, owedWords } from '../../../lib/hub-tab-logic';
 import { lateBy, ledgerSorted, owedBy, tripStay } from '../hub-summary';
 import { Acknowledgement, ReplyChoices, useTaskSave } from '../parts';
-import { HubCard, HubCoin, HubFaces, HubFailed, HubQuiet, HubSquare, HubStep, keepTokens } from './cards';
+import { HubCard, HubCoin, HubFaces, HubFailed, HubQuiet, HubSquare, HubStep, hubLoadFailed, keepTokens } from './cards';
 import { HubFigure } from './HubFigure';
 import type { HubNextProps } from './types';
 
@@ -197,6 +198,15 @@ function WaitingOn({ p, order }: { p: HubNextProps; order: number }) {
   const lateRows = owing.filter((r) => lateBy(r) > 0).length;
   const shown = all ? owing : owing.slice(0, WAITING_ROWS);
   if (p.data.playersError && !rows.length) return <HubFailed title="Waiting on" id="ch-hn-waiting" code="CH-10208" what="the team list" covered={p.covered} />;
+  // A ledger group that didn't load (null in loadTeamHub) is unknown, not zero: it says so under its own number and the
+  // card never says "Everyone is square" over it (SPEC 3.2: a read that failed is never "nothing waiting").
+  const unknown = (
+    [
+      [rows.some((r) => r.replies === null), 'CH-10201', 'replies'],
+      [rows.some((r) => r.posts === null), 'CH-10206', 'acknowledgements'],
+      [rows.some((r) => r.tasks === null), 'CH-10203', 'task progress'],
+    ] as const
+  ).filter(([f]) => f);
   const figures = [
     notAccepted ? { n: notAccepted, after: ' not accepted', warn: false } : null,
     unacked
@@ -231,8 +241,11 @@ function WaitingOn({ p, order }: { p: HubNextProps; order: number }) {
           ))}
         </p>
       )}
+      {unknown.map(([, code, what]) => (
+        <RefreshNotice key={code} code={code} title={`${what.charAt(0).toUpperCase()}${what.slice(1)} didn’t load.`} body="Who owes them isn’t shown until they load." covered={p.covered} />
+      ))}
       {!owing.length ? (
-        <HubQuiet icon={CircleCheck}>Everyone is square. No replies, posts or tasks are waiting.</HubQuiet>
+        unknown.length ? null : <HubQuiet icon={CircleCheck}>Everyone is square. No replies, posts or tasks are waiting.</HubQuiet>
       ) : (
         <ul className="ch-hn-rows">
           {shown.map((r) => {
@@ -279,7 +292,7 @@ function WaitingOn({ p, order }: { p: HubNextProps; order: number }) {
           {all ? 'Show fewer' : `Show all ${owing.length}`}
         </button>
       )}
-      {owing.length > 0 && square > 0 && <p className="ch-hn-sq-line">{square === 1 ? '1 player all square' : 'Everyone else is square'}</p>}
+      {owing.length > 0 && square > 0 && !unknown.length && <p className="ch-hn-sq-line">{square === 1 ? '1 player all square' : 'Everyone else is square'}</p>}
     </HubCard>
   );
 }
@@ -334,7 +347,7 @@ function YourQueue({ p }: { p: HubNextProps }) {
   return (
     <HubCard title="Your queue" id="ch-hw-queue" aside={q.left ? <span className="ch-hn-aside ch-num">{q.left} to do</span> : null}>
       {failed.map(([, code, what]) => (
-        <RefreshNotice key={code} code={code} title={`Couldn’t load ${what}.`} body="Everything else on this page is up to date." covered={p.covered} />
+        <RefreshNotice key={code} code={code} title={hubLoadFailed(what)} body="Everything else on this page is up to date." covered={p.covered} />
       ))}
       {!q.items.length ? (
         failed.length ? null : (
@@ -430,7 +443,7 @@ function NextDays({ p }: { p: HubNextProps }) {
       }
     >
       {!days.length ? (
-        <HubQuiet icon={CalendarDays} code="CH-10301">Nothing on the calendar in the next 7 days.</HubQuiet>
+        <HubQuiet icon={CalendarDays} code="CH-10301">{EMPTY_COPY.noEvents('in the next 7 days')}.</HubQuiet>
       ) : (
         <ul className="ch-hn-rows">
           {days.map((d, i) => (
@@ -474,7 +487,7 @@ function NextDays({ p }: { p: HubNextProps }) {
 /** The newest three updates (SPEC 3.4); a failed read says so (SPEC 8). An update with a safe link opens where it points. */
 function HubUpdates({ p }: { p: HubNextProps }) {
   if (p.data.updates.error) {
-    return <RefreshNotice code="CH-10202" title="Couldn’t load updates." body="Everything else on this page is up to date." covered={p.covered} />;
+    return <RefreshNotice code="CH-10202" title="Updates didn’t load." body="Everything else on this page is up to date." covered={p.covered} />;
   }
   const updates = p.data.updates.rows.slice(0, 3);
   if (!updates.length) return null;
@@ -519,7 +532,7 @@ function LatestPost({ p }: { p: HubNextProps }) {
   if (!failed && !a && !updates && !file) return null;
   return (
     <HubCard title="Latest post" id="ch-hn-post" aside={a ? <span className="ch-hn-aside ch-num">{a.when}</span> : null}>
-      {failed ? <RefreshNotice code="CH-10206" title="Couldn’t load announcements." body="Everything else on this page is up to date." covered={p.covered} /> : null}
+      {failed ? <RefreshNotice code="CH-10206" title="Announcements didn’t load." body="Everything else on this page is up to date." covered={p.covered} /> : null}
       {a ? (
         <div className="ch-hn-lp">
           {(a.urgency === 'high' || a.urgency === 'urgent') && <span className="ch-hn-urg">{a.urgency === 'urgent' ? 'Urgent' : 'High priority'}</span>}
@@ -564,6 +577,7 @@ export function HubHome({ p }: { p: HubNextProps }) {
     return (
       <EmptyState
         size="page"
+        next={coach ? 'page' : 'none'} // #2922: a coach acts from the page head; a player's coaches post
         code={coach ? 'CH-10305' : 'CH-10306'}
         shape="rows"
         icon={Megaphone}
@@ -589,7 +603,7 @@ export function HubHome({ p }: { p: HubNextProps }) {
   const focal = p.data.trips.error ? (
     <HubFailed title="Next trip" id="ch-hn-trip" code="CH-10207" what="travel" covered={p.covered} />
   ) : trips.length ? (
-    <TripFocal trips={trips} coach={coach} order={0} onItinerary={() => p.go('travel')} onEdit={p.onEditTrip} />
+    <TripFocal trips={trips} coach={coach} order={0} onItinerary={(t) => p.openTrip(t.id)} onEdit={p.onEditTrip} />
   ) : (
     <UpNextFocal days={p.data.week.error ? [] : p.data.week.days} away={coach ? null : (p.upcoming[0] ?? null)} />
   );

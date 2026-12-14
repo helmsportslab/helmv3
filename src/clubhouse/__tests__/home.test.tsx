@@ -230,7 +230,7 @@ describe('Home · reads that fail', () => {
 describe('Home · empty', () => {
   it('CH-2301 nothing today', () => {
     wrap(<Week week={{ ...PREVIEW_HOME.week, agenda: [] }} />);
-    expect(code('CH-2301')!.textContent).toMatch(/Nothing on the calendar today/);
+    expect(code('CH-2301')!.textContent).toMatch(/No events today/);
   });
 
   it('CH-2302 no rounds posted yet', () => {
@@ -407,7 +407,7 @@ describe('Home · phone (v2, Coach - Home - Mobile.html)', () => {
         now={PREVIEW_HOME_NOW}
       />,
     );
-    expect(code('CH-2309')!.textContent).toMatch(/No events scheduled/);
+    expect(code('CH-2309')!.textContent).toMatch(/No events coming up/);
     // Finding 24 (audit 10 Dec 2026): no typed adds on the card; one New event, the page's, which opens the editor.
     expect(screen.queryByRole('link', { name: 'Qualifier' })).toBeNull();
     expect(within(code('CH-2309') as HTMLElement).queryAllByRole('link')).toHaveLength(0);
@@ -503,7 +503,7 @@ describe('Home · first run (v2 page empty state, D-71)', () => {
     expect(up.textContent).toContain(next.title);
     expect(screen.getByRole('list', { name: 'Days this week' })).toBeTruthy();
     expect(code('CH-2308')).not.toBeNull();
-    expect(screen.queryByText('Nothing on the calendar today')).toBeNull();
+    expect(screen.queryByText('No events today')).toBeNull();
     expect(screen.getByText('Add your players and this week fills in with who’s accepted.')).toBeTruthy();
   });
 
@@ -907,12 +907,12 @@ describe('Home · after this week, and trips (audit 2026-11-13)', () => {
     window.matchMedia = real;
   });
 
-  it('CH-2316 F-0006 nothing left this week: Up next says so and names the next event after it, which it opens; never "No events scheduled"', () => {
+  it('CH-2316 F-0006 nothing left this week: Up next says so and names the next event after it, which it opens; never "No events coming up"', () => {
     phone();
     wrap(<CoachHome data={emptyWeek({ after: AFTER })} now={PREVIEW_HOME_NOW} />);
     expect(code('CH-2309')).toBeNull();
     const card = code('CH-2316') as HTMLElement;
-    expect(within(card).getByRole('heading', { name: 'Nothing else this week' })).toBeTruthy();
+    expect(within(card).getByRole('heading', { name: 'No events left this week' })).toBeTruthy();
     expect(card.textContent).toContain('Next: Confirm live check, Tue 17 Nov, 2:00 PM');
     expect(card.closest('a')!.getAttribute('href')).toBe('/golf/dashboard/calendar?date=2026-11-17&event=confirm');
     // Nothing is on this week, so the week strip still steps aside.
@@ -927,7 +927,7 @@ describe('Home · after this week, and trips (audit 2026-11-13)', () => {
     expect(hero.parentElement!.className).toBe('ch-h-dash__col');
     expect(hero.parentElement!.firstElementChild).toBe(hero);
     expect(hero.getAttribute('href')).toBe('/golf/dashboard/calendar?date=2026-11-17&event=confirm');
-    expect(hero.textContent).toContain('Nothing else this week');
+    expect(hero.textContent).toContain('No events left this week');
     expect(hero.textContent).toContain('Tue 17 Nov · 2:00 PM');
     expect(hero.textContent).toContain('Confirm live check');
   });
@@ -946,14 +946,14 @@ describe('Home · after this week, and trips (audit 2026-11-13)', () => {
     }
   });
 
-  it('CH-2309 with nothing after it either, Up next still says "No events scheduled"', () => {
+  it('CH-2309 with nothing after it either, Up next still says "No events coming up"', () => {
     phone();
     wrap(<CoachHome data={emptyWeek({ after: null })} now={PREVIEW_HOME_NOW} />);
     expect(code('CH-2316')).toBeNull();
-    expect(code('CH-2309')!.textContent).toMatch(/No events scheduled/);
+    expect(code('CH-2309')!.textContent).toMatch(/No events coming up/);
   });
 
-  it('CH-2223 nothing left this week and the trips or later events didn’t load: Up next says so, never "No events scheduled"', () => {
+  it('CH-2223 nothing left this week and the trips or later events didn’t load: Up next says so, never "No events coming up"', () => {
     phone();
     wrap(<CoachHome data={emptyWeek({ after: null, afterError: true })} now={PREVIEW_HOME_NOW} />);
     expect(code('CH-2309')).toBeNull();
@@ -974,12 +974,12 @@ describe('Home · after this week, and trips (audit 2026-11-13)', () => {
     expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
   });
 
-  it('CH-2309 nothing ahead at all says so once: no "Nothing scheduled" Today under it (Nick, 20 Nov 2026)', () => {
+  it('CH-2309 nothing ahead at all says so once: no "No events today" Today under it (Nick, 20 Nov 2026)', () => {
     phone();
     wrap(<CoachHome data={emptyWeek({ after: null })} now={PREVIEW_HOME_NOW} />);
-    expect(code('CH-2309')!.textContent).toMatch(/No events scheduled/);
+    expect(code('CH-2309')!.textContent).toMatch(/No events coming up/);
     expect(code('CH-2301')).toBeNull();
-    expect(screen.queryByText('Nothing scheduled')).toBeNull();
+    expect(screen.queryByText('No events today')).toBeNull();
   });
 
   it('CH-2316 with something after this week, Today still says today is clear', () => {

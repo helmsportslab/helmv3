@@ -331,6 +331,9 @@ export function usePhoneDayDrag(opts: {
         const curve = chSpringCurve('settle', { velocity: Math.abs(dist) > 1 ? s.vy / dist : 0 });
         el.animate([{ transform: now }, { transform: el.style.transform }], { duration: curve.ms, easing: easingOf(curve) });
       }
+      // The card snaps into its new slot (`snap`, haptics v2); the peek's hold already played the pick-up's `lift`, and the
+      // write's own outcome follows when it lands.
+      haptic('snap');
       live.current.onDrop(e, to, 'move');
       live.current.onLanded?.();
       g.current = null;

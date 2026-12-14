@@ -1,12 +1,11 @@
 # Clubhouse progress
 
 The from-scratch GolfHelm UI. Code: `src/clubhouse/`. Spec: `design/handoff/`
-(desktop, owner-approved). Flag: `golf_clubhouse_ui`, gated by `HELM_CLUBHOUSE_TEAMS`
-(2026-11-07: the 13 redesign flags are retired, the front door is on, production
-still serves
-Oct 21 code; preview and development on). Current state, turn-on,
+(desktop, owner-approved). History of the October build: gates, decisions,
+questions and data gaps. Clubhouse has served every team since 2026-11-15 and
+has no flag (2026-12-12). Current state,
 rollback and remaining work: [`STATUS.md`](STATUS.md). Rules:
-`.claude/rules/clubhouse.md`. Adding a new design: `README.md`. Enforcement:
+`docs/clubhouse/DESIGN_RULES.md`. Adding a new design: `README.md`. Enforcement:
 `npm run clubhouse:check`, which also validates this file. Audits and plans,
 with their status and the pages they touch: [`AUDITS.md`](AUDITS.md).
 
@@ -544,7 +543,7 @@ production and no migration was applied.
   and contrast, Home coins and scorecard spacing, Calendar title wrap, CoachHelm
   leading, an app-wide 4.5:1 contrast sweep. Owner: Q-147 built, Q-152 kept;
   Q-148 to Q-151 open.
-- **Docs and screenshots rule** (`.claude/rules/clubhouse.md`): labeled
+- **Docs and screenshots rule** (`docs/clubhouse/DESIGN_RULES.md`): labeled
   screenshots in `.helm/screenshots/clubhouse/` (`npm run clubhouse:shots`,
   local galleries), VERIFY.md `## Screenshots` logs, generated Related blocks
   and `AUDITS.md`, a link check, and the changelog gate (page or cross-page
@@ -873,7 +872,7 @@ check). The turn-on steps and rollback are in [STATUS.md](STATUS.md).
 - D-42 (2026-09-29, owner; answers Q-46): Red means under par, the pin flag, or
   a destructive action (Leave group, Delete conversation and the danger
   buttons). `design/handoff/README-v1.md` (the v1 README) and
-  `.claude/rules/clubhouse.md` both say so (the rules line applied by the lead
+  `docs/clubhouse/DESIGN_RULES.md` both say so (the rules line applied by the lead
   on the owner's answer).
 - D-43 (2026-09-29, owner; answers Q-44, Q-45, Q-47): The Safari bar is browser
   chrome and is dropped; the tab bar, composers and sheet footers pad by the

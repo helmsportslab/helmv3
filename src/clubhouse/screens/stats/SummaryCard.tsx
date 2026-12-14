@@ -3,53 +3,22 @@
 import { Settle } from './settle';
 import type { MouseEvent, ReactNode } from 'react';
 import type { ShsChange } from './shs-figures';
+import { ArrowDown, ArrowUp, ChevronRight, Minus } from 'lucide-react';
+import { Icon } from '../../ui/Icon';
+import { GolfGlyph, type GolfGlyphName } from '../../ui/golf-glyphs';
 
-/** The drawn 8 x 14 chevron. */
+/** The summary card's chevron: lucide's, through `Icon`, at the weight every other row chevron has (#2906). */
 export function ShsChevron() {
-  return (
-    <svg className="ch-shs-chev" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true">
-      <path d="M1.5 1.5 6.5 7l-5 5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <Icon icon={ChevronRight} size={16} className="ch-shs-chev" />;
 }
 
-const ICONS = {
-  flag: <path d="M4 14.5V2m0 .5h7.5l-1.8 2.8 1.8 2.7H4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />,
-  tee: (
-    <>
-      <circle cx="8" cy="4.5" r="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M5.5 8.5h5L8.6 10v4.5H7.4V10z" fill="currentColor" />
-    </>
-  ),
-  target: (
-    <>
-      <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <circle cx="8" cy="8" r="2.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
-    </>
-  ),
-  chip: (
-    <>
-      <path d="M2 12.5c2.5-6 6.5-8 12-8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="2 2.6" />
-      <circle cx="13.2" cy="4.6" r="1.8" fill="currentColor" />
-    </>
-  ),
-  putt: (
-    <>
-      <ellipse cx="8" cy="12.5" rx="5.5" ry="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M8 12.5V2l4 1.8L8 5.6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-    </>
-  ),
-} as const;
-
-export type ShsIconName = keyof typeof ICONS;
+export type ShsIconName = GolfGlyphName;
 
 /** One shared map of the four part glyphs and the flag: Stats part cards and Home's legs draw the same ones (02 Override 6). */
 export function ShsIcon({ name }: { name: ShsIconName }) {
   return (
     <span className="ch-shs-pi">
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-        {ICONS[name]}
-      </svg>
+      <GolfGlyph name={name} />
     </span>
   );
 }
@@ -195,10 +164,5 @@ export function ShsChangeChip({ change }: { change: Pick<ShsChange, 'chip' | 'to
 }
 
 export function ShsArrow({ direction }: { direction: 'down' | 'up' | 'flat' }) {
-  const d = direction === 'down' ? 'M6 2v7.5M2.8 6.5 6 9.7l3.2-3.2' : direction === 'up' ? 'M6 10V2.5M2.8 5.5 6 2.3l3.2 3.2' : 'M2 6h8';
-  return (
-    <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
-      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <Icon icon={direction === 'down' ? ArrowDown : direction === 'up' ? ArrowUp : Minus} size={11} />;
 }

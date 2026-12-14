@@ -1,14 +1,16 @@
 'use client';
 
+import { FAILURE_COPY } from '../../../ui/Notices';
 import { Archive, ArrowRight, ChevronLeft, ChevronRight, Ellipsis, Link as LinkIcon, MessageCircleQuestion, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { ChReadView } from '../../../data/coachhelm-read-view-shape';
 import { coachBoardFor, PLAYER_HELM_HREF, readHref, type ChViewLoad, type ChViewVoice } from '../../../data/coachhelm-views-shape';
 import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
 import { useChPhone } from '../../../lib/use-phone';
+import { usePageKeys, type ChPageKey } from '../../../shell/command/page-keys';
 import { usePageCrumbs } from '../../../shell/crumbs';
 import { rebuiltHref } from '../../../shell/nav';
 import { PhoneTop } from '../../../shell/phone-chrome';
@@ -26,6 +28,12 @@ import { HelmOff } from '../views/Frame';
 import { LIVE_COACHHELM_WRITES, LIVE_PLAYER_WRITES, type ChCoachHelmWrites, type ChPlayerWrites } from '../writes';
 import { CoachActions, LIVE_READ_WRITES, PlayerActions, READ_HOLD_MS, type ChReadWrites, type ReadHeld } from './actions';
 import { Cause, Corrections, Measured, Moved, NextReads, Plan, ReadHead, readOrder, ReadsRail, Rounds, Sure, Week, Where } from './parts';
+
+/** A read's own keys on desktop, as the shortcuts sheet lists them (B11). */
+const READ_KEYS: readonly ChPageKey[] = [
+  { label: 'Next read', keys: ['J'] },
+  { label: 'Previous read', keys: ['K'] },
+];
 
 /**
  * One CoachHelm read, in full (7 Nov design, design/refresh/coachhelm-read/redesign): the root-cause read on a player as What, Why,
@@ -105,20 +113,8 @@ export function ReadPage({
     },
     [order, at, router, to],
   );
-  useEffect(() => {
-    if (phone || at < 0) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-      const el = e.target as HTMLElement | null;
-      if (el?.closest?.('input, textarea, select, [contenteditable], [role="menu"], dialog')) return;
-      const by = e.key === 'j' || e.key === 'J' ? 1 : e.key === 'k' || e.key === 'K' ? -1 : 0;
-      if (!by) return;
-      e.preventDefault();
-      step(by);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [phone, at, step]);
+  // J and K: page letters, through the shell's one guard and desk gate (#2874); not on the phone.
+  usePageKeys('this read', phone || at < 0 ? null : READ_KEYS, phone || at < 0 ? null : { j: () => step(1), k: () => step(-1) });
 
   const messageHref = coach ? rebuiltHref(`/golf/dashboard/messages?player=${encodeURIComponent(coach.playerId)}`, 'coach') : rebuiltHref(messageCoachHref(data?.coach?.userId ?? null), 'player');
   const askHref = read ? askAboutReadHref({ insightId: read.insight.id, title: read.insight.title, first: coach?.first }) : null;
@@ -167,7 +163,7 @@ export function ReadPage({
   if (load.status === 'off') return frame(<HelmOff reason={load.reason} voice={voice} />, 'off');
   if (load.status !== 'ready' || !data) {
     // CH-13866: the page's one read failed. The centred danger page, with Try again first (it re-runs the server render).
-    return frame(<EmptyState size="page" tone="danger" code="CH-13866" title="Couldn’t load this read" body="Nothing is lost. Check the connection and try again." />, 'failed');
+    return frame(<EmptyState size="page" tone="danger" code="CH-13866" title="This read didn’t load" body={FAILURE_COPY.page} />, 'failed');
   }
   if (!read) {
     return frame(
@@ -211,7 +207,7 @@ export function ReadPage({
   const extrasNote =
     extrasFailed.length > 0 ? (
       <p className="ch-hr-p" role="status" data-ch-code="CH-13949">
-        {[extrasFailed.includes('cache') && 'The round-by-round trend didn’t load, so the chart is left out.', extrasFailed.includes('holes') && 'Each hole’s score didn’t load, so the holes are listed without it.'].filter(Boolean).join(' ')} Try again in a moment.
+        {[extrasFailed.includes('cache') && 'The round-by-round trend didn’t load, so the chart is left out.', extrasFailed.includes('holes') && 'Each hole’s score didn’t load, so the holes are listed without it.'].filter(Boolean).join(' ')} Try again.
       </p>
     ) : null;
   const where = (

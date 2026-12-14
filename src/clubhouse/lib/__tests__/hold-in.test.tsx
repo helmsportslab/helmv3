@@ -105,14 +105,14 @@ function Rows() {
 }
 
 describe('a row held for its menu', () => {
-  it('sinks as the finger holds, ticks `press` at 450 ms, and comes back as the menu opens', () => {
+  it('sinks as the finger holds, ticks `lift` at 450 ms, and comes back as the menu opens', () => {
     render(<Rows />);
     act(() => void screen.getByText('Row one').dispatchEvent(pointer('pointerdown')));
     expect(animate).toHaveBeenCalledTimes(1);
     act(() => vi.advanceTimersByTime(CTX_HOLD_MS - 1));
     expect(haptic).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(1));
-    expect(haptic).toHaveBeenCalledWith('press');
+    expect(haptic).toHaveBeenCalledWith('lift');
     expect(sinkCancel).toHaveBeenCalled();
   });
 
@@ -129,7 +129,7 @@ describe('a row held for its menu', () => {
 });
 
 describe('a peek held open', () => {
-  it('ticks `press` at the threshold, not a selection tick', () => {
+  it('ticks `lift` at the threshold, not a selection tick', () => {
     render(
       <div data-ui="clubhouse">
         <PeekTarget label="Theo" card={() => <p>card</p>}>
@@ -139,7 +139,7 @@ describe('a peek held open', () => {
     );
     act(() => void screen.getByText('Theo').dispatchEvent(pointer('pointerdown')));
     act(() => vi.advanceTimersByTime(PEEK_HOLD_MS));
-    expect(haptic).toHaveBeenCalledWith('press');
+    expect(haptic).toHaveBeenCalledWith('lift');
     expect(haptic).not.toHaveBeenCalledWith('select');
   });
 });

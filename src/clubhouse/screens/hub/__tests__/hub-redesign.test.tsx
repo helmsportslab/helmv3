@@ -193,7 +193,7 @@ describe('100101 Team Hub · Home’s cards', () => {
   it('a read that failed says so in its own card, never as an empty one', () => {
     show({ ...PREVIEW_HUB_COACH, week: { days: [], error: true } });
     const week = region('Next 7 days');
-    expect(week.querySelector('[role="alert"]')?.textContent).toMatch(/^Couldn’t load the next 7 days/);
+    expect(week.querySelector('[role="alert"]')?.textContent).toMatch(/^The next 7 days didn’t load/);
     expect(within(week).queryByText(/Nothing on the calendar/)).toBeNull();
     // The rest of Home still stands.
     expect(region('Waiting on')).toBeTruthy();

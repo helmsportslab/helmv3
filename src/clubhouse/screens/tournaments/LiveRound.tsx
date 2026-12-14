@@ -671,7 +671,6 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
             value={form.total}
             invalid={touched && !!errors.total}
             onType={(v) => type('total', v)}
-            placeholder="72"
           />
           {touched && errors.total ? (
             <span className="ch-field__help is-error">{errors.total}</span>

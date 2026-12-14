@@ -8,7 +8,7 @@ import { haptic, hapticScrub } from '../lib/haptics';
  * green fill. Native <input type=range> underneath, so arrow keys, Page
  * Up/Down and Home/End all work. A detent haptic on every step: a key press
  * ticks once; a finger scrubbing the thumb warms the Taptic Engine as it lands
- * and ticks each step it crosses (CH-1708).
+ * and ticks each step it crosses (CH-1708); reaching either end snaps (`snap`).
  */
 export function Slider({
   label,
@@ -71,7 +71,9 @@ export function Slider({
         onChange={(e) => {
           const v = Number(e.target.value);
           if (v !== value) {
-            if (scrubbing.current) hapticScrub('step');
+            // Reaching an end stop snaps (`snap`, rigid) in place of the detent; every other step is the detent.
+            if (v === min || v === max) haptic('snap');
+            else if (scrubbing.current) hapticScrub('step');
             else haptic('select');
           }
           onChange(v);

@@ -55,7 +55,7 @@ export function useConversationFiles(api: ChMessagesApi, conv: ChConv) {
     if (!hit?.url) {
       tab?.close();
       haptic("error");
-      toast({ tone: "error", title: `Couldn’t open ${f.name}`, body: "Try again in a moment.", code: "CH-7021" });
+      toast({ tone: "error", title: `Couldn’t open ${f.name}`, body: "Try again.", code: "CH-7021" });
       return;
     }
     if (tab) {

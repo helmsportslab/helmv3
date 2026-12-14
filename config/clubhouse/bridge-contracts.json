@@ -22332,7 +22332,7 @@
     "item": 3,
     "name": "A_WARNING_TONED_REFUSAL",
     "chCode": "CH-15703",
-    "meaning": "A warning-toned refusal (an empty field, an unverified email, a rate limit; the reset form's missing or malformed address)",
+    "meaning": "A warning-toned refusal (an unverified email, a rate limit; the reset form's missing or malformed address)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/auth.md"
   },

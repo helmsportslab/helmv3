@@ -124,17 +124,14 @@
   color: var(--ch-warning-600);
 }
 
-/* The hole strip */
+/* The hole strip: a row of chips on the page, as on the phone (#2926), with no band of its own behind it. An unplayed
+   hole is an outline, a played one a filled chip, the hole you're on is ringed. */
 .ch-rt-strip {
   display: grid;
   grid-template-columns: repeat(var(--ch-rt-holes, 18), minmax(0, 1fr)) 64px;
   gap: 4px;
   min-width: 0;
   margin-top: 16px;
-  padding: 6px;
-  border-radius: var(--ch-radius-lg);
-  background: linear-gradient(180deg, #0e432b, var(--ch-green-800));
-  box-shadow: 0 0 0 1px var(--ch-green-900);
 }
 .ch-rt-strip__h {
   all: unset;
@@ -146,29 +143,29 @@
   min-width: 0;
   padding: 4px 0 6px;
   border-radius: var(--ch-radius-md);
+  box-shadow: var(--ch-ring-field);
 }
 button.ch-rt-strip__h {
   cursor: pointer;
 }
-/* The par over a hole not yet played: ivory at 0.5 measured 3.8:1 on the strip's green; 0.66 holds 4.5:1. Aesthetic
-   audit X-4. */
 .ch-rt-strip__h em {
   font: var(--ch-type-11-medium);
   letter-spacing: var(--ch-track-11);
   line-height: var(--ch-lead-tight);
   font-style: normal;
   font-variant-numeric: tabular-nums;
-  color: rgb(244 241 232 / 0.66);
+  color: var(--ch-text-secondary);
 }
 .ch-rt-strip__h b {
   height: 22px;
   display: grid;
   place-items: center;
   font: 700 16px/1 var(--ch-font-sans);
-  color: var(--ch-hero-mint);
+  color: var(--ch-text-primary);
 }
 .ch-rt-strip__h.is-done {
   background: var(--ch-ivory-100);
+  box-shadow: none;
 }
 .ch-rt-strip__h.is-done em {
   color: var(--ch-ink-600);
@@ -183,7 +180,7 @@ button.ch-rt-strip__h {
 }
 /* MO-2: the hole you're on is lit by one plate inside its chip (TrackStrip, useSlidePlate), which slides on to the next
    hole in play order over the base beat on the iOS curve; it rides the strip's scroll because it lives in it. On the
-   desk it is the mint ring; a finished hole looked back at keeps its own green ring inside the plate's mint. */
+   desk it is the accent ring; a finished hole looked back at keeps its own green ring inside the plate's. */
 .ch-rt-strip__h {
   position: relative;
 }
@@ -191,14 +188,19 @@ button.ch-rt-strip__h {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: var(--ch-ring-hero-mint-inset);
+  box-shadow: var(--ch-ring-accent-strong);
   pointer-events: none;
 }
 .ch-rt-strip__h.is-done > .ch-rt-strip__plate {
   box-shadow: var(--ch-ring-hero-mint);
 }
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-rt-strip__h.is-done > .ch-rt-strip__plate {
+    box-shadow: var(--ch-ring-accent);
+  }
+}
 .ch-rt-strip__h.is-cur em {
-  color: var(--ch-hero-mint);
+  color: var(--ch-green-700);
   font-weight: 700;
 }
 /* A finished hole looked back at: its card stays ivory, ringed. */
@@ -215,7 +217,7 @@ button.ch-rt-strip__h {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  border-left: var(--ch-hairline-w) solid var(--ch-stage-rule);
+  border-left: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
 .ch-rt-strip__tot em {
   font: var(--ch-type-11-medium);
@@ -224,14 +226,14 @@ button.ch-rt-strip__h {
 
   font-variant-numeric: tabular-nums;
   font-style: normal;
-  color: rgb(244 241 232 / 0.66);
+  color: var(--ch-text-secondary);
 }
 .ch-rt-strip__tot b {
   font: var(--ch-type-17-strong);
   letter-spacing: var(--ch-track-17);
   line-height: var(--ch-lead-tight);
   font-variant-numeric: tabular-nums;
-  color: var(--ch-on-fill-100);
+  color: var(--ch-text-primary);
 }
 
 /* Body: the hole beside the entry */

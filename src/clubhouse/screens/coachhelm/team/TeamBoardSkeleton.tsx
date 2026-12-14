@@ -1,8 +1,9 @@
 'use client';
 
+import { PageHeader } from '../../../ui/Header';
 import type { ReactNode } from 'react';
 import { useChPhone } from '../../../lib/use-phone';
-import { DeskTop, PhoneTop } from '../../../shell/phone-chrome';
+import { PhoneTop } from '../../../shell/phone-chrome';
 import '../../../styles/coachhelm-team.css';
 import { LargeTitleSkeleton } from '../../../ui/LargeTitle';
 import { HOLE } from './hole-geometry';
@@ -152,12 +153,9 @@ export function TeamBoardSkeleton({ chained = false }: { chained?: boolean }) {
     );
   return (
     <main className="ch-htb is-desk" {...mark}>
-      <DeskTop>
-        <span className="ch-chd__scope ch-htb-skscope" aria-hidden="true">
-          <span className="ch-skel" style={{ width: 300, height: 12 }} />
-        </span>
-      </DeskTop>
       <div className="ch-htb-desk" aria-hidden="true">
+        {/* The desk head in waiting (#2860): the title is known, only the scope line waits. */}
+        <PageHeader tight title="CoachHelm" meta={<span className="ch-skel" style={{ display: 'inline-block', width: 300, height: 12 }} />} className="ch-chd is-desk" />
         <div className="dgrid">
           <div className="dcol">
             <HoleWait />

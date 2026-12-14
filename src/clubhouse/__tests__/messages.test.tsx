@@ -1881,7 +1881,8 @@ describe('Messages · failure and edge states on the redesign (catalog rows with
     hapticSpy.mockClear();
     await user.click(form.getByRole('button', { name: 'Create group' }));
     await expectCode('CH-7104', /Name the group so players know what it’s for/);
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    // A form the app refuses is silent (haptics v2): its inline error and focus say it.
+    expect(hapticSpy).not.toHaveBeenCalled();
     await user.type(form.getByRole('textbox', { name: /^Group name/ }), 'Travel');
     await user.click(form.getByRole('button', { name: 'Create group' }));
     await expectCode('CH-7105', /Choose at least one person/);
@@ -1889,6 +1890,7 @@ describe('Messages · failure and edge states on the redesign (catalog rows with
     await user.click(form.getByRole('option', { name: /Dan Whitfield/ }));
     await user.click(form.getByRole('button', { name: 'Create group' }));
     await expectCode('CH-7105', /Choose at least one player\. Coaches join the group once it exists/);
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     expect(a.createGolfTeamBroadcast).not.toHaveBeenCalled();
   });
 

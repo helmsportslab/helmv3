@@ -133,7 +133,7 @@ describe('signed out: make the account here', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Enter your email.');
     await user.type(screen.getByLabelText('Email'), 'nope');
     await user.click(submit);
-    expect(screen.getByRole('alert')).toHaveTextContent('Please enter a valid email address.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter an email like name@school.edu.');
     await user.clear(screen.getByLabelText('Email'));
     await user.type(screen.getByLabelText('Email'), 'jordan@university.edu');
     await user.click(submit);
@@ -161,7 +161,7 @@ describe('signed out: make the account here', () => {
     await screen.findByRole('button', { name: 'Create account and join' });
     await fill(user);
     await user.click(screen.getByRole('button', { name: 'Create account and join' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('An account with this email already exists.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('This email already has an account.');
     expect(screen.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute('href', `/golf/login?returnTo=${encodeURIComponent('/golf/staff/join/tok-9')}`);
     expect(w.redeemStaff).not.toHaveBeenCalled();
   });

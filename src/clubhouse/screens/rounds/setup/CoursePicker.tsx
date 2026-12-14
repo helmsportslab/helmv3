@@ -147,7 +147,7 @@ function CourseList({
         </div>
       )}
       {load.state === 'failed' && (
-        <InlineNotice code="CH-11209" title="The course library didn’t load" body={canAdd ? 'Your round isn’t started yet, so nothing is lost. Try again, or add the course by hand.' : 'Nothing was changed. Try again in a moment.'} onRetry={retry} />
+        <InlineNotice code="CH-11209" title="The course library didn’t load" body={canAdd ? 'Your round isn’t started yet, so nothing is lost. Try again, or add the course by hand.' : 'Nothing was changed. Try again.'} onRetry={retry} />
       )}
       {groups.map((g) => {
         return (
@@ -218,7 +218,7 @@ function TeeList({ course, listTees, onBack, onPick, canAdd }: { course: ChSetup
           <span className="ch-rsu-tee-wait" />
         </div>
       )}
-      {load.state === 'failed' && <InlineNotice code="CH-11208" title={`The tees at ${course.name} didn’t load`} body={canAdd ? 'Try again, or add the course by hand.' : 'Try again in a moment.'} onRetry={retry} />}
+      {load.state === 'failed' && <InlineNotice code="CH-11208" title={`The tees at ${course.name} didn’t load`} body={canAdd ? 'Try again, or add the course by hand.' : 'Try again.'} onRetry={retry} />}
       {load.state === 'ok' && !tees.some((t) => !t.draft) && (
         <p className="ch-rsu-none" data-ch-code="CH-11311">
           {course.name} has no tees ready to play yet. A coach can finish them in the course library{canAdd ? '; for now, add the course by hand.' : '.'}

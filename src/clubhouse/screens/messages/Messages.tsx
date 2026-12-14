@@ -367,7 +367,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
         setSelectedId(existing.id);
         return true;
       }
-      return attempt('startDirect', { failed: "Couldn’t start the conversation", hint: 'Try again in a moment.', code: 'CH-7002' }, async () => {
+      return attempt('startDirect', { failed: "Couldn’t start the conversation", hint: 'Try again.', code: 'CH-7002' }, async () => {
         chTrail('messages start direct');
         const res = await createGolfConversation([userId], data.teamId);
         if (!('conversationId' in res) || !res.conversationId) throw new Error('error' in res ? String(res.error) : 'Could not start the conversation');
@@ -400,7 +400,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
         toast({ tone: 'error', title: "Couldn’t create the group", body: 'Choose at least one player. Coaches join the group once it exists.', code: 'CH-7105' });
         return false;
       }
-      return attempt('createGroup', { failed: "Couldn’t create the group", hint: 'Try again in a moment.', code: 'CH-7003' }, async () => {
+      return attempt('createGroup', { failed: "Couldn’t create the group", hint: 'Try again.', code: 'CH-7003' }, async () => {
         chTrail('messages create group');
         const res =
           data.role === 'coach'
@@ -646,7 +646,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
 
   /** Mute or unmute a conversation by id: the open one's details and any row's menu. The open one's state follows. */
   const muteConversation = (id: string, muted: boolean, hours: number | null) =>
-    attempt('mute', { failed: muted ? "Couldn’t mute the conversation" : "Couldn’t turn notifications back on", hint: 'Try again in a moment.', code: 'CH-7011' }, async () => {
+    attempt('mute', { failed: muted ? "Couldn’t mute the conversation" : "Couldn’t turn notifications back on", hint: 'Try again.', code: 'CH-7011' }, async () => {
       const r = await setGolfConversationMute(id, muted, hours);
       if (!r.success) throw new Error(r.error);
       if (id === selectedId) setMuteState(r.data);

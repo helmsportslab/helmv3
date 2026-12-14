@@ -175,10 +175,13 @@ export function SignIn({
         </div>
         <div className="ch-au-bottom">
           <div className="ch-au-foot">
-            {/* A player or coach holding a team code starts there (owner, 2026-12-13): quiet, under sign in, in the app too. */}
-            <Link data-ctl="CTL-P015-093" href="/golf/join" className="ch-au-join" id="helm.auth.signin.joinCode" data-helm-id="helm.auth.signin.joinCode">
-              Have a team code?
-            </Link>
+            {/* A player or coach holding a team code starts there: quiet, under sign in. Web only: a team code makes an
+                account, and the app never creates one (owner, 2026-12-14; App Review refused it before). */}
+            {!native && (
+              <Link data-ctl="CTL-P015-093" data-ch-web-only="" href="/golf/join" className="ch-au-join" id="helm.auth.signin.joinCode" data-helm-id="helm.auth.signin.joinCode">
+                Have a team code?
+              </Link>
+            )}
             {!native && (
               <span data-ch-web-only="">
                 New here? <Link data-ctl="CTL-P015-028" href={signupHref}>Create an account</Link>

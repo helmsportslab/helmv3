@@ -31,7 +31,7 @@ import { useToast } from "../../ui/Toast";
 import { Avatar } from "../../ui/Avatar";
 import { Button, IconButton } from "../../ui/Button";
 import { DateField } from "../../ui/DateField";
-import { Icon } from "../../ui/Icon";
+import { Icon, iconStroke } from "../../ui/Icon";
 import { Menu } from "../../ui/Menu";
 import { Modal } from "../../ui/Modal";
 import { ListPresence, PresenceRow } from "../../ui/ListPresence";
@@ -315,7 +315,7 @@ export function PollCard({
                 <span className="ch-msd-poll__mark" aria-hidden="true">
                   {on && (
                     <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                      <path d="M2.2 6.4 4.9 9l4.9-5.6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" pathLength={20} strokeDasharray={20} strokeDashoffset={0} />
+                      <path d="M2.2 6.4 4.9 9l4.9-5.6" fill="none" stroke="currentColor" strokeWidth={iconStroke(12)} strokeLinecap="round" strokeLinejoin="round" pathLength={20} strokeDasharray={20} strokeDashoffset={0} />
                     </svg>
                   )}
                 </span>

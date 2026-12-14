@@ -1,0 +1,80 @@
+TITLE: Clubhouse · CoachHelm, Stats, Messages, Quick chat (coach + player, both): 20+ hand-drawn SVG glyphs bypass ui/Icon, so check marks and chevrons appear at seven different stroke weights
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system, surface:icons
+
+## Screen
+ui/Icon.tsx defines one absolute weight per size (1.5 px to 17 px, 1.75 to 22, 2 above). Many screens draw their own check, chevron, flag, target and clock paths instead, each with its own stroke. The same check mark is 1.5 px in a Checkbox, 2 px in CoachHelm steps, 2.2 px on a confirm receipt and 3 px in a Messages poll. Side by side the glyphs look like they came from different kits, which is exactly how a stitched-together UI reads.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/coachhelm` (Ask, Team board, player file), `/golf/dashboard/stats` (phone summary cards), `/golf/dashboard/messages` (polls), the Quick chat sheet
+- Fixture: `/clubhouse-preview/coachhelm-ask`, `/clubhouse-preview/coachhelm-capabilities?task=create_event&state=saved`, `/clubhouse-preview/coachhelm-team`, `/clubhouse-preview/coachhelm-player-file`, `/clubhouse-preview/stats` (phone), `/clubhouse-preview/messages?state=design&view=inbox` (open a thread with a poll)
+
+## Role, viewport, theme
+- Role: coach (CoachHelm board, file, Ask) and player (Stats, Messages)
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/coachhelm-capabilities?task=create_event&state=saved`, desk, light: the receipt check (2.2 px) beside any Icon Check on the same card
+- `/clubhouse-preview/coachhelm-ask`, desk, light: a finished step's check (2 px) and the failed step's ring-and-bar
+- `/clubhouse-preview/stats`, phone, light: a summary card's right chevron (hand-drawn 8 × 14) next to a row chevron drawn by Icon ChevronRight elsewhere on the page
+- `/clubhouse-preview/coachhelm-team`, desk, light: the drill card's target and clock glyphs (2 px on a 24 grid at 20 px)
+- a Messages poll with a chosen option, phone, light: the 3 px tick in the option mark
+What the screen looks like, in words, so the picture can be matched: small ticks, chevrons and circle glyphs inside CoachHelm cards, Stats summary cards and poll options; at 3x the tick weights visibly differ between neighbouring components.
+
+## Steps to reproduce
+1. Open the fixtures above and zoom to 300 % on the tick, chevron and drill glyphs.
+2. Compare with any `<Icon icon={Check} />` or `<Icon icon={ChevronRight} />` on the same page.
+
+## Actual
+Hand-drawn glyphs and their strokes (derived from the source attributes; rendered size in brackets):
+- Check marks: Steps.tsx 2 (14 px), ConfirmCard.tsx receipt 2.2 (13 px), BriefCard.tsx 2 (12 px), polls.tsx 3 (12 px), coachhelm file cards.tsx (stroke set in CSS), QuickChatProvider.tsx (stroke from CSS). ui/Icon Check at those sizes = 1.5.
+- Chevrons: three identical copies of an 8 × 14 path at 1.8 (stats/SummaryCard.tsx ShsChevron, coachhelm/file/cards.tsx, coachhelm/team/parts.tsx Chevron), while lucide ChevronRight is imported in 60 files.
+- Target, clock and flag glyphs: coachhelm/team/panels.tsx at 2 on a 24 grid drawn at 20 px (effective 1.67) and 1.6 on 16; stats/SummaryCard.tsx ICONS flag/target/putt at 1.6, with a filled tee (Icon is outline-only).
+- Quick chat `Ico`: strokeWidth 2 on a 24 grid with no absolute weight, so it scales with size.
+- Steps failed/next rings 1.8 and 1.6.
+Distinct stroke weights among glyph-sized SVGs: 1.5, 1.6, 1.75, 1.8, 2, 2.2, 2.4, 3.
+
+## Expected
+One icon family and one stroke rule (UI Constitution Art. VI "One icon family with a consistent stroke and grid"; "How to check: count icon families and stroke widths in use"). Glyphs go through `ui/Icon` so `iconStroke(size)` applies. Animated ticks that need `pathLength` can keep a custom path but must take `iconStroke(size)`. Golf-specific glyphs (tee, chip, putt) are fine as a small custom set, but drawn on the lucide 24 grid at the Icon weight and outline-only.
+
+## Measurements
+- 57 Clubhouse .tsx files contain an inline `<svg>`; of these, the glyph-sized ones (viewBox ≤ 24) are listed above (grep `viewBox="0 0 (≤24)`), charts and the auth scene excluded.
+- 8 distinct stroke weights on glyph-sized SVGs vs 3 allowed by `iconStroke`.
+- 3 copies of the same chevron path.
+
+## Code location
+- `src/clubhouse/ui/Icon.tsx:7-17` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/ui/Icon.tsx#L7-L17 — the rule everything else should use
+- `src/clubhouse/screens/coachhelm/chat/parts/Steps.tsx:16-35` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/chat/parts/Steps.tsx#L12-L37 — 1.8 / 1.6 / 2
+- `src/clubhouse/screens/coachhelm/chat/parts/ConfirmCard.tsx:572` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/chat/parts/ConfirmCard.tsx#L570-L575 — 2.2
+- `src/clubhouse/screens/coachhelm/chat/parts/BriefCard.tsx:88` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/chat/parts/BriefCard.tsx#L86-L91 — 2
+- `src/clubhouse/screens/messages/polls.tsx:317` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/messages/polls.tsx#L315-L320 — 3
+- `src/clubhouse/screens/stats/SummaryCard.tsx:9-14`, `:17-43`, `:202` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/SummaryCard.tsx#L9-L55 — chevron copy, ICONS map at 1.6, filled tee
+- `src/clubhouse/screens/coachhelm/file/cards.tsx:280`, `:451` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/file/cards.tsx#L278-L454 — tick, chevron copy
+- `src/clubhouse/screens/coachhelm/team/parts.tsx:36` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/team/parts.tsx#L34-L39 — chevron copy
+- `src/clubhouse/screens/coachhelm/team/panels.tsx:224`, `:242`, `:313` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/team/panels.tsx#L222-L316 — target, clock, flag
+- `src/clubhouse/shell/quick-chat/QuickChatThread.tsx:41` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/shell/quick-chat/QuickChatThread.tsx#L39-L44 — Ico at 2, not absolute
+- `src/clubhouse/shell/quick-chat/QuickChatProvider.tsx:162` — tick
+- Test that should catch it: new `src/clubhouse/__tests__/glyph-stroke.test.ts` scanning .tsx for `<svg` with a viewBox ≤ 24 and a literal strokeWidth, ratcheting the count down (the `ratchet` helper in `src/clubhouse/__tests__/_scan.ts` already exists)
+
+## Proposed fix (proposal)
+- Replace the three chevron copies with `<Icon icon={ChevronRight} size={14} />` (13 pt tertiary per DESIGN_LANGUAGE §4 row anatomy).
+- Replace team/panels target, clock, flag with lucide Target, Clock, Flag through Icon.
+- Animated ticks: keep the path, set `strokeWidth={iconStroke(size)}` and `absoluteStrokeWidth` semantics (stroke in CSS px).
+- Quick chat Ico: replace with lucide glyphs through Icon.
+- Move SummaryCard ICONS to `src/clubhouse/ui/golf-glyphs.tsx`, redrawn on a 24 grid, outline-only, using `iconStroke`.
+
+## Acceptance criteria and how to verify
+- [ ] No glyph-sized inline SVG with a literal strokeWidth outside ui/ (allow-list for charts and the auth scene)
+- [ ] One chevron component in the codebase
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/__tests__/glyph-stroke.test.ts`, the fixtures above at 3x zoom
+
+## Severity
+p3 — each instance is small, but together they are what "1x versus 3x" (UI Constitution line 324) catches.
+
+## Related
+issue 01, issue 02 (icon semantics); UI Constitution Art. VI.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

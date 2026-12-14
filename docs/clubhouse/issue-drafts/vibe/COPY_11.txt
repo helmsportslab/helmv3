@@ -1,0 +1,73 @@
+TITLE: Clubhouse · Loading skeletons (coach + player, both): 39 skeleton files and four private skeleton systems paint placeholder bars in four different fills, so loading looks different on CoachHelm, Messages and the rest
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system, surface:states
+
+## Screen
+The route and section skeletons on every tab. `ui/States.tsx` has one Skeleton primitive (static block, `--ch-skel-base`, no shimmer, per MOTION-AND-VISUAL 3.9). CoachHelm's Team board, the CoachHelm player file, Ask and the Messages inbox each built their own bar (`.skl`, `.sk i`, `.ch-inb-sk`) with its own fill and radius. Moving from Home to CoachHelm Team to Messages, the grey placeholders change tone: dark sand, pale linen, warm beige, an ink tint. Multiple near-identical skeleton systems are the "duplicate components" tell from the brief.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard`, `/golf/dashboard/coachhelm` (Team board, player file, Ask), `/golf/dashboard/messages`, `/golf/dashboard/stats`
+- Fixture: `/clubhouse-preview/home?state=loading`, `/clubhouse-preview/coachhelm-team?state=loading`, `/clubhouse-preview/coachhelm-player-file?state=loading`, `/clubhouse-preview/coachhelm-ask?state=loading`, `/clubhouse-preview/messages?state=loading`, `/clubhouse-preview/stats?state=loading`
+
+## Role, viewport, theme
+- Role: coach (Team board, file) and player (Messages, Ask, Stats)
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both (Ask's fills are literal hex in both themes)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/home?state=loading`, desk, light: a skeleton bar (shared `--ch-skel-base` #d8d0bb)
+- `/clubhouse-preview/coachhelm-team?state=loading`, desk, light: a `.skl` bar (`--ch-well-bg-flat` → #f1ede2)
+- `/clubhouse-preview/coachhelm-ask?state=loading`, desk, light: a `.sk i` bar (#ebe5d8)
+- `/clubhouse-preview/messages?state=loading`, phone, light: an inbox row bar (9 % ink tint)
+Crop the four bars side by side; repeat once in dark.
+What the screen looks like, in words, so the picture can be matched: rounded grey-beige bars standing in for text lines and rows while the page loads; the bar tone visibly differs between the four tabs.
+
+## Steps to reproduce
+1. Open each loading fixture above (the skeleton appears after the 150 ms busy delay).
+2. Compare the bar tone and corner radius.
+
+## Actual
+- Shared: `.ch-skel` background `--ch-skel-base` (#d8d0bb light, #2f382f dark), radius from the `radius` prop (default 6).
+- CoachHelm Team board: `.ch-htb .skl` background `--ch-well-bg-flat` (= `--ch-bg-subtle`, #f1ede2 light / #181d19 dark), `--ch-radius-sm` 8 px.
+- CoachHelm Ask: `.ch-ak-th .sk i` background `--ch-ak-ak-track`, defined as literal #ebe5d8 / #2c322d in the page stylesheet, `--ch-radius-tail` 6 px.
+- Messages inbox: `.ch-inb-sk` background `color-mix(in srgb, var(--ch-text-primary) 9%, transparent)`, `--ch-radius-sm` 8 px, with `opacity: 0.75` on small bars.
+- CoachHelm file: `.ch-hf .sk i` uses `--ch-skel-base` (matches shared), radius-tail.
+- 39 *Skeleton* files; 3 (TeamBoardSkeleton, InboxSkeleton, FileSkeleton) use none of the shared Skeleton/SkelLine/SkelRows/SkelRule primitives. Stats alone has 6 skeleton layouts in 4 files (bento team/player, phone SHS team/player, profile, board).
+
+## Expected
+One skeleton primitive and one fill token: DESIGN_RULES motion section ("a static skeleton shaped like the content (no shimmer, no pulse)") and `ui/States.tsx` Skeleton docs; DESIGN_LANGUAGE §10 "A literal colour in a page stylesheet". Section skeletons should be built from `Skeleton`/`SkelLine`/`SkelRows` so they share fill, radius and the busy-delay behaviour.
+
+## Measurements
+- 4 different light-mode skeleton fills: #d8d0bb, #f1ede2, #ebe5d8, 9 % `--ch-text-primary` (derived from tokens.css:650, :201/:806, coachhelm-ask-v2.css:6, messages-inbox.css:726-735).
+- 2 radii: 6 px and 8 px for the same bar role.
+- 39 skeleton files (find `-iname '*skel*'` under src/clubhouse, tests excluded).
+
+## Code location
+- `src/clubhouse/ui/States.tsx:237-289` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/ui/States.tsx#L237-L289 — the shared primitives
+- `src/clubhouse/styles/shell.css:897-905` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/shell.css#L897-L905 — shared fill
+- `src/clubhouse/styles/coachhelm-team.css:1571-1590` and `src/clubhouse/screens/coachhelm/team/TeamBoardSkeleton.tsx:11-30` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-team.css#L1571-L1590 — private `.skl`
+- `src/clubhouse/styles/coachhelm-ask-v2.css:6`, `:13`, `:43-44` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-ask-v2.css#L43-L44 — literal-hex fill
+- `src/clubhouse/styles/messages-inbox.css:726-745` and `src/clubhouse/screens/messages/inbox/InboxSkeleton.tsx` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/messages-inbox.css#L726-L745 — ink-tint fill
+- `src/clubhouse/styles/coachhelm-file.css:259-266` and `src/clubhouse/screens/coachhelm/file/FileSkeleton.tsx` — private `.sk`
+- `src/clubhouse/screens/stats/StatsRouteSkeleton.tsx:12-36` — six Stats skeleton layouts
+- Test that should catch it: `src/clubhouse/ui/__tests__/skeleton-shapes.test.tsx` exists; add a stylesheet scan that fails on a skeleton-named selector (`skel|\.skl|\.sk\b|-sk\b`) whose background is not `var(--ch-skel-base)`
+
+## Proposed fix (proposal)
+- Point `.ch-htb .skl`, `.ch-ak-th .sk i` and `.ch-inb-sk*` backgrounds at `var(--ch-skel-base)`; delete `--ch-ak-ak-track` as a skeleton fill (keep it only if it is also a real track).
+- One bar radius: `--ch-radius-tail` (6 px) for line bars.
+- Rebuild TeamBoardSkeleton, InboxSkeleton and FileSkeleton from `SkelLine`/`SkelRows` over time.
+
+## Acceptance criteria and how to verify
+- [ ] Every skeleton bar in the four fixtures shares one fill per theme
+- [ ] No literal hex in skeleton rules
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/ui/__tests__/skeleton-shapes.test.tsx`, loading fixtures above, light and dark
+
+## Severity
+p3 — visible for a fraction of a second per load, but on every load, and the fix is three CSS lines.
+
+## Related
+issue 05 (state family); docs/clubhouse/DESIGN_RULES.md motion section (loading beats).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

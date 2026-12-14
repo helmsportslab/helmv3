@@ -1,0 +1,73 @@
+TITLE: Clubhouse · Recruiting (coach, both): the stage filter is a four-step "progress stepper" of big number circles on a connector line, with filler blurbs
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, severity:p2, source:claude, design-system, surface:recruiting
+
+## Screen
+Recruiting, the Pipeline block above the prospect list. Four stages (Watched, Recruiting, Offered, Committed) are drawn as a checkout-style stepper: 56px circles (40px on the phone) holding the count, joined by 3px ivory connector bars, each with a one-line blurb ("Tracking from a distance", "Actively engaged", "Offer extended", "Locked in"). It is a filter for the list, but it looks like an onboarding progress indicator, uses its own pressed state instead of the app's one toggle, and the blurbs restate the stage names.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/recruiting`
+- Fixture: `/clubhouse-preview/recruiting` (eight prospects); `?state=sparse` (stages at 0)
+
+## Role, viewport, theme
+- Role: coach
+- Viewport: desk 1440 × 900 Chromium (56px coins with blurbs) and phone 402 × 874 WebKit (40px compact coins)
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/recruiting`, desk 1440 × 900, light: outline the four circles, the connector bars and the blurbs under the names
+- `/clubhouse-preview/recruiting`, desk 1440 × 900, light, Offered pressed: outline the pressed circle's second ring and "Showing only these"
+- `/clubhouse-preview/recruiting`, phone 402 × 874, light: outline the compact stepper
+- `/clubhouse-preview/recruiting?state=sparse`, desk 1440 × 900, dark: outline a stage at 0
+What the screen looks like, in words, so the picture can be matched: under "Pipeline · 8 prospects · 2 committed", four evenly spaced circles on a thin line: a pale one, a mint one, a light green one and a solid dark green one with a mint numeral; under each a bold stage name and a grey phrase.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/recruiting` at 1440 × 900.
+2. Click Offered; click it again.
+3. Open at 402 × 874.
+
+## Actual
+- `Pipeline` renders `.ch-rec-pipe__seg.is-1/2/3` connector bars (3px, `--ch-ivory-300`, absolutely positioned at `calc(12.5% + 32px)` etc.) under four `<button aria-pressed>` stages.
+- Each stage's `.ch-rec-pipe__dot` is a 56px circle (`font: 600 22px/1`) whose fill steps ivory → green-50 → green-100 → green-800 by stage; hover lifts it 1px; pressed adds `0 0 0 6px rgb(21 90 57 / 0.16)`.
+- Blurbs from `CH_STAGES`: "Tracking from a distance", "Actively engaged", "Offer extended", "Locked in"; a pressed stage's blurb becomes "Showing only these".
+- The page head's meta adds "Prospects you're following, from first look to commitment." (RecruitingDesktop.tsx:38).
+
+## Expected
+- DESIGN_LANGUAGE §9 and §10: one toggle family, `ui/Segmented` ("It replaces every other toggle, segment and tab family"); a filter over a list is that toggle, with the count in its label ("Offered 2"), as Roster's Status filter already does (`Active · 9`).
+- The stepper visual implies a sequence a prospect walks; a coach reads it as progress, not as a filter. The four big numerals are a hero-metric row (taste-memory: one to three hero figures).
+- Copy: a blurb that restates its label is filler (brief tells, "redundant copy"). Remove the blurbs and the head meta line.
+
+## Measurements
+- Circles: 56 × 56 desk, 40 × 40 phone; numeral 22px desk, 16px phone (recruiting.css:135-146, 943-957).
+- Connector bars: 3, each `calc(25% - 64px)` wide.
+- Pressed state rules: 7 selectors across light and dark (recruiting.css:176-178, 2105-2118, 2151-2156, 2188). Derived from code.
+- `segmented-weight-css.test.ts` does not list `.ch-rec-pipe__stage[aria-pressed]` (grep), so the ratchet misses this family.
+
+## Code location
+- `src/clubhouse/screens/recruiting/Pipeline.tsx:51-92` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/recruiting/Pipeline.tsx#L51-L92 — connector bars, stage buttons, blurbs
+- `src/clubhouse/data/recruiting-shape.ts:25-30` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/data/recruiting-shape.ts#L25-L30 — the blurbs
+- `src/clubhouse/styles/recruiting.css:89-194` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/recruiting.css#L89-L194 — stepper, circles, pressed ring
+- `src/clubhouse/styles/recruiting.css:935-980` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/recruiting.css#L935-L980 — compact phone stepper
+- `src/clubhouse/screens/recruiting/RecruitingDesktop.tsx:38` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/recruiting/RecruitingDesktop.tsx#L38-L38 — filler meta line
+- Test that should catch it: `src/clubhouse/ui/__tests__/segmented-weight-css.test.ts` (add `aria-pressed` paints outside Segmented to its count)
+
+## Proposed fix (proposal)
+1. Replace the stepper with `<Segmented size="md">` (desk) / `size="lg" block` (phone): "All 8 · Watched 3 · Recruiting 2 · Offered 1 · Committed 2"; a stage at 0 stays in the toggle (counts are the whole list's, as now).
+2. Keep the summary line ("8 prospects · 2 committed · 2 visits this month") as the block's one line, or drop it if the head carries it.
+3. Delete `.ch-rec-pipe__seg`, `.ch-rec-pipe__dot`, `.ch-rec-pipe__stage` rules and their dark and compact copies; delete `blurb` from `CH_STAGES`; delete the head meta.
+
+## Acceptance criteria and how to verify
+- [ ] The stage filter is `ui/Segmented` on both sizes, one Tab stop, arrow keys move.
+- [ ] No connector bars, no 56px circles, no blurbs.
+- [ ] A pressed stage still filters, and "Show all" is the All segment.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/screens/recruiting src/clubhouse/ui/__tests__/segmented-weight-css.test.ts`, `/clubhouse-preview/recruiting` and `?state=sparse` at 402 and 1440, light and dark.
+
+## Severity
+p2 — the first block on the page, a banned toggle family, and it misreads as progress.
+
+## Related
+CLUBHOUSE_AUDIT_2026-12-10 finding 1 (recruiting desk on the canvas, fixed in `3a63624ef`), finding 23. P014 finding #4 (share-of-list removed).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

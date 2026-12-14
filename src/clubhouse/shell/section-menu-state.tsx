@@ -69,7 +69,7 @@ export function useSectionMenuPull(bar: RefObject<HTMLElement | null>, on: boole
       const v = dy / Math.max(1, e.timeStamp - d.t);
       d = null;
       if (dy > Math.abs(dx) && (dy >= 40 || (dy >= 12 && v > 0.45))) {
-        haptic('press'); // a pull passing its trigger (CH_HAPTICS)
+        haptic('threshold'); // a pull passing its trigger (CH_HAPTICS)
         menuRef.current.setOpen(true);
       }
     };
