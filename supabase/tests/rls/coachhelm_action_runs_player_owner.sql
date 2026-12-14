@@ -32,16 +32,18 @@ SELECT col_is_null('public',
 SELECT is(
   (SELECT count(*)::int FROM pg_policies
     WHERE schemaname = 'public' AND tablename = 'golf_coachhelm_action_runs'
-      AND policyname IN ('coachhelm_action_runs_player_select', 'coachhelm_action_runs_player_insert', 'coachhelm_action_runs_player_update')
+      -- One policy per command since 20261214160000 (each the OR of the coach
+      -- and player rules); before it, three coachhelm_action_runs_player_*.
+      AND policyname IN ('coachhelm_action_runs_select', 'coachhelm_action_runs_insert', 'coachhelm_action_runs_update')
       AND roles = '{authenticated}'),
   3,
-  'three player policies, each to authenticated only'
+  'select, insert and update policies carry the player rule, each to authenticated only'
 );
-SELECT is(
-  (SELECT count(*)::int FROM pg_policies
-    WHERE schemaname = 'public' AND tablename = 'golf_coachhelm_action_runs' AND cmd = 'DELETE'),
-  0,
-  'no delete policy: nobody deletes a ledger row through the API'
+-- The coach's delete policy (once part of coach_only FOR ALL, its own policy
+-- since 20261214160000) has no grant behind it: the ledger is never erased.
+SELECT ok(
+  NOT has_table_privilege('authenticated', 'public.golf_coachhelm_action_runs', 'DELETE'),
+  'no delete grant: nobody deletes a ledger row through the API'
 );
 
 DO $$

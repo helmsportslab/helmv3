@@ -386,14 +386,15 @@ COMMENT ON POLICY "coach_insights_update_player_own" ON "public"."golf_coach_ins
 
 CREATE POLICY "coach_weights_coach_only" ON "public"."golf_coachhelm_coach_weights" FOR SELECT TO "authenticated" USING (("coach_id" = "public"."current_coach_id"()));
 
-CREATE POLICY "coachhelm_action_runs_coach_only" ON "public"."golf_coachhelm_action_runs" USING (("coach_id" = "public"."current_coach_id"())) WITH CHECK (("coach_id" = "public"."current_coach_id"()));
+-- One policy per command (20261214160000; was coach_only FOR ALL plus three
+-- player policies from 20261211130000).
+CREATE POLICY "coachhelm_action_runs_delete" ON "public"."golf_coachhelm_action_runs" FOR DELETE TO "authenticated" USING (("coach_id" = ( SELECT "public"."current_coach_id"() AS "current_coach_id")));
 
--- CoachHelm Ask player actions (HELD 20261211130000).
-CREATE POLICY "coachhelm_action_runs_player_select" ON "public"."golf_coachhelm_action_runs" FOR SELECT TO "authenticated" USING ((("coach_id" IS NULL) AND ("player_id" = ( SELECT "public"."current_player_id"() AS "current_player_id"))));
+CREATE POLICY "coachhelm_action_runs_insert" ON "public"."golf_coachhelm_action_runs" FOR INSERT TO "authenticated" WITH CHECK ((("coach_id" = ( SELECT "public"."current_coach_id"() AS "current_coach_id")) OR (("coach_id" IS NULL) AND ("player_id" = ( SELECT "public"."current_player_id"() AS "current_player_id")) AND "public"."is_team_player"("team_id"))));
 
-CREATE POLICY "coachhelm_action_runs_player_insert" ON "public"."golf_coachhelm_action_runs" FOR INSERT TO "authenticated" WITH CHECK ((("coach_id" IS NULL) AND ("player_id" = ( SELECT "public"."current_player_id"() AS "current_player_id")) AND "public"."is_team_player"("team_id")));
+CREATE POLICY "coachhelm_action_runs_select" ON "public"."golf_coachhelm_action_runs" FOR SELECT TO "authenticated" USING ((("coach_id" = ( SELECT "public"."current_coach_id"() AS "current_coach_id")) OR (("coach_id" IS NULL) AND ("player_id" = ( SELECT "public"."current_player_id"() AS "current_player_id")))));
 
-CREATE POLICY "coachhelm_action_runs_player_update" ON "public"."golf_coachhelm_action_runs" FOR UPDATE TO "authenticated" USING ((("coach_id" IS NULL) AND ("player_id" = ( SELECT "public"."current_player_id"() AS "current_player_id")))) WITH CHECK ((("coach_id" IS NULL) AND ("player_id" = ( SELECT "public"."current_player_id"() AS "current_player_id")) AND "public"."is_team_player"("team_id")));
+CREATE POLICY "coachhelm_action_runs_update" ON "public"."golf_coachhelm_action_runs" FOR UPDATE TO "authenticated" USING ((("coach_id" = ( SELECT "public"."current_coach_id"() AS "current_coach_id")) OR (("coach_id" IS NULL) AND ("player_id" = ( SELECT "public"."current_player_id"() AS "current_player_id"))))) WITH CHECK ((("coach_id" = ( SELECT "public"."current_coach_id"() AS "current_coach_id")) OR (("coach_id" IS NULL) AND ("player_id" = ( SELECT "public"."current_player_id"() AS "current_player_id")) AND "public"."is_team_player"("team_id"))));
 
 CREATE POLICY "criteria_insert_coach" ON "public"."golf_focus_area_criteria" FOR INSERT TO "authenticated" WITH CHECK ((("created_by_user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (EXISTS ( SELECT 1
    FROM "public"."golf_player_focus_areas" "fa"
