@@ -154,7 +154,7 @@ export function QualifierDetailPhone({
           )}
           {/* The desk head's own key, on the page once closing is the job: the same question follows (CH-09501). */}
           {closeDue && (
-            <Button data-ctl="CTL-P009-020" variant="ghost" leftIcon={Lock} feel="warning" onClick={onAskClose}>
+            <Button data-ctl="CTL-P009-020" variant="ghost" leftIcon={Lock} onClick={onAskClose}>
               Close qualifier
             </Button>
           )}
@@ -248,7 +248,6 @@ export function QualifierDetailPhone({
           {(status === 'in_progress' || closeDue) && (
             <Button data-ctl="CTL-P009-022"
               leftIcon={Lock}
-              feel="warning"
               onClick={() => {
                 setActions(false);
                 onAskClose();

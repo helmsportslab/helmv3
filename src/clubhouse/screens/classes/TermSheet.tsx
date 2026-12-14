@@ -8,7 +8,6 @@ import { Button } from '../../ui/Button';
 import { DateField } from '../../ui/DateField';
 import { Modal } from '../../ui/Modal';
 import { Select } from '../../ui/Select';
-import { haptic } from '../../lib/haptics';
 import { useAction } from '../../lib/use-action';
 import { TIMEZONE_OPTIONS } from '../settings/model';
 import { termComplete, termDefaults, validateTerm, type OtherTerm, type TermValues } from './term-form';
@@ -77,7 +76,6 @@ export function TermSheet({
     if (!complete || issue || save.pending) return;
     const r = await save.run({ teamId, id: editing?.id, ...v });
     if (r.success) {
-      haptic('success');
       void refetchTeamClassDay(teamId);
       onClose();
     }

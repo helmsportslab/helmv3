@@ -172,7 +172,6 @@ export function StatsPlayerPhoneShs({
   const backLabel = coach ? 'Player stats' : 'My stats';
 
   const share = async () => {
-    haptic('press');
     const url = `${window.location.origin}${playerHref}`;
     try {
       if (typeof navigator.share === 'function') {
@@ -180,7 +179,6 @@ export function StatsPlayerPhoneShs({
         return;
       }
       await navigator.clipboard.writeText(url);
-      haptic('success');
       toast({ title: 'Link copied', body: `Coaches on your team can open ${first}’s stats from it.` });
     } catch (e) {
       // Closing the share sheet is not a failure; a share or copy the browser refused is told, not reported.

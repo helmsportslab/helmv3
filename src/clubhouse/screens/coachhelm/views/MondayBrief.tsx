@@ -101,7 +101,7 @@ function Lead({ r }: { r: ChBriefRow }) {
         </Inset>
       )}
       <div className="ch-hmb-lead__a">
-        <Button data-ctl="CTL-P013-288" variant="ghost" rightIcon={ArrowRight} href={r.href} feel="select">
+        <Button data-ctl="CTL-P013-288" variant="ghost" rightIcon={ArrowRight} href={r.href}>
           Open the pattern
         </Button>
       </div>

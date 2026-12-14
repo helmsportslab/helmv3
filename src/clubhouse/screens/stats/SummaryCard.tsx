@@ -3,7 +3,6 @@
 import { Settle } from './settle';
 import type { MouseEvent, ReactNode } from 'react';
 import type { ShsChange } from './shs-figures';
-import { haptic } from '../../lib/haptics';
 
 /** The drawn 8 x 14 chevron. */
 export function ShsChevron() {
@@ -81,7 +80,6 @@ export function SummaryCard({
   children: ReactNode;
 }) {
   const open = () => {
-    haptic('select');
     onOpen();
   };
   const onClick = (e: MouseEvent<HTMLElement>) => {

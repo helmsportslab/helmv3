@@ -729,12 +729,12 @@ describe('Recruiting · desktop', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Delete prospect' }));
   };
 
-  it('CH-14501 CH-14702 CH-14907 CH-14406 delete asks first, with a warning felt before the question; Keep them leaves everything; Delete removes the prospect and opens the next', async () => {
+  it('CH-14501 CH-14702 CH-14907 CH-14406 delete asks first, silently (the warning plays when the confirmed delete lands); Keep them leaves everything; Delete removes the prospect and opens the next', async () => {
     const user = userEvent.setup();
     const w = fakeWrites();
     wrap(PREVIEW_RECRUITING, w);
     await askDelete(user, 'Mason Reilly');
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     expect(code('CH-14501')?.textContent).toMatch(/Delete Mason Reilly\?.*This removes them from your list, with their notes and documents\. This can’t be undone\./);
     expect(w.remove).not.toHaveBeenCalled();
     await user.click(within(dlg()).getByRole('button', { name: 'Keep them' }));
@@ -792,7 +792,7 @@ describe('Recruiting · desktop', () => {
     expect(first.getAttribute('aria-describedby')).toBe(form.getByText('Add a first name.').id);
     await waitFor(() => expect(document.activeElement).toBe(first));
     expect(w.create).not.toHaveBeenCalled();
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     // The other refusals, all at once, in the order of the form.
     await user.type(first, 'Ellie');
     await user.type(form.getByRole('textbox', { name: 'State' }), 'n');
@@ -1024,7 +1024,7 @@ describe('Recruiting · desktop', () => {
     await user.click(within(panel('Mason Reilly')).getByRole('button', { name: 'Remove Fall tournament schedule.pdf' }));
     expect(code('CH-14502')?.textContent).toMatch(/Remove this document\?.*Fall tournament schedule\.pdf is deleted from Mason’s documents\. This can’t be undone\./);
     expect(w.documents.remove).not.toHaveBeenCalled();
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     w.documents.remove.mockImplementation(() => fail('Failed to delete document'));
     await user.click(within(dlg()).getByRole('button', { name: 'Remove document' }));
     await expectCode('CH-14006', /Couldn’t remove Fall tournament schedule\.pdf.*Failed to delete document\./);
@@ -1189,7 +1189,7 @@ describe('Recruiting · phone', () => {
     const user = userEvent.setup();
     wrap();
     await user.click(within(screen.getByRole('list')).getByRole('button', { name: /^Mason Reilly/ }));
-    expect(hapticSpy).toHaveBeenCalledWith('select');
+    expect(hapticSpy).not.toHaveBeenCalledWith('select');
     const d = within(detail()!);
     expect(detail()!.getAttribute('data-ch-code')).toBe('CH-14602');
     expect((window.history.state as { chPhone?: number } | null)?.chPhone).toBe(1);

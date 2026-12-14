@@ -59,7 +59,8 @@ export function Segmented<V extends string>({
    */
   panel?: (value: V) => string;
   label: string;
-  value: V;
+  /** Nothing chosen yet (a form field with no answer): no thumb, and the first available option takes the Tab stop. */
+  value: V | null;
   options: ReadonlyArray<SegOption<V>>;
   onChange: (v: V) => void;
   size?: 'sm' | 'md' | 'lg';
@@ -113,6 +114,8 @@ export function Segmented<V extends string>({
     if (dragging.current === e.pointerId) dragging.current = null;
   };
   const tabs = !!panel;
+  // One Tab stop: the chosen option, or with none chosen the first that is available (APG radio group).
+  const stop = options.some((o) => o.value === shown) ? shown : options.find((o) => !o.disabled)?.value;
   const onKey = (e: KeyboardEvent, i: number) => {
     // As tabs, Home and End go to the first and last available option (APG tabs); a radio group keeps to the arrows.
     const edge = tabs && (e.key === 'Home' || e.key === 'End');
@@ -148,7 +151,7 @@ export function Segmented<V extends string>({
             aria-selected={tabs ? on : undefined}
             aria-controls={panel?.(o.value)}
             aria-label={o.aria}
-            tabIndex={on ? 0 : -1}
+            tabIndex={o.value === stop ? 0 : -1}
             disabled={o.disabled}
             className={'ch-seg__b' + (on ? ' is-on' : '') + (o.className ? ` ${o.className}` : '')}
             {...o.data}

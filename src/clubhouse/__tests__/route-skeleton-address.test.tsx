@@ -65,7 +65,8 @@ describe('Team Hub route skeleton reads ?tab= (GAP-S-17)', () => {
       </ClubhouseMarker>,
     );
     expect(container.querySelector('main')?.getAttribute('data-tab')).toBe('home');
-    expect(container.querySelector('.ch-hb-bento')).not.toBeNull();
+    // The Next up redesign's skeleton marks the open tab's cards (HubSkeleton data-ch-skel-tab), Home's included.
+    expect(container.querySelector('[data-ch-skel-tab="home"]')).not.toBeNull();
   });
 
   it.each(['tasks', 'travel', 'docs', 'ann'] as const)('draws the %s panel, not Home, for ?tab=%s', (tab) => {
@@ -76,7 +77,7 @@ describe('Team Hub route skeleton reads ?tab= (GAP-S-17)', () => {
       </ClubhouseMarker>,
     );
     expect(container.querySelector('main')?.getAttribute('data-tab')).toBe(tab);
-    expect(container.querySelector('.ch-hb-bento')).toBeNull();
+    expect(container.querySelector('[data-ch-skel-tab="home"]')).toBeNull();
     expect(container.querySelectorAll(`[data-ch-skel-tab="${tab}"]`).length).toBe(2);
   });
 

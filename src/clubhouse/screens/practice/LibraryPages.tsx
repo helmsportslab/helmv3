@@ -436,7 +436,7 @@ export function DrillPage({ teamId, drill, preview = false, scoring = null }: { 
             <Button data-ctl="CTL-P017-019" variant="ghost" onClick={() => setArchiving(false)}>
               Keep
             </Button>
-            <Button data-ctl="CTL-P017-020" variant="danger" busy={busy} onClick={() => void archive()}>
+            <Button data-ctl="CTL-P017-020" variant="danger" feel="warning" busy={busy} onClick={() => void archive()}>
               Archive
             </Button>
           </>
@@ -588,7 +588,7 @@ export function GroupsPage({ teamId, groups: fromServer, roster, preview = false
             <Button data-ctl="CTL-P017-025" variant="ghost" onClick={() => setDeleting(false)}>
               Keep
             </Button>
-            <Button data-ctl="CTL-P017-026" variant="danger" busy={busy} onClick={() => void remove()}>
+            <Button data-ctl="CTL-P017-026" variant="danger" feel="warning" busy={busy} onClick={() => void remove()}>
               Delete
             </Button>
           </>
@@ -758,7 +758,7 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
             <Button data-ctl="CTL-P017-031" variant="ghost" onClick={() => setDeleting(null)}>
               Keep
             </Button>
-            <Button data-ctl="CTL-P017-032" variant="danger" busy={busy} onClick={() => void remove()}>
+            <Button data-ctl="CTL-P017-032" variant="danger" feel="warning" busy={busy} onClick={() => void remove()}>
               Delete
             </Button>
           </>

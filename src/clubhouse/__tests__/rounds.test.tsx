@@ -120,7 +120,7 @@ describe('112401 Rounds library, on screen', () => {
     const go = screen.getByRole('link', { name: /Continue at hole 4/ });
     expect(go.getAttribute('href')).toBe(`/golf/dashboard/rounds/continue/${PREVIEW_UNFINISHED.id}`);
     await user.click(go);
-    expect(hapticSpy).toHaveBeenCalledWith('press');
+    expect(hapticSpy).not.toHaveBeenCalled();
   });
 
   it('CH-11802 the hole strip is hidden from screen readers; the card says it in words', () => {
@@ -455,17 +455,17 @@ describe('Rounds library: never a false empty or a wrong figure', () => {
 });
 
 describe('Discarding an unfinished round', () => {
-  it('110901 CH-11701 CH-11501 the warning comes first, then the question; Discard round deletes it and the idle card takes its place', async () => {
+  it('110901 CH-11701 CH-11501 the question opens silently; Discard round deletes it and the idle card takes its place', async () => {
     const user = userEvent.setup();
     const w = show(PREVIEW_ROUNDS);
     await user.click(screen.getByRole('button', { name: 'Discard the round at Finley GC' }));
-    expect(hapticSpy).toHaveBeenNthCalledWith(1, 'warning');
+    expect(hapticSpy).not.toHaveBeenCalled();
     await expectCode('CH-11501', /Discard this round\?.*Every shot from Finley GC on Oct 14 is deleted\. This can’t be undone\./);
     await user.click(screen.getByRole('button', { name: 'Discard round' }));
     expect(w.discard).toHaveBeenCalledWith(PREVIEW_UNFINISHED.id, 'p1');
     await waitFor(() => expect(screen.getByText('No round in progress')).toBeTruthy());
     expect(await screen.findByText('Round discarded')).toBeTruthy();
-    expect(hapticSpy).toHaveBeenCalledWith('success');
+    expect(hapticSpy).toHaveBeenCalledWith('warning');
   });
 
   it('Keep it closes the question and sends nothing', async () => {

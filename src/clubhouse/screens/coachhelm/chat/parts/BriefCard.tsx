@@ -111,7 +111,7 @@ export function BriefCard({ title, questions, onDone }: { title: string; questio
         <Button data-ctl="CTL-P013-073" variant="ghost" onClick={finish}>
           Skip, just build
         </Button>
-        <Button data-ctl="CTL-P013-074" variant="primary" className="p" onClick={() => (at === questions.length - 1 ? finish() : go(at + 1))}>
+        <Button data-ctl="CTL-P013-074" variant="primary" className="p" feel={at === questions.length - 1 ? 'press' : null} onClick={() => (at === questions.length - 1 ? finish() : go(at + 1))}>
           {at === questions.length - 1 ? 'Build it' : 'Next'}
         </Button>
       </div>

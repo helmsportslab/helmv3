@@ -3,6 +3,7 @@ import { accessibleName, expectLabelInName } from './label-in-name';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CoachHelmConsentContext, type CoachHelmConsentGate } from '@/hooks/coachhelm/coachhelm-consent';
 
 /** Classes (P012): every numbered state in docs/clubhouse/catalog/classes.md, found by its number. */
 
@@ -1351,7 +1352,7 @@ describe('Classes, the redesigned screens: removing a class, sections that fail,
     expect(names()).toContain('Probability and Statistics');
   });
 
-  it('120901 a class that is removed leaves the deck, says "STAT 201 removed" once, and lands with one success tap', async () => {
+  it('120901 a class that is removed leaves the deck, says "STAT 201 removed" once, and lands with one warning tap (a confirmed destructive write, Article XX)', async () => {
     const user = userEvent.setup();
     const w = show();
     const q = await askRemove(user);
@@ -1360,7 +1361,7 @@ describe('Classes, the redesigned screens: removing a class, sections that fail,
     expect(await screen.findByText('STAT 201 removed')).toBeTruthy();
     expect(w.remove).toHaveBeenCalledTimes(1);
     expect(names()).not.toContain('Probability and Statistics');
-    expect(hapticSpy.mock.calls.filter((c) => c[0] === 'success')).toHaveLength(1);
+    expect(hapticSpy.mock.calls.filter((c) => c[0] === 'warning')).toHaveLength(1);
   });
 
   it('CH-12003 a removal that fails says so, keeps the class and the question, and Retry on the notice removes it', async () => {
@@ -1548,7 +1549,7 @@ describe('Classes, delete all', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('CH-12503 a yes deletes every class in one write, leaves the first-run page, says so, and the confirm itself is silent (the warning came before the question)', async () => {
+  it('CH-12503 a yes deletes every class in one write, leaves the first-run page, says so, and the one haptic is the warning as the write lands (the question opened silently)', async () => {
     const user = userEvent.setup();
     const w = show();
     await user.click(deleteAll());
@@ -1558,7 +1559,7 @@ describe('Classes, delete all', () => {
     expect([...w.removeAll.mock.calls[0]![0]].sort()).toEqual(ALL_IDS);
     await expectCode('CH-12301');
     expect(await screen.findByText('All 5 classes deleted')).toBeTruthy();
-    expect(hapticSpy.mock.calls.map((c) => c[0])).toEqual(['success']);
+    expect(hapticSpy.mock.calls.map((c) => c[0])).toEqual(['warning']);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(more()).toBeNull();
   });
@@ -2018,6 +2019,57 @@ describe('Classes, import', () => {
     fireEvent.drop(zone, { dataTransfer: { files: [file] } });
     await waitFor(() => expect(w.read).toHaveBeenCalledWith({ kind: 'file', file }));
     expect(await reviewArrived()).toBeTruthy();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// AI consent (App Store 5.1.2(i))
+// ---------------------------------------------------------------------------
+
+describe('Classes, AI consent', () => {
+  /** The page inside the shell's consent gate, answering as told. */
+  function showGated(answer: boolean, over: Partial<ChClassesWrites> = {}) {
+    const writes = fakeWrites(over);
+    const gate: CoachHelmConsentGate = { status: null, ensure: vi.fn(async () => answer), forget: vi.fn(), review: vi.fn(), withdraw: vi.fn(async () => true) };
+    render(
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <CoachHelmConsentContext.Provider value={gate}>
+            <div className="ch-root" data-ui="clubhouse">
+              <ClassesView data={PREVIEW_CLASSES} writes={writes} />
+            </div>
+          </CoachHelmConsentContext.Provider>
+        </ToastProvider>
+      </LazyMotion>,
+    );
+    return { writes, gate };
+  }
+
+  it('CH-12205 a screenshot asks first: Not now reads nothing and says so; Try again asks again; text and PDF never ask', async () => {
+    const user = userEvent.setup();
+    const { writes, gate } = showGated(false);
+    await openImport(user);
+    chooseFile('week.png', 'image/png');
+    await expectCode('CH-12205', /Not read.*CoachHelm needs your permission before it shares a file with Anthropic\./);
+    expect(gate.ensure).toHaveBeenCalledTimes(1);
+    expect(writes.read).not.toHaveBeenCalled();
+    await user.click(inSheet().getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(gate.ensure).toHaveBeenCalledTimes(2));
+    expect(writes.read).not.toHaveBeenCalled();
+    await user.click(inSheet().getByRole('button', { name: 'Paste text instead' }));
+    await pasteAndRead(user);
+    await waitFor(() => expect(writes.read).toHaveBeenCalledTimes(1));
+    expect(gate.ensure).toHaveBeenCalledTimes(2);
+  });
+
+  it('CH-12205 with a grant the screenshot is read; a server refusal forgets the grant so the next try asks', async () => {
+    const user = userEvent.setup();
+    const { writes, gate } = showGated(true, { read: vi.fn(async () => ({ ok: false as const, kind: 'consent' as const, message: 'Not read. CoachHelm needs your permission before it shares a file with Anthropic.' })) });
+    await openImport(user);
+    const file = chooseFile('week.png', 'image/png');
+    await waitFor(() => expect(writes.read).toHaveBeenCalledWith({ kind: 'file', file }));
+    await expectCode('CH-12205', /Not read/);
+    expect(gate.forget).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -3,7 +3,6 @@
 import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { readRows, type AskTurnRead } from '../../../../data/coachhelm-chat-thread';
-import { haptic } from '../../../../lib/haptics';
 import { Icon } from '../../../../ui/Icon';
 
 /** The one fact a source row carries beside its name: its sample ("8 rounds"), else its window. */
@@ -44,10 +43,7 @@ export function Sources({ reads, onOpen, openRef = null, action, plain = false }
             className={'ch-ak-src__row' + (openRef === r.ref ? ' is-on' : '')}
             aria-pressed={openRef === r.ref}
             data-ch-press=""
-            onClick={() => {
-              haptic('select');
-              onOpen(r.ref, r.name);
-            }}
+            onClick={() => onOpen(r.ref, r.name)}
           >
             {inner}
           </button>

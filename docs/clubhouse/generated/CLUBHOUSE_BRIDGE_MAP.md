@@ -169,7 +169,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 8 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 161 |
 | P010 | 3 | 11 | — | 18 | 10 | 25 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 96 |
 | P011 | 16 | 16 | — | 28 | 11 | 49 | 22 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 11 | 3 | 1 | 1 | — | 1 | 2 | 3 | 222 |
-| P012 | 3 | 3 | — | 8 | 19 | 22 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 99 |
+| P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
 | P015 | — | 7 | 2 | 3 | 12 | 24 | 27 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 121 |
@@ -258,7 +258,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 11701 | CH-1701 | 17 Haptic | `CHANGING_TABS` | reserved | Changing section (a strip pill or a committed swipe on the bar; not the section they're on) |
 | 11702 | CH-1702 | 17 Haptic | `ANY_SAVE_OR_SEND_LANDS` | implemented | Any save or send lands |
 | 11703 | CH-1703 | 17 Haptic | `ANY_SAVE_OR_SEND_FAILS` | implemented | Any save or send fails |
-| 11704 | CH-1704 | 17 Haptic | `OPENING_MORE_SWIPING_THE_SHEET_AWAY` | implemented | Opening the account sheet; swiping it away |
+| 11704 | CH-1704 | 17 Haptic | `OPENING_MORE_SWIPING_THE_SHEET_AWAY` | reserved | Opening the account sheet; swiping it away |
 | 11705 | CH-1705 | 17 Haptic | `OPENING_THE_BELL_A_NOTIFICATION_OR_A` | implemented | Opening the bell, a notification, or a menu item |
 | 11706 | CH-1706 | 17 Haptic | `THE_CONNECTION_DROPS` | implemented | The connection drops |
 | 11707 | CH-1707 | 17 Haptic | `PICKING_ANOTHER_TEAM_IN_THE_SWITCHER` | implemented | Picking another team in the switcher |
@@ -271,7 +271,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 11805 | CH-1805 | 18 Accessibility | `THE_BELL_PANEL_IS_A_DIALOG_IT` | implemented | The bell panel is a dialog: it takes focus on open, Esc closes it, and the filter menu works by keyboard |
 | 11806 | CH-1806 | 18 Accessibility | `EVERY_CONTROL_SHOWS_A_FOCUS_RING_ON` | reserved | Every control shows a focus ring on keyboard focus; text fields show their own green or ink ring instead, never two |
 | 11807 | CH-1807 | 18 Accessibility | `NO_AXE_VIOLATIONS_WITH_THE_BELL_OPEN` | reserved | No axe violations (WCAG 2.2 AA, contrast included) with the bell open (a sheet on the phone) and the More sheet open |
-| 11808 | CH-1808 | 18 Accessibility | `THE_PHONE_TAB_BAR_LISTS_THE_ROLES` | implemented | The phone section strip (section-strip.md) lists the role's sections, the old tabs first (coach: Home, CoachHelm, Calendar, Stats; player: Home, CoachHelm, Rounds, Team Hub; D-66), then the sidebar's order, then Settings and the Account pill; the current one is `aria-current`; a pill with a count is named with it ("Messages 3 new"). Shut, it is hidden and inert |
+| 11808 | CH-1808 | 18 Accessibility | `THE_PHONE_TAB_BAR_LISTS_THE_ROLES` | reserved | The phone section strip (section-strip.md) lists the role's sections, the old tabs first (coach: Home, CoachHelm, Calendar, Stats; player: Home, CoachHelm, Rounds, Team Hub; D-66), then the sidebar's order, then Settings and the Account pill; the current one is `aria-current`; a pill with a count is named with it ("Messages 3 new"). Shut, it is hidden and inert |
 | 11809 | CH-1809 | 18 Accessibility | `A_PUSHED_PHONE_SCREEN_IS_NAMED_BY` | implemented | A pushed phone screen is named by its title, and focus moves to that title; while it is up, the shell's top bar and tab bar are inert, so VoiceOver can't wander behind it |
 | 11810 | CH-1810 | 18 Accessibility | `ON_THE_PHONE_THE_TOP_BAR_NAMES` | implemented | On the phone the top bar names the page; a page with its own top (`PhoneTop`) gets a back link named for where it goes ("Back to More") in place of the bell |
 | 11811 | CH-1811 | 18 Accessibility | `ON_THE_PHONE_THE_BELL_OPENS_AS` | implemented | On the phone the bell drops the feed as lock-screen stacks under a green veil (`BellStacks`, notification-stacks.ts) instead of a popover: a modal dialog; focus moves in, Tab stays inside, Esc, a tap on the open space, the bell or a drag up closes it and focus returns to the bell; the edge swipe is off while it is up |
@@ -288,11 +288,11 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 11822 | CH-1840 | 18 Accessibility | `A_COACHS_TOP_BAR_CARRIES_AN_ASK` | deprecated | Retired 2026-11-15 (the quick chat replaced the Ask key and its sheet; OVL-19). A coach's top bar carries an Ask key (desktop and phone; only while CoachHelm is on for the coach, not on CoachHelm itself, and never for a player): it opens the Ask sheet over the page |
 | 11823 | CH-1841 | 18 Accessibility | `THE_ASK_SHEET_IS_COACHHELMS_ASK_OVER` | deprecated | Retired 2026-11-15 (the quick chat replaced the Ask key and its sheet, and the unused sheet body was deleted; OVL-19). The Ask sheet is CoachHelm's Ask over any screen: the same chat hook and route (no new model or spend), the thread and the message box, saved like any chat; Open in CoachHelm goes to it there. Phone: a bottom sheet that opens at half height with the page in view and grows to full when a thread starts (the grab or the chevron toggles); desktop: a centred sheet. Its heading takes focus, Esc, Close or the backdrop close it, and a new page (or another player) closes it and starts the next one fresh; in the app it sits above the keyboard |
 | 11824 | CH-1842 | 18 Accessibility | `THE_SHEET_NAMES_WHAT_THE_COACH_IS` | reserved | The sheet names what the coach is looking at (“Looking at: Stats · Jonah Okafor”, from the page's trail or the navigation); a page about one player (`?player=`) also hands the chat that player as its context chip |
-| 11825 | CH-1816 | 18 Accessibility | `ON_THE_PHONE_THE_SECTIONS_NAME_IN` | implemented | On the phone the section's name in the top bar is the section switcher: a button with a chevron (`aria-expanded`, `aria-controls="ch-strip"`) that opens the section strip, with a dot and a spoken note while another section has something new; on a section's own page a pull down on the bar draws the strip and a sideways swipe steps to the next section |
+| 11825 | CH-1816 | 18 Accessibility | `ON_THE_PHONE_THE_SECTIONS_NAME_IN` | reserved | On the phone the section's name in the top bar is the section switcher: a button with a chevron (`aria-expanded`, `aria-controls="ch-strip"`) that opens the section strip, with a dot and a spoken note while another section has something new; on a section's own page a pull down on the bar draws the strip and a sideways swipe steps to the next section |
 | 11826 | CH-1817 | 18 Accessibility | `A_TOAST_IS_CLOSED_WITHOUT_A_FINGER` | reserved | A toast is closed without a finger: on a device with a mouse (`hover: hover`) it has a ghost Dismiss X ("Dismiss notification"), and Esc closes it while focus is inside it. Focus goes back where it was before it came into the toast; inside an open dialog (CH-1812) Esc closes only the toast. Closing it counts as letting it run out: held work (a calendar move, CH-6015) is written |
 | 11827 | CH-1823 | 18 Accessibility | `THE_RESUME_ROUND_ACCESSORY_CARRIES_A_DISCARD` | implemented | The Resume round accessory carries a discard control (×) beside Resume (owner, 2026-10-31: “let me discard it”). It opens CH-1824; nothing is deleted on the tap |
 | 11828 | CH-1824 | 18 Accessibility | `DISCARDING_FROM_THE_ACCESSORY_ASKS_THE_SCORECARDS` | implemented | Discarding from the accessory asks the scorecard's question (CH-11515, “Discard this round?”, with the round's course and hole). Confirmed, it deletes the round on the server, then clears this device's copy, marks it discarded and drops its queued submit, and the shell reads again so the accessory goes; a refusal keeps everything and says why (CH-11009) |
-| 11901 | — | 19 Responsive layout | `PHONE_CHROME` | implemented | On a phone the sidebar gives way to the section strip: the role's first sections (coach Home, CoachHelm, Calendar, Stats; player Home, CoachHelm, Rounds, Team Hub), then the rest in sidebar order, then Settings, each only once its screen is rebuilt for the role. There is no bottom tab bar. |
+| 11901 | — | 19 Responsive layout | `PHONE_CHROME` | implemented | On a phone the sidebar gives way to the section menu (docs/clubhouse/section-menu): the top bar's menu button opens the role's four tiles, then the rest as rows, then Account. There is no bottom tab bar. |
 | 12001 | CH-1906 | 20 Keyboard / input | `ON_THE_PHONE_THE_EDGE_SWIPE_OR` | implemented | On the phone, the edge swipe or the browser's back while a screen is pushed |
 | 12002 | CH-1907 | 20 Keyboard / input | `ON_THE_PHONE_TAPPING_THE_TAB_THAT` | implemented | On the phone, tapping the strip's pill for the section already open |
 | 12003 | CH-1908 | 20 Keyboard / input | `ON_IOS_A_BACK_THAT_SAFARI_OR` | implemented | On iOS, a Back that Safari or the app's WebView animated itself (the edge swipe; `PopStateEvent.hasUAVisualTransition`, Safari 18 and later) |
@@ -863,7 +863,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 61608 | CH-6607 | 16 Micro animation | `PRACTICE_HOURS_A_CHANGE_TO_HOW_AN` | implemented | Practice hours: a change to how an event counts clears or moves a warning (MO-17) |
 | 61701 | CH-6701 | 17 Haptic | `OPENING_AN_EVENT_A_DAY_OR_A` | implemented | Opening a day from the week header or choosing a List row; changing view, week or players; each Find a time step (opening an event is a plain navigation tap and is silent, D-70) |
 | 61702 | CH-6702 | 17 Haptic | `A_FORM_WITH_A_PROBLEM_OR_CLOSING` | implemented | A form with a problem, or closing the editor with changes |
-| 61703 | CH-6703 | 17 Haptic | `A_LINK_IS_COPIED` | implemented | A link is copied |
+| 61703 | CH-6703 | 17 Haptic | `A_LINK_IS_COPIED` | reserved | A link is copied |
 | 61801 | CH-6801 | 18 Accessibility | `EACH_EVENT_IS_A_BUTTON_NAMED_WITH` | implemented | Each event is a button named with its title and time, and "schedule overlap" when it has one; each day header opens the day |
 | 61802 | CH-6802 | 18 Accessibility | `THE_DETAIL_PANEL_IS_A_POLITE_LIVE` | implemented | The detail panel is a polite live region; form errors are tied to their field |
 | 61803 | CH-6803 | 18 Accessibility | `CHANGING_THE_PLAYER_FILTER_IS_ANNOUNCED` | implemented | Changing the player filter is announced ("Showing 2 players") |
@@ -1152,7 +1152,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 81701 | CH-8701 | 17 Haptic | `PICKING_A_SECTION_FLIPPING_A_SWITCH_CHOOSING` | implemented | Picking a section, flipping a switch, choosing a segment, each slider step |
 | 81702 | CH-8702 | 17 Haptic | `A_SAVE_LANDS` | implemented | A Save changes that lands |
 | 81703 | CH-8703 | 17 Haptic | `A_SAVE_FAILS_OR_A_PHOTO_IS` | implemented | A save fails or a photo is rejected |
-| 81704 | CH-8704 | 17 Haptic | `OPENING_DELETE_ACCOUNT_OR_PRESSING_UPDATE_PASSWORD` | implemented | Opening Delete account, or pressing Update password with a problem |
+| 81704 | CH-8704 | 17 Haptic | `OPENING_DELETE_ACCOUNT_OR_PRESSING_UPDATE_PASSWORD` | reserved | Opening Delete account, or pressing Update password with a problem |
 | 81705 | CH-8705 | 17 Haptic | `COPYING_THE_INVITE_CODE_OR_LINK` | implemented | Copying the team code or invite link |
 | 81706 | CH-8706 | 17 Haptic | `PRESSING_A_PRIMARY_BUTTON` | implemented | Pressing a primary button (Save changes) |
 | 81707 | CH-8707 | 17 Haptic | `TURNING_HAPTICS_BACK_ON` | implemented | Turning Haptics back on |
@@ -1358,7 +1358,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 100210 | CH-10410 | 02 Initial loading / skeleton | `A_PLAYERS_TASK_COMPLETION_OR_REOPENING_IS` | implemented | A player's task completion or reopening is being saved |
 | 100211 | CH-10411 | 02 Initial loading / skeleton | `A_POSTS_ATTACHMENT_LIST_IS_OPENED_FOR` | implemented | A post's attachment list is opened for the first time and its files are being read |
 | 100401 | CH-10301 | 04 Empty | `NO_EVENTS_NEED_A_REPLY` | implemented | No events in the next 7 days |
-| 100402 | CH-10302 | 04 Empty | `NO_UPDATES` | implemented | No updates |
+| 100402 | CH-10302 | 04 Empty | `NO_UPDATES` | deprecated | (retired 2026-12-13, with the old Updates tab) No updates: "Nothing new" |
 | 100403 | CH-10303 | 04 Empty | `NO_TASKS` | implemented | No tasks |
 | 100404 | CH-10304 | 04 Empty | `NO_DOCUMENTS` | implemented | No documents |
 | 100405 | CH-10305 | 04 Empty | `A_COACH_WITH_NOTHING_POSTED` | implemented | A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach) |
@@ -1641,7 +1641,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 111706 | CH-11706 | 17 Haptic | `GOING_TO_ANOTHER_HOLE` | implemented | Going to another hole |
 | 111707 | CH-11707 | 17 Haptic | `UNDO_DELETE_SHOT_DISCARD_ROUND_LEAVE_WITHOUT` | implemented | Undo, Delete shot, Discard round, Leave without it |
 | 111708 | CH-11708 | 17 Haptic | `THE_SECOND_TAP_OF_A_DISCARD_IN` | implemented | The second tap of a discard in round entry: the saved shots, the round already in progress, or the closed-qualifier round |
-| 111709 | CH-11709 | 17 Haptic | `A_FAILURE_APPEARS_IN_ROUND_ENTRY_AN` | implemented | A failure appears in round entry: an inline line, a toast or a banner (CH-11008 to CH-11013, CH-11902) |
+| 111709 | CH-11709 | 17 Haptic | `A_FAILURE_APPEARS_IN_ROUND_ENTRY_AN` | reserved | A failure appears in round entry: an inline line, a toast or a banner (CH-11008 to CH-11013, CH-11902) |
 | 111710 | CH-11710 | 17 Haptic | `TAP_IN_IS_TAPPED` | implemented | Tap in is tapped (CH-11913) |
 | 111760 | CH-11760 | 17 Haptic | `A_CHIP_IN_A_DATA_PROMPT_IS` | reserved | A chip in a data prompt is tapped: a putt miss side (CH-11960), Clear shot or Blocked or punch out (CH-11961) |
 | 111801 | CH-11801 | 18 Accessibility | `A_SCREEN_READER_MOVES_THROUGH_THE_BOOK` | implemented | A screen reader moves through the book |
@@ -1726,6 +1726,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 120620 | CH-12077 | 06 Server / system error | `DELIVER_NOW_IS_REFUSED` | implemented | Deliver now is refused (the panel's Pushes during class row) |
 | 120621 | CH-12270 | 06 Server / system error | `THE_PLAYERS_CLASS_DAY_DIDNT_LOAD` | implemented | The player's class day didn't load |
 | 120622 | CH-12271 | 06 Server / system error | `THE_PLAYERS_PUSHES_DURING_CLASS_ROW` | implemented | The player's Pushes during class row |
+| 120623 | CH-12205 | 06 Server / system error | `A_SCREENSHOT_IS_CHOSEN_BY_SOMEONE_WHO` | implemented | A screenshot is chosen by someone who hasn't allowed CoachHelm to share with Anthropic, and they choose Not now in the consent sheet (or the reader refuses for want of a grant) |
 | 120701 | CH-12901 | 07 Network / offline | `A_SCREENSHOT_IS_CHOSEN_WHILE_OFFLINE` | implemented | A screenshot is chosen while offline |
 | 120702 | CH-12902 | 07 Network / offline | `A_READ_IS_SLOW` | implemented | A read is slow |
 | 120703 | — | 07 Network / offline | `WRITES_REFUSE_OFFLINE` | implemented | Every write on the page (saving a class, removing one, importing a schedule and putting classes on the calendar) is refused while the browser is offline, before anything is sent, with the shell's toast naming what did not happen (CH-1903) and the error haptic; an edit keeps the form as typed, and the toast's Retry sends it once back online. A class saved just as the connection went stays in the list, flagged as not on the calendar (CH-12002). Reading a screenshot offline is CH-12901; pasted text and a TXT file are read on the device. |
@@ -1751,7 +1752,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 121601 | CH-12601 | 16 Micro animation | `HOVERING_A_CLASS` | implemented | Hovering a class |
 | 121602 | CH-12602 | 16 Micro animation | `A_SCHEDULE_IS_BEING_READ_2` | implemented | A schedule is being read |
 | 121701 | CH-12701 | 17 Haptic | `A_CLASS_IS_OPENED` | implemented | A class is opened |
-| 121702 | CH-12702 | 17 Haptic | `REMOVE_CLASS_IS_TAPPED_IN_A_CLASSS` | implemented | Remove class is tapped in a class's sheet |
+| 121702 | CH-12702 | 17 Haptic | `REMOVE_CLASS_IS_TAPPED_IN_A_CLASSS` | reserved | Remove class is tapped in a class's sheet |
 | 121703 | CH-12703 | 17 Haptic | `A_DAY_IS_CHOSEN_OR_CLEARED_IN` | implemented | A day is chosen or cleared in the form |
 | 121704 | CH-12705 | 17 Haptic | `THE_IMPORT_SWITCHES_BETWEEN_A_FILE_AND` | implemented | The import switches between a file and pasted text |
 | 121705 | CH-12704 | 17 Haptic | `DELETE_ALL_CLASSES_IS_TAPPED` | implemented | Delete all classes is tapped |

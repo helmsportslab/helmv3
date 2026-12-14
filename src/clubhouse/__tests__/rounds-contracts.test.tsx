@@ -173,7 +173,7 @@ describe('110702 writes refuse offline: nothing is sent, the error haptic fires,
     setOnline(false);
     await user.click(confirm);
     await expectCode('CH-1903', /Couldn’t discard the round at Finley GC: you’re offline/);
-    expect(hapticSpy).toHaveBeenCalledWith('error');
+    expect(hapticSpy).toHaveBeenCalledWith('warning');
     expect(w.discard).not.toHaveBeenCalled();
     expect(screen.getByText('In progress')).toBeTruthy();
     setOnline(true);
@@ -188,7 +188,7 @@ describe('110702 writes refuse offline: nothing is sent, the error haptic fires,
     setOnline(false);
     await user.click(startBtn());
     await expectCode('CH-1903', /Couldn’t start your round at Finley GC: you’re offline/);
-    expect(hapticSpy).toHaveBeenCalledWith('error');
+    expect(hapticSpy).toHaveBeenCalledWith('warning');
     expect(ports.start).not.toHaveBeenCalled();
     expect(onStarted).not.toHaveBeenCalled();
     expect(dock()).toHaveTextContent('Finley GC · Blue · 18 holes · Par 72');

@@ -1,0 +1,2 @@
+trailing_comma:
+  mandatory_comma: true  # agrees with swift-format, which adds them to multi-line collections

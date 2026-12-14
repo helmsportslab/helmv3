@@ -172,6 +172,9 @@ describe('Player Home · desktop (Player - Home.html)', () => {
     expect(isPlayerFirstRun({ ...PREVIEW_PLAYER_HOME_EMPTY, hasRounds: false, afterError: true })).toBe(false);
     expect(isPlayerFirstRun({ ...PREVIEW_PLAYER_HOME_EMPTY, hasRounds: false, asks: null, asksError: true })).toBe(false);
     expect(isPlayerFirstRun({ ...PREVIEW_PLAYER_HOME_EMPTY, hasRounds: false, changesError: true })).toBe(false);
+    // The coach waiting on the player is not "new": the loaded page draws the asks the welcome would hide.
+    expect(isPlayerFirstRun({ ...PREVIEW_PLAYER_HOME_EMPTY, hasRounds: false, asks: { rsvps: 0, acks: 2, tasksDue: 0 } })).toBe(false);
+    expect(isPlayerFirstRun({ ...PREVIEW_PLAYER_HOME_EMPTY, hasRounds: false, asks: { rsvps: 0, acks: 0, tasksDue: 0 } })).toBe(true);
     show({ ...PREVIEW_PLAYER_HOME_EMPTY, hasRounds: false });
     expect(code('CH-2312')!.textContent).toMatch(/Welcome to the team/);
   });
@@ -497,11 +500,11 @@ describe('Player Home · the phone, the page’s own contracts', () => {
     expect(code('CH-2309')).not.toBeNull();
   });
 
-  it('21703 on the phone, Message coach gives the light tap', async () => {
+  it('21703 on the phone, Message coach is a link and is silent (Article XX)', async () => {
     const user = userEvent.setup();
     show();
     await user.click(screen.getByRole('link', { name: 'Message coach' }));
-    expect(hapticSpy.mock.calls).toEqual([['press']]);
+    expect(hapticSpy.mock.calls).toEqual([]);
   });
 });
 

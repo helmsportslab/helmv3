@@ -105,7 +105,8 @@ describe('the block sheet on a phone', () => {
     fireEvent.click(bar('Done'));
     expect(cards()[0]!.textContent).toContain('Lag putting');
     expect(cards()[0]!.textContent).toContain('20 min');
-    expect(haptic).toHaveBeenCalledWith('success');
+    // Done edits the draft, not the server: no outcome haptic (Article XX).
+    expect(haptic).not.toHaveBeenCalledWith('success');
   });
 
   it('a new block joins the plan only on Add, and Cancel adds nothing', () => {

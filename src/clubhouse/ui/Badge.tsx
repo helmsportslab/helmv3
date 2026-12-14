@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
-export type BadgeTone = 'neutral' | 'accent' | 'positive' | 'warning' | 'info';
+/** `menu`: the section menu's count pill (docs/clubhouse/section-menu/SPEC.md 4): solid forest, ivory ink, round, tabular. */
+export type BadgeTone = 'neutral' | 'accent' | 'positive' | 'warning' | 'info' | 'menu';
 
 /**
  * `decorative`: the badge repeats what its control already says in words (a calendar row names its state in hidden text,

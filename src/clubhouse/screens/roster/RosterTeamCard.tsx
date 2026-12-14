@@ -62,19 +62,25 @@ export function RosterTeamCard(props: Props) {
             {mix.map((m) => (
               <span key={m.key} data-year={m.key}>
                 <i />
-                <b className="ch-num">{m.count}</b> {m.label}
+                <span>
+                  <b className="ch-num">{m.count}</b> {m.label}
+                </span>
               </span>
             ))}
             {past.map((y) => (
               <span key={y.year} data-year="none">
                 <i />
-                <b className="ch-num">{y.count}</b> {y.label}
+                <span>
+                  <b className="ch-num">{y.count}</b> {y.label}
+                </span>
               </span>
             ))}
             {unset > 0 && (
               <span data-year="none">
                 <i />
-                <b className="ch-num">{unset}</b> not set
+                <span>
+                  <b className="ch-num">{unset}</b> not set
+                </span>
               </span>
             )}
           </span>

@@ -1,5 +1,14 @@
 import { describeError } from '@/lib/utils/describe-error';
 import { originPattern, originPatternFromUrl } from '@/lib/observability/trace-targets';
+import { isNativeAppBrowser } from '@/lib/observability/native-app-ua';
+
+/**
+ * Session replay's share of RUM sessions: none in the iOS app (App Store 5.1.2; its screens carry team messages and
+ * player data), 20% on the web, where text typed into fields is masked (`defaultPrivacyLevel`).
+ */
+export function datadogReplaySampleRate(nativeApp: boolean): number {
+  return nativeApp ? 0 : 20;
+}
 // Datadog RUM (Real User Monitoring) and Browser Logs initialization
 // This runs on the client side to track user sessions, errors, and performance
 // SDKs are lazy-loaded to avoid blocking initial page render (~150KB savings)
@@ -53,7 +62,7 @@ export function initDatadog() {
         env,
         version: '1.0.0',
         sessionSampleRate: 100,
-        sessionReplaySampleRate: 20,
+        sessionReplaySampleRate: datadogReplaySampleRate(isNativeAppBrowser()),
         trackUserInteractions: true,
         trackingConsent: 'granted',
         enableExperimentalFeatures: [],

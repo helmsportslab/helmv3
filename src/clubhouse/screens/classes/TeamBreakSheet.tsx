@@ -9,7 +9,6 @@ import { loadTeamBreaks, type ChTeamBreak } from '../../data/class-day';
 import { Button, IconButton } from '../../ui/Button';
 import { DateField } from '../../ui/DateField';
 import { Modal } from '../../ui/Modal';
-import { haptic } from '../../lib/haptics';
 import { useAction } from '../../lib/use-action';
 import { breakLine, validateBreak } from './term-form';
 import '../../styles/class-awareness.css';
@@ -43,7 +42,7 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
   }, [open, reload]);
 
   const add = useAction('addTeamBreak', addTeamBreak, { done: '', failed: 'Couldn’t save the break', hint: 'Nothing was changed.', code: 'CH-2071' });
-  const remove = useAction('removeTeamBreak', removeTeamBreak, { done: '', failed: 'Couldn’t remove the break', hint: 'It is still on the list.', code: 'CH-2072' });
+  const remove = useAction('removeTeamBreak', removeTeamBreak, { done: '', failed: 'Couldn’t remove the break', hint: 'It is still on the list.', code: 'CH-2072', destructive: true });
 
   const issue = validateBreak(startsOn, endsOn || startsOn);
   const submit = async () => {
@@ -51,7 +50,6 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
     if (!startsOn || issue || add.pending) return;
     const r = await add.run({ teamId, startsOn, endsOn: endsOn || startsOn, label: label.trim() || undefined });
     if (r.success) {
-      haptic('success');
       setStartsOn('');
       setEndsOn('');
       setLabel('');
@@ -64,7 +62,6 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
     if (!removing || remove.pending) return;
     const r = await remove.run({ id: removing.id, teamId });
     if (r.success) {
-      haptic('success');
       setRemoving(null);
       await reload();
       void refetchTeamClassDay(teamId);

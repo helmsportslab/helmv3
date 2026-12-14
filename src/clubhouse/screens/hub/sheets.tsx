@@ -19,6 +19,7 @@ import { normalise, useAction } from '../../lib/use-action';
 import { ClassClashes, useClassCheck } from './TravelerClasses';
 import type { ChHubWrites, ChTripInput } from './writes';
 import { radioKeys, rovingRadios } from './radio';
+import { Segmented } from '../../ui/Segmented';
 import { isoDay } from '../../lib/dates';
 import { plural } from '../../lib/plural';
 import { Input, Textarea } from '../../ui/Input';
@@ -367,7 +368,6 @@ export function ComposeSheet({
     e?.preventDefault();
     setTried(true);
     if (title.trim().length < 3 || !body.trim() || (!edit && aud === 'pick' && picked.length === 0)) {
-      haptic('warning');
       // A refused save says why beside the field (role=alert) and moves focus to the first one, as Add a class does.
       if (title.trim().length < 3) document.getElementById(`${id}-t`)?.focus();
       else if (!body.trim()) document.getElementById(`${id}-b`)?.focus();
@@ -429,28 +429,19 @@ export function ComposeSheet({
         {!edit && (
           <div className="ch-field">
             <span className="ch-field__label">Send to</span>
-            <div className="ch-hb-aud" role="radiogroup" tabIndex={-1} ref={rovingRadios} onKeyDown={radioKeys()} aria-label="Send to">
-              {(
-                [
-                  ['all', playersError ? 'Whole team' : `Whole team · ${players.length}`],
-                  ...(travel ? ([['travel', `${travel.label} · ${travel.ids.length}`]] as const) : []),
-                  ['pick', 'Choose players'],
-                ] as ReadonlyArray<readonly ['all' | 'pick' | 'travel', string]>
-              ).map(([k, l]) => (
-                <button data-ctl="CTL-P010-033"
-                  key={k}
-                  type="button"
-                  role="radio"
-                  aria-checked={aud === k}
-                  onClick={() => {
-                    haptic('select');
-                    setAud(k);
-                  }}
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
+            {/* The one toggle (#2918). The trip's name would run the travelers' key past a phone's row, so the key says
+                Travelers and VoiceOver reads the trip's name with it. */}
+            <Segmented
+              label="Send to"
+              block
+              value={aud}
+              onChange={setAud}
+              options={[
+                { value: 'all' as const, label: playersError ? 'Whole team' : `Whole team · ${players.length}` },
+                ...(travel ? [{ value: 'travel' as const, label: `Travelers · ${travel.ids.length}`, aria: `${travel.label} · ${travel.ids.length}` }] : []),
+                { value: 'pick' as const, label: 'Choose players' },
+              ]}
+            />
             {aud === 'pick' && <PlayerPicks players={players} error={playersError} picked={picked} onChange={setPicked} label="Players who get it" id={`${id}-picks`} />}
             {pickErr && players.length > 0 && (
               <span className="ch-field__help is-error" role="alert" data-ch-code="CH-10102">
@@ -604,7 +595,6 @@ export function TripSheet({
     // Logistics holds the required fields; they are checked leaving it, and again on Publish.
     if (step === 2 && logisticsBad) {
       setTried(true);
-      haptic('warning');
       focusAfter(`${id}-${firstBad()}`);
       return;
     }
@@ -624,7 +614,6 @@ export function TripSheet({
     }
     setTried(true);
     if (logisticsBad) {
-      haptic('warning');
       setStep(2);
       focusAfter(`${id}-${firstBad()}`);
       return;
@@ -756,22 +745,7 @@ export function TripSheet({
             {input('destination', 'Where', 'text', errs.destination, 'CH-10104')}
             <div className="ch-field">
               <span className="ch-field__label">Getting there</span>
-              <div className="ch-hb-aud" role="radiogroup" tabIndex={-1} ref={rovingRadios} onKeyDown={radioKeys()} aria-label="Getting there">
-                {TRANSPORTS.map(([k, l]) => (
-                  <button data-ctl="CTL-P010-040"
-                    key={k}
-                    type="button"
-                    role="radio"
-                    aria-checked={v.transport === k}
-                    onClick={() => {
-                      haptic('select');
-                      setV((cur) => ({ ...cur, transport: k }));
-                    }}
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
+              <Segmented label="Getting there" block value={v.transport} onChange={(k) => setV((cur) => ({ ...cur, transport: k }))} options={TRANSPORTS.map(([k, l]) => ({ value: k, label: l }))} />
             </div>
             <div className="ch-hb-2">
               {input('departDate', 'Departs', 'date', errs.departDate, 'CH-10105')}
@@ -888,7 +862,6 @@ export function AssignSheet({
     e?.preventDefault();
     setTried(true);
     if (title.trim().length < 3 || picked.length === 0) {
-      haptic('warning');
       if (title.trim().length < 3) document.getElementById(`${id}-t`)?.focus();
       else document.getElementById(`${id}-picks`)?.querySelector('button')?.focus();
       return;
@@ -981,7 +954,7 @@ export function ConfirmDelete({
   // on a desk an alert dialog whose focus starts on Cancel, so Enter never deletes. The tap that opened it warned
   // already (CH-10702), so the action sheet doesn't tick again.
   if (phone)
-    return <ActionSheet open={open} onClose={onCancel} title={title} message={body} actions={[{ label: pending ? 'Deleting…' : action, onClick: onConfirm }]} busy={pending} code={code} warn={false} />;
+    return <ActionSheet open={open} onClose={onCancel} title={title} message={body} actions={[{ label: pending ? 'Deleting…' : action, onClick: onConfirm }]} busy={pending} code={code} />;
   return (
     <Modal
       open={open}

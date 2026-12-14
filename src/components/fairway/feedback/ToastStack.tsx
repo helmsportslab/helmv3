@@ -86,6 +86,9 @@ export function ToastStack({ mobileBreakpointPx = 768, ...props }: ToastStackPro
       offset="1.5rem"
       mobileOffset={{ bottom: 'calc(env(safe-area-inset-bottom) + 5rem)' }}
       visibleToasts={4}
+      // sonner names its region "Notifications alt+T" (its keyboard shortcut). A phone has no such key, and VoiceOver
+      // read the shortcut as words (iOS signed-in pass, 12 Dec 2026), so on a phone the region is just "Notifications".
+      customAriaLabel={isMobile ? 'Notifications' : undefined}
       closeButton
       // We render our own tone icons, so disable sonner's rich colors.
       richColors={false}

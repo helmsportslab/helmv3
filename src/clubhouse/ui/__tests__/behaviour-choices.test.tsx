@@ -18,7 +18,6 @@ import { ChoiceGroup } from '../ChoiceGroup';
 import { Segmented } from '../Segmented';
 import { Select } from '../Select';
 import { Slider } from '../Slider';
-import { SpanSwitch } from '../SpanSwitch';
 import { Stepper } from '../Stepper';
 
 beforeEach(() => {
@@ -90,9 +89,18 @@ describe('Segmented semantics (S1-S4)', () => {
   });
 
   it('S4 This season | All time sets a value: radio semantics', () => {
-    render(<SpanSwitch value="season" onChange={() => {}} />);
+    // Was ui/SpanSwitch, a wrapper no screen used (#2918); the control it drew is Segmented without a panel.
+    render(<Segmented label="Rounds shown" value="season" onChange={() => {}} options={[{ value: 'season', label: 'This season' }, { value: 'all', label: 'All time' }]} />);
     expect(screen.getByRole('radiogroup', { name: 'Rounds shown' })).toBeTruthy();
     expect(screen.getAllByRole('radio')).toHaveLength(2);
+  });
+
+  it('S4b with nothing chosen yet, the first option holds the one Tab stop and draws no thumb', () => {
+    render(<Segmented<'bus' | 'van'> label="Getting there" value={null} onChange={() => {}} options={[{ value: 'bus', label: 'Bus' }, { value: 'van', label: 'Van' }]} />);
+    const radios = screen.getAllByRole('radio');
+    expect(radios.map((r) => r.tabIndex)).toEqual([0, -1]);
+    expect(radios.every((r) => r.getAttribute('aria-checked') === 'false')).toBe(true);
+    expect(document.querySelector('.ch-seg__pill')).toBeNull();
   });
 });
 

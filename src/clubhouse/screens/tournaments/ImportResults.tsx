@@ -320,7 +320,7 @@ export function ImportResults({ open, onClose, data }: { open: boolean; onClose:
             </Button>
           ) : step === 'check' ? (
             <>
-              <Button data-ctl="CTL-P016-045" variant="ghost" feel={worked ? 'warning' : null} onClick={() => (worked ? setRestarting(true) : startOver())}>
+              <Button data-ctl="CTL-P016-045" variant="ghost" onClick={() => (worked ? setRestarting(true) : startOver())}>
                 Start over
               </Button>
               <Button data-ctl="CTL-P016-046" variant="primary" leftIcon={Check} busy={save.pending} disabled={nothing} onClick={() => void doSave()}>
@@ -494,7 +494,7 @@ export function ImportResults({ open, onClose, data }: { open: boolean; onClose:
               Keep checking
             </Button>
             {/* The warning came with the question (D-70): the yes is silent, and the result answers. */}
-            <Button data-ctl="CTL-P016-052" variant="danger" feel={null} onClick={startOver}>
+            <Button data-ctl="CTL-P016-052" variant="danger" feel="warning" onClick={startOver}>
               Start over
             </Button>
           </>

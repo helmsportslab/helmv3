@@ -3246,6 +3246,12 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   .ch-calm-title__yr {
     margin-right: auto;
   }
+  /* The month and its year share a baseline while the keys beside them stay centred: centred, the smaller year rode 4pt
+     above the month's baseline (iPhone pass, 12 Dec 2026). */
+  .ch-calm-head .ch-calm-title,
+  .ch-calm-head .ch-calm-title__yr {
+    align-self: baseline;
+  }
   /* AX-4: the month's step keys, beside the view switch in Month. */
   .ch-calm-mnav {
     display: inline-flex;

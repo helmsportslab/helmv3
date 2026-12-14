@@ -170,6 +170,7 @@ export function Documents({ prospect, writes, initialUpload, level }: { prospect
     failed: `Couldn’t remove ${doc.title}`,
     hint: 'It is still on the prospect. Try again.',
     code: 'CH-14006',
+    destructive: true,
   }));
 
   const openAction = (doc: ChDocument) => writes.documents.open(doc);
@@ -293,10 +294,7 @@ export function Documents({ prospect, writes, initialUpload, level }: { prospect
                     type="button"
                     className="ch-rec-doc__x"
                     aria-label={`Remove ${d.title}`}
-                    onClick={() => {
-                      haptic('warning');
-                      setAsking(d);
-                    }}
+                    onClick={() => setAsking(d)}
                   >
                     <Icon icon={Trash2} size={15} />
                   </button>
@@ -341,7 +339,6 @@ export function Documents({ prospect, writes, initialUpload, level }: { prospect
             <Button data-ctl="CTL-P014-005"
               variant="danger"
               busy={remove.pending}
-              feel="warning"
               onClick={() => {
                 if (asking) void remove.run(asking);
               }}

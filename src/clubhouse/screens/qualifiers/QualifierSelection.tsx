@@ -213,6 +213,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
       failed: `Couldn’t remove ${c.name} as a pick`,
       hint: 'They are still a pick. Try again.',
       code: 'CH-09007',
+      destructive: true,
     }),
   );
 
@@ -241,11 +242,11 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
   const next = stage === 0 ? 'start' : stage === 1 ? 'confirm' : null;
   const primary =
     next === 'start' ? (
-      <Button data-ctl="CTL-P009-039" variant="primary" leftIcon={ListChecks} feel="warning" onClick={() => ask('start')}>
+      <Button data-ctl="CTL-P009-039" variant="primary" leftIcon={ListChecks} onClick={() => ask('start')}>
         Start selecting
       </Button>
     ) : next === 'confirm' ? (
-      <Button data-ctl="CTL-P009-040" variant="primary" leftIcon={Check} feel="warning" disabled={!canConfirm} onClick={() => ask('confirm')}>
+      <Button data-ctl="CTL-P009-040" variant="primary" leftIcon={Check} disabled={!canConfirm} onClick={() => ask('confirm')}>
         Confirm squad
       </Button>
     ) : null;
@@ -447,7 +448,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
                             {c.pick?.reasoning ? 'Change reason' : 'Add a reason'}{' '}
                             <span className="ch-sr-only">for {c.name}</span>
                           </Button>
-                          <Button data-ctl="CTL-P009-043" size="sm" variant="ghost" leftIcon={UserMinus} feel="warning" onClick={() => setRemoving(c)}>
+                          <Button data-ctl="CTL-P009-043" size="sm" variant="ghost" leftIcon={UserMinus} onClick={() => setRemoving(c)}>
                             Remove{' '}
                             <span className="ch-sr-only">{c.name}</span>
                           </Button>

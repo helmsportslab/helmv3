@@ -77,12 +77,12 @@ export function RosterProfileCrh({
         {(messageHref || planHref) && (
           <div className="ch-rsx-head__btns">
             {messageHref && (
-              <Button data-ctl="CTL-P003-043" variant="primary" leftIcon={MessageSquare} href={messageHref} feel="press">
+              <Button data-ctl="CTL-P003-043" variant="primary" leftIcon={MessageSquare} href={messageHref}>
                 Message
               </Button>
             )}
             {planHref && (
-              <Button data-ctl="CTL-P003-044" leftIcon={CalendarPlus} href={planHref} feel="press">
+              <Button data-ctl="CTL-P003-044" leftIcon={CalendarPlus} href={planHref}>
                 Plan 1:1
               </Button>
             )}

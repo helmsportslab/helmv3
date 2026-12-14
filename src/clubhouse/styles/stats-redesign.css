@@ -130,8 +130,14 @@
   gap: 12px;
   padding: 8px var(--ch-page-x-phone) 48px;
 }
+/* With no window row above it (a first run: no rounds, no filter), the sheet is the page's top, so it takes the phone's
+   page top as Rounds and Settings do: at 8px the first card's corners sat against the sheet lip's (iPhone pass, 12 Dec). */
+.ch-shs-sheet:first-child {
+  padding-top: var(--ch-page-top-phone);
+}
 .ch-shs-sech {
-  margin: 16px 2px 0;
+  /* A head sits nearer its own cards than the card above it (proximity): 24 above, 8 below (the sheet's 12 less 4). */
+  margin: 24px 2px -4px;
   font: var(--ch-type-title);
   font-variation-settings: 'wdth' 92;
   letter-spacing: -0.02em;
@@ -1663,7 +1669,10 @@ li + li > .ch-shs-rrow::before {
 .ch-shs-screen .ch-gx-tbl {
   border-collapse: separate;
   border-spacing: 0;
-  table-layout: fixed;
+  /* Sized by its figures (#2951): a table that fits fills the card; a wider one scrolls inside its ScrollRegion, never clips. */
+  table-layout: auto;
+  width: max-content;
+  min-width: 100%;
 }
 .ch-shs-screen .ch-gx-tbl th,
 .ch-shs-screen .ch-gx-tbl td {
@@ -1675,7 +1684,6 @@ li + li > .ch-shs-rrow::before {
   vertical-align: middle;
 }
 .ch-shs-screen .ch-gx-tbl th:first-child {
-  width: 33%;
   padding-left: 0;
   padding-right: 8px;
 }
@@ -2693,6 +2701,8 @@ p.ch-shs-mini-cap {
 }
 .ch-shs-duo .ch-shs-sech {
   margin-top: var(--ch-space-2);
+  /* the phone pulls its head toward its cards; a desk grid keeps its own rhythm */
+  margin-bottom: 0;
 }
 /* In a shared row the shorter card's spare height goes above its closing figures, so the two cards' strips rest on one line. */
 .ch-shs-duo .ch-shs-sum {
@@ -2715,6 +2725,8 @@ p.ch-shs-mini-cap {
 }
 .ch-shs-desk__sum > .ch-shs-sech {
   margin-top: var(--ch-space-2);
+  /* the phone pulls its head toward its cards; a desk grid keeps its own rhythm */
+  margin-bottom: 0;
 }
 .ch-shs-desk__sum > .ch-shs-sech:first-child {
   margin-top: 0;
@@ -2932,8 +2944,28 @@ p.ch-shs-mini-cap {
 .ch-shs-screen .ch-gm.is-detail .ch-cmp__r b {
   font: var(--ch-type-headline);
 }
+/* Detail table cells: the figure role, with room between columns now that the table sizes from its figures (#2951). */
 .ch-shs-screen .ch-gm.is-detail .ch-gx-tbl td {
   font: var(--ch-type-figure);
+  padding-left: var(--ch-space-4);
+}
+/* A cell with its sample under it: the figure, then the count in footnote ink on its own line. */
+.ch-shs-screen .ch-gx-tbl td.has-sub {
+  height: auto;
+  padding-top: var(--ch-space-2);
+  padding-bottom: var(--ch-space-2);
+}
+.ch-shs-screen .ch-gx-tbl .ch-gx-v,
+.ch-shs-screen .ch-gx-tbl .ch-gx-sub {
+  display: block;
+}
+.ch-shs-screen .ch-gx-tbl .ch-gx-sub {
+  font: var(--ch-type-footnote);
+  color: var(--ch-shs-s-ink-2);
+}
+/* A rate read from too few putts: still legible, but it steps back from the rates that can be trusted. */
+.ch-shs-screen .ch-gx-tbl td.is-dim {
+  color: var(--ch-shs-s-ink-2);
 }
 
 /*
@@ -3021,6 +3053,7 @@ p.ch-shs-mini-cap {
 }
 .ch-shs-dfull .ch-gx-tbl th:first-child {
   width: 22%;
+  min-width: max-content;
 }
 /*
  * look-09, option F on the drill's other boxes: a re-homed panel (Team putting, Best rounds) and What changed open on the same deep

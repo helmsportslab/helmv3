@@ -1,0 +1,7 @@
+# One path per line. Each is opened in the app and screenshotted for every appearance and text size.
+# Keep this list to the screens that define the product, not every page.
+/golf/dashboard
+# /golf/roster
+# /golf/rounds
+# /golf/schedule
+# /golf/stats

@@ -1,0 +1,13 @@
+# Player screens for `helm-ios signed-in` (the phone's section switcher, src/clubhouse/shell/nav.ts).
+/golf/dashboard
+/golf/dashboard/coachhelm
+/golf/dashboard/calendar
+/golf/dashboard/messages
+/golf/dashboard/team-hub
+/golf/dashboard/roster
+/golf/dashboard/qualifiers
+/golf/dashboard/rounds
+/golf/dashboard/stats
+/golf/dashboard/practice
+/golf/dashboard/classes
+/golf/dashboard/settings

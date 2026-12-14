@@ -25,7 +25,8 @@ function withProp(css: string, selector: string, prop: string): string {
   expect(body, `${selector} { ${prop} }`).toBeDefined();
   return body!;
 }
-const px = (body: string, prop: string) => Number(new RegExp(`(?:^|[\\s;{])${prop}:\\s*(-?\\d+)px`).exec(body)?.[1]);
+// A height may be `max(30px, 1lh + 8px)`, a key that grows with its label: the px floor is the size it never goes under.
+const px = (body: string, prop: string) => Number(new RegExp(`(?:^|[\\s;{])${prop}:\\s*(?:max\\()?(-?\\d+)px`).exec(body)?.[1]);
 
 describe('CH-1815 every phone key reaches 44 by 44', () => {
   it("a pushed screen's bar has the shell bar's 44px row, so its back link and text action sit in it", () => {
@@ -38,8 +39,10 @@ describe('CH-1815 every phone key reaches 44 by 44', () => {
     expect(px(withProp(shell, '.ch-pbar__text', 'height'), 'height')).toBe(44);
   });
 
-  it('the hero bell is a 44px key drawn as the 40px disc, where it was', () => {
-    const bell = withProp(shell, '.ch-root[data-phone-hero] .ch-topbar .ch-bell', 'width');
+  // Every section's bar is the green bar now (docs/clubhouse/section-menu, owner 13 Dec 2026), not only Home's hero, so
+  // the bell's key is drawn on any tab root's bar (data-phone root or start).
+  it('the bar bell is a 44px key drawn as the 40px disc, where it was', () => {
+    const bell = withProp(shell, ".ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-bell", 'width');
     expect(px(bell, 'width')).toBe(44);
     expect(px(bell, 'height')).toBe(44);
     expect(bell).toMatch(/border:\s*2px solid transparent/);
@@ -47,8 +50,8 @@ describe('CH-1815 every phone key reaches 44 by 44', () => {
     expect(px(bell, 'margin')).toBe(-2);
   });
 
-  it('CH-1806 the hero bell shows keyboard focus as a champagne ring off the disc, with no shadow of its own', () => {
-    const focus = withProp(shell, '.ch-root[data-phone-hero] .ch-topbar .ch-bell:focus-visible', 'outline');
+  it('CH-1806 the bar bell shows keyboard focus as a champagne ring off the disc, with no shadow of its own', () => {
+    const focus = withProp(shell, ".ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-bell:focus-visible", 'outline');
     // The champagne ring is the on-dark focus token (CONS-36).
     expect(focus).toMatch(/outline:\s*2px solid var\(--ch-border-focus-on-dark\)/);
     expect(tokens).toMatch(/--ch-border-focus-on-dark:\s*var\(--ch-champagne-300\);/);
@@ -129,8 +132,9 @@ describe('the phone canvas runs to the bottom edge (section-strip.md: no tab bar
     // first, 7:1 on the paint); contrast-tokens.test.ts measures it.
     expect(tokens).toMatch(/--ch-ledger-eyebrow: #4f4426;/);
     expect(tokens).toMatch(/--ch-on-green-ink-muted: #ded6be;/);
-    // The hero bar's title stays on the on-green ink in both themes (ivory-100 turns dark in the dark theme).
-    expect(rules(shell, '  .ch-root[data-phone-hero] .ch-topbar__ptitle')[0]).toMatch(/color: var\(--ch-on-green-ink\);/);
+    // The green bar's title (every tab root's, section-menu redesign) stays on the on-green ink in both themes (ivory-100
+    // turns dark in the dark theme).
+    expect(rules(shell, "  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__ptitle")[0]).toMatch(/color: var\(--ch-on-green-ink\);/);
     // The bell's drop stays a scroller when its list is short, so a pan on it never scrolls the page under it.
     expect(rules(shell, '  .ch-bst__scroll::before')[0]).toMatch(/height: calc\(100% \+ 1px\);/);
     // A page intro's title and its view switch wrap rather than push the switch off a phone under larger page text.

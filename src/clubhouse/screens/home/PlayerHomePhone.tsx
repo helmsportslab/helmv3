@@ -109,7 +109,7 @@ export function PlayerHomePhone({ data, now: frozen, live, playerId }: { data: C
         {/* On the parchment the hero's two keys are the shared buttons: Start a round the one primary, Message coach
             the quiet one beside it (both tap lightly, D-70). */}
         <div className="ch-ph-acts">
-          <Button data-ctl="CTL-P002-063" size="lg" leftIcon={MessageSquare} href={messageCoachHref(data.coachUserId)} feel="press">
+          <Button data-ctl="CTL-P002-063" size="lg" leftIcon={MessageSquare} href={messageCoachHref(data.coachUserId)}>
             Message coach
           </Button>
           {post && (

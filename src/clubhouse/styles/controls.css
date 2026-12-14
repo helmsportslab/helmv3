@@ -557,13 +557,13 @@
 }
 .ch-btn--danger {
   color: var(--ch-danger-ink);
-  background: linear-gradient(180deg, var(--ch-danger-fill-top), var(--ch-danger-fill-bottom));
+  background: var(--ch-danger-bg);
   box-shadow: var(--ch-danger-elevation);
 }
 /* CONS-1: lighter under the pointer, deeper while pressed (the press controller scales it); disabled is the shared .42. */
 @media (hover: hover) {
   .ch-btn--danger:hover:not(:disabled):not([aria-disabled='true']) {
-    background: linear-gradient(180deg, var(--ch-danger-hover), var(--ch-danger-fill-bottom));
+    background: var(--ch-danger-bg-hover);
   }
 }
 .ch-btn--danger[data-ch-pressed]:not(:disabled):not([aria-disabled='true']) {
@@ -1020,16 +1020,18 @@
   margin-top: -8px;
   border-radius: 50%;
   appearance: none;
-  background: linear-gradient(180deg, #fff 0%, #f4f1ea 70%, #e9e5db 100%);
-  box-shadow: 0 1px 1px rgb(28 25 18 / 0.25), 0 2px 5px -1px rgb(28 25 18 / 0.35), inset 0 1px 0 #fff;
+  /* #2919: a flat disc on the raised face with the control thumb's soft shadow, as the native iOS thumb and the switch's
+     (no gradient bead, no white rim: DESIGN_LANGUAGE §4, law 2). Both tokens carry their night values. */
+  background: var(--ch-slider-thumb-bg);
+  box-shadow: var(--ch-switch-thumb-shadow);
 }
 .ch-slider input::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border: 0;
   border-radius: 50%;
-  background: linear-gradient(180deg, #fff 0%, #f4f1ea 70%, #e9e5db 100%);
-  box-shadow: 0 1px 1px rgb(28 25 18 / 0.25), 0 2px 5px -1px rgb(28 25 18 / 0.35);
+  background: var(--ch-slider-thumb-bg);
+  box-shadow: var(--ch-switch-thumb-shadow);
 }
 .ch-slider input:focus-visible {
   outline: 2px solid var(--ch-border-focus);
@@ -1120,9 +1122,6 @@
   }
   .ch-modal__foot {
     background: var(--ch-ivory-50);
-  }
-  .ch-inset {
-    background: var(--ch-bg-inset);
   }
   /* Opaque, as every phone overlay is (H16; owner 2026-10-01: glass only on the desktop bar). The glass token here let
      the page's rows read through a menu or the bell's list with no blur behind it. Day: the sheet's ivory; night keeps
@@ -1525,12 +1524,6 @@ html[data-fw-theme='dark'] .ch-slider input::-webkit-slider-runnable-track {
 html[data-fw-theme='dark'] .ch-slider input::-moz-range-track {
   background: linear-gradient(90deg, var(--ch-green-600) var(--ch-fill), var(--ch-ivory-300) var(--ch-fill));
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4);
-}
-html[data-fw-theme='dark'] .ch-slider input::-webkit-slider-thumb {
-  background: linear-gradient(180deg, #f4eedd 0%, #e6dfcd 70%, #d8d1bf 100%);
-}
-html[data-fw-theme='dark'] .ch-slider input::-moz-range-thumb {
-  background: linear-gradient(180deg, #f4eedd 0%, #e6dfcd 70%, #d8d1bf 100%);
 }
 
 /* Every window on the desktop is one material (owner, 2026-10-16), the one the course picker was researched to: the
@@ -1971,7 +1964,7 @@ html[data-fw-theme='dark'] .ch-fsheet-act__card {
   color: var(--ch-text-on-accent);
 }
 .ch-swipe__act.is-danger {
-  background: var(--ch-danger-fill-bottom);
+  background: var(--ch-danger-bg);
   color: var(--ch-danger-ink);
 }
 .ch-swipe__act:focus-visible {

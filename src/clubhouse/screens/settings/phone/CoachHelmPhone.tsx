@@ -8,6 +8,7 @@ import { usePhilosophy } from '../CoachHelm';
 import { useCoachHelmPower } from '../hooks';
 import { ReadFailed } from '../parts';
 import { Reorder } from './Reorder';
+import { haptic } from '../../../lib/haptics';
 import { ActionSheet } from './sheets';
 import { Group, PickerRow, SliderRow, SwitchRow } from './ui';
 import { formatFixed } from '../../../lib/format';
@@ -218,6 +219,8 @@ function PowerGroup({ initial, writes }: { initial: ChCoachHelmSettings; writes:
           {
             label: 'Turn off CoachHelm',
             onClick: () => {
+              // The confirmed turn-off: its warning plays now, not as the question opened (Article XX).
+              haptic('warning');
               setAsking(false);
               void setC({ enabled: false }, "Couldn’t turn CoachHelm off");
             },

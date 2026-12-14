@@ -1,5 +1,4 @@
 import { cleanup, render } from '@testing-library/react';
-import { LazyMotion, domAnimation } from 'motion/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,10 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * the page on screen asked the server for it again. Those links now take `prefetch={false}`; every other keeps Next's
  * default.
  */
-const links = vi.hoisted(() => [] as Array<{ href: string; prefetch?: boolean | null }>);
+const links = vi.hoisted(() => [] as Array<{ href: string; prefetch?: boolean | null; scroll?: boolean; section: boolean }>);
 vi.mock('next/link', () => ({
-  default: ({ href, prefetch, children, scroll: _scroll, ...rest }: { href: string; prefetch?: boolean | null; scroll?: boolean; children?: ReactNode }) => {
-    links.push({ href, prefetch });
+  default: ({ href, prefetch, children, scroll, ...rest }: { href: string; prefetch?: boolean | null; scroll?: boolean; children?: ReactNode }) => {
+    links.push({ href, prefetch, scroll, section: 'data-ch-section' in rest });
     return (
       <a href={href} {...rest}>
         {children}
@@ -29,8 +28,9 @@ vi.mock('../use-prefetch-tabs', () => ({ usePrefetchTabs: () => undefined, useId
 
 import { navLinkPrefetch } from '../link-prefetch';
 import { PREVIEW_SHELL } from '../../preview/fixtures';
+import { SectionMenu } from '../SectionMenu';
+import { SectionMenuProvider } from '../section-menu-state';
 import { SectionSwitchProvider } from '../section-switch';
-import { SectionStrip } from '../SectionStrip';
 
 describe('navLinkPrefetch', () => {
   it('is off for the page on screen, trailing slash or not', () => {
@@ -65,22 +65,28 @@ afterEach(() => {
   Element.prototype.getAnimations = original.getAnimations;
 });
 
-describe('the section strip', () => {
-  it('prefetches every section but the one on screen', () => {
+describe('the section menu', () => {
+  it('prefetches every section but the one on screen, and leaves the scroll to RouteFrame', () => {
     render(
-      <LazyMotion features={domAnimation}>
+      // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
+      <SectionSwitchProvider pathname="/golf/dashboard/calendar" role="coach" shell={PREVIEW_SHELL}>
         {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
-        <SectionSwitchProvider pathname="/golf/dashboard/calendar" role="coach" shell={PREVIEW_SHELL}>
-          {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
-          <SectionStrip pathname="/golf/dashboard/calendar" role="coach" />
-        </SectionSwitchProvider>
-      </LazyMotion>,
+        <SectionMenuProvider pathname="/golf/dashboard/calendar" role="coach" shell={PREVIEW_SHELL}>
+          <SectionMenu />
+        </SectionMenuProvider>
+      </SectionSwitchProvider>,
     );
-    const pills = links.filter((l) => l.href.startsWith('/golf/dashboard'));
+    // The section links: the tiles and the rows (the Up next card opens an event).
+    const pills = links.filter((l) => l.section);
     expect(pills.length).toBeGreaterThan(2);
     const current = pills.filter((l) => l.href === '/golf/dashboard/calendar');
     expect(current.length).toBeGreaterThan(0);
     expect(current.every((l) => l.prefetch === false)).toBe(true);
     expect(pills.filter((l) => l.href !== '/golf/dashboard/calendar').every((l) => l.prefetch === undefined)).toBe(true);
+    expect(pills.every((l) => l.scroll === false)).toBe(true);
+    // The Up next card, always in the document too, falls back to Calendar, the page on screen here: not prefetched either.
+    const card = document.querySelector<HTMLAnchorElement>('.ch-smenu-next')!;
+    expect(card.getAttribute('href')).toBe('/golf/dashboard/calendar');
+    expect(links.filter((l) => l.href === '/golf/dashboard/calendar').every((l) => l.prefetch === false)).toBe(true);
   });
 });

@@ -195,6 +195,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     failed: `Couldn’t remove ${label(c)}`,
     hint: 'It is still on your schedule and your calendar. Try again.',
     code: 'CH-12003',
+    destructive: true,
   }));
 
   // ── Delete all classes (CH-12005, CH-12006) ────────────────────────────────
@@ -225,6 +226,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       failed: "Couldn’t delete your classes",
       hint: 'Nothing was deleted. Try again.',
       code: 'CH-12005',
+      destructive: true,
     }),
     (result, c) => {
       const data = (result.success ? undefined : result.data) as ChRemoveAllData | undefined;
@@ -422,7 +424,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
                 Classes
               </LargeTitle>
               <LargeTitleContext>
-                  {term.label} · {shortDay(term.start)} – {shortDay(term.end)}
+                  {/* The range holds together, so a long line breaks at the dot, never at the dash (iPhone pass, 12 Dec 2026). */}
+                  {term.label} · <span style={{ whiteSpace: 'nowrap' }}>{shortDay(term.start)} – {shortDay(term.end)}</span>
                 </LargeTitleContext>
             </>
           ) : (

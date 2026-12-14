@@ -1,0 +1,67 @@
+/*
+ * Section menu: the tokens it needs that tokens.css does not have yet. Proposal; to be merged into
+ * src/clubhouse/styles/tokens.css (light block, then the dark block) when the menu is built.
+ * Every colour has a WCAG ratio beside it, measured on the surface it sits on.
+ */
+[data-ui='clubhouse'] {
+  /* Surfaces */
+  --ch-menu-scrim: rgb(240 235 222 / 0.78);           /* the panel's ground over the drawn-back page; no live blur */
+  --ch-menu-card: var(--ch-bg-surface);                /* tiles and the list group */
+  --ch-menu-card-ring: rgb(28 25 18 / 0.09);
+  --ch-menu-card-shadow: 0 0 0 0.5px var(--ch-menu-card-ring), 0 1px 2px rgb(28 25 18 / 0.06), 0 8px 24px -12px rgb(28 25 18 / 0.18);
+  --ch-menu-radius: var(--ch-radius-xl);               /* 20px; prototype 22 */
+  --ch-menu-hero-bg: var(--ch-green-600);              /* the Up next card: flat, the view's one feature card */
+  --ch-menu-hero-ink: var(--ch-feature-ink);           /* 7.28:1 on green-600 */
+  --ch-menu-hero-ink-2: var(--ch-feature-ink-2);       /* meta lines */
+  --ch-menu-hero-chip: rgb(244 241 232 / 0.12);
+  --ch-menu-pill-bg: var(--ch-champagne-300);
+  --ch-menu-pill-ink: var(--ch-on-champagne-ink);      /* 11.7:1 */
+
+  /* Wells: tile wells are solid forest with an ivory glyph; row wells are pale green with a forest glyph */
+  --ch-menu-well: var(--ch-green-600);
+  --ch-menu-well-ink: var(--ch-feature-ink);
+  --ch-menu-well-soft: #e6efe7;
+  --ch-menu-well-soft-ink: var(--ch-green-600);
+
+  /* Text */
+  --ch-menu-hot-ink: var(--ch-accent-ink);             /* 7.68:1 on the card */
+  --ch-menu-when-ink: #644813;                         /* 7.92:1 on the card; the prototype's brass #7a5a1c was 5.93 */
+
+  /* Badge */
+  --ch-menu-badge-bg: var(--ch-green-600);
+  --ch-menu-badge-ink: #f4f1e8;                        /* 7.28:1 */
+
+  /* Motion (MOTION.md) */
+  --ch-menu-in-dur: var(--ch-dur-reveal);
+  --ch-menu-in-ease: var(--ch-ease-ios);
+  --ch-menu-out-dur: var(--ch-dur-release);
+  --ch-menu-out-ease: var(--ch-ease-io);
+  --ch-menu-page-shift: 24%;
+  --ch-menu-page-scale: 0.965;
+  --ch-menu-page-dim: 0.9;
+  --ch-menu-content-lead: 16px;
+  --ch-menu-cascade-start: 150ms;   /* owner decision 2026-12-12: cascade kept */
+  --ch-menu-cascade-step: 35ms;
+  --ch-menu-countup-start: 120ms;   /* owner decision 2026-12-12: count-up kept */
+  --ch-menu-drag-slop: 6px;
+  --ch-menu-drag-page-follow: 0.24;
+}
+
+html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+  --ch-menu-scrim: rgb(20 24 21 / 0.8);
+  --ch-menu-card: var(--ch-bg-surface);                /* #212722 */
+  --ch-menu-card-ring: rgb(237 231 216 / 0.08);
+  --ch-menu-card-shadow: 0 0 0 0.5px var(--ch-menu-card-ring), 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+  --ch-menu-hero-bg: #1b4a31;                          /* ivory 8.6:1 */
+  --ch-menu-hero-ink: #f1ecdf;
+  --ch-menu-hero-ink-2: #c9d1c3;
+  --ch-menu-pill-bg: #e3c27c;
+  --ch-menu-well: #1f6a43;
+  --ch-menu-well-ink: #f1ecdf;
+  --ch-menu-well-soft: rgb(124 199 155 / 0.14);
+  --ch-menu-well-soft-ink: var(--ch-accent-ink);       /* #7cc79b */
+  --ch-menu-hot-ink: #8fd3a9;
+  --ch-menu-when-ink: #e3c27c;                         /* 8.91:1 on #212722 */
+  --ch-menu-badge-bg: #7cc79b;
+  --ch-menu-badge-ink: #0c2618;                        /* 8.04:1 */
+}

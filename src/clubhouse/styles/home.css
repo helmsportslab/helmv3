@@ -4164,7 +4164,9 @@ html[data-fw-theme='dark'] .ch-h-form__bar {
     flex-wrap: wrap;
     align-items: center;
     gap: 12px 8px;
-    margin: var(--ch-space-3) 0 16px;
+    /* No margin below: the page's section gap already parts it from Latest rounds, and the two stacked into 52pt there
+       against 12pt between the cards above (iPhone pass, 12 Dec 2026). */
+    margin: var(--ch-space-3) 0 0;
     padding: 12px;
     border-radius: var(--ch-radius-md);
     background: var(--ch-well-bg-flat);

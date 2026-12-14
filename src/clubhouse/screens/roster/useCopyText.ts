@@ -11,7 +11,6 @@ export function useCopyText() {
     async (text: string, what: string) => {
       try {
         await navigator.clipboard.writeText(text);
-        haptic('success');
         toast({ title: `${what} copied` });
       } catch {
         // Clipboard refused (permission, insecure context): a browser limit, told with how to copy by hand, not reported.

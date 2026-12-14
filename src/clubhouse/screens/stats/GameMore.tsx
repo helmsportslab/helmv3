@@ -418,12 +418,15 @@ export function PuttingMore({ s, x, sixBands }: { s: GolfStats; x: ChProfileExtr
     const n = bb[`count${field}`] ?? 0;
     return { p, n: Number(n) };
   };
+  // The make rate is the figure; the putts behind it sit under it. A rate from fewer putts than a practice target needs is greyed.
+  const breakCell = (p: number | null | undefined, n: number): Cell | string =>
+    n > 0 && p != null ? { v: `${Math.round(p)}%`, sub: plural(n, 'putt'), dim: n < TARGET_MIN } : NO_DATA;
   const breakRows = BANDS.map(([label, key, field]) => ({
     key,
     head: label,
     cells: BREAKS.map(([k]) => {
       const { p, n } = cell(k, field);
-      return n > 0 && p != null ? `${Math.round(p)}% · ${n}` : NO_DATA;
+      return breakCell(p, n);
     }),
   }));
   const breakTotal = BREAKS.reduce((a, [k]) => a + s.puttingByBreak[k].totalPutts, 0);
@@ -459,21 +462,26 @@ export function PuttingMore({ s, x, sixBands }: { s: GolfStats; x: ChProfileExtr
           <Empty code={NOTHING}>No putts are logged in this window.</Empty>
         )}
       </Panel>
-      <Panel title="Make rate by break and distance" wide note="Make rate, then the putts behind it. Putts with no break logged are left out.">
+      <Panel
+        title="Make rate by break and distance"
+        wide
+        note={`Each make rate has the putts behind it underneath. A rate from fewer than ${TARGET_MIN} putts is greyed. Putts with no break logged are left out.`}
+      >
         {breakTotal > 0 ? (
           <DataTable
             label="Make rate by break and distance"
             cols={['Distance', ...BREAKS.map(([, l]) => l)]}
             rows={[
+              ...breakRows,
               {
                 key: 'all',
                 head: 'All distances',
+                total: true,
                 cells: BREAKS.map(([k]) => {
                   const b = s.puttingByBreak[k];
-                  return b.totalPutts > 0 && b.overallMakePct != null ? `${Math.round(b.overallMakePct)}% · ${b.totalPutts}` : NO_DATA;
+                  return breakCell(b.overallMakePct, b.totalPutts);
                 }),
               },
-              ...breakRows,
             ]}
           />
         ) : (

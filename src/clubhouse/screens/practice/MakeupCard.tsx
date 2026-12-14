@@ -88,7 +88,7 @@ function MakeupCard({ item, preview }: { item: ChMyMakeup; preview: boolean }) {
           Not done yet
         </Button>
       ) : (
-        <Button data-ctl="CTL-P017-110" variant="primary" busy={busy} onClick={() => void mark(true)} className="ch-prc-mk__go">
+        <Button data-ctl="CTL-P017-110" variant="primary" busy={busy} feel="press" onClick={() => void mark(true)} className="ch-prc-mk__go">
           Mark done
         </Button>
       )}

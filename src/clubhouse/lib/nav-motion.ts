@@ -4,6 +4,7 @@ import { CH_PHONE_QUERY } from '@/clubhouse/lib/phone-query';
 import { CH_EASE_IOS, CH_EASE_IOS_CSS, CH_EASE_OUT, CH_FADE_MS, CH_POP_BACK_MS, CH_PUSH_MS, chBezier } from './motion';
 import { chMotionModeNow } from './reduced-motion';
 import { markHandPop, poppedByUA } from './ua-pop';
+import { CH_SECTION_LINK, chSectionRoots } from './section-links';
 import { captureShare, endShare, flyShare, forgetShare } from './share-morph';
 
 /**
@@ -45,7 +46,8 @@ const strip = (p: string) => {
 const within = (child: string, parent: string) => parent !== '/' && child.startsWith(parent + '/');
 
 /**
- * `from` and `to` are paths; `tabRoots` the phone's section roots (the section strip's links). A tap on the strip always swaps. A
+ * `from` and `to` are paths; `tabRoots` the phone's section roots (lib/section-links.ts). A tap on a section in the
+ * section menu always swaps. A
  * Back (or a back link) from a page that is not a tab root pops; Forward onto one pushes. A tap onto a page that is not
  * a tab root pushes, unless it goes up to a page above this one, which pops.
  */
@@ -72,7 +74,7 @@ let lapse = 0;
 /** The navigation under way: its kind, and whether it switches section. */
 let navKind: ChNavKind = 'fade';
 /**
- * A section switch: a tap on the phone's tab bar or on a desktop sidebar item (motion pass 2026-10-22, mot-03; S4.4). It
+ * A section switch: a tap on a section in the phone's section menu or on a desktop sidebar item (motion pass 2026-10-22, mot-03; S4.4). It
  * swaps the page at once, as a tab bar and a sidebar do on iOS and macOS, with no view transition and no hold onto a
  * skeleton: the route's skeleton is there in the first frame, whole.
  */
@@ -81,7 +83,7 @@ let navTab = false;
 let replacing = false;
 
 function tabRoots(): string[] {
-  return Array.from(document.querySelectorAll<HTMLAnchorElement>('.ch-strip a[href]')).map((a) => new URL(a.href, location.href).pathname);
+  return chSectionRoots();
 }
 
 function clear() {
@@ -100,9 +102,9 @@ function mark(kind: ChNavKind, tab = false) {
   lapse = window.setTimeout(clear, LAPSE_MS);
 }
 
-/** Whether a link switches section: the phone's tab bar or the desktop sidebar's main list. */
+/** Whether a link switches section: a section in the phone's section menu or the desktop sidebar's main list. */
 export function isSectionLink(a: Element): boolean {
-  return !!a.closest('.ch-strip, .ch-nav');
+  return !!a.closest(`${CH_SECTION_LINK}, .ch-nav`);
 }
 
 /** The kind of the navigation under way, if any. */
@@ -162,7 +164,7 @@ function onClick(e: MouseEvent) {
   const url = new URL(a.href, location.href);
   if (url.origin !== location.origin) return;
   const from = shownPath || location.pathname;
-  const tabBar = !!a.closest('.ch-strip');
+  const tabBar = !!a.closest(CH_SECTION_LINK);
   // A section item that opens the page already showing (a hash, the same route) is no switch: nothing to swap.
   const tab = isSectionLink(a) && url.pathname.replace(/\/$/, '') !== from.replace(/\/$/, '');
   const kind = classifyNav({ from, to: url.pathname + url.search, tabRoots: tabRoots(), tabBar });

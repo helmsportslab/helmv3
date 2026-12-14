@@ -3021,3 +3021,86 @@ describe('a player’s turn', () => {
     expect(response.status).toBe(400);
   });
 });
+
+describe('consent to send to Anthropic (App Store 5.1.2(i))', () => {
+  const withoutConsent = (metadata: Record<string, unknown> = {}) => {
+    (db.client as { auth: { getUser: () => Promise<unknown> } }).auth.getUser = async () => ({ data: { user: { id: 'user-1', user_metadata: metadata } }, error: null });
+  };
+  const refusedForConsent = async (response: Response) => {
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: 'CoachHelm needs your permission before it sends anything to Anthropic.', kind: 'consent' });
+  };
+
+  it('a coach who never allowed it is refused before the gate, the budget or any write, and the model is never called', async () => {
+    withoutConsent();
+    const model = script({ content: [text('never')] });
+    const { response } = await ask('How is Avery scoring?');
+    await refusedForConsent(response);
+    expect(model.requests).toHaveLength(0);
+    expect(h.reserveBudget).not.toHaveBeenCalled();
+    expect(db.tables.golf_coachhelm_chat_conversations ?? []).toHaveLength(0);
+    expect(db.tables[MESSAGES] ?? []).toHaveLength(0);
+  });
+
+  it('Not now, a withdrawn grant and a grant under an older disclosure are all refused', async () => {
+    const model = script();
+    for (const record of [
+      { status: 'declined', at: '2026-12-13T12:00:00.000Z', version: 1 },
+      { status: 'granted', at: '2026-01-01T12:00:00.000Z', version: 0 },
+      { status: 'yes', at: '2026-12-13T12:00:00.000Z', version: 1 },
+    ]) {
+      withoutConsent({ coachhelm_ai_consent: record });
+      await refusedForConsent((await ask('How is Avery scoring?')).response);
+    }
+    expect(model.requests).toHaveLength(0);
+  });
+
+  it('a decision on a waiting card is refused too: nothing reaches the model once the grant is gone', async () => {
+    withoutConsent();
+    const model = script();
+    const { response } = await decide('7b0c8c5e-5d0e-4d58-9d0b-0d2d1f1f4a11', 'k', true);
+    await refusedForConsent(response);
+    expect(model.requests).toHaveLength(0);
+  });
+
+  it('an auth read that fails is a refusal, not a pass', async () => {
+    (db.client as { auth: { getUser: () => Promise<unknown> } }).auth.getUser = async () => {
+      throw new Error('auth down');
+    };
+    const model = script();
+    await refusedForConsent((await ask('How is Avery scoring?')).response);
+    expect(model.requests).toHaveLength(0);
+  });
+
+  it('a player who never allowed it is refused the same way', async () => {
+    h.role = 'player';
+    withoutConsent();
+    const model = script({ content: [text('never')] });
+    await refusedForConsent((await ask('How am I scoring?')).response);
+    expect(model.requests).toHaveLength(0);
+  });
+
+  it('with the grant, the same question is answered', async () => {
+    script({ content: [text('Avery is averaging 71.4.')] });
+    const { response, events } = await ask('How is Avery scoring?');
+    expect(response.status).toBe(200);
+    expect(textOf(events)).toBe('Avery is averaging 71.4.');
+  });
+
+  it('one auth read serves the consent and the context: the user is handed to the context resolver (security review L2)', async () => {
+    const auth = (db.client as { auth: { getUser: () => Promise<{ data: { user: { id: string } } }> } }).auth;
+    const real = auth.getUser;
+    let reads = 0;
+    auth.getUser = async () => {
+      reads += 1;
+      return real();
+    };
+    const { resolveCoachChatContext } = await import('@/lib/coachhelm/v3/chat/context');
+    vi.mocked(resolveCoachChatContext).mockClear();
+    script({ content: [text('Avery is averaging 71.4.')] });
+    const { response } = await ask('How is Avery scoring?');
+    expect(response.status).toBe(200);
+    expect(reads).toBe(1);
+    expect(vi.mocked(resolveCoachChatContext).mock.calls[0]![1]).toEqual({ user: expect.objectContaining({ id: 'user-1' }) });
+  });
+});

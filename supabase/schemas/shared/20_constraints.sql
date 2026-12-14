@@ -185,34 +185,34 @@ ALTER TABLE ONLY "public"."billing_invoices"
     ADD CONSTRAINT "billing_invoices_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_automations"
-    ADD CONSTRAINT "crm_automations_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "auth"."users"("id");
+    ADD CONSTRAINT "crm_automations_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_coaches"
-    ADD CONSTRAINT "crm_coaches_archived_by_fkey" FOREIGN KEY ("archived_by") REFERENCES "public"."users"("id");
+    ADD CONSTRAINT "crm_coaches_archived_by_fkey" FOREIGN KEY ("archived_by") REFERENCES "public"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_coaches"
-    ADD CONSTRAINT "crm_coaches_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id");
+    ADD CONSTRAINT "crm_coaches_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_contact_log"
     ADD CONSTRAINT "crm_contact_log_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."crm_contact_log"
-    ADD CONSTRAINT "crm_contact_log_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id");
+    ADD CONSTRAINT "crm_contact_log_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."email_events"
     ADD CONSTRAINT "crm_email_events_contact_log_id_fkey" FOREIGN KEY ("contact_log_id") REFERENCES "public"."crm_contact_log"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."crm_email_suppressions"
-    ADD CONSTRAINT "crm_email_suppressions_suppressed_by_fkey" FOREIGN KEY ("suppressed_by") REFERENCES "auth"."users"("id");
+    ADD CONSTRAINT "crm_email_suppressions_suppressed_by_fkey" FOREIGN KEY ("suppressed_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_email_templates"
-    ADD CONSTRAINT "crm_email_templates_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id");
+    ADD CONSTRAINT "crm_email_templates_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_events"
     ADD CONSTRAINT "crm_events_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_events"
-    ADD CONSTRAINT "crm_events_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id");
+    ADD CONSTRAINT "crm_events_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_events"
     ADD CONSTRAINT "crm_events_parent_event_id_fkey" FOREIGN KEY ("parent_event_id") REFERENCES "public"."crm_events"("id") ON DELETE SET NULL;
@@ -221,7 +221,7 @@ ALTER TABLE ONLY "public"."crm_google_calendar_tokens"
     ADD CONSTRAINT "crm_google_calendar_tokens_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."crm_notes"
-    ADD CONSTRAINT "crm_notes_author_id_fkey" FOREIGN KEY ("author_id") REFERENCES "auth"."users"("id");
+    ADD CONSTRAINT "crm_notes_author_id_fkey" FOREIGN KEY ("author_id") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_notes"
     ADD CONSTRAINT "crm_notes_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE CASCADE;
@@ -233,13 +233,13 @@ ALTER TABLE ONLY "public"."crm_replies"
     ADD CONSTRAINT "crm_replies_contact_log_id_fkey" FOREIGN KEY ("contact_log_id") REFERENCES "public"."crm_contact_log"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_segments"
-    ADD CONSTRAINT "crm_segments_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "auth"."users"("id");
+    ADD CONSTRAINT "crm_segments_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_sequence_enrollments"
     ADD CONSTRAINT "crm_sequence_enrollments_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."crm_sequence_enrollments"
-    ADD CONSTRAINT "crm_sequence_enrollments_enrolled_by_fkey" FOREIGN KEY ("enrolled_by") REFERENCES "auth"."users"("id");
+    ADD CONSTRAINT "crm_sequence_enrollments_enrolled_by_fkey" FOREIGN KEY ("enrolled_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_sequence_enrollments"
     ADD CONSTRAINT "crm_sequence_enrollments_sequence_id_fkey" FOREIGN KEY ("sequence_id") REFERENCES "public"."crm_sequences"("id") ON DELETE CASCADE;
@@ -251,19 +251,19 @@ ALTER TABLE ONLY "public"."crm_sequence_steps"
     ADD CONSTRAINT "crm_sequence_steps_template_id_fkey" FOREIGN KEY ("template_id") REFERENCES "public"."crm_email_templates"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_sequences"
-    ADD CONSTRAINT "crm_sequences_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "auth"."users"("id");
+    ADD CONSTRAINT "crm_sequences_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_stage_transitions"
     ADD CONSTRAINT "crm_stage_transitions_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."crm_tasks"
-    ADD CONSTRAINT "crm_tasks_assignee_id_fkey" FOREIGN KEY ("assignee_id") REFERENCES "auth"."users"("id");
+    ADD CONSTRAINT "crm_tasks_assignee_id_fkey" FOREIGN KEY ("assignee_id") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_tasks"
     ADD CONSTRAINT "crm_tasks_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."crm_tasks"
-    ADD CONSTRAINT "crm_tasks_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "auth"."users"("id");
+    ADD CONSTRAINT "crm_tasks_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_unmatched_inbound"
     ADD CONSTRAINT "crm_unmatched_inbound_promoted_coach_id_fkey" FOREIGN KEY ("promoted_coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE SET NULL;

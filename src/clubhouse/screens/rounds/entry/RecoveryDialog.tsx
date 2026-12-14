@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { haptic } from '../../../lib/haptics';
 import { Modal } from '../../../ui/Modal';
 import { factsLine, failureLine } from './labels';
-import { DiscardConfirm, Opt, Opts, RoundFacts, useAgo, useErrorHaptic } from './parts';
+import { DiscardConfirm, Opt, Opts, RoundFacts, useAgo } from './parts';
 
 /**
  * CH-11512: a round saved on this device was found when the round screen
@@ -75,8 +75,8 @@ export function RecoveryDialog({
   restoring: boolean;
   /**
    * Why the restore failed, in words (the legacy `describeRoundWriteFailure`
-   * sentence, or a plain message), or null. It fires the error haptic once per
-   * new message, so clear it when Restore is tapped again.
+   * sentence, or a plain message), or null. Shown silently: the failed write's
+   * own haptic already played. Clear it when Restore is tapped again.
    */
   error: string | null;
   onRestore: () => void;
@@ -88,7 +88,6 @@ export function RecoveryDialog({
   useEffect(() => {
     if (!open) setConfirming(false);
   }, [open]);
-  useErrorHaptic(error);
   const ago = useAgo(savedAt, now);
   const name = course?.trim() || 'Your saved round';
 

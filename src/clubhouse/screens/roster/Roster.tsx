@@ -156,8 +156,6 @@ export function Roster({ data }: { data: ChRoster; }) {
   }, [openId, players]);
   const openPlayer = useCallback((id: string) => {
     chTrail('roster open player');
-    // CH-3701: a tick on opening a player, changing a filter, layout or sort.
-    haptic('select');
     setArrivedAtRest(false);
     setOpenId(id);
   }, []);
@@ -258,7 +256,6 @@ export function Roster({ data }: { data: ChRoster; }) {
   const cur = players.find((p) => p.id === sel) ?? (!sel ? rows[0] : undefined);
   const select = useCallback((id: string | null) => {
     if (id) chTrail('roster open player');
-    haptic('select');
     setSel((s) => (s === id ? null : id));
   }, []);
   /** A player's face or name goes to their profile (owner, 2026-10-08); where that page isn't rebuilt it opens the peek.
@@ -276,7 +273,6 @@ export function Roster({ data }: { data: ChRoster; }) {
   /** A Needs-a-look chip only opens its player; closing stays on X or Esc (P003 #11). */
   const openSel = useCallback((id: string) => {
     chTrail('roster open player');
-    haptic('select');
     setSel(id);
   }, []);
 
@@ -299,6 +295,7 @@ export function Roster({ data }: { data: ChRoster; }) {
       failed: `Couldn’t remove ${p.name}`,
       hint: 'Nothing changed on the roster. Try again, or refresh if it keeps failing.',
       code: 'CH-3001',
+      destructive: true,
     }),
   );
   // Active ⇄ Inactive (the dropped Fairway "Change status", rebuilt). Like a removal, the list changes inside the
@@ -452,7 +449,6 @@ export function Roster({ data }: { data: ChRoster; }) {
             <Button data-ctl="CTL-P003-004"
               variant="danger"
               busy={remove.pending}
-              feel="warning"
               onClick={() => {
                 if (removing) void remove.run(removing);
               }}
