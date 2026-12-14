@@ -443,12 +443,13 @@ final class HelmLaunchOverlay {
         Self.log("glide start")
         glideFrom = mark.convert(Self.wheelCentre, to: view)
         glideScale = HelmLaunchMath.glideScale(markWidth: rect.width)
-        // The hills sink and fade; the ivory clears from 100 ms to reveal the course.
+        // The hills sink and fade; the ivory clears from 100 ms on an ease-in over 200 ms. Half-clear ivory over the
+        // dark course reads as a milky haze, so it holds, then goes quickly through the middle.
         UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseIn, .allowUserInteraction]) {
             self.hills.transform = CGAffineTransform(translationX: 0, y: 40)
             self.hills.alpha = 0
         }
-        UIView.animate(withDuration: 0.35, delay: 0.1, options: [.curveEaseInOut, .allowUserInteraction]) {
+        UIView.animate(withDuration: 0.2, delay: 0.1, options: [.curveEaseIn, .allowUserInteraction]) {
             self.ivory.alpha = 0
         }
         if link == nil {
