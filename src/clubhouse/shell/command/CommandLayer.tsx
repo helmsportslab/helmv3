@@ -10,6 +10,7 @@ import { getPaletteEvents, getPalettePeople } from '../../data/palette-people';
 import { clearPeople, seedPeople, setPeopleScope, usePeople } from './people';
 import { CH_PALETTE_EVENT, useCommandDesktop } from './palette-open';
 import { Palette, type ChPeopleState } from './Palette';
+import { readOneKey } from './one-key';
 import { noteVisit, readRecent } from './recent';
 import { ShortcutsSheet } from './ShortcutsSheet';
 import { interpretKey, isApple, isInOverlay, isTypingTarget, itemForDigit, itemForLetter, modalOpen, navLetters, pageSearchField, SEQUENCE_WINDOW_MS, type ChKeyOutcome } from './shortcuts';
@@ -21,7 +22,9 @@ import { interpretKey, isApple, isInOverlay, isTypingTarget, itemForDigit, itemF
  *
  * It also remembers the sections the person has been in (the palette's Recent) and hands the roster a place to publish
  * the players it has already loaded (people.ts), which it empties when it unmounts (sign-out, the idle timeout). Its keys never fire while typing in a field or inside a dialog, a
- * menu or a list (shortcuts.ts); the sidebar's Cmd or Ctrl \ and Home's N keep their own handlers.
+ * menu or a list (shortcuts.ts), and its bare keys (G, `/`, `?`) not at all when one-key shortcuts are off on this device
+ * (one-key.ts, WCAG 2.1.4). The sidebar's Cmd or Ctrl \ keeps its own handler; a page's letters go through usePageKeys
+ * (page-keys.ts), which follows the same guard and the same desk gate.
  */
 const NO_EVENTS: readonly ChPaletteEvent[] = [];
 
@@ -153,7 +156,7 @@ export function CommandLayer({
       }
       const result = interpretKey(
         e,
-        { typing: isTypingTarget(e.target), overlay: isInOverlay(e.target) || modalOpen(document), digits: isNativeApp() },
+        { typing: isTypingTarget(e.target), overlay: isInOverlay(e.target) || modalOpen(document), digits: isNativeApp(), letters: readOneKey() },
         armed.current,
         performance.now(),
       );

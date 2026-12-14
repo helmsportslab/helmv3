@@ -242,10 +242,10 @@ describe('Shell · bell', () => {
     const user = userEvent.setup();
     bell({ unread: 0, load: vi.fn(() => Promise.resolve({ success: true, data: { items: [] } })) });
     await user.click(screen.getByRole('button', { name: 'Notifications' }));
-    await expectCode('CH-1302', /all caught up/);
+    await expectCode('CH-1302', /Nothing new/);
     // The shared section empty, not a centred block of its own.
     expect(code('CH-1302')!.className).toBe('ch-empty ch-empty--icon ch-empty--compact');
-    expect(code('CH-1302')!.querySelector('.ch-empty__title')!.textContent).toBe('You’re all caught up');
+    expect(code('CH-1302')!.querySelector('.ch-empty__title')!.textContent).toBe('Nothing new');
   });
 
   it('CH-1811 on the phone the bell drops the stacks as a modal sheet: focus moves in, Tab stays inside, Esc gives focus back', async () => {
@@ -310,7 +310,7 @@ describe('Shell · page states', () => {
     ['transient', 'CH-1204', /slow to respond/],
     ['load', 'CH-1205', /didn.t finish loading/],
     ['offline', 'CH-1290', /You’re offline.*It loads by itself when you’re back online/],
-    ['unknown', 'CH-1206', /Something went wrong/],
+    ['unknown', 'CH-1206', /This page didn’t load/],
   ] as const)('%s → %s', async (kind, c, text) => {
     wrap(<RouteErrorView kind={kind as RouteErrorKind} isRetrying={false} retryCount={0} onRetry={vi.fn()} homePath="/golf/dashboard" />);
     await expectCode(c, text);
@@ -321,8 +321,8 @@ describe('Shell · page states', () => {
     ['unknown', 'CH-1206', '/golf/dashboard/rounds/[id]/review', 'Rounds didn’t load', /Nothing you saved is lost\. Try again\./],
     ['unknown', 'CH-1206', '/golf/dashboard/team-hub', 'Team Hub didn’t load', /Nothing you saved is lost\. Try again\./],
     ['load', 'CH-1205', '/golf/dashboard/my-development', 'My development didn’t load', /^(?!.*connection).*Nothing you saved is lost\. Try again\./],
-    ['unknown', 'CH-1206', '/golf/dashboard', 'Something went wrong on this page', /Nothing you saved is lost\. Try again\./],
-    ['unknown', 'CH-1206', '/clubhouse-preview', 'Something went wrong on this page', /Nothing you saved is lost\. Try again\./],
+    ['unknown', 'CH-1206', '/golf/dashboard', 'This page didn’t load', /Nothing you saved is lost\. Try again\./],
+    ['unknown', 'CH-1206', '/clubhouse-preview', 'This page didn’t load', /Nothing you saved is lost\. Try again\./],
     ['chunk', 'CH-1202', '/golf/dashboard/rounds', 'A newer version of GolfHelm is ready', /older version/],
     ['transient', 'CH-1204', '/golf/dashboard/rounds', 'GolfHelm is slow to respond', /didn’t answer in time\. Nothing you saved is lost/],
   ] as const)('%s → %s names the page from its route %s', async (kind, c, route, title, body) => {

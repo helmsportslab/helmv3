@@ -60,7 +60,7 @@ const log = (what: string, err: unknown) => chLogServer('coachhelm.team', what, 
 const NO_NAME = 'Player';
 const TOUR_ROWS: ChTourRow['id'][] = ['scoring_par_3', 'scoring_par_4', 'scoring_par_5', 'penalty_rate_per_round', 'big_number_rate', 'opening_hole_delta'];
 
-const noLegs = (): Record<ChStation, ChTeamLeg> => Object.fromEntries(STATIONS.map((s) => [s, { strokes: null, rounds: 0, missing: 'Couldn’t load this part.' }])) as Record<ChStation, ChTeamLeg>;
+const noLegs = (): Record<ChStation, ChTeamLeg> => Object.fromEntries(STATIONS.map((s) => [s, { strokes: null, rounds: 0, missing: 'This part didn’t load.' }])) as Record<ChStation, ChTeamLeg>;
 
 export function emptyTeamBoard(off: ChTeamBoardData['off'] = null): ChTeamBoardData {
   return {

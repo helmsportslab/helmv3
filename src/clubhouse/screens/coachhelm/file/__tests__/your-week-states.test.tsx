@@ -46,7 +46,7 @@ describe('Your week’s states', () => {
 
   it('a failed load keeps the failure card and its Try again', () => {
     render(<YourWeek load={{ status: 'failed' }} />, { wrapper: Wrap });
-    expect(screen.getByRole('alert').textContent).toMatch(/Couldn’t load your CoachHelm/);
+    expect(screen.getByRole('alert').textContent).toMatch(/Your CoachHelm didn’t load/) // #2910: load titles read “[Thing] didn’t load”;
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 

@@ -14,9 +14,8 @@ vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: vi.fn(() => fake),
 }));
 
-vi.mock('@sentry/nextjs', () => ({
-  captureMessage: vi.fn(),
-}));
+const sentry = vi.hoisted(() => ({ captureMessage: vi.fn(), captureEvent: vi.fn() }));
+vi.mock('@sentry/nextjs', () => sentry);
 
 const SNAPSHOT_DATA = {
   stats_reset_at: '2026-09-01T00:00:00.000Z',
@@ -94,5 +93,21 @@ describe('db-stat-delta — statement samples extension', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.statementSamples).toEqual({});
+  });
+
+  it('pages a slow statement with a readable title and the slow-statement tag, not as a message with a stack (#2967)', async () => {
+    sentry.captureEvent.mockClear();
+    sentry.captureMessage.mockClear();
+    fake = buildFake({ statementSamplesApplied: true });
+    const GET = await importRoute();
+    await GET(makeRequest());
+    expect(sentry.captureMessage).not.toHaveBeenCalled();
+    expect(sentry.captureEvent).toHaveBeenCalledTimes(1);
+    const event = sentry.captureEvent.mock.calls[0]![0];
+    expect(event.message).toBe('Slow statement: unclassified, 600 ms mean (queryid q1)');
+    expect(event.level).toBe('warning');
+    expect(event.fingerprint).toEqual(['db:slow:q1']);
+    expect(event.tags['helm.kind']).toBe('slow-statement');
+    expect(event.exception).toBeUndefined();
   });
 });

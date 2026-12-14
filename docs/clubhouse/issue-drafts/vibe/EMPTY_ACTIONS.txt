@@ -1,0 +1,167 @@
+TITLE: Clubhouse · Empty states across every tab (both, phone and desk): 98 empty states show a title and a line but no next step, and nothing checks whether the page head offers one instead
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system
+
+## Screen
+Every tab's empty and "nothing yet" states drawn with the shared `EmptyState` (`src/clubhouse/ui/States.tsx:40`). 98 calls pass no `action` and are not a restricted or failed state. Some are right as they are, because the page head already holds the one primary action (Team Hub, `TeamHub.tsx:661`, says so in a comment). Many are not: a coach lands on a blank page that names what is missing and offers no way to add it. A screen that says "No rounds to compare yet" and stops is one of the most common tells of generated UI.
+
+## Production route and preview fixture
+- Routes: every `/golf/dashboard/*` tab; the list below gives each file.
+- Fixtures: the empty states of each fixture in `e2e/clubhouse-ui-check/screens.ts` (`?state=empty` where the fixture has one).
+
+## Role, viewport, theme
+- Role: both; for a player, the next step is often "your coach adds this", which is fine as copy.
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: light is enough
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+- coach-phone-light: `/clubhouse-preview/roster` empty, outline the empty state and the page head together
+- coach-desk-light: Tournaments Compare with no rounds, outline the empty state
+- coach-phone-light: Practice hours with no players, outline the empty state
+- coach-desk-light: Team Hub empty (the head's New announcement is the action, so this one is a pass: show it for contrast)
+What it looks like, in words: a centred ring medallion with an icon, a title, one grey line, and nothing to tap below it.
+
+## Steps to reproduce
+1. Run the preview server and open each fixture in the list in its empty state.
+2. Look for a control that adds or finds the missing thing, in the empty state or the page head.
+
+## Actual
+98 `EmptyState` calls without `action` (my scan of `src/clubhouse/**/*.tsx`, tests and the component gallery left out, Team Hub "No trips planned" left out as an owner hold). By folder: Stats 29, Tournaments 17, Home 10, Hub 9, CoachHelm 9, Qualifiers 7, Calendar 4, What's new 3, Rounds 3, Messages 3, Classes 2, Roster 1, Live 1. Fourteen are page-size. The constitution count on `b0a82e2` was 94 with a slightly different filter.
+
+## Expected
+Apple's ContentUnavailableView pattern: a title that says what will appear, one line on how it gets there, and the action when the viewer can take one ("Add players", "Import schedule"). When the page head already has that action, the empty state says where it is or stays silent, never a second primary. When the viewer cannot act (a player on a coach-owned list), the line names who will ("Your coach adds tournaments").
+
+## Measurements
+- 98 without action; 14 page-size, 3 section-size, 81 inline.
+- The full list is at the end of this issue.
+
+## Code location
+- https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/ui/States.tsx#L40-L64
+- https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/tournaments/Compare.tsx#L170
+- https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/roster/TeamRoster.tsx#L117
+- https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/calendar/hours/PracticeHours.tsx#L416
+- https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/hub/parts.tsx#L818
+
+## Proposed fix
+1. Go through the list screen by screen and mark each one: action in the empty state, action already in the head, or no action for this role (copy names who acts).
+2. Add the action where it is missing, using the existing `action` prop with the screen's own verb.
+3. Add a test that fails when a page-size `EmptyState` has neither `action` nor an `actionInHead` prop (a new boolean that documents the choice), so the next screen cannot ship a dead end.
+
+## Acceptance
+- [ ] Every entry in the list is marked with one of the three outcomes.
+- [ ] No coach-facing page-size empty state is a dead end.
+- [ ] The new test runs in CI and passes.
+
+## Severity
+p3 per screen; together they are a large share of the "unfinished" feel on a new team.
+
+## Related
+- TOURN_EMPTY, CAL_LIST, HUB_LATEST (three screens already drafted in detail; skip them here).
+- vibe/COPY_05 (empty and failed states are not one family) and vibe/COPY_06 (the ring medallion).
+
+## The 98 empty states without an action
+File and line, size, title (as written in the code; a ? means the title is built at run time).
+
+```text
+screens/calendar/Calendar.tsx:1465	-	?
+screens/calendar/CalendarPhone.tsx:212	-	Nothing on the calendar in this range
+screens/calendar/hours/PracticeHours.tsx:416	page	No players on the team yet
+screens/calendar/hours/PracticeHours.tsx:455	-	Nothing on the calendar this week
+screens/classes/ImportSchedule.tsx:342	-	Every class was removed
+screens/classes/ImportSchedule.tsx:519	-	Already on your schedule
+screens/coachhelm/plan/player/PlayerPractice.tsx:124	-	No stops for you in this one
+screens/coachhelm/views/DeepDive.tsx:176	-	No trend yet
+screens/coachhelm/views/DeepDive.tsx:203	-	?
+screens/coachhelm/views/Frame.tsx:108	page	CoachHelm is off for your team
+screens/coachhelm/views/MondayBrief.tsx:129	section	Nothing to raise this week
+screens/coachhelm/views/MondayBrief.tsx:236	page	CoachHelm is off for your team
+screens/coachhelm/views/TrackRecord.tsx:177	page	CoachHelm is off for your team
+screens/coachhelm/views/TrackRecord.tsx:198	section	The track record isn’t switched on yet
+screens/coachhelm/views/TrackRecord.tsx:210	section	No reads shown since ${d.since}
+screens/home/CoachLatest.tsx:98	-	No rounds posted yet this season.
+screens/home/HomeDeskCrh.tsx:78	-	Nothing scheduled
+screens/home/LatestRound.tsx:131	-	?
+screens/home/Leaderboard.tsx:179	-	?
+screens/home/PlayerGame.tsx:117	-	?
+screens/home/PlayerGame.tsx:403	-	Nothing to break down yet.
+screens/home/PlayerHomePhone.tsx:176	page	Welcome to the team
+screens/home/PlayerHomePhone.tsx:253	-	?
+screens/home/TeamLegs.tsx:80	-	No hole-by-hole rounds in the last 10 yet.
+screens/home/Week.tsx:103	-	Nothing on the calendar today.
+screens/hub/TeamHub.tsx:661	page	?
+screens/hub/TeamHub.tsx:758	page	No announcements yet
+screens/hub/parts.tsx:516	-	Nothing new
+screens/hub/parts.tsx:607	-	?
+screens/hub/parts.tsx:818	page	No documents yet
+screens/hub/widgets.tsx:582	-	No players on the roster yet
+screens/hub/widgets.tsx:712	-	No announcements yet
+screens/hub/widgets.tsx:907	-	Nothing is asked of you
+screens/hub/widgets.tsx:992	-	No documents yet
+screens/live/live-parts.tsx:121	page	?
+screens/messages/inbox/PhoneInboxV2.tsx:113	-	No conversations yet
+screens/messages/inbox/Rail.tsx:121	-	No conversations yet
+screens/messages/thread/ThreadScroller.tsx:89	-	No messages yet
+screens/qualifiers/CoursePicker.tsx:172	-	?
+screens/qualifiers/CoursePicker.tsx:231	-	This course has no tee sets yet
+screens/qualifiers/QualifierDetail.tsx:467	-	Awaiting first round
+screens/qualifiers/QualifierDetailPhone.tsx:350	-	Awaiting first round
+screens/qualifiers/QualifierSelection.tsx:321	-	?
+screens/qualifiers/QualifierSelection.tsx:801	-	Nobody else can be picked yet
+screens/qualifiers/QualifiersList.tsx:234	-	No concluded qualifiers yet
+screens/roster/TeamRoster.tsx:117	page	No one on the roster yet
+screens/rounds/RoundReview.tsx:845	-	Posted as a total
+screens/rounds/RoundsLibrary.tsx:394	-	No rounds at “${q.trim()}”
+screens/rounds/TeamRounds.tsx:473	-	?
+screens/stats/GameDetail.tsx:699	-	No drive results logged.
+screens/stats/GameDetail.tsx:708	-	No drive results logged.
+screens/stats/GameDetail.tsx:786	-	Some distances need more shots.
+screens/stats/GameDetail.tsx:823	-	No missed-green directions logged.
+screens/stats/GameDetail.tsx:976	-	No missed-putt directions logged.
+screens/stats/GameDetail.tsx:983	-	No long first putts logged.
+screens/stats/GameDetail.tsx:990	-	No putts from 3 to 10 feet have a break logged yet.
+screens/stats/OverviewZones.tsx:176	-	No strokes gained in this window.
+screens/stats/PlayerStage.tsx:28	-	No rounds in this window.
+screens/stats/RoundTrend.tsx:53	-	No rounds in this window.
+screens/stats/RoundTrend.tsx:54	-	No strokes gained trend yet.
+screens/stats/StatsFilter.tsx:458	-	No rounds to pick from.
+screens/stats/StatsPlayer.tsx:496	-	No shot-by-shot rounds in this window.
+screens/stats/StatsPlayer.tsx:572	-	No rounds in this window.
+screens/stats/StatsPlayer.tsx:691	-	No focus areas yet.
+screens/stats/StatsPlayer.tsx:730	-	No goals set.
+screens/stats/StatsPlayerPhoneShs.tsx:1026	-	No shot-by-shot rounds in this window.
+screens/stats/StatsPlayerPhoneShs.tsx:1209	-	No rounds in this window.
+screens/stats/StatsPlayerPhoneShs.tsx:1272	-	No goals set.
+screens/stats/StatsPlayerPhoneShs.tsx:1294	-	No focus areas yet.
+screens/stats/StatsPlayerPhoneShs.tsx:317	-	No shot-by-shot rounds in this window.
+screens/stats/StatsTeam.tsx:277	-	No putts logged in this window.
+screens/stats/StatsTeam.tsx:301	-	No season bests yet.
+screens/stats/StatsTeamIslands.tsx:555	-	?
+screens/stats/StatsTeamIslands.tsx:928	-	No player rounds in this window.
+screens/stats/StatsTeamPhone.tsx:370	-	No strokes gained in this window.
+screens/stats/StatsTeamPhone.tsx:482	-	No player rounds in this window.
+screens/stats/StatsTeamPhone.tsx:520	-	No putts logged in this window.
+screens/stats/TeamRank.tsx:126	-	No player rounds in this window.
+screens/tournaments/Compare.tsx:170	page	No rounds to compare yet
+screens/tournaments/HoleEntry.tsx:247	-	?
+screens/tournaments/HoleGrid.tsx:136	-	No hole-by-hole scores yet
+screens/tournaments/HoleGrid.tsx:52	-	No hole-by-hole scores yet
+screens/tournaments/ImportResults.tsx:581	-	No scores found
+screens/tournaments/ImportResults.tsx:662	-	?
+screens/tournaments/LinkInbox.tsx:67	-	No rounds to link
+screens/tournaments/PlayerEvent.tsx:137	-	No tournaments yet
+screens/tournaments/PlayerEvent.tsx:375	-	No rounds set yet
+screens/tournaments/PlayerEvent.tsx:412	-	Nothing shared yet
+screens/tournaments/Review.tsx:103	-	No notes or reflections yet
+screens/tournaments/Review.tsx:73	-	Nothing to review yet
+screens/tournaments/Review.tsx:74	-	The review opens when every round is final
+screens/tournaments/SeasonLedger.tsx:96	-	No finished events yet
+screens/tournaments/TourNotice.tsx:37	page	Tournaments aren’t set up yet
+screens/tournaments/TournamentsHome.tsx:138	-	Nothing on the calendar
+screens/tournaments/TournamentsHome.tsx:157	-	Nothing on the calendar
+screens/whats-new/WhatsNew.tsx:155	page	Nothing new this week
+screens/whats-new/WhatsNew.tsx:187	-	Nothing else this week
+screens/whats-new/WhatsNew.tsx:189	-	Nothing of this kind this week
+```
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

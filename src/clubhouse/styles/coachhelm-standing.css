@@ -81,8 +81,8 @@
   flex-direction: column;
   gap: 4px;
   padding: 24px 32px 8px;
-  border-radius: var(--ch-radius-xl);
-  background: var(--ch-ivory-25);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
 }
 .ch-hs-g__h {
@@ -162,12 +162,11 @@
   color: var(--ch-text-tertiary);
 }
 
-/* The track: the player's mark, the Tour's tick and the team's tick on the stat's own scale */
+/* The track: the player's mark, the Tour's tick and the team's tick on the stat's own scale. Its track and fill are the one bar
+   (coachhelm.css, #2900); the row's stance names the fill. */
 .ch-hs-tr {
   position: relative;
   height: 8px;
-  border-radius: var(--ch-radius-full);
-  background: rgb(28 25 18 / 0.08);
 }
 .ch-hs-tr__tour,
 .ch-hs-tr__team {
@@ -315,8 +314,8 @@
   flex-direction: column;
   gap: 4px;
   padding: 24px 32px 8px;
-  border-radius: var(--ch-radius-xl);
-  background: var(--ch-ivory-25);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
 }
 .ch-hs-sk__r {
@@ -381,12 +380,12 @@
   }
 }
 
-/* The Ledger (owner, 2026-10-07: "flush, not so card heavy"). On desktop where you stand is a section on the canvas:
-   its label and window head it over one engraved rule, and the headline sits beside what is most to gain, a column
-   split off by a soft rule. Every group of stats is a section of rows under its heading and rule. The loading shapes
-   flatten the same way. */
+/* Desktop. Where you stand is the green board (below): its label and window head it over the board's rule, and the headline
+   sits beside the four parts of the round. Every group of stats is a card, its head and note inside it, its rows on soft
+   hairlines (#2898: the Oct 2026 Ledger that set the groups on the canvas is retired, DESIGN_LANGUAGE law 1). The loading
+   shapes are the same cards. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  main[data-canopy] :is(.ch-hs-hero, .ch-hs-g, .ch-hs-sk__hero, .ch-hs-sk__g) {
+  main[data-canopy] :is(.ch-hs-hero, .ch-hs-sk__hero) {
     padding: 0;
     overflow: visible;
     border-radius: 0;
@@ -420,13 +419,9 @@
   main[data-canopy] :is(.ch-hs-ld__r, .ch-hs-r, .ch-hs-sk__r) {
     border-top-color: var(--ch-ledger-rule-soft);
   }
-  /* A group: its heading and note over the rule, its first row sitting on it. */
+  /* A group: its heading and note, then its rows, the first with no seam over it. */
   main[data-canopy] :is(.ch-hs-g, .ch-hs-sk__g) {
     gap: 0;
-    margin-top: 16px;
-  }
-  main[data-canopy] :is(.ch-hs-g__h, .ch-hs-sk__g > :first-child) {
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
   }
   main[data-canopy] .ch-hs-g h2 {
     font: var(--ch-type-title);
@@ -450,8 +445,8 @@
 
 /* The Mobile clubhouse pass (owner, 2026-10-08: "phone too cardy"; the Coach Home board, round 3: "fewer containers,
    one feature card"). On the phone where you stand is the view's one green feature card, with what is most to gain
-   as rows on the green in champagne; every group of stats is a section flush on the parchment under the engraved
-   double rule, its stats rows between soft seams. */
+   as rows on the green in champagne; every group of stats is a card under it, its head inside, its stats rows between
+   soft seams (#2898: no group on the parchment, no engraved double rule). */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-hs-hero {
     gap: 16px;
@@ -504,34 +499,25 @@
     vertical-align: 0.12em;
   }
 
-  /* A group: its heading and note under the double rule, its stats as rows. */
+  /* A group: a card, its heading and note at its top, its stats as rows. */
   .ch-hs-g {
     gap: 0;
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
   }
   .ch-hs-g__h {
     flex-direction: column;
     align-items: flex-start;
-    padding: 12px 0 4px;
-    border-top: var(--ch-ledger-rule-double);
+    padding: 0 0 4px;
   }
   .ch-hs-g h2 {
     font: var(--ch-type-title);
     letter-spacing: var(--ch-track-20);
     font-variation-settings: 'wdth' 88;
-    color: var(--ch-ledger-ink);
   }
   .ch-hs-r {
     border-top-color: var(--ch-ledger-rule-soft);
   }
   .ch-hs-r:first-child {
     border-top-color: transparent;
-  }
-  .ch-hs-tr__you {
-    background: var(--ch-workspace);
   }
 
   /* Loading (CH-13470) in the same shapes: the feature card's place, then each group's head and rows. */
@@ -552,11 +538,6 @@
   }
   .ch-hs-sk__g {
     gap: 0;
-    padding: 12px 0 0;
-    border-radius: 0;
-    border-top: var(--ch-ledger-rule-double);
-    background: none;
-    box-shadow: none;
   }
   .ch-hs-sk__r {
     border-top-color: var(--ch-ledger-rule-soft);
@@ -772,9 +753,6 @@
 :where(html[data-fw-theme='dark']) .ch-hs-sk__r {
   border-top-color: var(--ch-border-hairline);
 }
-:where(html[data-fw-theme='dark']) .ch-hs-tr {
-  background: rgb(237 231 216 / 0.1);
-}
 
 /* Greener and organized (owner, 2026-10-16: "same with standing"). Where you stand is the green board: the headline
    and what is most to gain on the green, the gains panel a lighter well on it. Each group's head carries its tally
@@ -801,7 +779,7 @@ main[data-canopy] .ch-hs-hero.ch-scoreboard .ch-hs-hero__k,
 .ch-hs-hero.ch-scoreboard .ch-hs-count {
   color: var(--ch-hero-mint);
 }
-/* A group's head: its name in the field green with the tally beside it, over a green rule. */
+/* A group's head: its name in the field green with the tally beside it. */
 .ch-hs-g__t {
   display: flex;
   flex-wrap: wrap;
@@ -810,9 +788,6 @@ main[data-canopy] .ch-hs-hero.ch-scoreboard .ch-hs-hero__k,
 }
 [data-ui='clubhouse'] .ch-hs-g h2 {
   color: var(--ch-green-700);
-}
-main[data-canopy] .ch-hs-g__h {
-  box-shadow: inset 0 -2px 0 var(--ch-green-fill-600);
 }
 .ch-hs-tally {
   display: inline-flex;
@@ -842,27 +817,25 @@ main[data-canopy] .ch-hs-r.is-ahead,
   background: color-mix(in srgb, var(--ch-green-fill-600) 7%, transparent);
 }
 
-/* Bars you can see (owner, 2026-10-16: "make the bars like green, you can't even see anything"): a green-tinted
-   track, the gap to the Tour filled green when ahead and amber when behind, your mark a solid dot ringed in ivory. */
+/* Bars you can see (owner, 2026-10-16: "make the bars like green, you can't even see anything"): the one bar (coachhelm.css,
+   #2900), the gap to the Tour at full strength, gain fill when ahead and loss fill when behind, your mark a solid dot ringed
+   in ivory. */
 [data-ui='clubhouse'] .ch-hs-tr {
   height: 10px;
-  border-radius: var(--ch-radius-sm);
-  background: color-mix(in srgb, var(--ch-green-fill-600) 14%, var(--ch-bg-surface));
-  box-shadow: inset 0 1px 2px rgb(11 58 37 / 0.12);
+}
+.ch-hs-r {
+  --ch-bar-fill: var(--ch-chart-flat);
+}
+.ch-hs-r.is-ahead {
+  --ch-bar-fill: var(--ch-chart-gain-fill);
+}
+.ch-hs-r.is-behind {
+  --ch-bar-fill: var(--ch-chart-loss-fill);
 }
 .ch-hs-tr__gap {
   position: absolute;
   top: 0;
   bottom: 0;
-  border-radius: var(--ch-radius-sm);
-  background: var(--ch-hs-tone);
-  opacity: 0.85;
-}
-.ch-hs-r.is-ahead .ch-hs-tr__gap {
-  background: linear-gradient(90deg, var(--ch-green-500), var(--ch-green-fill-600));
-}
-.ch-hs-r.is-behind .ch-hs-tr__gap {
-  background: var(--ch-chart-loss-fill);
 }
 [data-ui='clubhouse'] .ch-hs-tr__tour {
   z-index: 1;
@@ -884,6 +857,48 @@ main[data-canopy] .ch-hs-r.is-ahead,
 }
 .ch-hs-r.is-ahead {
   --ch-hs-tone: var(--ch-green-fill-600);
+}
+
+/* How ranks and the Tour mark are made (#2902): a disclosure at the foot of the first stats card, not a note on the page. */
+.ch-hs-about {
+  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule-soft);
+}
+.ch-hs-about summary {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-500);
+  color: var(--ch-text-secondary);
+}
+.ch-hs-about summary::-webkit-details-marker {
+  display: none;
+}
+.ch-hs-about summary svg {
+  color: var(--ch-text-tertiary);
+  transition: rotate var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-hs-about[open] summary svg {
+  rotate: 180deg;
+}
+.ch-hs-about summary:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--ch-radius-sm);
+}
+.ch-hs-about p {
+  max-width: 64ch;
+  padding-bottom: 12px;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-tertiary);
+  text-wrap: pretty;
 }
 
 /* The You / Tour / Team key is drawn once per group, on its first row, so it reads as the columns' heads; every later row
@@ -1053,4 +1068,16 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+}
+
+/* One chart bar (#2900), as Where strokes go draws it (coachhelm.css): a square track, a square fill in the stance's chart tone. */
+:where(.ch-hs-tr) {
+  border-radius: 0;
+  background: var(--ch-chart-track);
+  box-shadow: none;
+}
+:where(.ch-hs-tr__gap) {
+  border-radius: 0;
+  background: var(--ch-bar-fill, var(--ch-chart-gain-fill));
+  opacity: 1;
 }

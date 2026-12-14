@@ -1,0 +1,63 @@
+TITLE: Clubhouse · Design rules: one ivory for cards, sheets and menus, no tinted fills and "glass only on the bar" leave Clubhouse with a single paper material where Apple uses a family of materials
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p3, source:claude, design-system, surface:docs, needs-partner-decision
+
+## The rule today
+- Law 2, `design/refresh/DESIGN_LANGUAGE.md:26`: "Cards are ivory paper on it, tiles and wells inside a card are a step deeper, and **nothing is white**: no surface reaches #fcfcfc, and none is lighter than the elevated #fcfaf5."
+- Law 3, `DESIGN_LANGUAGE.md:27`: "**Depth comes from surfaces, not from colour.** [...] Never a coloured border, a tinted fill or a gradient to separate a card."
+- Surfaces, `DESIGN_LANGUAGE.md:201-206`: the sheet is "`--ch-sheet-bg` (the card)"; the bar material is "Never behind data, sheets or menus". Banned list `:312`: "Glass behind data".
+- `docs/design/UI_CONSTITUTION.md:125`: "Glass only on navigation [...] never on content".
+
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/design/refresh/DESIGN_LANGUAGE.md#L26-L27
+https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/design/refresh/DESIGN_LANGUAGE.md#L197-L208
+
+Enforced: `src/clubhouse/styles/__tests__/page-colour.test.ts` (law 2), `src/clubhouse/__tests__/glass-recipe.test.ts` (one backdrop-filter recipe), `src/clubhouse/__tests__/elevation-roles.test.ts`, `src/clubhouse/__tests__/reduce-transparency.test.ts`.
+
+## What it produces on screen
+The generated table shows how close the surfaces are: card `#faf7ef`, elevated `#fcfaf5`, subtle `#f1ede2`, selected `#ebe4d2`, linen `#e8e3d5` (`DESIGN_LANGUAGE.md:63-70`); the secondary key is 1.03:1 on the card (`:122`). A sheet is the same ivory as the card under it, a menu is one step lighter, a well one step darker. Everything is the same paper, separated only by the card's ring and shadow. With law 1 putting all content on cards, every surface on every screen, sheets and menus included, is one warm beige; there is no translucent layer, no tinted region and no way to make a modal moment feel different from the page.
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take:
+- `/clubhouse-preview/home-player`, phone 402×874 WebKit, light: a sheet open over the page (for example a round or a filter sheet), and a menu open.
+- `/clubhouse-preview/stats`, desk 1440×900 Chromium, light: a popover over a card.
+- Apple reference: Weather (data modules in a translucent material over the moving sky, with vibrant secondary text), Maps place card (a thick material sheet over the map), Music's Now Playing (a tinted, blurred material from the artwork), side by side.
+
+## Why it limits the design (the Apple comparison)
+HIG Materials defines a family (ultra-thin, thin, regular, thick, chrome) with **vibrancy** for text and symbols on them, precisely so layers read as layers: a sheet is not the page, a popover is not a card. Weather puts its data modules on material over the sky, which the "glass behind data" ban forbids outright; Maps and Music do the same for sheets. iOS 26 Liquid Glass narrowed glass to the navigation layer, which the constitution reflects, but it kept materials for sheets and popovers, and iOS 27 makes bars firm up under content (Article XIX). The legibility concern is real on the web (Safari cannot read Reduce Transparency; `UI_CONSTITUTION.md:125`), but a ban is broader than the risk: a material whose fill alone passes contrast is legible with or without the blur.
+
+## Decision (design lead, Dec 12)
+- Decision: Clubhouse gets two named materials. The bar material stays for chrome over scrolling content, and a new menu material (a near-opaque fill with the same blur recipe) covers menus, context menus, popovers, link and file previews, hover bars, the attach menu and toasts. Sheets and dialogs stay the solid card fill over the scrim, data never sits on a material, and there is no tinted region.
+- Why: HIG Materials puts menus and popovers on a thicker material so they read as a layer above the page, and Messages' own long-press menu does exactly that. The menu material is near-opaque so text passes 4.5:1 on its fill alone, and Reduce Transparency and Increase Contrast make it solid, which answers the web risk (iPhone Safari cannot read Reduce Transparency, `UI_CONSTITUTION.md:125`). Sheets stay solid because Clubhouse sheets carry forms and figures, and Weather's data on material works over a moving sky while the Clubhouse page is a static linen that would gain nothing from blur. This agrees with the call in vibe/MSG_GLASS.
+- Rejected: The draft's sheet material at 88 to 92% and its "one tinted region per screen", because data on a translucent sheet risks contrast for no gain, and a tinted wash breaks law 3 and the RULES_05 call that a category colour is never a fill. I also rejected keeping one paper material, because an opaque menu reads as one more card instead of a layer.
+- Reversible: yes. Nick can overturn this in review; if he does, glass stays on the bar only as written, and the five Messages surfaces in MSG_GLASS switch to the raised fill with `--ch-elevation-overlay`.
+
+## Proposed replacement wording
+For `DESIGN_LANGUAGE.md` law 3 and §4:
+
+> 3. **Depth comes from surfaces and materials.** Four elevations (flat, card, raised, overlay) and two named materials. The **bar material** is for chrome over scrolling content. The **menu material** (`--ch-menu-material-bg`, `--ch-menu-material-filter`) is for menus, context menus, popovers, link and file previews, hover bars and toasts: the raised fill, near-opaque, under the shared blur recipe. Text on either material uses the ink tokens and passes 4.5:1 against the material's fill alone, with no blur, over the darkest content it can sit on in light and the lightest in dark; Reduce Transparency and Increase Contrast make both materials solid. Sheets and dialogs are the solid card fill over the scrim. Data never sits on a material. Never a coloured border, a tinted fill or a gradient to separate a card.
+
+Keep law 2's "nothing is white" (the owner's 15 Nov call) and one blur recipe per material.
+
+## What changes in code if adopted
+- `src/clubhouse/styles/tokens.css`: `--ch-menu-material-bg`, `--ch-menu-material-filter`, solid fallbacks in the Increase Contrast and Reduce Transparency blocks; the comment at `tokens.css:716` ("Glass is for the floating navigation only") rewritten.
+- `src/clubhouse/__tests__/glass-recipe.test.ts`: allow exactly two named recipes.
+- `src/clubhouse/styles/__tests__/page-colour.test.ts` or a new test: text inks at 4.5:1 on each material's fill alone.
+- Shared owners: `ui/Menu.tsx`, popovers, toasts, and the Messages overlays in vibe/MSG_GLASS. `ui/Modal.tsx` and `ui/FormSheet.tsx` stay solid.
+- `design/refresh/DESIGN_LANGUAGE.md`: law 3, the surfaces table (`:201-207`) and the banned item "Glass behind data" kept, reworded to "A material behind data".
+- Performance: at most two blurred layers on screen, blur never animated (UI_CONSTITUTION XII caution 4).
+
+## Acceptance criteria
+- [ ] Nick confirms or overturns the decision above in review.
+- [ ] Every ink passes 4.5:1 on the menu material fill with no blur, light and dark; Reduce Transparency and Increase Contrast render both materials solid.
+- [ ] Sheets, dialogs and every surface that holds data stay solid.
+- [ ] Hitch check on a real iPhone with a menu open over a scrolling thread: under 5 ms/s.
+- [ ] No more than two backdrop-filter layers paint at once (Playwright check).
+
+## Severity
+p3: a refinement; sheets and menus work, but the single material is part of why every layer looks like the same paper.
+
+## Related
+- vibe/MSG_GLASS: the Messages surfaces this rule would change.
+
+Read from main 2908308; decided by the design lead on 12 Dec 2026, Nick reviews.

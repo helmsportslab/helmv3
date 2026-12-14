@@ -173,6 +173,7 @@ export function HubTasks({ p }: { p: HubNextProps }) {
         <EmptyState
           size="page"
           icon={ClipboardList}
+          next={coach ? 'page' : 'none'} // #2922: a coach assigns from beside the card; a player's coaches assign
           code="CH-10303"
           shape="rows"
           shapeCount={3}

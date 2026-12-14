@@ -35,9 +35,9 @@ import {
 } from './stats-common';
 import { sgMixOf, sgMixShort, sgPolicy, type ChSgMix } from './stats-sg-mix';
 import { holeCoverage, holeRounds } from './round-scope';
-import { effectiveWindow, filterFor, hasPrevious, previousWords, type ChFilter, type ChFilterOptions, type ChLast } from './stats-filter';
+import { effectiveWindow, filterFor, hasPrevious, isDefaultLastTen, previousWords, type ChFilter, type ChFilterOptions, type ChLast } from './stats-filter';
 import { effectiveCount, effectiveRounds, roundHalves, roundValues, summarizeWindow, weightedMean, windowChangeSe, type ChHalves } from './stats-weight';
-import { teamStrokesGained } from './stats-team-sg';
+import { teamLastTenStrokesGained, teamStrokesGained } from './stats-team-sg';
 
 export type { ChHalves } from './stats-weight';
 import { changeSe, floorRate, halvesTone, meanSe, needsText, type DeltaTone, type SpreadKind } from '../lib/stats-signal';
@@ -332,7 +332,9 @@ export async function loadTeamStats(input: { teamId: string; window: ChWindow; f
   const sgOf = (r: ChRound) => r.strokes_gained_total;
   const atFloor = (rs: ChRound[]) => new Set(players.filter((p) => effectiveCount(rs.filter((r) => r.player_id === p.id), sgOf) >= MIN_SG_ROUNDS).map((p) => p.id));
   // The headline and the leg totals are the one team figure (`teamStrokesGained`), which CoachHelm Team reads too over its own window.
-  const teamSg = teamStrokesGained(holeWindow, players.map((p) => p.id));
+  // #2863: on the default Last 10, the rounds are chosen by the one function CoachHelm Team uses (`teamLastTenRounds`: completed,
+  // score-countable, 18-hole, newest ten a player), so the two pages print the same team figure. Other windows keep the filter's rounds.
+  const teamSg = isDefaultLastTen(f) ? teamLastTenStrokesGained(season.rounds, players.map((p) => p.id)) : teamStrokesGained(holeWindow, players.map((p) => p.id));
   const sgReady = teamSg.ready;
   const sgWindow = holeWindow.filter((r) => sgReady.has(r.player_id));
   const sgNow = sgWindow.map(sgOf).filter((v): v is number => v != null);

@@ -1,5 +1,6 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
+import { readSpan } from './read-span';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
@@ -466,17 +467,17 @@ export async function loadCoachHome(input: {
   // P-14: the schedule changes, read beside the rest once the team's zone is known.
   const changesRead = loadHomeChanges(supabase, { teamId: input.teamId, tz: clockRead.then((c) => c.tz), now, coachId: input.coachId ?? null });
   const [{ greeting, todayLabel, tz, day }, rosterRes, chatRes, wk, seasonRead, latest, teamRes, bench, cache, queue, changes] = await Promise.all([
-    clockRead,
-    rosterRead,
-    chatRead,
-    weekRead,
-    roundsRead,
-    latestRead,
-    teamRead,
-    benchRead,
-    cacheRead,
-    queueRead,
-    changesRead,
+    readSpan('home.coach', 'clock', clockRead),
+    readSpan('home.coach', 'roster', rosterRead),
+    readSpan('home.coach', 'chat', chatRead),
+    readSpan('home.coach', 'week', weekRead),
+    readSpan('home.coach', 'rounds', roundsRead),
+    readSpan('home.coach', 'latest', latestRead),
+    readSpan('home.coach', 'team', teamRead),
+    readSpan('home.coach', 'bench', benchRead),
+    readSpan('home.coach', 'cache', cacheRead),
+    readSpan('home.coach', 'queue', queueRead),
+    readSpan('home.coach', 'changes', changesRead),
   ]);
   if (teamRes.error) log('team', teamRes.error);
   // Home has no Message team action now; the read stays logged so a failing chat read is still seen.

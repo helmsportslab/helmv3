@@ -1,0 +1,91 @@
+TITLE: Clubhouse · Empty and failed states (coach + player, both): nine different state anatomies with seven icon-tile designs, and a failed read is red on one tab and amber on the next
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:states
+
+## Screen
+Every tab's empty and failed states. `ui/States.tsx` EmptyState already has three anatomies inside one component, and at least six more screen-local versions sit beside it (CrhStateBlock, Stats phone `ch-shs-empty`, CoachHelm file `.empty`, Home `ch-hm-none`, Welcome `ch-au-wl-empty`, Messages RailEmpty). Each draws its own tile: 64 px dark square on rings, 44 px tinted circle, 44 px rounded square, 48 px dashed square, 30 px, 28 px. Walking tab to tab, "nothing here" never looks the same twice, which is the "assembled from separate prompts" look the owner called out.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard` (Home), `/golf/dashboard/stats`, `/golf/dashboard/coachhelm` (player file), `/golf/dashboard/roster`, `/golf/dashboard/classes`, `/golf/dashboard/messages`, `/golf/dashboard/qualifiers`, `/golf/welcome`
+- Fixture: `/clubhouse-preview/home?state=empty` (phone), `/clubhouse-preview/home-player?state=noevents` (phone), `/clubhouse-preview/stats?state=failed` (phone), `/clubhouse-preview/player?state=early` (phone), `/clubhouse-preview/coachhelm-player-file?state=failed`, `/clubhouse-preview/classes?state=empty`, `/clubhouse-preview/roster?state=empty`, `/clubhouse-preview/qualifiers?state=empty`, `/clubhouse-preview/messages?state=empty`, `/clubhouse-preview/hub?state=failed`
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both (several tiles use literal rgb values, see Measurements)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/qualifiers?state=empty`, phone, light: the 64 px dark-green tile on rings (EmptyState page)
+- `/clubhouse-preview/classes?state=empty`, phone, light: the 44 px tinted circle (CrhStateBlock)
+- `/clubhouse-preview/player?state=early`, phone, light: the 44 px rounded-square tile (ch-shs-empty)
+- `/clubhouse-preview/home-player?state=noevents`, phone, light: the 48 px dashed tile on the green hero (ch-hm-none)
+- `/clubhouse-preview/stats?state=failed`, phone, light: the red failure tile with AlertTriangle
+- `/clubhouse-preview/coachhelm-player-file?state=failed`, phone, light: the amber failure circle with TriangleAlert
+- `/clubhouse-preview/hub?state=failed`, desk, light: the danger medallion with CircleAlert
+- `/clubhouse-preview/messages?state=empty`, phone, light: "Nothing here" card with no glyph at all
+Put the eight crops side by side in one image for the issue.
+What the screen looks like, in words, so the picture can be matched: centred title-and-sentence blocks with a glyph above; the glyph container changes shape (square, circle, dashed square), size (28 to 64 px, plus a 148 px ring halo), fill (dark green, mint tint, sand, transparent with dashes) and, for failures, colour (brick, red, amber, warn amber) from tab to tab.
+
+## Steps to reproduce
+1. Open each fixture above at phone size.
+2. Compare the glyph container and the failure colour.
+
+## Actual
+Empty/failed anatomies in use (class root → where):
+1. `ch-es--page`: 64 px `--ch-radius-xl` dark green-800 tile on a 148 px (120 px phone) ring halo, 26 px glyph — EmptyState size="page" (63 call sites)
+2. `ch-es--section` / `ch-es--line`: 28 px `--ch-radius-md` green-50 tile, 16 px glyph — EmptyState with `kind`/`shape`
+3. `ch-empty-page`: same medallion as 1, centred over `min-height: calc(100dvh - 140px)` — EmptyState size="canvas"/danger, route error, NotRebuilt
+4. `ch-empty`: 28 px tile, title + body — EmptyState section default
+5. `ch-crh-ste`: 44 px circle, `--ch-accent-tint`, 20 px glyph; failed = `--ch-warn-bg` — CrhStateBlock (Classes, Home phone)
+6. `ch-shs-empty`: 44 px `--ch-radius-md` square, gain tint; failed = `--ch-chip-danger-bg` red, AlertTriangle — Stats phone
+7. `.ch-hf .empty`: 44 px circle, 11 % accent mix; failed = 12 % loss amber, TriangleAlert — CoachHelm player file
+8. `ch-hm-none`: 48 px `--ch-radius-lg` dashed square, `rgb(159 224 182 / 0.35)` dash on `rgb(255 255 255 / 0.06)`; the light override switches to `--ch-radius-md` and `rgb(110 98 62 / .3)` — Home phone, coach and player
+9. `ch-au-wl-empty`: 30 px `--ch-radius-md` well tile — Welcome feed
+Plus an inline row form, `ch-hm-empty` (an 18 px Sun glyph beside "Nothing scheduled", HomePhone.tsx:250-260, shown on the same phone Home as anatomy 8), and glyph-less ones: Messages RailEmpty (title "Nothing here" + line), `ch-au-err` (auth form error line).
+Failure colour/glyph by tab: Hub/route = brick medallion + CircleAlert; Stats phone = red + AlertTriangle; CoachHelm file = loss amber + TriangleAlert; Classes/Home CRH = warn amber + CircleAlert; Home desk sections = RefreshNotice/InlineNotice cards.
+
+## Expected
+One state family with two sizes (section and page) and one failure tone, drawn by `ui/States.tsx` only. DESIGN_LANGUAGE §9 "Empty and failed states: inside the card that would have held the data"; UI Constitution "Design every state on purpose" (line 219) and Art. VI; owner taste-memory "every state designed". The failure tone should be one token pair (the danger tone the route error uses), never sometimes amber (amber is `--ch-loss`, a score meaning, per DESIGN_LANGUAGE "Brown for losses (use --ch-loss amber)").
+
+## Measurements
+- 9 anatomies with a glyph tile, 7 distinct tile designs: 64 square xl, 44 circle, 44 square md, 44 circle (file), 48 dashed lg/md, 30 square md, 28 square md (derived from the CSS rules cited below).
+- 3 failure glyphs for the same meaning: CircleAlert, AlertTriangle, TriangleAlert (the last two are the same lucide glyph under two names).
+- 4 failure colours: brick medallion, `--ch-danger-600` red, `--ch-hf-a-loss` amber, `--ch-warn-icon` amber.
+- 205 `<EmptyState` uses in 92 files; 4 files use CrhStateBlock; 112 files use RefreshNotice/InlineNotice/PageNotice (grep).
+- 2 literal rgb colours in a page stylesheet for one tile (home.css:1126, :1128), banned by DESIGN_LANGUAGE §10 "A literal colour in a page stylesheet".
+
+## Code location
+- `src/clubhouse/ui/States.tsx:95-232` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/ui/States.tsx#L95-L232 — three anatomies in one component (ch-es, ch-empty-page, ch-empty)
+- `src/clubhouse/styles/shell.css:545-607`, `:739-747` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/shell.css#L545-L607 — medallion and section tile
+- `src/clubhouse/styles/ui.css:2714-2723` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/ui.css#L2714-L2723 — 28 px ch-es glyph tile
+- `src/clubhouse/ui/CrhStateBlock.tsx:10-35` and `src/clubhouse/styles/ui.css:2573-2585` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/ui/CrhStateBlock.tsx#L10-L35 — 44 px circle, warn amber failure
+- `src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx:290-312`, `StatsPlayerPhoneShs.tsx:456-460` and `src/clubhouse/styles/stats-redesign.css:935-953` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/stats-redesign.css#L935-L953 — Stats phone tile, red failure
+- `src/clubhouse/screens/coachhelm/file/PlayerFile.tsx:119-134` and `src/clubhouse/styles/coachhelm-file.css:267-273` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-file.css#L267-L273 — file tile, amber failure
+- `src/clubhouse/screens/home/HomePhone.tsx:219-226`, `PlayerHomePhone.tsx:97-104`, `NextBeyond.tsx:30-36` and `src/clubhouse/styles/home.css:1113-1128`, `:2793-2798` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/home.css#L1113-L1128 — dashed tile with literal rgb
+- `src/clubhouse/screens/auth/Welcome.tsx:56-67` and `src/clubhouse/styles/auth.css:1123-1145` — Welcome tile
+- `src/clubhouse/screens/messages/RailEmpty.tsx:9-27` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/messages/RailEmpty.tsx#L9-L27 — glyph-less "Nothing here"
+- Test that should catch it: `src/clubhouse/__tests__/states.test.tsx` and `src/clubhouse/ui/__tests__/empty-state-b.test.tsx` exist; add a scan in `src/clubhouse/__tests__/empty-honest.test.ts` that fails on new `*-empty__ic`, `*-none__ic` or `.empty__ic` selectors outside shell.css/ui.css and ratchets the existing ones to zero
+
+## Proposed fix (proposal)
+- Keep `EmptyState` as the only renderer. Collapse its three branches to two sizes: section (28 px tile) and page (one 44 px tile, no ring halo; see issue 06), both using `--ch-medallion-*` tokens.
+- Delete CrhStateBlock (4 call sites → EmptyState), `ch-shs-empty` (5 sites), `.ch-hf .empty` (FileFailed, PartFailed), `ch-hm-none` (3 sites), `ch-au-wl-empty` (2 sites), and their CSS.
+- One failure tone: EmptyState `tone="danger"` with CircleAlert everywhere; remove AlertTriangle/TriangleAlert from state components.
+- RailEmpty: use EmptyState section with a filter glyph (kind="filtered") instead of a "Nothing here" header.
+
+## Acceptance criteria and how to verify
+- [ ] Every empty and failed state in the fixtures above renders `.ch-es` (section or page) and nothing else
+- [ ] One failure colour and one failure glyph across Hub, Stats, CoachHelm file, Classes, Home
+- [ ] No literal rgb in home.css for state tiles
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/__tests__/empty-honest.test.ts src/clubhouse/__tests__/states.test.tsx`, fixtures above at both sizes, light and dark
+
+## Severity
+p2 — visible on every first run and every failed load, and it is the clearest "no single system" signal in the app.
+
+## Related
+issue 06 (page medallion), issue 07 (failure copy), issue 09 (no-events wording); ISSUE_TOURN_EMPTY; docs/clubhouse/CLUBHOUSE_AUDIT_2026-12-10.md (states).
+- Also covers the eight empty-state anatomies in the design system (merged here).
+- vibe/EMPTY_ACTIONS: the 98 empty states with no next step.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

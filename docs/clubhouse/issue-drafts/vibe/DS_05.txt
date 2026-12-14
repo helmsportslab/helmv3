@@ -1,0 +1,92 @@
+TITLE: Clubhouse · Stats profile, Tournaments, Team Hub sheets, Course setup, Round tracking (coach + player, both): seven hand-built tab and choice controls next to the one Segmented toggle
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:control
+
+## Screen
+DESIGN_LANGUAGE §9 says `ui/Segmented.tsx` "replaces every other toggle, segment and tab family", and §10 bans "A toggle, segment or tab family other than Segmented". The code still ships seven hand-built switch controls, each with its own selected look. On the desk Stats profile the two families sit in the same row: underline tabs with pressed-in count pills on the left, the Segmented window switch on the right. Every switch looking different is one of the clearest "built screen by screen" tells.
+
+## Production route and preview fixture
+- Stats player profile (desk) `/golf/dashboard/stats/player/[id]` (player: `/golf/dashboard/stats`) — `/clubhouse-preview/player?state=self`
+- Tournament event desk `/golf/dashboard/tournaments/[id]` — `/clubhouse-preview/tournament-desk`
+- Tournament compare — `/clubhouse-preview/tournament-compare`
+- Team Hub New announcement "Send to", trip "Getting there" and "Event" pickers `/golf/dashboard/team-hub` — `/clubhouse-preview/hub`, open New announcement and Plan a trip
+- Course setup par picker `/golf/dashboard/rounds/new` — `/clubhouse-preview/setup` (add a course, hole config)
+- Round tracking choices `/golf/dashboard/rounds/[id]/track` — `/clubhouse-preview/track`
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: desk 1440 × 900 Chromium (Stats profile, Tournament desk, Round tracking well); both (Compare, Hub sheets, Course setup)
+- Theme: both (the problem is the shape and selected look, which do not change at night)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/player?state=self`, desk, light, outline the tab row: underline tabs with count pills and the Segmented window switch in one row
+- `/clubhouse-preview/tournament-desk`, desk, light, outline the section tabs (2px dark underline, no pills)
+- `/clubhouse-preview/tournament-compare`, phone, light, outline the metric group chips (8px-radius tinted chip on the selected one)
+- `/clubhouse-preview/hub`, phone, light, open New announcement, outline "Send to" (solid dark-green capsule on the chosen one)
+- `/clubhouse-preview/setup`, desk, light, outline a hole's par picker (white raised chip in a linen well, 30px)
+- `/clubhouse-preview/track`, desk, light, outline a result choice row (gradient well, green chip)
+- Put the six crops in one image next to a Segmented control (Stats window switch) so the families read side by side.
+What the screen looks like, in words, so the picture can be matched: the reference is a capsule linen well with a raised green capsule and ivory words. Next to it: text tabs with a green underline and a grey pressed-in count lozenge; text tabs with a near-black 2px underline; square-cornered tinted chips; separate white capsules where the chosen one turns solid dark green; small square white keys inside a linen strip; a beige gradient strip with rounded-square keys.
+
+## Steps to reproduce
+1. Open each fixture above at the stated size.
+2. Compare each switch with the Segmented control on the Stats profile (`WindowSwitch`).
+
+## Actual
+Hand-built switches (live selected rule, derived from code):
+| Control | Selected look | Shape |
+|---|---|---|
+| Stats profile tabs `.ch-tabs/.ch-tab-t` (StatsPlayer.tsx:421-437) | 600 ink + `--ch-tab-bar` underline; count pill `.ch-tab-t__n` is a pressed-in hex gradient `#ddd8cc→#e8e4da`, selected `#d3e3d7→#e3ede5` with a `0 1px 0 #fff` lip (stats.css:1336-1353) | 42px text tabs, 8px-radius pill |
+| Tournament desk tabs `.ch-tour-desk-tabs` (EventDesk.tsx:378) | primary ink + 2px `--ch-forest-800` bar (tournaments-desk.css:116, 129-136) | 34px text tabs, 24px gap, `--ch-type-detail` (Stats tabs use `--ch-tab-font`) |
+| Tournament compare groups `.ch-tour-cmp-groups` (Compare.tsx:224) | `--ch-selected-pill-bg` + hairline ring (tournaments-compare.css:571-575) | 32px (44 phone), `--ch-radius-sm` 8 |
+| Hub "Send to" / "Getting there" `.ch-hb-aud` (hub/sheets.tsx:432, 759; trip-edit.tsx:150) | solid `--ch-green-800`, ivory ink (hub.css:936-940) | separate 34px capsules on `--ch-elevation-flat` |
+| Hub event pick `.ch-hb-evpick` (hub/sheets.tsx:704) | `--ch-green-100` + `--ch-ring-accent` (hub.css:1733-1736) | option rows |
+| Course setup par `.ch-rsu-par` (setup/HoleConfig.tsx:104) | ivory-0 chip with `0 1px 2px rgb(28 25 18 / 0.14)` (rounds-setup.css:535-540) in the linen well | 30px, radius-md well, radius-sm keys: an iOS-style segmented look that is not Segmented |
+| Round tracking `.ch-rt-seg` (track/parts.tsx:36) desk | well `linear-gradient(180deg, #edeae1, #f2efe7)` (rounds-track.css:832-839), chip on the Segmented tokens (873-877) | radius-lg well, radius-md 48px keys; phone draws separate raised keys (3312-3349, owner 18 Oct) |
+
+Also: `ui/SpanSwitch.tsx` (28 lines) and `ui/ChoiceGroup.tsx` (50 lines) are imported only by their own tests (`ui/__tests__/behaviour-choices.test.tsx`, `form-primitives.test.tsx`): two more switch primitives that no screen uses, which invites the next screen to pick one.
+
+## Expected
+- §9: "The one toggle, the Practice style ... It replaces every other toggle, segment and tab family." Segmented already has a tab-list mode (`panel` prop, ui/Segmented.tsx:55-59) for switches that swap a panel, so the Stats and Tournament tabs fit it.
+- Multi-select chips (Hub `.ch-hb-picks`, `aria-pressed`) and option lists with a description per option are a different control and are not in scope.
+
+## Measurements
+- `segmented-weight-css.test.ts` holds 134 selected-state paints outside Segmented across 31 sheets (SELECTED_PAINTS, ui/__tests__/segmented-weight-css.test.ts:20-52); the biggest are rounds-track 17, rounds-setup 12, hub 11, shell 10.
+- Seven live single-choice switch families outside Segmented (table above); two dead primitives.
+- Underline thickness: Stats `--ch-tab-bar-h` vs Tournament 2px; ink `--ch-tab-bar` (green) vs `--ch-forest-800`. Derived from code, not measured on screen.
+
+## Code location
+- `src/clubhouse/screens/stats/StatsPlayer.tsx:421-437` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/StatsPlayer.tsx#L421-L437 — hand tab list beside `WindowSwitch` (Segmented) at :442
+- `src/clubhouse/styles/stats.css:1291-1353` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/stats.css#L1291-L1353 — tabs and pressed count pill
+- `src/clubhouse/styles/tournaments-desk.css:90-140` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/tournaments-desk.css#L90-L140
+- `src/clubhouse/styles/tournaments-compare.css:560-575` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/tournaments-compare.css#L560-L575
+- `src/clubhouse/styles/hub.css:920-940` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/hub.css#L920-L940 ; `:1733-1736`
+- `src/clubhouse/styles/rounds-setup.css:513-540` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds-setup.css#L513-L540
+- `src/clubhouse/styles/rounds-track.css:832-881` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/rounds-track.css#L832-L881
+- `src/clubhouse/ui/SpanSwitch.tsx`, `src/clubhouse/ui/ChoiceGroup.tsx` — unused primitives
+- Test that should catch it: `segmented-weight-css.test.ts` counts paints but lets a page add a whole tab family as long as the file's count does not rise; add a test that fails on `role="tablist"` or a single-choice `role="radiogroup"` in `screens/**` outside `ui/Segmented.tsx` (allow-list option lists by name), and on any `linear-gradient` in a rule for a well (`.ch-*-seg`, `.ch-*-par`).
+
+## Proposed fix (proposal)
+1. Stats profile and Tournament desk: render the sections with `<Segmented panel={...}>` (tab-list mode); show the review count inside the label in plain ink, not a pressed pill.
+2. Tournament compare groups, Hub "Send to"/"Getting there", course setup par: `<Segmented size="sm">` (par may need `block`).
+3. Round tracking desk: drop the `.ch-rt-seg` gradient well and use Segmented; keep the phone raised keys only if Nick confirms the 18 Oct call still holds over S4.5 (15 Nov).
+4. Delete `ui/SpanSwitch.tsx` and `ui/ChoiceGroup.tsx` with their tests, or move the one screen that should use each onto it.
+5. Lower each file's SELECTED_PAINTS entry as its control moves.
+
+## Acceptance criteria and how to verify
+- [ ] No `role="tablist"` in `src/clubhouse/screens/**` outside Segmented.
+- [ ] The Stats profile tab row shows one control family.
+- [ ] Hub, Compare and course setup single-choice switches render `.ch-seg`.
+- [ ] SELECTED_PAINTS lowered for stats, tournaments-desk, tournaments-compare, hub, rounds-setup, rounds-track.
+- Verify: `npm run test:file -- src/clubhouse/ui/__tests__/segmented-weight-css.test.ts src/clubhouse/ui/__tests__/Segmented.test.tsx`, then the fixtures at both sizes, light and dark, and keyboard: Tab lands once on each control, arrows move the choice.
+
+## Severity
+p2 — the toggle is the most repeated control on every screen; mismatched switches are seen on the first visit to Stats and Tournaments.
+
+## Related
+DESIGN_LANGUAGE §9 "The one toggle", §10 banned list; finding 06 in this set (the tab count pill is one of the pressed-in gradient controls).
+- Also covers the hand-rolled round pickers in Golf (merged here).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

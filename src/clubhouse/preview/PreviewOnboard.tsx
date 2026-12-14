@@ -58,14 +58,14 @@ function fakeWrites(sim: string | undefined): OnboardWrites {
     },
     async createAccount(input) {
       await wait(900);
-      if (sim === 'exists') return { ok: false, error: 'An account with this email already exists. Please sign in instead.' };
+      if (sim === 'exists') return { ok: false, error: 'This email already has an account. Sign in, or use another email.' };
       if (sim === 'network') return { ok: false, error: 'Failed to fetch' };
-      if (sim === 'breached') return { ok: false, error: 'Please choose a stronger password — this one is too common or has appeared in a data breach.' };
+      if (sim === 'breached') return { ok: false, error: 'Choose a stronger password. This one is too common or has appeared in a data breach.' };
       return input.kind === 'staff' ? { ok: true, redirectTo: '/golf/dashboard', staffJoined: true } : { ok: true, redirectTo: '/clubhouse-preview/onboard?step=game', staffJoined: false };
     },
     async finishPlayer() {
       await wait(900);
-      if (sim === 'network') return { ok: false, error: 'Unable to reach the server. Please check your internet connection and try again.' };
+      if (sim === 'network') return { ok: false, error: 'Couldn’t reach GolfHelm. What you entered is kept. Try again.' };
       return { ok: true, joinedTeam: sim !== 'joinfail' };
     },
     async uploadPhoto(file) {
@@ -75,7 +75,7 @@ function fakeWrites(sim: string | undefined): OnboardWrites {
     },
     async finishCoach() {
       await wait(900);
-      if (sim === 'network') return { ok: false, error: 'Unable to reach the server. Please check your internet connection and try again.' };
+      if (sim === 'network') return { ok: false, error: 'Couldn’t reach GolfHelm. What you entered is kept. Try again.' };
       if (sim === 'refused') return { ok: false, error: 'Couldn’t finish setting up your program. Give it another go.' };
       return { ok: true, joinCode: 'M4RT2KQ9' };
     },

@@ -1,0 +1,83 @@
+TITLE: Clubhouse · Home and Stats (coach + player, both): the same data is drawn in different chart forms one tap apart (team round days: line on Home, bars on Stats; parts of the game: four different drawings)
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:home, surface:stats
+
+## Screen
+Home's Scoring / Team scoring / Your game / The team's game, and Stats' Scoring average, Strokes gained and part cards. Each card was drawn on its own: the same measure gets a different picture depending on which tab you are on. Mixed chart styles for one dataset are a strong "assembled, not designed" tell; a reader who learns one picture has to relearn it on the next tab.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard` and `/golf/dashboard/stats`
+- Fixture: `/clubhouse-preview/home` and `/clubhouse-preview/stats` (coach); `/clubhouse-preview/home-player` and `/clubhouse-preview/player?state=self` (player)
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/home`, phone, light: outline the Team scoring line chart.
+- `/clubhouse-preview/stats`, phone, light: outline the green "Scoring average" card's bars from par. Pair with the shot above: same team round days.
+- `/clubhouse-preview/home-player`, phone, light: outline one part in "Your game" (bars above and below a reference line).
+- `/clubhouse-preview/home`, phone, light: outline one part in "The team's game" (single bench bar with a tick).
+- `/clubhouse-preview/player?state=self`, phone, light: outline the Approach card's rails and the Strokes gained card's diverging bars.
+What the screen looks like, in words, so the picture can be matched: Home Team scoring is a green line through dots with a pale green area under it and a dashed average labelled "Avg"; Stats' Scoring average is vertical bars hanging from a "Par" line.
+
+## Steps to reproduce
+1. Open the coach Home fixture, look at Team scoring.
+2. Tap "Team stats" (or open the Stats fixture), look at the Scoring average card.
+3. Repeat for the parts of the game across Home (player and coach) and Stats.
+
+## Actual
+Team average per round day:
+- Home: `ScoreChart` line, a dot on every point, a 6 px halo, a green gradient area under the line, a hatched band under par, a dashed "Avg" line (TeamScoring.tsx 123, PlayerGame.tsx 230-375).
+- Stats: `TeamParBars`, bars from par, newest bright, no line, chosen by the owner on 27 Nov 2026 ("Bars, not a line, because each day is its own sum", ScoringFeatureChart.tsx 349-357).
+Player scores per round:
+- Home: the same `ScoreChart` (line through every round, hatch, area, desk pin flag "low · 68").
+- Stats: `ScoringFeatureChart`, dots per round with a "5-round average" line, a different gradient area (opacity .28 to 0) and a legend row (StatsPlayerPhoneShs.tsx 525-545, ScoringFeatureChart.tsx 248-269).
+Parts of the game (fairways, greens, short game, putting):
+- Home player "Your game": `Spark`, one bar per round above or below a reference line, caption "Improving · 6 of 10 rounds beat Tour 65%" (PlayerGame.tsx 416-506).
+- Home coach "The team's game": one benchmark bar with a Tour tick, "Team 64% · Tour 65%" (TeamGame.tsx 91-104); its comment says it is "the one bar against the Tour that the player's cards draw", but the player's cards no longer draw it (PlayerGame.tsx 433 "so no second bar").
+- Stats part cards: `MiniRails` and, for the tee, a stacked Left / Fairway / Right bar (StatsPlayerPhoneShs.tsx 783-800).
+- Stats Strokes gained card: `MiniDiverging` bars per part (StatsPlayerPhoneShs.tsx 676).
+Four drawings for one question ("where do I gain and lose?").
+
+## Expected
+DESIGN_LANGUAGE law 6 ("Same gaps on every screen so the rhythm is predictable" applies to pictures too) and the token table's chart rules: "The series line, 2px, one dot on the newest round (S2.4)" (`--ch-chart-line`). One chart form per measure across the app: the team's round days as the owner's bars from par on both tabs; a player's rounds as one line with one dot on the newest round on both tabs; parts of the game as one shared component (Stats' `MiniDiverging` for strokes gained, `MiniRails` for a rate against the Tour) on Home and Stats. No gradient area under a line (banned list: "a gradient behind text inside a card" is close; the area is decoration with no data).
+
+## Measurements
+Derived from code.
+- Chart components drawing the scoring trend: 3 (`ScoreChart`, `ScoringFeatureChart`, `TeamParBars` / `TeamTrendLine`).
+- Drawings of parts of the game: 4 (`Spark`, bench bar, `MiniRails` + tee stack, `MiniDiverging`).
+- Gradient fills under lines: 2 (`.ch-ph-chart__fill0/1` home.css 1695-1702, green-600 at 0.18 to 0; `#ch-shs-hg` ScoringFeatureChart.tsx 250-253, at 0.28 to 0).
+- Dots: Home draws a dot on every round (PlayerGame.tsx 345-353), against S2.4's one dot.
+
+## Code location
+- `src/clubhouse/screens/home/PlayerGame.tsx:230-375` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/PlayerGame.tsx#L230-L375 — Home's `ScoreChart`.
+- `src/clubhouse/screens/home/TeamScoring.tsx:119-124` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/TeamScoring.tsx#L119-L124 — team round days drawn as a line.
+- `src/clubhouse/screens/stats/ScoringFeatureChart.tsx:343-399` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/ScoringFeatureChart.tsx#L343-L399 — Stats' team bars (owner decision in the comment).
+- `src/clubhouse/screens/home/PlayerGame.tsx:416-506` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/PlayerGame.tsx#L416-L506 — `Leg` and `Spark`.
+- `src/clubhouse/screens/home/TeamGame.tsx:62-118` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/home/TeamGame.tsx#L62-L118 — coach bench bar.
+- `src/clubhouse/screens/stats/MiniCharts.tsx:9-90` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/stats/MiniCharts.tsx#L9-L90 — `MiniDiverging`, `MiniRails`.
+- Test that should catch it: new `src/clubhouse/__tests__/one-chart-per-measure.test.ts` asserting Home's Team scoring renders `TeamFeatureChart` and Home's parts render the Stats mini component (import graph check).
+
+## Proposed fix (proposal)
+1. Home Team scoring: replace `ScoreChart` with `TeamFeatureChart` from ScoringFeatureChart.tsx (the owner's bars).
+2. One player-scores chart: keep `ScoringFeatureChart` (it already scrubs); have Home import it in a non-interactive mode; delete `ScoreChart` once Home no longer calls it. Draw one dot on the newest round only; drop both gradient areas.
+3. Parts of the game: Home player and coach draw `MiniDiverging` (strokes gained per part) like the Stats SG card, with the part's stat as text; delete `Spark`, the bench bar and `.ch-ph-spark*`, `.ch-ph-bench*`.
+4. Record the one-form-per-measure table in DESIGN_LANGUAGE §2 or the charts section.
+
+## Acceptance criteria and how to verify
+- [ ] The team's round days look the same on Home and Stats.
+- [ ] A player's rounds look the same on Home and Stats (one line, one dot on the newest round, no gradient area).
+- [ ] Parts of the game use one component on Home (both roles) and Stats.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/screens/home src/clubhouse/screens/stats`, the five fixtures above at both sizes.
+
+## Severity
+p2 — every coach who taps from Home to Stats sees the same numbers drawn two ways; reads as stitched together.
+
+## Related
+02-home-decorative-micro-charts.md; ISSUE_CH_CHARTS (CoachHelm charts, separate); ISSUE_SG.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

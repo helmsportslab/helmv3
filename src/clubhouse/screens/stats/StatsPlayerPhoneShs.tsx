@@ -26,7 +26,7 @@ import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { LargeTitle } from '../../ui/LargeTitle';
-import { InlineNotice } from '../../ui/Notices';
+import { InlineNotice, FAILURE_COPY } from '../../ui/Notices';
 import { PhoneIconAction } from '../../ui/PhoneBar';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { EmptyState } from '../../ui/States';
@@ -441,7 +441,7 @@ function FailedCard({ onRetry, seen }: { onRetry: () => void; /** The page's dat
         if (busy) return; // A second tap while it loads does nothing.
         setBusy(true);
         refresh();
-      }} body={<>Posted rounds are safe. Every figure that reads them would be incomplete, so they’re hidden. Try again.</>} />
+      }} body={FAILURE_COPY.page} />
     </section>
   );
 }
@@ -452,22 +452,25 @@ function FirstRunCard({ coach = false, first }: { coach?: boolean; first?: strin
   const post = postRoundHref();
   return (
     <section className="ch-shs-card ch-shs-empty" suppressHydrationWarning>
-      <span className="ch-shs-empty__ic">
-        <Icon icon={Flag} size={22} />
-      </span>
-      <h2 className="ch-shs-empty__t">{who ? `${who}’s stats start with their first round` : 'Your stats start with your first round'}</h2>
-      <p>
-        {who
-          ? `When ${who} finishes a round with shot tracking, this page fills in: their scoring average, strokes gained, greens, scrambling and putting, each against the Tour.`
-          : 'Finish a round with shot tracking and this page fills in: your scoring average, strokes gained, greens, scrambling and putting, each against the Tour.'}
-      </p>
-      {/* The way on (audit 10 Dec 2026, finding 21): the player's own page starts a round, where round entry is built for them;
-          a coach reading about a player has nothing to start here. */}
-      {!coach && post && (
-        <Button data-ctl="CTL-P005-054" variant="primary" href={post} leftIcon={Flag}>
-          New round
-        </Button>
-      )}
+      <EmptyState
+        size="page"
+        icon={Flag}
+        title={who ? `${who}’s stats start with their first round` : 'Your stats start with your first round'}
+        body={
+          who
+            ? `When ${who} finishes a round with shot tracking, this page fills in: their scoring average, strokes gained, greens, scrambling and putting, each against the Tour.`
+            : 'Finish a round with shot tracking and this page fills in: your scoring average, strokes gained, greens, scrambling and putting, each against the Tour.'
+        }
+        // The way on (audit 10 Dec 2026, finding 21): the player's own page starts a round, where round entry is built for
+        // them; a coach reading about a player has nothing to start here.
+        action={
+          !coach && post ? (
+            <Button data-ctl="CTL-P005-054" variant="primary" href={post} leftIcon={Flag}>
+              New round
+            </Button>
+          ) : undefined
+        }
+      />
     </section>
   );
 }

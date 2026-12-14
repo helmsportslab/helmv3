@@ -30,13 +30,13 @@ describe('the account question’s failures all say what to do', () => {
   it('the server’s waits keep their number', () => {
     expect(accountErrorFor('Please wait 57 seconds before trying again.').message).toBe('Please wait 57 seconds before trying again.');
     expect(accountErrorFor('Too many signup attempts. Please try again in 12 minutes.').message).toMatch(/12 minutes/);
-    expect(accountErrorFor('rate limit exceeded').message).toMatch(/wait a moment/);
+    expect(accountErrorFor('rate limit exceeded').message).toMatch(/Wait a minute/);
   });
 
   it('a weak password and a dropped connection are said in their own words', () => {
     expect(accountErrorFor('Please choose a stronger password — this one is too common.').field).toBe('pw');
-    expect(accountErrorFor('Failed to fetch').message).toMatch(/internet connection/);
-    expect(accountErrorFor('Load failed').message).toMatch(/internet connection/);
+    expect(accountErrorFor('Failed to fetch').message).toMatch(/Couldn’t reach GolfHelm/);
+    expect(accountErrorFor('Load failed').message).toMatch(/Couldn’t reach GolfHelm/);
   });
 
   it('a stale deploy says to reload and that the answers are kept', () => {

@@ -131,6 +131,9 @@ export const FAILURE_COPY = {
   offline: OFFLINE_LINE,
 } as const;
 
+// #2912: EMPTY_COPY lives in a plain module so server-side shell data (shell/menu-data.ts) can read it too.
+export { EMPTY_COPY, type NoEventsRange } from './empty-copy';
+
 /**
  * More than one part of a page could not load (CH-1209): the page says so once, under its head, with one Try again
  * that re-runs the whole page, and each failed part keeps its heading with a covered notice (`covered`) marking the
@@ -188,7 +191,7 @@ const COPY: Record<RouteErrorKind, { title: string; body: string }> = {
     body: FAILURE_COPY.page,
   },
   unknown: {
-    title: 'Something went wrong on this page',
+    title: 'This page didn’t load',
     body: FAILURE_COPY.page,
   },
 };

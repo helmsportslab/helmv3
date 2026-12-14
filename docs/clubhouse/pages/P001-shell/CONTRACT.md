@@ -421,6 +421,18 @@ no second slide or crossfade (12003). Tapping the tab already open pops back to
 its root, then scrolls it to the top, silently (12002). Esc closes the More
 sheet and the bell (11802, 11805).
 
+One-key shortcuts (G then a letter, `/`, `?`, and a page's own letters: Home N,
+Calendar N and T, Live R, a CoachHelm read's J and K) can be turned off on the
+device (WCAG 2.1.4, #2874): a switch at the top of the Keyboard shortcuts sheet
+and a row in Settings › Preferences › This device, one preference
+(`shell/command/one-key.ts`). Off, no bare letter or symbol does anything; the
+shortcuts with Cmd or Ctrl and Esc keep working, as does J and K on a focused
+list row (`lib/roving.ts`). Every page letter goes through `usePageKeys`
+(`shell/command/page-keys.ts`): one guard (not in a field, a dialog, menu or
+list, nor with a modal open) and the command layer's desk gate
+(`CH_COMMAND_DESKTOP`), so no page letter fires where the sheet that lists it
+cannot open.
+
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
 | 12001 | CH-1906 | `ON_THE_PHONE_THE_EDGE_SWIPE_OR` | On the phone, the edge swipe or the browser's back while a screen is pushed |

@@ -202,7 +202,7 @@ describe('/golf/join/[code]', () => {
     await user.click(screen.getByRole('button', { name: 'Join Varsity Golf' }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveAttribute('data-ch-code', 'CH-15033'));
     expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t join the team. Try again.');
-    expect(joinFailure(null).message).toBe('Failed to join team. Please try again.');
+    expect(joinFailure(null).message).toBe('Couldn’t join the team. Check the code with your coach, then try again.');
   });
 
   it('CH-15938 "Not you?" ends the session and comes back to this link after sign in', async () => {

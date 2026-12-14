@@ -298,7 +298,7 @@ export function CoachNote({ p, locked, onSaved, onDirty }: { p: ChRosterPlayer; 
     {
       done: `Note saved for ${p.firstName}`,
       failed: `Couldn’t save your note about ${p.firstName}`,
-      hint: 'Your text is still in the field. Try again in a moment.',
+      hint: 'Your text is still in the field. Try again.',
       code: 'CH-3004',
     },
   );
@@ -465,7 +465,7 @@ function AvailabilityNote({ p, onSaved }: { p: ChRosterPlayer; onSaved: (id: str
     {
       done: `Note saved for ${p.firstName}`,
       failed: `Couldn’t save the note about ${p.firstName}`,
-      hint: 'Your text is still in the field. Try again in a moment.',
+      hint: 'Your text is still in the field. Try again.',
       code: 'CH-3011',
     },
   );

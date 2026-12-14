@@ -116,6 +116,19 @@ needs-repro
 needs-spec
 needs-partner-decision
 customer-impact
+needs-device-check
+```
+
+### Clubhouse labels
+
+Used by the Clubhouse UI/UX issue form; see [ISSUE_STANDARD.md](ISSUE_STANDARD.md).
+
+```text
+clubhouse
+kind:ui-ux
+kind:tracking
+role:coach
+role:player
 ```
 
 ---
@@ -245,6 +258,12 @@ labels=(
   "needs-spec|D93F0B|Needs spec/acceptance criteria"
   "needs-partner-decision|FBCA04|Needs partner decision"
   "customer-impact|B60205|Customer-facing impact"
+  "needs-device-check|FBCA04|Needs a check on a real device"
+  "clubhouse|1F6F43|GolfHelm Clubhouse coach and player UI"
+  "kind:ui-ux|C5DEF5|Layout, contrast, empty state or interaction problem"
+  "kind:tracking|EDEDED|Groups related issues"
+  "role:coach|BFD4F2|Seen as a coach"
+  "role:player|D4C5F9|Seen as a player"
 )
 
 for label in "${labels[@]}"; do

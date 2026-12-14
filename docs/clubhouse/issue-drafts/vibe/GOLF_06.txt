@@ -1,0 +1,88 @@
+TITLE: Clubhouse · Tournaments and Qualifiers (coach and player, both): "Live" and "finished" are drawn by three different chip components with three looks and four words for "over"
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, needs-partner-decision, surface:tournaments, surface:qualifiers
+
+## Screen
+Tournaments home, the tournament event desk, the player's event page, and the Qualifiers list and detail. The same idea, "this event is live" or "this event is over", looks different on each: a solid green pill on Tournaments home and the coach's desk, a small square-cornered chip with a green dot on the player's event page, a pale green square-cornered badge with a dot on Qualifiers. Finished reads "Completed", "Final"/"Official" or "Concluded" depending on the page. Per-page chip components with their own shapes and words are the classic sign of screens built in isolation.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/tournaments`, `/golf/dashboard/tournaments/<eventId>` (coach desk, player event), `/golf/dashboard/qualifiers`, `/golf/dashboard/qualifiers/<id>`
+- Fixture: `/clubhouse-preview/tournaments?state=live`, `/clubhouse-preview/tournament-desk?state=live`, `/clubhouse-preview/tournament-desk?event=e32` (Dogwood Collegiate, finished, so the head shows its state and trust chips), `/clubhouse-preview/tournament-player?state=live`, `/clubhouse-preview/qualifiers`, `/clubhouse-preview/qualifier?q=live`, `/clubhouse-preview/qualifier?q=completed`
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/tournaments?state=live`, desk 1440, light: outline the solid green "Live" pill on the event row.
+- `/clubhouse-preview/tournament-player?state=live`, phone 402, light: outline the "Live" trust chip (green dot, square corners).
+- `/clubhouse-preview/qualifiers`, desk 1440, light: outline the "Live" badge on the active qualifier and "Concluded" on a finished one.
+- `/clubhouse-preview/tournament-desk?event=e32`, desk 1440, light: outline the meta row where "Completed" and "Final" sit side by side.
+What the screen looks like, in words, so the picture can be matched: Tournaments: a 24px fully rounded pill, solid deep green, ivory "Live". Player event: a 22px chip with 8px corners on the pale well, a 6px green dot and dark "Live". Qualifiers: a 22px chip with 8px corners in pale sage, a dot and dark green "Live". Event desk head (completed): a green-tinted pill "● Completed" next to a square chip "Final".
+
+## Steps to reproduce
+1. Open the fixtures above in turn and compare the Live chip on each.
+2. On a completed event desk, read the two status chips in the head.
+
+## Actual
+- `TourChip` (`screens/tournaments/parts.tsx:246-253`, `styles/tournaments.css:185-218`): 24px, `--ch-radius-full`, `.is-live` = `--ch-green-fill-700` fill with `--ch-text-on-accent` text; `.is-ok` positive tint; `.is-warn` warning tint. Used 48 times across Tournaments; "Live", "Today", "Completed", "Needs closing" status at `TournamentsHome.tsx:258-266` and `EventDesk.tsx:218-223`.
+- `TrustChip` (`ui/TrustChip.tsx`, `styles/ui.css:2265-2300`): 22px, `--ch-radius-sm`, Live = primary text with a 6px `--ch-green-600` dot; words Upcoming / Live / Suspended / Final / Official. Used on the player's event page (`PlayerEvent.tsx:249`, `:367`), the live round (`LiveRound.tsx:222`) and beside the TourChip on the desk (`EventDesk.tsx:224`).
+- `Badge` (`ui/Badge.tsx`, `styles/ui.css:368-411`): 22px, `--ch-radius-sm`, five tones in literal hex (`#ece8de`, `#dfe8dc`, `#efe6d2`, `#dfe5e6` …). Qualifiers' `StatusPill` uses it with `tone="accent" dot` for Live and `tone="neutral"` for "Concluded" (`qualifiers/parts.tsx:18-32`, `qualifiers/model.ts:634-638`).
+- Words for a finished event: "Completed" (desk TourChip), "Final" or "Official" (TrustChip, shown next to "Completed" on the desk), "Concluded" (Qualifiers).
+- The desk's comment (`tournaments.css:185`) says the chip came from another prototype ("tour.css .tr-chip").
+
+## Decision (design lead, Dec 12)
+- Decision: One status chip, `Badge`, as a 22 px capsule (`--ch-radius-full`) with token tones, and one event state vocabulary for Tournaments and Qualifiers: Upcoming, Today, Live, Needs closing (coach only), Suspended, Final and Official. "Completed" and "Concluded" become "Final"; "Official" keeps the meaning TrustChip gives it, the host's published results (`ui/TrustChip.tsx:9-12`). Live is the only filled chip (accent fill, on accent ink); every other state is toned text on a tint. A head shows one state chip, and facts that are not states (holes, format, "each round") leave chips and become text in the meta line.
+- Why: Apple's score screens (Apple Sports, the TV app) use one word and one shape on every screen: a finished game says "Final", and a live one gets the single strong badge. The capsule is the system's badge shape, and TRACKING's restraint rule says no chip that holds no state.
+- Rejected: The 8 px rounded rectangle that Badge and TrustChip use today. It is not wrong, but the capsule is the platform shape and already covers the 48 `TourChip` call sites, so fewer screens move. "Completed" and "Concluded" were rejected because "Final" is what sports scores say and what TrustChip already says.
+- Reversible: yes. Nick can overturn this in review; if he does, the shape changes in one place in Badge's CSS and the words change in one place in the shared state map.
+
+## Expected
+One status chip component, a 22 px capsule, with tones mapped to the colour roles of DESIGN_LANGUAGE §3 through tokens, so it has a dark face (Badge's literal hex at `styles/ui.css:368-411` goes). One vocabulary for event state across Tournaments and Qualifiers, drawn from one map. Live looks the same everywhere: the one filled chip. A finished event says "Final", or "Official" once the host has published results, and the event desk shows one state chip, never "Completed" beside "Final". Meta facts such as "18 holes · Stroke play" are plain text, because a chip is for state (§4 "pills and chips are flat"; law 4 "Status shows as a dot, a chip or coloured text", here always the chip).
+
+## Measurements
+Derived from code, not measured on screen.
+- Chip components drawing event status: 3 (`TourChip`, `TrustChip`, `Badge`). Heights 24 / 22 / 22; radii full / 8 / 8.
+- Live treatments: solid fill (TourChip), dot on neutral (TrustChip), dot on tint (Badge).
+- Words for "over": 4 (Completed, Final, Official, Concluded). The desk can show two of them at once (`EventDesk.tsx:218-224`).
+- `TourChip` call sites: 48 (`grep -rn TourChip screens/tournaments`).
+- Dead code found on the way: `screens/tournaments/RoundCard.tsx` (a fourth status idiom, dot + word) is not imported anywhere.
+
+## Code location
+- `src/clubhouse/screens/tournaments/parts.tsx:246-253` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/tournaments/parts.tsx#L246-L253 — `TourChip`
+- `src/clubhouse/styles/tournaments.css:185-218` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/tournaments.css#L185-L218 — its pill look
+- `src/clubhouse/screens/tournaments/TournamentsHome.tsx:258-266` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/tournaments/TournamentsHome.tsx#L258-L266 — Live / Today / Needs closing on Home
+- `src/clubhouse/screens/tournaments/EventDesk.tsx:218-224` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/tournaments/EventDesk.tsx#L218-L224 — "Completed" TourChip plus TrustChip
+- `src/clubhouse/ui/TrustChip.tsx:15-21` and `src/clubhouse/styles/ui.css:2265-2300` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/ui.css#L2265-L2300 — TrustChip
+- `src/clubhouse/screens/qualifiers/parts.tsx:18-32` and `src/clubhouse/screens/qualifiers/model.ts:634-638` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/qualifiers/model.ts#L634-L638 — Badge status, "Concluded"
+- `src/clubhouse/styles/ui.css:368-411` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/ui.css#L368-L411 — Badge tones in literal hex
+- `src/clubhouse/screens/tournaments/RoundCard.tsx` — dead file
+- Test that should catch it: new `src/clubhouse/__tests__/status-chip-one.test.ts` (no `ch-tour-chip` class; event-state words drawn from one map); `src/clubhouse/styles/__tests__/raw-colour.test.ts` for Badge's hex.
+
+## Proposed fix
+1. Make `Badge` the one chip: capsule radius, 22 px, tones on tokens (`--ch-bg-subtle` with `--ch-text-secondary` neutral, `--ch-positive-100`/`-600`, `--ch-warning-100`/`-600`, and a filled live tone `--ch-green-fill-700` with `--ch-text-on-accent`).
+2. Add `lib/event-state.ts`, the one map from event status to word and tone: Upcoming (neutral), Today (accent tint), Live (filled), Needs closing (warning), Suspended (warning), Final (neutral), Official (positive, with the check TrustChip draws today).
+3. Replace `TourChip` status uses with `Badge` from that map (`screens/tournaments/TournamentsHome.tsx:258-266`, `screens/tournaments/EventDesk.tsx:218-223`) and delete `.ch-tour-chip` (`styles/tournaments.css:185-218`). The non state `TourChip`s (holes, format, count, shots covered) become text in the head's meta line.
+4. Make `TrustChip` render `Badge` for its state and keep its source label ("· Card") as quieter text beside it.
+5. On the desk, show only the TrustChip state for a finished event and drop the "Completed" chip (`EventDesk.tsx:218-224`).
+6. Qualifiers: `STATUS_LABEL` (`screens/qualifiers/model.ts:634-638`) reads from the shared map, so `completed` says "Final".
+7. Delete `screens/tournaments/RoundCard.tsx` (imported nowhere) and any `styles/tournament-fields.css` rules only it uses, after confirming no other reader.
+8. Add `src/clubhouse/__tests__/status-chip-one.test.ts`: no `ch-tour-chip` class, and event state words come only from `lib/event-state.ts`.
+
+## Acceptance criteria and how to verify
+- [ ] Live is the same filled capsule on Tournaments home, the coach desk, the player event page and Qualifiers.
+- [ ] A finished event says "Final" (or "Official") everywhere; "Completed" and "Concluded" appear nowhere in the UI, and the desk never shows two state chips.
+- [ ] No `.ch-tour-chip` rules; Badge has no literal hex and is a capsule.
+- [ ] Holes and format show as text, not chips.
+- Verify: `npm run clubhouse:check`, `npm run clubhouse:css`, fixtures above at phone 402 and desk 1440, light and dark.
+
+## Severity
+p2 — coaches move between Tournaments and Qualifiers daily; the mismatched state chips are visible on every list row.
+
+## Related
+The finished word is decided above ("Final"); Nick reviews. ISSUE_TOURN_EMPTY is Tournaments' empty state, not this. Finding 07 (the desk head's chip row).
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

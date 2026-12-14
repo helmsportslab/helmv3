@@ -21,7 +21,7 @@ who gets Clubhouse. Preview fixtures render at `/clubhouse-preview`.
 - Reuse `ui/` before writing a component: `Modal`, `Menu`, `Button`, `Surface`, `Field`, `DataTable`.
 - One primary action per screen. Content is visible on the first frame: no first-paint stagger.
 - Motion goes through `lib/motion.ts` and honors reduced motion (`lib/reduced-motion.ts`).
-- Phone first: check 390 px in WebKit (`.claude/rules/browsers.md`); don't test every iPhone size.
+- Phone first: check 402 px (iPhone 17 Pro) in WebKit (`.claude/rules/browsers.md`); don't test every iPhone size.
 
 ## Checks
 `npm run clubhouse:check` (manifests, tokens, catalog). For a screen, follow the `ux-check` skill.

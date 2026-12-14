@@ -289,7 +289,7 @@ export function RoundsLibrary({
               />
             </SectionBoundary>
             {data.rounds.error ? (
-              <InlineNotice code="CH-11201" title="Your rounds didn’t load" body="Nothing is lost. Your posted rounds are still saved; try again in a moment." onRetry={refresh} retrying={refreshing} />
+              <InlineNotice code="CH-11201" title="Your rounds didn’t load" body="Nothing is lost. Your posted rounds are still saved; try again." onRetry={refresh} retrying={refreshing} />
             ) : (
               <SectionBoundary surface="rounds.season" label="Season scoring" code="CH-11203">
                 <SeasonCard season={data.season} phone={phone} seenKey={seenKey} rollDelay={rollDelay} />

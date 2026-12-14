@@ -1,0 +1,69 @@
+TITLE: Clubhouse · CoachHelm Standing, How you play and Deep dive (player, and coach viewing a player; both): the stat bars are drawn as sunken gradient pills (inset shadow, tinted track, faded gradient fill) instead of the flat chart tokens the rest of the app uses
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:player, role:coach, severity:p3, source:claude, design-system, surface:coachhelm-player-views
+
+## Screen
+CoachHelm › Standing (stat rows), Standing › How you play (measure scales), and Deep dive (the evidence bars inside a read). Three bar families, each with its own recipe: a green-tinted track with an inset shadow so it looks recessed, a fill that is a left-to-right green gradient at 85-90% opacity, rounded caps. CoachHelm's own Team board course card and the coach's player file draw their bars flat (`.ch-htb`, used in `team/CourseCard.tsx`, `file/PlayerFile.tsx`, `file/YourWeek.tsx`) ("the yardage-book bar": no track, square fill, dashed zero), and the chart tokens (`--ch-chart-track`, `--ch-chart-gain-fill`, `--ch-chart-loss-fill`) exist for exactly this. Glossy, sunken, gradient progress bars are a stock generated-UI look, and here the same kind of data looks different one tab apart.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/coachhelm?view=standing`, `?view=deep-dive` (player; coach's player view, same)
+- Fixture: `/clubhouse-preview/coachhelm-views?view=standing`, `?view=deep-dive`; compare with the coach Team board `/clubhouse-preview/coachhelm-team`
+
+## Role, viewport, theme
+- Role: player; coach viewing a player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium (Deep dive's gradient fills are desk-only)
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/coachhelm-views?view=standing`, phone 402, light, zoom 200%: outline one stat row's track and fill
+- `/clubhouse-preview/coachhelm-views?view=deep-dive`, desk 1440, light: outline the evidence bars in the open read
+- `/clubhouse-preview/coachhelm-team`, desk 1440, light: outline a team board bar for comparison
+What the screen looks like, in words, so the picture can be matched: under each stat a 10 px rounded bar with a faint green inner shadow along its top edge; the ahead part fades from mid green to darker green; on the team board the same kind of bar is a square dark-green block with a dashed line at zero and no track.
+
+## Steps to reproduce
+1. Inspect `.ch-hs-tr` on Standing: tinted `color-mix` track + `box-shadow: inset 0 1px 2px rgb(11 58 37 / 0.12)`; `.ch-hs-tr__gap` opacity 0.85; `.is-ahead` gradient fill.
+2. Inspect `.ch-hg-sc__t` / `__f` in a How you play card: same inset track, fill opacity 0.9.
+3. On desk Deep dive, inspect `.ch-hl-bars__t` (inset `rgb(28 25 18 / 0.14)`) and its `i` (gradient green-500 → green-700; weak: amber mixed with white → amber).
+
+## Actual
+- Standing track is set three times: base `coachhelm-standing.css:166-170` (8 px, radius-full, literal `rgb(28 25 18 / 0.08)`), override `:849-854` (10 px, radius-sm, tinted, inset shadow), dark `:776-778` (literal `rgb(237 231 216 / 0.1)`). Fill `:855-866`: opacity 0.85, gradient when ahead.
+- How you play scale `coachhelm-profile.css:576-585`: same inset track, fill opacity 0.9.
+- Deep dive / board bars `coachhelm.css:1148-1171` (desk): inset shadow track, radius-full, gradient fills including `color-mix(... white)` for weak. Drawn by `Evidence` in `parts.tsx:39-70`, used by `DeepDive.tsx:526`.
+- Contrast: `coachhelm-team.css:1219-1233` flat fill on `--ch-chart-gain-fill`, no track, dashed zero.
+
+## Expected
+- DESIGN_LANGUAGE §4: "Chart marks take the stroke's cap, not a radius"; §10: no drop or inset shadow that is not an elevation token, no literal colour in a page stylesheet; §3: gain bars `--ch-chart-gain-fill`, loss `--ch-chart-loss-fill` ("3:1 on the card and on the track itself"), track `--ch-chart-track`.
+- One bar recipe across CoachHelm (the team board's is the newer, audited one, 3 Dec).
+- Opacity on a fill lowers its contrast against the track below the documented 3:1 figures, which assume full-strength fills.
+
+## Measurements
+- Derived from code, not measured on screen: Standing fill at 0.85 opacity, How you play at 0.9; inset shadow 1 px down, 2 px blur. Three recipes, five literal rgb values across the three files.
+
+## Code location
+- `src/clubhouse/styles/coachhelm-standing.css:847-866` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-standing.css#L847-L866 — Standing track and fill
+- `src/clubhouse/styles/coachhelm-standing.css:166-170` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-standing.css#L166-L170 — base track (overridden)
+- `src/clubhouse/styles/coachhelm-profile.css:575-585` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-profile.css#L575-L585 — How you play scale
+- `src/clubhouse/styles/coachhelm.css:1148-1171` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm.css#L1148-L1171 — desk evidence bars
+- `src/clubhouse/styles/coachhelm-team.css:1219-1233` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-team.css#L1219-L1233 — the flat bar to match
+- Test that should catch it: `npm run clubhouse:css` ratchet already counts page-stylesheet shadows; add `linear-gradient(` and `opacity:` on selectors ending in a chart-fill class (`__gap`, `__f`, `bars__t i`) to the banned patterns.
+
+## Proposed fix (proposal)
+1. One shared bar: track `--ch-chart-track`, no shadow; fill `--ch-chart-gain-fill` / `--ch-chart-loss-fill` at full strength; square or stroke-cap ends; zero as a dashed rule where the bar is signed.
+2. Delete the base and override duplicates so each bar has one rule per theme, all from tokens.
+3. Keep the owner's 16 Oct ask ("make the bars like green, you can't even see anything") by using the gain fill at full strength rather than a pale gradient: it is darker than the current fills, not lighter.
+
+## Acceptance criteria and how to verify
+- [ ] No `linear-gradient`, `opacity` or inset `box-shadow` on bar tracks or fills in `coachhelm-standing.css`, `coachhelm-profile.css`, `coachhelm.css`
+- [ ] Standing, How you play, Deep dive and Team board bars use the same tokens
+- [ ] Fill contrast on track ≥ 3:1 light and dark (chart tokens' documented values)
+- Verify: the three fixtures at 402 and 1440, light and dark; `npm run clubhouse:css`; `npm run clubhouse:check`.
+
+## Severity
+p3 — small marks, but repeated on every stat row of the player's views and visibly unlike the coach board.
+
+## Related
+Finding 06 (the How you play cards that hold these scales); DESIGN_LANGUAGE §3, §4, §10. Not ISSUE_CH_CHARTS (charts on the green card). No open PR touches these stylesheets.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

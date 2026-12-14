@@ -96,6 +96,16 @@ git clone --filter=blob:none https://github.com/njrini99-code/helmv3.git
 
 Do not commit generated data, rasters, logs or screenshots; see the UI section.
 
+## Issues
+
+Every issue follows [`docs/operations/ISSUE_STANDARD.md`](./docs/operations/ISSUE_STANDARD.md):
+one problem per issue, the exact route, role, viewport and theme, screenshots for
+anything visible, measured values, a code permalink pinned to a commit, a proposed
+fix, acceptance criteria and a severity. Clubhouse UI problems use the
+"Clubhouse UI/UX problem" form. Issue screenshots are uploaded through the form,
+or, for agents filing by API, kept on the orphan `issue-assets` branch, never in
+`main`'s tree.
+
 ## Security
 
 See [`SECURITY.md`](./SECURITY.md). Never commit secrets — push protection will

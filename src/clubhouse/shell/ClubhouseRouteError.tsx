@@ -37,7 +37,7 @@ export function ClubhouseRouteError({
       reset={reset}
       route={route}
       component="Clubhouse"
-      title="Something went wrong on this page"
+      title="This page didn’t load"
       message={FAILURE_COPY.page}
       homePath={homePath}
     />

@@ -1,6 +1,7 @@
 'use client';
 
-import { CircleAlert, TrendingUp, Trophy, type LucideIcon } from 'lucide-react';
+import { CircleAlert, TrendingUp, type LucideIcon } from 'lucide-react';
+import { CH_SECTION_ICON } from '../../shell/nav';
 import type { ChRosterPlayer } from '../../data/roster';
 import { Avatar } from '../../ui/Avatar';
 import { Icon } from '../../ui/Icon';
@@ -12,8 +13,9 @@ import { lastFive, leaderPicks, ROSTER_EARLY_FLOOR, yearKeyOf, type RosterClock,
  * Each card's name and the window its figure covers, on the card itself (prod audit 2026-11-15, ROSTER-01 and ROSTER-08):
  * the season average over three or more counting rounds, the mean of the last three, and strokes gained a round this season.
  */
+// The lowest average is a Stats figure, so it draws the Stats glyph: the trophy is Tournaments' (#2905).
 const KIND: Record<RosterLeader['kind'], { label: string; icon: LucideIcon; unit: string }> = {
-  low: { label: 'Lowest average', icon: Trophy, unit: 'season' },
+  low: { label: 'Lowest average', icon: CH_SECTION_ICON.stats, unit: 'season' },
   heater: { label: 'Best last 3', icon: TrendingUp, unit: 'last 3 avg' },
   look: { label: 'Needs a look', icon: CircleAlert, unit: 'SG a round' },
 };

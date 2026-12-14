@@ -210,6 +210,7 @@ export function HubTravel({ p }: { p: HubNextProps }) {
         <EmptyState
           size="page"
           icon={Plane}
+          next={coach ? 'page' : 'none'} // #2922: a coach acts from the page head; a player's coaches post
           code="CH-10308"
           shape="time"
           shapeCount={3}

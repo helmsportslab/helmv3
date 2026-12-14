@@ -24,7 +24,7 @@ import {
 } from '@/app/golf/actions/unified-notifications-model';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
-import { InlineNotice } from '../ui/Notices';
+import { EMPTY_COPY, InlineNotice } from '../ui/Notices';
 import { Menu } from '../ui/Menu';
 import { EmptyState, Skeleton } from '../ui/States';
 import { haptic } from '../lib/haptics';
@@ -527,7 +527,7 @@ export function Bell() {
           compact
           icon={BellOff}
           code={filter === 'all' ? 'CH-1302' : 'CH-1303'}
-          title={filter === 'all' ? 'You’re all caught up' : 'Nothing of this kind'}
+          title={filter === 'all' ? EMPTY_COPY.feedEmpty : 'Nothing of this kind'}
           body={filter === 'all' ? 'Messages, events, reminders and CoachHelm updates show up here.' : 'Clear the filter to see everything.'}
           action={
             filter !== 'all' && (

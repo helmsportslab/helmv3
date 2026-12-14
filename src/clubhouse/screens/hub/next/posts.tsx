@@ -114,6 +114,7 @@ export function HubPosts({ p }: { p: HubNextProps }) {
         <EmptyState
           size="page"
           icon={Megaphone}
+          next={coach ? 'page' : 'none'} // #2922: a coach acts from the page head; a player's coaches post
           code="CH-10307"
           shape="rows"
           shapeCount={3}

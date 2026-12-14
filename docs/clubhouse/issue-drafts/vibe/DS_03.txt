@@ -1,0 +1,93 @@
+TITLE: Clubhouse · Qualifiers, Roster, CoachHelm read, Stats profile, Round review, Home (coach + player, both): sibling cards get champagne, green, grey or no edge, so cards on one page do not match
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:card, needs-partner-decision
+
+## Screen
+Cards on the same page draw different edges: one has a champagne hairline ring, the next a grey hairline, a third a green ring, and on coach Home phone some sections have no card at all. Law 3 says depth comes from one card recipe and never from a coloured border; the mix makes pages look like several kits glued together.
+
+## Production route and preview fixture
+- Qualifiers list (desk) `/golf/dashboard/qualifiers` — `/clubhouse-preview/qualifiers`
+- Roster side panel (desk, coach) `/golf/dashboard/roster` — `/clubhouse-preview/roster` (select a player)
+- CoachHelm read rail (desk) `/golf/dashboard/coachhelm/...` — `/clubhouse-preview/coachhelm-read`
+- Zone read box (shared `Zone`): Stats player profile — `/clubhouse-preview/player?state=self`; Round review — `/clubhouse-preview/round`
+- Coach Home phone `/golf/dashboard` — `/clubhouse-preview/home`
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: desk 1440 × 900 Chromium (Qualifiers, Roster, CoachHelm read); both (zone read); phone 402 × 874 WebKit (Home)
+- Theme: both (champagne rule has its own dark value, so the mismatch shows at night too)
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/qualifiers`, desk, light, outline the hero box (green ring) and the qualifier card beside it (grey hairline)
+- `/clubhouse-preview/roster`, desk, light, select a player, outline the side panel (champagne ring) and the roster list card beside it (neutral card ring)
+- `/clubhouse-preview/coachhelm-read`, desk, light, outline the read rail (green ring) and a neighbouring card
+- `/clubhouse-preview/player?state=self`, desk, light, outline a zone's read box (champagne ring) and the next card (neutral)
+- `/clubhouse-preview/home`, phone, light, outline the "This week" timeline section sitting directly on the page paint with no card
+What the screen looks like, in words, so the picture can be matched: ivory cards side by side; look at the 1px outline: some are faint gold, some faint grey, some faint green; on coach Home phone the timeline has no card behind it.
+
+## Steps to reproduce
+1. Open `/clubhouse-preview/qualifiers` at 1440 × 900; compare the hero box edge to the cards under it.
+2. Open `/clubhouse-preview/roster` at 1440, select a player; compare the side panel edge to the list card.
+3. Open `/clubhouse-preview/home` at 402; scroll to the timeline and form sections.
+
+## Actual
+Edge recipes in use on ivory cards (the live rule after the cascade, derived from code):
+- Neutral card (the one recipe): `--ch-elevation-card` = 1px `--ch-card-ring` + two drops. Most cards.
+- Champagne hairline ring: Roster side panel `.ch-rs-sp` (roster.css:1892, `--ch-champagne-rule` + plate), zone read `.ch-zn__read` (ui.css:1818, shared `Zone`, on Stats profile and Round review).
+- Green ring: Qualifiers desk hero `.ch-qf--list[data-canopy] .ch-qf-hero` and `.ch-qf-herobox` (30% green inset ring, qualifiers.css:3577-3579, 3999-4000); CoachHelm read rail `main[data-canopy] .ch-hd-rail` (22% green, coachhelm-dive.css:1245-1248); CoachHelm profile locked metrics (18% green, coachhelm-profile.css:549).
+- Grey hairline + cast (a second neutral recipe beside the first): Qualifiers desk cards `.ch-qf--list[data-canopy] .ch-qf-grid.is-ledger .ch-qf-card` (qualifiers.css:3523-3526), `.ch-qf-facts` and `.ch-qf-panel` canopy (3696, 3710); "done" qualifier cards at 70% surface (3600-3601), a see-through card.
+- No surface: coach Home phone `.ch-hm-tl, .ch-hm-form, .ch-hm-empty { background: none; box-shadow: none }` (home.css:3003-3004), the third of three stacked restyles of the same selectors (1327-1351 drew a card, 2820-2844 an ivory panel with a ledger hairline). The timeline and form text then sit on the page paint. `HomePhone.tsx:92` sets no `data-ch-crh`, so the crh card rules later in home.css do not apply. Correction (design lead, Dec 12): the inner elements lose their surface, but the section that holds each one is a card through the 20 Nov law 1 rules at home.css:5634-5639; see the Decision.
+- The cascade itself shows the drift: `.ch-qf-hero` has `background`/`box-shadow` set in 6 separate rules (qualifiers.css:114-115 sheet + reading, 1634-1635 phone feature green, 2439-2440 busy ledger rule, 2844-2845 desk none, 3577-3578 desk green ring, 3951-3952 none inside a herobox), and its box `.ch-qf-herobox` in 2 more (3999-4002 desk green ring + `--ch-elevation-board`, 4017-4018 phone feature green). Its hover lift is another green ring at 45% (3996).
+
+## Decision (design lead, Dec 12)
+- Decision: Every card draws one frame, `--ch-elevation-card`, and nothing else. The champagne and green rings, the grey hairline with a cast, the see through "done" cards and the retired elevation names all go, and emphasis moves into the card's contents (type or a chip), never onto its edge. The Qualifiers desk hero loses its box and sits on the page as type, a big heavy figure under the title. Coach Home phone needs no change, because from code each section is already a card.
+- Why: In Settings, Health and Fitness every grouped section on a page sits on the same platter, and nothing is ringed in a colour to say "important"; importance comes from order and type size, and Fitness puts its big number on the page, not in a highlighted box. That matches the rules direction of real type contrast and text on the page rather than more boxes.
+- Rejected: Keeping a champagne ring as a sanctioned "attention" frame. It is a hue difference with no depth meaning (`--ch-champagne-rule` at `styles/tokens.css:340` against the neutral card ring), KEEP.txt already bans coloured edges, and an allowed accent frame is exactly how the green and champagne variants multiplied.
+- Reversible: yes. Nick can overturn this in review; if he does, one "attention" ring token comes back for one component (the Qualifiers hero), named in DESIGN_LANGUAGE, and the rule level test allow lists that one selector.
+
+## Expected
+- One card recipe on every card: `--ch-elevation-card` (DESIGN_LANGUAGE law 3: "Never a coloured border, a tinted fill or a gradient to separate a card"; §4: "Card: `--ch-elevation-card` ... Every content group"; law 4: no coloured edge).
+- Status or "look here" is shown inside the card, as a chip or as type, never on the frame. A finished qualifier is an opaque card with a "Final" chip (the event word chosen in GOLF_06).
+- The Qualifiers desk hero is type on the page: its title, then the lead figure at `--ch-type-figure-hero`, with no box behind it.
+- Coach Home phone: each section is a direct child of `.ch-hm-body` (`screens/home/HomePhone.tsx:125`; `SectionBoundary` renders no wrapper, `ui/SectionBoundary.tsx:44`, `:82`), and Nick's 20 Nov law 1 rules at `styles/home.css:5634-5639` give each `.ch-hm-sec` padding, `--ch-card-bg` and `--ch-card-shadow`, which is `var(--ch-elevation-card)` (`styles/tokens.css:813`). The reset at `home.css:3000-3006` strips only the inner timeline, form and empty element, so there is no card inside a card. That reset is correct and stays. This is derived from code; the gate screenshot confirms it.
+
+## Measurements
+- Card-like rules (ivory/card background + radius-lg/xl) whose `box-shadow` is not exactly one elevation token: 68 across 30 files (script over src/clubhouse/styles/*.css; list in the audit notes).
+- Qualifiers desk list: 3 edge treatments on one page (green ring hero, grey hairline cards, 70% see-through done cards).
+- `--ch-champagne-rule` light `rgb(176 149 96 / 0.25)`, dark `rgb(205 187 142 / 0.28)` (tokens.css:340, 1378) vs `--ch-card-ring` light `rgb(28 25 18 / 0.08)`: a hue difference, not a depth difference.
+- Retired elevation names still read on cards: `--ch-shadow-sm` (qualifiers.css:542, 1006; shell.css:1022, 1121), `--ch-elevation-board`, `--ch-elevation-plate`, `--ch-elevation-cast` on ivory. They resolve to the card today but hide that these cards add their own ring.
+
+## Code location
+- `src/clubhouse/styles/qualifiers.css:3520-3580` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/qualifiers.css#L3520-L3580 — grey-hairline cards vs green-ringed hero; herobox `:3999-4000`
+- `src/clubhouse/styles/roster.css:1888-1893` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/roster.css#L1888-L1893 — champagne-ringed side panel
+- `src/clubhouse/styles/coachhelm-dive.css:1243-1248` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-dive.css#L1243-L1248 — green-ringed rail
+- `src/clubhouse/styles/ui.css:1812-1819` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/ui.css#L1812-L1819 — zone read champagne ring (`ui/Zone.tsx:40`)
+- `src/clubhouse/styles/coachhelm-profile.css:549`
+- `src/clubhouse/styles/home.css:3003-3004` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/home.css#L3003-L3004 — coach Home phone sections lose their card
+- Test that should catch it: `src/clubhouse/styles/__tests__/depth.test.ts` checks tokens only; add a rule-level test that fails when a rule with a card background and radius sets `box-shadow` to anything but `var(--ch-elevation-card)` (or `--ch-sheet-shadow` / `--ch-elevation-raised` for overlays), and when `--ch-champagne-rule*` or a green `color-mix` appears in a card's `box-shadow`.
+
+## Proposed fix
+1. Replace each listed `box-shadow` with `var(--ch-elevation-card)` and drop the champagne and green rings: `styles/roster.css:1892`, `styles/ui.css:1818`, `styles/coachhelm-dive.css:1246-1248`, `styles/coachhelm-profile.css:549`, `styles/qualifiers.css:3523-3526`, `:3696`, `:3710`.
+2. Make the done qualifier cards opaque (`--ch-card-bg`, removing the 70% surface at `qualifiers.css:3600-3601`) and show the state with the shared status chip reading "Final".
+3. Qualifiers desk hero: remove the box from `.ch-qf-herobox` and `.ch-qf-hero` on desk (`qualifiers.css:3577-3579`, `:3996-4002`, including the 45% green hover ring) so the hero is type on the page; collapse `.ch-qf-hero` to one rule per viewport.
+4. Replace reads of `--ch-shadow-sm`, `--ch-elevation-board`, `--ch-elevation-plate` and `--ch-elevation-cast` on cards with `--ch-elevation-card` (lowers `src/clubhouse/__tests__/elevation-roles.test.ts`).
+5. Leave coach Home phone as it is; delete nothing at `home.css:3000-3006`.
+6. Add a rule level test beside `src/clubhouse/styles/__tests__/depth.test.ts`: a rule with a card background and a card radius sets `box-shadow` only to `var(--ch-elevation-card)` (or `--ch-sheet-shadow` or `--ch-elevation-raised` for overlays), and no card frame mentions `--ch-champagne-rule` or a green `color-mix`.
+
+## Acceptance criteria and how to verify
+- [ ] Every card on Qualifiers, the Roster panel, the CoachHelm read and the zone read draws `--ch-elevation-card` and nothing else.
+- [ ] No `--ch-champagne-rule*` or green `color-mix` in a card frame's `box-shadow`.
+- [ ] Done qualifier cards are opaque and carry a "Final" chip.
+- [ ] The Qualifiers desk hero has no box; its lead figure sits on the page.
+- [ ] Coach Home phone sections still render as cards in the gate screenshot.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/styles/__tests__/depth.test.ts src/clubhouse/__tests__/elevation-roles.test.ts`, fixtures at both sizes, light and dark.
+
+## Severity
+p2 — mismatched frames on the same page are noticed on desk; the Home phone case also breaks law 1.
+
+## Related
+ISSUE_CH_OPTIONF (green card title bars, CoachHelm), ISSUE_QF_RULE (Qualifiers phone double rule); DESIGN_LANGUAGE §4; findings 07 (shadow variables) and 08 (stacked overrides) in this set.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

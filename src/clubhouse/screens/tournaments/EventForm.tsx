@@ -147,7 +147,7 @@ function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
       surfaced.current = true;
       return res;
     },
-    { done: '', failed: editing ? `Couldn’t save ${state.name.trim() || 'the event'}` : `Couldn’t set up ${state.name.trim() || 'the event'}`, hint: 'Your changes are still on this page. Try again in a moment.', code: 'CH-6001' },
+    { done: '', failed: editing ? `Couldn’t save ${state.name.trim() || 'the event'}` : `Couldn’t set up ${state.name.trim() || 'the event'}`, hint: 'Your changes are still on this page. Try again.', code: 'CH-6001' },
     // The page draws the outcome it got back itself (the toast with Open, or the notice at the top), so the action stays
     // quiet for those. A thrown or rejected save has nothing on the page: the standard failure toast and haptic stand.
     (_result, c) => ({ ...c, quiet: surfaced.current }),

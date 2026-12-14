@@ -1,0 +1,68 @@
+TITLE: Clubhouse · Home (coach + player, phone; desk in dark): chart halo, chart dots and timeline dots are painted in the page's linen colour on top of ivory cards
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, design-system, surface:home
+
+## Screen
+Home's Scoring / Team scoring chart and This week's Today timeline. These marks were styled when sections sat flush on the page ("the line reads cut out of the page"). On 20 Nov every section became an ivory card, but the marks still paint `--ch-workspace` (the linen page colour), so they show as beige bands and beige-filled dots on the ivory card. Colours that don't match their surface are the "hand-tuned in one context, pasted into another" look.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard`
+- Fixture: `/clubhouse-preview/home-player` and `/clubhouse-preview/home`
+
+## Role, viewport, theme
+- Role: player and coach
+- Viewport: phone 402 × 874 WebKit (light and dark); desk 1440 × 900 Chromium (dark only, chart)
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/home-player`, phone, light: element screenshot of the Scoring chart at 3× zoom; outline the 6 px band either side of the green line and the hollow dots.
+- `/clubhouse-preview/home-player`, phone, dark: same.
+- `/clubhouse-preview/home`, phone, light: element screenshot of the Today timeline inside This week at 3×; outline the ring round each rail dot.
+- `/clubhouse-preview/home-player`, desk, dark: the Scoring chart; outline the dark band round the line on the lighter dark card.
+What the screen looks like, in words, so the picture can be matched: the green score line sits inside a slightly darker beige stroke that cuts through the pale green area under the line; the round markers are beige discs with a green ring instead of card-coloured hollow dots.
+
+## Steps to reproduce
+1. Open the player Home fixture on a phone, scroll to "Scoring".
+2. Zoom the chart: the halo and dots are a different colour from the card behind them.
+3. Switch to dark and repeat; open the desk in dark.
+
+## Actual
+- `.ch-ph-chart__halo { stroke: var(--ch-workspace) }` and `.ch-ph-chart__dot { fill: var(--ch-workspace) }` on the phone (home.css 3315-3320); dark, all widths: home.css 3442-3447.
+- The chart sits inside `.ch-hm-body > .ch-hm-sec`, which is `background: var(--ch-card-bg)` since the 20 Nov law-1 pass (home.css 5637-5642).
+- Today's rail dots: `box-shadow: 0 0 0 3px var(--ch-workspace)` (home.css 3022-3024; dark 3476-3478), inside the This week card. The base rule used `--ch-bg-surface` (home.css 1261-1267), which was right.
+- Scoring avg change mark: `box-shadow: 0 0 0 2px var(--ch-workspace)` (home.css 3356-3358).
+- The override meant to clear the rail ring (`.ch-hm[data-ch-crh='on'] .ch-hm-tl__rail i { box-shadow: none }`, home.css 4464-4468) never matches (see 07).
+
+## Expected
+DESIGN_LANGUAGE law 2: "Cards are ivory paper on it, tiles and wells inside a card are a step deeper". A cut-out mark takes the colour of the surface it sits on: `--ch-card-bg` (or `--ch-sheet-bg`) in light and dark. Law 3: "Depth comes from surfaces, not from colour".
+
+## Measurements
+Derived from code (tokens.css generated table): light `--ch-workspace` #e8e3d5 against `--ch-card-bg` #faf7ef, 1.20:1, a visible beige band; dark #131814 against #212722, 1.18:1, a darker band. Halo width 6 px (home.css 1749), line 2.4 px (home.css 1755; the token table's series line is 2 px), dot r 3.4 to 5 px. Rail ring 3 px. Rules painting the page colour inside a card: 6 (3315, 3318, 3022, 3356, 3442, 3445, 3476, counting light and dark pairs as one cause).
+
+## Code location
+- `src/clubhouse/styles/home.css:3313-3320` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/home.css#L3313-L3320 — halo and dot "take the parchment".
+- `src/clubhouse/styles/home.css:3442-3447` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/home.css#L3442-L3447 — dark, every width.
+- `src/clubhouse/styles/home.css:3022-3024`, `3476-3478` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/home.css#L3022-L3024 — rail ring.
+- `src/clubhouse/styles/home.css:3356-3358` — change mark ring.
+- `src/clubhouse/styles/home.css:5637-5642` — the card these marks now sit on.
+- `src/clubhouse/screens/home/PlayerGame.tsx:342-353` — the halo path and dots in `ScoreChart`.
+- Test that should catch it: `src/clubhouse/styles/__tests__/page-colour.test.ts` (exists) — add: no rule in home.css paints `--ch-workspace` as a fill, stroke or ring on a descendant of `.ch-hm-sec`.
+
+## Proposed fix (proposal)
+Replace `var(--ch-workspace)` with `var(--ch-card-bg)` in home.css 3316, 3319, 3023, 3357, 3443, 3446, 3477. Or, better, give the chart a local `--ch-chart-cut: var(--ch-card-bg)` on `.ch-ph-chart` and use it for halo and dot fill, so the chart always matches whatever surface holds it. If 04 lands (one chart for Home and Stats), this goes with `ScoreChart`.
+
+## Acceptance criteria and how to verify
+- [ ] In light and dark, phone and desk, the halo and hollow dots are the card's colour (no band visible at 3× zoom).
+- [ ] Timeline rail rings match the This week card.
+- [ ] `grep -n "var(--ch-workspace)" src/clubhouse/styles/home.css` shows only page-level rules.
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/styles/__tests__/page-colour.test.ts`, element screenshots as listed.
+
+## Severity
+p2 — on the main chart of both Homes, both themes; small but it is the kind of seam that reads as unfinished.
+
+## Related
+07-home-crh-rules-never-match.md; 04-same-data-different-charts-home-vs-stats.md; DESIGN_LANGUAGE law 2, law 3.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.

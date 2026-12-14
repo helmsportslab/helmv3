@@ -1,0 +1,71 @@
+TITLE: Clubhouse · CoachHelm Ask thread (coach + player, both): every answered question keeps a deep-green "Read 8 rounds · 3 steps · 4s" pill, so a thread stacks one feature-green surface per turn
+LABELS: clubhouse, kind:ui-ux, product:golfhelm, role:coach, role:player, severity:p2, source:claude, surface:coachhelm-ask, design-system
+
+## Screen
+CoachHelm › Ask, any conversation with more than one answer. The "activity island" that shows CoachHelm working is right while it works, but it never leaves: once the answer is in, it folds to a dark green pill with a tick, a summary and a step/time receipt, and stays above every answer for the life of the thread. Scrolling a thread shows a green capsule every screen or so: the "agent ran for N seconds" receipt chrome of AI-agent demos, and the brand's one feature green spent N times.
+
+## Production route and preview fixture
+- Route: `/golf/dashboard/coachhelm?view=ask&chat=<id>` (any thread with two or more answers that used a read)
+- Fixture: `/clubhouse-preview/coachhelm-ask?state=staging` (multi-turn transcript) and `?state=long`; player: `/clubhouse-preview/coachhelm-ask-v2?viewer=player&state=answer`
+
+## Role, viewport, theme
+- Role: coach and player
+- Viewport: phone 402 × 874 WebKit and desk 1440 × 900 Chromium
+- Theme: both
+
+## Screenshots
+SCREENSHOTS_PENDING
+Pictures coming: the Mac session adds these on 12 Dec 2026.
+Shots to take (one line each: fixture URL, viewport, theme, what to outline in the 3 px red box):
+- `/clubhouse-preview/coachhelm-ask?state=staging`, phone 402, light: scroll so two answers are on screen; outline each green pill
+- `/clubhouse-preview/coachhelm-ask?state=staging`, desk 1440, dark: outline every green pill visible in the column
+- `/clubhouse-preview/coachhelm-ask?state=working`, phone 402, light: outline the open island (the one legitimate moment for it) for comparison
+What the screen looks like, in words, so the picture can be matched: under each of the coach's questions (ivory slips at the right), at the left a fully rounded dark green capsule about 36 px tall: a small tick, white-ish text such as "Read 8 rounds" and a muted "3 steps · 4s", then a down chevron. The answer's prose follows below it. The same capsule repeats under every later question.
+
+## Steps to reproduce
+1. Open `?state=staging` at phone 402.
+2. Scroll the thread.
+3. Count the green capsules; open one and close it.
+
+## Actual
+- `AnswerCard` draws its own island "in the flow" whenever the turn has any step, live or finished: `showIsland = !!model && (model.steps.length > 0 || (live && !hasBody))`. Main Ask passes no `island` prop to the thread, so `flow` is true for every turn.
+- The folded island is `background: var(--ch-feature-bg)` (deep green `#0b3a25` light / `#123d29` dark), `border-radius: var(--ch-radius-full)`, `box-shadow: var(--ch-elevation-card)`: a lifted feature-green capsule.
+- Its words are a receipt: "Read 8 rounds" + "3 steps · 4s" (or "3 steps" alone on a reloaded thread, since `seconds` is null there), so the same thread reads differently after a reload.
+- In a thread of N answers that used reads there are N green capsules, plus any green feature surface the answer itself draws.
+
+## Expected
+- Law 5 (DESIGN_LANGUAGE §2): "One feature card per view. Deep green, flat, used once." A per-turn status line is not the view's most important thing.
+- §4: pills and chips are flat (no `--ch-elevation-card` on a capsule).
+- The island's job is the wait (MOTION-AND-VISUAL 3.1: Ask's one loop is the working ring). When the turn is done it should leave, or fold into the answer's quiet meta line (the leaf head already has a window line) in secondary ink on the card, with the steps one tap away.
+
+## Measurements
+- Green capsules per thread = number of answered turns with ≥1 step (derived from `AnswerCard.tsx:180`).
+- Capsule min-height 36 px (`.ch-ak-isl .hd`, `min-height: 36px`), radius 999 px, fill `--ch-feature-bg` (derived from code, not measured on screen).
+
+## Code location
+- `src/clubhouse/screens/coachhelm/chat/parts/AnswerCard.tsx:172-181` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/chat/parts/AnswerCard.tsx#L172-L181 — `showIsland` stays true after the turn ends; receipt summary/meta built here
+- `src/clubhouse/screens/coachhelm/chat/parts/AnswerCard.tsx:286-287` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/chat/parts/AnswerCard.tsx#L286-L287 — every turn mounts `TurnIsland`
+- `src/clubhouse/screens/coachhelm/chat/island/TurnIsland.tsx:52-68` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/screens/coachhelm/chat/island/TurnIsland.tsx#L52-L68 — folded line: tick + summary + "N steps · Ns"
+- `src/clubhouse/styles/coachhelm-ask-v2.css:1177-1186` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/styles/coachhelm-ask-v2.css#L1177-L1186 — feature green, full radius, card elevation
+- `src/clubhouse/data/coachhelm-chat-thread.ts:478-481` — https://github.com/njrini99-code/helmv3/blob/290830854a6c5ecb12b74a5c5b7b24c8455ac5e1/src/clubhouse/data/coachhelm-chat-thread.ts#L478-L481 — "3 steps · 4s" receipt words
+- Test that should catch it: `src/clubhouse/__tests__/coachhelm-thread-ui.test.tsx` (new case: a finished turn draws no `.ch-ak-isl` with `--ch-feature-bg`; at most one feature surface per thread)
+
+## Proposed fix (proposal)
+- Keep `TurnIsland` only while `live` (or while the coach has it open). When the turn ends, render the receipt as a plain secondary-ink button inside the answer's leaf head ("Read 8 rounds ›") that opens the steps in the existing evidence sheet/panel.
+- If a folded marker must stay, make it flat and quiet: `background: none`, `color: var(--ch-text-secondary)`, no elevation; drop the seconds (only meaningful live).
+- Leave the quick-chat header island (`QuickChatThread.tsx:506`) alone: it is one island in a header, not one per turn.
+
+## Acceptance criteria and how to verify
+- [ ] A finished thread of 5 answers shows no deep-green capsule
+- [ ] While a turn runs, its island still shows and folds as today
+- [ ] The steps of a finished turn are still reachable in one tap
+- [ ] Reloaded and live threads show the same words for a finished turn
+- Verify: `npm run clubhouse:check`, `npm run test:file -- src/clubhouse/__tests__/coachhelm-thread-ui.test.tsx`, fixtures `?state=staging` and `?state=working` at 402 and 1440, light and dark.
+
+## Severity
+p2 — repeats on every answer, so it dominates any real conversation and is the most "AI agent demo" element in the thread.
+
+## Related
+DESIGN_LANGUAGE §2 law 5, §4 (pills flat); MOTION-AND-VISUAL 3.1. Open PRs #2844 and #2849 edit `AnswerCard.tsx` (thumbs, verified mark in the leaf head) but not the island lines; #2849's leaf-head meta is where the folded receipt could live. ISSUE_CH_OPTIONF (green title bars) is a different element.
+
+Verified against main 2908308 by reading code; not rendered, not checked on a real iPhone.
