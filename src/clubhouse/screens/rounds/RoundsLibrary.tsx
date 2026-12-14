@@ -450,7 +450,7 @@ export function RoundsLibrary({
             <Button data-ctl="CTL-P011-056" variant="ghost" onClick={() => setAsking(null)}>
               Keep it
             </Button>
-            {/* The yes itself is silent: the confirmed discard plays the warning as it lands (destructive), or the failure answers. */}
+            {/* The warning plays as the destructive write lands (useAction destructive): the yes is silent, the failure answers. */}
             <Button data-ctl="CTL-P011-057" variant="danger" busy={discard.pending} feel={null} onClick={() => void confirmDiscard()}>
               {discard.pending ? 'Discarding…' : 'Discard round'}
             </Button>
