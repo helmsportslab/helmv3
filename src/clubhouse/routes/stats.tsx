@@ -72,7 +72,7 @@ export async function ClubhouseStatsRoute({ player, window, tab, area, query }: 
   }
   // The Strokes ledger (docs/clubhouse/team-stats-ledger) replaces the team body only while clubhouse_team_stats_ledger is on; off, the page is today's.
   const ledger = isFlagEnabled('clubhouse_team_stats_ledger');
-  return <StatsTeam data={await loadTeamStats({ teamId: team.teamId, window: win, filter })} initialArea={area} ledger={ledger} />;
+  return <StatsTeam data={await loadTeamStats({ teamId: team.teamId, window: win, filter, ledger })} initialArea={area} ledger={ledger} />;
 }
 
 export function StatsNoTeam({ coach }: { coach: boolean }) {

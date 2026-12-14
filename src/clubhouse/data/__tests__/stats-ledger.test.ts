@@ -1,0 +1,178 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+/*
+ * The Strokes ledger's derived figures (docs/clubhouse/team-stats-ledger DATA-CONTRACT): pure rules, each absent without data,
+ * and the loader adds them only with the flag on. The tournaments read has its own failure that never fails the page.
+ */
+
+vi.mock('server-only', () => ({}));
+vi.mock('../../lib/track-server', () => ({ chLogServer: vi.fn() }));
+const tables = vi.hoisted(() => ({ current: {} as import('../../__tests__/supabase-fake').ChFakeTables }));
+vi.mock('@/lib/supabase/server', async () => (await import('../../__tests__/supabase-fake')).fakeServer(tables));
+vi.mock('@/lib/admin/rls-denial', () => ({ maybeCaptureRlsDenial: vi.fn() }));
+
+import { biggestGap, biggestMover, doublesOf, doublesPerRound, fairwaysRate, gapClosed, gapShare, ledgerEvents, ledgerFields, legHalfChange } from '../stats-ledger';
+import { loadTeamStats } from '../stats-team';
+import { shotsAnswer } from './sg-shots-fake';
+import { LEDGER_LEG_PILLARS, LEDGER_PILLARS } from '../../screens/stats/ledger/ledger-pillars';
+
+describe('fairwaysRate', () => {
+  it('sums hit over played across rounds, whole percent', () => {
+    expect(fairwaysRate([{ fairways_hit: 7, fairways_total: 14 }, { fairways_hit: 10, fairways_total: 14 }, null])).toBe(61);
+  });
+  it('is null with no fairway recorded', () => {
+    expect(fairwaysRate([{ fairways_hit: null, fairways_total: 14 }, { fairways_hit: 0, fairways_total: 0 }])).toBeNull();
+  });
+});
+
+describe('doublesPerRound', () => {
+  it('per 18 holes, one decimal; a nine-hole round counts half', () => {
+    expect(doublesPerRound([{ holes_played: 18, doubles: 2 }, { holes_played: 18, doubles: 1 }, { holes_played: 9, doubles: 1 }])).toBe(1.6);
+  });
+  it('is null when no round has its counts', () => {
+    expect(doublesPerRound([{ holes_played: 18, doubles: null }])).toBeNull();
+    expect(doublesOf({ double_bogeys: 1, triple_plus: null })).toBeNull();
+    expect(doublesOf({ double_bogeys: 1, triple_plus: 2 })).toBe(3);
+  });
+});
+
+describe('gapClosed', () => {
+  it('(first − last) / first over the weeks with a figure', () => {
+    const g = gapClosed([-2.8, null, -2.6, -2.4, -2.2], ['2026-08-03', '2026-08-10', '2026-08-17', '2026-08-24', '2026-08-31']);
+    expect(g).toEqual({ pct: 21, from: -2.8, to: -2.2, fromWeek: '2026-08-03' });
+  });
+  it('reads a widening gap as a negative share', () => {
+    expect(gapClosed([-2, -2.2, -2.4, -3])!.pct).toBe(-50);
+  });
+  it('is absent with no gap in the first week or under four weeks', () => {
+    expect(gapClosed([0.2, -1, -1, -1])).toBeNull();
+    expect(gapClosed([-2, -1.5, -1])).toBeNull();
+  });
+});
+
+describe('biggestGap and gapShare', () => {
+  it('names the leg losing most, and its share of what the losing legs give away', () => {
+    const legs = [-0.4, -1.2, 0.3, null];
+    expect(biggestGap(legs)).toBe(1);
+    expect(gapShare(legs, 1)).toBe(75);
+  });
+  it('names no gap when no leg loses, or every leg is null', () => {
+    expect(biggestGap([0.1, 0.4, null, 0])).toBeNull();
+    expect(biggestGap([null, null, null, null])).toBeNull();
+    expect(gapShare([0.1], null)).toBeNull();
+  });
+});
+
+describe('the biggest mover', () => {
+  const r = (v: number | null, holes = 18) => ({ holes_played: holes, v });
+  it('a player’s newer half less their older half in one leg, needing four whole rounds', () => {
+    expect(legHalfChange([r(-2), r(-2), r(0), r(0)], (x) => x.v)).toBe(2);
+    expect(legHalfChange([r(-2), r(0), r(1)], (x) => x.v)).toBeNull();
+    expect(legHalfChange([r(-2), r(null), r(0), r(1), r(1, 9)], (x) => x.v)).toBeNull();
+  });
+  it('the largest change either way across players and legs; none when nobody has both halves', () => {
+    const m = biggestMover([
+      { playerId: 'a', name: 'Ada', legs: [0.3, null, -0.2, 1.4] },
+      { playerId: 'b', name: 'Bo', legs: [null, -1.6, null, null] },
+    ]);
+    expect(m).toEqual({ playerId: 'b', name: 'Bo', leg: 1, delta: -1.6 });
+    expect(biggestMover([{ playerId: 'a', name: 'Ada', legs: [null, null, null, null] }])).toBeNull();
+  });
+});
+
+describe('ledgerEvents', () => {
+  const ev = (id: string, startDate: string) => ({ id, name: id, startDate, endDate: startDate });
+  it('the window’s events oldest first, and the next one after today', () => {
+    const out = ledgerEvents([ev('c', '2027-02-09'), ev('a', '2026-09-14'), ev('b', '2026-10-05'), ev('old', '2026-07-01'), ev('d', '2027-03-01')], '2026-08-20', '2026-12-14');
+    expect(out.events.map((e) => e.id)).toEqual(['a', 'b']);
+    expect(out.nextEvent?.id).toBe('c');
+  });
+  it('no next event when none is scheduled', () => {
+    expect(ledgerEvents([ev('a', '2026-09-14')], '2026-08-20', '2026-12-14').nextEvent).toBeNull();
+  });
+});
+
+describe('ledgerFields', () => {
+  it('leaves every field out when there is no data', () => {
+    expect(ledgerFields({ fairwayRows: [], doubleRounds: [], teamSgWeeks: [], legTotals: [null, null, null, null], playerLegChanges: [] })).toEqual({});
+  });
+});
+
+describe('LEDGER_PILLARS', () => {
+  it('holds the five pillars the owner chose, the four legs in LEGS order', () => {
+    expect(LEDGER_PILLARS.map((p) => p.name)).toEqual(['Off the tee', 'Approach', 'Around the green', 'Putting', 'Scoring']);
+    expect(LEDGER_LEG_PILLARS.map((p) => p.kind.leg)).toEqual([0, 1, 2, 3]);
+    for (const p of LEDGER_PILLARS) expect(p.token).toMatch(/^var\(--ch-(leg-[a-z]+|ink-500)\)$/);
+  });
+});
+
+// The loader: Monday 14 December 2026, a season of shot-tracked rounds.
+const NOW = new Date('2026-12-14T17:00:00Z');
+const day = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString().slice(0, 10);
+const round = (player: string, week: number, sg: number) => ({
+  id: `${player}-w${week}`, player_id: player, round_date: day(week * 7 + 2), total_score: 76, score_to_par: 4, front_nine: 38, back_nine: 38,
+  holes_played: 18, status: 'completed', is_test: false, round_type: 'tournament', course_name: 'Pines', tees_played: 'White', total_putts: 31, total_gir: 10,
+  total_gir_possible: 18, strokes_gained_total: sg, strokes_gained_tee: sg / 4, strokes_gained_approach: sg / 2, strokes_gained_around_green: sg / 8, strokes_gained_putting: sg / 8,
+});
+const ROUNDS = Array.from({ length: 8 }, (_, w) => ['ada', 'bo', 'cy'].map((p) => round(p, w, -2 - w * 0.25))).flat();
+const CACHE = ROUNDS.map((r) => ({ round_id: r.id, fairways_hit: 7, fairways_total: 14, greens_hit: 9, greens_total: 18, double_bogeys: 1, triple_plus: 0, birdies: 2, eagles: 0, pars: 10, bogeys: 5 }));
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
+  tables.current = {
+    golf_teams: { data: { name: 'Varsity', gender: 'women' } },
+    golf_team_members: { data: [{ player: { id: 'ada', first_name: 'Ada', last_name: 'Lin' } }, { player: { id: 'bo', first_name: 'Bo', last_name: 'Fox' } }, { player: { id: 'cy', first_name: 'Cy', last_name: 'Park' } }] },
+    golf_team_settings: { data: { timezone: 'America/New_York' } },
+    golf_rounds: { data: ROUNDS },
+    golf_round_stats_cache: { data: CACHE },
+    golf_pga_standards: { data: [{ metric_id: 'fairway_pct', pga_tour_value: 70 }] },
+    golf_shots: shotsAnswer(ROUNDS.map((r) => r.id)),
+    golf_tournaments: { data: [{ id: 'e1', name: 'Old Town', start_date: day(20), end_date: day(19) }, { id: 'e2', name: 'Spring Open', start_date: '2027-02-09', end_date: '2027-02-10' }] },
+  };
+});
+afterEach(() => {
+  vi.useRealTimers();
+  tables.current = {};
+});
+
+const LEDGER_KEYS = ['fairwaysRate', 'fairwaysTour', 'doublesPerRound', 'gapClosed', 'biggestGap', 'gapShare', 'mover', 'events', 'nextEvent', 'eventsError', 'ledgerToday'];
+
+describe('loadTeamStats and the ledger flag', () => {
+  it('flag off: no ledger field and no tournaments read, so the page reads as today', async () => {
+    const read = vi.fn(() => ({ data: [] }));
+    tables.current.golf_tournaments = read;
+    const data = await loadTeamStats({ teamId: 't1', window: 'season' });
+    for (const k of LEDGER_KEYS) expect(data).not.toHaveProperty(k);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('flag on: the derived figures and the tournaments, the rest unchanged', async () => {
+    const off = await loadTeamStats({ teamId: 't1', window: 'season' });
+    const on = await loadTeamStats({ teamId: 't1', window: 'season', ledger: true });
+    expect(on.fairwaysRate).toBe(50);
+    expect(on.fairwaysTour).toBe(70);
+    expect(on.doublesPerRound).toBe(1);
+    expect(on.biggestGap).toBe(1);
+    expect(on.gapClosed!.pct).toBeGreaterThan(0);
+    expect(on.mover).toBeDefined();
+    expect(on.events!.map((e) => e.name)).toEqual(['Old Town']);
+    expect(on.nextEvent!.name).toBe('Spring Open');
+    expect(on.eventsError).toBe(false);
+    expect(on.ledgerToday).toBe('2026-12-14');
+    // Strokes gained against the team's own Tour: a women's team is graded on the LPGA Tour.
+    expect(on.tour).toBe('lpga');
+    const strip = (d: object) => Object.fromEntries(Object.entries(d).filter(([k]) => !LEDGER_KEYS.includes(k)));
+    expect(strip(on)).toEqual(strip(off));
+  });
+
+  it('a failed tournaments read is the ledger’s own: no pins, no next event, the page loads', async () => {
+    tables.current.golf_tournaments = { error: { message: 'boom', code: '500' } };
+    const on = await loadTeamStats({ teamId: 't1', window: 'season', ledger: true });
+    expect(on.roundsError).toBe(false);
+    expect(on.eventsError).toBe(true);
+    expect(on.events).toEqual([]);
+    expect(on.nextEvent).toBeNull();
+    expect(on.fairwaysRate).toBe(50);
+  });
+});
