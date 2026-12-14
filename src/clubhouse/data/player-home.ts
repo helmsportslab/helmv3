@@ -1,5 +1,6 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
+import { readSpan } from './read-span';
 import { chLogServer } from '../lib/track-server';
 import type { ChSgTour } from '../lib/sg';
 import { homeClock, latestWithHoles, loadHomeWeek, type ChHomeClock, type ChHomeEvent, type ChHomeWeek, type ChLatestRound } from './home';
@@ -192,17 +193,17 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
     visibleMeetings: weekRead.then((w) => w.meetingIds),
   });
   const [{ greeting, todayLabel, tz, day }, wk, roundsRes, playerRes, teamRes, latest, cache, bench, coachUserId, asks, changes] = await Promise.all([
-    clockRead,
-    weekRead,
-    roundsRead,
-    playerRead,
-    teamRead,
-    latestRead,
-    cacheRead,
-    benchRead,
-    coachRead,
-    asksRead,
-    changesRead,
+    readSpan('home.player', 'clock', clockRead),
+    readSpan('home.player', 'week', weekRead),
+    readSpan('home.player', 'rounds', roundsRead),
+    readSpan('home.player', 'player', playerRead),
+    readSpan('home.player', 'team', teamRead),
+    readSpan('home.player', 'latest', latestRead),
+    readSpan('home.player', 'cache', cacheRead),
+    readSpan('home.player', 'bench', benchRead),
+    readSpan('home.player', 'coach', coachRead),
+    readSpan('home.player', 'asks', asksRead),
+    readSpan('home.player', 'changes', changesRead),
   ]);
   if (playerRes.error) log('player', playerRes.error);
   if (teamRes.error) log('team', teamRes.error);

@@ -51,6 +51,11 @@ vi.mock('@/lib/supabase/admin', () => ({
             if (col === 'severity') bucket = `${table}|${values.join(',')}`;
             return chain;
           },
+          // admin_events purges one severity at a time (#2966): its bucket is that one severity.
+          eq: (col: string, value: string) => {
+            if (col === 'severity') bucket = `${table}|${value}`;
+            return chain;
+          },
           lt: (col: string) => {
             mocks.ageColumns.push({ table, op: 'lt', col });
             return chain;
@@ -182,7 +187,7 @@ describe('GET /api/cron/log-retention', () => {
 
   it('chunks every delete so the request URI can never overflow', async () => {
     mocks.rows.set(
-      'admin_events|info,warning',
+      'admin_events|info',
       Array.from({ length: 1500 }, (_, i) => `row-${i}`),
     );
 
@@ -196,19 +201,24 @@ describe('GET /api/cron/log-retention', () => {
     }
   });
 
-  it('drains a backlog larger than one PostgREST page', async () => {
+  it('drains a backlog larger than one PostgREST page, one severity at a time (#2966)', async () => {
     mocks.rows.set(
-      'admin_events|info,warning',
+      'admin_events|info',
       Array.from({ length: 1500 }, (_, i) => `row-${i}`),
+    );
+    mocks.rows.set(
+      'admin_events|warning',
+      Array.from({ length: 300 }, (_, i) => `warn-${i}`),
     );
 
     const GET = await loadRoute();
     const res = await GET(request());
     const body = (await res.json()) as { deleted: number };
 
-    // A full 1,000-row page must not be mistaken for "backlog drained".
-    expect(body.deleted).toBe(1500);
-    expect(mocks.rows.get('admin_events|info,warning')).toHaveLength(0);
+    // A full 1,000-row page must not be mistaken for "backlog drained", and each severity is drained on its own index range.
+    expect(body.deleted).toBe(1800);
+    expect(mocks.rows.get('admin_events|info')).toHaveLength(0);
+    expect(mocks.rows.get('admin_events|warning')).toHaveLength(0);
     // Nothing may be deleted twice.
     const touched = mocks.deleteBatches.flatMap((b) => b.ids);
     expect(new Set(touched).size).toBe(touched.length);
