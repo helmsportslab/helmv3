@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronDown, ChevronLeft, Clock, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, CornerDownLeft, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { isUnread, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { haptic } from '../lib/haptics';
@@ -8,6 +8,7 @@ import { CH_DUR_MS } from '../lib/motion';
 import { useChMotionMode } from '../lib/reduced-motion';
 import { Icon } from '../ui/Icon';
 import { BellAvatar, BellModule } from './BellCards';
+import { BellViewSwitch } from './BellViewSwitch';
 import {
   CARD_COMMIT_PX,
   FULL_CLOSE_PX,
@@ -53,6 +54,8 @@ export function BellFocus({
   onOpen,
   onRead,
   onKeep,
+  glass = false,
+  open = true,
 }: {
   items: readonly UnifiedNotificationItem[];
   kept: ReadonlySet<string>;
@@ -61,6 +64,17 @@ export function BellFocus({
   onOpen: (item: UnifiedNotificationItem) => void;
   onRead: (item: UnifiedNotificationItem) => void;
   onKeep: (item: UnifiedNotificationItem) => void;
+  /**
+   * Whether the panel is open. A close cancels the headline's pending focus: an Esc in the frame after the panel opens
+   * would otherwise move focus from the Bell into the panel on its way out, and onto the body once it is gone.
+   */
+  open?: boolean;
+  /**
+   * The desktop glass Bell (top bar package part D): the head carries the One at a time / All
+   * switch, the swipe hint gives way to the key legend, and the keys work: left clears, right keeps until tomorrow,
+   * Space opens More, Enter opens the item.
+   */
+  glass?: boolean;
 }) {
   const [state, dispatch] = useReducer(focusReducer, undefined, () => buildFocusQueue(items, kept));
   const byKey = useMemo(() => new Map(items.map((i) => [notificationKey(i), i])), [items]);
@@ -72,6 +86,8 @@ export function BellFocus({
   const hostRef = useRef<HTMLElement | null>(null);
   const [full, setFull] = useState(false);
   const moreRef = useRef<HTMLButtonElement | null>(null);
+  // The card's own leave (its stamp and fly-out), so a key sends it the way a swipe or a button does.
+  const leaveRef = useRef<((how: Leave) => void) | null>(null);
 
   // A read the server did not keep comes back unread (Bell.tsx writeRead): the card goes back at the end of the queue.
   useEffect(() => {
@@ -84,9 +100,10 @@ export function BellFocus({
   // Focus follows the run: the card's headline, then "Back to the list" at the end (SPEC 9).
   const currentKey = current ? notificationKey(current) : null;
   useEffect(() => {
+    if (!open) return;
     const id = requestAnimationFrame(() => (done ? backRef.current : titleRef.current)?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(id);
-  }, [currentKey, done]);
+  }, [currentKey, done, open]);
 
   const handle = useCallback(
     (item: UnifiedNotificationItem, how: Leave) => {
@@ -98,22 +115,62 @@ export function BellFocus({
     [onRead, onKeep],
   );
 
+  // The glass Bell's keys (SPEC, part D): only while focus is in the panel and on no control of its own, so Enter and
+  // Space on a button still press it and the view switch keeps its arrows.
+  useEffect(() => {
+    if (!glass || done || full || !current) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target instanceof Element ? e.target : null;
+      const panel = hostRef.current?.closest('[role="dialog"]');
+      if (!t || !panel?.contains(t)) return;
+      if (t.closest('input, textarea, select, [contenteditable="true"], [role="radiogroup"], [role="tablist"]')) return;
+      const onControl = !!t.closest('button, a[href]');
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        leaveRef.current?.('read');
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        leaveRef.current?.('keep');
+      } else if (e.key === ' ' && !onControl) {
+        e.preventDefault();
+        setFull(true);
+      } else if (e.key === 'Enter' && !onControl) {
+        e.preventDefault();
+        onOpen(current);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [glass, done, full, current, onOpen]);
+
   const segs = focusSegments(state);
   const first = state.queue.length === state.run.length;
   const rest = state.queue.slice(1).map((k) => byKey.get(k)).filter((i): i is UnifiedNotificationItem => !!i);
 
   return (
     <section ref={hostRef} className="ch-bf" aria-label="Go through notifications" data-motion={mode}>
-      <div className="ch-bf__top">
-        <button data-ctl="CTL-P001-069" type="button" className="ch-bf__back" onClick={onBack}>
-          <Icon icon={ChevronLeft} size={22} />
-          All
-        </button>
-        <b className="ch-bf__count ch-num" aria-live="polite">
-          {focusCounter(state)}
-        </b>
-        <span className="ch-bf__sp" />
-      </div>
+      {glass ? (
+        <div className="ch-bf__top ch-gl-bhead">
+          <h2>Notifications</h2>
+          <b className="ch-bf__count ch-num" aria-live="polite">
+            {focusCounter(state)}
+          </b>
+          <span className="ch-bf__sp" />
+          <BellViewSwitch view="focus" canFocus onPick={(v) => v === 'list' && onBack()} />
+        </div>
+      ) : (
+        <div className="ch-bf__top">
+          <button data-ctl="CTL-P001-069" type="button" className="ch-bf__back" onClick={onBack}>
+            <Icon icon={ChevronLeft} size={22} />
+            All
+          </button>
+          <b className="ch-bf__count ch-num" aria-live="polite">
+            {focusCounter(state)}
+          </b>
+          <span className="ch-bf__sp" />
+        </div>
+      )}
       <div className="ch-bf__segs" role="progressbar" aria-valuemin={0} aria-valuemax={state.run.length} aria-valuenow={state.read.length + state.kept.length} aria-label={`${state.read.length + state.kept.length} of ${state.run.length} handled`}>
         {segs.map((s, i) => (
           <i key={state.run[i]} data-state={s} />
@@ -137,12 +194,40 @@ export function BellFocus({
                 rise={!first}
                 titleRef={titleRef}
                 moreRef={moreRef}
+                leaveRef={leaveRef}
                 onMore={() => setFull(true)}
                 onOpen={onOpen}
                 onLeave={handle}
               />
             </div>
-            {first && <p className="ch-bf__hint">Swipe left to clear, right to keep for tomorrow</p>}
+            {first && !glass && <p className="ch-bf__hint">Swipe left to clear, right to keep for tomorrow</p>}
+            {glass && (
+              <p className="ch-gl-bkeys">
+                <span className="ch-sr-only">Keys: Left arrow clears, Right arrow keeps it until tomorrow, Space shows more, Enter opens it.</span>
+                <span className="ch-gl-bkeys__k" aria-hidden="true">
+                  <kbd className="ch-gl-kbd">
+                    <Icon icon={ChevronLeft} size={12} />
+                  </kbd>
+                  Clear
+                </span>
+                <span className="ch-gl-bkeys__k" aria-hidden="true">
+                  <kbd className="ch-gl-kbd">
+                    <Icon icon={ChevronRight} size={12} />
+                  </kbd>
+                  Tomorrow
+                </span>
+                <span className="ch-gl-bkeys__k" aria-hidden="true">
+                  <kbd className="ch-gl-kbd">Space</kbd>
+                  More
+                </span>
+                <span className="ch-gl-bkeys__k" aria-hidden="true">
+                  <kbd className="ch-gl-kbd">
+                    <Icon icon={CornerDownLeft} size={12} />
+                  </kbd>
+                  Open
+                </span>
+              </p>
+            )}
             {rest.length > 0 && (
               <div className="ch-bf__next" aria-label="Up next" role="group">
                 <h4>Up next</h4>
@@ -203,6 +288,7 @@ function FocusCard({
   rise,
   titleRef,
   moreRef,
+  leaveRef,
   onMore,
   onOpen,
   onLeave,
@@ -214,6 +300,7 @@ function FocusCard({
   rise: boolean;
   titleRef: React.RefObject<HTMLHeadingElement | null>;
   moreRef: React.RefObject<HTMLButtonElement | null>;
+  leaveRef?: React.RefObject<((how: Leave) => void) | null>;
   onMore: () => void;
   onOpen: (item: UnifiedNotificationItem) => void;
   onLeave: (item: UnifiedNotificationItem, how: Leave) => void;
@@ -284,6 +371,13 @@ function FocusCard({
     },
     [item, mode, onLeave],
   );
+  useEffect(() => {
+    if (!leaveRef) return;
+    leaveRef.current = (how) => leave(how);
+    return () => {
+      leaveRef.current = null;
+    };
+  }, [leaveRef, leave]);
 
   const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
     if (leaving.current || (e.pointerType === 'mouse' && e.button !== 0)) return;

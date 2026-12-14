@@ -16,11 +16,11 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1902 controls in 417 files; 17 forward their caller's id.
+1901 controls in 418 files; 17 forward their caller's id.
 
 ## P001 Shell
 
-75 controls.
+74 controls.
 
 ### `src/clubhouse/screens/whats-new/WhatsNew.tsx`
 
@@ -37,38 +37,36 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/Bell.tsx`
 
-- CTL-P001-006 489 `button` "Show {all|label}" (button)
-- CTL-P001-007 497 `Button` "Mark all read" (button, onClick)
-- CTL-P001-008 534 `Button` "Show all" (button, onClick)
-- CTL-P001-009 551 `PresenceRow` "{Unread:|}{title} {ago} {{name}|}{…" (onClick)
-- CTL-P001-010 582 `button` "{Notifications, …" (button, onClick, onPointerDown)
-- CTL-P001-011 628 `m.div` "Bell sheet backdrop (ledger)" (onClick)
-- CTL-P001-015 694 `div` "Bell sheet drag handle (ledg…" (onPointerDown) CH-1811
+- CTL-P001-010 487 `button` "{Notifications, …" (button, onClick, onPointerDown)
+- CTL-P001-011 533 `m.div` "Bell sheet backdrop (ledger)" (onClick)
+- CTL-P001-015 599 `div` "Bell sheet drag handle (ledg…" (onPointerDown) CH-1811
+- CTL-P001-088 615 `div` "Glass Bell scrim (closes notifications) (l…" (onClick)
+- CTL-P001-089 617 `button` "Close notifications" (button, onClick)
 
 ### `src/clubhouse/shell/BellBriefing.tsx`
 
-- CTL-P001-064 62 `button` "Mark all read" (button, onClick)
-- CTL-P001-065 96 `button` "{length} unread. {briefingLine} …" (button, onClick)
-- CTL-P001-066 222 `button` "{Unread,|}{name} {ago} {headlin…" (button, onClick)
-- CTL-P001-067 241 `button` "{word}" (button, onClick)
-- CTL-P001-068 246 `button` "Mark read" (button, onClick)
+- CTL-P001-064 66 `button` "Mark all read" (button, onClick)
+- CTL-P001-065 106 `button` "{length} unread. {briefingLine}…" (button, onClick)
+- CTL-P001-066 232 `button` "{Unread,|}{name} {ago} {headlin…" (button, onClick)
+- CTL-P001-067 251 `button` "{word}" (button, onClick)
+- CTL-P001-068 256 `button` "Mark read" (button, onClick)
 
 ### `src/clubhouse/shell/BellFocus.tsx`
 
-- CTL-P001-069 108 `button` "All" (button, onClick)
-- CTL-P001-070 169 `button` "Keep until tomorrow" (button, onClick)
-- CTL-P001-071 362 `article` "{name} {label} · {agoLong} {{nam…" (onPointerDown)
-- CTL-P001-072 396 `button` "More" (button, onClick)
-- CTL-P001-073 401 `button` "{word}" (button, onClick)
-- CTL-P001-074 405 `button` "Mark read" (button, onClick)
-- CTL-P001-075 412 `button` "Mark read" (button, onClick)
-- CTL-P001-076 561 `div` "Close the full view (dimmed sheet) (ledger)" (onClick)
-- CTL-P001-077 562 `div` "{name}. {headline}" (onPointerDown)
-- CTL-P001-078 582 `button` "Close" (button, onClick)
-- CTL-P001-079 594 `button` "{word}" (button, onClick)
-- CTL-P001-080 599 `button` "Mark read" (button, onClick)
-- CTL-P001-081 603 `button` "Tomorrow" (button, onClick)
-- CTL-P001-082 647 `button` "Back to the list" (button, onClick)
+- CTL-P001-069 164 `button` "All" (button, onClick)
+- CTL-P001-070 254 `button` "Keep until tomorrow" (button, onClick)
+- CTL-P001-071 456 `article` "{name} {label} · {agoLong} {{nam…" (onPointerDown)
+- CTL-P001-072 490 `button` "More" (button, onClick)
+- CTL-P001-073 495 `button` "{word}" (button, onClick)
+- CTL-P001-074 499 `button` "Mark read" (button, onClick)
+- CTL-P001-075 506 `button` "Mark read" (button, onClick)
+- CTL-P001-076 655 `div` "Close the full view (dimmed sheet) (ledger)" (onClick)
+- CTL-P001-077 656 `div` "{name}. {headline}" (onPointerDown)
+- CTL-P001-078 676 `button` "Close" (button, onClick)
+- CTL-P001-079 688 `button` "{word}" (button, onClick)
+- CTL-P001-080 693 `button` "Mark read" (button, onClick)
+- CTL-P001-081 697 `button` "Tomorrow" (button, onClick)
+- CTL-P001-082 741 `button` "Back to the list" (button, onClick)
 
 ### `src/clubhouse/shell/BellHeldRow.tsx`
 
@@ -76,7 +74,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/ClubhouseFrame.tsx`
 
-- CTL-P001-021 216 `a` "Skip to content" (link, href) CH-1801
+- CTL-P001-021 217 `a` "Skip to content" (link, href) CH-1801
 
 ### `src/clubhouse/shell/CoachHelmConsent.tsx`
 
@@ -92,7 +90,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/MenuButton.tsx`
 
-- forwards 16 `button` "{Close menu|Menu, something new|Menu}" (button, onClick)
+- forwards 17 `button` "{Close menu|Menu, something new|Menu}" (button, onClick)
 
 ### `src/clubhouse/shell/NotFound.tsx`
 
@@ -123,36 +121,40 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/Sidebar.tsx`
 
-- CTL-P001-035 92 `Link` "{label} {{count}|}" (link, href)
-- CTL-P001-036 183 `button` "{name}, {meta}" (button, onClick)
+- CTL-P001-035 105 `Link` "{label} {{count}|}" (link, href)
+- CTL-P001-036 196 `button` "{name}, {meta}" (button, onClick)
 
 ### `src/clubhouse/shell/TeamSwitch.tsx`
 
-- CTL-P001-037 101 `button` "{current}. Switch team" (button, onClick) CH-1813
-- CTL-P001-038 142 `button` "{label}" (button, onClick, role=option)
-- CTL-P001-039 178 `button` "{label}" (button, onClick) CH-1814
+- CTL-P001-037 111 `button` "{current}. Switch team" (button, onClick) CH-1813
+- CTL-P001-038 159 `button` "{label}" (button, onClick, role=option)
+- CTL-P001-039 195 `button` "{label}" (button, onClick) CH-1814
 
 ### `src/clubhouse/shell/TopBar.tsx`
 
-- CTL-P001-040 93 `Link` "{c}" (link, href)
-- CTL-P001-063 106 `MenuButton` "Menu (ledger)" (button)
-- CTL-P001-041 122 `Link` "{label}" (link, href)
+- CTL-P001-040 110 `Link` "{shown}" (link, href)
+- CTL-P001-063 130 `MenuButton` "Menu (ledger)" (button)
+- CTL-P001-041 145 `Link` "{label}" (link, href)
+
+### `src/clubhouse/shell/command/GlassSearch.tsx`
+
+- CTL-P001-087 353 `span` "Message" (onClick, role=button)
 
 ### `src/clubhouse/shell/command/SearchPill.tsx`
 
-- CTL-P001-042 19 `button` "Search Clubhouse" (button, onClick)
+- CTL-P001-042 23 `button` "{{Search or ask CoachHelm|Search…" (button, onClick)
 
 ### `src/clubhouse/shell/quick-chat/QuickChatProvider.tsx`
 
-- CTL-P001-043 119 `button` "CoachHelm" (button, onClick, onPointerDown)
-- CTL-P001-044 153 `button` "{label}" (button, onClick)
+- CTL-P001-043 125 `button` "CoachHelm" (button, onClick, onPointerDown)
+- CTL-P001-044 159 `button` "{label}" (button, onClick)
 
 ### `src/clubhouse/shell/quick-chat/QuickChatSession.tsx`
 
-- CTL-P001-045 291 `div` "Quick chat backdrop (ledger)" (onClick)
-- CTL-P001-046 303 `IconButton` "New chat" (button, onClick)
-- CTL-P001-047 316 `Button` "{Open in Ask|Open Ask}" (button, onClick)
-- CTL-P001-048 319 `IconButton` "Close" (button, onClick)
+- CTL-P001-045 298 `div` "Quick chat backdrop (ledger)" (onClick)
+- CTL-P001-046 310 `IconButton` "New chat" (button, onClick)
+- CTL-P001-047 323 `Button` "{Open in Ask|Open Ask}" (button, onClick)
+- CTL-P001-048 326 `IconButton` "Close" (button, onClick)
 
 ### `src/clubhouse/shell/quick-chat/QuickChatThread.tsx`
 

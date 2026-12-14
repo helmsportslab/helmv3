@@ -187,6 +187,7 @@
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/component-playground.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/messages.css",
@@ -202,6 +203,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/tournaments-live.css",
         "src/clubhouse/styles/ui.css"
@@ -1062,6 +1064,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/motion.css",
@@ -1077,6 +1080,7 @@
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
         "src/clubhouse/styles/tokens.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -1682,6 +1686,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
@@ -1700,6 +1705,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-desk.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
@@ -1781,6 +1787,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/messages.css",
@@ -1795,6 +1802,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -4151,6 +4159,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
@@ -4169,6 +4178,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-desk.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
@@ -6475,6 +6485,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
@@ -6494,6 +6505,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-desk.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
@@ -6697,6 +6709,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/messages-thread.css",
@@ -6712,6 +6725,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -6946,6 +6960,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice.css",
@@ -6959,6 +6974,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -7007,6 +7023,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
@@ -7026,6 +7043,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-desk.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
@@ -7127,6 +7145,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
@@ -7146,6 +7165,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-desk.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
@@ -8408,8 +8428,16 @@
         "PrintHead"
       ],
       "styles": [
+        "src/clubhouse/styles/coachhelm-ask.css",
         "src/clubhouse/styles/qualifiers.css",
-        "src/clubhouse/styles/shell.css"
+        "src/clubhouse/styles/quick-chat.css",
+        "src/clubhouse/styles/rounds-setup.css",
+        "src/clubhouse/styles/rounds-track.css",
+        "src/clubhouse/styles/section-menu.css",
+        "src/clubhouse/styles/shell.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/tokens.css",
+        "src/clubhouse/styles/top-bar.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -10990,6 +11018,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
@@ -11009,6 +11038,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-desk.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
@@ -13060,7 +13090,6 @@
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
         "src/clubhouse/styles/coachhelm-file.css",
-        "src/clubhouse/styles/coachhelm-plan.css",
         "src/clubhouse/styles/coachhelm-read.css",
         "src/clubhouse/styles/coachhelm-team.css",
         "src/clubhouse/styles/coachhelm-thread.css",
@@ -13068,6 +13097,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
@@ -13090,6 +13120,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-desk.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/tournaments-import.css",
@@ -13114,6 +13145,7 @@
         "src/clubhouse/styles/bell-focus.css",
         "src/clubhouse/styles/calendar.css",
         "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
@@ -13173,6 +13205,7 @@
         "src/clubhouse/styles/calendar.css",
         "src/clubhouse/styles/class-awareness.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
@@ -13226,7 +13259,20 @@
         "BellSheet"
       ],
       "styles": [
-        "src/clubhouse/styles/bell-focus.css"
+        "src/clubhouse/styles/bell-focus.css",
+        "src/clubhouse/styles/glass.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/shell/BellViewSwitch.tsx",
+      "group": "shell",
+      "exports": [
+        "BellViewSwitch"
+      ],
+      "styles": [
+        "src/clubhouse/styles/glass.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -13284,6 +13330,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/motion.css",
@@ -13299,6 +13346,7 @@
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
         "src/clubhouse/styles/tokens.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -13319,6 +13367,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/motion.css",
@@ -13334,6 +13383,7 @@
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
         "src/clubhouse/styles/tokens.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -13412,6 +13462,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
@@ -13431,6 +13482,7 @@
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
         "src/clubhouse/styles/tokens.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-desk.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
@@ -13470,7 +13522,8 @@
       ],
       "styles": [
         "src/clubhouse/styles/section-menu.css",
-        "src/clubhouse/styles/shell.css"
+        "src/clubhouse/styles/shell.css",
+        "src/clubhouse/styles/top-bar.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -13566,6 +13619,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/messages-thread.css",
@@ -13582,6 +13636,7 @@
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
         "src/clubhouse/styles/tokens.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -13604,6 +13659,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice.css",
@@ -13618,6 +13674,7 @@
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
         "src/clubhouse/styles/tokens.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -13642,7 +13699,8 @@
         "RailTip"
       ],
       "styles": [
-        "src/clubhouse/styles/shell.css"
+        "src/clubhouse/styles/shell.css",
+        "src/clubhouse/styles/top-bar.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -13656,7 +13714,8 @@
       "styles": [
         "src/clubhouse/styles/base.css",
         "src/clubhouse/styles/shell.css",
-        "src/clubhouse/styles/tokens.css"
+        "src/clubhouse/styles/tokens.css",
+        "src/clubhouse/styles/top-bar.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -13675,6 +13734,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice.css",
@@ -13690,6 +13750,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -13739,6 +13800,7 @@
         "src/clubhouse/styles/shell.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-desk.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -13778,6 +13840,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/motion.css",
@@ -13793,6 +13856,7 @@
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
         "src/clubhouse/styles/tokens.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -13821,6 +13885,7 @@
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
         "src/clubhouse/styles/tokens.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-desk.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -13854,6 +13919,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice.css",
@@ -13867,6 +13933,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -13911,6 +13978,7 @@
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
         "src/clubhouse/styles/tokens.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/tournaments-import.css",
         "src/clubhouse/styles/tournaments-lineup.css",
@@ -13945,12 +14013,29 @@
         "src/clubhouse/styles/coachhelm-ask.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/roster.css",
         "src/clubhouse/styles/shell.css",
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats.css",
         "src/clubhouse/styles/ui.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/shell/command/GlassSearch.tsx",
+      "group": "shell",
+      "exports": [
+        "GlassSearch"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/command.css",
+        "src/clubhouse/styles/glass.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/shell.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -13968,18 +14053,6 @@
       "fixture": "Contextual module"
     },
     {
-      "file": "src/clubhouse/shell/command/Palette.tsx",
-      "group": "shell",
-      "exports": [
-        "Palette"
-      ],
-      "styles": [
-        "src/clubhouse/styles/command.css"
-      ],
-      "examples": [],
-      "fixture": "Contextual module"
-    },
-    {
       "file": "src/clubhouse/shell/command/SearchPill.tsx",
       "group": "shell",
       "exports": [
@@ -13988,7 +14061,8 @@
       "styles": [
         "src/clubhouse/styles/base.css",
         "src/clubhouse/styles/practice.css",
-        "src/clubhouse/styles/shell.css"
+        "src/clubhouse/styles/shell.css",
+        "src/clubhouse/styles/top-bar.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -14052,7 +14126,8 @@
         "src/clubhouse/styles/shell.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
-        "src/clubhouse/styles/tokens.css"
+        "src/clubhouse/styles/tokens.css",
+        "src/clubhouse/styles/top-bar.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -14139,6 +14214,7 @@
         "src/clubhouse/styles/quick-chat.css",
         "src/clubhouse/styles/section-menu.css",
         "src/clubhouse/styles/shell.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/ui.css"
       ],
       "examples": [],
@@ -14157,6 +14233,7 @@
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/component-playground.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/quick-chat.css",
         "src/clubhouse/styles/rounds-setup.css",
@@ -14232,6 +14309,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice.css",
@@ -14245,6 +14323,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -14468,6 +14547,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice.css",
@@ -14481,6 +14561,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -14831,6 +14912,18 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/ui/HelmGlyph.tsx",
+      "group": "ui",
+      "exports": [
+        "HelmGlyph"
+      ],
+      "styles": [
+        "src/clubhouse/styles/top-bar.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/ui/HelmMark.tsx",
       "group": "ui",
       "exports": [
@@ -14954,6 +15047,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/messages.css",
@@ -14968,6 +15062,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -15000,6 +15095,7 @@
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/component-playground.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
         "src/clubhouse/styles/messages-details.css",
@@ -15175,6 +15271,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/messages.css",
@@ -15190,6 +15287,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -15215,7 +15313,8 @@
         "src/clubhouse/styles/section-menu.css",
         "src/clubhouse/styles/shell.css",
         "src/clubhouse/styles/stats-redesign.css",
-        "src/clubhouse/styles/tokens.css"
+        "src/clubhouse/styles/tokens.css",
+        "src/clubhouse/styles/top-bar.css"
       ],
       "examples": [
         "PhoneBar",
@@ -15238,6 +15337,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/messages.css",
@@ -15253,6 +15353,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/tournaments-live.css",
         "src/clubhouse/styles/ui.css"
@@ -15574,6 +15675,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice.css",
@@ -15587,6 +15689,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -15837,6 +15940,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/glass.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice.css",
@@ -15850,6 +15954,7 @@
         "src/clubhouse/styles/stat-terms.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/tournaments-home.css",
         "src/clubhouse/styles/ui.css"
       ],
@@ -20423,20 +20528,11 @@
       "classes": [
         "ch-cmd",
         "ch-cmd-ctx",
-        "ch-cmd-detail",
-        "ch-cmd-empty",
-        "ch-cmd-field",
-        "ch-cmd-foot",
         "ch-cmd-hint",
         "ch-cmd-hint__i",
         "ch-cmd-hint__k",
-        "ch-cmd-input",
-        "ch-cmd-item",
         "ch-cmd-kbd",
         "ch-cmd-keys",
-        "ch-cmd-label",
-        "ch-cmd-list",
-        "ch-cmd-near",
         "ch-cmd-onekey",
         "ch-cmd-onekey__l",
         "ch-cmd-row",
@@ -20675,6 +20771,141 @@
           "name": "--ch-swipe-label",
           "value": "74px",
           "scope": ".ch-swipe"
+        }
+      ]
+    },
+    {
+      "file": "src/clubhouse/styles/glass.css",
+      "classes": [
+        "ch-app",
+        "ch-bb__link",
+        "ch-bf-btn",
+        "ch-bf-card__acts",
+        "ch-bf__mid",
+        "ch-bf__next",
+        "ch-bs",
+        "ch-gl-act",
+        "ch-gl-act--pri",
+        "ch-gl-acts",
+        "ch-gl-bell",
+        "ch-gl-bellkey",
+        "ch-gl-bellroot",
+        "ch-gl-bhead",
+        "ch-gl-bhead__sp",
+        "ch-gl-bkeys",
+        "ch-gl-bkeys__k",
+        "ch-gl-blurred",
+        "ch-gl-bswitch",
+        "ch-gl-busy",
+        "ch-gl-dialog",
+        "ch-gl-empty",
+        "ch-gl-empty__i",
+        "ch-gl-field",
+        "ch-gl-foot",
+        "ch-gl-hit",
+        "ch-gl-hit__m",
+        "ch-gl-input",
+        "ch-gl-kbd",
+        "ch-gl-keys",
+        "ch-gl-lead",
+        "ch-gl-lead--av",
+        "ch-gl-list",
+        "ch-gl-note",
+        "ch-gl-panel",
+        "ch-gl-row",
+        "ch-gl-scrim",
+        "ch-gl-search",
+        "ch-gl-sk",
+        "ch-gl-sk--a",
+        "ch-gl-sk--av",
+        "ch-gl-sk--b",
+        "ch-gl-sk--c",
+        "ch-gl-skrow",
+        "ch-gl-sp",
+        "ch-gl-tile",
+        "ch-gl-tile__i",
+        "ch-gl-tiles",
+        "ch-gl-tx",
+        "ch-gl-unblurring",
+        "ch-modal",
+        "ch-modal__panel",
+        "ch-root"
+      ],
+      "tokens": [
+        {
+          "name": "--ch-gl-top",
+          "value": "calc(var(--ch-space-3) + var(--ch-space-0_5))",
+          "scope": ".ch-modal.ch-gl-dialog"
+        },
+        {
+          "name": "--ch-scrim",
+          "value": "var(--ch-gl-scrim)",
+          "scope": ".ch-modal.ch-gl-dialog"
+        },
+        {
+          "name": "--ch-modal-max-h",
+          "value": "min(600px, calc(100dvh - var(--ch-gl-top) - var(--ch-space-6)))",
+          "scope": ".ch-modal.ch-gl-dialog .ch-modal__panel"
+        },
+        {
+          "name": "--ch-pop-from",
+          "value": "translateY(-8px) scale(0.965)",
+          "scope": ".ch-modal.ch-gl-dialog .ch-modal__panel"
+        },
+        {
+          "name": "--ch-rm-animation",
+          "value": "var(--ch-gl-fade)",
+          "scope": "@media (prefers-reduced-motion: reduce) → .ch-modal.ch-gl-dialog .ch-modal__panel"
+        },
+        {
+          "name": "--ch-pop-from",
+          "value": "none",
+          "scope": "@media (prefers-reduced-motion: reduce) → .ch-modal.ch-gl-dialog .ch-modal__panel"
+        },
+        {
+          "name": "--ch-pop-from",
+          "value": "none",
+          "scope": ".ch-gl-scrim"
+        },
+        {
+          "name": "--ch-phone-bar-bg",
+          "value": "var(--ch-gl-fill-2)",
+          "scope": ".ch-gl-bellkey"
+        },
+        {
+          "name": "--ch-pop-from",
+          "value": "translateY(-8px) scale(0.965)",
+          "scope": ".ch-gl-panel.ch-gl-bell"
+        },
+        {
+          "name": "--ch-rm-animation",
+          "value": "var(--ch-gl-fade)",
+          "scope": "@media (prefers-reduced-motion: reduce) → .ch-gl-panel.ch-gl-bell"
+        },
+        {
+          "name": "--ch-pop-from",
+          "value": "none",
+          "scope": "@media (prefers-reduced-motion: reduce) → .ch-gl-panel.ch-gl-bell"
+        },
+        {
+          "name": "--ch-pop-from",
+          "value": "none",
+          "scope": ".ch-gl-bellroot[data-motion='off'] .ch-gl-panel.ch-gl-bell"
+        },
+        {
+          "name": "--ch-seg-on-bg",
+          "value": "var(--ch-bell-card)",
+          "scope": ".ch-gl-bswitch"
+        },
+        {
+          "name": "--ch-seg-on-ink",
+          "value": "var(--ch-bell-ink)",
+          "scope": ".ch-gl-bswitch"
+        },
+        {
+          "name": "--ch-seg-on-shadow",
+          "value": "var(--ch-bell-pill-shadow)",
+          "scope": ".ch-gl-bswitch"
         }
       ]
     },
@@ -25918,21 +26149,6 @@
         "ch-avatar",
         "ch-bell",
         "ch-bell__count",
-        "ch-bellp",
-        "ch-bellp__body",
-        "ch-bellp__day",
-        "ch-bellp__dot",
-        "ch-bellp__filter",
-        "ch-bellp__head",
-        "ch-bellp__ic",
-        "ch-bellp__main",
-        "ch-bellp__row",
-        "ch-bellp__skel",
-        "ch-bellp__skelrow",
-        "ch-bellp__team",
-        "ch-bellp__tools",
-        "ch-bellp__top",
-        "ch-bellp__txt",
         "ch-boot-page",
         "ch-boot-page__card",
         "ch-brand",
@@ -26067,8 +26283,6 @@
         "ch-nav__head",
         "ch-nav__plate",
         "ch-nav__section",
-        "ch-nav__team",
-        "ch-nav__team--switch",
         "ch-navitem",
         "ch-navitem__count",
         "ch-navitem__label",
@@ -26104,7 +26318,6 @@
         "ch-ptr__spin",
         "ch-qck",
         "ch-railtip",
-        "ch-railtoggle",
         "ch-report",
         "ch-report__text",
         "ch-resume",
@@ -26173,14 +26386,12 @@
         "ch-topbar__crumblink",
         "ch-topbar__crumbs",
         "ch-topbar__dslot",
-        "ch-topbar__mark",
         "ch-topbar__pslot",
         "ch-topbar__pstand",
         "ch-topbar__ptitle",
         "ch-topbar__search",
         "ch-topbar__search-t",
         "ch-topbar__settings",
-        "ch-topbar__team",
         "ch-tsw",
         "ch-tsw__ic",
         "ch-tsw__name",
@@ -31671,6 +31882,301 @@
           "scope": "[data-ui='clubhouse']"
         },
         {
+          "name": "--ch-brass-glyph",
+          "value": "#d9b66e",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-teamswitch-ink",
+          "value": "var(--ch-feature-ink)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-teamswitch-ink-2",
+          "value": "rgb(243 239 228 / 0.7)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-teamswitch-chev",
+          "value": "rgb(243 239 228 / 0.6)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-teamswitch-hover",
+          "value": "rgb(250 248 241 / 0.08)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-topbar-group-fill",
+          "value": "rgb(255 255 255 / 0.1)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-topbar-group-rim",
+          "value": "rgb(255 255 255 / 0.16)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-topbar-group-edge",
+          "value": "inset 0 0 0 0.5px var(--ch-topbar-group-rim)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-topbar-group-divider",
+          "value": "rgb(255 255 255 / 0.18)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-topbar-group-press",
+          "value": "rgb(255 255 255 / 0.12)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-fill",
+          "value": "rgb(252 250 244 / 0.8)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-fill-2",
+          "value": "rgb(255 255 255 / 0.55)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-rim",
+          "value": "rgb(16 36 24 / 0.18)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-hi",
+          "value": "rgb(255 255 255 / 0.92)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-inner",
+          "value": "rgb(255 255 255 / 0.35)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-hair",
+          "value": "rgb(18 38 26 / 0.09)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-sel",
+          "value": "rgb(11 58 37 / 0.085)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-sel-rim",
+          "value": "rgb(11 58 37 / 0.16)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-mark",
+          "value": "rgb(217 182 110 / 0.38)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-kbd",
+          "value": "rgb(255 255 255 / 0.7)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-kbd-rim",
+          "value": "rgb(16 36 24 / 0.16)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-kbd-on-green",
+          "value": "rgb(255 255 255 / 0.14)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-ink",
+          "value": "#16231a",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-ink-2",
+          "value": "#3b4840",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-ink-3",
+          "value": "#545f57",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-link",
+          "value": "#1f6b40",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-green",
+          "value": "#0b3a25",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-on-green",
+          "value": "#f6f2e7",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-ok",
+          "value": "#2f7a4e",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-scrim",
+          "value": "rgb(14 28 20 / 0.24)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-page-blur",
+          "value": "18px",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-shadow",
+          "value": "0 0 0 0.5px var(--ch-gl-rim), inset 0 1px 0 var(--ch-gl-hi), inset 0 0 0 1px var(--ch-gl-inner),\n    0 44px 90px -34px rgb(6 22 13 / 0.6), 0 16px 34px -14px rgb(6 22 13 / 0.32)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-edge",
+          "value": "inset 0 0 0 0.5px var(--ch-gl-hair)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-sel-edge",
+          "value": "inset 0 0 0 0.5px var(--ch-gl-sel-rim)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-kbd-edge",
+          "value": "inset 0 0 0 0.5px var(--ch-gl-kbd-rim), 0 1px 0 var(--ch-gl-kbd-rim)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-in",
+          "value": "320ms cubic-bezier(0.2, 0.9, 0.25, 1)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-out",
+          "value": "180ms ease-in",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-spin",
+          "value": "0.8s linear infinite",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-blur-in",
+          "value": "280ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-fade",
+          "value": "150ms",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-fill",
+          "value": "rgb(28 36 31 / 0.8)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-fill-2",
+          "value": "rgb(255 255 255 / 0.06)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-rim",
+          "value": "rgb(0 0 0 / 0.55)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-hi",
+          "value": "rgb(255 255 255 / 0.16)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-inner",
+          "value": "rgb(255 255 255 / 0.05)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-hair",
+          "value": "rgb(255 255 255 / 0.08)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-sel",
+          "value": "rgb(217 182 110 / 0.14)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-sel-rim",
+          "value": "rgb(217 182 110 / 0.28)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-mark",
+          "value": "rgb(217 182 110 / 0.32)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-kbd",
+          "value": "rgb(255 255 255 / 0.08)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-kbd-rim",
+          "value": "rgb(255 255 255 / 0.14)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-kbd-on-green",
+          "value": "rgb(255 255 255 / 0.14)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-ink",
+          "value": "#f2eee3",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-ink-2",
+          "value": "#cdc8ba",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-ink-3",
+          "value": "#aaa598",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-link",
+          "value": "#7fd3a0",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-green",
+          "value": "#276842",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-ok",
+          "value": "#5fbf86",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-scrim",
+          "value": "rgb(0 0 0 / 0.44)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-run-group-a",
           "value": "#4fa877",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
@@ -33296,6 +33802,21 @@
           "scope": "@media (prefers-reduced-transparency: reduce) → [data-ui='clubhouse']"
         },
         {
+          "name": "--ch-gl-fill",
+          "value": "#faf8f1",
+          "scope": "@media (prefers-reduced-transparency: reduce) → [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-scrim",
+          "value": "rgb(14 28 20 / 0.5)",
+          "scope": "@media (prefers-reduced-transparency: reduce) → [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-page-blur",
+          "value": "0px",
+          "scope": "@media (prefers-reduced-transparency: reduce) → [data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-glass-bg",
           "value": "var(--ch-bg-page)",
           "scope": "@media (prefers-reduced-transparency: reduce) → html[data-fw-theme='dark'] [data-ui='clubhouse']"
@@ -33326,6 +33847,21 @@
           "scope": "@media (prefers-reduced-transparency: reduce) → html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
+          "name": "--ch-gl-fill",
+          "value": "#202823",
+          "scope": "@media (prefers-reduced-transparency: reduce) → html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-scrim",
+          "value": "rgb(0 0 0 / 0.5)",
+          "scope": "@media (prefers-reduced-transparency: reduce) → html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-page-blur",
+          "value": "0px",
+          "scope": "@media (prefers-reduced-transparency: reduce) → html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-glass-bg",
           "value": "var(--ch-bg-page)",
           "scope": ":root[data-reduce-transparency] [data-ui='clubhouse'],\n:root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse']"
@@ -33354,6 +33890,31 @@
           "name": "--ch-phone-tabbar-bg",
           "value": "var(--ch-phone-tabbar-shelf-bg)",
           "scope": ":root[data-reduce-transparency] [data-ui='clubhouse'],\n:root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-fill",
+          "value": "#faf8f1",
+          "scope": ":root[data-reduce-transparency] [data-ui='clubhouse'],\n:root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-scrim",
+          "value": "rgb(14 28 20 / 0.5)",
+          "scope": ":root[data-reduce-transparency] [data-ui='clubhouse'],\n:root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-page-blur",
+          "value": "0px",
+          "scope": ":root[data-reduce-transparency] [data-ui='clubhouse'],\n:root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-fill",
+          "value": "#202823",
+          "scope": ":root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-scrim",
+          "value": "rgb(0 0 0 / 0.5)",
+          "scope": ":root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
           "name": "--ch-page-x-phone",
@@ -34786,6 +35347,40 @@
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         }
       ]
+    },
+    {
+      "file": "src/clubhouse/styles/top-bar.css",
+      "classes": [
+        "ch-app",
+        "ch-bell",
+        "ch-bell__count",
+        "ch-brand",
+        "ch-brand--team",
+        "ch-helm-glyph",
+        "ch-menubtn",
+        "ch-menubtn__slice",
+        "ch-pbar__title",
+        "ch-qck",
+        "ch-root",
+        "ch-teamswitch",
+        "ch-teamswitch__chev",
+        "ch-teamswitch__name",
+        "ch-topbar",
+        "ch-topbar__crumb",
+        "ch-topbar__crumbs",
+        "ch-topbar__find",
+        "ch-topbar__glyph",
+        "ch-topbar__group",
+        "ch-topbar__group--lead",
+        "ch-topbar__group--trail",
+        "ch-topbar__lead",
+        "ch-topbar__ptitle",
+        "ch-topbar__rail",
+        "ch-topbar__search",
+        "ch-topbar__search--wide",
+        "ch-topbar__sep"
+      ],
+      "tokens": []
     },
     {
       "file": "src/clubhouse/styles/tournament-fields.css",

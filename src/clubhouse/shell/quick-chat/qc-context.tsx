@@ -24,6 +24,10 @@ export interface Ctx {
   /** The live chat: the Ask screen renders from it while its run is going. */
   session: UseCoachHelmChatResult | null;
   setSession: (s: UseCoachHelmChatResult | null) => void;
+  /** Opens the chat with these words in its field, not sent (the search palette's Ask CoachHelm row). */
+  ask?: (text: string) => void;
+  /** The words the last `ask` handed over, stamped so the same words twice still arrive. */
+  seed?: { text: string; at: number } | null;
 }
 export const QcCtx = createContext<Ctx | null>(null);
 

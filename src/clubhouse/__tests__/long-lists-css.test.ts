@@ -10,7 +10,8 @@ describe('long lists and fonts (B8)', () => {
   it.each([
     ['messages.css', '.ch-ms-row'],
     ['messages.css', '.ch-ms-row.is-hit'],
-    ['shell.css', '.ch-bellp__row'],
+    // The bell's desktop popover list was here; the glass Bell (top bar package) lists at most 30 rows in the phone
+    // sheet's list, which never skipped its rows: its containment would clip their focus rings.
     ['rounds.css', '.ch-rd.is-phone .ch-rd-grp'],
   ])('%s %s skips its off-screen work with an intrinsic size', (file, sel) => {
     const s = css(file);

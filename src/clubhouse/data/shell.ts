@@ -58,6 +58,16 @@ export interface ChShellData {
    * and the menu draws SPEC 3's fallbacks.
    */
   sectionMenu?: { extra?: MenuExtra };
+  /**
+   * The top bar package's parts (docs/clubhouse/top-bar), each behind its own release flag, all off until the owner turns
+   * one on. Read by the dashboard layout on the server (isFlagEnabled is server-only); the preview sets them from
+   * `?topbar=`. Absent or false draws today's shell.
+   */
+  /**
+   * The school the team belongs to, the Team switcher's second line. No read supplies it yet, so the live shell leaves it
+   * out and the line is not drawn; the preview's fixture fills it.
+   */
+  teamSchool?: string | null;
 }
 
 /** A shell value whose read can fail without taking anything away: the Resume accessory and the head coach's title. */

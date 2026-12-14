@@ -123,6 +123,8 @@ describe('Bell: the held row', () => {
     );
   const open = async () => {
     await userEvent.click(screen.getByRole('button', { name: /Notifications/ }));
+    // The desktop Bell is the glass panel: the held row heads its All list, as it heads the phone sheet's.
+    await userEvent.click(await screen.findByRole('radio', { name: 'All' }));
     await screen.findByText('Bus leaves at 6:15.');
   };
 

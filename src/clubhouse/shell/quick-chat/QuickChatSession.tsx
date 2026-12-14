@@ -58,12 +58,19 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
   const phone = useChPhone();
   const mode = useChMotionMode();
   const seam = useQcSeam();
-  const { keyRef, session } = useQcCtx();
+  const { keyRef, session, seed } = useQcCtx();
   const panel = useRef<HTMLElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const [shown, setShown] = useState(open);
-  const [text, setText] = useState(initialText);
+  const [text, setText] = useState(seed?.text ?? initialText);
+  // Words handed over by the search palette's Ask CoachHelm row land in the field, ready to send or change.
+  const seededAt = useRef(seed?.at ?? 0);
+  useEffect(() => {
+    if (!seed || seed.at === seededAt.current) return;
+    seededAt.current = seed.at;
+    setText(seed.text);
+  }, [seed]);
   const [islandSlot, setIslandSlot] = useState<HTMLElement | null>(null);
   /** The speed the sheet was thrown at (px per ms), for the close that follows it; 0 for every other close. */
   const thrown = useRef(0);
