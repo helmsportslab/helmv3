@@ -13,7 +13,7 @@ const bridge = vi.hoisted(() => ({
   selectionChanged: vi.fn(async () => {}),
   selectionEnd: vi.fn(async () => {}),
 }));
-const prefs = vi.hoisted(() => ({ on: true, signatures: false }));
+const prefs = vi.hoisted(() => ({ on: true, signatures: true }));
 vi.mock('@/lib/utils/capacitor', () => bridge);
 vi.mock('@/lib/utils/haptics-pref', () => ({ areHapticsEnabled: () => prefs.on, areSignatureHapticsEnabled: () => prefs.signatures }));
 
@@ -40,7 +40,7 @@ beforeEach(() => {
   __resetHapticsForTests();
   for (const fn of Object.values(bridge)) fn.mockClear();
   prefs.on = true;
-  prefs.signatures = false;
+  prefs.signatures = true;
 });
 
 afterEach(() => {
@@ -303,8 +303,9 @@ describe('haptics v2: the native handler (plan §4.2), and the fallback to an ol
   });
 });
 
-describe('signatures (holed, posted): off by default, behind the tester switch', () => {
-  it('off (the default), a signature moment plays the stock success, on either binary', async () => {
+describe('signatures (holed, posted): on by default, a device can switch them off', () => {
+  it('switched off, a signature moment plays the stock success, on either binary', async () => {
+    prefs.signatures = false;
     haptic('holed');
     await settle();
     expect(bridge.triggerHaptic).toHaveBeenLastCalledWith('success');

@@ -66,12 +66,12 @@ export function __resetHapticsPrefCache(): void {
 }
 
 /* ============================================================================
- * Signature haptics (testing) — OFF by default
+ * Signature haptics — ON by default (owner shipped them, 2026-12-14)
  * ----------------------------------------------------------------------------
- * The two Core Haptics signatures (`holed`, `posted`; ios/App/App/HelmHapticsPlugin.swift) are not approved for product
- * flows until the owner's on-device pass (src/clubhouse/lib/haptics.ts). Until then they play only on a device that
- * switched them on in Settings › This device › "Signature haptics (testing)" (shown with the motion lab,
- * src/clubhouse/screens/settings/motion-lab.ts); everywhere else those moments play the stock `success`.
+ * The two Core Haptics signatures (`holed`, `posted`; ios/App/App/HelmHapticsPlugin.swift) play on every device whose
+ * binary has haptics v2 (src/clubhouse/lib/haptics.ts). A device turns them off in Settings › This device › "Signature
+ * haptics" (shown with the motion lab, src/clubhouse/screens/settings/motion-lab.ts), stored as '0'; off, those moments
+ * play the stock `success`. The master Haptics switch above still silences everything.
  * ========================================================================== */
 
 export const SIGNATURE_HAPTICS_KEY = 'ch-haptics-signatures';
@@ -80,11 +80,11 @@ let signatureCache: boolean | null = null;
 
 export function areSignatureHapticsEnabled(): boolean {
   if (signatureCache !== null) return signatureCache;
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined') return true;
   try {
-    signatureCache = window.localStorage.getItem(SIGNATURE_HAPTICS_KEY) === '1';
+    signatureCache = window.localStorage.getItem(SIGNATURE_HAPTICS_KEY) !== '0';
   } catch {
-    signatureCache = false;
+    signatureCache = true;
   }
   return signatureCache;
 }
@@ -93,8 +93,8 @@ export function setSignatureHapticsEnabled(enabled: boolean): void {
   signatureCache = enabled;
   if (typeof window === 'undefined') return;
   try {
-    if (enabled) window.localStorage.setItem(SIGNATURE_HAPTICS_KEY, '1');
-    else window.localStorage.removeItem(SIGNATURE_HAPTICS_KEY);
+    if (enabled) window.localStorage.removeItem(SIGNATURE_HAPTICS_KEY);
+    else window.localStorage.setItem(SIGNATURE_HAPTICS_KEY, '0');
   } catch {
     // Storage unavailable: the in-memory value holds for this session.
   }

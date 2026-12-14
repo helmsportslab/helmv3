@@ -42,8 +42,9 @@ detail and motion and little widgets".
    is the other stretched.
 5. Ivory page, cards on `--ch-bg-surface`, text on surfaces, 44pt targets, 16px
    phone page edges, no left-border accent cards, no gloss.
-6. Ships behind `clubhouse_team_stats_ledger`, off everywhere until the owner
-   turns it on.
+6. Ships behind `clubhouse_team_stats_ledger`. The owner turned it on everywhere
+   on 14 Dec 2026; the flag stays until the ledger is baked in (cleanup plan in
+   `config/feature-flags.yml`).
 
 ## Checked
 

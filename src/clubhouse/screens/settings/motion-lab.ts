@@ -65,15 +65,15 @@ export function useMotionLab(): { shown: boolean; pick: ChSettlePick; setPick: (
 }
 
 /**
- * The second tester's switch, shown with the lab: "Signature haptics (testing)", off by default. On, this device plays the
- * two Core Haptics signatures (`holed` when a hole's save lands with the ball holed, `posted` when a round posts) in the
- * iPhone app builds that ship them (haptics v2); off, or on an older build, those moments play the stock success. They
- * are not approved for everyone until the owner's on-device pass (lib/haptics.ts).
+ * The second switch shown with the lab: "Signature haptics", on by default (owner shipped them 2026-12-14). On, this device
+ * plays the two Core Haptics signatures (`holed` when a hole's save lands with the ball holed, `posted` when a round
+ * posts) in the iPhone app builds that ship them (haptics v2); off, or on an older build, those moments play the stock
+ * success (lib/haptics.ts).
  */
-export const SIGNATURE_HAPTICS_HELP = 'Plays GolfHelm’s own haptics when a putt drops and a round posts, on this device only. For testing feel on iPhone; off plays the standard success.';
+export const SIGNATURE_HAPTICS_HELP = 'Plays GolfHelm’s own haptics when a putt drops and a round posts, on this device only. Off plays the standard success.';
 
 export function useSignatureHaptics(): { on: boolean; set: (v: boolean) => void } {
-  const [on, setOn] = useState(false);
+  const [on, setOn] = useState(true);
   useEffect(() => setOn(areSignatureHapticsEnabled()), []);
   const set = useCallback((v: boolean) => {
     setSignatureHapticsEnabled(v);
