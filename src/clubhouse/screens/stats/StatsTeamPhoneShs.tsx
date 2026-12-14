@@ -45,6 +45,9 @@ import { teamRankRows } from './team-rank';
 import { TeamRank } from './TeamRank';
 import { sgIsEstimate, sgMixWords } from '../../data/stats-sg-mix';
 import { useStatsDetail, type StatsArrivalState } from './use-stats-detail';
+import { LedgerDesk } from './ledger/LedgerDesk';
+import { LedgerPhone } from './ledger/LedgerPhone';
+import type { LedgerPillar } from './ledger/ledger-pillars';
 
 const TITLE: Readonly<Record<StatsTeamDetailId, string>> = { tscore: 'Team scoring', tgame: 'Team game', tplayers: 'Players' };
 
@@ -144,6 +147,12 @@ export function StatsTeamPhoneShs({
   const [seedGone, setSeedGone] = useState(false);
   const deskReturn = useDeskReturn();
   const deskDetail: StatsTeamDetailId | null = deskPick ?? (seedGone ? null : ((detail as StatsTeamDetailId | null) ?? null));
+  // A ledger pillar opens the team's game at its leg, or team scoring (OPEN-DECISIONS 6).
+  const [pinLeg, setPinLeg] = useState<string | null>(null);
+  const openPillar = (p: LedgerPillar) => {
+    setPinLeg(p.kind.type === 'sg' ? (LEGS_LIST[p.kind.leg] ?? null) : null);
+    go(p.area === 'game' ? 'tgame' : 'tscore');
+  };
   const go = (id: StatsDetailId) => {
     if (!desk) return open(id);
     if (!deskDetail) deskReturn.remember(root.current, id);
@@ -201,6 +210,13 @@ export function StatsTeamPhoneShs({
                       <b>From {days.length} round days.</b> Every figure shows, with its range, but nothing is coloured until a difference is clear. Comparisons appear once there are earlier rounds to compare with.
                     </p>
                   )}
+                  {ledger ? (
+                    <>
+                      {data.cacheError && <RetryNotice code="CH-4202" title="Some team figures didn’t load" body="Scoring is correct; greens, putts and scrambling are missing." covered={covered} />}
+                      {desk ? <LedgerDesk data={data} onPillar={openPillar} /> : <LedgerPhone data={data} onPillar={openPillar} />}
+                    </>
+                  ) : (
+                  <>
                   <h2 className="ch-shs-sech">Overview</h2>
                   <SectionBoundary surface="stats.team.figures" label="Team figures" code="CH-4204">
                     {data.cacheError && <RetryNotice code="CH-4202" title="Some team figures didn’t load" body="Scoring is correct; greens, putts and scrambling are missing." covered={covered} />}
@@ -218,6 +234,8 @@ export function StatsTeamPhoneShs({
                       </SectionBoundary>
                     </>
                   )}
+                  </>
+                  )}
                 </>
               )
             )}
@@ -229,7 +247,7 @@ export function StatsTeamPhoneShs({
   const drill = (id: StatsTeamDetailId) => (
     <SectionBoundary key={id} surface={`stats.team.detail.${id}`} label={TITLE[id]} code={id === 'tscore' ? 'CH-4204' : 'CH-4206'}>
       {id === 'tscore' && <TeamScoringDetail data={data} covered={covered} days={days} mean={mean} />}
-      {id === 'tgame' && <TeamGameDetail data={data} />}
+      {id === 'tgame' && <TeamGameDetail data={data} initialPin={ledger ? pinLeg : null} />}
       {id === 'tplayers' && <TeamPlayersDetail data={data} />}
     </SectionBoundary>
   );
@@ -581,9 +599,9 @@ function TeamScoringDetail({
   );
 }
 
-function TeamGameDetail({ data }: { data: ChTeamStats }) {
+function TeamGameDetail({ data, initialPin = null }: { data: ChTeamStats; /** The leg a ledger pillar opened it at (OPEN-DECISIONS 6). */ initialPin?: string | null }) {
   const rows = [...legRows(data).map((r) => ({ ...r, total: false })), { label: 'Team total', value: data.team.sgMean, total: true }];
-  const [pin, setPin] = useState<string | null>(null);
+  const [pin, setPin] = useState<string | null>(initialPin);
   const known = rows.filter((r): r is { label: string; value: number; total: boolean } => !r.total && r.value != null);
   const worst = [...known].sort((a, b) => a.value - b.value)[0];
   const losing = known.filter((r) => r.value < -0.05);

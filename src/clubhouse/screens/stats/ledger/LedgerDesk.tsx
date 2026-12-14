@@ -1,0 +1,52 @@
+'use client';
+
+import type { ChTeamStats } from '../../../data/stats-team';
+import { LEDGER_PILLARS, type LedgerPillar } from './ledger-pillars';
+import { footnotes } from './ledger-model';
+import { LedgerHero } from './LedgerHero';
+import { LedgerLegs } from './LedgerLegs';
+import { PillarWidget } from './PillarWidget';
+import { PlayerHeat } from './PlayerHeat';
+import { LedgerTiles } from './LedgerTiles';
+import { SectionBoundary } from '../../../ui/SectionBoundary';
+
+/**
+ * The Strokes ledger on a desk (SPEC 1): a 12-column grid. Hero (8) beside Where the strokes go (4); the five pillars in a row;
+ * the heat table (9) beside the tiles (3); the footnote when something is estimated or a read is partial. What the page keeps
+ * under it (Team putting, then Season bests: OPEN-DECISIONS 5) is the page's `extra`, drawn after this. Under 1180 wide the rows stack (stats-ledger.css).
+ */
+export function LedgerDesk({ data, onPillar }: { data: ChTeamStats; onPillar: (p: LedgerPillar) => void }) {
+  const notes = footnotes(data);
+  return (
+    <div className="ch-stl ch-stl--desk" data-ch-ledger="desk">
+      <div className="ch-stl-row1">
+        <SectionBoundary surface="stats.team.ledger.hero" label="Team strokes gained" code="CH-4220">
+          <LedgerHero data={data} />
+        </SectionBoundary>
+        <SectionBoundary surface="stats.team.ledger.legs" label="Where the strokes go" code="CH-4221">
+          <LedgerLegs data={data} />
+        </SectionBoundary>
+      </div>
+      <SectionBoundary surface="stats.team.ledger.pillars" label="Five pillars" code="CH-4222">
+        <div className="ch-stl-pillars">
+          {LEDGER_PILLARS.map((p, i) => (
+            <PillarWidget key={p.id} pillar={p} data={data} weakest={p.kind.type === 'sg' && p.kind.leg === data.biggestGap} variant="card" onOpen={onPillar} order={i + 2} />
+          ))}
+        </div>
+      </SectionBoundary>
+      <div className="ch-stl-row3">
+        <SectionBoundary surface="stats.team.ledger.players" label="Every player" code="CH-4223">
+          <PlayerHeat data={data} />
+        </SectionBoundary>
+        <SectionBoundary surface="stats.team.ledger.tiles" label="Mover, best round and up next" code="CH-4224">
+          <LedgerTiles data={data} />
+        </SectionBoundary>
+      </div>
+      {notes.length > 0 && (
+        <p className="ch-stl-foot" role="note">
+          {notes.join(' ')}
+        </p>
+      )}
+    </div>
+  );
+}

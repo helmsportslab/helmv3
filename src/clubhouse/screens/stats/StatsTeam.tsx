@@ -92,9 +92,23 @@ export function StatsTeam({
               initialArea={initialArea}
               ledger={ledger}
               extra={
-                <SectionBoundary surface="stats.team.bests" label="Season bests" code="CH-4208">
-                  <SeasonBests bests={data.bests} filter={data.filter} longestError={data.longestError} covered={covered} />
-                </SectionBoundary>
+                ledger ? (
+                  // The ledger keeps Team putting and Season bests, in that order, under the heat table (OPEN-DECISIONS 5).
+                  <div className="ch-stl-keep">
+                    <SectionBoundary surface="stats.team.putting" label="Team putting" code="CH-4207">
+                      <TeamPutting putting={data.putting} failed={data.puttsError} covered={covered} />
+                    </SectionBoundary>
+                    <div id="ch-stl-bests">
+                      <SectionBoundary surface="stats.team.bests" label="Season bests" code="CH-4208">
+                        <SeasonBests bests={data.bests} filter={data.filter} longestError={data.longestError} covered={covered} />
+                      </SectionBoundary>
+                    </div>
+                  </div>
+                ) : (
+                  <SectionBoundary surface="stats.team.bests" label="Season bests" code="CH-4208">
+                    <SeasonBests bests={data.bests} filter={data.filter} longestError={data.longestError} covered={covered} />
+                  </SectionBoundary>
+                )
               }
             />
           </>
