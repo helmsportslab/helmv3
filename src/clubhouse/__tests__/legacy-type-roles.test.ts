@@ -46,7 +46,8 @@ describe('type roles (MOTION-AND-VISUAL 4.3)', () => {
     // 2026-12-10 (S6): the player's phone view chips (.ch-hv-chip) are gone, one Segmented at both widths.
     // 2026-12-10 (dead-class sweep): 17 reads went with rules whose classes no code renders.
     // 2026-12-12 (#2918): the Compare group chip's rule went with the chip; the groups are the one Segmented.
-    expect(reads.length).toBe(285);
+    // 2026-12-13 (top bar package, no flags): the desktop bell popover's read went with the popover.
+    expect(reads.length).toBe(284);
   });
   it('no older named role is defined or read anywhere in Clubhouse', () => {
     expect(hits(OLD, walk(ROOT, /\.(tsx?|css)$/))).toEqual([]);
@@ -82,7 +83,7 @@ const STEP_READS: Record<string, number> = {
   'styles/rounds-track.css': 75,
   'styles/rounds.css': 152,
   'styles/settings.css': 50,
-  'styles/shell.css': 43,
+  'styles/shell.css': 37,
   'styles/stats-redesign.css': 94,
   'styles/stats.css': 180,
   'styles/tournaments-compare.css': 31,

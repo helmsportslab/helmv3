@@ -9,18 +9,6 @@ import { fullName } from './season';
 import { toParOf } from '../live/model';
 import type { MenuExtra } from '../shell/menu-data';
 
-/** Which of the top bar package's parts are on (flags in config/feature-flags.yml). */
-export interface ChTopBarFlags {
-  /** `clubhouse_topbar_team_switcher`: desktop Team switcher with the brass Glyph, the top bar's lead and search field. */
-  teamSwitcher?: boolean;
-  /** `clubhouse_topbar_phone_groups`: the iPhone Two groups top bar (menu and Glyph left, CoachHelm and the bell right). */
-  phoneGroups?: boolean;
-  /** `clubhouse_glass_search`: the desktop glass search (⌘K) over the blurred app. */
-  glassSearch?: boolean;
-  /** `clubhouse_glass_bell`: the desktop glass Bell, one notification at a time over the blurred app. */
-  glassBell?: boolean;
-}
-
 export interface ChShellData {
   /** Null when the read failed: the badge hides rather than claiming zero. */
   pendingJoinRequests: number | null;
@@ -75,7 +63,6 @@ export interface ChShellData {
    * one on. Read by the dashboard layout on the server (isFlagEnabled is server-only); the preview sets them from
    * `?topbar=`. Absent or false draws today's shell.
    */
-  topBar?: ChTopBarFlags;
   /**
    * The school the team belongs to, the Team switcher's second line. No read supplies it yet, so the live shell leaves it
    * out and the line is not drawn; the preview's fixture fills it.

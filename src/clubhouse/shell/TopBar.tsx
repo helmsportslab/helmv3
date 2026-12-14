@@ -13,7 +13,6 @@ import { HelmKey } from './quick-chat/QuickChatProvider';
 import { usePhoneLargeTitle } from './large-title';
 import { useSectionSwitch } from './section-switch';
 import { SearchPill } from './command/SearchPill';
-import { HelmMark } from '../ui/HelmMark';
 import { MenuButton } from './MenuButton';
 import { useSectionMenuPull } from './section-menu-state';
 import { RailToggle } from './RailToggle';
@@ -45,26 +44,17 @@ export function TopBar({
   teamName = null,
   pushed = null,
   rail = null,
-  groups = false,
-  glassBell = false,
 }: {
   item: ChNavItem | undefined;
   pathname: string;
   teamName?: string | null;
   pushed?: ChPhonePushedTop | null;
   /**
-   * The top bar package's desktop lead (docs/clubhouse/top-bar SPEC 1, flag `clubhouse_topbar_team_switcher`): the
-   * sidebar toggle leads the bar, then a hairline, the crumbs (the first naming the team) and a centred search field.
-   * Null draws today's bar.
+   * The top bar package's desktop lead (docs/clubhouse/top-bar SPEC 1): the sidebar toggle leads the bar, then a
+   * hairline, the crumbs (the first naming the team) and a centred search field. The phone's bar is the Two groups
+   * (SPEC 2): the menu and the brass Glyph in one capsule on the left, CoachHelm and the bell in one on the right.
    */
   rail?: { folded: boolean; onFold: (folded: boolean) => void } | null;
-  /**
-   * The top bar package's iPhone Two groups (SPEC 2, flag `clubhouse_topbar_phone_groups`): the menu and the brass Glyph
-   * in one capsule on the left, CoachHelm and the bell in one on the right. False draws today's bar.
-   */
-  groups?: boolean;
-  /** The desktop glass Bell (part D, flag `clubhouse_glass_bell`). The phone's bell is unchanged. */
-  glassBell?: boolean;
 }) {
   const pageTrail = useCrumbTrail();
   const { pageTop, rootTitle, immersive, setSlot } = usePhoneChromeState();
@@ -91,6 +81,8 @@ export function TopBar({
     <header
       ref={bar}
       className="ch-topbar"
+      // The team the bar stands for, read by a printed page's head (qualifiers/PrintHead.tsx): the bar no longer draws it.
+      data-team={teamName ?? undefined}
       data-phone={rootTitle ? 'start' : pageTop || standIn ? 'page' : 'root'}
       data-switching={sections?.switching ? '' : undefined}
       // Only Home's bar changes shape on arrival (its team mark); elsewhere the title is already where it lands.
@@ -99,7 +91,7 @@ export function TopBar({
     >
       {rail && (
         <span className="ch-topbar__lead">
-          <RailToggle folded={rail.folded} onFold={rail.onFold} bar />
+          <RailToggle folded={rail.folded} onFold={rail.onFold} />
           <span className="ch-topbar__sep" aria-hidden="true" />
         </span>
       )}
@@ -134,14 +126,8 @@ export function TopBar({
       <DeskSlot />
       {/* The phone's tab-root title. Only one of it and the breadcrumbs is displayed at a width. A root with a name of
           its own (Practice's Drills, Groups, Templates) is named so here too, as its page's bar will name it. */}
-      <MenuButton data-ctl="CTL-P001-063" glyph={groups} />
-      {/* Every section's bar (the prototype's): the GolfHelm disc, then the section's name. With the Two groups the brass
-          Glyph inside the menu's capsule takes its place. */}
-      {!groups && (
-        <span className="ch-topbar__team" aria-hidden="true" title={teamName ?? 'GolfHelm'}>
-          <span className="ch-topbar__mark"><HelmMark size={26} /></span>
-        </span>
-      )}
+      {/* The Two groups: the brass Glyph sits inside the menu's capsule, then the section's name. */}
+      <MenuButton data-ctl="CTL-P001-063" />
       <b className="ch-topbar__ptitle">{phoneRootName(pathname) ?? crumbs[crumbs.length - 1]}</b>
       <div className="ch-topbar__pslot" ref={setSlot} />
       {standIn && (
@@ -151,18 +137,11 @@ export function TopBar({
       )}
       <div className="ch-topbar__actions">
         {!rail && <SearchPill />}
-        {groups ? (
-          // CoachHelm and the bell share one capsule on the phone; on a desktop the group is not drawn (display: contents).
-          <span className="ch-topbar__group ch-topbar__group--trail">
-            <HelmKey />
-            <Bell glass={glassBell} />
-          </span>
-        ) : (
-          <>
-            <HelmKey />
-            <Bell glass={glassBell} />
-          </>
-        )}
+        {/* CoachHelm and the bell share one capsule on the phone; on a desktop the group is not drawn (display: contents). */}
+        <span className="ch-topbar__group ch-topbar__group--trail">
+          <HelmKey />
+          <Bell />
+        </span>
         <Link data-ctl="CTL-P001-041"
           href={pageSettings ? `/golf/dashboard/settings?section=${pageSettings.section}` : '/golf/dashboard/settings'}
           className={'ch-btn ch-btn--ghost ch-iconbtn ch-topbar__settings' + (pathname.startsWith('/golf/dashboard/settings') ? ' is-on' : '')}

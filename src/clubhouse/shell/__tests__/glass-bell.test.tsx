@@ -6,8 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Top bar part D (docs/clubhouse/top-bar SPEC 4, IMPLEMENTATION-BRIEF part D): the desktop glass Bell, flag
- * `clubhouse_glass_bell`, off everywhere. With it off the Bell opens today's list popover; with it on, a 420px glass
+ * Top bar part D (docs/clubhouse/top-bar SPEC 4, IMPLEMENTATION-BRIEF part D): the desktop glass Bell. A 420px glass
  * panel over the blurred, inert app holds today's queue one at a time, with the keys left (clear), right (keep until
  * tomorrow), Space (more) and Enter (open); Esc, the scrim and the glass Bell close it, and focus goes back to the Bell.
  */
@@ -23,10 +22,8 @@ vi.mock('../../lib/use-phone', async (orig) => ({ ...(await orig<object>()), use
 vi.mock('@/contexts/golf-user-context', () => ({ useGolfUserOptional: () => null, useGolfUser: () => null }));
 
 import type { UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
-import { FLAG_REGISTRY } from '@/lib/flags';
 import { Bell, BellSourceProvider, type ChBellApi } from '../Bell';
 import { KEPT_STORAGE_KEY } from '../bell-briefing';
-import { previewTopBarFlags } from '../top-bar-flags';
 import { ToastProvider } from '../../ui/Toast';
 
 const now = Date.now();
@@ -47,7 +44,7 @@ const FEED = [
   item('n3', 'coachhelm', 'Jonah’s approach play has slipped', 140),
 ];
 
-function mount(glass: boolean, feed: UnifiedNotificationItem[] = FEED) {
+function mount(feed: UnifiedNotificationItem[] = FEED) {
   const api: ChBellApi = {
     unread: feed.filter((i) => !i.read_at).length,
     load: vi.fn(() => Promise.resolve({ success: true, data: { items: feed } })),
@@ -61,7 +58,7 @@ function mount(glass: boolean, feed: UnifiedNotificationItem[] = FEED) {
         <div className="ch-root" data-ui="clubhouse" data-motion="off">
           <div className="ch-app">
             <BellSourceProvider api={api}>
-              <Bell glass={glass} />
+              <Bell />
             </BellSourceProvider>
           </div>
         </div>
@@ -77,7 +74,7 @@ const app = () => document.querySelector<HTMLElement>('.ch-app')!;
 
 async function openGlass(feed?: UnifiedNotificationItem[]) {
   const u = userEvent.setup();
-  const api = mount(true, feed);
+  const api = mount(feed);
   await u.click(bellButton());
   await waitFor(() => expect(panel()).toBeTruthy());
   return { u, api, p: panel()! };
@@ -88,36 +85,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.clearAllMocks());
 
-describe('the flag', () => {
-  it('is registered, a release flag, off by default and in every environment', () => {
-    const f = FLAG_REGISTRY.find((x) => x.feature_id === 'clubhouse_glass_bell')!;
-    expect(f).toBeTruthy();
-    expect(f.default).toBe(false);
-    expect(f.environment).toEqual({ production: false, preview: false, development: false });
-    expect(f.type).toBe('release');
-  });
-
-  it('the preview turns it on only when asked (?topbar=bell)', () => {
-    expect(previewTopBarFlags('bell')?.glassBell).toBe(true);
-    expect(previewTopBarFlags('all')?.glassBell).toBe(true);
-    expect(previewTopBarFlags('search')?.glassBell).toBe(false);
-    expect(previewTopBarFlags(undefined)).toBeUndefined();
-  });
-});
-
-describe('flag off: today’s desktop popover', () => {
-  it('opens the list popover, no glass and no blur', async () => {
-    const u = userEvent.setup();
-    mount(false);
-    await u.click(bellButton());
-    await waitFor(() => expect(document.querySelector('.ch-bellp')).toBeTruthy());
-    expect(panel()).toBeNull();
-    expect(app().classList.contains('ch-gl-blurred')).toBe(false);
-    expect(app().inert).toBeFalsy();
-  });
-});
-
-describe('flag on: the glass Bell', () => {
+describe('the glass Bell', () => {
   it('opens a 420px modal panel over the blurred, inert app, with a sharp glass Bell and its badge above the blur', async () => {
     const { p } = await openGlass();
     expect(p.getAttribute('role')).toBe('dialog');

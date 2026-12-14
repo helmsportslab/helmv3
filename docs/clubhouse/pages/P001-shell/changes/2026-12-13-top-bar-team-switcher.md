@@ -1,9 +1,10 @@
 # P001 — Changelog
 
-## 2026-12-13 — Top bar part A: desktop Team switcher (flag, off)
+## 2026-12-13 — Top bar part A: desktop Team switcher (on, no flag)
 
-Behind `clubhouse_topbar_team_switcher`, which ships off in every environment.
-With it off the shell draws what it drew before.
+On for everyone, with no flag (owner, 2026-12-13: "Turn them on. There should
+be no flags"; see 2026-12-13-top-bar-no-flags).
+It replaces the brand line, the Team group's switch and the circle on the seam.
 
 ```text
 Design package: docs/clubhouse/top-bar (SPEC 1, prototype, frames d-rest, d-rest-dark, d-home-1280)
@@ -14,7 +15,7 @@ Data impact: none (no new reads; the school line shows only when a read supplies
 Held items: none
 ```
 
-### Changed, with the flag on
+### Changed
 
 - The sidebar's brand slot is the Team switcher: the brass Glyph, the team, the
   school under it when known, and the up-down chevron. It opens today's team
@@ -26,6 +27,6 @@ Held items: none
   then the crumbs. The Team section's crumb reads the team's name, and the
   whole trail stays at rest.
 - A search field, centred on the canvas, reads "Search or ask CoachHelm" (just
-  "Search" where CoachHelm is off). It opens today's palette, which gains an
-  Ask CoachHelm row for the typed words; the row opens the quick chat with the
-  words in its field, not sent.
+  "Search" where CoachHelm is off). It opens the search (the glass search
+  since part C), which gains an Ask CoachHelm row for the typed words; the row
+  opens the quick chat with the words in its field, not sent.

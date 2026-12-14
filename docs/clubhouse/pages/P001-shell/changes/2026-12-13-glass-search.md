@@ -1,9 +1,10 @@
 # P001 — Changelog
 
-## 2026-12-13 — Top bar part C: glass search (flag, off)
+## 2026-12-13 — Top bar part C: glass search (on, no flag)
 
-Behind `clubhouse_glass_search`, which ships off in every environment. With it
-off, ⌘K opens today's palette.
+On for everyone, with no flag (owner, 2026-12-13: "Turn them on. There should
+be no flags"; see 2026-12-13-top-bar-no-flags).
+It replaces the old palette (Palette.tsx, removed).
 
 ```text
 Design package: docs/clubhouse/top-bar (SPEC 3 and 5, frames s-open, s-open-dark, s-typing, s-results, s-results-dark, s-none, s-loading)
@@ -14,7 +15,7 @@ Data impact: none; no new reads
 Held items: none
 ```
 
-### Changed, with the flag on (desktop only)
+### Changed (desktop only)
 
 - ⌘K, or the top bar's field, opens a 640px glass panel 14px from the top,
   centred on the canvas, over the bar. The app behind it is blurred, lifted a

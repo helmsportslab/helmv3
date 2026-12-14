@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect } from 'react';
-import { ChevronLeft, PanelLeft } from 'lucide-react';
+import { PanelLeft } from 'lucide-react';
 import { haptic } from '../lib/haptics';
 import { CH_RAIL_COOKIE } from '../lib/rail-cookie';
 import { startRailMove } from '../lib/rail-fold';
@@ -15,24 +15,12 @@ function rememberFold(folded: boolean): void {
 }
 
 /**
- * The little circle on the sidebar's edge that folds it to an icon rail and opens it again (owner, 2026-10-17: "a
- * little circle that collapses the sidebar and just shows the golfhelm logo and all the icons"). It sits on the seam
- * between the sidebar and the canvas, level with the brand, and rides the edge as it moves. Cmd or Ctrl with \ does
- * the same. Desktop only: the phone has no sidebar. The motion itself is CSS (shell.css, "The folding sidebar").
+ * The button that folds the sidebar to an icon rail and opens it again (owner, 2026-10-17: "collapses the sidebar and
+ * just shows the golfhelm logo and all the icons"). It is the top bar's first button, a sidebar icon (top bar package,
+ * docs/clubhouse/top-bar SPEC 1; it was a circle on the seam before). Cmd or Ctrl with \ does the same. Desktop only:
+ * the phone has no sidebar. The motion itself is CSS (shell.css, "The folding sidebar").
  */
-export function RailToggle({
-  folded,
-  onFold,
-  bar = false,
-}: {
-  folded: boolean;
-  onFold: (folded: boolean) => void;
-  /**
-   * The top bar package (docs/clubhouse/top-bar SPEC 1, flag `clubhouse_topbar_team_switcher`): the toggle is the top
-   * bar's first button, a sidebar icon, instead of the circle on the seam. Same action and key.
-   */
-  bar?: boolean;
-}) {
+export function RailToggle({ folded, onFold }: { folded: boolean; onFold: (folded: boolean) => void }) {
   const toggle = useCallback(() => {
     const next = !folded;
     // Marks the fold as moving before it moves, so the page's size readers wait it out (lib/rail-fold.ts).
@@ -59,14 +47,14 @@ export function RailToggle({
     <Tooltip label={label} shortcut={[mod, '\\']}>
       <button data-ctl="CTL-P001-031"
         type="button"
-        className={bar ? 'ch-topbar__rail' : 'ch-railtoggle'}
+        className="ch-topbar__rail"
         aria-controls="ch-sidebar"
         aria-expanded={!folded}
         aria-label={label}
         aria-keyshortcuts="Meta+Backslash Control+Backslash"
         onClick={toggle}
       >
-        <Icon icon={bar ? PanelLeft : ChevronLeft} size={bar ? 18 : 13} />
+        <Icon icon={PanelLeft} size={18} />
       </button>
     </Tooltip>
   );

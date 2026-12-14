@@ -7,6 +7,5 @@
 - `styles/glass.css`: the glass Bell (scrim, the Bell's glass copy, the 420px
   panel, its head, the view switch and the key legend).
 - `shell/BellViewSwitch.tsx`: the One at a time / All switch.
-- `BellSheet`, `BellFocus` and `BellBriefing` take `glass`.
-- `config/feature-flags.yml`: `clubhouse_glass_bell` (off). Preview:
-  `?topbar=bell` (or `all`).
+- `BellSheet`, `BellFocus` and `BellBriefing` take `glass` (the desktop panel).
+- No flag (owner, 2026-12-13: "Turn them on. There should be no flags").

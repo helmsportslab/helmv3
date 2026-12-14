@@ -1,6 +1,6 @@
-/* Glass overlays (top bar package, docs/clubhouse/top-bar SPEC 3-5): the desktop search (part C, flag
-   clubhouse_glass_search) and the desktop Bell (part D, flag clubhouse_glass_bell). Desktop only: the phone keeps its sheets and stays flat.
-   Every rule is scoped to a class only a flagged overlay draws (.ch-gl-*), so with the flags off nothing here applies. */
+/* Glass overlays (top bar package, docs/clubhouse/top-bar SPEC 3-5): the desktop search (part C) and the desktop Bell
+   (part D). Desktop only: the phone keeps its sheets and stays flat. Every rule is scoped to a class only these overlays
+   draw (.ch-gl-*). */
 
 /* C0, the blur layer. While a glass panel is open the app behind it (.ch-app, never the dialog, which sits in the top
    layer) is blurred, lifted a touch and dimmed by the dialog's scrim. A class on the app, not backdrop-filter, so it
@@ -293,6 +293,12 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
 }
 
 /* Nothing found: said plainly, never an empty panel; asking CoachHelm is the row Enter takes. */
+.ch-gl-note {
+  margin: 0;
+  padding: var(--ch-space-2) var(--ch-space-4);
+  color: var(--ch-gl-ink-3);
+  font: var(--ch-type-footnote);
+}
 .ch-gl-empty {
   display: flex;
   flex-direction: column;

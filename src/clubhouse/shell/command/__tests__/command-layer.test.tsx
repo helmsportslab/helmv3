@@ -64,7 +64,8 @@ function mount(role: 'coach' | 'player' = 'coach', extra: React.ReactNode = null
 const key = (k: string, init: KeyboardEventInit = {}, target: Element | Window = window) => act(() => void fireEvent.keyDown(target, { key: k, ...init }));
 const palette = () => screen.getByRole('dialog', { name: 'Search Clubhouse' });
 const search = (value: string) => fireEvent.change(within(palette()).getByRole('combobox'), { target: { value } });
-const options = () => within(palette()).queryAllByRole('option').map((o) => o.querySelector('.ch-cmd-label')?.textContent);
+// A row's label in the glass search: a tile's or a row's name, or the person's name on the top hit card.
+const options = () => within(palette()).queryAllByRole('option').map((o) => o.querySelector('.ch-gl-tile > b, .ch-gl-tx > b, .ch-gl-hit__m > b')?.textContent);
 
 describe('the palette (Cmd or Ctrl K)', () => {
   it('opens on Cmd K and on Ctrl K, with Go to for the role, and closes on the same chord', () => {
@@ -104,10 +105,14 @@ describe('the palette (Cmd or Ctrl K)', () => {
     for (const coachOnly of ['New event', 'New qualifier', 'Post announcement']) expect(player).not.toContain(coachOnly);
   });
 
-  it('lists each role\'s own sections', () => {
+  it('finds each role\'s own sections (nothing typed shows the Jump to tiles)', () => {
     mount('player');
     key('k', { metaKey: true });
-    expect(options()).toEqual(expect.arrayContaining(['Rounds', 'Classes', 'Home']));
+    for (const s of ['Rounds', 'Classes', 'Home']) {
+      search(s.toLowerCase());
+      expect(options()).toContain(s);
+    }
+    search('recruiting');
     expect(options()).not.toContain('Recruiting');
   });
 
@@ -143,7 +148,7 @@ describe('the palette (Cmd or Ctrl K)', () => {
     search('rostr');
     expect(options()[0]).toBe('Roster');
     search('zzzqxw');
-    expect(within(palette()).getByRole('status').textContent).toMatch(/Nothing matches/);
+    expect(within(palette()).getByRole('status').textContent).toMatch(/No matches for “zzzqxw”/);
     // Players were read as it opened (decision 16), so it no longer sends the coach to the Roster first.
     expect(within(palette()).getByRole('status').textContent).not.toMatch(/Roster|your players/i);
     expect(within(palette()).queryAllByRole('option')).toHaveLength(0);
@@ -158,8 +163,10 @@ describe('the palette (Cmd or Ctrl K)', () => {
     search('rost');
     expect(options()).toContain('Roster');
     expect(within(palette()).getByRole('status').textContent).toBe('Looking up your players…');
+    // The glass search holds "no matches" until the players are here: only the wait is said.
     search('zzzqxw');
-    expect(within(palette()).getByRole('status').textContent).toMatch(/Nothing matches.*Looking up your players…/);
+    expect(within(palette()).getByRole('status').textContent).toBe('Looking up your players…');
+    expect(within(palette()).queryByText(/No matches/)).toBeNull();
     await act(async () => answer([{ id: 'p1', name: 'Mae Lindqvist' }]));
     expect(within(palette()).queryByText('Looking up your players…')).toBeNull();
     search('mae');

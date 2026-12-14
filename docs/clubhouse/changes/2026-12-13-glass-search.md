@@ -5,5 +5,4 @@
 - `styles/glass.css`: the C0 blur layer (`.ch-app.ch-gl-blurred`) and the search
   panel. Part D's Bell will reuse both.
 - `shell/command/GlassSearch.tsx` and its `useGlassBlur`.
-- `config/feature-flags.yml`: `clubhouse_glass_search` (off). Preview:
-  `?topbar=search` (or `all`).
+- No flag (owner, 2026-12-13: "Turn them on. There should be no flags").

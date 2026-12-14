@@ -115,6 +115,13 @@ function bell(api: Partial<ChBellApi>) {
 
 beforeEach(() => hapticSpy.mockClear());
 
+/** The desktop Bell is the glass panel: it opens on one at a time when something waits, and All lists every row. */
+async function openAll(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: /Notifications/ }));
+  await user.click(await screen.findByRole('radio', { name: 'All' }));
+}
+const unreadRows = () => document.querySelectorAll('.ch-bb__row[data-unread]');
+
 describe('Shell · bell', () => {
   it('CH-1705 CH-1805 opening the bell is silent, and it opens as a dialog', async () => {
     const user = userEvent.setup();
@@ -127,7 +134,7 @@ describe('Shell · bell', () => {
   it('CH-1001 mark all read fails', async () => {
     const user = userEvent.setup();
     bell({ markAll: vi.fn(() => Promise.resolve({ success: false, error: 'nope' })) });
-    await user.click(screen.getByRole('button', { name: /Notifications/ }));
+    await openAll(user);
     await user.click(await screen.findByRole('button', { name: 'Mark all read' }));
     await expectCode('CH-1001', /mark your notifications read/);
   });
@@ -137,7 +144,7 @@ describe('Shell · bell', () => {
   it('CH-1804 an error toast is an alert, in the labelled Notifications region, which is not a live region itself', async () => {
     const user = userEvent.setup();
     bell({ markAll: vi.fn(() => Promise.resolve({ success: false, error: 'nope' })) });
-    await user.click(screen.getByRole('button', { name: /Notifications/ }));
+    await openAll(user);
     await user.click(await screen.findByRole('button', { name: 'Mark all read' }));
     await expectCode('CH-1001');
     expect(code('CH-1001')!.closest('[role="alert"]')).not.toBeNull();
@@ -193,7 +200,7 @@ describe('Shell · bell', () => {
     // The panel can't show what the badge counts, so its head says nothing of it and offers no Mark all read; the
     // bell keeps its count.
     const panel = screen.getByRole('dialog', { name: 'Notifications' });
-    expect(panel.querySelector('.ch-bellp__head')!.textContent).toBe('Notifications');
+    expect(within(panel).getByRole('heading', { level: 2 }).textContent).toBe('Notifications');
     expect(within(panel).queryByRole('button', { name: 'Mark all read' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Notifications, 3 unread' })).toBeTruthy();
   });
@@ -225,17 +232,15 @@ describe('Shell · bell', () => {
     expect(code('CH-1302')).toBeNull();
   });
 
-  it('A-30 the desktop panel closes when focus leaves it for the page', async () => {
+  // The glass Bell is modal (top bar package SPEC 4): the page behind is dimmed and takes no focus, so focus can no longer
+  // wander out of the panel as it could from the popover. A click on the dimmed page closes it, as leaving the popover did.
+  it('A-30 the desktop panel closes when the dimmed page behind it is clicked', async () => {
     const user = userEvent.setup();
     bell({ unread: 0, load: vi.fn(() => Promise.resolve({ success: true, data: { items: [] } })) });
-    const outside = document.createElement('button');
-    outside.textContent = 'page control';
-    document.body.append(outside);
     await user.click(screen.getByRole('button', { name: 'Notifications' }));
     expect(screen.getByRole('dialog', { name: 'Notifications' })).toBeTruthy();
-    act(() => outside.focus());
+    await user.click(document.querySelector('.ch-gl-scrim') as HTMLElement);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Notifications' })).toBeNull());
-    outside.remove();
   });
 
   it('CH-1302 nothing to show', async () => {
@@ -244,8 +249,8 @@ describe('Shell · bell', () => {
     await user.click(screen.getByRole('button', { name: 'Notifications' }));
     await expectCode('CH-1302', /all caught up/);
     // The shared section empty, not a centred block of its own.
-    expect(code('CH-1302')!.className).toBe('ch-empty ch-empty--icon ch-empty--compact');
-    expect(code('CH-1302')!.querySelector('.ch-empty__title')!.textContent).toBe('You’re all caught up');
+    expect(code('CH-1302')!.classList).toContain('ch-es--section');
+    expect(code('CH-1302')!.querySelector('.ch-es__title')!.textContent).toBe('You’re all caught up');
   });
 
   it('CH-1811 on the phone the bell drops the stacks as a modal sheet: focus moves in, Tab stays inside, Esc gives focus back', async () => {
@@ -274,24 +279,6 @@ describe('Shell · bell', () => {
     } finally {
       window.matchMedia = real;
     }
-  });
-
-  it('CH-1303 the filter has nothing after a refresh', async () => {
-    const user = userEvent.setup();
-    const two = [item(), item({ id: 'n2', category: 'events', title: 'Practice moved' })];
-    const load = vi
-      .fn()
-      .mockResolvedValueOnce({ success: true, data: { items: two } })
-      .mockResolvedValue({ success: true, data: { items: [item()] } });
-    bell({ load });
-    const btn = screen.getByRole('button', { name: /Notifications/ });
-    await user.click(btn);
-    await user.click(await screen.findByRole('button', { name: 'Show all' }));
-    await user.click(await screen.findByRole('menuitemradio', { name: 'Events' }));
-    expect(screen.getByText('Practice moved')).toBeTruthy();
-    await user.click(btn);
-    await user.click(btn);
-    await expectCode('CH-1303', /Nothing of this kind/);
   });
 
   it('CH-1401 loading shows skeleton rows', async () => {
@@ -537,17 +524,18 @@ describe('Shell · sidebar data', () => {
         [...g.querySelectorAll('a')].map((a) => a.textContent?.replace(/\d+$/, '').trim()),
       ]);
     const { unmount } = wrap(<Sidebar userData={coach} shell={shell} pathname="/golf/dashboard" />);
-    // Owner, 2026-10-16: Team Hub and Qualifiers sit under Team, and the team's own name heads that group.
+    // Owner, 2026-10-16: Team Hub and Qualifiers sit under Team. The team's own name now heads the sidebar (top bar
+    // package SPEC 1), so the group's heading is plain Team.
     expect(read()).toEqual([
       ['', ['Home', 'CoachHelm', 'Calendar', 'Practice', 'Messages']],
-      ['Varsity', ['Team Hub', 'Roster', 'Stats', 'Rounds', 'Qualifiers', 'Tournaments', 'Recruiting']],
+      ['Team', ['Team Hub', 'Roster', 'Stats', 'Rounds', 'Qualifiers', 'Tournaments', 'Recruiting']],
     ]);
     unmount();
     const player = { role: 'player', name: 'Theo Marchetti', teamName: 'Varsity' } as unknown as GolfUserData;
     wrap(<Sidebar userData={player} shell={shell} pathname="/golf/dashboard" />);
     expect(read()).toEqual([
       ['', ['Home', 'CoachHelm', 'Calendar', 'Practice', 'Messages']],
-      ['Varsity', ['Team Hub', 'Roster', 'Qualifiers', 'Tournaments']],
+      ['Team', ['Team Hub', 'Roster', 'Qualifiers', 'Tournaments']],
       ['My game', ['Rounds', 'My stats']],
       ['School', ['Classes']],
     ]);
@@ -1457,32 +1445,32 @@ describe('Shell · behaviour contracts (P001)', () => {
     const user = userEvent.setup();
     let fail: (v: { success: false; error: string }) => void = () => {};
     bell({ markAll: vi.fn(() => new Promise<{ success: false; error: string }>((r) => (fail = r))) });
-    await user.click(screen.getByRole('button', { name: /Notifications/ }));
+    await openAll(user);
     await screen.findByText('Ava in Varsity team');
-    expect(document.querySelectorAll('.ch-bellp__row.is-unread')).toHaveLength(1);
+    expect(unreadRows()).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Mark all read' }));
-    expect(document.querySelectorAll('.ch-bellp__row.is-unread')).toHaveLength(0);
+    expect(unreadRows()).toHaveLength(0);
     await act(async () => fail({ success: false, error: 'nope' }));
     await expectCode('CH-1001');
-    expect(document.querySelectorAll('.ch-bellp__row.is-unread')).toHaveLength(1);
+    expect(unreadRows()).toHaveLength(1);
   });
 
   it('CH-1004 opening a notification the server did not keep as read puts the row back unread and says so', async () => {
     const user = userEvent.setup();
     const api = bell({ markRead: vi.fn(() => Promise.resolve({ success: false, error: 'Failed to mark notification read' })) });
-    await user.click(screen.getByRole('button', { name: /Notifications/ }));
+    await openAll(user);
     await user.click(await screen.findByText('Ava in Varsity team'));
     expect(api.markRead).toHaveBeenCalledTimes(1);
     await expectCode('CH-1004', /Couldn’t mark it read/);
     expect(code('CH-1004')!.textContent).toMatch(/They show as unread again/);
-    await user.click(screen.getByRole('button', { name: /Notifications/ }));
-    await waitFor(() => expect(document.querySelectorAll('.ch-bellp__row.is-unread')).toHaveLength(1));
+    await openAll(user);
+    await waitFor(() => expect(unreadRows()).toHaveLength(1));
   });
 
   it('CH-1004 a read the server kept, or one with no answer, says nothing', async () => {
     const user = userEvent.setup();
     const api = bell({ markRead: vi.fn(() => Promise.resolve({ success: true })) });
-    await user.click(screen.getByRole('button', { name: /Notifications/ }));
+    await openAll(user);
     await user.click(await screen.findByText('Ava in Varsity team'));
     await waitFor(() => expect(api.markRead).toHaveBeenCalledTimes(1));
     await new Promise((r) => setTimeout(r, 20));
@@ -1493,7 +1481,7 @@ describe('Shell · behaviour contracts (P001)', () => {
     const user = userEvent.setup();
     const feed = Array.from({ length: 30 }, (_, i) => item({ id: `n${i}`, title: `Note ${i}`, read_at: i === 0 ? null : new Date().toISOString() }));
     bell({ unread: 4, load: vi.fn(() => Promise.resolve({ success: true, data: { items: feed } })) });
-    await user.click(screen.getByRole('button', { name: /Notifications/ }));
+    await openAll(user);
     await screen.findByText('Note 0');
     await expectCode('CH-1307', /^3 older unread aren’t listed here\. Mark all read clears them\./);
   });

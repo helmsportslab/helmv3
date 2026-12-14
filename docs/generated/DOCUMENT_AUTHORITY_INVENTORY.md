@@ -1119,6 +1119,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-12-one-toggle-flat-controls.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-12-section-menu-kit.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-12-shadow-variable-ratchet.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-13-glass-bell.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-13-glass-search.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-13-section-strip-retired.md` | current | - | - | - | - |
@@ -1347,6 +1348,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-12-section-menu.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-coachhelm-consent.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-consent-sheet-largest-text.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-13-glass-bell.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-glass-search.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-redesigns-replace.md` | current | - | - | - | - |

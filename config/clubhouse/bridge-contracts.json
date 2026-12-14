@@ -100,8 +100,8 @@
     "item": 3,
     "name": "THE_BELLS_FILTER_HAS_NOTHING",
     "chCode": "CH-1303",
-    "meaning": "The bell's filter has nothing",
-    "status": "implemented",
+    "meaning": "Retired 2026-12-13 (top bar package: the desktop list popover and its filter gave way to the glass Bell). The bell's filter has nothing",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {

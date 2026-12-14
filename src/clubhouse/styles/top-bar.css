@@ -1,8 +1,8 @@
 /*
- * The top bar package (docs/clubhouse/top-bar, the owner's picks of 2026-12-13). Every rule here is scoped to markup
- * that only renders with its part's flag on, so with every flag off the shell draws exactly what it drew before.
+ * The top bar package (docs/clubhouse/top-bar, the owner's picks of 2026-12-13). It shipped on with no flags (owner,
+ * 2026-12-13: "Turn them on. There should be no flags").
  *
- * Part A, flag `clubhouse_topbar_team_switcher` (SPEC 1, "I like option two"): the sidebar's brand slot becomes the
+ * Part A (SPEC 1, "I like option two"): the sidebar's brand slot becomes the
  * Team switcher led by the brass Glyph; the top bar leads with the sidebar toggle and a hairline, then the crumbs, and a
  * search field centred on the canvas. Desktop only: below 821px the sidebar and these pieces are not drawn.
  */
@@ -34,10 +34,14 @@
 }
 button.ch-teamswitch {
   cursor: pointer;
+  /* A pointer lights it in the first frame and it lets go over about 150ms (motion audit 2026-12-03, Lane 5), on
+     ease-out, as the sidebar's switch it replaced did. */
+  transition: background-color calc(var(--ch-dur-press) * 1.4) var(--ch-ease-out);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   button.ch-teamswitch:hover {
     background: var(--ch-teamswitch-hover);
+    transition-duration: 0s;
   }
 }
 .ch-teamswitch:focus-visible {
@@ -96,7 +100,8 @@ button.ch-teamswitch {
 .ch-topbar__find {
   display: none;
 }
-@media (min-width: 821px) {
+/* The desk query (use-phone.ts CH_DESK_QUERY): a phone turned sideways keeps the phone bar. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-topbar__lead {
     display: flex;
     flex: none;
@@ -174,7 +179,7 @@ button.ch-teamswitch {
 }
 
 /*
- * Part B, flag `clubhouse_topbar_phone_groups` (SPEC 2, owner 2026-12-13: "I like the two groups"). Phone tab roots only
+ * Part B (SPEC 2, owner 2026-12-13: "I like the two groups"). Phone tab roots only
  * (`data-phone` root and start; a pushed page keeps its back button). The menu button carries the brass Glyph and is the
  * lead group, one button and one target; CoachHelm and the bell share the trail group. The page title sits between them
  * and a page's own action (Roster's invite) stays outside both. The tabs and the section menu are unchanged. Flat: a

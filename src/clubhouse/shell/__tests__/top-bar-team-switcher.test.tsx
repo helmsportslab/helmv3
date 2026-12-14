@@ -17,16 +17,14 @@ vi.mock('@/app/golf/actions/team-switcher', () => ({ setActiveTeam: vi.fn() }));
 
 import { ToastProvider } from '../../ui/Toast';
 import { Sidebar } from '../Sidebar';
-import { previewTopBarFlags } from '../top-bar-flags';
-import { FLAG_REGISTRY } from '@/lib/flags';
 import type { ChShellData } from '../../data/shell';
 import type { ChTeamSwitch } from '../team-switch';
 
 const coach = { role: 'coach', name: 'Maya Reyes', teamName: 'Varsity' } as unknown as GolfUserData;
 const two: ChTeamSwitch = { activeId: 't1', choices: [{ id: 't1', label: 'Varsity' }, { id: 't2', label: 'Varsity Women' }] };
 
-function mount({ on, teamSwitch = null, school = null, user = coach, folded = false }: { on: boolean; teamSwitch?: ChTeamSwitch | null; school?: string | null; user?: GolfUserData; folded?: boolean }) {
-  const shell = { pendingJoinRequests: null, viewerIsHeadCoach: true, topBar: { teamSwitcher: on }, teamSchool: school } as unknown as ChShellData;
+function mount({ teamSwitch = null, school = null, user = coach, folded = false }: { teamSwitch?: ChTeamSwitch | null; school?: string | null; user?: GolfUserData; folded?: boolean }) {
+  const shell = { pendingJoinRequests: null, viewerIsHeadCoach: true, teamSchool: school } as unknown as ChShellData;
   return render(
     <LazyMotion features={domAnimation}>
       <ToastProvider>
@@ -42,25 +40,9 @@ function mount({ on, teamSwitch = null, school = null, user = coach, folded = fa
 
 afterEach(cleanup);
 
-describe('Top bar part A: the Team switcher (flag clubhouse_topbar_team_switcher)', () => {
-  it('ships off: the flag is registered off in every environment', () => {
-    const flag = FLAG_REGISTRY.find((f) => f.feature_id === 'clubhouse_topbar_team_switcher');
-    expect(flag).toBeDefined();
-    expect(flag?.default).toBe(false);
-    expect(flag?.environment).toEqual({ production: false, preview: false, development: false });
-  });
-
-  it('flag off: today’s sidebar, the frosted brand and the switch heading the Team group', () => {
-    const { container } = mount({ on: false, teamSwitch: two, school: 'Demo University Golf' });
-    expect(container.querySelector('.ch-brand--team')).toBeNull();
-    expect(container.querySelector('.ch-teamswitch')).toBeNull();
-    expect(container.querySelector('.ch-brand .ch-brand__line')).not.toBeNull();
-    expect(container.querySelector('.ch-nav__team--switch')).not.toBeNull();
-    expect(container.textContent).not.toContain('Demo University Golf');
-  });
-
-  it('flag on: the brass Glyph, the team and the school head the sidebar, and the switch lives there once', () => {
-    const { container } = mount({ on: true, teamSwitch: two, school: 'Demo University Golf' });
+describe('Top bar part A: the Team switcher', () => {
+  it('the brass Glyph, the team and the school head the sidebar, and the switch lives there once', () => {
+    const { container } = mount({ teamSwitch: two, school: 'Demo University Golf' });
     const head = container.querySelector('.ch-brand--team')!;
     expect(head.querySelector('.ch-helm-glyph')).not.toBeNull();
     const button = screen.getByRole('button', { name: 'Varsity. Switch team' });
@@ -76,7 +58,7 @@ describe('Top bar part A: the Team switcher (flag clubhouse_topbar_team_switcher
   });
 
   it('one team: the Glyph and the team still sit together, with no chevron and no button', () => {
-    const { container } = mount({ on: true, school: 'Demo University Golf' });
+    const { container } = mount({ school: 'Demo University Golf' });
     const head = container.querySelector('.ch-teamswitch--one')!;
     expect(head).not.toBeNull();
     expect(head.tagName).toBe('DIV');
@@ -87,21 +69,21 @@ describe('Top bar part A: the Team switcher (flag clubhouse_topbar_team_switcher
   });
 
   it('missing data: no school line without a school, and today’s brand without a team name', () => {
-    const { container, unmount } = mount({ on: true, teamSwitch: two });
+    const { container, unmount } = mount({ teamSwitch: two });
     expect(container.querySelector('.ch-teamswitch small')).toBeNull();
     unmount();
-    const noTeam = mount({ on: true, user: { ...coach, teamName: undefined } as GolfUserData });
+    const noTeam = mount({ user: { ...coach, teamName: undefined } as GolfUserData });
     expect(noTeam.container.querySelector('.ch-brand--team')).toBeNull();
     expect(noTeam.container.querySelector('.ch-brand .ch-brand__line')).not.toBeNull();
   });
 
   it('the Glyph is decorative beside the words, so the switch is named by the team', () => {
-    const { container } = mount({ on: true, teamSwitch: two });
+    const { container } = mount({ teamSwitch: two });
     expect(container.querySelector('.ch-helm-glyph')?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('the Glyph draws its dimples as holes in one path: no mask ids to collide, no colour written in', () => {
-    const { container } = mount({ on: true, teamSwitch: two });
+    const { container } = mount({ teamSwitch: two });
     const glyph = container.querySelector('.ch-helm-glyph')!;
     expect(glyph.querySelector('mask')).toBeNull();
     const ball = glyph.querySelector('path')!;
@@ -111,14 +93,7 @@ describe('Top bar part A: the Team switcher (flag clubhouse_topbar_team_switcher
     expect(ball.getAttribute('d')!.match(/M/g)).toHaveLength(6);
   });
 
-  it('the preview override turns part A on only when asked', () => {
-    expect(previewTopBarFlags(undefined)).toBeUndefined();
-    expect(previewTopBarFlags('team')).toMatchObject({ teamSwitcher: true });
-    expect(previewTopBarFlags('all')).toMatchObject({ teamSwitcher: true });
-    expect(previewTopBarFlags('phone')).toMatchObject({ teamSwitcher: false });
-  });
-
-  it('every rule in top-bar.css is scoped to markup only a top bar flag draws', () => {
+  it('every rule in top-bar.css is scoped to markup only the top bar package draws', () => {
     const css = readFileSync(join(__dirname, '../../styles/top-bar.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const selectors = css
       .split('}')

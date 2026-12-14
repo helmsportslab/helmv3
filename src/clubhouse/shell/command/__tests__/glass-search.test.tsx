@@ -5,13 +5,11 @@ import { join } from 'node:path';
 import type { ReactNode } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../__tests__/dialog-polyfill';
-import { FLAG_REGISTRY } from '@/lib/flags';
 import { CommandLayer } from '../CommandLayer';
 import { markMatch } from '../GlassSearch';
 import { clearPeople } from '../people';
 import { resetRecent } from '../recent';
 import { QcCtx, type Ctx } from '../../quick-chat/qc-context';
-import { previewTopBarFlags } from '../../top-bar-flags';
 
 /**
  * Top bar package part C (docs/clubhouse/top-bar SPEC 3 and 5; flag `clubhouse_glass_search`): the glass search. Same
@@ -56,7 +54,7 @@ function Qc({ on, ask, children }: { on: boolean; ask: (t: string) => void; chil
   return <QcCtx.Provider value={{ on, ask } as unknown as Ctx}>{children}</QcCtx.Provider>;
 }
 
-function mount({ glass = true, coach = true, on = true, people = [THEO] }: { glass?: boolean; coach?: boolean; on?: boolean; people?: { id: string; name: string; detail?: string }[] } = {}) {
+function mount({ coach = true, on = true, people = [THEO] }: { coach?: boolean; on?: boolean; people?: { id: string; name: string; detail?: string }[] } = {}) {
   const ask = vi.fn();
   const view = render(
     <LazyMotion features={domAnimation}>
@@ -66,7 +64,7 @@ function mount({ glass = true, coach = true, on = true, people = [THEO] }: { gla
             <button type="button">opener</button>
             <main id="ch-canvas" />
           </div>
-          <CommandLayer role={coach ? COACH : PLAYER} pathname="/golf/dashboard" userId="u1" teamId="t1" askRow glass={glass} loadPeople={async () => people} loadEvents={async () => []} />
+          <CommandLayer role={coach ? COACH : PLAYER} pathname="/golf/dashboard" userId="u1" teamId="t1" loadPeople={async () => people} loadEvents={async () => []} />
         </div>
       </Qc>
     </LazyMotion>,
@@ -85,22 +83,8 @@ const field = () => screen.getByRole('combobox');
 const type = (text: string) => act(() => void fireEvent.change(field(), { target: { value: text } }));
 const selected = () => document.querySelector('[cmdk-item][data-selected="true"]');
 
-describe('Glass search: the flag', () => {
-  it('ships off in every environment', () => {
-    const flag = FLAG_REGISTRY.find((f) => f.feature_id === 'clubhouse_glass_search');
-    expect(flag?.default).toBe(false);
-    expect(flag?.environment).toEqual({ production: false, preview: false, development: false });
-  });
-
-  it('flag off: ⌘K opens today’s palette, no glass and no blur', async () => {
-    mount({ glass: false });
-    await openWithKeys();
-    expect(document.querySelector('dialog.ch-cmd-dialog')).not.toBeNull();
-    expect(document.querySelector('.ch-gl-dialog, .ch-gl-search')).toBeNull();
-    expect(document.querySelector('.ch-app.ch-gl-blurred')).toBeNull();
-  });
-
-  it('flag on: ⌘K opens the glass panel, the app behind is blurred, and closing unblurs it', async () => {
+describe('Glass search: opening', () => {
+  it('⌘K opens the glass panel, the app behind is blurred, and closing unblurs it', async () => {
     mount();
     await openWithKeys();
     expect(document.querySelector('dialog.ch-gl-dialog .ch-gl-search')).not.toBeNull();
@@ -112,10 +96,6 @@ describe('Glass search: the flag', () => {
     expect(document.querySelector('.ch-app')?.classList.contains('ch-gl-blurred')).toBe(false);
   });
 
-  it('the preview override turns part C on only when asked', () => {
-    expect(previewTopBarFlags('search')).toMatchObject({ glassSearch: true, teamSwitcher: false });
-    expect(previewTopBarFlags('team')).toMatchObject({ glassSearch: false });
-  });
 });
 
 describe('Glass search: the keyboard map', () => {
@@ -249,7 +229,7 @@ describe('Glass search: motion and transparency (SPEC 5, MOTION.md)', () => {
     expect(rt).toMatch(/:root\[data-reduce-transparency\]\[data-fw-theme='dark'\] \[data-ui='clubhouse'\] \{\s*--ch-gl-fill: #202823;/);
   });
 
-  it('every rule in glass.css is scoped to a class only a flagged overlay draws', () => {
+  it('every rule in glass.css is scoped to a class only a glass overlay draws', () => {
     const bare = glass.replace(/\/\*[\s\S]*?\*\//g, '');
     const selectors = [...bare.matchAll(/^([^@\s{}][^{]*)\{/gm)].map((m) => (m[1] ?? '').trim()).filter((s) => !/^(from|to)$/.test(s));
     expect(selectors.length).toBeGreaterThan(20);
@@ -334,7 +314,7 @@ describe('Glass search: a slow source', () => {
               <button type="button">opener</button>
               <main id="ch-canvas" />
             </div>
-            <CommandLayer role={COACH} pathname="/golf/dashboard" userId="u1" teamId="t1" askRow glass loadPeople={() => new Promise(() => {})} loadEvents={async () => []} />
+            <CommandLayer role={COACH} pathname="/golf/dashboard" userId="u1" teamId="t1" loadPeople={() => new Promise(() => {})} loadEvents={async () => []} />
           </div>
         </Qc>
       </LazyMotion>,

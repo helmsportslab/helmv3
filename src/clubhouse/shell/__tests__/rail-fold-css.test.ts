@@ -35,10 +35,10 @@ describe('the desktop rail fold', () => {
     expect(layout).toEqual([]);
   });
 
-  it('keeps the circle on the seam: its translate takes the new place with the edge', () => {
-    const toggle = railRules().filter((r) => r.selector === '.ch-railtoggle');
-    expect(toggle).toHaveLength(1);
-    expect(toggle[0]!.props).not.toContain('translate');
+  // The circle on the seam is gone: the toggle is the top bar's first button (top bar package SPEC 1), which does not
+  // ride the edge, so nothing of it moves with the fold.
+  it('the seam has no circle left to move with the edge', () => {
+    expect(railRules().some((r) => r.selector.includes('.ch-railtoggle'))).toBe(false);
   });
 
   // Motion audit 2026-12-03, Lane 5: the fold leaves in 110ms and arrives in 180ms (an exit quicker than its entrance).

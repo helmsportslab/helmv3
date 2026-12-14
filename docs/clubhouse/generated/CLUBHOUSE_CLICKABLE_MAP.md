@@ -16,11 +16,11 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1904 controls in 418 files; 17 forward their caller's id.
+1900 controls in 418 files; 17 forward their caller's id.
 
 ## P001 Shell
 
-78 controls.
+74 controls.
 
 ### `src/clubhouse/screens/whats-new/WhatsNew.tsx`
 
@@ -37,15 +37,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/Bell.tsx`
 
-- CTL-P001-006 527 `button` "Show {all|label}" (button)
-- CTL-P001-007 535 `Button` "Mark all read" (button, onClick)
-- CTL-P001-008 572 `Button` "Show all" (button, onClick)
-- CTL-P001-009 589 `PresenceRow` "{Unread:|}{title} {ago} {{name}|}{…" (onClick)
-- CTL-P001-010 620 `button` "{Notifications, …" (button, onClick, onPointerDown)
-- CTL-P001-011 666 `m.div` "Bell sheet backdrop (ledger)" (onClick)
-- CTL-P001-015 732 `div` "Bell sheet drag handle (ledg…" (onPointerDown) CH-1811
-- CTL-P001-088 748 `div` "Glass Bell scrim (closes notifications) (l…" (onClick)
-- CTL-P001-089 750 `button` "Close notifications" (button, onClick)
+- CTL-P001-010 468 `button` "{Notifications, …" (button, onClick, onPointerDown)
+- CTL-P001-011 514 `m.div` "Bell sheet backdrop (ledger)" (onClick)
+- CTL-P001-015 580 `div` "Bell sheet drag handle (ledg…" (onPointerDown) CH-1811
+- CTL-P001-088 596 `div` "Glass Bell scrim (closes notifications) (l…" (onClick)
+- CTL-P001-089 598 `button` "Close notifications" (button, onClick)
 
 ### `src/clubhouse/shell/BellBriefing.tsx`
 
@@ -78,7 +74,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/ClubhouseFrame.tsx`
 
-- CTL-P001-021 218 `a` "Skip to content" (link, href) CH-1801
+- CTL-P001-021 217 `a` "Skip to content" (link, href) CH-1801
 
 ### `src/clubhouse/shell/CoachHelmConsent.tsx`
 
@@ -113,7 +109,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/RailToggle.tsx`
 
-- CTL-P001-031 60 `button` "{label}" (button, onClick)
+- CTL-P001-031 48 `button` "{label}" (button, onClick)
 
 ### `src/clubhouse/shell/SectionMenu.tsx`
 
@@ -125,24 +121,24 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/Sidebar.tsx`
 
-- CTL-P001-035 114 `Link` "{label} {{count}|}" (link, href)
-- CTL-P001-036 205 `button` "{name}, {meta}" (button, onClick)
+- CTL-P001-035 105 `Link` "{label} {{count}|}" (link, href)
+- CTL-P001-036 196 `button` "{name}, {meta}" (button, onClick)
 
 ### `src/clubhouse/shell/TeamSwitch.tsx`
 
-- CTL-P001-037 117 `button` "{current}. Switch team" (button, onClick) CH-1813
-- CTL-P001-038 175 `button` "{label}" (button, onClick, role=option)
-- CTL-P001-039 211 `button` "{label}" (button, onClick) CH-1814
+- CTL-P001-037 111 `button` "{current}. Switch team" (button, onClick) CH-1813
+- CTL-P001-038 159 `button` "{label}" (button, onClick, role=option)
+- CTL-P001-039 195 `button` "{label}" (button, onClick) CH-1814
 
 ### `src/clubhouse/shell/TopBar.tsx`
 
-- CTL-P001-040 118 `Link` "{shown}" (link, href)
-- CTL-P001-063 137 `MenuButton` "Menu (ledger)" (button)
-- CTL-P001-041 166 `Link` "{label}" (link, href)
+- CTL-P001-040 110 `Link` "{shown}" (link, href)
+- CTL-P001-063 130 `MenuButton` "Menu (ledger)" (button)
+- CTL-P001-041 145 `Link` "{label}" (link, href)
 
 ### `src/clubhouse/shell/command/GlassSearch.tsx`
 
-- CTL-P001-087 342 `span` "Message" (onClick, role=button)
+- CTL-P001-087 353 `span` "Message" (onClick, role=button)
 
 ### `src/clubhouse/shell/command/SearchPill.tsx`
 

@@ -1,10 +1,11 @@
 # P001 — Changelog
 
-## 2026-12-13 — Top bar part D: glass Bell (flag, off)
+## 2026-12-13 — Top bar part D: glass Bell (on, no flag)
 
-Behind `clubhouse_glass_bell`, which ships off in every environment. With it
-off, the desktop Bell opens today's list popover; the phone's sheet is
-unchanged either way.
+On for everyone, with no flag (owner, 2026-12-13: "Turn them on. There should
+be no flags"; see 2026-12-13-top-bar-no-flags).
+It replaces the desktop list popover and its filter (CH-1303 retired); the
+phone's sheet is unchanged.
 
 ```text
 Design package: docs/clubhouse/top-bar (SPEC 4 and 5, frames b-focus, b-focus-dark, b-more, b-list, b-list-dark, b-done, b-loading, b-empty)
@@ -15,7 +16,7 @@ Data impact: none; no new reads, no new kinds, no migration (the held bell migra
 Held items: 20261212150000_golf_bell_card_data_and_keep (unchanged, still held)
 ```
 
-### Changed, with the flag on (desktop only)
+### Changed (desktop only)
 
 - The Bell opens a 420px glass panel, its top right under the Bell, over the
   blurred, dimmed and inert app (the search's blur layer, C0). A glass copy

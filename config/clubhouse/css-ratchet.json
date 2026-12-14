@@ -257,9 +257,9 @@
     "svg-overflow-visible": 0,
     "crh-negative-margin": 0,
     "raw-radius": 0,
-    "raw-shadow": 2,
+    "raw-shadow": 1,
     "raw-type": 0,
-    "raw-space": 27,
+    "raw-space": 14,
     "raw-motion": 0,
     "keyframes": 0
   },
@@ -561,13 +561,13 @@
     "keyframes": 0
   },
   "src/clubhouse/styles/shell.css": {
-    "hex": 24,
+    "hex": 23,
     "svg-overflow-visible": 0,
     "crh-negative-margin": 0,
     "raw-radius": 0,
-    "raw-shadow": 29,
+    "raw-shadow": 24,
     "raw-type": 6,
-    "raw-space": 204,
+    "raw-space": 180,
     "raw-motion": 0,
     "keyframes": 8
   },

@@ -61,7 +61,7 @@ export function BellSheet({
   onMarkAll: () => void;
   onOpen: (item: UnifiedNotificationItem) => void;
   onClear: (items: UnifiedNotificationItem[]) => void;
-  /** The desktop glass Bell (top bar part D, flag `clubhouse_glass_bell`): the same two views in the glass panel. */
+  /** The desktop glass Bell (top bar package part D): the same two views in the glass panel. */
   glass?: boolean;
 }) {
   const toast = useToast();

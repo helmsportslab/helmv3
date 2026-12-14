@@ -13,12 +13,15 @@ import { HelmGlyph } from '../../ui/HelmGlyph';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { buildCommands, nearestSection, shellActions, type ChCmdGroup, type ChCommand, type ChPaletteEvent, type ChPerson, type ChRecent } from './commands';
-import type { ChPeopleState } from './Palette';
 import { rankCommands } from './rank';
 import { useGlassBlur } from '../glass-blur';
 
+
+/** Where a coach's players are: not asked for yet, on their way, here, or failed. */
+export type ChPeopleState = 'idle' | 'loading' | 'ready' | 'failed';
+
 /**
- * The glass search (top bar package part C, SPEC 3; flag `clubhouse_glass_search`, desktop only). The same palette as
+ * The glass search (top bar package part C, SPEC 3; desktop only). The same palette as
  * today in what it finds and how it ranks (commands.ts, people.ts, rank.ts, recent.ts): only the look changes, and a
  * typed search can be handed to CoachHelm (Tab, or its row).
  *
@@ -110,6 +113,9 @@ function GlassBody({
   // A coach's players still on their way: the waiting group shows, and "no matches" waits until they are here.
   const waiting = role === 'coach' && searching && peopleState === 'loading';
   const noMatches = searching && groups.length === 0 && !waiting;
+  // A coach's players didn't come and the Roster published none: a search says so, once, quietly (the palette's line).
+  const peopleFailed = role === 'coach' && searching && peopleState === 'failed' && people.length === 0;
+  const PEOPLE_FAILED = 'Your players didn’t load. Close this and open it again to try again.';
   const near = noMatches && !askTo ? nearestSection(query, role) : null;
   // The top hit is the best match when it is a person (SPEC 3, Results).
   const first = groups[0]?.rows[0];
@@ -234,8 +240,13 @@ function GlassBody({
               <Icon icon={Search} size={20} />
             </span>
             <b>No matches for “{query}”</b>
-            <small>{askTo ? 'Check the spelling, or ask CoachHelm about it.' : near ? `The closest section is ${near.label}.` : 'Try a section, a player or an action.'}</small>
+            <small>{peopleFailed ? PEOPLE_FAILED : askTo ? 'Check the spelling, or ask CoachHelm about it.' : near ? `The closest section is ${near.label}.` : 'Try a section, a player or an action.'}</small>
           </div>
+        )}
+        {peopleFailed && !noMatches && (
+          <p className="ch-gl-note" role="status">
+            {PEOPLE_FAILED}
+          </p>
         )}
         {near && (
           <Command.Item value={NEAREST} className="ch-gl-row" onSelect={() => go({ id: `goto:${near.id}`, group: 'goto', label: near.label, href: near.href, icon: near.icon, keywords: [] })}>

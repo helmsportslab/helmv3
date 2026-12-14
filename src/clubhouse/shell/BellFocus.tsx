@@ -64,7 +64,7 @@ export function BellFocus({
   onRead: (item: UnifiedNotificationItem) => void;
   onKeep: (item: UnifiedNotificationItem) => void;
   /**
-   * The desktop glass Bell (top bar part D, flag `clubhouse_glass_bell`): the head carries the One at a time / All
+   * The desktop glass Bell (top bar package part D): the head carries the One at a time / All
    * switch, the swipe hint gives way to the key legend, and the keys work: left clears, right keeps until tomorrow,
    * Space opens More, Enter opens the item.
    */

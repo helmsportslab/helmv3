@@ -10,7 +10,7 @@ import { getPaletteEvents, getPalettePeople } from '../../data/palette-people';
 import { clearPeople, seedPeople, setPeopleScope, usePeople } from './people';
 import { CH_PALETTE_EVENT, useCommandDesktop } from './palette-open';
 import { GlassSearch } from './GlassSearch';
-import { Palette, type ChPeopleState } from './Palette';
+import type { ChPeopleState } from './GlassSearch';
 import { noteVisit, readRecent } from './recent';
 import { ShortcutsSheet } from './ShortcutsSheet';
 import { interpretKey, isApple, isInOverlay, isTypingTarget, itemForDigit, itemForLetter, modalOpen, navLetters, pageSearchField, SEQUENCE_WINDOW_MS, type ChKeyOutcome } from './shortcuts';
@@ -33,8 +33,6 @@ export function CommandLayer({
   teamId,
   loadPeople = getPalettePeople,
   loadEvents = getPaletteEvents,
-  askRow = false,
-  glass = false,
 }: {
   role: ChRole;
   pathname: string;
@@ -47,10 +45,6 @@ export function CommandLayer({
   loadPeople?: () => Promise<readonly ChPerson[] | null>;
   /** A coach's tournaments and qualifiers by name, read with the players (coach audit 13 Nov 2026, §2). Injected in tests. */
   loadEvents?: () => Promise<readonly ChPaletteEvent[] | null>;
-  /** The top bar package's field (flag `clubhouse_topbar_team_switcher`): a typed search can be handed to CoachHelm. */
-  askRow?: boolean;
-  /** The glass search (flag `clubhouse_glass_search`, top bar package part C): the same palette, drawn over the blurred app. */
-  glass?: boolean;
 }) {
   const router = useRouter();
   const desktop = useCommandDesktop();
@@ -244,8 +238,8 @@ export function CommandLayer({
   return (
     <>
       {waiting && <GoHint role={role} />}
-      {used.palette && glass && <GlassSearch open={palette} onClose={() => setPalette(false)} role={role} pathname={pathname} people={people} peopleState={peopleState} events={teamEvents} recent={recent} keyword={opens} />}
-      {used.palette && !glass && <Palette open={palette} onClose={() => setPalette(false)} role={role} pathname={pathname} people={people} peopleState={peopleState} events={teamEvents} recent={recent} keyword={opens} askRow={askRow} />}
+      {/* The glass search (top bar package part C): the palette, drawn over the blurred app. */}
+      {used.palette && <GlassSearch open={palette} onClose={() => setPalette(false)} role={role} pathname={pathname} people={people} peopleState={peopleState} events={teamEvents} recent={recent} keyword={opens} />}
       {used.help && <ShortcutsSheet open={help} onClose={() => setHelp(false)} role={role} apple={apple} />}
     </>
   );

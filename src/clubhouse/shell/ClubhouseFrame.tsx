@@ -24,7 +24,6 @@ import { DemoEnterTracker } from '@/components/demo/DemoEnterTracker';
 import { DemoPricingNudge, endDemoTour } from '@/components/demo/DemoPricingNudge';
 import { activeNavItem, isAliased, isKnownDashboardPath, isPlayerRoundFlow, isRebuilt, isRebuiltDynamicChild, phoneFullScreen, phonePushedTop, routeLabel, withoutCoachParams } from './nav';
 import { Sidebar } from './Sidebar';
-import { RailToggle } from './RailToggle';
 import { TopBar } from './TopBar';
 import { OfflineBanner } from './OfflineBanner';
 import { AccountSheet } from './AccountSheet';
@@ -221,9 +220,8 @@ export function ClubhouseFrame({
                       </nav>
                       <div className="ch-app" data-ch-rail={folded ? 'folded' : undefined} data-ch-refresh="on">
                         <Sidebar userData={userData} shell={shell} pathname={pathname} search={search} teamSwitch={teamSwitch} folded={folded} />
-                        {!shell.topBar?.teamSwitcher && <RailToggle folded={folded} onFold={setFolded} />}
                         <div className="ch-canvas" id="ch-canvas">
-                          <TopBar item={item} pathname={pathname} teamName={userData.teamName ?? null} pushed={pushed} rail={shell.topBar?.teamSwitcher ? { folded, onFold: setFolded } : null} groups={!!shell.topBar?.phoneGroups} glassBell={!!shell.topBar?.glassBell} />
+                          <TopBar item={item} pathname={pathname} teamName={userData.teamName ?? null} pushed={pushed} rail={{ folded, onFold: setFolded }} />
                           <OfflineBanner />
                           {/* A new team is a new page: the route remounts, so nothing the old team's screen held (a search, an open panel, a live feed) carries over. */}
                           <RouteFrame routeKey={`${chNavPath(pathname, search)}\u0000${userData.teamId ?? ''}${relink ? `\u0000${relink}` : ''}`} scrollKey={`${pathname}\u0000${userData.teamId ?? ''}\u0000${screenParam(search)}`}>
@@ -257,7 +255,7 @@ export function ClubhouseFrame({
                       {/* The phone section menu (docs/clubhouse/section-menu): the top bar's menu button opens it. */}
                       <SectionMenu />
                       {/* Desktop only: Cmd K's palette, G-then-letter jumps, / and ? (shell/command). */}
-                      <CommandLayer role={role} pathname={pathname} userId={userData.userId} teamId={userData.teamId ?? null} askRow={!!shell.topBar?.teamSwitcher} glass={!!shell.topBar?.glassSearch} />
+                      <CommandLayer role={role} pathname={pathname} userId={userData.userId} teamId={userData.teamId ?? null} />
                       <AccountSheet pathname={pathname} role={role} user={{ name: userData.name, teamName: userData.teamName ?? null, headCoach: shell.viewerIsHeadCoach ?? false }} teamSwitch={teamSwitch} />
                       {/* Report a problem (CH-1912): the one sheet the account menu, the account sheet and the palette open. */}
                       <ReportProblemHost role={role} pathname={pathname} search={search} />

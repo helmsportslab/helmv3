@@ -1,9 +1,10 @@
 # P001 — Changelog
 
-## 2026-12-13 — Top bar part B: iPhone Two groups (flag, off)
+## 2026-12-13 — Top bar part B: iPhone Two groups (on, no flag)
 
-Behind `clubhouse_topbar_phone_groups`, which ships off in every environment.
-With it off the phone bar is what it was.
+On for everyone, with no flag (owner, 2026-12-13: "Turn them on. There should
+be no flags"; see 2026-12-13-top-bar-no-flags).
+It replaces the phone bar's team mark and its loose buttons.
 
 ```text
 Design package: docs/clubhouse/top-bar (SPEC 2, frames i-home, i-home-dark, i-roster, i-menu, i-before)
@@ -14,7 +15,7 @@ Data impact: none
 Held items: none
 ```
 
-### Changed, with the flag on (phone tab roots only)
+### Changed (phone tab roots only)
 
 - The menu button carries the brass Glyph: one capsule, one button, one name
   ("Menu"), so a tap on the Glyph opens the section menu too. The GolfHelm disc
