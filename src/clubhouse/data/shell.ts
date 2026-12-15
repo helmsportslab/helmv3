@@ -53,9 +53,9 @@ export interface ChShellData {
    */
   aiConsent?: 'granted' | 'declined' | null;
   /**
-   * The phone section menu (docs/clubhouse/section-menu): `extra` carries the reads the shell does not make yet (next
-   * event, averages, newest insight; PLACEMENT.md step 4): the preview's fixtures fill it, the live loader leaves it out
-   * and the menu draws SPEC 3's fallbacks.
+   * The phone section menu (docs/clubhouse/section-menu): the preview's fixtures fill `extra` and the menu draws it as
+   * given. The live loader leaves it out: the menu makes its own reads when it is first wanted (data/section-menu.ts,
+   * PLACEMENT.md step 4), so no page pays for them.
    */
   sectionMenu?: { extra?: MenuExtra };
   /**

@@ -1150,6 +1150,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-13-top-bar-phone-groups.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-13-top-bar-team-switcher.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-14-leg-colour-tokens.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-14-section-menu-reads.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-14-signature-haptics-on.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-14-strokes-ledger-motion.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/CAPABILITIES.md` | current | - | - | - | - |
@@ -1390,6 +1391,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-top-bar-no-flags.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-top-bar-phone-groups.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-top-bar-team-switcher.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-14-section-menu-reads.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P002-home/DESIGN.md` | current | - | - | - | - |

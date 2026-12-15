@@ -9,11 +9,13 @@ import { EMPTY_COPY } from '../ui/empty-copy';
 /**
  * The phone section menu's content rules (docs/clubhouse/section-menu/SPEC.md 2 to 4) as pure functions, so every line of
  * copy and every fallback is tested in one place and SectionMenu.tsx only draws. Inputs are what the shell already has
- * (ChShellData, the polled badge counts, the role's sections from nav.ts) plus `extra`: the reads the shell does not
- * make yet (the next event, averages, the newest CoachHelm insight; PLACEMENT.md build order step 4).
+ * (ChShellData, the polled badge counts, the role's sections from nav.ts) plus `extra`: the menu's own reads (the next
+ * event, averages, the newest CoachHelm insight; PLACEMENT.md build order step 4), made by data/section-menu-reads.ts when
+ * the menu is first wanted, never with the shell.
  *
- * In `extra`, `undefined` means "not read" (not fetched yet, or the read failed) and `null` means "read, and there is
- * none". The two say different things (SPEC 3.1: an empty week is not a calendar that couldn't load).
+ * In `extra`, `undefined` means "not read" (the read failed) and `null` means "read, and there is none". The two say
+ * different things (SPEC 3.1: an empty week is not a calendar that couldn't load). `loading` marks the moment before the
+ * first answer, so a read still on its way never says it failed.
  */
 export interface MenuNextEvent {
   id: string;
@@ -40,8 +42,8 @@ export interface MenuWait {
 
 export interface MenuExtra {
   nextEvent?: MenuNextEvent | null;
-  /** Team (coach) or own (player) scoring average over the last 30 days, and its change to par. */
-  average?: { value: number; toPar: number } | null;
+  /** Team (coach) or own (player) scoring average over the last 30 days, and its change to par (null: no round had a par). */
+  average?: { value: number; toPar: number | null } | null;
   unreadInsights?: { count: number; newestTitle: string } | null;
   hubNewestAuthor?: string | null;
   rosterSize?: number | null;
@@ -49,6 +51,8 @@ export interface MenuExtra {
   waits?: MenuWait[];
   /** Row tails the shell does not read yet: a time ("Today", "Fri") or a dot, by section id. */
   tails?: Record<string, { kind: 'dot' } | { kind: 'when'; text: string }>;
+  /** The reads have not answered yet (the first open only): Up next says so instead of "couldn't load". */
+  loading?: boolean;
 }
 
 export interface MenuTile {
@@ -145,11 +149,28 @@ const RSVP: Record<'accepted' | 'pending' | 'declined', { text: string; attentio
   declined: { text: 'Declined', attention: false },
 };
 
+/**
+ * A new read over the last one (SPEC 3.1 "keep the last shown event if it has not ended"; SPEC 4 "a failed read keeps the
+ * last value"): each field the new read failed (`undefined`) keeps its last good value; the next event only while it has
+ * not ended. `loading` never carries over: once anything answered, the menu has read.
+ */
+export function holdLastGood(prev: MenuExtra | undefined, next: MenuExtra, now: number): MenuExtra {
+  const out: MenuExtra = { ...next };
+  delete out.loading;
+  if (!prev) return out;
+  const keys = ['average', 'unreadInsights', 'hubNewestAuthor', 'rosterSize', 'waits', 'tails'] as const;
+  for (const k of keys) if (out[k] === undefined && prev[k] !== undefined) (out as Record<string, unknown>)[k] = prev[k];
+  if (out.nextEvent === undefined && prev.nextEvent && Date.parse(prev.nextEvent.endsAt) > now) out.nextEvent = prev.nextEvent;
+  return out;
+}
+
 /** The Up next card (SPEC 3.1). */
 export function menuUpNext(role: ChRole, extra: MenuExtra, now: Date, timeZone?: string): MenuUpNext {
   const eyebrow = `Today · ${shortDate(now, timeZone)}`;
   const calendar = '/golf/dashboard/calendar';
   const e = extra.nextEvent;
+  if (e === undefined && extra.loading)
+    return { href: calendar, eyebrow, startsAt: null, kind: 'Up next', title: 'Checking the calendar', when: null, where: null, status: null, waits: [] };
   if (e === undefined)
     return { href: calendar, eyebrow, startsAt: null, kind: 'Up next', title: 'Calendar couldn’t load', when: null, where: null, status: null, waits: [] };
   if (e === null)
@@ -242,7 +263,8 @@ export function menuTiles(
         if (role === 'player' && id === 'rounds' && r) return { figure: r.hole ? `Hole ${r.hole}` : 'Live', line: 'Resume round', hot: true };
         const a = extra.average;
         if (!a) return { figure: '—', line: 'No rounds yet', hot: false };
-        return { figure: fmtAvg(a.value), line: `${role === 'coach' ? 'Team' : 'Your'} average · ${fmtToPar(a.toPar)}`, hot: false };
+        const who = `${role === 'coach' ? 'Team' : 'Your'} average`;
+        return { figure: fmtAvg(a.value), line: a.toPar == null ? who : `${who} · ${fmtToPar(a.toPar)}`, hot: false };
       }
       case 'hub': {
         const n = badgeCount(item, badges, shell) ?? 0;

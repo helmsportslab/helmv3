@@ -11,10 +11,11 @@ the other sections, and the dock. No gloss, no sheen, no glass sweeps.
 - Motion: the card cascade and the figure count-up on open are kept by Nick's
   decision on 2026-12-12, although the kit's motion rules ban both; MOTION.md
   says how to add them as named exceptions. Reduce Motion still fades only.
-- Status: **proposal, not built.** Nothing under `src/` changed. The components
-  in `components/` are written against the Clubhouse kit (`src/clubhouse/ui`,
-  `styles/tokens.css`, `lib/motion.ts`) so they can be moved in as they are,
-  once the open decisions are settled.
+- Status: **built and live on the phone** (13 Dec 2026, no flag): `shell/SectionMenu.tsx`,
+  `shell/section-menu-state.tsx`, `shell/menu-data.ts`, `styles/section-menu.css`.
+  Its own reads (PLACEMENT.md step 4) landed 14 Dec 2026 in
+  `data/section-menu-reads.ts`, read lazily, never with the shell. The files in
+  `components/` are the original hand-off, kept for reference.
 
 ## Read in this order
 

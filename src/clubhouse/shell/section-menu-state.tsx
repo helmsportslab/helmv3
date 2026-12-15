@@ -6,7 +6,9 @@ import { CH_SWIPE } from '../lib/motion';
 import { haptic } from '../lib/haptics';
 import { useNotificationBadges } from '@/contexts/notification-badge-context';
 import type { ChShellData } from '../data/shell';
-import { menuItems, menuRows, menuTiles, menuUpNext, menuWaiting, type MenuRow, type MenuTile, type MenuUpNext } from './menu-data';
+import { getSectionMenuExtra } from '../data/section-menu';
+import { chReport } from '../lib/track';
+import { holdLastGood, menuItems, menuRows, menuTiles, menuUpNext, menuWaiting, type MenuExtra, type MenuRow, type MenuTile, type MenuUpNext } from './menu-data';
 import { phoneSectionsFor, type ChNavItem, type ChRole } from './nav';
 
 /**
@@ -33,10 +35,12 @@ export interface ChSectionMenu {
   open: boolean;
   setOpen: (open: boolean) => void;
   toggle: () => void;
+  /** Start the menu's reads now if its copy is stale (the button's press-down, a beat before the open). */
+  warm: () => void;
   model: ChSectionMenuModel | null;
 }
 
-const Ctx = createContext<ChSectionMenu>({ enabled: false, role: 'coach', pathname: '', open: false, setOpen: () => {}, toggle: () => {}, model: null });
+const Ctx = createContext<ChSectionMenu>({ enabled: false, role: 'coach', pathname: '', open: false, setOpen: () => {}, toggle: () => {}, warm: () => {}, model: null });
 
 export function useSectionMenu(): ChSectionMenu {
   return useContext(Ctx);
@@ -90,7 +94,81 @@ export function useSectionMenuPull(bar: RefObject<HTMLElement | null>, on: boole
 /** The id the button's aria-controls names. */
 export const SECTION_MENU_ID = 'ch-smenu';
 
-export function SectionMenuProvider({ role, shell, pathname, children }: { role: ChRole; shell: ChShellData; pathname: string; children: ReactNode }) {
+/** How long the menu's reads stay good before an open asks again (the polled badges keep their own clock). */
+export const SECTION_MENU_STALE_MS = 60_000;
+
+/**
+ * The menu's reads (data/section-menu.ts): never with the page. On a phone they start once the shell is idle, so the button's
+ * dot and the first open already have them; an open (or the button's press-down) on a copy older than SECTION_MENU_STALE_MS
+ * asks again, and the menu holds what it had meanwhile (SPEC 3.1: never a skeleton after the first open). Each field keeps
+ * its last good value when a later read of it fails (`holdLastGood`). A fixture's `extra` (the preview) is drawn as given.
+ */
+function useMenuExtra(scope: string, fixed: MenuExtra | undefined, skip: boolean, open: boolean, load: () => Promise<MenuExtra | null>): { extra: MenuExtra; warm: () => void } {
+  const [read, setRead] = useState<{ scope: string; extra: MenuExtra; at: number } | null>(null);
+  const readRef = useRef(read);
+  readRef.current = read;
+  const inflight = useRef<string | null>(null);
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
+  const off = skip || !!fixed;
+  const warm = useCallback(() => {
+    if (off || inflight.current === scope) return;
+    const have = readRef.current;
+    if (have && have.scope === scope && Date.now() - have.at < SECTION_MENU_STALE_MS) return;
+    inflight.current = scope;
+    const done = (next: MenuExtra | null) => {
+      if (inflight.current === scope) inflight.current = null;
+      // An answer for the team switched away from is dropped.
+      if (scopeRef.current !== scope) return;
+      setRead((prev) => {
+        const mine = prev && prev.scope === scope ? prev.extra : undefined;
+        // A failed answer is stale at once, so the next open asks again.
+        return { scope, extra: holdLastGood(mine, next ?? {}, Date.now()), at: next ? Date.now() : 0 };
+      });
+    };
+    loadRef.current().then(done, (err: unknown) => {
+      chReport(err, { surface: 'sectionMenu', action: 'load menu reads', severity: 'low' });
+      done(null);
+    });
+  }, [off, scope]);
+  // Pre-warm on a phone, once the shell has painted and gone quiet; a team switch (a new scope) reads again.
+  useEffect(() => {
+    if (off || typeof window === 'undefined' || !window.matchMedia?.(CH_PHONE_QUERY).matches) return;
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(warm, { timeout: 3000 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(warm, 1500);
+    return () => window.clearTimeout(id);
+  }, [off, warm]);
+  useEffect(() => {
+    if (open) warm();
+  }, [open, warm]);
+  // A fixture with no `extra` reads nothing: it draws SPEC 3's fallbacks, never a read on its way.
+  const extra = useMemo<MenuExtra>(() => fixed ?? (skip ? {} : read && read.scope === scope ? read.extra : { loading: true }), [fixed, skip, read, scope]);
+  return { extra, warm };
+}
+
+export function SectionMenuProvider({
+  role,
+  shell,
+  pathname,
+  teamId = null,
+  loadExtra = getSectionMenuExtra,
+  children,
+}: {
+  role: ChRole;
+  shell: ChShellData;
+  pathname: string;
+  /** The team the reads are for: switching teams reads again. */
+  teamId?: string | null;
+  /** The menu's reads; injected in tests. */
+  loadExtra?: () => Promise<MenuExtra | null>;
+  children: ReactNode;
+}) {
   // The menu is the phone's section switcher (owner, 13 Dec 2026: no flag); the CSS draws it below 820px only.
   const enabled = true;
   const [open, setOpenState] = useState(false);
@@ -99,15 +177,15 @@ export function SectionMenuProvider({ role, shell, pathname, children }: { role:
   useEffect(() => setOpenState(false), [pathname]);
   const badges = useNotificationBadges();
   const items = useMemo(() => menuItems(phoneSectionsFor(role)), [role]);
+  const { extra, warm } = useMenuExtra(`${role}\u0000${teamId ?? ''}`, shell.sectionMenu?.extra, shell.fixture === true, open, loadExtra);
   const model = useMemo<ChSectionMenuModel | null>(() => {
     if (!enabled) return null;
     // The clock is read per open (and per change to what the menu shows), not per frame; the countdown keeps its own.
     const now = new Date();
-    const extra = shell.sectionMenu?.extra ?? {};
     const tiles = menuTiles(role, items, shell, badges, extra, now);
     const rows = menuRows(role, items, shell, badges, extra);
     return { upNext: menuUpNext(role, extra, now, shell.timezone), tiles, rows: rows.visible, folded: rows.folded, items, waiting: menuWaiting(tiles, rows) };
-  }, [enabled, role, items, shell, badges, open]); // eslint-disable-line react-hooks/exhaustive-deps -- `open` refreshes the clock
-  const value = useMemo(() => ({ enabled, role, pathname, open: enabled && open, setOpen, toggle, model }), [enabled, role, pathname, open, setOpen, toggle, model]);
+  }, [enabled, role, items, shell, badges, extra, open]); // eslint-disable-line react-hooks/exhaustive-deps -- `open` refreshes the clock
+  const value = useMemo(() => ({ enabled, role, pathname, open: enabled && open, setOpen, toggle, warm, model }), [enabled, role, pathname, open, setOpen, toggle, warm, model]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

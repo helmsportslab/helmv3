@@ -5,7 +5,7 @@
  */
 [data-ui='clubhouse'] {
   /* Surfaces */
-  --ch-menu-scrim: rgb(240 235 222 / 0.78);           /* the panel's ground over the drawn-back page; no live blur */
+  --ch-menu-scrim: rgb(240 235 222 / 0.97);           /* the panel's ground over the drawn-back page; no live blur */
   --ch-menu-card: var(--ch-bg-surface);                /* tiles and the list group */
   --ch-menu-card-ring: rgb(28 25 18 / 0.09);
   --ch-menu-card-shadow: 0 0 0 0.5px var(--ch-menu-card-ring), 0 1px 2px rgb(28 25 18 / 0.06), 0 8px 24px -12px rgb(28 25 18 / 0.18);
@@ -48,7 +48,7 @@
 }
 
 html[data-fw-theme='dark'] [data-ui='clubhouse'] {
-  --ch-menu-scrim: rgb(20 24 21 / 0.8);
+  --ch-menu-scrim: rgb(20 24 21 / 0.97);
   --ch-menu-card: var(--ch-bg-surface);                /* #212722 */
   --ch-menu-card-ring: rgb(237 231 216 / 0.08);
   --ch-menu-card-shadow: 0 0 0 0.5px var(--ch-menu-card-ring), 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
