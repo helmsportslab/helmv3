@@ -166,15 +166,30 @@ function teamStore(teamId: string): Store<ChClassDay> {
       rolloverAt: (day) => instantAt(tomorrow(day.on), 0, day.classTimeZone),
       live: (again, againSoon) => {
         const supabase = createClient();
-        const channel = observeRealtimeChannel(
-          supabase
-            .channel(`class-exceptions:${teamId}`)
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'golf_class_exceptions', filter: `team_id=eq.${teamId}` }, again)
-            // A DELETE event carries only the primary key, so it can't be filtered by team: any delete refetches, debounced.
-            .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'golf_class_exceptions' }, againSoon),
-          { feature: 'golf.class_awareness', channelClass: 'golf_class_exceptions', subscriptionType: 'postgres_changes' },
-        );
-        return () => void supabase.removeChannel(channel);
+        let channel: ReturnType<typeof supabase.channel> | null = null;
+        let left = false;
+        // Join with the signed-in token, not the anon key: golf_class_exceptions grants SELECT to authenticated only, so a
+        // join that beats the session is refused ("invalid column for filter team_id", seen in production 2026-12-15).
+        void (async () => {
+          try {
+            await supabase.realtime.setAuth();
+          } catch (err) {
+            chReport(err, { surface: 'classes.day', action: 'realtimeSetAuth', severity: 'low', extra: { teamId } });
+          }
+          if (left) return;
+          channel = observeRealtimeChannel(
+            supabase
+              .channel(`class-exceptions:${teamId}`)
+              .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'golf_class_exceptions', filter: `team_id=eq.${teamId}` }, again)
+              // A DELETE event carries only the primary key, so it can't be filtered by team: any delete refetches, debounced.
+              .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'golf_class_exceptions' }, againSoon),
+            { feature: 'golf.class_awareness', channelClass: 'golf_class_exceptions', subscriptionType: 'postgres_changes' },
+          );
+        })();
+        return () => {
+          left = true;
+          if (channel) void supabase.removeChannel(channel);
+        };
       },
     };
     stores.set(key, store as Store<unknown>);
