@@ -8,11 +8,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  */
 
 const rpc = vi.hoisted(() => vi.fn());
-const channels = vi.hoisted(() => ({ made: [] as string[], removed: 0, handlers: [] as Array<{ filter: { event: string; filter?: string }; cb: () => void }> }));
+const channels = vi.hoisted(() => ({ made: [] as string[], removed: 0, order: [] as string[], setAuth: vi.fn(async () => {}), handlers: [] as Array<{ filter: { event: string; filter?: string }; cb: () => void }> }));
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
     rpc,
+    realtime: {
+      setAuth: async () => {
+        channels.order.push('setAuth');
+        await channels.setAuth();
+      },
+    },
     channel: (name: string) => {
+      channels.order.push('channel');
       channels.made.push(name);
       const ch = {
         on: (_t: string, filter: { event: string; filter?: string }, cb: () => void) => {
@@ -39,6 +46,9 @@ beforeEach(() => {
   vi.setSystemTime(NOW);
   rpc.mockReset();
   channels.made.length = 0;
+  channels.order.length = 0;
+  channels.setAuth.mockReset();
+  channels.setAuth.mockResolvedValue(undefined);
   channels.removed = 0;
   channels.handlers.length = 0;
 });
@@ -84,6 +94,36 @@ describe('useTeamClassDay', () => {
     expect(channels.removed).toBe(0);
     b.unmount();
     expect(channels.removed).toBe(1);
+  });
+
+  it('joins the channel only after the session token is on the socket (golf_class_exceptions is authenticated-only)', async () => {
+    rpc.mockResolvedValue({ data: payload(), error: null });
+    const a = renderHook(() => useTeamClassDay('team-1'));
+    await flush(10);
+    expect(channels.order).toEqual(['setAuth', 'channel']);
+    a.unmount();
+    expect(channels.removed).toBe(1);
+  });
+
+  it('a reader that leaves before setAuth settles never joins', async () => {
+    rpc.mockResolvedValue({ data: payload(), error: null });
+    let release: () => void = () => {};
+    channels.setAuth.mockImplementation(() => new Promise<void>((r) => (release = r)));
+    const a = renderHook(() => useTeamClassDay('team-1'));
+    a.unmount();
+    release();
+    await flush(10);
+    expect(channels.made).toEqual([]);
+    expect(channels.removed).toBe(0);
+  });
+
+  it('a failed setAuth still joins (reported), as before the fix', async () => {
+    rpc.mockResolvedValue({ data: payload(), error: null });
+    channels.setAuth.mockRejectedValue(new Error('no session'));
+    const a = renderHook(() => useTeamClassDay('team-1'));
+    await flush(10);
+    expect(channels.made).toEqual(['class-exceptions:team-1']);
+    a.unmount();
   });
 
   it('an RPC that is not there (the migrations are held) reads as no status, not an error', async () => {
