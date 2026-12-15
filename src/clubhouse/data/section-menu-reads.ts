@@ -257,7 +257,7 @@ export async function loadSectionMenuExtra(supabase: Client, team: SectionMenuTe
     );
     const [roster, joins, week, average, insights, tz] = await Promise.all([rosterRead, joinsRead, weekRead, averageRead, settle('insights', deps.insights(supabase, team.userId)), zone]);
     return {
-      ...weekFields(week, tz, now),
+      ...unreadWhenNull(weekFields(week, tz, now)),
       ...defined('waits', week && !week.week.error ? coachWaitsOf(joins, week.next) : undefined),
       ...defined('average', average),
       ...defined('unreadInsights', insights),
@@ -276,18 +276,23 @@ export async function loadSectionMenuExtra(supabase: Client, team: SectionMenuTe
   );
   const [week, asks, average, author, tz] = await Promise.all([weekRead, asksRead, averageRead, settle('hubAuthor', deps.hubAuthor(supabase, team.teamId, team.playerId)), zone]);
   return {
-    ...weekFields(week, tz, now),
+    ...unreadWhenNull(weekFields(week, tz, now)),
     ...defined('waits', playerWaitsOf(asks ?? null)),
     ...defined('average', average),
     ...defined('hubNewestAuthor', author),
   };
 }
 
-/** Up next and the tails from the week; both left unread when the week (its events) did not load. */
-function weekFields(week: ChHomeWeek | undefined, tz: string, now: Date): Pick<MenuExtra, 'nextEvent' | 'tails'> {
-  if (!week || week.week.error) return {};
+/** Up next and the tails from the week; null when the week (its events) did not load, so the caller leaves both unread. */
+function weekFields(week: ChHomeWeek | undefined, tz: string, now: Date): Pick<MenuExtra, 'nextEvent' | 'tails'> | null {
+  if (!week || week.week.error) return null;
   const tails = menuTailsOf(week, now);
   return { nextEvent: week.next ? menuNextEventOf(week.next, tz) : null, ...(tails ? { tails } : {}) };
+}
+
+/** A failed read (null) leaves its fields absent: absent is MenuExtra's "not read" ("Calendar couldn't load"). */
+function unreadWhenNull<T extends Partial<MenuExtra>>(fields: T | null): Partial<MenuExtra> {
+  return fields ?? {};
 }
 
 /** `{ [key]: value }`, or nothing when the value was not read, so an unread field is absent rather than `undefined` on the wire. */
