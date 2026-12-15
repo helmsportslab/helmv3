@@ -43,7 +43,8 @@ export interface MenuWait {
 export interface MenuExtra {
   nextEvent?: MenuNextEvent | null;
   /** Team (coach) or own (player) scoring average over the last 30 days, and its change to par (null: no round had a par). */
-  average?: { value: number; toPar: number | null } | null;
+  /** `lastOn` (YYYY-MM-DD) is set when no round fell in the last 30 days and the figure is the newest rounds instead. */
+  average?: { value: number; toPar: number | null; lastOn?: string | null } | null;
   unreadInsights?: { count: number; newestTitle: string } | null;
   hubNewestAuthor?: string | null;
   rosterSize?: number | null;
@@ -117,6 +118,13 @@ export const fmtToPar = (n: number): string => (Math.abs(n) < 0.05 ? 'E' : forma
 const dayKey = (at: Date, timeZone: string | undefined): string => isoDay(at, timeZone);
 
 /** "Wed 14 Oct" in the team's zone. */
+/** "5 Oct" from a YYYY-MM-DD day (a calendar day: read at noon UTC so no zone moves it). */
+export function dayMonth(day: string): string {
+  const p = partsWith(new Date(`${day}T12:00:00Z`), { timeZone: 'UTC', day: 'numeric', month: 'short' });
+  const get = (t: string) => p.find((x) => x.type === t)?.value ?? '';
+  return `${get('day')} ${get('month')}`;
+}
+
 export function shortDate(at: Date, timeZone?: string): string {
   const p = partsWith(at, { timeZone, weekday: 'short', day: 'numeric', month: 'short' });
   const get = (t: string) => p.find((x) => x.type === t)?.value ?? '';
@@ -264,6 +272,8 @@ export function menuTiles(
         const a = extra.average;
         if (!a) return { figure: '—', line: 'No rounds yet', hot: false };
         const who = `${role === 'coach' ? 'Team' : 'Your'} average`;
+        // Rounds older than the 30-day window: say when the last one was, so an old figure never reads as this month's.
+        if (a.lastOn) return { figure: fmtAvg(a.value), line: `Last round ${dayMonth(a.lastOn)}`, hot: false };
         return { figure: fmtAvg(a.value), line: a.toPar == null ? who : `${who} · ${fmtToPar(a.toPar)}`, hot: false };
       }
       case 'hub': {

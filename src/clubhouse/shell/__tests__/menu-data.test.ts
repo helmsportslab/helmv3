@@ -170,6 +170,11 @@ describe('the menu reads (PLACEMENT.md step 4)', () => {
     expect(menuUpNext('coach', { loading: true, nextEvent: PRACTICE }, NOW, TZ).title).toBe('Short-game block');
   });
 
+  it('an average of older rounds says when the last one was, never this month', () => {
+    const tiles = menuTiles('coach', coachItems, SHELL, NO_BADGES, { average: { value: 74.1, toPar: 2.1, lastOn: '2026-10-05' } }, NOW);
+    expect(tileOf(tiles, 'stats')).toMatchObject({ figure: '74.1', line: 'Last round 5 Oct' });
+  });
+
   it('an average with no par read says the average alone', () => {
     const tiles = menuTiles('coach', coachItems, SHELL, NO_BADGES, { average: { value: 73.4, toPar: null } }, NOW);
     expect(tileOf(tiles, 'stats')).toMatchObject({ figure: '73.4', line: 'Team average' });
