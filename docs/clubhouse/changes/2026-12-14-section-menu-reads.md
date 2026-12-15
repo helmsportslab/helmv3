@@ -16,6 +16,6 @@
   the next event only until it ends), a `loading` state, and an average whose
   to-par is unknown reads "Team average" alone.
 - `shell/MenuButton.tsx`: press-down starts a stale read a beat before the open.
-- `tokens.css`: `--ch-menu-scrim` raised from 78% (light) and 80% (dark) to
-  97%, flat, no blur (OPEN-DECISIONS 10): the page beneath was legible between
-  the cards on an iPhone.
+- `tokens.css`: `--ch-menu-scrim` made opaque (was 78% light, 80% dark), flat,
+  no blur (OPEN-DECISIONS 10): the page beneath was legible between the cards
+  on an iPhone, and a ghost of it remained at 97%.

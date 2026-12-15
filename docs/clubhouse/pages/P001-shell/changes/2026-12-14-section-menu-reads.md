@@ -31,5 +31,5 @@ Held items: tee time on Up next (no cheap read); the Rounds row's dot; a player'
 - A read that fails keeps its field's last value (the next event only until it
   ends); only a calendar read that failed says "Calendar couldn't load". Before
   the first answer Up next says "Checking the calendar".
-- The panel's ground is 97% opaque (it was 78% light, 80% dark), still flat
-  with no blur: the page beneath is no longer legible between the cards.
+- The panel's ground is opaque (it was 78% light, 80% dark), still flat with
+  no blur: the page beneath no longer shows between the cards.

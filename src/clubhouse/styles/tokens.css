@@ -1187,7 +1187,7 @@
   --ch-bar-key-fill: rgb(255 255 255 / 0.08);
   --ch-topbar-mark-drop: 0 1px 3px rgb(0 0 0 / 0.35);
   /* Section menu (phone; docs/clubhouse/section-menu). Ratios are on the card. */
-  --ch-menu-scrim: rgb(240 235 222 / 0.97); /* the panel's ground over the drawn-back page; flat, no live blur, opaque enough that the page beneath is not legible (OPEN-DECISIONS 10) */
+  --ch-menu-scrim: rgb(240 235 222); /* the panel's ground over the drawn-back page; flat and opaque, no live blur: at 97% the page beneath still showed through on an iPhone (OPEN-DECISIONS 10) */
   --ch-menu-card: var(--ch-bg-surface);
   --ch-menu-card-ring: rgb(28 25 18 / 0.09);
   --ch-menu-card-shadow: 0 0 0 0.5px var(--ch-menu-card-ring), 0 1px 2px rgb(28 25 18 / 0.06), 0 8px 24px -12px rgb(28 25 18 / 0.18);
@@ -1632,7 +1632,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-skel-base: #2f382f;
   --ch-skel-sheen: #3c463d;
   /* Section menu, dark. */
-  --ch-menu-scrim: rgb(20 24 21 / 0.97);
+  --ch-menu-scrim: rgb(20 24 21);
   --ch-menu-card-ring: rgb(237 231 216 / 0.08);
   --ch-menu-card-shadow: 0 0 0 0.5px var(--ch-menu-card-ring), 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
   --ch-menu-hero-bg: #1b4a31; /* ivory 8.6:1 */

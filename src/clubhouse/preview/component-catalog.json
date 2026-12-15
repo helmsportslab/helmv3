@@ -14854,6 +14854,7 @@
       "group": "shell",
       "exports": [
         "SECTION_MENU_ID",
+        "SECTION_MENU_STALE_MS",
         "SectionMenuProvider"
       ],
       "styles": [
@@ -32520,7 +32521,7 @@
         },
         {
           "name": "--ch-menu-scrim",
-          "value": "rgb(240 235 222 / 0.78)",
+          "value": "rgb(240 235 222)",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -34275,7 +34276,7 @@
         },
         {
           "name": "--ch-menu-scrim",
-          "value": "rgb(20 24 21 / 0.8)",
+          "value": "rgb(20 24 21)",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
