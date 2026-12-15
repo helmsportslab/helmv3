@@ -22,6 +22,8 @@ export function MenuButton({ 'data-ctl': ctl }: { 'data-ctl'?: string }) {
       aria-expanded={open}
       aria-controls={SECTION_MENU_ID}
       aria-label={open ? 'Close menu' : waiting ? 'Menu, something new' : 'Menu'}
+      // Press-down starts the menu's reads a beat before the open, when its copy is stale (PLACEMENT.md step 4).
+      onPointerDown={() => menu.warm()}
       onClick={() => menu.toggle()}
     >
       <span className="ch-menubtn__slice">

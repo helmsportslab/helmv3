@@ -5,6 +5,7 @@ import {
   badgeText,
   countdownText,
   fmtToPar,
+  holdLastGood,
   menuItems,
   menuRows,
   menuTiles,
@@ -160,5 +161,27 @@ describe('formatting', () => {
     expect(menuWaiting([], { visible: [], folded: [] })).toBe(false);
     expect(menuWaiting([], { visible: [{ id: 'm', label: 'M', href: '/', name: 'M', trail: { kind: 'when', text: 'Today' } }], folded: [] })).toBe(false);
     expect(menuWaiting([], { visible: [{ id: 'm', label: 'M', href: '/', name: 'M', trail: { kind: 'badge', count: 1 } }], folded: [] })).toBe(true);
+  });
+});
+
+describe('the menu reads (PLACEMENT.md step 4)', () => {
+  it('before the first answer, Up next says it is checking, never that the calendar failed', () => {
+    expect(menuUpNext('coach', { loading: true }, NOW, TZ)).toMatchObject({ title: 'Checking the calendar', kind: 'Up next', waits: [] });
+    expect(menuUpNext('coach', { loading: true, nextEvent: PRACTICE }, NOW, TZ).title).toBe('Short-game block');
+  });
+
+  it('an average with no par read says the average alone', () => {
+    const tiles = menuTiles('coach', coachItems, SHELL, NO_BADGES, { average: { value: 73.4, toPar: null } }, NOW);
+    expect(tileOf(tiles, 'stats')).toMatchObject({ figure: '73.4', line: 'Team average' });
+  });
+
+  it('a failed field keeps its last good value; the next event only until it ends', () => {
+    const prev = { nextEvent: PRACTICE, average: { value: 72, toPar: 0 }, rosterSize: 8, waits: [{ count: 1, text: 'join request', href: '/r' }] };
+    const before = Date.parse('2026-10-14T20:00:00Z');
+    expect(holdLastGood(prev, { rosterSize: 9 }, before)).toEqual({ ...prev, rosterSize: 9 });
+    expect(holdLastGood(prev, {}, Date.parse('2026-10-14T21:30:00Z'))).not.toHaveProperty('nextEvent');
+    // A read that answered "none" replaces the last value.
+    expect(holdLastGood(prev, { nextEvent: null, average: null }, before)).toMatchObject({ nextEvent: null, average: null });
+    expect(holdLastGood(undefined, { loading: true, rosterSize: 3 }, before)).toEqual({ rosterSize: 3 });
   });
 });

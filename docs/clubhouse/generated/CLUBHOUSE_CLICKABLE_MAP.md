@@ -90,7 +90,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/MenuButton.tsx`
 
-- forwards 17 `button` "{Close menu|Menu, something new|Menu}" (button, onClick)
+- forwards 17 `button` "{Close menu|Menu, som…" (button, onClick, onPointerDown)
 
 ### `src/clubhouse/shell/NotFound.tsx`
 

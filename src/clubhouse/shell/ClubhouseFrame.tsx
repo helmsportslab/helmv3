@@ -201,7 +201,7 @@ export function ClubhouseFrame({
       <LightProvider course={shell.course ?? null} timeZone={shell.timezone ?? null} at={lightAt}>
         <PhoneChromeProvider>
           <SectionSwitchProvider pathname={pathname} role={role} shell={shell}>
-          <SectionMenuProvider role={role} shell={shell} pathname={pathname}>
+          <SectionMenuProvider role={role} shell={shell} pathname={pathname} teamId={userData.teamId ?? null}>
             {/* The toast region renders inside .ch-root so it gets the Clubhouse tokens and fonts. */}
             <FrameRoot role={role} motionOff={!showAnimations} fullScreen={fullScreen} homeRoot={rebuilt && pathname.replace(/\/$/, '') === '/golf/dashboard'}>
               <ToastProvider scope={userData.teamId ?? ''}>

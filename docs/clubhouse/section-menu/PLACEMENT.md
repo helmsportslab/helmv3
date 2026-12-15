@@ -30,4 +30,11 @@ its **replacement** on the phone (OPEN-DECISIONS #3). Desktop keeps the sidebar.
 3. Panel and button behind a flag, strip still default; WebKit at 390 px, light
    and dark, all three motion modes.
 4. The new reads (next event, averages, insights), prefetched on press-down.
+   **Built 14 Dec 2026** (it had shipped without them, so every phone said
+   "Calendar couldn't load"): `data/section-menu.ts` (the server action) and
+   `data/section-menu-reads.ts` (the reads). Never with the shell: on a phone
+   they start once the shell is idle, again on an open or press-down when the
+   copy is over a minute old, and each field keeps its last good value when a
+   later read of it fails. Where each field comes from is in the reads file's
+   header.
 5. Swap the strip for the menu on the phone; update the phone docs.
