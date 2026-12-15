@@ -141,9 +141,25 @@ describe('loadSectionMenuExtra: a coach', () => {
     expect(logs).toEqual([]);
   });
 
-  it('no rounds in 30 days is null', async () => {
-    const x = await loadSectionMenuExtra(client({ golf_team_members: ROSTER, golf_team_join_requests: JOINS }), COACH, NOW, deps({ rounds: vi.fn(async () => ({ rounds: [], error: false })) }));
+  it('no rounds at all, in 30 days or ever, is null ("No rounds yet")', async () => {
+    const rounds = vi.fn(async () => ({ rounds: [], error: false }));
+    const x = await loadSectionMenuExtra(client({ golf_team_members: ROSTER, golf_team_join_requests: JOINS }), COACH, NOW, deps({ rounds }));
     expect(x.average).toBeNull();
+    // The window came back empty, so it looked again with no date limit before saying none.
+    expect(rounds).toHaveBeenLastCalledWith(expect.anything(), ['p1', 'p2'], expect.objectContaining({ since: null, teamId: 't1' }));
+  });
+
+  it('none in 30 days but older rounds: the newest ten, dated by the last one', async () => {
+    const old = Array.from({ length: 12 }, (_, i) => round({ round_date: `2026-08-${String(20 - i).padStart(2, '0')}`, total_score: i < 10 ? 74 : 90, score_to_par: i < 10 ? 2 : 18 }));
+    const rounds = vi.fn(async (_s: unknown, _ids: unknown, o: { since: string | null }) => ({ rounds: o.since ? [] : old, error: false }));
+    const x = await loadSectionMenuExtra(client({ golf_team_members: ROSTER, golf_team_join_requests: JOINS }), COACH, NOW, deps({ rounds: rounds as never }));
+    expect(x.average).toEqual({ value: 74, toPar: 2, lastOn: '2026-08-20' });
+  });
+
+  it('a failed fallback read leaves the average unread, not "No rounds yet"', async () => {
+    const rounds = vi.fn(async (_s: unknown, _ids: unknown, o: { since: string | null }) => ({ rounds: [], error: o.since === null }));
+    const x = await loadSectionMenuExtra(client({ golf_team_members: ROSTER, golf_team_join_requests: JOINS }), COACH, NOW, deps({ rounds: rounds as never }));
+    expect(x).not.toHaveProperty('average');
   });
 
   it('each failed read leaves only its own field unread, and is logged', async () => {

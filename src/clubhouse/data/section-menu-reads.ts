@@ -37,6 +37,8 @@ export type SectionMenuTeam = { role: 'coach'; teamId: string; coachId: string; 
 
 /** How far back the Stats and Rounds tiles' average reads (SPEC 3.2: "last 30 days"). */
 export const MENU_AVERAGE_DAYS = 30;
+/** With no round in the last MENU_AVERAGE_DAYS, the average reads the team's newest this many rounds instead, and says when the last was. */
+export const MENU_AVERAGE_FALLBACK_ROUNDS = 10;
 /** Unread CoachHelm receipts read at most; the tile draws `99+` past 99 and names only the newest. */
 const INSIGHT_SCAN = 100;
 
@@ -117,6 +119,30 @@ export function menuAverageOf(rounds: readonly ChRound[]): NonNullable<MenuExtra
   const value = weightedMean(counted as ChRound[], (r) => r.total_score);
   if (value == null) return null;
   return { value, toPar: weightedMean(counted as ChRound[], (r) => r.score_to_par) };
+}
+
+/**
+ * The newest MENU_AVERAGE_FALLBACK_ROUNDS counted rounds (the read is newest first), with the day of the last one: a team whose
+ * rounds are all older than the window still has an average, labelled by when it was played, never "No rounds yet".
+ */
+export function menuRecentAverageOf(rounds: readonly ChRound[]): NonNullable<MenuExtra['average']> | null {
+  const counted = roundsForFigures(rounds).filter((r) => r.total_score != null);
+  const recent = [...counted].sort((a, b) => (a.round_date < b.round_date ? 1 : a.round_date > b.round_date ? -1 : 0)).slice(0, MENU_AVERAGE_FALLBACK_ROUNDS);
+  const avg = menuAverageOf(recent as ChRound[]);
+  return avg ? { ...avg, lastOn: recent[0]!.round_date } : null;
+}
+
+/** The last 30 days; with none, the newest rounds of any date (one more read); null only when there are no rounds at all. */
+async function averageWithFallback(
+  read: (since: string | null) => ReturnType<typeof loadSeasonRounds>,
+  since: string,
+): Promise<MenuExtra['average'] | undefined> {
+  const res = await read(since);
+  if (res.error) return failed('averageRounds', 'season rounds read failed', 'rounds');
+  const inWindow = menuAverageOf(res.rounds);
+  if (inWindow) return inWindow;
+  const all = await read(null);
+  return all.error ? failed('averageRounds', 'rounds read failed', 'rounds') : menuRecentAverageOf(all.rounds);
 }
 
 /** The first day the average reads, YYYY-MM-DD on the team's clock. */
@@ -251,8 +277,8 @@ export async function loadSectionMenuExtra(supabase: Client, team: SectionMenuTe
       Promise.all([rosterRead, zone]).then(async ([ps, tz]) => {
         if (!ps) return undefined;
         if (!ps.length) return null;
-        const res = await deps.rounds(supabase, ps.map((p) => p.id), { surface: SURFACE, since: averageSince(now, tz), teamId: team.teamId });
-        return res.error ? failed('averageRounds', 'season rounds read failed', 'rounds') : menuAverageOf(res.rounds);
+        const ids = ps.map((p) => p.id);
+        return averageWithFallback((since) => deps.rounds(supabase, ids, { surface: SURFACE, since, teamId: team.teamId }), averageSince(now, tz));
       }),
     );
     const [roster, joins, week, average, insights, tz] = await Promise.all([rosterRead, joinsRead, weekRead, averageRead, settle('insights', deps.insights(supabase, team.userId)), zone]);
@@ -270,8 +296,7 @@ export async function loadSectionMenuExtra(supabase: Client, team: SectionMenuTe
   const averageRead = settle(
     'average',
     zone.then(async (tz) => {
-      const res = await deps.rounds(supabase, [team.playerId], { surface: SURFACE, since: averageSince(now, tz) });
-      return res.error ? failed('averageRounds', 'season rounds read failed', 'rounds') : menuAverageOf(res.rounds);
+      return averageWithFallback((since) => deps.rounds(supabase, [team.playerId], { surface: SURFACE, since }), averageSince(now, tz));
     }),
   );
   const [week, asks, average, author, tz] = await Promise.all([weekRead, asksRead, averageRead, settle('hubAuthor', deps.hubAuthor(supabase, team.teamId, team.playerId)), zone]);
