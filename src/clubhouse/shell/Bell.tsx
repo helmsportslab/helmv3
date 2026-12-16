@@ -361,9 +361,14 @@ export function Bell() {
     };
   }, [open, close, phone, glassDesk]);
   // The phone's drop is shown a painted frame after it opens (`moving`, lib/use-painted.ts); focus goes in once it is.
+  // Only if it is not in already: the card's headline (BellFocus) or a control the person reached first keeps it, so this
+  // late frame never pulls focus back out to the sheet itself.
   useEffect(() => {
     if (!phone || !open || !moving) return;
-    const frame = requestAnimationFrame(() => panel.current?.focus({ preventScroll: true }));
+    const frame = requestAnimationFrame(() => {
+      const p = panel.current;
+      if (p && !p.contains(document.activeElement)) p.focus({ preventScroll: true });
+    });
     return () => cancelAnimationFrame(frame);
   }, [phone, open, moving]);
 
