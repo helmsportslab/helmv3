@@ -41,9 +41,14 @@ export const loose = (sb: unknown) => sb as SupabaseClient;
  * failure: false too (fail open), because the blocker never sees the blocked person's messages anyway; the caller logs.
  */
 export async function golfBlockedBetween(supabase: unknown, otherUserId: string): Promise<{ blocked: boolean; error: DbError }> {
-  const { data, error } = await loose(supabase).rpc('golf_blocked_between', { p_other: otherUserId });
-  if (error) return { blocked: false, error: isSafetySchemaMissing(error) ? null : error };
-  return { blocked: data === true, error: null };
+  try {
+    const { data, error } = await loose(supabase).rpc('golf_blocked_between', { p_other: otherUserId });
+    if (error) return { blocked: false, error: isSafetySchemaMissing(error) ? null : error };
+    return { blocked: data === true, error: null };
+  } catch (thrown) {
+    // A transport failure that throws is the same fail-open answer, reported by the caller.
+    return { blocked: false, error: { message: thrown instanceof Error ? thrown.message : String(thrown) } };
+  }
 }
 
 /**
