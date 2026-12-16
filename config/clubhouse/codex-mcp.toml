@@ -6,5 +6,5 @@ startup_timeout_sec = 30
 
 [mcp_servers.chrome-devtools]
 command = "node_modules/.bin/chrome-devtools-mcp"
-args = ["--isolated", "--channel", "canary", "--devtoolsComments", "--no-usage-statistics", "--no-performance-crux", "--categoryNetworkMocks", "--viewport", "1440x932", "--memoryDebugging", "--redactNetworkHeaders", "--workspace", "${HOME}/helm-audit-runs", "--screenshotFormat", "webp", "--screenshotMaxWidth", "1440"]
+args = ["--isolated", "--channel", "canary", "--no-usage-statistics", "--no-performance-crux", "--categoryNetworkMocks", "--viewport", "1440x932", "--memoryDebugging", "--redactNetworkHeaders", "--workspace", "${HOME}/helm-audit-runs", "--screenshotFormat", "webp", "--screenshotMaxWidth", "1440"]
 startup_timeout_sec = 30

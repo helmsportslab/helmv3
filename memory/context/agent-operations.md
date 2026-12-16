@@ -168,9 +168,10 @@ Resolved the same day (owner's decisions, 2026-12-09):
   (`docs/setup/ENVIRONMENT_VARIABLES.md`).
 - **DevTools comments** (`ux-check` workflow 2) needed chrome-devtools-mcp's
   hidden `--devtoolsComments` flag, marked "Internal WIP feature" by the
-  package. It is on in `.mcp.json` and the Codex template, and the skill marks
-  the workflow experimental: if a release drops or renames the flag, the four
-  tools vanish and the workflow falls back to screenshots.
+  package, while 1.15 was installed. Since 1.16.0 (installed 2026-12-16) the
+  four tools are on by default, the flag is out of `.mcp.json` and the Codex
+  template, and the skill no longer marks the workflow experimental. It still
+  needs Chrome 159 or later (the server runs Canary) and a headed browser.
 - **Default browser.** Chrome DevTools for building, debugging and speed; a
   final Playwright WebKit check at phone width before any UI change is done;
   real Safari or the iPhone third. `.claude/rules/browsers.md`, `helm-tools`,
@@ -217,9 +218,16 @@ Everything else in `npm outdated` was current that day. Held on purpose:
 - `jsdom` 28: 29 and later change CSS serialization and some DOM behavior;
   23 unit files fail on 31. Migration is its own PR (`agent/jsdom-31`).
 - Seven-day cooldown (`.npmrc` `min-release-age=7`, Dependabot `cooldown`):
-  `chrome-devtools-mcp` 1.16.0 (turns DevTools comments on by default, so
-  `--devtoolsComments` can go), `lighthouse` 13.8 and `typescript-eslint`
-  8.75 were days old. Dependabot proposes them after the wait.
+  `lighthouse` 13.8 and `typescript-eslint` 8.75 were days old. Dependabot
+  proposes them after the wait. `chrome-devtools-mcp` 1.16.0, held for the same
+  reason, was installed on 2026-12-16 once it was seven days old.
+- Not taken with that set on 2026-12-16, each for its own reason:
+  `lucide-react` past 1.86 (1.87 redrew Send and Navigation, which the app
+  draws: a visible change, so the owner's call), `motion` 15 (a major: SVG
+  values written as styles, a new `pathSpacing` default, `inert` on exiting
+  `AnimatePresence` children, layout and drag code loaded on demand; it needs
+  a WebKit and a real-iPhone check) and `@capacitor/*` 9.1 (the native shell:
+  it needs an iOS build and `helm-ios verify`).
 - CI's Deno is pinned exactly (`ci.yml`); local Deno is newer. Bump CI past
   the seven-day window.
 
