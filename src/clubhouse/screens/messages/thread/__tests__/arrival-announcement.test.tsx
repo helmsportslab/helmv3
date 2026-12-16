@@ -35,7 +35,6 @@ function Harness({ api, c = conv }: { api: ChMessagesApi; c?: ChConv }) {
       scroller={createRef<HTMLDivElement>()}
       className="ch-ms-thread"
       items={items}
-      onStarter={() => {}}
       renderBubble={(it) => <div key={it.key}>{(it as unknown as { m: ChMsg }).m.text}</div>}
       renderTyping={() => null}
     />

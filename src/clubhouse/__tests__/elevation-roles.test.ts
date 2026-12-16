@@ -102,7 +102,7 @@ const RETIRING_READS: Record<string, number> = {
   'styles/home.css': 19,
   'styles/messages-inbox.css': 2,
   'styles/qualifiers.css': 15,
-  'styles/roster.css': 13,
+  'styles/roster.css': 9,
   'styles/shell.css': 17,
   'styles/stats-redesign.css': 3,
   'styles/stats.css': 13,
@@ -116,7 +116,7 @@ const EDGELESS: Record<string, number> = {
   'styles/messages-inbox.css': 3,
   'styles/qualifiers.css': 4,
   'styles/recruiting.css': 4,
-  'styles/roster.css': 10,
+  'styles/roster.css': 6,
   'styles/shell.css': 8,
   'styles/stats.css': 3,
 };

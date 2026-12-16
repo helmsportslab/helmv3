@@ -19,9 +19,9 @@ const LIT = new RegExp(String.raw`inset\s+0\s+(?:1px|var\(--ch-hairline-w\))\s+0
 
 /** White rims and lips in a box shadow or a custom property, per page stylesheet, where they stand today (12 Dec 2026). */
 const RIMS: Record<string, number> = {
-  'classes.css': 1,
+  'classes.css': 0,
   'home.css': 1,
-  'messages.css': 1,
+  'messages.css': 0,
   'onboard.css': 5,
   'quick-chat.css': 1,
 };

@@ -85,6 +85,54 @@ describe('swiping between peer tabs (useTabSwipe)', () => {
   });
 });
 
+describe('a turn the screen holds back (onTurn returns false: the hole swipe while a question is asked first)', () => {
+  function Held({ onTurn }: { onTurn: (dir: 1 | -1) => boolean }) {
+    const area = useRef<HTMLDivElement>(null);
+    useTabSwipe(area, { pageKey: 'h3', canPrev: true, canNext: true, onTurn, reduced: false, enabled: true });
+    return (
+      <div ref={area} data-testid="area">
+        <p data-testid="hole">h3</p>
+      </div>
+    );
+  }
+
+  it('asks the handler, then springs home with no tick when it says the turn did not happen', () => {
+    const onTurn = vi.fn(() => false);
+    const { getByTestId } = render(<Held onTurn={onTurn} />);
+    swipe(getByTestId('hole'), [300, 200], [40, 205]);
+    expect(onTurn).toHaveBeenCalledWith(1);
+    expect(haptic).not.toHaveBeenCalled();
+    expect(getByTestId('area').style.translate).toBe('');
+  });
+
+  it('ticks once when the handler lets the turn happen', () => {
+    const onTurn = vi.fn(() => true);
+    const { getByTestId } = render(<Held onTurn={onTurn} />);
+    swipe(getByTestId('hole'), [60, 200], [330, 198]);
+    expect(onTurn).toHaveBeenCalledWith(-1);
+    expect(haptic).toHaveBeenCalledTimes(1);
+    expect(haptic).toHaveBeenCalledWith('select');
+  });
+});
+
+describe('the click a swipe swallows', () => {
+  it('a swipe with no closing click never eats the next tap, even one on a blocked target', () => {
+    const { container, getByTestId } = render(<Harness />);
+    swipe(getByTestId('tab'), [300, 200], [40, 205]);
+    expect(getByTestId('tab').textContent).toBe('travel');
+    // No click came after the pan. The next press lands on the segmented control (a blocked target) and taps it.
+    const onClick = vi.fn();
+    const target = container.querySelector('.ch-seg')!;
+    target.addEventListener('click', onClick);
+    finger(target, 'pointerdown', 200, 40, 500);
+    finger(target, 'pointerup', 200, 40, 560);
+    act(() => {
+      (target as HTMLElement).click();
+    });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('a tab swipe the browser takes back, and unmounting', () => {
   it('a pointercancel mid-swipe turns nothing, ticks nothing and leaves the panel at rest', () => {
     const { getByTestId } = render(<Harness />);

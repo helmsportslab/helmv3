@@ -127,3 +127,39 @@ export function tabSwipeLands({ dx, width, speed, canPrev, canNext }: { dx: numb
   const flick = Math.abs(dx) > CH_SHEET_FLICK_MIN_PX && toward > CH_SHEET_FLICK_PX_PER_MS;
   return far || flick ? dir : 0;
 }
+
+/**
+ * Swipe to reply on a message (owner, 16 Dec 2026; iOS Messages): a bubble dragged right past this many px arms the
+ * reply, with a `threshold` tick as it crosses; let go armed, the reply starts quoting it. Dragged left the same distance
+ * it shows the thread's times, as it did before.
+ */
+export const CH_REPLY_SWIPE_PX = 60;
+
+/**
+ * Where a bubble sits for a finger `dx` px sideways from where it landed: 1:1 up to the reply mark either way, then it
+ * gives like a rubber band (`band`, lib/sheet-drag.ts's rubberBand, passed in so this file stays free of DOM code).
+ */
+export function replySwipeOffset(dx: number, band: (over: number) => number): number {
+  const d = Math.abs(dx);
+  const at = d <= CH_REPLY_SWIPE_PX ? d : CH_REPLY_SWIPE_PX + band(d - CH_REPLY_SWIPE_PX);
+  return Math.sign(dx) * at;
+}
+
+/** A reply swipe that drifts further than this up or down is the thread's scroll after all: it lets the bubble go. */
+export const CH_REPLY_SWIPE_DRIFT_PX = 24;
+
+/**
+ * How a sideways drag of `dx` px (and `dy` px up or down) stands: the reply armed (right, past the mark), the times shown
+ * (left), or neither, which is also what a drag that drifted past CH_REPLY_SWIPE_DRIFT_PX vertically is.
+ */
+export function replySwipeArmed(dx: number, dy = 0): 'reply' | 'time' | null {
+  if (Math.abs(dy) > CH_REPLY_SWIPE_DRIFT_PX) return null;
+  if (dx >= CH_REPLY_SWIPE_PX) return 'reply';
+  if (dx <= -CH_REPLY_SWIPE_PX) return 'time';
+  return null;
+}
+
+/** How far the reply icon under the bubble has faded in (0 to 1) for a drag of `dx` px: right only. */
+export function replySwipeReveal(dx: number): number {
+  return Math.round(Math.min(1, Math.max(0, dx / CH_REPLY_SWIPE_PX)) * 100) / 100;
+}

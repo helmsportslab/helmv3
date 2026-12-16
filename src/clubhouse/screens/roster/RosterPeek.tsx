@@ -132,7 +132,7 @@ function PeekBody({
 
       <div className="ch-rs-peek__hero">
         <span className="ch-rs-peek__av">
-          <Avatar name={p.name} id={p.id} size={76} year={yearKeyOf(p.gradYear, clock)} dim={p.status === 'inactive'} />
+          <Avatar name={p.name} id={p.id} size="xl" year={yearKeyOf(p.gradYear, clock)} dim={p.status === 'inactive'} />
         </span>
         <h2 className="ch-display">{p.name}</h2>
         <span className="ch-rs-ychip" data-year={yearKeyOf(p.gradYear, clock) ?? undefined}>

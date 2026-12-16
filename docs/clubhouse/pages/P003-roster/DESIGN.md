@@ -33,7 +33,7 @@ Status:   approved (the phone design is the approval, D-22; Q-30 to Q-39 answere
 
 ## Design objective
 
-A calm team board on the depth vocabulary: each player is a face with the
+A calm team board on the depth vocabulary: each player is a row with the
 numbers a coach reads first, the reasons to look at someone sit above the list,
 and a single lit panel holds the one player being read. Nothing is decorative.
 
@@ -51,7 +51,7 @@ without leaving one screen.
 ## Visual hierarchy
 
 Header (team, season, count, team average), join requests, Needs a look, toolbar
-(search, status, layout, sort), the players, the open player. On the phone: the
+(search, status, sort), the players, the open player. On the phone: the
 list with a join requests banner, then a pushed profile, with join requests and
 actions as sheets.
 
@@ -67,7 +67,7 @@ sheet on the phone), `PillGroup`, `Segmented`, `SearchField`, `EmptyState`
 
 ### New Clubhouse components
 
-`Roster` (the container), `RosterList` (cards or table), `RosterPeek` and
+`Roster` (the container), `RosterList` (the table), `RosterPeek` and
 `CoachNote` (the desktop panel and the note), `RosterRequests` and
 `useJoinRequests` (the join requests, shared with the phone), `InviteModal`,
 `RosterPhone`, `RosterPhoneRow`, `RequestsBanner`, `RequestsSheet` and
@@ -101,32 +101,27 @@ All 25 (CONTRACT.md).
 ## Motion intent
 
 The player panel slides in 16px and fades in 260ms, and switching players
-cross-fades (CH-3601). On desktop the faces are raised tiles (owner, 2026-10-08:
-"players
-need depth and contrast"): 16px apart, the 16px card radius, a lit
-white-to-ivory
-gradient, a gold hairline ring and a
-gold inset frame 7px inside the edge, layered shadows, a hover lift of 8px with
-a stronger gold ring, and the open
-player a green-50 tile with a 2px green ring (CH-3602). The chosen sort, status
-pill and layout toggle are green
-with ivory ink. Nothing counts up and nothing staggers except
-the shell's first-paint reveal. On the phone the profile is pushed with the
-shell's slide (CH-1610). All from the v2 tokens (D-64).
+cross-fades (CH-3601). On desktop the players are one table on the Ledger (#2955
+retired the Team view's raised face tiles): a row presses from its name, the
+cell taking the Ledger tint on hover and a deeper one on press, never a scale or
+a lift, and the open player's row keeps its tint (CH-3602). The chosen sort and
+status pill are green with ivory ink. Nothing counts up and nothing staggers
+except the shell's first-paint reveal. On the phone the profile is pushed with
+the shell's slide (CH-1610). All from the v2 tokens (D-64).
 
 ## Haptic intent
 
-v2 grammar (D-70): selection for opening a player, changing a filter, layout or
+v2 grammar (D-70): selection for opening a player, changing a filter or
 sort; success when a removal, an approval, a note, an export or a copy lands;
 warning as Remove player is pressed; error on failure. Every other tap is
 silent.
 
 ## Desktop
 
-Cards (the default) or a table, with the player panel beside them on a wide
-canvas. Below a 1080px container the panel follows the cards instead of sitting
-beside them, and below 640px the padding tightens (container queries in
-`roster.css`). Esc closes the panel, except while typing a note.
+One layout, a table (#2955 retired the Team view cards), with the player panel
+beside it on a wide canvas. Below a 1080px container the panel follows the table
+instead of sitting beside it, and below 640px the padding tightens (container
+queries in `roster.css`). Esc closes the panel, except while typing a note.
 
 ## Phone
 
@@ -150,8 +145,8 @@ cards, no serif.
 ## The player's view
 
 Owner, 2026-10-01: "the same thing as coach except they can't click". The same
-header, search, layout toggle, sort control, face cards, table and phone rows,
-drawn from the same stylesheet, with nothing to press. What differs, and why:
+header, search, sort control, table and phone rows, drawn from the same
+stylesheet, with nothing to press. What differs, and why:
 
 - A teammate shows name, class year and handicap: what Fairway's player roster
   showed, and no scores, because a player is set against the Tour and never
@@ -161,19 +156,18 @@ drawn from the same stylesheet, with nothing to press. What differs, and why:
   requests card or player panel, and the phone top bar has the back link and no
   action. Only active members are listed, so the Active and Inactive pills are
   gone; the sort is Name, Class or Handicap.
-- A card is a list item and a row is a table row or a plain row, never a button
-  or a link (they take no focus and no press, and `ch-rs-face--static` and
-  `ch-rsm-row--static` drop the hover lift and the pointer). The player's own
-  row reads "You".
+- A row is a table row or a plain row, never a button or a link (it takes no
+  focus and no press; `ch-rs-who--static` keeps the default pointer and the
+  team list draws no hover tint). The player's own row reads "You".
 - States: a failed read is "The roster didn't load." with Try again (CH-3210),
   never an empty team; an empty team and no team are CH-3307 and CH-3308.
 
 ## Accessibility
 
-Cards and rows are buttons that name the player (a player's teammates are plain text, CH-3807), the table has real roles, the
-status is a word as well as a dot, Esc closes the panel, the note counter is
-polite, and the phone row reads name, class, note, average and handicap as one
-button. Axe runs at 1280 and 390 (`clubhouse:a11y`).
+A row's name is a button that names the player (a player's teammates are plain
+text, CH-3807), the table has real roles, the status is a word, Esc closes the
+panel, the note counter is polite, and the phone row reads name, class, note,
+average and handicap as one button. Axe runs at 1280 and 390 (`clubhouse:a11y`).
 
 ## Data assumptions
 
@@ -212,9 +206,9 @@ means the member has lost team access.
 
 ### Owner decisions
 
-Q-130 (2026-10-01: the player's roster, read-only), Q-1 (a separate availability field), D-50 to D-59 (the phone), D-56 (what stays
-desktop only), D-58 (Inactive), D-66 (navigation), D-70 (haptics), D-71 (page
-empty state).
+Q-130 (2026-10-01: the player's roster, read-only), Q-1 (a separate availability
+field), D-50 to D-59 (the phone), D-56 (what stays desktop only), D-58
+(Inactive), D-66 (navigation), D-70 (haptics), D-71 (page empty state).
 
 ## CoachHelm block and strokes-by-leg line (2026-10-21, spec D build B)
 
