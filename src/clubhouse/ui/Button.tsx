@@ -124,6 +124,9 @@ export function Button(props: ButtonProps) {
       {/* The face's state layer (4.32.1, premium plan batch 5): hover and press show as this layer's opacity over the
           key's own fill, so the fill never changes colour and only opacity moves (styles/ui.css .ch-btn__layer). */}
       <span className="ch-btn__layer" aria-hidden="true" />
+      {/* The press well (styles/ui.css .ch-press-well, owner 16 Dec 2026): a filled face reads pushed in while pressed. A
+          ghost key has no face to push, so its wash is its whole answer. */}
+      {variant !== 'ghost' && <span className="ch-press-well" aria-hidden="true" />}
       {crossfade ? (
         <span className="ch-btn__faces" data-done={isDone || undefined}>
           {/* CB-3: the label stays in the tree under the check, so the key keeps its name ("Save changes"). */}

@@ -90,6 +90,8 @@
 
   /* ---------- Up next: the view's one feature card ---------- */
   .ch-smenu-next {
+    /* The press well (ui.css .ch-press-well) is drawn inside the card. */
+    position: relative;
     display: block;
     padding: var(--ch-space-4) var(--ch-space-4) var(--ch-space-4);
     border-radius: var(--ch-radius-xl);
@@ -266,6 +268,8 @@
     margin-top: var(--ch-space-3);
   }
   .ch-smenu-tile {
+    /* The press well (ui.css .ch-press-well) is drawn inside the tile. */
+    position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;

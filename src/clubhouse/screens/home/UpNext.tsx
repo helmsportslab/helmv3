@@ -103,6 +103,8 @@ export function UpNext({ e, now, children, kicker, accept, unaccepted }: { e: Ch
       <MineBadge mine={e.mine} />
       {children}
       <LinkPending />
+      {/* The press well (owner, 16 Dec 2026): the green card reads pushed in; it never scales (CH-1606). */}
+      <span className="ch-press-well is-deep" aria-hidden="true" />
     </Link>
   );
 }

@@ -3228,6 +3228,8 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
    player's last rounds beside it, then who. One ring in the player's year colour and a short contact shadow (the phone's
    scroller clips anything longer). The fill stays nearly the card's own (owner, 5 Nov: the drawn 11% tint vanished into the page). */
 [data-ch-crh='on'] .ch-rs-ldr {
+  /* The press well (ui.css .ch-press-well) is drawn inside the card. */
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: 'k k' 'v v' 'p p';

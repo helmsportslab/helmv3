@@ -997,6 +997,15 @@
   --ch-btn-secondary-bg-hover: var(--ch-bg-surface);
   --ch-btn-secondary-bg-press: var(--ch-bg-subtle);
   --ch-btn-secondary-shadow-press: 0 0 0 1px rgb(28 25 18 / 0.1), inset 0 1px 2px rgb(28 25 18 / 0.12);
+  /* The press well (owner, 16 Dec 2026: "the button being indented with touch and bouncing back up"). A key that carries the
+     well (ui.css .ch-press-well) keeps only its ring while pressed (the sunk steps): the cast drops and the well's inset
+     shade fades in over the press beat, so the face reads pushed into the paper. Paper well on ivory keys and cards, deep
+     well on green, ink and danger faces. */
+  --ch-primary-shadow-sunk: 0 0 0 1px #0e462c;
+  --ch-btn-secondary-shadow-sunk: 0 0 0 1px rgb(28 25 18 / 0.1);
+  --ch-danger-shadow-sunk: 0 0 0 1px var(--ch-danger-ring);
+  --ch-press-sink: inset 0 1.5px 4px rgb(28 25 18 / 0.16), inset 0 0 0 1px rgb(28 25 18 / 0.05);
+  --ch-press-sink-deep: inset 0 2px 5px rgb(0 0 0 / 0.32), inset 0 0 0 1px rgb(0 0 0 / 0.08);
   --ch-elevation-primary-hover: 0 0 0 1px #0e462c, inset 0 1px 0 rgb(255 255 255 / 0.1), 0 2px 4px rgb(12 65 40 / 0.22),
     0 8px 16px -8px rgb(12 65 40 / 0.45);
   /* The floating panels' name in the code (popover, peek, hover card, tooltip, toast): the raised elevation (S1.5b). */
@@ -1588,6 +1597,11 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-btn-secondary-bg-hover: #313932;
   --ch-btn-secondary-bg-press: #1f2520;
   --ch-btn-secondary-shadow-press: 0 0 0 1px rgb(237 231 216 / 0.1), inset 0 1px 2px rgb(0 0 0 / 0.35);
+  --ch-primary-shadow-sunk: 0 0 0 1px rgb(107 187 140 / 0.3);
+  --ch-btn-secondary-shadow-sunk: 0 0 0 1px rgb(237 231 216 / 0.1);
+  --ch-danger-shadow-sunk: 0 0 0 1px var(--ch-danger-ring);
+  --ch-press-sink: inset 0 1.5px 4px rgb(0 0 0 / 0.42), inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  --ch-press-sink-deep: inset 0 2px 5px rgb(0 0 0 / 0.45), inset 0 0 0 1px rgb(0 0 0 / 0.14);
   --ch-elevation-primary-hover: 0 0 0 1px rgb(107 187 140 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.1), 0 2px 4px rgb(0 0 0 / 0.4),
     0 8px 16px -8px rgb(0 0 0 / 0.55);
   --ch-elevation-overlay: var(--ch-elevation-raised);
