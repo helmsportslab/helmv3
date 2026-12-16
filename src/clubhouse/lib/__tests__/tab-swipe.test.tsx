@@ -115,6 +115,24 @@ describe('a turn the screen holds back (onTurn returns false: the hole swipe whi
   });
 });
 
+describe('the click a swipe swallows', () => {
+  it('a swipe with no closing click never eats the next tap, even one on a blocked target', () => {
+    const { container, getByTestId } = render(<Harness />);
+    swipe(getByTestId('tab'), [300, 200], [40, 205]);
+    expect(getByTestId('tab').textContent).toBe('travel');
+    // No click came after the pan. The next press lands on the segmented control (a blocked target) and taps it.
+    const onClick = vi.fn();
+    const target = container.querySelector('.ch-seg')!;
+    target.addEventListener('click', onClick);
+    finger(target, 'pointerdown', 200, 40, 500);
+    finger(target, 'pointerup', 200, 40, 560);
+    act(() => {
+      (target as HTMLElement).click();
+    });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('a tab swipe the browser takes back, and unmounting', () => {
   it('a pointercancel mid-swipe turns nothing, ticks nothing and leaves the panel at rest', () => {
     const { getByTestId } = render(<Harness />);

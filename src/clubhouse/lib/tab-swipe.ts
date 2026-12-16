@@ -81,6 +81,8 @@ export function useTabSwipe(
       el.style.translate = dx ? `${dx}px 0` : '';
     };
     const down = (e: PointerEvent) => {
+      // A swipe whose closing click never came (iOS sends none after a pan) must not eat this press's tap.
+      swallow = false;
       d = null;
       if (e.pointerType === 'mouse' || !e.isPrimary || e.button !== 0) return;
       if (e.clientX < CH_SWIPE.edge || tabSwipeBlockedAt(e.target, el)) return;
@@ -91,7 +93,6 @@ export function useTabSwipe(
       const base = Number.isFinite(caught) ? caught : 0;
       el.getAnimations?.().forEach((a) => a.cancel());
       put(base);
-      swallow = false;
       d = { id: e.pointerId, x0: e.clientX, y0: e.clientY, base, axis: null, dx: base, samples: [[e.timeStamp, base]] };
     };
     const move = (e: PointerEvent) => {
@@ -126,6 +127,12 @@ export function useTabSwipe(
       const g = d;
       d = null;
       if (el.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
+      // The click a swipe ends on comes in this same task if it comes at all; after that nothing is left to swallow.
+      if (swallow) {
+        window.setTimeout(() => {
+          swallow = false;
+        }, 0);
+      }
       if (g.axis !== 'x') {
         // Caught mid-settle and then scrolled or tapped: home from where it was.
         if (g.base) {

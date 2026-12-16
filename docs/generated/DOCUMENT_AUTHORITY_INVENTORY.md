@@ -1599,6 +1599,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-16-coin-rides-push.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P003-roster/changes/2026-12-16-native-share.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P004-stats-team/DESIGN.md` | current | - | - | - | - |
@@ -2054,6 +2055,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-13-haptics-v2.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-16-swipe-to-reply.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P008-settings/DESIGN.md` | current | - | - | - | - |
@@ -2115,6 +2117,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-13-haptics-v2.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-13-player-privacy-words.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P008-settings/changes/2026-12-16-native-share.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P009-qualifiers/DESIGN.md` | current | - | - | - | 1 |
@@ -2399,6 +2402,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-13-haptics-v2.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-course-rides-push.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-hole-swipe.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-shot-panel-detents.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/CONTRACT.md` | current | - | - | yes | - |
@@ -2711,6 +2715,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-13-haptics-v2.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-14-no-signup-in-app.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P015-auth/changes/2026-12-16-native-share.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/DESIGN.md` | current | - | - | - | - |

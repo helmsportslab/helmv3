@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { haptic } from '../../../../lib/haptics';
 import { CH_REPLY_SWIPE_PX } from '../../../../lib/gesture-rules';
 import { SWIPE_CLAIM_EVENT } from '../../../../lib/swipe-row';
-import { useLongPress } from '../../overlays/bubble-actions';
+import { HOLD_MS, useLongPress } from '../../overlays/bubble-actions';
 import { REPLY_CUE_VAR } from '../bubble-swipe';
 
 vi.mock('../../../../lib/haptics', () => ({ haptic: vi.fn() }));
@@ -129,6 +129,44 @@ describe('swipe to reply on a message bubble', () => {
       getByTestId('words').click();
     });
     expect(onClick).not.toHaveBeenCalled();
+    act(() => {
+      getByTestId('words').click();
+    });
+    expect(onClick).toHaveBeenCalledTimes(1);
+    document.removeEventListener('click', onClick);
+  });
+
+  it('a hold that opened the actions owns the finger: dragging on and letting go never replies', () => {
+    const onSwipe = vi.fn();
+    const onFire = vi.fn();
+    const { getByTestId } = render(<Bubble onFire={onFire} onSwipe={onSwipe} />);
+    finger(getByTestId('words'), 'pointerdown', 100, 300);
+    act(() => {
+      vi.advanceTimersByTime(HOLD_MS + 10);
+    });
+    expect(onFire).toHaveBeenCalledTimes(1);
+    for (const x of [120, 140, 160, 180]) finger(getByTestId('words'), 'pointermove', x, 300);
+    finger(getByTestId('words'), 'pointerup', 180, 300);
+    expect(onSwipe).not.toHaveBeenCalled();
+    expect(getByTestId('stack').style.translate).toBe('');
+    // A drag left after a hold does not show the times either.
+    finger(getByTestId('words'), 'pointerdown', 300, 300);
+    act(() => {
+      vi.advanceTimersByTime(HOLD_MS + 10);
+    });
+    for (const x of [280, 260, 230, 200]) finger(getByTestId('words'), 'pointermove', x, 300);
+    finger(getByTestId('words'), 'pointerup', 200, 300);
+    expect(onSwipe).not.toHaveBeenCalled();
+  });
+
+  it('a swipe whose click never came does not eat the next tap', () => {
+    const onClick = vi.fn();
+    const { getByTestId } = render(<Bubble onFire={() => {}} onSwipe={() => {}} />);
+    document.addEventListener('click', onClick);
+    drag(getByTestId('words'), [100, 300], [200, 300]);
+    // No click after the pan (iOS sends none); the next press lands and taps.
+    finger(getByTestId('words'), 'pointerdown', 150, 300);
+    finger(getByTestId('words'), 'pointerup', 150, 300);
     act(() => {
       getByTestId('words').click();
     });

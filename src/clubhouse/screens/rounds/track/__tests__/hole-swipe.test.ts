@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { holeCanJump, holeSwipeTargets } from '../hole-swipe';
+import { holeCanJump, holeSwipeTargets, holeSwipeTurnTo } from '../hole-swipe';
 
 const fresh = (n: number) => Array.from({ length: n }, () => null as number | null);
 
@@ -38,5 +38,18 @@ describe('hole swipe targets (play order, only where the strip lets a tap go)', 
     expect(holeCanJump(-1, 3, s, 1)).toBe(false);
     expect(holeCanJump(9, 3, s, 1)).toBe(false);
     expect(holeSwipeTargets(0, [], 1)).toEqual({ prev: null, next: null });
+  });
+});
+
+describe('where a landed hole swipe goes (holeSwipeTurnTo)', () => {
+  it('goes to the neighbour the way it was swiped', () => {
+    expect(holeSwipeTurnTo(1, { prev: 2, next: 4 }, { saving: false })).toBe(4);
+    expect(holeSwipeTurnTo(-1, { prev: 2, next: 4 }, { saving: false })).toBe(2);
+    expect(holeSwipeTurnTo(1, { prev: 2, next: null }, { saving: false })).toBeNull();
+  });
+
+  it('springs home while a holed hole saves, as the Back to hole action is off then', () => {
+    expect(holeSwipeTurnTo(1, { prev: 2, next: 4 }, { saving: true })).toBeNull();
+    expect(holeSwipeTurnTo(-1, { prev: 2, next: 4 }, { saving: true })).toBeNull();
   });
 });

@@ -27,3 +27,12 @@ export function holeSwipeTargets(current: number, scores: ReadonlyArray<number |
     next: after !== current && holeCanJump(after, current, scores, startHole) ? after : null,
   };
 }
+
+/**
+ * The hole a swipe that landed turning `dir` (1 next, -1 before) goes to, or null when it springs home instead: no hole
+ * that way, or a holed hole still saving (its Back to hole action is off then too).
+ */
+export function holeSwipeTurnTo(dir: 1 | -1, targets: { prev: number | null; next: number | null }, { saving }: { saving: boolean }): number | null {
+  if (saving) return null;
+  return dir === 1 ? targets.next : targets.prev;
+}

@@ -254,11 +254,10 @@ button.ch-rt-strip__h {
   overflow-x: clip;
 }
 /* On a phone the hole turns with a sideways swipe (RoundTracking, lib/tab-swipe.ts): the page keeps any vertical scroll,
-   and a sideways finger goes to the swipe's pointer events instead of a pan. */
-@container chrt (max-width: 640px) {
-  .ch-rt-body > .ch-rt-turn {
-    touch-action: pan-y;
-  }
+   and a sideways finger goes to the swipe's pointer events instead of a pan. Keyed on the same predicate that turns the
+   swipe on (`data-ch-hole-swipe`), so the two can never disagree. */
+.ch-rt-body[data-ch-hole-swipe] > .ch-rt-turn {
+  touch-action: pan-y;
 }
 /* The card's words for the shot, or the holed hole's review, turn inside the card (Swap, ShotEntry). The frame passes
    the card's column through. On the phone the result's place takes the card's spare height (the phone block); on the
