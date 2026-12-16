@@ -1158,6 +1158,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-15-menu-average-fallback.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-premium-continuity.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-16-premium-gestures-2.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-premium-gestures.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-premium-stats.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
@@ -1610,6 +1611,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-16-coin-rides-push.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P003-roster/changes/2026-12-16-native-share.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-16-one-desk-layout.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
@@ -2081,6 +2083,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-16-send-key-elevation.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-16-swipe-to-reply.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P008-settings/DESIGN.md` | current | - | - | - | - |
@@ -2142,6 +2145,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-13-haptics-v2.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-13-player-privacy-words.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P008-settings/changes/2026-12-16-native-share.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/CONTRACT.md` | current | - | - | yes | - |
@@ -2427,6 +2431,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-13-haptics-v2.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-course-rides-push.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-hole-swipe.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-premium-stats.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-shot-panel-detents.md` | current | - | - | - | - |
@@ -2744,6 +2749,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-13-haptics-v2.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-14-no-signup-in-app.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P015-auth/changes/2026-12-16-native-share.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CONTRACT.md` | current | - | - | - | - |

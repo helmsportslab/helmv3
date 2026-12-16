@@ -7,6 +7,8 @@ import type { MouseEvent as ReactMouseEvent } from 'react';
 import { PresenceRow } from '../../../ui/ListPresence';
 import { SenderPeek } from '../shared/conv-ui';
 import { Avatar } from '../../../ui/Avatar';
+import { Icon } from '../../../ui/Icon';
+import { Reply } from 'lucide-react';
 import { classYearKey } from '../../../lib/class-year';
 import { BubbleHoldLift, BubbleReactBar, BubbleReactions, useBubbleActions } from '../overlays/bubble-actions';
 import { BubbleBody } from './BubbleBody';
@@ -123,6 +125,12 @@ export function Bubble({
                 : {})}
           >
             <BubbleBody api={api} m={m} first={first} last={last} group={group} who={who} />
+            {/* Swipe to reply (thread/bubble-swipe.ts): the icon fades in beside the bubble as it is dragged right. */}
+            {onActions && onReply && !unsent && (
+              <span className="ch-ms-reply-cue" aria-hidden="true">
+                <Icon icon={Reply} size={16} />
+              </span>
+            )}
           </div>
           {m.mine && m.failed && <FailedMark m={m} onOpen={sendState.open} />}
           {/* A waiting message's menu for VoiceOver and a keyboard (the bubble is not a tab stop while it waits). */}

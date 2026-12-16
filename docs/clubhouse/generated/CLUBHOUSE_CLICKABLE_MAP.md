@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1913 controls in 423 files; 17 forward their caller's id.
+1914 controls in 423 files; 17 forward their caller's id.
 
 ## P001 Shell
 
@@ -350,9 +350,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P003-012 832 `Button` "Show everyone" (button, onClick)
 - CTL-P003-014 909 `Button` "Done" (button, onClick)
 - CTL-P003-015 916 `Button` "Copy" (button, onClick)
-- CTL-P003-016 935 `Button` "Share" (button, onClick)
-- CTL-P003-017 939 `Button` "Copy" (button, onClick)
-- CTL-P003-018 963 `Button` "Open team settings" (button, href) CH-3304
+- CTL-P003-016 937 `Button` "Share" (button, onClick)
+- CTL-P003-017 941 `Button` "Copy" (button, onClick)
+- CTL-P003-018 964 `Button` "Open team settings" (button, href) CH-3304
 
 ### `src/clubhouse/screens/roster/RosterLeaders.tsx`
 
@@ -1002,10 +1002,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/overlays/bubble-actions.tsx`
 
-- CTL-P007-080 107 `button` "{label}, {count}{, including yo…" (button, onClick)
-- CTL-P007-081 155 `button` "{Take back your reaction|React …" (button, onClick)
-- CTL-P007-082 470 `button` "{Remove|React} {…" (button, onClick, role=menuitem)
-- CTL-P007-083 530 `button` "{label}" (button, onClick, role=menuitem)
+- CTL-P007-080 108 `button` "{label}, {count}{, including yo…" (button, onClick)
+- CTL-P007-081 156 `button` "{Take back your reaction|React …" (button, onClick)
+- CTL-P007-082 463 `button` "{Remove|React} {…" (button, onClick, role=menuitem)
+- CTL-P007-083 523 `button` "{label}" (button, onClick, role=menuitem)
 
 ### `src/clubhouse/screens/messages/overlays/message-modals.tsx`
 
@@ -1061,8 +1061,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/thread/Bubble.tsx`
 
-- CTL-P007-156 130 `button` "{sendStateLabel}. Options" (button, onClick)
-- CTL-P007-118 135 `button` "Message actions" (button, onClick) CH-7804
+- CTL-P007-156 138 `button` "{sendStateLabel}. Options" (button, onClick)
+- CTL-P007-118 143 `button` "Message actions" (button, onClick) CH-7804
 
 ### `src/clubhouse/screens/messages/thread/BubbleHoverBar.tsx`
 
@@ -1752,9 +1752,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/track/RoundTracking.tsx`
 
-- CTL-P011-130 275 `button` "Exit" (button, onClick)
-- CTL-P011-131 295 `button` "Scorecard Card" (button, onClick)
-- CTL-P011-132 321 `button` "Course view of hole {n…" (button, onClick) CH-11291
+- CTL-P011-130 312 `button` "Exit" (button, onClick)
+- CTL-P011-131 332 `button` "Scorecard Card" (button, onClick)
+- CTL-P011-132 358 `button` "Course view of hole {n…" (button, onClick) CH-11291
 
 ### `src/clubhouse/screens/rounds/track/ShotEntry.tsx`
 
@@ -1773,10 +1773,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/track/parts.tsx`
 
-- CTL-P011-145 38 `button` "{label}{{note}|}" (button, onClick)
+- CTL-P011-145 39 `button` "{label}{{note}|}" (button, onClick)
 - CTL-P011-146 173 `button` "{name}" (button, onClick)
-- CTL-P011-147 426 `button` "{length} {pluralWord}{· {plural…" (button, onClick)
-- CTL-P011-148 472 `button` "Change shot {shotNumber}: {shot…" (button, onClick)
+- CTL-P011-147 427 `button` "{length} {pluralWord}{· {plural…" (button, onClick)
+- CTL-P011-148 473 `button` "Change shot {shotNumber}: {shot…" (button, onClick)
 
 ### `src/clubhouse/screens/rounds/track/round-sheets.tsx`
 
@@ -2519,7 +2519,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P015 Auth
 
-92 controls.
+93 controls.
 
 ### `src/clubhouse/screens/auth/CoachPending.tsx`
 
@@ -2614,15 +2614,16 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/onboard/CoachSteps.tsx`
 
-- CTL-P015-046 64 `button` "{v} {DIVISION_NAME}" (button, onClick)
-- CTL-P015-047 126 `button` "{Men’s|Women’s} Golf team" (button, onClick)
-- CTL-P015-048 259 `button` "{Replace|Add a photo}" (button, onClick)
-- CTL-P015-049 263 `button` "Remove" (button, onClick)
-- CTL-P015-050 278 `a` "{See your request|Go to your das…" (link, href) CH-15035
-- CTL-P015-051 338 `Button` "Copy code" (button, onClick) CH-15950
-- CTL-P015-052 341 `Button` "Copy invite link" (button, onClick) CH-15950
-- CTL-P015-053 360 `Button` "Invite players" (button, onClick)
-- CTL-P015-054 363 `Button` "Go to your dashboard" (button, onClick)
+- CTL-P015-046 65 `button` "{v} {DIVISION_NAME}" (button, onClick)
+- CTL-P015-047 127 `button` "{Men’s|Women’s} Golf team" (button, onClick)
+- CTL-P015-048 260 `button` "{Replace|Add a photo}" (button, onClick)
+- CTL-P015-049 264 `button` "Remove" (button, onClick)
+- CTL-P015-050 279 `a` "{See your request|Go to your das…" (link, href) CH-15035
+- CTL-P015-051 345 `Button` "Copy code" (button, onClick) CH-15950
+- CTL-P015-052 348 `Button` "Copy invite link" (button, onClick) CH-15950
+- CTL-P015-094 352 `Button` "Share invite link" (button, onClick) CH-15950
+- CTL-P015-053 372 `Button` "Invite players" (button, onClick)
+- CTL-P015-054 375 `Button` "Go to your dashboard" (button, onClick)
 
 ### `src/clubhouse/screens/onboard/Onboard.tsx`
 
