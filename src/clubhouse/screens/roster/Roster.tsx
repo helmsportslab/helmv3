@@ -1073,15 +1073,16 @@ function InviteModal({
                   ref={linkField}
                   onFocus={(e) => e.currentTarget.select()}
                 />
-                {canShare ? (
+                {/* The system share sheet where there is one, and Copy beside it always: pasting the link somewhere is
+                    its own job (lib/native-share.ts). */}
+                {canShare && (
                   <Button data-ctl="CTL-P003-016" variant="primary" leftIcon={Share} onClick={() => void share()}>
                     Share
                   </Button>
-                ) : (
-                  <Button data-ctl="CTL-P003-017" variant="primary" leftIcon={Copy} onClick={() => void copy(link, 'Invite link')}>
-                    Copy
-                  </Button>
                 )}
+                <Button data-ctl="CTL-P003-017" variant={canShare ? 'secondary' : 'primary'} leftIcon={Copy} onClick={() => void copy(link, 'Invite link')}>
+                  Copy
+                </Button>
               </div>
               <span className="ch-field__help">Players who open it join right away, after making an account if they need one.</span>
             </div>
