@@ -13,6 +13,8 @@ import { wholeFacts } from './facts';
 import { Icon } from '../../ui/Icon';
 import { RefreshNotice } from '../../ui/RefreshNotice';
 import { useToast } from '../../ui/Toast';
+import { haptic } from '../../lib/haptics';
+import { prepareSelect } from '../../lib/haptic-prepare';
 import { chReport } from '../../lib/track';
 import { TERMS } from '../../lib/glossary';
 import { Segmented } from '../../ui/Segmented';
@@ -46,7 +48,11 @@ interface Source {
 function Option({ on, title, line, disabled, onPick, children }: { on: boolean; title: string; line?: string; disabled?: boolean; onPick: () => void; children?: ReactNode }) {
   return (
     <div className={'ch-prc-opt-w' + (on ? ' is-on' : '')}>
-      <button data-ctl="CTL-P017-033" type="button" className={'ch-prc-opt' + (on ? ' is-on' : '')} role="radio" aria-checked={on} disabled={disabled} onClick={onPick}>
+      <button data-ctl="CTL-P017-033" type="button" className={'ch-prc-opt' + (on ? ' is-on' : '')} role="radio" aria-checked={on} disabled={disabled} onPointerDown={prepareSelect} onClick={() => {
+          // A radio ticks when the choice moves to it; the one already chosen stays silent.
+          if (!on) haptic('select');
+          onPick();
+        }}>
         <span className="ch-prc-opt__t">
           <b className="ch-num">{title}</b>
           {line && <span className="ch-num">{wholeFacts(line)}</span>}
@@ -319,7 +325,7 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
                       {WORK_ON.map((a) => {
                         const on = areas.includes(a);
                         return (
-                          <button data-ctl="CTL-P017-034" key={a} type="button" className="ch-pill" aria-pressed={on} onClick={() => setAreas((list) => (on ? list.filter((x) => x !== a) : [...list, a]))}>
+                          <button data-ctl="CTL-P017-034" key={a} type="button" className="ch-pill" aria-pressed={on} onPointerDown={prepareSelect} onClick={() => (haptic('select'), setAreas((list) => (on ? list.filter((x) => x !== a) : [...list, a])))}>
                             {a}
                           </button>
                         );

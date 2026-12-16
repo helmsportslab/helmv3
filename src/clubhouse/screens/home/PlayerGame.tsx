@@ -4,6 +4,7 @@ import { Pencil } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import type { ChPlayerHome, ChPlayerLeg, ChScoringPoint } from '../../data/player-home';
 import { Badge } from '../../ui/Badge';
+import { HeroCount } from '../../ui/HeroCount';
 import { EmptyState } from '../../ui/States';
 import { Icon } from '../../ui/Icon';
 import { RefreshNotice } from '../../ui/RefreshNotice';
@@ -127,7 +128,10 @@ function Scoring({ data, phone, covered }: { data: ChPlayerHome; phone: boolean;
         {figs.map(([k, v, m, t]) => (
           <div key={k}>
             <dt>{k}</dt>
-            <dd className={'ch-num ' + t}>{v}</dd>
+            {/* The hero figures count to their value on Home's first view in a session (owner 2026-12-16, ui/HeroCount). */}
+            <dd className={'ch-num ' + t}>
+              <HeroCount value={v} screen="home" />
+            </dd>
             {/* The drawing sits in the caption's dd (no text of its own), so each figure stays one dt and its value, caption dd pair. */}
             <dd className="ch-ph-figs__m ch-num">
               {viz[k]}

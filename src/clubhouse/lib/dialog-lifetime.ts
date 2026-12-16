@@ -11,6 +11,8 @@ import { chGrowFrom } from './dialog-origin';
 const EASE = `cubic-bezier(${CH_EASE.join(', ')})`;
 /** The iOS sheet curve (`--ch-ease-sheet`, the motion spec's `--ch-ease-ios`): every tap-initiated enter and exit (S3.1). */
 const SHEET_EASE = `cubic-bezier(${CH_EASE_SHEET.join(', ')})`;
+/** A sheet or drawer closed by its key, Esc or the dim: the release beat on ease-out (below; lib/sheet-title-flight.ts). */
+export const CH_SHEET_LEAVE = { ms: CH_DUR.release * 1000, easing: EASE } as const;
 
 /**
  * F-0012: the control a finger, a click or VoiceOver last pressed, and when. Safari (and the iOS app's WKWebView) focuses
@@ -272,7 +274,7 @@ export function useDialogLifetime(open: boolean, {
       ? { ms: thrown.ms, easing: thrown.linear }
       : direction === 'center'
         ? pop === 'quick' ? { ms: CH_DUR.press * 1000, easing: EASE } : { ms: CH_DUR.quick * 1000, easing: EASE }
-        : { ms: CH_DUR.release * 1000, easing: EASE };
+        : CH_SHEET_LEAVE;
     const exit = surface.animate([
       { transform: from, opacity: computed.opacity },
       { transform: exitTransform, opacity: direction === 'center' ? 0 : 1 },

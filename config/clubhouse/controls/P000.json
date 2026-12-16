@@ -60,7 +60,8 @@
   {"id":"CTL-P000-056","page":"P000","file":"src/clubhouse/ui/HeaderToolbar.tsx","element":"IconButton","label":"More","description":"\"More\" button","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button"},
   {"id":"CTL-P000-057","page":"P000","file":"src/clubhouse/ui/Peek.tsx","element":"button","label":"Close","description":"\"Close\" button: runs onClose","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-1830","via":"button, onClick"},
   {"id":"CTL-P000-058","page":"P000","file":"src/clubhouse/ui/DraftOffer.tsx","element":"Button","label":null,"labelTemplate":"{freshLabel}","description":"\"{freshLabel}\" button: runs onFresh","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
-  {"id":"CTL-P000-059","page":"P000","file":"src/clubhouse/ui/DraftOffer.tsx","element":"Button","label":null,"labelTemplate":"{useLabel}","description":"\"{useLabel}\" button: runs onUse","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
+  {"id":"CTL-P000-059","page":"P000","file":"src/clubhouse/ui/DraftOffer.tsx","element":"Button","label":null,"labelTemplate":"{useLabel}","description":"\"{useLabel}\" button: runs onUse","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
+  {"id":"CTL-P000-060","page":"P000","file":"src/clubhouse/ui/Peek.tsx","element":"m.div","label":null,"labelTemplate":"{children} {{map}|} Close","description":"\"{children} {{map}|} Close\" button: runs drag.onPointerDown","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-1830","via":"onPointerDown"}
  ],
  "tombstones": []
 }

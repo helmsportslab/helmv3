@@ -13,6 +13,7 @@ import { SIGN_OUT_FAILED } from '../../lib/sign-out-copy';
 import { useChClockPref } from '../../lib/use-clock';
 import type { ChClock } from '../../lib/clock-cookie';
 import { haptic } from '../../lib/haptics';
+import { chShareOrCopy, useCanShare } from '../../lib/native-share';
 import { chReport, chTrail } from '../../lib/track';
 import { useAction } from '../../lib/use-action';
 import { setOneKey, useOneKey } from '../../shell/command/one-key';
@@ -209,8 +210,7 @@ export function useCoachHelmPower(initial: ChCoachHelmSettings, writes: ChSettin
 export function useInvite(initial: string, writes: ChSettingsWrites) {
   const [code, setCode] = useState(initial);
   // Read after mount: the server has no navigator, and a mismatch would break hydration.
-  const [canShare, setCanShare] = useState(false);
-  useEffect(() => setCanShare(typeof navigator.share === 'function'), []);
+  const canShare = useCanShare();
   // What was just copied, for the button's own "Copied" (1.8s); the toast and the success tick say it too.
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const copiedTimer = useRef<number | null>(null);
@@ -239,15 +239,10 @@ export function useInvite(initial: string, writes: ChSettingsWrites) {
   };
   const share = async () => {
     chTrail('settings share invite');
-    try {
-      await navigator.share({ title: 'Join our team on GolfHelm', text: `Join with code ${code}`, url: link });
-    } catch (err) {
-      // Closing the share sheet rejects with AbortError; that isn't a failure.
-      if (!(err instanceof DOMException && err.name === 'AbortError')) {
-        chReport(err, { surface: 'settings.invite', action: 'share', severity: 'low' });
-        void copy('link');
-      }
-    }
+    // Closing the sheet is not a failure; a refusal is reported and copies the link (lib/native-share.ts).
+    await chShareOrCopy({ title: 'Join our team on GolfHelm', text: `Join with code ${code}`, url: link }, () => copy('link'), (err) =>
+      chReport(err, { surface: 'settings.invite', action: 'share', severity: 'low' }),
+    );
   };
   return { code, canShare, link, regen, copy, copied, share };
 }
@@ -257,8 +252,7 @@ export function useInvite(initial: string, writes: ChSettingsWrites) {
  * exactly the same actions as the team being viewed). The toast names the team, so the coach knows which one they took.
  */
 export function useTeamCodeActions(code: string, label: string) {
-  const [canShare, setCanShare] = useState(false);
-  useEffect(() => setCanShare(typeof navigator.share === 'function'), []);
+  const canShare = useCanShare();
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const timer = useRef<number | null>(null);
   useEffect(() => () => {
@@ -282,14 +276,9 @@ export function useTeamCodeActions(code: string, label: string) {
   };
   const share = async () => {
     chTrail('settings share team invite');
-    try {
-      await navigator.share({ title: 'Join our team on GolfHelm', text: `Join with code ${code}`, url: link });
-    } catch (err) {
-      if (!(err instanceof DOMException && err.name === 'AbortError')) {
-        chReport(err, { surface: 'settings.invite', action: 'share', severity: 'low' });
-        void copy('link');
-      }
-    }
+    await chShareOrCopy({ title: 'Join our team on GolfHelm', text: `Join with code ${code}`, url: link }, () => copy('link'), (err) =>
+      chReport(err, { surface: 'settings.invite', action: 'share', severity: 'low' }),
+    );
   };
   return { canShare, copy, copied, share };
 }
@@ -387,8 +376,7 @@ export function useStaffInvite(staff: ChStaffWrites) {
   const [role, setRole] = useState<ChStaffRole>('coach');
   const [made, setMade] = useState<(ChStaffInvite & { link: string }) | null>(null);
   // Read after mount: the server has no navigator, and a mismatch would break hydration.
-  const [canShare, setCanShare] = useState(false);
-  useEffect(() => setCanShare(typeof navigator.share === 'function'), []);
+  const canShare = useCanShare();
   const toast = useToast();
   // The one on screen goes first, so a refusal never leaves a code for another role showing.
   const create = useAction(
@@ -417,15 +405,9 @@ export function useStaffInvite(staff: ChStaffWrites) {
   const share = async () => {
     if (!made) return;
     chTrail('settings share staff invite');
-    try {
-      await navigator.share({ title: 'Join our coaching staff on GolfHelm', text: made.code ? `Join with code ${made.code}` : 'Join our coaching staff', url: made.link });
-    } catch (err) {
-      // Closing the share sheet rejects with AbortError; that isn't a failure.
-      if (!(err instanceof DOMException && err.name === 'AbortError')) {
-        chReport(err, { surface: 'settings.staffInvite', action: 'share', severity: 'low' });
-        void copy('link');
-      }
-    }
+    await chShareOrCopy({ title: 'Join our coaching staff on GolfHelm', text: made.code ? `Join with code ${made.code}` : 'Join our coaching staff', url: made.link }, () => copy('link'), (err) =>
+      chReport(err, { surface: 'settings.staffInvite', action: 'share', severity: 'low' }),
+    );
   };
   return { role, setRole, made, canShare, create, copy, share };
 }

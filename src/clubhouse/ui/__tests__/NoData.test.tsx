@@ -46,7 +46,7 @@ const BARE_NO_DATA: Record<string, number> = {
   'data/coachhelm-standing-shape.ts': 1,
   'screens/home/PlayerGame.tsx': 2,
   'screens/home/TeamLegs.tsx': 2,
-  'screens/roster/Roster.tsx': 2,
+  'screens/roster/Roster.tsx': 1,
   'screens/roster/RosterPeek.tsx': 1,
   'screens/rounds/card/card-model.ts': 2,
   'screens/rounds/card/draw-card.ts': 1,

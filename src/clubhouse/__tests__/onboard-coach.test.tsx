@@ -176,8 +176,11 @@ describe('the code to share', () => {
     const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('denied'));
     Object.assign(navigator, { clipboard: { writeText } });
     done();
-    fireEvent.click(screen.getByRole('button', { name: /Copy code/ }));
-    expect(await screen.findByRole('button', { name: /Copied/ })).toBeTruthy();
+    const key = screen.getByRole('button', { name: /Copy code/ });
+    fireEvent.click(key);
+    // The key's own done face says Copied (W1); its name stays Copy code and the live line says it once.
+    await waitFor(() => expect(key).toHaveAttribute('data-ch-done'));
+    expect(key.querySelector('.ch-btn__done')?.textContent).toBe('Copied');
     expect(writeText).toHaveBeenCalledWith('M4RT2KQ9');
     fireEvent.click(screen.getByRole('button', { name: /Copy invite link/ }));
     expect(writeText).toHaveBeenLastCalledWith(`${window.location.origin}/golf/join/M4RT2KQ9`);

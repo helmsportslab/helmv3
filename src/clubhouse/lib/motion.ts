@@ -459,3 +459,34 @@ export const CH_STATS_LEDGER = {
   /** Reduce Motion: the body's one fade. */
   fadeMs: 180,
 } as const;
+
+/**
+ * Named exceptions (owner, 2026-12-16: after listing "Animated statistics 9/10", "Physics-based motion" and "Materials
+ * and lighting", Nick said "Alright let's get all the premium shit in there"; docs/clubhouse/DESIGN_RULES.md).
+ *
+ * The hero figures' first view (`lib/hero-count.ts`, `ui/HeroCount.tsx`, DigitRoll's `countIn`): Home's figures, the Stats
+ * team and player hero figures and the Rounds season figures count once per screen per session, on the first view a client
+ * renders (never over a page the server drew). From 0, or from `floorShare` of the figure for a decimal figure of
+ * `floorFrom` or more (a scoring average counts 66.9 to 74.3, never from 0), over `ms` from `startMs` on the iOS curve,
+ * ending exactly on the figure. Tabular figures under a hidden copy of the final text, so the width never moves; the final
+ * figure is always the accessible text. Never under Reduce Motion or Animations off, never on a revisit.
+ */
+export const CH_HERO_COUNT = {
+  startMs: 120,
+  ms: 520,
+  floorShare: 0.9,
+  floorFrom: 20,
+} as const;
+
+/**
+ * The trend lines' first view (same decision; `useFirstViewDraw` in `lib/motion-glide.ts`, `ui/charts/Line.tsx`'s
+ * `firstView`): the main Stats trend lines and the player scoring trend draw along their length once per screen per
+ * session, from `startMs` over `ms` on the iOS curve (stroke-dashoffset on a unit `pathLength`), the wash under a line
+ * fades in with it, and each point fades in over `dotMs` as the line reaches it. Never under Reduce Motion or Animations
+ * off, never on a revisit, never over a page the server drew.
+ */
+export const CH_LINE_DRAW = {
+  startMs: 120,
+  ms: 520,
+  dotMs: 180,
+} as const;

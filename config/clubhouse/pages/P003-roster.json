@@ -301,22 +301,6 @@
       ]
     },
     {
-      "id": "ACT-P003-CHANGE-LAYOUT",
-      "label": "Switch between cards and a list (desktop)",
-      "component": "src/clubhouse/screens/roster/Roster.tsx#Roster",
-      "handler": "changeView",
-      "service": null,
-      "data": [],
-      "bridge": {
-        "kept": 31202,
-        "haptic": 31701,
-        "accessibility": 31801
-      },
-      "tests": [
-        "src/clubhouse/__tests__/roster.test.tsx"
-      ]
-    },
-    {
       "id": "ACT-P003-TRY-AGAIN",
       "label": "Try again on a notice that a read did not load",
       "component": "src/clubhouse/screens/roster/Roster.tsx#Roster",
@@ -336,9 +320,9 @@
     },
     {
       "id": "ACT-P003-PLAYER-VIEW",
-      "label": "Search, change the layout and sort the teammates (a player's read-only roster)",
+      "label": "Search and sort the teammates (a player's read-only roster)",
       "component": "src/clubhouse/screens/roster/TeamRoster.tsx#TeamRoster",
-      "handler": "setQ, changeView, setSort",
+      "handler": "setQ, setSort",
       "service": null,
       "data": [],
       "bridge": {

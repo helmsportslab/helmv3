@@ -97,12 +97,14 @@ export function UpNext({ e, now, children, kicker, accept, unaccepted }: { e: Ch
     );
   }
   return (
-    <Link data-ctl="CTL-P002-073" href={eventHref(e)} className="ch-hm-next" onClick={open}>
+    <Link data-ctl="CTL-P002-073" href={eventHref(e)} className="ch-hm-next" data-ch-press-scale=".98" onClick={open}>
       {body}
       {/* A player's own reply (their Home only; a coach's card never carries `mine`). */}
       <MineBadge mine={e.mine} />
       {children}
       <LinkPending />
+      {/* The press well (owner, 16 Dec 2026): the green card reads pushed in; it never scales (CH-1606). */}
+      <span className="ch-press-well is-deep" aria-hidden="true" />
     </Link>
   );
 }

@@ -21,7 +21,9 @@ export function CarriedRoundHero() {
     <header className="ch-rv-hero" aria-hidden="true" data-ch-carried="">
       <div className="ch-rv-hero__l">
         <span className="ch-rv-hero__k">{r.kicker}</span>
-        <h2>{r.course}</h2>
+        <h2 data-ch-share="round-course" data-ch-share-fit="type">
+          {r.course}
+        </h2>
         {r.tee && (
           <span className="ch-rv-hero__m">
             <TeeSwatch color={(r.teeColor ?? null) as ChTeeColor | null} />

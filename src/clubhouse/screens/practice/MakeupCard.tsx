@@ -9,6 +9,7 @@ import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { InlineNotice } from '../../ui/Notices';
 import { useToast } from '../../ui/Toast';
+import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
 import { useChPhone } from '../../lib/use-phone';
 import { useRefresh } from '../../lib/use-refresh';
@@ -56,7 +57,12 @@ function MakeupCard({ item, preview }: { item: ChMyMakeup; preview: boolean }) {
       return { success: false as const, error: 'Couldn’t mark the make-up done. Try again.' };
     });
     setBusy(false);
-    if (!r.success) return toast({ tone: 'error', code: 'CH-17010', title: r.error ?? 'Couldn’t mark the make-up done. Try again.' });
+    if (!r.success) {
+      haptic('error');
+      return toast({ tone: 'error', code: 'CH-17010', title: r.error ?? 'Couldn’t mark the make-up done. Try again.' });
+    }
+    // The write landed: its outcome is the key's one haptic, so the key itself stays silent (no feel).
+    haptic('success');
     setDone(next);
     router.refresh();
   };
@@ -88,7 +94,7 @@ function MakeupCard({ item, preview }: { item: ChMyMakeup; preview: boolean }) {
           Not done yet
         </Button>
       ) : (
-        <Button data-ctl="CTL-P017-110" variant="primary" busy={busy} feel="press" onClick={() => void mark(true)} className="ch-prc-mk__go">
+        <Button data-ctl="CTL-P017-110" variant="primary" busy={busy} onClick={() => void mark(true)} className="ch-prc-mk__go">
           Mark done
         </Button>
       )}

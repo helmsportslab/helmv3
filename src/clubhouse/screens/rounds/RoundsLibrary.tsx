@@ -227,7 +227,7 @@ export function RoundsLibrary({
           <span className="ch-rd-k ch-num">
             {counted ? (
               <>
-                Since August 1 · <DigitRoll value={counted} persistKey={`${seenKey}:counted`} delay={rollDelay} /> counted {pluralWord(counted, 'round')}
+                Since August 1 · <DigitRoll value={counted} persistKey={`${seenKey}:counted`} delay={rollDelay} countIn="rounds" /> counted {pluralWord(counted, 'round')}
               </>
             ) : (
               'Since August 1'

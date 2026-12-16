@@ -7,7 +7,6 @@
   {"id":"CTL-P007-003","page":"P007","file":"src/clubhouse/screens/messages/ComposerPlusV2.tsx","element":"button","label":"File","description":"\"File\" menuitem: runs files.current.click","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick, role=menuitem"},
   {"id":"CTL-P007-004","page":"P007","file":"src/clubhouse/screens/messages/ComposerPlusV2.tsx","element":"button","label":"Poll","description":"\"Poll\" menuitem: runs setPolling","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick, role=menuitem"},
   {"id":"CTL-P007-005","page":"P007","file":"src/clubhouse/screens/messages/GroupClassLine.tsx","element":"button","label":null,"labelTemplate":"{text}","description":"\"{text}\" button: runs setOpen","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-7272","via":"button, onClick"},
-  {"id":"CTL-P007-006","page":"P007","file":"src/clubhouse/screens/messages/HelloCard.tsx","element":"button","label":null,"labelTemplate":"{s}","description":"\"{s}\" button: runs fill","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P007-007","page":"P007","file":"src/clubhouse/screens/messages/MessagesFirstRun.tsx","element":"Button","label":"Start a conversation","description":"\"Start a conversation\" button: runs onNew","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-7309","via":"button, onClick"},
   {"id":"CTL-P007-008","page":"P007","file":"src/clubhouse/screens/messages/MessagesFirstRun.tsx","element":"Button","label":"Message the team","description":"\"Message the team\" button: runs onTeam","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-7309","via":"button, onClick"},
   {"id":"CTL-P007-009","page":"P007","file":"src/clubhouse/screens/messages/MessagesView.tsx","element":"Button","label":"New message","description":"\"New message\" button: runs setCompose","role":"both","viewport":"all","actions":[],"verdict":{"status":"works","board":"Coach - Messages.html (coach, desktop)","control":"New message (square-pen icon)"},"code":"CH-7305","via":"button, onClick"},
@@ -154,6 +153,7 @@
   {"id":"CTL-P007-157","page":"P007","file":"src/clubhouse/screens/messages/thread/SendState.tsx","element":"button","label":null,"labelTemplate":"{sendStateLabel}. Options","description":"MSG-3: the red mark beside a failed send (44 px); opens Try again and Delete message (Check the thread first when unconfirmed)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
  ],
  "tombstones": [
+  {"id":"CTL-P007-006","file":"src/clubhouse/screens/messages/HelloCard.tsx","label":"{s}","removedAt":"2026-12-16"},
   {"id":"CTL-P007-122","file":"src/clubhouse/screens/messages/thread/BubbleReceipt.tsx","label":"Try again","removedAt":"2026-12-04"},
   {"id":"CTL-P007-123","file":"src/clubhouse/screens/messages/thread/BubbleReceipt.tsx","label":"Discard","removedAt":"2026-12-04"},
   {"id":"CTL-P007-138","file":"src/clubhouse/screens/messages/thread/PhoneThread.tsx","label":"{Remove|React} {toLowerCase}","removedAt":"2026-12-03"},

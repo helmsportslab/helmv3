@@ -46,6 +46,7 @@ import { coachData, failedRead, playerData, PREVIEW_STAFF } from '../preview/fix
 import { PREVIEW_PLAYER_HOME } from '../preview/fixtures-player-home';
 import { PlayerGame } from '../screens/home/PlayerGame';
 import './dialog-polyfill';
+import { seenFirstViews } from './first-views-seen';
 
 beforeEach(() => {
   hapticSpy.mockClear();
@@ -140,6 +141,9 @@ async function expectCode(c: string, text?: RegExp) {
 }
 const card = (name: string) => screen.getByRole('region', { name });
 
+
+// The Golf profile tests read Home's drawn handicap figure: the session has already seen Home.
+seenFirstViews(['home']);
 describe('Settings · 80xx error toasts', () => {
   it('CH-8001 profile save fails', async () => {
     const { user } = setup({ writes: { saveProfile: vi.fn(() => fail()) } });

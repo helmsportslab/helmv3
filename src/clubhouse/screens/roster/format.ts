@@ -6,7 +6,6 @@ import { isoDay, zoneWallParts } from '../../lib/dates';
 import { formatHcp, MINUS } from '../../lib/format';
 import { TERMS } from '../../lib/glossary';
 import type { ChPlayerPeek } from '../../ui/PlayerPeek';
-import { displayPlaces } from '../../lib/rank';
 import { plural } from '../../lib/plural';
 
 export { MINUS };
@@ -140,23 +139,6 @@ export const roundsPlayed = (p: Pick<ChRosterPlayer, 'rounds' | 'roundsAll'>): n
 
 /** Under this many rounds a player's average is an early read: no place on the team, no strip (P003 #3). */
 export const ROSTER_EARLY_FLOOR = 3;
-
-export type RosterStanding = { place: number; of: number; /** Another player shows the same average (B13). */ tied: boolean };
-
-/**
- * Where each player's scoring average sits on the team. Ranked among active players with an average and at least
- * the early floor of rounds, never among the rows a search or filter left on screen (P003 #2): searching "Jo" keeps
- * "4th of 7", and "All" doesn't rank inactive players. Places are taken on the average as shown, to a tenth, so two
- * players shown at 74.3 share a place (B13, lib/rank.ts).
- */
-export function rosterStandings(players: ChRosterPlayer[]): { avgs: number[]; byId: Map<string, RosterStanding> } {
-  const ranked = players.filter((p) => p.status === 'active' && p.avg != null && p.rounds >= ROSTER_EARLY_FLOOR);
-  const avgs = ranked.map((p) => p.avg!);
-  const byId = new Map<string, RosterStanding>();
-  const places = displayPlaces(avgs);
-  ranked.forEach((p, i) => byId.set(p.id, { place: places[i]!.place, of: avgs.length, tied: places[i]!.tied }));
-  return { avgs, byId };
-}
 
 /** "Needs 1 more" under the early floor, or null once a player is ranked. */
 export function earlyNeed(rounds: number): string | null {
@@ -317,20 +299,6 @@ export const isEarlyRead = (p: Pick<ChRosterPlayer, 'rounds'>): boolean => p.rou
 
 /** The last five rounds' range on one scale for the whole list: bars draw the same five they colour (R10). */
 export const lastFive = (trend: readonly number[]): readonly number[] => trend.slice(-5);
-
-/**
- * The strokes-gained bar's scale: the largest strokes gained on the list, either sign, and never under 3 (coach audit
- * 13 Nov 2026, §8 #2: capped at ±3, every Guilford bar was full, as every player is past −3).
- */
-export function sgBarScale(values: ReadonlyArray<number | null | undefined>): number {
-  return Math.max(3, ...values.map((v) => (typeof v === 'number' && Number.isFinite(v) ? Math.abs(v) : 0)));
-}
-
-/** The bar's half-width, 0 to 50 (% of the track, from its middle), for `sg` against `scale`. */
-export function sgBarWidth(sg: number | null, scale: number): number {
-  if (sg == null || !Number.isFinite(sg) || scale <= 0) return 0;
-  return Math.min(50, Math.round((Math.abs(sg) / scale) * 500) / 10);
-}
 
 /** "2.4 HCP", "+1.2 HCP"; null when the handicap isn't known, so a row never reads "— HCP" (coach audit 13 Nov 2026, §8). */
 export function hcpWords(handicap: number | null): string | null {

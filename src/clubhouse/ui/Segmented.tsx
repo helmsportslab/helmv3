@@ -4,7 +4,30 @@ import { useRef, useState, useTransition, type KeyboardEvent, type PointerEvent,
 import { haptic } from '../lib/haptics';
 import { hapticPrepare } from '../lib/haptic-prepare';
 import { useChReducedMotion } from '../lib/reduced-motion';
-import { useSlidePlate } from '../lib/slide-plate';
+import { CH_EASE_IOS_CSS } from '../lib/motion';
+import { CH_THUMB, useSlidePlate } from '../lib/slide-plate';
+
+/** How far a tab swipe has carried each control's chip, px (chSegFollow); the next move starts from there. */
+const carried = new WeakMap<Element, number>();
+
+/**
+ * A tab swipe's chip (lib/tab-swipe.ts): moves the chosen option's chip `fraction` (0 to 1) of the way toward the option
+ * `dir` away, under the finger, so the control says where the swipe is going. 0 puts it home, gliding there with
+ * `animate` on the thumb's beat. A swipe that turns changes the value, and the thumb's move starts from where the chip
+ * was carried (useSlidePlate's `offset`).
+ */
+export function chSegFollow(well: HTMLElement | null | undefined, dir: 1 | -1, fraction: number, animate = false): void {
+  const on = well?.querySelector<HTMLElement>('.ch-seg__b.is-on');
+  const pill = on?.querySelector<HTMLElement>('.ch-seg__pill');
+  if (!well || !on || !pill) return;
+  const options = Array.from(well.querySelectorAll<HTMLElement>('.ch-seg__b'));
+  const next = options[options.indexOf(on) + dir];
+  const shift = next && fraction > 0 ? Math.round(fraction * (next.offsetLeft - on.offsetLeft) * 10) / 10 : 0;
+  pill.style.transition = animate && !shift ? `translate ${CH_THUMB.ms}ms ${CH_EASE_IOS_CSS}` : '';
+  pill.style.translate = shift ? `${shift}px` : '';
+  if (shift) carried.set(well, shift);
+  else carried.delete(well);
+}
 
 export interface SegOption<V extends string> {
   value: V;
@@ -83,7 +106,17 @@ export function Segmented<V extends string>({
   // The thumb: 260 ms on the iOS curve, a translate with the width between the options shown by a rounded clip (MOTION-AND-VISUAL
   // 3.3, 4.2; MAC-17's width change, with no layout property animated: F-29, lib/slide-plate.ts). The
   // content under it swaps at once.
-  useSlidePlate(well, '.is-on > .ch-seg__pill', shown, { reduced, ink: '.ch-seg__b', tween: 'thumb' });
+  useSlidePlate(well, '.is-on > .ch-seg__pill', shown, {
+    reduced,
+    ink: '.ch-seg__b',
+    tween: 'thumb',
+    offset: () => {
+      const el = well.current;
+      const px = el ? (carried.get(el) ?? 0) : 0;
+      if (el) carried.delete(el);
+      return px;
+    },
+  });
   const pick = (v: V) => {
     if (v === shown) return;
     haptic('select');

@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ChartText } from '../../../ui/charts/ChartText';
+import { prepareSelect } from '../../../lib/haptic-prepare';
 import { placeLabels } from '../../../lib/chart-geometry';
 import { formatSigned, changeTone } from '../../../lib/format';
 import { initials as initialsOf } from '../../../lib/names';
@@ -142,6 +143,7 @@ export function TeamHole({
                 role="button"
                 tabIndex={0}
                 aria-pressed={station === s}
+                onPointerDown={prepareSelect}
                 // Starts with the words drawn on it, the short name and the figure, so a voice user can say what they see (label in name).
                 aria-label={`${STATION_SHORT[s]}, ${v == null ? 'Not measured' : `${formatSigned(v)} a round`}${STATION_SHORT[s] === STATION_NAME[s] ? '' : `, ${STATION_NAME[s].toLowerCase()}`}`}
                 onClick={() => onStation(s)}
