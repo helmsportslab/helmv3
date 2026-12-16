@@ -2976,10 +2976,10 @@ them would bury everything above.
 | `docs/operations/context/TOOLS_AND_SERVICES_REGISTRY.md` | current | - | - | yes | 5 |
 | `docs/seed/BASEBALLHELM_DEMO_DATA_CONTRACT.md` | current | - | - | yes | - |
 | `ios/CLAUDE.md` | current | - | - | - | - |
-| `ios/appstore/RELEASE_CANDIDATE_2.0-11.md` | current | - | - | - | - |
+| `ios/appstore/RELEASE_CANDIDATE_2.0-11.md` | current | - | - | - | 1 |
 | `ios/appstore/RELEASE_CANDIDATE_2.0-9.md` | current | yes | - | - | - |
 | `ios/appstore/REVIEW_NOTES_2.0-9.md` | current | - | - | - | - |
-| `ios/appstore/SUBMISSION.md` | current | - | - | - | 1 |
+| `ios/appstore/SUBMISSION.md` | current | - | - | - | 2 |
 | `public/courses/CREDITS.md` | current | - | - | - | - |
 | `scripts/ops/MAC_MINI_HEADLESS_RUNBOOK.md` | current | - | - | - | - |
 | `src/app/golf/actions/ACTIONS.md` | current | - | - | - | - |
