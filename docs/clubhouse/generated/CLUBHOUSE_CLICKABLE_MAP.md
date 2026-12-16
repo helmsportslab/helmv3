@@ -74,7 +74,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/ClubhouseFrame.tsx`
 
-- CTL-P001-021 217 `a` "Skip to content" (link, href) CH-1801
+- CTL-P001-021 218 `a` "Skip to content" (link, href) CH-1801
 
 ### `src/clubhouse/shell/CoachHelmConsent.tsx`
 
@@ -1167,7 +1167,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/settings/Preferences.tsx`
 
-- CTL-P008-025 61 `Button` "Feel it" (button, onClick)
+- CTL-P008-025 63 `Button` "Feel it" (button, onClick)
 
 ### `src/clubhouse/screens/settings/SettingsView.tsx`
 
@@ -1764,18 +1764,18 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/track/ShotEntry.tsx`
 
-- CTL-P011-133 216 `Button` "Confirm" (button, onClick) CH-11102
-- CTL-P011-134 282 `button` "{resultLabel}: {resultWord|none…" (button, onClick)
-- CTL-P011-135 308 `button` "{l}" (button, onClick)
-- CTL-P011-136 329 `button` "{label}" (button, onClick)
-- CTL-P011-137 396 `button` "{q}" (button, onClick)
-- CTL-P011-138 425 `button` "Break and slope {{puttRead}|Opt…" (button, onClick)
-- CTL-P011-139 478 `button` "Undo last shot" (button, onClick)
-- CTL-P011-140 489 `button` "Add penalty stroke" (button, onClick)
-- CTL-P011-141 493 `button` "{undefined|Hole …" (button, onClick, onPointerDown)
-- CTL-P011-142 539 `button` "{label}" (button, onClick, onPointerDown) CH-11913
-- CTL-P011-143 588 `Button` "Keep it" (button, onClick) CH-11502
-- CTL-P011-144 590 `Button` "{Undoing…|Undo}" (button, onClick) CH-11502
+- CTL-P011-133 217 `Button` "Confirm" (button, onClick) CH-11102
+- CTL-P011-134 283 `button` "{resultLabel}: {resultWord|none…" (button, onClick)
+- CTL-P011-135 309 `button` "{l}" (button, onClick)
+- CTL-P011-136 330 `button` "{label}" (button, onClick)
+- CTL-P011-137 397 `button` "{q}" (button, onClick)
+- CTL-P011-138 426 `button` "Break and slope {{puttRead}|Opt…" (button, onClick)
+- CTL-P011-139 479 `button` "Undo last shot" (button, onClick)
+- CTL-P011-140 490 `button` "Add penalty stroke" (button, onClick)
+- CTL-P011-141 494 `button` "{undefined|Hole …" (button, onClick, onPointerDown)
+- CTL-P011-142 542 `button` "{label}" (button, onClick, onPointerDown) CH-11913
+- CTL-P011-143 591 `Button` "Keep it" (button, onClick) CH-11502
+- CTL-P011-144 593 `Button` "{Undoing…|Undo}" (button, onClick) CH-11502
 
 ### `src/clubhouse/screens/rounds/track/parts.tsx`
 

@@ -43,6 +43,7 @@ import { ClubhouseMarker } from './context';
 import { LightProvider } from './light';
 import { DockProvider, PhoneDock } from './Dock';
 import { PushAsk } from './PushAsk';
+import { NativeShellSync } from './NativeShellSync';
 import { CoachHelmConsentProvider } from './CoachHelmConsent';
 import { useQuietRefresh } from './use-quiet-refresh';
 import { useChSignals } from './use-signals';
@@ -267,6 +268,7 @@ export function ClubhouseFrame({
                       <NewVersionPrompt />
                       {/* The iPhone app's push ask, once, at a calm moment (CH-1911); nothing in a browser. */}
                       <PushAsk pathname={pathname} role={role} screenKey={screenParam(search)} />
+                      <NativeShellSync personRole={role} />
                     </DockProvider>
                   </QuickChatProvider>
                   </CoachHelmConsentProvider>

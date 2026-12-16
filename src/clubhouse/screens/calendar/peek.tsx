@@ -13,7 +13,8 @@ import { dayNum, dowOf, fmtHour, monthName, rangeLabel, TYPE_LABEL, type ChCalEv
 import { TYPE_ICON } from './type-icon';
 import { EventLiveRow } from './live-events';
 import { useRowMark } from './change-note';
-import { eventIcsHref, offersAddToCalendar, openInCalendar, useLiveFeed } from './add-to-calendar';
+import { addToCalendarInApp, addsInApp, eventIcsHref, offersAddToCalendar, openInCalendar, useLiveFeed } from './add-to-calendar';
+import { useToast } from '../../ui/Toast';
 
 /**
  * P006-C3: an event peeks where it is listed: a hold on the phone's agenda row, a rest of the pointer on a week block.
@@ -47,8 +48,11 @@ export function nudgeLink(e: ChCalEvent, waiting: string[], people: Map<string, 
   return { href: nudge, label: first ? `Nudge ${first}` : `Nudge ${waiting.length}` };
 }
 
-/** `addToCalendar`: offer NA-6's Add to Calendar (offersAddToCalendar decides; it needs the person's live-feed reading). */
-export function eventPeekActions(e: ChCalEvent, coach: boolean, people: Map<string, ChCalPerson>, onOpen: () => void, onAdjust?: () => void, addToCalendar = false): PeekAction[] {
+/**
+ * `addToCalendar`: offer NA-6's Add to Calendar (offersAddToCalendar decides; it needs the person's live-feed reading).
+ * True opens the event's calendar file (the web); a function is the app's own way (iOS's New Event sheet).
+ */
+export function eventPeekActions(e: ChCalEvent, coach: boolean, people: Map<string, ChCalPerson>, onOpen: () => void, onAdjust?: () => void, addToCalendar: boolean | (() => void) = false): PeekAction[] {
   const nudge = coach ? nudgeLink(e, nudgeTargets(e, people), people) : null;
   return [
     { label: 'Open', icon: CalendarDays, onSelect: onOpen },
@@ -56,8 +60,11 @@ export function eventPeekActions(e: ChCalEvent, coach: boolean, people: Map<stri
     ...(onAdjust && draggable(e, coach) === 'timed' && !e.span ? [{ label: 'Adjust time', icon: Clock, onSelect: onAdjust }] : []),
     ...(nudge ? [{ label: nudge.label, icon: MessageSquare, href: nudge.href }] : []),
     ...(e.location && OFF_SITE.has(e.type) ? [{ label: 'Directions', icon: Navigation, href: `https://maps.apple.com/?q=${encodeURIComponent(e.location)}` }] : []),
-    // NA-6: iOS's own event preview, with Add (a full navigation to the event's calendar file, not a page).
-    ...(addToCalendar ? [{ label: 'Add to Calendar', icon: CalendarPlus, onSelect: () => openInCalendar(eventIcsHref(e.id)) }] : []),
+    // NA-6: iOS's own event preview, with Add (a full navigation to the event's calendar file, not a page); in the app,
+    // iOS's New Event sheet, filled in.
+    ...(addToCalendar
+      ? [{ label: 'Add to Calendar', icon: CalendarPlus, onSelect: typeof addToCalendar === 'function' ? addToCalendar : () => openInCalendar(eventIcsHref(e.id)) }]
+      : []),
   ];
 }
 
@@ -126,9 +133,15 @@ export function EventPeek({
   children: ReactNode;
 }) {
   const live = useLiveFeed();
+  const toast = useToast();
   if (e.type === 'class' || e.type === 'busy') return <>{children}</>;
+  const offered = offersAddToCalendar(e, live);
+  const add =
+    offered && addsInApp()
+      ? () => void addToCalendarInApp(e.id, () => toast({ tone: 'error', title: 'Couldn’t open Add to Calendar', body: 'Nothing was added. Try again.' }))
+      : offered;
   return (
-    <PeekTarget label={e.title} disabled={disabled} lift={lift} pressIn="lift-only" card={() => <EventPeekCard e={e} coach={coach} people={people} />} actions={eventPeekActions(e, coach, people, onOpen, onAdjust, offersAddToCalendar(e, live))}>
+    <PeekTarget label={e.title} disabled={disabled} lift={lift} pressIn="lift-only" card={() => <EventPeekCard e={e} coach={coach} people={people} />} actions={eventPeekActions(e, coach, people, onOpen, onAdjust, add)}>
       {children}
     </PeekTarget>
   );

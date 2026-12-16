@@ -31,6 +31,7 @@
 
 import { Capacitor } from '@capacitor/core';
 import { hasHapticsV2 } from './helm-haptics';
+import { hasShellCapability } from './helm-shell';
 
 /** Capabilities the web layer may probe. Extend the union alongside the map. */
 export type NativeCapability =
@@ -46,11 +47,21 @@ export type NativeCapability =
   | 'liveActivityV1'
   | 'notificationActionsV1'
   /**
-   * NA-6 (owner pick 2026-12-03): add one event to iOS Calendar with EventKitUI's preview. No native code yet and so no
-   * map entry: until a build ships the plugin, Clubhouse hides Add to Calendar in the app
-   * (src/clubhouse/screens/calendar/add-to-calendar.ts). Its hand-off point is that module's `offersAddToCalendar`.
+   * NA-6 (owner pick 2026-12-03): add one event to iOS Calendar with EventKitUI's New Event sheet (iOS 17+, no calendar
+   * permission). The shell bridge (helm-shell.ts) announces it; until an installed build does, Clubhouse hides Add to
+   * Calendar in the app (src/clubhouse/screens/calendar/add-to-calendar.ts, `offersAddToCalendar`).
    */
-  | 'calendarEventV1';
+  | 'calendarEventV1'
+  /** Native premium pass (2026-12-16): Home Screen quick actions, set by role (src/clubhouse/shell/NativeShellSync.tsx). */
+  | 'quickActionsV1'
+  /** The screen stays on while a round is scored; Settings › This device turns it off. */
+  | 'keepAwakeV1'
+  /** A calendar feed's webcal:// link opens Calendar's Subscribe prompt in the app (NA-5). */
+  | 'webcalV1'
+  /** App Shortcuts: Siri, Spotlight and the Action button open a screen (ios/App/App/App.swift). Native only. */
+  | 'appIntentsV1'
+  /** Handoff: the screen open now continues on the person's Mac or iPad. Native only. */
+  | 'handoffV1';
 
 /**
  * Minimum iOS build (CFBundleVersion) that ships each capability.
@@ -69,6 +80,15 @@ const NATIVE_CAPABILITY_MIN_BUILD: Partial<Record<NativeCapability, number>> = {
  */
 const NATIVE_CAPABILITY_PROBES: Partial<Record<NativeCapability, () => boolean>> = {
   hapticsV2: hasHapticsV2,
+  // The shell bridge (native premium pass, 2026-12-16): announced by the installed binary at document start
+  // (`window.__helmNative.caps`, GolfBridgeViewController.swift), so these too are true exactly where the Swift is.
+  badgeV1: () => hasShellCapability('badgeV1'),
+  calendarEventV1: () => hasShellCapability('calendarEventV1'),
+  quickActionsV1: () => hasShellCapability('quickActionsV1'),
+  keepAwakeV1: () => hasShellCapability('keepAwakeV1'),
+  webcalV1: () => hasShellCapability('webcalV1'),
+  appIntentsV1: () => hasShellCapability('appIntentsV1'),
+  handoffV1: () => hasShellCapability('handoffV1'),
 };
 
 export interface NativeAppInfo {

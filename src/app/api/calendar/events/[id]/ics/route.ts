@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { generateSingleEventCalendar } from '@/lib/calendar/ical';
+import { calendarDraftFor } from '@/lib/calendar/event-draft';
 import { isClassEvent } from '@/lib/calendar/class-events';
 import { filterMeetingsForPlayer } from '@/lib/calendar/meeting-invites';
 import { logServerError, logServerException } from '@/lib/server-error-logger';
@@ -20,6 +21,9 @@ import { logServerError, logServerException } from '@/lib/server-error-logger';
  *
  * WHAT IS IN THE FILE: title, start and end, all-day, location. Nothing else (no description, no invitees, no change
  * note): no more than the event's own row in the calendar shows. `private, no-store`: never cached by a proxy.
+ *
+ * `?format=json`: the same event, the same fields and the same access, as the iPhone app's Add to Calendar reads it
+ * (event-draft.ts; WKWebView has no calendar-file preview, so the app fills in iOS's New Event sheet instead).
  */
 
 const ROUTE = '/api/calendar/events/[id]/ics';
@@ -94,6 +98,18 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       // A meeting only when invited (no meeting survives a failed invite read).
       const visible = await filterMeetingsForPlayer(supabase, [event], player.id, { action: 'calendarEventIcs.get.meetingInvites' });
       if (visible.length === 0) return notFound();
+    }
+
+    if (new URL(request.url).searchParams.get('format') === 'json') {
+      const draft = calendarDraftFor({
+        id: event.id,
+        title: event.title,
+        location: event.location,
+        start: new Date(event.start_time),
+        end: event.end_time ? new Date(event.end_time) : null,
+        allDay: !!event.all_day,
+      });
+      return NextResponse.json(draft, { status: 200, headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
     }
 
     const body = generateSingleEventCalendar({

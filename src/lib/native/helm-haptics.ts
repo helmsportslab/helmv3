@@ -35,6 +35,23 @@ function handler(): MessageHandler | null {
   return h && typeof h.postMessage === 'function' ? h : null;
 }
 
+/** The kinds every haptics v2 binary plays (14 Dec 2026). A later binary announces its own list (`nativeKnowsHaptic`). */
+export const HAPTICS_V2_BASE_KINDS: readonly string[] = [
+  'select', 'press', 'commit', 'threshold', 'lift', 'snap', 'settle', 'success', 'warning', 'error', 'holed', 'posted',
+];
+
+/**
+ * Whether the installed binary plays `kind`. A binary from the native premium pass (2026-12-16) announces its kinds at
+ * document start (`window.__helmHaptics.kinds`, HelmHapticsPlugin.load); an earlier haptics v2 binary knows the base
+ * list. Native ignores a kind it doesn't know, so the page sends a known stand-in instead (src/clubhouse/lib/haptics.ts).
+ */
+export function nativeKnowsHaptic(kind: string): boolean {
+  if (typeof window === 'undefined') return false;
+  const announced = (window as unknown as { __helmHaptics?: { kinds?: unknown } }).__helmHaptics?.kinds;
+  if (Array.isArray(announced)) return announced.includes(kind);
+  return HAPTICS_V2_BASE_KINDS.includes(kind);
+}
+
 /** True when the installed binary ships haptics v2 (the native `helmHaptic` handler). False on the web and on older builds. */
 export function hasHapticsV2(): boolean {
   return handler() !== null;

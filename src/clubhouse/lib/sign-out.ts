@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/client';
 import { clearAllCachedResources } from '@/lib/golf/client-resource-cache';
+import { clearShellForSignOut } from '@/lib/native/helm-shell';
 import { clearPrivateServiceWorkerCaches } from '@/lib/offline/private-caches';
 import { teardownDeviceTokenOnSignOut } from '@/lib/utils/push-registration';
 import { clearAllKeptScores } from './kept-scores';
@@ -64,7 +65,9 @@ export const CH_PUSH_TEARDOWN_WAIT_MS = 1500;
 export async function chSignOut(): Promise<void> {
   // teardownDeviceTokenOnSignOut never rejects (it warns itself); the catch only keeps a surprise from holding sign-out up.
   const teardown = Promise.resolve(teardownDeviceTokenOnSignOut()).catch(() => undefined);
-  await Promise.race([teardown, new Promise((done) => window.setTimeout(done, CH_PUSH_TEARDOWN_WAIT_MS))]);
+  // In the app, the Home Screen quick actions and the icon's unread badge are the person's too (helm-shell.ts).
+  const shell = clearShellForSignOut().catch(() => undefined);
+  await Promise.race([Promise.all([teardown, shell]), new Promise((done) => window.setTimeout(done, CH_PUSH_TEARDOWN_WAIT_MS))]);
   await chEndSession('settings.session');
   window.location.replace('/golf/login');
 }

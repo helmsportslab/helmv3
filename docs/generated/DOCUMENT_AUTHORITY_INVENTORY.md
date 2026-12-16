@@ -874,7 +874,7 @@ them would bury everything above.
 | `docs/clubhouse/DESIGN_RULES.md` | current | - | - | - | - |
 | `docs/clubhouse/GO-LIVE-RUNBOOK.md` | current | - | - | - | - |
 | `docs/clubhouse/IMPLEMENTATION-BRIEF.md` | current | - | - | yes | - |
-| `docs/clubhouse/MOBILE.md` | current | - | - | - | - |
+| `docs/clubhouse/MOBILE.md` | current | - | - | - | 1 |
 | `docs/clubhouse/ORIENTATION.md` | current | - | - | yes | - |
 | `docs/clubhouse/PAGE_PERFORMANCE.md` | current | - | - | - | - |
 | `docs/clubhouse/PROGRESS.md` | current | - | - | - | 1 |

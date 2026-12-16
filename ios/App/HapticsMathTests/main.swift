@@ -20,7 +20,7 @@ typealias Math = HelmHapticsMath
 // The vocabulary: CH_HAPTICS in src/clubhouse/lib/haptics.ts, kind for kind (motion-haptics.test.ts pins the web).
 let vocabulary = [
     "select", "press", "commit", "threshold", "lift", "snap", "settle",
-    "success", "warning", "error", "holed", "posted",
+    "success", "warning", "error", "holed", "posted", "holedUnder",
 ]
 check(Set(Math.kinds.keys) == Set(vocabulary), "the native vocabulary is the web's, no more and no less")
 
@@ -37,6 +37,14 @@ check(Math.kinds["warning"] == .notification(.warning), "warning is the system w
 check(Math.kinds["error"] == .notification(.error), "error is the system error (never repurposed)")
 check(Math.kinds["holed"] == .signature("holed", fallback: .success), "holed is a signature, success standing in")
 check(Math.kinds["posted"] == .signature("posted", fallback: .success), "posted is a signature, success standing in")
+check(
+    Math.kinds["holedUnder"] == .signature("holedUnder", fallback: .success),
+    "holedUnder is a signature, success standing in")
+// The announcement the page reads (src/lib/native/helm-haptics.ts nativeKnowsHaptic): every kind, at document start.
+let announce = Math.announceScript
+check(announce.hasPrefix(Math.announceMarker), "the announcement carries its marker")
+check(vocabulary.allSatisfy { announce.contains("'\($0)'") }, "the announcement lists every kind")
+check(announce.contains("window.__helmHaptics"), "the announcement sets window.__helmHaptics")
 for (kind, feedback) in Math.kinds {
     if case .impact(_, let intensity) = feedback {
         check(intensity > 0 && intensity <= 1, "\(kind) intensity in (0, 1]")
@@ -94,6 +102,17 @@ check(posted.events.contains { $0.duration != nil }, "posted has a stroke")
 let stroke = posted.curves.first?.points ?? []
 check(posted.curves.count == 1 && (stroke.first?.value ?? 1) < (stroke.last?.value ?? 0), "the stroke builds")
 check(posted.events.last?.intensity == 1.0, "the check lands at full strength")
+
+// holedUnder: holed, then one bright tap that plays at its own strength (the fade's curve comes back first).
+let under = Math.holedUnder
+check(Array(under.events.prefix(holed.events.count)) == holed.events, "holedUnder starts as holed")
+let bright = under.events.last
+check(bright?.duration == nil && (bright?.sharpness ?? 0) >= 0.9, "holedUnder ends on a bright tap")
+check((bright?.time ?? 0) > holed.duration, "the bright tap comes after holed has finished")
+check(under.curves.first?.points.last?.value == 1.0, "the curve is back to full before the tap")
+check(under.duration <= Math.maxSignatureSeconds, "holedUnder stays short")
+check(Math.signatures.keys.sorted() == ["holed", "holedUnder", "posted"], "every signature has a pattern")
+check(Math.signatures.values.allSatisfy { $0.duration <= Math.maxSignatureSeconds }, "no signature runs long")
 
 // The launch ticks: one single transient per spoke, at its own intensity.
 let ticks = Math.launchTicks(intensities: [0.55, 0.42, 0.30], sharpness: 0.75)

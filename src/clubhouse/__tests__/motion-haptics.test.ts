@@ -19,6 +19,7 @@ vi.mock('@/lib/utils/haptics-pref', () => ({ areHapticsEnabled: () => prefs.on, 
 
 import { hapticPrepare } from '../lib/haptic-prepare';
 import { __resetHapticsForTests, CH_HAPTIC_COALESCE_MS, CH_HAPTIC_REPEAT_MS, CH_HAPTICS, haptic, hapticScrub } from '../lib/haptics';
+import { holedHaptic } from '../lib/haptic-moments';
 
 /**
  * The haptic map (motion audit 2026-12-03, doctrine edit 5; `.claude/rules/clubhouse.md`): selection for a picker,
@@ -46,6 +47,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   delete (window as { webkit?: unknown }).webkit;
+  delete (window as { __helmHaptics?: unknown }).__helmHaptics;
 });
 
 /** Let one frame window close (and the outcome repeat guard lapse), then let the bridge's promise run. */
@@ -54,7 +56,7 @@ async function settle(ms = CH_HAPTIC_REPEAT_MS + CH_HAPTIC_COALESCE_MS) {
 }
 
 describe('the haptic map', () => {
-  it('twelve kinds, each on one native feedback (haptics v2), with the stand-in an older binary plays', () => {
+  it('thirteen kinds, each on one native feedback (haptics v2), with the stand-in an older binary plays', () => {
     expect(Object.fromEntries(Object.entries(CH_HAPTICS).map(([k, v]) => [k, [v.native, v.legacy]]))).toEqual({
       select: ['selection', 'selection'],
       press: ['light', 'light'],
@@ -68,6 +70,7 @@ describe('the haptic map', () => {
       error: ['error', 'error'],
       holed: ['signature holed', 'success'],
       posted: ['signature posted', 'success'],
+      holedUnder: ['signature holedUnder', 'success'],
     });
   });
 
@@ -340,5 +343,51 @@ describe('signatures (holed, posted): on by default, a device can switch them of
     expect(post).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(post.mock.calls).toEqual([[{ k: 'holed' }]]);
+  });
+});
+
+describe('holedUnder: a hole finished under par (native premium pass, 2026-12-16)', () => {
+  const v2 = () => {
+    const post = vi.fn();
+    (window as unknown as { webkit: unknown }).webkit = { messageHandlers: { helmHaptic: { postMessage: post } } };
+    return post;
+  };
+
+  it('chosen by the score against par: a birdie or better, never a judgement of a bad hole', () => {
+    expect(holedHaptic(3, 4)).toBe('holedUnder');
+    expect(holedHaptic(1, 3)).toBe('holedUnder');
+    expect(holedHaptic(4, 4)).toBe('holed');
+    expect(holedHaptic(7, 4)).toBe('holed');
+    expect(holedHaptic(3, null)).toBe('holed');
+    expect(holedHaptic(3, undefined)).toBe('holed');
+  });
+
+  it('a binary that announces it plays it', async () => {
+    const post = v2();
+    (window as unknown as { __helmHaptics: unknown }).__helmHaptics = { kinds: ['holed', 'holedUnder', 'posted', 'success'] };
+    haptic('holedUnder');
+    await settle();
+    expect(post).toHaveBeenLastCalledWith({ k: 'holedUnder' });
+    hapticPrepare('holedUnder');
+    expect(post).toHaveBeenLastCalledWith({ p: 'holedUnder' });
+  });
+
+  it('a haptics v2 binary from before it (no list) gets holed, never silence', async () => {
+    const post = v2();
+    haptic('holedUnder');
+    await settle();
+    expect(post).toHaveBeenLastCalledWith({ k: 'holed' });
+  });
+
+  it('signatures off: success, like every signature; an older binary: success', async () => {
+    haptic('holedUnder');
+    await settle();
+    expect(bridge.triggerHaptic).toHaveBeenLastCalledWith('success');
+    prefs.signatures = false;
+    const post = v2();
+    (window as unknown as { __helmHaptics: unknown }).__helmHaptics = { kinds: ['holedUnder'] };
+    haptic('holedUnder');
+    await settle();
+    expect(post).toHaveBeenLastCalledWith({ k: 'success' });
   });
 });

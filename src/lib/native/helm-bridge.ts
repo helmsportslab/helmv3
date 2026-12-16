@@ -25,7 +25,15 @@ export type Capability =
   | 'nativeMenuV1'
   | 'widgetsV1'
   | 'appIntentsV1'
-  | 'spotlightV1';
+  | 'spotlightV1'
+  /** Native premium pass (2026-12-16), ios/App/App/GolfBridgeViewController.swift: Home Screen quick actions. */
+  | 'quickActionsV1'
+  /** The screen stays on while a round is being scored (Settings › This device turns it off). */
+  | 'keepAwakeV1'
+  /** A calendar feed's webcal:// link opens Calendar's own Subscribe prompt (NA-5). */
+  | 'webcalV1'
+  /** The screen open now is offered to the person's Mac or iPad (Handoff). Native only; nothing for the page to call. */
+  | 'handoffV1';
 
 /**
  * The haptic vocabulary: the same list as `CH_HAPTICS` in src/clubhouse/lib/haptics.ts and `HelmHapticsMath.kinds` in
@@ -93,6 +101,15 @@ export type LiveActivityState = {
   values: Record<string, string | number>;
 };
 
+/** A Home Screen quick action: a `/golf/…` route and an SF Symbol name. */
+export type QuickActionItem = { title: string; subtitle?: string; symbol?: string; route: string };
+/**
+ * One event for iOS Calendar. Timed: ISO instants. All-day: its first and last days (inclusive), YYYY-MM-DD, placed on
+ * the phone's own calendar. `url` is a `/golf/…` route back to the event in Helm.
+ */
+export type CalendarEventDraft =
+  | { title: string; location?: string | null; allDay: false; start: string; end?: string | null; url?: string }
+  | { title: string; location?: string | null; allDay: true; startDay: string; endDay?: string | null; url?: string };
 export type SpotlightItem = { id: string; title: string; subtitle?: string; route: string; keywords?: string[] };
 
 /** Widget data is written by the web app and read by the widget extension from the App Group container. */
@@ -109,6 +126,14 @@ export interface BridgeMethods {
   };
   'chrome.configure': { params: ChromeConfig; result: void };
   'chrome.setBadge': { params: { tab: TabId; count: number | null }; result: void };
+  /** The app icon's badge: unread messages. 0 clears it. (badgeV1) */
+  'badge.set': { params: { count: number }; result: void };
+  /** Replaces the Home Screen quick actions (at most 4 are kept); an empty list removes them. (quickActionsV1) */
+  'quickActions.set': { params: { items: ReadonlyArray<QuickActionItem> }; result: { count: number } };
+  /** Keep the screen on while scoring: `{ enabled }` sets it, `{}` reads it. (keepAwakeV1) */
+  'screen.keepAwake': { params: { enabled?: boolean }; result: { enabled: boolean } };
+  /** iOS's own New Event sheet, filled in; resolves when the person saves or cancels. (calendarEventV1, iOS 17+) */
+  'calendar.addEvent': { params: CalendarEventDraft; result: { saved: boolean } };
   'haptic.play': { params: { name: HapticName }; result: void };
   'sheet.present': { params: SheetSpec; result: { id: string } };
   'sheet.dismiss': { params: { id: string }; result: void };
@@ -214,7 +239,8 @@ export class HelmBridge {
     return this.caps.has(capability);
   }
 
-  call<M extends MethodName>(method: M, params: BridgeMethods[M]['params']): Promise<BridgeMethods[M]['result']> {
+  /** `timeoutMs` overrides the client's for one call: a request that waits on a person (a sheet) gets longer. */
+  call<M extends MethodName>(method: M, params: BridgeMethods[M]['params'], timeoutMs = this.timeoutMs): Promise<BridgeMethods[M]['result']> {
     if (!this.transport) return Promise.reject(new BridgeError('unsupported', 'no native transport'));
     const id = `w${++this.seq}`;
     const envelope: RequestEnvelope<M> = { v: BRIDGE_VERSION, kind: 'request', id, method, params };
@@ -222,7 +248,7 @@ export class HelmBridge {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(new BridgeError('timeout', `${method} timed out`));
-      }, this.timeoutMs);
+      }, timeoutMs);
       this.pending.set(id, { resolve: resolve as (v: unknown) => void, reject, timer });
       this.transport?.post(JSON.stringify(envelope));
     });

@@ -61,7 +61,19 @@ enum HelmHapticsMath {
         "error": .notification(.error),
         "holed": .signature("holed", fallback: .success),
         "posted": .signature("posted", fallback: .success),
+        // Native premium pass (2026-12-16): announced to the page (`announceScript`), which sends `holed` instead to
+        // a binary that predates it.
+        "holedUnder": .signature("holedUnder", fallback: .success),
     ]
+
+    /// Tells the page which kinds this binary plays, at document start: a kind native doesn't know is dropped, so the
+    /// page sends its stand-in instead (src/lib/native/helm-haptics.ts `nativeKnowsHaptic`).
+    static var announceScript: String {
+        let list = kinds.keys.sorted().map { "'\($0)'" }.joined(separator: ",")
+        return "\(announceMarker) window.__helmHaptics = Object.freeze({ kinds: Object.freeze([\(list)]) });"
+    }
+
+    static let announceMarker = "/* helm:haptics */"
 
     enum ScrubPhase: String, Equatable { case start, step, end }
 
@@ -137,27 +149,41 @@ enum HelmHapticsMath {
     /// The longest a signature may run: short, event-driven, never looping (plan §3, AUC-01 "Continuous haptics").
     static let maxSignatureSeconds = 0.4
 
-    /// `holed`: the putt drops. A soft roll, the rim's knock (light, sharp), the drop into the cup (strong and dull:
-    /// the weight lands, AX-H), a soft settle. Under 0.3 s, so it lands while the hole's score comes in.
-    static let holed = Pattern(events: [
-        Event(time: 0, duration: 0.12, intensity: 0.22, sharpness: 0.10, attack: 0.03, decay: 0.04),
-        transient(0.12, 0.45, 0.85),
-        transient(0.17, 0.95, 0.30),
-        transient(0.25, 0.30, 0.15),
-    ])
+    /// `holed`: the putt drops. A roll you can feel while walking, the rim's knock (light, sharp), the drop into the
+    /// cup (full and dull: the weight lands, AX-H), then the ball settling, fading out. Under 0.3 s, so it lands while
+    /// the hole's score comes in. v2 (2026-12-16, haptics review): the v1 roll (0.22) was too faint to feel in a pocket
+    /// hand, and its three taps in 130 ms could read as an error.
+    static let holed = Pattern(
+        events: [
+            Event(time: 0, duration: 0.11, intensity: 0.38, sharpness: 0.12, attack: 0.03, decay: nil),
+            transient(0.11, 0.45, 0.85),
+            transient(0.17, 1.0, 0.25),
+            Event(time: 0.19, duration: 0.10, intensity: 0.25, sharpness: 0.05, attack: nil, decay: nil),
+        ],
+        curves: [Curve(time: 0.19, points: [(0, 1.0), (0.10, 0)])]
+    )
+
+    /// `holedUnder`: a hole finished under par (a birdie or better). `holed`, then one bright tap. A last bright tap is
+    /// the one mark of a better-than-usual moment; nothing marks a bad one. The fade's curve comes back up before the
+    /// tap, so the tap plays at its own strength.
+    static let holedUnder = Pattern(
+        events: holed.events + [transient(0.31, 0.70, 0.95)],
+        curves: [Curve(time: 0.19, points: [(0, 1.0), (0.10, 0), (0.11, 1.0)])]
+    )
 
     /// `posted`: the round is posted. It follows the drawn check (ch-check-ink): a pen-down tap, a stroke that builds,
     /// then the check landing. The page starts it with the ink (POSTED_INK_DELAY_MS), so the two begin together.
     static let posted = Pattern(
         events: [
-            transient(0, 0.45, 0.55),
-            Event(time: 0.02, duration: 0.22, intensity: 0.35, sharpness: 0.25, attack: nil, decay: nil),
+            transient(0, 0.50, 0.55),
+            Event(time: 0.02, duration: 0.22, intensity: 0.45, sharpness: 0.25, attack: nil, decay: nil),
             transient(0.26, 1.0, 0.70),
         ],
-        curves: [Curve(time: 0.02, points: [(0, 0.4), (0.22, 1.0)])]
+        // v2 (2026-12-16): the stroke starts at 0.27 effective (v1: 0.14, too faint to feel), so it reads as one line.
+        curves: [Curve(time: 0.02, points: [(0, 0.6), (0.22, 1.0)])]
     )
 
-    static let signatures: [String: Pattern] = ["holed": holed, "posted": posted]
+    static let signatures: [String: Pattern] = ["holed": holed, "posted": posted, "holedUnder": holedUnder]
 
     /// The launch's wheel ticks (HelmLaunchMath.tickIntensity), one single-transient pattern per spoke.
     static func launchTicks(intensities: [Double], sharpness: Double) -> [Pattern] {
@@ -186,6 +212,8 @@ final class HelmHaptics {
     private var engine: CHHapticEngine?
     private var engineRunning = false
     private var engineStarting = false
+    /// Stopped by auto-shutdown after idling: players are kept, and the next prepare wakes it (`wake`).
+    private var engineAsleep = false
     /// While the launch overlay ticks, the engine stays up (no auto shutdown) and an idle stop restarts it at once.
     private var keepAlive = false
     /// Built once from HelmHapticsMath; a pattern survives an engine reset, a player does not (AX-P3).
@@ -299,9 +327,15 @@ final class HelmHaptics {
         guard engineRunning, let player = players[name] else { return false }
         do {
             try player.start(atTime: CHHapticTimeImmediate)
+            engineAsleep = false
             return true
         } catch {
             Self.log.error("pattern \(name, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
+            // The engine is not what we thought: forget it, so the caller's restart really starts it (otherwise every
+            // later signature would fall back until the app relaunched).
+            engineRunning = false
+            engineAsleep = false
+            players = [:]
             return false
         }
     }
@@ -310,12 +344,17 @@ final class HelmHaptics {
     /// is up. Low Power Mode or a busy audio session can refuse: the stock fallback covers it (Axiom, "Engine fails to
     /// start").
     func startEngine() {
+        if engineRunning && engineAsleep {
+            wake()
+            return
+        }
         guard !engineRunning, !engineStarting, let engine = makeEngine() else { return }
         engineStarting = true
         engine.isAutoShutdownEnabled = !keepAlive
         engine.start { [weak self] error in
             DispatchQueue.main.async {
-                guard let self = self else { return }
+                // Stopped while it was starting (the app went to the background): it stays stopped, never "running".
+                guard let self = self, self.engineStarting else { return }
                 self.engineStarting = false
                 if let error = error {
                     Self.log.error("engine start failed: \(error.localizedDescription, privacy: .public)")
@@ -332,7 +371,27 @@ final class HelmHaptics {
         players = [:]
         engineRunning = false
         engineStarting = false
+        engineAsleep = false
         engine.stop(completionHandler: nil)
+    }
+
+    /// An engine auto-shutdown put to sleep: a finger is down on a signature, so bring the hardware back now rather
+    /// than on the player's start (the header: resuming "may affect the start times of the pattern players").
+    private func wake() {
+        guard let engine = engine, !engineStarting else { return }
+        engineStarting = true
+        engine.start { [weak self] error in
+            DispatchQueue.main.async {
+                guard let self = self, self.engineStarting else { return }
+                self.engineStarting = false
+                if error != nil {
+                    // It won't wake: start over next time (the stock fallback covers this moment).
+                    self.engineRunning = false
+                    self.players = [:]
+                }
+                self.engineAsleep = false
+            }
+        }
     }
 
     private func makeEngine() -> CHHapticEngine? {
@@ -346,9 +405,18 @@ final class HelmHaptics {
         created.stoppedHandler = { [weak self] reason in
             DispatchQueue.main.async {
                 guard let self = self else { return }
-                self.engineRunning = false
-                self.players = [:]
                 Self.log.info("engine stopped \(reason.rawValue)")
+                // Auto-shutdown's idle stop is a sleep, not a loss: the engine "will stop the hardware if it was
+                // running idle … and restart it later when required" (CHHapticEngine.h). Players are kept, and a
+                // signature's prepare wakes it as the finger lands (`wake`). Holes are minutes apart: without this,
+                // every `holed` had to rebuild the engine in the moment and fell back to the stock success.
+                if reason == .idleTimeout && !self.keepAlive {
+                    self.engineAsleep = true
+                    return
+                }
+                self.engineRunning = false
+                self.engineAsleep = false
+                self.players = [:]
                 if self.keepAlive && (reason == .idleTimeout || reason == .systemError) { self.restartNow() }
             }
         }
@@ -357,6 +425,7 @@ final class HelmHaptics {
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 self.engineRunning = false
+                self.engineAsleep = false
                 self.players = [:]
                 self.restartNow()
             }
@@ -516,6 +585,13 @@ public class HelmHapticsPlugin: CAPPlugin, CAPBridgedPlugin {
         let controller = webView.configuration.userContentController
         controller.removeScriptMessageHandler(forName: HelmHapticMessageHandler.name)
         controller.add(HelmHapticMessageHandler(), name: HelmHapticMessageHandler.name)
+        // The kinds this binary plays, for the page's stand-ins. Once: load() runs once per web view.
+        let source = HelmHapticsMath.announceScript
+        if !controller.userScripts.contains(where: { $0.source.hasPrefix(HelmHapticsMath.announceMarker) }) {
+            controller.addUserScript(
+                WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        webView.evaluateJavaScript(source, completionHandler: nil)
     }
 
     @objc func isAvailable(_ call: CAPPluginCall) {
@@ -551,7 +627,10 @@ final class HelmLaunchTicks {
     private var engineUp = false
 
     init() {
-        enabled = UserDefaults.standard.object(forKey: Self.prefKey) as? Bool ?? true
+        // Never in Low Power Mode (haptics review 2026-12-16): the launch is the one haptic the person didn't ask for.
+        enabled =
+            (UserDefaults.standard.object(forKey: Self.prefKey) as? Bool ?? true)
+            && !ProcessInfo.processInfo.isLowPowerModeEnabled
         guard enabled else { return }
         let ticks = HelmHapticsMath.launchTicks(
             intensities: HelmLaunchMath.tickIntensity.map(Double.init),

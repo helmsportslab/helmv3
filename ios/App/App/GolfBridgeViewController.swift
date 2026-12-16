@@ -1,5 +1,10 @@
+// swiftlint:disable file_length
+// One file on purpose: project.pbxproj is never edited by hand, so the shell bridge cannot gain a file of its own.
 import Capacitor
+import EventKit
+import EventKitUI
 import UIKit
+import UserNotifications
 import WebKit
 
 /// Custom CAPBridgeViewController that monitors web navigation.
@@ -43,6 +48,10 @@ class GolfBridgeViewController: CAPBridgeViewController {
     private static let boldTextMarker = "/* helm:boldText */"
     private var installedBoldText: Bool?
     private var boldTextObserver: NSObjectProtocol?
+    /// Keep-awake while scoring follows Low Power Mode too (it never holds the screen on then).
+    private var powerStateObserver: NSObjectProtocol?
+    /// Add to Calendar (iOS 17+): kept while its sheet is up.
+    private var calendarPresenter: AnyObject?
 
     /// UserDefaults key holding the CFBundleVersion that last cleared the web cache.
     private static let cacheClearedBuildKey = "HelmWebCacheClearedForBuild"
@@ -62,12 +71,14 @@ class GolfBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(HelmHapticsPlugin())
         bridge?.registerPluginInstance(HelmAppearancePlugin())
         bridge?.registerPluginInstance(HelmLaunchPlugin())
+        bridge?.registerPluginInstance(HelmLinksPlugin())
 
         // Native edge-swipe back/forward through the web history, like any
         // iOS navigation stack (Capacitor leaves this WKWebView default off).
         webView?.configuration.userContentController.add(
             HelmNavMessageHandler(owner: self), name: Self.navMessageName)
         applySwipeBack()
+        installShellBridge()
         applyReduceTransparency()
         reduceTransparencyObserver = NotificationCenter.default.addObserver(
             forName: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil, queue: .main
@@ -76,6 +87,9 @@ class GolfBridgeViewController: CAPBridgeViewController {
         boldTextObserver = NotificationCenter.default.addObserver(
             forName: UIAccessibility.boldTextStatusDidChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in self?.applyBoldText() }
+        powerStateObserver = NotificationCenter.default.addObserver(
+            forName: Notification.Name.NSProcessInfoPowerStateDidChange, object: nil, queue: .main
+        ) { [weak self] _ in self?.applyKeepAwake() }
     }
 
     /// Tells the page now, and installs the value for the next page load (a document-start script).
@@ -303,7 +317,9 @@ class GolfBridgeViewController: CAPBridgeViewController {
         if tracking != onTrackingRoute {
             onTrackingRoute = tracking
             applySwipeBack()
+            applyKeepAwake()
         }
+        updateHandoff(url)
 
         // If the URL is NOT a /golf/ page (e.g. landing page "/", "/products", etc.)
         // then go back to sign-in (onNavigateAway)
@@ -341,9 +357,12 @@ class GolfBridgeViewController: CAPBridgeViewController {
     deinit {
         if let observer = reduceTransparencyObserver { NotificationCenter.default.removeObserver(observer) }
         if let observer = boldTextObserver { NotificationCenter.default.removeObserver(observer) }
+        if let observer = powerStateObserver { NotificationCenter.default.removeObserver(observer) }
+        UIApplication.shared.isIdleTimerDisabled = false
         urlObservation?.invalidate()
         loadingObservation?.invalidate()
         webView?.configuration.userContentController.removeScriptMessageHandler(forName: Self.navMessageName)
+        webView?.configuration.userContentController.removeScriptMessageHandler(forName: HelmShellMessageHandler.name)
     }
 }
 
@@ -395,5 +414,341 @@ public class HelmAppearancePlugin: CAPPlugin, CAPBridgedPlugin {
             window.overrideUserInterfaceStyle = style
             call.resolve()
         }
+    }
+}
+
+// MARK: - The shell bridge: helmBridge, contract v1 (native premium pass, 2026-12-16)
+//
+// src/lib/native/helm-bridge.ts is the contract; src/lib/native/helm-shell.ts is the page's side. The page posts a
+// JSON request envelope `{ v: 1, kind: 'request', id, method, params }` to `helmBridge` and native answers with a
+// response envelope through `window.__helmBridge.receive(json)`. What this build answers is also announced at document
+// start as `window.__helmNative = { bridge: 1, caps: [...] }`, so the page can read a capability synchronously: true
+// exactly on the builds that ship the Swift (capabilities.ts, RELEASE RULE), never guessed from a build number.
+//
+// Methods: bridge.hello, badge.set, quickActions.set, screen.keepAwake, calendar.addEvent (iOS 17+). Anything else is
+// answered `unsupported`, so an older build never leaves the page waiting.
+
+/// What the shell bridge in this build can do. The page's names: src/lib/native/helm-bridge.ts `Capability`.
+enum HelmShellCapabilities {
+    static func current() -> [String] {
+        var caps = ["badgeV1", "quickActionsV1", "keepAwakeV1", "appIntentsV1", "webcalV1", "handoffV1"]
+        if #available(iOS 17.0, *) { caps.append("calendarEventV1") }
+        return caps
+    }
+
+    static var announceScript: String {
+        let list = current().map { "'\($0)'" }.joined(separator: ",")
+        return "\(marker) window.__helmNative = Object.freeze({ bridge: 1, caps: Object.freeze([\(list)]) });"
+    }
+
+    static let marker = "/* helm:native */"
+}
+
+/// A request's answer.
+enum HelmBridgeAnswer {
+    case success(Any)
+    case failure(code: String, message: String)
+}
+
+extension GolfBridgeViewController {
+    /// The `helmBridge` handler and the document-start announcement of what this build answers.
+    fileprivate func installShellBridge() {
+        guard let controller = webView?.configuration.userContentController else { return }
+        controller.removeScriptMessageHandler(forName: HelmShellMessageHandler.name)
+        controller.add(HelmShellMessageHandler(owner: self), name: HelmShellMessageHandler.name)
+        replaceUserScript(marker: HelmShellCapabilities.marker, source: HelmShellCapabilities.announceScript)
+        webView?.evaluateJavaScript(HelmShellCapabilities.announceScript, completionHandler: nil)
+    }
+
+    fileprivate func handleBridge(method: String, params: [String: Any], reply: @escaping (HelmBridgeAnswer) -> Void) {
+        switch method {
+        case "bridge.hello":
+            let build = Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 0
+            reply(
+                .success([
+                    "bridge": 1, "build": build, "os": UIDevice.current.systemVersion,
+                    "capabilities": HelmShellCapabilities.current(),
+                ]))
+        case "badge.set":
+            Self.setBadge(params["count"] as? Int ?? 0)
+            reply(.success(NSNull()))
+        case "quickActions.set":
+            let items = HelmQuickActions.items(from: params["items"])
+            HelmQuickActions.apply(items)
+            reply(.success(["count": items.count]))
+        case "screen.keepAwake":
+            // `{ enabled }` sets it; `{}` reads it. Either way the answer is the setting now.
+            if let enabled = params["enabled"] as? Bool {
+                Self.keepAwakeWhileScoring = enabled
+                applyKeepAwake()
+            }
+            reply(.success(["enabled": Self.keepAwakeWhileScoring]))
+        case "calendar.addEvent":
+            addToCalendar(params, reply: reply)
+        default:
+            reply(.failure(code: "unsupported", message: "\(method) is not in this build"))
+        }
+    }
+
+    /// Sends a response envelope to the page. The JSON travels as one JS string literal, never spliced as code.
+    fileprivate func replyBridge(id: String, _ answer: HelmBridgeAnswer) {
+        var envelope: [String: Any] = ["v": 1, "kind": "response", "id": id]
+        switch answer {
+        case .success(let result):
+            envelope["ok"] = true
+            envelope["result"] = result
+        case .failure(let code, let message):
+            envelope["ok"] = false
+            envelope["error"] = ["code": code, "message": message]
+        }
+        guard JSONSerialization.isValidJSONObject(envelope),
+            let json = try? JSONSerialization.data(withJSONObject: envelope),
+            let text = String(data: json, encoding: .utf8),
+            let literal = try? JSONSerialization.data(withJSONObject: text, options: [.fragmentsAllowed]),
+            let quoted = String(data: literal, encoding: .utf8)
+        else { return }
+        webView?.evaluateJavaScript(
+            "window.__helmBridge && window.__helmBridge.receive(\(quoted));", completionHandler: nil)
+    }
+
+    // MARK: Badge
+
+    /// The app icon's badge: the person's unread messages ("badges mean unread work, nothing else"). Shown only if they
+    /// allowed notifications with badges; iOS ignores it otherwise. Zero clears it.
+    fileprivate static func setBadge(_ count: Int) {
+        let clamped = max(0, min(count, 9_999))
+        if #available(iOS 17.0, *) {
+            UNUserNotificationCenter.current().setBadgeCount(clamped) { _ in }
+        } else {
+            UIApplication.shared.applicationIconBadgeNumber = clamped
+        }
+    }
+
+    // MARK: Keep the screen on while scoring
+
+    private static let keepAwakeKey = "HelmKeepAwakeWhileScoring"
+
+    /// On by default: a phone that locks between shots makes a golfer unlock it at every hole. Settings › This device
+    /// turns it off (`screen.keepAwake`).
+    fileprivate static var keepAwakeWhileScoring: Bool {
+        get { UserDefaults.standard.object(forKey: keepAwakeKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: keepAwakeKey) }
+    }
+
+    /// The screen stays on only on a round's scoring screens (the tracking routes), only while the person wants it,
+    /// and never in Low Power Mode. Leaving those screens gives auto-lock back at once.
+    fileprivate func applyKeepAwake() {
+        let keep = onTrackingRoute && Self.keepAwakeWhileScoring && !ProcessInfo.processInfo.isLowPowerModeEnabled
+        if UIApplication.shared.isIdleTimerDisabled != keep {
+            UIApplication.shared.isIdleTimerDisabled = keep
+        }
+    }
+
+    // MARK: Handoff
+
+    /// The screen open now, offered to the person's Mac or iPad (Handoff): Safari there opens the same page. Only
+    /// signed-in screens (`/golf/dashboard…`), by path alone (no query: nothing a link might carry), never searchable
+    /// or indexed. Any other page withdraws the offer.
+    fileprivate func updateHandoff(_ url: String) {
+        guard let page = Self.handoffURL(url) else {
+            userActivity?.invalidate()
+            userActivity = nil
+            return
+        }
+        if let current = userActivity, current.webpageURL == page { return }
+        userActivity?.invalidate()
+        let activity = NSUserActivity(activityType: NSUserActivityTypeBrowsingWeb)
+        activity.webpageURL = page
+        activity.isEligibleForHandoff = true
+        activity.isEligibleForSearch = false
+        activity.isEligibleForPublicIndexing = false
+        activity.isEligibleForPrediction = false
+        userActivity = activity
+        activity.becomeCurrent()
+    }
+
+    static func handoffURL(_ url: String) -> URL? {
+        guard let parsed = URLComponents(string: url), parsed.scheme == "https",
+            parsed.host == "helmsportslabs.com" || parsed.host == "www.helmsportslabs.com",
+            parsed.path == "/golf/dashboard" || parsed.path.hasPrefix("/golf/dashboard/")
+        else { return nil }
+        return URL(string: HelmRoute.origin + parsed.path)
+    }
+
+    // MARK: Add to Calendar (NA-6, owner pick 2026-12-03)
+
+    fileprivate func addToCalendar(_ params: [String: Any], reply: @escaping (HelmBridgeAnswer) -> Void) {
+        guard #available(iOS 17.0, *) else {
+            return reply(.failure(code: "unsupported", message: "Add to Calendar needs iOS 17"))
+        }
+        guard let draft = HelmCalendarDraft(params) else {
+            return reply(.failure(code: "invalid_params", message: "an event needs a title and a start"))
+        }
+        guard calendarPresenter == nil else {
+            return reply(.failure(code: "cancelled", message: "Add to Calendar is already open"))
+        }
+        let presenter = HelmCalendarPresenter()
+        calendarPresenter = presenter
+        var host: UIViewController = self
+        while let next = host.presentedViewController { host = next }
+        presenter.present(draft, from: host) { [weak self] saved in
+            self?.calendarPresenter = nil
+            reply(.success(["saved": saved]))
+        }
+    }
+}
+
+/// Receives the page's helmBridge requests. Only from the app's own site, in the main frame: a page the web view
+/// should never show cannot drive native. Holds the controller weakly (WebKit retains its handlers).
+final class HelmShellMessageHandler: NSObject, WKScriptMessageHandler {
+    static let name = "helmBridge"
+    private weak var owner: GolfBridgeViewController?
+
+    init(owner: GolfBridgeViewController) {
+        self.owner = owner
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, Self.isTrusted(message.frameInfo.securityOrigin),
+            let request = HelmBridgeRequest(message.body)
+        else { return }
+        owner?.handleBridge(method: request.method, params: request.params) { [weak owner] answer in
+            owner?.replyBridge(id: request.id, answer)
+        }
+    }
+
+    static func isTrusted(_ origin: WKSecurityOrigin) -> Bool {
+        let ours = origin.host == "helmsportslabs.com" || origin.host.hasSuffix(".helmsportslabs.com")
+        if origin.protocol == "https", ours { return true }
+        #if DEBUG
+            // `npm run ios:dev` points the app at this Mac's dev server (capacitor.config.ts accepts only local hosts).
+            return origin.protocol == "http"
+        #else
+            return false
+        #endif
+    }
+}
+
+/// One request envelope, read from a message body (a JSON string). Anything else reads as nil and is ignored.
+struct HelmBridgeRequest {
+    let id: String
+    let method: String
+    let params: [String: Any]
+
+    init?(_ body: Any) {
+        guard let text = body as? String, text.utf8.count <= 64 * 1_024, let data = text.data(using: .utf8),
+            let envelope = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+            envelope["v"] as? Int == 1, envelope["kind"] as? String == "request",
+            let id = envelope["id"] as? String, !id.isEmpty, id.count <= 64,
+            let method = envelope["method"] as? String
+        else { return nil }
+        self.id = id
+        self.method = method
+        self.params = envelope["params"] as? [String: Any] ?? [:]
+    }
+}
+
+/// An event for iOS Calendar, from the page (src/lib/native/helm-shell.ts `addEventToCalendar`, which reads the same
+/// event the calendar file gives: /api/calendar/events/<id>/ics?format=json). A timed event carries ISO instants; an
+/// all-day one carries its first and last days (inclusive) as YYYY-MM-DD, placed on this phone's calendar.
+struct HelmCalendarDraft {
+    let title: String
+    let location: String?
+    let start: Date
+    let end: Date
+    let allDay: Bool
+    let url: URL?
+
+    init?(_ params: [String: Any]) {
+        guard let title = (params["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !title.isEmpty
+        else { return nil }
+        let allDay = params["allDay"] as? Bool ?? false
+        let start: Date
+        var end: Date?
+        if allDay {
+            guard let first = Self.day(params["startDay"]) else { return nil }
+            start = first
+            end = Self.day(params["endDay"])
+        } else {
+            guard let instant = Self.instant(params["start"]) else { return nil }
+            start = instant
+            end = Self.instant(params["end"])
+        }
+        self.title = String(title.prefix(200))
+        self.location = (params["location"] as? String).flatMap { $0.isEmpty ? nil : String($0.prefix(300)) }
+        self.allDay = allDay
+        self.start = start
+        // A timed event with no end (or a broken one) gets an hour, which the person can change before adding it.
+        if let end = end, end >= start {
+            self.end = end
+        } else {
+            self.end = allDay ? start : start.addingTimeInterval(3_600)
+        }
+        let path = (params["url"] as? String).flatMap { HelmRoute.isSafe($0) ? $0 : nil }
+        self.url = path.flatMap { URL(string: HelmRoute.origin + $0) }
+    }
+
+    private static func instant(_ raw: Any?) -> Date? {
+        guard let text = raw as? String else { return nil }
+        let precise = ISO8601DateFormatter()
+        precise.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return precise.date(from: text) ?? ISO8601DateFormatter().date(from: text)
+    }
+
+    private static func day(_ raw: Any?) -> Date? {
+        guard let text = raw as? String else { return nil }
+        let parts = text.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+    }
+}
+
+/// iOS's own "New Event" sheet (EventKitUI), filled in. From iOS 17 it runs outside the app, so adding one event needs
+/// no calendar permission and the app never reads the person's calendars. Saved or cancelled, the page is told which.
+@available(iOS 17.0, *)
+final class HelmCalendarPresenter: NSObject, EKEventEditViewDelegate {
+    private let store = EKEventStore()
+    private var completion: ((Bool) -> Void)?
+
+    func present(_ draft: HelmCalendarDraft, from host: UIViewController, completion: @escaping (Bool) -> Void) {
+        let event = EKEvent(eventStore: store)
+        event.title = draft.title
+        event.location = draft.location
+        event.isAllDay = draft.allDay
+        event.startDate = draft.start
+        event.endDate = draft.end
+        event.url = draft.url
+        let controller = EKEventEditViewController()
+        controller.eventStore = store
+        controller.event = event
+        controller.editViewDelegate = self
+        self.completion = completion
+        host.present(controller, animated: true)
+    }
+
+    func eventEditViewController(
+        _ controller: EKEventEditViewController, didCompleteWith action: EKEventEditViewAction
+    ) {
+        controller.dismiss(animated: true)
+        let done = completion
+        completion = nil
+        done?(action == .saved)
+    }
+}
+
+/// Links the web view should hand to iOS: a calendar feed's `webcal://` link opens Calendar's own Subscribe prompt
+/// (NA-5, owner pick 2026-12-03). Without this the link's host is allowed (allowNavigation), so the web view tried to
+/// load it itself and nothing opened (src/clubhouse/screens/calendar/add-to-calendar.ts).
+@objc(HelmLinksPlugin)
+public class HelmLinksPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "HelmLinksPlugin"
+    public let jsName = "HelmLinks"
+    public let pluginMethods: [CAPPluginMethod] = []
+
+    override public func shouldOverrideLoad(_ navigationAction: WKNavigationAction) -> NSNumber? {
+        guard let url = navigationAction.request.url, url.scheme?.lowercased() == "webcal" else { return nil }
+        DispatchQueue.main.async { UIApplication.shared.open(url, options: [:], completionHandler: nil) }
+        return true
     }
 }
