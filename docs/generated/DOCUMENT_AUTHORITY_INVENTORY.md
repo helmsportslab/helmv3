@@ -667,6 +667,7 @@ them would bury everything above.
 | `.github/PULL_REQUEST_TEMPLATE.md` | current | - | - | - | - |
 | `.github/branch-protection.md` | current | - | - | - | 1 |
 | `.oss-scanner/threat_model.md` | current | - | - | - | - |
+| `APPSTORE-READINESS-2026-12-16.md` | current | - | - | - | - |
 | `DESIGN.md` | current | - | - | yes | - |
 | `REVIEW.md` | current | - | - | - | - |
 | `android/playstore/SUBMISSION.md` | current | - | - | - | 1 |
@@ -2110,6 +2111,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-13-haptics-v2.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-13-player-privacy-words.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P008-settings/changes/2026-12-16-legal-links-in-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P009-qualifiers/DESIGN.md` | current | - | - | - | 1 |
