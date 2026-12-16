@@ -90,6 +90,8 @@ export function SummaryCard({
         )}
       </div>
       {children}
+      {/* The press well (owner, 16 Dec 2026): the card reads pushed in while pressed; it still never scales (CH-1606). */}
+      <span className={'ch-press-well' + (feature ? ' is-deep' : '')} aria-hidden="true" />
     </section>
   );
 }

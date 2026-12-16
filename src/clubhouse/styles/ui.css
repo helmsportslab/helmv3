@@ -108,6 +108,42 @@
     transition: none;
   }
 }
+/* The press well (owner, 16 Dec 2026: "the button being indented with touch and bouncing back up"; DESIGN_RULES press
+   doctrine). A key or a card that opens something carries one: an inset shade drawn inside its face whose opacity fades
+   in over the press beat on ease-out and back over release on the iOS curve, the scale's own two beats, so the face
+   reads pushed in and then rises with the scale. Only opacity moves (never an animated box-shadow, motion audit F6).
+   It answers `data-ch-pressed` alone, which lib/press.ts sets after the 50 ms finger delay and never during a scroll,
+   so it waits with the scale and a scroll never lights it; the coarse `:active` first frame stays the layer's wash. A
+   shade is not travel, so it runs under Reduce Motion; Animations off zeroes the beats and it flips. Inside the face,
+   so the hit area never changes. */
+.ch-press-well {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--ch-press-well);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ch-dur-release) var(--ch-ease-ios);
+}
+.ch-press-well.is-deep,
+.ch-btn:is(.ch-btn--primary, .ch-btn--danger, .ch-btn--ink) > .ch-press-well {
+  box-shadow: var(--ch-press-well-deep);
+}
+:root:not([data-ch-scrolling]) [data-ch-pressed]:not(:disabled, [aria-disabled='true']) > .ch-press-well {
+  opacity: 1;
+  transition: opacity var(--ch-dur-press) var(--ch-ease-out);
+}
+/* A key with the well steps its elevation down while pressed: the ring stays, the cast and the lit top edge go, and the
+   well draws the inset the pressed token used to (so it fades in instead of arriving at once). */
+.ch-btn--primary:has(> .ch-press-well)[data-ch-pressed]:not(:disabled):not([aria-disabled='true']) {
+  box-shadow: var(--ch-primary-shadow-sunk);
+}
+.ch-btn--secondary:has(> .ch-press-well)[data-ch-pressed]:not(:disabled):not([aria-disabled='true']) {
+  box-shadow: var(--ch-btn-secondary-shadow-sunk);
+}
+.ch-btn--danger:has(> .ch-press-well)[data-ch-pressed]:not(:disabled):not([aria-disabled='true']) {
+  box-shadow: 0 0 0 1px var(--ch-danger-ring);
+}
 /* A layered key's fill holds still: its hover and press fills point back at the resting fill, so the layer above is the
    only change. A hand-written .ch-btn (no layer) keeps the variant's own hover and press fills. */
 .ch-btn:has(> .ch-btn__layer) {

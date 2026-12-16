@@ -114,10 +114,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/shell/SectionMenu.tsx`
 
 - CTL-P001-059 285 `Link` "{name}" (link, onClick, href)
-- CTL-P001-060 316 `Link` "{name}" (link, onClick, href)
-- CTL-P001-061 334 `button` "{Less|More} {{length}|}" (button, onClick)
-- CTL-P001-083 341 `button` "Account" (button, onClick)
-- CTL-P001-062 389 `Link` "{eyebrow} {{left}|} {kind} {t…" (link, onClick, href)
+- CTL-P001-060 319 `Link` "{name}" (link, onClick, href)
+- CTL-P001-061 337 `button` "{Less|More} {{length}|}" (button, onClick)
+- CTL-P001-083 344 `button` "Account" (button, onClick)
+- CTL-P001-062 392 `Link` "{eyebrow} {{left}|} {kind} {t…" (link, onClick, href)
 
 ### `src/clubhouse/shell/Sidebar.tsx`
 
@@ -3124,10 +3124,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/Button.tsx`
 
-- forwards 162 `Link` "{label}" (link, href)
-- forwards 168 `button` "{label}" (button, onClick, onPointerDown)
-- forwards 263 `Link` "{label}" (link, href)
-- forwards 274 `button` "{label}" (button, onClick, onPointerDown)
+- forwards 165 `Link` "{label}" (link, href)
+- forwards 171 `button` "{label}" (button, onClick, onPointerDown)
+- forwards 266 `Link` "{label}" (link, href)
+- forwards 277 `button` "{label}" (button, onClick, onPointerDown)
 
 ### `src/clubhouse/ui/Checkbox.tsx`
 
