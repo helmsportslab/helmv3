@@ -103,10 +103,11 @@ Route skeleton (30201): for a coach, the head with its two actions, the team
 card and leaders, the toolbar and the table beside the player, in their final
 slots; for a player (the shell's role, since 2026-12-03) the team Roster's own
 shape instead, the head with no actions, the coaches' list, the bar and six
-teammate rows, with no coach-only part; and below 820px the phone's list rows, switched in CSS because the
-skeleton renders on the server. v2 timing: nothing for 150ms, then a fade (the
-shell's 11609). The page and its data arrive together, so no section loads on
-its own; the reads that can fail have notices (category 06).
+teammate rows, with no coach-only part; and below 820px the phone's list rows,
+switched in CSS because the skeleton renders on the server. v2 timing: nothing
+for 150ms, then a fade (the shell's 11609). The page and its data arrive
+together, so no section loads on its own; the reads that can fail have notices
+(category 06).
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
@@ -351,8 +352,9 @@ Status: DEFINED
 
 A note that fails to save stays in the field (31201). A saved note reads back
 when the player is opened again (31203). Desk Roster has one layout, the list,
-so there is no layout to keep (31202 retired with Team view, #2955). Search, the status pills, the sort and the open player are per
-visit and are not kept. A failed removal keeps its dialog open.
+so there is no layout to keep (31202 retired with Team view, #2955). Search, the
+status pills, the sort and the open player are per visit and are not kept. A
+failed removal keeps its dialog open.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
@@ -414,13 +416,13 @@ desktop a list row takes the Ledger tint on hover and a deeper one on press,
 never a scale, and on the phone a player row tints and the join requests card
 (the screen's one feature card) darkens under a shade for the press beat
 (CH-3602). Both are checked in the preview. Desk Roster has one layout, the
-list, so there is no layout swap to animate (CH-3603 retired with Team view,
-#2955). The shell's: the page crossfade, the
-press on keys, sheets and pushes (D-64); there is no first-paint rise. On the
-phone a player's profile is the shell's pushed screen, and the figure the row
-shows (the average, or strokes gained when sorted by SG) rides its push into the
-same figure in This season (CH-3601, MO-11, owner pick 2026-12-03); nothing
-travels under Reduce Motion or Animations off.
+list, so there is no layout swap to animate (CH-3603 retired with Team
+view, #2955). The shell's: the page crossfade, the press on keys, sheets and pushes
+(D-64); there is no first-paint rise. On the phone a player's profile is the
+shell's pushed screen, and the figure the row shows (the average, or strokes
+gained when sorted by SG) rides its push into the same figure in This season
+(CH-3601, MO-11, owner pick 2026-12-03); nothing travels under Reduce Motion or
+Animations off.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |

@@ -103,11 +103,11 @@ All 25 (CONTRACT.md).
 The player panel slides in 16px and fades in 260ms, and switching players
 cross-fades (CH-3601). On desktop the players are one table on the Ledger (#2955
 retired the Team view's raised face tiles): a row presses from its name, the
-cell taking the Ledger tint on hover and a deeper one on press, never a scale
-or a lift, and the open player's row keeps its tint (CH-3602). The chosen sort
-and status pill are green with ivory ink. Nothing counts up and nothing staggers except
-the shell's first-paint reveal. On the phone the profile is pushed with the
-shell's slide (CH-1610). All from the v2 tokens (D-64).
+cell taking the Ledger tint on hover and a deeper one on press, never a scale or
+a lift, and the open player's row keeps its tint (CH-3602). The chosen sort and
+status pill are green with ivory ink. Nothing counts up and nothing staggers
+except the shell's first-paint reveal. On the phone the profile is pushed with
+the shell's slide (CH-1610). All from the v2 tokens (D-64).
 
 ## Haptic intent
 
@@ -120,8 +120,8 @@ silent.
 
 One layout, a table (#2955 retired the Team view cards), with the player panel
 beside it on a wide canvas. Below a 1080px container the panel follows the table
-instead of sitting beside it, and below 640px the padding tightens (container queries in
-`roster.css`). Esc closes the panel, except while typing a note.
+instead of sitting beside it, and below 640px the padding tightens (container
+queries in `roster.css`). Esc closes the panel, except while typing a note.
 
 ## Phone
 
@@ -164,10 +164,10 @@ stylesheet, with nothing to press. What differs, and why:
 
 ## Accessibility
 
-A row's name is a button that names the player (a player's teammates are plain text, CH-3807), the table has real roles, the
-status is a word, Esc closes the panel, the note counter is
-polite, and the phone row reads name, class, note, average and handicap as one
-button. Axe runs at 1280 and 390 (`clubhouse:a11y`).
+A row's name is a button that names the player (a player's teammates are plain
+text, CH-3807), the table has real roles, the status is a word, Esc closes the
+panel, the note counter is polite, and the phone row reads name, class, note,
+average and handicap as one button. Axe runs at 1280 and 390 (`clubhouse:a11y`).
 
 ## Data assumptions
 
@@ -206,9 +206,9 @@ means the member has lost team access.
 
 ### Owner decisions
 
-Q-130 (2026-10-01: the player's roster, read-only), Q-1 (a separate availability field), D-50 to D-59 (the phone), D-56 (what stays
-desktop only), D-58 (Inactive), D-66 (navigation), D-70 (haptics), D-71 (page
-empty state).
+Q-130 (2026-10-01: the player's roster, read-only), Q-1 (a separate availability
+field), D-50 to D-59 (the phone), D-56 (what stays desktop only), D-58
+(Inactive), D-66 (navigation), D-70 (haptics), D-71 (page empty state).
 
 ## CoachHelm block and strokes-by-leg line (2026-10-21, spec D build B)
 
