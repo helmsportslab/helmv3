@@ -294,7 +294,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P002-065 182 `Button` "Add classes" (button, href) CH-2312
 - CTL-P002-066 228 `button` "Previous round" (button, onClick)
 - CTL-P002-067 234 `button` "Next round" (button, onClick)
-- CTL-P002-068 292 `Button` "{Open recap|My stats}" (button, href)
+- CTL-P002-068 295 `Button` "{Open recap|My stats}" (button, href)
 
 ### `src/clubhouse/screens/home/TeamLegs.tsx`
 
@@ -386,17 +386,17 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P003-036 418 `Button` "Discard" (button, onClick)
 - CTL-P003-056 505 `button` "Actions for {name}" (button, onClick)
 - CTL-P003-037 575 `button` "{label} {{|{|{…}}}|}" (button, onClick) CH-3806
-- CTL-P003-038 655 `button` "{pluralWord} {who}. {n} join {p…" (button, onClick)
-- CTL-P003-039 705 `Button` "{Approving…|Approve all {n}}" (button, onClick)
-- CTL-P003-040 722 `Button` "Decline" (button, onClick)
-- CTL-P003-041 725 `Button` "Approve" (button, onClick)
-- CTL-P003-042 743 `Button` "Copy" (button, onClick)
-- CTL-P003-057 776 `Button` "Decline {name}" (button, onClick)
-- CTL-P003-058 779 `Button` "Approve {name}" (button, onClick)
-- CTL-P003-059 805 `Button` "Share invite link" (button, onClick) CH-3301
-- CTL-P003-060 809 `Button` "Copy invite link" (button, onClick) CH-3301
-- CTL-P003-061 813 `Button` "Copy code" (button, onClick) CH-3301
-- CTL-P003-062 831 `Button` "Email players instead" (button, onClick) CH-3301
+- CTL-P003-038 656 `button` "{pluralWord} {who}. {n} join {p…" (button, onClick)
+- CTL-P003-039 706 `Button` "{Approving…|Approve all {n}}" (button, onClick)
+- CTL-P003-040 723 `Button` "Decline" (button, onClick)
+- CTL-P003-041 726 `Button` "Approve" (button, onClick)
+- CTL-P003-042 744 `Button` "Copy" (button, onClick)
+- CTL-P003-057 777 `Button` "Decline {name}" (button, onClick)
+- CTL-P003-058 780 `Button` "Approve {name}" (button, onClick)
+- CTL-P003-059 806 `Button` "Share invite link" (button, onClick) CH-3301
+- CTL-P003-060 810 `Button` "Copy invite link" (button, onClick) CH-3301
+- CTL-P003-061 814 `Button` "Copy code" (button, onClick) CH-3301
+- CTL-P003-062 832 `Button` "Email players instead" (button, onClick) CH-3301
 
 ### `src/clubhouse/screens/roster/RosterProfileCrh.tsx`
 
@@ -1585,8 +1585,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P011-038 376 `Button` "Change round type" (button, onClick) CH-11522
 - CTL-P011-039 451 `Link` "Why?" (link, href)
 - CTL-P011-040 618 `Link` "{label}" (link, onClick, href)
-- CTL-P011-041 644 `CourseLink` "(no label)" (link)
-- CTL-P011-042 798 `button` "{n} Hole {n} · Par {par} {{scor…" (button, onClick)
+- CTL-P011-041 647 `CourseLink` "(no label)" (link)
+- CTL-P011-042 801 `button` "{n} Hole {n} · Par {par} {{scor…" (button, onClick)
 
 ### `src/clubhouse/screens/rounds/RoundSays.tsx`
 
@@ -1618,10 +1618,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/TeamRounds.tsx`
 
-- CTL-P011-058 137 `LedgerRow` "{player|course}" (onClick, href)
-- CTL-P011-059 203 `Link` "{label}" (link, onClick, href)
-- CTL-P011-060 428 `Button` "Invite players" (button, href) CH-11317
-- CTL-P011-061 443 `Button` "Open roster" (button, href) CH-11320
+- CTL-P011-058 140 `LedgerRow` "{player|…}" (onClick, href)
+- CTL-P011-059 211 `Link` "{label}" (link, onClick, href)
+- CTL-P011-060 436 `Button` "Invite players" (button, href) CH-11317
+- CTL-P011-061 451 `Button` "Open roster" (button, href) CH-11320
 
 ### `src/clubhouse/screens/rounds/card/RoundCard.tsx`
 

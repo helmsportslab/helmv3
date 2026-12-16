@@ -1702,13 +1702,13 @@ html[data-ch-vt-hold]:has([data-ui='clubhouse'])::view-transition-old(ch-page) {
     pointer-events: none !important;
   }
   /* The figure a push carries over from its row (E-6, lib/share-morph.ts) waits hidden on the incoming page while its
-     ghost flies to it, so the number is drawn once. */
-  [data-ui='clubhouse'] .ch-frame-route[data-ch-sharing] [data-ch-share] {
+     ghost flies to it, so the number is drawn once. A marked figure nothing flies to (`data-ch-share-stay`) stays. */
+  [data-ui='clubhouse'] .ch-frame-route[data-ch-sharing] [data-ch-share]:not([data-ch-share-stay]) {
     visibility: hidden;
   }
   /* A pushed screen's figure waits the same way (MO-11, shell/PhoneScreen.tsx `share`): a roster row's figure flies into
      the profile's This season. */
-  [data-ui='clubhouse'] .ch-pscreen[data-ch-sharing] [data-ch-share] {
+  [data-ui='clubhouse'] .ch-pscreen[data-ch-sharing] [data-ch-share]:not([data-ch-share-stay]) {
     visibility: hidden;
   }
 }

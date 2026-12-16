@@ -632,7 +632,10 @@ export function RoundReview({
         <div className="ch-rv-hero__l">
           <span className="ch-rv-hero__k">{kicker}</span>
           {/* D11: one h1 per screen, the course; the phone bar's "Round" is plain text (heading={false}). */}
-          <h1 id="ch-rv-title">{r.course}</h1>
+          {/* Where a row's course lands over the push (lib/share-morph.ts), scaled by its type: a long name wraps here. */}
+          <h1 id="ch-rv-title" data-ch-share="round-course" data-ch-share-fit="type">
+            {r.course}
+          </h1>
           <RecordChips marks={r.history?.records ?? []} pending={historyPending} earned={justSubmitted} />
           {insight && <p className="ch-rv-hero__h">{insight}</p>}
           {(r.tee || r.teeFacts) && (
