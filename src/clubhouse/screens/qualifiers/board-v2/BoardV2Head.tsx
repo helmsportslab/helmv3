@@ -1,0 +1,187 @@
+'use client';
+
+import { Lock, Star, Trophy, WifiOff } from 'lucide-react';
+import { useState } from 'react';
+import { Avatar } from '../../../ui/Avatar';
+import { Button } from '../../../ui/Button';
+import { Icon } from '../../../ui/Icon';
+import { Modal } from '../../../ui/Modal';
+import { formatToPar } from '../../../lib/format';
+import { SerifText } from '../../../ui/SerifText';
+import { plural, shortRange, type ChQStatus } from '../model';
+import type { ChQDetailCore } from '../../../data/qualifiers';
+import { wonBy } from './derive';
+import '../../../styles/qualifier-board-v2.css';
+
+type Pill = { tone: 'live' | 'final' | 'offline' | 'upcoming'; label: string };
+
+/** SPEC §1 row 1: the pill's words and tone. A qualifier past its last day and still open says so rather than Live. */
+export function pillOf(status: ChQStatus, offline: boolean, ended: boolean): Pill {
+  if (offline) return { tone: 'offline', label: 'Offline' };
+  if (status === 'completed') return { tone: 'final', label: 'Final' };
+  if (status === 'upcoming') return { tone: 'upcoming', label: 'Upcoming' };
+  return { tone: 'live', label: ended ? 'Past last day' : 'Live' };
+}
+
+/**
+ * Zones + Race, SPEC §1: the forest band (status, dates and course, the name, four fact tiles) and, once the qualifier is
+ * closed, the winner, who made the team, and the lock row with Reopen. Drawn by QualifierDetailPhone in place of the head,
+ * the closed note and the facts when clubhouse_qualifier_board_v2 is on; every figure is the loader's (`data`), and Reopen
+ * is the page's own reopen write, behind a confirm sheet.
+ */
+export function BoardV2Head({
+  data,
+  status,
+  ended,
+  offline = false,
+  onReopen,
+  reopenPending,
+}: {
+  data: ChQDetailCore;
+  status: ChQStatus;
+  /** The qualifier is past its last day and still open. */
+  ended: boolean;
+  /** The feed is down (STATES.md): the pill says so; the figures stay the last good ones. */
+  offline?: boolean;
+  onReopen: () => Promise<{ success: boolean }>;
+  reopenPending: boolean;
+}) {
+  const [confirm, setConfirm] = useState(false);
+  const coach = data.role === 'coach';
+  const b = data.board;
+  const done = status === 'completed';
+  const pill = pillOf(status, offline, ended);
+  const topScore = Math.max(0, data.squad - data.picks);
+  const due = data.entrants * data.numRounds;
+  const submitted = b?.submitted ?? 0;
+  const share = due > 0 ? Math.min(1, submitted / due) : 0;
+  const winner = done && b ? b.rows[0] : null;
+  const margin = b ? wonBy(b) : null;
+  const made = done && b ? b.rows.filter((r) => r.state === 'qualified' || r.state === 'selected' || r.state === 'pick') : [];
+  const entriesOk = !data.entriesError;
+  // The progress ring: r 11 on a 26 pt tile, stroke 3.
+  const C = 2 * Math.PI * 11;
+
+  const tiles: Array<{ key: string; label: string; value: string; unit?: string; tone: string; ring?: boolean }> = [
+    { key: 'entrants', label: 'Entrants', value: entriesOk ? String(data.entrants) : '—', tone: 'mint' },
+    { key: 'rounds', label: 'Rounds each', value: String(data.numRounds), tone: 'sky' },
+    { key: 'spots', label: 'Spots', value: String(data.squad), unit: data.picks ? `+${data.picks}` : undefined, tone: 'brass' },
+    { key: 'in', label: 'Rounds in', value: b ? String(submitted) : '—', unit: b && due > 0 ? `/${due}` : undefined, tone: 'mint', ring: true },
+  ];
+
+  return (
+    <header className="ch-qv2-head" data-state={pill.tone}>
+      <div className="ch-qv2-head__k">
+        <span className="ch-qv2-pill" data-tone={pill.tone}>
+          {pill.tone === 'live' && <i className="ch-qv2-dot ch-pulse" aria-hidden="true" />}
+          {pill.tone === 'final' && <Icon icon={Star} size={12} />}
+          {pill.tone === 'offline' && <Icon icon={WifiOff} size={12} />}
+          {pill.label}
+        </span>
+        <span className="ch-qv2-when ch-num">{[shortRange(data.startDate, data.endDate), data.course].filter(Boolean).join(' · ')}</span>
+      </div>
+      <h1>
+        <SerifText text={data.name} />
+      </h1>
+
+      <dl className="ch-qv2-tiles">
+        {tiles.map((t) => (
+          <div key={t.key} data-tile={t.key}>
+            <dd className="ch-qv2-tiles__icon" data-tone={t.tone} aria-hidden="true">
+              {t.ring ? (
+                <svg viewBox="0 0 26 26" width="26" height="26">
+                  <circle cx="13" cy="13" r="11" className="ch-qv2-ring__track" />
+                  <circle cx="13" cy="13" r="11" className="ch-qv2-ring__bar" strokeDasharray={C} strokeDashoffset={C * (1 - share)} transform="rotate(-90 13 13)" />
+                </svg>
+              ) : null}
+            </dd>
+            <dd className="ch-qv2-tiles__v ch-num">
+              {t.value}
+              {t.unit && <small>{t.unit}</small>}
+            </dd>
+            <dt>{t.label}</dt>
+          </div>
+        ))}
+      </dl>
+      {/* The spots tile's split, said in words for a screen reader: the drawn "/24" and "+1" are only figures. */}
+      <p className="ch-sr-only">
+        {entriesOk ? `${plural(data.entrants, 'entrant')}, ` : ''}
+        {plural(data.numRounds, 'round')} each, {plural(data.squad, 'spot')}
+        {data.picks ? ` (${topScore} on score, ${data.picks} coach’s ${data.picks === 1 ? 'pick' : 'picks'})` : ''}
+        {b ? `, ${submitted} of ${due} rounds in` : ''}.
+      </p>
+
+      {done && winner && (
+        <div className="ch-qv2-winner" data-ch-code="CH-09910">
+          <span className="ch-qv2-winner__cup" aria-hidden="true">
+            <Icon icon={Trophy} size={22} />
+          </span>
+          <span className="ch-qv2-winner__t">
+            <small>Winner</small>
+            <b>{winner.name}</b>
+            <span className="ch-num">{[formatToPar(winner.toPar), winner.total, margin ? `by ${plural(margin.shots, 'shot')}` : null].filter((x) => x != null).join(' · ')}</span>
+          </span>
+        </div>
+      )}
+      {done && made.length > 0 && (
+        <div className="ch-qv2-made" data-ch-code="CH-09911">
+          <span className="ch-qv2-made__av">
+            {made.slice(0, 6).map((r, i) => (
+              <span key={r.playerId} data-lead={i === 0 || undefined}>
+                <Avatar name={r.name} id={r.playerId} size={30} />
+              </span>
+            ))}
+          </span>
+          <span>Made the team</span>
+          <b className="ch-num">
+            {made.length} of {data.squad}
+          </b>
+        </div>
+      )}
+      {done && (
+        <div className="ch-qv2-lock" data-ch-code="CH-09901">
+          <Icon icon={Lock} size={16} />
+          <p>
+            <b>{coach ? 'Closed to new rounds.' : 'This qualifier is closed.'}</b> {coach ? 'Players can’t submit until you reopen it.' : 'These are the final standings.'}
+          </p>
+          {coach && (
+            <button type="button" className="ch-qv2-reopen" data-ctl="CTL-P009-075" onClick={() => setConfirm(true)}>
+              Reopen
+            </button>
+          )}
+        </div>
+      )}
+
+      {coach && (
+        <Modal
+          open={confirm}
+          onClose={() => setConfirm(false)}
+          title="Reopen this qualifier?"
+          description={`Players can enter and submit rounds in ${data.name} again. It moves back to Live.`}
+          footer={
+            <>
+              <Button data-ctl="CTL-P009-076" variant="secondary" onClick={() => setConfirm(false)}>
+                Cancel
+              </Button>
+              <Button
+                data-ctl="CTL-P009-077"
+                variant="primary"
+                busy={reopenPending}
+                onClick={() => {
+                  // The sheet stays up while the server answers; a refusal leaves it there to try again.
+                  void onReopen().then((res) => {
+                    if (res.success) setConfirm(false);
+                  });
+                }}
+              >
+                Reopen qualifier
+              </Button>
+            </>
+          }
+        >
+          <p className="ch-qv2-confirm">Standings stay as they are. The close note goes away until you close it again.</p>
+        </Modal>
+      )}
+    </header>
+  );
+}

@@ -1,0 +1,203 @@
+/* Zones + Race, the coach's phone board (docs/clubhouse/qualifier-leaderboard/SPEC.md §1), behind clubhouse_qualifier_board_v2.
+   The forest band: status row, name, four fact tiles and, once the qualifier is closed, the winner, the team and the lock row.
+   Tokens only: the band is forest in both themes, so its ink is the on-green set. */
+.ch-qv2-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-3);
+  padding: var(--ch-space-4);
+  border-radius: var(--ch-radius-xl);
+  background: linear-gradient(180deg, var(--ch-forest-900), var(--ch-forest-800));
+  color: var(--ch-on-green-ink);
+}
+.ch-qv2-head__k {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2);
+}
+.ch-qv2-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  min-height: 24px;
+  padding: 0 var(--ch-space-3);
+  border-radius: var(--ch-radius-full);
+  font: var(--ch-type-12-strong);
+  background: color-mix(in oklab, var(--ch-on-green-ink) 14%, transparent);
+  color: var(--ch-on-green-ink);
+}
+.ch-qv2-pill[data-tone='live'] {
+  background: color-mix(in oklab, var(--ch-hero-mint) 16%, transparent);
+  color: var(--ch-hero-mint);
+}
+.ch-qv2-pill[data-tone='final'] {
+  background: var(--ch-brass-glyph);
+  color: var(--ch-forest-900);
+}
+.ch-qv2-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ch-hero-mint);
+}
+.ch-qv2-when {
+  font: var(--ch-type-12-medium);
+  color: var(--ch-on-green-ink-soft);
+}
+.ch-qv2-head h1 {
+  margin: 0;
+  font: var(--ch-type-28-strong);
+  line-height: var(--ch-lead-tight);
+  letter-spacing: var(--ch-track-28);
+  color: var(--ch-on-green-ink);
+  overflow-wrap: anywhere;
+}
+.ch-qv2-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ch-space-2);
+  margin: 0;
+}
+.ch-qv2-tiles > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-1);
+  min-width: 0;
+  padding: var(--ch-space-3) var(--ch-space-2);
+  border-radius: var(--ch-radius-md);
+  background: color-mix(in oklab, var(--ch-on-green-ink) 7%, transparent);
+  outline: 1px solid color-mix(in oklab, var(--ch-on-green-ink) 10%, transparent);
+  outline-offset: -1px;
+}
+.ch-qv2-tiles dd {
+  margin: 0;
+}
+.ch-qv2-tiles__icon {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-hero-mint);
+}
+.ch-qv2-tiles__icon[data-tone='sky'] {
+  background: var(--ch-info-100);
+}
+.ch-qv2-tiles__icon[data-tone='brass'] {
+  background: var(--ch-brass-glyph);
+}
+.ch-qv2-tiles__icon:has(svg) {
+  background: none;
+}
+.ch-qv2-ring__track,
+.ch-qv2-ring__bar {
+  fill: none;
+  stroke-width: 3;
+}
+.ch-qv2-ring__track {
+  stroke: color-mix(in oklab, var(--ch-on-green-ink) 18%, transparent);
+}
+.ch-qv2-ring__bar {
+  stroke: var(--ch-hero-mint);
+  stroke-linecap: round;
+}
+.ch-qv2-tiles__v {
+  font: var(--ch-type-title);
+  line-height: var(--ch-lead-tight);
+  font-variant-numeric: tabular-nums;
+  color: var(--ch-on-green-ink);
+}
+.ch-qv2-tiles__v small {
+  margin-left: var(--ch-space-px);
+  font: var(--ch-type-12-medium);
+  color: var(--ch-on-green-ink-soft);
+}
+.ch-qv2-tiles dt {
+  font: var(--ch-type-11-strong);
+  color: var(--ch-on-green-ink-soft);
+}
+.ch-qv2-winner {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+}
+.ch-qv2-winner__cup {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-brass-glyph);
+  color: var(--ch-forest-900);
+}
+.ch-qv2-winner__t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--ch-brass-glyph);
+}
+.ch-qv2-winner__t small {
+  font: var(--ch-type-11-strong);
+}
+.ch-qv2-winner__t b {
+  font: var(--ch-type-20-strong);
+  color: var(--ch-on-green-ink);
+}
+.ch-qv2-made {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  font: var(--ch-type-14);
+  color: var(--ch-on-green-ink-soft);
+}
+.ch-qv2-made b {
+  margin-left: auto;
+  color: var(--ch-on-green-ink);
+}
+.ch-qv2-made__av {
+  display: inline-flex;
+}
+.ch-qv2-made__av > span + span {
+  margin-left: calc(-1 * var(--ch-space-2));
+}
+.ch-qv2-made__av > span[data-lead] .ch-avatar {
+  outline: 2px solid var(--ch-brass-glyph);
+}
+.ch-qv2-lock {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  padding-top: var(--ch-space-3);
+  border-top: 1px solid color-mix(in oklab, var(--ch-on-green-ink) 14%, transparent);
+  font: var(--ch-type-14);
+  color: var(--ch-on-green-ink-soft);
+}
+.ch-qv2-lock p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.ch-qv2-lock b {
+  color: var(--ch-on-green-ink);
+}
+.ch-qv2-reopen {
+  position: relative;
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--ch-space-4);
+  border: 0;
+  border-radius: var(--ch-radius-full);
+  font: var(--ch-type-14-strong);
+  background: var(--ch-ivory-50);
+  color: var(--ch-forest-900);
+}
+/* 36 drawn, 44 to the finger. */
+.ch-qv2-reopen::before {
+  position: absolute;
+  inset: calc(-1 * var(--ch-space-1)) 0;
+  content: '';
+}
+.ch-qv2-confirm {
+  margin: 0;
+  font: var(--ch-type-14);
+  color: var(--ch-text-secondary);
+}

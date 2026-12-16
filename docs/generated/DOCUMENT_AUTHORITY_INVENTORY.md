@@ -1162,6 +1162,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-16-premium-gestures.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-premium-stats.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-16-qualifier-board-v2-styles.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-roster-face-card-edge.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-sheet-title-flight.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/CAPABILITIES.md` | current | - | - | - | - |
@@ -2223,6 +2224,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-13-print-head-team.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-16-board-v2-derivations.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-16-board-v2-header.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P010-hub/DESIGN.md` | current | - | - | - | - |

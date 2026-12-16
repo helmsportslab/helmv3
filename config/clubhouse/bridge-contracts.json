@@ -12190,6 +12190,28 @@
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
   {
+    "id": 90709,
+    "page": "P009",
+    "category": 7,
+    "item": 9,
+    "name": "COACH_CONCLUDED_BOARD_V2_THE_WINNER",
+    "chCode": "CH-09910",
+    "meaning": "Coach, concluded, board v2: the winner",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90710,
+    "page": "P009",
+    "category": 7,
+    "item": 10,
+    "name": "COACH_CONCLUDED_BOARD_V2_WHO_MADE_THE",
+    "chCode": "CH-09911",
+    "meaning": "Coach, concluded, board v2: who made the team",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
     "id": 90801,
     "page": "P009",
     "category": 8,

@@ -35,6 +35,7 @@ import type { ChQOnCourse } from './on-course';
 import { RulesText } from './RulesText';
 import { ExportStandings } from './ExportStandings';
 import { useChangedWash } from '../tournaments/use-changed-wash';
+import { BoardV2Head } from './board-v2/BoardV2Head';
 
 const LIST = '/golf/dashboard/qualifiers';
 
@@ -61,6 +62,7 @@ export function QualifierDetailPhone({
   onReopen,
   reopenPending,
   onCourse,
+  boardV2 = false,
 }: {
   data: ChQDetailCore;
   /** The standings are the last good ones, because the latest read of them failed. */
@@ -77,6 +79,8 @@ export function QualifierDetailPhone({
   onReopen: () => Promise<{ success: boolean }>;
   reopenPending: boolean;
   onCourse?: ChQOnCourse;
+  /** clubhouse_qualifier_board_v2: the forest band replaces the head, the closed note and the facts (coach only; the route already gates it). */
+  boardV2?: boolean;
 }) {
   const coach = data.role === 'coach';
   // The squad is the coach's to manage until it is confirmed.
@@ -132,16 +136,20 @@ export function QualifierDetailPhone({
         }}
         action={coach ? <PhoneIconAction data-ctl="CTL-P009-018" icon={Ellipsis} label="Qualifier actions" onClick={() => setActions(true)} /> : undefined}
       />
-      <header className="ch-qfm-head">
-        <span className="ch-qfm-head__k">
-          <StatusPill status={status} ended={feed.ended} viewer={coach ? 'coach' : 'player'} />
-          <span className="ch-num">{shortRange(data.startDate, data.endDate)}</span>
-        </span>
-        <h1>
-          <SerifText text={data.name} />
-        </h1>
-        <p>{[data.entriesError ? null : plural(data.entrants, 'entrant'), data.course].filter(Boolean).join(' · ')}</p>
-      </header>
+      {boardV2 ? (
+        <BoardV2Head data={data} status={status} ended={!!feed.ended} onReopen={onReopen} reopenPending={reopenPending} />
+      ) : (
+        <header className="ch-qfm-head">
+          <span className="ch-qfm-head__k">
+            <StatusPill status={status} ended={feed.ended} viewer={coach ? 'coach' : 'player'} />
+            <span className="ch-num">{shortRange(data.startDate, data.endDate)}</span>
+          </span>
+          <h1>
+            <SerifText text={data.name} />
+          </h1>
+          <p>{[data.entriesError ? null : plural(data.entrants, 'entrant'), data.course].filter(Boolean).join(' · ')}</p>
+        </header>
+      )}
 
       {/* The page's own keys are the jobs of the day. Edit is said once, in the bar's sheet with the other actions: on the
           page it was a second door to that sheet, whose first row said Edit again. */}
@@ -161,7 +169,7 @@ export function QualifierDetailPhone({
         </div>
       )}
 
-      {status === 'completed' && (
+      {!boardV2 && status === 'completed' && (
         <div className="ch-qf-note" data-ch-code="CH-09901">
           <Icon icon={Lock} size={16} />
           <p>
@@ -171,25 +179,27 @@ export function QualifierDetailPhone({
         </div>
       )}
 
-      <dl className="ch-qfm-facts">
-        {facts.map(([k, v, viz]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd className="ch-num">
-              {k === 'Rounds in' ? (
-                <span className="ch-qf-wash" data-changed={submittedWashed || undefined}>
-                  {v}
-                </span>
-              ) : (
-                v
-              )}
-            </dd>
-            <dd className="ch-qfm-facts__viz" aria-hidden="true">
-              {viz}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {!boardV2 && (
+        <dl className="ch-qfm-facts">
+          {facts.map(([k, v, viz]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd className="ch-num">
+                {k === 'Rounds in' ? (
+                  <span className="ch-qf-wash" data-changed={submittedWashed || undefined}>
+                    {v}
+                  </span>
+                ) : (
+                  v
+                )}
+              </dd>
+              <dd className="ch-qfm-facts__viz" aria-hidden="true">
+                {viz}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
       {data.selectionState === 'selected' && (
         <SectionBoundary surface="qualifiers.selections" label="Squad" code="CH-09214">
