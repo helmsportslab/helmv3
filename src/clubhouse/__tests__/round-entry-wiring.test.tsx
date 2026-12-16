@@ -176,6 +176,18 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+describe('Starting a round is felt once (haptics review, Dec 2026)', () => {
+  it('the tap is silent; the start landing plays success, meaning the round is live', async () => {
+    const user = await renderNew();
+    await pickCourse(user);
+    mocks.haptic.mockClear();
+    await user.click(startBtn());
+    await screen.findByTestId('tracking');
+    expect(ticks('press')).toBe(0);
+    expect(ticks('success')).toBe(1);
+  });
+});
+
 // ── Starting: what each refusal of the engine becomes ──
 
 describe('112401 Round entry: a start the engine refuses (CH-11514, CH-11007, CH-11014 to CH-11016, CH-11907)', () => {

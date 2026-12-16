@@ -251,10 +251,8 @@ export function BusySheet({ open, onClose, onSaved, today }: { open: boolean; on
             busy={save.pending}
             onClick={() => {
               setTouched(true);
-              if (bad) {
-                haptic('warning');
-                return;
-              }
+              // A form the app refuses stays silent (Article XX): its inline errors say what to fix.
+              if (bad) return;
               void save.run();
             }}
           >

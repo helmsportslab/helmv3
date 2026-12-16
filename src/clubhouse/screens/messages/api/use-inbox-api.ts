@@ -58,8 +58,8 @@ export function useInboxApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'pins' | '
         const ok = await attempt('markRead', { failed: "Couldn’t mark the conversation read", hint: 'It still shows as unread. Try again.', code: 'CH-7026' }, async () => {
           const r: unknown = await markGolfMessagesAsRead(id);
           if ((r as { success?: boolean } | null)?.success !== true) throw new Error('Mark read was not saved');
+          // Silent, as Mail is: the dot leaving the row is the answer, and a read mark is not a write worth an outcome.
           mark(id, false);
-          haptic('success');
           await refetch();
           void badges.refetch();
         });

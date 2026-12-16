@@ -5,6 +5,7 @@ import { ArrowRight, Bookmark, Check, CirclePlay, Eye, Flag, Send, Table2, Trash
 import { formatToPar } from '../../../lib/format';
 import { NoData } from '../../../ui/NoData';
 import { useDialogLifetime } from '../../../lib/dialog-lifetime';
+import { hapticPrepare } from '../../../lib/haptic-prepare';
 import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
 import { Modal } from '../../../ui/Modal';
@@ -288,7 +289,8 @@ export function RoundCompleteSheet({
       footer={
         <>
           <Button data-ctl="CTL-P011-156" variant="ghost" onClick={onBack}>Back to hole {backHole ?? holes[holes.length - 1]?.number ?? ''}</Button>
-          <button data-ctl="CTL-P011-157" type="button" className="ch-btn ch-btn--primary ch-btn--lg" onClick={onSubmit}>
+          {/* `posted` (the round's signature) wakes its engine as the finger lands, so the write covers its start-up. */}
+          <button data-ctl="CTL-P011-157" type="button" className="ch-btn ch-btn--primary ch-btn--lg" onPointerDown={() => hapticPrepare('posted')} onClick={onSubmit}>
             <span>Post round</span>
             <Icon icon={Send} size={16} />
           </button>

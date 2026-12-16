@@ -562,7 +562,7 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
           disabled={!!blocker || start.pending}
           aria-describedby="ch-rsu-dock-s"
           onClick={() => {
-            haptic('press');
+            // One haptic, meaning "you're live": the start's `success` as it lands (useAction), nothing on the tap.
             void start.run(form);
           }}
         >

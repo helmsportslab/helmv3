@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { haptic, hapticScrub } from './haptics';
+import { hapticPrepare } from './haptic-prepare';
 
 /**
  * One interaction for every stats chart (decisions Q2, Q12, Q13): the pointer over a mark, or an arrow key, reads it in the
@@ -129,6 +130,8 @@ export function useChartPin(count: number, axis: 'x' | 'y' = 'y', inset: [number
           // Keep the scrub when the finger leaves the plot's box mid-drag.
           e.currentTarget.setPointerCapture?.(e.pointerId);
           hapticScrub('start');
+          // A time line's latest mark snaps (`snap`, below): its generator wakes with the scrub, so it is not late.
+          if (axis === 'x') hapticPrepare('snap');
         }
         const i = indexAt(e);
         if (i >= 0) {

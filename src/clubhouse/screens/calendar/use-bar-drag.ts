@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { haptic, hapticScrub } from '../../lib/haptics';
+import { hapticPrepare } from '../../lib/haptic-prepare';
 import { isOffline } from '../../lib/use-action';
 import { barSpan, columnAt, draggable, moveSpan, resizeSpan, type ChBarTarget } from './drag-model';
 import type { ChCalEvent } from './model';
@@ -39,6 +40,8 @@ export function useBarDrag(opts: {
     const lane = live.current.lane.current;
     if (!lane) return;
     if (edge) ev.stopPropagation();
+    // The pointer landed on a bar it may pick up: wake `lift` now, so the pick-up past the drag slop is not late.
+    hapticPrepare('lift');
     const x0 = ev.clientX;
     const y0 = ev.clientY;
     const n = live.current.dates.length;

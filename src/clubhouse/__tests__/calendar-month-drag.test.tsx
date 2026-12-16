@@ -4,6 +4,8 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn(), hapticScrub: vi.fn() }));
+const prep = vi.hoisted(() => vi.fn());
+vi.mock('../lib/haptic-prepare', () => ({ hapticPrepare: prep }));
 
 import type { ChCalEvent } from '../screens/calendar/model';
 import { DndMonth, monthAnnouncements } from '../screens/calendar/month-dnd';
@@ -45,6 +47,26 @@ function month(onMove = vi.fn(), onBarMove = vi.fn(), coach = true) {
   const view = render(<DndMonth anchor="2026-10-14" events={[Q, ...TRIP]} now={{ date: '2026-10-14' }} selDate="2026-10-14" onPick={() => {}} onMove={onMove} onBarMove={onBarMove} coach={coach} />);
   return { ...view, onMove, onBarMove };
 }
+
+describe('the month grid: the pick-up is prepared (haptics review, Dec 2026)', () => {
+  it('a finger landing on a chip or a ribbon the coach can move wakes `lift`, ahead of the hold that lifts it', () => {
+    prep.mockClear();
+    const { container } = month();
+    fireEvent.pointerDown(container.querySelector('button.ch-mo__ev.is-qualifier')!);
+    expect(prep.mock.calls).toEqual([['lift']]);
+    fireEvent.pointerDown(container.querySelector('button.ch-mo__ribbon')!);
+    expect(prep.mock.calls).toEqual([['lift'], ['lift']]);
+  });
+
+  it('nothing to pick up (a player’s month), nothing prepared', () => {
+    prep.mockClear();
+    const { container } = month(vi.fn(), vi.fn(), false);
+    fireEvent.pointerDown(container.querySelector('button.ch-mo__ev.is-qualifier')!);
+    const ribbon = container.querySelector('button.ch-mo__ribbon');
+    if (ribbon) fireEvent.pointerDown(ribbon);
+    expect(prep).not.toHaveBeenCalled();
+  });
+});
 
 describe('the month grid', () => {
   it('is a grid of rows and gridcells; each day is a button and each chip its own button; one tab stop', () => {

@@ -6,12 +6,14 @@ const log = vi.hoisted(() => [] as string[]);
 const scrub = vi.hoisted(() => vi.fn((phase: string) => log.push(phase)));
 const oneShot = vi.hoisted(() => vi.fn((kind: string) => log.push(`haptic:${kind}`)));
 vi.mock('../haptics', () => ({ haptic: oneShot, hapticScrub: scrub }));
+const prep = vi.hoisted(() => vi.fn());
+vi.mock('../haptic-prepare', () => ({ hapticPrepare: prep }));
 
 import { Line } from '../../ui/charts/Line';
 import { useChartPin } from '../use-chart-pin';
 
-function Plot({ count = 3 }: { count?: number }) {
-  const pin = useChartPin(count, 'x');
+function Plot({ count = 3, axis = 'x' }: { count?: number; axis?: 'x' | 'y' }) {
+  const pin = useChartPin(count, axis);
   return (
     <div {...pin.container}>
       <div data-testid="plot" {...pin.area} />
@@ -29,6 +31,7 @@ beforeEach(() => {
   log.length = 0;
   scrub.mockClear();
   oneShot.mockClear();
+  prep.mockClear();
 });
 afterEach(cleanup);
 
@@ -47,6 +50,22 @@ describe('useChartPin scrub haptics (B5)', () => {
     fireEvent.pointerUp(plot, { pointerType: 'touch', clientX: 250, clientY: 52 });
     expect(calls()).toEqual(['start', 'step', 'step', 'haptic:snap', 'end']);
     expect(screen.getByTestId('out').textContent).toBe('2|2');
+  });
+
+  it('the scrub start wakes the snap generator on a line over time, before the latest point snaps; never on a tap', () => {
+    render(<Plot />);
+    const plot = screen.getByTestId('plot');
+    box(plot);
+    fireEvent.pointerDown(plot, { pointerType: 'touch', clientX: 150, clientY: 50 });
+    fireEvent.pointerUp(plot, { pointerType: 'touch', clientX: 150, clientY: 50 });
+    expect(prep).not.toHaveBeenCalled();
+    fireEvent.pointerDown(plot, { pointerType: 'touch', clientX: 10, clientY: 50 });
+    fireEvent.pointerMove(plot, { pointerType: 'touch', clientX: 30, clientY: 51 });
+    expect(prep.mock.calls).toEqual([['snap']]);
+    fireEvent.pointerMove(plot, { pointerType: 'touch', clientX: 250, clientY: 52 });
+    fireEvent.pointerUp(plot, { pointerType: 'touch', clientX: 250, clientY: 52 });
+    expect(prep.mock.calls).toEqual([['snap']]);
+    expect(calls()).toContain('haptic:snap');
   });
 
   it('a cancelled scrub (the page took the swipe) ends the engine too', () => {

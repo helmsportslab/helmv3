@@ -383,8 +383,14 @@ describe('Messages · actions that fail', () => {
     expect(a.markGolfMessagesAsRead).toHaveBeenCalledWith('team');
     expect(row.className).toMatch(/\bis-unread\b/);
     fireEvent.contextMenu(row, { clientX: 120, clientY: 120 });
+    hapticSpy.mockClear();
+    live.convs.refetch.mockClear();
     await user.click(within(screen.getByRole('menu', { name: 'Actions for Varsity team' })).getByRole('menuitem', { name: 'Mark as read' }));
     await waitFor(() => expect(a.markGolfMessagesAsRead).toHaveBeenCalledTimes(2));
+    // The landed write reads the list again: by then its haptic, if it had one, has been asked for.
+    await waitFor(() => expect(live.convs.refetch).toHaveBeenCalled());
+    // A read mark that lands is silent, as Mail is: the dot leaving the row says it.
+    expect(hapticSpy).not.toHaveBeenCalledWith('success');
   });
 
   it('CH-1902 the Messages progress notice ends when mute settles and its failure stays visible', async () => {

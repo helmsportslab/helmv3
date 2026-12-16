@@ -1,6 +1,6 @@
 'use client';
 
-import type { Dispatch } from 'react';
+import { useState, type Dispatch } from 'react';
 import { Pencil, TriangleAlert } from 'lucide-react';
 import type { ShotAction } from '@/hooks/golf/use-shot-state-machine';
 import type { DistancePreference } from '@/lib/golf/distance-units';
@@ -50,6 +50,9 @@ export function HoleReview({
   onUndoLastShot: () => void;
 }) {
   const saving = checkpointStatus === 'saving';
+  // A retry tapped while offline answers in words as well as the haptic (haptics are never the only feedback). The count
+  // keys the line, so a second tap is read out again.
+  const [stillOffline, setStillOffline] = useState(0);
   return (
     <section className="ch-rt-review" aria-label={`Hole ${hole.number} shots`}>
       <div className="ch-rt-review__h">
@@ -63,26 +66,34 @@ export function HoleReview({
         </p>
       )}
       {checkpointStatus === 'failed' && (
-        <div className="ch-rt-note is-danger ch-rt-note--flat" role="alert" data-ch-code="CH-11003">
-          <Icon icon={TriangleAlert} size={15} />
-          <span>
-            <b>Hole {hole.number} didn&rsquo;t save.</b> Your shots are kept on this device. {isOffline() ? 'Reconnect, then try again.' : 'Try again to move on.'}
+        <>
+          <div className="ch-rt-note is-danger ch-rt-note--flat" role="alert" data-ch-code="CH-11003">
+            <Icon icon={TriangleAlert} size={15} />
+            <span>
+              <b>Hole {hole.number} didn&rsquo;t save.</b> Your shots are kept on this device. {isOffline() ? 'Reconnect, then try again.' : 'Try again to move on.'}
+            </span>
+            <Button data-ctl="CTL-P011-127"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                if (isOffline()) {
+                  // CH-1905's rule: a retry while offline would fail the same way.
+                  haptic('warning');
+                  setStillOffline((n) => n + 1);
+                  return;
+                }
+                setStillOffline(0);
+                onRetryCheckpoint();
+              }}
+            >
+              Try again
+            </Button>
+          </div>
+          {/* Its own polite region, outside the alert, there before the tap so the line is read when it comes. */}
+          <span className="ch-sr-only" role="status" aria-live="polite">
+            {stillOffline > 0 && <span key={stillOffline}>Still offline.</span>}
           </span>
-          <Button data-ctl="CTL-P011-127"
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              if (isOffline()) {
-                // CH-1905's rule: a retry while offline would fail the same way.
-                haptic('warning');
-                return;
-              }
-              onRetryCheckpoint();
-            }}
-          >
-            Try again
-          </Button>
-        </div>
+        </>
       )}
       <ol className="ch-rt-rs-list">
         {shots.map((s, i) => (

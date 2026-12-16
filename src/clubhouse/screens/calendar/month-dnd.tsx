@@ -31,6 +31,7 @@ import {
 } from '@dnd-kit/core';
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { haptic } from '../../lib/haptics';
+import { hapticPrepare } from '../../lib/haptic-prepare';
 import { chSpringCurve, CH_DUR, CH_EASE } from '../../lib/motion';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { chSupportsLinear } from '../../lib/sheet-drag';
@@ -300,6 +301,8 @@ function Chip({ e, two = false, tab, canDrag, onPick, lifted, onAltMove }: { e: 
       tabIndex={tab ? 0 : -1}
       aria-roledescription={canDrag ? 'draggable event' : undefined}
       title={roundLabel(e, e.title).name}
+      // A finger on a chip it can pick up: `lift` wakes now, ahead of the long press that lifts it.
+      onPointerDownCapture={canDrag ? () => hapticPrepare('lift') : undefined}
       className={'ch-mo__ev' + (isMajor(e.type) ? ` is-major is-${e.type}` : '') + (two ? ' is-two' : '') + (canDrag ? ' is-draggable' : '') + (lifted ? ' is-held' : '') + (e.cancelled ? ' is-cancelled' : '')}
       onKeyDown={(ev) => {
         if (canDrag && ev.altKey && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
@@ -347,6 +350,8 @@ function Ribbon({ r, tab, canDrag, onPick, onGrab, dates, lifted }: { r: ChLaneB
       className={`ch-mo__ribbon ch-ev--${e.type}${isMajor(e.type) ? ' is-major' : ''}${r.clipStart ? ' is-clip-start' : ''}${r.clipEnd ? ' is-clip-end' : ''}${canDrag ? ' is-draggable' : ''}${lifted ? ' is-held' : ''}`}
       style={{ ['--ch-mo-span' as string]: n, ['--ch-mo-lane' as string]: r.row } as React.CSSProperties}
       onPointerDownCapture={(ev) => {
+        // As on a chip: `lift` wakes as the finger lands on a ribbon it can pick up.
+        if (canDrag) hapticPrepare('lift');
         const box = ev.currentTarget.getBoundingClientRect();
         const i = box.width > 0 ? Math.min(n - 1, Math.max(0, Math.floor(((ev.clientX - box.left) / box.width) * n))) : 0;
         onGrab(dates[r.c0 + i]!);

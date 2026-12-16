@@ -741,9 +741,12 @@ describe('Calendar · saves that fail', () => {
     const dialog = (await screen.findByRole('heading', { name: 'Add busy time' })).closest('dialog')!;
     const d = within(dialog as HTMLElement);
     fireEvent.change(d.getByLabelText('End time'), { target: { value: '06:00' } });
+    hapticSpy.mockClear();
     await user.click(d.getByRole('button', { name: 'Add busy time' }));
     await expectCode('CH-6103', /Name the block/);
     await expectCode('CH-6104', /End has to be after the start/);
+    // A form the app refuses stays silent: its inline errors say what to fix (Article XX).
+    expect(hapticSpy).not.toHaveBeenCalled();
     await user.type(d.getByPlaceholderText('Recruiting call'), 'Film');
     fireEvent.change(d.getByLabelText('End time'), { target: { value: '20:00' } });
     await user.click(d.getByRole('button', { name: 'Add busy time' }));
