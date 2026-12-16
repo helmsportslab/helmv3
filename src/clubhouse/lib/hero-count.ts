@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { CH_EASE_IOS, CH_HERO_COUNT, chBezier } from './motion';
+import { formatFixed, formatWhole } from './format';
 import { firstView } from './motion-glide';
 import { chMotionModeNow } from './reduced-motion';
 
@@ -53,8 +54,9 @@ export function countFrame(text: string, parts: ChCountParts, p: number): string
   if (p >= 1) return text;
   const from = countFloor(parts);
   const v = from + (parts.value - from) * ease(Math.max(0, p));
-  let body = v.toFixed(parts.decimals);
-  if (parts.grouped) body = body.replace(/^\d+/, (w) => Number(w).toLocaleString('en-US'));
+  // v is never negative (the sign lives in head), so formatFixed prints exactly what toFixed would.
+  let body = formatFixed(v, parts.decimals);
+  if (parts.grouped) body = body.replace(/^\d+/, (w) => formatWhole(Number(w)));
   const zero = Number(body.replace(/,/g, '')) === 0;
   return `${zero ? parts.head.replace(SIGNS, '') : parts.head}${body}${parts.tail}`;
 }
