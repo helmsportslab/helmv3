@@ -1,6 +1,6 @@
 'use client';
 
-import { Ban, ChevronDown, ChevronUp, Target, TriangleAlert } from 'lucide-react';
+import { Ban, ChevronDown, Target, TriangleAlert } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { Button } from '../../ui/Button';
 import { Badge } from '../../ui/Badge';
@@ -821,7 +821,7 @@ export function AgendaView({
       {allPast && nothingAhead}
       {past.length > 0 && (
         <div>
-          <Button data-ctl="CTL-P006-158" size="sm" variant="ghost" leftIcon={early ? ChevronUp : ChevronDown} onClick={() => setEarly(!early)}>
+          <Button data-ctl="CTL-P006-158" size="sm" variant="ghost" leftIcon={ChevronDown} aria={{ expanded: early }} onClick={() => setEarly(!early)}>
             {early ? 'Hide earlier days' : `Show ${past.length} earlier ${pluralWord(past.length, 'day')}`}
           </Button>
         </div>

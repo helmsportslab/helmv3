@@ -15,7 +15,8 @@ function Save({ onSave }: { onSave: () => Promise<void> }) {
   );
 }
 
-const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/controls.css'), 'utf8');
+// The done face's rules live in ui.css (premium feel pass, 16 Dec 2026), so they reach the sign-in and onboarding frames too.
+const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/ui.css'), 'utf8');
 
 /** W1 (motion audit 2026-12-03): a save that stays on screen says so on its own key, not in a toast. */
 describe('the done flash', () => {

@@ -3521,3 +3521,12 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   flex: none;
   margin-left: auto;
 }
+
+/* B8 (premium feel pass, 16 Dec 2026): the phone roster draws only the rows near the screen, as Messages' conversation
+   list does; an off-screen row keeps the height it last drew (64px before it first draws). Everything a row paints sits
+   inside its box (the press wash, the inset focus ring, the avatar's ring inset by its 3px), so the paint containment
+   clips nothing, and the row sits in its swipe frame, whose content is what slides. No sticky part lives in a row. */
+.ch-rsm-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { hapticScrub } from '../../lib/haptics';
 import { EmptyState } from '../../ui/States';
 import { changeTone, formatAvg, formatSigned, formatToPar } from '../../lib/format';
 import { nearestIndex, readRound, stepIndex } from './scrub';
@@ -21,6 +22,17 @@ const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 export function PlayerStage({ rounds, first, coach, teamAvg, teamError = false, meta, note }: { rounds: StageRound[]; first: string; coach: boolean; teamAvg: number | null; /** The team's list didn't load: the rest of the team is unknown, not empty (CH-5216). */ teamError?: boolean; meta: string; note?: string }) {
   const n = rounds.length;
   const [at, setAt] = useState<number | null>(null);
+  // A finger held on the bars scrubs them: each round it crosses is a detent (lib/haptics hapticScrub, at most 12 a second, as
+  // lib/use-chart-pin.ts plays a chart's), the engine warmed as it lands and let go as it lifts. The last round read, so a
+  // move inside one bar ticks nothing.
+  const held = useRef<number | null>(null);
+  // Gone mid-scrub (a window change remounts the bars): the scrub ends, so a later one-shot selection tick is not held silent.
+  useEffect(
+    () => () => {
+      if (held.current != null) hapticScrub('end');
+    },
+    [],
+  );
   if (n === 0) {
     return (
       <section className="ch-fm" aria-label="Scoring form">
@@ -36,7 +48,20 @@ export function PlayerStage({ rounds, first, coach, teamAvg, teamError = false, 
   const active = at != null && at < n ? rounds[at]! : null;
   const scrub = (e: PointerEvent<HTMLOListElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
-    setAt(nearestIndex(e.clientX, box.left, box.width, n));
+    const i = nearestIndex(e.clientX, box.left, box.width, n);
+    if (e.type === 'pointerdown' && e.button === 0 && e.pointerType !== 'mouse') {
+      if (held.current == null) hapticScrub('start');
+      held.current = i;
+    } else if (held.current != null && i !== held.current) {
+      hapticScrub('step');
+      held.current = i;
+    }
+    setAt(i);
+  };
+  const letGo = () => {
+    if (held.current == null) return;
+    held.current = null;
+    hapticScrub('end');
   };
   const keys = (e: KeyboardEvent<HTMLOListElement>) => {
     if (e.key === 'Escape') {
@@ -102,9 +127,10 @@ export function PlayerStage({ rounds, first, coach, teamAvg, teamError = false, 
         aria-label="Rounds, newest last. Use the arrow keys to read one."
         onPointerMove={scrub}
         onPointerDown={scrub}
-        onPointerLeave={() => setAt(null)}
-        onPointerCancel={() => setAt(null)}
-        onBlur={() => setAt(null)}
+        onPointerUp={letGo}
+        onPointerLeave={() => (letGo(), setAt(null))}
+        onPointerCancel={() => (letGo(), setAt(null))}
+        onBlur={() => (letGo(), setAt(null))}
         onKeyDown={keys}
       >
         {rounds.map((r, i) => {

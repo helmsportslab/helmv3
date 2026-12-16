@@ -2576,6 +2576,58 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   --ch-ui-x3: inset 0 0 0 var(--ch-hairline-w) rgb(0 0 0 / 0.1);
 }
 
+/* Moved from controls.css (premium feel pass, 16 Dec 2026) so the done face works wherever a Button does, the sign-in
+   and onboarding frames included, which load ui.css and not controls.css. */
+.ch-btn[data-ch-done] {
+  cursor: default;
+}
+/* W1 (motion audit 2026-12-03), GES-17, CB-3: a key wired for a done state stacks its label and its done face in one cell,
+   so it is as wide as the wider face, and crossfades between them on the quick beat (opacity only). Reduce Motion keeps the
+   fade. Done, a press does nothing (ui/Button), so the key drops its pointer cursor. */
+.ch-btn__faces {
+  display: inline-grid;
+  place-items: center;
+  /* One cell, so the gap only carries the key's own spacing down to the label face. */
+  gap: inherit;
+}
+.ch-btn__faces > .ch-btn__face,
+.ch-btn__faces > .ch-btn__done {
+  grid-area: 1 / 1;
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-btn__face {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+}
+.ch-btn__faces > .ch-btn__done,
+.ch-btn__faces[data-done] > .ch-btn__face {
+  opacity: 0;
+}
+.ch-btn__faces[data-done] > .ch-btn__done {
+  opacity: 1;
+}
+
+/* An icon that names a state crossfades to its other glyph (ui/IconSwap: show and hide, met and not yet, on and muted):
+   both glyphs share one cell and only opacity moves, over the quick beat on ease-out. Nothing travels, so Reduce Motion
+   keeps the fade and Animations off swaps at once. */
+.ch-iconswap {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+.ch-iconswap > svg {
+  grid-area: 1 / 1;
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-iconswap > svg:last-child,
+.ch-iconswap[data-on] > svg:first-child {
+  opacity: 0;
+}
+.ch-iconswap[data-on] > svg:last-child {
+  opacity: 1;
+}
+
 /* The page is waiting, not missing (EmptyState with a `shape` or `kind`; ui/EmptyShape.tsx). The sentence takes the place
    of the first row, flush on the Ledger like the rows that will follow it, and under it the layout's own rules, rings and
    baseline are drawn empty. Hairlines only: no bars, no sheen (those are the loading skeleton's) and no motion, so there

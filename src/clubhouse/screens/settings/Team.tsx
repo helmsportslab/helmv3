@@ -1,7 +1,7 @@
 'use client';
 
 import { CourseLocationCard } from './course-location';
-import { Check, Copy, Link2, RotateCw, Share } from 'lucide-react';
+import { Copy, Link2, RotateCw, Share } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
@@ -181,11 +181,12 @@ function CodeBox({ label, code, live = false, gender, named = false, actions }: 
         </b>
       </div>
       <div className="ch-set-codebox__acts">
-        <Button data-ctl="CTL-P008-040" size="sm" variant="primary" leftIcon={copied === 'code' ? Check : Copy} onClick={() => void copy('code')} aria={aria(`Copy ${name}`)}>
-          {copied === 'code' ? 'Copied' : 'Copy code'}
+        {/* The key's own done face crossfades to a check and "Copied" (W1); the toast says it, so the key doesn't. */}
+        <Button data-ctl="CTL-P008-040" size="sm" variant="primary" leftIcon={Copy} done={copied === 'code'} doneLabel="Copied" announceDone={false} onClick={() => void copy('code')} aria={aria(`Copy ${name}`)}>
+          Copy code
         </Button>
-        <Button data-ctl="CTL-P008-041" size="sm" leftIcon={copied === 'link' ? Check : Link2} onClick={() => void copy('link')} aria={aria(`Copy ${name} link`)}>
-          {copied === 'link' ? 'Copied' : 'Copy link'}
+        <Button data-ctl="CTL-P008-041" size="sm" leftIcon={Link2} done={copied === 'link'} doneLabel="Copied" announceDone={false} onClick={() => void copy('link')} aria={aria(`Copy ${name} link`)}>
+          Copy link
         </Button>
         {canShare && (
           <Button data-ctl="CTL-P008-042" size="sm" leftIcon={Share} onClick={() => void share()} aria={aria(`Share ${name}`)}>

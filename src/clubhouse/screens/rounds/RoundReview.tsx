@@ -190,10 +190,13 @@ function ReviewNine({ label, holes, sel, onPick }: { label: 'Out' | 'In'; holes:
         <tr className="is-score">
           <th scope="row">Score</th>
           {holes.map((h) => (
-            // The board makes the score the target too: a tap on it selects the hole. Pointer only; the hole number
-            // above is the same choice as a button for the keyboard and a screen reader.
-            <td data-ctl="CTL-P011-034" key={h.n} data-hole={h.n} className={h.n === sel ? 'is-sel' : undefined} onClick={pick(h.n)}>
-              <ScoreMark score={h.score} par={h.par} size="sm" />
+            // The board makes the score the target too: a tap on it selects the hole. A real button filling the cell, so it
+            // takes the shared press and has a role; out of the tab order, since the hole number above is the same choice
+            // as a button for the keyboard, one stop per hole.
+            <td key={h.n} data-hole={h.n} className={h.n === sel ? 'is-sel' : undefined}>
+              <button data-ctl="CTL-P011-034" type="button" className="ch-rv-nine__hit" tabIndex={-1} aria-pressed={h.n === sel} onClick={pick(h.n)}>
+                <ScoreMark score={h.score} par={h.par} size="sm" />
+              </button>
             </td>
           ))}
           <td>
