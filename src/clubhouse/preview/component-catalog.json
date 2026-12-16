@@ -21571,6 +21571,36 @@
           "name": "--ch-seg-on-shadow",
           "value": "var(--ch-bell-pill-shadow)",
           "scope": ".ch-gl-bswitch"
+        },
+        {
+          "name": "--ch-gl-fill",
+          "value": "var(--ch-bg-page)",
+          "scope": "@media (prefers-contrast: more) → [data-ui='clubhouse'],\n  html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-fill-2",
+          "value": "var(--ch-card-bg)",
+          "scope": "@media (prefers-contrast: more) → [data-ui='clubhouse'],\n  html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-hair",
+          "value": "var(--ch-border-hairline)",
+          "scope": "@media (prefers-contrast: more) → [data-ui='clubhouse'],\n  html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-rim",
+          "value": "var(--ch-border-strong)",
+          "scope": "@media (prefers-contrast: more) → [data-ui='clubhouse'],\n  html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-inner",
+          "value": "transparent",
+          "scope": "@media (prefers-contrast: more) → [data-ui='clubhouse'],\n  html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-gl-ink-3",
+          "value": "var(--ch-gl-ink-2)",
+          "scope": "@media (prefers-contrast: more) → [data-ui='clubhouse'],\n  html[data-fw-theme='dark'] [data-ui='clubhouse']"
         }
       ]
     },
