@@ -13,6 +13,7 @@ import { Swap } from '../../ui/Swap';
 import { haptic } from '../../lib/haptics';
 import { plural } from '../../lib/plural';
 import { chReport, chTrail } from '../../lib/track';
+import { openPendingTab } from '../../lib/in-app-browser';
 import { normalise, useAction, type ServerResult } from '../../lib/use-action';
 import { useChPhone } from '../../lib/use-phone';
 import { HUB_TAB_SHORT, HUB_TABS, type ChHubTab } from '../../lib/hub-tabs';
@@ -231,21 +232,20 @@ export function TeamHub({
   const open = useAction(
     'hub.openDocument',
     async (f: ChHubFile) => {
-      // The tab has to open inside the tap or Safari blocks it, so it opens first and the signed link fills it in. That
-      // holds because useAction calls this straight from the tap (a toast's Retry is a tap too) before its first await;
-      // while offline it never gets here, so no blank tab flashes.
-      const win = typeof window !== 'undefined' ? window.open('', '_blank') : null;
+      // On the web the tab has to open inside the tap or Safari blocks it, so it opens first and the signed link fills it
+      // in. That holds because useAction calls this straight from the tap (a toast's Retry is a tap too) before its first
+      // await; while offline it never gets here, so no blank tab flashes. In the iOS app the document opens in the in-app
+      // browser, not Safari.app (openPendingTab).
+      const win = openPendingTab();
       setOpening(f.id);
       try {
         const res = await writes.openDocument(f.id);
         const landed = normalise(res);
-        if (landed.success && landed.data) {
-          if (win) win.location.href = landed.data.url;
-          else window.location.assign(landed.data.url);
-        } else win?.close();
+        if (landed.success && landed.data) win.land(landed.data.url);
+        else win.cancel();
         return res;
       } catch (err) {
-        win?.close();
+        win.cancel();
         throw err;
       } finally {
         setOpening(null);

@@ -243,6 +243,29 @@ describe('finishing', () => {
     expect(await screen.findByText(/You’re not on a team yet/)).toBeTruthy();
     expect(screen.getByRole('link', { name: /Enter a team code/ }).getAttribute('href')).toBe('/golf/join');
   });
+
+  // Joining by team code is web only (owner, 2026-12-14): the proxy sends the app's /golf/join to sign in, so in the app
+  // the key would be a dead end. App Store readiness, 2026-12-16.
+  it('in the app, finishing with no team code never offers the code page, and says where a code works', async () => {
+    native.is = true;
+    mount(makeWrites({ finishPlayer: vi.fn(async () => ({ ok: true as const, joinedTeam: null })) }), 'photo', { ...AFTER, code: '', teamName: null });
+    fireEvent.click(screen.getByRole('button', { name: /Finish setup/ }));
+    expect(await screen.findByText(/You’re not on a team yet/)).toBeTruthy();
+    expect(screen.getByText(/Ask your coach to add you, or join with your team code at helmsportslabs\.com\./)).toBeTruthy();
+    expect(screen.queryByText(/enter it to join the roster/)).toBeNull();
+    expect(screen.queryByRole('link', { name: /Enter a team code/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Go to your dashboard/ }).className).toMatch(/primary/);
+  });
+
+  it('in the app, a code that no longer matches does not send the player to the code page either', async () => {
+    native.is = true;
+    mount(makeWrites({ finishPlayer: vi.fn(async () => ({ ok: true as const, joinedTeam: false, joinError: 'Invalid join code' })) }), 'photo', AFTER);
+    fireEvent.click(screen.getByRole('button', { name: /Finish setup/ }));
+    expect(await screen.findByText(/That code didn’t match a team\. Ask your coach to add you/)).toBeTruthy();
+    expect(screen.queryByText(/enter it here/)).toBeNull();
+    expect(screen.queryByRole('link', { name: /Enter a team code/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Go to your dashboard/ })).toBeTruthy();
+  });
 });
 
 describe('a valid older code is never rewritten, refused or doubted (O, I, 0, 1 and any length)', () => {

@@ -21,6 +21,7 @@ import { Skeleton } from '../../ui/States';
 import { useToast } from '../../ui/Toast';
 import { isOffline, normalise, useAction, type ServerResult } from '../../lib/use-action';
 import { chReport } from '../../lib/track';
+import { openPendingTab } from '../../lib/in-app-browser';
 import { newRequestId } from '../../data/recruiting-shape';
 import { haptic } from '../../lib/haptics';
 import { useChClock } from '../../lib/use-clock';
@@ -349,30 +350,29 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
   }, [eventId, attempt, preview]);
 
   // Opening a file signs a fresh link, as Team Hub and Fairway's event drawer do (getPreviewUrl): the stored file_url is
-  // a public address on a private bucket and 404s. The tab opens inside the tap or Safari blocks it, so it opens first
-  // and the signed link fills it in; useAction calls this straight from the tap before its first await, and offline it
-  // never gets here, so no blank tab flashes.
+  // a public address on a private bucket and 404s. On the web the tab opens inside the tap or Safari blocks it, so it
+  // opens first and the signed link fills it in; useAction calls this straight from the tap before its first await, and
+  // offline it never gets here, so no blank tab flashes. In the iOS app the file opens in the in-app browser, not
+  // Safari.app (openPendingTab).
   const [opening, setOpening] = useState<string | null>(null);
   const open = useAction(
     'calendar.openFile',
     async (f: EventFile): Promise<ServerResult<{ url: string }>> => {
       if (preview) return { success: true };
-      const win = typeof window !== 'undefined' ? window.open('', '_blank') : null;
-      // The blank tab is ours until the link lands; cut its way back to this page before it leaves for storage.
-      if (win) win.opener = null;
+      // On the web the blank tab is ours until the link lands, its way back to this page already cut.
+      const win = openPendingTab();
       setOpening(f.id);
       try {
         const res = await getPreviewUrl(f.id);
         const url = res.data?.url;
         if (!url) {
-          win?.close();
+          win.cancel();
           return { success: false, error: res.noContent ? 'This file has no stored copy to open.' : (res.error ?? undefined) };
         }
-        if (win) win.location.href = url;
-        else window.location.assign(url);
+        win.land(url);
         return { success: true, data: { url } };
       } catch (err) {
-        win?.close();
+        win.cancel();
         throw err;
       } finally {
         setOpening(null);

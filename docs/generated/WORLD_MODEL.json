@@ -19901,6 +19901,18 @@
     },
     {
       "source": "ios_native_shell",
+      "target": "auth_onboarding_join",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/native/__tests__/native-viewport.test.ts",
+          "anchor": "src/clubhouse/screens/auth/SkyScript"
+        }
+      ]
+    },
+    {
+      "source": "ios_native_shell",
       "target": "components:src/components/providers/CapacitorProvider.tsx",
       "kind": "feature_component",
       "evidence": [
