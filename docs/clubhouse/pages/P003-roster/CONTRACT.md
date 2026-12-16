@@ -426,8 +426,7 @@ travels under Reduce Motion or Animations off.
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
 | 31601 | CH-3601 | `OPENING_OR_SWITCHING_A_PLAYER` | Opening or switching a player (desktop: from a Needs a look chip) |
-| 31602 | CH-3602 | `HOVERING_OR_PRESSING_A_FACE_CARD_OR` | Hovering or pressing a face card or row |
-| 31603 | CH-3603 | `SWITCHING_BETWEEN_TEAM_VIEW_AND_LIST_VIEW` | Switching between Team view and List view |
+| 31602 | CH-3602 | `HOVERING_OR_PRESSING_A_FACE_CARD_OR` | Hovering or pressing a row |
 | 31604 | CH-3604 | `PHONE_CHOOSING_AVG_SG_OR_NAME` | Phone: choosing Avg, SG or Name |
 
 From the shell (P001): 11601 CH-1601, 11602 CH-1602, 11603 CH-1603,
@@ -475,14 +474,13 @@ CH-1842, 11825 CH-1816.
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
 | 31801 | CH-3801 | `THE_DESKTOP_LIST_VIEW_IS_A_TABLE` | The desktop list view is a table (phone rows: CH-3806): every value, including the player's open button, sits in a cell under a column header |
-| 31802 | CH-3802 | `A_FACE_CARD_READS_ITS_STATUS_AS` | A face card reads its status as a word; the green dot is decoration |
 | 31803 | CH-3803 | `ESC_CLOSES_THE_PLAYER_PANEL_EXCEPT_WHILE` | Esc closes the player panel, except while typing a note (desktop; on the phone, Back and the edge swipe pop the profile, CH-1906) |
 | 31804 | CH-3804 | `THE_NOTE_COUNTER_IS_ANNOUNCED_POLITELY_A` | The note counter is announced politely; a locked note says why it's locked |
 | 31805 | CH-3805 | `NO_AXE_VIOLATIONS_IN_ANY_PREVIEW_STATE` | No axe violations in any preview state, both layouts, 1280px and 390px |
 | 31806 | CH-3806 | `PHONE_A_PLAYER_ROW_IS_ONE_BUTTON` | Phone: a player row is one button that reads name, class, note, average and handicap; the form spark is decoration |
 | 31807 | CH-3807 | `THE_PLAYERS_ROSTER_A_TEAMMATE_IS_TEXT` | The player's roster is read-only: a teammate is text, not a control. The desktop cards and table rows and the phone rows are not links or buttons, so none takes focus or a press, and nothing on the screen opens a profile, stats or notes or does anything to a teammate. Search, layout and sort only change what is listed. A coach's row has Message (CH-3808, ROS-9); a teammate's never does |
 | 31808 | CH-3808 | `THE_PLAYERS_ROSTER_NAMES_THE_COACHES` | The player's roster names the coaches (wave 7, decision D): a "Coaches" group above the players: name and role ("Head coach" first, else their title, else "Coach"). Each coach whose account id came back has Message (ROS-9, owner pick 2026-12-03), a link named "Message {coach}" to a conversation with them (`/golf/dashboard/messages?user=<id>`, as Home's Message your coach); without the id the row is text. Desktop: a Coach and Role table with Message in a third cell; phone: a list under its heading, after "Players". Left out when the staff read failed (logged `playerCoaches`) or none is on record |
-| 31809 | CH-3809 | `AVAILABILITY_IS_SAID_IN_WORDS_NEVER_A` | Availability is said in words, never a colour alone: "Injured" (amber chip) or "Away" (plain chip), the word only, no note. The phone lists them under Out with since when ("since today", "since Mon", "since Nov 12"; the date amber once an injury is 21 days old, ROS-6); the desk's Availability column says the word and since when, a quiet dash for available and "Inactive" for an inactive player (ROS-8, D-58: never status beside availability); a face's note slot keeps the word. A face's name and a phone row's name append "injured" or "away" and since when; the Availability control is a radio group named for the player; the team card counts "5 can play · 1 injured · 1 away" (ROS-1) |
+| 31809 | CH-3809 | `AVAILABILITY_IS_SAID_IN_WORDS_NEVER_A` | Availability is said in words, never a colour alone: "Injured" (amber chip) or "Away" (plain chip), the word only, no note. The phone lists them under Out with since when ("since today", "since Mon", "since Nov 12"; the date amber once an injury is 21 days old, ROS-6); the desk's Availability column says the word and since when, a quiet dash for available and "Inactive" for an inactive player (ROS-8, D-58: never status beside availability). A phone row's name append "injured" or "away" and since when; the Availability control is a radio group named for the player; the team card counts "5 can play · 1 injured · 1 away" (ROS-1) |
 | 31880 | CH-3880 | `EMAIL_THEM_IS_ONE_LABELLED_FIELD_EACH` | Email them is one labelled field ("Or email them"). Each address is a chip with its own `Remove eli@school.edu` button, an unreadable one adds ", can’t be read as an email address" and one that did not send ", didn’t send"; Backspace in the empty field removes the last chip; the count and the result are read politely, and an unreadable address is announced as an alert |
 
 From the shell (P001): 11801 CH-1801, 11802 CH-1802, 11803 CH-1803,

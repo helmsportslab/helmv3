@@ -517,10 +517,12 @@ describe('Messages · empty and loading', () => {
     expect(code('CH-7309')).toBeNull();
   });
 
-  it('CH-7304 a thread with no messages yet', async () => {
+  it('CH-7304 a thread with no messages yet: one quiet line, and on desk the composer takes focus (#2958)', async () => {
     live.msgs.messages = [];
     show();
-    await expectCode('CH-7304', /No messages yet.*Say hello to the group/);
+    await expectCode('CH-7304', /^No messages in Varsity team yet$/);
+    await waitFor(() => expect(document.activeElement?.closest('.ch-ms-comp')).not.toBeNull());
+    expect(document.activeElement?.tagName).toBe('TEXTAREA');
   });
 
   it('CH-7401 CH-7402 CH-7403 route, rail and thread loading', async () => {

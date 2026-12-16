@@ -1043,12 +1043,12 @@ describe('Roster · the redesigned screens: changes, failures and edge states', 
 
 });
 
-describe('Roster · the redesigned desktop: filters, the remembered layout and a refreshed page', () => {
+describe('Roster · the redesigned desktop: filters, the one layout and a refreshed page', () => {
   const control = (words: RegExp | string) => {
     const el = screen.getAllByText(words)[0]!;
     return (el.closest('button, [role="radio"], label') ?? el) as HTMLElement;
   };
-  const rowNames = () => [...document.querySelectorAll('.ch-rs-row b, .ch-rs-face b')].map((n) => n.textContent);
+  const rowNames = () => [...document.querySelectorAll('.ch-rs-row b')].map((n) => n.textContent);
 
   it('CH-3303 a status filter with nobody says so and offers Show everyone, which brings the players back', async () => {
     const user = userEvent.setup();
@@ -1061,26 +1061,15 @@ describe('Roster · the redesigned desktop: filters, the remembered layout and a
     expect(screen.getAllByText('Sofia Alvarez').length).toBeGreaterThan(0);
   });
 
-  it('31202 the layout choice is kept on the device and applied when Roster opens again; a device that refuses storage still switches', async () => {
-    const user = userEvent.setup();
-    const first = wrap(roster());
-    // A coach’s desk opens on the table (owner, premium plan 2026-11-19, decision 8: the list is the desk default).
-    expect(document.querySelector('.ch-rs-faces')).toBeNull();
-    expect(screen.getByRole('table', { name: 'Roster' })).toBeTruthy();
-    await user.click(screen.getByLabelText('Team view'));
-    await waitFor(() => expect(document.querySelector('.ch-rs-faces')).not.toBeNull());
-    expect(localStorage.getItem('ch-roster-view')).toBe('faces');
-    first.unmount();
+  it('31202 #2955 the desk has one layout, the table: no layout toggle, and a device that kept the cards opens on the table', () => {
+    // The cards (Team view) are retired: a coach's desk is the table, the one layout, whatever this device once chose.
+    localStorage.setItem('ch-roster-view', 'faces');
     wrap(roster());
-    // The cards, once chosen, are what this device opens on.
-    await waitFor(() => expect(document.querySelector('.ch-rs-faces')).not.toBeNull());
-    // Storage that throws: the switch still works for this visit.
-    const refuse = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('denied');
-    });
-    await user.click(screen.getByLabelText(/List/));
-    await waitFor(() => expect(document.querySelector('.ch-rs-faces')).toBeNull());
-    refuse.mockRestore();
+    expect(screen.getByRole('table', { name: 'Roster' })).toBeTruthy();
+    expect(document.querySelector('.ch-rs-faces, .ch-rs-face')).toBeNull();
+    expect(screen.queryByLabelText('Team view')).toBeNull();
+    expect(screen.queryByLabelText('List view')).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'Layout' })).toBeNull();
   });
 
   it('30303 when the server sends the page again, the players and the join requests on screen become the new ones', async () => {

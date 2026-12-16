@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -62,7 +62,9 @@ function wrap(data: ChPlayerRoster) {
     </LazyMotion>,
   );
 }
-const faces = () => screen.getByRole('list', { name: 'Players' });
+/** The teammates' table (#2955: desk Roster has one layout, the list) and its rows under the header. */
+const teammates = () => screen.getByRole('table', { name: 'Roster' });
+const teammateRows = () => within(teammates()).getAllByRole('row').slice(1);
 /** Anything a person could focus or press. */
 const CONTROLS = 'a, button, [role="button"], [role="link"], [tabindex], input, select, textarea, summary';
 
@@ -236,7 +238,7 @@ describe('Player roster · desktop', () => {
     expect(within(table).getAllByRole('row').slice(1).map((r) => r.querySelector('.ch-avatar')?.getAttribute('data-mark'))).toEqual(['MR', 'DW']);
     expect(table.querySelectorAll(CONTROLS)).toHaveLength(0);
     // Above the players.
-    expect(table.compareDocumentPosition(faces()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(table.compareDocumentPosition(teammates()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     unmount();
     wrap({ ...TEAM, coaches: null });
     expect(screen.queryByRole('table', { name: 'Coaches' })).toBeNull();
@@ -252,43 +254,58 @@ describe('Player roster · desktop', () => {
       expect(screen.queryByText(gone) ?? screen.queryByRole('button', { name: gone })).toBeNull();
   });
 
-  it('CH-3807 30804 a teammate is text, not a control: no card is a link or a button, and nothing leads to a profile, stats or an action', async () => {
+  it('CH-3807 30804 a teammate is text, not a control: no row is a link or a button, and nothing leads to a profile, stats or an action', async () => {
     const user = userEvent.setup();
     wrap(TEAM);
-    expect(within(faces()).getAllByRole('listitem')).toHaveLength(4);
-    expect(faces().querySelectorAll(CONTROLS)).toHaveLength(0);
+    const table = teammates();
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Player', 'Class', 'Handicap']);
+    expect(teammateRows()).toHaveLength(4);
+    expect(table.querySelectorAll(CONTROLS)).toHaveLength(0);
     expect(document.querySelectorAll('a[href]')).toHaveLength(0);
-    // Clicking a card does nothing: no panel, no navigation.
+    // Clicking a row does nothing: no panel, no navigation.
     await user.click(screen.getByText('Ava Lindqvist'));
     expect(router.push).not.toHaveBeenCalled();
     expect(screen.queryByRole('complementary')).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(faces().querySelectorAll('[aria-pressed]')).toHaveLength(0);
-    // The list view is the same: a table whose rows hold plain text.
-    await user.click(screen.getByRole('button', { name: 'List view' }));
-    const table = screen.getByRole('table', { name: 'Roster' });
-    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Player', 'Class', 'Handicap']);
-    expect(within(table).getAllByRole('row')).toHaveLength(5);
-    expect(table.querySelectorAll(CONTROLS)).toHaveLength(0);
-    expect(document.querySelectorAll('a[href]')).toHaveLength(0);
+    expect(table.querySelectorAll('[aria-pressed]')).toHaveLength(0);
+  });
+
+  it('#2955 desk Roster has one layout, the list: no card grid and no layout toggle, even on a device that kept the cards', () => {
+    localStorage.setItem('ch-roster-view', 'faces');
+    wrap(TEAM);
+    expect(teammates()).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Players' })).toBeNull();
+    expect(document.querySelector('.ch-rs-faces, .ch-rs-face, .ch-rs-vt')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Layout' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Team view|List view/ })).toBeNull();
+  });
+
+  it('#2955 every teammate keeps the facts the card showed: their class year and handicap', () => {
+    wrap(TEAM);
+    const cells = teammateRows().map((r) => within(r).getAllByRole('cell').map((c) => c.textContent));
+    // The list opens sorted by last name (team.ts sortTeammates, the 'name' default).
+    expect(cells.map((c) => c[0])).toEqual(['Luca Ferraro', 'Ava Lindqvist', 'Theo MarchettiYou', 'Jonah Okafor']);
+    // Every row names its class year (none is the no-data dash) and its handicap.
+    for (const c of cells) expect(c[1]).toMatch(/\w/);
+    expect(cells.map((c) => c[2])).toEqual([expect.any(String), '2.4', '+0.8', '3.9']);
   });
 
   it('search narrows the list, and a search with no match says so and clears (CH-3302)', async () => {
     const user = userEvent.setup();
     wrap(TEAM);
     await user.type(screen.getByRole('searchbox', { name: 'Search players' }), 'okaf');
-    expect(within(faces()).getAllByRole('listitem')).toHaveLength(1);
+    expect(teammateRows()).toHaveLength(1);
     await user.clear(screen.getByRole('searchbox', { name: 'Search players' }));
     await user.type(screen.getByRole('searchbox', { name: 'Search players' }), 'zzz');
     expect(code('CH-3302')!.textContent).toMatch(/No players match “zzz”/);
     await user.click(screen.getByRole('button', { name: 'Show everyone' }));
-    expect(within(faces()).getAllByRole('listitem')).toHaveLength(4);
+    expect(teammateRows()).toHaveLength(4);
   });
 
   it('sorts by name, class (seniors first) and handicap (lowest first, none last); changing it is a selection tick', async () => {
     const user = userEvent.setup();
     wrap(TEAM);
-    const names = () => within(faces()).getAllByRole('listitem').map((c) => c.querySelector('.ch-rs-face__name')!.textContent);
+    const names = () => teammateRows().map((r) => r.querySelector('b')!.textContent);
     await user.click(screen.getByRole('radio', { name: 'Class' }));
     expect(names()).toEqual(['Theo Marchetti', 'Ava Lindqvist', 'Jonah Okafor', 'Luca Ferraro']);
     await user.click(screen.getByRole('radio', { name: 'Handicap' }));
@@ -321,7 +338,7 @@ describe('Player roster · desktop', () => {
 
   it('CH-3309 a roster of one (the player, on a new team): their row, one quiet line, and no search, layout or sort', () => {
     wrap({ ...TEAM, players: [mate('theo', 'Theo Marchetti', 'Senior', 2027, -0.8, true)] });
-    expect(within(faces()).getAllByRole('listitem')).toHaveLength(1);
+    expect(teammateRows()).toHaveLength(1);
     expect(code('CH-3309')!.textContent).toBe('You’re the first one here. Teammates show up as they join.');
     expect(screen.queryByRole('searchbox', { name: 'Search players' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Layout' })).toBeNull();
@@ -342,15 +359,5 @@ describe('Player roster · desktop', () => {
     expect(screen.getByRole('heading', { name: 'Roster' })).toBeTruthy();
     expect(screen.getByRole('searchbox', { name: 'Search players' })).toBeTruthy();
     quiet.mockRestore();
-  });
-
-  it('the layout is remembered on this device, as the coach\'s is', async () => {
-    const user = userEvent.setup();
-    const { unmount } = wrap(TEAM);
-    await user.click(screen.getByRole('button', { name: 'List view' }));
-    expect(localStorage.getItem('ch-roster-view')).toBe('list');
-    unmount();
-    wrap(TEAM);
-    await waitFor(() => expect(screen.getByRole('table', { name: 'Roster' })).toBeTruthy());
   });
 });

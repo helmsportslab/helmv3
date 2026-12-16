@@ -6459,24 +6459,6 @@
       "fixture": "Contextual module"
     },
     {
-      "file": "src/clubhouse/screens/messages/HelloCard.tsx",
-      "group": "screens",
-      "exports": [
-        "COACH_STARTERS",
-        "HelloCard",
-        "PLAYER_STARTERS"
-      ],
-      "styles": [
-        "src/clubhouse/styles/base.css",
-        "src/clubhouse/styles/messages-details.css",
-        "src/clubhouse/styles/messages-overlays.css",
-        "src/clubhouse/styles/messages-thread.css",
-        "src/clubhouse/styles/messages.css"
-      ],
-      "examples": [],
-      "fixture": "Contextual module"
-    },
-    {
       "file": "src/clubhouse/screens/messages/Messages.tsx",
       "group": "screens",
       "exports": [
@@ -13889,7 +13871,6 @@
         "src/clubhouse/styles/base.css",
         "src/clubhouse/styles/bell-focus.css",
         "src/clubhouse/styles/calendar.css",
-        "src/clubhouse/styles/classes.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
         "src/clubhouse/styles/coachhelm.css",
@@ -14401,7 +14382,6 @@
       "styles": [
         "src/clubhouse/styles/base.css",
         "src/clubhouse/styles/calendar.css",
-        "src/clubhouse/styles/classes.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
         "src/clubhouse/styles/coachhelm.css",
@@ -17621,7 +17601,6 @@
         "ch-qf-card",
         "ch-qf-hero",
         "ch-root",
-        "ch-rs-face",
         "ch-rs-peek",
         "ch-rsu-in",
         "ch-scoreboard",
@@ -18328,7 +18307,6 @@
     {
       "file": "src/clubhouse/styles/classes.css",
       "classes": [
-        "ch-app",
         "ch-btn",
         "ch-cl",
         "ch-cl-2",
@@ -18603,18 +18581,8 @@
           "scope": "@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) → .ch-cl[data-canopy]"
         },
         {
-          "name": "--ch-classes-shadow-1",
-          "value": "0 0 0 4px rgb(123 199 154 / 0.28), 0 2px 6px rgb(0 0 0 / 0.4)",
-          "scope": ".ch-app"
-        },
-        {
           "name": "--ch-classes-x1",
           "value": "var(--ch-elevation-card)",
-          "scope": "[data-ui='clubhouse']"
-        },
-        {
-          "name": "--ch-classes-x2",
-          "value": "inset 0 1px 3px rgb(0 0 0 / 0.35), 0 1px 0 rgb(255 255 255 / 0.08)",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -20290,11 +20258,6 @@
           "name": "--ch-type-k",
           "value": "var(--ch-print-k)",
           "scope": "@media print → .ch-cp-print-root[data-ui='clubhouse']"
-        },
-        {
-          "name": "--ch-plan-shadow-1",
-          "value": "0 0 0 var(--ch-hairline-w) rgb(28 27 24 / .08),0 1px 2px rgb(28 25 18 / .06),0 18px 38px -20px rgb(28 25 18 / .38)",
-          "scope": ".ch-cp-sheet"
         },
         {
           "name": "--ch-plan-x1",
@@ -22581,7 +22544,6 @@
         "ch-msd-file__ic",
         "ch-msd-file__t",
         "ch-msd-frow",
-        "ch-msd-hello",
         "ch-msd-hero",
         "ch-msd-lcard",
         "ch-msd-lcard__h",
@@ -22636,7 +22598,6 @@
         "ch-msp-tiles",
         "ch-msp-to__in",
         "ch-msv-consearch",
-        "ch-msv-hello__s",
         "ch-msv-member__to",
         "ch-msv-ptile",
         "ch-num",
@@ -22648,57 +22609,47 @@
         {
           "name": "--ch-msd-s3",
           "value": "calc(var(--ch-space-1) - 1px)",
-          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-hello, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
+          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
         },
         {
           "name": "--ch-msd-s7",
           "value": "calc(var(--ch-space-1_5) + 1px)",
-          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-hello, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
+          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
         },
         {
           "name": "--ch-msd-s9",
           "value": "calc(var(--ch-space-2) + 1px)",
-          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-hello, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
+          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
         },
         {
           "name": "--ch-msd-s10",
           "value": "calc(var(--ch-space-2) + var(--ch-space-0_5))",
-          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-hello, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
+          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
         },
         {
           "name": "--ch-msd-s11",
           "value": "calc(var(--ch-space-3) - 1px)",
-          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-hello, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
+          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
         },
         {
           "name": "--ch-msd-s14",
           "value": "calc(var(--ch-space-3) + var(--ch-space-0_5))",
-          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-hello, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
-        },
-        {
-          "name": "--ch-msd-s18",
-          "value": "calc(var(--ch-space-4) + var(--ch-space-0_5))",
-          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-hello, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
-        },
-        {
-          "name": "--ch-msd-s22",
-          "value": "calc(var(--ch-space-5) + var(--ch-space-0_5))",
-          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-hello, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
+          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
         },
         {
           "name": "--ch-msd-neg5",
           "value": "calc(var(--ch-space-1_5) * -1 + 1px)",
-          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-hello, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
+          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
         },
         {
           "name": "--ch-msd-sw-travel",
           "value": "var(--ch-dur-word)",
-          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-hello, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
+          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
         },
         {
           "name": "--ch-msd-sw-track",
           "value": "var(--ch-dur-msg-pill-out)",
-          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-hello, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
+          "scope": "[data-ch-ms-v2] :is(.ch-msd-ms, .ch-msd-poll, .ch-msd-file, .ch-msd-photo, .ch-msd-newpane, .ch-msp-details, .ch-msp-new)"
         }
       ]
     },
@@ -22925,7 +22876,6 @@
         "ch-msv-datepill",
         "ch-msv-datepillspot",
         "ch-msv-edited",
-        "ch-msv-hello",
         "ch-msv-jump",
         "ch-msv-time",
         "ch-msv-typing",
@@ -23124,8 +23074,6 @@
         "ch-msv-files",
         "ch-msv-frow",
         "ch-msv-frow__ic",
-        "ch-msv-hello",
-        "ch-msv-hello__s",
         "ch-msv-inbox",
         "ch-msv-jump",
         "ch-msv-member",
@@ -23209,11 +23157,6 @@
           "name": "--ch-ms-comp-ring",
           "value": "0 0 0 1.5px color-mix(in oklab, var(--ch-accent-ink) 55%, transparent)",
           "scope": ".ch-ms-comp__field"
-        },
-        {
-          "name": "--ch-ms-send-drop",
-          "value": "0 2px 6px -2px color-mix(in srgb, var(--ch-bubble-mine-fill) 50%, transparent)",
-          "scope": ".ch-ms-send"
         },
         {
           "name": "--ch-notice-fill",
@@ -23313,11 +23256,6 @@
         {
           "name": "--ch-messages-x3",
           "value": "0 0 0 var(--ch-hairline-w) var(--ch-card-ring)",
-          "scope": "[data-ui='clubhouse']"
-        },
-        {
-          "name": "--ch-messages-x4",
-          "value": "inset 0 var(--ch-hairline-w) 0 rgb(255 255 255 / 0.14)",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -25343,26 +25281,6 @@
         "ch-rs-em__off",
         "ch-rs-em__receipt",
         "ch-rs-em__x",
-        "ch-rs-face",
-        "ch-rs-face--static",
-        "ch-rs-face__av",
-        "ch-rs-face__dot",
-        "ch-rs-face__figs",
-        "ch-rs-face__figs--one",
-        "ch-rs-face__form",
-        "ch-rs-face__hcp",
-        "ch-rs-face__meta",
-        "ch-rs-face__name",
-        "ch-rs-face__note",
-        "ch-rs-face__st",
-        "ch-rs-face__top",
-        "ch-rs-faces",
-        "ch-rs-faces--team",
-        "ch-rs-fig",
-        "ch-rs-fig__k",
-        "ch-rs-fig__m",
-        "ch-rs-fig__u",
-        "ch-rs-figs",
         "ch-rs-head",
         "ch-rs-head__act",
         "ch-rs-inv",
@@ -25411,7 +25329,6 @@
         "ch-rs-row--head",
         "ch-rs-search",
         "ch-rs-sg",
-        "ch-rs-sgbar",
         "ch-rs-sk-peek",
         "ch-rs-sk-row",
         "ch-rs-sk-row__b",
@@ -25423,7 +25340,6 @@
         "ch-rs-sp__h",
         "ch-rs-sp__team",
         "ch-rs-status",
-        "ch-rs-strip",
         "ch-rs-tcard",
         "ch-rs-tcard--skel",
         "ch-rs-tcard__coins",
@@ -25434,8 +25350,6 @@
         "ch-rs-team",
         "ch-rs-team__name",
         "ch-rs-top",
-        "ch-rs-vt",
-        "ch-rs-vt__b",
         "ch-rs-who",
         "ch-rs-who--static",
         "ch-rs-who__avail",
@@ -25523,11 +25437,6 @@
         "ch-swipe__c"
       ],
       "tokens": [
-        {
-          "name": "--ch-lift-shadow",
-          "value": "var(--ch-elevation-reading-hover)",
-          "scope": "@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) → .ch-rs[data-canopy] .ch-rs-face"
-        },
         {
           "name": "--ch-text-primary",
           "value": "black",
@@ -27882,11 +27791,6 @@
         {
           "name": "--ch-stats-redesign-shadow-2",
           "value": "inset 0 0 0 999px var(--ch-shs-s-press), var(--ch-shs-s-shadow)",
-          "scope": ".ch-shs, .ch-shs-screen, .ch-shs-home"
-        },
-        {
-          "name": "--ch-stats-redesign-shadow-3",
-          "value": "-10px 0 28px rgb(0 0 0 / 0.1)",
           "scope": ".ch-shs, .ch-shs-screen, .ch-shs-home"
         },
         {

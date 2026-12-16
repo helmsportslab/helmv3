@@ -1018,9 +1018,8 @@
   color: var(--ch-text-placeholder);
   opacity: 1;
 }
-/* The send key (MSG-304): a 36 flat green disc with a lit top edge, an 18 arrow at 2.4; a 44 target on a phone. */
+/* The send key (MSG-304): a 36 flat green disc on the key step of the green drops (no lit rim, #2920), an 18 arrow at 2.4; a 44 target on a phone. */
 .ch-ms-send {
-  --ch-ms-send-drop: 0 2px 6px -2px color-mix(in srgb, var(--ch-bubble-mine-fill) 50%, transparent);
   position: relative;
   display: grid;
   flex: none;
@@ -1040,7 +1039,7 @@
 .ch-ms-send.is-ready,
 .ch-msv-sendkey .ch-ms-send {
   background: var(--ch-bubble-mine-fill);
-  box-shadow: var(--ch-messages-x4), var(--ch-ms-send-drop);
+  box-shadow: var(--ch-drop-green-3);
   color: var(--ch-bubble-mine-ink);
   cursor: pointer;
 }
@@ -3732,7 +3731,7 @@ body:has([data-ch-ms-v2]) .ch-toast {
   }
 }
 
-/* Redesign: first run, the hello card, details (06 S-MSG.empty, .fresh, .details, .groupdetails, .mute). */
+/* Redesign: first run, details (06 S-MSG.empty, .details, .groupdetails, .mute). */
 [data-ch-ms-v2] .ch-ms-thread.is-empty:has(> .ch-es--page) {
   display: grid;
   place-items: center;
@@ -3751,47 +3750,6 @@ body:has([data-ch-ms-v2]) .ch-toast {
   box-sizing: border-box;
   min-height: calc(var(--ch-vv-h, 100dvh) - env(safe-area-inset-top) - var(--ch-phone-topbar-h) - env(safe-area-inset-bottom) - var(--ch-space-5));
   padding-inline: var(--ch-page-x-phone);
-}
-[data-ch-ms-v2] .ch-msv-hello {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  max-width: calc(var(--ch-measure-reading) - 56px);
-  margin: 16px auto;
-  padding: 20px 16px 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
-  text-align: center;
-}
-[data-ch-ms-v2] .ch-msv-hello > b {
-  font: var(--ch-type-20-strong);
-  letter-spacing: -0.01em;
-}
-[data-ch-ms-v2] .ch-msv-hello > small {
-  font: var(--ch-type-15-medium);
-  color: var(--ch-text-secondary); letter-spacing: var(--ch-track-15); }
-[data-ch-ms-v2] .ch-msv-hello__s {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 6px;
-}
-[data-ch-ms-v2] .ch-msv-hello__s button {
-  position: relative;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-well-bg-flat);
-  color: var(--ch-text-primary);
-  font: var(--ch-type-14-medium);
-  cursor: pointer;
-}
-[data-ch-ms-v2] .ch-msv-hello__s button::before {
-  content: '';
-  position: absolute;
-  inset: -6px 0;
 }
 [data-ch-ms-v2] .ch-msp-prof h2 {
   font: var(--ch-type-title);
@@ -4240,7 +4198,6 @@ body:has([data-ch-ms-v2]) .ch-toast {
   --ch-messages-x1: inset -0.5px 0 0 var(--ch-separator);
   --ch-messages-x2: 0 0 0 var(--ch-hairline-w) var(--ch-card-ring), var(--ch-elevation-card);
   --ch-messages-x3: 0 0 0 var(--ch-hairline-w) var(--ch-card-ring);
-  --ch-messages-x4: inset 0 var(--ch-hairline-w) 0 rgb(255 255 255 / 0.14);
   --ch-messages-x5: inset 0 0 0 1.5px var(--ch-switch-off-ring);
   --ch-messages-x6: inset 0.5px 0 0 var(--ch-separator);
   --ch-messages-x7: 0 0 0 4px var(--ch-grouped-bg), var(--ch-elevation-card);
@@ -4311,7 +4268,6 @@ body:has([data-ch-ms-v2]) .ch-toast {
 [data-ch-ms-v2] .ch-ms-msg__fail,
 [data-ch-ms-v2] .ch-ms-comp__reply,
 [data-ch-ms-v2] .ch-ms-to__c,
-[data-ch-ms-v2] .ch-msv-hello,
 [data-ch-ms-v2] .ch-msp-panel,
 .ch-msv-closes,
 [data-ch-ms-v2] .ch-msp-new .ch-msp-to,

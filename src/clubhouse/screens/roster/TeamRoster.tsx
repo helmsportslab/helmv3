@@ -1,19 +1,16 @@
 'use client';
 
-import { LayoutGrid, List, MessageSquare } from 'lucide-react';
+import { MessageSquare } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ChPlayerRoster, ChTeammate } from '../../data/roster-player';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/States';
 import { InlineNotice } from '../../ui/Notices';
-import { Icon } from '../../ui/Icon';
 import { Segmented } from '../../ui/Segmented';
 import { SearchField } from '../../ui/SearchField';
 import { SectionBoundary } from '../../ui/SectionBoundary';
-import { Tooltip } from '../../ui/Tooltip';
-import { haptic } from '../../lib/haptics';
 import { formatHcp } from '../../lib/format';
 import { NoData } from '../../ui/NoData';
 import { TERMS } from '../../lib/glossary';
@@ -26,15 +23,11 @@ import '../../styles/roster.css';
 import { SideScroll } from '../../ui/SideScroll';
 import { pluralWord } from '../../lib/plural';
 
-type View = 'faces' | 'list';
-// The same key as the coach's roster: the layout is a preference for this screen on this device.
-const VIEW_KEY = 'ch-roster-view';
-
 /**
  * The player's Roster (owner, 2026-10-01: "the same thing as coach except they can't click"): the coach's screen
  * with nothing to open and nothing to do. No card or row is a link or a button, there is no invite, export, join
  * request, player panel or "needs a look", and a teammate shows what Fairway's player roster did (name, class year
- * and handicap), never scores. Search, the layout and the sort only change what this screen lists.
+ * and handicap), never scores. Search and the sort only change what this screen lists.
  */
 function TeamDayRollover({ clock }: { clock: RosterClock }) {
   useHomeDayRollover(clock, !clock);
@@ -46,24 +39,6 @@ export function TeamRoster({ data }: { data: ChPlayerRoster; }) {
   const phone = useChPhone();
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<TeamSort>('name');
-  const [view, setView] = useState<View>('faces');
-
-  useEffect(() => {
-    try {
-      const v = localStorage.getItem(VIEW_KEY);
-      if (v === 'list' || v === 'faces') setView(v);
-    } catch {
-      /* private mode: the default view is fine */
-    }
-  }, []);
-  const changeView = (v: View) => {
-    setView(v);
-    try {
-      localStorage.setItem(VIEW_KEY, v);
-    } catch {
-      /* not persisted; still switches */
-    }
-  };
 
   const { players } = data;
   // A joined player is always on their own roster, so a new team's first run is a roster of one (CH-3309).
@@ -117,9 +92,9 @@ export function TeamRoster({ data }: { data: ChPlayerRoster; }) {
         <EmptyState size="page" next="none" code="CH-3307" shape="people" title="No one on the roster yet" body={TEAMMATES_ARRIVE} />
       ) : solo ? (
         <>
-          {/* Nothing to search, sort or lay out for one row. */}
+          {/* Nothing to search or sort for one row. */}
           <SectionBoundary surface="roster.team" label="The roster" code="CH-3211">
-            <TeammateList rows={rows} view={view} q={q} onClearSearch={() => setQ('')} clock={data.clock} />
+            <TeammateList rows={rows} q={q} onClearSearch={() => setQ('')} clock={data.clock} />
           </SectionBoundary>
           <p className="ch-rs-solo" data-ch-code="CH-3309">
             You’re the first one here. Teammates show up as they join.
@@ -130,29 +105,6 @@ export function TeamRoster({ data }: { data: ChPlayerRoster; }) {
           <div className="ch-rs-bar">
             <SearchField className="ch-rs-search" value={q} onChange={setQ} placeholder="Search players by name" label="Search players" />
             <div className="ch-rs-bar__r">
-              <div className="ch-rs-vt" role="group" aria-label="Layout">
-                {(
-                  [
-                    ['faces', LayoutGrid, 'Team view'],
-                    ['list', List, 'List view'],
-                  ] as const
-                ).map(([v, icon, label]) => (
-                  <Tooltip key={v}>
-                    <button data-ctl="CTL-P003-050"
-                      type="button"
-                      className="ch-rs-vt__b"
-                      aria-pressed={view === v}
-                      aria-label={label}
-                      onClick={() => {
-                        if (view !== v) haptic('select');
-                        changeView(v);
-                      }}
-                    >
-                      <Icon icon={icon} size={15} />
-                    </button>
-                  </Tooltip>
-                ))}
-              </div>
               <Segmented<TeamSort>
                 size="sm"
                 label="Sort players"
@@ -168,7 +120,7 @@ export function TeamRoster({ data }: { data: ChPlayerRoster; }) {
           </div>
 
           <SectionBoundary surface="roster.team" label="The roster" code="CH-3211">
-            <TeammateList rows={rows} view={view} q={q} onClearSearch={() => setQ('')} clock={data.clock} />
+            <TeammateList rows={rows} q={q} onClearSearch={() => setQ('')} clock={data.clock} />
           </SectionBoundary>
         </>
       )}
@@ -218,8 +170,11 @@ function TeamCoaches({ coaches }: { coaches: ChPlayerRoster['coaches'] }) {
   );
 }
 
-/** The teammates, as cards or a table: plain text, never a control (CH-3807). Its own component so the boundary contains it. */
-function TeammateList({ rows, view, q, onClearSearch, clock }: { rows: ChTeammate[]; view: View; q: string; onClearSearch: () => void; clock?: RosterClock }) {
+/**
+ * The teammates, one row each: plain text, never a control (CH-3807). Desk Roster has one layout, the list (#2955
+ * retired the Team view card grid). Its own component so the boundary contains it.
+ */
+function TeammateList({ rows, q, onClearSearch, clock }: { rows: ChTeammate[]; q: string; onClearSearch: () => void; clock?: RosterClock }) {
   if (rows.length === 0) {
     return (
       <EmptyState
@@ -229,27 +184,6 @@ function TeammateList({ rows, view, q, onClearSearch, clock }: { rows: ChTeammat
         body="Search matches player names."
         action={<Button data-ctl="CTL-P003-051" onClick={onClearSearch}>Show everyone</Button>}
       />
-    );
-  }
-  if (view === 'faces') {
-    return (
-      <ul className="ch-rs-faces ch-rs-faces--team" aria-label="Players" data-ch-code="CH-3807">
-        {rows.map((p) => (
-          <li key={p.id} className="ch-rs-face ch-rs-face--static">
-            <span className="ch-rs-face__top" />
-            <span className="ch-rs-face__av">
-              <Avatar name={p.name} id={p.id} size={76} year={yearKeyOf(p.gradYear, clock)} />
-            </span>
-            <span className="ch-rs-face__name">{p.name}</span>
-            <span className="ch-rs-face__meta">{[p.isYou ? 'You' : null, yearLineOf(p.gradYear, clock)].filter(Boolean).join(' · ') || ' '}</span>
-            <span className="ch-rs-face__figs ch-rs-face__figs--one">
-              <span>
-                <b className="ch-num">{formatHcp(p.handicap)}</b>Handicap
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
     );
   }
   return (

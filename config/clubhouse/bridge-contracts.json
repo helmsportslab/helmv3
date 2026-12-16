@@ -3480,7 +3480,7 @@
     "item": 2,
     "name": "HOVERING_OR_PRESSING_A_FACE_CARD_OR",
     "chCode": "CH-3602",
-    "meaning": "Hovering or pressing a face card or row",
+    "meaning": "Hovering or pressing a row",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/roster.md"
   },
@@ -3491,8 +3491,8 @@
     "item": 3,
     "name": "SWITCHING_BETWEEN_TEAM_VIEW_AND_LIST_VIEW",
     "chCode": "CH-3603",
-    "meaning": "Switching between Team view and List view",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-16, with Team view) Switching between Team view and List view",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/roster.md"
   },
   {
@@ -3583,8 +3583,8 @@
     "item": 2,
     "name": "A_FACE_CARD_READS_ITS_STATUS_AS",
     "chCode": "CH-3802",
-    "meaning": "A face card reads its status as a word; the green dot is decoration",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-16, with Team view) A face card reads its status as a word; the green dot is decoration",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/roster.md"
   },
   {
@@ -3660,7 +3660,7 @@
     "item": 9,
     "name": "AVAILABILITY_IS_SAID_IN_WORDS_NEVER_A",
     "chCode": "CH-3809",
-    "meaning": "Availability is said in words, never a colour alone: \"Injured\" (amber chip) or \"Away\" (plain chip), the word only, no note. The phone lists them under Out with since when (\"since today\", \"since Mon\", \"since Nov 12\"; the date amber once an injury is 21 days old, ROS-6); the desk's Availability column says the word and since when, a quiet dash for available and \"Inactive\" for an inactive player (ROS-8, D-58: never status beside availability); a face's note slot keeps the word. A face's name and a phone row's name append \"injured\" or \"away\" and since when; the Availability control is a radio group named for the player; the team card counts \"5 can play · 1 injured · 1 away\" (ROS-1)",
+    "meaning": "Availability is said in words, never a colour alone: \"Injured\" (amber chip) or \"Away\" (plain chip), the word only, no note. The phone lists them under Out with since when (\"since today\", \"since Mon\", \"since Nov 12\"; the date amber once an injury is 21 days old, ROS-6); the desk's Availability column says the word and since when, a quiet dash for available and \"Inactive\" for an inactive player (ROS-8, D-58: never status beside availability). A phone row's name append \"injured\" or \"away\" and since when; the Availability control is a radio group named for the player; the team card counts \"5 can play · 1 injured · 1 away\" (ROS-1)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/roster.md"
   },

@@ -80,6 +80,12 @@ export function Thread({
   useEffect(() => {
     if (replyToId) section.current?.querySelector<HTMLTextAreaElement>(".ch-ms-comp textarea")?.focus();
   }, [replyToId]);
+  // #2958: an empty conversation is the composer, ready. On desk it takes focus once the thread has loaded empty; the
+  // phone thread does not do this, so the keyboard never comes up uninvited.
+  const empty = !api.msgsLoading && !api.msgsError && api.msgs.length === 0;
+  useEffect(() => {
+    if (empty) section.current?.querySelector<HTMLTextAreaElement>(".ch-ms-comp textarea")?.focus({ preventScroll: true });
+  }, [empty, conv.id]);
   const scroller = useRef<HTMLDivElement | null>(null);
   const items = useMemo(
     () => threadItems(api.msgs, api.now, api.timeZone),
@@ -203,7 +209,6 @@ export function Thread({
         scroller={scroller}
         className="ch-ms-scroll"
         items={items}
-        onStarter={(text) => setSeed({ text, nonce: Date.now() })}
         renderBubble={(it) => (
           <Bubble
             key={it.key}

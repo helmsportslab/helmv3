@@ -1203,7 +1203,7 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   height: 66px;
   border-radius: var(--ch-radius-lg);
   background: rgb(0 0 0 / 0.22);
-  box-shadow: var(--ch-classes-x2);
+  box-shadow: var(--ch-elevation-flat);
   text-align: center;
 }
 [data-ch-crh='on'] .ch-cl-term__wk b {
@@ -1307,7 +1307,7 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   height: 20px;
   border-radius: 50%;
   background: var(--ch-on-green-ink);
-  box-shadow: var(--ch-classes-shadow-1);
+  box-shadow: var(--ch-drop-green-1);
   transform: translateX(-50%);
 }
 [data-ch-crh='on'] .ch-cl-term__soon {
@@ -1642,12 +1642,8 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
 }
-.ch-app {
-  --ch-classes-shadow-1: 0 0 0 4px rgb(123 199 154 / 0.28), 0 2px 6px rgb(0 0 0 / 0.4);
-}
 [data-ui='clubhouse'] {
   --ch-classes-x1: var(--ch-elevation-card);
-  --ch-classes-x2: inset 0 1px 3px rgb(0 0 0 / 0.35), 0 1px 0 rgb(255 255 255 / 0.08);
   --ch-classes-x6: 0 0 0 2px var(--ch-green-600);
   --ch-classes-x7: inset 0 0.66px 0 var(--ch-separator);
 }

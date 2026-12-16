@@ -7,12 +7,12 @@ import { useClubhouseRole } from '../../shell/context';
 /**
  * Route loading for Roster, in the reader's own shape: the coach's desktop page (the head with its two actions, the team
  * card and leaders, the toolbar, the table beside the player) or the player's (TeamRoster: the head with no actions, the
- * team's coaches, the toolbar and six face cards); on a phone, the list's rows (switched in CSS, since this renders on
+ * team's coaches, the toolbar and six teammate rows); on a phone, the list's rows (switched in CSS, since this renders on
  * the server). Join requests and Needs a look are drawn only when there are some, so the skeleton leaves them out and they
  * push the grid down when they come.
  */
 export function RosterSkeleton() {
-  // The coach's desktop page in the lane is its own shape (Roster.tsx); a player's keeps the face cards.
+  // The coach's desktop page in the lane is its own shape (Roster.tsx); a player's is TeamRoster's list.
   const role = useClubhouseRole();
   const coachCrh = role !== 'player';
   return (
@@ -26,7 +26,7 @@ export function RosterSkeleton() {
 
 /**
  * The player's desktop Roster in waiting (TeamRoster): the head with the team, the title and the count and no actions,
- * the team's coaches in their table (TeamCoaches), the toolbar, then six face cards in their final slots. Nothing of the
+ * the team's coaches in their table (TeamCoaches), the toolbar, then six teammate rows in their final slots. Nothing of the
  * coach's page: no Export or Invite players, and no Where the team sits.
  */
 function TeamRosterDeskSkeleton() {
@@ -66,21 +66,32 @@ function TeamRosterDeskSkeleton() {
         <Skeleton width={320} height={36} radius={10} />
         <Skeleton width={300} height={34} radius={12} />
       </div>
-      <div className="ch-rs-faces ch-rs-faces--team" aria-hidden="true">
+      {/* The teammates' list, one row each (#2955: desk Roster has one layout, the list): coin and name, class, handicap. */}
+      <div className="ch-rs-list ch-rs-list--team ch-sheet" aria-hidden="true">
+        <div className="ch-rs-row ch-rs-row--head ch-well-soft">
+          <span>
+            <Skeleton width={40} height={10} />
+          </span>
+          <span>
+            <Skeleton width={30} height={10} />
+          </span>
+          <span className="r">
+            <Skeleton width={50} height={10} />
+          </span>
+        </div>
         {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="ch-rs-face ch-rs-face--static">
-            <span className="ch-rs-face__top" />
-            <span className="ch-rs-face__av">
-              <Skeleton width={76} height={76} radius={38} />
+          <div key={i} className="ch-rs-row">
+            <span className="ch-rs-who__cell">
+              <span className="ch-rs-who ch-rs-who--static">
+                <Skeleton width={40} height={40} radius={20} />
+                <Skeleton width={150 - (i % 3) * 20} height={14} />
+              </span>
             </span>
-            <span className="ch-rs-face__name">
-              <Skeleton width={120} height={16} />
+            <span className="ch-rs-num2">
+              <Skeleton width={i % 2 ? 110 : 80} height={13} />
             </span>
-            <span className="ch-rs-face__meta">
-              <Skeleton width={90} height={12} />
-            </span>
-            <span className="ch-rs-face__figs ch-rs-face__figs--one">
-              <Skeleton width={72} height={30} radius={8} />
+            <span className="r ch-rs-num2">
+              <Skeleton width={32} height={13} />
             </span>
           </div>
         ))}
