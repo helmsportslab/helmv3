@@ -90,3 +90,88 @@ describe('the shared score (E-6)', () => {
     expect(layer().querySelector('[data-ch-share-from]')).toBeNull();
   });
 });
+
+/**
+ * Continuity pass (2026-12-16): a row carries every figure it marks, one per key. A round card's course flies into the
+ * review's title with its score, a roster row's coin into the profile's coin; a marked figure of the page that nothing
+ * flies to stays on show, and a row's figure with no target loses its mark in the copy beneath.
+ */
+describe('several shared figures in one push', () => {
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <div id="old"><a id="row" href="/golf/dashboard/rounds/r1">
+        <span id="clip" style="overflow: hidden"><span id="course" data-ch-share="round-course" data-ch-share-fit="type" style="font-size: 16px">Pebble Beach Golf Links</span></span>
+        <em id="score" data-ch-share="round-score">74</em>
+        <i id="coin" data-ch-share="avatar:p1" data-ch-share-text="TM"></i>
+      </a></div>
+      <div id="layer">
+        <span data-ch-share="round-course" data-ch-share-from="">Pebble</span>
+        <em data-ch-share="round-score" data-ch-share-from="">74</em>
+        <i data-ch-share="avatar:p1" data-ch-share-from=""></i>
+      </div>
+      <div id="ch-content" class="ch-frame-route">
+        <h1 id="title" data-ch-share="round-course" data-ch-share-fit="type" style="font-size: 28px">Pebble Beach Golf Links</h1>
+        <b id="hero" data-ch-share="round-score">74</b>
+        <dd id="other" data-ch-share="roster-sg">+1.2</dd>
+      </div>`;
+    document.getElementById('course')!.getBoundingClientRect = rect(60, 400, 220, 19);
+    document.getElementById('clip')!.getBoundingClientRect = rect(60, 400, 150, 19);
+    document.getElementById('score')!.getBoundingClientRect = rect(330, 400, 20, 18);
+    document.getElementById('coin')!.getBoundingClientRect = rect(16, 396, 36, 36);
+    document.getElementById('title')!.getBoundingClientRect = rect(402 + 20, 80, 362, 56);
+    document.getElementById('hero')!.getBoundingClientRect = rect(402 + 300, 120, 50, 44);
+  });
+
+  it('takes one ghost per key, the clipped name only as wide as it shows', () => {
+    captureShare(document.getElementById('row')!);
+    for (const id of ['course', 'score', 'coin']) expect(document.getElementById(id)!.hasAttribute('data-ch-share-from')).toBe(true);
+    flyShare(page(), layer(), timing, 402);
+    const ghosts = document.querySelectorAll<HTMLElement>('.ch-share-host span');
+    // Two figures with targets (course, score): a leaving and an arriving ghost each.
+    expect(ghosts).toHaveLength(4);
+    expect(anims).toHaveLength(4);
+    const course = ghosts[0]!;
+    expect(course.textContent).toBe('Pebble Beach Golf Links');
+    expect(course.style.width).toBe('150px');
+    expect(course.style.overflow).toBe('hidden');
+    expect(course.style.textOverflow).toBe('ellipsis');
+  });
+
+  it('scales a name by its type (28 / 16), not by its box, which a wrap or a taller line would skew', () => {
+    captureShare(document.getElementById('row')!);
+    flyShare(page(), layer(), timing, 402);
+    expect(anims[0]!.keyframes.at(-1)!.transform).toBe('translate(-40px, -320px) scale(1.75)');
+    // The score still scales by its height.
+    expect(anims[2]!.keyframes.at(-1)!.transform).toBe('translate(-30px, -280px) scale(2.4444)');
+  });
+
+  it('hides what flies at both ends, keeps on show what nothing flies to, and unmarks a figure with no target', () => {
+    captureShare(document.getElementById('row')!);
+    flyShare(page(), layer(), timing, 402);
+    const [lCourse, lScore, lCoin] = Array.from(layer().children) as HTMLElement[];
+    expect(lCourse!.style.visibility).toBe('hidden');
+    expect(lScore!.style.visibility).toBe('hidden');
+    // The coin has no coin to fly to on this page: its copy beneath shows and loses its mark.
+    expect(lCoin!.style.visibility).toBe('');
+    expect(lCoin!.hasAttribute('data-ch-share-from')).toBe(false);
+    expect(document.getElementById('other')!.hasAttribute('data-ch-share-stay')).toBe(true);
+    expect(document.getElementById('title')!.hasAttribute('data-ch-share-stay')).toBe(false);
+    expect(document.getElementById('hero')!.hasAttribute('data-ch-share-stay')).toBe(false);
+    endShare();
+    expect(document.getElementById('other')!.hasAttribute('data-ch-share-stay')).toBe(false);
+    for (const e of [lCourse!, lScore!]) {
+      expect(e.style.visibility).toBe('');
+      expect(e.hasAttribute('data-ch-share-from')).toBe(false);
+    }
+  });
+
+  it('lands when the last ghost does: every ghost goes and every figure shows', async () => {
+    captureShare(document.getElementById('row')!);
+    flyShare(page(), layer(), timing, 402);
+    anims.at(-1)!.land();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(document.querySelector('.ch-share-host')).toBeNull();
+    expect(page().hasAttribute(CH_SHARING)).toBe(false);
+  });
+});

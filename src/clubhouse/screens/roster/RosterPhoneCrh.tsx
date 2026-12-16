@@ -580,7 +580,8 @@ export function RosterRowCrh({
           data-flip={p.id}
           data-ch-code="CH-3806"
           onClick={(e) => {
-            // MO-11: the figure the row shows (the sort's) is taken as the profile is pushed, and travels into This season.
+            // MO-11: the figure the row shows (the sort's) is taken as the profile is pushed, and travels into This season;
+            // the row's coin grows into the profile's (continuity pass, 2026-12-16).
             captureShare(e.currentTarget);
             onOpen(p.id);
           }}
@@ -590,7 +591,7 @@ export function RosterRowCrh({
               drawn row (the coin's initials, "74.1", "3.2 hcp") never matched; the drawn text stays out of the name. */}
           <span className="ch-sr-only">{label}</span>
           <span className={kind === 'out' ? 'ch-rsx-coin is-dim' : 'ch-rsx-coin'}>
-            <Avatar name={p.name} id={p.id} size="md" year={yearKeyOf(p.gradYear, clock)} dim={kind !== 'active'} />
+            <Avatar name={p.name} id={p.id} size="md" year={yearKeyOf(p.gradYear, clock)} dim={kind !== 'active'} share={`avatar:${p.id}`} />
           </span>
           <span className="ch-rsx-row__b" aria-hidden="true">
             <b>{p.name}</b>

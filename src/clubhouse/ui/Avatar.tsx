@@ -47,6 +47,7 @@ export function Avatar({
   size = 'md',
   ring = false,
   dim = false,
+  share,
 }: {
   name: string;
   id?: string | null;
@@ -56,6 +57,11 @@ export function Avatar({
   year?: ChYearKey | null;
   /** An inactive player's coin. */
   dim?: boolean;
+  /**
+   * The coin rides a push into the same coin on the page pushed in (lib/share-morph.ts, `data-ch-share`): a roster row's
+   * coin grows into the profile's. Its ghost draws the initials as text (`data-ch-share-text`), as CSS draws them here.
+   */
+  share?: string;
 }) {
   const px = typeof size === 'number' ? size : AVATAR_SIZES[size];
   const small = px < AVATAR_SMALL;
@@ -72,6 +78,8 @@ export function Avatar({
       // ("Theo Marchetti, 70"), and text in it, hidden or not, counts as the control's visible label (axe
       // label-content-name-mismatch, audit 10 Dec 2026), so a voice user's "tap Theo" would not match a "T".
       data-mark={mark || undefined}
+      data-ch-share={share}
+      data-ch-share-text={share ? mark : undefined}
       aria-hidden="true"
     />
   );
