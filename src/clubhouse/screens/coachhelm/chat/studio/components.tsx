@@ -119,7 +119,7 @@ export function RankingList(p: StudioProps<'ranking'>) {
   const shared = sharedSample(rows.map((r) => r.of));
   return (
     <div className="ch-aks ch-aks-rank" data-size={p.size} data-bars="">
-      <Head title={label} aside={shared && !said ? `${shared} each` : undefined} />
+      <Head title={label} aside={shared && shared !== said ? `${shared} each` : undefined} />
       <ol className="ch-aks-rows" aria-label={label}>
         {rows.map((r) => {
           const { from, to } = axis.span(r.value);

@@ -1,6 +1,6 @@
 'use client';
 
-import { SampleSaid } from '../studio/sample-said';
+import { SampleSaid, sampleOfProvenance } from '../studio/sample-said';
 import { useState, type CSSProperties } from 'react';
 import type { Measurement, MeasurementSeries } from '@/lib/coachhelm/v3/chat/provenance';
 import type { ResolvedBlock, ValidatedComposition } from '@/lib/coachhelm/v3/chat/visuals/composition';
@@ -130,7 +130,7 @@ export function CoachComposition({ composition, live = false }: { composition: V
               const b = composition.blocks[i]!;
               return (
                 <div key={i} className="ch-aks-sec ch-aks-cv__in" data-type={b.type} style={beat(i + 1)}>
-                  <SampleSaid.Provider value={provenance !== null && /^\d/.test(provenance)}>
+                  <SampleSaid.Provider value={sampleOfProvenance(provenance)}>
                     <Studio part={fromBlock(b, who.length > 1)} size={phone ? 'compact' : 'full'} read={composition.artifactId} onAsk={fillComposer} drawIn={animate} />
                   </SampleSaid.Provider>
                 </div>
