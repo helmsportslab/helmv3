@@ -5,6 +5,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { firstViewKey } from '../lib/motion-glide';
 
 /**
  * Home: every numbered state in docs/clubhouse/catalog/home.md, found by its number,
@@ -125,6 +126,12 @@ beforeEach(() => {
   tables.current = {};
 });
 
+
+// The hero figures count to their value on a screen's first view in a session (owner 2026-12-16; ui/__tests__/HeroCount.test.tsx
+// covers the count). These tests read the drawn figures, so the session has already seen these screens.
+beforeEach(() => {
+  for (const screen of ['home', 'stats-team', 'stats-player', 'rounds']) sessionStorage.setItem(firstViewKey(`count:${screen}`), '1');
+});
 describe('Home · reads that fail', () => {
   it('CH-2201 21402 the week does not load: a notice with Try again, never an empty week', async () => {
     tables.current = { golf_events: { error: { message: 'boom' } } };

@@ -97,7 +97,7 @@ export function UpNext({ e, now, children, kicker, accept, unaccepted }: { e: Ch
     );
   }
   return (
-    <Link data-ctl="CTL-P002-073" href={eventHref(e)} className="ch-hm-next" onClick={open}>
+    <Link data-ctl="CTL-P002-073" href={eventHref(e)} className="ch-hm-next" data-ch-press-scale=".98" onClick={open}>
       {body}
       {/* A player's own reply (their Home only; a coach's card never carries `mine`). */}
       <MineBadge mine={e.mine} />

@@ -63,6 +63,7 @@ export function SummaryCard({
       data-go={go}
       data-ch="stats-card"
       data-ch-pressable=""
+      data-ch-press-scale=".98"
       onClick={onClick}
     >
       <button data-ctl="CTL-P004-031" type="button" className="ch-shs-sum__key" data-ch-no-open aria-label={ariaLabel} onClick={open} />

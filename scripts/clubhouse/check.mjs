@@ -84,6 +84,9 @@ const COUNT_UP_EXCEPTIONS = new Set([
   // The team Strokes ledger's figures (owner's choice 2026-12-13, signed off 2026-12-14; docs/clubhouse/team-stats-ledger/MOTION.md).
   'src/clubhouse/screens/stats/ledger/LedgerHero.tsx',
   'src/clubhouse/screens/stats/ledger/PillarWidget.tsx',
+  // The hero figures' first view (owner, 2026-12-16: "Alright let's get all the premium shit in there"; CH_HERO_COUNT).
+  // The count lives here alone; ui/__tests__/HeroCount.test.tsx pins the figures that use it.
+  'src/clubhouse/lib/hero-count.ts',
 ]);
 const Z_OK = /^(?:var\(--ch-z-[a-z]+\)|calc\(var\(--ch-z-[a-z]+\) [+-] [1-5]\)|-?[0-5]|auto|inherit)$/;
 /**

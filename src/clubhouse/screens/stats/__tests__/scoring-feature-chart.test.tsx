@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../lib/haptics', () => ({ haptic: vi.fn(), hapticScrub: vi.fn() }));
-vi.mock('../../../lib/reduced-motion', () => ({ useChReducedMotion: () => true }));
+vi.mock('../../../lib/reduced-motion', () => ({ useChReducedMotion: () => true, chMotionModeNow: () => 'fade' }));
 
 import { ScoringFeatureChart, TeamFeatureChart } from '../ScoringFeatureChart';
 import { barYs } from './_bars';

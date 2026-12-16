@@ -1,0 +1,212 @@
+import { act, cleanup, render } from '@testing-library/react';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, sep } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CH_EASE_IOS_CSS, CH_HERO_COUNT, CH_LINE_DRAW } from '../../lib/motion';
+import { countFloor, countFrame, countParts } from '../../lib/hero-count';
+import { firstViewKey, resetFirstViews, useFirstViewDraw } from '../../lib/motion-glide';
+import { Line } from '../charts/Line';
+import { DigitRoll } from '../DigitRoll';
+import { HeroCount } from '../HeroCount';
+
+/**
+ * The owner's premium pass (Nick, 2026-12-16: "Alright let's get all the premium shit in there"): a hero figure counts up
+ * once per screen per session on a view the client renders, and a trend line draws in the same way (CH_HERO_COUNT,
+ * CH_LINE_DRAW; docs/clubhouse/DESIGN_RULES.md). Final value always in the label, never under Reduce Motion or Animations
+ * off, never on a revisit.
+ */
+const animate = vi.fn((..._args: unknown[]) => ({ cancel: vi.fn() }) as unknown as Animation);
+let clock = 1000;
+
+beforeEach(() => {
+  clock = 1000;
+  vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  sessionStorage.clear();
+  resetFirstViews();
+  document.documentElement.removeAttribute('data-motion');
+  animate.mockClear();
+  Object.assign(Element.prototype, { animate });
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  delete (Element.prototype as Partial<Element>).animate;
+});
+
+describe('the count itself', () => {
+  it('reads one plain figure and leaves anything else alone', () => {
+    expect(countParts('74.3')).toEqual({ head: '', value: 74.3, decimals: 1, grouped: false, tail: '' });
+    expect(countParts('−1.2')).toMatchObject({ head: '−', value: 1.2, decimals: 1 });
+    expect(countParts('68%')).toMatchObject({ value: 68, decimals: 0, tail: '%' });
+    expect(countParts('1,204')).toMatchObject({ value: 1204, grouped: true });
+    for (const t of ['E', '—', '3 of 7', '']) expect(countParts(t)).toBeNull();
+  });
+
+  it('counts from 0, or from 90% of a large decimal figure, and ends exactly on the figure', () => {
+    const avg = countParts('74.3')!;
+    expect(countFloor(avg)).toBeCloseTo(74.3 * CH_HERO_COUNT.floorShare);
+    expect(countFrame('74.3', avg, 0)).toBe('66.9');
+    expect(countFrame('74.3', avg, 1)).toBe('74.3');
+    expect(countFrame('68%', countParts('68%')!, 0)).toBe('0%');
+    // A sign shows only once the counting figure is not zero.
+    expect(countFrame('−1.2', countParts('−1.2')!, 0)).toBe('0.0');
+    expect(countFrame('−1.2', countParts('−1.2')!, 0.9)).toMatch(/^−1\.\d$/);
+    expect(countFrame('1,204', countParts('1,204')!, 0.999)).toMatch(/^1,\d{3}$/);
+  });
+});
+
+describe('HeroCount on a view the client renders', () => {
+  it('starts at the floor before the first paint, with the final figure as the accessible text and a hidden copy holding its width', () => {
+    const { container } = render(<HeroCount value="74.3" screen="t-home" />);
+    expect(container.querySelector('.ch-sr-only')!.textContent).toBe('74.3');
+    expect(container.querySelector('.ch-count__ghost')!.textContent).toBe('74.3');
+    expect(container.querySelector('.ch-count__run')!.textContent).toBe('66.9');
+    expect(container.querySelector('.ch-count__face')!.getAttribute('aria-hidden')).toBe('true');
+    expect(sessionStorage.getItem(firstViewKey('count:t-home'))).toBe('1');
+  });
+
+  it('figures that mount together share the first view; a later visit in the session shows the figure at once', () => {
+    const first = render(
+      <>
+        <HeroCount value="74.3" screen="t-stats" />
+        <HeroCount value="68%" screen="t-stats" />
+      </>,
+    );
+    expect(first.container.querySelectorAll('.ch-count')).toHaveLength(2);
+    first.unmount();
+    clock += 5000;
+    const again = render(<HeroCount value="74.3" screen="t-stats" />);
+    expect(again.container.querySelector('.ch-count')).toBeNull();
+    expect(again.container.textContent).toBe('74.3');
+  });
+
+  it('never counts under Animations off or Reduce Motion', () => {
+    document.documentElement.setAttribute('data-motion', 'off');
+    const off = render(<HeroCount value="74.3" screen="t-off" />);
+    expect(off.container.querySelector('.ch-count')).toBeNull();
+    off.unmount();
+    document.documentElement.removeAttribute('data-motion');
+    const had = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: /reduce/.test(q), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })) as unknown as typeof window.matchMedia;
+    try {
+      const reduced = render(<HeroCount value="74.3" screen="t-reduced" />);
+      expect(reduced.container.querySelector('.ch-count')).toBeNull();
+      expect(reduced.container.textContent).toBe('74.3');
+    } finally {
+      window.matchMedia = had;
+    }
+  });
+
+  it('a DigitRoll with countIn counts on the first view and rolls nothing over it', () => {
+    const { container } = render(<DigitRoll value="74.3" countIn="t-roll" />);
+    expect(container.querySelector('.ch-count__run')!.textContent).toBe('66.9');
+    expect(container.querySelector('.ch-digitroll__face')).toBeNull();
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('a new value mid-count stops it on the new value', () => {
+    const { container, rerender } = render(<HeroCount value="74.3" screen="t-change" />);
+    expect(container.querySelector('.ch-count')).not.toBeNull();
+    act(() => rerender(<HeroCount value="73.9" screen="t-change" />));
+    expect(container.querySelector('.ch-count')).toBeNull();
+    expect(container.textContent).toBe('73.9');
+  });
+});
+
+describe('a line chart’s first view', () => {
+  const points = [
+    { x: 'a', y: 72 },
+    { x: 'b', y: 74 },
+    { x: 'c', y: 71 },
+  ];
+
+  it('draws the path along a unit length on the iOS curve, then fades each point as the line reaches it, once per session', () => {
+    const { container, unmount } = render(<Line points={points} label="Trend." firstView="t-line" />);
+    const path = container.querySelector('.ch-line__path')!;
+    expect(path.getAttribute('pathLength')).toBe('1');
+    const calls = animate.mock.calls as unknown as Array<[Keyframe[], KeyframeAnimationOptions]>;
+    const draw = calls.find(([k]) => 'strokeDashoffset' in k[0]!)!;
+    expect(draw[0]).toEqual([
+      { strokeDasharray: '1 1', strokeDashoffset: 1 },
+      { strokeDasharray: '1 1', strokeDashoffset: 0 },
+    ]);
+    expect(draw[1]).toMatchObject({ delay: CH_LINE_DRAW.startMs, duration: CH_LINE_DRAW.ms, easing: CH_EASE_IOS_CSS, fill: 'backwards' });
+    // Transform, opacity and path length only.
+    const props = calls.flatMap(([k]) => k.flatMap((f) => Object.keys(f)));
+    expect(props.filter((p) => !/^(?:opacity|transform|strokeDashoffset|strokeDasharray)$/.test(p))).toEqual([]);
+    unmount();
+    animate.mockClear();
+    clock += 5000;
+    render(<Line points={points} label="Trend." firstView="t-line" />);
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('a wash fades in to its own resting opacity, not to 1', () => {
+    function Chart() {
+      const ref = useFirstViewDraw<SVGSVGElement>('t-wash');
+      return (
+        <svg ref={ref}>
+          {/* jsdom computes an inline style, not an SVG presentation attribute; WebKit reads both. */}
+          <path d="M0 0" style={{ opacity: 0.14 }} data-ch-draw-fade="" />
+        </svg>
+      );
+    }
+    animate.mockClear();
+    render(<Chart />);
+    const calls = animate.mock.calls as unknown as Array<[Keyframe[], KeyframeAnimationOptions]>;
+    expect(calls).toHaveLength(1);
+    expect(calls[0]![0]).toEqual([{ opacity: 0 }, { opacity: '0.14' }]);
+  });
+
+  it('a line without firstView never draws in (Q-153 holds everywhere else)', () => {
+    const { container } = render(<Line points={points} label="Trend." />);
+    expect(container.querySelector('.ch-line__path')!.hasAttribute('pathLength')).toBe(false);
+    expect(animate).not.toHaveBeenCalled();
+  });
+});
+
+describe('who may count and draw in', () => {
+  const root = join(process.cwd(), 'src/clubhouse');
+  const sources = (readdirSync(root, { recursive: true }) as string[])
+    .filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__'))
+    .map((f) => ({ file: `src/clubhouse/${f.split(sep).join('/')}`, src: readFileSync(join(root, f), 'utf8') }));
+  const using = (re: RegExp) =>
+    sources
+      .filter(({ src }) => re.test(src))
+      .map(({ file }) => file)
+      .sort();
+
+  // A new counting figure is a new named figure: add it to the rules and here together, or not at all.
+  it('only the named hero figures count: Home, the Stats team and player heroes, and the Rounds season figures', () => {
+    expect(using(/<HeroCount\b|countIn="/)).toEqual([
+      'src/clubhouse/screens/home/PlayerGame.tsx',
+      'src/clubhouse/screens/home/TeamScoring.tsx',
+      'src/clubhouse/screens/rounds/RoundsLibrary.tsx',
+      'src/clubhouse/screens/rounds/parts.tsx',
+      'src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx',
+      'src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx',
+      'src/clubhouse/screens/stats/TeamTape.tsx',
+    ]);
+  });
+
+  it('only the main Stats trends and the player scoring trend draw in', () => {
+    expect(using(/useFirstViewDraw[<(]|firstView="/)).toEqual([
+      'src/clubhouse/lib/motion-glide.ts',
+      'src/clubhouse/screens/stats/OverviewZones.tsx',
+      'src/clubhouse/screens/stats/ScoringFeatureChart.tsx',
+      'src/clubhouse/screens/stats/ShsBlocks.tsx',
+      'src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx',
+      'src/clubhouse/screens/stats/StatsTeamIslands.tsx',
+      'src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx',
+      'src/clubhouse/screens/stats/RoundTrend.tsx',
+      'src/clubhouse/screens/stats/TeamTrendChart.tsx',
+      'src/clubhouse/ui/charts/Line.tsx',
+    ].sort());
+  });
+
+  it('the rules record the owner’s decision', () => {
+    const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
+    expect(rules).toContain("Alright let's get all the premium shit in there");
+    expect(rules).toMatch(/An eighth \(owner, 2026-12-16/);
+  });
+});

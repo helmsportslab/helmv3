@@ -1,5 +1,6 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { firstViewKey } from '../../../lib/motion-glide';
 
 /**
  * Earned change on the stats widgets (motion audit 2026-12-03, Lane 3; `.claude/rules/clubhouse.md`, "Earned change"). For each:
@@ -46,6 +47,12 @@ const IOS = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const rate: TapeItem = { label: 'Scrambling', value: '52', unit: '%', delta: 4, deltaDigits: 0, lowerIsBetter: false, context: 'vs previous 10', series: [44, 48, 52], gauge: { kind: 'rate', ref: 48 }, n: 52, se: 1 };
 const scoring: TapeItem = { label: 'Scoring average', value: '74.2', delta: -0.6, deltaDigits: 1, lowerIsBetter: true, context: 'vs previous 10', series: [75, 74.8, 74.2], gauge: { kind: 'par', toPar: 2.2 }, n: 74.2, se: 0.2 };
 
+
+// The hero figures count to their value on a screen's first view in a session (owner 2026-12-16; ui/__tests__/HeroCount.test.tsx
+// covers the count). These tests read the drawn figures, so the session has already seen these screens.
+beforeEach(() => {
+  for (const screen of ['home', 'stats-team', 'stats-player', 'rounds']) sessionStorage.setItem(firstViewKey(`count:${screen}`), '1');
+});
 describe('the tape (W3, W5, W8, W12)', () => {
   it('first paint: every figure final, nothing animating, the scoring average as plain text', () => {
     const { container } = render(<TeamTape items={[rate, scoring]} />);

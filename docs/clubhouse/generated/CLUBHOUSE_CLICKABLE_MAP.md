@@ -303,7 +303,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/home/TeamScoring.tsx`
 
-- CTL-P002-071 152 `Button` "Team stats" (button, href)
+- CTL-P002-071 153 `Button` "Team stats" (button, href)
 
 ### `src/clubhouse/screens/home/TeammatesLiveCard.tsx`
 
@@ -442,11 +442,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/ScoringFeatureChart.tsx`
 
-- CTL-P004-003 177 `div` "Scores for {n} {pluralWord}, from {r…" (onPointerDown)
+- CTL-P004-003 180 `div` "Scores for {n} {pluralWord}, from {r…" (onPointerDown)
 
 ### `src/clubhouse/screens/stats/ShsBlocks.tsx`
 
-- CTL-P004-004 27 `button` "How this is measured" (button, onClick)
+- CTL-P004-004 28 `button` "How this is measured" (button, onClick)
 
 ### `src/clubhouse/screens/stats/StatsFilter.tsx`
 
@@ -477,8 +477,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P004-020 197 `Button` "Show the season" (button, onClick)
 - CTL-P004-021 704 `button` "{first} {{fmtEnd}|}" (button, onClick)
 - CTL-P004-022 828 `button` "{leg} {{formatSigned}|} {chWord…" (button, onClick)
-- CTL-P004-023 959 `Link` "{name}" (link, href)
-- CTL-P004-024 974 `Link` "{name}, {toLowerCase} {formatSigned}: …" (link, href)
+- CTL-P004-023 960 `Link` "{name}" (link, href)
+- CTL-P004-024 975 `Link` "{name}, {toLowerCase} {formatSigned}: …" (link, href)
 
 ### `src/clubhouse/screens/stats/StatsTeamPhone.tsx`
 
@@ -488,13 +488,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx`
 
 - CTL-P004-028 524 `HowStatsCountLink` "How stats are counted (ledger)" (link)
-- CTL-P004-029 629 `button` "{label}: {formatSigned} a round" (button, onClick)
+- CTL-P004-029 630 `button` "{label}: {formatSigned} a round" (button, onClick)
 
 ### `src/clubhouse/screens/stats/SummaryCard.tsx`
 
 - CTL-P004-030 61 `section` "{title} {{meta}|} {children}" (onClick)
-- CTL-P004-031 68 `button` "{ariaLabel}" (button, onClick)
-- CTL-P004-032 77 `button` "Open {toLowerCase} details" (button, onClick)
+- CTL-P004-031 69 `button` "{ariaLabel}" (button, onClick)
+- CTL-P004-032 78 `button` "Open {toLowerCase} details" (button, onClick)
 
 ### `src/clubhouse/screens/stats/TeamRank.tsx`
 
@@ -566,7 +566,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/RoundTrend.tsx`
 
-- CTL-P005-023 106 `Link` "Open round" (link, href)
+- CTL-P005-023 111 `Link` "Open round" (link, href)
 
 ### `src/clubhouse/screens/stats/StatsPlayer.tsx`
 
@@ -592,16 +592,16 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx`
 
-- CTL-P005-043 248 `Button` "Add focus area" (button, onClick) CH-5207
-- CTL-P005-044 367 `PhoneIconAction` "Share {first}’s stats" (onClick)
-- CTL-P005-045 400 `Link` "Message {first}" (link, href)
-- CTL-P005-054 468 `Button` "New round" (button, href)
-- CTL-P005-046 625 `button` "{label} {value}{{unit}|} {meta}…" (button, onClick)
-- CTL-P005-047 1131 `button` "{{label}: {tag}|{label}: {form…" (button, onClick)
-- CTL-P005-048 1161 `button` "{name} {label} {|{value}{unit}…" (button, onClick)
-- CTL-P005-049 1233 `Link` "{course}, {date}: {join}. Open the ro…" (link, href)
-- CTL-P005-050 1268 `GoalSetButton` "Set a goal (ledger)" (button)
-- CTL-P005-051 1315 `Button` "Add focus area" (button, onClick)
+- CTL-P005-043 249 `Button` "Add focus area" (button, onClick) CH-5207
+- CTL-P005-044 368 `PhoneIconAction` "Share {first}’s stats" (onClick)
+- CTL-P005-045 401 `Link` "Message {first}" (link, href)
+- CTL-P005-054 469 `Button` "New round" (button, href)
+- CTL-P005-046 626 `button` "{label} {value}{{unit}|} {meta}…" (button, onClick)
+- CTL-P005-047 1132 `button` "{{label}: {tag}|{label}: {form…" (button, onClick)
+- CTL-P005-048 1162 `button` "{name} {label} {|{value}{unit}…" (button, onClick)
+- CTL-P005-049 1234 `Link` "{course}, {date}: {join}. Open the ro…" (link, href)
+- CTL-P005-050 1269 `GoalSetButton` "Set a goal (ledger)" (button)
+- CTL-P005-051 1316 `Button` "Add focus area" (button, onClick)
 
 ### `src/clubhouse/screens/stats/detail.tsx`
 

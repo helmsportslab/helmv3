@@ -1,0 +1,108 @@
+'use client';
+
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { CH_EASE_IOS, CH_HERO_COUNT, chBezier } from './motion';
+import { firstView } from './motion-glide';
+import { chMotionModeNow } from './reduced-motion';
+
+/**
+ * A hero figure's first-view count-up (owner, 2026-12-16: "Alright let's get all the premium shit in there", after asking
+ * for "Animated statistics 9/10"; CH_HERO_COUNT in lib/motion.ts; docs/clubhouse/DESIGN_RULES.md). scripts/clubhouse/check.mjs
+ * allows the count here and in ui/HeroCount.tsx; `ui/__tests__/HeroCount.test.tsx` pins who may use it.
+ *
+ * The figure arrives formatted ("74.3", "−1.2", "68%", "1,204"): the first run of digits counts and everything around it
+ * stays put. From 0, or from CH_HERO_COUNT.floorShare of the figure for a decimal figure of CH_HERO_COUNT.floorFrom or more,
+ * to the figure, over CH_HERO_COUNT.ms from CH_HERO_COUNT.startMs on the iOS curve, in the figure's own decimals, and the
+ * last frame is the figure itself. A sign shows only once the counting figure is not zero. Text that is not one plain
+ * figure (`E`, `—`, "3 of 7") never counts.
+ *
+ * Once per screen per session (the screen's key, shared by every figure that mounts with it), only on a view the client
+ * renders: a page the server drew is already on screen at its final figures, and rewinding them would be first-paint
+ * motion, so a hydrated mount neither counts nor uses up the session's one count. Never under Reduce Motion or
+ * Animations off. A new value mid-count stops it on the new value (a DigitRoll may then roll it).
+ */
+export interface ChCountParts {
+  head: string;
+  value: number;
+  decimals: number;
+  grouped: boolean;
+  tail: string;
+}
+
+const FIGURE = /^([^\d]*?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?([^\d]*)$/;
+const SIGNS = /[−+-]/g;
+
+/** The counting part of a formatted figure, or null when it is not one plain figure. */
+export function countParts(text: string): ChCountParts | null {
+  const m = FIGURE.exec(text);
+  if (!m) return null;
+  const [, head = '', whole = '', frac, tail = ''] = m;
+  return { head, value: Number(`${whole.replace(/,/g, '')}${frac ? `.${frac}` : ''}`), decimals: frac?.length ?? 0, grouped: whole.includes(','), tail };
+}
+
+/** Where a figure's count starts: 0, or a share of a large decimal figure (a scoring average never counts from 0). */
+export function countFloor(parts: ChCountParts): number {
+  return parts.decimals > 0 && parts.value >= CH_HERO_COUNT.floorFrom ? parts.value * CH_HERO_COUNT.floorShare : 0;
+}
+
+const ease = chBezier(CH_EASE_IOS);
+
+/** The text a count shows at progress p (0..1, already eased or not): the final text exactly at 1. */
+export function countFrame(text: string, parts: ChCountParts, p: number): string {
+  if (p >= 1) return text;
+  const from = countFloor(parts);
+  const v = from + (parts.value - from) * ease(Math.max(0, p));
+  let body = v.toFixed(parts.decimals);
+  if (parts.grouped) body = body.replace(/^\d+/, (w) => Number(w).toLocaleString('en-US'));
+  const zero = Number(body.replace(/,/g, '')) === 0;
+  return `${zero ? parts.head.replace(SIGNS, '') : parts.head}${body}${parts.tail}`;
+}
+
+const noSubscribe = () => () => {};
+
+/**
+ * The text a hero figure shows this frame while its first view counts, or null when it shows its own text (no count, or
+ * the count has ended). `screen` names the screen ("home", "stats-team"); undefined never counts.
+ */
+export function useHeroCount(text: string, screen: string | undefined): string | null {
+  const hydrating = useSyncExternalStore(noSubscribe, () => false, () => true);
+  const atMount = useRef(hydrating);
+  const [frame, setFrame] = useState<string | null>(null);
+  const latest = useRef(text);
+  latest.current = text;
+  /** The text the count is heading to; a new value ends it. */
+  const counting = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!screen || atMount.current || chMotionModeNow() !== 'full') return;
+    const parts = countParts(text);
+    if (!parts || parts.value === 0) return;
+    if (!firstView(`count:${screen}`, performance.now())) return;
+    counting.current = text;
+    let raf = 0;
+    let t0 = 0;
+    const tick = (now: number) => {
+      if (latest.current !== text) {
+        setFrame(null);
+        return;
+      }
+      if (!t0) t0 = now + CH_HERO_COUNT.startMs;
+      const p = Math.min(1, Math.max(0, (now - t0) / CH_HERO_COUNT.ms));
+      if (p >= 1) {
+        setFrame(null);
+        return;
+      }
+      setFrame(countFrame(text, parts, p));
+      raf = requestAnimationFrame(tick);
+    };
+    // The first frame is the floor, before the first paint: the figure never shows final and then rewinds.
+    setFrame(countFrame(text, parts, 0));
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      setFrame(null);
+    };
+    // Decided once, at mount: a later value shows at once (or rolls, in a DigitRoll).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return frame != null && counting.current === text ? frame : null;
+}
