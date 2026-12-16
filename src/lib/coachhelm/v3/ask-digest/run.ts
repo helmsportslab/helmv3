@@ -42,6 +42,7 @@ import {
   updateDigest,
   type DigestRow,
   type NewDigest,
+  settleWithoutModel,
 } from './store';
 import { DIGEST_LOOKBACK_HOURS, DIGEST_MIN_LINES, type DigestEventFigures, type DigestEventKind, type DigestLine } from './types';
 import { batchCostUsd, digestBatchRequest, DIGEST_RESERVE_USD, mergeWording, parseWording, type LineRefusal } from './wording';
@@ -106,7 +107,10 @@ export interface DigestRunSummary {
   lines_model: number;
   lines_refused: Partial<Record<LineRefusal, number>>;
   sent_to_model: number;
-  /** Digests kept on the template because the coach, or a player a line names, has not allowed CoachHelm to use Anthropic. */
+  /**
+   * Digests settled on the template this tick because the coach, or a player a line names, has not allowed CoachHelm to use
+   * Anthropic. Each digest is counted once: it is settled, never read again.
+   */
   no_consent: number;
   over_cap: number;
   pushed: number;
@@ -345,7 +349,14 @@ async function word(d: DigestRunDeps, s: DigestRunSummary): Promise<void> {
     await d.fault('word.consent', 'consent_read_failed');
     return;
   }
-  s.no_consent += rows.value.length - allowed.length;
+  const allowedIds = new Set(allowed.map((r) => r.id));
+  const heldBack = rows.value.filter((r) => !allowedIds.has(r.id)).map((r) => r.id);
+  // Settled on the template for good, so they are not read again next tick (and cannot crowd out digests that may be worded).
+  const settled = await settleWithoutModel(d.sb, heldBack, d.now.toISOString());
+  if (!settled.ok) {
+    s.errors += 1;
+    await d.fault('word.settle', settled.code);
+  } else s.no_consent += settled.value;
   if (allowed.length === 0) return;
   // The cap is checked against what the day has spent or reserved, then the rows are claimed. Two runs that overlap can both read the
   // same spend before either claims, so a day can go over its cap by at most one tick's room: bounded, at worst one extra day's reserve

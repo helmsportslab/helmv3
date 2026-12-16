@@ -133,6 +133,23 @@ export async function claimForWording(sb: Sb, ids: string[], at: string, reserve
   return error ? fail(error) : { ok: true, value: ((data ?? []) as Array<{ id: string }>).map((r) => r.id) };
 }
 
+/**
+ * Digests the model may not word (their coach or a player they name has not allowed CoachHelm to use Anthropic): settled on the
+ * template for good, at no cost, in one conditional update. `wording_requested_at` is set so `digestsToWord` never reads them again
+ * (they would otherwise be re-read every tick for a day and could fill its window ahead of digests that may be worded); nothing was
+ * sent, so `cost_usd` stays 0 and the day's spend is unchanged.
+ */
+export async function settleWithoutModel(sb: Sb, ids: string[], at: string): Promise<StoreRead<number>> {
+  if (ids.length === 0) return { ok: true, value: 0 };
+  const { data, error } = await loose(sb)
+    .update({ wording_requested_at: at, wording_settled_at: at, cost_usd: 0 })
+    .in('id', ids)
+    .eq('wording', 'template')
+    .is('wording_requested_at', null)
+    .select('id');
+  return error ? fail(error) : { ok: true, value: (data ?? []).length };
+}
+
 /** Records the batch that carries claimed digests. */
 export async function setWordingBatch(sb: Sb, ids: string[], batchId: string): Promise<StoreRead<true>> {
   const { error } = await loose(sb).update({ wording_batch_id: batchId }).in('id', ids).eq('wording', 'pending').is('wording_batch_id', null);

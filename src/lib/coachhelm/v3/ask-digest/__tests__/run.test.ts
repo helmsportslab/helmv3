@@ -179,7 +179,12 @@ describe('runAskDigest', () => {
     expect(batch.sent[0]).toHaveLength(1);
     const asst = t[DIGEST_TABLE].find((r) => r.coach_id === 'coach-asst')!;
     expect(asst.wording).toBe('template');
-    expect(asst.wording_requested_at ?? null).toBeNull();
+    expect(asst.cost_usd).toBe(0);
+    // Settled for good: the next tick neither reads it again nor counts it again.
+    expect(asst.wording_requested_at).toBe(NOW.toISOString());
+    const next = await runAskDigest(deps(sb, { batch: batch.client, consent: everyoneConsents({ coaches: ['coach-asst'] }) }));
+    expect(next.no_consent).toBe(0);
+    expect(batch.sent).toHaveLength(1);
 
     // A player a line names has not said yes: no digest that names them goes to the model, whoever the coach is.
     const t2 = tables();
