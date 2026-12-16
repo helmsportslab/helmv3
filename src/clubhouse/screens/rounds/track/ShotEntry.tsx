@@ -19,6 +19,7 @@ import {
 import type { ApproachMissDirection, PuttMissTag, RoundHole, ShotRecord } from '@/lib/types/golf';
 import { calculateShotDistanceWithDirection } from '@/lib/utils/shot-helpers';
 import { haptic } from '../../../lib/haptics';
+import { holedHaptic } from '../../../lib/haptic-moments';
 import { hapticPrepare } from '../../../lib/haptic-prepare';
 import { roving } from '../../../ui/use-roving';
 import { useChReducedMotion } from '../../../lib/reduced-motion';
@@ -269,7 +270,7 @@ export function ShotEntry(p: ShotEntryProps) {
                         rare: o.rare,
                       }))}
                     />
-                    {p.tapIn && p.onTapIn ? <TapIn plan={p.tapIn} pref={p.pref} onTapIn={p.onTapIn} /> : p.isPutting && p.onTapIn ? <div className="ch-rt-tapin is-held" aria-hidden="true" /> : null}
+                    {p.tapIn && p.onTapIn ? <TapIn plan={p.tapIn} par={p.currentHole.par} pref={p.pref} onTapIn={p.onTapIn} /> : p.isPutting && p.onTapIn ? <div className="ch-rt-tapin is-held" aria-hidden="true" /> : null}
                   </Sec>
                 </div>
                 {/* The follow-up is in the card from the first frame, hidden and inert until its result is picked: it is what
@@ -499,7 +500,7 @@ export function ShotEntry(p: ShotEntryProps) {
             // The round's most repeated haptic: its generator wakes as the finger lands (AX Part 6 "Button Tap"), and a
             // holing putt warms the signature's engine instead.
             onPointerDown={() => {
-              if (!review) hapticPrepare(holed ? 'holed' : 'commit');
+              if (!review) hapticPrepare(holed ? holedHaptic(p.currentShot, p.currentHole.par) : 'commit');
             }}
             onClick={() => {
               if (review) {
@@ -508,9 +509,10 @@ export function ShotEntry(p: ShotEntryProps) {
               }
               if (holed) {
                 // CH-11710: the holing putt has one haptic, `holed` (the putt drops; `success` unless signatures are on),
-                // once the hole's save lands; no commit before it.
+                // once the hole's save lands; no commit before it. Under par it ends on one bright tap (`holedUnder`).
+                const feel = holedHaptic(p.currentShot, p.currentHole.par);
                 void Promise.resolve(p.onNextShot()).then((saved) => {
-                  if (saved) haptic('holed');
+                  if (saved) haptic(feel);
                 });
                 return;
               }
@@ -532,20 +534,21 @@ export function ShotEntry(p: ShotEntryProps) {
  * CH-11913: the tap in, one quiet line under the putt result (docs/clubhouse/phone/rounds.md, "Tap in on the phone").
  * The caption names every stroke it writes and the score, so it is never a silent shortcut.
  */
-function TapIn({ plan, pref, onTapIn }: { plan: TapInPlan; pref: DistancePreference; onTapIn: () => Promise<boolean> }) {
+function TapIn({ plan, par, pref, onTapIn }: { plan: TapInPlan; par: number | null | undefined; pref: DistancePreference; onTapIn: () => Promise<boolean> }) {
   const words = tapInWords(plan, pref);
+  const feel = holedHaptic(plan.score, par);
   return (
     <div className="ch-rt-tapin" data-ch-code="CH-11913">
       <button data-ctl="CTL-P011-142"
         type="button"
         className="ch-btn ch-btn--ghost ch-btn--sm"
         aria-label={words.label}
-        onPointerDown={() => hapticPrepare('holed')}
+        onPointerDown={() => hapticPrepare(feel)}
         onClick={() => {
           // CH-11710: one haptic, `holed` (the putt drops; `success` unless signatures are on), once the hole's save
-          // lands (a commit before it would be a second).
+          // lands (a commit before it would be a second). Under par, `holedUnder`.
           void onTapIn().then((saved) => {
-            if (saved) haptic('holed');
+            if (saved) haptic(feel);
           });
         }}
       >

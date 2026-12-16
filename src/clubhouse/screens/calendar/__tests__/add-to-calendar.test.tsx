@@ -21,7 +21,7 @@ vi.mock('@/app/golf/actions/recurring-events', () => ({ createRecurringEvent: vi
 
 import { SubscribeSheet } from '../editor';
 import { eventPeekActions } from '../peek';
-import { __resetLiveFeedForTests, eventIcsHref, hasLiveFeed, offersAddToCalendar, opensWebcal } from '../add-to-calendar';
+import { __resetLiveFeedForTests, addsInApp, eventIcsHref, hasLiveFeed, offersAddToCalendar, opensWebcal } from '../add-to-calendar';
 import type { ChCalEvent } from '../model';
 import { ToastProvider } from '../../../ui/Toast';
 import '../../../__tests__/dialog-polyfill';
@@ -38,6 +38,12 @@ const PLAYER = 'player' as const;
 const MINE = { id: 'f2', name: 'Mine', type: 'personal' as const, url: 'https://helm.test/api/calendar/feeds/mine' };
 
 let assign: ReturnType<typeof vi.fn>;
+type ShellWindow = Window & { webkit?: unknown; __helmNative?: unknown };
+/** An app build of the native premium pass: the shell bridge's handler and what it announces (helm-shell.ts). */
+function shellBuild(caps: string[]) {
+  (window as ShellWindow).webkit = { messageHandlers: { helmBridge: { postMessage: vi.fn() } } };
+  (window as ShellWindow).__helmNative = { bridge: 1, caps };
+}
 const realLocation = window.location;
 beforeEach(() => {
   native = false;
@@ -51,6 +57,8 @@ beforeEach(() => {
 afterEach(() => {
   Object.defineProperty(window, 'location', { configurable: true, value: realLocation });
   vi.unstubAllGlobals();
+  delete (window as ShellWindow).webkit;
+  delete (window as ShellWindow).__helmNative;
 });
 
 function sheet(ua: string) {
@@ -87,12 +95,18 @@ describe('Subscribe (NA-5)', () => {
     expect(within(r).getAllByRole('button', { name: 'Copy link' })).toHaveLength(1);
   });
 
-  it('Apple devices open webcal; others don’t, nor the app yet (Capacitor keeps an allowed host’s link in the WebView)', () => {
+  it('Apple devices open webcal; others don’t, nor an app build without webcalV1 (Capacitor keeps an allowed host’s link in the WebView)', () => {
     expect(opensWebcal({ userAgent: MAC })).toBe(true);
     expect(opensWebcal({ userAgent: IPHONE })).toBe(true);
     expect(opensWebcal({ userAgent: WINDOWS })).toBe(false);
     native = true;
     expect(opensWebcal({ userAgent: IPHONE })).toBe(false);
+  });
+
+  it('an app build that hands webcal links to iOS (webcalV1) opens Subscribe too', () => {
+    native = true;
+    shellBuild(['webcalV1']);
+    expect(opensWebcal({ userAgent: IPHONE })).toBe(true);
   });
 });
 
@@ -132,10 +146,30 @@ describe('Add to Calendar (NA-6)', () => {
     expect(offersAddToCalendar(ev({ id: 'trip-t1' }), false, NOW, false)).toBe(false);
   });
 
-  it('not with a live feed, not while that is unknown, and not in the app (it needs a native build)', () => {
+  it('not with a live feed, not while that is unknown, and not in an app build without it', () => {
     expect(offersAddToCalendar(ev(), true, NOW, false)).toBe(false);
     expect(offersAddToCalendar(ev(), null, NOW, false)).toBe(false);
     expect(offersAddToCalendar(ev(), false, NOW, true)).toBe(false);
+  });
+
+  it('in an app build with iOS’s New Event sheet (calendarEventV1): offered on the same terms as the web', () => {
+    expect(offersAddToCalendar(ev(), false, NOW, true, true)).toBe(true);
+    expect(offersAddToCalendar(ev(), true, NOW, true, true)).toBe(false);
+    expect(offersAddToCalendar(ev({ cancelled: true }), false, NOW, true, true)).toBe(false);
+    native = true;
+    expect(addsInApp()).toBe(false);
+    shellBuild(['calendarEventV1']);
+    expect(addsInApp()).toBe(true);
+    expect(offersAddToCalendar(ev(), false, NOW)).toBe(true);
+  });
+
+  it('the peek item takes the app’s own way when given one', () => {
+    const inApp = vi.fn();
+    const add = eventPeekActions(ev(), false, new Map(), vi.fn(), undefined, inApp).at(-1)!;
+    expect(add.label).toBe('Add to Calendar');
+    add.onSelect!();
+    expect(inApp).toHaveBeenCalledTimes(1);
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it('a live feed is one a calendar app read in the last seven days', () => {

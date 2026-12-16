@@ -105,7 +105,8 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: async () => client() }))
 
 import { GET } from '../route';
 
-const get = (id: string) => GET(new Request(`https://example.test/api/calendar/events/${id}/ics`) as never, { params: Promise.resolve({ id }) });
+const get = (id: string, query = '') => GET(new Request(`https://example.test/api/calendar/events/${id}/ics${query}`) as never, { params: Promise.resolve({ id }) });
+const getJson = (id: string) => get(id, '?format=json');
 
 beforeEach(() => {
   viewer = { kind: 'out' };
@@ -177,5 +178,50 @@ describe('GET /api/calendar/events/[id]/ics', () => {
     } finally {
       delete ROWS[OTHER_TEAM_EVENT];
     }
+  });
+
+  describe('?format=json: the iPhone app’s Add to Calendar (native premium pass, 2026-12-16)', () => {
+    it('the same event, the same fields, uncached: a timed event as UTC instants and a link back to it', async () => {
+      viewer = { kind: 'coach' };
+      const res = await getJson(EVENT);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toMatch(/^application\/json/);
+      expect(res.headers.get('cache-control')).toBe('private, no-store');
+      expect(await res.json()).toEqual({
+        title: 'Qualifier, round 1',
+        location: 'Stonewall Links',
+        allDay: false,
+        start: '2026-12-05T15:00:00.000Z',
+        end: '2026-12-05T20:00:00.000Z',
+        url: `/golf/dashboard/calendar?event=${EVENT}`,
+      });
+    });
+
+    it('carries no description, invitees or anything the file leaves out', async () => {
+      viewer = { kind: 'coach' };
+      const text = await (await getJson(EVENT)).text();
+      expect(text).not.toMatch(/bubble|description|attendee|organizer|team_id|event_type/i);
+    });
+
+    it('an all-day event as its first and last days (inclusive), read as the file reads them', async () => {
+      viewer = { kind: 'coach' };
+      ROWS[OTHER_TEAM_EVENT] = { ...ROWS[EVENT], id: OTHER_TEAM_EVENT, all_day: true, start_time: '2026-12-05T00:00:00Z', end_time: '2026-12-07T00:00:00Z' };
+      try {
+        const body = await (await getJson(OTHER_TEAM_EVENT)).json();
+        expect(body).toMatchObject({ allDay: true, startDay: '2026-12-05', endDay: '2026-12-07' });
+        expect(body).not.toHaveProperty('start');
+      } finally {
+        delete ROWS[OTHER_TEAM_EVENT];
+      }
+    });
+
+    it('the same access: signed out 401; an uninvited player’s meeting, a class and a stranger are the same 404', async () => {
+      expect((await getJson(EVENT)).status).toBe(401);
+      viewer = { kind: 'player', invited: [] };
+      expect((await getJson(MEETING)).status).toBe(404);
+      expect((await getJson(CLASS)).status).toBe(404);
+      viewer = { kind: 'stranger' };
+      expect((await getJson(EVENT)).status).toBe(404);
+    });
   });
 });

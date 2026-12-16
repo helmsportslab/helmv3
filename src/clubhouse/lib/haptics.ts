@@ -1,4 +1,4 @@
-import { postHapticV2 } from '@/lib/native/helm-haptics';
+import { nativeKnowsHaptic, postHapticV2 } from '@/lib/native/helm-haptics';
 import { isNativeApp, selectionChanged, selectionEnd, selectionStart, triggerHaptic, triggerSelectionHaptic } from '@/lib/utils/capacitor';
 import { areHapticsEnabled, areSignatureHapticsEnabled } from '@/lib/utils/haptics-pref';
 import { CH_HAPTIC_PREPARE_EVENT, HAPTICS_SWITCH_EVENT } from './haptic-prepare';
@@ -55,6 +55,12 @@ export const CH_HAPTICS = {
   holed: { native: 'signature holed', legacy: 'success', for: 'a hole saved with the ball holed' },
   /** Signature: a round posted, with the drawn check. `success` where signatures are off or the binary predates them. */
   posted: { native: 'signature posted', legacy: 'success', for: 'a round posted' },
+  /**
+   * Signature: `holed` with one bright tap after it, for a hole finished under par (a birdie or better). The last bright
+   * tap is the one thing that marks a better-than-usual moment; haptics never judge a bad one. `holed` on a binary that
+   * predates it (native premium pass, 2026-12-16), `success` where signatures are off.
+   */
+  holedUnder: { native: 'signature holedUnder', legacy: 'success', for: 'a hole saved with the ball holed under par' },
 } as const satisfies Record<string, { native: string; legacy: 'selection' | 'light' | 'medium' | 'success' | 'warning' | 'error'; for: string }>;
 
 /** A haptic moment's kind. There is no bare impact: a light or medium tap is `press` or `commit`, chosen by the moment. */
@@ -79,12 +85,15 @@ const PRIORITY: Record<ChHaptic, number> = {
   success: 3,
   holed: 3.5,
   posted: 3.5,
+  holedUnder: 3.6,
   warning: 4,
   error: 5,
 };
 /** Async outcomes, never coupled to a touch: they keep the trailing window. Everything else plays at once. */
-const OUTCOMES = new Set<ChHaptic>(['success', 'warning', 'error', 'holed', 'posted']);
-const SIGNATURES = new Set<ChHaptic>(['holed', 'posted']);
+const OUTCOMES = new Set<ChHaptic>(['success', 'warning', 'error', 'holed', 'posted', 'holedUnder']);
+const SIGNATURES = new Set<ChHaptic>(['holed', 'posted', 'holedUnder']);
+/** A newer signature's stand-in on a binary that doesn't know it: the moment's base signature, never silence. */
+const SIGNATURE_BASE: Partial<Record<ChHaptic, ChHaptic>> = { holedUnder: 'holed' };
 
 let lastSelectAt = 0;
 let lastScrubStepAt = 0;
@@ -100,9 +109,14 @@ function isKind(kind: string): kind is ChHaptic {
   return Object.prototype.hasOwnProperty.call(CH_HAPTICS, kind);
 }
 
-/** A signature plays unless this device switched signatures off; then the moment is a `success`. */
+/**
+ * A signature plays unless this device switched signatures off; then the moment is a `success`. A signature the
+ * installed binary doesn't know plays its base (`holedUnder` → `holed`): native drops a kind it doesn't know.
+ */
 function resolve(kind: ChHaptic): ChHaptic {
-  return SIGNATURES.has(kind) && !areSignatureHapticsEnabled() ? 'success' : kind;
+  if (SIGNATURES.has(kind) && !areSignatureHapticsEnabled()) return 'success';
+  const base = SIGNATURE_BASE[kind];
+  return base && !nativeKnowsHaptic(kind) ? base : kind;
 }
 
 /** Selection ticks are repeatable, but not faster than the eye can follow. */

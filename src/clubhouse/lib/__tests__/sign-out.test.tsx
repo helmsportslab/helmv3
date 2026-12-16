@@ -13,6 +13,8 @@ vi.mock('@/lib/utils/push-registration', () => ({
 vi.mock('@/lib/golf/client-resource-cache', () => ({ clearAllCachedResources: () => {} }));
 vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({ auth: { signOut: async () => ({ error: null }) } }) }));
 vi.mock('../track', () => ({ chReport: () => {} }));
+const shellClear = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('@/lib/native/helm-shell', () => ({ clearShellForSignOut: shellClear }));
 
 import { CH_PUSH_TEARDOWN_WAIT_MS, chSignOut } from '../sign-out';
 
@@ -40,6 +42,28 @@ describe('chSignOut', () => {
     await vi.advanceTimersByTimeAsync(1000);
     await done;
     expect(steps.order).toEqual(['teardown done', 'session ended']);
+    expect(replace).toHaveBeenCalledWith('/golf/login');
+  });
+
+  it('in the app, clears the Home Screen quick actions and the icon’s badge before the session ends', async () => {
+    shellClear.mockClear();
+    shellClear.mockImplementationOnce(async () => {
+      steps.order.push('shell cleared');
+    });
+    steps.teardownMs = 0;
+    const done = chSignOut();
+    await vi.advanceTimersByTimeAsync(10);
+    await done;
+    expect(shellClear).toHaveBeenCalledTimes(1);
+    expect(steps.order.indexOf('shell cleared')).toBeLessThan(steps.order.indexOf('session ended'));
+  });
+
+  it('a shell clear that hangs or fails never holds sign-out up', async () => {
+    shellClear.mockImplementationOnce(() => new Promise(() => {}));
+    steps.teardownMs = 0;
+    const done = chSignOut();
+    await vi.advanceTimersByTimeAsync(CH_PUSH_TEARDOWN_WAIT_MS + 10);
+    await done;
     expect(replace).toHaveBeenCalledWith('/golf/login');
   });
 

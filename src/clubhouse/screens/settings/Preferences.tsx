@@ -1,6 +1,6 @@
 'use client';
 
-import { Clock, Keyboard, Ruler, SunMoon, Sparkle, Type, Vibrate } from 'lucide-react';
+import { Clock, Keyboard, Ruler, Smartphone, SunMoon, Sparkle, Type, Vibrate } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { haptic } from '../../lib/haptics';
 import { useGolfTheme } from '@/lib/golf/theme';
@@ -12,6 +12,7 @@ import { CLOCK_OPTIONS, DISTANCE_OPTIONS, THEME_OPTIONS, type ChDevice } from '.
 import { useDevicePrefs } from './hooks';
 import { Card, Row, SettingSwitch } from './parts';
 import { MOTION_LAB_HELP, SETTLE_OPTIONS, SIGNATURE_HAPTICS_HELP, useMotionLab, useSignatureHaptics } from './motion-lab';
+import { KEEP_AWAKE_HELP, useKeepAwakeSetting } from './keep-awake';
 
 /**
  * Preferences saved on this device. Only the ones Clubhouse honours are
@@ -25,6 +26,7 @@ export function PreferencesSection({ device }: { device: ChDevice }) {
   const { theme, setTheme } = useGolfTheme();
   const lab = useMotionLab();
   const signatures = useSignatureHaptics();
+  const keepAwake = useKeepAwakeSetting();
   return (
     <Card id="set-prefs" title="This device" description="Saved on this device only. Changes apply right away.">
       <Row label={<><Icon icon={SunMoon} size={15} /> Appearance</>} help="System follows this device’s light or dark setting.">
@@ -69,6 +71,12 @@ export function PreferencesSection({ device }: { device: ChDevice }) {
         // Haptics v2: the signatures are on for everyone (shipped 2026-12-14); a device can turn them off here.
         <Row label={<><Icon icon={Vibrate} size={15} /> Signature haptics</>} help={SIGNATURE_HAPTICS_HELP}>
           <SettingSwitch label="Signature haptics" hideLabel checked={signatures.on} onChange={signatures.set} />
+        </Row>
+      )}
+      {device.native && keepAwake.shown && (
+        // Native premium pass (2026-12-16): the app keeps the screen on during a round; this turns it off.
+        <Row label={<><Icon icon={Smartphone} size={15} /> Keep screen on while scoring</>} help={KEEP_AWAKE_HELP}>
+          <SettingSwitch label="Keep screen on while scoring" hideLabel checked={keepAwake.on ?? true} onChange={keepAwake.set} />
         </Row>
       )}
       {device.native && (
