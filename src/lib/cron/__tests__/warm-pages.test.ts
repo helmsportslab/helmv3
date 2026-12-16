@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { pingWarmPage, warmOrigin } from '../warm-pages';
+import { PRODUCTION_WARM_ORIGIN, pingWarmPage, warmOrigin } from '../warm-pages';
 
 describe('pingWarmPage', () => {
   it('asks the same origin for /warm, uncached, and reports the status', async () => {
@@ -34,24 +34,17 @@ describe('pingWarmPage', () => {
 });
 
 describe('warmOrigin', () => {
-  it('on production pings the production domain, not the protected deployment address the cron was called on', () => {
+  it('on production pings the apex domain, not the protected deployment address the cron was called on', () => {
     // 2026-12-16: every ping to https://helmv3-<hash>-….vercel.app/warm got Deployment Protection's 302 to SSO.
-    expect(
-      warmOrigin('https://helmv3-ou3dzkgsy-nick-rinis-projects.vercel.app', { VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'helmsportslabs.com' }),
-    ).toBe('https://helmsportslabs.com');
+    expect(warmOrigin('https://helmv3-ou3dzkgsy-nick-rinis-projects.vercel.app', { VERCEL_ENV: 'production' })).toBe('https://helmsportslabs.com');
   });
 
-  it('tolerates a scheme or trailing slash in the variable', () => {
-    expect(warmOrigin('https://x.vercel.app', { VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'https://helmsportslabs.com/' })).toBe('https://helmsportslabs.com');
+  it('ignores VERCEL_PROJECT_PRODUCTION_URL, which can name a domain that redirects', () => {
+    expect(warmOrigin('https://x.vercel.app', { VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'www.helmsportslabs.com' })).toBe(PRODUCTION_WARM_ORIGIN);
   });
 
   it('keeps the request origin off production', () => {
-    expect(warmOrigin('https://preview.vercel.app', { VERCEL_ENV: 'preview', VERCEL_PROJECT_PRODUCTION_URL: 'helmsportslabs.com' })).toBe('https://preview.vercel.app');
+    expect(warmOrigin('https://preview.vercel.app', { VERCEL_ENV: 'preview' })).toBe('https://preview.vercel.app');
     expect(warmOrigin('http://localhost:3000', {})).toBe('http://localhost:3000');
-  });
-
-  it('on production without the variable falls back to the production domain, never the protected address', () => {
-    expect(warmOrigin('https://x.vercel.app', { VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: '  ' })).toBe('https://helmsportslabs.com');
-    expect(warmOrigin('https://x.vercel.app', { VERCEL_ENV: 'production' })).toBe('https://helmsportslabs.com');
   });
 });

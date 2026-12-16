@@ -13,11 +13,11 @@ describe('GET /api/cron/warm-pages', () => {
   beforeEach(() => {
     ping.mockReset();
     vi.unstubAllEnvs();
+    vi.stubEnv('VERCEL_ENV', 'preview');
   });
 
   it('on production pings the production domain', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
-    vi.stubEnv('VERCEL_PROJECT_PRODUCTION_URL', 'helmsportslabs.com');
     ping.mockResolvedValue({ ok: true, status: 200, ms: 20 });
     const res = await call();
     expect(ping).toHaveBeenCalledWith('https://helmsportslabs.com');
@@ -29,6 +29,17 @@ describe('GET /api/cron/warm-pages', () => {
     const res = await call();
     expect(res.status).toBe(502);
     expect((await res.json()).error).toMatch(/answered 302/);
+    expect(ping).toHaveBeenCalledWith('https://helmv3-abc-nick-rinis-projects.vercel.app');
+  });
+
+  it('a 4xx is a failed run too: /warm is missing or refused', async () => {
+    ping.mockResolvedValue({ ok: false, status: 404, ms: 20 });
+    expect((await call()).status).toBe(502);
+  });
+
+  it('a 5xx stays a 200: a page outage has its own alarms, not one every two minutes from here', async () => {
+    ping.mockResolvedValue({ ok: false, status: 503, ms: 20 });
+    expect((await call()).status).toBe(200);
   });
 
   it('a ping that got no answer (timeout, network) stays a 200 for the next tick to retry', async () => {
