@@ -8,7 +8,7 @@ import { describeError } from '@/lib/utils/describe-error';
  * function was never warmed and the iPhone app's Home paid a cold boot after any quiet spell (2026-12-16 Home speed
  * audit). Without the variable, `helmsportslabs.com`. Elsewhere (preview, local) the request's own origin.
  */
-export function warmOrigin(requestOrigin: string, env: { VERCEL_ENV?: string; VERCEL_PROJECT_PRODUCTION_URL?: string } = process.env): string {
+export function warmOrigin(requestOrigin: string, env: Readonly<Record<string, string | undefined>> = process.env): string {
   if (env.VERCEL_ENV !== 'production') return requestOrigin;
   // The same production floor as src/lib/app-base-url.ts, should the system variable not be exposed.
   const domain = env.VERCEL_PROJECT_PRODUCTION_URL?.trim() || 'helmsportslabs.com';
