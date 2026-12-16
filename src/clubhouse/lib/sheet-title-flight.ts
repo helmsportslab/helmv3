@@ -56,6 +56,8 @@ export function useSheetTitleFlight(
   const reduced = useChReducedMotion();
   /** The card the open flew from, for the way back. */
   const card = useRef<HTMLElement | null>(null);
+  /** The sheet's title as it opened: the way back flies only that title (not one the sheet swapped to, or edited). */
+  const named = useRef<string | null>(null);
   const keyRef = useRef(key);
   keyRef.current = key;
 
@@ -64,7 +66,11 @@ export function useSheetTitleFlight(
   useLayoutEffect(() => {
     const dialog = ref.current;
     const from = card.current;
+    const was = named.current;
+    // Taken before any early return on purpose: a sheet that opened with a flight and closes after Reduce Motion or
+    // Animations off came on (or anything else that stops this run) drops its way back rather than flying it later.
     card.current = null;
+    named.current = null;
     if (!enabled || mode !== 'full' || reduced || !dialog?.open) return;
     const surface = dialog.querySelector<HTMLElement>(surfaceSelector);
     const title = dialog.querySelector<HTMLElement>(titleSelector);
@@ -78,6 +84,7 @@ export function useSheetTitleFlight(
       const source = k && surface.hasAttribute('data-ch-hold') ? sheetTitleSource(k) : null;
       if (!source || dialog.contains(source)) return;
       card.current = source;
+      named.current = title.textContent;
       // The title's resting place is a sheet's height above where it stands now (the rise's first frame).
       flight = flyFigure(source, title, { timing: chRiseTiming(surface), into: dialog, rise: chLiveY(surface), held: true });
       // It starts on the frame the rise does, two frames on (useDialogLifetime's hold).
@@ -87,6 +94,9 @@ export function useSheetTitleFlight(
     } else {
       // Dropping on the release beat from rest (its key, Esc, the dim); a sheet a finger moved leaves on its own spring.
       if (!from?.isConnected || !dialog.hasAttribute('data-closing') || sheetDragOffset(dialog, 'down') !== 0) return;
+      // The sheet now shows another title (Calendar's Attendance, swapped in over the event; an edited name): its ghost
+      // would land a word the card does not show, so the sheet drops alone.
+      if (title.textContent !== was) return;
       flight = flyFigure(title, from, { timing: { duration: CH_SHEET_LEAVE.ms, easing: CH_SHEET_LEAVE.easing }, into: dialog });
     }
     if (!flight) return;

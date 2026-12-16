@@ -177,6 +177,7 @@ describe('the rise’s timing and the source', () => {
 
 function Calendarish({ titleFrom = 'e1' }: { titleFrom?: string }) {
   const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<'event' | 'attendance'>('event');
   return (
     <>
       <button id="card" type="button" onClick={() => setOpen(true)}>
@@ -186,8 +187,12 @@ function Calendarish({ titleFrom = 'e1' }: { titleFrom?: string }) {
         Open
       </button>
       {/* As Calendar: the key is the open event's, gone as the sheet closes. */}
-      <Modal open={open} onClose={() => setOpen(false)} title="Range session" titleFrom={open ? titleFrom : undefined}>
+      <Modal open={open} onClose={() => setOpen(false)} title={kind === 'event' ? 'Range session' : 'Attendance'} titleFrom={open && kind === 'event' ? titleFrom : undefined}>
         <p>Detail</p>
+        {/* As Calendar's onAttend: the open sheet swaps to the event's attendance. */}
+        <button id="attend" type="button" onClick={() => setKind('attendance')}>
+          Attendance
+        </button>
       </Modal>
     </>
   );
@@ -289,6 +294,23 @@ describe('a calendar event’s sheet (Modal titleFrom)', () => {
     expect(titles().map((t) => t.style.opacity)).toEqual(['', '']);
     // The drag carried the sheet 220px down before it let go past the threshold.
     document.querySelector<HTMLElement>('dialog')!.style.translate = '0 220px';
+    close();
+    expect(host()).toHaveLength(0);
+    expect(titles().map((t) => t.style.opacity)).toEqual(['', '']);
+  });
+
+  it('a sheet that swapped its title (Attendance over the event) drops alone: no wrong word flies into the card', async () => {
+    render(<Calendarish />);
+    openHeld();
+    flushFrames();
+    await act(async () => {
+      ghosts().at(-1)!.land();
+      await Promise.resolve();
+    });
+    act(() => {
+      fireEvent.click(document.getElementById('attend')!);
+    });
+    expect(document.querySelector('.ch-modal__titles h2')!.textContent).toBe('Attendance');
     close();
     expect(host()).toHaveLength(0);
     expect(titles().map((t) => t.style.opacity)).toEqual(['', '']);
