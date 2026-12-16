@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1912 controls in 423 files; 17 forward their caller's id.
+1913 controls in 423 files; 17 forward their caller's id.
 
 ## P001 Shell
 
@@ -1407,8 +1407,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/TeamHub.tsx`
 
-- CTL-P010-001 517 `PhoneIconAction` "{label}" (onClick)
-- CTL-P010-002 527 `Button` "{label}" (button, onClick)
+- CTL-P010-001 538 `PhoneIconAction` "{label}" (onClick)
+- CTL-P010-002 548 `Button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/TravelerClasses.tsx`
 
@@ -1729,11 +1729,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/track/CourseView.tsx`
 
-- CTL-P011-119 93 `dialog` "Course view, hole {number}" (onClick)
-- CTL-P011-120 122 `button` "{Back to shot {shot}|Back to th…" (button, onClick)
-- CTL-P011-121 140 `button` "{Hole {number}|No earlier hole}" (button, onClick)
-- CTL-P011-122 150 `button` "{Hole {number}|No later hole}" (button, onClick)
-- CTL-P011-123 162 `button` "{This hole|Hole …" (button, onClick, onPointerDown)
+- CTL-P011-119 112 `dialog` "Course view, hole {number}" (onClick)
+- CTL-P011-120 141 `button` "{Back to shot {shot}|Back to th…" (button, onClick)
+- CTL-P011-121 159 `button` "{Hole {number}|No earlier hole}" (button, onClick)
+- CTL-P011-122 169 `button` "{Hole {number}|No later hole}" (button, onClick)
+- CTL-P011-123 187 `button` "{This hole|Hole …" (button, onClick, onPointerDown)
 
 ### `src/clubhouse/screens/rounds/track/DataPrompts.tsx`
 
@@ -3114,7 +3114,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## Shared (no page manifest claims these files)
 
-74 controls.
+75 controls.
 
 ### `src/clubhouse/ui/Button.tsx`
 
@@ -3203,10 +3203,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/Peek.tsx`
 
-- CTL-P000-030 402 `Link` "{body}" (link, onClick, href, role=menuitem)
-- CTL-P000-031 406 `button` "{body}" (button, onClick, role=menuitem)
-- CTL-P000-032 546 `dialog` "{label}" (onClick, onPointerDown) CH-1830
-- CTL-P000-057 585 `button` "Close" (button, onClick) CH-1830
+- CTL-P000-030 403 `Link` "{body}" (link, onClick, href, role=menuitem)
+- CTL-P000-031 407 `button` "{body}" (button, onClick, role=menuitem)
+- CTL-P000-032 549 `dialog` "{label}" (onClick, onPointerDown) CH-1830
+- CTL-P000-060 568 `m.div` "{children} {{map}|} Close" (onPointerDown) CH-1830
+- CTL-P000-057 589 `button` "Close" (button, onClick) CH-1830
 
 ### `src/clubhouse/ui/PhoneBar.tsx`
 
@@ -3235,9 +3236,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/Segmented.tsx`
 
-- CTL-P000-039 141 `div` "{label}" (onPointerDown)
-- CTL-P000-040 145 `button` "{aria}" (button, onClick)
-- CTL-P000-041 190 `button` "{aria}" (button, onClick)
+- CTL-P000-039 174 `div` "{label}" (onPointerDown)
+- CTL-P000-040 178 `button` "{aria}" (button, onClick)
+- CTL-P000-041 223 `button` "{aria}" (button, onClick)
 
 ### `src/clubhouse/ui/StatTerm.tsx`
 
