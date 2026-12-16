@@ -43,6 +43,8 @@ function seedFor(step: OnboardStep, who: string | undefined): Partial<Draft> {
   if (i <= plan.indexOf('grad')) Object.assign(blank, { grad: null });
   if (i <= plan.indexOf('account')) Object.assign(blank, { email: '', hcp: null, city: '', state: '' });
   const after = i > plan.indexOf('account');
+  // who=nocode: finished with no team code at all, the no-team screen.
+  if (step === 'done' && who === 'nocode') return { ...THEO, accountMade: true, code: '', teamName: null, joinedTeam: null };
   return { ...THEO, ...blank, accountMade: after, ...(step === 'done' ? { joinedTeam: who !== 'joinfail' } : {}) };
 }
 

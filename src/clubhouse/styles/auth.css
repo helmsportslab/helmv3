@@ -1319,6 +1319,11 @@
 html[data-ch-native] .ch-au [data-ch-web-only] {
   display: none;
 }
+/* Its other half: words drawn only for the app (onboarding's no-team line, which never promises a code entry there),
+   hidden everywhere else. React leaves them out once it knows (useNativeShell); this covers the hydration frame. */
+html:not([data-ch-native]) .ch-au [data-ch-app-only] {
+  display: none;
+}
 
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-au {

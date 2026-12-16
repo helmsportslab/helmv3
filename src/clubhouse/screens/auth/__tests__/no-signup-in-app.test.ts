@@ -36,6 +36,20 @@ describe('no sign-up from inside the app', () => {
     expect(text.slice(Math.max(0, at - 300), at)).toMatch(/\{!native && \(\s*<Link\s*$/);
   });
 
+  it.each(['CTL-P015-080', 'CTL-P015-082'])("onboarding's Enter a team code (%s) is web only, and left out of the app render", (ctl) => {
+    const text = readFileSync(join(process.cwd(), 'src/clubhouse/screens/onboard/Steps.tsx'), 'utf8');
+    const at = text.indexOf(`data-ctl="${ctl}"`);
+    expect(at).toBeGreaterThan(-1);
+    const line = text.slice(at, text.indexOf('\n', at));
+    expect(line).toMatch(/'data-ch-web-only': ''/);
+    expect(text.slice(Math.max(0, at - 120), at)).toMatch(/\{!native && \(\s*<Button\s*$/);
+  });
+
+  it('words drawn only for the app are hidden everywhere else from the first frame', () => {
+    const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/auth.css'), 'utf8');
+    expect(css).toMatch(/html:not\(\[data-ch-native\]\) \.ch-au \[data-ch-app-only\] \{\s*display: none;/);
+  });
+
   it('the demo refusal never asks anyone to sign up', () => {
     const text = readFileSync(join(process.cwd(), 'src/lib/demo/golf-read-only.ts'), 'utf8');
     expect(text).not.toMatch(/sign up for/i);
