@@ -32,7 +32,9 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
   blocker still shares a conversation with).
 - **Coach remove**: a coach of the team removes someone's message for everyone (`golf_moderate_delete_message`); it
   shows as a deleted message, its open reports close (also when it was already deleted), and `audit_log` records who
-  removed what. A coach of another team who is in the conversation cannot.
+  removed what. A coach of another team who is in the conversation cannot. A removed message stays removed: the
+  database refuses a client un-deleting or rewriting it (`golf_messages_removed_guard`), and Edit refuses it too.
+- **Report limit**: 20 reports per person per hour (each emails ops); the 21st gets a friendly refusal.
 - **Word filter**: `src/lib/moderation/word-filter.ts` (server only) refuses slurs, explicit sexual terms and
   self-harm taunts on whole words in messages, edits, polls, group titles and announcements, after dropping accents
   and invisible format characters; ordinary swearing is not filtered. Direct PostgREST inserts skip it (follow-up).

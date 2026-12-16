@@ -123,6 +123,8 @@ async function reportGolfMessageImpl(messageId: string, reason: GolfReportReason
   const { data, error } = await loose(supabase).rpc('golf_report_message', { p_message_id: messageId, p_reason: reason, p_note: text || null });
   if (error) {
     if (isSafetySchemaMissing(error)) return { success: false, error: NOT_YET, unavailable: true };
+    // golf_report_message caps a reporter at 20 reports an hour.
+    if (error.code === '54000') return { success: false, error: 'You’ve sent a lot of reports this hour. Try again later, or email admin@helmsportslabs.com.' };
     const message = refusalOf(error, 'Couldn’t send the report.');
     if (message === 'Couldn’t send the report.') {
       await logServerError(`[reportGolfMessage] ${describeError(error)}`, { action: 'golf.reportGolfMessage', featureArea: 'messaging', metadata: { code: error.code } });

@@ -22,17 +22,21 @@
 --   team's coach removes a player's message and a poll exactly as the sender's
 --   delete does, closes the open report of it and leaves an audit_log row; on
 --   a message already removed it still closes the open reports; a removed
---   message cannot be reported.
+--   message cannot be reported. A removed message stays removed for client
+--   sessions (no un-delete, no rewrite) while live edits and deletes still
+--   work and the service role can still fix it. A 21st report in an hour is
+--   refused.
 --
 -- Ids use the 0000...0c1xxx range.
 --
--- Plan arithmetic: 12 structure + 11 reports + 6 report reads/updates
---   + 12 blocks + 14 coach removal + 1 demo = 56.
+-- Plan arithmetic: 14 structure + 11 reports + 6 report reads/updates
+--   + 12 blocks + 14 coach removal + 5 removed-stays-removed + 1 rate limit
+--   + 1 demo = 64.
 
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(56);
+SELECT plan(64);
 
 -- Rows a write touched, run as the caller (RLS applies): a data-modifying CTE cannot sit inside is().
 CREATE FUNCTION public.ugc_rowcount(p_sql text) RETURNS int
@@ -114,7 +118,8 @@ BEGIN
     ('00000000-0000-0000-0000-0000000c1c03', '00000000-0000-0000-0000-0000000c1003')
   ON CONFLICT DO NOTHING;
 
-  -- m1 (p1, in g), m2 (p2, in g), m3 (p2, in d), m4 (someone else, demo team), m5 (p1's poll, in g).
+  -- m1 (p1, in g), m2 (p2, in g), m3 (p2, in d), m4 (someone else, demo team), m5 (p1's poll, in g),
+  -- m6 (the coach, in g), m7 (p2, in g).
   INSERT INTO public.golf_messages (id, conversation_id, sender_id, content, kind, payload) VALUES
     ('00000000-0000-0000-0000-0000000c1d05', '00000000-0000-0000-0000-0000000c1c01', '00000000-0000-0000-0000-0000000c1002', 'Lunch?', 'poll', '{"question": "Lunch?"}'::jsonb)
   ON CONFLICT DO NOTHING;
@@ -122,11 +127,13 @@ BEGIN
     ('00000000-0000-0000-0000-0000000c1d01', '00000000-0000-0000-0000-0000000c1c01', '00000000-0000-0000-0000-0000000c1002', 'm1 from p1'),
     ('00000000-0000-0000-0000-0000000c1d02', '00000000-0000-0000-0000-0000000c1c01', '00000000-0000-0000-0000-0000000c1003', 'm2 from p2'),
     ('00000000-0000-0000-0000-0000000c1d03', '00000000-0000-0000-0000-0000000c1c02', '00000000-0000-0000-0000-0000000c1003', 'm3 from p2'),
-    ('00000000-0000-0000-0000-0000000c1d04', '00000000-0000-0000-0000-0000000c1c03', '00000000-0000-0000-0000-0000000c1002', 'm4 on the demo team')
+    ('00000000-0000-0000-0000-0000000c1d04', '00000000-0000-0000-0000-0000000c1c03', '00000000-0000-0000-0000-0000000c1002', 'm4 on the demo team'),
+    ('00000000-0000-0000-0000-0000000c1d06', '00000000-0000-0000-0000-0000000c1c01', '00000000-0000-0000-0000-0000000c1001', 'm6 from the coach'),
+    ('00000000-0000-0000-0000-0000000c1d07', '00000000-0000-0000-0000-0000000c1c01', '00000000-0000-0000-0000-0000000c1003', 'm7 from p2')
   ON CONFLICT DO NOTHING;
 END $$;
 
--- Structure (12) -----------------------------------------------------------------
+-- Structure (14) -----------------------------------------------------------------
 SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid = 'public.golf_content_reports'::regclass), 'RLS is on for golf_content_reports');
 SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid = 'public.golf_user_blocks'::regclass), 'RLS is on for golf_user_blocks');
 SELECT policies_are('public', 'golf_content_reports', ARRAY['golf_content_reports_select', 'golf_content_reports_update_admin'], 'reports: one SELECT and one UPDATE policy');
@@ -174,6 +181,15 @@ SELECT is(
      JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
     WHERE c.conrelid = 'public.golf_content_reports'::regclass AND c.contype = 'f' AND a.attname = 'reporter_id'),
   'n|true', 'reporter_id is nullable and ON DELETE SET NULL (a report outlives the reporter''s account)');
+SELECT is(
+  (SELECT c.confdeltype::text || '|' || (NOT a.attnotnull)::text
+     FROM pg_constraint c
+     JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+    WHERE c.conrelid = 'public.golf_content_reports'::regclass AND c.contype = 'f' AND a.attname = 'team_id'),
+  'n|true', 'team_id is nullable and ON DELETE SET NULL (a report outlives its team)');
+SELECT ok(
+  EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.golf_messages'::regclass AND tgname = 'golf_messages_removed_guard' AND NOT tgisinternal),
+  'golf_messages carries the removed-message guard');
 
 -- Reports (11) ------------------------------------------------------------------
 CREATE TEMP TABLE ugc_ids (k text primary key, id uuid);
@@ -336,6 +352,39 @@ SELECT is(
     WHERE action = 'golf_message_removed_by_coach' AND record_id = '00000000-0000-0000-0000-0000000c1d02'
       AND user_id = '00000000-0000-0000-0000-0000000c1001' AND old_data->>'content' = 'm2 from p2'),
   1, 'the removal is recorded in audit_log with the removed text');
+
+-- A removed message stays removed (5) -------------------------------------------------
+SET LOCAL role TO authenticated;
+SET LOCAL request.jwt.claims TO '{"sub": "00000000-0000-0000-0000-0000000c1003", "role": "authenticated"}';
+SELECT throws_ok(
+  $$UPDATE public.golf_messages SET is_deleted = false, content = 'back again' WHERE id = '00000000-0000-0000-0000-0000000c1d02'$$,
+  '42501', NULL, 'the sender cannot un-delete a message a coach removed');
+SELECT throws_ok(
+  $$UPDATE public.golf_messages SET content = 'rewritten' WHERE id = '00000000-0000-0000-0000-0000000c1d02'$$,
+  '42501', NULL, 'nor rewrite its text while it stays removed');
+SELECT is(
+  public.ugc_rowcount($$UPDATE public.golf_messages SET content = 'm7 edited', edited_at = now() WHERE id = '00000000-0000-0000-0000-0000000c1d07'$$),
+  1, 'an ordinary edit of a live message still works');
+SELECT is(
+  public.ugc_rowcount($$UPDATE public.golf_messages SET is_deleted = true, content = '' WHERE id = '00000000-0000-0000-0000-0000000c1d07'$$),
+  1, 'and the sender still deletes their own live message');
+RESET role;
+SET LOCAL role TO service_role;
+SELECT lives_ok(
+  $$UPDATE public.golf_messages SET content = 'restored by support' WHERE id = '00000000-0000-0000-0000-0000000c1d02'$$,
+  'the service role (support) can still change a removed message');
+RESET role;
+
+-- Report rate limit (1) ---------------------------------------------------------------
+INSERT INTO public.golf_content_reports (reporter_id, team_id, reason, content_snapshot)
+SELECT '00000000-0000-0000-0000-0000000c1006', '00000000-0000-0000-0000-0000000c1301', 'spam', 'filler ' || g
+  FROM generate_series(1, 20) g;
+SET LOCAL role TO authenticated;
+SET LOCAL request.jwt.claims TO '{"sub": "00000000-0000-0000-0000-0000000c1006", "role": "authenticated"}';
+SELECT throws_ok(
+  $$SELECT public.golf_report_message('00000000-0000-0000-0000-0000000c1d06', 'spam', null)$$,
+  '54000', NULL, 'a 21st report within the hour is refused');
+RESET role;
 
 -- Demo (1) -------------------------------------------------------------------------
 SET LOCAL role TO authenticated;

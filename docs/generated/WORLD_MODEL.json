@@ -4571,6 +4571,10 @@
         "definedIn": "supabase/migrations/20261025020200_golf_poll_payload_freeze.sql"
       },
       {
+        "id": "golf_messages_removed_guard",
+        "definedIn": "supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql"
+      },
+      {
         "id": "golf_moderate_delete_message",
         "definedIn": "supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql"
       },

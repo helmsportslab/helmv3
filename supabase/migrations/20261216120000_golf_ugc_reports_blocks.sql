@@ -11,7 +11,7 @@
 --   after npm run test:rls passes on a local stack (the pgTAP file is
 --   supabase/tests/rls/golf_ugc_reports_blocks.sql) and a staging rehearsal
 --   of this file plus that pgTAP file in one transaction ending in ROLLBACK.
---   Then npm run db:types (two new tables, five new functions).
+--   Then npm run db:types (two new tables, six new functions).
 --
 -- Why: Apple 1.2 requires a way to report offensive content with a timely
 --   response, a way to block abusive users, and a filter. Team messages had
@@ -33,7 +33,9 @@
 --   golf_report_message(message, reason, note): the reporter must be a
 --     participant of the message's conversation and not its sender; the
 --     message must not be removed already. A second report of the same
---     message by the same person returns the first report's id.
+--     message by the same person returns the first report's id. At most 20
+--     reports per reporter per hour (54000, hint golf_report_rate_limit):
+--     each one emails the ops inbox.
 --   golf_blocked_between(a, b): true when either has blocked the other.
 --     service_role only (the server's conversation create calls it): granted
 --     to signed-in users it would let anyone learn who blocked them.
@@ -41,6 +43,9 @@
 --     conversation with; a second block of the same person is a no-op.
 --   golf_blocked_people(): the caller's blocks, each with whether the two
 --     still share a conversation (the server names only those who do).
+--   golf_messages_removed_guard (trigger on golf_messages): a client session
+--     cannot un-delete or rewrite a removed message, so a coach's removal
+--     sticks (the sender's own update policy would otherwise allow it).
 --   golf_moderate_delete_message(message): a coach of the conversation's team
 --     who is in the conversation soft-deletes someone's message exactly as the
 --     sender's own delete does (is_deleted, content '', a poll's payload
@@ -55,8 +60,9 @@
 --     platform admin, public.is_super_admin(), reads all) and one UPDATE
 --     policy (platform admin only). No INSERT or DELETE policy: authenticated
 --     holds SELECT, and UPDATE of status, resolved_at and resolved_by only;
---     reports are written by the function. reporter_id is nullable and SET
---     NULL, so a report outlives its reporter's account.
+--     reports are written by the function. reporter_id and team_id are
+--     nullable and SET NULL, so a report outlives its reporter's account and
+--     its team.
 --   golf_user_blocks: SELECT and DELETE, each blocker_id = auth.uid(). No
 --     INSERT (golf_block_user writes) and no UPDATE. anon holds nothing on
 --     either table.
@@ -71,9 +77,14 @@
 --   function's update hits golf_messages' own guard. Blocks have no team; the
 --   app refuses them for the demo account (withAdminObserved demoSafe).
 --
--- Risk: LOW. Additive: two tables, their indexes, policies, one trigger and
---   five functions. lock_timeout 3s: the foreign keys take a brief lock on
---   golf_teams, golf_messages and golf_conversations. Nothing existing is
+-- Risk: LOW. Additive: two tables, their indexes, policies, two triggers and
+--   six functions. It touches one existing table: a new BEFORE UPDATE trigger
+--   on golf_messages (golf_messages_removed_guard, below) that refuses a client
+--   session un-deleting or rewriting an already removed message. No existing
+--   trigger, policy or grant on golf_messages changes. lock_timeout 3s: the
+--   foreign keys take a brief lock on golf_teams, golf_messages and
+--   golf_conversations, and the trigger a brief SHARE ROW EXCLUSIVE lock on
+--   golf_messages (no rewrite). No existing column, policy or function is
 --   altered.
 --
 -- Code: src/app/golf/actions/message-safety.ts (actions), the Clubhouse
@@ -100,6 +111,8 @@
 -- VERIFY: select 1 from pg_trigger where tgrelid = 'public.golf_content_reports'::regclass and tgname = 'golf_demo_write_guard' and not tgisinternal;
 -- VERIFY: select 1 where (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('golf_blocked_between', 'golf_report_message', 'golf_moderate_delete_message', 'golf_block_user', 'golf_blocked_people') and p.prosecdef and p.proconfig @> array['search_path=""']) = 5;
 -- VERIFY: select 1 from pg_attribute where attrelid = 'public.golf_content_reports'::regclass and attname = 'reporter_id' and not attnotnull;
+-- VERIFY: select 1 from pg_attribute where attrelid = 'public.golf_content_reports'::regclass and attname = 'team_id' and not attnotnull;
+-- VERIFY: select 1 from pg_trigger where tgrelid = 'public.golf_messages'::regclass and tgname = 'golf_messages_removed_guard' and tgenabled = 'O' and not tgisinternal;
 -- VERIFY: select 1 where not has_table_privilege('authenticated', 'public.golf_content_reports', 'INSERT');
 -- VERIFY: select 1 where not has_table_privilege('anon', 'public.golf_user_blocks', 'SELECT');
 -- VERIFY: select 1 where has_function_privilege('authenticated', 'public.golf_moderate_delete_message(uuid)', 'EXECUTE');
@@ -113,7 +126,8 @@ create table if not exists public.golf_content_reports (
     id uuid primary key default gen_random_uuid(),
     -- Nullable, SET NULL: a report outlives its reporter's account.
     reporter_id uuid references auth.users (id) on delete set null,
-    team_id uuid not null references public.golf_teams (id) on delete cascade,
+    -- Nullable, SET NULL: the safety record outlives a deleted team.
+    team_id uuid references public.golf_teams (id) on delete set null,
     content_type text not null default 'message' check (
         content_type in ('message')
     ),
@@ -375,6 +389,25 @@ begin
     raise exception 'This conversation has no team' using errcode = '22023';
   end if;
 
+  -- A second report of the same message returns the first (and does not count).
+  select r.id into v_id
+    from public.golf_content_reports r
+   where r.reporter_id = v_uid and r.message_id = v_msg.id;
+  if v_id is not null then
+    return v_id;
+  end if;
+
+  -- At most 20 reports per reporter per hour: each one emails the ops inbox.
+  if (
+    select pg_catalog.count(*)
+      from public.golf_content_reports r
+     where r.reporter_id = v_uid
+       and r.created_at > pg_catalog.now() - interval '1 hour'
+  ) >= 20 then
+    raise exception 'Too many reports in the last hour'
+      using errcode = '54000', hint = 'golf_report_rate_limit';
+  end if;
+
   insert into public.golf_content_reports (
     reporter_id, team_id, content_type, message_id, conversation_id,
     reported_user_id, reason, note, content_snapshot,
@@ -498,3 +531,45 @@ grant execute on function public.golf_report_message(uuid, text, text)
 to service_role;
 grant execute on function public.golf_moderate_delete_message(uuid)
 to service_role;
+
+-- A removed message stays removed ---------------------------------------------
+-- golf_messages_update_v2 lets a sender update their own row and authenticated
+-- holds column UPDATE on is_deleted, content and payload, so without this a
+-- sender could PATCH a message a coach removed back to life (past the word
+-- filter, with its report already closed). Client sessions only: service_role,
+-- the owner and SECURITY DEFINER functions (the coach's remove) run as other
+-- roles. It fires only on a row that is already removed, so ordinary edits,
+-- deletes and golf_messages_poll_freeze are untouched.
+
+create or replace function public.golf_messages_removed_guard()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if current_user not in ('authenticated', 'anon') then
+    return new;
+  end if;
+  if new.is_deleted is distinct from old.is_deleted
+     or new.content is distinct from old.content
+     or new.payload is distinct from old.payload then
+    raise exception 'This message was removed and can''t be changed'
+      using errcode = '42501', hint = 'golf_message_removed';
+  end if;
+  return new;
+end
+$$;
+
+comment on function public.golf_messages_removed_guard() is
+'Client sessions cannot un-delete or rewrite a removed golf message (App '
+'Store 1.2: a coach''s removal sticks).';
+
+revoke all on function public.golf_messages_removed_guard()
+from public, anon, authenticated;
+
+drop trigger if exists golf_messages_removed_guard on public.golf_messages;
+create trigger golf_messages_removed_guard
+before update of is_deleted, content, payload on public.golf_messages
+for each row
+when (old.is_deleted is true)
+execute function public.golf_messages_removed_guard();

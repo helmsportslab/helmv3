@@ -470,7 +470,8 @@ export async function createConversation({
         await logServerError(`[createConversation] block check failed: ${between.error.message ?? 'unknown'}`, { action: 'messages.createConversation' });
         return { error: 'Couldn’t start the conversation. Try again.' } as const;
       }
-      if (between.blocked) return { error: 'You can’t start a conversation with this person.' } as const;
+      // Generic on purpose: the person must not learn that they were blocked.
+      if (between.blocked) return { error: 'Couldn’t start the conversation.' } as const;
     }
     insertData.team_id = teamId;
   }
@@ -1305,6 +1306,14 @@ export async function updateMessage({
         actualSenderId: msg.sender_id,
       });
       throw new Error('You can only edit your own messages');
+    }
+
+    // A removed golf message (its sender's delete or a coach's Remove) stays removed: no edit brings it back. The
+    // database refuses it too (golf_messages_removed_guard, 20261216120000).
+    if (sport === 'golf') {
+      const { data: live, error: liveError } = await supabase.from('golf_messages').select('is_deleted').eq('id', messageId).maybeSingle();
+      if (liveError || !live) throw new Error('Message not found');
+      if (live.is_deleted) throw new ServerActionError('This message was removed and can’t be edited.', 'VALIDATION');
     }
 
     // Log security event

@@ -168,7 +168,7 @@ describe('createConversation — golf DM between a blocked pair (App Store 1.2)'
     vi.doMock('@/lib/supabase/server', () => ({ createClient: async () => client }));
     const { createConversation } = await import('@/app/actions/messages');
     const res = await createConversation({ participantUserIds: [OTHER], sport: 'golf', teamId: TEAM });
-    expect(res).toMatchObject({ error: 'You can’t start a conversation with this person.' });
+    expect(res).toMatchObject({ error: 'Couldn’t start the conversation.' });
     expect(blockRpc).toHaveBeenCalledWith('golf_blocked_between', { p_a: USER, p_b: OTHER });
     expect(calls.filter((c) => c.op === 'insert')).toEqual([]);
   });
