@@ -145,6 +145,12 @@ describe('the plan', () => {
 
   it('adds a DM, a group thread, a channel conversation and an announcement to acknowledge', () => {
     expect(plan.conversations).toHaveLength(2);
+    // The inbox reads a group from is_team_chat (the app sets it on every coach-made group): without it the group
+    // was drawn as a one-to-one named for its first member.
+    const [dm, group] = [plan.conversations.find((c) => c.title === null)!, plan.conversations.find((c) => c.title !== null)!];
+    expect(dm.is_team_chat).toBe(false);
+    expect(group).toMatchObject({ is_team_chat: true, is_team_channel: false });
+    expect(String(group.title)).toMatch(/travel group$/);
     expect(plan.tables.golf_announcements).toHaveLength(2);
     expect(plan.tables.golf_announcements.filter((a) => a.requires_acknowledgement === true)).toHaveLength(1);
     const channel = plan.tables.golf_messages.filter((m) => m.conversation_id === CHANNEL);

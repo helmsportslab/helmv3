@@ -397,8 +397,10 @@ export function buildReviewPlan(input: PlanInput): ReviewPlan {
       .filter((e) => e.tournament_id === next.id && e.role !== 'alternate')
       .map((e) => input.userIdByStory[storyByPlayerId.get(String(e.player_id))!] ?? null)
       .filter((u): u is string => !!u);
+    // A coach-made group, as createGolfTeamBroadcast writes it: the inbox reads a group from is_team_chat, and with it
+    // false this five-person thread was drawn as a one-to-one named for its first member (2026-12-16).
     const members = [...new Set([coachUserId, ...(reviewPlayerUser ? [reviewPlayerUser] : []), ...travellers])];
-    conversations.push({ id: groupId, team_id: dataset.teamId, created_by: coachUserId, is_team_channel: false, is_team_chat: false, title: `${nextShort} travel group`, created_at: at(-2, '16:00'), updated_at: at(-1, '19:20') });
+    conversations.push({ id: groupId, team_id: dataset.teamId, created_by: coachUserId, is_team_channel: false, is_team_chat: true, title: `${nextShort} travel group`, created_at: at(-2, '16:00'), updated_at: at(-1, '19:20') });
     for (const u of members) participants.push({ id: hashId(`participant:${groupId}:${u}`), conversation_id: groupId, user_id: u, joined_at: at(-2, '16:00') });
     const leave = trip ? `${dayLabel(String(trip.departure_date))} at ${String(trip.departure_time ?? '11:00')}` : 'the day before at 11:00';
     say('group:1', groupId, coachUserId,
