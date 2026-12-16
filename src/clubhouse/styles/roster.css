@@ -3528,5 +3528,5 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
    clips nothing, and the row sits in its swipe frame, whose content is what slides. No sticky part lives in a row. */
 .ch-rsm-row {
   content-visibility: auto;
-  contain-intrinsic-size: auto 64px;
+  contain-intrinsic-size: auto 72px;
 }

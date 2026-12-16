@@ -1578,7 +1578,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/rounds/RoundReview.tsx`
 
 - CTL-P011-033 174 `button` "Hole {n}" (button, onClick)
-- CTL-P011-034 197 `button` "(no label)" (button, onClick)
+- CTL-P011-034 197 `button` "Hole {n}, {score}" (button, onClick)
 - CTL-P011-035 277 `button` "Previous hole" (button, onClick)
 - CTL-P011-036 283 `button` "Next hole" (button, onClick)
 - CTL-P011-037 295 `Link` "Hole {n} at {course}" (link, href)

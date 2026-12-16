@@ -145,6 +145,9 @@ describe('112401 Round review, on screen', () => {
     const score = document.querySelector<HTMLButtonElement>('.ch-rv-nine .is-score td[data-hole="12"] > button')!;
     expect(score.tagName).toBe('BUTTON');
     expect(score.tabIndex).toBe(-1);
+    // VoiceOver still reaches it by swipe: its name says the hole, and the mark inside is no image (MAC-20).
+    expect(score.getAttribute('aria-label')).toMatch(/^Hole 12, /);
+    expect(score.querySelector('[role="img"]')).toBeNull();
     await user.click(score);
     expect(holeTitle()).toMatch(/^Hole 12 /);
     expect(score.getAttribute('aria-pressed')).toBe('true');

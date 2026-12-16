@@ -194,8 +194,8 @@ function ReviewNine({ label, holes, sel, onPick }: { label: 'Out' | 'In'; holes:
             // takes the shared press and has a role; out of the tab order, since the hole number above is the same choice
             // as a button for the keyboard, one stop per hole.
             <td key={h.n} data-hole={h.n} className={h.n === sel ? 'is-sel' : undefined}>
-              <button data-ctl="CTL-P011-034" type="button" className="ch-rv-nine__hit" tabIndex={-1} aria-pressed={h.n === sel} onClick={pick(h.n)}>
-                <ScoreMark score={h.score} par={h.par} size="sm" />
+              <button data-ctl="CTL-P011-034" type="button" className="ch-rv-nine__hit" tabIndex={-1} aria-pressed={h.n === sel} aria-label={`Hole ${h.n}, ${h.score ?? 'not played'}`} onClick={pick(h.n)}>
+                <ScoreMark score={h.score} par={h.par} size="sm" hidden />
               </button>
             </td>
           ))}
