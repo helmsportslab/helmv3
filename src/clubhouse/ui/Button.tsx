@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Check, type LucideIcon } from 'lucide-react';
+import { Check, ChevronDown, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, MouseEvent } from 'react';
 import { Icon } from './Icon';
@@ -116,11 +116,17 @@ export function Button(props: ButtonProps) {
   const doneLabel = (props.href === undefined && props.doneLabel) || 'Saved';
   // W1: a key wired for a done state keeps both faces mounted and crossfades between them (opacity only).
   const crossfade = props.href === undefined && props.done !== undefined;
+  // A key that opens something (a menu, a disclosure) turns its ChevronDown with aria-expanded (styles/controls.css `.ch-chev`).
+  const turns = props.href === undefined && (props.menu !== undefined || aria?.expanded !== undefined);
+  const chev = (icon: LucideIcon) => (turns && icon === ChevronDown ? 'ch-chev' : undefined);
   const inner = (
     <>
       {/* The face's state layer (4.32.1, premium plan batch 5): hover and press show as this layer's opacity over the
           key's own fill, so the fill never changes colour and only opacity moves (styles/ui.css .ch-btn__layer). */}
       <span className="ch-btn__layer" aria-hidden="true" />
+      {/* The press well (styles/ui.css .ch-press-well, owner 16 Dec 2026): a filled face reads pushed in while pressed. A
+          ghost key has no face to push, so its wash is its whole answer. */}
+      {variant !== 'ghost' && <span className="ch-press-well" aria-hidden="true" />}
       {crossfade ? (
         <span className="ch-btn__faces" data-done={isDone || undefined}>
           {/* CB-3: the label stays in the tree under the check, so the key keeps its name ("Save changes"). */}
@@ -139,7 +145,7 @@ export function Button(props: ButtonProps) {
           )}
         </span>
       ) : null}
-      {!crossfade && leftIcon && !isDone && <Icon icon={leftIcon} size={iconSize} />}
+      {!crossfade && leftIcon && !isDone && <Icon icon={leftIcon} size={iconSize} className={chev(leftIcon)} />}
       {crossfade ? null : isDone ? (
         <span className="ch-btn__done" role="status">
           <Icon icon={Check} size={iconSize} />
@@ -148,7 +154,7 @@ export function Button(props: ButtonProps) {
       ) : (
         <span>{children}</span>
       )}
-      {rightIcon && <Icon icon={rightIcon} size={iconSize} />}
+      {rightIcon && <Icon icon={rightIcon} size={iconSize} className={chev(rightIcon)} />}
       {/* The hint is visual: VoiceOver read "New event, N" as the name (audit A-10); the shortcut is announced through
           aria-keyshortcuts on the control instead. */}
       {kbd && <kbd className="ch-btn__kbd" aria-hidden="true">{kbd}</kbd>}

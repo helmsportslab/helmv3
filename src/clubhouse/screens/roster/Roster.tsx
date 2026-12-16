@@ -1,8 +1,8 @@
 'use client';
 
 import { usePushOnce } from '../../lib/nav-once';
-import { Bandage, ChartColumn, ChevronDown, CircleCheck, Copy, Download, Ellipsis, LayoutGrid, List, MessageSquare, Plane, Share, Sparkles, UserCheck, UserMinus, UserPlus, Users, UserX } from 'lucide-react';
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Bandage, ChartColumn, ChevronDown, CircleCheck, Copy, Download, Ellipsis, MessageSquare, Plane, Share, Sparkles, UserCheck, UserMinus, UserPlus, Users, UserX } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useChSessionState } from '../../lib/session-state';
 import { useRouter } from 'next/navigation';
 import { removePlayerFromTeam } from '@/app/golf/actions/roster';
@@ -14,8 +14,7 @@ import { Button, IconButton } from '../../ui/Button';
 import { EmptyState } from '../../ui/States';
 import { InlineNotice } from '../../ui/Notices';
 import { PageRefreshNotice } from '../../ui/RefreshNotice';
-import { FormBars, FormLine, FormRange } from '../../ui/FormLine';
-import { Icon } from '../../ui/Icon';
+import { FormBars, FormRange } from '../../ui/FormLine';
 import { Menu, type MenuItem } from '../../ui/Menu';
 import { useContextMenu, type ContextMenuBind } from '../../ui/ContextMenu';
 import { publishPeople } from '../../shell/command/people';
@@ -23,7 +22,6 @@ import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { SearchField } from '../../ui/SearchField';
 import { SectionBoundary } from '../../ui/SectionBoundary';
-import { Swap } from '../../ui/Swap';
 import { useToast } from '../../ui/Toast';
 import { useAction } from '../../lib/use-action';
 import { haptic } from '../../lib/haptics';
@@ -34,10 +32,8 @@ import { useHScroll } from '../../ui/use-hscroll';
 import { usePageKeys, type ChPageKey } from '../../shell/command/page-keys';
 import { chTrail } from '../../lib/track';
 import { changeTone, formatAvg, formatFixed, formatHcp, formatSigned, NO_DATA } from '../../lib/format';
-import { sgWindowLine, type ChSgWindow } from '../../lib/sg-window-line';
 import { coachPlayerHref } from '../../data/coachhelm-views-shape';
 import { rebuiltHref } from '../../shell/nav';
-import { usePressPrefetch } from '../../shell/use-prefetch-tabs';
 import { InviteByEmail } from './InviteByEmail';
 import { RosterRequests } from './RosterRequests';
 import { useJoinRequests } from './useJoinRequests';
@@ -50,7 +46,7 @@ import { RosterLimitLine, useRosterLimit } from './RosterLimit';
 import { useDeepLinkSheet } from '../../shell/use-deep-link-sheet';
 import { useHomeDayRollover } from '../home/use-day-rollover';
 import { Tooltip } from '../../ui/Tooltip';
-import { AVAILABILITY_WORD, availabilityLine, availabilityQuiet, availabilitySince, inShow, isOut, isStaleInjury, lastFive, rosterFailedParts, rosterStandings, roundsPlayed, sgBarScale, sgBarWidth, teamInSentence, yearKeyOf, type RosterClock, type RosterShow as Show, type RosterStanding } from './format';
+import { AVAILABILITY_WORD, availabilityQuiet, availabilitySince, inShow, isOut, isStaleInjury, lastFive, rosterFailedParts, roundsPlayed, teamInSentence, yearKeyOf, type RosterClock, type RosterShow as Show } from './format';
 import { StatusConfirm, statusCopy } from './RosterStatus';
 import { classNoteFor, type RosterClassLines } from './class-line';
 import { useRosterClassLines } from './useClassLines';
@@ -62,9 +58,6 @@ import { plural } from '../../lib/plural';
 import { Input } from '../../ui/Input';
 
 type Sort = Extract<RosterSort, 'avg' | 'hcp' | 'rounds' | 'name'>;
-
-type View = 'faces' | 'list';
-const VIEW_KEY = 'ch-roster-view';
 
 /** A spreadsheet reads a cell that starts with = + - @ (or a tab or a return) as a formula. Players type their own names, so the export writes them as text (30502). */
 const asText = (s: string) => (/^[=+\-@\t\r]/.test(s) ? `'${s}` : s);
@@ -92,16 +85,10 @@ export function Roster({ data }: { data: ChRoster; }) {
   }
   // F-05: the roster limit's count, sheet and row-menu items (the count reads `players`, so a mark shows at once).
   const limit = useRosterLimit(data, players, setPlayers);
-  // Search, filter, sort and layout come back when the coach returns to Roster (PAGE_PERFORMANCE.md rule 1).
+  // Search, filter and sort come back when the coach returns to Roster (PAGE_PERFORMANCE.md rule 1).
   const [q, setQ] = useChSessionState('q', '');
   const [show, setShow] = useChSessionState<Show>('show', 'active');
   const [sort, setSort] = useChSessionState<Sort>('sort', 'avg');
-  // A coach’s desk opens on the table with its panel beside it (owner, premium plan 2026-11-19, decision 8: “list”); the
-  // cards are the other layout, and a coach who chose them keeps them (the device remembers, below).
-  const [view, setView] = useChSessionState<View>('view', 'list');
-  // Counts the coach's own layout changes: the cards and the table swap with motion on those (CH-3603), never when the
-  // kept layout comes back as the page opens.
-  const [viewTurn, setViewTurn] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
   const [invite, setInvite] = useState(false);
   // A link opens the sheet at rest and Back closes it (05 CP.3).
@@ -206,25 +193,6 @@ export function Roster({ data }: { data: ChRoster; }) {
     if (first) toast({ title: `${first} is no longer on the roster.` });
   }, [openId, players, toast]);
 
-  useEffect(() => {
-    try {
-      const v = localStorage.getItem(VIEW_KEY);
-      if (v === 'list' || v === 'faces') setView(v);
-    } catch {
-      /* private mode: the default view is fine */
-    }
-    // setView is useChSessionState's useState setter (stable), so this still runs once.
-  }, [setView]);
-  const changeView = (v: View) => {
-    if (v !== view) setViewTurn((n) => n + 1);
-    setView(v);
-    try {
-      localStorage.setItem(VIEW_KEY, v);
-    } catch {
-      /* not persisted; still switches */
-    }
-  };
-
   const active = useMemo(() => players.filter((p) => p.status === 'active'), [players]);
   const inactiveCount = players.length - active.length;
   // Injured and away are counted among the active players: availability never changes who is on the active roster.
@@ -233,10 +201,6 @@ export function Roster({ data }: { data: ChRoster; }) {
   // Pooled per round on the server (A3), never a mean of the players' means.
   const teamAvg = data.teamAvg;
 
-  // Places and the team strip rank the active roster, never the rows a search or filter left (P003 #2).
-  const standings = useMemo(() => rosterStandings(players), [players]);
-  // The whole team's, so a search or a filter never rescales the bars under the coach.
-  const sgScale = useMemo(() => sgBarScale(players.map((p) => p.sgPerRound)), [players]);
   // Avg sorts nothing while season stats are missing: the order falls back to Name (P003 #7).
   const sortBy: Sort = data.statsError && sort === 'avg' ? 'name' : sort;
   const sortOptions: { value: Sort; label: string }[] = [
@@ -527,11 +491,11 @@ export function Roster({ data }: { data: ChRoster; }) {
                   Team average <span className="ch-num">{formatAvg(teamAvg)}</span> over the season.
                 </>
               )}
-              {/* Once for the page, not on every card: why the cards' strokes gained sit below zero (Q1, owner 12 Nov 2026). */}
+              {/* Once for the page, not on every row: why the roster's strokes gained sit below zero (Q1, owner 12 Nov 2026). */}
               {players.some((p) => p.sgPerRound != null) && <>{(awayCount > 0 || teamAvg != null) && ' '}{sgBaseline(data.sgTour ?? null).whyNamed}</>}
               {/* S10 (owner decision 2 Dec): the measured-rounds read failed, so the table's strokes gained basis is unknown. Said
-                  once here, as the cards say it on each card: the table's SG/rd column is too narrow for the badge. */}
-              {view === 'list' && data.sgBasisUnknown && players.some((p) => p.sgPerRound != null) && <> <Badge>SG basis unknown</Badge></>}
+                  once here: the table's SG/rd column is too narrow for the badge. */}
+              {data.sgBasisUnknown && players.some((p) => p.sgPerRound != null) && <> <Badge>SG basis unknown</Badge></>}
             </p>
           )}
           {!data.playersError && players.length > 0 && <RosterLimitLine ctl={limit} />}
@@ -610,35 +574,22 @@ export function Roster({ data }: { data: ChRoster; }) {
         />
       ) : (
         <>
-
           <div className="ch-rs-bar">
             <SearchField className="ch-rs-search" value={q} onChange={setQ} placeholder="Search players by name" label="Search players" />
             <div className="ch-rs-bar__r">
-              <>
-                  <Segmented<Show>
-                    size="sm"
-                    label="Status"
-                    value={show}
-                    onChange={setShow}
-                    options={[
-                      { value: 'active', label: `Active · ${active.length}` },
-                      // ROS-8: who is injured or away, in one click; they stay in Active too (availability never changes status).
-                      { value: 'out', label: `Out · ${outCount}` },
-                      { value: 'inactive', label: `Inactive · ${inactiveCount}` },
-                      { value: 'all', label: 'All' },
-                    ]}
-                  />
-                  <Segmented<'faces' | 'list'>
-                    size="sm"
-                    label="Layout"
-                    value={view}
-                    onChange={changeView}
-                    options={[
-                      { value: 'faces', label: <Icon icon={LayoutGrid} size={15} />, aria: 'Team view' },
-                      { value: 'list', label: <Icon icon={List} size={15} />, aria: 'List view' },
-                    ]}
-                  />
-                </>
+              <Segmented<Show>
+                size="sm"
+                label="Status"
+                value={show}
+                onChange={setShow}
+                options={[
+                  { value: 'active', label: `Active · ${active.length}` },
+                  // ROS-8: who is injured or away, in one click; they stay in Active too (availability never changes status).
+                  { value: 'out', label: `Out · ${outCount}` },
+                  { value: 'inactive', label: `Inactive · ${inactiveCount}` },
+                  { value: 'all', label: 'All' },
+                ]}
+              />
               {/* CONS-31 (plan §3.8): Sort is a menu, so the bar keeps one segmented control for what it filters. Its key
                   names the order in force; the table’s headers sort too. */}
               <Menu
@@ -657,37 +608,28 @@ export function Roster({ data }: { data: ChRoster; }) {
 
           <div className={'ch-rs-body' + (cur ? ' has-peek' : '')}>
             <SectionBoundary surface="roster.list" label="The roster" code="CH-3205">
-              {/* CH-3603: Team view and List view settle in as the toggle moves (base in, quick out); instant with
-                  reduced motion. */}
-              <Swap swapKey={viewTurn}>
-                <RosterList
-                  sgBasisUnknown={!!data.sgBasisUnknown}
-                  rows={rows}
-                  oneStatus={availabilityQuiet(rows, show)}
-                  standings={standings}
-                  sgScale={sgScale}
-                  view={view}
-                  sel={sel}
-                  q={q}
-                  show={show}
-                  openProfile={openProfile}
-                  menuFor={menuFor}
-                  bind={ctx.bind}
-                  sortBy={sortBy}
-                  onSort={setSort}
-                  sortableAvg={!data.statsError}
-                  classLines={classLines}
-                  hold={hold}
-                  clock={data.clock}
-                  mean={teamAvg}
-                  onSelect={openSel}
-                  selected={cur?.id ?? null}
-                  onShowEveryone={() => {
-                    setQ('');
-                    setShow('all');
-                  }}
-                />
-              </Swap>
+              <RosterList
+                rows={rows}
+                oneStatus={availabilityQuiet(rows, show)}
+                q={q}
+                show={show}
+                openProfile={openProfile}
+                menuFor={menuFor}
+                bind={ctx.bind}
+                sortBy={sortBy}
+                onSort={setSort}
+                sortableAvg={!data.statsError}
+                classLines={classLines}
+                hold={hold}
+                clock={data.clock}
+                mean={teamAvg}
+                onSelect={openSel}
+                selected={cur?.id ?? null}
+                onShowEveryone={() => {
+                  setQ('');
+                  setShow('all');
+                }}
+              />
             </SectionBoundary>
             <SectionBoundary surface="roster.peek" label="The player panel" code="CH-3206">
               <RosterPeek p={cur} notesLocked={data.notesError} onClose={() => setSel(null)} onNoteSaved={noteSaved} availability={availability} helm={data.helm} classLine={classNoteFor(cur ?? { availability: 'available' }, cur ? classLines.get(cur.id) : undefined)} clock={data.clock} sgBasisUnknown={!!data.sgBasisUnknown} />
@@ -709,7 +651,10 @@ const SHOW_NONE: Record<Show, string> = {
   all: 'No players.',
 };
 
-/** ROS-8: one row's availability on the desk: a dash, Injured (amber) or Away (plain) with since when, or Inactive. */
+/**
+ * ROS-8: one row's availability on the desk: a dash, Injured (amber) or Away (plain) with since when, or Inactive. CH-3809:
+ * the word, never a colour alone.
+ */
 function AvailabilityCell({ p, clock }: { p: ChRosterPlayer; clock?: RosterClock }) {
   const [now] = useState(() => new Date());
   if (p.status !== 'active') return <span className="ch-rsx-chip is-plain">Inactive</span>;
@@ -741,16 +686,12 @@ const ROW_KEYS: readonly ChPageKey[] = [
 const profileHref = (id: string) => rebuiltHref(`/golf/dashboard/stats?player=${id}&window=season&from=roster`);
 
 /**
- * The roster itself, as cards or a table. Its own component so the
+ * The roster itself, as a table (#2955 retired the Team view cards). Its own component so the
  * roster.list boundary contains everything it computes.
  */
 function RosterList({
   oneStatus = false,
   rows,
-  standings,
-  sgScale,
-  view,
-  sel,
   q,
   show,
   openProfile,
@@ -766,10 +707,7 @@ function RosterList({
   mean = null,
   onSelect,
   selected = null,
-  sgBasisUnknown = false,
 }: {
-  /** S10: the measured-rounds read failed, so every row's strokes gained basis is unknown. */
-  sgBasisUnknown?: boolean;
   /** The Availability column would say one thing on every row (all available, or all Inactive), so it goes (QA-13, ROS-8). */
   oneStatus?: boolean;
   clock?: RosterClock;
@@ -777,11 +715,6 @@ function RosterList({
   onSelect?: (id: string) => void;
   selected?: string | null;
   rows: ChRosterPlayer[];
-  standings: ReturnType<typeof rosterStandings>;
-  /** The team's strokes-gained bar scale (`sgBarScale`). */
-  sgScale: number;
-  view: View;
-  sel: string | null;
   q: string;
   show: Show;
   openProfile: (id: string) => void;
@@ -797,9 +730,6 @@ function RosterList({
   classLines: RosterClassLines;
   hold: { onPointerDownCapture: () => void };
 }) {
-  const faceHowId = useId();
-  // The profile is fetched whole as the pointer goes down on a face or a name (A13).
-  const press = usePressPrefetch();
   // A table wider than its column scrolls sideways and fades the clipped edge (a narrow desk); a wide one is clipped,
   // so its header can stay under the top bar (roster.css).
   const edges = useHScroll<HTMLDivElement>();
@@ -815,7 +745,8 @@ function RosterList({
           type="button"
           className="ch-rs-who"
           onClick={() => (onSelect ? onSelect(p.id) : openProfile(p.id))}
-          // Command-Enter opens the profile, as on the cards.
+          // CH-3602: the row presses from its name (the Ledger tint on hover, a deeper one on press, no scale, roster.css).
+          // Command-Enter opens the profile.
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
               e.preventDefault();
@@ -900,79 +831,6 @@ function RosterList({
             body={show === 'all' ? 'Search matches player names.' : show === 'out' ? 'Nobody is marked injured or away.' : `Only ${show} players are in view.`}
             action={<Button data-ctl="CTL-P003-012" onClick={onShowEveryone}>Show everyone</Button>}
           />
-        ) : view === 'faces' ? (
-          <div className="ch-rs-faces">
-            {rows.map((p) => (
-              <button data-ctl="CTL-P003-013"
-                key={p.id}
-                type="button"
-                className={'ch-rs-face ch-lift' + ((onSelect ? selected : sel) === p.id ? ' is-sel' : '') + (p.status === 'inactive' ? ' is-off' : '')}
-                // Named by what the card shows (F-21, WCAG 2.5.3: a label that left out the visible text), with what a press does
-                // read last (ch-rs-face__how).
-                aria-describedby={`${faceHowId}-${p.id}`}
-                // The card's body shows the player in the panel; the face and the name open their profile (coach audit
-                // 13 Nov 2026, §8 #1: the whole card went to the profile, so the panel never left the first player).
-                onClick={(e) => {
-                  const toProfile = (e.target as Element | null)?.closest?.('.ch-rs-face__av, .ch-rs-face__name');
-                  if (toProfile || !onSelect) openProfile(p.id);
-                  else onSelect(p.id);
-                }}
-                {...press(profileHref(p.id))}
-                {...bind(p)}
-                {...hold}
-                // After the context menu's own keys (Shift-F10, the menu key): Command-Enter opens the profile.
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                    e.preventDefault();
-                    openProfile(p.id);
-                    return;
-                  }
-                  bind(p).onKeyDown(e);
-                }}
-              >
-                <span className="ch-rs-face__top">
-                  <span />
-                  {/* CH-3802: the status is a word; the dot is decoration, drawn only under All where it tells players
-                      apart (P003-A3: under Active or Inactive every dot is the same, so the word is for VoiceOver alone).
-                      Visual pass 2026-10-28 (H13): under All the word shows beside its dot, never the colour alone.
-                      CH-3602: on desktop the cell takes the Ledger tint on hover and a deeper one on press. */}
-                  {show === 'all' ? (
-                    <span className={`ch-rs-face__st is-${p.status}`}>
-                      <span className={`ch-rs-face__dot is-${p.status}`} aria-hidden="true" />
-                      {p.status === 'active' ? 'Active' : 'Inactive'}
-                    </span>
-                  ) : null}
-                </span>
-                <span className="ch-rs-face__av">
-                  <Avatar name={p.name} id={p.id} size={76} year={yearKeyOf(p.gradYear, clock)} dim={p.status === 'inactive'} />
-                </span>
-                <span className="ch-rs-face__name">{p.name}</span>
-                {/* After the name, so the card's name (its own text, F-21) starts with who it is. */}
-                {show !== 'all' && <span className="ch-sr-only">{p.status === 'active' ? ', active' : ', inactive'}</span>}
-                <span className="ch-rs-face__meta">{[p.rosterExempt ? 'Not counted' : null, p.classYear, p.hometown].filter(Boolean).join(' · ') || ' '}</span>
-                <span className="ch-rs-face__form">
-                  <FormLine data={p.trend} width={150} height={30} earlyBelow={3} label={`${p.name} form`} />
-                </span>
-                <FaceFigures p={p} avgs={standings.avgs} standing={standings.byId.get(p.id)} sgScale={sgScale} sgBasisUnknown={sgBasisUnknown} />
-                {/* A trip, then injured or away, then a class, take the note slot in plain ink, in place of a Needs a look
-                    reason (CH-3809: a word). A class line never hides an injury (class-line.ts). */}
-                {classNoteFor(p, classLines.get(p.id)) ? (
-                  <span className="ch-rs-face__note is-availability is-class" title={classNoteFor(p, classLines.get(p.id))!.text}>
-                    <ClassStatusLine kind={classNoteFor(p, classLines.get(p.id))!.kind} text={classNoteFor(p, classLines.get(p.id))!.text} />
-                  </span>
-                ) : availabilityLine(p) ? (
-                  <span className="ch-rs-face__note is-availability" title={availabilityLine(p)!}>
-                    {availabilityLine(p)}
-                  </span>
-                ) : (
-                  p.attention && <span className={`ch-rs-face__note is-${p.attention.tone}`}>{p.attention.text}</span>
-                )}
-                <span id={`${faceHowId}-${p.id}`} hidden>
-                  {onSelect ? 'Shows in the panel; Command-Enter opens the profile' : 'Opens the profile'}
-                </span>
-              </button>
-            ))}
-          </div>
         ) : (
           <>
           {/* §3.8 (owner, list as the desk default): the shared DataTable. Its header stays under the top bar, a column
@@ -1073,15 +931,16 @@ function InviteModal({
                   ref={linkField}
                   onFocus={(e) => e.currentTarget.select()}
                 />
-                {canShare ? (
+                {/* The system share sheet where there is one, and Copy beside it always: pasting the link somewhere is
+                    its own job (lib/native-share.ts). */}
+                {canShare && (
                   <Button data-ctl="CTL-P003-016" variant="primary" leftIcon={Share} onClick={() => void share()}>
                     Share
                   </Button>
-                ) : (
-                  <Button data-ctl="CTL-P003-017" variant="primary" leftIcon={Copy} onClick={() => void copy(link, 'Invite link')}>
-                    Copy
-                  </Button>
                 )}
+                <Button data-ctl="CTL-P003-017" variant={canShare ? 'secondary' : 'primary'} leftIcon={Copy} onClick={() => void copy(link, 'Invite link')}>
+                  Copy
+                </Button>
               </div>
               <span className="ch-field__help">Players who open it join right away, after making an account if they need one.</span>
             </div>
@@ -1109,78 +968,6 @@ function InviteModal({
         />
       )}
     </Modal>
-  );
-}
-
-/**
- * A roster card's figures, drawn (owner, 2026-10-06: no bare numbers). Scoring: the player's average among the
- * team's on one strip, with their place. Strokes gained: a bar from zero, green for gained, amber for lost. Handicap
- * reads as a labelled line.
- */
-function FaceFigures({
-  p,
-  avgs,
-  standing,
-  sgScale,
-  sgBasisUnknown = false,
-}: {
-  p: { avg: number | null; sgPerRound: number | null; sgWindow?: ChSgWindow | null; handicap: number | null; rounds: number };
-  /** S10: the measured-rounds read failed, so the strokes gained figure's basis is unknown. */
-  sgBasisUnknown?: boolean;
-  /** The ranked team's averages (active, past the early floor), for the strip. */
-  avgs: number[];
-  /** This player's place among them; undefined when they aren't ranked (inactive, early, no average). */
-  standing: RosterStanding | undefined;
-  /** The list's largest strokes gained, never under 3 (`sgBarScale`): the bars differ as the players do. */
-  sgScale: number;
-}) {
-  const lo = avgs.length ? Math.min(...avgs) : 0;
-  const hi = avgs.length ? Math.max(...avgs) : 0;
-  const at = (v: number) => (hi === lo ? 50 : ((v - lo) / (hi - lo)) * 100);
-  // W25: an early player's card already says "Early read" over its form line (FormLine, under three points), so the
-  // scoring caption no longer repeats it as "Needs N more"; it reads “Scoring avg” on one line, as a player with no place does.
-  const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
-  const sg = p.sgPerRound;
-  const sgW = sgBarWidth(sg, sgScale);
-  const placed = standing && standing.of > 1 ? standing : null;
-  return (
-    <span className="ch-rs-figs">
-      <span className="ch-rs-fig">
-        {/* With no place to show, the label says what the figure is on its own line (“Scoring avg”): a lone "Avg" caption under
-            "Scoring" read as the label wrapped, and made this figure a line taller than strokes gained beside it. */}
-        <span className="ch-rs-fig__k">{placed ? 'Scoring' : TERMS.scoringAvg.short}</span>
-        <b className="ch-num">{formatFixed(p.avg)}</b>
-        {placed && <span className="ch-rs-fig__m">{`${placed.tied ? `T${placed.place}` : ord(placed.place)} of ${placed.of}`}</span>}
-        {p.avg != null && placed && (
-          <span className="ch-rs-strip" aria-hidden="true">
-            {avgs.map((v, k) => (
-              <i key={k} style={{ left: `${at(v)}%` }} />
-            ))}
-            <i className="is-me" style={{ left: `${at(p.avg)}%` }} />
-          </span>
-        )}
-      </span>
-      <span className="ch-rs-fig">
-        <span className="ch-rs-fig__k">Strokes gained</span>
-        {/* W25: the unit stays with its figure ("−4.9 a round"), never wrapped under the bar on its own line. */}
-        <b className={'ch-num ' + changeTone(sg, false, 1)}>
-          {sg == null ? NO_DATA : formatSigned(sg)}
-          {sg != null && <small className="ch-rs-fig__u">a round</small>}
-        </b>
-        {sg != null && (
-          <span className="ch-rs-sgbar" aria-hidden="true">
-            <i className={changeTone(sg, false, 1)} style={sg >= 0 ? { left: '50%', width: `${sgW}%` } : { right: '50%', width: `${sgW}%` }} />
-          </span>
-        )}
-        {/* F-0005: the figure reads the player's last ten rounds, which can start before the season the page names: say which. */}
-        {sg != null && sgWindowLine(p.sgWindow) && <span className="ch-rs-fig__m">{sgWindowLine(p.sgWindow)}</span>}
-        {/* S10 (owner decision 2 Dec): the measured-rounds read failed, so the figure's basis is unknown. */}
-        {sg != null && sgBasisUnknown && <Badge>SG basis unknown</Badge>}
-      </span>
-      <span className="ch-rs-face__hcp">
-        Handicap <b className="ch-num">{formatHcp(p.handicap)}</b>
-      </span>
-    </span>
   );
 }
 

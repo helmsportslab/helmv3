@@ -14,6 +14,8 @@ import { MY_STATS, roundHref } from './player-links';
 import { ScoreMark } from '../../ui/ScoreMark';
 import { EmptyState } from '../../ui/States';
 import { ScrollRegion } from '../../ui/ScrollRegion';
+import { haptic } from '../../lib/haptics';
+import { prepareSelect } from '../../lib/haptic-prepare';
 import { chSwap } from '../../lib/motion';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { changeTone, formatSigned, formatToPar } from '../../lib/format';
@@ -236,8 +238,10 @@ export function LatestRound({
                   type="button"
                   className={'ch-h-rail__item' + (j === at ? ' is-on' : '')}
                   aria-pressed={j === at}
+                  onPointerDown={prepareSelect}
                   onClick={() => {
                     if (j === at) return;
+                    haptic('select');
                     setDir(j > at ? 1 : -1);
                     show(j);
                   }}

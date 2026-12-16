@@ -60,6 +60,7 @@ export function RosterLeaders({ players, statsError, clock, onOpen }: { players:
             </span>
             {reason && <span className="ch-rs-ldr__why">{reason}</span>}
             <span className="ch-sr-only">. Open profile</span>
+            <span className="ch-press-well" aria-hidden="true" />
           </button>
         );
       })}

@@ -139,7 +139,7 @@ Schedule tile invites the direct thread's player.
 | `screens/messages/api/` | The `ChMessagesApi` object, split by inbox, thread, details and overlays | every toast |
 | `screens/messages/MessagesPhone.tsx` | The phone stack: Inbox, `PhoneThread`, Details, Files, New message (its attach hands files to the thread's composer) | 71901, 70209, 70406, 70615, 70616, 70630 |
 | `screens/messages/polls.tsx` | Polls: the card, the create sheet, votes and Close poll | — |
-| `screens/messages/MessagesFirstRun.tsx`, `RailEmpty.tsx`, `HelloCard.tsx` | First run and empty rail | — |
+| `screens/messages/MessagesFirstRun.tsx`, `RailEmpty.tsx` | First run and empty rail (an empty thread is `ThreadScroller`'s CH-7304 line) | — |
 | `screens/messages/files.ts` | `useConversationFiles` (the files read, Try again, open) and `fileMeta`, shared by `FilesPanel` and `FilesSection` | 70209, 70406, 70616, 70630 |
 | `screens/messages/announcements.tsx` | The announcement pane and composer | 70206, 70505, 70610 to 70612, 70622, 70623 |
 | `screens/messages/MessagesSkeleton.tsx` | Route skeleton | 70201 |

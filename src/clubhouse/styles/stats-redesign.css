@@ -1109,7 +1109,14 @@
 /* The pushed detail. */
 .ch-shs-screen {
   background: var(--ch-page-paint);
-  box-shadow: var(--ch-stats-redesign-shadow-3);
+  box-shadow: var(--ch-elevation-overlay);
+}
+/* Forced colours drop the shadow: the pushed detail keeps an edge over the screen it covers (dsx-07). */
+@media (forced-colors: active) {
+  .ch-shs-screen {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
 }
 .ch-shs-screen .ch-pbar__back {
   color: var(--ch-champagne-dot);
@@ -2486,7 +2493,6 @@ p.ch-shs-mini-cap {
 .ch-shs, .ch-shs-screen, .ch-shs-home {
   --ch-stats-redesign-shadow-1: var(--ch-shs-s-shadow);
   --ch-stats-redesign-shadow-2: inset 0 0 0 999px var(--ch-shs-s-press), var(--ch-shs-s-shadow);
-  --ch-stats-redesign-shadow-3: -10px 0 28px rgb(0 0 0 / 0.1);
 }
 .ch-shs, .ch-shs-screen, .ch-shs-home {
   --ch-stats-redesign-x1: inset 0 0 0 var(--ch-hairline-w) var(--ch-shs-s-sep);
