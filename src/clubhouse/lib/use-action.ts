@@ -33,8 +33,9 @@ export interface ActionCopy {
    */
   quiet?: boolean;
   /**
-   * A destructive write (Remove, Delete, Discard), asked after its confirm: when it lands it plays the `warning`, not the
-   * success, so the one haptic of a confirmed destructive action is the warning (UI Constitution Article XX).
+   * A destructive write (Remove, Delete, Discard), asked after its confirm: when it lands it plays `commit`, not the
+   * success, so the one haptic of a confirmed destructive action is `commit` (UI Constitution Article XX). Never the
+   * warning: nothing went wrong; `warning` is a write refused (offline, below).
    */
   destructive?: boolean;
   /** `false` when trying again can't change the answer, so the failure toast has no action; a string names the action instead of "Try again". */
@@ -196,9 +197,9 @@ export function useAction<A extends unknown[], T>(
         // Another surface owns this outcome (a dialog, the page that took over): nothing to say twice.
         if (c.quiet) return result;
         if (result.success) {
-          // CH-1702: a save or send that lands gives the success pattern (a confirmed destructive write, the warning);
+          // CH-1702: a save or send that lands gives the success pattern (a confirmed destructive write, `commit`);
           // CH-1703: a failure the error pattern (below).
-          haptic(c.destructive ? 'warning' : 'success');
+          haptic(c.destructive ? 'commit' : 'success');
           if (c.done) toast({ title: c.done });
         } else {
           haptic('error');

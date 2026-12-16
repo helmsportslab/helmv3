@@ -102,7 +102,9 @@ describe('the task card shell (chat v3, SPEC Moment 7)', () => {
     expect(screen.getByText('Undone')).toBeTruthy();
     expect(card().querySelector('.ch-ak-task__body.is-dim')).not.toBeNull();
     expect(onPhase).toHaveBeenLastCalledWith('k', 'undone', expect.anything());
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    // Taking an action back is a confirmed destructive moment: commit, not a warning (haptics review, Dec 2026).
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     expect(hapticSpy).not.toHaveBeenCalledWith('success');
   });
 

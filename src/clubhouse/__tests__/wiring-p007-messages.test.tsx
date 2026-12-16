@@ -246,7 +246,7 @@ describe('P007 wiring · the group’s creator removes a member (removeGolfGroup
     a.getGolfConversationParticipantIdentities.mockResolvedValue({ participants: members });
   });
 
-  it('CH-7504 removing a member asks first with the warning haptic, removes at once, then reads the group again and says so', async () => {
+  it('CH-7504 removing a member asks first, commits as it removes at once, then reads the group again and says so', async () => {
     const user = userEvent.setup();
     a.removeGolfGroupMember.mockResolvedValue({ success: true });
     show();
@@ -263,7 +263,7 @@ describe('P007 wiring · the group’s creator removes a member (removeGolfGroup
     expect(hapticSpy).not.toHaveBeenCalledWith('success');
     await waitFor(() => expect(a.removeGolfGroupMember).toHaveBeenCalledWith('team', 'eli'));
     expect(await screen.findByText(/Removed Eli from Varsity team/)).toBeTruthy();
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
     expect(live.convs.refetch).toHaveBeenCalled();
     // The members are read again, without the skeleton coming back over the list.
     await waitFor(() => expect(a.getGolfConversationParticipantIdentities.mock.calls.length).toBeGreaterThanOrEqual(2));

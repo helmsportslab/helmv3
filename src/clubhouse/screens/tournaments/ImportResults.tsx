@@ -493,8 +493,8 @@ export function ImportResults({ open, onClose, data }: { open: boolean; onClose:
             <Button data-ctl="CTL-P016-051" variant="ghost" onClick={() => setRestarting(false)}>
               Keep checking
             </Button>
-            {/* The warning came with the question (D-70): the yes is silent, and the result answers. */}
-            <Button data-ctl="CTL-P016-052" variant="danger" feel="warning" onClick={startOver}>
+            {/* The question opens silent; the confirmed yes plays `commit` (a confirmed destructive action, not a problem). */}
+            <Button data-ctl="CTL-P016-052" variant="danger" feel="commit" onClick={startOver}>
               Start over
             </Button>
           </>

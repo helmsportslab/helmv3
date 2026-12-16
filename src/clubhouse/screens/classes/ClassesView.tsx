@@ -339,7 +339,6 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
               label: 'Delete all classes',
               icon: Trash2,
               danger: true,
-              feel: 'warning',
               onSelect: () => {
                 chTrail('classes delete all');
                 setAskingAll(true);

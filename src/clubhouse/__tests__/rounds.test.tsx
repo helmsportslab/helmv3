@@ -465,7 +465,7 @@ describe('Discarding an unfinished round', () => {
     expect(w.discard).toHaveBeenCalledWith(PREVIEW_UNFINISHED.id, 'p1');
     await waitFor(() => expect(screen.getByText('No round in progress')).toBeTruthy());
     expect(await screen.findByText('Round discarded')).toBeTruthy();
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
   });
 
   it('Keep it closes the question and sends nothing', async () => {

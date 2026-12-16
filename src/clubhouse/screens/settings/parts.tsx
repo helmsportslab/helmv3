@@ -253,7 +253,7 @@ export function SaveBar({ dirty, pending, invalid, onSave, onReset, label = 'Sav
           {(editing || done) && (
             <span className="ch-set-savebar__acts">
               {onReset && !pending && !done && (
-                <Button data-ctl="CTL-P008-049" variant="ghost" size="sm" feel="warning" onClick={onReset}>
+                <Button data-ctl="CTL-P008-049" variant="ghost" size="sm" feel="commit" onClick={onReset}>
                   Discard
                 </Button>
               )}
@@ -380,7 +380,7 @@ export function useUnsavedGuard(dirty: boolean) {
           </Button>
           <Button data-ctl="CTL-P008-052"
             variant="danger"
-            feel="warning"
+            feel="commit"
             onClick={() => {
               const href = pendingHref;
               setPendingHref(null);

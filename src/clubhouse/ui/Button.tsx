@@ -28,8 +28,9 @@ interface CommonProps {
   kbd?: string;
   /**
    * Haptic on press. Silent by default (Article XX): a key opts in with `feel="press"` only where it commits something
-   * with no outcome haptic after it. A write's success or error, and a destructive warning on its confirm, come from the
-   * write, not the key.
+   * with no outcome haptic after it, and a destructive confirm with `feel="commit"` where its action plays nothing as it
+   * lands. A write's success or error comes from the write, not the key. Never `feel="warning"`: a confirmed delete is not
+   * a problem (`warning` is a write refused).
    */
   feel?: ChHaptic | null;
   className?: string;

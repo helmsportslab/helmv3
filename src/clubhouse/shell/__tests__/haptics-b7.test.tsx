@@ -60,7 +60,7 @@ describe('the dock’s haptics', () => {
     expect(hapticSpy).not.toHaveBeenCalled();
   });
 
-  it('a confirmed discard is a destructive action: the warning, not success', async () => {
+  it('a confirmed discard is a destructive action: commit, not a warning and not success', async () => {
     dock();
     fireEvent.click(screen.getByRole('button', { name: /Discard round/ }));
     const confirm = document.querySelector<HTMLElement>('[data-ch-code="CH-11515"] button[data-danger], [data-ch-code="CH-11515"] button:last-of-type');
@@ -69,7 +69,8 @@ describe('the dock’s haptics', () => {
       fireEvent.click(confirm!);
     });
     expect(discard).toHaveBeenCalledTimes(1);
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     expect(hapticSpy).not.toHaveBeenCalledWith('success');
   });
 });

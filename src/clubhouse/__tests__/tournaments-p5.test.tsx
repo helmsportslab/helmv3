@@ -78,7 +78,7 @@ describe('P-5 desk: the tournament menu', () => {
     expect(dlg.textContent).toMatch(/All 3 rounds are struck through for players\. Nothing is deleted, so you can restore it\./);
     fireEvent.change(within(dlg).getByLabelText('Reason · optional'), { target: { value: 'Frost' } });
     fireEvent.click(within(dlg).getByRole('button', { name: 'Cancel tournament' }));
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
     const toast = await waitFor(() => code('CH-16051') as HTMLElement);
     expect(t.cancel).not.toHaveBeenCalled();
     // Held: the menu already offers Restore.

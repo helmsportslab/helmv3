@@ -317,7 +317,7 @@ describe('the action row on a coach’s Deep dive', () => {
     await u.click(within(dossier()).getByRole('button', { name: 'Dismiss' }));
     await waitFor(() => expect(code('CH-13901')).not.toBeNull());
     expect(w.dismiss).toHaveBeenCalledWith('in-brk');
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
     expect(code('CH-13901')!.textContent).toMatch(/It no longer shows on the board or on Jonah’s\. Undo brings it back\./);
     await u.click(within(code('CH-13901') as HTMLElement).getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(code('CH-13901')).toBeNull());

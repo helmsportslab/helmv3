@@ -179,7 +179,7 @@ export function ExitSheet({
             )}
           </div>
           <Button data-ctl="CTL-P011-149" variant="ghost" disabled={discarding} onClick={() => setConfirm(false)}>Keep it</Button>
-          <Button data-ctl="CTL-P011-150" variant="danger" feel="warning" busy={discarding} onClick={onDiscard}>
+          <Button data-ctl="CTL-P011-150" variant="danger" feel="commit" busy={discarding} onClick={onDiscard}>
             {discarding ? 'Discarding…' : 'Discard round'}
           </Button>
         </div>

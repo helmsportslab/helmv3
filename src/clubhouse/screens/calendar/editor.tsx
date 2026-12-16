@@ -1057,8 +1057,8 @@ export function EventEditor({
           <Button data-ctl="CTL-P006-078"
             variant="danger"
             onClick={() => {
-              // A deliberate discard: the kept draft goes too, as the question said (KB-4). Its warning plays on this confirm.
-              haptic('warning');
+              // A deliberate discard: the kept draft goes too, as the question said (KB-4). It is felt as `commit` on this confirm.
+              haptic('commit');
               forgetDraft();
               setDiscarding(false);
               onClose();
@@ -1140,7 +1140,7 @@ export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
 /**
  * Delete permanently (a cancelled event's menu, coach), as Fairway's EventActionsMenu offers it: `deleteGolfEventPermanently`,
  * which the server allows only for a cancelled event (or one with no attendance rows), and which erases its replies and
- * attendance. Asked first (CH-6506); the warning haptic plays when the confirmed delete lands (Article XX), as Cancel event's does.
+ * attendance. Asked first (CH-6506); the `commit` haptic plays when the confirmed delete lands (Article XX), as Cancel event's does.
  */
 export function DeleteEvent({ event, onClose, onDone }: { event: ChCalEvent | null; onClose: () => void; onDone: () => void }) {
   // The close and the re-read that follow a landed delete are part of the action, so the toast's Retry does them too.

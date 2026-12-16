@@ -50,7 +50,7 @@ export function DiscardRoundModal({ roundId, playerId, label, open, onClose }: {
             router.refresh();
             return;
           }
-          // The confirm already played the warning (DiscardConfirm's danger key); the landing is silent, not a success.
+          // The confirm already played `commit` (DiscardConfirm's danger key); the landing is silent, not a success.
           onClose();
           router.refresh();
         }}

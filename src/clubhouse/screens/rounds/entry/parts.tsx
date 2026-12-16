@@ -138,10 +138,10 @@ export function DiscardConfirm({
       </Button>
       <Button data-ctl="CTL-P011-088"
         variant="danger"
-        feel="warning"
+        feel="commit"
         size="sm"
         busy={busy}
-        // CH-11708: the warning comes before the discard runs (a danger Button warns as it is pressed).
+        // CH-11708: the confirmed discard is felt as `commit` as it is pressed, before the discard runs.
         onClick={onDiscard}
       >
         {busy ? 'Discarding…' : discardLabel}

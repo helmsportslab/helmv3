@@ -24,10 +24,11 @@ export type MenuItem =
       danger?: boolean;
       checked?: boolean;
       /**
-       * The haptic a pick fires (the haptic map, `CH_HAPTICS`): a choice (a row with `checked`) ticks `select`; `warning` for a
-       * remove that asks nothing first (P-5's Remove R3); any other pick is an ordinary tap and silent.
+       * The haptic a pick fires (the haptic map, `CH_HAPTICS`): a choice (a row with `checked`) ticks `select`; `commit` for a
+       * remove that asks nothing first and plays no outcome of its own (P-5's Remove R3); any other pick is silent, a pick
+       * that only opens a confirm included. Never `warning`: a remove is not a problem.
        */
-      feel?: 'select' | 'warning';
+      feel?: 'select' | 'commit';
       /** A second, quieter line under the label (the row grows to fit it). */
       caption?: string;
       /** A keyboard shortcut, right-aligned. */
@@ -333,7 +334,7 @@ export function MenuItems({
             className={cls}
             tabIndex={i === first ? 0 : -1}
             onClick={() => {
-              // The map (motion audit 2026-12-03): a choice ticks, a remove warns, every other pick is silent.
+              // The map (motion audit 2026-12-03; haptics review, Dec 2026): a choice ticks, a remove commits, every other pick is silent.
               const feel = it.feel ?? (it.checked !== undefined ? 'select' : null);
               if (feel) haptic(feel);
               const select = it.onSelect;

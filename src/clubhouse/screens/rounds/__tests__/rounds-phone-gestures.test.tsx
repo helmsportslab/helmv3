@@ -120,8 +120,8 @@ describe('Rounds on the phone: an unfinished round swipes to Discard (NA-2)', ()
     at(root, 'pointerMove', 1400, 40);
     at(root, 'pointerUp', 1600, 40);
     expect(await screen.findByRole('dialog', { name: 'Discard this round?' })).toBeInTheDocument();
-    // The danger action's release is silent (haptics v2): the confirmed write plays the warning, and nothing was confirmed.
-    expect(haptic.mock.calls.filter(([k]) => k === 'warning')).toHaveLength(0);
+    // The danger action's release is silent (haptics v2): the confirmed write plays `commit`, and nothing was confirmed.
+    expect(haptic.mock.calls.filter(([k]) => k === 'warning' || k === 'commit')).toHaveLength(0);
     expect(haptic.mock.calls.filter(([k]) => k === 'threshold')).toHaveLength(1);
     expect(discard).not.toHaveBeenCalled();
   });

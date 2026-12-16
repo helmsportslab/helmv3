@@ -187,7 +187,7 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNew, newWaits,
                               ? [
                                   deleteWaits === c.id
                                     ? { label: 'Delete', icon: Trash2, disabled: true, caption: 'Stop the answer first.' }
-                                    : { label: 'Delete', icon: Trash2, danger: true, feel: 'warning' as const, onSelect: () => {
+                                    : { label: 'Delete', icon: Trash2, danger: true, feel: 'commit' as const, onSelect: () => {
                                         const ids = groups.flatMap((gr) => gr.items.map((it) => it.id));
                                         const at = ids.indexOf(c.id);
                                         const next = ids[at + 1] ?? ids[at - 1];

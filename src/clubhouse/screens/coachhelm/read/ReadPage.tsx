@@ -130,7 +130,7 @@ export function ReadPage({
     },
     ...(coach && messageHref ? [{ label: `Message ${coach.first}`, icon: MessageSquare, href: messageHref }] : []),
     ...(!coach && askHref ? [{ label: 'Ask about this', icon: MessageCircleQuestion, href: askHref }] : []),
-    ...(canDismiss && dismissTarget ? [{ kind: 'separator' as const }, { label: 'Dismiss read', icon: Archive, danger: true, feel: 'warning' as const, onSelect: () => void fa.dismiss.run(dismissTarget) }] : []),
+    ...(canDismiss && dismissTarget ? [{ kind: 'separator' as const }, { label: 'Dismiss read', icon: Archive, danger: true, onSelect: () => void fa.dismiss.run(dismissTarget) }] : []),
   ];
   const bar = phone && (
     <PhoneTop

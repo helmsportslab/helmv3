@@ -15,7 +15,7 @@ import { PresenceRow } from './ListPresence';
 export interface SwipeAction {
   label: string;
   icon: LucideIcon;
-  /** Danger reads red; its release is silent and the write it confirms plays the warning (haptics v2). Accent is the green fill. */
+  /** Danger reads red; its release is silent and the write it confirms plays `commit` (haptics v2). Accent is the green fill. */
   /** `warn` (amber) and `plain` (ink) are for a row that only opens: Roster's Injured and Away (ROS-2). */
   tone: 'accent' | 'danger' | 'warn' | 'plain';
   run: () => void;

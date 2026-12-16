@@ -156,7 +156,7 @@ export function CoachActions({
 
   const remove = (focusAreaId: string) => {
     if (fa.busy || held || removing) return;
-    haptic('warning');
+    haptic('commit');
     onHeld('remove');
     hold(
       `Focus removed for ${first}`,
@@ -260,7 +260,7 @@ export function CoachActions({
       disabled={fa.busy && !fa.here('dismiss', ins.id)}
       data={{ 'data-ch-read-act': 'dismiss' }}
       onClick={() => {
-        // CH-13703: the dismiss plays the warning as it lands (the action is destructive), never before the write.
+        // CH-13703: the dismiss plays `commit` as it lands (the action is destructive), never before the write.
         void fa.dismiss.run(target).then((res) => {
           if (res.success) toast({ title: 'Read dismissed', code: 'CH-13901', action: { label: 'Undo', run: () => void fa.undo.run(target) } });
         });

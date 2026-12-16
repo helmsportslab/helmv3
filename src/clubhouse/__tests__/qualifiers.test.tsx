@@ -2136,7 +2136,7 @@ describe('Qualifiers · create and edit', () => {
     expect(router.push).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Discard' }));
     expect(router.push).toHaveBeenCalledWith('/golf/dashboard/qualifiers');
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
   });
 
   it('CH-09216 a crash stays inside the form', () => {
@@ -3488,12 +3488,12 @@ describe('Qualifiers · every write', () => {
 
   /** A confirmed destructive write (closing the qualifier, removing a pick) lands with the warning (Article XX). */
   const DESTRUCTIVE = new Set(['close', 'remove a pick']);
-  it('90901 every write that lands says what landed in a toast and fires the success haptic (the warning for a destructive one)', async () => {
+  it('90901 every write that lands says what landed in a toast and fires the success haptic (commit for a destructive one)', async () => {
     for (const sc of scenarios) {
       hapticSpy.mockClear();
       const { view } = await drive(sc);
       await screen.findByText(sc.done);
-      expect([sc.name, hapticSpy.mock.calls.some(([kind]) => kind === (DESTRUCTIVE.has(sc.name) ? 'warning' : 'success')), hapticSpy.mock.calls.some(([kind]) => kind === 'error')]).toEqual([sc.name, true, false]);
+      expect([sc.name, hapticSpy.mock.calls.some(([kind]) => kind === (DESTRUCTIVE.has(sc.name) ? 'commit' : 'success')), hapticSpy.mock.calls.some(([kind]) => kind === 'error')]).toEqual([sc.name, true, false]);
       view.unmount();
     }
   });

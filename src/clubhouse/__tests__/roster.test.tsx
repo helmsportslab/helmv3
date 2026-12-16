@@ -760,7 +760,7 @@ describe('Roster · the redesigned screens: changes, failures and edge states', 
     expect(screen.getByRole('heading', { level: 2, name: 'Theo Marchetti' })).toBeTruthy();
   });
 
-  it('CH-3402 31704 30901 a remove in flight reads Removing and cannot be pressed twice; the press is silent, and when it lands it says so once, with the warning, and the profile is gone', async () => {
+  it('CH-3402 31704 30901 a remove in flight reads Removing and cannot be pressed twice; the press is silent, and when it lands it says so once, with commit, and the profile is gone', async () => {
     const user = userEvent.setup();
     const held = later<{ success: boolean }>();
     actions.remove.mockReturnValue(held.promise);
@@ -777,8 +777,9 @@ describe('Roster · the redesigned screens: changes, failures and edge states', 
     await act(async () => held.resolve({ success: true }));
     expect(await screen.findByText(/^Theo Marchetti removed from /)).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole('heading', { level: 2, name: 'Theo Marchetti' })).toBeNull());
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
-    expect(hapticSpy.mock.calls.filter((c) => c[0] === 'warning')).toHaveLength(1);
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
+    expect(hapticSpy.mock.calls.filter((c) => c[0] === 'commit')).toHaveLength(1);
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
   });
 
   it('CH-3001 30803 31403 32301 a removal the server refuses says so and keeps the player and the question; the failure is reported; Retry on the toast removes them and closes the question', async () => {
@@ -824,6 +825,7 @@ describe('Roster · the redesigned screens: changes, failures and edge states', 
     await user.click(within(d).getByRole('button', { name: 'Cancel' }));
     expect(actions.status).not.toHaveBeenCalled();
     expect(hapticSpy).not.toHaveBeenCalledWith('warning');
+    expect(hapticSpy).not.toHaveBeenCalledWith('commit');
   });
 
   it('CH-3404 a status change in flight reads Saving, cannot be pressed again, and Cancel waits', async () => {

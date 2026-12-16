@@ -343,7 +343,7 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
               busy={status.pending}
               onClick={() => {
                 setFinishing(false);
-                haptic('warning');
+                haptic('commit');
                 void status.run('final');
               }}
             >

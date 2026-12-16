@@ -136,7 +136,7 @@ export function UnsavedSheet({ open, onStay, onDiscard }: { open: boolean; onSta
       footer={
         <>
           <Button data-ctl="CTL-P011-165" variant="ghost" onClick={onStay}>Stay</Button>
-          <Button data-ctl="CTL-P011-166" variant="danger" feel="warning" onClick={onDiscard}>
+          <Button data-ctl="CTL-P011-166" variant="danger" feel="commit" onClick={onDiscard}>
             Leave without it
           </Button>
         </>
@@ -216,8 +216,8 @@ export function EditShotSheet({
         showDeleteConfirm ? (
           <>
             <Button data-ctl="CTL-P011-167" variant="ghost" disabled={saving} onClick={() => dispatch({ type: 'HIDE_DELETE_CONFIRM' })}>Keep it</Button>
-            {/* CH-11707: deleting a shot is a warning, on this confirm. */}
-            <Button data-ctl="CTL-P011-168" variant="danger" feel="warning" busy={saving} onClick={onDelete}>
+            {/* CH-11707: deleting a shot is felt as `commit`, on this confirm. */}
+            <Button data-ctl="CTL-P011-168" variant="danger" feel="commit" busy={saving} onClick={onDelete}>
               {saving ? 'Deleting…' : 'Delete shot'}
             </Button>
           </>

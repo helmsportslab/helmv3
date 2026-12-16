@@ -1651,7 +1651,7 @@ const scenarios: Scenario[] = [
 
 describe('Team Hub · every write, by the button and by the failure toast’s Retry', () => {
   /** A confirmed delete lands with the warning, every other write with the success (Article XX). */
-  const landsWith = (name: string) => (name.startsWith('deleting') ? 'warning' : 'success');
+  const landsWith = (name: string) => (name.startsWith('deleting') ? 'commit' : 'success');
   for (const sc of scenarios) {
     it(`100901 ${sc.data.role === 'coach' ? '101501 ' : ''}${sc.name}: a change that lands names itself in a toast with the success haptic, and everything the button does follows`, async () => {
       const user = userEvent.setup();

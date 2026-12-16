@@ -31,8 +31,8 @@ import { pluralWord } from '../../../lib/plural';
  *    check.
  *  - Discard: delete that round, then start this one. It is destructive, so
  *    it asks again (CH-11515, the exit sheet's discard question) with the
- *    round's scored holes and last update, and the warning haptic fires on
- *    that second tap, before `onDiscard` (D-70). A failure (CH-11009) shows in
+ *    round's scored holes and last update, and `commit` is felt on that
+ *    second tap, before `onDiscard` (DiscardConfirm's key). A failure (CH-11009) shows in
  *    the question, where the legacy screen put it on the page behind the
  *    dialog.
  *

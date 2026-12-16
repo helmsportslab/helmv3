@@ -7,7 +7,7 @@ import { Modal } from './Modal';
 /**
  * A question before an action that can't be undone (premium plan batch 5), as iOS's destructive alert and Radix's
  * AlertDialog: an alert dialog, Cancel first and focused as it opens (the safe choice), the action named by its verb
- * ("Delete round", never "OK"), and a warning haptic as the destructive key is pressed (Button's danger feel). The
+ * ("Delete round", never "OK"), and the confirmed action felt as `commit` (as its key is pressed, or as its write lands). The
  * dialog stays up while the action runs (`busy`): Escape, the dim and Close leave it there, and Cancel stays focusable
  * but does nothing, so focus is never dropped mid-delete. It closes when the caller says so.
  */

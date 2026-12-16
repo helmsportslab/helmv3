@@ -586,8 +586,8 @@ export function UndoConfirm({ shots, saving, error, dispatch, onUndo }: { shots:
         )}
       </div>
       <Button data-ctl="CTL-P011-143" variant="ghost" onClick={() => dispatch({ type: 'HIDE_UNDO_CONFIRM' })}>Keep it</Button>
-      {/* CH-11707: removing a shot is a warning, on this confirm. */}
-      <Button data-ctl="CTL-P011-144" variant="danger" feel="warning" busy={saving} onClick={onUndo}>
+      {/* CH-11707: removing a shot is felt as `commit`, on this confirm (a confirmed destructive action, not a problem). */}
+      <Button data-ctl="CTL-P011-144" variant="danger" feel="commit" busy={saving} onClick={onUndo}>
         {saving ? 'Undoing…' : 'Undo'}
       </Button>
     </div>

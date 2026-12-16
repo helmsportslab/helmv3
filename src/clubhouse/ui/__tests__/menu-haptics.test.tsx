@@ -30,8 +30,9 @@ describe('menu haptics', () => {
     expect(haptic).toHaveBeenCalledWith('select');
   });
 
-  it('a remove that asks nothing first warns', () => {
-    pick([{ label: 'Remove', feel: 'warning', danger: true }], 'Remove');
-    expect(haptic).toHaveBeenCalledWith('warning');
+  it('a remove that asks nothing first commits (a confirmed delete is not a warning: nothing went wrong)', () => {
+    pick([{ label: 'Remove', feel: 'commit', danger: true }], 'Remove');
+    expect(haptic).toHaveBeenCalledWith('commit');
+    expect(haptic).not.toHaveBeenCalledWith('warning');
   });
 });

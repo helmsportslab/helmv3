@@ -40,8 +40,8 @@ export const QUALIFIER_CLOSED_REASON = 'This qualifier has already been complete
  *  - Go back: back to the scorecard, where the finish summary shows again.
  *    Esc, the backdrop and the close button do the same.
  *  - Discard round: optional, drawn only with `onDiscard`. Destructive: it
- *    asks again (CH-11517) and the warning haptic fires on that second tap,
- *    before `onDiscard` (D-70). The legacy overlay discarded on one tap.
+ *    asks again (CH-11517) and `commit` is felt on that second tap,
+ *    before `onDiscard` (DiscardConfirm's key). The legacy overlay discarded on one tap.
  *
  * Save for later and Discard can fail too; the parent reports those with
  * `useEntryFailureToast` (CH-11010, CH-11011), which renders inside this

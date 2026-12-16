@@ -219,8 +219,8 @@ function PowerGroup({ initial, writes }: { initial: ChCoachHelmSettings; writes:
           {
             label: 'Turn off CoachHelm',
             onClick: () => {
-              // The confirmed turn-off: its warning plays now, not as the question opened (Article XX).
-              haptic('warning');
+              // The confirmed turn-off is felt now as `commit`, not as the question opened (Article XX).
+              haptic('commit');
               setAsking(false);
               void setC({ enabled: false }, "Couldn’t turn CoachHelm off");
             },

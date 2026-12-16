@@ -235,7 +235,7 @@ export function SettingsView({
             </Button>
             <Button data-ctl="CTL-P008-028"
               variant="danger"
-              feel="warning"
+              feel="commit"
               onClick={() => {
                 const next = ask;
                 setAsk(null);

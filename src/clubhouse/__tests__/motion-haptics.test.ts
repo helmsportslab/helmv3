@@ -23,8 +23,8 @@ import { __resetHapticsForTests, CH_HAPTIC_COALESCE_MS, CH_HAPTIC_REPEAT_MS, CH_
 /**
  * The haptic map (motion audit 2026-12-03, doctrine edit 5; `.claude/rules/clubhouse.md`): selection for a picker,
  * segment or scrub; light (`press`) for a threshold crossing or a drag pick-up; medium (`commit`) for a drag-drop
- * commit; success, warning and error for a write that landed, a confirmed destructive action and a rejected one. A bare
- * impact is banned: only lib/haptics.ts reaches the native bridge.
+ * commit and a confirmed destructive action; success, warning and error for a write that landed, a write refused and a
+ * rejected one. A bare impact is banned: only lib/haptics.ts reaches the native bridge.
  */
 const ROOT = process.cwd();
 const HAPTICS = 'src/clubhouse/lib/haptics.ts';

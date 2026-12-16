@@ -165,12 +165,12 @@ describe('Assign as focus, Dismiss and Undo on a read', () => {
     expect(code('CH-13001')).toBeNull();
   });
 
-  it('130901 Dismiss lands as the dismissed notice (CH-13901), the warning haptic first, and Undo brings the row back', async () => {
+  it('130901 Dismiss lands as the dismissed notice (CH-13901), the commit haptic first, and Undo brings the row back', async () => {
     const u = userEvent.setup();
     const w = show();
     await u.click(screen.getByRole('button', { name: 'Dismiss' }));
     await expectCode('CH-13901', /Insight dismissed/);
-    expect(hapticSpy.mock.calls[0]![0]).toBe('warning');
+    expect(hapticSpy.mock.calls[0]![0]).toBe('commit');
     expect(w.dismiss).toHaveBeenCalledWith(READ.id);
     await u.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(code('CH-13901')).toBeNull());

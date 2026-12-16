@@ -332,7 +332,7 @@ export function ClassForm({
             </Button>
             <Button data-ctl="CTL-P012-011"
               variant="danger"
-              feel="warning"
+              feel="commit"
               onClick={() => {
                 setDiscarding(false);
                 onClose();

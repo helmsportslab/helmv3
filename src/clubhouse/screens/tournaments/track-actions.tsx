@@ -178,7 +178,7 @@ export function DeskTrackMenu({ tournamentId, name, track }: { tournamentId: str
             <Button data-ctl="CTL-P016-136"
               variant="danger"
               onClick={() => {
-                haptic('warning');
+                haptic('commit');
                 cancel(reason.trim() || null);
               }}
             >
@@ -217,7 +217,7 @@ export function DeskTrackMenu({ tournamentId, name, track }: { tournamentId: str
                 variant="danger"
                 busy={busy}
                 onClick={() => {
-                  haptic('warning');
+                  haptic('commit');
                   void untrack();
                 }}
               >

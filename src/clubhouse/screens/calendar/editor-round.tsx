@@ -139,7 +139,7 @@ export function RoundEditor({
       return;
     }
     if (dirty && !readOnly) {
-      haptic('warning');
+      // The question opens silent (Article XX); its Discard key is felt as it is confirmed.
       setDiscard(() => closeNow);
       return;
     }
@@ -400,7 +400,7 @@ export function RoundEditor({
             <Button data-ctl="CTL-P006-062" variant="ghost" onClick={() => setDiscard(null)}>
               Keep editing
             </Button>
-            <Button data-ctl="CTL-P006-063" variant="danger" feel="warning" onClick={() => discard?.()}>
+            <Button data-ctl="CTL-P006-063" variant="danger" feel="commit" onClick={() => discard?.()}>
               Discard
             </Button>
           </>

@@ -199,7 +199,7 @@ describe('P-5 the tournament section', () => {
     await waitFor(() => expect(within(dlg).getByRole('button', { name: 'Southern Pines, course, Not in the course library' })).toBeTruthy());
   });
 
-  it('Custom: add a round on the last day, 5:30 after its tee, and remove only the last one (warning)', async () => {
+  it('Custom: add a round on the last day, 5:30 after its tee, and remove only the last one (commit)', async () => {
     wrap(data(), { initialNew: true, initialType: 'tournament' });
     const dlg = await waitFor(editor);
     fireEvent.click(within(dlg).getByRole('radio', { name: 'Custom' }));
@@ -208,7 +208,7 @@ describe('P-5 the tournament section', () => {
     expect(within(dlg).getByText('36-hole day')).toBeTruthy();
     fireEvent.click(within(dlg).getByRole('button', { name: 'Round 2 options' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove R2' }));
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
     await waitFor(() => expect(within(dlg).getAllByRole('group', { name: /^Round \d/ })).toHaveLength(1));
   });
 });

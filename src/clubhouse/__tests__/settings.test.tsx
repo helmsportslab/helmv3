@@ -1000,7 +1000,7 @@ describe('Settings · saving', () => {
     await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
     expect(writes.deleteAccount).toHaveBeenCalledTimes(1);
     expect(await screen.findByText('Your account was deleted')).toBeTruthy();
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
   });
 
   it('81205 a save that fails keeps what was typed, and Retry sends the same values again', async () => {
@@ -1496,26 +1496,26 @@ describe('Settings · what a saved value does when the person leaves the section
 });
 
 describe('Settings · Discard', () => {
-  it('81708 Discard on a card warns before the edits are dropped', async () => {
+  it('81708 Discard on a card commits before the edits are dropped', async () => {
     const { user } = setup();
     await user.type(screen.getByLabelText('Full name'), 'x');
     hapticSpy.mockClear();
     await user.click(within(card('Profile')).getByRole('button', { name: 'Discard' }));
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
     expect(screen.getByLabelText('Full name')).toHaveValue('Maya Reyes');
   });
 
-  it('81708 Discard changes when leaving a section warns before the edits are dropped', async () => {
+  it('81708 Discard changes when leaving a section commits before the edits are dropped', async () => {
     const { user } = setup();
     await user.type(screen.getByLabelText('Full name'), 'x');
     await openSection(user, /^Notifications/);
     await expectCode('CH-8507');
     hapticSpy.mockClear();
     await user.click(screen.getByRole('button', { name: 'Discard changes' }));
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
   });
 
-  it('81708 Discard and leave when following a link warns, then leaves', async () => {
+  it('81708 Discard and leave when following a link commits, then leaves', async () => {
     const assign = vi.fn();
     const real = window.location;
     const { user } = setup();
@@ -1531,7 +1531,7 @@ describe('Settings · Discard', () => {
     await user.click(screen.getByRole('button', { name: 'Discard and leave' }));
     Object.defineProperty(window, 'location', { configurable: true, value: real });
     a.remove();
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
     expect(assign).toHaveBeenCalledWith('/golf/dashboard/roster');
   });
 });

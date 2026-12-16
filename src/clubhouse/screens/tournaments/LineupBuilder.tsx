@@ -434,7 +434,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
               busy={lock.pending}
               onClick={() => {
                 setAsking(false);
-                haptic('warning');
+                haptic('commit');
                 void lock.run();
               }}
             >

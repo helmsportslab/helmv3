@@ -1239,7 +1239,7 @@ describe('Classes, add and edit', () => {
     hapticSpy.mockClear();
     await user.click(within(sheet()).getByRole('button', { name: 'Cancel' }));
     await user.click(await screen.findByRole('button', { name: 'Discard' }));
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(w.save).not.toHaveBeenCalled();
     // The next time it opens it is blank again.
@@ -1352,7 +1352,7 @@ describe('Classes, the redesigned screens: removing a class, sections that fail,
     expect(names()).toContain('Probability and Statistics');
   });
 
-  it('120901 a class that is removed leaves the deck, says "STAT 201 removed" once, and lands with one warning tap (a confirmed destructive write, Article XX)', async () => {
+  it('120901 a class that is removed leaves the deck, says "STAT 201 removed" once, and lands with one commit tap (a confirmed destructive write, Article XX)', async () => {
     const user = userEvent.setup();
     const w = show();
     const q = await askRemove(user);
@@ -1361,7 +1361,8 @@ describe('Classes, the redesigned screens: removing a class, sections that fail,
     expect(await screen.findByText('STAT 201 removed')).toBeTruthy();
     expect(w.remove).toHaveBeenCalledTimes(1);
     expect(names()).not.toContain('Probability and Statistics');
-    expect(hapticSpy.mock.calls.filter((c) => c[0] === 'warning')).toHaveLength(1);
+    expect(hapticSpy.mock.calls.filter((c) => c[0] === 'commit')).toHaveLength(1);
+    expect(hapticSpy).not.toHaveBeenCalledWith('warning');
   });
 
   it('CH-12003 a removal that fails says so, keeps the class and the question, and Retry on the notice removes it', async () => {
@@ -1536,12 +1537,13 @@ describe('Classes, delete all', () => {
   const answer = (over: Partial<ChRemoveAllData>, error = 'stopped'): { success: boolean; error: string; data: ChRemoveAllData } => ({ success: false, error, data: { removed: [], kept: [], offCalendar: [], ...over } });
   const idOf = (n: number) => `c0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-  it('CH-12503 CH-12704 Delete all classes warns first, asks how many go and what goes with them, and Keep them sends nothing', async () => {
+  it('CH-12503 CH-12704 Delete all classes opens silent, asks how many go and what goes with them, and Keep them sends nothing', async () => {
     const user = userEvent.setup();
     const w = show();
     hapticSpy.mockClear();
     await user.click(deleteAll());
-    expect(hapticSpy.mock.calls.map((c) => c[0])[0]).toBe('warning');
+    // The pick only opens the question: it opens silent (Article XX).
+    expect(hapticSpy).not.toHaveBeenCalled();
     await expectCode('CH-12503', /Delete all classes\?.*All 5 classes come off your schedule and your calendar\. This can’t be undone\./);
     await user.click(screen.getByRole('button', { name: 'Keep them' }));
     expect(w.removeAll).not.toHaveBeenCalled();
@@ -1549,7 +1551,7 @@ describe('Classes, delete all', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('CH-12503 a yes deletes every class in one write, leaves the first-run page, says so, and the one haptic is the warning as the write lands (the question opened silently)', async () => {
+  it('CH-12503 a yes deletes every class in one write, leaves the first-run page, says so, and the one haptic is commit as the write lands (the question opened silently)', async () => {
     const user = userEvent.setup();
     const w = show();
     await user.click(deleteAll());
@@ -1559,7 +1561,7 @@ describe('Classes, delete all', () => {
     expect([...w.removeAll.mock.calls[0]![0]].sort()).toEqual(ALL_IDS);
     await expectCode('CH-12301');
     expect(await screen.findByText('All 5 classes deleted')).toBeTruthy();
-    expect(hapticSpy.mock.calls.map((c) => c[0])).toEqual(['warning']);
+    expect(hapticSpy.mock.calls.map((c) => c[0])).toEqual(['commit']);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(more()).toBeNull();
   });

@@ -1727,8 +1727,8 @@ describe('Calendar · the failure toast’s Retry', () => {
       await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
       expect(write.mock.calls[1]).toEqual(write.mock.calls[0]);
       await screen.findByText(sc.done);
-      // A confirmed destructive write lands with the warning, not the success (Article XX).
-      expect(hapticSpy).toHaveBeenCalledWith(DESTRUCTIVE.has(sc.name) ? 'warning' : 'success');
+      // A confirmed destructive write lands with `commit`, not the success and not a warning (Article XX).
+      expect(hapticSpy).toHaveBeenCalledWith(DESTRUCTIVE.has(sc.name) ? 'commit' : 'success');
       await sc.landed();
     });
   }
@@ -2668,7 +2668,7 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
     await expectCode('CH-6016', /Couldn’t restore Travel briefing/);
   });
 
-  it('CH-6506 CH-6017 Delete permanently asks first, with the warning haptic when the confirmed delete lands; it deletes, closes the panel and re-reads; a failed delete says so', async () => {
+  it('CH-6506 CH-6017 Delete permanently asks first, with the commit haptic when the confirmed delete lands; it deletes, closes the panel and re-reads; a failed delete says so', async () => {
     const user = userEvent.setup();
     a.deleteGolfEventPermanently.mockImplementationOnce(fail);
     wrap(cancelled(), { initialEvent: 'e9' });
@@ -2683,8 +2683,8 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
     a.deleteGolfEventPermanently.mockResolvedValue({ success: true });
     await user.click(screen.getByRole('button', { name: 'Delete permanently' }));
     await screen.findByText('Deleted · Travel briefing');
-    // The confirmed delete lands with the warning, not as the question opened or the key was pressed (Article XX).
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    // The confirmed delete lands with `commit`, not as the question opened or the key was pressed (Article XX).
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
     expect(router.refresh).toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Travel briefing' })).toBeNull());
   });

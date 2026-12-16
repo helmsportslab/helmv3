@@ -430,8 +430,8 @@ export function Builder({ data, autoFill = false, preview, drift = [] }: { data:
         toast({ title: 'Couldn’t delete the plan', tone: 'error', code: 'CH-13082' });
         return;
       }
-      // The confirmed delete landed: its one haptic is the warning (Article XX), never as the question opened.
-      haptic('warning');
+      // The confirmed delete landed: its one haptic is `commit` (Article XX), never as the question opened.
+      haptic('commit');
       router.push('/golf/dashboard/practice');
     } finally {
       setDeleting(false);
@@ -690,7 +690,7 @@ export function Builder({ data, autoFill = false, preview, drift = [] }: { data:
         { label: 'Move up', icon: ArrowUp, disabled: i === 0, onSelect: () => setBody((x) => moveBlock(x, b.id, -1)) },
         { label: 'Move down', icon: ArrowDown, disabled: i === blocks.length - 1, onSelect: () => setBody((x) => moveBlock(x, b.id, 1)) },
         { kind: 'separator' },
-        { label: 'Delete', icon: Trash2, danger: true, feel: 'warning', onSelect: () => deleteBlock(b.id) },
+        { label: 'Delete', icon: Trash2, danger: true, feel: 'commit', onSelect: () => deleteBlock(b.id) },
       ]}
       trigger={(p) => (
         <button data-ctl="CTL-P017-076" type="button" {...p} className="ch-prc-more" aria-label={`More for ${b.title}`}>

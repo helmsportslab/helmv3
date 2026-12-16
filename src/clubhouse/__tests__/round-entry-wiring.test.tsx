@@ -219,7 +219,7 @@ describe('112401 Round entry: a start the engine refuses (CH-11514, CH-11007, CH
     await waitFor(() => expect(mocks.deleteInProgressRound).toHaveBeenCalledWith('old-1'));
     await screen.findByTestId('tracking');
     expect(mocks.savePartialRound).toHaveBeenCalledTimes(2);
-    expect(ticks('warning')).toBeGreaterThan(0);
+    expect(ticks('commit')).toBeGreaterThan(0);
   });
 
   it('CH-11009 a Discard that fails stays in its question with the reason, and can be tried again', async () => {
@@ -420,7 +420,7 @@ describe('Round entry: a round saved on this device is found on opening (CH-1151
     expect(mocks.savePartialRound).toHaveBeenCalledTimes(1);
   });
 
-  it('CH-11513 Discard saved shots asks first, warns before it deletes, and removes only the copy on this device', async () => {
+  it('CH-11513 Discard saved shots asks first, commits before it deletes, and removes only the copy on this device', async () => {
     seedRecovery();
     const user = await renderNew();
     await waitFor(() => expect(code('CH-11512')).toHaveAttribute('open'));
@@ -431,7 +431,7 @@ describe('Round entry: a round saved on this device is found on opening (CH-1151
     await waitFor(() => expect(loadLatestEmergencySave('player-1')).toBeNull());
     expect(code('CH-11512')).not.toHaveAttribute('open');
     expect(mocks.deleteInProgressRound).not.toHaveBeenCalled();
-    expect(ticks('warning')).toBeGreaterThan(0);
+    expect(ticks('commit')).toBeGreaterThan(0);
   });
 });
 

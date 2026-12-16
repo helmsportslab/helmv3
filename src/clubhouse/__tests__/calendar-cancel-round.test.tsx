@@ -93,7 +93,7 @@ describe('P-5 cancel and restore', () => {
     expect(code('CH-6540')).not.toBeNull();
     fireEvent.change(within(dlg).getByLabelText('Reason · optional'), { target: { value: 'Frost' } });
     fireEvent.click(within(dlg).getByRole('button', { name: 'Cancel R2' }));
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
     await waitFor(() => expect(document.querySelector('.ch-ev[data-ev-id="rd-2"]')?.classList.contains('is-cancelled')).toBe(true));
     const toast = await waitFor(() => code('CH-6042') as HTMLElement);
     expect(toast.textContent).toMatch(/R2 is cancelled/);

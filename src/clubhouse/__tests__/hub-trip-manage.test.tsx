@@ -165,7 +165,7 @@ describe('Team Hub · Travel · CH-10504 CH-10009 Delete a trip (D2)', () => {
     expect(w.deleteTrip).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByText(SEA)).toBeNull());
     expect(await screen.findByText(`Deleted ${SEA}`)).toBeTruthy();
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
+    expect(hapticSpy).toHaveBeenCalledWith('commit');
     expect(router.refresh).toHaveBeenCalled();
     // The other trip is untouched.
     expect(screen.getAllByText(CFI).length).toBeGreaterThan(0);

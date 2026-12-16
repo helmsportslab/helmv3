@@ -452,7 +452,8 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
     if (undoing.current) return;
     undoing.current = true;
     setUndoFailed(false);
-    haptic('warning');
+    // Taking an action back is a confirmed destructive moment: `commit`, not a warning (nothing went wrong).
+    haptic('commit');
     setPhase({ kind: 'undoing' });
     const res = await fetch(`/api/coachhelm/v3/chat/actions/${encodeURIComponent(idempotencyKey)}`, { method: 'DELETE' }).catch((err: unknown) => {
       chReport(err, { surface: 'coachhelm.ask.confirm', action: 'undoAction', severity: 'high' });

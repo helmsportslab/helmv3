@@ -13,8 +13,9 @@ import { CH_HAPTIC_PREPARE_EVENT, HAPTICS_SWITCH_EVENT } from './haptic-prepare'
  *
  * Silent by default (haptics pass 2026-12-13): navigation, opening a sheet, menu or confirm, plain taps, typing, a
  * clipboard copy, scroll, hover and a network drop play nothing. An outcome (success, warning, error) is only for a write
- * the user made; a destructive action's `warning` fires when it is confirmed, never when the question opens; a form the
- * app refuses stays silent (its inline error and focus say it), and a write refused while offline is a `warning`.
+ * the user made; a confirmed destructive action is a `commit` (as it is confirmed, or as its write lands), never when the
+ * question opens and never a `warning`, since nothing went wrong; a form the app refuses stays silent (its inline error
+ * and focus say it), and a write refused (offline, or one the app turns down) is a `warning`.
  *
  * Two paths to the Taptic Engine (haptics v2, second pass 2026-12-13). A binary that ships haptics v2 (the native
  * `helmHaptic` handler, src/lib/native/helm-haptics.ts) gets one fire-and-forget message per haptic, played on a kept,
@@ -35,8 +36,8 @@ export const CH_HAPTICS = {
   select: { native: 'selection', legacy: 'selection', for: 'a picker, segment, switch, choice or checkbox changing' },
   /** Light impact: a primary button that commits with no outcome after it (opt in with `feel="press"`). */
   press: { native: 'light', legacy: 'light', for: 'a committing primary button with no later outcome' },
-  /** Medium impact: a dragged item dropped, a shot logged on the round's shot screen. */
-  commit: { native: 'medium', legacy: 'medium', for: 'a drag-drop commit or a shot logged' },
+  /** Medium impact: a dragged item dropped, a shot logged on the round's shot screen, a destructive action confirmed. */
+  commit: { native: 'medium', legacy: 'medium', for: 'a drag-drop commit, a shot logged or a confirmed destructive action' },
   /** Rigid 0.75: a threshold crossed mid-gesture (a pull passing its trigger, a swipe arming its action). */
   threshold: { native: 'rigid 0.75', legacy: 'light', for: 'a threshold crossed mid-gesture' },
   /** Heavy 0.6: a long press lifting a thing (a menu, a peek) and a drag picked up. */
@@ -47,8 +48,8 @@ export const CH_HAPTICS = {
   settle: { native: 'soft 0.8', legacy: 'medium', for: 'a soft landing: a sheet dragged shut' },
   /** A write the user made that landed: Post, Save, Import, Publish, Send, Share, Assign, Got it. Not a copy, not a load. */
   success: { native: 'success', legacy: 'success', for: 'a write the user made that landed' },
-  /** A destructive action, on its confirm (never as the question opens), and a write refused while offline. */
-  warning: { native: 'warning', legacy: 'warning', for: 'a confirmed destructive action or a write refused offline' },
+  /** A write refused: offline, or turned down before it was sent. Never a confirmed delete: nothing went wrong there. */
+  warning: { native: 'warning', legacy: 'warning', for: 'a write refused (offline, or turned down)' },
   /** A write the user made that was rejected or failed. Not a form's own validation, not a load or an effect. */
   error: { native: 'error', legacy: 'error', for: 'a write the user made that failed' },
   /** Signature: a hole's score saved with the ball holed (live scoring only). `success` where signatures are off or the binary predates them. */

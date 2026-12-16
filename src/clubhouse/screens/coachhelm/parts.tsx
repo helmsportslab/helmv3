@@ -284,7 +284,7 @@ export function FocusActions({ fa, target, missing, where, extra, noDismiss = fa
         leftIcon={Archive}
         busy={fa.here('dismiss', ins.id)}
         disabled={fa.busy && !fa.here('dismiss', ins.id)}
-        // CH-13703: the dismiss plays the warning as it lands (the action is destructive), never before the write.
+        // CH-13703: the dismiss plays `commit` as it lands (the action is destructive), never before the write.
         onClick={() => void fa.dismiss.run(target)}
       >
         {fa.here('dismiss', ins.id) ? <span data-ch-code="CH-13403">Dismissing…</span> : 'Dismiss'}

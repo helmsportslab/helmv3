@@ -188,7 +188,7 @@ export function RoundRecover({ playerId, ports = LIVE_RECOVER_PORTS }: { playerI
     offline: r.roundId ? undefined : () => false,
     destructive: true,
   }));
-  // CH-11520: the question opens silent; the confirmed discard plays the warning as it lands (Article XX).
+  // CH-11520: the question opens silent; the confirmed discard plays `commit` as it lands (Article XX).
   const askDiscard = (r: ChRecoverRound) => setAsking(r);
 
   const busy = resumeRound.pending || retrySync.pending || discard.pending;

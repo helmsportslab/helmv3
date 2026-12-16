@@ -415,7 +415,7 @@ export function RosterPhoneCrh({
         footer={
           <>
             <Button data-ctl="CTL-P003-035" onClick={keepEditing}>Keep editing</Button>
-            <Button data-ctl="CTL-P003-036" variant="danger" feel="warning" onClick={discard}>
+            <Button data-ctl="CTL-P003-036" variant="danger" feel="commit" onClick={discard}>
               Discard
             </Button>
           </>

@@ -109,7 +109,7 @@ describe('112401 Recovery: a saved round found on this device', () => {
     expect(p.onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('CH-11513 CH-11708 Discard asks first; the warning haptic fires on the second tap, before onDiscard', async () => {
+  it('CH-11513 CH-11708 Discard asks first; the commit haptic fires on the second tap, before onDiscard', async () => {
     const user = userEvent.setup();
     const p = recovery();
     render(<RecoveryDialog {...p} />);
@@ -117,10 +117,10 @@ describe('112401 Recovery: a saved round found on this device', () => {
     expect(code('CH-11513')).toHaveTextContent('Discard the saved shots?');
     expect(code('CH-11513')).toHaveTextContent('The copy of your round at Finley GC saved on this device is deleted. This can’t be undone.');
     expect(p.onDiscard).not.toHaveBeenCalled();
-    expect(ticks('warning')).toBe(0);
+    expect(ticks('warning') + ticks('commit')).toBe(0);
     expect(screen.queryByRole('button', { name: /^Restore round/ })).toBeNull();
     await user.click(within(code('CH-11513')!).getByRole('button', { name: 'Discard shots' }));
-    hapticBefore('warning', p.onDiscard);
+    hapticBefore('commit', p.onDiscard);
   });
 
   it('CH-11513 Keep it goes back to Restore and Discard, and deletes nothing', async () => {
@@ -132,7 +132,7 @@ describe('112401 Recovery: a saved round found on this device', () => {
     expect(code('CH-11513')).toBeNull();
     expect(button(/^Restore round/)).toBeEnabled();
     expect(p.onDiscard).not.toHaveBeenCalled();
-    expect(ticks('warning')).toBe(0);
+    expect(ticks('warning') + ticks('commit')).toBe(0);
   });
 
   it('CH-11008 CH-11709 a failed restore says so beside the buttons, in words, silently: the failed write’s own haptic already played', () => {
@@ -214,16 +214,16 @@ describe('Round already in progress', () => {
     expect(screen.queryByRole('button', { name: /^Resume/ })).toBeNull();
   });
 
-  it('CH-11515 CH-11708 Discard asks with the round’s holes and age; the warning fires on the second tap, before onDiscard', async () => {
+  it('CH-11515 CH-11708 Discard asks with the round’s holes and age; commit fires on the second tap, before onDiscard', async () => {
     const user = userEvent.setup();
     const p = conflict();
     render(<InProgressConflictDialog {...p} />);
     await user.click(button(/^Discard/));
     expect(code('CH-11515')).toHaveTextContent('Discard this round?');
     expect(code('CH-11515')).toHaveTextContent('It has 4 scored holes, last updated 2h ago. This can’t be undone.');
-    expect(ticks('warning')).toBe(0);
+    expect(ticks('warning') + ticks('commit')).toBe(0);
     await user.click(within(code('CH-11515')!).getByRole('button', { name: 'Discard round' }));
-    hapticBefore('warning', p.onDiscard);
+    hapticBefore('commit', p.onDiscard);
   });
 
   it('CH-11515 Keep it goes back to the three choices, and deletes nothing', async () => {
@@ -235,7 +235,7 @@ describe('Round already in progress', () => {
     expect(code('CH-11515')).toBeNull();
     expect(button(/^Resume/)).toBeEnabled();
     expect(p.onDiscard).not.toHaveBeenCalled();
-    expect(ticks('warning')).toBe(0);
+    expect(ticks('warning') + ticks('commit')).toBe(0);
   });
 
   it('CH-11514 while an action runs every choice waits and the dialog will not close', async () => {
@@ -387,7 +387,7 @@ describe('Save as practice, when the qualifier closed', () => {
     expect(button(/^Saving…/)).toBeDisabled();
   });
 
-  it('CH-11517 CH-11708 Discard round asks first; the warning fires on the second tap, before onDiscard', async () => {
+  it('CH-11517 CH-11708 Discard round asks first; commit fires on the second tap, before onDiscard', async () => {
     const user = userEvent.setup();
     const p = practice();
     render(<SaveAsPracticeSheet {...p} />);
@@ -395,9 +395,9 @@ describe('Save as practice, when the qualifier closed', () => {
     expect(code('CH-11517')).toHaveTextContent('Discard this round?');
     expect(code('CH-11517')).toHaveTextContent('It deletes every shot you entered. This can’t be undone.');
     expect(p.onDiscard).not.toHaveBeenCalled();
-    expect(ticks('warning')).toBe(0);
+    expect(ticks('warning') + ticks('commit')).toBe(0);
     await user.click(within(code('CH-11517')!).getByRole('button', { name: 'Discard round' }));
-    hapticBefore('warning', p.onDiscard);
+    hapticBefore('commit', p.onDiscard);
   });
 
   it('CH-11517 Keep it goes back to the choices, and deletes nothing', async () => {

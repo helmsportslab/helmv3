@@ -640,7 +640,7 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
             <Button data-ctl="CTL-P009-034" variant="ghost" onClick={() => setLeaving(false)}>
               Keep editing
             </Button>
-            <Button data-ctl="CTL-P009-035" variant="danger" feel="warning" onClick={() => router.push(doneHref)}>
+            <Button data-ctl="CTL-P009-035" variant="danger" feel="commit" onClick={() => router.push(doneHref)}>
               Discard
             </Button>
           </>

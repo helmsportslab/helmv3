@@ -175,7 +175,7 @@ export function RoundsLibrary({
     code: 'CH-11001',
     destructive: true,
   }));
-  // CH-11701: the question opens silent; the confirmed discard plays the warning as it lands (Article XX).
+  // CH-11701: the question opens silent; the confirmed discard plays `commit` as it lands (Article XX).
   const askDiscard = (r: ChUnfinishedRound) => setAsking(r);
   const confirmDiscard = async () => {
     const r = asking;
@@ -342,7 +342,7 @@ export function RoundsLibrary({
                     // NA-2 (owner pick, 3 Dec 2026): on the phone an unfinished round swipes left to Discard instead of
                     // carrying a trash key beside Continue. The swipe never deletes: a full swipe or a tap on the red
                     // action asks the same "Discard this round?" (the release and the question are silent; the confirmed
-                    // discard plays the warning as it lands, haptics v2). A posted round never swipes. The same Discard is in the hold
+                    // discard plays `commit` as it lands, haptics v2). A posted round never swipes. The same Discard is in the hold
                     // menu (NA-1), and VoiceOver and a keyboard reach it through the row's Actions button (shown when
                     // focused), because a swipe is never the only way.
                     return (

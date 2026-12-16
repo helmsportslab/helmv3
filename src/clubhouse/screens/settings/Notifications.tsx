@@ -306,8 +306,8 @@ function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: Prefs
             <Button data-ctl="CTL-P008-024"
               variant="primary"
               onClick={() => {
-                // The confirmed reset: its warning plays now, not as the question opened (Article XX).
-                haptic('warning');
+                // The confirmed reset is felt now as `commit`, not as the question opened (Article XX).
+                haptic('commit');
                 setConfirmReset(false);
                 void bulk(Object.fromEntries(all.map((c) => [c, { ...DEFAULT_CHANNELS }])) as PrefsByCategory, "Couldn’t reset your updates");
               }}

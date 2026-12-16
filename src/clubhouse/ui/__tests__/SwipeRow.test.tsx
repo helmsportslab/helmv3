@@ -83,8 +83,9 @@ describe('SwipeRow (C8, owner decision 14)', () => {
     const a = mount();
     a.drag(-300);
     expect(a.del).toHaveBeenCalledTimes(1);
-    // Haptics v2: a danger action's release is silent; the write it confirms plays the warning as it lands.
+    // Haptics v2: a danger action's release is silent; the write it confirms plays `commit` as it lands.
     expect(haptic).not.toHaveBeenCalledWith('warning');
+    expect(haptic).not.toHaveBeenCalledWith('commit');
     cleanup();
     haptic.mockClear();
     const b = mount();

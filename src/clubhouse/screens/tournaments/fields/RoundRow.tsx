@@ -66,7 +66,7 @@ export function RoundRow({
     ...(onChangeCourse || round.tee || canRemove ? [{ kind: 'separator' as const }] : []),
     ...(onChangeCourse ? [{ label: 'Change course', onSelect: onChangeCourse }] : []),
     ...(round.tee ? [{ label: 'Clear time', onSelect: onClearTee }] : []),
-    ...(canRemove ? [{ label: `Remove R${n}`, danger: true, feel: 'warning' as const, onSelect: onRemove }] : []),
+    ...(canRemove ? [{ label: `Remove R${n}`, danger: true, feel: 'commit' as const, onSelect: onRemove }] : []),
   ];
   const secondary = courseLine ?? START_TYPE_LABEL[round.startType];
   return (

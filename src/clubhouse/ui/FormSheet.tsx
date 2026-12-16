@@ -152,8 +152,8 @@ export function FormSheet({ open, onClose, title, actionLabel = 'Save', onAction
           {
             label: 'Discard changes',
             onClick: () => {
-              // The confirmed discard: its warning plays now, never as the question opened (Article XX).
-              haptic('warning');
+              // The confirmed discard is felt now as `commit`, never as the question opened (Article XX).
+              haptic('commit');
               setAsking(false);
               onClose();
             },

@@ -190,7 +190,7 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
             <Button data-ctl="CTL-P017-104" variant="ghost" onClick={() => setDiscardOpen(false)}>
               Keep editing
             </Button>
-            <Button data-ctl="CTL-P017-105" variant="danger" feel="warning" busy={busy} onClick={() => void discard()}>
+            <Button data-ctl="CTL-P017-105" variant="danger" feel="commit" busy={busy} onClick={() => void discard()}>
               Discard edits
             </Button>
           </>
@@ -207,7 +207,7 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
             <Button data-ctl="CTL-P017-006" variant="ghost" onClick={() => setDownOpen(false)}>
               Keep it up
             </Button>
-            <Button data-ctl="CTL-P017-007" variant="danger" feel="warning" busy={busy} onClick={() => void takeDown()}>
+            <Button data-ctl="CTL-P017-007" variant="danger" feel="commit" busy={busy} onClick={() => void takeDown()}>
               Take down
             </Button>
           </>

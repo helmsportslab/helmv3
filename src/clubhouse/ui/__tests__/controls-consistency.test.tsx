@@ -53,14 +53,15 @@ describe('Button busy', () => {
 });
 
 describe('the danger key (CONS-1)', () => {
-  it('is silent by default (haptics pass, Article XX): a confirm opts in with feel="warning", or its write warns as it lands', () => {
+  it('is silent by default (haptics pass, Article XX): a confirm opts in with feel="commit", or its write commits as it lands', () => {
     vi.mocked(haptic).mockClear();
     render(<Button variant="danger">Remove</Button>);
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
     expect(haptic).not.toHaveBeenCalled();
-    render(<Button variant="danger" feel="warning">Discard</Button>);
+    render(<Button variant="danger" feel="commit">Discard</Button>);
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
-    expect(haptic).toHaveBeenCalledWith('warning');
+    expect(haptic).toHaveBeenCalledWith('commit');
+    expect(haptic).not.toHaveBeenCalledWith('warning');
   });
 
   it('draws from its tokens: no literal hex in its rules', async () => {
