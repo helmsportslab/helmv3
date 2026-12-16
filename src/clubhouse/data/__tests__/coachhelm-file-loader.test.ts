@@ -16,10 +16,17 @@ type Res = { data: unknown; error: unknown };
 const db = vi.hoisted(() => ({
   tables: {} as Record<string, Res>,
   calls: [] as Array<{ table: string; filters: Array<[string, string, unknown]> }>,
+  // RPC answers by function name. A function with no answer is not in the database (PGRST202), as PostgREST says: the loaders
+  // then read the tables as they did before the function (golf_round_tracked_holes, migration 20261216153200).
+  rpcs: {} as Record<string, Res>,
 }));
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(async () => ({
+    rpc(name: string, args: unknown) {
+      db.calls.push({ table: `rpc:${name}`, filters: [['args', name, args]] });
+      return Promise.resolve(db.rpcs[name] ?? { data: null, error: { code: 'PGRST202', message: `Could not find the function public.${name}` } });
+    },
     from(table: string) {
       const call = { table, filters: [] as Array<[string, string, unknown]> };
       db.calls.push(call);
@@ -94,6 +101,7 @@ const FIELD_OF_FIVE = [round('p1', 2), round('mate-1', TEAMMATE_SCORE), round('m
 beforeEach(() => {
   db.tables = {};
   db.calls = [];
+  db.rpcs = {};
   field.rounds.mockReset();
   goals.active.mockReset().mockResolvedValue([]);
   goals.done.mockReset().mockResolvedValue([]);
@@ -379,6 +387,32 @@ describe('Where the strokes go reads the rounds, the one strokes-gained source',
     // The figures themselves are untouched: every round still counts.
     expect(load.data.cards.sg?.rows[0]?.strokes).toBeCloseTo(-0.5, 9);
     delete db.tables.golf_shots;
+  });
+
+  it('with golf_round_tracked_holes in the database, the same mix comes from one call, asked of the player’s own rounds only', async () => {
+    db.tables.golf_rounds = { data: all, error: null };
+    db.tables.golf_team_members = { data: MATES.map((player_id) => ({ player_id })), error: null };
+    // The function's answer for the same three rounds: every hole has a usable first shot. No golf_shots rows at all, so the
+    // mix can only come from the function.
+    db.rpcs.golf_round_tracked_holes = { data: ['p1-r0', 'p1-r1', 'p1-r2'].map((round_id) => ({ round_id, first: 18, any: 18 })), error: null };
+    const load = await loadCoachPlayerFile({ scope });
+    if (load.status !== 'ready') throw new Error(`expected ready, got ${load.status}`);
+    expect(load.data.cards.sg?.mix).toEqual({ measured: 3, estimated: 1, estimatedCounted: true });
+    expect(load.data.lens?.sg?.mix).toEqual({ measured: 3, estimated: 1, estimatedCounted: true });
+    expect(db.calls.some((c) => c.table === 'golf_shots')).toBe(false);
+    const asked = db.calls.filter((c) => c.table === 'rpc:golf_round_tracked_holes').map((c) => (c.filters[0]![2] as { p_round_ids: string[] }).p_round_ids);
+    expect(asked.length).toBeGreaterThan(0);
+    for (const ids of asked) expect(ids.every((id) => id.startsWith('p1-'))).toBe(true);
+  });
+
+  it('a failed golf_round_tracked_holes call claims no mix, and the figures still draw', async () => {
+    db.tables.golf_rounds = { data: all, error: null };
+    db.rpcs.golf_round_tracked_holes = { data: null, error: { code: '57014', message: 'canceling statement due to statement timeout' } };
+    const { load } = await loadPlayerYourWeek({ playerId: 'p1' });
+    if (load.status !== 'ready') throw new Error(`expected ready, got ${load.status}`);
+    expect(load.data.cards.sg?.mix?.unknown).toBe(true);
+    expect(load.data.cards.sg?.rows.map((r) => r.figure)).toEqual(['−0.5', '−0.5', '−0.5', '−0.5']);
+    expect(db.calls.some((c) => c.table === 'golf_shots')).toBe(false);
   });
 
   it('a coach’s file reads the active roster for the team’s tick; the lens, the player’s page, has none', async () => {

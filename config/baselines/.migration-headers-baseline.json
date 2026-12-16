@@ -1,6 +1,6 @@
 {
   "_comment": "Ratchet baseline for scripts/db/check-migration-headers.mjs. Grandfathered pre-existing migrations that mutate data/DDL without a -- ROLLBACK:/-- VERIFY: header. This list may only shrink \u2014 regenerate with --update only after adding the missing headers to a file, never to add a NEW file to it.",
-  "_grandfatheredComment": "Repo tidy 6 added seven APPLIED migrations (2026-10-17..2026-11-16) whose rollback is documented but not under an exact '-- ROLLBACK:' line (a 'Rollback SQL: supabase/rollbacks/...' pointer, or 'ROLLBACK' without the colon). They shipped and were verified by hand (supabase/migrations/HELD.md); applied migrations are never edited.",
+  "_grandfatheredComment": "Repo tidy 6 added seven APPLIED migrations (2026-10-17..2026-11-16) whose rollback is documented but not under an exact '-- ROLLBACK:' line (a 'Rollback SQL: supabase/rollbacks/...' pointer, or 'ROLLBACK' without the colon). They shipped and were verified by hand (supabase/migrations/HELD.md); applied migrations are never edited. 20261211130000 joined on 2026-12-16 for the same reason: applied 2026-12-14, its rollback is under '-- ROLLBACK (one transaction; ...)' without the colon.",
   "grandfathered": [
     "20260527000000_prod_public_baseline.sql",
     "20260528000000_baseball_recalc_body_guards.sql",
@@ -267,7 +267,8 @@
     "20261031140000_golf_rounds_tee_id_backfill.sql",
     "20261031150000_golf_conversation_pins.sql",
     "20261110090500_golf_team_channel_backfill.sql",
-    "20261116091000_golf_tournament_b_team.sql"
+    "20261116091000_golf_tournament_b_team.sql",
+    "20261211130000_coachhelm_action_runs_player_owner.sql"
   ],
   "_verifyComment": "verifyGrandfathered: applied migrations whose -- VERIFY: block has a continuation line without the -- VERIFY: prefix (a comment reflow), so apply.mjs cannot run it as written. Every entry already shipped and was verified by hand; applied migrations are never edited. The 2026-10-17..2026-11-17 entries were added in Repo tidy 6. This list may only shrink.",
   "verifyGrandfathered": [

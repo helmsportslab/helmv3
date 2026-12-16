@@ -71,8 +71,12 @@ describe('Ask’s putting bands are the Stats page’s', () => {
   });
 });
 
-describe('loadPlayerPuttBands', () => {
-  // A table-by-table fake of the two reads: rounds (any filter, already matching) and the shots of the rounds asked for.
+// `putts`: whether golf_round_putts (migration 20261216153200) is in the database. With it the putts are one RPC call a chunk of
+// round ids; without it (PGRST202, before the migration is applied) they are read from golf_shots as before. Both must read the
+// same rounds and answer the same.
+describe.each(['function', 'missing'] as const)('loadPlayerPuttBands (golf_round_putts %s)', (putts) => {
+  // A table-by-table fake of the two reads: rounds (any filter, already matching) and the shots of the rounds asked for, from the
+  // table or, when the function is there, from golf_round_putts as its jsonb ([round_id, feet, made] a putt).
   function fake(roundRows: ChRound[], shotRows: Array<{ round_id: string; putt_distance_feet: number; putt_made: boolean }>, fail?: 'rounds' | 'shots') {
     const asked: Array<{ table: string; ids?: string[] }> = [];
     const from = (table: string) => {
@@ -88,7 +92,15 @@ describe('loadPlayerPuttBands', () => {
       };
       return q;
     };
-    return { sb: { from } as never, asked };
+    const rpc = (name: string, args: { p_round_ids: string[] }) => {
+      if (putts === 'missing' || name !== 'golf_round_putts') return Promise.resolve({ data: null, error: { code: 'PGRST202', message: `Could not find the function public.${name}` } });
+      // The ids asked for are recorded as the shots read, the one read this call replaces.
+      asked.push({ table: 'golf_shots', ids: args.p_round_ids });
+      if (fail === 'shots') return Promise.resolve({ data: null, error: { message: 'down' } });
+      const data = shotRows.filter((s) => args.p_round_ids.includes(s.round_id)).map((s) => [s.round_id, s.putt_distance_feet, s.putt_made]);
+      return Promise.resolve({ data, error: null });
+    };
+    return { sb: { from, rpc } as never, asked };
   }
   const shots = (ids: string[]) => ids.flatMap((round_id) => feetPattern.map(([putt_distance_feet, putt_made]) => ({ round_id, putt_distance_feet, putt_made })));
 

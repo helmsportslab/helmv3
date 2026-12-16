@@ -415,8 +415,53 @@ export function bandPutts(rows: ChPuttRow[], bench: Map<string, number>, bands: 
   });
 }
 
-/** Every putt with a distance and a result on these rounds, read in parallel chunks (and each chunk's pages together, `fetchAllRowsTogether`). */
+/** PostgREST PGRST202 (no such function in the schema cache) or Postgres 42883 (undefined_function): a migration not applied yet. */
+function isMissingFunction(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code;
+  return code === 'PGRST202' || code === '42883';
+}
+
+/**
+ * The putts `golf_round_putts` returns (`[round_id, feet, made]`, in shot id order) as the rows `loadPutts` keeps: the same
+ * 0 to 120 ft test the paged read applied here, so a row the function let through and this would not is still left out.
+ */
+export function puttRowsOf(data: unknown): ChPuttRow[] {
+  const rows: ChPuttRow[] = [];
+  for (const r of Array.isArray(data) ? data : []) {
+    if (!Array.isArray(r)) continue;
+    const [roundId, rawFeet, made] = r as [unknown, unknown, unknown];
+    if (rawFeet == null || made == null) continue;
+    const feet = Number(rawFeet);
+    if (Number.isFinite(feet) && feet >= 0 && feet <= 120) rows.push({ roundId: String(roundId), feet, made: !!made });
+  }
+  return rows;
+}
+
+/**
+ * Every putt with a distance and a result on these rounds: one `golf_round_putts` call a chunk of round ids (migration
+ * 20261216153200), which returns the putts as one value, so nothing pages past PostgREST's 1,000-row cap (Sentry
+ * JAVASCRIPT-NEXTJS-17K: three pages a read before). Same rows in the same order as the paged read; that read
+ * (`loadPuttsPaged`) is still used while the function is missing.
+ */
 export async function loadPutts(supabase: Supabase, roundIds: string[]): Promise<{ rows: ChPuttRow[]; error: boolean }> {
+  const results = await Promise.all(chunkIds(roundIds).map((ids) => supabase.rpc('golf_round_putts', { p_round_ids: ids })));
+  if (results.some((res) => isMissingFunction(res.error))) return loadPuttsPaged(supabase, roundIds);
+  const rows: ChPuttRow[] = [];
+  for (const res of results) {
+    if (res.error) {
+      chLogServer('stats', 'putts', res.error, 'stats_analytics');
+      return { rows: [], error: true };
+    }
+    rows.push(...puttRowsOf(res.data));
+  }
+  return { rows, error: false };
+}
+
+/**
+ * `loadPutts` as table reads: in parallel chunks, each chunk's pages together (`fetchAllRowsTogether`). The fallback while
+ * `golf_round_putts` is not in the database, and the reference its parity test holds the function's answer to.
+ */
+export async function loadPuttsPaged(supabase: Supabase, roundIds: string[]): Promise<{ rows: ChPuttRow[]; error: boolean }> {
   const rows: ChPuttRow[] = [];
   // The chunks are independent, so they are read in parallel.
   const results = await Promise.all(
@@ -460,17 +505,99 @@ export async function loadPutts(supabase: Supabase, roundIds: string[]): Promise
  * hole whose first shot was not usable may have a later one), and a round with no shot rows answers that with no row at all.
  * `tracked` is how many holes carry a usable shot, for every round that has any. Read failed: `error`, and nothing is claimed.
  * Plain ids are read as 18-hole rounds.
+ *
+ * One `golf_round_tracked_holes` call a chunk of round ids (migration 20261216153200) answers both passes at once: for each round,
+ * the holes whose first shot is usable and the holes with any usable shot (`measuredFromTrackedHoles` reads them as the two passes
+ * did). Before, each pass was table reads paged past PostgREST's 1,000-row cap (Sentry JAVASCRIPT-NEXTJS-17K). While the function is
+ * missing the paged reads (`loadMeasuredRoundsPaged`) answer instead.
  */
 export async function loadMeasuredRounds(
   supabase: Supabase,
   rounds: readonly (string | Pick<ChRound, 'id' | 'holes_played'>)[],
   surface: string,
 ): Promise<{ ids: Set<string>; tracked: Map<string, number>; error: boolean }> {
+  const holesOf = roundHoles(rounds);
+  const all = [...holesOf.keys()];
+  if (!all.length) return { ids: new Set(), tracked: new Map(), error: false };
+  const failed = { ids: new Set<string>(), tracked: new Map<string, number>(), error: true };
+  // This read only words a figure; it must never take the page, or Ask's answer, down with it.
+  try {
+    const results = await Promise.all(chunkIds(all).map((ids) => supabase.rpc('golf_round_tracked_holes', { p_round_ids: ids })));
+    if (results.some((res) => isMissingFunction(res.error))) return loadMeasuredRoundsPaged(supabase, rounds, surface);
+    const counts: ChTrackedHoles[] = [];
+    for (const res of results) {
+      if (res.error) {
+        chLogServer(surface, 'sgMeasured', res.error, 'stats_analytics');
+        return failed;
+      }
+      counts.push(...trackedHolesOf(res.data));
+    }
+    return { ...measuredFromTrackedHoles(holesOf, counts), error: false };
+  } catch (err) {
+    chLogServer(surface, 'sgMeasured', err, 'stats_analytics');
+    return failed;
+  }
+}
+
+/** Each round's holes played (null: unknown, read as 18), as `loadMeasuredRounds` takes its rounds; a repeated plain id keeps the first. */
+function roundHoles(rounds: readonly (string | Pick<ChRound, 'id' | 'holes_played'>)[]): Map<string, number | null> {
   const holesOf = new Map<string, number | null>();
   for (const r of rounds) {
     if (typeof r === 'string') holesOf.set(r, holesOf.get(r) ?? null);
     else holesOf.set(r.id, r.holes_played ?? null);
   }
+  return holesOf;
+}
+
+/** One round's answer from `golf_round_tracked_holes`: holes with a usable first shot, and holes with any usable shot. */
+export interface ChTrackedHoles {
+  roundId: string;
+  first: number;
+  any: number;
+}
+
+/** `golf_round_tracked_holes`' jsonb (`[{ round_id, first, any }]`) as rows; anything else in it is skipped. */
+export function trackedHolesOf(data: unknown): ChTrackedHoles[] {
+  const out: ChTrackedHoles[] = [];
+  for (const r of Array.isArray(data) ? data : []) {
+    const row = r as { round_id?: unknown; first?: unknown; any?: unknown } | null;
+    if (!row || typeof row.round_id !== 'string') continue;
+    out.push({ roundId: row.round_id, first: Number(row.first) || 0, any: Number(row.any) || 0 });
+  }
+  return out;
+}
+
+/**
+ * The two passes of the paged read, from the counts: a round whose first-shot holes reach its floor (`coverageFloor`) was settled by
+ * the first pass and is tracked at that count; any other round was read again without the first-shot narrowing, so it is tracked at
+ * its any-shot count (a superset of the first pass's holes). A round is measured when its tracked count reaches the floor, and is in
+ * `tracked` when it has any usable shot at all, as the paged read left it.
+ */
+export function measuredFromTrackedHoles(
+  holesOf: ReadonlyMap<string, number | null>,
+  counts: readonly ChTrackedHoles[],
+): { ids: Set<string>; tracked: Map<string, number> } {
+  const tracked = new Map<string, number>();
+  for (const c of counts) {
+    if (!holesOf.has(c.roundId)) continue;
+    const n = c.first >= coverageFloor(holesOf.get(c.roundId)) ? c.first : c.any;
+    if (n > 0) tracked.set(c.roundId, n);
+  }
+  const ids = new Set([...holesOf.keys()].filter((id) => (tracked.get(id) ?? 0) >= coverageFloor(holesOf.get(id))));
+  return { ids, tracked };
+}
+
+/**
+ * `loadMeasuredRounds` as table reads, a first-shots pass and then a pass over the rounds it did not settle, each paged
+ * (`fetchAllRowsTogether`). The fallback while `golf_round_tracked_holes` is not in the database, and the reference its parity test
+ * holds the function's answer to.
+ */
+export async function loadMeasuredRoundsPaged(
+  supabase: Supabase,
+  rounds: readonly (string | Pick<ChRound, 'id' | 'holes_played'>)[],
+  surface: string,
+): Promise<{ ids: Set<string>; tracked: Map<string, number>; error: boolean }> {
+  const holesOf = roundHoles(rounds);
   const holesSeen = new Map<string, Set<number>>();
   const pass = async (wanted: readonly string[], firstShots: boolean): Promise<boolean> => {
     const results = await Promise.all(
