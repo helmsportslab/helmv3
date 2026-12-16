@@ -3124,10 +3124,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/Button.tsx`
 
-- forwards 165 `Link` "{label}" (link, href)
-- forwards 171 `button` "{label}" (button, onClick, onPointerDown)
-- forwards 266 `Link` "{label}" (link, href)
-- forwards 277 `button` "{label}" (button, onClick, onPointerDown)
+- forwards 168 `Link` "{label}" (link, href)
+- forwards 174 `button` "{label}" (button, onClick, onPointerDown)
+- forwards 269 `Link` "{label}" (link, href)
+- forwards 280 `button` "{label}" (button, onClick, onPointerDown)
 
 ### `src/clubhouse/ui/Checkbox.tsx`
 
