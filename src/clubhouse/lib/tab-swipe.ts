@@ -55,8 +55,11 @@ export function useTabSwipe(
     pageKey: string;
     canPrev: boolean;
     canNext: boolean;
-    /** Turn to the next tab (1) or the one before (-1). */
-    onTurn: (dir: 1 | -1) => void;
+    /**
+     * Turn to the next tab (1) or the one before (-1). Returning `false` says the turn did not happen now (a question
+     * asked first, such as unsaved input): the panel springs home with no tick, and a later page change enters as a tap's.
+     */
+    onTurn: (dir: 1 | -1) => void | boolean;
     /** Moves the chip `fraction` (0 to 1) of the way toward the neighbour `dir`; 0 puts it home, `animate` gliding it there. */
     follow?: (dir: 1 | -1, fraction: number, animate?: boolean) => void;
     reduced: boolean;
@@ -135,10 +138,9 @@ export function useTabSwipe(
       const speed = e.type === 'pointerup' ? releaseSpeed(g.samples, e.timeStamp) : 0;
       const w = width();
       const turn = e.type === 'pointerup' ? tabSwipeLands({ dx: g.dx, width: w, speed, canPrev: p, canNext: n }) : 0;
-      if (turn) {
+      if (turn && onTurn(turn) !== false) {
         haptic('select');
         entering.current = r ? null : { dx: g.dx, dir: turn, speed: Math.abs(speed), width: w };
-        onTurn(turn);
         return;
       }
       // Home: on the back swipe's finish from where it is, at the finger's speed; the chip glides back with it.

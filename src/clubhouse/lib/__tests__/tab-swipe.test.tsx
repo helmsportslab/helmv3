@@ -85,6 +85,36 @@ describe('swiping between peer tabs (useTabSwipe)', () => {
   });
 });
 
+describe('a turn the screen holds back (onTurn returns false: the hole swipe while a question is asked first)', () => {
+  function Held({ onTurn }: { onTurn: (dir: 1 | -1) => boolean }) {
+    const area = useRef<HTMLDivElement>(null);
+    useTabSwipe(area, { pageKey: 'h3', canPrev: true, canNext: true, onTurn, reduced: false, enabled: true });
+    return (
+      <div ref={area} data-testid="area">
+        <p data-testid="hole">h3</p>
+      </div>
+    );
+  }
+
+  it('asks the handler, then springs home with no tick when it says the turn did not happen', () => {
+    const onTurn = vi.fn(() => false);
+    const { getByTestId } = render(<Held onTurn={onTurn} />);
+    swipe(getByTestId('hole'), [300, 200], [40, 205]);
+    expect(onTurn).toHaveBeenCalledWith(1);
+    expect(haptic).not.toHaveBeenCalled();
+    expect(getByTestId('area').style.translate).toBe('');
+  });
+
+  it('ticks once when the handler lets the turn happen', () => {
+    const onTurn = vi.fn(() => true);
+    const { getByTestId } = render(<Held onTurn={onTurn} />);
+    swipe(getByTestId('hole'), [60, 200], [330, 198]);
+    expect(onTurn).toHaveBeenCalledWith(-1);
+    expect(haptic).toHaveBeenCalledTimes(1);
+    expect(haptic).toHaveBeenCalledWith('select');
+  });
+});
+
 describe('a tab swipe the browser takes back, and unmounting', () => {
   it('a pointercancel mid-swipe turns nothing, ticks nothing and leaves the panel at rest', () => {
     const { getByTestId } = render(<Harness />);

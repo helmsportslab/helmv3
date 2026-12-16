@@ -1808,6 +1808,23 @@
     color: var(--ch-text-tertiary);
   }
   .ch-msp-thread .ch-ms-msg__stack { touch-action: pan-y; }
+  /* Swipe to reply (thread/bubble-swipe.ts): the reply icon waits beside the bubble's leading edge and comes in with the
+     drag, faded and grown by --ch-ms-reply (0 to 1). Opacity and scale only; it rides the bubble's own translate. */
+  .ch-msp-thread .ch-ms-reply-cue {
+    position: absolute;
+    top: calc(50% - 14px);
+    right: calc(100% + var(--ch-space-2));
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--ch-radius-full);
+    background: var(--ch-bg-surface);
+    color: var(--ch-text-secondary);
+    opacity: var(--ch-ms-reply, 0);
+    scale: calc(0.6 + 0.4 * var(--ch-ms-reply, 0));
+    pointer-events: none;
+  }
   .ch-msp-composer { flex: none; min-width: 0; }
   .ch-msp-thread .ch-ms-msg__t {
     font: var(--ch-type-caption);

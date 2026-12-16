@@ -1,11 +1,12 @@
 'use client';
 
-import { ArrowRight, Check, CircleCheck, Copy, Link2 } from 'lucide-react';
+import { ArrowRight, Check, CircleCheck, Copy, Link2, Share } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { haptic } from '../../lib/haptics';
+import { chShareOrCopy, useCanShare } from '../../lib/native-share';
 import { AuthNotice } from '../auth/AuthNotice';
 import { Act, Field, Q, focusField, type StepProps } from './Steps';
 import { COACH_INVITE_PATH, DIVISIONS, cleanCity, cleanState, coachNameProblem, photoProblem, programProblem, slotCount, teamNameFor, type ProgramDetails } from './logic';
@@ -304,6 +305,12 @@ export function CDone({ d, finish, dir }: StepProps) {
       haptic('error');
     }
   };
+  // The system share sheet for the invite link where there is one (lib/native-share.ts); Copy invite link stays beside it.
+  const canShare = useCanShare();
+  const share = () => {
+    if (!code) return;
+    void chShareOrCopy({ title: 'Join our team on GolfHelm', text: `Join with code ${code}`, url: `${window.location.origin}${COACH_INVITE_PATH(code)}` }, () => copy('link'));
+  };
   const n = code ? slotCount(code) : 8;
   const chars = (code ?? '').split('');
   const slots: Array<number | 'dash'> = [0, 1, 2, 3, 'dash', ...Array.from({ length: n - 4 }, (_, i) => i + 4)];
@@ -340,6 +347,11 @@ export function CDone({ d, finish, dir }: StepProps) {
               <Button data-ctl="CTL-P015-052" size="sm" leftIcon={copied === 'link' ? Check : Link2} onClick={() => void copy('link')}>
                 {copied === 'link' ? 'Copied' : 'Copy invite link'}
               </Button>
+              {canShare && (
+                <Button data-ctl="CTL-P015-094" size="sm" leftIcon={Share} onClick={share}>
+                  Share invite link
+                </Button>
+              )}
             </div>
             <span className="ch-au-sr" aria-live="polite">
               {copied ? 'Copied to your clipboard' : ''}
