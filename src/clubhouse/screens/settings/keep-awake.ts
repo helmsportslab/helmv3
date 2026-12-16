@@ -10,11 +10,15 @@ export const KEEP_AWAKE_HELP = 'While you keep score, your iPhone won’t lock b
 /**
  * "Keep screen on while scoring" (native premium pass, 2026-12-16). The setting lives in the app, not the page
  * (ios/App/App/GolfBridgeViewController.swift, on by default), so the row reads it from there and shows only on a build
- * that has it. `on` is null until the app answers; the switch stays put while it does.
+ * that has it: found after mount, so the server's render and the first client render agree. `on` is null until the
+ * app answers (the switch shows the default, on).
  */
 export function useKeepAwakeSetting(): { shown: boolean; on: boolean | null; set: (next: boolean) => void } {
-  const [shown] = useState(() => hasShellCapability('keepAwakeV1'));
+  const [shown, setShown] = useState(false);
   const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    setShown(hasShellCapability('keepAwakeV1'));
+  }, []);
   useEffect(() => {
     if (!shown) return;
     let live = true;

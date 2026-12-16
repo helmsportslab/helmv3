@@ -13999,6 +13999,18 @@
     },
     {
       "source": "calendar_events",
+      "target": "ios_native_shell",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/calendar/event-draft.ts",
+          "anchor": "src/lib/native/helm-bridge"
+        }
+      ]
+    },
+    {
+      "source": "calendar_events",
       "target": "routes:src/app/golf/(dashboard)/dashboard/calendar/**",
       "kind": "feature_route",
       "evidence": [

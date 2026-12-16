@@ -26,11 +26,11 @@ describe('useKeepAwakeSetting', () => {
     expect(shell.keepAwakeWhileScoring).not.toHaveBeenCalled();
   });
 
-  it('reads the app’s setting; null (switch held) until the app answers', async () => {
+  it('reads the app’s setting after mount (server and first client render agree); null until the app answers', async () => {
     let answer!: (v: boolean) => void;
     shell.keepAwakeWhileScoring.mockReturnValueOnce(new Promise((r) => (answer = r)));
     const { result } = renderHook(() => useKeepAwakeSetting());
-    expect(result.current.shown).toBe(true);
+    await waitFor(() => expect(result.current.shown).toBe(true));
     expect(result.current.on).toBeNull();
     expect(shell.keepAwakeWhileScoring).toHaveBeenCalledWith();
     await act(async () => answer(false));

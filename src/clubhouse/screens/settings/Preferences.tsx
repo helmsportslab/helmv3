@@ -76,7 +76,7 @@ export function PreferencesSection({ device }: { device: ChDevice }) {
       {device.native && keepAwake.shown && (
         // Native premium pass (2026-12-16): the app keeps the screen on during a round; this turns it off.
         <Row label={<><Icon icon={Smartphone} size={15} /> Keep screen on while scoring</>} help={KEEP_AWAKE_HELP}>
-          <SettingSwitch label="Keep screen on while scoring" hideLabel checked={keepAwake.on ?? true} disabled={keepAwake.on === null} onChange={keepAwake.set} />
+          <SettingSwitch label="Keep screen on while scoring" hideLabel checked={keepAwake.on ?? true} onChange={keepAwake.set} />
         </Row>
       )}
       {device.native && (

@@ -1238,7 +1238,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/settings/phone/PreferencesPhone.tsx`
 
-- CTL-P008-068 24 `ActionRow` "Feel it" (onClick)
+- CTL-P008-068 26 `ActionRow` "Feel it" (onClick)
 
 ### `src/clubhouse/screens/settings/phone/Reorder.tsx`
 

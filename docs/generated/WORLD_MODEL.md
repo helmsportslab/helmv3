@@ -96,7 +96,7 @@ BaseballHelm (recruiting + team management + Lift Lab) · active · criticality 
 
 Calendar And Events · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 10 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 11 import-graph-only (weak)
 - **Tables:** `golf_insight_action`, `golf_insight_exposure`, `golf_insight_outcome`, `helm_debug`
 - **RPCs:** `golf_event_attendance_counts`, `golf_import_player_classes`
 - **Test surfaces:** 3
@@ -176,7 +176,7 @@ Golf Round Lifecycle · active · criticality high · owner product
 
 iOS Native Shell · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 3 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 4 import-graph-only (weak)
 - **Tables:** none
 - **RPCs:** none
 - **Test surfaces:** 5
@@ -424,6 +424,7 @@ Team Operations · active · criticality high · owner product
 | `calendar_events` | `auth_onboarding_join` | import_graph (weak) |
 | `calendar_events` | `coachhelm_ai` | import_graph (weak) |
 | `calendar_events` | `golf_round_lifecycle` | import_graph (weak) |
+| `calendar_events` | `ios_native_shell` | import_graph (weak) |
 | `clubhouse` | `admin_platform` | import_graph (weak) |
 | `clubhouse` | `auth_onboarding_join` | import_graph (weak) |
 | `clubhouse` | `calendar_events` | import_graph (weak) |
