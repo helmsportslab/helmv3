@@ -174,4 +174,19 @@ describe('several shared figures in one push', () => {
     expect(document.querySelector('.ch-share-host')).toBeNull();
     expect(page().hasAttribute(CH_SHARING)).toBe(false);
   });
+
+  it('a second flight mid-flight replaces the first: one layer of ghosts, no marks left once it ends', () => {
+    captureShare(document.getElementById('row')!);
+    flyShare(page(), layer(), timing, 402);
+    captureShare(document.getElementById('row')!);
+    flyShare(page(), layer(), timing, 402);
+    expect(document.querySelectorAll('.ch-share-host')).toHaveLength(1);
+    expect(document.querySelectorAll('.ch-share-host span')).toHaveLength(4);
+    expect(document.querySelectorAll('[data-ch-share-stay]')).toHaveLength(1);
+    endShare();
+    expect(document.querySelector('.ch-share-host')).toBeNull();
+    expect(document.querySelectorAll('[data-ch-share-stay]')).toHaveLength(0);
+    expect(page().hasAttribute(CH_SHARING)).toBe(false);
+    for (const e of Array.from(layer().children) as HTMLElement[]) expect(e.style.visibility).toBe('');
+  });
 });
