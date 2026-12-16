@@ -476,7 +476,7 @@ export function formatPlan(plan: ReviewPlan, accounts: ReviewAccount[], opts: { 
   ];
   for (const [name, n] of counts) {
     const table = name.split(' ')[0]!;
-    lines.push(`| ${name} | ${n} | ${opts.existing ? (opts.existing[table] ?? 0) : 'not read'} |`);
+    lines.push(`| ${name} | ${n} | ${opts.existing ? (opts.existing[table] ?? 'not counted (child rows)') : 'not read'} |`);
   }
   return lines.join('\n');
 }
