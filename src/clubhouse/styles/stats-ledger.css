@@ -771,21 +771,78 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   scrollbar-width: none;
 }
 
+/* Phone tiles (owner, 2026-12-16: "make them look a lot better"). The 140-wide tile set the avatar beside a 90px column,
+   so a name and its detail broke a word a line. Now a tile is about three quarters of the screen with the next one
+   showing, and every tile reads the same way: the label on one line, the figure under it, and who or what at the foot on
+   one line each. The children are drawn in that order with `order` (the link's own label already says it all). */
 .ch-stl-tiles.is-phone > div {
   flex: none;
-  width: 140px;
+  width: min(76%, 300px);
   scroll-snap-align: start;
 }
 
 .ch-stl-tiles.is-phone .ch-stl-tile {
   height: 100%;
-  padding: var(--ch-space-3);
+  gap: var(--ch-space-2);
+  padding: var(--ch-space-4);
+}
+
+.ch-stl-tiles.is-phone .ch-stl-tile__head {
+  min-width: 0;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-ink-500);
+}
+
+.ch-stl-tiles.is-phone .ch-stl-tile__head b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ch-stl-tiles.is-phone .ch-stl-tile__ic {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.ch-stl-tiles.is-phone .ch-stl-tile__v,
+.ch-stl-tiles.is-phone .ch-stl-tile__count {
+  order: 1;
+  margin-top: var(--ch-space-1);
 }
 
 .ch-stl-tiles.is-phone .ch-stl-tile__v,
 .ch-stl-tiles.is-phone .ch-stl-tile__count .ch-num {
   font: var(--ch-type-display);
   font-weight: var(--ch-fw-700);
+}
+
+.ch-stl-tiles.is-phone .ch-stl-tile__who,
+.ch-stl-tiles.is-phone .ch-stl-tile__ev {
+  order: 2;
+  margin-top: auto;
+  padding-top: var(--ch-space-2);
+  min-width: 0;
+}
+
+/* Up next's practice focus made every phone tile half again as tall, with a hole in the other two; the Five pillars
+   section just below says the same thing. The desk keeps it. */
+.ch-stl-tiles.is-phone .ch-stl-tile__ev + .ch-stl-sub {
+  display: none;
+}
+
+.ch-stl-tiles.is-phone .ch-stl-tile__who > span {
+  min-width: 0;
+}
+
+.ch-stl-tiles.is-phone .ch-stl-tile__who b,
+.ch-stl-tiles.is-phone .ch-stl-tile__who span span,
+.ch-stl-tiles.is-phone .ch-stl-tile__ev b,
+.ch-stl-tiles.is-phone .ch-stl-tile__ev span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ch-stl-plist {
