@@ -46,8 +46,6 @@ CREATE INDEX "idx_admin_events_fingerprint" ON "public"."admin_events" USING "bt
 
 CREATE INDEX "idx_admin_events_resolved_by" ON "public"."admin_events" USING "btree" ("resolved_by") WHERE ("resolved_by" IS NOT NULL);
 
-CREATE INDEX "idx_admin_events_severity" ON "public"."admin_events" USING "btree" ("severity");
-
 CREATE INDEX "idx_admin_events_severity_created" ON "public"."admin_events" USING "btree" ("severity", "created_at" DESC);
 
 CREATE INDEX "idx_admin_events_source_created" ON "public"."admin_events" USING "btree" ("source", "created_at" DESC) WHERE ("source" IS NOT NULL);

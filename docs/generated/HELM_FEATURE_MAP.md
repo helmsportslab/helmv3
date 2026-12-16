@@ -47,7 +47,7 @@ is a second thing to keep true.
 **Supabase Database Observability — Zero-Cost Error/Health Control Plane** · active · criticality high · owner platform
 
 - **Behaviour:** `memory/features/observability-supabase.md`
-- **Code:** `src/app/admin/database/**`, `src/app/api/cron/db-health-sampler/**`, `src/app/api/cron/db-stat-delta/**`, `src/app/api/cron/db-observability-prune/**`, `src/app/admin/database/log-evidence-actions.ts`, `src/lib/observability/supabase/**` … and 19 more in the registry
+- **Code:** `src/app/admin/database/**`, `src/app/api/cron/db-health-sampler/**`, `src/app/api/cron/db-stat-delta/**`, `src/app/api/cron/db-observability-prune/**`, `src/app/admin/database/log-evidence-actions.ts`, `src/lib/observability/supabase/**` … and 21 more in the registry
 - **Telemetry:** none. This module IS the observability layer for Postgres/Supabase (error envelope, health/statement/platform samplers, alert policy, advisor and log-evidence integrations) — instrumenting itself would be circular, the same reasoning observability_sentry above states for the Sentry-side layer.
 - **Incidents:** `memory/incidents/observability_supabase/INC-2026-10-13-lock-incidents-never-end.md`, `memory/incidents/observability_supabase/INC-2026-10-15-health-probe-stalled-connection.md`
 - **Repair units:** `lock-incidents-active-window-2026-10-13` (released), `health-probe-stalled-connection-2026-10-15` (verified_in_production)

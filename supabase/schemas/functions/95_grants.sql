@@ -1948,3 +1948,6 @@ REVOKE ALL ON FUNCTION "public"."golf_practice_drill_result_record"(uuid, text, 
 GRANT EXECUTE ON FUNCTION "public"."golf_practice_drill_result_record"(uuid, text, uuid, uuid, integer) TO "authenticated", "service_role";
 
 REVOKE ALL ON FUNCTION "public"."golf_events_plan_same_team"() FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "public"."golf_coachhelm_shown_reads"("p_team_id" "uuid", "p_since" timestamp with time zone) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_coachhelm_shown_reads"("p_team_id" "uuid", "p_since" timestamp with time zone) TO "authenticated", "service_role";
