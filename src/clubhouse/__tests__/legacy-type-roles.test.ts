@@ -49,7 +49,8 @@ describe('type roles (MOTION-AND-VISUAL 4.3)', () => {
     // 2026-12-12 (issues 2899 and 2901): How you play's and Deep dive's rewritten sheets read the detail role three times fewer.
     // 2026-12-12 (#2908): the stats empty tile's title and body rules went with it; EmptyState draws them.
     // 2026-12-13 (top bar package, no flags): the desktop bell popover's read went with the popover.
-    expect(reads.length).toBe(279);
+    // 2026-12-16 (#2958): the empty-conversation hello card's read in messages-details.css went with the card.
+    expect(reads.length).toBe(278);
   });
   it('no older named role is defined or read anywhere in Clubhouse', () => {
     expect(hits(OLD, walk(ROOT, /\.(tsx?|css)$/))).toEqual([]);
@@ -76,11 +77,11 @@ const STEP_READS: Record<string, number> = {
   'styles/hub.css': 91,
   'styles/messages-inbox.css': 12,
   'styles/messages-overlays.css': 9,
-  'styles/messages.css': 112,
+  'styles/messages.css': 109,
   'styles/onboard.css': 36,
   'styles/practice.css': 118,
   'styles/qualifiers.css': 66,
-  'styles/roster.css': 73,
+  'styles/roster.css': 66,
   'styles/rounds-setup.css': 48,
   'styles/rounds-track.css': 75,
   'styles/rounds.css': 152,

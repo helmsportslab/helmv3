@@ -3,8 +3,6 @@
 import type { ReactNode, RefObject } from 'react';
 import { clock, firstName, type ChConv, type ChThreadItem } from '../model';
 import type { ChMessagesApi } from '../api/types';
-import { convAvatarId, convYear } from '../shared/conv-ui';
-import { HelloCard } from '../HelloCard';
 import { FAILURE_COPY, InlineNotice } from '../../../ui/Notices';
 import { EmptyState, Skeleton } from '../../../ui/States';
 import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
@@ -15,7 +13,7 @@ type MsgItem = Extract<ChThreadItem, { kind: 'msg' }>;
 
 /**
  * The scrolling column both threads share (desktop `Thread`, phone `PhoneThread`): the stale and error notices, the
- * loading skeleton, the first-message card, the day markers and bubbles, and the typing dots. A thread passes what
+ * loading skeleton, the empty line, the day markers and bubbles, and the typing dots. A thread passes what
  * differs: the scroller's class, how a bubble is wired, and how the typers draw.
  */
 export function ThreadScroller({
@@ -24,7 +22,6 @@ export function ThreadScroller({
   scroller,
   className,
   items,
-  onStarter,
   renderBubble,
   renderTyping,
 }: {
@@ -33,8 +30,6 @@ export function ThreadScroller({
   scroller: RefObject<HTMLDivElement | null>;
   className: string;
   items: ChThreadItem[];
-  /** A starter chosen on the first-message card lands in the composer. */
-  onStarter: (text: string) => void;
   /** One message's bubble, keyed by `it.key`. */
   renderBubble: (it: MsgItem) => ReactNode;
   /** The typing dots (drawn only while the thread has loaded). */
@@ -83,11 +78,14 @@ export function ThreadScroller({
               <Skeleton width="38%" height={40} radius={18} />
             </div>
           ) : !api.msgs.length ? (
-            !conv.group ? (
-              <HelloCard name={conv.title} id={convAvatarId(api, conv)} role={conv.subtitle ?? ""} coach={api.viewer.role === "coach"} year={convYear(api, conv)} onStarter={onStarter} />
-            ) : (
-            <EmptyState compact kind="first-run" code="CH-7304" title="No messages yet" body={`Say hello to ${conv.group ? "the group" : firstName(conv.title)}.`} />
-            )
+            // #2958: one empty for every conversation kind, one quiet line that names who it is with. Nothing canned:
+            // the composer below is ready (and focused on desk, Thread.tsx), and the header already shows the person.
+            <EmptyState
+              compact
+              kind="first-run"
+              code="CH-7304"
+              title={conv.group ? `No messages in ${conv.title} yet` : `No messages with ${firstName(conv.title)} yet`}
+            />
           ) : (
             // B7, 3.5: a deleted message closes in place; one that arrives (yours or theirs) rises 8 px in at its full height,
             // and the thread above it moves up to make room (useThreadMakeRoom). The scroll stays with useThreadAnchor (no

@@ -93,7 +93,8 @@
   {"id":"CTL-P015-089","page":"P015","file":"src/clubhouse/screens/auth/SceneMount.tsx","element":"image","label":"Course still pine","description":"Not a control: an SVG <image> whose href is its picture source (the sign-in scene's poster)","role":"visitor","viewport":"all","actions":[],"verdict":null,"via":"href"},
   {"id":"CTL-P015-090","page":"P015","file":"src/clubhouse/screens/auth/SceneMount.tsx","element":"image","label":"Course still bough","description":"Not a control: an SVG <image> whose href is its picture source (the sign-in scene's poster)","role":"visitor","viewport":"all","actions":[],"verdict":null,"via":"href"},
   {"id":"CTL-P015-091","page":"P015","file":"src/clubhouse/screens/auth/JoinTeam.tsx","element":"GateKey","label":"Try again","description":"Runs the page's check of the team code again after the lookup could not run","role":"player","viewport":"all","actions":[],"verdict":null,"code":"CH-15291","via":"onClick"},
-  {"id":"CTL-P015-093","page":"P015","file":"src/clubhouse/screens/auth/SignIn.tsx","element":"Link","label":"Have a team code?","description":"Quiet link under sign in to the team-code join page (/golf/join)","role":"visitor","viewport":"all","actions":[],"verdict":null,"via":"link, href"}
+  {"id":"CTL-P015-093","page":"P015","file":"src/clubhouse/screens/auth/SignIn.tsx","element":"Link","label":"Have a team code?","description":"Quiet link under sign in to the team-code join page (/golf/join)","role":"visitor","viewport":"all","actions":[],"verdict":null,"via":"link, href"},
+  {"id":"CTL-P015-094","page":"P015","file":"src/clubhouse/screens/onboard/CoachSteps.tsx","element":"Button","label":"Share invite link","description":"\"Share invite link\" button: runs share","role":"visitor","viewport":"all","actions":[],"verdict":null,"code":"CH-15950","via":"button, onClick"}
  ],
  "tombstones": []
 }

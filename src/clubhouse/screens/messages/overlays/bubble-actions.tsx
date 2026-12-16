@@ -20,7 +20,7 @@ import { pollCardActions } from '../polls';
 import { HoldSeenRow, useSeenBy } from '../seen-by';
 import type { MenuItem } from '../../../ui/Menu';
 import { BellRing, CheckCheck, Copy, ListChecks, Lock, Pencil, Reply, Share, Trash2 } from 'lucide-react';
-import { chMotionModeNow, useChReducedMotion } from '../../../lib/reduced-motion';
+import { useChReducedMotion } from '../../../lib/reduced-motion';
 import { AnimatePresence, m as M } from 'motion/react';
 import { Tooltip } from '../../../ui/Tooltip';
 import { HoldLift } from '../hold-lift';
@@ -28,6 +28,7 @@ import { HoldReactKeys } from './HoldKeys';
 import '../../../styles/messages-overlays.css';
 import { FORMER_MEMBER } from '../../../lib/person-fallback';
 import { CH_PEEK_HOLD_MS } from '../../../lib/gesture-rules';
+import { useBubbleSwipe } from '../thread/bubble-swipe';
 
 /* Thread */
 
@@ -183,6 +184,8 @@ export const HOLD_SLOP_PX = 8;
 export function useLongPress(onFire: (() => void) | undefined, onSwipe?: (direction: "left" | "right") => void) {
   const timer = useRef<number | null>(null);
   const origin = useRef<{ x: number; y: number } | null>(null);
+  // The sideways swipe (reply right, times left): its own drag, claimed past the slop (thread/bubble-swipe.ts).
+  const swipe = useBubbleSwipe(onSwipe);
   const clear = () => {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
@@ -199,10 +202,13 @@ export function useLongPress(onFire: (() => void) | undefined, onSwipe?: (direct
       if (e.pointerType === "mouse" && !onSwipe) return;
       clear();
       origin.current = { x: e.clientX, y: e.clientY };
+      swipe.onPointerDown(e);
       // The hold lifts the bubble (`lift`); its generator wakes as the finger lands, so the lift is not late.
       hapticPrepare("lift");
       timer.current = window.setTimeout(() => {
         clear();
+        // The hold owns this finger now: moving on and letting go never also replies or shows the times.
+        swipe.cancel();
         haptic("lift");
         onFire();
       }, HOLD_MS);
@@ -212,35 +218,22 @@ export function useLongPress(onFire: (() => void) | undefined, onSwipe?: (direct
       if (o && Math.hypot(e.clientX - o.x, e.clientY - o.y) > HOLD_SLOP_PX) {
         if (timer.current) window.clearTimeout(timer.current);
         timer.current = null;
-        // Vertical movement belongs to the native scroll view.
-        if (Math.abs(e.clientY - o.y) > 24) {
-          origin.current = null;
-          (e.currentTarget as HTMLElement).style.transform = '';
-        } else if (o.x >= 24 && onSwipe && chMotionModeNow() === 'full') {
-          // The bubble follows the finger up to the distance that replies, so the swipe shows it's working.
-          const dx = e.clientX - o.x;
-          (e.currentTarget as HTMLElement).style.transform = `translateX(${Math.max(-64, Math.min(64, dx))}px)`;
-        }
       }
+      swipe.onPointerMove(e);
     },
     onPointerUp: (e: ReactPointerEvent) => {
-      const o = origin.current;
-      const el = e.currentTarget as HTMLElement;
-      if (el.style.transform) {
-        el.style.transition = 'transform var(--ch-dur-quick) var(--ch-ease-out)';
-        el.style.transform = '';
-        window.setTimeout(() => {
-          el.style.transition = '';
-        }, 200);
-      }
-      if (o && o.x >= 24 && onSwipe && Math.abs(e.clientX - o.x) >= 60 && Math.abs(e.clientY - o.y) <= 24) {
-        haptic("select");
-        onSwipe(e.clientX > o.x ? "right" : "left");
-      }
+      swipe.onPointerUp(e);
       clear();
     },
-    onPointerCancel: clear,
-    onPointerLeave: clear,
+    onPointerCancel: (e: ReactPointerEvent) => {
+      swipe.onPointerCancel(e);
+      clear();
+    },
+    // A swipe holds the pointer while it lasts; the finger leaving the bubble before then only ends the hold.
+    onPointerLeave: () => {
+      if (!swipe.active()) clear();
+    },
+    onClickCapture: swipe.onClickCapture,
     onContextMenu: (e: ReactMouseEvent) => {
       e.preventDefault();
       clear();

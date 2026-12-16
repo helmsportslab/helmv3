@@ -161,6 +161,9 @@ Motion: none on the card. Start a conversation opens S-MSG.new (M-MSG-22).
 
 Route `fresh`.
 
+- Retired 12 Dec 2026 (#2958): MSG-FRESH-01 to 03 below are superseded. An
+  empty conversation draws one CH-7304 line, the same for a direct conversation
+  and a group, with no starters; on desktop the composer takes focus.
 - MSG-FRESH-01. Hello card 366 wide on phone (704 desktop), padding 22 16 18, radius 16, gap 8: face 72, name 19/22.8 700 −0.015em (17.08 / 14.34), line "{role} · No messages yet" 15/500 secondary. Three starters, pills padding 8 12, radius 999, text 14/16.8 500 primary on the well (15.66 / 15.20), hit area 44. For a coach viewer the starters are the page's three. [d65] Check: S `fresh-phone`, `fresh-desk`.
 - MSG-FRESH-02. A starter fills the field and focuses it; it never sends. The send key then springs in (M-MSG-06). Check: D (no send call), C `--motion M-MSG-23`.
 - MSG-FRESH-03. A player viewer sees exactly three starters, in this order: "Can we find time to talk this week?", "Here's my round from today", "Quick question about practice", in the same pills; none of the coach starters render for a player. They follow MSG-FRESH-02 (fill, never send). Default S6. Check: D as demo player (labels, order, no send call).

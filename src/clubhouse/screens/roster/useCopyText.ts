@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { haptic } from '../../lib/haptics';
+import { chShareOrCopy, useCanShare } from '../../lib/native-share';
 import { useToast } from '../../ui/Toast';
 
 /** Copy the team code or invite link: the OS success tap and a toast (CH-3703), or how to do it by hand (CH-3006). */
@@ -31,21 +32,13 @@ export function useCopyText() {
 export function useInviteShare(teamName: string, code: string | null) {
   const copy = useCopyText();
   const [origin, setOrigin] = useState<string | null>(null);
-  const [canShare, setCanShare] = useState(false);
-  useEffect(() => {
-    setOrigin(window.location.origin);
-    setCanShare(typeof navigator.share === 'function');
-  }, []);
+  const canShare = useCanShare();
+  useEffect(() => setOrigin(window.location.origin), []);
   const link = code && origin ? `${origin}/golf/join/${encodeURIComponent(code)}` : null;
   const share = useCallback(async () => {
     if (!link) return;
-    try {
-      await navigator.share({ title: `Join ${teamName} on GolfHelm`, text: `Join ${teamName} on GolfHelm with code ${code}.`, url: link });
-    } catch (e) {
-      // Closing the share sheet is not a failure; any other refusal falls back to copying the link.
-      if (e instanceof Error && e.name === 'AbortError') return;
-      void copy(link, 'Invite link');
-    }
+    // Closing the share sheet is not a failure; any other refusal copies the link instead (lib/native-share.ts).
+    await chShareOrCopy({ title: `Join ${teamName} on GolfHelm`, text: `Join ${teamName} on GolfHelm with code ${code}.`, url: link }, () => copy(link, 'Invite link'));
   }, [link, teamName, code, copy]);
   return { link, canShare, share };
 }

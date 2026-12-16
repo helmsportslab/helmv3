@@ -198,22 +198,6 @@
   color: var(--ch-text-tertiary);
 }
 
-/* MSG-222 Empty thread: card padding 22 16 18, margin 16 0 12, name 19k/700, sub 15k ink-2. */
-[data-ch-ms-v2] .ch-msv-hello {
-  margin: 16px 0 12px;
-  padding: var(--ch-ms-px-22) 16px var(--ch-ms-px-18);
-  box-shadow: var(--ch-elevation-card);
-}
-[data-ch-ms-v2] .ch-msv-hello > b {
-  font: var(--ch-type-title);
-  letter-spacing: var(--ch-track-20);
-}
-[data-ch-ms-v2] .ch-msv-hello > small {
-  font: var(--ch-type-subhead);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-tertiary);
-}
-
 /* MOT-R: under Reduce Motion the typing bubble fades in over the quick beat instead of growing (motion.css ch-in,
    MOTION-AND-VISUAL 3.11); its dots hold still at full opacity (MSG-003). */
 @media (prefers-reduced-motion: reduce) {
@@ -403,8 +387,7 @@ body [data-ch-ms-v2] .ch-pscreen.ch-msp-thread[data-fw-keyboard-aware][data-ch-v
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {
   [data-ch-ms-v2] .ch-ms-msg__fail,
-  [data-ch-ms-v2] .ch-ms-quote,
-  [data-ch-ms-v2] .ch-msv-hello {
+  [data-ch-ms-v2] .ch-ms-quote {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }

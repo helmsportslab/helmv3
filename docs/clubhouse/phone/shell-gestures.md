@@ -233,8 +233,16 @@ Animations off; no haptic.
   (`lib/panel-drag.ts`); the map keeps every pan.
 - A peek's card can be pulled down and away once the hold has let go
   (`lib/peek-drag.ts`).
+- The scoring screen's hole turns to the hole before or after it with a
+  sideways swipe (the same hook), only where the strip lets a tap go, and
+  through the strip's own handler. Its area is `touch-action: pan-y`, so
+  a content swipe there never starts Back either.
+- A message in a thread swipes right to reply (`thread/bubble-swipe.ts`),
+  with a `threshold` tick as it arms; the long press gives up on
+  `SWIPE_CLAIM_EVENT`.
 - Each keeps its tap or keyboard way: the tabs, a tap on the grab, Esc and
-  the dim. Not yet felt on an iPhone.
+  the dim, the hole strip, the message menu's Reply. Not yet felt on an
+  iPhone.
 
 ## Open
 
