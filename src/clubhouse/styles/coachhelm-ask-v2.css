@@ -720,7 +720,7 @@ html[data-fw-theme='dark'] .ch-ak-th {
 
 /* S-ASK.jump: 40 glass, right 16, 12 above the composer (CP-7). */
 .ch-ak-root .ch-ask-main { position: relative; }
-.ch-ak-root .ch-ak-jump { position: absolute; z-index: var(--ch-z-sticky); right: 16px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--ch-glass-strong); -webkit-backdrop-filter: var(--ch-glass-filter); backdrop-filter: var(--ch-glass-filter); box-shadow: var(--ch-shadow-float); color: var(--ch-text-primary); cursor: pointer; }
+.ch-ak-root .ch-ak-jump { position: absolute; z-index: var(--ch-z-sticky); right: 16px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--ch-frame); box-shadow: var(--ch-shadow-float), 0 0 0 1.5px var(--ch-card-bg); color: var(--ch-on-green-bright); cursor: pointer; }
 .ch-ak-root .ch-ak-jump::after { content: ''; position: absolute; inset: -2px; }
 
 /* E-QCARD: head with its tile and count; Back stays on the first question, disabled; the free line closes the last. */
@@ -1542,7 +1542,7 @@ button.ch-ak-src__row {
   cursor: pointer;
 }
 .ch-ak-src__row .n {
-  color: var(--ch-champagne-ink);
+  color: var(--ch-text-secondary);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-600);
   letter-spacing: var(--ch-track-11);
@@ -1763,4 +1763,10 @@ button.ch-ak-src__row[data-ch-pressed] {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: 2px;
   border-radius: var(--ch-radius-sm);
+}
+
+/* Ask's Holding / Not saved chip: the warning badge's ink was 5.7:1 on its tint; Ask's phone floor is 7:1 (16 Dec 2026). */
+.ch-ak-root .ch-badge--warning,
+.ch-ask .ch-badge--warning {
+  color: #5a4318;
 }

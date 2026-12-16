@@ -2,7 +2,7 @@
 
 import { Button } from '../../../../ui/Button';
 
-import { CircleAlert, ClipboardCheck, ArrowUpRight, Flag, Lock, Megaphone, CalendarPlus, StickyNote, Truck, Trophy, Target, Users, type LucideIcon } from 'lucide-react';
+import { CircleAlert, Clock, ClipboardCheck, ArrowUpRight, Flag, Lock, Megaphone, CalendarPlus, StickyNote, Truck, Trophy, Target, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ActionProposal, ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import { formatWith } from '../../../../lib/dates';
@@ -357,6 +357,18 @@ export function phaseOfReceipt(receipt: ActionReceipt): ReceiptPhase {
 
 type Phase = { kind: 'held' } | { kind: 'undoing' } | { kind: 'undone' } | { kind: 'done'; receipt: ActionReceipt };
 
+/**
+ * The server's undo window is a few seconds. A `held_until` further off than this is a write scheduled for a time (a publish set for
+ * Thursday), not an undo window: it gets no ring and no seconds, because "2,273,452,547 seconds" is a clock nobody can read.
+ */
+const UNDO_WINDOW_MAX_MS = 60_000;
+/** A scheduled hold within two weeks reads as a day and time ("Thu 2:00 PM"); one further off says nothing, because the summary already names the time. */
+function scheduledWords(until: string): string | null {
+  const at = Date.parse(until);
+  if (!Number.isFinite(at) || at - Date.now() > 14 * 86_400_000) return null;
+  return new Date(at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+}
+
 /** The whole seconds left until `until`, ticking. A clock: the number changes at once each second (no count-up, no count-down animation). */
 function useSecondsLeft(until: string | null, running: boolean): number {
   const [secs, setSecs] = useState(() => (until ? Math.max(0, Math.ceil((Date.parse(until) - Date.now()) / 1000)) : 0));
@@ -400,7 +412,8 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
   useEffect(() => {
     if (held) holdRow.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
   }, [held]);
-  const secs = useSecondsLeft(held, phase.kind === 'held' && !closed);
+  const scheduled = !!held && left > UNDO_WINDOW_MAX_MS;
+  const secs = useSecondsLeft(held, phase.kind === 'held' && !closed && !scheduled);
   const report = useRef(onPhase);
   useEffect(() => {
     report.current = onPhase;
@@ -409,10 +422,11 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
     report.current?.(phase.kind === 'undone' ? 'undone' : phase.kind === 'done' ? (phase.receipt.status === 'failed' ? 'failed' : phase.receipt.status === 'held' ? 'held' : 'saved') : 'held');
   }, [phase]);
   useEffect(() => {
-    if (!held || phase.kind !== 'held' || closed) return;
+    // A scheduled hold has no window to close: setTimeout also wraps past 24.8 days and would fire at once.
+    if (!held || phase.kind !== 'held' || closed || scheduled) return;
     const t = setTimeout(() => setClosed(true), Math.max(0, Date.parse(held) - Date.now()));
     return () => clearTimeout(t);
-  }, [held, phase.kind, closed]);
+  }, [held, phase.kind, closed, scheduled]);
   useEffect(() => {
     if (!closed || phase.kind !== 'held') return;
     const t = setTimeout(() => setSaving(true), 300);
@@ -422,7 +436,7 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
     if (phase.kind === 'undone') line.current?.focus();
   }, [phase.kind]);
   useEffect(() => {
-    if (!held || phase.kind !== 'held') return;
+    if (!held || phase.kind !== 'held' || scheduled) return;
     let alive = true;
     const end = setTimeout(async () => {
       // A fallback: the stream delivers the outcome when the hold ends. This asks only if it has not (a lost connection), a few times.
@@ -447,7 +461,7 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
       alive = false;
       clearTimeout(end);
     };
-  }, [held, phase.kind, idempotencyKey]);
+  }, [held, phase.kind, idempotencyKey, scheduled]);
   const undo = async () => {
     if (undoing.current) return;
     undoing.current = true;
@@ -503,20 +517,27 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
   if (phase.kind === 'held' || phase.kind === 'undoing') {
     const frozen = phase.kind === 'undoing' || closed;
     const when = plural(secs, 'second');
+    const at = scheduled && held ? scheduledWords(held) : null;
     return (
-      <div ref={holdRow} className="receipt is-hold" role="status" aria-label={`${receipt.action}. Not saved yet. Undo is available for ${Math.round(left / 1000)} seconds.`}>
+      <div ref={holdRow} className="receipt is-hold" role="status" aria-label={scheduled ? `${receipt.action}. Not saved yet.${at ? ` Publishes ${at}.` : ''} Undo is available.` : `${receipt.action}. Not saved yet. Undo is available for ${Math.round(left / 1000)} seconds.`}>
         {/* The countdown: what happens if the coach does nothing, drawn as time. Linear, because it is a clock. Its place becomes the check. */}
-        <span className={'cd' + (frozen ? ' is-frozen' : '')} aria-hidden="true">
-          <svg viewBox="0 0 28 28" fill="none">
-            <circle className="trk" cx="14" cy="14" r="12" />
-            <circle className="drn" cx="14" cy="14" r="12" pathLength="100" suppressHydrationWarning style={{ animationDuration: `${left}ms`, ['--ch-rm-animation' as string]: `${left}ms` }} />
-          </svg>
-          {!closed && <span className="n ch-num">{secs}</span>}
-        </span>
+        {scheduled ? (
+          <span className="ck" aria-hidden="true">
+            <Icon icon={Clock} size={15} />
+          </span>
+        ) : (
+          <span className={'cd' + (frozen ? ' is-frozen' : '')} aria-hidden="true">
+            <svg viewBox="0 0 28 28" fill="none">
+              <circle className="trk" cx="14" cy="14" r="12" />
+              <circle className="drn" cx="14" cy="14" r="12" pathLength="100" suppressHydrationWarning style={{ animationDuration: `${left}ms`, ['--ch-rm-animation' as string]: `${left}ms` }} />
+            </svg>
+            {!closed && <span className="n ch-num">{secs}</span>}
+          </span>
+        )}
         <div>
           <b>{receipt.summary}</b>
           <span className="sub" aria-hidden="true">
-            {late ? 'Too late to undo. It’s saved. Open it to change it.' : undoFailed ? 'Couldn’t undo that. Try again.' : phase.kind === 'undoing' ? 'Undoing…' : closed ? (saving ? 'Saving…' : 'Not saved yet.') : holdLine ? holdLine(secs) : telling ? `Not saved yet. Saves in ${when}, then players are told.` : `Not saved yet. Saves in ${when}.`}
+            {late ? 'Too late to undo. It’s saved. Open it to change it.' : undoFailed ? 'Couldn’t undo that. Try again.' : phase.kind === 'undoing' ? 'Undoing…' : closed ? (saving ? 'Saving…' : 'Not saved yet.') : scheduled ? (at ? `Not saved yet. Publishes ${at}.` : 'Not saved yet.') : holdLine ? holdLine(secs) : telling ? `Not saved yet. Saves in ${when}, then players are told.` : `Not saved yet. Saves in ${when}.`}
           </span>
           {!closed && phase.kind === 'held' && (
             <button data-ctl="CTL-P013-080" type="button" className="lk now" onClick={() => void saveNow()}>
@@ -526,7 +547,7 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
           )}
         </div>
         {!late && !closed && (
-          <Button data-ctl="CTL-P013-081" variant="secondary" size="sm" disabled={phase.kind === 'undoing'} onClick={() => void undo()} aria={{ label: `Undo, ${when} left` }} data={{ 'data-ch-ask-undo': '' }}>
+          <Button data-ctl="CTL-P013-081" variant="secondary" size="sm" disabled={phase.kind === 'undoing'} onClick={() => void undo()} aria={{ label: scheduled ? 'Undo' : `Undo, ${when} left` }} data={{ 'data-ch-ask-undo': '' }}>
             Undo
           </Button>
         )}

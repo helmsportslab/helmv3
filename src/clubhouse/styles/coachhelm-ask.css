@@ -7,8 +7,9 @@
   flex-direction: column;
   height: calc(100dvh - 16px - var(--ch-topbar-h));
   min-height: 0;
-  /* The Ledger's canvas, as on every other page; it was the near-white surface (states audit, 2026-10-08). */
-  background: var(--ch-workspace);
+  /* The Ledger's page, as on every other screen: the ivory light over the linen (--ch-page-paint, DESIGN_LANGUAGE law 2). It
+     painted flat linen, which hid the canvas's light and left Ask a shade darker and flatter than Rounds or Qualifiers (16 Dec 2026). */
+  background: var(--ch-page-paint);
   color: var(--ch-text-primary);
 }
 
@@ -171,7 +172,8 @@
   align-items: center;
   gap: 8px;
   padding: 12px 40px 16px;
-  background: var(--ch-workspace);
+  /* Clear, so the page's light runs on behind the composer instead of ending in a flat band. */
+  background: transparent;
 }
 /* The thread fades into the dock as it scrolls under it: a short wash of the canvas above the dock, not a shadow. */
 .ch-ask-dock::before {
@@ -181,7 +183,7 @@
   bottom: 100%;
   left: 0;
   height: 16px;
-  background: linear-gradient(transparent, var(--ch-workspace));
+  background: linear-gradient(transparent, color-mix(in oklab, var(--ch-light-ivory) 18%, var(--ch-workspace)));
   pointer-events: none;
 }
 .ch-ask-dock .ch-ask-cmp {
