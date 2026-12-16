@@ -78,6 +78,9 @@
   height: 26px;
   border-radius: var(--ch-radius-sm);
   background: var(--ch-hero-mint);
+  color: var(--ch-forest-900);
+  display: grid;
+  place-items: center;
 }
 .ch-qv2-tiles__icon[data-tone='sky'] {
   background: var(--ch-info-100);
@@ -85,7 +88,7 @@
 .ch-qv2-tiles__icon[data-tone='brass'] {
   background: var(--ch-brass-glyph);
 }
-.ch-qv2-tiles__icon:has(svg) {
+.ch-qv2-tiles__icon.is-ring {
   background: none;
 }
 .ch-qv2-ring__track,
@@ -156,8 +159,11 @@
 .ch-qv2-made__av {
   display: inline-flex;
 }
+.ch-qv2-made__av .ch-avatar {
+  outline: 2px solid var(--ch-forest-800);
+}
 .ch-qv2-made__av > span + span {
-  margin-left: calc(-1 * var(--ch-space-2));
+  margin-left: calc(-1 * var(--ch-space-1));
 }
 .ch-qv2-made__av > span[data-lead] .ch-avatar {
   outline: 2px solid var(--ch-brass-glyph);
@@ -199,5 +205,228 @@
 .ch-qv2-confirm {
   margin: 0;
   font: var(--ch-type-14);
+  color: var(--ch-text-secondary);
+}
+
+/* ── Zones, cut lines, player cards, yet-to-post chips (SPEC §6, §7, §9) ─────────────────────────────────────────── */
+.ch-qv2-zones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-3);
+  margin-top: var(--ch-space-3);
+}
+.ch-qv2-zone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-2);
+}
+.ch-qv2-zhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
+}
+.ch-qv2-zpill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 var(--ch-space-3);
+  border-radius: var(--ch-radius-full);
+  font: var(--ch-type-12-strong);
+  background: var(--ch-green-800);
+  color: var(--ch-on-green-ink);
+}
+.ch-qv2-zpill[data-zone='bubble'],
+.ch-qv2-zpill[data-zone='made'] {
+  background: var(--ch-bell-brass-bg);
+  color: var(--ch-bell-brass-ink);
+}
+.ch-qv2-zpill[data-zone='outside'],
+.ch-qv2-zpill[data-zone='missed'],
+.ch-qv2-zpill[data-zone='out'] {
+  background: var(--ch-bg-inset);
+  color: var(--ch-text-primary);
+}
+.ch-qv2-zpill[data-zone='yet'] {
+  background: transparent;
+  color: var(--ch-text-secondary);
+  box-shadow: var(--ch-ring-field);
+}
+.ch-qv2-zcap {
+  font: var(--ch-type-12-medium);
+  color: var(--ch-text-secondary);
+}
+.ch-qv2-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-qv2-item {
+  position: relative;
+}
+.ch-qv2-card {
+  all: unset;
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ch-space-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--ch-space-3);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-ring-field);
+  cursor: pointer;
+}
+.ch-qv2-card:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+.ch-qv2-card.is-lead {
+  background: color-mix(in oklab, var(--ch-brass-glyph) 10%, var(--ch-card-bg));
+}
+.ch-qv2-badge {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font: var(--ch-type-15-strong);
+  background: var(--ch-green-800);
+  color: var(--ch-on-green-ink);
+}
+.ch-qv2-badge[data-zone='bubble'],
+.ch-qv2-badge[data-zone='made'] {
+  background: var(--ch-bell-brass-bg);
+  color: var(--ch-bell-brass-ink);
+}
+.ch-qv2-badge[data-zone='outside'],
+.ch-qv2-badge[data-zone='missed'] {
+  background: var(--ch-bg-inset);
+  color: var(--ch-text-primary);
+}
+.ch-qv2-badge[data-lead] {
+  background: var(--ch-brass-glyph);
+  color: var(--ch-forest-900);
+}
+.ch-qv2-badge__n {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+.ch-qv2-badge__t {
+  font: var(--ch-type-11-strong);
+}
+.ch-qv2-card__n {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-1);
+  min-width: 0;
+}
+.ch-qv2-card__n > b {
+  font: var(--ch-type-17-strong);
+  color: var(--ch-text-primary);
+  overflow-wrap: anywhere;
+}
+.ch-qv2-card__l {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
+.ch-qv2-card__l[data-live] {
+  color: var(--ch-green-700);
+  font: var(--ch-type-13-strong);
+}
+.ch-qv2-dots {
+  display: inline-flex;
+  gap: var(--ch-space-1);
+}
+.ch-qv2-dots i {
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--ch-text-secondary);
+  border-radius: 50%;
+}
+.ch-qv2-dots i[data-dot='filled'] {
+  background: var(--ch-text-secondary);
+}
+.ch-qv2-dots i[data-dot='live'] {
+  border-color: var(--ch-green-700);
+  background: color-mix(in oklab, var(--ch-green-700) 30%, transparent);
+}
+.ch-qv2-card__s {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--ch-space-1);
+}
+.ch-qv2-card__s > b {
+  font: var(--ch-type-22-strong);
+  font-variant-numeric: tabular-nums;
+  color: var(--ch-text-primary);
+}
+.ch-qv2-card__s > b.is-under {
+  color: var(--ch-green-700);
+}
+.ch-qv2-card__g {
+  font: var(--ch-type-12-strong);
+  color: var(--ch-text-secondary);
+}
+.ch-qv2-card__g[data-zone='inside'],
+.ch-qv2-card__g[data-zone='made'] {
+  color: var(--ch-green-700);
+}
+.ch-qv2-card__g[data-zone='bubble'] {
+  color: var(--ch-bell-brass-ink);
+}
+.ch-qv2-cut {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  font: var(--ch-type-12-strong);
+  color: var(--ch-text-secondary);
+}
+.ch-qv2-cut::before,
+.ch-qv2-cut::after {
+  flex: 1;
+  height: 0;
+  border-top: 1px dashed var(--ch-bell-brass-ink);
+  content: '';
+}
+.ch-qv2-cut > span {
+  text-align: center;
+}
+.ch-qv2-cut b {
+  color: var(--ch-text-primary);
+}
+.ch-qv2-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-qv2-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-height: 32px;
+  padding: 0 var(--ch-space-3) 0 var(--ch-space-1);
+  border-radius: var(--ch-radius-full);
+  font: var(--ch-type-13-medium);
+  color: var(--ch-text-primary);
+  box-shadow: var(--ch-ring-field);
+}
+.ch-qv2-chip small {
+  font: var(--ch-type-12);
   color: var(--ch-text-secondary);
 }

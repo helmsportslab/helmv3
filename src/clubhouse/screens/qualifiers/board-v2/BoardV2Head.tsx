@@ -1,6 +1,6 @@
 'use client';
 
-import { Lock, Star, Trophy, WifiOff } from 'lucide-react';
+import { Flag, Lock, Repeat, Star, Trophy, Users, WifiOff, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Avatar } from '../../../ui/Avatar';
 import { Button } from '../../../ui/Button';
@@ -62,10 +62,10 @@ export function BoardV2Head({
   // The progress ring: r 11 on a 26 pt tile, stroke 3.
   const C = 2 * Math.PI * 11;
 
-  const tiles: Array<{ key: string; label: string; value: string; unit?: string; tone: string; ring?: boolean }> = [
-    { key: 'entrants', label: 'Entrants', value: entriesOk ? String(data.entrants) : '—', tone: 'mint' },
-    { key: 'rounds', label: 'Rounds each', value: String(data.numRounds), tone: 'sky' },
-    { key: 'spots', label: 'Spots', value: String(data.squad), unit: data.picks ? `+${data.picks}` : undefined, tone: 'brass' },
+  const tiles: Array<{ key: string; label: string; value: string; unit?: string; tone: string; icon?: LucideIcon; ring?: boolean }> = [
+    { key: 'entrants', label: 'Entrants', value: entriesOk ? String(data.entrants) : '—', tone: 'mint', icon: Users },
+    { key: 'rounds', label: 'Rounds each', value: String(data.numRounds), tone: 'sky', icon: Repeat },
+    { key: 'spots', label: 'Spots', value: String(data.squad), unit: data.picks ? `+${data.picks}` : undefined, tone: 'brass', icon: Flag },
     { key: 'in', label: 'Rounds in', value: b ? String(submitted) : '—', unit: b && due > 0 ? `/${due}` : undefined, tone: 'mint', ring: true },
   ];
 
@@ -87,12 +87,14 @@ export function BoardV2Head({
       <dl className="ch-qv2-tiles">
         {tiles.map((t) => (
           <div key={t.key} data-tile={t.key}>
-            <dd className="ch-qv2-tiles__icon" data-tone={t.tone} aria-hidden="true">
+            <dd className={'ch-qv2-tiles__icon' + (t.ring ? ' is-ring' : '')} data-tone={t.tone} aria-hidden="true">
               {t.ring ? (
                 <svg viewBox="0 0 26 26" width="26" height="26">
                   <circle cx="13" cy="13" r="11" className="ch-qv2-ring__track" />
                   <circle cx="13" cy="13" r="11" className="ch-qv2-ring__bar" strokeDasharray={C} strokeDashoffset={C * (1 - share)} transform="rotate(-90 13 13)" />
                 </svg>
+              ) : t.icon ? (
+                <Icon icon={t.icon} size={16} />
               ) : null}
             </dd>
             <dd className="ch-qv2-tiles__v ch-num">

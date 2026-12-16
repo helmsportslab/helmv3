@@ -23,6 +23,7 @@ import { PrintHead } from './PrintHead';
 import { MixedRounds, Pos, qualifierPeek, StateBadge, StatusPill, ThruDots, ToParPlate, ViewerLineCard, viewerStandingShare } from './parts';
 import { PlayerPeek } from '../../ui/PlayerPeek';
 import type { LiveFeedView } from './live';
+import type { LiveLane } from '../../live/model';
 import { CrossWash, RankChip } from './RankChip';
 import { lineCrossing, useRankMovers, useRankSlide } from './rank-slide';
 import { RankSlot, useRankSlideArmed } from './RankSlot';
@@ -36,6 +37,8 @@ import { RulesText } from './RulesText';
 import { ExportStandings } from './ExportStandings';
 import { useChangedWash } from '../tournaments/use-changed-wash';
 import { BoardV2Head } from './board-v2/BoardV2Head';
+import { BoardV2Zones } from './board-v2/BoardV2Zones';
+import { useNow } from '../../lib/use-now';
 
 const LIST = '/golf/dashboard/qualifiers';
 
@@ -219,7 +222,7 @@ export function QualifierDetailPhone({
       </SectionBoundary>
 
       <SectionBoundary surface="qualifiers.leaderboard" label="The leaderboard" code="CH-09212">
-        <Board data={data} status={status} stale={stale} feed={feed} onPeek={setPeek} sheetOpen={!!peeked || actions} />
+        <Board data={data} status={status} stale={stale} feed={feed} onPeek={setPeek} sheetOpen={!!peeked || actions} v2={boardV2} lanes={onCourse?.snapshot.lanes ?? []} />
       </SectionBoundary>
 
       {coach && data.board && (
@@ -302,6 +305,8 @@ function Board({
   feed,
   onPeek,
   sheetOpen,
+  v2,
+  lanes,
 }: {
   data: ChQDetailCore;
   status: ChQStatus;
@@ -309,8 +314,13 @@ function Board({
   feed: LiveFeedView;
   onPeek: (id: string) => void;
   sheetOpen: boolean;
+  /** clubhouse_qualifier_board_v2: the field drawn in zones (docs/clubhouse/qualifier-leaderboard). */
+  v2: boolean;
+  /** The live lanes: who is on the course, for the card's live line. */
+  lanes: readonly LiveLane[];
 }) {
   const { refresh, refreshing } = useRefresh();
+  const clock = useNow(30_000);
   const coach = data.role === 'coach';
   const b = data.board;
   const [announce, setAnnounce] = useState('');
@@ -361,6 +371,20 @@ function Board({
     );
   }
   const canOpen = (r: ChQRow) => coach || r.playerId === data.viewerPlayerId;
+  if (v2) {
+    return (
+      <section className="ch-qf-panel ch-qf-board ch-qv2-board" aria-labelledby="ch-qfm-lb">
+        {head}
+        {stale && <StaleStandings />}
+        <p className="ch-sr-only" aria-live="polite" data-ch-code="CH-09803">
+          {announce}
+        </p>
+        {coach && b.mixed && <MixedRounds mixed={b.mixed} />}
+        <BoardV2Zones data={data} board={b} status={status} lanes={lanes} now={clock?.getTime() ?? null} moved={moved} slide={slide} armed={armed} onPeek={onPeek} />
+        <p className="ch-qf-cap">{boardCaption(b, data.picks, data.numRounds, status, coach)}</p>
+      </section>
+    );
+  }
   return (
     <section className="ch-qf-panel ch-qf-board" aria-labelledby="ch-qfm-lb">
       {head}

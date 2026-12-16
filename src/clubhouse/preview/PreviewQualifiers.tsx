@@ -45,7 +45,7 @@ export function PreviewQualifierDetail({ data, state }: { data: ChQDetail; state
     return () => window.clearTimeout(t);
   }, [after]);
   const view = state === 'ended' ? { ...shown, today: '2026-10-08' } : shown;
-  return <QualifierDetail data={view} writes={writes} live={false} feed={{ feed: state === 'paused' ? 'paused' : 'live', updatedAt: PREVIEW_READ_AT }} />;
+  return <QualifierDetail data={view} writes={writes} live={false} feed={{ feed: state === 'paused' ? 'paused' : 'live', updatedAt: PREVIEW_READ_AT }} boardV2={state === 'v2' && data.role === 'coach'} />;
 }
 
 export function PreviewQualifierForm({ data, state }: { data: ChQFormData; state?: string }) {
