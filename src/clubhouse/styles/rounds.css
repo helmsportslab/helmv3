@@ -1449,7 +1449,12 @@ a.ch-rd-sc:focus-visible {
   padding: 0;
   border: 0;
   background: none;
-  font: inherit;
+  /* The table's footnote role; the cell's weight, leading and tabular figures carry through. */
+  font: var(--ch-type-footnote);
+  font-weight: inherit;
+  line-height: inherit;
+  font-variant-numeric: inherit;
+  font-feature-settings: inherit;
   color: inherit;
   cursor: pointer;
 }
