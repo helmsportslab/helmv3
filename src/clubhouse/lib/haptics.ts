@@ -66,6 +66,12 @@ export const CH_HAPTIC_COALESCE_MS = 30;
 export const CH_HAPTIC_REPEAT_MS = 150;
 /** A scrub ticks its detents at most 12 times a second. */
 export const CH_SCRUB_TICK_MS = 83;
+/**
+ * How long a scrub holds a one-shot selection tick silent after its start or its last step. Bounded in time, not only
+ * by `end`: a scrub whose owner unmounts mid-drag (a sheet closing under a slider, a chart leaving the screen) never
+ * says `end`, and an open-ended flag would silence every `select` in the app until the next scrub.
+ */
+export const CH_SCRUB_HOLD_MS = 600;
 
 /** The strongest kind wins: an outcome over a commit over a press over a selection tick. */
 const PRIORITY: Record<ChHaptic, number> = {
@@ -88,7 +94,8 @@ const SIGNATURES = new Set<ChHaptic>(['holed', 'posted']);
 
 let lastSelectAt = 0;
 let lastScrubStepAt = 0;
-let scrubbing = false;
+/** A scrub holds one-shot ticks silent until this time (Date.now() ms); 0 when none is on. */
+let scrubbingUntil = 0;
 let pending: ChHaptic | null = null;
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let lastOutcome: { kind: ChHaptic; at: number } | null = null;
@@ -116,7 +123,7 @@ function selectTickDue(): boolean {
 function play(kind: ChHaptic): void {
   if (kind === 'select') {
     // A scrub plays its own detents through the selection generator; a one-shot tick on top doubles them.
-    if (scrubbing || !selectTickDue()) return;
+    if (Date.now() < scrubbingUntil || !selectTickDue()) return;
   }
   if (OUTCOMES.has(kind)) {
     const now = Date.now();
@@ -183,11 +190,12 @@ function prepare(kind: unknown): void {
  * detent isn't late, `step` ticks each detent crossed (the same selection tick, at most every 83 ms: 12 a second),
  * `end` lets the engine idle again. On haptics v2 the kept selection generator plays it; on an older binary, the
  * bridge's selectionStart/Changed/End. While a scrub is on, a one-shot `haptic('select')` stays silent so the detents
- * are not doubled. Native only and preference-gated, like every haptic here.
+ * are not doubled: for CH_SCRUB_HOLD_MS after its start or its last step, or until its `end`, whichever comes first, so
+ * a scrub that never ends (its owner unmounted mid-drag) cannot silence the app. Native only and preference-gated, like
+ * every haptic here.
  */
 export function hapticScrub(phase: 'start' | 'step' | 'end'): void {
-  if (phase === 'start') scrubbing = true;
-  else if (phase === 'end') scrubbing = false;
+  scrubbingUntil = phase === 'end' ? 0 : Date.now() + CH_SCRUB_HOLD_MS;
   if (!isNativeApp() || !areHapticsEnabled()) return;
   if (phase === 'step') {
     const now = Date.now();
@@ -221,7 +229,7 @@ export function __resetHapticsForTests(): void {
   lastOutcome = null;
   lastSelectAt = 0;
   lastScrubStepAt = 0;
-  scrubbing = false;
+  scrubbingUntil = 0;
   queuedTouch = null;
   touchFlushQueued = false;
   lastTouch = null;

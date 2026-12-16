@@ -18,7 +18,7 @@ vi.mock('@/lib/utils/capacitor', () => bridge);
 vi.mock('@/lib/utils/haptics-pref', () => ({ areHapticsEnabled: () => prefs.on, areSignatureHapticsEnabled: () => prefs.signatures }));
 
 import { hapticPrepare } from '../lib/haptic-prepare';
-import { __resetHapticsForTests, CH_HAPTIC_COALESCE_MS, CH_HAPTIC_REPEAT_MS, CH_HAPTICS, haptic, hapticScrub } from '../lib/haptics';
+import { __resetHapticsForTests, CH_HAPTIC_COALESCE_MS, CH_HAPTIC_REPEAT_MS, CH_HAPTICS, CH_SCRUB_HOLD_MS, haptic, hapticScrub } from '../lib/haptics';
 
 /**
  * The haptic map (motion audit 2026-12-03, doctrine edit 5; `.claude/rules/clubhouse.md`): selection for a picker,
@@ -208,6 +208,30 @@ describe('one haptic per moment (haptics pass 2026-12-13)', () => {
     haptic('select');
     await settle();
     expect(bridge.triggerSelectionHaptic).toHaveBeenCalledTimes(1);
+  });
+
+  it('a scrub whose owner unmounts mid-drag (no end) silences a one-shot tick only for its hold, never for good', async () => {
+    hapticScrub('start');
+    hapticScrub('step');
+    // The slider, chart or hole map unmounts here: its pointerup never comes, so `end` is never said.
+    haptic('select');
+    await vi.advanceTimersByTimeAsync(CH_HAPTIC_COALESCE_MS);
+    expect(bridge.triggerSelectionHaptic).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(CH_SCRUB_HOLD_MS);
+    haptic('select');
+    await settle();
+    expect(bridge.triggerSelectionHaptic).toHaveBeenCalledTimes(1);
+  });
+
+  it('each step of a live scrub renews the hold, so a long slow scrub stays undoubled', async () => {
+    hapticScrub('start');
+    await vi.advanceTimersByTimeAsync(CH_SCRUB_HOLD_MS - 100);
+    hapticScrub('step');
+    await vi.advanceTimersByTimeAsync(CH_SCRUB_HOLD_MS - 100);
+    haptic('select');
+    await vi.advanceTimersByTimeAsync(CH_HAPTIC_COALESCE_MS);
+    expect(bridge.triggerSelectionHaptic).not.toHaveBeenCalled();
+    hapticScrub('end');
   });
 
   it('a scrub ticks at most 12 times a second (83 ms apart)', async () => {
