@@ -623,14 +623,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P006-007 502 `button` "Everyone Whole team schedule" (button, onClick)
 - CTL-P006-008 517 `button` "{name} {year}" (button, onClick)
 - CTL-P006-009 531 `Button` "Done" (button, onClick)
-- CTL-P006-010 1358 `button` "{main}{ {year}|}. Jump to a da…" (button, onClick)
-- CTL-P006-011 1392 `Button` "Today" (button, onClick)
-- CTL-P006-012 1399 `IconButton` "More" (button)
-- CTL-P006-013 1402 `Button` "New event" (button, onClick)
-- CTL-P006-014 1413 `IconButton` "Previous {month|view}" (button, onClick)
-- CTL-P006-015 1414 `IconButton` "Next {month|view}" (button, onClick)
-- CTL-P006-016 1431 `Button` "{heading} · {count}" (button, onClick)
-- CTL-P006-179 1493 `Button` "New event" (button, onClick) CH-6301
+- CTL-P006-010 1360 `button` "{main}{ {year}|}. Jump to a da…" (button, onClick)
+- CTL-P006-011 1394 `Button` "Today" (button, onClick)
+- CTL-P006-012 1401 `IconButton` "More" (button)
+- CTL-P006-013 1404 `Button` "New event" (button, onClick)
+- CTL-P006-014 1415 `IconButton` "Previous {month|view}" (button, onClick)
+- CTL-P006-015 1416 `IconButton` "Next {month|view}" (button, onClick)
+- CTL-P006-016 1433 `Button` "{heading} · {count}" (button, onClick)
+- CTL-P006-179 1495 `Button` "New event" (button, onClick) CH-6301
 
 ### `src/clubhouse/screens/calendar/CalendarFirstRun.tsx`
 
@@ -652,8 +652,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P006-027 583 `Button` "New event" (button, onClick) CH-6308
 - CTL-P006-174 601 `button` "{title} , {day {n} of {of}|all …" (button, onClick)
 - CTL-P006-028 660 `button` "{title} {spokenRound}, {all day…" (button, onClick)
-- CTL-P006-172 793 `Button` "{Attendance|Take attendance}" (button, onClick)
-- CTL-P006-175 823 `button` "{title} {dowOf} {dayNum} {slice…" (button, onClick)
+- CTL-P006-172 794 `Button` "{Attendance|Take attendance}" (button, onClick)
+- CTL-P006-175 824 `button` "{title} {dowOf} {dayNum} {slice…" (button, onClick)
 
 ### `src/clubhouse/screens/calendar/cancel-round.tsx`
 
@@ -3192,10 +3192,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/Modal.tsx`
 
-- CTL-P000-022 122 `dialog` "{retainContent}" (onClick, onPointerDown)
-- CTL-P000-023 147 `div` "Modal drag handle (ledger)" (onPointerDown)
-- CTL-P000-024 154 `header` "{title} {{description}|} {{action…" (onPointerDown)
-- CTL-P000-025 168 `button` "Close" (button, onClick)
+- CTL-P000-022 133 `dialog` "{retainContent}" (onClick, onPointerDown)
+- CTL-P000-023 158 `div` "Modal drag handle (ledger)" (onPointerDown)
+- CTL-P000-024 165 `header` "{title} {{description}|} {{action…" (onPointerDown)
+- CTL-P000-025 179 `button` "Close" (button, onClick)
 
 ### `src/clubhouse/ui/NoTeam.tsx`
 

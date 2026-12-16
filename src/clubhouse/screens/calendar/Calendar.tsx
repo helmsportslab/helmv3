@@ -1307,6 +1307,8 @@ function CalendarBody({
           open={!!insp}
           onClose={() => setInsp(null)}
           title={insp?.kind === 'overlap' ? 'Schedule overlap' : insp?.kind === 'attendance' ? 'Attendance' : (sel?.title ?? 'Event')}
+          // Option C (owner pick, 2026-12-16): the tapped card's title flies into the sheet's as it rises.
+          titleFrom={insp?.kind === 'event' ? insp.id : undefined}
         >
           <div className="ch-calm-sheet" data-kind={insp?.kind}>
             <SectionBoundary surface="calendar.panel" label="The detail panel" code="CH-6211">

@@ -883,7 +883,7 @@ export function AgendaView({
               </span>
               <span className={`ch-ag__dot ch-dot-${e.type}`} aria-hidden="true" />
               <span style={{ minWidth: 0 }}>
-                <span className="ch-ag__a">{e.type === 'class' && e.owner && e.owner !== viewerId && people.get(e.owner) ? `${people.get(e.owner)!.name} · ${e.title}` : e.type === 'busy' ? e.title : eventTitle(e, people, viewerId)}</span>
+                <span className="ch-ag__a" data-ch-sheet-title={e.id}>{e.type === 'class' && e.owner && e.owner !== viewerId && people.get(e.owner) ? `${people.get(e.owner)!.name} · ${e.title}` : e.type === 'busy' ? e.title : eventTitle(e, people, viewerId)}</span>
                 <span className="ch-ag__b">
                   {mk && !mk.change.partial && e.type !== 'busy' ? (
                     agendaSub(e.busyOnly ? null : e.location, mk.change, TYPE_LABEL[e.type], clock)
