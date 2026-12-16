@@ -1156,6 +1156,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-14-strokes-ledger-motion.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-15-class-day-realtime-auth.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-15-menu-average-fallback.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-16-files-open-in-app.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/CAPABILITIES.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/LOOK.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/MOTION.md` | current | - | - | - | - |
@@ -1396,6 +1397,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-13-top-bar-team-switcher.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-14-section-menu-reads.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-15-menu-average-fallback.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-16-app-zoom-error-links.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P002-home/DESIGN.md` | current | - | - | - | - |
@@ -1946,6 +1948,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-13-haptics-v2.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-14-today-still-running.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P006-calendar/changes/2026-12-16-event-files-in-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/CHANGELOG.md` | current | - | - | yes | 1 |
 | `docs/clubhouse/pages/P007-messages/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P007-messages/DESIGN.md` | current | - | - | yes | - |
@@ -2050,6 +2053,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-13-haptics-v2.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-16-files-in-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P008-settings/DESIGN.md` | current | - | - | - | - |
@@ -2261,6 +2265,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-13-next-up-replaces.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-13-team-hub-next-up.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-14-next-up-fixes.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P010-hub/changes/2026-12-16-hub-documents-in-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P011-rounds/DESIGN.md` | current | - | - | - | - |
@@ -2705,6 +2710,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-13-haptics-v2.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-14-no-signup-in-app.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P015-auth/changes/2026-12-16-no-team-code-in-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/DESIGN.md` | current | - | - | - | - |
