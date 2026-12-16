@@ -1156,6 +1156,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-15-class-day-realtime-auth.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-15-menu-average-fallback.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-premium-continuity.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-16-premium-gestures-2.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-premium-gestures.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/CAPABILITIES.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/LOOK.md` | current | - | - | - | - |
