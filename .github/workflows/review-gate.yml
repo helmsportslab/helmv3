@@ -473,24 +473,12 @@ jobs:
     # 1.178.0 (pushed 2026-09-23) is the newest tag older than the repo's
     # 7-day freshness window; the digest pins the exact multi-arch index so a
     # re-pushed tag cannot change what runs.
-    # Pulled from a private GHCR mirror, not Docker Hub: on 2026-12-16 Docker
-    # Hub refused GitHub's runners ("failed to authorize") for hours while
-    # pulls elsewhere worked, which blocked every merge. The mirror holds the
-    # same image as docker.io/semgrep/semgrep:1.178.0 at index digest
-    # sha256:32e459968daabe7ab86968184a29109b9564aa00392401156f9788452b42786b,
-    # copied with `docker buildx imagetools create`. Its linux/amd64 manifest
-    # is byte-identical (sha256:fbba1f23d2ef94630c828e8692758f8bc6353a8089841a396a5c041451966ffb).
-    # Only the index digest differs,
-    # because the copy adds the source annotation that links the package to
-    # this repo so GITHUB_TOKEN can read it.
-    permissions:
-      contents: read
-      packages: read
-    container:
-      image: ghcr.io/njrini99-code/semgrep:1.178.0@sha256:56983b0318d29ade450a66dfdfa52a8ac321ad45ab22ead31c2a2280c6a7810e
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+    # Pulled through mirror.gcr.io (Google's public, read-only cache of Docker
+    # Hub) at the same index digest, so the image is byte-identical. On
+    # 2026-12-16 Docker Hub refused GitHub's runners ("failed to authorize")
+    # for hours while pulls elsewhere worked, and this required check blocked
+    # every merge. The mirror needs no credentials.
+    container: mirror.gcr.io/semgrep/semgrep:1.178.0@sha256:32e459968daabe7ab86968184a29109b9564aa00392401156f9788452b42786b
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
