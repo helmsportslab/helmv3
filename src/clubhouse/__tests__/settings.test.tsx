@@ -4,7 +4,6 @@ import { LazyMotion, domAnimation } from 'motion/react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { firstViewKey } from '../lib/motion-glide';
 import type { PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
 
 /**
@@ -47,6 +46,7 @@ import { coachData, failedRead, playerData, PREVIEW_STAFF } from '../preview/fix
 import { PREVIEW_PLAYER_HOME } from '../preview/fixtures-player-home';
 import { PlayerGame } from '../screens/home/PlayerGame';
 import './dialog-polyfill';
+import { seenFirstViews } from './first-views-seen';
 
 beforeEach(() => {
   hapticSpy.mockClear();
@@ -142,11 +142,8 @@ async function expectCode(c: string, text?: RegExp) {
 const card = (name: string) => screen.getByRole('region', { name });
 
 
-// The hero figures count to their value on a screen's first view in a session (owner 2026-12-16; ui/__tests__/HeroCount.test.tsx
-// covers the count). These tests read the drawn figures, so the session has already seen these screens.
-beforeEach(() => {
-  for (const screen of ['home', 'stats-team', 'stats-player', 'rounds']) sessionStorage.setItem(firstViewKey(`count:${screen}`), '1');
-});
+// The Golf profile tests read Home's drawn handicap figure: the session has already seen Home.
+seenFirstViews(['home']);
 describe('Settings · 80xx error toasts', () => {
   it('CH-8001 profile save fails', async () => {
     const { user } = setup({ writes: { saveProfile: vi.fn(() => fail()) } });

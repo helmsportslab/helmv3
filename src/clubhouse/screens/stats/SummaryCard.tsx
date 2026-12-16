@@ -25,7 +25,8 @@ export function ShsIcon({ name }: { name: ShsIconName }) {
 
 /**
  * A summary card: the whole card pushes its detail (Enter and Space too). A press deepens the surface (the pressed wash, `data-ch-pressed`)
- * and never scales the card (CH-1606; the owner's newest design: "presses deepen the surface and never scale"). A chart inside
+ * and scales the card to 0.98 (`data-ch-press-scale`; CH-1606 as changed by the owner, 2026-12-16: "Alright let's get all the
+ * premium shit in there"). A chart inside
  * marks itself `data-ch-no-open`, so a drag reads the chart and never opens the page.
  */
 export function SummaryCard({

@@ -142,27 +142,36 @@ export function useFirstViewGrow<T extends Element = HTMLElement>(screen: string
  * A trend line's first view in a session (owner, 2026-12-16, "Alright let's get all the premium shit in there";
  * CH_LINE_DRAW in lib/motion.ts): the line draws along its length once per screen per session, the wash under it fades
  * in with it, and each point fades in as the line reaches it. Never on a revisit, never under Reduce Motion or Animations
- * off, and never over a page the server drew; a hydrated view does not use up the session's one draw.
+ * off, and never over a page the server drew. The first view is spent whatever happens at mount (as useFirstViewGrow
+ * does): a server-drawn first view, Reduce Motion or a chart that mounts with no data (no root, nothing to draw) all use
+ * up the session's one draw, so it never plays later on a revisit.
  *
  * Put the returned ref on the chart's root and mark its parts: `data-ch-draw` on a line path that carries
  * `pathLength={1}`, `data-ch-draw-fade` on the wash, and `data-ch-draw-at="<0..1>"` on a point (its place along the
  * line). Stroke-dashoffset and opacity only, held at their start with fill "backwards" and finishing on the drawn frame,
- * so nothing depends on the animation to be right. Decided once, at mount: a window change glides (useGlide).
+ * so nothing depends on the animation to be right. A line whose stroke is `vector-effect: non-scaling-stroke` under a
+ * stretched viewBox (the Ribbon) can't follow pathLength: mark its svg `data-ch-draw-wipe` instead, and it is revealed
+ * left to right by a clip-path inset over the same timing. Decided once, at mount: a window change glides (useGlide).
  */
 export function useFirstViewDraw<T extends Element = HTMLElement>(screen: string | undefined): (el: T | null) => void {
   const hydrating = useSyncExternalStore(noSubscribe, () => false, () => true);
   const atMount = useRef(hydrating);
   const node = useRef<T | null>(null);
   useLayoutEffect(() => {
+    if (!screen) return;
+    // Spent first, so a server-drawn or motionless first view still uses up the session's one draw.
+    const draws = firstView(`draw:${screen}`, performance.now());
     const root = node.current;
-    if (!screen || atMount.current || !root || chMotionModeNow() !== 'full') return;
-    if (!firstView(`draw:${screen}`, performance.now())) return;
+    if (!draws || atMount.current || !root || chMotionModeNow() !== 'full') return;
     const runs: Animation[] = [];
     const run = (el: Element, keyframes: Keyframe[], delay: number, duration: number) => {
       if (typeof (el as HTMLElement).animate !== 'function') return;
       runs.push((el as HTMLElement).animate(keyframes, { delay, duration, easing: CH_EASE_IOS_CSS, fill: 'backwards' }));
     };
     const { startMs, ms, dotMs } = CH_LINE_DRAW;
+    root.querySelectorAll('[data-ch-draw-wipe]').forEach((el) =>
+      run(el, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }], startMs, ms),
+    );
     root.querySelectorAll('[data-ch-draw]').forEach((el) =>
       run(el, [{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], startMs, ms),
     );

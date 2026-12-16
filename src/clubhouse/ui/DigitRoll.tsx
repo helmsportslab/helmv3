@@ -64,12 +64,21 @@ export function DigitRoll({ value, still = false, className, persistKey, delay =
   /** The last change this has rolled or skipped, so a scrub ending never replays an old one. */
   const done = useRef(0);
   const columns = seq > 0 && !reduced;
+  /**
+   * The figure a count was heading to and never reached (a new value cut it short): that change shows at once, never
+   * rolls from a figure the count never showed. Cleared when a count ends on its figure, or once the cut change is skipped.
+   */
+  const cutCount = useRef<string | null>(null);
 
   useLayoutEffect(() => {
     const el = root.current;
     if (!el || seq === done.current) return;
     done.current = seq;
     // The first view's count carries the figure to its value: nothing rolls over it.
+    if (cutCount.current != null) {
+      cutCount.current = null;
+      return;
+    }
     if (reduced || still || frame != null) return;
     for (const col of el.querySelectorAll<HTMLElement>('[data-ch-roll-from]')) {
       if (typeof col.animate !== 'function') continue;
@@ -88,11 +97,15 @@ export function DigitRoll({ value, still = false, className, persistKey, delay =
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a roll is per change; `delay` is read when it happens
   }, [seq, reduced, still]);
+  useLayoutEffect(() => {
+    if (frame != null) cutCount.current = text;
+    else if (cutCount.current === text) cutCount.current = null;
+  });
 
   // Tabular figures from the shared primitive (CONS-39), so every column is the same width.
   const cls = className ? `ch-digitroll ch-num ${className}` : 'ch-digitroll ch-num';
   const pointAt = point ? text.indexOf('.') : -1;
-  if (frame != null) return <CountFace text={text} frame={frame} point={point} className={cls.replace(/ ?ch-num\b/, '')} />;
+  if (frame != null) return <CountFace text={text} frame={frame} point={point} className={cls.replace(/(^| )ch-num(?= |$)/, '')} />;
   if (!columns) {
     return (
       <span ref={root} className={cls}>

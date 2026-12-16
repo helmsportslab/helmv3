@@ -85,7 +85,8 @@ const COUNT_UP_EXCEPTIONS = new Set([
   'src/clubhouse/screens/stats/ledger/LedgerHero.tsx',
   'src/clubhouse/screens/stats/ledger/PillarWidget.tsx',
   // The hero figures' first view (owner, 2026-12-16: "Alright let's get all the premium shit in there"; CH_HERO_COUNT).
-  // The count lives here alone; ui/__tests__/HeroCount.test.tsx pins the figures that use it.
+  // Only lib/hero-count.ts is exempt: ui/HeroCount.tsx and ui/DigitRoll.tsx call it, and
+  // ui/__tests__/HeroCount.test.tsx pins the figures that use it.
   'src/clubhouse/lib/hero-count.ts',
 ]);
 const Z_OK = /^(?:var\(--ch-z-[a-z]+\)|calc\(var\(--ch-z-[a-z]+\) [+-] [1-5]\)|-?[0-5]|auto|inherit)$/;

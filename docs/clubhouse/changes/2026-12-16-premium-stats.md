@@ -19,3 +19,7 @@
 - `styles/motion.css`: `.ch-count` keeps a counting figure at its final width.
 - `scripts/clubhouse/check.mjs` allows the count in `lib/hero-count.ts`.
 - Why: Nick, 2026-12-16: "Alright let's get all the premium shit in there".
+- Review fixes: the Ribbon wipes in by clip-path (a dash could not follow
+  its non-scaling stroke); the first view is spent even when the server drew
+  the page, so a count never plays on a revisit; a DigitRoll given a new
+  value mid-count shows it at once instead of rolling.

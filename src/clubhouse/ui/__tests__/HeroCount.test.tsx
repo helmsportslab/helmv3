@@ -1,10 +1,12 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CH_EASE_IOS_CSS, CH_HERO_COUNT, CH_LINE_DRAW } from '../../lib/motion';
 import { countFloor, countFrame, countParts } from '../../lib/hero-count';
 import { firstViewKey, resetFirstViews, useFirstViewDraw } from '../../lib/motion-glide';
+import { Ribbon } from '../../screens/stats/ShsBlocks';
 import { Line } from '../charts/Line';
 import { DigitRoll } from '../DigitRoll';
 import { HeroCount } from '../HeroCount';
@@ -111,6 +113,54 @@ describe('HeroCount on a view the client renders', () => {
     expect(container.querySelector('.ch-count')).toBeNull();
     expect(container.textContent).toBe('73.9');
   });
+
+  it('a DigitRoll given a new value mid-count shows it at once: no roll from a figure the count never reached', () => {
+    const { container, rerender } = render(<DigitRoll value="74.3" countIn="t-roll-cut" />);
+    expect(container.querySelector('.ch-count')).not.toBeNull();
+    act(() => rerender(<DigitRoll value="73.9" countIn="t-roll-cut" />));
+    expect(container.querySelector('.ch-count')).toBeNull();
+    expect(animate).not.toHaveBeenCalled();
+    expect(container.querySelector('.ch-digitroll')!.getAttribute('class')).toContain('ch-num');
+    // A later change, with the count long gone, rolls as before.
+    act(() => rerender(<DigitRoll value="73.4" countIn="t-roll-cut" />));
+    expect(animate).toHaveBeenCalled();
+  });
+
+  it('a signed to-par figure counts from a bare zero and keeps its sign in the label', () => {
+    const { container } = render(
+      <>
+        <HeroCount value="−1.2" screen="t-par" />
+        <HeroCount value="+1.3" screen="t-par" />
+      </>,
+    );
+    const runs = [...container.querySelectorAll('.ch-count__run')].map((n) => n.textContent);
+    expect(runs).toEqual(['0.0', '0.0']);
+    expect([...container.querySelectorAll('.ch-sr-only')].map((n) => n.textContent)).toEqual(['−1.2', '+1.3']);
+  });
+
+  it('unmounting mid-count cancels its frame, and the session’s count is spent', () => {
+    const cancel = vi.spyOn(window, 'cancelAnimationFrame');
+    const { unmount } = render(<HeroCount value="74.3" screen="t-unmount" />);
+    unmount();
+    expect(cancel).toHaveBeenCalled();
+    clock += 5000;
+    const again = render(<HeroCount value="74.3" screen="t-unmount" />);
+    expect(again.container.querySelector('.ch-count')).toBeNull();
+  });
+
+  it('a page the server drew never counts, and it spends the session’s count: never on a revisit', () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    container.innerHTML = renderToString(<HeroCount value="74.3" screen="t-hydrate" />);
+    render(<HeroCount value="74.3" screen="t-hydrate" />, { container, hydrate: true });
+    expect(container.querySelector('.ch-count')).toBeNull();
+    expect(container.textContent).toBe('74.3');
+    expect(sessionStorage.getItem(firstViewKey('count:t-hydrate'))).toBe('1');
+    cleanup();
+    clock += 5000;
+    const later = render(<HeroCount value="74.3" screen="t-hydrate" />);
+    expect(later.container.querySelector('.ch-count')).toBeNull();
+  });
 });
 
 describe('a line chart’s first view', () => {
@@ -156,6 +206,25 @@ describe('a line chart’s first view', () => {
     const calls = animate.mock.calls as unknown as Array<[Keyframe[], KeyframeAnimationOptions]>;
     expect(calls).toHaveLength(1);
     expect(calls[0]![0]).toEqual([{ opacity: 0 }, { opacity: '0.14' }]);
+  });
+
+  it('the Ribbon wipes in by clip-path (its stroke cannot follow pathLength), and marks nothing without firstView', () => {
+    const pts = [
+      { label: 'a', value: 72 },
+      { label: 'b', value: 74 },
+      { label: 'c', value: 71 },
+    ];
+    const plain = render(<Ribbon points={pts} />);
+    expect(plain.container.querySelector('[data-ch-draw],[data-ch-draw-fade],[data-ch-draw-at],[data-ch-draw-wipe],[pathLength]')).toBeNull();
+    expect(animate).not.toHaveBeenCalled();
+    plain.unmount();
+    const { container } = render(<Ribbon points={pts} firstView="t-rib" />);
+    expect(container.querySelector('svg')!.hasAttribute('data-ch-draw-wipe')).toBe(true);
+    expect(container.querySelector('[data-ch-draw],[pathLength]')).toBeNull();
+    const calls = animate.mock.calls as unknown as Array<[Keyframe[], KeyframeAnimationOptions]>;
+    const wipe = calls.find(([k]) => 'clipPath' in k[0]!)!;
+    expect(wipe[0]).toEqual([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }]);
+    expect(wipe[1]).toMatchObject({ delay: CH_LINE_DRAW.startMs, duration: CH_LINE_DRAW.ms, easing: CH_EASE_IOS_CSS, fill: 'backwards' });
   });
 
   it('a line without firstView never draws in (Q-153 holds everywhere else)', () => {

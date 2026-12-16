@@ -8,7 +8,7 @@ import { chMotionModeNow } from './reduced-motion';
 /**
  * A hero figure's first-view count-up (owner, 2026-12-16: "Alright let's get all the premium shit in there", after asking
  * for "Animated statistics 9/10"; CH_HERO_COUNT in lib/motion.ts; docs/clubhouse/DESIGN_RULES.md). scripts/clubhouse/check.mjs
- * allows the count here and in ui/HeroCount.tsx; `ui/__tests__/HeroCount.test.tsx` pins who may use it.
+ * exempts this file alone; `ui/__tests__/HeroCount.test.tsx` pins who may use it.
  *
  * The figure arrives formatted ("74.3", "−1.2", "68%", "1,204"): the first run of digits counts and everything around it
  * stays put. From 0, or from CH_HERO_COUNT.floorShare of the figure for a decimal figure of CH_HERO_COUNT.floorFrom or more,
@@ -18,8 +18,9 @@ import { chMotionModeNow } from './reduced-motion';
  *
  * Once per screen per session (the screen's key, shared by every figure that mounts with it), only on a view the client
  * renders: a page the server drew is already on screen at its final figures, and rewinding them would be first-paint
- * motion, so a hydrated mount neither counts nor uses up the session's one count. Never under Reduce Motion or
- * Animations off. A new value mid-count stops it on the new value (a DigitRoll may then roll it).
+ * motion, so a hydrated mount does not count, but it does use up the session's one count (never on a revisit). Never
+ * under Reduce Motion or Animations off, which spend it too. A new value mid-count stops it on the new value, and a
+ * DigitRoll shows that value at once rather than rolling from a figure the count never reached.
  */
 export interface ChCountParts {
   head: string;
@@ -73,10 +74,12 @@ export function useHeroCount(text: string, screen: string | undefined): string |
   /** The text the count is heading to; a new value ends it. */
   const counting = useRef<string | null>(null);
   useLayoutEffect(() => {
-    if (!screen || atMount.current || chMotionModeNow() !== 'full') return;
+    if (!screen) return;
+    // Spent first, so a server-drawn or motionless first view still uses up the session's one count.
+    const counts = firstView(`count:${screen}`, performance.now());
+    if (!counts || atMount.current || chMotionModeNow() !== 'full') return;
     const parts = countParts(text);
     if (!parts || parts.value === 0) return;
-    if (!firstView(`count:${screen}`, performance.now())) return;
     counting.current = text;
     let raf = 0;
     let t0 = 0;

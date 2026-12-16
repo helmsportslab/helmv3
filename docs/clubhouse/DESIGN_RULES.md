@@ -53,10 +53,14 @@ rejected the result; this tree exists so that cannot happen again.
       520 ms on the iOS curve, its wash fading in with it and each point as
       the line reaches it (`CH_LINE_DRAW`; `useFirstViewDraw` in
       `lib/motion-glide.ts`, `ui/charts/Line.tsx`'s `firstView`).
-      Stroke-dashoffset and opacity only.
+      Stroke-dashoffset and opacity only, except the Ribbon: its stroke does
+      not scale with its stretched drawing, so it wipes in left to right by
+      a clip-path inset over the same timing (`data-ch-draw-wipe`).
     - Both: never under Reduce Motion or Animations off, never on a revisit
-      in the session, and never over a page the server drew (a hydrated view
-      does not use up the session's one play).
+      in the session, and never over a page the server drew. The first view
+      is spent whatever happens: a server-drawn view, Reduce Motion or a
+      chart with no data uses up the session's one play, so it never plays
+      later. A new value mid-count shows at once; nothing rolls from it.
     - A full-width card that opens something (Home's Up next, the Stats
       summary cards) scales to 0.98 under the finger through the shared press
       (`data-ch-press-scale=".98"`, `lib/press.ts`), with its wash; this
