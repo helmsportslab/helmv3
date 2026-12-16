@@ -41,6 +41,11 @@
 .ch-hb-seg {
   display: flex;
 }
+/* The phone's tab panel turns with a sideways swipe (lib/tab-swipe.ts): the page keeps the vertical scroll, and a
+   sideways finger goes to the swipe's pointer events instead of a pan. */
+.ch-hb.is-phone > .ch-hb-swipe {
+  touch-action: pan-y;
+}
 .ch-hb-card {
   border-radius: var(--ch-radius-lg);
   background: var(--ch-sheet-bg);

@@ -16,7 +16,9 @@ import { chReport, chTrail } from '../../lib/track';
 import { normalise, useAction, type ServerResult } from '../../lib/use-action';
 import { useChPhone } from '../../lib/use-phone';
 import { HUB_TAB_SHORT, HUB_TABS, type ChHubTab } from '../../lib/hub-tabs';
-import { Segmented } from '../../ui/Segmented';
+import { chSegFollow, Segmented } from '../../ui/Segmented';
+import { useTabSwipe } from '../../lib/tab-swipe';
+import { useChReducedMotion } from '../../lib/reduced-motion';
 import { PhoneTop } from '../../shell/phone-chrome';
 import { PhoneIconAction } from '../../ui/PhoneBar';
 import { queueOf, taskFigures } from './hub-summary';
@@ -448,6 +450,25 @@ export function TeamHub({
     haptic('select');
     choose(t);
   };
+  // Swipe sideways between the tabs on a phone (lib/tab-swipe.ts): the panel follows the finger, the chip with it, and
+  // a turn ticks as a tap on the tab does. The tabs stay the way to do it by tap, keyboard and VoiceOver.
+  const order = HUB_TABS[data.role].map(([k]) => k);
+  const at = order.indexOf(tab);
+  const seg = useRef<HTMLDivElement>(null);
+  const swipeArea = useRef<HTMLDivElement>(null);
+  const reducedMotion = useChReducedMotion();
+  useTabSwipe(swipeArea, {
+    pageKey: shownTab,
+    canPrev: at > 0,
+    canNext: at >= 0 && at < order.length - 1,
+    onTurn: (dir) => {
+      const next = order[at + dir];
+      if (next) choose(next);
+    },
+    follow: (dir, fraction, animate) => chSegFollow(seg.current?.querySelector<HTMLElement>('.ch-seg'), dir, fraction, animate),
+    reduced: reducedMotion,
+    enabled: phone,
+  });
   // Home's Itinerary opens the trip its card shows (Travel would otherwise open its remembered or first trip).
   const openTrip = (id: string) => {
     setTripToFocus(id);
@@ -541,7 +562,7 @@ export function TeamHub({
 
       {/* CH-10801: real tabs, each controlling its panel. S6 (owner, 10 Dec 2026): ui/Segmented in its tab-list form, one
           Tab stop, arrows, Home and End; a phone says each section in a word so the five share its row whole ("Tas…" was cut). */}
-      <div className="ch-hb-seg">
+      <div className="ch-hb-seg" ref={seg}>
         <Segmented<ChHubTab>
           label="Team Hub sections"
           value={tab}
@@ -568,7 +589,9 @@ export function TeamHub({
         />
       </div>
 
-      {/* The tab's panel swaps behind the thumb that already moved (CH-10603). */}
+      {/* The tab's panel swaps behind the thumb that already moved (CH-10603); on a phone a sideways swipe turns it
+          (useTabSwipe above), so a content swipe never also starts Back here (data-ch-no-back; the edge still does). */}
+      <div ref={swipeArea} className="ch-hb-swipe" data-ch-no-back={phone ? '' : undefined}>
       <Swap swapKey={shownTab} kind="slide" dir={tabDir}>
         <div role="tabpanel" id={`ch-hb-panel-${shownTab}`} aria-labelledby={`ch-hb-tab-${shownTab}`} className="ch-hb-panel">
           <HubNext
@@ -623,6 +646,7 @@ export function TeamHub({
             />
         </div>
       </Swap>
+      </div>
 
       {coach && (
         <>
