@@ -268,7 +268,10 @@ describe('Shell · bell', () => {
       expect(sheet.classList.contains('ch-popover')).toBe(false);
       expect(sheet.classList.contains('ch-bst')).toBe(true);
       await within(sheet).findByText('Ava in Varsity team');
-      await waitFor(() => expect(sheet.contains(document.activeElement)).toBe(true));
+      // Focus goes in on frames, not at once: the card's headline a frame after it shows (BellFocus), the sheet a frame
+      // after it starts moving (only if focus is not in yet). Wait for where it settles, the headline, before moving it.
+      await waitFor(() => expect(document.activeElement).toBe(sheet.querySelector('.ch-bf-card__hl')));
+      expect(sheet.contains(document.activeElement)).toBe(true);
       const focusables = sheet.querySelectorAll<HTMLElement>('button:not(:disabled)');
       focusables[focusables.length - 1]!.focus();
       await user.tab();

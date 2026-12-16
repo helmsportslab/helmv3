@@ -37,11 +37,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/Bell.tsx`
 
-- CTL-P001-010 487 `button` "{Notifications, …" (button, onClick, onPointerDown)
-- CTL-P001-011 533 `m.div` "Bell sheet backdrop (ledger)" (onClick)
-- CTL-P001-015 599 `div` "Bell sheet drag handle (ledg…" (onPointerDown) CH-1811
-- CTL-P001-088 615 `div` "Glass Bell scrim (closes notifications) (l…" (onClick)
-- CTL-P001-089 617 `button` "Close notifications" (button, onClick)
+- CTL-P001-010 492 `button` "{Notifications, …" (button, onClick, onPointerDown)
+- CTL-P001-011 538 `m.div` "Bell sheet backdrop (ledger)" (onClick)
+- CTL-P001-015 604 `div` "Bell sheet drag handle (ledg…" (onPointerDown) CH-1811
+- CTL-P001-088 620 `div` "Glass Bell scrim (closes notifications) (l…" (onClick)
+- CTL-P001-089 622 `button` "Close notifications" (button, onClick)
 
 ### `src/clubhouse/shell/BellBriefing.tsx`
 

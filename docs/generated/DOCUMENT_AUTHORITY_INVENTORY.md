@@ -1407,6 +1407,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-14-section-menu-reads.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-15-menu-average-fallback.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-16-app-zoom-error-links.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-16-bell-focus-no-steal.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-16-share-stay.md` | current | - | - | - | - |
