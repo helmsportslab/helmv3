@@ -7,6 +7,7 @@ import { useBackdropDismiss, useDialogLifetime } from '../lib/dialog-lifetime';
 import { CH_PALETTE_MS } from '../lib/motion';
 import { useSheetKeyboardFit } from './sheet-keyboard';
 import { useSheetDrag, useSheetMedium } from '../lib/sheet-drag';
+import { useSheetTitleFlight } from '../lib/sheet-title-flight';
 import { useChPhone } from '../lib/use-phone';
 import { Icon } from './Icon';
 import { Tooltip } from './Tooltip';
@@ -42,7 +43,14 @@ export function Modal({
   busy = false,
   mediumDetent = false,
   panelClassName,
+  titleFrom,
 }: {
+  /**
+   * Option C (owner pick, 2026-12-16): on the phone, the title of the card that opened this sheet (its
+   * `data-ch-sheet-title`, this key) flies into the sheet's title as it rises, and back as it drops
+   * (lib/sheet-title-flight.ts). Never on the desk, never under Reduce Motion or Animations off.
+   */
+  titleFrom?: string;
   /**
    * CB-2 (owner pick, 3 Dec 2026): on the phone the sheet has two detents and opens at medium, showing half the screen with
    * the page above it lightly dimmed; dragging up or focusing a text field takes it to large (lib/sheet-drag.ts,
@@ -111,6 +119,9 @@ export function Modal({
   });
   const drag = useSheetDrag(ref, onClose, { enabled: phone && !busy, reduced, variant });
   useSheetMedium(ref, { open, enabled: phone && mediumDetent, reduced });
+  // After useDialogLifetime, so it measures the sheet once it has opened or started to drop. Not gated on `titleFrom`:
+  // a caller clears it as the sheet closes (Calendar's selection), and the way back still flies.
+  useSheetTitleFlight(ref, open, titleFrom, { enabled: phone && !bare });
   const close = () => {
     if (!busy) onClose();
   };
