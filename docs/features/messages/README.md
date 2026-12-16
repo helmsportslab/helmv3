@@ -15,6 +15,24 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 - UI: `src/clubhouse/screens/messages/`, route `src/clubhouse/routes/messages.tsx`.
 - Logic: `src/lib/golf/message-*.ts`, `conversation-audience.ts`, `unread-message-count.ts`.
 
+## Safety: report, block, coach remove, word filter (App Store 1.2, 2026-12-16)
+- **Report**: hold someone else's message (phone) or open its menu (desktop) › Report…: a reason, an optional note,
+  Send. The server (`golf_report_message`) snapshots the text, so the report survives an edit or delete. The message
+  is hidden for the reporter at once; the sheet then says "Thanks. We review reports within 24 hours." and offers to
+  block the sender. Ops gets an email with the report id, reason and team only (never the text); the queue is
+  `/admin/reports` (super admins: Remove message or Dismiss).
+- **Block**: from the same menu, after a confirm. The blocker stops seeing the blocked person's messages in every
+  conversation (read path and realtime, `safety.ts › hiddenForViewer`), stops getting push and email for them
+  (`golf-message-fanout.ts`), and neither can start a new one-to-one with the other (`createConversation`). The
+  blocked person is not told and is not offered in New message. Existing group membership is not changed. Coach
+  announcements are never hidden. Unblock in Settings › Account › Blocked people.
+- **Coach remove**: a coach of the team removes someone's message for everyone (`golf_moderate_delete_message`); it
+  shows as a deleted message, its open reports close, and `audit_log` records who removed what.
+- **Word filter**: `src/lib/moderation/word-filter.ts` (server only) refuses slurs, explicit sexual terms and
+  self-harm taunts on whole words in messages, edits, polls and announcements; ordinary swearing is not filtered.
+- Until `20261216120000_golf_ugc_reports_blocks.sql` is applied, none of Report/Block/Remove is offered and the
+  filter still runs.
+
 ## Shared references
 - `docs/clubhouse/pages/P007-messages/`; `docs/clubhouse/messages-v2/`.
 

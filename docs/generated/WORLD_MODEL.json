@@ -1904,8 +1904,23 @@
         "category": "services"
       },
       {
+        "id": "services:src/app/admin/actions/content-reports.ts",
+        "pattern": "src/app/admin/actions/content-reports.ts",
+        "category": "services"
+      },
+      {
+        "id": "services:src/app/admin/reports/**",
+        "pattern": "src/app/admin/reports/**",
+        "category": "services"
+      },
+      {
         "id": "services:src/app/api/cron/warm-pages/route.ts",
         "pattern": "src/app/api/cron/warm-pages/route.ts",
+        "category": "services"
+      },
+      {
+        "id": "services:src/app/golf/actions/message-safety.ts",
+        "pattern": "src/app/golf/actions/message-safety.ts",
         "category": "services"
       },
       {
@@ -1946,6 +1961,11 @@
       {
         "id": "services:src/clubhouse/routes/auth.tsx",
         "pattern": "src/clubhouse/routes/auth.tsx",
+        "category": "services"
+      },
+      {
+        "id": "services:src/clubhouse/screens/settings/BlockedPeople.tsx",
+        "pattern": "src/clubhouse/screens/settings/BlockedPeople.tsx",
         "category": "services"
       },
       {
@@ -2229,8 +2249,18 @@
         "category": "services"
       },
       {
+        "id": "services:src/lib/golf/user-blocks.ts",
+        "pattern": "src/lib/golf/user-blocks.ts",
+        "category": "services"
+      },
+      {
         "id": "services:src/lib/lifting/**",
         "pattern": "src/lib/lifting/**",
+        "category": "services"
+      },
+      {
+        "id": "services:src/lib/moderation/**",
+        "pattern": "src/lib/moderation/**",
         "category": "services"
       },
       {
@@ -28131,6 +28161,42 @@
     },
     {
       "source": "team_communications",
+      "target": "services:src/app/admin/actions/content-reports.ts",
+      "kind": "feature_service",
+      "evidence": [
+        {
+          "kind": "registry_glob",
+          "path": "memory/registry.yml",
+          "pattern": "src/app/admin/actions/content-reports.ts"
+        }
+      ]
+    },
+    {
+      "source": "team_communications",
+      "target": "services:src/app/admin/reports/**",
+      "kind": "feature_service",
+      "evidence": [
+        {
+          "kind": "registry_glob",
+          "path": "memory/registry.yml",
+          "pattern": "src/app/admin/reports/**"
+        }
+      ]
+    },
+    {
+      "source": "team_communications",
+      "target": "services:src/app/golf/actions/message-safety.ts",
+      "kind": "feature_service",
+      "evidence": [
+        {
+          "kind": "registry_glob",
+          "path": "memory/registry.yml",
+          "pattern": "src/app/golf/actions/message-safety.ts"
+        }
+      ]
+    },
+    {
+      "source": "team_communications",
       "target": "services:src/clubhouse/data/messages.ts",
       "kind": "feature_service",
       "evidence": [
@@ -28138,6 +28204,18 @@
           "kind": "registry_glob",
           "path": "memory/registry.yml",
           "pattern": "src/clubhouse/data/messages.ts"
+        }
+      ]
+    },
+    {
+      "source": "team_communications",
+      "target": "services:src/clubhouse/screens/settings/BlockedPeople.tsx",
+      "kind": "feature_service",
+      "evidence": [
+        {
+          "kind": "registry_glob",
+          "path": "memory/registry.yml",
+          "pattern": "src/clubhouse/screens/settings/BlockedPeople.tsx"
         }
       ]
     },
@@ -28246,6 +28324,30 @@
           "kind": "registry_glob",
           "path": "memory/registry.yml",
           "pattern": "src/lib/golf/unread-message-count.ts"
+        }
+      ]
+    },
+    {
+      "source": "team_communications",
+      "target": "services:src/lib/golf/user-blocks.ts",
+      "kind": "feature_service",
+      "evidence": [
+        {
+          "kind": "registry_glob",
+          "path": "memory/registry.yml",
+          "pattern": "src/lib/golf/user-blocks.ts"
+        }
+      ]
+    },
+    {
+      "source": "team_communications",
+      "target": "services:src/lib/moderation/**",
+      "kind": "feature_service",
+      "evidence": [
+        {
+          "kind": "registry_glob",
+          "path": "memory/registry.yml",
+          "pattern": "src/lib/moderation/**"
         }
       ]
     },

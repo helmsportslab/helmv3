@@ -102,7 +102,9 @@
   {"id":"CTL-P008-098","page":"P008","file":"src/clubhouse/ui/Slider.tsx","element":"input","label":null,"labelTemplate":"{label} (slider)","description":"Drags the setting's value; named by its <label for>, ui/Slider","role":"both","viewport":"all","actions":[],"verdict":null,"via":"onPointerDown"},
   {"id":"CTL-P008-099","page":"P008","file":"src/clubhouse/screens/settings/Account.tsx","element":"Button","label":null,"labelTemplate":"{Withdrawing…|Withdraw}","description":"\"{Withdrawing…|Withdraw}\" button: runs withdraw","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P008-100","page":"P008","file":"src/clubhouse/screens/settings/Account.tsx","element":"Button","label":"Allow","description":"\"Allow\" button: runs consent.review","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
-  {"id":"CTL-P008-101","page":"P008","file":"src/clubhouse/screens/settings/phone/AccountPhone.tsx","element":"NavRow","label":"CoachHelm and Anthropic","description":"\"CoachHelm and Anthropic\" button","role":"both","viewport":"phone","actions":[],"verdict":null,"via":"onClick"}
+  {"id":"CTL-P008-101","page":"P008","file":"src/clubhouse/screens/settings/phone/AccountPhone.tsx","element":"NavRow","label":"CoachHelm and Anthropic","description":"\"CoachHelm and Anthropic\" button","role":"both","viewport":"phone","actions":[],"verdict":null,"via":"onClick"},
+  {"id":"CTL-P008-102","page":"P008","file":"src/clubhouse/screens/settings/BlockedPeople.tsx","element":"Button","label":null,"labelTemplate":"{Unblocking…|Unblock}","description":"\"{Unblocking…|Unblock}\" button: runs b.unblock","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
+  {"id":"CTL-P008-103","page":"P008","file":"src/clubhouse/screens/settings/BlockedPeople.tsx","element":"NavRow","label":"Blocked people","description":"\"Blocked people\" button: runs setOpen","role":"both","viewport":"all","actions":[],"verdict":null,"via":"onClick"}
  ],
  "tombstones": []
 }

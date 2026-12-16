@@ -11,6 +11,7 @@
  * - Deleting announcements
  */
 
+import { anyObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
@@ -305,6 +306,10 @@ async function createEnrichedAnnouncementImpl(input: {
 }): Promise<ActionResult<{ announcementId: string; attachmentsError?: string }>> {
   try {
     const validated = createAnnouncementSchema.parse(input);
+    // App Store 1.2: what a coach posts to the team is held to the message filter, tasks included.
+    if (anyObjectionableLanguage([validated.title, validated.body, ...validated.inlineTasks.flatMap((t) => [t.title, t.description])])) {
+      return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+    }
     const supabase = await createClient();
 
     const { data: { user } } = await supabase.auth.getUser();
@@ -1541,6 +1546,7 @@ async function updateAnnouncementImpl(
 ): Promise<ActionResult> {
   try {
     const validated = updateAnnouncementSchema.parse(input);
+    if (anyObjectionableLanguage([validated.title, validated.body])) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
     const supabase = await createClient();
 
     const { data: { user } } = await supabase.auth.getUser();

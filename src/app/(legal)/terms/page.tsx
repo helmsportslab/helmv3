@@ -29,7 +29,7 @@ export default function TermsPage() {
 
         <div className="space-y-10 text-warm-700 leading-relaxed">
           <section className="space-y-3">
-            <p className="text-sm text-warm-500">Last updated: March 1, 2026</p>
+            <p className="text-sm text-warm-500">Last updated: December 16, 2026</p>
             <p>
               These Terms of Service govern your access to and use of the Helm Sports Labs
               Services. By using the Services, you agree to these Terms.
@@ -67,6 +67,31 @@ export default function TermsPage() {
               <li>Do not attempt to access data outside your authorized team or organization.</li>
               <li>Do not interfere with or disrupt platform operations.</li>
             </ul>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-2xl font-semibold text-warm-900">Messages and objectionable content</h2>
+            <p>
+              We have zero tolerance for objectionable content or abusive users. You may not post
+              messages, announcements, or other content that harasses, bullies, threatens, or
+              demeans anyone, that is hateful, sexually explicit, or violent, or that is spam. This
+              applies to every message you send in our apps, including team, group, and direct
+              messages.
+            </p>
+            <p>
+              You can report any message from inside the app: press and hold the message and choose
+              Report. You can also block another user from the same menu, and you will no longer
+              see their messages. Blocked users can be managed in Settings.
+            </p>
+            <p>
+              We review every report within 24 hours. When content breaks these Terms we remove it,
+              and we may suspend or end the access of the user who posted it. To reach us about a
+              report or about content you see, email{' '}
+              <a href="mailto:admin@helmsportslabs.com" className="text-primary-700 hover:text-primary-800">
+                admin@helmsportslabs.com
+              </a>
+              .
+            </p>
           </section>
 
           <section className="space-y-3">

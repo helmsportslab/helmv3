@@ -29,6 +29,7 @@ import { Composer } from './Composer';
 import { TypingRows } from './TypingRows';
 import { useThreadLayers } from './use-thread-layers';
 import { EditMessageModal, DeleteMessageModal } from '../overlays/message-modals';
+import { useSafetySheets } from '../overlays/safety-sheets';
 
 /** The thread's glide, longer than the page's (a conversation is read down a long column). */
 const THREAD_SCROLL_DUR = 1.2;
@@ -49,6 +50,9 @@ export function Thread({
   const [picking, setPicking] = useState<string | null>(null);
   const [editing, setEditing] = useState<ChMsg | null>(null);
   const [deleting, setDeleting] = useState<ChMsg | null>(null);
+  // App Store 1.2: Report, Block and a coach's Remove message, from the bubble's menu.
+  const safetySheets = useSafetySheets(api);
+  const bubbleSafety = { ...safetySheets, isBlocked: (userId: string) => !!api.safety?.isBlocked(userId) };
   // Reply, as the phone's (wave 5 #10): the quote rides on the composer until the send lands or it is cancelled. It
   // belongs to the conversation it was picked in, so switching threads leaves it behind.
   const [replying, setReplying] = useState<{ convId: string; id: string } | null>(null);
@@ -226,6 +230,7 @@ export function Thread({
             onReply={() => reply(it.m)}
             carrier={it.m.id === carrierId}
             onSeenBy={conv.group ? (m, el) => seenList.open(m, el) : undefined}
+            safety={bubbleSafety}
           />
         )}
         renderTyping={() => <TypingRows api={api} conv={conv} />}
@@ -249,6 +254,7 @@ export function Thread({
 
       <EditMessageModal api={api} message={null} onClose={() => setEditing(null)} />
       <DeleteMessageModal api={api} message={deleting} onClose={() => setDeleting(null)} />
+      {safetySheets.render()}
       {seenList.render(api, false)}
     </section>
     </PollThreadContext.Provider>

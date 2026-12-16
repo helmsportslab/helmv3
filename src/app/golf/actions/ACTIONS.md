@@ -129,6 +129,7 @@ that effect.
 - `event-documents.ts`: getEventDocuments, attachDocumentToEvent, detachDocumentFromEvent
 - `message-attachments.ts`: sendGolfMessageWithAttachments, getGolfMessageAttachments, getGolfConversationFiles, deleteGolfMessageAttachment, getSignedUrlsForAttachments
 - `message-mute.ts`: getGolfConversationMute, setGolfConversationMute
+- `message-safety.ts`: getGolfMessageSafety, listBlockedGolfUsers, reportGolfMessage, blockGolfUser, unblockGolfUser, moderateDeleteGolfMessage (App Store 1.2: report, block, coach removal)
 - `messages.ts`: getGolfConversationParticipantIdentities
 - `onboarding.ts`: completeCoachOnboarding, ensurePlayerRecord, completePlayerOnboarding
 - `recruit-documents-categories.ts`: helpers/types (no server directive)

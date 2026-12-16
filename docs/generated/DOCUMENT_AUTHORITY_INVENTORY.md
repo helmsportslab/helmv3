@@ -188,7 +188,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/clubhouse/AUDITS.md` | generated | - | - | - | - |
 | `docs/clubhouse/generated/CLUBHOUSE_ACTION_MAP.md` | generated | - | - | - | - |
 | `docs/clubhouse/generated/CLUBHOUSE_BRIDGE_MAP.md` | generated | - | - | yes | - |
-| `docs/clubhouse/generated/CLUBHOUSE_CLICKABLE_MAP.md` | generated | - | - | - | - |
+| `docs/clubhouse/generated/CLUBHOUSE_CLICKABLE_MAP.md` | generated | - | - | - | 2 |
 | `docs/clubhouse/generated/CLUBHOUSE_HELD_MAP.md` | generated | - | - | - | - |
 | `docs/clubhouse/generated/CLUBHOUSE_PAGE_MAP.md` | generated | - | - | - | - |
 | `docs/clubhouse/generated/CLUBHOUSE_ROUTE_MAP.md` | generated | - | - | - | - |
@@ -223,7 +223,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `memory/README.md` | generated | - | - | yes | - |
 | `memory/context/golfhelm-database.md` | generated | yes | yes | yes | - |
 | `memory/glossary.md` | current | yes | yes | yes | - |
-| `memory/projects/golfhelm.md` | current | yes | yes | - | - |
+| `memory/projects/golfhelm.md` | current | yes | yes | - | 2 |
 | `tools/ios/claude/agents/native-designer.md` | current | - | - | - | - |
 
 ### `PROCESS_CONTRACT`
@@ -575,7 +575,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/features/coachhelm/README.md` | current | - | - | - | 1 |
 | `docs/features/helm-bridge/README.md` | current | - | - | - | - |
 | `docs/features/lift-lab/README.md` | current | - | - | yes | - |
-| `docs/features/messages/README.md` | current | - | - | - | - |
+| `docs/features/messages/README.md` | current | - | - | - | 1 |
 | `docs/features/qualifiers/README.md` | current | - | - | - | - |
 | `docs/features/roles-and-permissions/README.md` | current | - | - | - | - |
 | `docs/features/rounds-and-shot-tracking/README.md` | current | - | - | - | - |
@@ -3135,7 +3135,7 @@ them would bury everything above.
 | `src/lib/coachhelm/v3/chat/knowledge/SOURCES.md` | current | - | - | - | - |
 | `src/lib/coachhelm/v3/chat/tasks/INVENTORY.md` | current | - | - | - | - |
 | `src/test/SKIPPED.md` | current | - | - | yes | 9 |
-| `supabase/migrations/HELD.md` | current | - | - | yes | 10 |
+| `supabase/migrations/HELD.md` | current | - | - | yes | 11 |
 | `tools/ios/claude/CLAUDE.md` | current | - | - | - | - |
 | `tools/ios/claude/agents/app-reviewer.md` | current | - | - | - | - |
 | `tools/ios/claude/agents/hig-critic.md` | current | - | - | - | - |

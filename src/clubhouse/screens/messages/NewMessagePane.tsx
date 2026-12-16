@@ -44,7 +44,8 @@ export function NewMessagePane({ api, onCancel, onDialog }: { api: ChMessagesApi
   // Today's order, coaches first and then players by name; a search looks through everyone (d64). As you type, the ones that no
   // longer match dim to .35 instead of leaving (MSG-702), so the list never re-lays out under the finger.
   const matches = (name: string) => !term || name.toLowerCase().includes(term);
-  const people = api.directory.filter((p) => !direct.has(p.userId) || (term && matches(p.name)));
+  // App Store 1.2: someone the viewer blocked is not offered for a new conversation.
+  const people = api.directory.filter((p) => !api.safety?.isBlocked(p.userId) && (!direct.has(p.userId) || (term && matches(p.name))));
   const pick = (id: string) => {
     if (picked) return;
     haptic('select');

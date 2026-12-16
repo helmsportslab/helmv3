@@ -10,7 +10,10 @@ import { revalidatePath } from 'next/cache';
 import {
   formatSafeErrorResponse,
   logSecurityEvent,
+  ServerActionError,
 } from '@/lib/validation/server-action-validator';
+import { hasObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
+import { golfBlockedBetween } from '@/lib/golf/user-blocks';
 import { MessageSchemas } from '@/lib/validation/action-schemas';
 import { notifyGolfMessageRecipients } from '@/lib/notifications/golf-message-fanout';
 import { logServerError } from '@/lib/server-error-logger';
@@ -126,6 +129,12 @@ async function sendMessageCore({
 
     // React's text interpolation auto-escapes on render — store raw user text.
     const sanitizedContent = validatedData.content;
+
+    // App Store 1.2: golf messages go through the objectionable-language filter before anything is written. A refusal is
+    // a sentence for the sender (ServerActionError reaches the client as written); nothing is stored.
+    if (sport === 'golf' && hasObjectionableLanguage(sanitizedContent)) {
+      throw new ServerActionError(OBJECTIONABLE_LANGUAGE_MESSAGE, 'VALIDATION');
+    }
 
     // Verify user is a participant in this conversation
     const participantsTable = sport === 'golf' ? 'golf_conversation_participants' : 'baseball_conversation_participants';
@@ -450,6 +459,17 @@ export async function createConversation({
     // without the golf wrapper's audience check. RLS lets a conversation's
     // creator add any user id, so the check lives here too, before any write.
     await assertGolfConversationAudience(user.id, participantUserIds, teamId);
+    // App Store 1.2: no new one-to-one thread between two people when either blocked the other. An existing thread was
+    // reused above (the blocker no longer sees the other's messages in it); a group is not refused. Answered, not
+    // thrown, so the sentence reaches the screen (startDirect reads `error`).
+    const directWith = [...new Set(participantUserIds.filter(Boolean))].filter((id) => id !== user.id);
+    if (directWith.length === 1 && directWith[0]) {
+      const between = await golfBlockedBetween(supabase, directWith[0]);
+      if (between.error) {
+        await logServerError(`[createConversation] block check failed: ${between.error.message ?? 'unknown'}`, { action: 'messages.createConversation' });
+      }
+      if (between.blocked) return { error: 'You can’t start a conversation with this person.' } as const;
+    }
     insertData.team_id = teamId;
   }
 
@@ -1255,6 +1275,10 @@ export async function updateMessage({
 
     // React's text interpolation auto-escapes on render — store raw user text.
     const sanitizedContent = content.trim();
+    // An edit is held to the same filter as a send (App Store 1.2).
+    if (sport === 'golf' && hasObjectionableLanguage(sanitizedContent)) {
+      throw new ServerActionError(OBJECTIONABLE_LANGUAGE_MESSAGE, 'VALIDATION');
+    }
 
     const messagesTable = sport === 'golf' ? 'golf_messages' : 'baseball_messages';
 

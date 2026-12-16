@@ -35,6 +35,8 @@ import { useInboxApi } from './api/use-inbox-api';
 import { useThreadApi } from './api/use-thread-api';
 import { useOverlayApi, KEY_BY_EMOJI } from './api/use-overlay-api';
 import { useDetailsApi } from './api/use-details-api';
+import { useSafetyApi } from './api/use-safety-api';
+import { hiddenForViewer, useMessageSafety } from './safety';
 import { hasNoMessages, withoutEmptyThreads } from './inbox/model';
 import { DraftStore } from './drafts';
 import { readMarkedUnread, withMark, writeMarkedUnread } from './marked-unread';
@@ -94,6 +96,8 @@ export function Messages({ data }: { data: ChMessagesData }) {
   const pendingFiles = useRef<File[] | null>(null);
 
   const people = useMemo(() => new Map(data.directory.map((p) => [p.userId, p])), [data.directory]);
+  // App Store 1.2: who the viewer blocked and what they reported; those messages are not drawn for them (safety.ts).
+  const safety = useMessageSafety(data.viewerUserId);
   /** Conversations the viewer marked unread on this device (marked-unread.ts, owner decision 14). */
   const [marked, setMarked] = useState<ReadonlySet<string>>(() => readMarkedUnread(data.viewerUserId));
   const mark = useCallback(
@@ -130,13 +134,17 @@ export function Messages({ data }: { data: ChMessagesData }) {
           lastAt: c.last_message?.created_at ?? c.updated_at ?? null,
           lastSenderId: c.last_message?.sender_id ?? null,
           // A last message with no words is an attachment sent alone.
-          lastText: railText(decodeMessageContent(c.last_message?.content ?? '')) || (c.last_message ? 'Sent an attachment' : ''),
+          // A last message from someone the viewer blocked is not quoted in the inbox either.
+          lastText:
+            c.last_message?.sender_id && c.last_message.sender_id !== data.viewerUserId && safety.state.blocked.has(c.last_message.sender_id)
+              ? 'Message from someone you blocked'
+              : railText(decodeMessageContent(c.last_message?.content ?? '')) || (c.last_message ? 'Sent an attachment' : ''),
           lastIsPoll: isPollFallbackText(decodeMessageContent(c.last_message?.content ?? '')),
           ...(c.last_message_failed && !c.last_message ? { lastFailed: true } : {}),
           creatorId: c.creator_id ?? null,
         };
       }),
-    [conversations, people, data.viewerUserId, data.viewerName, marked],
+    [conversations, people, data.viewerUserId, data.viewerName, marked, safety.state.blocked],
   );
   // A one-to-one thread just made, shown at once until the list's next read carries it (F-0045).
   const [started, setStarted] = useState<ChConv | null>(null);
@@ -481,6 +489,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
     () =>
       msgs.messages
         .filter((m) => m.conversation_id === selectedId)
+        .filter((m) => !hiddenForViewer({ id: m.id, senderId: m.sender_id, mine: m.sender_id === (msgs.currentUserId ?? data.viewerUserId) }, safety.state))
         .map((m) => ({
           id: m.id,
           senderId: m.sender_id,
@@ -502,7 +511,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
           ...(m.waiting ? { waiting: true } : {}),
           ...attachmentFacts.get(m.id),
         })),
-    [msgs.messages, msgs.currentUserId, selectedId, data.viewerUserId, attachmentFacts],
+    [msgs.messages, msgs.currentUserId, selectedId, data.viewerUserId, attachmentFacts, safety.state],
   );
 
   // Votes on the thread's polls (P-2): one read and one realtime channel for all of them, as reactions do.
@@ -749,6 +758,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
     retryPendingAttachmentSend,
     router,
     rowMutes,
+    safety,
     searchMessages,
     select,
     selected,
@@ -776,6 +786,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
   const threadApi = useThreadApi(ctx);
   const overlayApi = useOverlayApi(ctx);
   const detailsApi = useDetailsApi(ctx);
+  const safetyApi = useSafetyApi(ctx);
   const api: ChMessagesApi = {
     ...(returnToAsk
       ? {
@@ -795,6 +806,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
     ...threadApi,
     ...overlayApi,
     ...detailsApi,
+    ...safetyApi,
   };
 
   return <MessagesView api={api} />;
