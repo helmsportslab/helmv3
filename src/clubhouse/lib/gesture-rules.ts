@@ -74,3 +74,56 @@ export function switchDragLands(from: boolean, dx: number, travel = CH_SWITCH_TR
   const at = Math.min(travel, Math.max(0, (from ? travel : 0) + dx));
   return { moved: Math.abs(dx) >= CH_SWITCH_SLOP_PX, at, on: at > travel / 2 };
 }
+
+/**
+ * A panel that rests over a live view and drags between detents (the course view's shot list, owner 16 Dec 2026): its
+ * middle detent shows this share of the view's height, as Maps' medium does…
+ */
+export const CH_PANEL_MEDIUM_SHARE = 0.32;
+/** …and only exists when it sits at least this far from the detents either side of it. */
+export const CH_PANEL_DETENT_GAP_PX = 96;
+
+/**
+ * The offsets (px down from fully raised) a panel `size` px tall can rest at, in a view `viewHeight` px tall with `peek`
+ * px of it showing when folded: raised (0), the middle detent when there is room for one, and folded. Ascending.
+ */
+export function panelStops({ size, peek, viewHeight }: { size: number; peek: number; viewHeight: number }): number[] {
+  const folded = Math.max(0, Math.round(size - peek));
+  if (folded <= 0) return [0];
+  const medium = Math.round(size - viewHeight * CH_PANEL_MEDIUM_SHARE);
+  const fits = medium >= CH_PANEL_DETENT_GAP_PX && folded - medium >= CH_PANEL_DETENT_GAP_PX;
+  return fits ? [0, medium, folded] : [0, folded];
+}
+
+/**
+ * Where a panel let go `offset` px down from raised lands, among `stops` (ascending), moving at `speed` px/ms (positive
+ * is down), having started the drag at `from`. A flick past the sheet's flick speed, once it has moved 10 px, goes on to
+ * the next detent the way it was thrown from where it is (the last one when it is past them all); anything slower lands
+ * on the nearest detent.
+ */
+export function panelDetentLands({ offset, stops, speed, from }: { offset: number; stops: readonly number[]; speed: number; from: number }): number {
+  if (!stops.length) return 0;
+  const moved = Math.abs(offset - from) > CH_SHEET_FLICK_MIN_PX;
+  if (moved && speed > CH_SHEET_FLICK_PX_PER_MS) return stops.find((s) => s > offset + 0.5) ?? stops[stops.length - 1]!;
+  if (moved && speed < -CH_SHEET_FLICK_PX_PER_MS) return [...stops].reverse().find((s) => s < offset - 0.5) ?? stops[0]!;
+  return stops.reduce((best, s) => (Math.abs(s - offset) < Math.abs(best - offset) ? s : best), stops[0]!);
+}
+
+/** Let go past this share of the width, the swipe turns to the next tab… */
+export const CH_TAB_SWIPE_COMMIT_SHARE = 0.4;
+
+/**
+ * Where a tab swipe let go `dx` px sideways (negative is toward the next tab), of a panel `width` px wide, moving at
+ * `speed` px/ms (same sign convention), lands: 1 for the next tab, -1 for the one before, 0 to stay. It turns past 40% of
+ * the width or on a flick past the sheet's flick speed once it has gone 10 px, and never when thrown back the other way
+ * or toward a side with no tab.
+ */
+export function tabSwipeLands({ dx, width, speed, canPrev, canNext }: { dx: number; width: number; speed: number; canPrev: boolean; canNext: boolean }): -1 | 0 | 1 {
+  const dir: -1 | 1 = dx < 0 ? 1 : -1;
+  if (!dx || (dir === 1 && !canNext) || (dir === -1 && !canPrev)) return 0;
+  const toward = -dir * speed;
+  if (toward < -CH_SHEET_FLICK_PX_PER_MS) return 0;
+  const far = Math.abs(dx) > (width > 0 ? width : 390) * CH_TAB_SWIPE_COMMIT_SHARE;
+  const flick = Math.abs(dx) > CH_SHEET_FLICK_MIN_PX && toward > CH_SHEET_FLICK_PX_PER_MS;
+  return far || flick ? dir : 0;
+}
