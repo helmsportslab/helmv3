@@ -224,9 +224,12 @@ describe('the team code', () => {
     const invite = await screen.findByRole('region', { name: 'Invite players' });
     const codeEl = invite.querySelector('.ch-set-code');
     expect(codeEl?.textContent).toBe('K7M2Q9XA');
-    await user.click(within(invite).getByRole('button', { name: 'Copy code' }));
+    const key = within(invite).getByRole('button', { name: 'Copy code' });
+    await user.click(key);
     expect(await navigator.clipboard.readText()).toBe('K7M2Q9XA');
-    expect(await within(invite).findByRole('button', { name: 'Copied' })).toBeTruthy();
+    // The key's own done face says Copied (W1); its name stays Copy code and the toast says it once (CB-3).
+    await waitFor(() => expect(key).toHaveAttribute('data-ch-done'));
+    expect(key.querySelector('.ch-btn__done')?.textContent).toBe('Copied');
     expect(hapticSpy).not.toHaveBeenCalledWith('success');
   });
 });

@@ -6,6 +6,8 @@ import { FileText } from 'lucide-react';
 import { CH_SECTION_ICON } from '../../../shell/nav';
 import { useState } from 'react';
 import type { AskBriefData } from '../../../data/coachhelm-chat-thread';
+import { haptic } from '../../../lib/haptics';
+import { prepareSelect } from '../../../lib/haptic-prepare';
 import { Icon } from '../../../ui/Icon';
 
 /** S-ASK.intake: one card, every question at once, the best guesses already picked. Build the plan sends the picks as the coach's next line, which folds the card. */
@@ -40,12 +42,15 @@ export function PlanIntake({ brief, onSend }: { brief: AskBriefData; onSend: (li
                       type="button"
                       className={'qo' + (on ? ' on' : '')}
                       aria-pressed={on}
-                      onClick={() =>
+                      onPointerDown={prepareSelect}
+                      onClick={() => {
+                        // A choice that changed ticks; a single choice tapped again changes nothing and stays silent.
+                        if (q.multi || !on) haptic('select');
                         setPicks((p) => {
                           const now = p[q.id] ?? [];
                           return { ...p, [q.id]: q.multi ? (on ? now.filter((x) => x !== o.id) : [...now, o.id]) : [o.id] };
-                        })
-                      }
+                        });
+                      }}
                     >
                       {o.label}
                     </button>

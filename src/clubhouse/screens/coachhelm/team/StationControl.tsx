@@ -1,4 +1,5 @@
 'use client';
+import { prepareSelect } from '../../../lib/haptic-prepare';
 import { plural } from '../../../lib/plural';
 
 import { formatSigned, changeTone } from '../../../lib/format';
@@ -30,6 +31,7 @@ export function StationControl({
             key={s}
             type="button"
             aria-pressed={value === s}
+            onPointerDown={prepareSelect}
             aria-label={`${STATION_SHORT[s]}, ${v == null ? 'not measured' : `${formatSigned(v)} a round`}${STATION_SHORT[s] === STATION_NAME[s] ? '' : `, ${STATION_NAME[s].toLowerCase()}`}`}
             onClick={() => onChange(s)}
           >
@@ -39,7 +41,7 @@ export function StationControl({
         );
       })}
       {courseTab && (
-        <button data-ctl="CTL-P013-249" type="button" className="cm" data-ch-team-station="course" aria-pressed={value === 'course'} aria-label={`Course, ${words}, course and scoring`} onClick={() => onChange('course')}>
+        <button data-ctl="CTL-P013-249" type="button" className="cm" data-ch-team-station="course" aria-pressed={value === 'course'} onPointerDown={prepareSelect} aria-label={`Course, ${words}, course and scoring`} onClick={() => onChange('course')}>
           Course{' '}
           <b>{words}</b>
         </button>

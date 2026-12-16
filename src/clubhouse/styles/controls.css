@@ -2086,35 +2086,6 @@ main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
   flex: 0 0 auto;
 }
 
-.ch-btn[data-ch-done] {
-  cursor: default;
-}
-/* W1 (motion audit 2026-12-03), GES-17, CB-3: a key wired for a done state stacks its label and its done face in one cell,
-   so it is as wide as the wider face, and crossfades between them on the quick beat (opacity only). Reduce Motion keeps the
-   fade. Done, a press does nothing (ui/Button), so the key drops its pointer cursor. */
-.ch-btn__faces {
-  display: inline-grid;
-  place-items: center;
-  /* One cell, so the gap only carries the key's own spacing down to the label face. */
-  gap: inherit;
-}
-.ch-btn__faces > .ch-btn__face,
-.ch-btn__faces > .ch-btn__done {
-  grid-area: 1 / 1;
-  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
-}
-.ch-btn__face {
-  display: inline-flex;
-  align-items: center;
-  gap: inherit;
-}
-.ch-btn__faces > .ch-btn__done,
-.ch-btn__faces[data-done] > .ch-btn__face {
-  opacity: 0;
-}
-.ch-btn__faces[data-done] > .ch-btn__done {
-  opacity: 1;
-}
 
 /* Field (ui/Field.tsx): label, control, then one line of help or the error, with the counter at its end. */
 .ch-field {
@@ -2323,4 +2294,25 @@ main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
     opacity: 0.12;
     transition-duration: 0s;
   }
+}
+
+/* A disclosure's chevron turns with what it opens (premium feel pass, 16 Dec 2026): one ChevronDown, marked `.ch-chev`,
+   takes a half turn while the key that holds it says aria-expanded="true" (a menu trigger, a "Because", a "Show earlier
+   days"). Transform only, over the base beat on the iOS curve (it travels). Gated as every Clubhouse transition is: Reduce
+   Motion narrows it to opacity, so the turn lands at once (base.css), and Animations off zeroes the beat (tokens.css).
+   Button marks a ChevronDown on a key with a menu or an `aria.expanded` itself. */
+[aria-expanded] > .ch-chev {
+  transition: transform var(--ch-dur-base) var(--ch-ease-ios);
+}
+[aria-expanded='true'] > .ch-chev {
+  transform: rotate(180deg);
+}
+
+/* A sort header's arrow (ui/DataTable): one ArrowUp that turns over for descending, transform only, over the base beat on
+   the iOS curve. Gated as every Clubhouse transition is (Reduce Motion lands it at once, Animations off zeroes the beat). */
+.ch-dt__arrow > svg {
+  transition: transform var(--ch-dur-base) var(--ch-ease-ios);
+}
+.ch-dt__arrow[data-dir='descending'] > svg {
+  transform: rotate(180deg);
 }

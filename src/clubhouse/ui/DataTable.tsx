@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowUp } from 'lucide-react';
 import { useCallback, useRef, type HTMLAttributes, type ReactNode } from 'react';
 import { useRovingRows } from '../lib/roving';
 import { Icon } from './Icon';
@@ -110,8 +110,9 @@ export function DataTable<T, K extends string = string>({
               <button data-ctl="CTL-P003-053" type="button" className={join('ch-dt__sort', classNames.sort, on && 'is-on')} aria-label={c.headerLabel} onClick={() => onSort(key)}>
                 {c.header}
                 {/* The arrow’s room is kept on every sortable header, so a right-aligned label doesn’t move when it is chosen. */}
-                <span className={join('ch-dt__arrow', classNames.sortArrow)} aria-hidden="true">
-                  <Icon icon={dir === 'ascending' ? ArrowUp : ArrowDown} size={12} />
+                {/* One arrow that turns over for descending (styles/controls.css), instead of a glyph swapped in place. */}
+                <span className={join('ch-dt__arrow', classNames.sortArrow)} data-dir={dir} aria-hidden="true">
+                  <Icon icon={ArrowUp} size={12} />
                 </span>
               </button>
             </span>

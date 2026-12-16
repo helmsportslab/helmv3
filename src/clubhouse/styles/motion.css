@@ -187,3 +187,21 @@
 .ch-digitroll__col > span {
   display: block;
 }
+
+/* A hero figure's first-view count (owner 2026-12-16; ui/HeroCount.tsx, lib/hero-count.ts, CH_HERO_COUNT). The final
+   figure, hidden, and the counting one share one grid cell, so the figure holds its final width from the first frame;
+   the counting text sits at the cell's end, as the tabular digits of the final figure do. No property animates here:
+   the script only changes the text, once per screen per session. */
+.ch-count {
+  white-space: nowrap;
+}
+.ch-count__face {
+  display: inline-grid;
+}
+.ch-count__face > span {
+  grid-area: 1 / 1;
+  justify-self: end;
+}
+.ch-count__ghost {
+  visibility: hidden;
+}

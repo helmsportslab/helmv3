@@ -4,6 +4,7 @@ import { Circle, CircleCheck, Eye, EyeOff } from 'lucide-react';
 import type { InputHTMLAttributes, ReactNode, Ref } from 'react';
 import { useHydrationGuard } from '../../lib/use-hydration-guard';
 import { Icon } from '../../ui/Icon';
+import { IconSwap } from '../../ui/IconSwap';
 import { Spinner } from '../../ui/Spinner';
 import { Input } from '../../ui/Input';
 import type { ChInputKind } from '../../ui/keyboard';
@@ -95,7 +96,7 @@ export function PasswordRules({ id, password }: { id: string; password: string }
       <ul className="ch-au-rules" id={id} aria-label="Password needs">
         {rules.map((r) => (
           <li key={r.label} data-ok={r.ok ? '' : undefined}>
-            <Icon icon={r.ok ? CircleCheck : Circle} size={13} />
+            <IconSwap on={r.ok} off={Circle} onIcon={CircleCheck} size={13} />
             {r.label}
             <span className="ch-au-sr">{r.ok ? ', done' : ', not yet'}</span>
           </li>

@@ -3228,6 +3228,8 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
    player's last rounds beside it, then who. One ring in the player's year colour and a short contact shadow (the phone's
    scroller clips anything longer). The fill stays nearly the card's own (owner, 5 Nov: the drawn 11% tint vanished into the page). */
 [data-ch-crh='on'] .ch-rs-ldr {
+  /* The press well (ui.css .ch-press-well) is drawn inside the card. */
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: 'k k' 'v v' 'p p';
@@ -3520,4 +3522,13 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 [data-ch-crh='on'] .ch-rsx-prow > .ch-btn {
   flex: none;
   margin-left: auto;
+}
+
+/* B8 (premium feel pass, 16 Dec 2026): the phone roster draws only the rows near the screen, as Messages' conversation
+   list does; an off-screen row keeps the height it last drew (64px before it first draws). Everything a row paints sits
+   inside its box (the press wash, the inset focus ring, the avatar's ring inset by its 3px), so the paint containment
+   clips nothing, and the row sits in its swipe frame, whose content is what slides. No sticky part lives in a row. */
+.ch-rsm-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
 }

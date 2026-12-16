@@ -52,7 +52,7 @@ export interface ToastInput {
   onExpire?: () => void;
 }
 
-type ShowToast = (toast: ToastInput) => void;
+export type ShowToast = (toast: ToastInput) => void;
 
 const ToastContext = createContext<ShowToast>(() => {});
 

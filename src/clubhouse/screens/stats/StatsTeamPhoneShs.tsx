@@ -350,7 +350,7 @@ function TeamScoringCard({ data, days, onOpen }: { data: ChTeamStats; days: Read
         <div className="ch-shs-figs">
           <div className="ch-shs-figline">
             {/* W12: the team scoring average, a named hero figure, rolls its changed digits on a new window (ui/DigitRoll). */}
-            <span className="ch-shs-fig">{f ? <DigitRoll value={figureValue(f)} /> : <NoData />}</span>
+            <span className="ch-shs-fig">{f ? <DigitRoll value={figureValue(f)} countIn="stats-team" /> : <NoData />}</span>
             {par && <span className="ch-shs-fig-sub">{par}</span>}
           </div>
           <div className="ch-shs-delta">
@@ -551,6 +551,7 @@ function TeamScoringDetail({
         <ShsCard title="By round day" meta={mean == null ? undefined : 'Average dashed'}>
           {/* Against par per 18 when every day has it, par the dashed line (CH-01); strokes against the days' average otherwise. */}
           <Ribbon
+            firstView="stats-team-scoring"
             points={days.map((d) => ({ label: d.label, value: vsPar ? d.toPar! : d.score, ...(d.date ? { at: d.date } : {}) }))}
             lowerIsBetter
             reference={vsPar ? { value: 0, label: 'Par' } : mean == null ? null : { value: mean, label: 'Round-day avg' }}

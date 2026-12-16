@@ -47,6 +47,16 @@ function writeSeen<T>(key: string, value: T): void {
   }
 }
 
+/**
+ * Whether this device last showed a different value under `key` (a change since the last view is waiting to play). False
+ * on the server, with nothing stored, or with storage blocked. Read it before the mount's own effect records the new value.
+ */
+export function chSeenDiffers<T>(key: string, value: T, equals: (a: T, b: T) => boolean = Object.is): boolean {
+  if (typeof window === 'undefined') return false;
+  const seen = readSeen<T>(key);
+  return !!seen && !equals(seen.value, value);
+}
+
 const noSubscribe = () => () => {};
 
 /** True while React hydrates server HTML (and on the server); false for a render that started on the client. */

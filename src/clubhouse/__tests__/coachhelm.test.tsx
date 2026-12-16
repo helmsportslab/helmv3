@@ -404,14 +404,15 @@ describe('CoachHelm proposals, answered by the player', () => {
   };
   const row = (title: string) => screen.getByRole('group', { name: `Answer ${title}` });
 
-  it('CH-13704 CH-13404 CH-13902 Accept: the focus id is sent, both buttons wait and say Accepting, then it is Started in place, with the light press and then success', async () => {
+  it('CH-13704 CH-13404 CH-13902 Accept: the focus id is sent, both buttons wait and say Accepting, then it is Started in place, with success as its one haptic (no press before it: Article XX)', async () => {
     const u = user();
     let done!: (v: { success: boolean }) => void;
     const w = okPlayerWrites();
     vi.mocked(w.accept).mockReturnValueOnce(new Promise((r) => (done = r)));
     showProposed(w);
     await u.click(within(row('Downhill putts inside 6 ft')).getByRole('button', { name: 'Accept' }));
-    expect(hapticSpy).toHaveBeenCalledWith('press');
+    // The key's write plays its own outcome, so the key itself is silent (premium feel pass: no double buzz).
+    expect(hapticSpy).not.toHaveBeenCalledWith('press');
     expect(w.accept).toHaveBeenCalledWith('fa-ladder');
     await expectCode('CH-13404', /Accepting…/);
     const pair = within(row('Downhill putts inside 6 ft')).getAllByRole('button') as HTMLButtonElement[];
