@@ -33,9 +33,9 @@ export interface PendingTab {
  * blank tab is the problem: WKWebView hands a `_blank` window to Safari.app, and the storage host is not the app's, so
  * the file opened outside the app. There nothing opens at the tap and `land` shows the file in the in-app browser
  * (SFSafariViewController, openExternalUrl), which needs no pop-up allowance. Call it straight from the tap, before the
- * first await.
+ * first await. `blank` is the web tab's first address, as each screen opened it ('' or 'about:blank').
  */
-export function openPendingTab(): PendingTab {
+export function openPendingTab(blank = ''): PendingTab {
   if (typeof window === 'undefined') return { land: () => {}, cancel: () => {} };
   if (isNativeApp()) {
     return {
@@ -44,7 +44,7 @@ export function openPendingTab(): PendingTab {
       cancel: () => {},
     };
   }
-  const tab = window.open('', '_blank');
+  const tab = window.open(blank, '_blank');
   if (tab) tab.opener = null;
   return {
     land: (url) => {

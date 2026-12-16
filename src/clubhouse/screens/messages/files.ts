@@ -48,7 +48,7 @@ export function useConversationFiles(api: ChMessagesApi, conv: ChConv) {
   const open = async (f: ChFile) => {
     // On the web the tab opens inside the tap, or iPhone Safari blocks it as a pop-up; the signed address fills it in.
     // In the iOS app the file opens in the in-app browser instead of Safari.app (openPendingTab).
-    const tab = openPendingTab();
+    const tab = openPendingTab("about:blank");
     const list = await api.attachments(f.messageId).catch((err: unknown) => {
       chReport(err, { surface: "messages.attachments", action: "openFile", severity: "low", extra: { messageId: f.messageId } });
       return null;

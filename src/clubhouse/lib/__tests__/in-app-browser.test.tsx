@@ -132,7 +132,7 @@ describe('attachment links in a thread', () => {
     ]) {
       const text = readFileSync(join(process.cwd(), 'src/clubhouse', file), 'utf8');
       expect(text, file).not.toMatch(/window\.open\(/);
-      expect(text, file).toMatch(/openPendingTab\(\)/);
+      expect(text, file).toMatch(/openPendingTab\(/);
     }
     const thread = readFileSync(join(process.cwd(), 'src/clubhouse/screens/messages/thread/Attachments.tsx'), 'utf8');
     expect(thread.match(/target="_blank"/g)?.length).toBe(thread.match(/onClick=\{openInAppBrowser\}/g)?.length);
