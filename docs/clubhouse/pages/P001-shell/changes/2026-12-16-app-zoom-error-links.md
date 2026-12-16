@@ -1,6 +1,6 @@
 # P001 — Changelog
 
-## 2026-12-16 — No pinch-zoom in the app, a native error page, GolfHelm-only app links
+## 2026-12-16 — No pinch-zoom, a native error page, GolfHelm-only app links
 
 Three web-wrapper tells from the App Store readiness audit (2026-12-16,
 Guideline 4.2), all fixed on the web side so they reach the app build already
@@ -17,7 +17,7 @@ Held items: none
 
 ### Changed
 
-- **No pinch-zoom inside the app.** The root <head> boot script (SkyScript's
+- **No pinch-zoom inside the app.** The root `<head>` boot script (SkyScript's
   native stamp, on the `HelmSportsLabsApp` user agent) adds a viewport tag with
   Next's content plus `maximum-scale=1, user-scalable=no`
   (`src/lib/native/native-viewport.ts`) and keeps it the last viewport tag, the
@@ -34,8 +34,8 @@ Held items: none
   safe-area padding, a brick medallion, "Something went wrong" / "This screen
   couldn’t open. Nothing you saved is lost. Try again.", one primary Try again
   (reset), a secondary Go to Home (`/golf/dashboard`; BaseballHelm's and Lift
-  Lab's own start on their pages) and "Reference <digest>" small underneath. It
-  draws itself with an inline <style>, since it replaces the root layout and
+  Lab's own start on their pages) and "Reference `<digest>`" small underneath. It
+  draws itself with an inline `<style>`, since it replaces the root layout and
   its CSS. Sentry capture (`logError`, critical) is unchanged.
 - **App links.** `public/.well-known/apple-app-site-association` sends only
   `/golf/*` into the app; `/baseball/*` is gone (the app is GolfHelm only,
