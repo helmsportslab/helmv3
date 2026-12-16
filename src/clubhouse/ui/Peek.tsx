@@ -12,6 +12,7 @@ import { CH_PHONE_QUERY } from '../lib/phone-query';
 import { haptic } from '../lib/haptics';
 import { hapticPrepare } from '../lib/haptic-prepare';
 import { holdIn, type HoldIn } from '../lib/hold-in';
+import { usePeekDrag } from '../lib/peek-drag';
 import { CH_DUR, CH_EASE, CH_EASE_SHEET, chSpring } from '../lib/motion';
 import { chMenuMotion } from '../lib/menu-motion';
 import { useChReducedMotion } from '../lib/reduced-motion';
@@ -541,6 +542,8 @@ function PressPeek({
   const dim = useBackdropDismiss(ref, () => {
     if (settled.current) onClose();
   });
+  // Once that finger is up, the card can be pulled down and away (lib/peek-drag.ts); the dim and Esc stay.
+  const drag = usePeekDrag(panel, { ready: () => settled.current, onClose, reduced });
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog data-ctl="CTL-P000-032"
@@ -562,11 +565,12 @@ function PressPeek({
     >
       {retainContent(
         open && (
-          <m.div
+          <m.div data-ctl="CTL-P000-060"
             ref={panel}
             className="ch-peek__panel"
             tabIndex={-1}
             style={{ top: top ?? undefined }}
+            onPointerDown={drag.onPointerDown}
             // A transform string, not framer's scale, so the pop runs on the compositor with its opacity (motion audit 2026-10-12).
             initial={reduced ? { opacity: 0 } : { opacity: 0, transform: 'scale(0.94)' }}
             animate={{ opacity: 1, transform: 'scale(1)' }}
