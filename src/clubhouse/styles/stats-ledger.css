@@ -234,7 +234,8 @@
 
 .ch-stl-trend__tick,
 .ch-stl-trend__tour,
-.ch-stl-trend__pin text {
+.ch-stl-trend__pin text,
+.ch-stl-trend__pinname {
   font: var(--ch-type-caption);
   fill: var(--ch-ink-500);
 }
