@@ -63,7 +63,7 @@ export function RosterProfileCrh({
   return (
     <article className="ch-rsm-prof ch-rsx-prof">
       <section className="ch-rsx-head">
-        <Avatar name={p.name} id={p.id} size="xl" year={year} dim={p.status === 'inactive'} />
+        <Avatar name={p.name} id={p.id} size="xl" year={year} dim={p.status === 'inactive'} share={`avatar:${p.id}`} />
         <h2>{p.name}</h2>
         {p.hometown && <p>{p.hometown}</p>}
         {line ? (

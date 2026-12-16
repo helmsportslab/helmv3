@@ -516,3 +516,20 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
 .ch-gl-bell .ch-bs .ch-gl-bhead .ch-bb__link {
   white-space: nowrap;
 }
+
+/* Increase Contrast (continuity pass, 2026-12-16): the glass overlays take the bars' contrast material. The shared
+   contrast block (tokens.css) already drops every blur (--ch-glass-filter) and makes --ch-glass-bg opaque, but these
+   panels read their own fills (80% and 55%), which with the blur gone let the page show through behind their text. Here
+   they go opaque and their edges take the contrast hairline and strong border, each from an existing token (both themes,
+   as the tokens they read change with the theme). */
+@media (prefers-contrast: more) {
+  [data-ui='clubhouse'],
+  html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+    --ch-gl-fill: var(--ch-bg-page);
+    --ch-gl-fill-2: var(--ch-card-bg);
+    --ch-gl-hair: var(--ch-border-hairline);
+    --ch-gl-rim: var(--ch-border-strong);
+    --ch-gl-inner: transparent;
+    --ch-gl-ink-3: var(--ch-gl-ink-2);
+  }
+}

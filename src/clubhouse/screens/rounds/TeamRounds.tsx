@@ -129,6 +129,9 @@ function TeeCell({ r }: { r: ChTeamRound }) {
   );
 }
 
+/** A row's course, marked to fly into the review's title (scaled by its type, as the title may wrap). */
+const COURSE_SHARE = { 'data-ch-share': 'round-course', 'data-ch-share-fit': 'type' } as const;
+
 /** The phone row: one structure for every round (name, the course, then the tee and what kind of round it was). */
 function TeamRoundRow({ r, by }: { r: ChTeamRound; by: Group }) {
   const open = useOpenRound(r);
@@ -136,10 +139,15 @@ function TeamRoundRow({ r, by }: { r: ChTeamRound; by: Group }) {
   return (
     <LedgerRow data-ctl="CTL-P011-058"
       lead={shortDay(r.date)}
-      title={by === 'month' ? r.player : r.course}
+      // The course rides the push into the review's title with the score (lib/share-morph.ts; continuity pass, 2026-12-16).
+      title={by === 'month' ? r.player : <span {...COURSE_SHARE}>{r.course}</span>}
       meta={
         <span className="ch-trd-meta">
-          {by === 'month' && <span className="ch-trd-meta__course">{r.course}</span>}
+          {by === 'month' && (
+            <span className="ch-trd-meta__course" {...COURSE_SHARE}>
+              {r.course}
+            </span>
+          )}
           <span className="ch-trd-meta__kind">
             <TeeCell r={r} />
             {r.tee && r.holes === 9 && <span className="ch-rd-pill is-nine">9 holes</span>}
