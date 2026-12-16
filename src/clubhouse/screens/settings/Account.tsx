@@ -11,6 +11,7 @@ import { InlineNotice } from '../../ui/Notices';
 import { Modal } from '../../ui/Modal';
 import { useToast } from '../../ui/Toast';
 import { haptic } from '../../lib/haptics';
+import { openInAppBrowser } from '../../lib/in-app-browser';
 import { chTrail } from '../../lib/track';
 import { emailProblem, passwordProblem, profileProblem, type ChProfileInput, type ChSettingsData, type ChSettingsWrites } from './model';
 import { SAVE_COPY, useAppVersion, useAvatarUpload, useDeleteAccount, useReportProblem, useSignOut } from './hooks';
@@ -252,13 +253,13 @@ function HelpCard() {
             <span>Tell us what went wrong. Screenshots help.</span>
           </span>
         </button>
-        <a data-ctl="CTL-P008-004" className="ch-set-link" href="/privacy" target="_blank" rel="noreferrer">
+        <a data-ctl="CTL-P008-004" className="ch-set-link" href="/privacy" target="_blank" rel="noreferrer" onClick={openInAppBrowser}>
           <Icon icon={ArrowUpRight} size={16} />
           <span>
             <b>Privacy policy</b>
           </span>
         </a>
-        <a data-ctl="CTL-P008-005" className="ch-set-link" href="/terms" target="_blank" rel="noreferrer">
+        <a data-ctl="CTL-P008-005" className="ch-set-link" href="/terms" target="_blank" rel="noreferrer" onClick={openInAppBrowser}>
           <Icon icon={ArrowUpRight} size={16} />
           <span>
             <b>Terms of service</b>
