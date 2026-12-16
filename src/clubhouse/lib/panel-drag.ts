@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { haptic } from './haptics';
 import { hapticPrepare } from './haptic-prepare';
 import { panelDetentLands, panelStops } from './gesture-rules';
@@ -20,6 +20,14 @@ export function panelDetentOf(stop: number, stops: readonly number[]): ChPanelDe
 }
 
 /**
+ * The key of the class a panel rests in: its detent, and for the middle the height it shows. The caller passes it as
+ * `rest`, so the hook hands the panel back to that class only once the class is on the page.
+ */
+export function panelRestKey(detent: ChPanelDetent, shown: number): string {
+  return detent === 'medium' ? `medium:${Math.round(shown)}` : detent;
+}
+
+/**
  * A panel that rests over a live view and is dragged between detents by its grab (the course view's shot list, owner
  * 16 Dec 2026): raised, a middle that shows a third of the view when the list is tall enough, and folded to its bar.
  * Only the grab starts a drag, so the map under it keeps every pan. The panel follows the finger 1:1, gives like a
@@ -27,9 +35,11 @@ export function panelDetentOf(stop: number, stops: readonly number[]): ChPanelDe
  * goes on the way it was thrown) on the smooth spring, starting at the finger's speed; a finger can catch it mid-flight.
  * Landing on another detent snaps (`snap`). A press that barely moves stays a tap, which the caller's click toggles.
  *
- * The panel moves by an inline transform while it is held and while it settles; once settled the inline style is
- * cleared and the caller's class for `detent` holds it at the same place (`--ch-panel-shown` carries the middle's
- * height for that class). Reduce Motion: the drag is the same and the landing is at once.
+ * The panel moves by an inline transform while it is held and while it settles. Once settled it stays parked there
+ * until the caller's class for the detent is on the page (`rest`, panelRestKey), and only then is the inline style
+ * cleared, so a landing that settles before React commits never shows the old class for a frame. A tap on the grab while
+ * it settles catches it where it is first, and the class change the tap makes carries it on from there. Reduce Motion:
+ * the drag is the same and the landing is at once.
  */
 export function usePanelDrag(
   panel: RefObject<HTMLElement | null>,
@@ -37,6 +47,7 @@ export function usePanelDrag(
     peek,
     view,
     onDetent,
+    rest,
     reduced = false,
     enabled = true,
   }: {
@@ -45,6 +56,8 @@ export function usePanelDrag(
     /** The height of the view the panel rests over, px. */
     view: () => number;
     onDetent: (detent: ChPanelDetent, shown: number) => void;
+    /** panelRestKey of the class the panel is drawn with now. */
+    rest: string;
     reduced?: boolean;
     enabled?: boolean;
   },
@@ -54,6 +67,32 @@ export function usePanelDrag(
   const stop = useRef<(() => void) | null>(null);
   const settling = useRef<(() => void) | null>(null);
   const dragged = useRef(false);
+  /** Settled or caught, held by its inline transform until the class it waits for (`key`; null, any change) is on. */
+  const parked = useRef<{ key: string | null; animate: boolean } | null>(null);
+  const restNow = useRef(rest);
+  const release = useCallback(
+    (animate: boolean) => {
+      parked.current = null;
+      const el = panel.current;
+      if (!el) return;
+      if (animate) {
+        // The class's own transition carries it from where it was held to its new place.
+        el.style.transition = '';
+        el.style.transform = '';
+        return;
+      }
+      el.style.transition = 'none';
+      el.style.transform = '';
+      void el.offsetHeight;
+      el.style.transition = '';
+    },
+    [panel],
+  );
+  useLayoutEffect(() => {
+    restNow.current = rest;
+    const p = parked.current;
+    if (p && (p.key === null || p.key === rest)) release(p.animate);
+  }, [rest, release]);
 
   useEffect(
     () => () => {
@@ -75,6 +114,11 @@ export function usePanelDrag(
       const folded = stops[stops.length - 1]!;
       const pointerId = e.pointerId;
       const handle = e.currentTarget;
+      // Caught mid-settle (or landed and still waiting for its class): it holds where the eye sees it, whether this
+      // press drags it or taps.
+      const caught = !!settling.current || !!parked.current;
+      settling.current?.();
+      parked.current = null;
       // Where the eye sees it as the finger lands: at rest, or mid-settle or mid-toggle (read again if it drags).
       let start = chLiveY(el);
       let y0 = e.clientY;
@@ -109,15 +153,31 @@ export function usePanelDrag(
       const end = (ev: PointerEvent) => {
         if (ev.pointerId !== pointerId) return;
         stop.current?.();
-        if (!live) return;
+        if (!live) {
+          // A tap on a caught panel: the class change its click makes carries it on from where it is held; with no
+          // change (the press ended off the grab), it goes on to its class.
+          if (caught) {
+            parked.current = { key: null, animate: true };
+            window.setTimeout(() => {
+              if (parked.current?.key === null) release(true);
+            }, 120);
+          }
+          return;
+        }
         const speed = ev.type === 'pointerup' ? releaseSpeed(samples, ev.timeStamp) : 0;
         const from = stops.reduce((best, s) => (Math.abs(s - start) < Math.abs(best - start) ? s : best), stops[0]!);
         const to = ev.type === 'pointerup' ? panelDetentLands({ offset, stops, speed, from }) : from;
         if (to !== from) haptic('snap');
         const shown = Math.max(0, size - to);
-        opts.current.onDetent(panelDetentOf(to, stops), shown);
-        settling.current = glidePanel(el, offset, to, speed, opts.current.reduced, () => {
+        const detent = panelDetentOf(to, stops);
+        const key = panelRestKey(detent, shown);
+        opts.current.onDetent(detent, shown);
+        settling.current = glidePanel(el, offset, to, speed, opts.current.reduced, (landed) => {
           settling.current = null;
+          if (!landed) return;
+          // Hand it to its class only once that class is on the page (at once when it already is).
+          if (restNow.current === key) release(false);
+          else parked.current = { key, animate: false };
         });
       };
       stop.current = () => {
@@ -131,7 +191,7 @@ export function usePanelDrag(
       window.addEventListener('pointerup', end);
       window.addEventListener('pointercancel', end);
     },
-    [panel, enabled],
+    [panel, enabled, release],
   );
 
   /** Whether the press that just ended dragged the panel: its click is then not a tap. */
@@ -146,38 +206,36 @@ export function usePanelDrag(
 
 /**
  * Takes the panel from `from` to `to` (px down from raised) on the smooth spring, starting at `speed` px/ms (positive is
- * down), then hands it back to its class. At once under Reduce Motion. Returns the settle, which a catch calls.
+ * down), and leaves it held there by its inline transform: `done(true)` once it has landed, for the hook to hand it to
+ * its class. At once under Reduce Motion. Returns the catch, which holds it where the eye sees it (`done(false)`).
  */
-function glidePanel(el: HTMLElement, from: number, to: number, speed: number, reduced: boolean, done: () => void): () => void {
+function glidePanel(el: HTMLElement, from: number, to: number, speed: number, reduced: boolean, done: (landed: boolean) => void): () => void {
   let timer = 0;
   let over = false;
-  const settle = () => {
+  const land = () => {
     if (over) return;
     over = true;
     window.clearTimeout(timer);
     el.removeEventListener('transitionend', onEnd);
-    // The class for the detent now holds the panel at this same place; a catch mid-flight reads it first (chLiveY).
     el.style.transition = 'none';
-    el.style.transform = '';
-    void el.offsetHeight;
-    el.style.transition = '';
-    done();
+    el.style.transform = `translateY(${to}px)`;
+    done(true);
   };
   const onEnd = (e: TransitionEvent) => {
-    if (e.target === el && e.propertyName === 'transform') settle();
+    if (e.target === el && e.propertyName === 'transform') land();
   };
   const dist = from - to;
   if (reduced || Math.abs(dist) < 0.5) {
-    settle();
-    return settle;
+    land();
+    return () => {};
   }
   const curve = chSpringCurve('smooth', { velocity: (-speed * 1000) / dist, rest: 0.5 / Math.abs(dist) });
   el.style.transition = `transform ${curve.ms}ms ${curve.linear}`;
   el.style.transform = `translateY(${to}px)`;
   el.addEventListener('transitionend', onEnd);
-  timer = window.setTimeout(settle, curve.ms + 80);
+  timer = window.setTimeout(land, curve.ms + 80);
   return () => {
-    // Caught mid-flight: hold it where the eye sees it, for the new drag to take from there.
+    // Caught mid-flight: hold it where the eye sees it, for the press to take from there.
     if (over) return;
     const y = chLiveY(el);
     over = true;
@@ -185,6 +243,6 @@ function glidePanel(el: HTMLElement, from: number, to: number, speed: number, re
     el.removeEventListener('transitionend', onEnd);
     el.style.transition = 'none';
     el.style.transform = `translateY(${y}px)`;
-    done();
+    done(false);
   };
 }

@@ -10,5 +10,6 @@
 - `lib/peek-drag.ts`: a peek's card can be pulled down and away once the
   hold has let go. Past a quarter of its height or flicked, it closes with
   `settle` and carries on at the throw's speed while it fades; else it
-  springs home. Esc, the dim and the actions still close it.
+  springs home. Esc, the dim and the actions still close it, and a close
+  that way mid-drag ends the drag, so its release closes nothing again.
 - The numbers sit in `lib/gesture-rules.ts` with the other gestures'.

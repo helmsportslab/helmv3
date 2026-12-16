@@ -6,7 +6,7 @@ import type { DistancePreference } from '@/lib/golf/distance-units';
 import type { RoundHole, ShotRecord } from '@/lib/types/golf';
 import { useDialogLifetime } from '../../../lib/dialog-lifetime';
 import { haptic } from '../../../lib/haptics';
-import { usePanelDrag, type ChPanelDetent } from '../../../lib/panel-drag';
+import { panelRestKey, usePanelDrag, type ChPanelDetent } from '../../../lib/panel-drag';
 import { useChReducedMotion } from '../../../lib/reduced-motion';
 import { Icon } from '../../../ui/Icon';
 import { Tooltip } from '../../../ui/Tooltip';
@@ -85,6 +85,7 @@ export function CourseView({
       setDetent(d);
       setShown(px);
     },
+    rest: panelRestKey(detent, shown),
     reduced,
   });
   // Each opening starts on the hole being scored, with the list folded.

@@ -41,10 +41,8 @@ function Harness({ reduced = false }: { reduced?: boolean }) {
   });
   return (
     <div ref={area} data-testid="area">
+      <Segmented label="Sections" value={tab} onChange={setTab} panel={(v) => `p-${v}`} options={TABS.map((v) => ({ value: v, label: v, id: `t-${v}` }))} />
       <p data-testid="tab">{tab}</p>
-      <div className="ch-seg" data-testid="seg">
-        chips
-      </div>
     </div>
   );
 }
@@ -59,6 +57,9 @@ describe('swiping between peer tabs (useTabSwipe)', () => {
     const { getByTestId } = render(<Harness />);
     swipe(getByTestId('tab'), [300, 200], [40, 205]);
     expect(getByTestId('tab').textContent).toBe('travel');
+    expect(document.getElementById('t-travel')!.getAttribute('aria-selected')).toBe('true');
+    expect(document.getElementById('t-ann')!.getAttribute('aria-selected')).toBe('false');
+    expect(haptic).toHaveBeenCalledTimes(1);
     expect(haptic).toHaveBeenCalledWith('select');
   });
 
@@ -78,9 +79,32 @@ describe('swiping between peer tabs (useTabSwipe)', () => {
   });
 
   it('never takes a finger that lands on a control that reads a sideways finger', () => {
-    const { getByTestId } = render(<Harness />);
-    swipe(getByTestId('seg'), [300, 200], [40, 200]);
+    const { container, getByTestId } = render(<Harness />);
+    swipe(container.querySelector('.ch-seg')!, [300, 200], [40, 200]);
     expect(getByTestId('tab').textContent).toBe('ann');
+  });
+});
+
+describe('a tab swipe the browser takes back, and unmounting', () => {
+  it('a pointercancel mid-swipe turns nothing, ticks nothing and leaves the panel at rest', () => {
+    const { getByTestId } = render(<Harness />);
+    const area = getByTestId('area');
+    finger(getByTestId('tab'), 'pointerdown', 300, 200, 0);
+    for (let i = 1; i <= 6; i++) finger(getByTestId('tab'), 'pointermove', 300 - i * 30, 200, i * 16);
+    expect(area.style.translate).not.toBe('');
+    finger(getByTestId('tab'), 'pointercancel', 120, 200, 112);
+    expect(getByTestId('tab').textContent).toBe('ann');
+    expect(haptic).not.toHaveBeenCalled();
+    expect(area.style.translate).toBe('');
+  });
+
+  it('takes its listeners off the area when it unmounts', () => {
+    const { getByTestId, unmount } = render(<Harness />);
+    const area = getByTestId('area');
+    const off = vi.spyOn(area, 'removeEventListener');
+    unmount();
+    const types = off.mock.calls.map(([t]) => t);
+    for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click']) expect(types).toContain(t);
   });
 });
 

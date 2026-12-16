@@ -109,8 +109,6 @@ export function panelDetentLands({ offset, stops, speed, from }: { offset: numbe
   return stops.reduce((best, s) => (Math.abs(s - offset) < Math.abs(best - offset) ? s : best), stops[0]!);
 }
 
-/** A sideways swipe between peer tabs ignores a finger that lands this near the left edge: that one is Back's. */
-export const CH_TAB_SWIPE_EDGE_PX = 24;
 /** Let go past this share of the width, the swipe turns to the next tab… */
 export const CH_TAB_SWIPE_COMMIT_SHARE = 0.4;
 

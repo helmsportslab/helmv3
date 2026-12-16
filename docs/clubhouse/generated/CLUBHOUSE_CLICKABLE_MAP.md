@@ -1735,11 +1735,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/track/CourseView.tsx`
 
-- CTL-P011-119 111 `dialog` "Course view, hole {number}" (onClick)
-- CTL-P011-120 140 `button` "{Back to shot {shot}|Back to th…" (button, onClick)
-- CTL-P011-121 158 `button` "{Hole {number}|No earlier hole}" (button, onClick)
-- CTL-P011-122 168 `button` "{Hole {number}|No later hole}" (button, onClick)
-- CTL-P011-123 186 `button` "{This hole|Hole …" (button, onClick, onPointerDown)
+- CTL-P011-119 112 `dialog` "Course view, hole {number}" (onClick)
+- CTL-P011-120 141 `button` "{Back to shot {shot}|Back to th…" (button, onClick)
+- CTL-P011-121 159 `button` "{Hole {number}|No earlier hole}" (button, onClick)
+- CTL-P011-122 169 `button` "{Hole {number}|No later hole}" (button, onClick)
+- CTL-P011-123 187 `button` "{This hole|Hole …" (button, onClick, onPointerDown)
 
 ### `src/clubhouse/screens/rounds/track/DataPrompts.tsx`
 

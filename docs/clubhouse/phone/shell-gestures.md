@@ -226,7 +226,7 @@ Animations off; no haptic.
 ## 6. Content gestures beside Back (16 Dec 2026)
 
 - Team Hub's tabs turn with a sideways swipe on the panel
-  (`lib/tab-swipe.ts`). It ignores a finger within 24 px of the left edge,
+  (`lib/tab-swipe.ts`). It ignores a finger within Back's 20 px edge,
   so the edge stays Back's, and the panel carries `data-ch-no-back`, so a
   content swipe there never also starts Back on a pushed page.
 - The course view's shot list drags between detents by its grab only

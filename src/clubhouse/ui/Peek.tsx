@@ -543,7 +543,7 @@ function PressPeek({
     if (settled.current) onClose();
   });
   // Once that finger is up, the card can be pulled down and away (lib/peek-drag.ts); the dim and Esc stay.
-  const drag = usePeekDrag(panel, { ready: () => settled.current, onClose, reduced });
+  const drag = usePeekDrag(panel, { open, ready: () => settled.current, onClose, reduced });
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog data-ctl="CTL-P000-032"

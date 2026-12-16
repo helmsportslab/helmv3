@@ -11,17 +11,26 @@ const SLOP_PX = 6;
 
 /**
  * A peek's card dragged away (owner 16 Dec 2026, iOS's context menu preview): once the hold that opened it has let go, a
- * finger on the card pulls it down 1:1 (up it gives like a rubber band), the dim clearing with it. Let go past a quarter
+ * finger on the card pulls it down 1:1, the dim clearing with it. The drag only starts downward; pulled back up past
+ * where it rests, it gives like a rubber band (lib/sheet-drag.ts's band). Let go past a quarter
  * of its height or flicked down (the sheet's rule, `sheetDragCloses`) it closes with the soft `settle`, carrying on down
  * at the throw's speed (`chThrownExit`) while the dialog fades it; else it springs home from the finger's speed. A press
  * on the actions, a link or a key is theirs. Esc, a tap on the dim, an action and the hidden Close still close it.
+ * Closed some other way mid-drag (Esc, the dim, Close), the drag lets go of the finger and its release does nothing.
  * Reduce Motion: the same drag; the card is home at once, and a close is the dialog's fade.
  */
-export function usePeekDrag(panel: RefObject<HTMLElement | null>, { ready, onClose, reduced }: { ready: () => boolean; onClose: () => void; reduced: boolean }) {
+export function usePeekDrag(
+  panel: RefObject<HTMLElement | null>,
+  { open, ready, onClose, reduced }: { open: boolean; ready: () => boolean; onClose: () => void; reduced: boolean },
+) {
   const opts = useRef({ ready, onClose, reduced });
   opts.current = { ready, onClose, reduced };
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => stop.current?.(), []);
+  // Closed while a finger holds the card: the drag ends here, so its release never closes it again.
+  useEffect(() => {
+    if (!open) stop.current?.();
+  }, [open]);
 
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLElement>) => {
@@ -33,7 +42,7 @@ export function usePeekDrag(panel: RefObject<HTMLElement | null>, { ready, onClo
       const x0 = e.clientX;
       const y0 = e.clientY;
       const size = el.offsetHeight;
-      const base = parseFloat(getComputedStyle(el).translate.split(' ')[1] ?? '') || 0;
+      const base = parseFloat((getComputedStyle(el).translate ?? '').split(' ')[1] ?? '') || 0;
       let live = false;
       let dy = base;
       const samples: Array<[number, number]> = [];
@@ -72,7 +81,7 @@ export function usePeekDrag(panel: RefObject<HTMLElement | null>, { ready, onClo
       const end = (ev: PointerEvent) => {
         if (ev.pointerId !== pointerId) return;
         stop.current?.();
-        if (!live) return;
+        if (!live || dialog?.open === false || dialog?.hasAttribute('data-closing') || !opts.current.ready()) return;
         // The press that dragged never lands as a tap on the card.
         swallow = (c: MouseEvent) => {
           c.preventDefault();

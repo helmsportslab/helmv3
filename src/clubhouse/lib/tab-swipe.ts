@@ -2,7 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { swipeFinish } from '../shell/edge-swipe';
-import { CH_TAB_SWIPE_EDGE_PX, tabSwipeLands } from './gesture-rules';
+import { tabSwipeLands } from './gesture-rules';
+import { CH_SWIPE } from './motion';
 import { haptic } from './haptics';
 import { hapticPrepare } from './haptic-prepare';
 import { releaseSpeed, rubberBand } from './sheet-drag';
@@ -30,10 +31,13 @@ export function tabSwipeBlockedAt(target: EventTarget | null, root: Element): bo
  * Swipe sideways between peer tabs (Team Hub, owner 16 Dec 2026): the tab's panel follows the finger, the segmented
  * control's chip follows with it (`follow`), and let go past 40% of the width or flicked (`tabSwipeLands`) it turns to the
  * neighbour with the selection tick; else it springs home. The next tab comes in from the side the finger pulled it
- * from, carrying the release speed (the back swipe's finish, `swipeFinish`). A finger within 24 px of the left edge is
- * Back's; a vertical move is the page's scroll; anything that reads a sideways finger itself keeps it
+ * from, carrying the release speed (the back swipe's finish, `swipeFinish`). A finger within Back's own edge (20 px,
+ * `CH_SWIPE.edge`) is Back's; a vertical move is the page's scroll; anything that reads a sideways finger itself keeps it
  * (`tabSwipeBlockedAt`). The tabs stay the way to do it by tap, keyboard and VoiceOver. Reduce Motion: nothing travels
  * under the finger; a swipe past the mark still turns, and the panel swaps with its own fade. Off on desktop.
+ *
+ * The area takes `touch-action: pan-y` (hub.css `.ch-hb-swipe`): the browser keeps the vertical scroll and hands a
+ * sideways finger to these pointer events, with no blocking touch listener in the way of the scroll.
  *
  * `pageKey` is the tab the panel shows now; the hook enters the new one when it changes after a swipe.
  */
@@ -76,9 +80,11 @@ export function useTabSwipe(
     const down = (e: PointerEvent) => {
       d = null;
       if (e.pointerType === 'mouse' || !e.isPrimary || e.button !== 0) return;
-      if (e.clientX < CH_TAB_SWIPE_EDGE_PX || tabSwipeBlockedAt(e.target, el)) return;
+      if (e.clientX < CH_SWIPE.edge || tabSwipeBlockedAt(e.target, el)) return;
+      // A turn whose tab has not rendered yet enters at once rather than under this finger.
+      entering.current = null;
       // Caught mid-settle: the panel stays where the eye sees it, and the finger takes it from there.
-      const caught = parseFloat(getComputedStyle(el).translate.split(' ')[0] ?? '');
+      const caught = parseFloat((getComputedStyle(el).translate ?? '').split(' ')[0] ?? '');
       const base = Number.isFinite(caught) ? caught : 0;
       el.getAnimations?.().forEach((a) => a.cancel());
       put(base);
@@ -142,14 +148,6 @@ export function useTabSwipe(
       put(0);
       el.animate?.([{ translate: `${g.dx}px 0` }, { translate: '0px 0' }], { duration: fin.ms, easing: fin.easing });
     };
-    // The page's scroll keeps a vertical finger; a sideways one is claimed before the browser starts panning.
-    const touchMove = (e: TouchEvent) => {
-      const t = e.touches[0];
-      if (!d || !t || !e.cancelable || d.axis === 'y') return;
-      const dx = t.clientX - d.x0;
-      const dy = t.clientY - d.y0;
-      if (d.axis === 'x' || (Math.abs(dx) >= 3 && Math.abs(dx) > Math.abs(dy))) e.preventDefault();
-    };
     const click = (e: MouseEvent) => {
       if (!swallow) return;
       swallow = false;
@@ -160,14 +158,12 @@ export function useTabSwipe(
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
-    el.addEventListener('touchmove', touchMove, { passive: false });
     el.addEventListener('click', click, { capture: true });
     return () => {
       el.removeEventListener('pointerdown', down);
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', end);
       el.removeEventListener('pointercancel', end);
-      el.removeEventListener('touchmove', touchMove);
       el.removeEventListener('click', click, { capture: true });
       el.style.translate = '';
     };
