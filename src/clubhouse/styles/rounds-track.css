@@ -2357,7 +2357,7 @@ path.ch-rt-map__shot {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 20px calc(20px + env(safe-area-inset-bottom));
-  /* Folded, only the bar shows; tapped or swiped up, the list rises over the map on the smooth spring. */
+  /* Folded, only the bar shows; tapped or dragged up, the list rises over the map. A drag lands on the spring. */
   transform: translateY(calc(100% - var(--ch-rtcv-peek)));
   transition: transform var(--ch-dur-release) var(--ch-ease-ios);
   border-radius: var(--ch-radius-xl) var(--ch-radius-xl) 0 0;
@@ -2368,7 +2368,13 @@ path.ch-rt-map__shot {
 .ch-rtcv__sheet.is-open {
   transform: none;
 }
-/* The bar: the grabber, the hole and its shots in a line; the whole bar is the tap and the swipe. */
+/* Dragged to its middle detent, it shows --ch-panel-shown of itself (a third of the view; lib/panel-drag.ts). It is at
+   least that tall, so another hole's shorter list never lifts it off the foot of the screen. */
+.ch-rtcv__sheet.is-medium {
+  min-height: var(--ch-panel-shown, 0px);
+  transform: translateY(calc(100% - var(--ch-panel-shown, 100%)));
+}
+/* The bar: the grabber, the hole and its shots in a line; a tap folds or raises the list, a drag carries it. */
 .ch-rtcv__sh {
   position: relative;
   display: flex;

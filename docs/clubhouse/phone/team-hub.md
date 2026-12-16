@@ -49,3 +49,7 @@ Each read has its own failed notice with Try again (never an empty panel); `getP
 ## Phone
 
 The same tabs as a segmented strip under the top bar; cards stack; compose, trip and task forms are sheets (`Modal`). A player reaches Team Hub from the tab bar (D-66), a coach from More ("‹ More").
+
+A sideways swipe on the tab's panel turns to the tab beside it, the chip
+following the finger (16 Dec 2026, `lib/tab-swipe.ts`); the tabs stay the
+way by tap, keyboard and VoiceOver.
