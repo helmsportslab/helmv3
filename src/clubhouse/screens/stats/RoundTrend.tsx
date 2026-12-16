@@ -8,6 +8,7 @@ import { needsText } from '../../lib/stats-signal';
 import { sgBaseline, type ChSgTour } from '../../lib/sg';
 import { useChartPin } from '../../lib/use-chart-pin';
 import { slotPositions } from '../../ui/charts/Line';
+import { useFirstViewDraw } from '../../lib/motion-glide';
 import { ChartTable } from '../../ui/charts/ChartTable';
 import { meanSeries, niceTicks, parLine, readTrendRound, tickDigits, trendNote, trendState, withValue, type TrendKind, type TrendRound } from './round-trend';
 
@@ -26,6 +27,7 @@ export function RoundTrend({
   label,
   openHref,
   tour = 'pga',
+  firstView,
 }: {
   /** Oldest first. */
   rounds: TrendRound[];
@@ -37,6 +39,8 @@ export function RoundTrend({
   label: string;
   /** Where "Open round" goes for a round, or null for none (the review is not rebuilt for this viewer). */
   openHref?: (id: string) => string | null;
+  /** The screen whose first view in a session draws the trend in (owner 2026-12-16, CH_LINE_DRAW; useFirstViewDraw). */
+  firstView?: string;
 }) {
   const W = size === 'phone' ? 340 : 680;
   const H = size === 'phone' ? 168 : 184;
@@ -46,6 +50,7 @@ export function RoundTrend({
   // Rounds are spaced by their dates (row 119): a three-week break looks like one, not like the day after.
   const slots = slotPositions(n, rounds.map((r) => r.at));
   const pin = useChartPin(n, 'x', [PAD.l / W, 1 - PAD.r / W], slots);
+  const drawRef = useFirstViewDraw<SVGSVGElement>(firstView);
 
   const known = withValue(rounds);
   if (known.length === 0 || (kind === 'sg' && known.length < 3)) {
@@ -111,7 +116,7 @@ export function RoundTrend({
       <p className="ch-sr-only" aria-live="polite">
         {spoken}
       </p>
-      <svg viewBox={`0 0 ${W} ${H}`} className="ch-sv-rt__svg" aria-hidden="true" focusable="false" {...pin.area}>
+      <svg ref={drawRef} viewBox={`0 0 ${W} ${H}`} className="ch-sv-rt__svg" aria-hidden="true" focusable="false" {...pin.area}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} className="ch-sv-rt__grid" />
@@ -129,7 +134,7 @@ export function RoundTrend({
           </g>
         )}
         {pin.active != null && <line x1={x(pin.active)} x2={x(pin.active)} y1={PAD.t - 4} y2={H - PAD.b} className="ch-sv-rt__guide" />}
-        <path d={gappedPath(means, x, y)} className="ch-sv-rt__mean" fill="none" />
+        <path d={gappedPath(means, x, y)} className="ch-sv-rt__mean" fill="none" pathLength={1} data-ch-draw={firstView != null ? '' : undefined} />
         {rounds.map((r, i) =>
           r.value == null ? null : (
             <circle
@@ -138,6 +143,7 @@ export function RoundTrend({
               cy={y(r.value)}
               r={i === pin.active ? 5 : i === last ? 3.6 : 3}
               className={'ch-sv-rt__dot' + (hollow ? ' is-hollow' : '') + (i === pin.active ? ' is-active' : '') + (i === pin.pinned ? ' is-pinned' : '')}
+              data-ch-draw-at={firstView != null ? slots[i] : undefined}
             />
           ),
         )}

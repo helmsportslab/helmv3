@@ -1403,6 +1403,7 @@ html[data-fw-theme='dark'] .ch-rsu-hole {
 html[data-fw-theme='dark'] .ch-rsu-dock {
   background: rgb(27 32 28 / 0.97);
   box-shadow:
+    var(--ch-glass-specular),
     var(--ch-elevation-overlay);
 }
 html[data-fw-theme='dark'] .ch-rsu-tee__bar {
@@ -2042,8 +2043,10 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
 
 /* ---- The dock ---- */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  /* The desk's frosted dock catches the glass's specular top edge first (owner 2026-12-16; --ch-glass-specular). */
   .ch-rsu-dock {
     box-shadow:
+      var(--ch-glass-specular),
       0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule-strong),
       var(--ch-elevation-raised);
   }

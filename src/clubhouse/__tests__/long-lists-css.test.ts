@@ -13,6 +13,8 @@ describe('long lists and fonts (B8)', () => {
     // The bell's desktop popover list was here; the glass Bell (top bar package) lists at most 30 rows in the phone
     // sheet's list, which never skipped its rows: its containment would clip their focus rings.
     ['rounds.css', '.ch-rd.is-phone .ch-rd-grp'],
+    // The phone roster's rows (premium feel pass): inset ring, wash inside the box, no sticky part.
+    ['roster.css', '.ch-rsm-row'],
   ])('%s %s skips its off-screen work with an intrinsic size', (file, sel) => {
     const s = css(file);
     const at = s.lastIndexOf(`${sel} {`);
@@ -24,6 +26,10 @@ describe('long lists and fonts (B8)', () => {
   it('the desktop rounds Ledger does not skip its groups: their containment would clip the row tint, card shadow and focus ring (auditor #12)', () => {
     const s = css('rounds.css');
     expect(s).not.toMatch(/(^|\})\s*\.ch-rd-grp \{[^}]*content-visibility/);
+  });
+
+  it('the calendar agenda does not skip its days: each day’s label is sticky inside it and today’s list casts a shadow past its box', () => {
+    expect(css('calendar.css')).not.toMatch(/\.ch-ag__day[^{]*\{[^}]*content-visibility/);
   });
 
   it('nothing that skips its off-screen work sits on a message bubble (thread heights vary too much for an estimate)', () => {

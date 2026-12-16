@@ -175,28 +175,8 @@ export function flyShare(page: HTMLElement, layer: HTMLElement | null, timing: K
   const anims: Animation[] = [];
   for (const { f, target, to } of pairs) {
     // Where the target rests once the page has landed: this frame's place, less the push's shift.
-    const left = to.left - pageShift;
-    const top = to.top;
-    const sx = to.width / f.rect.width;
-    const sy = to.height / f.rect.height;
-    // One scale for both axes (a number keeps its shape). From the heights, the type's size being what changes; a name
-    // that may wrap or sit in a taller line (`data-ch-share-fit="type"`) scales by its type size instead.
-    const byType = target.dataset.chShareFit === 'type' && f.type > 0 ? typeSize(target) / f.type : NaN;
-    const s = Number.isFinite(byType) && byType > 0 ? byType : Number.isFinite(sy) && sy > 0 ? sy : Number.isFinite(sx) && sx > 0 ? sx : 1;
-    // The row's figure leaves as the page's arrives: the ghost of the one fades out as it travels and grows, a ghost of
-    // the other, in the page's own type and colour, fades in over the same path, so the figure lands crisp and in its
-    // final colour with no pop.
-    const arrive = ghostOf(target, { left, top, width: to.width, height: to.height });
-    host.append(f.ghost, arrive);
-    const dx = left - f.rect.left;
-    const dy = top - f.rect.top;
-    const go = `translate(${px(dx)}px, ${px(dy)}px) scale(${ratio(s)})`;
-    // The arriving ghost starts where the leaving one does: a translate before a scale is not scaled, so it is −dx, −dy.
-    const back = `translate(${px(-dx)}px, ${px(-dy)}px) scale(${ratio(1 / s)})`;
-    if (typeof f.ghost.animate === 'function') {
-      anims.push(f.ghost.animate([{ transform: 'none', opacity: 1 }, { transform: go, opacity: 0 }], opts));
-      anims.push(arrive.animate([{ transform: back, opacity: 0 }, { transform: 'none', opacity: 1 }], opts));
-    }
+    const rest = { left: to.left - pageShift, top: to.top, width: to.width, height: to.height };
+    anims.push(...pairGhosts(f, target, rest, host, opts));
   }
   document.body.appendChild(host);
   for (const e of hidden) e.style.visibility = 'hidden';
@@ -213,6 +193,47 @@ export function flyShare(page: HTMLElement, layer: HTMLElement | null, timing: K
     () => flight === run && endShare(),
     () => {},
   );
+}
+
+/**
+ * One scale for both axes (a number keeps its shape). From the heights, the type's size being what changes; a name that
+ * may wrap or sit in a taller line (`data-ch-share-fit="type"`, `fromType`/`toType` > 0) scales by its type size instead.
+ */
+export function shareScale(from: { width: number; height: number }, to: { width: number; height: number }, fromType = 0, toType = 0): number {
+  const byType = fromType > 0 && toType > 0 ? toType / fromType : NaN;
+  const sx = to.width / from.width;
+  const sy = to.height / from.height;
+  return Number.isFinite(byType) && byType > 0 ? byType : Number.isFinite(sy) && sy > 0 ? sy : Number.isFinite(sx) && sx > 0 ? sx : 1;
+}
+
+/**
+ * The two ghosts' paths: the leaving one goes from `from` to `to` and grows by `s`; the arriving one, fixed at `to`, starts
+ * where the leaving one does. A translate before a scale is not scaled, so its start is −dx, −dy at 1/s.
+ */
+export function shareTransforms(from: { left: number; top: number }, to: { left: number; top: number }, s: number): { go: string; back: string } {
+  const dx = to.left - from.left;
+  const dy = to.top - from.top;
+  return { go: `translate(${px(dx)}px, ${px(dy)}px) scale(${ratio(s)})`, back: `translate(${px(-dx)}px, ${px(-dy)}px) scale(${ratio(1 / s)})` };
+}
+
+/**
+ * One figure's flight on `host`: the source's ghost fades out as it travels and grows, a ghost of the target, in the
+ * target's own type and colour, fades in over the same path, so the figure lands crisp and in its final colour with no
+ * pop. `rest` is where the target stands once its page or sheet has landed. `origin` is where the host's fixed box begins
+ * (the window's corner, unless something round it holds fixed boxes, as a dragged sheet does).
+ */
+function pairGhosts(f: Source, target: HTMLElement, rest: { left: number; top: number; width: number; height: number }, host: HTMLElement, opts: KeyframeAnimationOptions, origin = { left: 0, top: 0 }, byType = target.dataset.chShareFit === 'type'): Animation[] {
+  const s = shareScale(f.rect, rest, byType ? f.type : 0, byType ? typeSize(target) : 0);
+  const at = (b: { left: number; top: number; width: number; height: number }) => ({ left: b.left - origin.left, top: b.top - origin.top, width: b.width, height: b.height });
+  if (origin.left || origin.top) Object.assign(f.ghost.style, { left: `${f.rect.left - origin.left}px`, top: `${f.rect.top - origin.top}px` });
+  const arrive = ghostOf(target, at(rest));
+  host.append(f.ghost, arrive);
+  const { go, back } = shareTransforms(f.rect, rest, s);
+  if (typeof f.ghost.animate !== 'function') return [];
+  return [
+    f.ghost.animate([{ transform: 'none', opacity: 1 }, { transform: go, opacity: 0 }], opts),
+    arrive.animate([{ transform: back, opacity: 0 }, { transform: 'none', opacity: 1 }], opts),
+  ];
 }
 
 /** A figure's ghost: its text in its own computed type and colour, fixed at `box`, scaled from its top left. */
@@ -250,4 +271,69 @@ export function shareFlying(page: Element | null): boolean {
 /** A tap that did not push (it swapped, it lapsed): the captured figure goes. */
 export function forgetShare(): void {
   dropSource();
+}
+
+/** A flight between two named elements, apart from a push's: its own ghosts, its own end. */
+export interface FigureFlight {
+  /** Starts a flight made `held`, on the frame its sheet's rise starts. */
+  play(): void;
+  /** The ghosts go and both ends show; a second call does nothing. */
+  end(): void;
+  /** Whether it has ended (landed, or ended early). */
+  readonly ended: boolean;
+}
+
+/**
+ * Option C (owner pick, 2026-12-16): one named element flies into another outside a push, as an event's title from the
+ * tapped calendar card into the title of the sheet that rises with it, and back as the sheet drops (lib/sheet-title-
+ * flight.ts). The same ghosts and paths as a push's figures (pairGhosts), on the caller's timing, so the two arrive
+ * together. `rise` is how far below its resting place `to` stands this frame (a sheet held at its first frame, a full
+ * sheet height down). The ghosts stand on a fixed layer in `into` (an open <dialog> is on the top layer, so a layer
+ * outside it would be drawn under it). Both ends go clear while the ghosts fly and show again when it ends, however it ends.
+ * Null when either end has no box (gone, or not laid out): the sheet then moves alone.
+ */
+export function flyFigure(from: HTMLElement, to: HTMLElement, { timing, into, rise = 0, held = false, z = 1 }: { timing: KeyframeAnimationOptions; into: Element; rise?: number; held?: boolean; z?: number }): FigureFlight | null {
+  const { rect, clipped } = shownRect(from);
+  const box = to.getBoundingClientRect();
+  if (!(rect.width > 0 && rect.height > 0 && box.width > 0 && box.height > 0)) return null;
+  const ghost = ghostOf(from, rect);
+  if (clipped) Object.assign(ghost.style, { overflow: 'hidden', textOverflow: 'ellipsis' });
+  const host = document.createElement('div');
+  host.className = 'ch-share-host';
+  host.setAttribute('aria-hidden', 'true');
+  host.inert = true;
+  Object.assign(host.style, { position: 'fixed', left: '0', top: '0', width: '0', height: '0', overflow: 'visible', pointerEvents: 'none', zIndex: String(z) });
+  into.appendChild(host);
+  // Where the layer's own corner falls: the window's, unless a box round it holds fixed boxes (a translated sheet).
+  const corner = host.getBoundingClientRect();
+  const origin = { left: corner.left || 0, top: corner.top || 0 };
+  const rest = { left: box.left, top: box.top - rise, width: box.width, height: box.height };
+  // A title scales by its type: the sheet's may wrap where the card's is cut short, so their boxes do not compare.
+  const anims = pairGhosts({ key: '', rect, ghost, type: typeSize(from) }, to, rest, host, { ...timing, fill: 'forwards' }, origin, true);
+  // Out of sight by opacity, not visibility: the sheet's title takes focus as it opens, and VoiceOver starts on it.
+  const shown = [from, to].map((e) => [e, e.style.opacity] as const);
+  for (const [e] of shown) e.style.opacity = '0';
+  let ended = false;
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    for (const a of anims) a.cancel();
+    host.remove();
+    for (const [e, v] of shown) e.style.opacity = v;
+  };
+  if (!anims.length) {
+    end();
+    return null;
+  }
+  if (held) for (const a of anims) a.pause();
+  anims.at(-1)!.finished.then(end, () => {});
+  return {
+    play: () => {
+      if (!ended) for (const a of anims) a.play();
+    },
+    end,
+    get ended() {
+      return ended;
+    },
+  };
 }

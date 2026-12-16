@@ -5,6 +5,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { seenFirstViews } from './first-views-seen';
 
 /**
  * Home: every numbered state in docs/clubhouse/catalog/home.md, found by its number,
@@ -125,6 +126,9 @@ beforeEach(() => {
   tables.current = {};
 });
 
+
+// Tests here read the drawn hero figures: the session has already seen their screens.
+seenFirstViews();
 describe('Home · reads that fail', () => {
   it('CH-2201 21402 the week does not load: a notice with Try again, never an empty week', async () => {
     tables.current = { golf_events: { error: { message: 'boom' } } };

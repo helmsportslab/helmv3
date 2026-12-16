@@ -27,7 +27,9 @@ import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
 import { EmptyState } from '../../ui/States';
 import { SectionBoundary } from '../../ui/SectionBoundary';
-import { useToast } from '../../ui/Toast';
+import { useToast, type ShowToast } from '../../ui/Toast';
+import { haptic } from '../../lib/haptics';
+import { prepareSelect } from '../../lib/haptic-prepare';
 import { chReport } from '../../lib/track';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { NewDrillSheet } from './builder/Sheets';
@@ -47,6 +49,12 @@ const DRILLS_HREF = '/golf/dashboard/practice/drills';
  * Restore: an archived drill back in the bank (RULES R8). The action takes `archived: false`; the page refreshes so the
  * drill moves back into Your drills.
  */
+/** A write the coach made that failed: the error haptic beside its toast (Article XX), as useAction plays it. */
+function failed(toast: ShowToast, title: string) {
+  haptic('error');
+  toast({ tone: 'error', title });
+}
+
 function useRestoreDrill(preview: boolean) {
   const toast = useToast();
   const { refresh } = useRefresh();
@@ -59,7 +67,8 @@ function useRestoreDrill(preview: boolean) {
       return { success: false as const, error: 'Couldn’t restore the drill.' };
     });
     setRestoring(false);
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'Couldn’t restore the drill.' });
+    if (!r.success) return failed(toast, r.error ?? 'Couldn’t restore the drill.');
+    haptic('success');
     toast({ title: 'Back in your drills' });
     refresh();
   };
@@ -204,6 +213,11 @@ export function DrillsPage({ teamId, team, library, preview = false }: { teamId:
   const { refresh } = useRefresh();
   const [q, setQ] = useState('');
   const [area, setArea] = useState<PlanArea | 'all'>('all');
+  // An area chip ticks only when the area changes (Article XX: a choice, only when its value changed).
+  const pickArea = (v: PlanArea | 'all') => {
+    if (v !== area) haptic('select');
+    setArea(v);
+  };
   const [creating, setCreating] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const match = (d: ChDrillRow) => (area === 'all' || d.area === area) && (!q.trim() || d.name.toLowerCase().includes(q.trim().toLowerCase()));
@@ -229,11 +243,11 @@ export function DrillsPage({ teamId, team, library, preview = false }: { teamId:
       <div className="ch-prc-find">
         <SearchField value={q} onChange={setQ} placeholder="Search drills" label="Search drills" />
         <div ref={areaEdges} className="ch-hscroll ch-pills ch-prc-areas" role="group" aria-label="Area">
-          <button data-ctl="CTL-P017-011" type="button" className="ch-pill" aria-pressed={area === 'all'} onClick={() => setArea('all')}>
+          <button data-ctl="CTL-P017-011" type="button" className="ch-pill" aria-pressed={area === 'all'} onPointerDown={prepareSelect} onClick={() => pickArea('all')}>
             All
           </button>
           {AREAS.map(([v, label]) => (
-            <button data-ctl="CTL-P017-012" key={v} type="button" className="ch-pill" aria-pressed={area === v} onClick={() => setArea(v)}>
+            <button data-ctl="CTL-P017-012" key={v} type="button" className="ch-pill" aria-pressed={area === v} onPointerDown={prepareSelect} onClick={() => pickArea(v)}>
               {label}
             </button>
           ))}
@@ -322,7 +336,8 @@ export function DrillPage({ teamId, drill, preview = false, scoring = null }: { 
       return { success: false as const, error: 'Couldn’t save the drill.' };
     });
     setBusy(false);
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'Couldn’t save the drill.' });
+    if (!r.success) return failed(toast, r.error ?? 'Couldn’t save the drill.');
+    haptic('success');
     setEditing(false);
     refresh();
   };
@@ -334,7 +349,8 @@ export function DrillPage({ teamId, drill, preview = false, scoring = null }: { 
       return { success: false as const, error: 'Couldn’t copy the drill.' };
     });
     setBusy(false);
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'Couldn’t copy the drill.' });
+    if (!r.success) return failed(toast, r.error ?? 'Couldn’t copy the drill.');
+    haptic('success');
     toast({ title: 'Added to your drills' }); // L-080: the page's own word, not "bank"
     router.push(`/golf/dashboard/practice/drills/${r.id}`);
   };
@@ -346,7 +362,9 @@ export function DrillPage({ teamId, drill, preview = false, scoring = null }: { 
       return { success: false as const, error: 'Couldn’t archive the drill.' };
     });
     setBusy(false);
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'Couldn’t archive the drill.' });
+    if (!r.success) return failed(toast, r.error ?? 'Couldn’t archive the drill.');
+    // A confirmed destructive write: its one haptic is the warning as it lands (Article XX), so the key plays none.
+    haptic('warning');
     router.push(DRILLS_HREF);
   };
   return (
@@ -436,7 +454,7 @@ export function DrillPage({ teamId, drill, preview = false, scoring = null }: { 
             <Button data-ctl="CTL-P017-019" variant="ghost" onClick={() => setArchiving(false)}>
               Keep
             </Button>
-            <Button data-ctl="CTL-P017-020" variant="danger" feel="warning" busy={busy} onClick={() => void archive()}>
+            <Button data-ctl="CTL-P017-020" variant="danger" busy={busy} onClick={() => void archive()}>
               Archive
             </Button>
           </>
@@ -486,7 +504,11 @@ export function GroupsPage({ teamId, groups: fromServer, roster, preview = false
       return { success: false as const, error: 'Couldn’t save the group.' };
     });
     setBusy(false);
-    if (!r.success) return setProblem(r.error ?? 'Couldn’t save the group.');
+    if (!r.success) {
+      haptic('error');
+      return setProblem(r.error ?? 'Couldn’t save the group.');
+    }
+    haptic('success');
     setGroups((list) => withGroup(list, { id: r.id, name: name.trim(), playerIds: picked, usedIn: editing && editing !== 'new' ? editing.usedIn : null }));
     setEditing(null);
     refresh();
@@ -500,7 +522,8 @@ export function GroupsPage({ teamId, groups: fromServer, roster, preview = false
     });
     setBusy(false);
     setDeleting(false);
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'Couldn’t delete the group.' });
+    if (!r.success) return failed(toast, r.error ?? 'Couldn’t delete the group.');
+    haptic('warning');
     const gone = editing.id;
     setGroups((list) => list.filter((g) => g.id !== gone));
     setEditing(null);
@@ -588,7 +611,7 @@ export function GroupsPage({ teamId, groups: fromServer, roster, preview = false
             <Button data-ctl="CTL-P017-025" variant="ghost" onClick={() => setDeleting(false)}>
               Keep
             </Button>
-            <Button data-ctl="CTL-P017-026" variant="danger" feel="warning" busy={busy} onClick={() => void remove()}>
+            <Button data-ctl="CTL-P017-026" variant="danger" busy={busy} onClick={() => void remove()}>
               Delete
             </Button>
           </>
@@ -642,7 +665,8 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
       chReport(err, { surface: 'practice.templates', action: 'practice.saveTemplate', severity: 'high' });
       return { success: false as const, error: 'Couldn’t save the template.' };
     });
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'Couldn’t save the template.' });
+    if (!r.success) return failed(toast, r.error ?? 'Couldn’t save the template.');
+    haptic('success');
     toast({ title: 'Added to your templates' });
     refresh();
   };
@@ -655,7 +679,8 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
       return { success: false as const, error: 'Couldn’t rename the template.' };
     });
     setBusy(false);
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'Couldn’t rename the template.' });
+    if (!r.success) return failed(toast, r.error ?? 'Couldn’t rename the template.');
+    haptic('success');
     setRenaming(null);
     refresh();
   };
@@ -669,7 +694,8 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
     });
     setBusy(false);
     setDeleting(null);
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'Couldn’t delete the template.' });
+    if (!r.success) return failed(toast, r.error ?? 'Couldn’t delete the template.');
+    haptic('warning');
     refresh();
   };
   const mine = templates.filter((t) => t.kind === kind);
@@ -758,7 +784,7 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
             <Button data-ctl="CTL-P017-031" variant="ghost" onClick={() => setDeleting(null)}>
               Keep
             </Button>
-            <Button data-ctl="CTL-P017-032" variant="danger" feel="warning" busy={busy} onClick={() => void remove()}>
+            <Button data-ctl="CTL-P017-032" variant="danger" busy={busy} onClick={() => void remove()}>
               Delete
             </Button>
           </>

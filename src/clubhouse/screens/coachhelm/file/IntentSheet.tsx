@@ -5,6 +5,8 @@ import { Lock } from 'lucide-react';
 import { useState } from 'react';
 import { setIntent, type ActionResult, type SetIntentInput } from '@/app/golf/actions/v3/intent';
 import { FILE_AIMS, FILE_ALERTS, FILE_AREAS, type ChFileIntent } from '../../../data/coachhelm-file-shape';
+import { haptic } from '../../../lib/haptics';
+import { prepareSelect } from '../../../lib/haptic-prepare';
 import { useAction } from '../../../lib/use-action';
 import { Icon } from '../../../ui/Icon';
 import { Modal } from '../../../ui/Modal';
@@ -69,7 +71,10 @@ export function IntentSheet({ open, playerId, first, value, save = LIVE_SAVE_INT
           <h5>Aim this season</h5>
           <div className="picks">
             {FILE_AIMS.map((a) => (
-              <button data-ctl="CTL-P013-146" key={a.id} type="button" data-ch-hf-pick="" data-ch-press="" aria-pressed={aim === a.id} onClick={() => setAim(a.id)}>
+              <button data-ctl="CTL-P013-146" key={a.id} type="button" data-ch-hf-pick="" data-ch-press="" aria-pressed={aim === a.id} onPointerDown={prepareSelect} onClick={() => {
+                if (aim !== a.id) haptic('select');
+                setAim(a.id);
+              }}>
                 {a.label}
               </button>
             ))}
@@ -79,7 +84,10 @@ export function IntentSheet({ open, playerId, first, value, save = LIVE_SAVE_INT
           <h5>How often CoachHelm flags {first}</h5>
           <div className="picks">
             {FILE_ALERTS.map((a) => (
-              <button data-ctl="CTL-P013-147" key={a.id} type="button" data-ch-hf-pick="" data-ch-press="" aria-pressed={alerts === a.id} onClick={() => setAlerts(a.id)}>
+              <button data-ctl="CTL-P013-147" key={a.id} type="button" data-ch-hf-pick="" data-ch-press="" aria-pressed={alerts === a.id} onPointerDown={prepareSelect} onClick={() => {
+                if (alerts !== a.id) haptic('select');
+                setAlerts(a.id);
+              }}>
                 {a.label}
               </button>
             ))}
@@ -92,7 +100,7 @@ export function IntentSheet({ open, playerId, first, value, save = LIVE_SAVE_INT
             {FILE_AREAS.map((a) => {
               const on = watching.includes(a.id);
               return (
-                <button data-ctl="CTL-P013-148" key={a.id} type="button" data-ch-hf-pick="" data-ch-press="" aria-pressed={on} onClick={() => setWatching((w) => (on ? w.filter((x) => x !== a.id) : [...w, a.id]))}>
+                <button data-ctl="CTL-P013-148" key={a.id} type="button" data-ch-hf-pick="" data-ch-press="" aria-pressed={on} onPointerDown={prepareSelect} onClick={() => (haptic('select'), setWatching((w) => (on ? w.filter((x) => x !== a.id) : [...w, a.id])))}>
                   {a.label}
                 </button>
               );
