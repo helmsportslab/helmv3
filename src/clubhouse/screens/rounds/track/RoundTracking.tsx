@@ -24,7 +24,7 @@ import { TeeSwatch, TYPE_LABEL } from '../parts';
 import { CourseView } from './CourseView';
 import { AskHeld, PuttMissPrompt, RecoveryPrompt } from './DataPrompts';
 import { HoleReview } from './HoleReview';
-import { holeSwipeTargets } from './hole-swipe';
+import { holeSwipeTargets, holeSwipeTurnTo } from './hole-swipe';
 import { heroDistance, scoreName, shotKind } from './labels';
 import { HoleMap, ShotLog, TrackStrip } from './parts';
 import { EditShotSheet, PenaltySheet, UnsavedSheet } from './sheets';
@@ -201,20 +201,24 @@ export function RoundTracking(props: RoundTrackingProps) {
   const bodyEl = useCallback((el: HTMLDivElement | null) => {
     turnArea.current = el?.querySelector<HTMLElement>(':scope > .ch-rt-turn') ?? null;
   }, []);
+  // One predicate for the swipe and for its `touch-action: pan-y` (`data-ch-hole-swipe` on the body, rounds-track.css),
+  // so the swipe is never live without the browser handing it the sideways finger.
+  const holeSwipeOn = phone && !!hole && !!jump;
   const swipeTo = holeSwipeTargets(viewIndex, holes.map((h) => h.score), startHole);
   useTabSwipe(turnArea, {
     pageKey: String(hole?.number ?? ''),
     canPrev: swipeTo.prev != null,
     canNext: swipeTo.next != null,
     onTurn: (dir) => {
-      const to = dir === 1 ? swipeTo.next : swipeTo.prev;
+      // Not while a holed hole saves (the Back to hole action is off then too): it springs home.
+      const to = holeSwipeTurnTo(dir, swipeTo, { saving: t.holeCheckpointStatus === 'saving' });
       if (to == null || !jump) return false;
       jump(to);
       // Unsaved input asks first (UnsavedSheet): the hole has not turned, so it goes home.
       return !t.resultOfShot;
     },
     reduced: reducedMotion,
-    enabled: phone && !!hole && !!jump,
+    enabled: holeSwipeOn,
   });
 
   if (!hole) {
@@ -339,7 +343,7 @@ export function RoundTracking(props: RoundTrackingProps) {
         {statusSlot}
         <TrackStrip holes={holes} current={viewIndex} startHole={startHole} onJump={jump} />
 
-        <div className="ch-rt-body" ref={bodyEl}>
+        <div className="ch-rt-body" ref={bodyEl} data-ch-hole-swipe={holeSwipeOn ? '' : undefined}>
           {/* A hole change turns the page (owner, 2026-10-31): the hole and its map slide in from the side the round is
               moving to (Swap `slide`, the D-64 settle spring), and the card's words turn with them inside the card. The
               strip above, the card and the bar under it stay where they are (owner, 2026-11-11: nothing moves under the

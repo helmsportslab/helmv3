@@ -207,6 +207,8 @@ export function useLongPress(onFire: (() => void) | undefined, onSwipe?: (direct
       hapticPrepare("lift");
       timer.current = window.setTimeout(() => {
         clear();
+        // The hold owns this finger now: moving on and letting go never also replies or shows the times.
+        swipe.cancel();
         haptic("lift");
         onFire();
       }, HOLD_MS);

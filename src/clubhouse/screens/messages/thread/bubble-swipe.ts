@@ -65,6 +65,10 @@ export function useBubbleSwipe(onSwipe: ((direction: 'left' | 'right') => void) 
     if (!g || e.pointerId !== g.id) return;
     drag.current = null;
     if (g.axis !== 'x') return;
+    // The click a swipe ends on comes in this same task if it comes at all; after that nothing is left to swallow.
+    window.setTimeout(() => {
+      swallow.current = false;
+    }, 0);
     if (g.el.hasPointerCapture?.(e.pointerId)) g.el.releasePointerCapture(e.pointerId);
     home(g);
     if (cancelled) return;
@@ -79,12 +83,23 @@ export function useBubbleSwipe(onSwipe: ((direction: 'left' | 'right') => void) 
   return {
     /** Whether a sideways drag owns the finger now (the long press stops counting it as a hold). */
     active: () => drag.current?.axis === 'x',
+    /**
+     * The hold fired (the message's actions opened): this finger is no longer a swipe. It goes home and replies to
+     * nothing however far it moves after.
+     */
+    cancel: () => {
+      const g = drag.current;
+      drag.current = null;
+      if (!g) return;
+      if (g.axis === 'x') home(g);
+    },
     onPointerDown: (e: ReactPointerEvent) => {
+      // A swipe whose closing click never came (iOS sends none after a pan) must not eat this press's tap.
+      swallow.current = false;
       drag.current = null;
       // A phone layout only (the caller passes onSwipe there), by finger or by a mouse as before; never a second finger.
       if (!latest.current || e.isPrimary === false) return;
       if (e.clientX < CH_SWIPE.edge) return;
-      swallow.current = false;
       drag.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, axis: null, dx: 0, armed: false, el: e.currentTarget as HTMLElement };
     },
     onPointerMove: (e: ReactPointerEvent) => {

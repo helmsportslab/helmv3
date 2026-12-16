@@ -22,3 +22,7 @@ ShotLog), `lib/tab-swipe.ts` (a turn the screen holds back),
 `rounds-track.css`.
 Verification: `track/__tests__/hole-swipe.test.ts`,
 `lib/__tests__/tab-swipe.test.tsx`, Playwright WebKit at 402x874.
+
+Review fixes: while a holed hole saves, a swipe springs home, as Back to
+hole is off then. The swipe and its `touch-action: pan-y` now share one
+predicate (`data-ch-hole-swipe`), so the swipe is never live without it.

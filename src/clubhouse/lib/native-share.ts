@@ -33,7 +33,12 @@ export function useCanShare(): boolean {
  * here, a link it will not take), `copy` runs instead, the screen's own Copy with its toast. The person closing the sheet
  * (`AbortError`) is not a failure: nothing more happens and nothing is said. No haptic: the system sheet owns its own.
  */
-export async function chShareOrCopy(data: ChShareData, copy: () => void | Promise<unknown>): Promise<ChShareOutcome> {
+export async function chShareOrCopy(
+  data: ChShareData,
+  copy: () => void | Promise<unknown>,
+  /** Told the error when the sheet refused for a reason other than being closed (a screen that reports it does so here). */
+  onRefused?: (err: unknown) => void,
+): Promise<ChShareOutcome> {
   if (chCanShare()) {
     try {
       await navigator.share({ title: data.title, ...(data.text ? { text: data.text } : {}), url: data.url });
@@ -41,6 +46,7 @@ export async function chShareOrCopy(data: ChShareData, copy: () => void | Promis
     } catch (e) {
       // A DOMException: read by name, not by class, so an engine whose DOMException is not an Error still counts.
       if ((e as { name?: unknown } | null)?.name === 'AbortError') return 'cancelled';
+      onRefused?.(e);
     }
   }
   await copy();

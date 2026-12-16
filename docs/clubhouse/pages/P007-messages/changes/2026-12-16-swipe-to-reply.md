@@ -20,3 +20,7 @@ Code: `thread/bubble-swipe.ts`, `overlays/bubble-actions.tsx`
 Verification: `thread/__tests__/bubble-swipe.test.tsx`,
 `lib/__tests__/reply-swipe-rules.test.ts`, `__tests__/messages.test.tsx`,
 Playwright WebKit at 402x874.
+
+Review fixes: a hold that has opened the message's actions owns the finger,
+so dragging on and letting go never also replies or shows the times. A
+swipe whose closing click never came no longer eats the next tap.

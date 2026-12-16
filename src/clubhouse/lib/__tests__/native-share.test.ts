@@ -36,8 +36,10 @@ describe('the native share sheet with a copy fallback (chShareOrCopy)', () => {
       throw new DOMException('Not allowed', 'NotAllowedError');
     }));
     const copy = vi.fn();
-    await expect(chShareOrCopy(DATA, copy)).resolves.toBe('copied');
+    const refused = vi.fn();
+    await expect(chShareOrCopy(DATA, copy, refused)).resolves.toBe('copied');
     expect(copy).toHaveBeenCalledTimes(1);
+    expect(refused).toHaveBeenCalledWith(expect.objectContaining({ name: 'NotAllowedError' }));
   });
 
   it('copies where there is no share sheet at all', async () => {

@@ -1010,8 +1010,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P007-080 108 `button` "{label}, {count}{, including yo…" (button, onClick)
 - CTL-P007-081 156 `button` "{Take back your reaction|React …" (button, onClick)
-- CTL-P007-082 461 `button` "{Remove|React} {…" (button, onClick, role=menuitem)
-- CTL-P007-083 521 `button` "{label}" (button, onClick, role=menuitem)
+- CTL-P007-082 463 `button` "{Remove|React} {…" (button, onClick, role=menuitem)
+- CTL-P007-083 523 `button` "{label}" (button, onClick, role=menuitem)
 
 ### `src/clubhouse/screens/messages/overlays/message-modals.tsx`
 
@@ -1758,9 +1758,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/track/RoundTracking.tsx`
 
-- CTL-P011-130 308 `button` "Exit" (button, onClick)
-- CTL-P011-131 328 `button` "Scorecard Card" (button, onClick)
-- CTL-P011-132 354 `button` "Course view of hole {n…" (button, onClick) CH-11291
+- CTL-P011-130 312 `button` "Exit" (button, onClick)
+- CTL-P011-131 332 `button` "Scorecard Card" (button, onClick)
+- CTL-P011-132 358 `button` "Course view of hole {n…" (button, onClick) CH-11291
 
 ### `src/clubhouse/screens/rounds/track/ShotEntry.tsx`
 
