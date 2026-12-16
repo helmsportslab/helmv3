@@ -86,7 +86,7 @@ export async function insertDigests(sb: Sb, rows: NewDigest[]): Promise<StoreRea
 /** Digests written in the last day whose wording has not been asked for yet. */
 export async function digestsToWord(sb: Sb, since: string, limit: number): Promise<StoreRead<DigestRow[]>> {
   const { data, error } = await loose(sb)
-    .select('id, event_kind, event_name, lines')
+    .select('id, coach_id, event_kind, event_name, lines')
     .eq('wording', 'template')
     .is('wording_requested_at', null)
     .gte('created_at', since)

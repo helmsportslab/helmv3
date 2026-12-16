@@ -107,6 +107,13 @@ Older plans and audits stay where they are; link them here when they matter.
   are claimed by conditional updates, so overlapping runs never double-send;
   digests are kept 30 days. Change note:
   `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-11-ask-digests.md`.
+- 2026-12-16: Ask digests honour CoachHelm's Anthropic consent (App Store
+  5.1.2(i)). The digest cron called the model outside `compose()`, so it had no
+  consent check. Now a digest is worded by the model only when its coach and
+  every player its lines name have said yes (`composeSubjectConsented`'s rule;
+  the squad line carries `playerIds`); otherwise it keeps the template. If
+  consent can't be read nothing is sent that tick. The run summary counts
+  `no_consent`.
 - 2026-12-11: the player's Ask can act (owner, 11 Dec 2026). Two tasks, each
   behind the player's own Confirm and the 8 s Undo: `rsvp_event` (going, maybe,
   not going, through `respondToEvent`) and `acknowledge_announcement`
