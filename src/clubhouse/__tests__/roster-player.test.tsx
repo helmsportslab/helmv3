@@ -32,6 +32,7 @@ import { RosterNoTeam } from '../screens/roster/RosterNoTeam';
 import { TeamRoster } from '../screens/roster/TeamRoster';
 import { sortTeammates } from '../screens/roster/team';
 import { ToastProvider } from '../ui/Toast';
+import { NO_DATA } from '../lib/format';
 import { activeNavItem, isRebuilt, phoneTabsFor } from '../shell/nav';
 import './dialog-polyfill';
 
@@ -285,9 +286,14 @@ describe('Player roster · desktop', () => {
     const cells = teammateRows().map((r) => within(r).getAllByRole('cell').map((c) => c.textContent));
     // The list opens sorted by last name (team.ts sortTeammates, the 'name' default).
     expect(cells.map((c) => c[0])).toEqual(['Luca Ferraro', 'Ava Lindqvist', 'Theo MarchettiYou', 'Jonah Okafor']);
-    // Every row names its class year (none is the no-data dash) and its handicap.
-    for (const c of cells) expect(c[1]).toMatch(/\w/);
-    expect(cells.map((c) => c[2])).toEqual([expect.any(String), '2.4', '+0.8', '3.9']);
+    // Every row names its class year: none is the no-data mark (NoData reads "—" plus a screen-reader "No data").
+    for (const c of cells) {
+      expect(c[1]).toMatch(/\w/);
+      expect(c[1]).not.toMatch(/No data/);
+      expect(c[1]).not.toContain(NO_DATA);
+    }
+    // And its handicap; Luca has none on record, so his is the no-data mark.
+    expect(cells.map((c) => c[2])).toEqual([NO_DATA, '2.4', '+0.8', '3.9']);
   });
 
   it('search narrows the list, and a search with no match says so and clears (CH-3302)', async () => {

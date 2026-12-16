@@ -5,8 +5,9 @@
 ```text
 Design package: issue #2955 (design lead decision, 12 Dec; DESIGN_LANGUAGE §7 people are rows)
 PR/commit:      agent/ch-dec12-lanes
-Contract IDs:   CH-3603 and CH-3802 retired; CH-3602 and CH-3809 reworded for rows
-Actions:        none
+Contract IDs:   CH-3603, CH-3802 and 31202 (LAYOUT_REMEMBERED) retired; CH-3602, CH-3809,
+                CH-3701, CH-3801, CH-3807, 30101 and 30804 reworded for rows
+Actions:        ACT-P003-CHANGE-LAYOUT removed; ACT-P003-PLAYER-VIEW is search and sort
 Data impact:    none
 Held items:     none
 ```
@@ -20,6 +21,11 @@ Held items:     none
   `ch-roster-view` device key, and the `.ch-rs-faces`, `.ch-rs-face*`,
   `.ch-rs-vt`, `.ch-rs-fig*` rules in `roster.css`. Controls CTL-P003-013 and
   CTL-P003-050 are tombstoned.
+- `format.ts`: `rosterStandings` (and `RosterStanding`), `sgBarScale` and
+  `sgBarWidth`, whose last callers were the face cards' place line and
+  strokes-gained bar, with the tests that covered only them (`sg-bar.test`,
+  and the standings cases of `roster-premium.test`; its `earlyNeed` check stays,
+  as the phone row still calls it).
 
 ### Changed
 

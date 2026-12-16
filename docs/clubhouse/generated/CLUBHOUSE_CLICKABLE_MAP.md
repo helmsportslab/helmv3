@@ -344,15 +344,15 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P003-005 505 `Button` "Export" (button, onClick)
 - CTL-P003-006 511 `Button` "Invite players" (button, onClick)
 - CTL-P003-007 570 `Button` "Invite players" (button, onClick) CH-3301
-- CTL-P003-009 604 `Button` "{Sort: }" (button)
-- CTL-P003-010 747 `button` "{name}" (button, onClick)
-- CTL-P003-011 823 `IconButton` "{Actions for }" (button)
-- CTL-P003-012 835 `Button` "Show everyone" (button, onClick)
-- CTL-P003-014 912 `Button` "Done" (button, onClick)
-- CTL-P003-015 919 `Button` "Copy" (button, onClick)
-- CTL-P003-016 938 `Button` "Share" (button, onClick)
-- CTL-P003-017 942 `Button` "Copy" (button, onClick)
-- CTL-P003-018 966 `Button` "Open team settings" (button, href) CH-3304
+- CTL-P003-009 601 `Button` "{Sort: }" (button)
+- CTL-P003-010 744 `button` "{name}" (button, onClick)
+- CTL-P003-011 820 `IconButton` "{Actions for }" (button)
+- CTL-P003-012 832 `Button` "Show everyone" (button, onClick)
+- CTL-P003-014 909 `Button` "Done" (button, onClick)
+- CTL-P003-015 916 `Button` "Copy" (button, onClick)
+- CTL-P003-016 935 `Button` "Share" (button, onClick)
+- CTL-P003-017 939 `Button` "Copy" (button, onClick)
+- CTL-P003-018 963 `Button` "Open team settings" (button, href) CH-3304
 
 ### `src/clubhouse/screens/roster/RosterLeaders.tsx`
 
@@ -1099,10 +1099,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/thread/Thread.tsx`
 
-- CTL-P007-143 149 `IconButton` "All conversations" (button, onClick)
-- CTL-P007-144 170 `IconButton` "Search in conversation" (button, onClick)
-- CTL-P007-145 173 `a` "Schedule" (link, href)
-- CTL-P007-146 183 `button` "Details" (button, onClick)
+- CTL-P007-143 151 `IconButton` "All conversations" (button, onClick)
+- CTL-P007-144 172 `IconButton` "Search in conversation" (button, onClick)
+- CTL-P007-145 175 `a` "Schedule" (link, href)
+- CTL-P007-146 185 `button` "Details" (button, onClick)
 
 ### `src/clubhouse/screens/messages/thread/composer-parts.tsx`
 

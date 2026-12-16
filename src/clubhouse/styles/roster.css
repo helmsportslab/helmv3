@@ -717,7 +717,7 @@ a.ch-rs-peek__dev:focus-visible {
   .ch-rs-body.has-peek {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* As in the handoff: the panel follows the cards when there is no room beside them. */
+  /* As in the handoff: the panel follows the table when there is no room beside it. */
   .ch-rs-peek {
     position: static;
   }
@@ -1169,9 +1169,9 @@ a.ch-rs-peek__dev:focus-visible {
 }
 
 /* The Ledger on desktop Roster (owner, 2026-10-07: "flush, not so card heavy"). Join requests and the players sit on
-   the canvas under engraved rules: a face is a portrait on the page, not a card, and it answers a hover or a press
-   with a tint; the table is rows and seams; the open player is a column beside them, split off by a hairline.
-   Avatars, chips, controls and the note field keep their material. */
+   the canvas under engraved rules: the players are one table of rows and seams, never cards (#2955 retired the Team
+   view); the open player is a column beside them, split off by a hairline. Avatars, chips, controls and the note
+   field keep their material. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   /* The framed head draws its own rule; the head's older champagne border doubled it. With nobody active the
      avatar row is empty and gives up its gap, so the team line starts at the title's edge. */
@@ -1221,7 +1221,7 @@ a.ch-rs-peek__dev:focus-visible {
   }
 
   /* The toolbar heads the players: an engraved rule under it, as under a section title. The list hangs from that
-     rule; the face tiles keep the page's gap under it, so a card never touches the rule. */
+     rule. */
   .ch-rs[data-canopy] .ch-rs-bar {
     margin-top: 16px;
     padding-bottom: 16px;
@@ -1344,9 +1344,9 @@ a.ch-rs-peek__dev:focus-visible {
   }
 }
 
-/* Dark (Clubhouse at night): gilt rules take the night champagne, the faces' paper rings take the card, ink tracks turn
-   to ivory ink, and forest text lifts to the night text green. `:where()` keeps each at its light rule's specificity, so
-   selected and hover states still win as they do in light. */
+/* Dark (Clubhouse at night): gilt rules take the night champagne, the peek portrait's paper ring takes the card, ink
+   tracks turn to ivory ink, and forest text lifts to the night text green. `:where()` keeps each at its light rule's
+   specificity, so selected and hover states still win as they do in light. */
 :where(html[data-fw-theme='dark']) .ch-rs-head,
 :where(html[data-fw-theme='dark']) .ch-rs-req__head,
 :where(html[data-fw-theme='dark']) .ch-rs-peek__hero {
@@ -1541,7 +1541,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 
   /* The desk view printed from a desktop (P003, print): a letter sheet is under the phone breakpoint, where the desktop
      page waits hidden for the phone view, so it is shown here. The table fits the sheet without the actions column or
-     avatars, the head rule is ink, "GolfHelm" joins the head as on the phone, and a face never splits across pages. */
+     avatars, the head rule is ink, "GolfHelm" joins the head as on the phone, and a row never splits across pages. */
   .ch-rs:not([aria-busy='true']) {
     visibility: visible;
   }

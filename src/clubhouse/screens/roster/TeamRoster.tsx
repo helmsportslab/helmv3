@@ -25,7 +25,7 @@ import { pluralWord } from '../../lib/plural';
 
 /**
  * The player's Roster (owner, 2026-10-01: "the same thing as coach except they can't click"): the coach's screen
- * with nothing to open and nothing to do. No card or row is a link or a button, there is no invite, export, join
+ * with nothing to open and nothing to do. No row is a link or a button, there is no invite, export, join
  * request, player panel or "needs a look", and a teammate shows what Fairway's player roster did (name, class year
  * and handicap), never scores. Search and the sort only change what this screen lists.
  */

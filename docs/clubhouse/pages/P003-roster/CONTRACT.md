@@ -34,7 +34,7 @@ namespace 1) apply here too and are named where they carry a category.
 
 Status: DEFINED
 
-Roster opens on the active players as cards, best scoring average first, with
+Roster opens on the active players as a table, best scoring average first, with
 the join requests and Needs a look above them, all from the server's first
 render (30101). On the phone it is the list screen. A ?player= link opens that
 profile on the phone only, and does nothing on desktop (30102). The bell's
@@ -45,7 +45,7 @@ header (with none waiting nothing moves), and a
 desktop and the phone; each param is dropped, closing the sheet spends it, and
 only the coach's roster reads them (a player's roster and the no-team page
 ignore them) (30102). On desktop a
-click on a player's face (cards) or name (list) goes to that player's profile
+click on a player's name goes to that player's profile
 (`/golf/dashboard/stats?player=<id>`, owner 2026-10-08); where that page isn't
 rebuilt it opens the peek instead. The peek opens from a Needs a look chip. The
 phone is unchanged: a row pushes its own profile.
@@ -59,10 +59,10 @@ docs/clubhouse/held/data/roster-availability.md). It is display only, on the
 coach's roster: it never changes team access, which is the status (Active or
 Inactive, Mark inactive). The two never share a phrase, and the control's
 caption says so: "Shows on your roster only. It never changes their team access;
-Mark inactive does." The row menu (kebab, right-click and a face's menu, one
+Mark inactive does." The row menu (kebab and right-click, one
 list) offers the two states the player is not in after the links, then Mark
-inactive or active and Remove; no confirm. The list's line under the name, a
-face's note slot and the phone row read "Injured" in plain ink; the desktop
+inactive or active and Remove; no confirm. The list's line under the name and the
+phone row read "Injured" in plain ink; the desktop
 panel and phone profile add the word to the identity line and an Availability
 section (Segmented) above the coach's note. The head counts "· 1 injured · 1
 away" among the active players. Needs a look leaves out a player who is out;
@@ -82,7 +82,7 @@ the phone's Injured card and the desk's Status column described above.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
-| 30101 | — | `ROSTER_READY` | Roster opens with the team line, the join requests, Needs a look and the active players as cards by scoring average, all from the server's first render; on the phone, the list screen with the same players as rows. |
+| 30101 | — | `ROSTER_READY` | Roster opens with the team line, the join requests, Needs a look and the active players as a table by scoring average, all from the server's first render; on the phone, the list screen with the same players as rows. |
 | 30102 | — | `DEEP_LINK_OPENS_PROFILE` | On the phone, a link with ?player=<golf_players.id> opens that player's profile once and the address is cleaned; an id that is not on this roster opens the list and nothing else. Desktop ignores ?player=. The bell's join-request link (?tab=requests) opens the phone's requests sheet once when a request is waiting, and ?invite=1 (Home's first-run Invite players) opens the invite sheet once on desktop and the phone; each param is dropped, closing the sheet spends it, and only the coach's roster reads them. |
 | 30180 | — | `ROSTER_LIMIT_COUNTED_UNDER_THE_HEAD` | The coach's Roster states the team's roster limit under the head (launch readiness F-05; NCAA Division I Bylaw 17.2: 9 in golf, a conference or the coach may set fewer): '7 of 9 count toward the roster limit.', counting active players only and leaving out a player marked as not counting (a designated student-athlete or a medical exemption), who says 'Not counted' in their row. A Division I team starts on at 9 and every other team off (Set a roster limit); a saved limit (held migration 20261115250000) wins. Over the limit it says how many (CH-3981). The lineup builder states the same count (CH-16981). |
 | 30181 | — | `MARK_A_PLAYER_WHO_DOESNT_COUNT` | A player's actions (the row menu on a computer, Player actions on the phone) offer 'Doesn’t count toward the limit…' for an active player while the limit is on and can be changed: a sheet asks why (Designated student-athlete, or Medical, can’t compete again) and says what the mark does; a marked player offers 'Count toward the roster limit'. Nothing is offered before the held migration or when who counts didn't load. |
@@ -99,10 +99,11 @@ From the shell (P001): 10101 CH-1904, 10102 SHELL_READY,
 
 Status: DEFINED
 
-Route skeleton (30201): the header, toolbar and six face cards in their final
+Route skeleton (30201): for a coach, the head with its two actions, the team
+card and leaders, the toolbar and the table beside the player, in their final
 slots; for a player (the shell's role, since 2026-12-03) the team Roster's own
-shape instead, the head with no actions, the coaches' list, the bar and the
-team's faces, with no coach-only part; and below 820px the phone's list rows, switched in CSS because the
+shape instead, the head with no actions, the coaches' list, the bar and six
+teammate rows, with no coach-only part; and below 820px the phone's list rows, switched in CSS because the
 skeleton renders on the server. v2 timing: nothing for 150ms, then a fade (the
 shell's 11609). The page and its data arrive together, so no section loads on
 its own; the reads that can fail have notices (category 06).
@@ -281,7 +282,7 @@ roster opens nothing (30102).
 | 30801 | — | `COACH_ONLY_ROSTER` | The coach's roster (the list with its figures, the coach's notes, the join requests, Invite, Export and the player panel) is a coach's: the page hands it over for a coach with the flag on, the route checks the session again before any read, and a player is handed their own read-only roster (30804), never this one, its loader, the notes or the join requests. |
 | 30802 | — | `NOTES_PRIVATE_TO_THE_COACH` | The loader reads the members of the coach's active team (active and inactive only) and only the notes this coach wrote (coach_id), so another coach's note about the same player is never loaded. |
 | 30803 | — | `REFUSED_CHANGE_SHOWN_AND_UNDONE` | When the server refuses a removal, an approval, a decline or a note (not on your team, already processed, a saved round in progress, not authorized), its sentence is shown in the error toast and the screen goes back: the player stays and the dialog stays open, the request returns to its place, and the text stays in the field. |
-| 30804 | — | `PLAYER_ROSTER_IS_READ_ONLY` | A player on this address gets their own team's roster: name, class year and handicap of the active members, as plain text. No teammate's card or row is a link or a button (none takes focus), and nothing on the screen leads to a teammate's profile, stats or notes, or invites, exports, approves or removes anyone. A coach's row has Message (ROS-9, owner pick 2026-12-03), a conversation with that coach; it is the one control, and a teammate is never messaged from here. |
+| 30804 | — | `PLAYER_ROSTER_IS_READ_ONLY` | A player on this address gets their own team's roster: name, class year and handicap of the active members, as plain text. No teammate's row is a link or a button (none takes focus), and nothing on the screen leads to a teammate's profile, stats or notes, or invites, exports, approves or removes anyone. A coach's row has Message (ROS-9, owner pick 2026-12-03), a conversation with that coach; it is the one control, and a teammate is never messaged from here. |
 | 30805 | — | `PLAYER_ROSTER_READS_NO_COACH_DATA` | The player's loader reads the team's name and season, the active members' name, graduation year and handicap, and the team's coaches' name, title and account id (ROS-9: for Message), scoped by the player's own team (RLS). It never reads the join code, the join requests, a coach's notes, anyone's email or phone, a teammate's rounds, scores, focus areas or goals, and it sends the browser nothing outside that projection. |
 | 30806 | — | `PLAYER_ON_A_ROSTER_ADDRESS_GOES_TO_THE_LIST` | With Clubhouse on, a player who opens /roster/[id] (an old link) goes to the roster, since a teammate has no page; a coach goes to that player's Stats. |
 
@@ -348,15 +349,14 @@ the coach's active team through the same resolver and cookie as the route.
 
 Status: DEFINED
 
-A note that fails to save stays in the field (31201). The cards or list choice
-is kept on the device (31202). A saved note reads back when the player is opened
-again (31203). Search, the status pills, the sort and the open player are per
+A note that fails to save stays in the field (31201). A saved note reads back
+when the player is opened again (31203). Desk Roster has one layout, the list,
+so there is no layout to keep (31202 retired with Team view, #2955). Search, the status pills, the sort and the open player are per
 visit and are not kept. A failed removal keeps its dialog open.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
 | 31201 | — | `NOTE_KEPT_ON_FAILURE` | A note that fails to save stays in the field, and the toast says so; leaving the field again or the toast's Retry saves it. |
-| 31202 | — | `LAYOUT_REMEMBERED` | The cards or list choice is stored on the device (ch-roster-view) and applied when Roster opens; a device that refuses storage still switches for the visit. Search, filter and sort are not kept. |
 | 31203 | — | `SAVED_NOTE_READS_BACK` | A saved note is written into the roster the screen holds, so closing a player and opening them again, on desktop or the phone, shows the new text; an emptied note reads back empty. |
 
 ## 13 — Optimistic UI
@@ -409,14 +409,13 @@ on a pull to refresh or on Try again.
 
 Status: DEFINED
 
-Roster's own motion: the panel slides in and players cross-fade (CH-3601), a
-face or row takes a tint on press, never a scale (on desktop a face tile also
-lifts 8px on hover), and on the phone a player row tints and the join requests
-card (the
-screen's one feature card) darkens under a shade for the press beat (CH-3602),
-and Team view and List view settle in as the toggle moves, never when the kept
-layout returns (CH-3603). All three are checked in the preview, and roster.test
-forces the layout swap's gating (CH-3603). The shell's: the page crossfade, the
+Roster's own motion: the panel slides in and players cross-fade (CH-3601); on
+desktop a list row takes the Ledger tint on hover and a deeper one on press,
+never a scale, and on the phone a player row tints and the join requests card
+(the screen's one feature card) darkens under a shade for the press beat
+(CH-3602). Both are checked in the preview. Desk Roster has one layout, the
+list, so there is no layout swap to animate (CH-3603 retired with Team view,
+#2955). The shell's: the page crossfade, the
 press on keys, sheets and pushes (D-64); there is no first-paint rise. On the
 phone a player's profile is the shell's pushed screen, and the figure the row
 shows (the average, or strokes gained when sorted by SG) rides its push into the
@@ -445,7 +444,7 @@ v2 grammar (D-70), with the shell's (11701 to 11706).
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
-| 31701 | CH-3701 | `OPENING_A_PLAYER_CHANGING_A_FILTER_LAYOUT` | Opening a player; changing a filter, layout or sort |
+| 31701 | CH-3701 | `OPENING_A_PLAYER_CHANGING_A_FILTER_LAYOUT` | Opening a player; changing a filter or sort |
 | 31702 | CH-3702 | `AN_EXPORT_LANDS` | An export lands |
 | 31703 | CH-3703 | `THE_CODE_OR_LINK_IS_COPIED` | The code or link is copied |
 | 31704 | — | `REMOVE_PLAYER_WARNS` | Pressing Remove player in the confirm fires the warning haptic (D-70), then the success pattern when the removal lands or the error pattern when it fails; Cancel is silent. |
@@ -473,12 +472,12 @@ CH-1842, 11825 CH-1816.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
-| 31801 | CH-3801 | `THE_DESKTOP_LIST_VIEW_IS_A_TABLE` | The desktop list view is a table (phone rows: CH-3806): every value, including the player's open button, sits in a cell under a column header |
+| 31801 | CH-3801 | `THE_DESKTOP_LIST_VIEW_IS_A_TABLE` | The desktop list is a table (phone rows: CH-3806): every value, including the player's open button, sits in a cell under a column header |
 | 31803 | CH-3803 | `ESC_CLOSES_THE_PLAYER_PANEL_EXCEPT_WHILE` | Esc closes the player panel, except while typing a note (desktop; on the phone, Back and the edge swipe pop the profile, CH-1906) |
 | 31804 | CH-3804 | `THE_NOTE_COUNTER_IS_ANNOUNCED_POLITELY_A` | The note counter is announced politely; a locked note says why it's locked |
 | 31805 | CH-3805 | `NO_AXE_VIOLATIONS_IN_ANY_PREVIEW_STATE` | No axe violations in any preview state, both layouts, 1280px and 390px |
 | 31806 | CH-3806 | `PHONE_A_PLAYER_ROW_IS_ONE_BUTTON` | Phone: a player row is one button that reads name, class, note, average and handicap; the form spark is decoration |
-| 31807 | CH-3807 | `THE_PLAYERS_ROSTER_A_TEAMMATE_IS_TEXT` | The player's roster is read-only: a teammate is text, not a control. The desktop cards and table rows and the phone rows are not links or buttons, so none takes focus or a press, and nothing on the screen opens a profile, stats or notes or does anything to a teammate. Search, layout and sort only change what is listed. A coach's row has Message (CH-3808, ROS-9); a teammate's never does |
+| 31807 | CH-3807 | `THE_PLAYERS_ROSTER_A_TEAMMATE_IS_TEXT` | The player's roster is read-only: a teammate is text, not a control. The desktop table rows and the phone rows are not links or buttons, so none takes focus or a press, and nothing on the screen opens a profile, stats or notes or does anything to a teammate. Search and sort only change what is listed. A coach's row has Message (CH-3808, ROS-9); a teammate's never does |
 | 31808 | CH-3808 | `THE_PLAYERS_ROSTER_NAMES_THE_COACHES` | The player's roster names the coaches (wave 7, decision D): a "Coaches" group above the players: name and role ("Head coach" first, else their title, else "Coach"). Each coach whose account id came back has Message (ROS-9, owner pick 2026-12-03), a link named "Message {coach}" to a conversation with them (`/golf/dashboard/messages?user=<id>`, as Home's Message your coach); without the id the row is text. Desktop: a Coach and Role table with Message in a third cell; phone: a list under its heading, after "Players". Left out when the staff read failed (logged `playerCoaches`) or none is on record |
 | 31809 | CH-3809 | `AVAILABILITY_IS_SAID_IN_WORDS_NEVER_A` | Availability is said in words, never a colour alone: "Injured" (amber chip) or "Away" (plain chip), the word only, no note. The phone lists them under Out with since when ("since today", "since Mon", "since Nov 12"; the date amber once an injury is 21 days old, ROS-6); the desk's Availability column says the word and since when, a quiet dash for available and "Inactive" for an inactive player (ROS-8, D-58: never status beside availability). A phone row's name append "injured" or "away" and since when; the Availability control is a radio group named for the player; the team card counts "5 can play · 1 injured · 1 away" (ROS-1) |
 | 31880 | CH-3880 | `EMAIL_THEM_IS_ONE_LABELLED_FIELD_EACH` | Email them is one labelled field ("Or email them"). Each address is a chip with its own `Remove eli@school.edu` button, an unreadable one adds ", can’t be read as an email address" and one that did not send ", didn’t send"; Backspace in the empty field removes the last chip; the count and the result are read politely, and an unreadable address is announced as an alert |
@@ -495,7 +494,7 @@ From the shell (P001): 11801 CH-1801, 11802 CH-1802, 11803 CH-1803,
 Status: DEFINED
 
 At 820px and below Roster is the phone screen, never the desktop shrunk (31901).
-On a wider canvas the panel follows the cards once the container is under
+On a wider canvas the panel follows the table once the container is under
 1080px, and the padding tightens under 640px. The phone spec is
 docs/clubhouse/phone/roster.md (approved).
 
@@ -511,8 +510,8 @@ Status: DEFINED
 
 The coach's note saves when the field loses focus, only if it changed (32001).
 Esc closes the panel, except while typing a note or while a dialog is open,
-where it closes only the dialog (31803). Cards, rows and the pills are buttons,
-so Enter and Space press them (a card or a name opens the player's profile).
+where it closes only the dialog (31803). A row's name and the pills are
+buttons, so Enter and Space press them (a name opens the player's profile).
 Roster has no keyboard shortcuts of its own. The shell's edge swipe and browser
 back pop the pushed profile (12001).
 

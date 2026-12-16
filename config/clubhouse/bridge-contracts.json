@@ -2529,7 +2529,7 @@
     "category": 1,
     "item": 1,
     "name": "ROSTER_READY",
-    "meaning": "Roster opens with the team line, the join requests, Needs a look and the active players as cards by scoring average, all from the server's first render; on the phone, the list screen with the same players as rows.",
+    "meaning": "Roster opens with the team line, the join requests, Needs a look and the active players as a table by scoring average, all from the server's first render; on the phone, the list screen with the same players as rows.",
     "status": "implemented",
     "where": "src/clubhouse/screens/roster/Roster.tsx#Roster",
     "tests": [
@@ -3260,7 +3260,7 @@
     "category": 8,
     "item": 4,
     "name": "PLAYER_ROSTER_IS_READ_ONLY",
-    "meaning": "A player on this address gets their own team's roster: name, class year and handicap of the active members, as plain text. No teammate's card or row is a link or a button (none takes focus), and nothing on the screen leads to a teammate's profile, stats or notes, or invites, exports, approves or removes anyone. A coach's row has Message (ROS-9, owner pick 2026-12-03), a conversation with that coach; it is the one control, and a teammate is never messaged from here.",
+    "meaning": "A player on this address gets their own team's roster: name, class year and handicap of the active members, as plain text. No teammate's row is a link or a button (none takes focus), and nothing on the screen leads to a teammate's profile, stats or notes, or invites, exports, approves or removes anyone. A coach's row has Message (ROS-9, owner pick 2026-12-03), a conversation with that coach; it is the one control, and a teammate is never messaged from here.",
     "status": "implemented",
     "where": "src/clubhouse/routes/roster.tsx#ClubhouseRosterRoute; src/clubhouse/screens/roster/TeamRoster.tsx#TeamRoster; src/clubhouse/screens/roster/TeamRosterPhoneCrh.tsx#TeamRosterPhoneCrh",
     "tests": [
@@ -3376,12 +3376,8 @@
     "category": 12,
     "item": 2,
     "name": "LAYOUT_REMEMBERED",
-    "meaning": "The cards or list choice is stored on the device (ch-roster-view) and applied when Roster opens; a device that refuses storage still switches for the visit. Search, filter and sort are not kept.",
-    "status": "implemented",
-    "where": "src/clubhouse/screens/roster/Roster.tsx#changeView",
-    "tests": [
-      "src/clubhouse/__tests__/roster.test.tsx"
-    ]
+    "meaning": "Retired 2026-12-16 (#2955, with Team view: desk Roster has one layout, the list, so there is no layout to keep). The cards or list choice was stored on the device (ch-roster-view) and applied when Roster opened; a device that refused storage still switched for the visit.",
+    "status": "deprecated"
   },
   {
     "id": 31203,
@@ -3513,7 +3509,7 @@
     "item": 1,
     "name": "OPENING_A_PLAYER_CHANGING_A_FILTER_LAYOUT",
     "chCode": "CH-3701",
-    "meaning": "Opening a player; changing a filter, layout or sort",
+    "meaning": "Opening a player; changing a filter or sort",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/roster.md"
   },
@@ -3572,7 +3568,7 @@
     "item": 1,
     "name": "THE_DESKTOP_LIST_VIEW_IS_A_TABLE",
     "chCode": "CH-3801",
-    "meaning": "The desktop list view is a table (phone rows: CH-3806): every value, including the player's open button, sits in a cell under a column header",
+    "meaning": "The desktop list is a table (phone rows: CH-3806): every value, including the player's open button, sits in a cell under a column header",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/roster.md"
   },
@@ -3638,7 +3634,7 @@
     "item": 7,
     "name": "THE_PLAYERS_ROSTER_A_TEAMMATE_IS_TEXT",
     "chCode": "CH-3807",
-    "meaning": "The player's roster is read-only: a teammate is text, not a control. The desktop cards and table rows and the phone rows are not links or buttons, so none takes focus or a press, and nothing on the screen opens a profile, stats or notes or does anything to a teammate. Search, layout and sort only change what is listed. A coach's row has Message (CH-3808, ROS-9); a teammate's never does",
+    "meaning": "The player's roster is read-only: a teammate is text, not a control. The desktop table rows and the phone rows are not links or buttons, so none takes focus or a press, and nothing on the screen opens a profile, stats or notes or does anything to a teammate. Search and sort only change what is listed. A coach's row has Message (CH-3808, ROS-9); a teammate's never does",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/roster.md"
   },

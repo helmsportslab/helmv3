@@ -574,25 +574,22 @@ export function Roster({ data }: { data: ChRoster; }) {
         />
       ) : (
         <>
-
           <div className="ch-rs-bar">
             <SearchField className="ch-rs-search" value={q} onChange={setQ} placeholder="Search players by name" label="Search players" />
             <div className="ch-rs-bar__r">
-              <>
-                  <Segmented<Show>
-                    size="sm"
-                    label="Status"
-                    value={show}
-                    onChange={setShow}
-                    options={[
-                      { value: 'active', label: `Active · ${active.length}` },
-                      // ROS-8: who is injured or away, in one click; they stay in Active too (availability never changes status).
-                      { value: 'out', label: `Out · ${outCount}` },
-                      { value: 'inactive', label: `Inactive · ${inactiveCount}` },
-                      { value: 'all', label: 'All' },
-                    ]}
-                  />
-                </>
+              <Segmented<Show>
+                size="sm"
+                label="Status"
+                value={show}
+                onChange={setShow}
+                options={[
+                  { value: 'active', label: `Active · ${active.length}` },
+                  // ROS-8: who is injured or away, in one click; they stay in Active too (availability never changes status).
+                  { value: 'out', label: `Out · ${outCount}` },
+                  { value: 'inactive', label: `Inactive · ${inactiveCount}` },
+                  { value: 'all', label: 'All' },
+                ]}
+              />
               {/* CONS-31 (plan §3.8): Sort is a menu, so the bar keeps one segmented control for what it filters. Its key
                   names the order in force; the table’s headers sort too. */}
               <Menu
@@ -611,28 +608,28 @@ export function Roster({ data }: { data: ChRoster; }) {
 
           <div className={'ch-rs-body' + (cur ? ' has-peek' : '')}>
             <SectionBoundary surface="roster.list" label="The roster" code="CH-3205">
-                <RosterList
-                  rows={rows}
-                  oneStatus={availabilityQuiet(rows, show)}
-                  q={q}
-                  show={show}
-                  openProfile={openProfile}
-                  menuFor={menuFor}
-                  bind={ctx.bind}
-                  sortBy={sortBy}
-                  onSort={setSort}
-                  sortableAvg={!data.statsError}
-                  classLines={classLines}
-                  hold={hold}
-                  clock={data.clock}
-                  mean={teamAvg}
-                  onSelect={openSel}
-                  selected={cur?.id ?? null}
-                  onShowEveryone={() => {
-                    setQ('');
-                    setShow('all');
-                  }}
-                />
+              <RosterList
+                rows={rows}
+                oneStatus={availabilityQuiet(rows, show)}
+                q={q}
+                show={show}
+                openProfile={openProfile}
+                menuFor={menuFor}
+                bind={ctx.bind}
+                sortBy={sortBy}
+                onSort={setSort}
+                sortableAvg={!data.statsError}
+                classLines={classLines}
+                hold={hold}
+                clock={data.clock}
+                mean={teamAvg}
+                onSelect={openSel}
+                selected={cur?.id ?? null}
+                onShowEveryone={() => {
+                  setQ('');
+                  setShow('all');
+                }}
+              />
             </SectionBoundary>
             <SectionBoundary surface="roster.peek" label="The player panel" code="CH-3206">
               <RosterPeek p={cur} notesLocked={data.notesError} onClose={() => setSel(null)} onNoteSaved={noteSaved} availability={availability} helm={data.helm} classLine={classNoteFor(cur ?? { availability: 'available' }, cur ? classLines.get(cur.id) : undefined)} clock={data.clock} sgBasisUnknown={!!data.sgBasisUnknown} />

@@ -27,12 +27,14 @@ Held items:     none
   messages with Jack yet" or "No messages in Qualifiers yet". The header already
   shows who it is.
 - `thread/Thread.tsx`: on desktop the composer takes focus once the thread has
-  loaded empty. The phone thread does not, so the keyboard never comes up
-  uninvited.
+  loaded empty. The phone thread does not, and neither does the desk layout on
+  a touch screen (an iPad held wide; `touchKeyboard()`, a coarse pointer), so
+  the on-screen keyboard never comes up uninvited.
 
 ### Verification
 
-- `messages.test` › CH-7304 (the line and the focused composer) and
+- `messages.test` › CH-7304 (the line and the focused composer; the phone
+  thread and the desk on a coarse pointer leave the composer unfocused) and
   `messages-player-session` › an empty conversation (no starter text for a
   coach or a player; a direct conversation and a group draw the same markup).
 - `/clubhouse-preview/messages?state=design&view=fresh` in WebKit 402 × 874 and

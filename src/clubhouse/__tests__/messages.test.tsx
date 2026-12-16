@@ -525,6 +525,32 @@ describe('Messages · empty and loading', () => {
     expect(document.activeElement?.tagName).toBe('TEXTAREA');
   });
 
+  it('CH-7304 the desk layout on a touch screen (an iPad held wide) leaves the empty composer alone: no keyboard uninvited (#2958)', async () => {
+    live.msgs.messages = [];
+    const desk = window.matchMedia;
+    // Wide enough for the desk layout, with a coarse pointer: the on-screen keyboard is the only keyboard.
+    window.matchMedia = ((q: string) => ({ ...desk(q), matches: /min-width/.test(q) || q === '(pointer: coarse)' })) as never;
+    show();
+    await expectCode('CH-7304', /^No messages in Varsity team yet$/);
+    const box = screen.getByRole('textbox', { name: /Message Varsity team/ });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(document.activeElement).not.toBe(box);
+    expect(document.activeElement?.closest('.ch-ms-comp')).toBeNull();
+  });
+
+  it('CH-7304 the phone thread with no messages yet does not focus its composer: no keyboard uninvited (#2958)', async () => {
+    const user = userEvent.setup();
+    live.msgs.messages = [];
+    showPhone();
+    await user.click(await screen.findByRole('button', { name: /^(?!Actions for ).*Varsity team/ }));
+    const thread = await screen.findByRole('region', { name: /Varsity team/ });
+    await expectCode('CH-7304', /^No messages in Varsity team yet$/);
+    const box = within(thread).getByRole('textbox', { name: /Message Varsity team/ });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(document.activeElement).not.toBe(box);
+    expect(document.activeElement?.closest('.ch-ms-comp')).toBeNull();
+  });
+
   it('CH-7401 CH-7402 CH-7403 route, rail and thread loading', async () => {
     render(<MessagesSkeleton />);
     expect(code('CH-7401')!.getAttribute('aria-busy')).toBe('true');

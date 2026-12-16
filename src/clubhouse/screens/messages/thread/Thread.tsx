@@ -17,6 +17,7 @@ import { usePanelSmoothScroll } from '../../../lib/smooth-scroll';
 import { IconButton } from '../../../ui/Button';
 import { ChevronLeft, Users, Search, CalendarPlus, Info } from 'lucide-react';
 import { Icon } from '../../../ui/Icon';
+import { touchKeyboard } from '../../../ui/keyboard';
 import { Avatar } from '../../../ui/Avatar';
 import { convAvatarId, convAvatarName } from '../shared/conv-ui';
 import { ThreadClassSub } from '../ThreadClassSub';
@@ -80,11 +81,12 @@ export function Thread({
   useEffect(() => {
     if (replyToId) section.current?.querySelector<HTMLTextAreaElement>(".ch-ms-comp textarea")?.focus();
   }, [replyToId]);
-  // #2958: an empty conversation is the composer, ready. On desk it takes focus once the thread has loaded empty; the
-  // phone thread does not do this, so the keyboard never comes up uninvited.
+  // #2958: an empty conversation is the composer, ready. On desk it takes focus once the thread has loaded empty. Not on
+  // a touch screen: the phone thread never does this, and neither does this desk layout on a touch iPad held wide
+  // (touchKeyboard, a coarse pointer), so the on-screen keyboard never comes up uninvited.
   const empty = !api.msgsLoading && !api.msgsError && api.msgs.length === 0;
   useEffect(() => {
-    if (empty) section.current?.querySelector<HTMLTextAreaElement>(".ch-ms-comp textarea")?.focus({ preventScroll: true });
+    if (empty && !touchKeyboard()) section.current?.querySelector<HTMLTextAreaElement>(".ch-ms-comp textarea")?.focus({ preventScroll: true });
   }, [empty, conv.id]);
   const scroller = useRef<HTMLDivElement | null>(null);
   const items = useMemo(
