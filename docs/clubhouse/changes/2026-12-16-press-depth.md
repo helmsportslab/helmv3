@@ -14,7 +14,7 @@ over release on the iOS curve, no overshoot); the press now also has depth.
   out the 50 ms finger delay with the scale and a scroll (`data-ch-scrolling`)
   or a finger sliding off never lights it. Reduce Motion narrows it to the
   shared crossfade like every opacity; Animations off zeroes the beats.
-- `styles/tokens.css`: `--ch-press-well` (paper) and `--ch-press-well-deep`
+- `styles/tokens.css`: `--ch-press-sink` (paper) and `--ch-press-sink-deep`
   (green, ink, danger) in both themes; `--ch-primary-shadow-sunk` and
   `--ch-btn-secondary-shadow-sunk`, the pressed key's ring only.
 - `ui/Button.tsx`: every filled key (primary, secondary, ink, danger) renders

@@ -55,12 +55,16 @@ describe('press well', () => {
   it('a key with the well keeps only its ring while pressed, in both themes', () => {
     const dark = tokens.slice(tokens.indexOf("html[data-fw-theme='dark'] [data-ui='clubhouse'] {"));
     for (const block of [tokens.slice(0, tokens.indexOf("html[data-fw-theme='dark'] [data-ui='clubhouse'] {")), dark]) {
-      for (const name of ['--ch-primary-shadow-sunk', '--ch-btn-secondary-shadow-sunk', '--ch-press-well', '--ch-press-well-deep']) {
+      for (const name of ['--ch-primary-shadow-sunk', '--ch-btn-secondary-shadow-sunk', '--ch-press-sink', '--ch-press-sink-deep', '--ch-danger-shadow-sunk']) {
         expect(block, name).toMatch(new RegExp(`${name}:`));
       }
       expect(/--ch-primary-shadow-sunk:\s*([^;]+);/.exec(block)?.[1]).not.toContain('inset');
       expect(/--ch-btn-secondary-shadow-sunk:\s*([^;]+);/.exec(block)?.[1]).not.toContain('inset');
     }
+    // The well's shades are their own tokens: `--ch-press-well` is the press wash colour that controls, shell and
+    // tournaments paint as a background, and a shadow under that name would blank them.
+    expect(tokens.match(/--ch-press-well:/g)?.length).toBe(1);
+    expect(/--ch-press-well:\s*([^;]+);/.exec(tokens)?.[1]).not.toContain('inset');
     expect(ui).toContain('.ch-btn--primary:has(> .ch-press-well)[data-ch-pressed]');
     expect(ui).toContain('.ch-btn--secondary:has(> .ch-press-well)[data-ch-pressed]');
   });

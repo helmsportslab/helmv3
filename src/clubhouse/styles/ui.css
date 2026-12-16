@@ -121,14 +121,14 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: var(--ch-press-well);
+  box-shadow: var(--ch-press-sink);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--ch-dur-release) var(--ch-ease-ios);
 }
 .ch-press-well.is-deep,
 .ch-btn:is(.ch-btn--primary, .ch-btn--danger, .ch-btn--ink) > .ch-press-well {
-  box-shadow: var(--ch-press-well-deep);
+  box-shadow: var(--ch-press-sink-deep);
 }
 :root:not([data-ch-scrolling]) [data-ch-pressed]:not(:disabled, [aria-disabled='true']) > .ch-press-well {
   opacity: 1;
@@ -144,7 +144,7 @@
   box-shadow: var(--ch-btn-secondary-shadow-sunk);
 }
 :root .ch-btn--danger:has(> .ch-press-well)[data-ch-pressed]:not(:disabled):not([aria-disabled='true']) {
-  box-shadow: 0 0 0 1px var(--ch-danger-ring);
+  box-shadow: var(--ch-danger-shadow-sunk);
 }
 /* A layered key's fill holds still: its hover and press fills point back at the resting fill, so the layer above is the
    only change. A hand-written .ch-btn (no layer) keeps the variant's own hover and press fills. */
