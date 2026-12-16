@@ -7,6 +7,7 @@ import type { ChScoringPoint } from '../../data/player-home';
 import type { ChFormWindow } from '../../data/span';
 import { Button } from '../../ui/Button';
 import { DigitRoll } from '../../ui/DigitRoll';
+import { HeroCount } from '../../ui/HeroCount';
 import { Icon } from '../../ui/Icon';
 import { NoData } from '../../ui/NoData';
 import { RefreshNotice } from '../../ui/RefreshNotice';
@@ -94,25 +95,25 @@ export function TeamScoring({ form, phone }: { form: ChTeamForm; phone: boolean 
     {
       k: 'Average',
       // W12: the team scoring average is a named hero figure: a window switch (or a re-read) rolls its changed digits.
-      v: <DigitRoll value={formatFixed(form.avg)} />,
+      v: <DigitRoll value={formatFixed(form.avg)} countIn="home" />,
       m: changeLine(form.delta, avgTone, (d) => formatSigned(d), against) ?? '',
       tone: avgTone,
       viz: avgViz,
     },
     {
       k: 'Greens',
-      v: form.gir.pct != null ? `${Math.round(form.gir.pct)}%` : <NoData />,
+      v: form.gir.pct != null ? <HeroCount value={`${Math.round(form.gir.pct)}%`} screen="home" /> : <NoData />,
       m: changeLine(form.gir.delta, girTone, (d) => `${formatSigned(d, 0)} pts`, against) ?? (form.gir.pct == null ? figureMissing(form.basis.girRounds, form.gir.needs) : partOf(form.basis.girRounds)),
       tone: form.gir.pct != null ? girTone : '',
     },
     {
       k: 'Putts',
-      v: form.putts.avg != null ? formatFixed(form.putts.avg) : <NoData />,
+      v: form.putts.avg != null ? <HeroCount value={formatFixed(form.putts.avg)} screen="home" /> : <NoData />,
       m: changeLine(form.putts.delta, puttsTone, (d) => formatSigned(d), against) ?? (form.putts.avg == null ? figureMissing(form.basis.puttsRounds) : partOf(form.basis.puttsRounds)),
       tone: form.putts.avg != null ? puttsTone : '',
     },
     // The rounds the figures rest on, in the card's window (HOME-P-14); this week's count is in This week.
-    { k: 'Rounds', v: String(form.basis.rounds), m: win === 'last10' ? 'last 10 each' : win === 'season' ? 'this season' : 'all time', tone: '' },
+    { k: 'Rounds', v: <HeroCount value={String(form.basis.rounds)} screen="home" />, m: win === 'last10' ? 'last 10 each' : win === 'season' ? 'this season' : 'all time', tone: '' },
   ];
   const meta = formSpan(form.basis, win);
   const label = `Team scoring, the team’s average on each of its last ${points.length} round days, from ${formatFixed(points[0]?.score)} to ${formatFixed(points[points.length - 1]?.score)}; the team average is ${formatFixed(form.avg)}.`;

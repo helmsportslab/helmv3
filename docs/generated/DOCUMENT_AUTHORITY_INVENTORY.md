@@ -1158,6 +1158,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-16-premium-continuity.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-premium-gestures.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-16-premium-stats.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-sheet-title-flight.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/CAPABILITIES.md` | current | - | - | - | - |
@@ -1520,6 +1521,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P002-home/changes/2026-12-14-owed-posts-restored.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-16-course-rides-push.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P002-home/changes/2026-12-16-premium-stats.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CONTRACT.md` | current | - | - | yes | - |
@@ -1728,6 +1730,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-14-strokes-ledger-loading.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-14-strokes-ledger-motion.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P004-stats-team/changes/2026-12-16-premium-stats.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/CONTRACT.md` | current | - | - | yes | - |
@@ -1843,6 +1846,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-14-strokes-ledger-flag.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-14-strokes-ledger-ui.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P005-stats-player/changes/2026-12-16-premium-stats.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/CONTRACT.md` | current | - | - | yes | - |
@@ -2417,6 +2421,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-course-rides-push.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-premium-stats.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-shot-panel-detents.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/CONTRACT.md` | current | - | - | yes | - |

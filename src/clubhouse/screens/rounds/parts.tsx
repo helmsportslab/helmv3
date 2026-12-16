@@ -9,8 +9,8 @@ import { NoData } from '../../ui/NoData';
 import { CH_DUR_MS, CH_EASE_IOS_CSS, CH_EASE_OUT } from '../../lib/motion';
 import { useChMotionMode } from '../../lib/reduced-motion';
 import { InlineNotice } from '../../ui/Notices';
-import { withPointSpan } from '../../ui/point-span';
 import { DigitRoll } from '../../ui/DigitRoll';
+import { HeroCount } from '../../ui/HeroCount';
 import type { ContextMenuBind } from '../../ui/ContextMenu';
 import { Icon } from '../../ui/Icon';
 import { Tooltip } from '../../ui/Tooltip';
@@ -575,9 +575,9 @@ export function SeasonCard({ season, phone = false, seenKey, rollDelay = 0 }: { 
             Season scoring
           </span>
           <div className="ch-rd-season__big">
-            <b className="ch-num">{seenKey ? <DigitRoll value={formatFixed(season.avg, 1)} point persistKey={`${seenKey}:avg`} delay={rollDelay} /> : withPointSpan(formatFixed(season.avg, 1))}</b>
+            <b className="ch-num">{seenKey ? <DigitRoll value={formatFixed(season.avg, 1)} point persistKey={`${seenKey}:avg`} delay={rollDelay} countIn="rounds" /> : <HeroCount value={formatFixed(season.avg, 1)} point screen="rounds" />}</b>
             <em>
-              avg · {seenKey ? <DigitRoll value={formatToPar(season.toPar, 1)} persistKey={`${seenKey}:to-par`} delay={rollDelay} /> : formatToPar(season.toPar, 1)} to par
+              avg · {seenKey ? <DigitRoll value={formatToPar(season.toPar, 1)} persistKey={`${seenKey}:to-par`} delay={rollDelay} countIn="rounds" /> : <HeroCount value={formatToPar(season.toPar, 1)} screen="rounds" />} to par
             </em>
           </div>
         </div>

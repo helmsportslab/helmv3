@@ -4,6 +4,7 @@ import { roundSummary } from './round-row';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { seenFirstViews } from './first-views-seen';
 
 /** Rounds (P011) library: every numbered state in docs/clubhouse/catalog/rounds.md, found by its number. */
 
@@ -73,6 +74,9 @@ afterEach(() => {
   tables.current = {};
 });
 
+
+// Tests here read the drawn hero figures: the session has already seen their screens.
+seenFirstViews();
 describe('112401 Rounds library, on screen', () => {
   it('110101 shows the round in progress: course, tees, type, holes, and the score through the holes played', () => {
     show(PREVIEW_ROUNDS);

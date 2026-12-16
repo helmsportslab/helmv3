@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CH_EASE_IOS, CH_EASE_OUT, CH_PALETTE_MS, CH_POP_BACK_MS, CH_PUSH_MS, CH_SPRING_SETTLE_MS, CH_STATS_LEDGER } from '../lib/motion';
+import { CH_EASE_IOS, CH_EASE_OUT, CH_HERO_COUNT, CH_LINE_DRAW, CH_PALETTE_MS, CH_POP_BACK_MS, CH_PUSH_MS, CH_SPRING_SETTLE_MS, CH_STATS_LEDGER } from '../lib/motion';
 
 /**
  * The live Clubhouse duration set, decided 2026-10-18 (complete-and-elevate pass, owner delegation): the code is
@@ -207,10 +207,32 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
     const set = /const COUNT_UP_EXCEPTIONS = new Set\(\[([\s\S]*?)\]\);/.exec(check)?.[1] ?? '';
     const COUNT_UP_EXCEPTIONS = [...set.matchAll(/^\s*'([^']+)',?$/gm)].map((m) => m[1]);
     expect([...COUNT_UP_EXCEPTIONS].sort()).toEqual([
+      'src/clubhouse/lib/hero-count.ts',
       'src/clubhouse/screens/hub/next/HubFigure.tsx',
       'src/clubhouse/screens/stats/ledger/LedgerHero.tsx',
       'src/clubhouse/screens/stats/ledger/PillarWidget.tsx',
       'src/clubhouse/shell/SectionMenu.tsx',
     ]);
+  });
+  // The owner's premium pass (Nick, 2026-12-16: "Alright let's get all the premium shit in there"; DESIGN_RULES.md, the
+  // eighth exception): the hero figures' first-view count, the trend lines' draw-in, the 0.98 card press and the glass's
+  // specular edge. Change a value only together with the rules and lib/motion.ts.
+  it('the premium pass: its timings, its rules entry and its token', () => {
+    expect(CH_HERO_COUNT).toEqual({ startMs: 120, ms: 520, floorShare: 0.9, floorFrom: 20 });
+    expect(CH_LINE_DRAW).toEqual({ startMs: 120, ms: 520, dotMs: 180 });
+    // On the scale: the count and the draw run the reveal beat, a point fades in over the quick beat.
+    expect(CH_HERO_COUNT.ms).toBe(520);
+    expect(CH_LINE_DRAW.dotMs).toBe(180);
+    const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
+    expect(rules).toMatch(/An eighth \(owner, 2026-12-16\)/);
+    expect(rules).toMatch(/from 120 ms over 520 ms on\s+the iOS curve, ending exactly on the figure/);
+    expect(rules).toMatch(/scales to 0\.98 under the finger/);
+    const tokens = readFileSync(join(process.cwd(), 'src/clubhouse/styles/tokens.css'), 'utf8');
+    expect(tokens).toMatch(/--ch-glass-specular: inset 0 1px 0 rgb\(255 255 255 \/ 0\.55\);/);
+    expect(tokens).toMatch(/--ch-glass-specular: inset 0 1px 0 rgb\(255 255 255 \/ 0\.07\);/);
+    // Off under Reduce Transparency: the media query (light and dark) and the native bridge's attribute.
+    expect(tokens.match(/--ch-glass-specular: 0 0 0 0 transparent;/g)).toHaveLength(3);
+    expect(tokens).toMatch(/--ch-elevation-sheet: var\(--ch-glass-specular\), var\(--ch-elevation-raised\);/);
+    expect(tokens).toMatch(/--ch-crh-sheet-shadow: var\(--ch-glass-specular\), /);
   });
 });

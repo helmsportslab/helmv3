@@ -741,6 +741,10 @@
   --ch-glass-saturate: 140%;
   /* The one bar material's filter (Mat1, CC-1): every glass in Clubhouse is this recipe; glass-recipe.test.ts guards it. */
   --ch-glass-filter: blur(var(--ch-glass-blur)) saturate(var(--ch-glass-saturate));
+  /* The glass's specular top edge (owner 2026-12-16, "Materials and lighting"; "Alright let's get all the premium shit in
+     there"): one inset 1px highlight along the top of a glass bar or a sheet, as light catching the edge of a pane. Low
+     alpha; lower in dark; none under Reduce Transparency. Read through the sheet elevation and the glass bars. */
+  --ch-glass-specular: inset 0 1px 0 rgb(255 255 255 / 0.55);
   /* Messages v2 (docs/clubhouse/messages-v2/SPEC.md tokens): bars, composer and pills blur 24 and saturate 170%; the overlay
      behind a lifted bubble blurs 14 and saturates 120%. A Messages rule writes blur(var(--ch-glass-blur)),
      so the elevation test still finds var(--ch-glass-blur) and a browser without the token falls back to the shared glass.
@@ -947,7 +951,8 @@
   --ch-crh-card-shadow: var(--ch-elevation-card);
   --ch-crh-btn-shadow: 0 0 0 1px var(--ch-card-ring), 0 1px 2px rgb(28 25 18 / 0.05);
   --ch-crh-btn-pri-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 6px 14px -8px rgb(11 58 37 / 0.7);
-  --ch-crh-sheet-shadow: 0 -10px 40px -10px rgb(0 0 0 / 0.35);
+  /* The phone sheet catches the glass's specular top edge (owner 2026-12-16, --ch-glass-specular). */
+  --ch-crh-sheet-shadow: var(--ch-glass-specular), 0 -10px 40px -10px rgb(0 0 0 / 0.35);
   --ch-crh-well-shadow: inset 0 1px 2px rgb(28 25 18 / 0.05);
   /* The one feature card: flat --ch-green-800 (#0b3a25; #123d29 at night), no radial light (DESIGN_LANGUAGE 4 and 9,
      SHARED-2). Its depth is a cast alone, in depth.css's green (rgb 8 43 28): a contact shadow and an ambient fall. No
@@ -1011,7 +1016,8 @@
   /* The floating panels' name in the code (popover, peek, hover card, tooltip, toast): the raised elevation (S1.5b). */
   --ch-elevation-overlay: var(--ch-elevation-raised);
   /* S1.5c: a sheet or dialog over the scrim. The scrim separates it; only the top edge draws. */
-  --ch-elevation-sheet: var(--ch-elevation-raised);
+  /* A sheet catches the glass's specular top edge (owner 2026-12-16). */
+  --ch-elevation-sheet: var(--ch-glass-specular), var(--ch-elevation-raised);
   /* Bubbles, badges, pills and chips are flat (spec S1.5c, the 15 Nov audit; the Oct 21 bubbles): three elevations
      only, and a bubble is not one of them. Theirs is the card's paper, yours the green fill. */
   --ch-bubble-mine-bg: linear-gradient(180deg, #1e6a45 0%, #155a39 60%, #0f4a2f 100%);
@@ -1330,6 +1336,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-poll-bar-on: rgb(124 199 155 / 0.24);
   --ch-shadow-float: 0 0 0 0.5px rgb(237 231 216 / 0.12), 0 8px 24px -6px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
   --ch-glass-rule: rgb(237 231 216 / 0.1);
+  --ch-glass-specular: inset 0 1px 0 rgb(255 255 255 / 0.07);
   --ch-typing-dot: #827d71;
   --ch-ring-own: #c9ad74;
   --ch-switch-off-ring: var(--ch-border-control);
@@ -1810,6 +1817,7 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
     --ch-glass: var(--ch-bg-page);
     --ch-glass-strong: var(--ch-bg-page);
     --ch-scrim-blur-msg: 0px;
+    --ch-glass-specular: 0 0 0 0 transparent;
     --ch-phone-tabbar-bg: var(--ch-phone-tabbar-shelf-bg);
   /* The glass overlays turn solid, the page behind is not blurred, and the scrim deepens to half (SPEC 5). */
   --ch-gl-fill: #faf8f1;
@@ -1822,6 +1830,7 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
     --ch-glass: var(--ch-bg-page);
     --ch-glass-strong: var(--ch-bg-page);
     --ch-scrim-blur-msg: 0px;
+    --ch-glass-specular: 0 0 0 0 transparent;
     --ch-phone-tabbar-bg: var(--ch-phone-tabbar-shelf-bg);
   --ch-gl-fill: #202823;
   --ch-gl-scrim: rgb(0 0 0 / 0.5);
@@ -1835,6 +1844,7 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   --ch-glass: var(--ch-bg-page);
   --ch-glass-strong: var(--ch-bg-page);
   --ch-scrim-blur-msg: 0px;
+  --ch-glass-specular: 0 0 0 0 transparent;
   --ch-phone-tabbar-bg: var(--ch-phone-tabbar-shelf-bg);
   /* The glass overlays turn solid, the page behind is not blurred, and the scrim deepens to half (SPEC 5). */
   --ch-gl-fill: #faf8f1;
