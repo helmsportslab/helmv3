@@ -13,6 +13,7 @@ import { roundStage, classifyAutosaveOutcome, OPERATION } from '@/lib/observabil
 import { recordWorkflow } from '@/lib/observability/metrics';
 import { helmLog } from '@/lib/observability/structured-log';
 import { logServerError, logServerEvent } from '@/lib/server-error-logger';
+import { withTransientPostgrestRetry, type TransientRetryOutcome } from '@/lib/supabase/transient-postgrest';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { maybeCaptureRlsDenial } from '@/lib/admin/rls-denial';
 import { deriveLieAfter } from '@/lib/utils/shot-helpers';
@@ -1226,6 +1227,21 @@ async function savePartialRoundImpl(
       }
 
       void flightRecorder.start('db.save_partial_round_atomic');
+      // TRANSIENT RETRY (Sentry JAVASCRIPT-NEXTJS-1NN, 2026-12-15). PostgREST
+      // answered 503 after a ~10 s stall and Postgres never saw the call; the
+      // next tick 16 s later saved fine. Such a failure is retried here, in the
+      // same request, instead of being logged as an incident.
+      //
+      // Safe because the RPC is one transaction (a failure before it ran left
+      // nothing behind) and a full-snapshot REPLACE (a second copy of the same
+      // snapshot writes the same rows). The one ambiguous case, a 504 that
+      // arrives after the commit, is caught by the optimistic lock: the retry
+      // then sees the advanced updated_at and answers 'conflict', which is
+      // reported as 'busy' below. That is also why only a save carrying
+      // expectedUpdatedAt is retried: without the token, a delayed retry of
+      // this snapshot could replace a newer one written by a beacon meanwhile.
+      const retryTransient = Boolean(data.expectedUpdatedAt);
+      let rpcTransient: TransientRetryOutcome<{ data: unknown; error: { code?: string; message?: string } | null; status?: number }> | null = null;
       const { data: rpcResult, error: rpcError } = await roundStage<
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         { data: any; error: any }
@@ -1238,10 +1254,59 @@ async function savePartialRoundImpl(
           shots_count: shotsPayload.reduce((sum, g) => sum + g.shots.length, 0),
           save_reason: 'auto',
         },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        () => (supabase as any).rpc('save_partial_round_atomic', rpcParams),
+        async () => {
+          rpcTransient = await withTransientPostgrestRetry(
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            () => (supabase as any).rpc('save_partial_round_atomic', rpcParams),
+            retryTransient
+              ? { delaysMs: AUTOSAVE_RPC_RETRY_DELAYS_MS, budgetMs: AUTOSAVE_RPC_RETRY_BUDGET_MS }
+              : { delaysMs: [], budgetMs: 0 },
+          );
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          return rpcTransient.result as { data: any; error: any };
+        },
         classifyAutosaveOutcome,
       );
+      const transient = rpcTransient as TransientRetryOutcome<unknown> | null;
+      const lastTransient = transient?.failures.at(-1) ?? null;
+      const transientContext = transient && lastTransient
+        ? {
+            attempts: transient.attempts,
+            transientFailures: transient.failures,
+            postgrestCode: lastTransient.code,
+            httpStatus: lastTransient.status,
+          }
+        : null;
+
+      // Recovered on a retry: a blip, not an incident. A warning keeps the
+      // record (and its codes) without paging.
+      if (transientContext && !transient?.exhausted && !rpcError) {
+        void flightRecorder.warn('db.save_partial_round_atomic', {
+          errorCode: transientContext.postgrestCode ?? undefined,
+          errorSummary: `recovered_after_${transientContext.attempts - 1}_retries`,
+        });
+        void logServerError('Auto-save RPC recovered after a transient PostgREST failure', {
+          action: 'savePartialRound',
+          featureArea: 'shot_tracking',
+          roundId: existingRoundId,
+          playerId: player.id,
+          userId: user.id,
+          helmTraceId: flightRecorder.traceId,
+          traceStep: 'db.save_partial_round_atomic',
+          errorCode: transientContext.postgrestCode ?? undefined,
+          extra: { ...transientContext, courseName: data.courseName, currentHole: data.currentHole },
+        }, 'warning');
+      }
+
+      // A retry that comes back 'conflict' most likely met its own first
+      // attempt (committed, then answered 504) or a newer save that landed in
+      // between. Either way the next tick re-sends full state; it is held,
+      // not a reason to tell the player another device changed the round.
+      if (transientContext && rpcResult && !rpcResult.success && rpcResult.error === 'conflict') {
+        void flightRecorder.warn('db.save_partial_round_atomic', { errorSummary: 'conflict_after_transient_retry' });
+        endTrace('warning');
+        return { success: false, error: 'busy' };
+      }
 
       if (rpcError) {
         void flightRecorder.fail('db.save_partial_round_atomic', { errorCode: rpcError.code, errorSummary: rpcError.message });
@@ -1263,7 +1328,16 @@ async function savePartialRoundImpl(
           errorDetails: rpcError.details,
           helmTraceId: flightRecorder.traceId,
           traceStep: 'db.save_partial_round_atomic',
-          extra: { courseName: data.courseName, currentHole: data.currentHole },
+          extra: {
+            courseName: data.courseName,
+            currentHole: data.currentHole,
+            postgrestCode: rpcError.code ?? null,
+            httpStatus: lastTransient?.status
+              ?? ((transient?.result as { status?: number } | undefined)?.status ?? null),
+            attempts: transient?.attempts ?? 1,
+            retriesExhausted: Boolean(transient?.exhausted && retryTransient),
+            ...(transientContext ? { transientFailures: transientContext.transientFailures } : {}),
+          },
         });
         return serverFailure(rpcError.code);
       }
@@ -2045,6 +2119,17 @@ const observedSavePartialRound = withAdminObserved(
  * place — it is matched against an RPC message, and a second copy is a second
  * thing to drift out of step with the migration that defines it.
  */
+/**
+ * Transient-failure retry for save_partial_round_atomic: wait 300 ms, then
+ * 900 ms. No retry starts once 15 s have passed since the first attempt: a
+ * stalled PostgREST answers only after its ~10 s pool timeout, so this allows
+ * one retry after a stall and two after fast 503s, and keeps a chain of
+ * stalls from holding the request (and the client's single in-flight save)
+ * open for half a minute.
+ */
+const AUTOSAVE_RPC_RETRY_DELAYS_MS = [300, 900] as const;
+const AUTOSAVE_RPC_RETRY_BUDGET_MS = 15_000;
+
 const ROUND_MISSING_RPC_ERROR = /round not found or you do not have permission to update it/i;
 export async function savePartialRound(
   data: PartialRoundData,

@@ -18845,6 +18845,11 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/round-partial.ts",
+          "anchor": "src/lib/supabase/transient-postgrest"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/round-partial.ts",
           "anchor": "src/lib/auth/resilient-get-user"
         },
         {

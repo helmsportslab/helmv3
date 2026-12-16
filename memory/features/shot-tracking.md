@@ -562,6 +562,19 @@ and never changes what the caller awaits.
   shape without re-deriving all five.
   `submitRoundDirectFallback` in `golf.ts` is dead code kept deliberately
   (see its own comment); it is not a live DELETE-then-INSERT path.
+- **A PostgREST blip is retried in the request (2026-12-15).**
+  `savePartialRound` retries `save_partial_round_atomic` when PostgREST
+  fails before the database runs it: HTTP 502/503/504, `PGRST000`–`PGRST003`,
+  or a transport failure (`isTransientPostgrestFailure` in
+  `src/lib/supabase/transient-postgrest.ts`). It waits 300 ms, then 900 ms,
+  and starts no retry once 15 s have passed since the first attempt. A save
+  that recovers logs a `warning`, not an `error`; a save that runs out of
+  retries logs an `error` with `postgrestCode`, `httpStatus` and `attempts`.
+  Only a save that sends `expectedUpdatedAt` is retried, so a delayed retry
+  can never replace a newer snapshot. A `conflict` met on a retry returns
+  `busy`: it is the first attempt's own late commit or a newer save, not
+  another device. Trigger: Sentry JAVASCRIPT-NEXTJS-1NN, one 503 at hole 10;
+  the next tick saved and nothing was lost.
 - **No-id reuse is gated, not automatic (A1, 2026-09-02).** The no-id branch's
   course/date/qualifier match is a heuristic, not a unique key, so it may
   reuse the round it finds ONLY when that round is an empty shell (no scored
