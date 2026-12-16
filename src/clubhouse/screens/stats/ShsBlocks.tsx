@@ -7,6 +7,7 @@ import { NoData } from '../../ui/NoData';
 import { halvesTone } from '../../lib/stats-signal';
 import { ShsArrow, ShsCard, ShsChevron, ShsPill } from './SummaryCard';
 import { dateShares } from '../../lib/chart';
+import { useFirstViewDraw } from '../../lib/motion-glide';
 import { straightPath, type ShsTone } from './shs-figures';
 
 /** The page's words for "How this is measured" (design HOW). */
@@ -42,6 +43,7 @@ export function Ribbon({
   reference,
   format = (v) => String(Math.round(v)),
   tone = 'flat',
+  firstView,
 }: {
   /** Oldest first; `at` (YYYY-MM-DD) spaces them by date when every point has one (CH-11). */
   points: ReadonlyArray<{ label: string; value: number; at?: string }>;
@@ -49,7 +51,10 @@ export function Ribbon({
   reference?: { value: number; label: string } | null;
   format?: (v: number) => string;
   tone?: ShsTone;
+  /** The screen whose first view in a session draws this trend in (owner 2026-12-16, CH_LINE_DRAW; useFirstViewDraw). */
+  firstView?: string;
 }) {
+  const drawRef = useFirstViewDraw<HTMLDivElement>(firstView);
   const W = 300;
   const H = 120;
   const PAD = 10;
@@ -79,8 +84,10 @@ export function Ribbon({
   const refCovers = onRef(top) || onRef(bot);
   return (
     <div className="ch-shs-rib">
-      <div className="ch-shs-rib__in">
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+      <div ref={drawRef} className="ch-shs-rib__in">
+        {/* The line's stroke doesn't scale with the stretched viewBox, so a dash can't follow pathLength: the first view
+            wipes the drawing in from the left instead (data-ch-draw-wipe, useFirstViewDraw). */}
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" data-ch-draw-wipe={firstView != null ? '' : undefined}>
           {[0, 0.5, 1].map((t) => (
             <line key={t} className="g" x1="0" x2={W} y1={PAD + t * (H - PAD * 2)} y2={PAD + t * (H - PAD * 2)} />
           ))}
@@ -92,7 +99,7 @@ export function Ribbon({
             </>
           )}
         </svg>
-        <i className="dot" style={{ left: `${(last[0] / W) * 100}%`, top: `${(last[1] / H) * 100}%`, background: colour }} />
+        <i className="dot" data-ch-draw-at={firstView != null ? '1' : undefined} style={{ left: `${(last[0] / W) * 100}%`, top: `${(last[1] / H) * 100}%`, background: colour }} />
         {reference && (
           <span className={'rref' + (refCovers ? ' ch-num' : '')} style={{ top: `${(y(reference.value) / H) * 100}%` }} data-ch-rib-ref={refCovers ? 'value' : 'label'}>
             {refCovers ? format(reference.value) : reference.label}

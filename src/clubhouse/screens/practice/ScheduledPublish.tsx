@@ -8,6 +8,7 @@ import { Button } from '../../ui/Button';
 import { Segmented } from '../../ui/Segmented';
 import { TimeField } from '../../ui/TimeField';
 import { useToast } from '../../ui/Toast';
+import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
 
 /*
@@ -48,7 +49,12 @@ export function PublishAtOption({ planId, start, zone, publishAt, held, onDone, 
       return { success: false as const, error: SET_FAILED };
     });
     setBusy(false);
-    if (!r.success) return setError(r.error ?? SET_FAILED);
+    if (!r.success) {
+      haptic('error');
+      return setError(r.error ?? SET_FAILED);
+    }
+    // The write landed: its outcome is Schedule's one haptic, so the key itself stays silent (no feel).
+    haptic('success');
     toast({ title: `Publishes ${publishAtLine(r.publishAt, zone)}`, body: 'Players are told then, as Publish tells them.' });
     setOpen(false);
     onDone();
@@ -86,7 +92,7 @@ export function PublishAtOption({ planId, start, zone, publishAt, held, onDone, 
         <Button data-ctl="CTL-P017-156" variant="ghost" size="sm" onClick={() => setOpen(false)}>
           Back
         </Button>
-        <Button data-ctl="CTL-P017-157" variant="primary" size="sm" busy={busy} disabled={held || !time} feel="press" onClick={() => void schedule()}>
+        <Button data-ctl="CTL-P017-157" variant="primary" size="sm" busy={busy} disabled={held || !time} onClick={() => void schedule()}>
           Schedule
         </Button>
       </div>
@@ -106,7 +112,11 @@ export function ScheduledLine({ planId, at, zone }: { planId: string; at: string
       return { success: false as const, error: CANCEL_FAILED };
     });
     setBusy(false);
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? CANCEL_FAILED, code: 'CH-17020' });
+    if (!r.success) {
+      haptic('error');
+      return toast({ tone: 'error', title: r.error ?? CANCEL_FAILED, code: 'CH-17020' });
+    }
+    haptic('success');
     toast({ title: 'Scheduled publish cancelled' });
     router.refresh();
   };

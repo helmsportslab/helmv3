@@ -334,11 +334,12 @@ export function CDone({ d, finish, dir }: StepProps) {
               )}
             </div>
             <div className="ch-ox-teamcode__act">
-              <Button data-ctl="CTL-P015-051" size="sm" leftIcon={copied === 'code' ? Check : Copy} onClick={() => void copy('code')}>
-                {copied === 'code' ? 'Copied' : 'Copy code'}
+              {/* The key's own done face crossfades to a check and "Copied" (W1); the live line below says it, so the key doesn't. */}
+              <Button data-ctl="CTL-P015-051" size="sm" leftIcon={Copy} done={copied === 'code'} doneLabel="Copied" announceDone={false} onClick={() => void copy('code')}>
+                Copy code
               </Button>
-              <Button data-ctl="CTL-P015-052" size="sm" leftIcon={copied === 'link' ? Check : Link2} onClick={() => void copy('link')}>
-                {copied === 'link' ? 'Copied' : 'Copy invite link'}
+              <Button data-ctl="CTL-P015-052" size="sm" leftIcon={Link2} done={copied === 'link'} doneLabel="Copied" announceDone={false} onClick={() => void copy('link')}>
+                Copy invite link
               </Button>
             </div>
             <span className="ch-au-sr" aria-live="polite">

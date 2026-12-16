@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, type CSSProperties, type ReactNode } from 'react';
-import { useGlide } from '../../lib/motion-glide';
+import { useFirstViewDraw, useGlide } from '../../lib/motion-glide';
 import { useChartPin } from '../../lib/use-chart-pin';
 import { ChartTable } from './ChartTable';
 
@@ -14,7 +14,8 @@ import { ChartTable } from './ChartTable';
  * opt-in exception: `drawIn` (CoachHelm chat visuals that arrive in a live answer, owner 2026-10-29) gives the path a unit
  * `pathLength` and each point its index, so the caller's stylesheet can draw the line and fade its points in; when the
  * figures change (a new window), the line, its points and its baseline glide to their new heights (useGlide, B9) while the
- * ticks and labels take theirs at once.
+ * ticks and labels take theirs at once. A second (owner, 2026-12-16, CH_LINE_DRAW): `firstView` names a screen whose first view
+ * in a session draws the line in, through the same markup (`useFirstViewDraw`, lib/motion-glide.ts).
  */
 
 export interface ChLinePoint {
@@ -222,6 +223,7 @@ export function Line({
   interactive = true,
   table = true,
   drawIn = false,
+  firstView,
   width,
   height,
   className,
@@ -264,6 +266,12 @@ export function Line({
    * `data-draw`, for the caller's CSS. The caller decides once, at mount, and never under reduced motion. Off everywhere else (Q-153).
    */
   drawIn?: boolean;
+  /**
+   * The screen whose first view in a session draws this line in (owner 2026-12-16, CH_LINE_DRAW): the path draws along its
+   * length, the wash fades in with it and each point as the line reaches it. Decided at mount; never under reduced motion,
+   * on a revisit or over a page the server drew.
+   */
+  firstView?: string;
   /** The plot's width in its own units: 340 on a phone, 680 on a desktop, or about its drawn width for a small multiple. */
   width?: number;
   /** The plot's height in its own units; the chart scales to fit its width. */
@@ -307,8 +315,11 @@ export function Line({
 
   const washId = `ch-line-wash-${useId().replace(/:/g, '')}`;
   const shown = read(pin.active);
+  const draws = drawIn || firstView != null;
+  const drawRef = useFirstViewDraw<SVGSVGElement>(firstView);
   const plot = (
     <svg
+      ref={drawRef}
       viewBox={`0 0 ${W} ${H}`}
       className="ch-line__svg"
       focusable="false"
@@ -333,7 +344,7 @@ export function Line({
         </g>
       )}
       {wash === 'baseline' && baseline ? (
-        <path d={washPath} className="ch-line__wash is-flat" />
+        <path d={washPath} className="ch-line__wash is-flat" data-ch-draw-fade={firstView != null ? '' : undefined} />
       ) : wash && (
         <>
           <defs>
@@ -342,11 +353,11 @@ export function Line({
               <stop offset="1" className="ch-line__wash-end" />
             </linearGradient>
           </defs>
-          <path d={washPath} className="ch-line__wash" fill={`url(#${washId})`} />
+          <path d={washPath} className="ch-line__wash" fill={`url(#${washId})`} data-ch-draw-fade={firstView != null ? '' : undefined} />
         </>
       )}
       {pin.active != null && <line x1={x(pin.active)} x2={x(pin.active)} y1={PAD.t - 4} y2={H - PAD.b} className="ch-line__guide" />}
-      <path d={path} className="ch-line__path" fill="none" {...(drawIn ? { pathLength: 1 } : {})} />
+      <path d={path} className="ch-line__path" fill="none" {...(draws ? { pathLength: 1 } : {})} data-ch-draw={firstView != null ? '' : undefined} />
       {points.map((p, i) =>
         p.y == null || (marks === 'last' && i !== newest && i !== pin.active) ? null : (
           <circle
@@ -356,6 +367,7 @@ export function Line({
             r={i === pin.active ? 5 : marks === 'trail' && i === newest ? 4 : 3}
             className={'ch-line__dot' + (early || (marks === 'trail' && i !== newest) ? ' is-hollow' : '') + (i === pin.active ? ' is-active' : '')}
             style={drawIn ? ({ '--ch-i': i, '--ch-n': n } as CSSProperties) : undefined}
+            data-ch-draw-at={firstView != null ? slots[i] : undefined}
           />
         ),
       )}

@@ -141,8 +141,16 @@ describe('112401 Round review, on screen', () => {
   it('CH-11704 a tap on a score picks that hole too, as the hole number does; the Tot cell picks nothing', async () => {
     const user = userEvent.setup();
     show(PREVIEW_REVIEW);
-    await user.click(document.querySelector('.ch-rv-nine .is-score td[data-hole="12"]')!);
+    // The score is a real button filling its cell (role and press), out of the tab order: the hole number is the keyboard's stop.
+    const score = document.querySelector<HTMLButtonElement>('.ch-rv-nine .is-score td[data-hole="12"] > button')!;
+    expect(score.tagName).toBe('BUTTON');
+    expect(score.tabIndex).toBe(-1);
+    // VoiceOver still reaches it by swipe: its name says the hole, and the mark inside is no image (MAC-20).
+    expect(score.getAttribute('aria-label')).toMatch(/^Hole 12, /);
+    expect(score.querySelector('[role="img"]')).toBeNull();
+    await user.click(score);
     expect(holeTitle()).toMatch(/^Hole 12 /);
+    expect(score.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('button', { name: 'Hole 12' }).getAttribute('aria-pressed')).toBe('true');
     expect(hapticSpy).toHaveBeenCalledWith('select');
     const tot = document.querySelector('.ch-rv-nine .is-score td:last-child')!;

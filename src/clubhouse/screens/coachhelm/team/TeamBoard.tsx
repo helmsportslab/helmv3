@@ -3,6 +3,7 @@
 import { FAILURE_COPY } from '../../../ui/Notices';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { boardRoundsWords, courseReads, stationOrder, readsDrawn, STATIONS, type ChReadWorth, type ChStation, type ChTeamBoardData, type ChTeamPlayer } from '../../../data/coachhelm-team-shape';
+import { haptic } from '../../../lib/haptics';
 import { formatSigned } from '../../../lib/format';
 import { useChangedValue } from '../../../lib/changed-value';
 import { useChPhone } from '../../../lib/use-phone';
@@ -83,6 +84,8 @@ function Hero({
   // A choice made here, as against the station the page opened on or brought back from the last visit: the hole's pulse answers it.
   const [picks, setPicks] = useState(0);
   const pick = (s: TeamStation) => {
+    // The station chips and the hole's spots both pick here: a new station ticks, the one already shown stays silent.
+    if (s !== station) haptic('select');
     setPicks((n) => n + 1);
     setStation(s);
   };

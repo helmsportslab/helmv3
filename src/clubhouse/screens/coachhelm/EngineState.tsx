@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import type { ChAuditLine, ChReadEngine } from '../../data/coachhelm-engine-shape';
 import { Icon } from '../../ui/Icon';
 
@@ -99,7 +99,7 @@ export function WhyAudit({ lines, code = 'CH-13991' }: { lines: readonly ChAudit
     <div className="ch-hl-audit" data-ch-code={code}>
       <button data-ctl="CTL-P013-007" type="button" className="ch-hl-why" aria-expanded={open} aria-controls={`${id}-audit`} onClick={() => setOpen((v) => !v)}>
         <span>Why do you think so?</span>
-        <Icon icon={open ? ChevronUp : ChevronDown} size={15} />
+        <Icon icon={ChevronDown} size={15} className="ch-chev" />
       </button>
       <dl id={`${id}-audit`} className="ch-hl-audit__l" hidden={!open}>
         {lines.map((l) => (
