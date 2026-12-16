@@ -1,5 +1,20 @@
 import { describeError } from '@/lib/utils/describe-error';
 
+/** The production site's apex: it answers `/warm` with 200 (`www.` redirects to it, which a ping counts as not warm). */
+export const PRODUCTION_WARM_ORIGIN = 'https://helmsportslabs.com';
+
+/**
+ * Where the ping goes. On production, the site's apex domain, never the origin the cron was called on: Vercel Cron
+ * calls the deployment's own `*.vercel.app` address, which Deployment Protection answers with a 302 to its SSO login.
+ * Every ping got that 302 from at least 10 Dec 2026 to 16 Dec (background_job_logs, 720 a day), so the page function
+ * was never warmed and the iPhone app's Home paid a cold boot after any quiet spell. Not `VERCEL_PROJECT_PRODUCTION_URL`:
+ * it names "the shortest" production domain, which can be one that redirects. Elsewhere (preview, local) the request's
+ * own origin.
+ */
+export function warmOrigin(requestOrigin: string, env: Readonly<Record<string, string | undefined>> = process.env): string {
+  return env.VERCEL_ENV === 'production' ? PRODUCTION_WARM_ORIGIN : requestOrigin;
+}
+
 /** Longer than a cold boot (about 5–10 s seen), short of the function's limit. */
 const PING_TIMEOUT_MS = 20_000;
 
