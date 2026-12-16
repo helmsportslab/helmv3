@@ -7,15 +7,18 @@
  * a dynamic page that renders nothing, so that function keeps a booted instance. A route handler can't do it itself:
  * route handlers are bundled into other functions.
  *
- * A failed or slow ping is not an error anyone acts on: it returns 200 with what happened, and the next tick tries
- * again.
+ * A ping that could not get an answer (a timeout, a network error) is not an error anyone acts on: it returns 200 with
+ * what happened, and the next tick tries again. A ping the server ANSWERED with anything but 200 (a redirect, a 4xx, a
+ * 5xx) means the page function is not being reached at all, which is a setup fault that repeats every tick: it is a
+ * failed run (502), so it shows in the job log and the cron monitor instead of hiding as "completed" (it did, as 302,
+ * for at least a week before 2026-12-16).
  *
  * Auth: Vercel Cron sends `Authorization: Bearer ${CRON_SECRET}`.
  */
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireCronAuth } from '@/lib/cron/auth';
 import { recordJobRun } from '@/lib/admin/job-log';
-import { pingWarmPage } from '@/lib/cron/warm-pages';
+import { pingWarmPage, warmOrigin } from '@/lib/cron/warm-pages';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -26,5 +29,12 @@ const JOB = 'warm-pages';
 export async function GET(req: NextRequest) {
   const unauthorized = requireCronAuth(req);
   if (unauthorized) return unauthorized;
-  return recordJobRun(JOB, async () => NextResponse.json({ success: true, ...(await pingWarmPage(req.nextUrl.origin)) }));
+  return recordJobRun(JOB, async () => {
+    const origin = warmOrigin(req.nextUrl.origin);
+    const ping = await pingWarmPage(origin);
+    if (!ping.ok && ping.status !== 0) {
+      return NextResponse.json({ success: false, error: `/warm answered ${ping.status}: the page function is not being warmed`, origin, ...ping }, { status: 502 });
+    }
+    return NextResponse.json({ success: true, origin, ...ping });
+  });
 }
