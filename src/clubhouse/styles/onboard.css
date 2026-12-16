@@ -1684,10 +1684,15 @@
   transform: rotate(-12deg);
   animation: chOxStamp var(--ch-ox-t-stamp) var(--ch-ox-ease) var(--ch-ox-stamp-delay) both;
 }
+/* "Member since" is wider than the inner ring at 11 to 12px, so it breaks after "Member": three short lines that
+   clear the rings on both sides (owner's crop, 2026-12-16: the M and the e ran into the ring). */
+.ch-ox-mc__stamp > span {
+  max-width: 52px;
+}
 .ch-ox-mc__stamp b {
   display: block;
-  margin: 2px 0;
-  font: 700 20px/1 var(--ch-font-sans);
+  margin: 2px 0 0;
+  font: 700 18px/1 var(--ch-font-sans);
   letter-spacing: -0.03em;
   color: rgb(11 58 37 / 0.85);
 }
