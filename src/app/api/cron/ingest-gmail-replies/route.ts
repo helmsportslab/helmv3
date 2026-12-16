@@ -704,12 +704,23 @@ async function syncSentMail(
   }
 
   // One insert per batch instead of one per row (Sentry N+1
-  // JAVASCRIPT-NEXTJS-TG). A multi-row insert is one statement, so a failed
-  // batch wrote nothing and is retried row by row — no row can be logged twice.
+  // JAVASCRIPT-NEXTJS-TG). A multi-row insert is one statement, but a failed
+  // answer may still have committed (the reply lost on the way back), and
+  // crm_contact_log has no unique key to catch a second copy. So before the
+  // row-by-row retry the batch's keys are read again and only the rows still
+  // missing are written; if that read fails the batch waits for the next run.
   const inserted = await writeInBatches(toLog, {
     writeMany: (batch) =>
       supabase.from('crm_contact_log').insert(batch.map((r) => sentContactLogRow(r.message, r.coachId))),
     writeOne: (r) => insertSentContactLog(supabase, r.message, r.coachId),
+    unwritten: async (batch) => {
+      const landed = await existingGmailContactLogKeys(supabase, Array.from(new Set(batch.map((r) => r.message.gmailId))));
+      return batch.filter((r) => !landed.has(`${r.message.gmailId}::${r.coachId}`));
+    },
+    onSkipped: (batch, err) =>
+      logServerError(`ingest-gmail-replies sent-mail retry skipped (${batch.length} rows): ${describeError(err)}`, {
+        action: 'cron.ingest_gmail_replies', featureArea: 'crm', source: 'cron',
+      }),
   });
   return { scanned: sent.length, matched, inserted };
 }

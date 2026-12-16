@@ -155,6 +155,37 @@ describe('writeInBatches', () => {
     expect(writeOne.mock.calls.map((c) => c[0])).toEqual([3, 4, 5]);
   });
 
+  it('after a failed answer that did commit, writes only the rows still missing (no duplicate send records)', async () => {
+    const items = [1, 2, 3];
+    // The insert landed rows 1 and 2 but the reply was lost.
+    const writeMany = vi.fn(async () => ({ error: { message: 'fetch failed' } }));
+    const writeOne = vi.fn(async (_n: number) => true);
+    const unwritten = vi.fn(async (batch: readonly number[]) => batch.filter((n) => n === 3));
+    const written = await writeInBatches(items, { batchSize: 3, writeMany, writeOne, unwritten });
+    expect(written).toBe(3);
+    expect(unwritten).toHaveBeenCalledTimes(1);
+    expect(writeOne.mock.calls.map((c) => c[0])).toEqual([3]);
+  });
+
+  it('skips the batch, writing nothing, when the re-read itself fails', async () => {
+    const writeMany = vi.fn(async (batch: readonly number[]) => ({ error: batch.includes(1) ? { message: 'reset' } : null }));
+    const writeOne = vi.fn(async () => true);
+    const onSkipped = vi.fn();
+    const written = await writeInBatches([1, 2, 3, 4], {
+      batchSize: 2,
+      writeMany,
+      writeOne,
+      unwritten: async () => {
+        throw new Error('lookup failed');
+      },
+      onSkipped,
+    });
+    // The second batch still writes; the first waits for the next run's dedupe read.
+    expect(written).toBe(2);
+    expect(writeOne).not.toHaveBeenCalled();
+    expect(onSkipped).toHaveBeenCalledWith([1, 2], expect.any(Error));
+  });
+
   it('makes no request for no rows', async () => {
     const writeMany = vi.fn(async () => ({ error: null }));
     expect(await writeInBatches([], { writeMany, writeOne: async () => true })).toBe(0);

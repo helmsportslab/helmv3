@@ -102,6 +102,14 @@ export async function resolveCoachIdsCaseInsensitive(
  * one fails, that batch is written again row by row with `writeOne`, which
  * logs its own failures. So a single bad row costs only itself, exactly as
  * when every row was its own request, and the count is the same.
+ *
+ * A failed answer does not prove the statement was rejected: the insert can
+ * commit and its reply be lost (a reset connection, a gateway timeout). For
+ * plain inserts with no unique key to catch a second copy, pass `unwritten`:
+ * before the row-by-row retry it re-reads which of the batch's rows are still
+ * missing, and only those are written. If that re-read fails, the batch is left
+ * for the next run (whose own dedupe read sees whatever did land) rather than
+ * risk writing a row twice.
  */
 export async function writeInBatches<I>(
   items: readonly I[],
@@ -109,6 +117,10 @@ export async function writeInBatches<I>(
     batchSize?: number;
     writeMany: (batch: readonly I[]) => PromiseLike<{ error: unknown }>;
     writeOne: (item: I) => Promise<boolean>;
+    /** The batch's rows not yet written, read again after a failed bulk write. Throws when it can't tell. */
+    unwritten?: (batch: readonly I[]) => Promise<readonly I[]>;
+    /** Told when `unwritten` threw and the batch was skipped. */
+    onSkipped?: (batch: readonly I[], error: unknown) => Promise<void> | void;
   },
 ): Promise<number> {
   const size = Math.max(1, opts.batchSize ?? WRITE_BATCH_SIZE);
@@ -120,7 +132,18 @@ export async function writeInBatches<I>(
       written += batch.length;
       continue;
     }
-    for (const item of batch) {
+    let retry: readonly I[] = batch;
+    if (opts.unwritten) {
+      try {
+        retry = await opts.unwritten(batch);
+      } catch (err) {
+        await opts.onSkipped?.(batch, err);
+        continue;
+      }
+      // Rows the failed-looking bulk write did land are written: count them.
+      written += batch.length - retry.length;
+    }
+    for (const item of retry) {
       if (await opts.writeOne(item)) written += 1;
     }
   }
