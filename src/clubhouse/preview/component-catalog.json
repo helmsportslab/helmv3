@@ -2707,6 +2707,7 @@
         "src/clubhouse/styles/class-awareness.css",
         "src/clubhouse/styles/coachhelm-read.css",
         "src/clubhouse/styles/coachhelm.css",
+        "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
@@ -15169,7 +15170,9 @@
       "exports": [
         "DataTable"
       ],
-      "styles": [],
+      "styles": [
+        "src/clubhouse/styles/controls.css"
+      ],
       "examples": [],
       "fixture": "Contextual module"
     },
@@ -15525,6 +15528,18 @@
         "Icon"
       ],
       "fixture": "Shared gallery example"
+    },
+    {
+      "file": "src/clubhouse/ui/IconSwap.tsx",
+      "group": "ui",
+      "exports": [
+        "IconSwap"
+      ],
+      "styles": [
+        "src/clubhouse/styles/ui.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
     },
     {
       "file": "src/clubhouse/ui/Input.tsx",
@@ -21289,9 +21304,6 @@
         "ch-btn--danger",
         "ch-btn--flush-end",
         "ch-btn--flush-start",
-        "ch-btn__done",
-        "ch-btn__face",
-        "ch-btn__faces",
         "ch-btn__layer",
         "ch-btn__spin",
         "ch-check",
@@ -21299,6 +21311,7 @@
         "ch-check__draw",
         "ch-check__ink",
         "ch-check__input",
+        "ch-chev",
         "ch-choice",
         "ch-choice__hint",
         "ch-choice__input",
@@ -21332,6 +21345,7 @@
         "ch-draft-offer__icon",
         "ch-draft-offer__title",
         "ch-draft-offer__txt",
+        "ch-dt__arrow",
         "ch-field",
         "ch-field__count",
         "ch-field__error",
@@ -26261,6 +26275,7 @@
         "ch-rv-hole",
         "ch-rv-lie",
         "ch-rv-nine",
+        "ch-rv-nine__hit",
         "ch-rv-none",
         "ch-rv-nosg",
         "ch-rv-notes",
@@ -36861,6 +36876,9 @@
         "ch-btn--primary",
         "ch-btn--secondary",
         "ch-btn--sm",
+        "ch-btn__done",
+        "ch-btn__face",
+        "ch-btn__faces",
         "ch-btn__kbd",
         "ch-btn__layer",
         "ch-cp-row",
@@ -36928,6 +36946,7 @@
         "ch-htb",
         "ch-hw-more",
         "ch-iconbtn",
+        "ch-iconswap",
         "ch-inset",
         "ch-intro",
         "ch-intro__brief",
