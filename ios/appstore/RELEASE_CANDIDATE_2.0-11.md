@@ -1,15 +1,17 @@
 # Release candidate: Helm Sports Labs 2.0 (11)
 
-> Prepared 2026-12-13. Metadata base: `SUBMISSION.md` (the 2.0 package written
-> for build 9); this file lists what changed since and replaces its §7, §8, §9
-> and §10 where they differ. Agents never archive, upload or submit: those
+> Prepared 2026-12-13, updated 2026-12-16. Metadata base: `SUBMISSION.md`.
+> Privacy (§5), review accounts and notes (§5) and age rating (§5) are now the
+> same text in both files; this file replaces only `SUBMISSION.md` §10
+> (screenshots). What still blocks submission: `APPSTORE-READINESS-2026-12-16.md`
+> at the repo root. Agents never archive, upload or submit: those
 > steps are Nick's (`ios/CLAUDE.md`).
 
 ## 1. Where things stand
 
 | Item | State |
 | --- | --- |
-| Version | Marketing 2.0. The project says build 10; the release command bumps it to 11 when it archives |
+| Version | Marketing 2.0. `project.pbxproj` already says build 11 (#2978); `tools/ios/lib/release.sh` bumps from the current value, so the release command archives build 12. Check App Store Connect for the highest build already uploaded (Xcode Cloud) before archiving |
 | Native fixes in this build | Edge swipe and scroll-edge fix (`GolfBridgeViewController`); microphone string (Take Video no longer risks a crash); synced Capacitor config; corrected privacy manifest |
 | Web (Clubhouse) | The redesign (#2986), the design system (#2972) and the iPhone-pass fixes reach the app only when main is deployed to production: the shell loads `helmsportslabs.com` |
 | CI | `ios-verify` on the free hosted Mac, PR #2978 |
@@ -53,12 +55,12 @@ From the `app-reviewer` pass of 2026-12-13 (guidelines fetched that day).
 
 | Guideline | Problem | Fix | State |
 | --- | --- | --- | --- |
-| 5.1.2(i) third-party AI | CoachHelm sends team and player data to Anthropic with no consent step; the privacy policy does not name Anthropic | One-time consent before first CoachHelm use, enforced by the server; policy names Anthropic and PostHog | PR in progress |
-| 5.1.1(v) account deletion | Coaches who own goals, qualifier picks, travel expenses or box scores get a 409 "contact support"; the shared demo account can be deleted by anyone signed in to it | Migration so deletion always completes; the demo account refuses deletion | PR in progress |
-| 2.1 completeness | Review needs accounts that work | Review coach and player accounts, plus one account the reviewer may delete (§5) | Nick |
+| 5.1.2(i) third-party AI | CoachHelm sends team and player data to Anthropic with no consent step; the privacy policy does not name Anthropic | One-time consent before first CoachHelm use, enforced by the server; policy names Anthropic and PostHog | Done: #2988, live. The Ask digest cron was the one path without the check; fixed in #3019 |
+| 5.1.1(v) account deletion | Coaches who own goals, qualifier picks, travel expenses or box scores get a 409 "contact support"; the shared demo account can be deleted by anyone signed in to it | Migration so deletion always completes; the demo account refuses deletion | Done: #2987 live, migration `20261213140000` applied on production |
+| 2.1 completeness | Review needs accounts that work | Review coach and player accounts, plus one account the reviewer may delete (§5) | Seed script in a PR; production run waits for Nick's yes |
 | 2.1 crash | Take Video without a microphone string | `NSMicrophoneUsageDescription` | Done in this build |
 | 4.2 minimum functionality | Every screen is the website; native extras are push, haptics, edge swipe, offline page, universal links, appearance sync | Honest review notes now (§5); a native tab bar or a Live Activity next | Notes done; native work not started |
-| 1.2 user content | Team messages have no report or block | Report message and mute a member | Not started |
+| 1.2 user content | Team messages have no report or block | Report, block, coach remove, word filter, admin queue, terms clause | PR open (2026-12-16); migration and merge wait for Nick's yes |
 
 Guideline 4.2 is the likeliest rejection. The notes in §5 list only native
 behaviour that exists; the build 9 notes claimed native tab-bar haptics, but
@@ -66,61 +68,123 @@ the tab bar is drawn by the page.
 
 ## 5. App Store Connect corrections to `SUBMISSION.md`
 
-### App Privacy (replaces §7)
+### App Privacy (same as SUBMISSION.md §7)
 
-All linked to the user, none used for tracking:
+**Does this app collect data?** Yes. **Is it used to track you?** No: no ad
+networks, no data brokers, no cross-company linking, and no App Tracking
+Transparency prompt (`NSPrivacyTracking` false, no tracking domains).
 
-| Data type | Specifics | Purpose |
+One answer for App Store Connect, the same as `ios/App/App/PrivacyInfo.xcprivacy`
+(settled 2026-12-16, `APPSTORE-READINESS-2026-12-16.md` S3). **Every type is
+linked to the user, none is used for tracking.** Linked is the safe answer for
+the two analytics types too: Sentry sets the user id, and Datadog's page
+addresses carry user and player ids, so neither is anonymous enough to call
+"not linked".
+
+| App Store Connect type | Specifics | Purpose | Source |
+| --- | --- | --- | --- |
+| Contact Info > Name | Profile name | App Functionality | account |
+| Contact Info > Email Address | Sign-in email | App Functionality | account |
+| Identifiers > User ID | Account id | App Functionality | Supabase auth |
+| Identifiers > Device ID | Push token | App Functionality | APNs |
+| User Content > Photos or Videos | Profile photo, message and document photos and videos | App Functionality | uploads |
+| User Content > Audio Data | Sound in a video recorded for a team message | App Functionality | camera + microphone |
+| User Content > Other User Content | Messages, posts, replies, notes | App Functionality | team messages |
+| Location > Precise Location | Once, when a coach sets the team's course from the device | App Functionality | Settings > course location |
+| Diagnostics > Crash Data | Error reports | App Functionality | Sentry |
+| Diagnostics > Performance Data | Traces, load times, web vitals | App Functionality, Analytics | Sentry, Datadog RUM, Vercel Speed Insights |
+| Usage Data > Product Interaction | Screens opened, taps | Analytics | Datadog RUM, PostHog, Vercel Analytics |
+| Other Data | Golf rounds, shots, stats | App Functionality | rounds |
+
+Not collected: Financial Info (nothing is sold in the app), Health and Fitness,
+Contacts, Browsing or Search History, Sensitive Info, Coarse Location.
+Third parties that receive data are named in the privacy policy
+(`/privacy`): Anthropic (CoachHelm, only after the in-app consent), Sentry,
+Datadog, PostHog, Vercel, Supabase, Resend, Apple Push Notification service.
+Session Replay is off in the iOS app (Sentry and Datadog).
+
+### App Review information (same as SUBMISSION.md §8)
+
+**Sign-in required:** Yes. **Do not give Apple the shared demo login**
+(`demo@golfhelmdemo.com`): its team is read-only for every account (database
+trigger `golf_demo_write_guard`) and the login refuses deletion, so a reviewer
+could not post, report, block or delete, and would reject under 2.1 or
+5.1.1(v). Owner decision, 2026-12-16: dedicated review accounts.
+
+| Account | Role | Use |
 | --- | --- | --- |
-| Contact Info | Name, email address | App Functionality |
-| Identifiers | User ID, device ID (push token) | App Functionality |
-| User Content | Photos or videos; other user content (messages, posts, notes) | App Functionality |
-| Location | Precise location, only when a coach sets the team's course from the device | App Functionality |
-| Other Data | Golf rounds, shots and stats | App Functionality |
-| Diagnostics | Crash data, performance data (Sentry sets the user id, so these are linked) | App Functionality, Analytics |
-| Usage Data | Product interaction (PostHog, Datadog) | Analytics |
+| `appreview.coach@golfhelmdemo.com` | Head coach, Review University Golf | Main review login: can save, post, moderate |
+| `appreview.player@golfhelmdemo.com` | Player, same team | The player side |
+| `appreview.delete@golfhelmdemo.com` | Player, same team | For the reviewer to delete (Settings > Account > Delete account) |
 
-These match `ios/App/App/PrivacyInfo.xcprivacy` as of this build.
+Created by `scripts/seed/golf-review-team.ts` (not yet run on production: it
+waits for Nick's yes). The script writes the passwords only to
+`~/helm-audit-runs/<date>-app-review-accounts/`; paste them into App Store
+Connect from there, never into this file. Re-run it before each submission so
+the calendar has upcoming events. Before submitting, sign in to each account on
+a phone, and delete the spare once yourself (then re-run the script to bring it
+back).
 
-### App Review information (replaces the notes in §8)
-
-Do not use the shared demo account for review: it is the account prospects
-sign in to, and it cannot be deleted. Give Apple a dedicated coach account and
-a dedicated player account on the demo team, plus one more account that the
-reviewer may delete. Before submitting, sign in to each one on a phone, and
-delete the spare account once yourself to check that the deletion succeeds.
+**Review notes (paste this):**
 
 ```text
 GolfHelm is the team app for college golf programs: coaches run the roster,
 schedule, qualifiers and messages; players log rounds and see their stats.
-Accounts come from the team (a team code or a coach's approval), so please
-use the accounts provided.
+Accounts come from the team, so please use the accounts provided. There is no
+sign-up and nothing to buy in the app: programs are invoiced as organizations
+(Guideline 3.1.3(c)); players are free.
+
+Sign in as the coach first. The player account shows the player side.
 
 Native behaviour to try:
 1. Push notifications: an in-app explanation comes first, then the iOS
    prompt; a notification opens the screen it is about.
-2. Haptics on scoring controls and segmented controls (Rounds > New round).
+2. Haptics on scoring and segmented controls (Rounds > New round).
 3. Swipe from the left edge to go back.
 4. Universal links: helmsportslabs.com/golf links open in the app.
 5. Dark mode, Bold Text and Reduce Transparency follow the iPhone's settings.
 6. With no connection, the app shows its own offline screen.
 
+Team messages: press and hold any message to Report it or Block its sender;
+coaches can also Remove a message. Blocked people are listed in Settings.
+Reports are reviewed within 24 hours.
+
 CoachHelm (the AI coach) asks before it sends anything to its AI provider,
 Anthropic, and works only after you agree.
 
-Delete account: Settings > Account > Delete account. Use the spare account
+Delete account: Settings > Account > Delete account. Use the third account
 provided; it deletes completely.
 
-There is nothing to buy in the app: programs are invoiced; players are free.
-Team messages are private to each team; coaches moderate them.
 The backend is production and stays up during review.
 ```
 
-### Age rating (replaces §9)
+The Report and Block paragraph is true only once the Guideline 1.2 PR is
+merged and deployed; do not paste it before then (and do not submit before
+then: see `APPSTORE-READINESS-2026-12-16.md` B1).
 
-Answer the 2026 questionnaire yourself. Team messaging lets members message
-each other, so answer the user-communication questions honestly rather than
-"None".
+### Age rating (same as SUBMISSION.md §9)
+
+Answer the current questionnaire (the 2025-2026 version with 4+, 9+, 13+,
+16+ and 18+) as follows, then take the rating App Store Connect computes. Not
+Made for Kids.
+
+| Section | Question | Answer | Why |
+| --- | --- | --- | --- |
+| In-App Controls | Parental controls | No | none in the app |
+| In-App Controls | Age assurance | No | accounts come from the team; no age check in the app |
+| Capabilities | Unrestricted web access | No | the web view stays on helmsportslabs.com; links open in Safari View Controller |
+| Capabilities | User-generated content | **Yes** | team messages, posts, photos and videos |
+| Capabilities | Messaging and chat | **Yes** | team, group and one-to-one messages |
+| Capabilities | Advertising | No | no ads |
+| Mature Themes | Profanity or crude humor; horror or fear; alcohol, tobacco or drugs | None | none in the app's own content |
+| Medical or Wellness | Medical or treatment information | No | none |
+| Medical or Wellness | Health or wellness topics | No | CoachHelm advises on golf practice and stats, not fitness, diet or health. If you read its practice plans as fitness advice, answer Yes (9+) |
+| Sexuality or Nudity | all | None | none |
+| Violence | all | None | none |
+| Chance-Based Activities | Gambling, simulated gambling, contests, loot boxes | No | qualifiers decide a team's lineup, not prizes |
+
+The answers for user content and messaging are honest only with the 1.2
+controls in place (report, block, moderation).
 
 ## 6. Screenshots (replaces §10)
 

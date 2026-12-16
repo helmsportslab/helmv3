@@ -137,17 +137,12 @@ What runs inside the app's WebView (it counts for the labels), verified in code:
 | Vercel Analytics + Speed Insights | page views, web vitals (`src/components/providers/VercelAnalyticsProvider.tsx`) | No |
 | Anthropic (CoachHelm) | team and player data, only after consent (#2988) | Server-side, per user |
 
-The manifest (`ios/App/App/PrivacyInfo.xcprivacy`) matches this: crash and performance data linked, product
-interaction not linked, no tracking, no tracking domains. **The mismatch is the paperwork:**
-`RELEASE_CANDIDATE_2.0-11.md` §5 says "All linked" and "These match PrivacyInfo.xcprivacy", but the manifest marks
-Product Interaction **not linked**, and §5 lists Usage Data from "PostHog, Datadog" while `SUBMISSION.md` §7 says
-"Vercel Analytics, PostHog" and Diagnostics "Not linked". App Store Connect must get one answer. Use the manifest's:
-
-- Contact Info (name, email), Identifiers (user ID, device ID), User Content (photos or videos, other user content),
-  Location (precise, coach sets course), Other Data (rounds and stats): linked, App Functionality.
-- Diagnostics (crash data, performance data): **linked** (Sentry carries id and email), App Functionality + Analytics.
-- Usage Data (product interaction): **not linked**, Analytics.
-- No separate Audio Data: audio only travels inside a recorded video, which Photos or Videos covers.
+**Settled (2026-12-16, fixed in #3019):** one set of answers in the manifest, `SUBMISSION.md` §7 and
+`RELEASE_CANDIDATE_2.0-11.md` §5, word for word. Every type is linked to the user and none is used for tracking.
+Two manifest changes: Product Interaction is now **linked** (Datadog's page addresses carry user and player ids, so
+"not linked" was arguable at best), and **Audio Data** is added (the sound in a video recorded for a team message).
+Before this the RC said "All linked" while the manifest said Product Interaction was not linked, and `SUBMISSION.md`
+said Diagnostics were not linked.
 
 Required-reason APIs: the app declares UserDefaults (CA92.1) and file timestamp (C617.1). Capacitor ships its own
 manifest in `node_modules/@capacitor/ios/Sources/Capacitor/` (Capacitor is on Apple's listed-SDK list). The ten
@@ -181,6 +176,24 @@ contests). Take what the questionnaire gives.
   `supabase_migrations.schema_migrations` today).
 - Check before submitting: that round recaps, round-review narratives and schedule-image import also go through the
   consent gate (tests suggest yes; not exercised).
+
+### S6b. Found by the privacy pass after the first write-up (verified in code)
+
+- **CoachHelm's Ask digest cron sent player data to Anthropic without the consent check** (5.1.2(i)).
+  `/api/cron/coachhelm-ask-digest` words each tournament/qualifier digest through the Message Batches API
+  (`src/lib/coachhelm/v3/ask-digest/batch.ts`), outside `compose()`, which is where every other CoachHelm path checks
+  consent. Its table is live on production (migration `20261211150000` applied). **Fixed in #3019:** a digest goes to
+  the model only when its coach and every player it names have said yes (the rule `composeSubjectConsented` applies);
+  otherwise it keeps the template, which never leaves Helm. Fails closed if consent can't be read.
+- **`Permissions-Policy: geolocation=()` blocked "use my location" for the course location.** Verified in Chromium
+  today ("Geolocation has been disabled in this document by permissions policy"); Playwright's WebKit ignores the
+  header, so the iPhone behaviour is unproven either way. **Fixed in #3019:** `geolocation=(self)` (`next.config.mjs`).
+  Needs a device pass of Settings > course location in the app.
+- **Account deletion leaves uploaded files behind.** `src/app/api/account/delete/route.ts:176-206` removes only
+  `avatars/<uid>/`; the `documents`, `recruit-documents` and message-media objects stay, while the privacy policy says
+  data is purged within 30 days. Should fix (not in any PR yet): purge the uploader's objects, or add the 30-day job.
+- Player data under a coach's consent: a coach's yes covers team data that includes players who never said yes. It is
+  disclosed in the consent sheet and the policy; keep the review note.
 
 ### S7. A signed-in user with no team can tap a dead button (inferred)
 
@@ -252,11 +265,24 @@ open BaseballHelm's UI inside GolfHelm. Drop `/baseball/*` from the AASA until b
 8. Deploy main, `helm-ios verify` on the release commit, archive, TestFlight on a real iPhone, submit. (Agents do not
    deploy, archive, upload or submit.)
 
+## Work in flight (2026-12-16, after Nick's go-ahead)
+
+- #3019 (this PR, code and docs only): the fixes listed below plus the 4.2 polish branch (pinch zoom, files in the
+  in-app browser, global error page, AASA without `/baseball/*`, the team-code dead end) once it lands.
+- Guideline 1.2 PR: report, block, coach remove, word filter, admin queue, terms clause. Migration and merge wait for
+  Nick's yes.
+- Review accounts seed script PR: production run waits for Nick's yes.
+- Home speed is the other session's.
+
 ## Fixed in this PR
 
 - Privacy and Terms (Settings phone and desktop, CoachHelm consent sheet) open in the in-app browser on iPhone instead
   of Safari.app. `src/clubhouse/lib/in-app-browser.ts`, test in `src/clubhouse/lib/__tests__/in-app-browser.test.tsx`.
 - Support page: correct device floor and delete path.
+- Privacy labels: one set of answers (S3) in the manifest and both submission docs; review accounts and notes on the
+  RC §5 plan in both docs; age-rating answers for the current questionnaire in both docs.
+- Ask digest cron checks CoachHelm consent before anything goes to Anthropic (S6b).
+- `Permissions-Policy` allows geolocation for the app's own origin (S6b).
 
 Checks: `npm run check:changed` (eslint, typecheck, 454 related tests) exit 0; `helm-ios verify --quick` PASS. Not
 run: a real-device pass of the in-app browser sheet, and a Playwright WebKit check (no visual change; the web path is

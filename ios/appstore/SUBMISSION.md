@@ -1,8 +1,10 @@
 # Helm Sports Labs — App Store submission package (v2.0, build 9)
 
-> **Build 11 (2026-12-13):** read `RELEASE_CANDIDATE_2.0-11.md` first. It
-> replaces §7 (privacy: location, and diagnostics are now linked), §8 (review
-> accounts and notes), §9 (age rating) and §10 (screenshots) below.
+> **Build 11 (2026-12-13), updated 2026-12-16:** §7 (privacy), §8 (review
+> accounts and notes) and §9 (age rating) below are current and match
+> `RELEASE_CANDIDATE_2.0-11.md` §5 word for word. Read the RC file for the
+> build state and §10 screenshots, and `APPSTORE-READINESS-2026-12-16.md`
+> (repo root) for what still blocks submission.
 
 > Build 9 (2026-08-26) supersedes build 8: iOS premium update — safe-area
 > fixes in round chrome (web layer, deploy before archive), portrait-only
@@ -126,73 +128,99 @@ A complete rebuild of the app you already use.
 
 ## 7. App Privacy (nutrition labels)
 
-**Does this app collect data?** Yes.
-**Does this app use data to track you?** **No** — no ad networks, no cross-app
-tracking SDKs, and the app does not request App Tracking Transparency.
+**Does this app collect data?** Yes. **Is it used to track you?** No: no ad
+networks, no data brokers, no cross-company linking, and no App Tracking
+Transparency prompt (`NSPrivacyTracking` false, no tracking domains).
 
-Declare these data types (all **linked to identity** unless noted, all **not
-used for tracking**):
+One answer for App Store Connect, the same as `ios/App/App/PrivacyInfo.xcprivacy`
+(settled 2026-12-16, `APPSTORE-READINESS-2026-12-16.md` S3). **Every type is
+linked to the user, none is used for tracking.** Linked is the safe answer for
+the two analytics types too: Sentry sets the user id, and Datadog's page
+addresses carry user and player ids, so neither is anonymous enough to call
+"not linked".
 
-| Data type | Specifics | Purpose |
-|---|---|---|
-| **Contact Info** | Name, Email address | App Functionality (account/auth) |
-| **User Content** | Photos (profile/message/document uploads), other content (messages, documents, recruit notes, round notes) | App Functionality |
-| **Identifiers** | User ID | App Functionality |
-| **Other Data** | Golf round & performance data (scores, shots, stats) | App Functionality |
-| **Diagnostics** | Crash data, performance data *(Sentry)* | App Functionality, Analytics — **Not linked to identity** |
-| **Usage Data** | Product interaction *(Vercel Analytics, PostHog)* | Analytics — **Not linked to identity** |
+| App Store Connect type | Specifics | Purpose | Source |
+| --- | --- | --- | --- |
+| Contact Info > Name | Profile name | App Functionality | account |
+| Contact Info > Email Address | Sign-in email | App Functionality | account |
+| Identifiers > User ID | Account id | App Functionality | Supabase auth |
+| Identifiers > Device ID | Push token | App Functionality | APNs |
+| User Content > Photos or Videos | Profile photo, message and document photos and videos | App Functionality | uploads |
+| User Content > Audio Data | Sound in a video recorded for a team message | App Functionality | camera + microphone |
+| User Content > Other User Content | Messages, posts, replies, notes | App Functionality | team messages |
+| Location > Precise Location | Once, when a coach sets the team's course from the device | App Functionality | Settings > course location |
+| Diagnostics > Crash Data | Error reports | App Functionality | Sentry |
+| Diagnostics > Performance Data | Traces, load times, web vitals | App Functionality, Analytics | Sentry, Datadog RUM, Vercel Speed Insights |
+| Usage Data > Product Interaction | Screens opened, taps | Analytics | Datadog RUM, PostHog, Vercel Analytics |
+| Other Data | Golf rounds, shots, stats | App Functionality | rounds |
 
-Notes:
-- No **Location** data — the app requests no GPS permission.
-- No **Financial Info** — there are no in-app payments.
-- Sentry Session Replay runs with `maskAllText` on. We declare Diagnostics as
-  **not linked**; if you'd rather be conservative, marking it linked is also
-  defensible and will not fail review.
+Not collected: Financial Info (nothing is sold in the app), Health and Fitness,
+Contacts, Browsing or Search History, Sensitive Info, Coarse Location.
+Third parties that receive data are named in the privacy policy
+(`/privacy`): Anthropic (CoachHelm, only after the in-app consent), Sentry,
+Datadog, PostHog, Vercel, Supabase, Resend, Apple Push Notification service.
+Session Replay is off in the iOS app (Sentry and Datadog).
 
 ---
 
 ## 8. App Review information (CRITICAL — the app requires login)
 
-**Sign-in required:** Yes.
+**Sign-in required:** Yes. **Do not give Apple the shared demo login**
+(`demo@golfhelmdemo.com`): its team is read-only for every account (database
+trigger `golf_demo_write_guard`) and the login refuses deletion, so a reviewer
+could not post, report, block or delete, and would reject under 2.1 or
+5.1.1(v). Owner decision, 2026-12-16: dedicated review accounts.
 
-- **Email:** `demo@golfhelmdemo.com`
-- **Password:** `Demo2026`
+| Account | Role | Use |
+| --- | --- | --- |
+| `appreview.coach@golfhelmdemo.com` | Head coach, Review University Golf | Main review login: can save, post, moderate |
+| `appreview.player@golfhelmdemo.com` | Player, same team | The player side |
+| `appreview.delete@golfhelmdemo.com` | Player, same team | For the reviewer to delete (Settings > Account > Delete account) |
 
-> ⚠️ **Verify this login works before you submit.** It is the single most common
-> cause of an automatic rejection. Sign out on a real device, sign in with the
-> credentials above, and confirm you land on a populated dashboard.
+Created by `scripts/seed/golf-review-team.ts` (not yet run on production: it
+waits for Nick's yes). The script writes the passwords only to
+`~/helm-audit-runs/<date>-app-review-accounts/`; paste them into App Store
+Connect from there, never into this file. Re-run it before each submission so
+the calendar has upcoming events. Before submitting, sign in to each account on
+a phone, and delete the spare once yourself (then re-run the script to bring it
+back).
 
 **Review notes (paste this):**
 
-> Helm Sports Labs is a SaaS product for college golf programs; all features are
-> behind a team login. Please sign in with the demo coach account above — it is a
-> fully populated demo team (roster, rounds, stats, calendar, recruiting).
->
-> Notes:
-> • This is a team/B2B product. There are no sign-ups and no purchases of any
->   kind inside the app; accounts are provisioned by each program. Per
->   Guideline 3.1.1 the iOS app does not display membership, pricing, or
->   marketing surfaces.
-> • Camera/Photo access is used only when a user chooses to attach a photo to a
->   message, their profile, or a document. The microphone is used only while
->   recording a video for a team message. Location is read once, when a coach
->   asks, to set the team's course.
-> • Notifications are used for team announcements, calendar changes, and
->   messages. They are optional and requested only after an in-app explanation.
-> • To see the core value: after login, open **Stats** for a player
->   (strokes-gained dashboard), **Roster**, **Calendar**, and **Recruiting**
->   (all in the section menu).
-> • The demo team is shared by everyone who tries the product, so it is
->   read-only: browsing works everywhere, and saving a change shows a short
->   notice that the demo is read-only instead of saving. Real teams can edit.
-> • Account deletion: Settings › Account › Delete account. The shared demo
->   login refuses deletion ("The demo account can't be deleted.") so the demo
->   stays available. For any other account it deletes the account and its
->   personal data at once, with no support request.
+```text
+GolfHelm is the team app for college golf programs: coaches run the roster,
+schedule, qualifiers and messages; players log rounds and see their stats.
+Accounts come from the team, so please use the accounts provided. There is no
+sign-up and nothing to buy in the app: programs are invoiced as organizations
+(Guideline 3.1.3(c)); players are free.
 
-Why the demo login (owner's choice, 13 Dec 2026): it is the populated team
-reviewers need. Its two limits, read-only and no deletion, are guards that
-keep the shared demo intact, and the notes above say so before review asks.
+Sign in as the coach first. The player account shows the player side.
+
+Native behaviour to try:
+1. Push notifications: an in-app explanation comes first, then the iOS
+   prompt; a notification opens the screen it is about.
+2. Haptics on scoring and segmented controls (Rounds > New round).
+3. Swipe from the left edge to go back.
+4. Universal links: helmsportslabs.com/golf links open in the app.
+5. Dark mode, Bold Text and Reduce Transparency follow the iPhone's settings.
+6. With no connection, the app shows its own offline screen.
+
+Team messages: press and hold any message to Report it or Block its sender;
+coaches can also Remove a message. Blocked people are listed in Settings.
+Reports are reviewed within 24 hours.
+
+CoachHelm (the AI coach) asks before it sends anything to its AI provider,
+Anthropic, and works only after you agree.
+
+Delete account: Settings > Account > Delete account. Use the third account
+provided; it deletes completely.
+
+The backend is production and stays up during review.
+```
+
+The Report and Block paragraph is true only once the Guideline 1.2 PR is
+merged and deployed; do not paste it before then (and do not submit before
+then: see `APPSTORE-READINESS-2026-12-16.md` B1).
 
 **No sign-up in the app, ever (owner, 14 Dec 2026; App Review refused it
 before).** Accounts are made on the web only. In the app:
@@ -214,12 +242,27 @@ will use it if they need to reach you, and a missing number slows escalation).
 
 ## 9. Age rating
 
-Answer the content categories **None / No** (no violence, no mature/suggestive
-content, no gambling). Answer **Yes** to **Messaging and Chat** and to
-**User-Generated Content**: teams message each other and post in the app. Answer
-**No** to unrestricted web access: the web view is scoped to helmsportslabs.com and
-other links open in Safari View Controller. Take the rating the questionnaire
-gives (with messaging and UGC this is usually 13+, not 4+). No Kids Category.
+Answer the current questionnaire (the 2025-2026 version with 4+, 9+, 13+,
+16+ and 18+) as follows, then take the rating App Store Connect computes. Not
+Made for Kids.
+
+| Section | Question | Answer | Why |
+| --- | --- | --- | --- |
+| In-App Controls | Parental controls | No | none in the app |
+| In-App Controls | Age assurance | No | accounts come from the team; no age check in the app |
+| Capabilities | Unrestricted web access | No | the web view stays on helmsportslabs.com; links open in Safari View Controller |
+| Capabilities | User-generated content | **Yes** | team messages, posts, photos and videos |
+| Capabilities | Messaging and chat | **Yes** | team, group and one-to-one messages |
+| Capabilities | Advertising | No | no ads |
+| Mature Themes | Profanity or crude humor; horror or fear; alcohol, tobacco or drugs | None | none in the app's own content |
+| Medical or Wellness | Medical or treatment information | No | none |
+| Medical or Wellness | Health or wellness topics | No | CoachHelm advises on golf practice and stats, not fitness, diet or health. If you read its practice plans as fitness advice, answer Yes (9+) |
+| Sexuality or Nudity | all | None | none |
+| Violence | all | None | none |
+| Chance-Based Activities | Gambling, simulated gambling, contests, loot boxes | No | qualifiers decide a team's lineup, not prizes |
+
+The answers for user content and messaging are honest only with the 1.2
+controls in place (report, block, moderation).
 
 ---
 
@@ -305,7 +348,7 @@ accounts, and updated metadata. Tracked separately.
 - ✅ **Encryption** — `ITSAppUsesNonExemptEncryption = false` (skips the per-build export prompt).
 - ✅ **Push** — `aps-environment: production` entitlement present; permission is
   requested only behind an in-app soft-ask, never cold.
-- ✅ **Universal Links** — `applinks:helmsportslabs.com` + AASA served, covering `/golf/*` and `/baseball/*`.
+- ✅ **Universal Links** — `applinks:helmsportslabs.com` + AASA served, covering `/golf/*` only (`/baseball/*` removed 2026-12-16: the app is golf only, §12).
 - ✅ **Category** — `public.app-category.sports`.
 - ✅ **Sign in with Apple** — not required (email/password only, no third-party social login).
 - ✅ **Guideline 3.1.1** — pricing nudge gated off native (§11).
