@@ -11,6 +11,7 @@ import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
 import { Avatar } from '../../ui/Avatar';
 import { Icon } from '../../ui/Icon';
+import { IconSwap } from '../../ui/IconSwap';
 import { InlineNotice } from '../../ui/Notices';
 import { SearchField } from '../../ui/SearchField';
 import { Skeleton } from '../../ui/States';
@@ -221,7 +222,7 @@ export function QuickActions({
           mute.setChoosing(true, e.currentTarget);
         }}
       >
-        <Icon icon={mute.muted ? BellOff : Bell} size={20} />
+        <IconSwap on={mute.muted} off={Bell} onIcon={BellOff} size={20} />
         <span>{mute.muted ? 'Muted' : 'Mute'}</span>
       </button>
       <button data-ctl="CTL-P007-028" type="button" className="ch-msp-tile ch-msd-tile" onClick={onSearch}>

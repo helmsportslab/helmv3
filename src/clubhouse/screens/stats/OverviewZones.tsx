@@ -200,7 +200,7 @@ export function OverviewZones({ data, coach, ribbon, onOpenLeg }: { data: ChPlay
         )}
         {withValue(sgTrend).length >= 3 && (
           <Vis title="Round by round" note={`Strokes gained in each round, per 18 holes. Zero is ${baseline.noun}; the line is the five-round average.`}>
-            <RoundTrend rounds={sgTrend} kind="sg" tour={data.tour} size="desktop" openHref={openHref} label="Strokes gained in each round of the window." />
+            <RoundTrend firstView="stats-player" rounds={sgTrend} kind="sg" tour={data.tour} size="desktop" openHref={openHref} label="Strokes gained in each round of the window." />
           </Vis>
         )}
       </Zone>
@@ -232,7 +232,7 @@ export function OverviewZones({ data, coach, ribbon, onOpenLeg }: { data: ChPlay
       >
         {scoreTrend.length > 1 && (
           <Vis title="Round by round" note="Each round’s score per 18 holes; the line is the five-round average.">
-            <RoundTrend rounds={scoreTrend} kind="score" size="desktop" openHref={openHref} label={`Scores over the last ${scoreTrend.length} rounds.`} />
+            <RoundTrend firstView="stats-player" rounds={scoreTrend} kind="score" size="desktop" openHref={openHref} label={`Scores over the last ${scoreTrend.length} rounds.`} />
           </Vis>
         )}
         {s && holesScored > 0 ? (

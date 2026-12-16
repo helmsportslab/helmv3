@@ -12,6 +12,7 @@ import { Menu } from '../../ui/Menu';
 import { Modal } from '../../ui/Modal';
 import { Switch } from '../../ui/Switch';
 import { useToast } from '../../ui/Toast';
+import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
 import { useChPhone } from '../../lib/use-phone';
 import { ScheduledLine } from './ScheduledPublish';
@@ -58,7 +59,11 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
       chReport(err, { surface: 'practice.plan', action: 'practice.postToChat', severity: 'high' });
       return { success: false as const, error: 'Couldn’t post to team chat.' };
     });
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'Couldn’t post to team chat.' });
+    if (!r.success) {
+      haptic('error');
+      return toast({ tone: 'error', title: r.error ?? 'Couldn’t post to team chat.' });
+    }
+    haptic('success');
     toast({ title: 'Posted in team chat' });
   };
   const takeDown = async () => {
@@ -69,7 +74,12 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
     });
     setBusy(false);
     setDownOpen(false);
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'Couldn’t take the plan down. Players can still see it.' });
+    if (!r.success) {
+      haptic('error');
+      return toast({ tone: 'error', title: r.error ?? 'Couldn’t take the plan down. Players can still see it.' });
+    }
+    // A confirmed destructive write: its one haptic is the warning as it lands (Article XX), so the key plays none.
+    haptic('warning');
     router.refresh();
   };
   // RULES R13: edits after publishing are a draft on top of the live plan, and Discard edits sets the draft back to it.
@@ -81,7 +91,11 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
     });
     setBusy(false);
     setDiscardOpen(false);
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'Couldn’t discard your edits. The plan is as it was.' });
+    if (!r.success) {
+      haptic('error');
+      return toast({ tone: 'error', title: r.error ?? 'Couldn’t discard your edits. The plan is as it was.' });
+    }
+    haptic('warning');
     // A drill changed in the library since the publish: the draft is set back but nothing is republished, and the note says so.
     toast({ title: r.note ?? 'Edits discarded. The plan is what players have.' });
     router.refresh();
@@ -190,7 +204,7 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
             <Button data-ctl="CTL-P017-104" variant="ghost" onClick={() => setDiscardOpen(false)}>
               Keep editing
             </Button>
-            <Button data-ctl="CTL-P017-105" variant="danger" feel="warning" busy={busy} onClick={() => void discard()}>
+            <Button data-ctl="CTL-P017-105" variant="danger" busy={busy} onClick={() => void discard()}>
               Discard edits
             </Button>
           </>
@@ -207,7 +221,7 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
             <Button data-ctl="CTL-P017-006" variant="ghost" onClick={() => setDownOpen(false)}>
               Keep it up
             </Button>
-            <Button data-ctl="CTL-P017-007" variant="danger" feel="warning" busy={busy} onClick={() => void takeDown()}>
+            <Button data-ctl="CTL-P017-007" variant="danger" busy={busy} onClick={() => void takeDown()}>
               Take down
             </Button>
           </>

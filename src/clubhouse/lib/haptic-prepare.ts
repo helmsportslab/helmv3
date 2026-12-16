@@ -19,3 +19,11 @@ export function hapticPrepare(kind: ChHaptic): void {
   if (typeof document === 'undefined') return;
   document.dispatchEvent(new CustomEvent<ChHaptic>(CH_HAPTIC_PREPARE_EVENT, { detail: kind }));
 }
+
+/**
+ * A choice's `onPointerDown` (a chip, a radio, a station): the selection tick it may play on release wakes as the finger
+ * lands, as `ui/Segmented` and `ui/Switch` do. Primary button only; plays nothing.
+ */
+export function prepareSelect(e: { button: number }): void {
+  if (e.button === 0) hapticPrepare('select');
+}

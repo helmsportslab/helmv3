@@ -119,7 +119,7 @@ export function ProposalRow({ p, writes, quiet = false }: { p: ChProposal; write
         </span>
       ) : (
         <span className="ch-hl-prop__a" role="group" aria-label={`Answer ${p.title}`}>
-          <Button data-ctl="CTL-P013-009" size="sm" variant={quiet ? 'secondary' : 'primary'} feel="press" busy={accept.pending} disabled={decline.pending} onClick={() => void accept.run()}>
+          <Button data-ctl="CTL-P013-009" size="sm" variant={quiet ? 'secondary' : 'primary'} busy={accept.pending} disabled={decline.pending} onClick={() => void accept.run()}>
             {accept.pending ? <span data-ch-code="CH-13404">Accepting…</span> : 'Accept'}
           </Button>
           <Button data-ctl="CTL-P013-010" size="sm" variant="ghost" busy={decline.pending} disabled={accept.pending} onClick={holdDecline}>

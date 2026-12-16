@@ -832,6 +832,7 @@ function LegTrend({
       </span>
       {/* The one line chart (B5), inside the card's button: the four legs share `scale`, the wash runs to zero. */}
       <Line
+        firstView="stats-team"
         className={'ch-sgm__line' + (meanTone ? ` ${meanTone}` : '')}
         interactive={false}
         label={`${leg} strokes gained by week.`}

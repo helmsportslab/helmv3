@@ -2,7 +2,7 @@
 
 import { cubicBezier } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { CH_DUR_MS, CH_EASE_IOS, CH_EASE_IOS_CSS } from './motion';
+import { CH_DUR_MS, CH_EASE_IOS, CH_EASE_IOS_CSS, CH_LINE_DRAW } from './motion';
 import { chMotionModeNow, useChReducedMotion } from './reduced-motion';
 
 /** What a chart draws, as numbers in its own units (a bar's width in %, a point's y in the viewBox); null is a mark that isn't drawn. */
@@ -81,7 +81,7 @@ const decided = new Map<string, number>();
  * Whether bars mounting on `screen` now are its first view in this session, and records that it has been viewed. Charts that
  * mount within the marks beat of the first one (the same page arriving) share its answer; any later mount is a revisit.
  */
-function firstView(screen: string, now: number): boolean {
+export function firstView(screen: string, now: number): boolean {
   const since = decided.get(screen);
   if (since !== undefined) return now - since < CH_DUR_MS.marks;
   let seen = false;
@@ -131,6 +131,59 @@ export function useFirstViewGrow<T extends Element = HTMLElement>(screen: string
     }
     return () => runs.forEach((a) => a.cancel());
     // Decided once, at mount: a later change of window glides (useGlide), it never grows again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return useCallback((el: T | null) => {
+    node.current = el;
+  }, []);
+}
+
+/**
+ * A trend line's first view in a session (owner, 2026-12-16, "Alright let's get all the premium shit in there";
+ * CH_LINE_DRAW in lib/motion.ts): the line draws along its length once per screen per session, the wash under it fades
+ * in with it, and each point fades in as the line reaches it. Never on a revisit, never under Reduce Motion or Animations
+ * off, and never over a page the server drew. The first view is spent whatever happens at mount (as useFirstViewGrow
+ * does): a server-drawn first view, Reduce Motion or a chart that mounts with no data (no root, nothing to draw) all use
+ * up the session's one draw, so it never plays later on a revisit.
+ *
+ * Put the returned ref on the chart's root and mark its parts: `data-ch-draw` on a line path that carries
+ * `pathLength={1}`, `data-ch-draw-fade` on the wash, and `data-ch-draw-at="<0..1>"` on a point (its place along the
+ * line). Stroke-dashoffset and opacity only, held at their start with fill "backwards" and finishing on the drawn frame,
+ * so nothing depends on the animation to be right. A line whose stroke is `vector-effect: non-scaling-stroke` under a
+ * stretched viewBox (the Ribbon) can't follow pathLength: mark its svg `data-ch-draw-wipe` instead, and it is revealed
+ * left to right by a clip-path inset over the same timing. Decided once, at mount: a window change glides (useGlide).
+ */
+export function useFirstViewDraw<T extends Element = HTMLElement>(screen: string | undefined): (el: T | null) => void {
+  const hydrating = useSyncExternalStore(noSubscribe, () => false, () => true);
+  const atMount = useRef(hydrating);
+  const node = useRef<T | null>(null);
+  useLayoutEffect(() => {
+    if (!screen) return;
+    // Spent first, so a server-drawn or motionless first view still uses up the session's one draw.
+    const draws = firstView(`draw:${screen}`, performance.now());
+    const root = node.current;
+    if (!draws || atMount.current || !root || chMotionModeNow() !== 'full') return;
+    const runs: Animation[] = [];
+    const run = (el: Element, keyframes: Keyframe[], delay: number, duration: number) => {
+      if (typeof (el as HTMLElement).animate !== 'function') return;
+      runs.push((el as HTMLElement).animate(keyframes, { delay, duration, easing: CH_EASE_IOS_CSS, fill: 'backwards' }));
+    };
+    const { startMs, ms, dotMs } = CH_LINE_DRAW;
+    root.querySelectorAll('[data-ch-draw-wipe]').forEach((el) =>
+      run(el, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }], startMs, ms),
+    );
+    root.querySelectorAll('[data-ch-draw]').forEach((el) =>
+      run(el, [{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], startMs, ms),
+    );
+    // A fade ends on the mark's own opacity (a wash is often 0.14), never on 1: the last frame is the resting one.
+    const rest = (el: Element) => getComputedStyle(el).opacity || '1';
+    root.querySelectorAll('[data-ch-draw-fade]').forEach((el) => run(el, [{ opacity: 0 }, { opacity: rest(el) }], startMs, ms));
+    root.querySelectorAll('[data-ch-draw-at]').forEach((el) => {
+      const at = Math.min(1, Math.max(0, Number(el.getAttribute('data-ch-draw-at')) || 0));
+      run(el, [{ opacity: 0 }, { opacity: rest(el) }], startMs + at * (ms - dotMs), dotMs);
+    });
+    return () => runs.forEach((a) => a.cancel());
+    // Decided once, at mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return useCallback((el: T | null) => {

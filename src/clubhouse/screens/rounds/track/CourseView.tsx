@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { DistancePreference } from '@/lib/golf/distance-units';
 import type { RoundHole, ShotRecord } from '@/lib/types/golf';
 import { useDialogLifetime } from '../../../lib/dialog-lifetime';
 import { haptic } from '../../../lib/haptics';
+import { panelRestKey, usePanelDrag, type ChPanelDetent } from '../../../lib/panel-drag';
 import { useChReducedMotion } from '../../../lib/reduced-motion';
 import { Icon } from '../../../ui/Icon';
 import { Tooltip } from '../../../ui/Tooltip';
@@ -63,17 +64,35 @@ export function CourseView({
     focusSelector: '.ch-rtcv__back',
   });
   const [index, setIndex] = useState(current);
-  // The map is the whole screen; this hole's shots wait in a bar at its foot until it is tapped or swiped up (owner,
-  // 2026-10-31: "it should become the whole screen").
-  const [listOpen, setListOpen] = useState(false);
+  // The map is the whole screen; this hole's shots wait in a bar at its foot until it is tapped or dragged up (owner,
+  // 2026-10-31: "it should become the whole screen"). Dragged by its grab it rests raised, folded, or between them showing
+  // a third of the view when the list is tall enough (lib/panel-drag.ts); a tap on the grab folds or raises it.
+  const [detent, setDetent] = useState<ChPanelDetent>('collapsed');
+  const [shown, setShown] = useState(0);
+  const listOpen = detent !== 'collapsed';
   const reduced = useChReducedMotion();
-  const dragFrom = useRef<number | null>(null);
-  const dragged = useRef(false);
+  const sheet = useRef<HTMLElement>(null);
+  const drag = usePanelDrag(sheet, {
+    // The folded bar's height is what the map leaves free at the foot of the view (`--ch-rtcv-peek`).
+    peek: () => {
+      const view = sheet.current?.parentElement;
+      // The map is an <svg>: its layout height is clientHeight (no offsetHeight), untouched by its settle-in transform.
+      const map = view?.querySelector('.ch-rtcv__map');
+      return view && map?.clientHeight ? view.clientHeight - map.clientHeight : 68;
+    },
+    view: () => sheet.current?.parentElement?.clientHeight ?? window.innerHeight,
+    onDetent: (d, px) => {
+      setDetent(d);
+      setShown(px);
+    },
+    rest: panelRestKey(detent, shown),
+    reduced,
+  });
   // Each opening starts on the hole being scored, with the list folded.
   useEffect(() => {
     if (open) {
       setIndex(current);
-      setListOpen(false);
+      setDetent('collapsed');
     }
   }, [open, current]);
   const hole = holes[index] ?? holes[current]!;
@@ -158,28 +177,24 @@ export function CourseView({
                 </Tooltip>
               </div>
             </header>
-            <section className={'ch-rtcv__sheet' + (listOpen ? ' is-open' : '')} aria-labelledby="ch-rtcv-h">
+            <section
+              ref={sheet}
+              className={'ch-rtcv__sheet' + (detent === 'expanded' ? ' is-open' : detent === 'medium' ? ' is-medium' : '')}
+              style={detent === 'medium' ? ({ '--ch-panel-shown': `${shown}px` } as CSSProperties) : undefined}
+              data-detent={detent}
+              aria-labelledby="ch-rtcv-h"
+            >
               <button data-ctl="CTL-P011-123"
                 type="button"
                 className="ch-rtcv__sh"
                 aria-expanded={listOpen}
                 aria-controls="ch-rtcv-list"
-                onPointerDown={(e) => {
-                  dragFrom.current = e.clientY;
-                  dragged.current = false;
-                }}
-                onPointerUp={(e) => {
-                  const dy = dragFrom.current == null ? 0 : e.clientY - dragFrom.current;
-                  dragFrom.current = null;
-                  if (Math.abs(dy) < 24) return;
-                  dragged.current = true;
-                  haptic('select');
-                  setListOpen(dy < 0);
-                }}
+                onPointerDown={drag.onPointerDown}
                 onClick={() => {
-                  if (dragged.current) return;
+                  // A drag already landed it (and snapped); only a tap toggles.
+                  if (drag.wasDrag()) return;
                   haptic('select');
-                  setListOpen((o) => !o);
+                  setDetent((d) => (d === 'collapsed' ? 'expanded' : 'collapsed'));
                 }}
               >
                 <span className="ch-grab" aria-hidden="true" />
