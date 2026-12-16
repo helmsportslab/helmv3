@@ -110,9 +110,12 @@ describe('Home, Classes and Roster lane', () => {
     expect(team.indexOf('ch-rsx-sort')).toBeLessThan(team.indexOf('title="Players"'));
     expect(team.indexOf('title="Players"')).toBeLessThan(team.indexOf('title="Coaches"'));
   });
-  it('the desk toolbar is one control; no form yet is a dash, not grey bars (QA-13)', () => {
+  // QA-13 made the desk toolbar's layout switch one control. #2955 then retired Team view, so desk Roster has one
+  // layout and no switch at all (docs/clubhouse/pages/P003-roster/changes/2026-12-16-one-desk-layout.md).
+  it('the desk toolbar has no layout switch (one layout, #2955); no form yet is a dash, not grey bars (QA-13)', () => {
     const desk = src('screens/roster/Roster.tsx');
-    expect(desk).toContain('label="Layout"');
+    expect(desk).not.toContain('label="Layout"');
+    expect(desk).not.toContain('ch-roster-view');
     expect(desk).not.toContain('<FormStubs');
     expect(desk).toContain('aria-label="Needs 3 rounds"');
   });
