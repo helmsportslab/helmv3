@@ -2097,11 +2097,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P013-077 312 `button` "See what this is based on" (button, onClick)
 - CTL-P013-078 320 `Button` "Cancel" (button, onClick)
 - CTL-P013-079 329 `Button` "{{action}|{verb}}" (button, onClick)
-- CTL-P013-080 522 `button` "Save now and open" (button, onClick)
-- CTL-P013-081 529 `Button` "Undo, {when} left" (button, onClick)
-- CTL-P013-082 552 `Button` "Ask again" (button, onClick)
-- CTL-P013-083 557 `Button` "Try again" (button, onClick)
-- CTL-P013-084 581 `a` "Open" (link, onClick, href)
+- CTL-P013-080 543 `button` "Save now and open" (button, onClick)
+- CTL-P013-081 550 `Button` "{Undo|Undo, {when} left}" (button, onClick)
+- CTL-P013-082 573 `Button` "Ask again" (button, onClick)
+- CTL-P013-083 578 `Button` "Try again" (button, onClick)
+- CTL-P013-084 602 `a` "Open" (link, onClick, href)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/FollowUps.tsx`
 
@@ -2169,8 +2169,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/studio/Chart.tsx`
 
-- CTL-P013-309 119 `OpenKey` "Open {label}’s stats" (href)
-- CTL-P013-310 298 `OpenKey` "Open {title}’s stats" (href)
+- CTL-P013-309 120 `OpenKey` "Open {label}’s stats" (href)
+- CTL-P013-310 301 `OpenKey` "Open {title}’s stats" (href)
 
 ### `src/clubhouse/screens/coachhelm/chat/studio/MissCompass.tsx`
 
@@ -2186,18 +2186,18 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/studio/components.tsx`
 
-- CTL-P013-119 85 `OpenKey` "Open {label}" (href)
-- CTL-P013-120 136 `OpenKey` "Open {label}’s stats" (href)
-- CTL-P013-121 178 `OpenKey` "Open {label}’s stats" (href)
-- CTL-P013-122 267 `OpenLine` "Open the round" (href)
-- CTL-P013-123 301 `OpenLine` "Open the round" (href)
-- CTL-P013-124 313 `a` "{label} {{purpose}|}" (link, href)
-- CTL-P013-125 325 `LinkRow` "{label}" (href)
-- CTL-P013-126 536 `OpenKey` "Open {title} on the Calendar" (href)
-- CTL-P013-127 544 `OpenLine` "Open the Calendar" (href)
-- CTL-P013-128 598 `OpenKey` "Open {name}’s rounds" (href)
-- CTL-P013-129 607 `OpenLine` "Open the board" (href)
-- CTL-P013-130 626 `LinkRow` "{label}" (href)
+- CTL-P013-119 86 `OpenKey` "Open {label}" (href)
+- CTL-P013-120 138 `OpenKey` "Open {label}’s stats" (href)
+- CTL-P013-121 180 `OpenKey` "Open {label}’s stats" (href)
+- CTL-P013-122 269 `OpenLine` "Open the round" (href)
+- CTL-P013-123 303 `OpenLine` "Open the round" (href)
+- CTL-P013-124 315 `a` "{label} {{purpose}|}" (link, href)
+- CTL-P013-125 327 `LinkRow` "{label}" (href)
+- CTL-P013-126 538 `OpenKey` "Open {title} on the Calendar" (href)
+- CTL-P013-127 546 `OpenLine` "Open the Calendar" (href)
+- CTL-P013-128 600 `OpenKey` "Open {name}’s rounds" (href)
+- CTL-P013-129 609 `OpenLine` "Open the board" (href)
+- CTL-P013-130 628 `LinkRow` "{label}" (href)
 
 ### `src/clubhouse/screens/coachhelm/chat/studio/drawings.tsx`
 
