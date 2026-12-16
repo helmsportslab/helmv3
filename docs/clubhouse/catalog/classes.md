@@ -176,7 +176,7 @@ while the calendar is told.
 | CH-12701 | A class is opened | Selection | `ClassCard` | classes.test › CH-12701 |
 | CH-12702 | Remove class is tapped in a class's sheet | Warning, before the question | `ClassDetail` | classes.test › CH-12501 CH-12702 |
 | CH-12703 | A day is chosen or cleared in the form | Selection | `ClassForm` | classes.test › CH-12703 |
-| CH-12704 | Delete all classes is tapped | Warning, before the question; the question's own confirm is silent, and the success haptic follows the delete (the error haptic when it fails) | the `Menu` item (`feel: 'warning'`) in `ClassesView` | classes.test › CH-12503 CH-12704 |
+| CH-12704 | Delete all classes is tapped | Silent: the pick only opens the question; its confirm is silent, and `commit` follows the delete as it lands (the error haptic when it fails) | the `Menu` item (no feel) in `ClassesView`; useAction `destructive` | classes.test › CH-12503 CH-12704 |
 | CH-12705 | The import switches between a file and pasted text | Selection | `Segmented` in `ImportSchedule` | classes.test › CH-12110 CH-12402 CH-12705 |
 
 ## 128xx Accessibility

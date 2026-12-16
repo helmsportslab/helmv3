@@ -170,7 +170,7 @@ Every save goes through `useAction`, so these belong to the shell:
 | # | When | They feel | How | Test |
 | --- | --- | --- | --- | --- |
 | CH-09701 | A status pill, a leaderboard row, a player checkbox, a course, a tee, or a player in the pick dialog | select | `haptic('select')` | qualifiers.test › CH-09701 |
-| CH-09702 | Close qualifier, Discard | warning before the question or the loss | `Button feel="warning"` | qualifiers.test › CH-09702 |
+| CH-09702 | Close qualifier, Discard | silent as the question opens; `commit` on the confirmed Discard, or as Close qualifier's write lands | `Button feel="commit"`; useAction `destructive` | qualifiers.test › CH-09702 |
 | CH-09703 | Start selecting, Confirm squad, Remove a pick | warning before the question (D-70: they can't be undone, or lose a reason); success when it lands | `Button feel="warning"` | qualifiers.test › CH-09703 |
 
 ## 098xx Accessibility

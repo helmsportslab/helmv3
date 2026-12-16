@@ -248,7 +248,7 @@ in place.
 | # | When | They feel | How | Test |
 | --- | --- | --- | --- | --- |
 | CH-13702 | Assign as focus is tapped | Light (press) on the tap; success when it lands, error when it doesn't (`useAction`) | primary `Button`, `useAction('coachhelm.assign')` | coachhelm.test › CH-13702 |
-| CH-13703 | Dismiss is tapped | Warning, before the write; then success when it lands | `CoachBoard` | coachhelm.test › CH-13703 |
+| CH-13703 | Dismiss is tapped | Silent on the tap; `commit` as the write lands, never a warning; then success when it lands | `CoachBoard` | coachhelm.test › CH-13703 |
 | CH-13704 | Accept or Decline is tapped | Accept: light (press) on the tap, as any primary button; Decline: silent, as a ghost button. Success when either lands, error when it doesn't (`useAction`) | `Proposals`, `useAction('coachhelm.acceptFocusArea')`, `useAction('coachhelm.declineFocusArea')` | coachhelm.test › CH-13704 |
 | CH-13705 | Re-check tapped | Silent on the tap, as a secondary button; success when it lands, error when it fails or is rate-limited | `RecheckReads` | coachhelm-recheck.test › CH-13705 |
 | CH-13780 | Deep dive: a read in the list, or a round or a plan under it, is tapped | Selection (the select haptic) for a read, a round's review link and the plan link | `Item`, `RoundRow`, `Plan` in `DeepDive` | coachhelm-dive.test › CH-13780 |

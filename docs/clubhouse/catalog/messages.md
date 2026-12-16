@@ -147,7 +147,7 @@ again and Delete message (CH-7016, 71403), and the draft is never lost.
 | CH-7501 | Delete a message | "Delete this message?" + "It's removed for everyone in the conversation. This can't be undone." + the message quoted, clamped to three lines ("Attachment" for a file alone). Keep it / Delete message | `Modal` | messages.test › CH-7501, #14 |
 | CH-7502 | Leave a group | "Leave Varsity team?" + "You stop getting its messages. Someone in the group can add you back." | `Modal` | messages.test › CH-7502 |
 | CH-7503 | Delete a conversation | "Delete 26-27 Group Chat?" + "It leaves your inbox. The other people keep their copy, and it comes back if someone sends a new message." Keep conversation / Delete conversation | `Modal` | messages.test › CH-7503, #19; hide-golf-conversation.test |
-| CH-7504 | Remove a member (the group's creator, never their own row) | "Remove Eli from Varsity team?" + "Eli stops getting its messages. You can add them back from Add." Keep Eli / Remove (warning haptic) | `Modal` (`RemoveMemberModal`) | wiring-p007-messages.test › asks first |
+| CH-7504 | Remove a member (the group's creator, never their own row) | "Remove Eli from Varsity team?" + "Eli stops getting its messages. You can add them back from Add." Keep Eli / Remove (`commit` as the remove lands) | `Modal` (`RemoveMemberModal`) | wiring-p007-messages.test › asks first |
 
 ## 76xx Motion
 
