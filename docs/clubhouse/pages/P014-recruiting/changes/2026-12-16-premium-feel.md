@@ -13,13 +13,17 @@ Held items:     none
 
 ### Changed
 
-- `screens/recruiting/ProspectForm.tsx`: the form's primary key drops `feel="press"`; `recruiting.add` and `recruiting.save` already play success or error.
+- `screens/recruiting/ProspectForm.tsx`: the form's primary key drops
+  `feel="press"`; `recruiting.add` and `recruiting.save` already play success or
+  error.
 
 ### Why
 
-- Premium feel gap audit (16 Dec 2026): one haptic per moment, outcomes only after the server answers, a choice ticks only
-  when it changes, and a state's icon moves instead of jumping.
+- Premium feel gap audit (16 Dec 2026): one haptic per moment, outcomes only
+  after the server answers, a choice ticks only when it changes, and a state's
+  icon moves instead of jumping.
 
 ### Verification
 
-- `npm run check:changed`, `npm run clubhouse:check` and the screen's tests; Playwright WebKit at 402 px on the preview fixtures.
+- `npm run check:changed`, `npm run clubhouse:check` and the screen's tests;
+  Playwright WebKit at 402 px on the preview fixtures.

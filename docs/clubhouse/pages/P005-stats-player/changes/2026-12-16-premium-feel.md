@@ -13,13 +13,17 @@ Held items:     none
 
 ### Changed
 
-- `screens/stats/PlayerStage.tsx`: a finger on the form bars plays the scrub detents (`hapticScrub` start, one step per round crossed, end on lift, cancel or leave), as a chart's scrub does; a mouse stays silent.
+- `screens/stats/PlayerStage.tsx`: a finger on the form bars plays the scrub
+  detents (`hapticScrub` start, one step per round crossed, end on lift, cancel
+  or leave), as a chart's scrub does; a mouse stays silent.
 
 ### Why
 
-- Premium feel gap audit (16 Dec 2026): one haptic per moment, outcomes only after the server answers, a choice ticks only
-  when it changes, and a state's icon moves instead of jumping.
+- Premium feel gap audit (16 Dec 2026): one haptic per moment, outcomes only
+  after the server answers, a choice ticks only when it changes, and a state's
+  icon moves instead of jumping.
 
 ### Verification
 
-- `npm run check:changed`, `npm run clubhouse:check` and the screen's tests; Playwright WebKit at 402 px on the preview fixtures.
+- `npm run check:changed`, `npm run clubhouse:check` and the screen's tests;
+  Playwright WebKit at 402 px on the preview fixtures.
