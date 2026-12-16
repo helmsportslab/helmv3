@@ -30,7 +30,7 @@ const REASON_LABEL: Record<string, string> = {
 
 type ReportRow = {
   id: string;
-  reporter_id: string;
+  reporter_id: string | null;
   reported_user_id: string | null;
   team_id: string;
   message_id: string | null;
@@ -86,6 +86,26 @@ export default async function ReportsPage() {
     for (const c of coaches.data ?? []) if (c.user_id && c.full_name?.trim()) names.set(c.user_id, c.full_name.trim());
     for (const t of teamRows.data ?? []) teams.set(t.id, t.name);
   }
+  // Attachments of reported messages (App Store 1.2): the admin sees what was reported, not "(attachment only)". Read and
+  // signed with the service role, on this super-admin-only page, for exactly the reported messages that had one; each
+  // link lives five minutes. A message its sender since deleted may have lost its files: then the snapshot says so.
+  const attachments = new Map<string, { name: string; mime: string; url: string | null }[]>();
+  const withFiles = [...new Set(rows.filter((r) => r.snapshot_has_attachments && r.message_id).map((r) => r.message_id as string))];
+  if (withFiles.length > 0) {
+    const service = createAdminClient();
+    const { data: files } = await service
+      .from('golf_message_attachments')
+      .select('message_id, file_name, mime_type, storage_path')
+      .in('message_id', withFiles.slice(0, 100));
+    await Promise.all(
+      (files ?? []).map(async (f) => {
+        const { data: signed } = await service.storage.from('golf-attachments').createSignedUrl(f.storage_path, 300);
+        const list = attachments.get(f.message_id) ?? [];
+        list.push({ name: f.file_name, mime: f.mime_type, url: signed?.signedUrl ?? null });
+        attachments.set(f.message_id, list);
+      }),
+    );
+  }
   const nameOf = (id: string | null) => (id ? names.get(id) || 'Former member' : 'Account deleted');
 
   return (
@@ -105,9 +125,30 @@ export default async function ReportsPage() {
                   </p>
                 </div>
                 <blockquote className="whitespace-pre-wrap wrap-anywhere rounded-fw-md bg-surface-sunken px-3 py-2 text-sm text-text-primary">
-                  {r.content_snapshot || (r.snapshot_has_attachments ? '(attachment only)' : '(empty)')}
-                  {r.content_snapshot && r.snapshot_has_attachments ? ' (plus an attachment)' : ''}
+                  {r.content_snapshot || (r.snapshot_has_attachments ? '(no text, attachment below)' : '(empty)')}
                 </blockquote>
+                {r.message_id && (attachments.get(r.message_id) ?? []).length > 0 && (
+                  <ul className="flex flex-wrap gap-3" aria-label="Reported attachments (links last five minutes)">
+                    {(attachments.get(r.message_id) ?? []).map((f, i) => (
+                      <li key={`${f.name}-${i}`} className="text-sm">
+                        {f.url && f.mime.startsWith('image/') ? (
+                          <a href={f.url} target="_blank" rel="noreferrer">
+                            <img src={f.url} alt={f.name} className="max-h-40 rounded-fw-md border border-border-subtle" />
+                          </a>
+                        ) : f.url ? (
+                          <a href={f.url} target="_blank" rel="noreferrer" className="text-primary-700 underline">
+                            {f.name}
+                          </a>
+                        ) : (
+                          <span className="text-text-tertiary">{f.name} (couldn’t be opened)</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {r.snapshot_has_attachments && r.message_id && !(attachments.get(r.message_id) ?? []).length && (
+                  <p className="text-sm text-text-tertiary">The attachment is no longer stored (its message was deleted).</p>
+                )}
                 {r.note && <p className="text-sm text-text-secondary">Reporter’s note: {r.note}</p>}
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                   <dt className="text-text-tertiary">Sent by</dt>

@@ -58,6 +58,15 @@ describe('word filter', () => {
     expect(normalizeForFilter('ÉLAN @ 1')).toBe('elan a i');
   });
 
+  it('drops invisible format characters, so a zero-width space or joiner cannot split a word', () => {
+    const slur = rot13('snttbg');
+    const split = `${slur.slice(0, 2)}\u200B${slur.slice(2, 4)}\u200D${slur.slice(4)}`;
+    expect(split).not.toBe(slur);
+    expect(hasObjectionableLanguage(split)).toBe(true);
+    expect(hasObjectionableLanguage(`${rot13('phag')}\u00AD`)).toBe(true);
+    expect(normalizeForFilter('tee\u2060time')).toBe('teetime');
+  });
+
   it('refuses in plain words, never as a permissions problem', () => {
     expect(OBJECTIONABLE_LANGUAGE_MESSAGE).not.toMatch(/not allowed|permission|forbidden/i);
     expect(OBJECTIONABLE_LANGUAGE_MESSAGE.length).toBeLessThan(140);

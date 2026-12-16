@@ -256,7 +256,7 @@ Recruiting HQ · active · criticality medium · owner product
 
 Roster And Team · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 6 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 7 import-graph-only (weak)
 - **Tables:** `baseball_seasons`, `golf_hours_adjustments`, `golf_player_availability_coach_notes`, `golf_roster_exemptions`, `golf_team_drills`, `golf_team_hours_settings`, `golf_team_roster_limits`
 - **RPCs:** `get_coach_today_schedule`, `golf_join_team_with_code`, `golf_my_join_requests`, `golf_team_by_join_code`, `sg_scale_for_player`
 - **Test surfaces:** 3
@@ -306,9 +306,9 @@ Team Access Control And RLS · active · criticality high · owner platform
 
 Team Communications · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 10 import-graph-only (weak)
-- **Tables:** `golf_conversation_pins`, `golf_conversation_read_marks`, `golf_message_mentions`, `golf_message_reactions`, `golf_message_responses`
-- **RPCs:** `get_player_hub_announcements`, `golf_message_seen_times`, `golf_pin_conversation`, `mark_golf_messages_read`
+- **Relations:** 0 doc/structurally-evidenced, 11 import-graph-only (weak)
+- **Tables:** `golf_content_reports`, `golf_conversation_pins`, `golf_conversation_read_marks`, `golf_message_mentions`, `golf_message_reactions`, `golf_message_responses`, `golf_user_blocks`
+- **RPCs:** `get_player_hub_announcements`, `golf_block_user`, `golf_blocked_between`, `golf_blocked_people`, `golf_message_seen_times`, `golf_moderate_delete_message`, `golf_pin_conversation`, `golf_report_message`, `mark_golf_messages_read`
 - **Test surfaces:** 16
 - **Sentry/admin_events signals:** `announcements`, `messaging`, `notifications`
 
@@ -514,6 +514,7 @@ Team Operations · active · criticality high · owner product
 | `roster_team` | `admin_platform` | import_graph (weak) |
 | `roster_team` | `auth_onboarding_join` | import_graph (weak) |
 | `roster_team` | `golf_round_lifecycle` | import_graph (weak) |
+| `roster_team` | `team_communications` | import_graph (weak) |
 | `settings_preferences` | `admin_platform` | import_graph (weak) |
 | `settings_preferences` | `auth_onboarding_join` | import_graph (weak) |
 | `settings_preferences` | `golf_round_lifecycle` | import_graph (weak) |

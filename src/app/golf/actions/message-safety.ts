@@ -82,20 +82,21 @@ async function getGolfMessageSafetyImpl(): Promise<GolfMessageSafety> {
 async function listBlockedGolfUsersImpl(): Promise<{ success: true; people: GolfBlockedPerson[]; available: boolean } | GolfSafetyFailure> {
   const { supabase, user } = await signedIn();
   if (!user) return { success: false, error: 'Sign in again, then retry.' };
-  const { data, error } = await loose(supabase).from(BLOCKS_TABLE).select('blocked_id, created_at').eq('blocker_id', user.id).order('created_at', { ascending: false });
+  // golf_blocked_people: the caller's own blocks, each with whether the two still share a conversation.
+  const { data, error } = await loose(supabase).rpc('golf_blocked_people');
   if (isSafetySchemaMissing(error)) return { success: true, people: [], available: false };
   if (error) {
     await logServerError(`[listBlockedGolfUsers] ${describeError(error)}`, { action: 'golf.listBlockedGolfUsers', featureArea: 'messaging' });
     return { success: false, error: 'Couldn’t load the people you blocked.' };
   }
-  const rows = (data ?? []) as { blocked_id: string; created_at: string }[];
+  const rows = (data ?? []) as { blocked_id: string; created_at: string; shares_conversation: boolean }[];
   if (rows.length === 0) return { success: true, people: [], available: true };
-  // Names of the people the caller blocked, and no one else: the ids come from the caller's own rows (RLS above). A
-  // blocked person's profile may not be readable under the caller's policies (a former teammate), so the service role
-  // reads the two name columns for exactly these ids.
-  const ids = rows.map((r) => r.blocked_id);
+  // Names only for blocked people the caller still shares a conversation with (the same test golf_block_user made): the
+  // service role reads the two name columns for exactly those ids, so a block row can never be used to look up a
+  // stranger's name. Anyone else is listed as "Former member" and can still be unblocked.
+  const ids = rows.filter((r) => r.shares_conversation).map((r) => r.blocked_id);
   const admin = createAdminClient();
-  const [coaches, players] = await Promise.all([
+  const [coaches, players] = ids.length === 0 ? [{ data: [] }, { data: [] }] : await Promise.all([
     admin.from('golf_coaches').select('user_id, full_name').in('user_id', ids),
     admin.from('golf_players').select('user_id, first_name, last_name').in('user_id', ids),
   ]);
@@ -165,26 +166,13 @@ async function blockGolfUserImpl(userId: string): Promise<{ success: true } | Go
   if (!user) return { success: false, error: 'Sign in again, then retry.' };
   if (userId === user.id) return { success: false, error: 'You can’t block yourself.' };
 
-  // Only someone the caller shares a conversation with: that is everyone a block can hide, and it keeps the action from
-  // being a way to test arbitrary account ids.
-  const { data: mine, error: mineError } = await supabase.from('golf_conversation_participants').select('conversation_id').eq('user_id', user.id);
-  if (mineError) {
-    await logServerError(`[blockGolfUser] read failed: ${describeError(mineError)}`, { action: 'golf.blockGolfUser', featureArea: 'messaging' });
-    return { success: false, error: 'Couldn’t block this person.' };
-  }
-  const ids = (mine ?? []).map((r) => r.conversation_id);
-  const { data: shared, error: sharedError } = ids.length
-    ? await supabase.from('golf_conversation_participants').select('conversation_id').eq('user_id', userId).in('conversation_id', ids).limit(1)
-    : { data: [], error: null };
-  if (sharedError) {
-    await logServerError(`[blockGolfUser] read failed: ${describeError(sharedError)}`, { action: 'golf.blockGolfUser', featureArea: 'messaging' });
-    return { success: false, error: 'Couldn’t block this person.' };
-  }
-  if (!shared || shared.length === 0) return { success: false, error: 'You can only block someone you’re in a conversation with.' };
-
-  const { error } = await loose(supabase).from(BLOCKS_TABLE).insert({ blocker_id: user.id, blocked_id: userId });
-  if (error && error.code !== '23505') {
+  // golf_block_user checks, in the database, that the two share a conversation (that is everyone a block can hide, and
+  // it keeps the action from being a way to test arbitrary account ids); a second block of the same person is a no-op.
+  const { error } = await loose(supabase).rpc('golf_block_user', { p_blocked: userId });
+  if (error) {
     if (isSafetySchemaMissing(error)) return { success: false, error: NOT_YET, unavailable: true };
+    if (error.code === 'P0002') return { success: false, error: 'You can only block someone you’re in a conversation with.' };
+    if (error.code === '22023') return { success: false, error: 'You can’t block yourself.' };
     await logServerError(`[blockGolfUser] ${describeError(error)}`, { action: 'golf.blockGolfUser', featureArea: 'messaging', metadata: { code: error.code } });
     return { success: false, error: 'Couldn’t block this person.' };
   }

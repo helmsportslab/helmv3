@@ -584,6 +584,8 @@ export function Messages({ data }: { data: ChMessagesData }) {
   );
 
   const convIdsRef = useRef<ReadonlySet<string>>(new Set());
+  const safetyRef = useRef(safety.state);
+  safetyRef.current = safety.state;
   const searchMessages = useCallback(
     async (q: string) => {
       const res = await searchGolfMessages(q, data.teamId);
@@ -598,6 +600,8 @@ export function Messages({ data }: { data: ChMessagesData }) {
         .filter(({ text }) => !(isPollFallbackText(text) && pollHitOnlyInFooter(text, q)))
         // Redesign: a hidden conversation isn't in the list, so the hits leave it out too until a newer message brings it back.
         .filter(({ r }) => convIdsRef.current.has(r.conversationId))
+        // App Store 1.2: a message from someone the viewer blocked, or one they reported, is not found either.
+        .filter(({ r }) => !hiddenForViewer({ id: r.messageId, senderId: r.senderId, mine: r.senderId === data.viewerUserId }, safetyRef.current))
         .map(({ r, text }) => ({
           messageId: r.messageId,
           conversationId: r.conversationId,
@@ -607,7 +611,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
           at: r.createdAt,
         }));
     },
-    [data.teamId],
+    [data.teamId, data.viewerUserId],
   );
 
   // Mute state for the open conversation.

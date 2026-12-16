@@ -33,6 +33,9 @@ const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '
 export function normalizeForFilter(text: string): string {
   return text
     .normalize('NFKD')
+    // Format characters (zero-width space and joiners, soft hyphen, bidi marks) are invisible: dropped, so they can't
+    // split a word to slip it past the filter.
+    .replace(/\p{Cf}+/gu, '')
     .replace(/\p{M}+/gu, '')
     .toLowerCase()
     .replace(/[013457@$]/g, (c) => LEET[c] ?? c);

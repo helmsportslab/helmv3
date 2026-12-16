@@ -11,7 +11,7 @@
 --   after npm run test:rls passes on a local stack (the pgTAP file is
 --   supabase/tests/rls/golf_ugc_reports_blocks.sql) and a staging rehearsal
 --   of this file plus that pgTAP file in one transaction ending in ROLLBACK.
---   Then npm run db:types (two new tables, three new functions).
+--   Then npm run db:types (two new tables, five new functions).
 --
 -- Why: Apple 1.2 requires a way to report offensive content with a timely
 --   response, a way to block abusive users, and a filter. Team messages had
@@ -26,32 +26,43 @@
 --     report per reporter per message (unique). Status open / actioned /
 --     dismissed, resolved by a platform admin.
 --   golf_user_blocks: blocker, blocked, created_at; one row per pair; no
---     self-block. The app hides a blocked person's messages from the blocker
---     and refuses a new one-to-one thread between a blocked pair.
+--     self-block. Written only by golf_block_user(), which requires the two
+--     people to share a golf conversation (no blocking arbitrary ids). The
+--     app hides a blocked person's messages from the blocker and refuses a
+--     new one-to-one thread between a blocked pair.
 --   golf_report_message(message, reason, note): the reporter must be a
 --     participant of the message's conversation and not its sender; the
 --     message must not be removed already. A second report of the same
 --     message by the same person returns the first report's id.
---   golf_blocked_between(other): true when the caller blocked `other` or
---     `other` blocked the caller (a block row is private to its blocker, so
---     the refusal to start a thread needs this to see the other direction).
+--   golf_blocked_between(a, b): true when either has blocked the other.
+--     service_role only (the server's conversation create calls it): granted
+--     to signed-in users it would let anyone learn who blocked them.
+--   golf_block_user(blocked): the caller blocks someone they share a golf
+--     conversation with; a second block of the same person is a no-op.
+--   golf_blocked_people(): the caller's blocks, each with whether the two
+--     still share a conversation (the server names only those who do).
 --   golf_moderate_delete_message(message): a coach of the conversation's team
 --     who is in the conversation soft-deletes someone's message exactly as the
 --     sender's own delete does (is_deleted, content '', a poll's payload
 --     cleared), closes open reports of it as actioned, and records the removal
 --     in public.audit_log (action golf_message_removed_by_coach, the removed
---     text in old_data). No golf_messages column is added: a deleted_by column
+--     text in old_data). On a message already removed it still closes the
+--     message's open reports. No golf_messages column is added: a deleted_by column
 --     would be writable by the sender through golf_messages_update_v2.
 --
 -- RLS:
 --   golf_content_reports: one SELECT policy (the reporter reads their own, a
 --     platform admin, public.is_super_admin(), reads all) and one UPDATE
 --     policy (platform admin only). No INSERT or DELETE policy: authenticated
---     holds SELECT and UPDATE only, and reports are written by the function.
---   golf_user_blocks: SELECT, INSERT and DELETE, each blocker_id = auth.uid().
---     No UPDATE. anon holds nothing on either table.
---   The functions are SECURITY DEFINER with search_path '', executable by
---   authenticated only (revoked from public and anon).
+--     holds SELECT, and UPDATE of status, resolved_at and resolved_by only;
+--     reports are written by the function. reporter_id is nullable and SET
+--     NULL, so a report outlives its reporter's account.
+--   golf_user_blocks: SELECT and DELETE, each blocker_id = auth.uid(). No
+--     INSERT (golf_block_user writes) and no UPDATE. anon holds nothing on
+--     either table.
+--   The functions are SECURITY DEFINER with search_path ''. golf_report_message,
+--     golf_block_user, golf_blocked_people and golf_moderate_delete_message:
+--     authenticated and service_role. golf_blocked_between: service_role only.
 --   No existing policy, grant or function changes.
 --
 -- Demo: golf_content_reports carries helm_private.golf_demo_write_guard() (it
@@ -61,7 +72,7 @@
 --   app refuses them for the demo account (withAdminObserved demoSafe).
 --
 -- Risk: LOW. Additive: two tables, their indexes, policies, one trigger and
---   three functions. lock_timeout 3s: the foreign keys take a brief lock on
+--   five functions. lock_timeout 3s: the foreign keys take a brief lock on
 --   golf_teams, golf_messages and golf_conversations. Nothing existing is
 --   altered.
 --
@@ -73,7 +84,7 @@
 --
 -- ROLLBACK:
 -- supabase/rollbacks/20261216120000_golf_ugc_reports_blocks.rollback.sql
---   (drop the three functions and the two tables; nothing else depends on
+--   (drop the five functions and the two tables; nothing else depends on
 --   them; audit_log rows written by the moderation function stay).
 --
 -- VERIFY: select 1 where to_regclass('public.golf_content_reports') is not null;
@@ -81,7 +92,14 @@
 -- VERIFY: select 1 where (select relrowsecurity from pg_class where oid = 'public.golf_content_reports'::regclass);
 -- VERIFY: select 1 where (select relrowsecurity from pg_class where oid = 'public.golf_user_blocks'::regclass);
 -- VERIFY: select 1 where (select count(*) from pg_policies where schemaname = 'public' and tablename = 'golf_content_reports') = 2;
--- VERIFY: select 1 where (select count(*) from pg_policies where schemaname = 'public' and tablename = 'golf_user_blocks') = 3;
+-- VERIFY: select 1 where (select count(*) from pg_policies where schemaname = 'public' and tablename = 'golf_user_blocks') = 2;
+-- VERIFY: select 1 where not has_table_privilege('authenticated', 'public.golf_user_blocks', 'INSERT');
+-- VERIFY: select 1 where not has_table_privilege('authenticated', 'public.golf_content_reports', 'UPDATE') and has_column_privilege('authenticated', 'public.golf_content_reports', 'status', 'UPDATE') and not has_column_privilege('authenticated', 'public.golf_content_reports', 'content_snapshot', 'UPDATE');
+-- VERIFY: select 1 where not has_function_privilege('authenticated', 'public.golf_blocked_between(uuid, uuid)', 'EXECUTE');
+-- VERIFY: select 1 where has_function_privilege('authenticated', 'public.golf_block_user(uuid)', 'EXECUTE');
+-- VERIFY: select 1 from pg_trigger where tgrelid = 'public.golf_content_reports'::regclass and tgname = 'golf_demo_write_guard' and not tgisinternal;
+-- VERIFY: select 1 where (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('golf_blocked_between', 'golf_report_message', 'golf_moderate_delete_message', 'golf_block_user', 'golf_blocked_people') and p.prosecdef and p.proconfig @> array['search_path=""']) = 5;
+-- VERIFY: select 1 from pg_attribute where attrelid = 'public.golf_content_reports'::regclass and attname = 'reporter_id' and not attnotnull;
 -- VERIFY: select 1 where not has_table_privilege('authenticated', 'public.golf_content_reports', 'INSERT');
 -- VERIFY: select 1 where not has_table_privilege('anon', 'public.golf_user_blocks', 'SELECT');
 -- VERIFY: select 1 where has_function_privilege('authenticated', 'public.golf_moderate_delete_message(uuid)', 'EXECUTE');
@@ -93,7 +111,8 @@ set local lock_timeout = '3s';
 
 create table if not exists public.golf_content_reports (
     id uuid primary key default gen_random_uuid(),
-    reporter_id uuid not null references auth.users (id) on delete cascade,
+    -- Nullable, SET NULL: a report outlives its reporter's account.
+    reporter_id uuid references auth.users (id) on delete set null,
     team_id uuid not null references public.golf_teams (id) on delete cascade,
     content_type text not null default 'message' check (
         content_type in ('message')
@@ -164,7 +183,9 @@ with check ((select public.is_super_admin()));
 
 revoke all on public.golf_content_reports from anon;
 revoke all on public.golf_content_reports from authenticated;
-grant select, update on public.golf_content_reports to authenticated;
+grant select on public.golf_content_reports to authenticated;
+grant update (status, resolved_at, resolved_by)
+on public.golf_content_reports to authenticated;
 grant all on public.golf_content_reports to service_role;
 
 drop trigger if exists golf_demo_write_guard on public.golf_content_reports;
@@ -199,11 +220,9 @@ on public.golf_user_blocks
 for select to authenticated
 using (blocker_id = (select auth.uid()));
 
+-- No INSERT policy or grant: golf_block_user() writes, after checking the two
+-- share a conversation.
 drop policy if exists golf_user_blocks_insert_own on public.golf_user_blocks;
-create policy golf_user_blocks_insert_own
-on public.golf_user_blocks
-for insert to authenticated
-with check (blocker_id = (select auth.uid()));
 
 drop policy if exists golf_user_blocks_delete_own on public.golf_user_blocks;
 create policy golf_user_blocks_delete_own
@@ -213,12 +232,12 @@ using (blocker_id = (select auth.uid()));
 
 revoke all on public.golf_user_blocks from anon;
 revoke all on public.golf_user_blocks from authenticated;
-grant select, insert, delete on public.golf_user_blocks to authenticated;
+grant select, delete on public.golf_user_blocks to authenticated;
 grant all on public.golf_user_blocks to service_role;
 
 -- Functions -------------------------------------------------------------------
 
-create or replace function public.golf_blocked_between(p_other uuid)
+create or replace function public.golf_blocked_between(p_a uuid, p_b uuid)
 returns boolean
 language sql
 stable
@@ -228,14 +247,79 @@ as $$
   select exists (
     select 1
       from public.golf_user_blocks b
-     where (b.blocker_id = (select auth.uid()) and b.blocked_id = p_other)
-        or (b.blocker_id = p_other and b.blocked_id = (select auth.uid()))
+     where (b.blocker_id = p_a and b.blocked_id = p_b)
+        or (b.blocker_id = p_b and b.blocked_id = p_a)
   );
 $$;
 
-comment on function public.golf_blocked_between(uuid) is
-'True when the caller and p_other have blocked each other in either '
-'direction. Used to refuse a new one-to-one thread between a blocked pair.';
+comment on function public.golf_blocked_between(uuid, uuid) is
+'True when p_a and p_b have blocked each other in either direction. '
+'service_role only: the server refuses a new one-to-one thread with it.';
+
+create or replace function public.golf_block_user(p_blocked uuid)
+returns boolean
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := (select auth.uid());
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  if p_blocked is null or p_blocked = v_uid then
+    raise exception 'You can''t block yourself' using errcode = '22023';
+  end if;
+  if not exists (
+    select 1
+      from public.golf_conversation_participants mine
+      join public.golf_conversation_participants theirs
+        on theirs.conversation_id = mine.conversation_id
+     where mine.user_id = v_uid
+       and theirs.user_id = p_blocked
+  ) then
+    raise exception 'You can only block someone you share a conversation with'
+      using errcode = 'P0002';
+  end if;
+  insert into public.golf_user_blocks (blocker_id, blocked_id)
+  values (v_uid, p_blocked)
+  on conflict (blocker_id, blocked_id) do nothing;
+  return true;
+end
+$$;
+
+comment on function public.golf_block_user(uuid) is
+'The caller blocks someone they share a golf conversation with. Idempotent.';
+
+create or replace function public.golf_blocked_people()
+returns table (
+    blocked_id uuid, created_at timestamptz, shares_conversation boolean
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select b.blocked_id,
+         b.created_at,
+         exists (
+           select 1
+             from public.golf_conversation_participants mine
+             join public.golf_conversation_participants theirs
+               on theirs.conversation_id = mine.conversation_id
+            where mine.user_id = b.blocker_id
+              and theirs.user_id = b.blocked_id
+         )
+    from public.golf_user_blocks b
+   where b.blocker_id = (select auth.uid())
+   order by b.created_at desc;
+$$;
+
+comment on function public.golf_blocked_people() is
+'The caller''s blocks, newest first, each with whether the two still share a '
+'golf conversation (the server names only those who do).';
 
 create or replace function public.golf_report_message(
     p_message_id uuid,
@@ -355,6 +439,10 @@ begin
       using errcode = '42501';
   end if;
   if coalesce(v_msg.is_deleted, false) then
+    -- Already removed (by its sender or another coach): still close its reports.
+    update public.golf_content_reports r
+       set status = 'actioned', resolved_at = pg_catalog.now(), resolved_by = v_uid
+     where r.message_id = v_msg.id and r.status = 'open';
     return true;
   end if;
 
@@ -388,17 +476,24 @@ comment on function public.golf_moderate_delete_message(uuid) is
 '(soft delete, as the sender''s own). Closes open reports of it; logs to '
 'audit_log.';
 
-revoke all on function public.golf_blocked_between(uuid) from public, anon;
+revoke all on function public.golf_blocked_between(uuid, uuid)
+from public, anon, authenticated;
+revoke all on function public.golf_block_user(uuid) from public, anon;
+revoke all on function public.golf_blocked_people() from public, anon;
 revoke all on function public.golf_report_message(uuid, text, text)
 from public, anon;
 revoke all on function public.golf_moderate_delete_message(uuid)
 from public, anon;
-grant execute on function public.golf_blocked_between(uuid) to authenticated;
+grant execute on function public.golf_block_user(uuid) to authenticated;
+grant execute on function public.golf_blocked_people() to authenticated;
 grant execute on function public.golf_report_message(uuid, text, text)
 to authenticated;
 grant execute on function public.golf_moderate_delete_message(uuid)
 to authenticated;
-grant execute on function public.golf_blocked_between(uuid) to service_role;
+grant execute on function public.golf_blocked_between(uuid, uuid)
+to service_role;
+grant execute on function public.golf_block_user(uuid) to service_role;
+grant execute on function public.golf_blocked_people() to service_role;
 grant execute on function public.golf_report_message(uuid, text, text)
 to service_role;
 grant execute on function public.golf_moderate_delete_message(uuid)

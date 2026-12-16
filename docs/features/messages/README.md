@@ -20,16 +20,22 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
   Send. The server (`golf_report_message`) snapshots the text, so the report survives an edit or delete. The message
   is hidden for the reporter at once; the sheet then says "Thanks. We review reports within 24 hours." and offers to
   block the sender. Ops gets an email with the report id, reason and team only (never the text); the queue is
-  `/admin/reports` (super admins: Remove message or Dismiss).
-- **Block**: from the same menu, after a confirm. The blocker stops seeing the blocked person's messages in every
-  conversation (read path and realtime, `safety.ts › hiddenForViewer`), stops getting push and email for them
-  (`golf-message-fanout.ts`), and neither can start a new one-to-one with the other (`createConversation`). The
-  blocked person is not told and is not offered in New message. Existing group membership is not changed. Coach
-  announcements are never hidden. Unblock in Settings › Account › Blocked people.
+  `/admin/reports` (super admins: the snapshot and any attachment through a five-minute signed link; Remove message
+  or Dismiss).
+- **Block**: from the same menu, after a confirm, and only for someone the blocker shares a conversation with
+  (`golf_block_user`). The blocker stops seeing the blocked person's messages in every conversation (read path,
+  realtime and search, `safety.ts › hiddenForViewer`) and their typing, stops getting push and email for them
+  (`golf-message-fanout.ts`, fails open but logged), and neither can start a new one-to-one with the other
+  (`createConversation` asks `golf_blocked_between` through the service role and fails closed once the table exists).
+  The blocked person is not told and is not offered in New message. Existing group membership is not changed. Coach
+  announcements are never hidden. Unblock in Settings › Account › Blocked people (names shown only for people the
+  blocker still shares a conversation with).
 - **Coach remove**: a coach of the team removes someone's message for everyone (`golf_moderate_delete_message`); it
-  shows as a deleted message, its open reports close, and `audit_log` records who removed what.
+  shows as a deleted message, its open reports close (also when it was already deleted), and `audit_log` records who
+  removed what. A coach of another team who is in the conversation cannot.
 - **Word filter**: `src/lib/moderation/word-filter.ts` (server only) refuses slurs, explicit sexual terms and
-  self-harm taunts on whole words in messages, edits, polls and announcements; ordinary swearing is not filtered.
+  self-harm taunts on whole words in messages, edits, polls, group titles and announcements, after dropping accents
+  and invisible format characters; ordinary swearing is not filtered. Direct PostgREST inserts skip it (follow-up).
 - Until `20261216120000_golf_ugc_reports_blocks.sql` is applied, none of Report/Block/Remove is offered and the
   filter still runs.
 

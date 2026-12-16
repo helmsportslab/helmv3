@@ -464,9 +464,11 @@ export async function createConversation({
     // thrown, so the sentence reaches the screen (startDirect reads `error`).
     const directWith = [...new Set(participantUserIds.filter(Boolean))].filter((id) => id !== user.id);
     if (directWith.length === 1 && directWith[0]) {
-      const between = await golfBlockedBetween(supabase, directWith[0]);
+      // Service role: golf_blocked_between is not granted to signed-in users. Fail closed once the table exists.
+      const between = await golfBlockedBetween(createAdminClient(), user.id, directWith[0]);
       if (between.error) {
         await logServerError(`[createConversation] block check failed: ${between.error.message ?? 'unknown'}`, { action: 'messages.createConversation' });
+        return { error: 'Couldn’t start the conversation. Try again.' } as const;
       }
       if (between.blocked) return { error: 'You can’t start a conversation with this person.' } as const;
     }
@@ -889,6 +891,8 @@ async function createGolfTeamBroadcastImpl({
   if (everyone ? chosen.length > 0 : chosen.length === 0) {
     return { error: everyone ? 'Choose players or the whole team, not both.' : 'Choose at least one player.' };
   }
+  // App Store 1.2: a group's title is seen by everyone in it, so it passes the same word filter as a message.
+  if (typeof title === 'string' && hasObjectionableLanguage(title)) return { error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
@@ -1487,6 +1491,8 @@ export interface MessageSearchResult {
   messageId: string;
   conversationId: string;
   content: string;
+  /** The sender's user id: the screen leaves out hits from someone the viewer blocked (App Store 1.2). */
+  senderId: string;
   senderName: string;
   senderAvatar: string | null;
   conversationName: string;
@@ -1700,6 +1706,7 @@ async function searchGolfMessagesImpl(
         messageId: msg.id,
         conversationId: msg.conversation_id,
         content: msg.content,
+        senderId: msg.sender_id,
         senderName: msg.sender_id === user.id ? 'You' : (sender?.name || 'Unknown'),
         senderAvatar: sender?.avatar || null,
         conversationName: convNameMap.get(msg.conversation_id) || 'Conversation',

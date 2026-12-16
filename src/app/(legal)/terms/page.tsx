@@ -84,9 +84,10 @@ export default function TermsPage() {
               see their messages. Blocked users can be managed in Settings.
             </p>
             <p>
-              We review every report within 24 hours. When content breaks these Terms we remove it,
-              and we may suspend or end the access of the user who posted it. To reach us about a
-              report or about content you see, email{' '}
+              We review every report within 24 hours and remove content that breaks these Terms.
+              Coaches can also remove messages in their team&apos;s conversations and remove a
+              member from their team, and we may close the account of anyone who breaks these
+              Terms. To reach us about a report or about content you see, email{' '}
               <a href="mailto:admin@helmsportslabs.com" className="text-primary-700 hover:text-primary-800">
                 admin@helmsportslabs.com
               </a>

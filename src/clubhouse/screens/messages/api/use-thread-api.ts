@@ -13,7 +13,11 @@ import { chReport } from '../../../lib/track';
  * Part of the `ChMessagesApi` literal that Messages.tsx composes. Add keys here and nowhere else (docs/clubhouse/messages-v2/SEAMS.md).
  */
 export function useThreadApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'drafts' | 'attachmentRecovery' | 'classDay' | 'msgs' | 'msgsLoading' | 'msgsError' | 'msgsStale' | 'refetchMsgs' | 'typing' | 'typingUserIds' | 'onTyping' | 'loadPendingAttachmentSend' | 'retryPendingAttachmentSend' | 'send' | 'sendFiles' | 'retry' | 'discard' | 'sendWaiting'> {
-  const { data, attachmentRecovery, attempt, autoOpened, chMsgs, classOn, convTeamId, drafts, fail, getPendingAttachmentSend, msgs, privateTyping, retryPendingAttachmentSend, select, selectedId, sendMessageWithAttachments, teamClass, toast } = ctx;
+  const { data, attachmentRecovery, attempt, autoOpened, chMsgs, classOn, convTeamId, drafts, fail, getPendingAttachmentSend, msgs, privateTyping, retryPendingAttachmentSend, select, selectedId, sendMessageWithAttachments, teamClass, toast, safety } = ctx;
+  // App Store 1.2: someone the viewer blocked is never shown typing. A typing signal with no id (the legacy public topic)
+  // still shows unless the only ids known are blocked ones.
+  const knownTypers = [...new Set([...(msgs.typingUserIds ?? []), ...privateTyping.typingUserIds])];
+  const typers = knownTypers.filter((id) => !safety.state.blocked.has(id));
   return {
       drafts,
       attachmentRecovery,
@@ -25,8 +29,8 @@ export function useThreadApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'drafts' 
       msgsStale: !!msgs.error && chMsgs.length > 0,
       refetchMsgs: () => void msgs.refetch(),
       // M4: typing arrives on the private topic and on the public one (Fairway clients), and goes out on both until Fairway moves.
-      typing: msgs.isOtherTyping || privateTyping.typingUserIds.length > 0,
-      typingUserIds: [...new Set([...(msgs.typingUserIds ?? []), ...privateTyping.typingUserIds])],
+      typing: typers.length > 0 || (msgs.isOtherTyping && knownTypers.length === 0),
+      typingUserIds: typers,
       onTyping: (on) => {
         msgs.sendTypingStatus(on);
         privateTyping.send(on);

@@ -3446,6 +3446,12 @@
         ]
       },
       {
+        "id": "golf_content_reports",
+        "definedIn": [
+          "supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql"
+        ]
+      },
+      {
         "id": "golf_conversation_pins",
         "definedIn": [
           "supabase/migrations/20261031150000_golf_conversation_pins.sql"
@@ -3857,6 +3863,12 @@
         "id": "golf_tournaments",
         "definedIn": [
           "supabase/migrations/20261024100000_golf_tournaments.sql"
+        ]
+      },
+      {
+        "id": "golf_user_blocks",
+        "definedIn": [
+          "supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql"
         ]
       },
       {
@@ -4359,6 +4371,18 @@
         "definedIn": "supabase/migrations/20260802115900_golf_announcement_addressed_to_me_fn.sql"
       },
       {
+        "id": "golf_block_user",
+        "definedIn": "supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql"
+      },
+      {
+        "id": "golf_blocked_between",
+        "definedIn": "supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql"
+      },
+      {
+        "id": "golf_blocked_people",
+        "definedIn": "supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql"
+      },
+      {
         "id": "golf_change_marks_capability",
         "definedIn": "supabase/migrations/20261025080000_golf_events_change_marks.sql"
       },
@@ -4545,6 +4569,10 @@
       {
         "id": "golf_messages_poll_freeze",
         "definedIn": "supabase/migrations/20261025020200_golf_poll_payload_freeze.sql"
+      },
+      {
+        "id": "golf_moderate_delete_message",
+        "definedIn": "supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql"
       },
       {
         "id": "golf_my_class_day",
@@ -4801,6 +4829,10 @@
       {
         "id": "golf_reorder_conversation_pins",
         "definedIn": "supabase/migrations/20261031150000_golf_conversation_pins.sql"
+      },
+      {
+        "id": "golf_report_message",
+        "definedIn": "supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql"
       },
       {
         "id": "golf_round_live_set_next_share",
@@ -25874,6 +25906,18 @@
     },
     {
       "source": "roster_team",
+      "target": "team_communications",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/team-management.ts",
+          "anchor": "src/lib/moderation/word-filter"
+        }
+      ]
+    },
+    {
+      "source": "roster_team",
       "target": "team_info",
       "kind": "feature_signal",
       "evidence": [
@@ -27741,6 +27785,21 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/admin/actions/content-reports.ts",
+          "anchor": "src/lib/admin/require-super-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/admin/actions/content-reports.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/admin/actions/content-reports.ts",
+          "anchor": "src/lib/admin/observed-action"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/announcements.ts",
           "anchor": "src/lib/supabase/admin"
         },
@@ -27773,6 +27832,21 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/message-attachments.ts",
           "anchor": "src/lib/admin/observed-action"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/message-safety.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/message-safety.ts",
+          "anchor": "src/lib/admin/observed-action"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/message-safety.ts",
+          "anchor": "src/lib/admin/digest/transport"
         },
         {
           "kind": "import_graph",
@@ -27835,6 +27909,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/admin/actions/content-reports.ts",
+          "anchor": "src/lib/supabase/server"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/announcements.ts",
           "anchor": "src/lib/supabase/server"
         },
@@ -27877,6 +27956,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/message-attachments.ts",
           "anchor": "src/lib/auth/golf-dashboard-role"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/message-safety.ts",
+          "anchor": "src/lib/supabase/server"
         },
         {
           "kind": "import_graph",
@@ -27965,6 +28049,53 @@
     },
     {
       "source": "team_communications",
+      "target": "golf_block_user",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/app/golf/actions/message-safety.ts",
+          "anchor": "golf_block_user"
+        }
+      ]
+    },
+    {
+      "source": "team_communications",
+      "target": "golf_blocked_between",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/lib/golf/user-blocks.ts",
+          "anchor": "golf_blocked_between"
+        }
+      ]
+    },
+    {
+      "source": "team_communications",
+      "target": "golf_blocked_people",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/app/golf/actions/message-safety.ts",
+          "anchor": "golf_blocked_people"
+        }
+      ]
+    },
+    {
+      "source": "team_communications",
+      "target": "golf_content_reports",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql"
+        }
+      ]
+    },
+    {
+      "source": "team_communications",
       "target": "golf_conversation_pins",
       "kind": "feature_table",
       "evidence": [
@@ -28032,6 +28163,18 @@
     },
     {
       "source": "team_communications",
+      "target": "golf_moderate_delete_message",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/app/golf/actions/message-safety.ts",
+          "anchor": "golf_moderate_delete_message"
+        }
+      ]
+    },
+    {
+      "source": "team_communications",
       "target": "golf_pin_conversation",
       "kind": "feature_rpc",
       "evidence": [
@@ -28039,6 +28182,18 @@
           "kind": "rpc_call",
           "path": "src/clubhouse/screens/messages/use-conversation-pins.ts",
           "anchor": "golf_pin_conversation"
+        }
+      ]
+    },
+    {
+      "source": "team_communications",
+      "target": "golf_report_message",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/app/golf/actions/message-safety.ts",
+          "anchor": "golf_report_message"
         }
       ]
     },
@@ -28086,6 +28241,17 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/messages.ts",
           "anchor": "src/lib/golf/with-golf-action"
+        }
+      ]
+    },
+    {
+      "source": "team_communications",
+      "target": "golf_user_blocks",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql"
         }
       ]
     },
