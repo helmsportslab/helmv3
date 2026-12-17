@@ -198,8 +198,8 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 /* RD-006 I-4: the foot and the body's floor move together on the iOS keyboard's own beat (250 ms, its curve), so nothing moves against the keys.
    They used to take 480 ms and 0 ms. Reduce Motion: both jump to place. */
 .ch-qcs .qc__foot { flex: none; transform: translateY(calc(-1 * var(--ch-qc-kb, 0px))); transition: transform var(--ch-dur-keyboard-ios) var(--ch-ease-keyboard); }
-.ch-qcs.is-reduce .qc__foot, .ch-qcs.is-reduce .qc__body { transition: none; }
-.ch-qcs .qc__body { padding-bottom: calc(16px + var(--ch-qc-kb, 0px)); transition: padding-bottom var(--ch-dur-keyboard-ios) var(--ch-ease-keyboard); }
+.ch-qcs.is-reduce .qc__foot { transition: none; }
+.ch-qcs .qc__body { padding-bottom: calc(16px + var(--ch-qc-kb, 0px)); }
 .ch-qcs .qc__body .qc__inner { position: relative; min-height: 100%; }
 /* The starts sit on the composer they feed, at the foot of the open page; the one that is tapped rises to its top as the question. */
 .ch-qcs .qc__inner > .qc-starts:not(.is-leaving) { margin-top: auto; }

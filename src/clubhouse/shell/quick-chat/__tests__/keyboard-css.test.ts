@@ -22,13 +22,13 @@ describe('the keyboard beat', () => {
     expect(tokens).toMatch(/--ch-dur-keyboard: 0ms;\s*--ch-dur-keyboard-ios: 0ms;/);
   });
 
-  it('moves the composer and the body’s floor together, and nothing in the sheet still takes 480 ms', () => {
+  it('glides the composer by transform and sets the body’s floor at once (no layout transition, css-quality gate)', () => {
     expect(quick).toMatch(new RegExp(`\\.qc__foot \\{[^}]*transition: transform ${BEAT.replace(/[()]/g, '\\$&')};`));
-    expect(quick).toMatch(new RegExp(`\\.qc__body \\{ padding-bottom: calc\\(16px \\+ var\\(--ch-qc-kb, 0px\\)\\); transition: padding-bottom ${BEAT.replace(/[()]/g, '\\$&')};`));
+    expect(quick).toMatch(/\.qc__body \{ padding-bottom: calc\(16px \+ var\(--ch-qc-kb, 0px\)\); \}/);
     expect(quick).not.toContain('--ch-dur-keyboard)');
   });
 
   it('jumps to place under Reduce Motion', () => {
-    expect(quick).toMatch(/\.ch-qcs\.is-reduce \.qc__foot, \.ch-qcs\.is-reduce \.qc__body \{ transition: none; \}/);
+    expect(quick).toMatch(/\.ch-qcs\.is-reduce \.qc__foot \{ transition: none; \}/);
   });
 });

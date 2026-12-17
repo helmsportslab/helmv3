@@ -19,12 +19,14 @@ Held items: none
   the sheet. It follows `--keyboard-height` changes and no longer re-places
   the sheet's top for them. The panel carries `data-fw-keyboard-aware`, so the
   shell's scroll-to-focused-field leaves it alone.
-- `styles/tokens.css`, `styles/quick-chat.css`: the composer's lift and the
-  floor under the thread move together on `--ch-dur-keyboard-ios` (250 ms)
-  and `--ch-ease-keyboard`. `--ch-ease-keyboard` aliases `--ch-ease-ios`: the
-  package's `cubic-bezier(0.38, 0.7, 0.125, 1)` would be a third curve, which
+- `styles/tokens.css`, `styles/quick-chat.css`: the composer's lift glides on
+  `--ch-dur-keyboard-ios` (250 ms) and `--ch-ease-keyboard`, by transform.
+  The floor under the thread is set at once: the package animates its
+  `padding-bottom` too, but `clubhouse:css` forbids a new layout transition.
+  `--ch-ease-keyboard` aliases `--ch-ease-ios`: the package's
+  `cubic-bezier(0.38, 0.7, 0.125, 1)` would be a third curve, which
   `motion-durations-pinned.test.ts` forbids. Reduce Motion and Animations off
-  keep both still.
+  keep the composer still.
 - `shell/quick-chat/QuickChatThread.tsx`: the starts are drawn as soon as the
   sheet opens, not after today's thread has been read.
 - `screens/coachhelm/chat/parts/said-nothing.ts`, `TurnNotice.tsx`,
