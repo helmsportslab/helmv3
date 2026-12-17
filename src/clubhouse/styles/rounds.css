@@ -6938,6 +6938,62 @@ button.ch-hip__row:focus-visible,
   text-decoration: none;
 }
 
+/* The live round on the feature card: a dot that pulses 3 times and rests, one row per player on the course, a hairline, the foot. */
+.ch-trb-livedot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ch-score-under-on-green);
+}
+.ch-trb-lanes {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-trb-lane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 56px;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 36px;
+  border-top: var(--ch-hairline-w) solid var(--ch-stage-rule);
+}
+.ch-trb-lane:first-child {
+  border-top: 0;
+}
+.ch-trb-lane__nm {
+  overflow: hidden;
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ch-on-green-ink);
+}
+.ch-trb-lane__thru {
+  font: var(--ch-type-footnote);
+  color: var(--ch-on-green-ink-muted);
+}
+.ch-trb-lane__par {
+  text-align: right;
+  font: var(--ch-type-headline);
+  color: var(--ch-on-green-ink);
+}
+.ch-trb-lane__par.is-under {
+  color: var(--ch-score-under-on-green);
+}
+.ch-trb-lanemore {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ch-on-green-ink);
+  text-decoration: none;
+}
+.ch-trb-livefoot {
+  margin-top: 12px;
+}
+
 /* Folded: the name on its own line, the round plates wrapped under it, position and total at the sides. 2 lines, 48 tall at least. */
 .ch-trb-board.is-fold .ch-trb-r {
   grid-template-columns: var(--ch-trb-pos) minmax(0, 1fr) auto;

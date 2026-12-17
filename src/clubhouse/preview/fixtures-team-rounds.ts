@@ -334,6 +334,12 @@ export function previewTeamRounds(state: string | undefined): ChTeamRounds {
       return demoEarlier();
     case 'unscored':
       return demoTeamRounds('full', { unscored: 2 });
+    case 'live':
+      // The tournament on the course has no board yet: its first round is still being played (round 1 of 2).
+      return {
+        ...demoTeamRounds('full'),
+        events: [{ key: `t:${PREVIEW_LIVE_EVENT_ID}`, kind: 'tournament', id: PREVIEW_LIVE_EVENT_ID, name: 'Duke Winter Kickoff', course: DEMO_COURSES.lonnie!.name, start: '2026-12-17', end: '2026-12-18', roundsPlanned: 2, roundsPlayed: 0, href: null, tiebreak: null, board: [] }, ...demoTeamRounds('full').events],
+      };
     case 'eventserror':
       return { ...demoTeamRounds('full'), events: [], eventsError: true };
     case 'empty':
@@ -354,6 +360,8 @@ export function previewTeamRounds(state: string | undefined): ChTeamRounds {
 export const previewTeamPlayer = (state: string | undefined, param: string | null | undefined): string | null => param || (state === 'player' ? 'theo' : state === 'pnone' ? 'sam' : null);
 
 /** The live state: the clock the card reads at, and the round in progress (Duke Winter Kickoff, round 1 of 2, 17 December). */
+/** The tournament on the course in the live state. */
+const PREVIEW_LIVE_EVENT_ID = demoUuid('e', 50);
 export const PREVIEW_TEAM_LIVE_NOW = Date.parse('2026-12-17T15:40:00Z');
 const LIVE_PARS = [4, 5, 4, 3, 4, 4, 5, 3, 4, 4, 4, 3, 5, 4, 4, 3, 5, 4];
 
@@ -401,7 +409,7 @@ export const PREVIEW_TEAM_ROUNDS_LIVE: LiveSnapshot = {
   ...EMPTY_SNAPSHOT('preview-team'),
   lanes: [liveLane('theo', 14, -2), liveLane('cole', 11, 1), liveLane('owen', 16, 0), liveLane('dylan', 9, 2), liveLane('tyler', 12, 3)],
   roster: Object.fromEntries(['theo', 'cole', 'owen', 'dylan', 'tyler'].map((id) => [id, DEMO_PLAYERS.find((p) => p.id === id)!.name])),
-  events: [{ tournamentId: demoUuid('e', 50), name: 'Duke Winter Kickoff' }],
+  events: [{ tournamentId: PREVIEW_LIVE_EVENT_ID, name: 'Duke Winter Kickoff' }],
   fetchedAt: new Date(PREVIEW_TEAM_LIVE_NOW).toISOString(),
   source: 'live',
 };

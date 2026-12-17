@@ -15754,6 +15754,39 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110727,
+    "page": "P011",
+    "category": 7,
+    "item": 27,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_A_TOURNAMENT_OR",
+    "chCode": "CH-11932",
+    "meaning": "Team rounds, Events tab: a tournament or qualifier round is on the course (any lane in a non-practice round is `on_course`) and the picked player, if any, is on the course",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110728,
+    "page": "P011",
+    "category": 7,
+    "item": 28,
+    "name": "THE_LIVE_CARDS_SECOND_LINE_AND_ROWS",
+    "chCode": "CH-11933",
+    "meaning": "The live card's second line and rows",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110729,
+    "page": "P011",
+    "category": 7,
+    "item": 29,
+    "name": "THE_LIVE_CARDS_FOOT",
+    "chCode": "CH-11934",
+    "meaning": "The live card's foot",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110760,
     "page": "P011",
     "category": 7,

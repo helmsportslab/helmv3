@@ -36,6 +36,7 @@ import { useArrivalPainted } from '../../lib/use-painted';
 import { plural, pluralWord } from '../../lib/plural';
 import { LargeTitle } from '../../ui/LargeTitle';
 import { LiveNowCard } from '../home/LiveNowCard';
+import { LiveEventCard } from './LiveEventCard';
 import type { LiveSnapshot } from '../../live/model';
 import { ExportRounds, LIVE_READ_ROUND_HOLES, type ChReadRoundHoles } from './ExportRounds';
 import { playerForm, railOrder } from '../../data/team-events';
@@ -538,6 +539,8 @@ export function TeamRounds({
   const pickedOnCourse = !picked || !!live?.lanes.some((l) => l.playerId === picked && l.phase === 'on_course');
   const liveInFeature = view === 'events' && inProgress && pickedOnCourse && !data.eventsError;
   const liveBand = !!live && !liveInFeature && pickedOnCourse;
+  // The event the card stands for, when the season's events know it (a first round has no board yet): its name, course, round count.
+  const liveEvent = useMemo(() => (inProgress ? data.events.find((e) => liveIds.has(e.id)) ?? null : null), [data.events, inProgress, liveIds]);
   const boards = useMemo(() => eventsShown(data.events.filter((e) => !(inProgress && liveIds.has(e.id))), q, picked), [data.events, inProgress, liveIds, q, picked]);
   const eventRounds = useMemo(() => {
     const kept = new Map(boards.map((b) => [b.event.id, b.filter]));
@@ -664,7 +667,16 @@ export function TeamRounds({
       <>
         {liveInFeature && live && (
           <SectionBoundary surface="rounds.team.live" label="Live now" code="CH-16630">
-            <LiveNowCard variant="band" initial={live} phone={phone} now={liveNow} frozen={liveNow != null} />
+            <LiveEventCard
+              initial={live}
+              phone={phone}
+              frozen={liveNow != null}
+              eventName={liveEvent?.name}
+              eventKind={liveEvent?.kind}
+              course={liveEvent?.course}
+              round={liveEvent ? liveEvent.roundsPlayed + 1 : null}
+              rounds={liveEvent?.roundsPlanned}
+            />
           </SectionBoundary>
         )}
         {first && board(first, { flat: true, limit: picked ? undefined : featureRows, kicker: picked ? `Latest event for ${firstName(pickedName ?? '')}` : 'Latest event' })}
