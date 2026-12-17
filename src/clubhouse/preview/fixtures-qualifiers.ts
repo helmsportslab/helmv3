@@ -231,9 +231,14 @@ const nameOf = (id: string) => Object.entries(PLAYER_ID).find(([, v]) => v === i
  */
 const AFTER_ROUND: Record<string, number> = { ava: -3, eli: -2, jonah: 4 };
 
-export function previewDetail(index: number, role: 'coach' | 'player' = 'coach', viewer: keyof typeof P = 'jonah', afterRound = false): ChQDetail {
+/**
+ * `trim` (board v2 STATES.md): `empty` drops every round (nobody has posted), `first` keeps only the first entrant's
+ * first round (the first round is in).
+ */
+export function previewDetail(index: number, role: 'coach' | 'player' = 'coach', viewer: keyof typeof P = 'jonah', afterRound = false, trim?: 'empty' | 'first'): ChQDetail {
   const base = SAMPLES[index]!;
-  const s: Sample = afterRound ? { ...base, entries: base.entries.map(([k, list]) => [k, k in AFTER_ROUND ? [...list, AFTER_ROUND[k]!] : list]) } : base;
+  const grown: Sample = afterRound ? { ...base, entries: base.entries.map(([k, list]) => [k, k in AFTER_ROUND ? [...list, AFTER_ROUND[k]!] : list]) } : base;
+  const s: Sample = trim ? { ...grown, entries: grown.entries.map(([k, list], i) => [k, trim === 'first' && i === 0 ? list.slice(0, 1) : []]) } : grown;
   const { rounds, holes } = roundsOf(s);
   const selections = s.selectionState === 'selected' && s.selections ? s.selections.map((x) => ({ ...x, reasoning: role === 'coach' ? x.reasoning : null, name: P[nameOf(x.playerId)]!.name })) : null;
   const board = buildBoard({ entrants: entrantsOf(s), rounds, squad: s.squad, picks: s.picks, status: s.status, selectionState: s.selectionState, selections, numRounds: s.numRounds });

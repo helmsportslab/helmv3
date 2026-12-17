@@ -33,7 +33,7 @@ const PREVIEW_READ_AT = new Date('2026-09-28T16:12:00').getTime();
  * A qualifier with fake writes and a stand-in feed (it draws without a realtime channel). `paused` shows the feed
  * dropped (P009-B2); `ended` holds it against Oct 8, a week after its last day (D3); `reorder` refreshes to the
  * standings after three more signed rounds two seconds in, inside a transition like router.refresh, so the rows that
- * changed rank slide (B1).
+ * changed rank slide (B1). `v2` and every `v2-…` state draw the coach's Zones + Race board (clubhouse_qualifier_board_v2).
  */
 export function PreviewQualifierDetail({ data, state }: { data: ChQDetail; state?: string }) {
   const writes = useFakeWrites(state === 'failwrites');
@@ -45,7 +45,7 @@ export function PreviewQualifierDetail({ data, state }: { data: ChQDetail; state
     return () => window.clearTimeout(t);
   }, [after]);
   const view = state === 'ended' ? { ...shown, today: '2026-10-08' } : shown;
-  return <QualifierDetail data={view} writes={writes} live={false} feed={{ feed: state === 'paused' ? 'paused' : 'live', updatedAt: PREVIEW_READ_AT }} boardV2={state === 'v2' && data.role === 'coach'} />;
+  return <QualifierDetail data={view} writes={writes} live={false} feed={{ feed: state === 'paused' ? 'paused' : 'live', updatedAt: PREVIEW_READ_AT }} boardV2={!!state?.startsWith('v2') && data.role === 'coach'} />;
 }
 
 export function PreviewQualifierForm({ data, state }: { data: ChQFormData; state?: string }) {

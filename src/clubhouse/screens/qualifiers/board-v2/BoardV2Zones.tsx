@@ -109,6 +109,21 @@ function Fold({ row, lane, numRounds, zone, onScorecard }: { row: ChQRow; lane: 
   );
 }
 
+/** SPEC §9: small chips (avatar and name) in a wrap, for players who have not posted (and, empty, for every entrant). */
+export function PlayerChips({ rows, note }: { rows: readonly ChQRow[]; note?: (r: ChQRow) => string }) {
+  return (
+    <ul className="ch-qv2-chips">
+      {rows.map((r) => (
+        <li key={r.playerId} className="ch-qv2-chip">
+          <Avatar name={r.name} id={r.playerId} size="xs" />
+          <span>{r.name}</span>
+          {note && <small>{note(r)}</small>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Pill({ zone }: { zone: ChZone }) {
   return (
     <div className="ch-qv2-zhead">
@@ -135,6 +150,8 @@ export function BoardV2Zones({
   slide,
   armed,
   onPeek,
+  offline = false,
+  openFirst = null,
 }: {
   data: ChQDetailCore;
   board: ChQBoard;
@@ -146,11 +163,15 @@ export function BoardV2Zones({
   slide: boolean;
   armed: boolean;
   onPeek: (id: string) => void;
+  /** STATES.md, offline: the board is frozen, so a live line says when the player was last heard from, not "thru". */
+  offline?: boolean;
+  /** STATES.md, first round: the one card that opens on that visit. */
+  openFirst?: string | null;
 }) {
   const coach = data.role === 'coach';
   // Which cards are open, and which have ever been (their panel is mounted from the first open on, so it can fold away).
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(openFirst ? [openFirst] : []));
+  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set(openFirst ? [openFirst] : []));
   const toggle = (id: string) => {
     const next = new Set(open);
     if (next.has(id)) next.delete(id);
@@ -172,7 +193,7 @@ export function BoardV2Zones({
     const lead = r.position === 1 && r.played > 0;
     const under = r.toPar != null && r.toPar < 0;
     const pace = `${r.played} of ${plural(data.numRounds, 'round')}`;
-    const sub = lane ? `R${lane.qualifierRound ?? '?'} ${formatToPar(lane.toPar)} thru ${lane.thru}` : [pace, r.classYear].filter(Boolean).join(' · ');
+    const sub = lane ? (offline ? `On course at ${CLOCK.format(new Date(lane.heardAt))}` : `R${lane.qualifierRound ?? '?'} ${formatToPar(lane.toPar)} thru ${lane.thru}`) : [pace, r.classYear].filter(Boolean).join(' · ');
     const sep = <span className="ch-sr-only">, </span>;
     const isOpen = open.has(r.playerId);
     const toggleBtn = (
@@ -241,17 +262,7 @@ export function BoardV2Zones({
     );
   };
 
-  const chips = (rows: ChQRow[], note?: (r: ChQRow) => string) => (
-    <ul className="ch-qv2-chips">
-      {rows.map((r) => (
-        <li key={r.playerId} className="ch-qv2-chip">
-          <Avatar name={r.name} id={r.playerId} size="xs" />
-          <span>{r.name}</span>
-          {note && <small>{note(r)}</small>}
-        </li>
-      ))}
-    </ul>
-  );
+  const chips = (rows: ChQRow[], note?: (r: ChQRow) => string) => <PlayerChips rows={rows} note={note} />;
 
   return (
     <div className="ch-qv2-zones">

@@ -817,3 +817,56 @@ button.ch-qv2-ins-card__h:focus-visible {
   font: var(--ch-type-11-strong);
   color: var(--ch-text-secondary);
 }
+
+/* ── States (STATES.md): offline banner, empty, loading ───────────────────────────────────────────────────────────── */
+.ch-qv2-offline {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ch-space-3);
+  margin-top: var(--ch-space-3);
+  padding: var(--ch-space-3);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-bg-inset);
+  box-shadow: var(--ch-ring-field);
+}
+.ch-qv2-offline__i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-card-bg);
+  color: var(--ch-text-primary);
+}
+.ch-qv2-offline p {
+  margin: 0;
+  font: var(--ch-type-14);
+  color: var(--ch-text-secondary);
+}
+.ch-qv2-offline b {
+  color: var(--ch-text-primary);
+}
+.ch-qv2-empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-4);
+  margin-top: var(--ch-space-3);
+}
+.ch-qv2-skel {
+  display: contents;
+}
+/* On the forest band the bars are the band's own ink at low strength, as the tiles' fill is. */
+.ch-qv2-skel .ch-qv2-head .ch-skel {
+  background: color-mix(in oklab, var(--ch-on-green-ink) 16%, transparent);
+}
+.ch-qv2-skel .ch-qv2-tiles > div {
+  align-items: flex-start;
+}
+.ch-qv2-skel .ch-qv2-race {
+  display: grid;
+  gap: var(--ch-space-3);
+}
+.ch-qv2-skel__cards {
+  margin-top: var(--ch-space-3);
+}

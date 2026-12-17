@@ -402,3 +402,36 @@ export function raceOf(board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>, liv
   const travel = board.squad > board.topScore ? at(board.squad) : null;
   return { axis: { ...RACE_AXIS }, dots, scoreLine: score == null ? null : clamp(score), travelCut: travel == null ? null : clamp(travel) };
 }
+
+// ── Board states (STATES.md) ─────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Which of STATES.md's boards the coach sees, from the loader's own answers. `field` and `scores` are the error card
+ * (the entries or the rounds read failed, so no order is drawn); `empty` is a qualifier with no completed round;
+ * `first` is a live one with exactly one player on the board; `concluded` is a closed one; `live` is everything else.
+ * Loading is the route's skeleton and offline and paused are the feed's, laid over whichever of these is drawn.
+ */
+export type ChBoardState = 'field' | 'scores' | 'empty' | 'first' | 'live' | 'concluded';
+
+export function boardStateOf({ board, entriesError, roundsError, status }: { board: Pick<ChQBoard, 'rows'> | null; entriesError: boolean; roundsError: boolean; status: ChQStatus }): ChBoardState {
+  if (entriesError) return 'field';
+  if (roundsError || !board) return 'scores';
+  if (!board.rows.some((r) => r.played > 0)) return 'empty';
+  if (status === 'completed') return 'concluded';
+  return board.rows.filter((r) => r.played > 0).length === 1 ? 'first' : 'live';
+}
+
+/** STATES.md, first round: the one player on the board, whose card opens on that visit. Null in any other state. */
+export function firstRoundPlayer(board: Pick<ChQBoard, 'rows'> | null, status: ChQStatus): string | null {
+  if (!board || status === 'completed') return null;
+  const scored = board.rows.filter((r) => r.played > 0);
+  return scored.length === 1 ? scored[0]!.playerId : null;
+}
+
+/** STATES.md, offline: the banner's two parts, the bold lead and the rest, with the time the board on screen was read. */
+export function offlineBanner(at: string | null): ChSegment[] {
+  return [{ text: 'You’re offline.', bold: true }, { text: at ? ` This is the board from ${at}. It updates when you’re back.` : ' This is the last board that loaded. It updates when you’re back.' }];
+}
+
+/** STATES.md, offline: the section head's right side. */
+export const offlineLabel = (at: string | null): string => (at ? `Offline · from ${at}` : 'Offline');
