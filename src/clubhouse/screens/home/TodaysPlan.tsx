@@ -5,6 +5,9 @@ import { plural } from '../../lib/plural';
 import { Button } from '../../ui/Button';
 import { HomeTile, TileBlock } from './HomeTile';
 import { coachTodaysPlan, playerTodaysPlan, type PlanBlock, type PlanEnds, type TodaysPlanView } from './todays-plan-model';
+
+/** The package's failed-card line, kept in one place so previews and tests read the same words. */
+export const PLAN_REASSURE = 'Your plans are safe.';
 import type { ChPlayerPracticeHome, ChPracticeHome, ChPracticeLoad } from '../../data/practice-home-shape';
 
 /**
@@ -97,7 +100,7 @@ const OUTLINE_BLOCKS: PlanBlock[] = [1, 1, 1, 1, 0.4].map((min, i) => ({ key: `o
 /** The card, from its model. Exported so the board's skeleton and the preview can draw a state without the loaders. */
 export function TodaysPlanCard({ view, who, withAction = true }: { view: TodaysPlanView; who: Who; /** False when an earlier card on the page already carries this action: each action shows once a page. */ withAction?: boolean }) {
   if (view.kind === 'hidden') return null;
-  if (view.kind === 'failed') return <HomeTile tile="plan" title="Today’s plan" mode="failed" what="Today’s plan" reassure="Your plans are safe." />;
+  if (view.kind === 'failed') return <HomeTile tile="plan" title="Today’s plan" mode="failed" what="Today’s plan" reassure={PLAN_REASSURE} />;
   if (view.kind === 'none') {
     return (
       <HomeTile

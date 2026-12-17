@@ -1,6 +1,6 @@
 import { HomeTile, TileBlock } from '../screens/home/HomeTile';
 import { ScorecardStrip, type StripHole } from '../screens/home/ScorecardStrip';
-import { TodaysPlan, TodaysPlanSkeleton } from '../screens/home/TodaysPlan';
+import { PLAN_REASSURE, TodaysPlan, TodaysPlanSkeleton } from '../screens/home/TodaysPlan';
 import { HOME_PLAN_NOW, previewHomePractice, previewPlayerHomePractice } from './fixtures-home-practice';
 
 /**
@@ -20,7 +20,7 @@ export function PreviewHomeParts({ state, plan, viewer }: { state?: string; plan
     state === 'loading' ? (
       <TodaysPlanSkeleton />
     ) : state === 'quiet' ? (
-      <HomeTile tile="plan" title="Today’s plan" mode="failed" what="Today’s plan" reassure="Your plans are safe." quiet />
+      <HomeTile tile="plan" title="Today’s plan" mode="failed" what="Today’s plan" reassure={PLAN_REASSURE} quiet />
     ) : who === 'coach' ? (
       <TodaysPlan who="coach" practice={previewHomePractice(plan)} serverNow={HOME_PLAN_NOW} />
     ) : (
@@ -41,8 +41,8 @@ export function PreviewHomeParts({ state, plan, viewer }: { state?: string; plan
             <TileBlock h={56} w="45%" />
             <TileBlock h={88} />
           </HomeTile>
-          <HomeTile tile="failed" title="Team scoring" mode="failed" what="Scoring" reassure="Your rounds are safe." />
-          <HomeTile tile="quiet" title="Team scoring" mode="failed" what="Scoring" reassure="Your rounds are safe." quiet />
+          <HomeTile tile="failed" title="Today’s plan" mode="failed" what="Today’s plan" reassure={PLAN_REASSURE} />
+          <HomeTile tile="quiet" title="Today’s plan" mode="failed" what="Today’s plan" reassure={PLAN_REASSURE} quiet />
           <HomeTile tile="empty" title="Team scoring" mode="empty" visual={<ScorecardStrip empty />} line="No rounds posted yet this season" sentence="The newest 18-hole round appears here, hole by hole, as soon as a player posts it." />
         </>
       ) : (
