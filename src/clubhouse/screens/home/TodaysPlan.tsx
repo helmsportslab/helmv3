@@ -4,10 +4,8 @@ import { useEffect, useState } from 'react';
 import { plural } from '../../lib/plural';
 import { Button } from '../../ui/Button';
 import { HomeTile, TileBlock } from './HomeTile';
-import { coachTodaysPlan, playerTodaysPlan, type PlanBlock, type PlanEnds, type TodaysPlanView } from './todays-plan-model';
+import { PLAN_REASSURE, coachTodaysPlan, playerTodaysPlan, type PlanBlock, type PlanEnds, type TodaysPlanView } from './todays-plan-model';
 
-/** The package's failed-card line, kept in one place so previews and tests read the same words. */
-export const PLAN_REASSURE = 'Your plans are safe.';
 import type { ChPlayerPracticeHome, ChPracticeHome, ChPracticeLoad } from '../../data/practice-home-shape';
 
 /**

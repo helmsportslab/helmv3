@@ -21,6 +21,9 @@ export interface PlanEnds {
   mid: { label: string; at: number } | null;
   to: string | null;
 }
+/** The package's failed-card line, kept in one place (not in a client file) so the card and the preview read the same words. */
+export const PLAN_REASSURE = 'Your plans are safe.';
+
 export type PlanChip = 'Draft' | 'Updated' | 'Done';
 
 export type TodaysPlanView =

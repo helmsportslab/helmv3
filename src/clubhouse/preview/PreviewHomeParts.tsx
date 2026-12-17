@@ -1,6 +1,7 @@
 import { HomeTile, TileBlock } from '../screens/home/HomeTile';
 import { ScorecardStrip, type StripHole } from '../screens/home/ScorecardStrip';
-import { PLAN_REASSURE, TodaysPlan, TodaysPlanSkeleton } from '../screens/home/TodaysPlan';
+import { TodaysPlan, TodaysPlanSkeleton } from '../screens/home/TodaysPlan';
+import { PLAN_REASSURE } from '../screens/home/todays-plan-model';
 import { HOME_PLAN_NOW, previewHomePractice, previewPlayerHomePractice } from './fixtures-home-practice';
 
 /**

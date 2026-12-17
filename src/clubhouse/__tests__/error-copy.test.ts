@@ -105,7 +105,7 @@ const REASSURANCE_LEFT: Record<string, number> = {
   'screens/home/PlayerHomePhone.tsx': 3,
   'screens/home/TeamScoring.tsx': 1,
   'screens/home/Week.tsx': 1,
-  'screens/home/TodaysPlan.tsx': 1, // RD-002 PR 1: the package's "Your plans are safe."; PR 2 deletes the old cards' lines and lowers the file counts
+  'screens/home/todays-plan-model.ts': 1, // RD-002 PR 1: the package's "Your plans are safe."; PR 2 deletes the old cards' lines and lowers the file counts
   'screens/messages/details-v2.tsx': 1,
   'screens/messages/inbox/PhoneInboxV2.tsx': 1,
   'screens/messages/inbox/Rail.tsx': 1,
