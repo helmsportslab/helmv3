@@ -44,8 +44,8 @@ import { rateAnswer } from '@/app/golf/actions/coachhelm-feedback';
 import type { RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 import '../../../styles/coachhelm-ask-a.css';
 
-/** Ask's look. `a` is option A (docs/clubhouse/coachhelm-ask), behind `clubhouse_coachhelm_ask_v2`; unset is today's look. */
-export type ChAskLook = 'a';
+import { AskLook, type ChAskLook } from './look';
+export type { ChAskLook } from './look';
 
 /** The chat implementation: the production hook, or a stand-in for the preview and the tests (nothing goes over the network). */
 export type ChAskChat = typeof useCoachHelmChat;
@@ -537,6 +537,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
 
   return (
     <MissCompassGate.Provider value={compass}>
+    <AskLook.Provider value={look}>
     <main ref={askRoot} className={'ch-ask ch-ak-root' + (phone ? ' is-phone' : '') + (showHome ? ' is-home' : '') + (look === 'a' ? ' ch-ask-a' : '')} aria-label="Ask CoachHelm" aria-busy={chatSw.pending || undefined} data-switch={chatSw.pending ? 'chat' : undefined} data-ch-busy={chatSw.busy} data-ask-look={look} data-ch-code="CH-13820">
       {phone && (
         <>
@@ -653,6 +654,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
         </>
       )}
     </main>
+    </AskLook.Provider>
     </MissCompassGate.Provider>
   );
 }

@@ -1953,11 +1953,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
-- CTL-P013-012 550 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-013 560 `PhoneIconAction` "Chat settings" (onClick) CH-13820
-- CTL-P013-014 561 `PhoneIconAction` "New chat" (onClick) CH-13820
-- CTL-P013-015 598 `button` "Show chats" (button, onClick) CH-13820
-- CTL-P013-016 604 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-012 551 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-013 561 `PhoneIconAction` "Chat settings" (onClick) CH-13820
+- CTL-P013-014 562 `PhoneIconAction` "New chat" (onClick) CH-13820
+- CTL-P013-015 599 `button` "Show chats" (button, onClick) CH-13820
+- CTL-P013-016 605 `button` "New chat" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 
@@ -2059,7 +2059,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/island/TurnIsland.tsx`
 
-- CTL-P013-056 68 `button` "{line}" (button, onClick) CH-13860
+- CTL-P013-056 83 `button` "{line}" (button, onClick) CH-13860
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/Allowance.tsx`
 
@@ -2070,7 +2070,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/AnswerCard.tsx`
 
-- CTL-P013-061 275 `button` "Copy" (button, onClick)
+- CTL-P013-061 277 `button` "Copy" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/Artifact.tsx`
 

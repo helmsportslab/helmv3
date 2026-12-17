@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advance, REVEAL_CLEAR_MS, REVEAL_FLOOR_CPS, wordEdge } from '../reveal';
+import { advance, REVEAL_CEIL_CPS_A, REVEAL_CLEAR_MS, REVEAL_FLOOR_CPS, wordEdge } from '../reveal';
 
 describe('the smoothed reveal: how the release point moves', () => {
   it('follows the backlog: a big one is cleared in about the clear time, a small one at the floor rate, never past the end', () => {
@@ -29,5 +29,18 @@ describe('the smoothed reveal: how the release point moves', () => {
     expect(wordEdge(text, text.length - 0.5)).toBe(text.lastIndexOf(' ') + 1);
     // Nothing is held once the point reaches the end.
     expect(wordEdge(text, text.length)).toBe(text.length);
+  });
+});
+
+describe('option A’s ceiling: at most 40 words a second (MOTION.md, Words)', () => {
+  it('a big backlog is released no faster than the ceiling; below it the backlog rule is untouched; with no ceiling nothing changes', () => {
+    // 400 characters behind: the backlog rule would release 32 in 16 ms; the ceiling holds it to 240 a second.
+    expect(advance(0, 400, 16, REVEAL_CEIL_CPS_A)).toBeCloseTo((REVEAL_CEIL_CPS_A / 1000) * 16, 5);
+    expect(REVEAL_CEIL_CPS_A / 6).toBe(40);
+    // A small backlog is under the ceiling: the same as today.
+    expect(advance(96, 100, 16, REVEAL_CEIL_CPS_A)).toBe(advance(96, 100, 16));
+    expect(advance(0, 400, 16, null)).toBe(advance(0, 400, 16));
+    // It still never overshoots the end.
+    expect(advance(0, 10, 5000, REVEAL_CEIL_CPS_A)).toBe(10);
   });
 });

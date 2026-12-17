@@ -27,7 +27,8 @@ import { Sources } from './Sources';
 import { ArtifactCard } from './Artifact';
 import type { AskArtifact } from './artifacts';
 import { TurnNotice, type TurnEnd } from './TurnNotice';
-import { revealMode, useReveal } from '../reveal';
+import { revealMode, useReveal, REVEAL_CEIL_CPS_A } from '../reveal';
+import { useAskLook } from '../look';
 import { pastOf } from '../work-tense';
 import { useWork, useWorkListId, WorkLine } from './Work';
 
@@ -196,7 +197,8 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
   const lastText = lastBlock?.key;
   // The block being written is released by the frame clock when the surface chose the smoothed reveal; every other block, and
   // every block once the turn is not live, is whole.
-  const revealed = useReveal(lastBlock?.kind === 'text' ? lastBlock.text : '', live && revealMode() === 'smooth', lastText ?? null);
+  const look = useAskLook();
+  const revealed = useReveal(lastBlock?.kind === 'text' ? lastBlock.text : '', live && revealMode() === 'smooth', lastText ?? null, look === 'a' ? REVEAL_CEIL_CPS_A : null);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(turn.answerText);
@@ -300,7 +302,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
     <div className={'ch-ak-turn' + (fresh ? ' is-new' : '') + (settled && watched.current ? ' is-settling' : '')}>
       <article className="msg-a" aria-label="CoachHelm answer" aria-busy={live || undefined}>
         {flow
-          ? showIsland && model && <TurnIsland model={model} summary={summary} meta={meta} words={waitWords} open={islandOpen} onToggle={() => setChosen(!islandOpen)} onOpenStep={onOpenRead} />
+          ? showIsland && model && <TurnIsland model={model} summary={summary} meta={meta} words={waitWords} open={islandOpen} onToggle={() => setChosen(!islandOpen)} onOpenStep={onOpenRead} reads={reads} />
           : work.line.kind !== 'none' && (
               <div className="ch-ak-wlrow">
                 <WorkLine work={work} listId={listId} handle={island ? { open: island.open, onOpen: island.onOpen } : undefined} />

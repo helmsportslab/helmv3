@@ -567,6 +567,27 @@ export const ASK_ERRORS = {
 };
 
 /** A thread by preview state name (`?state=`). */
+/** Option A's asking states (STATES `thinking` and `stream`): steps as the engine sends them, done with their meta, one running, one next. */
+const stepAt = (n: number, label: string, o: { state: 'done' | 'active' | 'next'; done?: string; detail?: string; tool?: string; kind?: string }) => ({
+  type: 'data-progress',
+  id: `progress-${n}`,
+  data: { label, tool: o.tool ?? 'get_team_overview', state: o.state, ...(o.done ? { done: o.done } : {}), ...(o.detail ? { detail: o.detail } : {}), ...(o.kind ? { kind: o.kind } : {}) },
+});
+/** A read as the engine sends it, with its ref: it becomes one of the turn's reads (a chip), not a figure in the body. */
+const read = (id: string, e: ToolEnvelope, tool: string) => ({ type: 'data-evidence', id: `evidence-${id}`, data: { tool, envelope: e, ref: `ref-${id}` } });
+const ASKING_READS = [read('slope', ASK_EV_SLOPE, 'get_putting_distance_profile'), read('ranking', ASK_EV_RANKING, 'get_team_metric_ranking')];
+const ASKING_STEPS = (last: 'active' | 'done') => [
+  stepAt(1, 'Reading 40 player rounds', { state: 'done', done: 'Read 40 player rounds', detail: 'Oct 2 to Dec 12', tool: 'get_recent_rounds', kind: 'read' }),
+  stepAt(2, 'Finding putt distances', { state: 'done', done: 'Found putt distances', detail: '612 putts', tool: 'get_putting_distance_profile', kind: 'find' }),
+  stepAt(3, 'Comparing 3 distance bands', { state: last, done: 'Compared 3 distance bands', tool: 'get_putting_distance_profile', kind: 'compare' }),
+  stepAt(4, 'Checking what moved since Monday', { state: last === 'active' ? 'next' : 'done', done: 'Checked what moved since Monday', tool: 'get_team_metric_ranking', kind: 'check' }),
+];
+export const ASK_MSGS_ASKING: UIMessage[] = [user('u1', 'How is the team putting?'), assistant('a1', [...ASKING_STEPS('active'), ...ASKING_READS])];
+export const ASK_MSGS_STREAMING: UIMessage[] = [
+  user('u1', 'How is the team putting?'),
+  assistant('a1', [...ASKING_STEPS('done'), ...ASKING_READS, text('The team **gains 0.31 strokes** a round on the greens. Short putts are the soft spot: 3 to 6 feet fell')]),
+];
+
 export const ASK_THREAD_STATES: Record<string, { messages: UIMessage[]; busy?: boolean; error?: keyof typeof ASK_ERRORS; focus?: EvidenceFocus }> = {
   answer: { messages: ASK_MSGS_ANSWER },
   visual: { messages: ASK_MSGS_VISUAL },
@@ -577,6 +598,8 @@ export const ASK_THREAD_STATES: Record<string, { messages: UIMessage[]; busy?: b
   staging: { messages: ASK_MSGS_STAGING },
   thinking: { messages: ASK_MSGS_THINKING, busy: true },
   working: { messages: ASK_MSGS_WORKING, busy: true },
+  asking: { messages: ASK_MSGS_ASKING, busy: true },
+  streaming: { messages: ASK_MSGS_STREAMING, busy: true },
   action: { messages: ASK_MSGS_ACTION, focus: ASK_FOCUS_JONAH },
   confirmed: { messages: ASK_MSGS_CONFIRMED },
   cancelled: { messages: ASK_MSGS_CANCELLED },

@@ -56,6 +56,8 @@
 }
 .ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__send.is-stop {
   background: var(--ch-ask-a-grf);
+  /* Stop's square sits on the ink fill (.ink): paper on ink, so it reads in dark too, where the ink is light. */
+  color: var(--ch-ask-a-bg);
 }
 .ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__send .ink {
   background: var(--ch-ask-a-ink);
@@ -382,4 +384,167 @@
 .ch-ask.ch-ask-a .ch-aka-since__t small {
   font: var(--ch-type-13);
   color: var(--ch-ask-a-ink2);
+}
+
+/* Step 3, asking (SPEC "Thinking", STATES `thinking`): the work is not a panel. A title line led by a turning ring says what
+   it is doing now; the steps hang under it on a hairline rail, done ones with a green dot and their meta, the current one in
+   ink with a ringed dot, later ones dim; read chips under them name what it has read. Once words arrive it is one work line
+   ("Read 40 rounds · 2s"), its ring closed with a tick, that opens the steps again. */
+.ch-ask.ch-ask-a .ch-ak-isl,
+.ch-ask.ch-ask-a .ch-ak-isl.is-open {
+  inline-size: 100%;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a .ch-ak-isl:has(button.hd[data-ch-pressed]) {
+  background: none;
+  opacity: 0.6;
+}
+.ch-ask.ch-ask-a .ch-ak-isl .hd,
+.ch-ask.ch-ask-a .ch-ak-isl.is-open .hd {
+  inline-size: auto;
+  min-block-size: 32px;
+  padding: 0;
+  font: var(--ch-type-ask-work);
+  letter-spacing: 0;
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a .ch-ak-isl.is-open .hd .t {
+  flex: 0 1 auto;
+}
+.ch-ask.ch-ask-a .ch-ak-isl .hd .m {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+  font: var(--ch-type-ask-work);
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a .ch-ak-isl .hd .m::before {
+  content: '· ';
+}
+.ch-ask.ch-ask-a .ch-ak-isl .hd .chev {
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a .ch-ak-isl .hd .mk .trk {
+  stroke: var(--ch-ask-a-line2);
+}
+.ch-ask.ch-ask-a .ch-ak-isl .hd .mk .arc,
+.ch-ask.ch-ask-a .ch-ak-isl .hd .mk .ck {
+  stroke: var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-ak-isl .hd:focus-visible,
+.ch-ask.ch-ask-a .ch-ak-isl .st .op:focus-visible {
+  outline-color: var(--ch-ask-a-gr);
+}
+
+/* The steps on their rail. The marks become dots: done, a green dot; now, a green ring around a dot; later, a dim ring. */
+.ch-ask.ch-ask-a .ch-ak-isl .st {
+  position: relative;
+}
+.ch-ask.ch-ask-a .ch-ak-isl .st:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--ch-space-5) calc(-1 * var(--ch-space-2));
+  inset-inline-start: calc(var(--ch-space-2) + var(--ch-space-0_5) + var(--ch-space-px) / 2);
+  inline-size: var(--ch-space-px);
+  background: var(--ch-ask-a-line2);
+}
+.ch-ask.ch-ask-a .ch-ak-isl .st .row {
+  align-items: baseline;
+  min-block-size: 28px;
+  padding-block: var(--ch-space-1);
+  color: var(--ch-ask-a-ink2);
+  font: var(--ch-type-ask-work);
+  font-weight: var(--ch-fw-400);
+  letter-spacing: 0;
+}
+.ch-ask.ch-ask-a .ch-ak-isl .st .mk {
+  align-self: center;
+  inline-size: 22px;
+  block-size: 20px;
+}
+.ch-ask.ch-ask-a .ch-ak-isl .st .mk svg {
+  display: none;
+}
+.ch-ask.ch-ask-a .ch-ak-isl .st .mk::before,
+.ch-ask.ch-ask-a .ch-ak-isl .st .mk.is-waiting::before {
+  content: '';
+  box-sizing: border-box;
+  inline-size: var(--ch-space-2);
+  block-size: var(--ch-space-2);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-gr);
+  opacity: 1;
+}
+.ch-ask.ch-ask-a .ch-ak-isl .st .mk.is-active::before {
+  inline-size: calc(var(--ch-space-2) + var(--ch-space-1));
+  block-size: calc(var(--ch-space-2) + var(--ch-space-1));
+  border: calc(var(--ch-space-0_5) + var(--ch-space-px) / 2) solid var(--ch-ask-a-sf);
+  outline: var(--ch-space-px) solid var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-ak-isl .st .mk.is-waiting::before {
+  border: var(--ch-space-px) solid var(--ch-ask-a-line2);
+  background: var(--ch-ask-a-bg);
+}
+.ch-ask.ch-ask-a .ch-ak-isl .st .mk.is-failed::before,
+.ch-ask.ch-ask-a .ch-ak-isl .st .mk.is-stopped::before {
+  background: var(--ch-ask-a-loss);
+}
+.ch-ask.ch-ask-a .ch-ak-isl .st .tx {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--ch-space-2);
+}
+.ch-ask.ch-ask-a .ch-ak-isl .st .dt,
+.ch-ask.ch-ask-a .ch-ak-isl .st .ms {
+  font: var(--ch-type-ask-fact-label);
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a .ch-ak-isl .st.is-active .lb {
+  font: var(--ch-type-ask-work);
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-ak-isl .st.is-waiting .lb {
+  color: var(--ch-ask-a-ink3);
+}
+
+/* Read chips: what it has read, a white chip with a green dot, its name and its window. */
+.ch-ask.ch-ask-a .ch-aka-reads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1_5);
+  margin: var(--ch-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-ask.ch-ask-a .ch-aka-reads li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--ch-space-1_5);
+  min-block-size: 30px;
+  box-sizing: border-box;
+  padding: var(--ch-space-1_5) var(--ch-space-3);
+  border: var(--ch-space-px) solid var(--ch-ask-a-line);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-sf);
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-aka-reads li::before {
+  content: '';
+  align-self: center;
+  flex: none;
+  inline-size: var(--ch-space-1_5);
+  block-size: var(--ch-space-1_5);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-aka-reads b {
+  font: var(--ch-type-ask-fact-value);
+}
+.ch-ask.ch-ask-a .ch-aka-reads small {
+  font: var(--ch-type-ask-fact-label);
+  color: var(--ch-ask-a-ink3);
 }
