@@ -151,10 +151,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/quick-chat/QuickChatSession.tsx`
 
-- CTL-P001-045 347 `div` "Quick chat backdrop (ledger)" (onClick)
-- CTL-P001-046 359 `IconButton` "New chat" (button, onClick)
-- CTL-P001-047 372 `Button` "{Open in Ask|Open Ask}" (button, onClick)
-- CTL-P001-048 375 `IconButton` "Close" (button, onClick)
+- CTL-P001-045 349 `div` "Quick chat backdrop (ledger)" (onClick)
+- CTL-P001-046 361 `IconButton` "New chat" (button, onClick)
+- CTL-P001-047 374 `Button` "{Open in Ask|Open Ask}" (button, onClick)
+- CTL-P001-048 377 `IconButton` "Close" (button, onClick)
 
 ### `src/clubhouse/shell/quick-chat/QuickChatThread.tsx`
 
