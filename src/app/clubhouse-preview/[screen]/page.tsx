@@ -11,6 +11,7 @@ import { CoachHome, CoachHomeNoTeam } from '@/clubhouse/screens/home/CoachHome';
 import { LiveView } from '@/clubhouse/screens/live/LiveView';
 import { PREVIEW_LIVE_NOW, previewLive, previewOwn } from '@/clubhouse/preview/fixtures-live';
 import { PlayerHome, PlayerHomeNoTeam } from '@/clubhouse/screens/home/PlayerHome';
+import { PreviewHomeParts } from '@/clubhouse/preview/PreviewHomeParts';
 import { PreviewHub } from '@/clubhouse/preview/PreviewHub';
 import { PreviewRounds, PreviewTeamRounds } from '@/clubhouse/preview/PreviewRounds';
 import { PreviewTracking } from '@/clubhouse/preview/PreviewTracking';
@@ -187,6 +188,7 @@ import { ChClockProvider } from '@/clubhouse/lib/use-clock';
  *   /clubhouse-preview/live ?state=busy | one | many | finished | starts | event | longnames | empty | failed | denied   (the coach's live view; P-6)
  *   /clubhouse-preview/home-player ?state=empty | norounds | noevents | failed | loading | noteam   (Theo; empty is the first-run page)
  *   /clubhouse-preview/home-player &live=practice | qualifier | stale | none   (the player's own live card; P-6)
+ *   /clubhouse-preview/home-parts ?state=plan | loading | quiet | tiles | strip | strip-empty &plan=none | open | draft | published | updated | done | failed | unavailable &viewer=player   (RD-002: the new Home parts alone; Today's plan, the tile shell, the 18-hole strip)
  *   /clubhouse-preview/hub, hub-player ?state=empty | failed | partial | noteam | loading | failwrites, &tab=home | ann | travel | docs | tasks   (loading draws the tab's own skeleton; partial: Announcements and Tasks didn't load)
  *   /clubhouse-preview/rounds ?state=idle | many | empty | noseason | failed | unfinished-failed | failwrites   (Jonah)
  *   /clubhouse-preview/team-rounds ?state=loaded (default) | player | pnone | live | wd | one | practice | nomatch | stale | long | loading | error | empty | earlier | unscored | eventserror | rosterfailed | noroster, &player=<fixture id>   (the coach's Team rounds over the demo season; player opens Theo and pnone Sam, both overridable with &player=; earlier: rounds from before this season; failed is error's old name)
@@ -216,7 +218,7 @@ import { ChClockProvider } from '@/clubhouse/lib/use-clock';
  *   /clubhouse-preview/coachhelm-practice-home ?state=empty | empty-new | firstrun | new | capped | player | player-empty | failed | off | noteam   (capped: more plans than Home reads, said on the page; Practice, the tab; failed, off and noteam are the route's own pages; synthetic plans, nothing reaches a server)
  *   /clubhouse-preview/coachhelm-practice-insights ?state=default | empty | error | hours | hours-empty | weeks2 | weeks6 | sgfailed | loading   (Insights and Hours over six weeks of synthetic plans; error: Insights didn't load)
  *   /clubhouse-preview/coachhelm-practice-builder ?state=loaded | empty | loading | failed | offline | long | many | bigtype | sent | republish | stale | errors | add | team | stations | course | time | more | rain | ghosts | kept | notloaded   (the RD-001 call sheet, one state per package picture; failed: a save failed three times; notloaded: This plan didn't load; groups, drills and review open as loaded; dark: html data-fw-theme="dark"; nothing reaches a server)
- *   /clubhouse-preview/coachhelm-ask ?state=… &q=…   (the Ask sub-tab; states in src/clubhouse/preview/PreviewAsk.tsx)
+ *   /clubhouse-preview/coachhelm-ask ?state=… &q=… &look=a   (the Ask sub-tab; states in src/clubhouse/preview/PreviewAsk.tsx; look=a is option A)
  *   /clubhouse-preview/coachhelm-ask-charts ?chart=… (the chart grammar: seven questions, src/clubhouse/preview/fixtures-ask-charts.ts)
  *   /clubhouse-preview/coachhelm-capabilities ?task=<tool> &state=proposed | confirming | held | saved | undone | cancelled | superseded | failed | expired &density=full | compact &variant=… &play=1 | undo   (every chat capability's card)
  *   /clubhouse-preview/coachhelm-views ?view=standing ?state=early | empty | womens | nobaseline | thin | readsfailed | gamepartial | gameempty | gameedge | gamefailed | failed | off | loading   (the player's Standing, with How you play; Jonah)
@@ -238,7 +240,7 @@ export default async function ClubhousePreview({
   searchParams,
 }: {
   params: Promise<{ screen: string }>;
-  searchParams: Promise<{ viewer?: string; screen?: string; open?: string; read?: string; all?: string; station?: string; flag?: string; play?: string; state?: string; view?: string; date?: string; event?: string; bell?: string; new?: string; section?: string; q?: string; tab?: string; teams?: string; tone?: string; at?: string; round?: string; ask?: string; live?: string }>;
+  searchParams: Promise<{ viewer?: string; screen?: string; open?: string; read?: string; all?: string; station?: string; flag?: string; play?: string; state?: string; view?: string; date?: string; event?: string; bell?: string; new?: string; section?: string; q?: string; tab?: string; teams?: string; tone?: string; at?: string; round?: string; ask?: string; live?: string; plan?: string }>;
 }) {
   if (process.env.NODE_ENV === 'production') notFound();
   const { screen } = await params;
@@ -247,7 +249,7 @@ export default async function ClubhousePreview({
   if (moved) redirect(moved);
   const qc = (await searchParams as { qc?: string }).qc;
   const ledgerParam = (await searchParams as { ledger?: string }).ledger;
-  const { viewer: viewerParam, open: openParam, read: readParam, all: allParam, play, station, state, view, date, event, bell, new: isNew, section, q, tab, teams, tone, at, round, ask, live } = await searchParams;
+  const { viewer: viewerParam, open: openParam, read: readParam, all: allParam, play, station, state, view, date, event, bell, new: isNew, section, q, tab, teams, tone, at, round, ask, live, plan } = await searchParams;
   // The header lab (/clubhouse-preview/header-lab) renders a page with one of the hero tones.
   const heroTone = heroToneFrom(tone);
   const qDetail = (role: 'coach' | 'player') => {
@@ -309,6 +311,10 @@ export default async function ClubhousePreview({
             playerId={previewOwn(live)?.playerId}
           />
         ),
+    },
+    'home-parts': {
+      path: '/golf/dashboard',
+      node: <PreviewHomeParts state={state} plan={plan} viewer={viewerParam ?? view} />,
     },
     hub: {
       path: '/golf/dashboard/team-hub',
@@ -636,7 +642,7 @@ export default async function ClubhousePreview({
     },
     'coachhelm-ask': {
       path: '/golf/dashboard/coachhelm',
-      node: <PreviewAsk state={state} kind={q} />,
+      node: <PreviewAsk state={state} kind={q} look={(await searchParams as { look?: string }).look} />,
     },
     // Every capability of the chat as its card, in every state (docs/clubhouse/coachhelm-chat-v3/CAPABILITIES.md): ?task=create_trip&state=held&density=compact&variant=…&play=1|undo
     'coachhelm-capabilities': {
@@ -698,7 +704,7 @@ export default async function ClubhousePreview({
     },
     'coachhelm-ask-v2': {
       path: '/golf/dashboard/coachhelm',
-      node: <PreviewAskV2 id={(await searchParams as { id?: string }).id} state={state} kind={q} scene={(await searchParams as { scene?: string }).scene} stage={(await searchParams as { stage?: string }).stage} viewer={(await searchParams as { viewer?: string }).viewer} />,
+      node: <PreviewAskV2 id={(await searchParams as { id?: string }).id} state={state} kind={q} scene={(await searchParams as { scene?: string }).scene} stage={(await searchParams as { stage?: string }).stage} viewer={(await searchParams as { viewer?: string }).viewer} look={(await searchParams as { look?: string }).look} />,
     },
     // The chat's look in three directions (docs/clubhouse/coachhelm-chat-v3/LOOK.md): ?dir=a|b|c&frame=work|answer|task|hold&long=1
     'coachhelm-ask-look': { path: '/golf/dashboard/coachhelm', node: <PreviewAskLook {...(await searchParams as { frame?: string; long?: string })} /> },

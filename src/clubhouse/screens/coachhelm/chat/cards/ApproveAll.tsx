@@ -4,6 +4,7 @@ import { Check, TriangleAlert, Undo2 } from 'lucide-react';
 import type { ActionProposal } from '@/lib/coachhelm/v3/chat/action-types';
 import { Button } from '../../../../ui/Button';
 import { Icon } from '../../../../ui/Icon';
+import { useAskLook } from '../look';
 import { cardCopy } from './catalog';
 import { plural } from './facts';
 
@@ -96,6 +97,7 @@ export interface ApproveAllProps {
 }
 
 export function ApproveAll({ cards, phase = 'waiting', seconds = 0, stoppedAt = null, onApproveAll, onUndoAll }: ApproveAllProps) {
+  const lookA = useAskLook() === 'a';
   const plan = batchPlan(cards);
   // One card is decided on the card. A bar that approves "all 1" would be a second Confirm for the same thing.
   if (plan.go.length < 2) return null;
@@ -108,8 +110,8 @@ export function ApproveAll({ cards, phase = 'waiting', seconds = 0, stoppedAt = 
         <div className="ch-akc-all__tx">
           {phase === 'waiting' || phase === 'confirming' ? (
             <>
-              <b>{all ? `Approve all ${n} together` : `Approve ${n} of ${cards.length} together`}</b>
-              <span>{plan.says}</span>
+              <b>{lookA && all ? (n === 2 ? 'Approve both' : `Approve all ${n}`) : all ? `Approve all ${n} together` : `Approve ${n} of ${cards.length} together`}</b>
+              <span>{lookA && all ? `One Undo covers ${n === 2 ? 'both' : `all ${n}`} for 8 seconds` : plan.says}</span>
             </>
           ) : phase === 'held' ? (
             <>
@@ -140,9 +142,19 @@ export function ApproveAll({ cards, phase = 'waiting', seconds = 0, stoppedAt = 
             </>
           )}
         </div>
+        {lookA && phase === 'waiting' && all && (
+          // Option A: the way back to reading them one at a time; it takes the coach to the first card's own Confirm.
+          <Button
+            data-ctl="CTL-P013-329"
+            variant="ghost"
+            onClick={() => document.querySelector<HTMLElement>('.ch-akc-pair .btns .ch-btn--primary, .ch-akc-deck .btns .ch-btn--primary')?.focus()}
+          >
+            Review one by one
+          </Button>
+        )}
         {(phase === 'waiting' || phase === 'confirming') && (
           <Button data-ctl="CTL-P013-040" variant="secondary" busy={phase === 'confirming'} disabled={!onApproveAll} onClick={() => onApproveAll?.(keys)}>
-            {phase === 'confirming' ? 'Approving…' : all ? `Approve all ${n}` : `Approve these ${n}`}
+            {phase === 'confirming' ? 'Approving…' : lookA && all && n === 2 ? 'Approve both' : all ? `Approve all ${n}` : `Approve these ${n}`}
           </Button>
         )}
         {phase === 'held' && (
@@ -151,7 +163,7 @@ export function ApproveAll({ cards, phase = 'waiting', seconds = 0, stoppedAt = 
           </Button>
         )}
       </div>
-      {(phase === 'waiting' || phase === 'confirming') && (
+      {(phase === 'waiting' || phase === 'confirming') && !(lookA && all) && (
         <ol className="ch-akc-all__list">
           {plan.go.map((g) => (
             <li key={g.key}>

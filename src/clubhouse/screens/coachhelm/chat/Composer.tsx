@@ -2,7 +2,7 @@
 
 import { Command, useCommandState } from 'cmdk';
 import { ArrowUp, AtSign, CalendarDays, ChartColumn, Plus, Square } from 'lucide-react';
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import {
   ASK_RANGES,
   ASK_STARTERS,
@@ -17,6 +17,7 @@ import { ASK_STATS, matchStats } from '../../../data/coachhelm-mentions';
 import { matchSlash, slashQuery, type ChAskSlash } from '../../../data/coachhelm-slash';
 import { haptic } from '../../../lib/haptics';
 import { isOffline } from '../../../lib/use-action';
+import { AskOfflineQueue } from './offline-queue';
 import { Avatar } from '../../../ui/Avatar';
 import { Icon } from '../../../ui/Icon';
 import { Menu } from '../../../ui/Menu';
@@ -180,6 +181,8 @@ function usePickerRoom(anchor: RefObject<HTMLElement | null>, open: boolean, pre
  */
 export function AskComposer({ seed, scopeOf, variant, phone, players, busy, failed, blocked, paused, onSend, onStop, autoFocus, fresh = false, draftKey = null, roster = true, hint, waiting = false, slash = [] }: AskComposerProps) {
   const refuseOffline = useRefuseOffline();
+  // Option A: offline, a question waits in the thread instead of being refused (offline-queue.tsx).
+  const hold = useContext(AskOfflineQueue);
   const finePointer = useFinePointer();
   const hero = variant === 'hero';
   const [value, setValue, clearDraft] = useAskDraft(draftKey);
@@ -288,10 +291,12 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
   const submit = () => {
     const typed = value.trim();
     if (!typed || busy || blocked || paused) return;
-    if (refuseOffline()) return;
+    const waits = !!hold && isOffline();
+    if (!waits && refuseOffline()) return;
     last.current = { text: typed, range };
     haptic('press');
-    onSend(withRangeClause(typed, range));
+    if (waits) hold(withRangeClause(typed, range));
+    else onSend(withRangeClause(typed, range));
     setValue('');
     clearDraft();
     setRange(null);

@@ -386,6 +386,7 @@
   --ch-fw-400: 400;
   --ch-fw-500: 500;
   --ch-fw-600: 600;
+  --ch-fw-650: 650; /* Instrument Sans is variable: the Ask page's headline and stat weight (Option A) */
   --ch-fw-700: 700;
   /* Title steps (once the serif titles; the owner moved titles to the heavy sans on 2026-10-07): page and section titles
      only, never data or controls. The names stay so every consumer follows. */
@@ -1706,6 +1707,12 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-dur-base: 0ms;
   --ch-dur-release: 0ms;
   --ch-dur-reveal: 0ms;
+  --ch-ask-dur-land: 0ms;
+  --ch-ask-dur-panel: 0ms;
+  --ch-ask-dur-glow: 0ms;
+  --ch-ask-step-home: 0ms;
+  --ch-ask-step-week: 0ms;
+  --ch-ask-step-chip: 0ms;
   --ch-dur-pop-back: 0ms;
   --ch-dur-palette: 0ms;
   --ch-dur-spring-smooth: 0ms;
@@ -2277,6 +2284,79 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-leg-putting: #3fa96e;
 }
 
+/* CoachHelm Ask, option A (docs/clubhouse/coachhelm-ask/SPEC.md, Color and Type; owner pick 2026-12-16). Light and airy:
+   warm paper, one green. Read only under .ch-ask-a (coachhelm-ask-a.css), which
+   the coach's Ask sets; nothing else uses them. ink3 is for captions of 13 pt and up only (5.4:1). */
+[data-ui='clubhouse'] {
+  --ch-ask-a-bg: #fbf9f4;
+  --ch-ask-a-sf: #ffffff;
+  --ch-ask-a-sf2: #f4f1e8;
+  --ch-ask-a-sf3: #ece7da;
+  --ch-ask-a-line: #e7e2d5;
+  --ch-ask-a-line2: #d9d2c1;
+  --ch-ask-a-ink: #1c1b18;
+  --ch-ask-a-ink2: #4d4a43;
+  --ch-ask-a-ink3: #6a665d;
+  --ch-ask-a-gr: #155a39;
+  --ch-ask-a-grf: #1f6b45;
+  --ch-ask-a-grt: #e9f2ec;
+  --ch-ask-a-br: #7a5a1c;
+  --ch-ask-a-brf: #c9a45c;
+  --ch-ask-a-brt: #f6eedb;
+  --ch-ask-a-loss: #9a4a12;
+  --ch-ask-a-losst: #fbeee3;
+  --ch-ask-a-sky: #2d5b7a;
+  --ch-ask-a-skyt: #e8f0f5;
+  --ch-ask-a-bub: #efebe0;
+  --ch-ask-a-on-grf: #ffffff;
+  --ch-type-ask-greeting: var(--ch-fw-650) calc(30 * var(--ch-type-k-read))/1.12 var(--ch-font-sans);
+  --ch-type-ask-headline: 600 calc(21 * var(--ch-type-k-read))/1.3 var(--ch-font-sans);
+  --ch-type-ask-message: 400 calc(17 * var(--ch-type-k-read))/1.4 var(--ch-font-sans);
+  --ch-type-ask-body: 400 calc(17 * var(--ch-type-k-read))/1.45 var(--ch-font-sans);
+  --ch-type-ask-task-title: 650 calc(17 * var(--ch-type-k-read))/1.3 var(--ch-font-sans);
+  --ch-type-ask-date-day: 650 calc(19 * var(--ch-type-k-read))/1.1 var(--ch-font-sans);
+  --ch-type-ask-block-title: 650 calc(15 * var(--ch-type-k-read))/1.3 var(--ch-font-sans);
+  --ch-type-ask-figure: 650 calc(44 * var(--ch-type-k-read))/1 var(--ch-font-sans);
+  --ch-type-ask-stat: var(--ch-fw-650) calc(64 * var(--ch-type-k-read))/0.9 var(--ch-font-sans);
+  --ch-type-ask-fact-label: 400 calc(13.5 * var(--ch-type-k-read))/1.35 var(--ch-font-sans);
+  --ch-type-ask-fact-value: 550 calc(15.5 * var(--ch-type-k-read))/1.35 var(--ch-font-sans);
+  --ch-type-ask-chip: 550 calc(15 * var(--ch-type-k-read))/1.3 var(--ch-font-sans);
+  --ch-type-ask-work: 550 calc(14 * var(--ch-type-k-read))/1.3 var(--ch-font-sans);
+  --ch-type-ask-button: 650 calc(16 * var(--ch-type-k-read))/1.2 var(--ch-font-sans);
+  --ch-track-ask-greeting: -0.025em;
+  --ch-track-ask-headline: -0.015em;
+  --ch-track-ask-figure: -0.03em;
+  --ch-track-ask-stat: -0.045em;
+  /* The beats option A adds to today's scale (MOTION.md, "new"). Read only by coachhelm-ask-a.css. */
+  --ch-ask-dur-land: 560ms;
+  --ch-ask-dur-panel: 420ms;
+  --ch-ask-dur-glow: 1600ms;
+  --ch-ask-step-home: 50ms;
+  --ch-ask-step-week: 30ms;
+  --ch-ask-step-chip: 120ms;
+}
+html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+  --ch-ask-a-bg: #101411;
+  --ch-ask-a-sf: #1a1f1b;
+  --ch-ask-a-sf2: #20261f;
+  --ch-ask-a-sf3: #283028;
+  --ch-ask-a-line: #2c332d;
+  --ch-ask-a-line2: #3a433b;
+  --ch-ask-a-ink: #f1ecdf;
+  --ch-ask-a-ink2: #c9c3b5;
+  --ch-ask-a-ink3: #a8a296;
+  --ch-ask-a-gr: #84c9a0;
+  --ch-ask-a-grf: #2a7a50;
+  --ch-ask-a-grt: #16291e;
+  --ch-ask-a-br: #e2c27e;
+  --ch-ask-a-brf: #c9a45c;
+  --ch-ask-a-brt: #2a2418;
+  --ch-ask-a-loss: #f0a572;
+  --ch-ask-a-losst: #2c1e15;
+  --ch-ask-a-sky: #9cc3dc;
+  --ch-ask-a-skyt: #172530;
+  --ch-ask-a-bub: #262c26;
+}
 
 /* Zones + Race, the coach's phone Qualifier board (docs/clubhouse/qualifier-leaderboard/SPEC.md).
    The picture Nick picked is the source of every value here, so the board's own type roles, shapes and band colours are tokens
@@ -2369,4 +2449,14 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-qb-sheet-b: #151a16;
   --ch-qb-warn-fill: #e7ae57;
   --ch-qb-warn-on: #1c1300;
+}
+
+/* RD-002 Home (Tile board). Three tokens, scoped to Home, in their own block so they sit clear of the other redesigns' tokens (call C-9). */
+[data-ui='clubhouse'] {
+  /* The card's real edge (I-10): a 1px hairline and a soft 1px drop, so a card reads as a card on the ivory page in light and dark. */
+  --ch-h-tile-edge: 0 0 0 1px var(--ch-border-hairline), 0 1px 2px rgb(28 25 18 / 0.06);
+  /* Up next's colon between the digit pairs: white at 45% on the green card, which keeps its green in dark. */
+  --ch-h-count-sep: rgb(255 255 255 / 0.45);
+  /* The queue tile's dots for the kinds that aren't the largest: ink at 25%, so it follows the ink in dark. */
+  --ch-h-dot-muted: color-mix(in srgb, var(--ch-ink-900) 25%, transparent);
 }

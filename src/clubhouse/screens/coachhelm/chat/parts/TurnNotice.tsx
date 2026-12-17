@@ -5,6 +5,7 @@ import type { ChatErrorNotice } from '../../../../data/coachhelm-chat-error';
 import { Button } from '../../../../ui/Button';
 import { OFFLINE_LINE } from '../../../../ui/Retry';
 import { saysNothingHappened } from './said-nothing';
+import { useAskLook } from '../look';
 
 /** What ended the turn early: the coach's Stop, or a failure with its sentence and the one thing to offer. */
 export type TurnEnd = { kind: 'stopped'; restored?: boolean } | { kind: 'failed'; notice: ChatErrorNotice };
@@ -16,13 +17,15 @@ export type TurnEnd = { kind: 'stopped'; restored?: boolean } | { kind: 'failed'
  */
 export function TurnNotice({ end, offline, changed, onRetry, onNewChat }: { end: TurnEnd; offline: boolean; changed: { changedNothing: boolean; unconfirmedWrite: boolean }; onRetry: () => void; onNewChat: () => void }) {
   const failed = end.kind === 'failed';
+  // Option A puts the way on underneath, as two large keys: Try again, then a fresh chat.
+  const lookA = useAskLook() === 'a' && failed;
   // A turn cut off on an earlier visit already says it stopped (its own note, above): this line says what to do about it.
   const message = failed ? end.notice.message : end.restored ? 'Ask it again for the whole answer.' : 'Stopped.';
   // Silent: the notice is drawn when a turn ends (or is restored), not by a write the coach made (Article XX).
   const recovery = failed ? end.notice.recovery : 'retry';
   const offlineRetry = offline && recovery === 'retry';
   return (
-    <div className={'ch-ak-notice' + (failed ? ' is-failed' : ' is-stopped')} role={failed ? 'alert' : 'status'} data-ch-code="CH-13251">
+    <div className={'ch-ak-notice' + (failed ? ' is-failed' : ' is-stopped') + (lookA ? ' is-keys' : '')} role={failed ? 'alert' : 'status'} data-ch-code="CH-13251">
       {failed && (
         <span className="mk" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -41,15 +44,30 @@ export function TurnNotice({ end, offline, changed, onRetry, onNewChat }: { end:
           </p>
         )}
       </div>
-      {recovery === 'retry' && (
-        <Button data-ctl="CTL-P013-110" size="sm" variant="secondary" leftIcon={RotateCw} disabled={offlineRetry} onClick={onRetry} data={{ 'data-ch-ask-retry': '' }}>
-          Try again
-        </Button>
-      )}
-      {recovery === 'new-chat' && (
-        <Button data-ctl="CTL-P013-111" size="sm" variant="secondary" onClick={onNewChat}>
-          Start a new chat
-        </Button>
+      {lookA && recovery !== 'none' ? (
+        <div className="keys">
+          {recovery === 'retry' && (
+            <Button data-ctl="CTL-P013-110" size="md" variant="primary" leftIcon={RotateCw} disabled={offlineRetry} onClick={onRetry} data={{ 'data-ch-ask-retry': '' }}>
+              Try again
+            </Button>
+          )}
+          <Button data-ctl="CTL-P013-111" size="md" variant="secondary" onClick={onNewChat}>
+            {recovery === 'new-chat' ? 'Start a new chat' : 'New chat'}
+          </Button>
+        </div>
+      ) : (
+        <>
+          {recovery === 'retry' && (
+            <Button data-ctl="CTL-P013-336" size="sm" variant="secondary" leftIcon={RotateCw} disabled={offlineRetry} onClick={onRetry} data={{ 'data-ch-ask-retry': '' }}>
+              Try again
+            </Button>
+          )}
+          {recovery === 'new-chat' && (
+            <Button data-ctl="CTL-P013-337" size="sm" variant="secondary" onClick={onNewChat}>
+              Start a new chat
+            </Button>
+          )}
+        </>
       )}
     </div>
   );

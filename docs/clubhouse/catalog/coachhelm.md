@@ -252,7 +252,7 @@ in place.
 | CH-13704 | Accept or Decline is tapped | Accept: light (press) on the tap, as any primary button; Decline: silent, as a ghost button. Success when either lands, error when it doesn't (`useAction`) | `Proposals`, `useAction('coachhelm.acceptFocusArea')`, `useAction('coachhelm.declineFocusArea')` | coachhelm.test › CH-13704 |
 | CH-13705 | Re-check tapped | Silent on the tap, as a secondary button; success when it lands, error when it fails or is rate-limited | `RecheckReads` | coachhelm-recheck.test › CH-13705 |
 | CH-13780 | Deep dive: a read in the list, or a round or a plan under it, is tapped | Selection (the select haptic) for a read, a round's review link and the plan link | `Item`, `RoundRow`, `Plan` in `DeepDive` | coachhelm-dive.test › CH-13780 |
-| CH-13721 | Ask: An opener pill or shortcut card is tapped | The select haptic, and the question is sent | `Home` | coachhelm-ask.test › CH-13721 |
+| CH-13721 | Ask: An opener pill or shortcut card is tapped | The select haptic, and the question is sent | `Home`, `AskHomeA` (option A starters and Since Monday rows) | coachhelm-ask.test › CH-13721 |
 | CH-13752 | Ask: A follow-up is tapped | The select haptic; follow-ups show on the last answer only, and not while it works | `Thread` | coachhelm-thread-ui.test › CH-13752 |
 | CH-13733 | Player: a course is picked in their Course plan (chs-21) | Selection | `MyCoursePlan` | my-course-plan.test |
 
