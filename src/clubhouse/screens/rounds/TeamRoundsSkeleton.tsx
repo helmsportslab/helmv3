@@ -19,13 +19,13 @@ export function TeamRoundsSkeleton() {
         </div>
       </header>
       <div className="ch-trb-sk-phone" aria-hidden="true">
-        <Skeleton width="100%" height={172} radius={16} shape="solid" />
+        <Skeleton width="100%" height={172} radius={16} shape="feature" />
         <Skeleton width="40%" height={18} radius={6} />
         <Skeleton width="100%" height={210} radius={16} shape="solid" />
         <Skeleton width="100%" height={210} radius={16} shape="solid" />
       </div>
       <div className="ch-trb-top ch-trb-sk-desk" aria-hidden="true">
-        <Skeleton width="100%" height={300} radius={16} shape="solid" />
+        <Skeleton width="100%" height={300} radius={16} shape="feature" />
         <Skeleton width="100%" height={300} radius={16} shape="solid" />
       </div>
     </main>

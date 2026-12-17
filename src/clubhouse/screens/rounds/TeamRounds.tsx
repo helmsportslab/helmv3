@@ -798,12 +798,14 @@ export function TeamRounds({
   );
 
   /** Search, the player filter (a Select, phone and desktop), the tab, and on desktop Export: one row on desktop, three stacked on the phone. */
+  // The design's no-match phone: the search and the player stay, and the figures and the tabs step aside until something matches.
+  const noHits = phone && !!needle && view === 'events' && !liveInFeature && boards.length === 0 && practice.length === 0 && other.length === 0;
   const tools = (
     <div className={'ch-trb-tools' + (phone ? ' is-phone' : '')}>
       <SearchField value={q} onChange={setQ} placeholder="Search event, player or course…" label="Search events, players or courses" />
       {pickPlayer}
       {phone ? (
-        tab
+        noHits ? null : tab
       ) : (
         <>
           <span className="ch-trb-tools__sp" />
@@ -907,7 +909,7 @@ export function TeamRounds({
         />
       ) : (
         <>
-          {phone && figures}
+          {phone && !noHits && figures}
 
           <SectionBoundary surface="rounds.team.book" label="Team rounds" code="CH-11203">
             {tools}
