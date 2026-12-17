@@ -28033,7 +28033,7 @@
           "scope": ".ch-trb-boardwrap"
         },
         {
-          "name": "--ch-trb-em",
+          "name": "--ch-type-trb-em",
           "value": "calc(16 * var(--ch-type-k))",
           "scope": ".ch-trb-boardwrap"
         },
@@ -28073,12 +28073,7 @@
           "scope": ".ch-trb-feat"
         },
         {
-          "name": "--ch-trb-dot-ring",
-          "value": "color-mix(in srgb, var(--ch-champagne-300) 22%, transparent)",
-          "scope": ".ch-trb-live"
-        },
-        {
-          "name": "--ch-trb-em",
+          "name": "--ch-type-trb-em",
           "value": "calc(16 * var(--ch-type-k))",
           "scope": ".ch-trb-form"
         },
@@ -32599,6 +32594,36 @@
         {
           "name": "--ch-ring-on-green",
           "value": "inset 0 0 0 var(--ch-hairline-w) var(--ch-on-green-ring)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-ring-hm-under",
+          "value": "inset 0 0 0 1px var(--ch-hm-ring-under)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-ring-hm-over",
+          "value": "inset 0 0 0 1px var(--ch-hm-ring-over)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-ring-green-rule",
+          "value": "inset 0 0 0 1px var(--ch-green-rule)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-ring-board-rule",
+          "value": "inset 0 0 0 var(--ch-hairline-w) color-mix(in srgb, var(--ch-border-strong) 55%, transparent)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-rule-board-head",
+          "value": "inset 0 calc(-1 * var(--ch-hairline-w)) 0 color-mix(in srgb, var(--ch-border-strong) 55%, transparent)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-ring-live-dot",
+          "value": "0 0 0 3px color-mix(in srgb, var(--ch-champagne-300) 22%, transparent)",
           "scope": "[data-ui='clubhouse']"
         },
         {
