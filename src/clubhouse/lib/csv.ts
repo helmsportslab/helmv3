@@ -1,5 +1,5 @@
 import { csvCell } from '@/lib/csv/safe-cell';
-import { chInApp, chShareFile } from './in-app-files';
+import { chInApp, chShareFile } from './in-app-share';
 
 /**
  * Launch readiness F-02: every Clubhouse export is one spreadsheet-safe CSV, built here.
