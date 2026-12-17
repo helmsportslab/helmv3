@@ -30,6 +30,9 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   delete (Element.prototype as unknown as { animate?: unknown }).animate;
+  // Run what a fake-timer test left queued before the real clock comes back. On Motion 15, without this, the exits in
+  // "swapping and leaving" never finish when any fake-timer test ran before them (each passes on its own).
+  if (vi.isFakeTimers()) vi.runOnlyPendingTimers();
   vi.useRealTimers();
 });
 
