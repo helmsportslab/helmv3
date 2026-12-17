@@ -85,7 +85,7 @@ function player(plan: HomePlanState): ChPracticeLoad<ChPlayerPracticeHome> {
   if (plan === 'unavailable') return { status: 'unavailable' };
   // A player reads live plans only: a coach's draft or "no plan" is, to them, a practice today with nothing posted yet.
   const posted = plan === 'published' || plan === 'updated';
-  const items: ChPracticeTile['items'] = plan === 'none' ? [] : [{ time: '3:30 PM', state: posted ? 'Published' : 'Draft', href: PLAN, eventId: null }];
+  const items: ChPracticeTile['items'] = plan === 'none' ? [] : [{ time: '3:30 PM', state: plan === 'done' ? 'Done' : posted ? 'Published' : 'Draft', href: PLAN, eventId: null }];
   const unposted = plan === 'draft' || plan === 'open';
   return {
     status: 'ready',
@@ -95,7 +95,7 @@ function player(plan: HomePlanState): ChPracticeLoad<ChPlayerPracticeHome> {
         : null,
       week: week(items),
       upcoming: unposted ? [{ id: 'p-today', day: 'Wed, Oct 14', title: 'Short-game block', time: '3:30 to 4:50 PM', line: '', state: 'Draft', href: PLAN }] : [],
-      past: [],
+      past: plan === 'done' ? [{ id: 'p-today', day: 'Wed, Oct 14', title: 'Short-game block', time: '3:30 to 4:50 PM', line: '', state: 'Done', href: PLAN }] : [],
     },
   };
 }

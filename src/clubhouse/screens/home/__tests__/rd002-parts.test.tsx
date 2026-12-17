@@ -149,6 +149,16 @@ describe('Today’s plan model', () => {
     expect(player('failed')).toEqual({ kind: 'failed' });
     expect(player('unavailable')).toEqual({ kind: 'hidden' });
   });
+  it('a player: the active block follows the clock, not the loader’s now/next flags', () => {
+    const at = (clock: string) => Date.parse(`2026-10-14T${clock}:00Z`);
+    const states = (ms: number) => (player('published', ms) as Extract<ReturnType<typeof player>, { kind: 'plan' }>).blocks.map((b) => b.state);
+    expect(states(at('18:40'))).toEqual(['next', 'later', 'later', 'later', 'later']); // before it starts
+    expect(states(at('19:55'))).toEqual(['past', 'next', 'later', 'later', 'later']); // 3:55 PM: second stop
+    expect(states(at('21:30'))).toEqual(['past', 'past', 'past', 'past', 'past']); // after the day
+  });
+  it('a player: a plan that was posted and has run is done, not “not posted yet”', () => {
+    expect(player('done')).toMatchObject({ kind: 'plan', chip: 'Done', time: '3:30 PM', title: 'Short-game block', blocks: [], ends: null });
+  });
 });
 
 describe('Today’s plan card', () => {

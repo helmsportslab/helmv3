@@ -142,14 +142,17 @@ export function playerTodaysPlan(load: ChPracticeLoad<ChPlayerPracticeHome>, now
   const item = next ? items.find((i) => i.href === next.planHref) : undefined;
   if (!next || !item) {
     const first = items[0]!;
-    const row = [...d.upcoming, ...d.past].find((r) => r.href === first.href);
+    // A plan that was posted and has run: the loader moves it to `past` and `next` points at a later day. It is done, not unposted.
+    const done = d.past.find((r) => r.href === first.href);
+    if (done) return { kind: 'plan', chip: 'Done', time: first.time, title: done.title, place: '', minutes: null, label: null, blocks: [], ends: null, href: done.href };
+    const row = d.upcoming.find((r) => r.href === first.href);
     return { kind: 'unposted', time: first.time, title: row?.title ?? null };
   }
   const stops = next.stops.filter((s) => s.startsAt != null && s.endsAt != null && s.endsAt > s.startsAt);
   const mins = stops.map((s) => Math.round((s.endsAt! - s.startsAt!) / 60_000));
   const sum = mins.reduce((a, b) => a + b, 0);
-  let on = stops.findIndex((s) => s.now);
-  if (on < 0) on = stops.findIndex((s) => s.next);
+  // The running stop, else the next one to start, from the clock: the loader's now/next flags are a snapshot from when it read.
+  let on = stops.findIndex((s) => s.startsAt! <= nowMs && nowMs < s.endsAt!);
   if (on < 0) on = stops.findIndex((s) => s.startsAt! > nowMs);
   const states: PlanBlockState[] = stops.map((_, i) => (on < 0 ? 'past' : i < on ? 'past' : i === on ? 'next' : 'later'));
   const midIdx = Math.floor(stops.length / 2);
