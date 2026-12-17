@@ -143,7 +143,7 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
     (ok ? onApprove : onDeny)(view.approvalId);
   };
   const badge =
-    phase === 'saved' || phase === 'partial' ? copy.badge : phase === 'undone' ? 'Undone' : phase === 'held' ? 'Holding' : phase === 'failed' ? (isOutOfDate(receipt) ? 'Out of date' : 'Failed') : phase === 'cancelled' || phase === 'superseded' ? 'Set aside' : 'Not saved';
+    phase === 'saved' || phase === 'partial' ? copy.badge : phase === 'undone' ? 'Undone' : phase === 'held' ? 'Holding' : phase === 'failed' ? (isOutOfDate(receipt) ? 'Out of date' : lookA && view.tool === 'create_event' ? 'Not added' : 'Failed') : phase === 'cancelled' || phase === 'superseded' ? 'Set aside' : 'Not saved';
   const sends = p.notifications.length > 0 && !p.notifications.every((n) => /^(nobody|nothing)/i.test(n));
   const lands = landsOf(view.tool, p.visual);
   // An event's tile is its day, as the design draws it; every other task keeps its icon.
@@ -225,7 +225,8 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
           receipt={receipt}
           idempotencyKey={view.key}
           undoneLine={copy.undone}
-          failedLine={copy.untouched}
+          failedTitle={lookA && view.tool === 'create_event' ? 'Couldn’t add the event' : undefined}
+          failedLine={lookA && sends ? 'Nothing was saved and nobody was told.' : copy.untouched}
           holdLine={(seconds) => copy.hold(seconds)}
           telling={sends}
           coins={p.affects.filter((a) => a.kind === 'player').map((a) => a.label)}

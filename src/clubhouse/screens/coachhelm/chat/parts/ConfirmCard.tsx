@@ -347,6 +347,32 @@ export function ConfirmCard({ view, inlineReceipt, onApprove, onDeny, onSend, fr
 }
 
 /** Where a write stands, as the card's head and its landing row need to know it. */
+/** Look A's failed row: a warm band with the reason, then a large Try again and a quiet Not now (which only tucks the buttons away). */
+function FailedBand({ title, sub, onRetry }: { title: string; sub: string; onRetry?: () => void }) {
+  const [dismissed, setDismissed] = useState(false);
+  return (
+    <div className="receipt is-fail is-band" role="alert">
+      <span className="ck warn">
+        <Icon icon={CircleAlert} size={15} />
+      </span>
+      <div>
+        <b>{title}</b>
+        <span className="sub">{sub}</span>
+      </div>
+      {onRetry && !dismissed && (
+        <div className="fail-keys">
+          <Button data-ctl="CTL-P013-330" variant="primary" size="md" leftIcon={RotateCcw} onClick={onRetry}>
+            Try again
+          </Button>
+          <Button data-ctl="CTL-P013-331" variant="secondary" size="md" onClick={() => setDismissed(true)}>
+            Not now
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export type ReceiptPhase = 'held' | 'saved' | 'undone' | 'failed';
 
 /** A stored receipt's phase. `cancelled` is the coach's Undo, recorded by the server: nothing was written, so it is never "saved". */
@@ -375,7 +401,7 @@ function useSecondsLeft(until: string | null, running: boolean): number {
  * the time left when the row arrives. When the server says it is saved the ring's place takes the check; Undo freezes the ring
  * where it was. A stored receipt past its window draws the outcome with no ring.
  */
-export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, telling = false, coins = [], onPhase, watched = false, failedLine = 'Nothing was saved.', onRetry, onAskAgain, holdLine, onOpen, onOpenNow, undoSignal = 0 }: { /** The sentence beside the ring, from the capability's own copy. */ holdLine?: (seconds: number) => string; /** Called as Open is pressed, before it navigates. */ onOpen?: (receipt: ActionReceipt) => void; /** "Save now and open": the write is in, and the shell goes to `href` its own way (quick chat keeps its landing by pushing, never loading the page). Absent: the page is loaded at `href`. */ onOpenNow?: (receipt: ActionReceipt, href: string) => void; /** Rises by one when several cards are undone together: this row presses its own Undo. */ undoSignal?: number; failedLine?: string; onRetry?: () => void; /** The card is no longer true (`card_out_of_date`): the one way on is to ask again. */ onAskAgain?: () => void; receipt: ActionReceipt; idempotencyKey: string; undoneLine?: string; /** Someone hears about this once the window closes. */ telling?: boolean; /** Who was told, where the card knows. */ coins?: readonly string[]; onPhase?: (phase: ReceiptPhase) => void; /** This visit saw the write happen: its check draws and "Told" follows. A stored one draws still. */ watched?: boolean }) {
+export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, telling = false, coins = [], onPhase, watched = false, failedLine = 'Nothing was saved.', failedTitle, onRetry, onAskAgain, holdLine, onOpen, onOpenNow, undoSignal = 0 }: { /** The sentence beside the ring, from the capability's own copy. */ holdLine?: (seconds: number) => string; /** Called as Open is pressed, before it navigates. */ onOpen?: (receipt: ActionReceipt) => void; /** "Save now and open": the write is in, and the shell goes to `href` its own way (quick chat keeps its landing by pushing, never loading the page). Absent: the page is loaded at `href`. */ onOpenNow?: (receipt: ActionReceipt, href: string) => void; /** Rises by one when several cards are undone together: this row presses its own Undo. */ undoSignal?: number; failedLine?: string; /** Look A: the bold line of a failed row, in the design's words ("Couldn't add the event"). */ failedTitle?: string; onRetry?: () => void; /** The card is no longer true (`card_out_of_date`): the one way on is to ask again. */ onAskAgain?: () => void; receipt: ActionReceipt; idempotencyKey: string; undoneLine?: string; /** Someone hears about this once the window closes. */ telling?: boolean; /** Who was told, where the card knows. */ coins?: readonly string[]; onPhase?: (phase: ReceiptPhase) => void; /** This visit saw the write happen: its check draws and "Told" follows. A stored one draws still. */ watched?: boolean }) {
   const lookA = useAskLook() === 'a';
   const held = receipt.status === 'held' && receipt.held_until ? receipt.held_until : null;
   const [phase, setPhase] = useState<Phase>(held ? { kind: 'held' } : receipt.status === 'cancelled' ? { kind: 'undone' } : { kind: 'done', receipt });
@@ -540,6 +566,7 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
   if (r.status === 'failed') {
     // Out of date: repeating the same card can never work, so there is no Try again. Asking again plans it from what is true now.
     const stale = isOutOfDate(r);
+    if (lookA && !stale) return <FailedBand title={failedTitle ?? r.summary} sub={failedLine} onRetry={onRetry} />;
     return (
       <div className="receipt is-fail" role="alert" data-stale={stale ? '' : undefined}>
         <span className="ck warn">

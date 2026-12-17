@@ -1938,3 +1938,35 @@
   color: var(--ch-ask-a-ink3);
   font: var(--ch-type-13);
 }
+
+/* Failed: the warm band says what happened, then a large Try again and a quiet Not now underneath. */
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.is-band {
+  flex-wrap: wrap;
+  border-radius: var(--ch-radius-lg);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.is-band .ck.warn {
+  background: var(--ch-ask-a-loss);
+  color: var(--ch-ask-a-sf);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.is-band .fail-keys {
+  display: flex;
+  flex-basis: 100%;
+  gap: var(--ch-space-3);
+  margin-block-start: var(--ch-space-3);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.is-band .fail-keys .ch-btn {
+  flex: 1 1 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ch-space-2);
+  min-block-size: var(--ch-space-12);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.is-band .fail-keys .ch-btn--primary {
+  background: var(--ch-ask-a-gr);
+  color: var(--ch-ask-a-sf);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.is-band .fail-keys .ch-btn--secondary {
+  background: var(--ch-ask-a-sf2);
+  color: var(--ch-ask-a-ink);
+}
