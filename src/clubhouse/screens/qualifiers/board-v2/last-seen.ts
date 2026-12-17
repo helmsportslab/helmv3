@@ -13,9 +13,16 @@
  *
  * Storage can be absent or refuse writes (private mode, quota): every access is guarded, and the board draws as it would
  * with no mark.
+ *
+ * The server cannot read localStorage, so on a reload it draws the board in today's order and the replay would then snap
+ * the cards back to the old order at hydration (measured: the board painted final, then jumped 154 px for the banner and
+ * the climbers back to their old slots). Writing the mark also leaves a small cookie, `ch_qv2_<qualifier>`, holding who
+ * and a signature of the rounds seen. The route hands it to the board, and `replayPending` says whether this visit has
+ * something to replay, so the board holds back (data-qv2-pending) until hydration and then paints from the old order.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ChQBoard, ChQRow } from '../model';
+import { roundsSig, seenCookie, seenHintValue } from './seen-hint';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -59,6 +66,23 @@ export function writeSeen(userId: string, qualifierId: string, mark: ChSeenMark)
   } catch {
     // A refused write: the next visit has no mark, so it shows nothing new.
   }
+  try {
+    if (typeof document !== 'undefined') document.cookie = `${seenCookie(qualifierId)}=${seenHintValue(userId, mark.rounds)}; path=/; max-age=31536000; samesite=lax`;
+  } catch {
+    // No cookie: the board paints as it would on a first look, and the replay runs after hydration.
+  }
+}
+
+/**
+ * True when the server-drawn board should wait for hydration: this device left a hint for this coach and the rounds on
+ * the board are not the rounds it saw. Both the server and the first browser render ask it with the same inputs, so they
+ * agree. A hint for nothing new, another coach's hint or no hint holds nothing back.
+ */
+export function replayPending(hint: string | null | undefined, userId: string | null, board: ChQBoard | null): boolean {
+  if (!hint || !userId || !board) return false;
+  const dot = hint.indexOf('.');
+  if (dot < 0 || hint.slice(0, dot) !== userId.slice(0, 8)) return false;
+  return hint.slice(dot + 1) !== roundsSig(markOf(board, 0).rounds);
 }
 
 const everyRow = (board: ChQBoard): ChQRow[] => [...board.rows, ...board.unscored, ...(board.out ?? [])];

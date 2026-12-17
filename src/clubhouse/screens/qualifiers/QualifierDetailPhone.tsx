@@ -45,7 +45,7 @@ import { useOnline } from '../../lib/use-online';
 import { BoardV2Empty, BoardV2NewBanner, BoardV2OfflineBanner, BoardV2OfflineLabel, useReadAtLabel } from './board-v2/BoardV2States';
 import { firstRoundPlayer } from './board-v2/derive';
 import { playSeenReplay, useBoardFirstPaint, useBoardReplay } from './board-v2/motion';
-import { useLastSeen } from './board-v2/last-seen';
+import { replayPending, useLastSeen } from './board-v2/last-seen';
 import { useClubhouseUserId } from '../../shell/context';
 
 const LIST = '/golf/dashboard/qualifiers';
@@ -74,6 +74,7 @@ export function QualifierDetailPhone({
   reopenPending,
   onCourse,
   boardV2 = false,
+  seenHint = null,
 }: {
   data: ChQDetailCore;
   /** The standings are the last good ones, because the latest read of them failed. */
@@ -92,6 +93,8 @@ export function QualifierDetailPhone({
   onCourse?: ChQOnCourse;
   /** clubhouse_qualifier_board_v2: the forest band replaces the head, the closed note and the facts (coach only; the route already gates it). */
   boardV2?: boolean;
+  /** The device's last-seen hint, as the route read it (last-seen.ts, replayPending). */
+  seenHint?: string | null;
 }) {
   const coach = data.role === 'coach';
   // The squad is the coach's to manage until it is confirmed.
@@ -249,7 +252,7 @@ export function QualifierDetailPhone({
       </SectionBoundary>
 
       <SectionBoundary surface="qualifiers.leaderboard" label="The leaderboard" code="CH-09212">
-        <Board data={data} status={status} stale={stale} feed={feed} onPeek={setPeek} sheetOpen={!!peeked || actions} v2={boardV2} offline={offline} lanes={onCourse?.snapshot.lanes ?? []} />
+        <Board data={data} status={status} stale={stale} feed={feed} onPeek={setPeek} sheetOpen={!!peeked || actions} v2={boardV2} offline={offline} lanes={onCourse?.snapshot.lanes ?? []} seenHint={seenHint} />
       </SectionBoundary>
 
       {coach && data.board && (
@@ -335,6 +338,7 @@ function Board({
   v2,
   offline = false,
   lanes,
+  seenHint = null,
 }: {
   data: ChQDetailCore;
   status: ChQStatus;
@@ -348,6 +352,8 @@ function Board({
   offline?: boolean;
   /** The live lanes: who is on the course, for the card's live line. */
   lanes: readonly LiveLane[];
+  /** The device's last-seen hint (last-seen.ts): with something new on the board, its parts wait for hydration (data-qv2-pending). */
+  seenHint?: string | null;
 }) {
   const { refresh, refreshing } = useRefresh();
   const clock = useNow(30_000);
@@ -381,6 +387,15 @@ function Board({
   // STATES.md and MOTION.md, new since last seen (last-seen.ts): the coach's own mark for this qualifier, on this device.
   const userId = useClubhouseUserId();
   const seen = useLastSeen({ on: v2 && coach, userId, qualifierId: data.id, board: data.entriesError || data.roundsError ? null : b });
+  // A reload draws the board on the server in today's order, which the replay then rewinds to the one the coach last saw.
+  // Held back instead, from the server's first paint until hydration (a layout effect, so before the next paint), so the
+  // first thing on screen is the old order: no final-order frame, no 150 px drop for the banner. Not on a push into the page.
+  const [pending, setPending] = useState(() => v2 && coach && replayPending(seenHint, userId, data.entriesError || data.roundsError ? null : b));
+  useLayoutEffect(() => {
+    if (pending) setPending(false);
+    // Once, when the page hydrates.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [seenMoved, setSeenMoved] = useState<ReadonlyMap<string, number>>(() => new Map());
   useLayoutEffect(() => {
     if (!seen.before || !boardRef.current) return;
@@ -442,7 +457,7 @@ function Board({
   const canOpen = (r: ChQRow) => coach || r.playerId === data.viewerPlayerId;
   if (v2) {
     return (
-      <section ref={boardRef} className="ch-qf-panel ch-qf-board ch-qv2-board" aria-labelledby="ch-qfm-lb" data-board-state={firstRoundPlayer(b, status) ? 'first' : status === 'completed' ? 'concluded' : 'live'} data-offline={offline || undefined}>
+      <section ref={boardRef} className="ch-qf-panel ch-qf-board ch-qv2-board" aria-labelledby="ch-qfm-lb" data-board-state={firstRoundPlayer(b, status) ? 'first' : status === 'completed' ? 'concluded' : 'live'} data-offline={offline || undefined} data-qv2-pending={pending || undefined}>
         {head}
         {offline && <BoardV2OfflineBanner at={readAt} />}
         {seen.banner.length > 0 && <BoardV2NewBanner segments={seen.banner} onDismiss={seen.dismiss} />}

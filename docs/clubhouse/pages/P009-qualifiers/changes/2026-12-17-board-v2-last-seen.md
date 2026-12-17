@@ -8,7 +8,7 @@ Design package: docs/clubhouse/qualifier-leaderboard (Zones + Race: STATES.md, S
 PR/commit:      agent/qualifier-board-v2-8-last-seen
 Contract IDs:   none new
 Actions:        none
-Data impact:    none on the server; a per-device mark in localStorage, key ch.qv2.seen.{userId}.{qualifierId}
+Data impact:    none on the server; a per-device mark in localStorage, key ch.qv2.seen.{userId}.{qualifierId}, and a cookie hint ch_qv2_{qualifierId} (user prefix + rounds signature, no scores or names)
 Held items:     Open decision 1 (golf_qualifier_view_marks migration, held); this is the localStorage fallback
 ```
 
@@ -33,6 +33,16 @@ Held items:     Open decision 1 (golf_qualifier_view_marks migration, held); thi
   from below), the new dots pop and the cards flash their tint once. The
   banner drops in. Movers keep their rank chip for 1.5 s, then a quiet chip.
 
+- The server's hint (`board-v2/seen-hint.ts`): writing the mark also sets the
+  cookie `ch_qv2_{qualifierId}` (first 8 characters of the user id, a dot, a
+  hash of the round ids and strokes; a year, SameSite=Lax). The route reads
+  it and, when the device last saw a different set of rounds, the server
+  draws the board's parts hidden (`data-qv2-pending`, opacity 0 with a 1 s
+  CSS failsafe). Hydration releases them in a layout effect, so the first
+  frame the coach sees is already the old order and the replay moves from it.
+  Measured in Chromium and WebKitGTK: before this, a reload showed today's
+  order for about 1 s, then the climbers snapped back to their old places.
+
 ### Reduced motion
 
 - The banner appears without movement; nothing slides or pops. The New tags,
@@ -42,9 +52,9 @@ Held items:     Open decision 1 (golf_qualifier_view_marks migration, held); thi
 
 - Across devices: a coach on two devices sees the banner on each, until the
   held table (Open decision 1) replaces the localStorage mark.
-- On a page the server drew, the board shows today's order for the first
-  frame before the replay starts from the old one (the mark is only readable
-  in the browser).
+- A page that takes longer than 1 s to hydrate (a slow phone, or JS off)
+  reveals today's order at the failsafe, as before the hint; it is a
+  trade against a blank board that never comes back.
 
 ### Why
 

@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { retiredPreviewHref } from '@/clubhouse/preview/retired';
 import { longNames, rewriteDeep } from '@/clubhouse/preview/stress';
@@ -92,6 +93,7 @@ import { QualifiersList } from '@/clubhouse/screens/qualifiers/QualifiersList';
 import { HubSkeleton } from '@/clubhouse/screens/hub/HubSkeleton';
 import { QualifierDetailSkeleton, QualifierFormSkeleton, QualifierSelectionSkeleton, QualifiersSkeleton } from '@/clubhouse/screens/qualifiers/QualifiersSkeleton';
 import { PreviewQualifierDetail, PreviewQualifierForm, PreviewQualifierSelection } from '@/clubhouse/preview/PreviewQualifiers';
+import { seenCookie } from '@/clubhouse/screens/qualifiers/board-v2/seen-hint';
 import { DETAIL_INDEX, previewCreateForm, previewDetail, previewEditForm, previewList, previewSelection } from '@/clubhouse/preview/fixtures-qualifiers';
 import { SettingsSkeleton } from '@/clubhouse/screens/settings/SettingsSkeleton';
 import { MessagesSkeleton } from '@/clubhouse/screens/messages/MessagesSkeleton';
@@ -255,6 +257,8 @@ export default async function ClubhousePreview({
     if (state === 'partial') return { ...d, holesError: true, coursesError: true, par: null, selectionsError: true, selections: null };
     return d;
   };
+  // The device's last-seen hint (board-v2/last-seen.ts), read as the real route reads it, so a reload of a v2 state shows what the server draws.
+  const qSeenHint = state?.startsWith('v2') ? ((await cookies()).get(seenCookie(qDetail('coach').id))?.value ?? null) : null;
   const qList = (role: 'coach' | 'player') => {
     const l = previewList(role);
     if (state === 'empty') return { ...l, items: [] };
@@ -556,7 +560,7 @@ export default async function ClubhousePreview({
     },
     qualifier: {
       path: '/golf/dashboard/qualifiers/00000000-0000-4000-8000-0000000000a1',
-      node: state === 'loading' || state === 'v2-loading' ? <QualifierDetailSkeleton boardV2={state === 'v2-loading'} /> : <PreviewQualifierDetail data={qDetail('coach')} state={state} />,
+      node: state === 'loading' || state === 'v2-loading' ? <QualifierDetailSkeleton boardV2={state === 'v2-loading'} /> : <PreviewQualifierDetail data={qDetail('coach')} state={state} seenHint={qSeenHint} />,
     },
     'qualifier-player': {
       path: '/golf/dashboard/qualifiers/00000000-0000-4000-8000-0000000000a1',

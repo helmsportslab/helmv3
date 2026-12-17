@@ -16,7 +16,10 @@ import { ToastProvider } from '../../../../ui/Toast';
 import { ClubhouseMarker } from '../../../../shell/context';
 import { QualifierDetail } from '../../QualifierDetail';
 import { RANK_CHIP_MS } from '../../rank-slide';
-import { freshSince, markOf, readSeen, SEEN_AFTER_MS, seenBanner, seenKey, writeSeen, type ChFreshRound } from '../last-seen';
+import { freshSince, markOf, readSeen, replayPending, SEEN_AFTER_MS, seenBanner, seenKey, writeSeen, type ChFreshRound } from '../last-seen';
+import { roundsSig, seenCookie, seenHintValue } from '../seen-hint';
+import { renderToString } from 'react-dom/server';
+import { ChPhoneHintProvider } from '../../../../lib/use-phone';
 import { resetBoardMotion } from '../motion';
 import { DETAIL_INDEX, previewDetail } from '../../../../preview/fixtures-qualifiers';
 
@@ -32,9 +35,12 @@ const proto = Element.prototype as Element & { animate?: unknown; getAnimations?
 const realAnimate = proto.animate;
 const realGetAnimations = proto.getAnimations;
 
+const clearCookies = () => document.cookie.split(';').forEach((c) => (document.cookie = `${c.split('=')[0]!.trim()}=; path=/; max-age=0`));
+
 beforeEach(() => {
   reduce = false;
   localStorage.clear();
+  clearCookies();
   window.matchMedia = ((q: string) => ({ ...real(q), matches: q === PHONE || (q === REDUCE && reduce) })) as typeof window.matchMedia;
   calls = [];
   resetBoardMotion();
@@ -64,20 +70,19 @@ const writes = () => ({ create: vi.fn(), saveEdit: vi.fn(), saveRules: vi.fn(asy
 const feed = { feed: 'live' as const, updatedAt: new Date('2026-09-28T16:12:00').getTime() };
 const text = (el: Element | null) => el!.textContent!.replace(/\s+/g, ' ').trim();
 
-function show(data: ReturnType<typeof after>, { role = 'coach', userId = 'u1', boardV2 = true }: { role?: 'coach' | 'player'; userId?: string | null; boardV2?: boolean } = {}) {
-  const node: ReactNode = (
-    <ClubhouseMarker role={role} userId={userId}>
-      <LazyMotion features={domAnimation}>
-        <ToastProvider>
-          <div className="ch-root" data-ui="clubhouse">
-            <QualifierDetail data={data} writes={writes()} live={false} feed={feed} boardV2={boardV2} />
-          </div>
-        </ToastProvider>
-      </LazyMotion>
-    </ClubhouseMarker>
-  );
-  return render(node);
-}
+type ShowOptions = { role?: 'coach' | 'player'; userId?: string | null; boardV2?: boolean; seenHint?: string | null };
+const tree = (data: ReturnType<typeof after>, { role = 'coach', userId = 'u1', boardV2 = true, seenHint = null }: ShowOptions = {}): ReactNode => (
+  <ClubhouseMarker role={role} userId={userId}>
+    <LazyMotion features={domAnimation}>
+      <ToastProvider>
+        <div className="ch-root" data-ui="clubhouse">
+          <QualifierDetail data={data} writes={writes()} live={false} feed={feed} boardV2={boardV2} seenHint={seenHint} />
+        </div>
+      </ToastProvider>
+    </LazyMotion>
+  </ClubhouseMarker>
+);
+const show = (data: ReturnType<typeof after>, opts: ShowOptions = {}) => render(tree(data, opts));
 const seed = (userId: string, data = before(), qualifierId = data.id) => writeSeen(userId, qualifierId, markOf(data.board!, 1));
 const banner = () => document.querySelector('.ch-qv2-newb');
 const newCards = () => [...document.querySelectorAll('.ch-qv2-card[data-new]')].map((c) => c.closest('[data-rank-id]')!.getAttribute('data-rank-id'));
@@ -249,5 +254,57 @@ describe('new since you last looked on the board (STATES.md, SPEC §7, MOTION.md
     expect(set).not.toHaveBeenCalled();
     expect(localStorage.getItem(seenKey('u1', data.id))).toBe(marked);
     set.mockRestore();
+  });
+});
+
+describe('the server hint (a reload draws the board once, in the order the coach last saw it)', () => {
+  const hint = (userId: string, data = before()) => seenHintValue(userId, markOf(data.board!, 0).rounds);
+
+  it('roundsSig: the same rounds in any order give the same eight characters, and a changed score gives another', () => {
+    expect(roundsSig({ a: 70, b: 72 })).toBe(roundsSig({ b: 72, a: 70 }));
+    expect(roundsSig({ a: 70, b: 72 })).toMatch(/^[0-9a-f]{8}$/);
+    expect(roundsSig({ a: 70, b: 72 })).not.toBe(roundsSig({ a: 70, b: 73 }));
+    expect(roundsSig({ a: 70 })).not.toBe(roundsSig({ a: 70, b: null }));
+    expect(roundsSig({ a: null })).not.toBe(roundsSig({ a: 0 }));
+    expect(seenHintValue('abcdef123456', { a: 70 })).toBe(`abcdef12.${roundsSig({ a: 70 })}`);
+  });
+
+  it('writing the mark leaves the cookie the route reads: this coach, the rounds seen, nothing else', () => {
+    const data = before();
+    writeSeen('u1', data.id, markOf(data.board!, 1));
+    expect(document.cookie).toContain(`${seenCookie(data.id)}=${hint('u1', data)}`);
+    expect(document.cookie).not.toMatch(/Sofia|Theo|Jonah/);
+  });
+
+  it('replayPending: only for this coach, and only when the board is not the one seen', () => {
+    const b = after().board!;
+    expect(replayPending(null, 'u1', b)).toBe(false);
+    expect(replayPending(hint('u1'), null, b)).toBe(false);
+    expect(replayPending(hint('u1'), 'u1', null)).toBe(false);
+    expect(replayPending(hint('u1'), 'u1', b)).toBe(true);
+    expect(replayPending(hint('u1', after()), 'u1', b)).toBe(false);
+    expect(replayPending(hint('u2'), 'u1', b)).toBe(false);
+    expect(replayPending('garbage', 'u1', b)).toBe(false);
+  });
+
+  it('the server draws the board held back when there is something to replay, and whole otherwise', () => {
+    // As the server does: the phone layout from the device's cookie, the hint from the route.
+    const held = (seenHint: string | null, o: ShowOptions = {}) => renderToString(<ChPhoneHintProvider phone>{tree(after(), { seenHint, ...o })}</ChPhoneHintProvider>);
+    expect(held(null)).toContain('ch-qv2-board');
+    expect(held(hint('u1'))).toContain('data-qv2-pending');
+    expect(held(null)).not.toContain('data-qv2-pending');
+    expect(held(hint('u1', after()))).not.toContain('data-qv2-pending');
+    expect(held(hint('u2'))).not.toContain('data-qv2-pending');
+    // A player's own phone has no v2 board to hold back (the route gates it to coaches; the board does too).
+    const player = previewDetail(DETAIL_INDEX.live!, 'player', 'jonah', true);
+    expect(renderToString(<ChPhoneHintProvider phone>{tree(player, { role: 'player', seenHint: hint('u1') })}</ChPhoneHintProvider>)).not.toContain('data-qv2-pending');
+  });
+
+  it('the browser lets go of it as the page hydrates, and the replay starts from the old order', () => {
+    seed('u1');
+    show(after(), { seenHint: hint('u1') });
+    expect(document.querySelector('.ch-qv2-board')!.hasAttribute('data-qv2-pending')).toBe(false);
+    expect(banner()).not.toBeNull();
+    expect(calls.some((c) => c.el.matches('.ch-qv2-item'))).toBe(true);
   });
 });

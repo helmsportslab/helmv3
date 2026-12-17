@@ -977,3 +977,30 @@ button.ch-qv2-ins-card__h:focus-visible {
   color: var(--ch-green-700);
   font: var(--ch-type-13-strong);
 }
+
+/* A reload with something new: the server draws the board in today's order, and the replay (last-seen.ts) rewinds it to the
+   one the coach last saw. QualifierDetailPhone sets data-qv2-pending on the board for that visit (replayPending: the device
+   left a hint and the rounds on the board are not the rounds it saw), so its parts wait, transparent and still taking their
+   place, until hydration clears it in a layout effect, before the next paint. The first thing the coach sees is then the
+   old order. The release is CSS too, so a page whose script never arrives shows the board after a second, as it is. */
+.ch-qv2-board[data-qv2-pending] > :not(.ch-qf-panel__head) {
+  opacity: 0;
+  animation: ch-qv2-release 0s linear 1s forwards;
+}
+@keyframes ch-qv2-release {
+  to {
+    opacity: 1;
+  }
+}
+/* Reduce Motion and Animations off run no replay, so there is nothing to wait for. */
+@media (prefers-reduced-motion: reduce) {
+  .ch-qv2-board[data-qv2-pending] > :not(.ch-qf-panel__head) {
+    opacity: 1;
+    animation: none;
+  }
+}
+[data-ui='clubhouse'][data-motion='off'] .ch-qv2-board[data-qv2-pending] > :not(.ch-qf-panel__head),
+[data-motion='off'] [data-ui='clubhouse'] .ch-qv2-board[data-qv2-pending] > :not(.ch-qf-panel__head) {
+  opacity: 1;
+  animation: none;
+}

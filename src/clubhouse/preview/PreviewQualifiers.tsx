@@ -39,7 +39,7 @@ const PREVIEW_READ_AT = new Date('2026-09-28T16:12:00').getTime();
  * `v2-seen` draws the board after those three rounds over a last-seen mark of the board before them, written for the
  * preview coach before the board mounts, so the banner, New tags and replay show.
  */
-export function PreviewQualifierDetail({ data, state }: { data: ChQDetail; state?: string }) {
+export function PreviewQualifierDetail({ data, state, seenHint = null }: { data: ChQDetail; state?: string; seenHint?: string | null }) {
   const writes = useFakeWrites(state === 'failwrites');
   const [shown, setShown] = useState(data);
   const after = useMemo(() => (state === 'reorder' || state === 'v2-reorder' ? previewDetail(DETAIL_INDEX.live!, data.role, 'jonah', true) : null), [state, data.role]);
@@ -58,7 +58,7 @@ export function PreviewQualifierDetail({ data, state }: { data: ChQDetail; state
   }, [state, data.role, data.id]);
   if (!seeded) return null;
   const view = state === 'ended' ? { ...shown, today: '2026-10-08' } : shown;
-  return <QualifierDetail data={view} writes={writes} live={false} feed={{ feed: state === 'paused' ? 'paused' : 'live', updatedAt: PREVIEW_READ_AT }} boardV2={!!state?.startsWith('v2') && data.role === 'coach'} />;
+  return <QualifierDetail data={view} writes={writes} live={false} feed={{ feed: state === 'paused' ? 'paused' : 'live', updatedAt: PREVIEW_READ_AT }} boardV2={!!state?.startsWith('v2') && data.role === 'coach'} seenHint={seenHint} />;
 }
 
 export function PreviewQualifierForm({ data, state }: { data: ChQFormData; state?: string }) {
