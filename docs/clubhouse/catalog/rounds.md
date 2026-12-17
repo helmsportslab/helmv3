@@ -275,7 +275,7 @@ same the Fairway entry runs, so the hint can never disagree with the button.
 | CH-11806 | Choices in the entry and the sheets | Radio groups named for what they choose ("Shot result", "Where it missed the green"); putt tags are toggle buttons | `Seg`, the miss grid | preview |
 | CH-11807 | The distance box | Labelled by its section ("Distance remaining (yds)"), `aria-invalid` with its message when it isn't a number | `ShotEntry` | preview |
 | CH-11808 | The hole map | One image named in words ("Hole 4, par 4: 2 shots so far"); on the shot screen it is the button that opens the course view ("Course view of hole 4") | `HoleMap` | preview |
-| CH-11809 | Team rounds: a screen reader reaches an event board | The board is a list named "<Event> leaderboard, team order" (positions are the team’s own, not the event’s); each row is one link named "1, Theo Marchetti, −4" (a withdrawal adds ", withdrew after hole 11"); the header row is hidden from assistive tech | `EventBoard` | event-board.test › CH-11809 |
+| CH-11809 | Team rounds: a screen reader reaches an event board | The board is a list named "`<Event>` leaderboard, team order" (positions are the team’s own, not the event’s); each row is one link named "1, Theo Marchetti, −4" (a withdrawal adds ", withdrew after hole 11"); the header row is hidden from assistive tech | `EventBoard` | event-board.test › CH-11809 |
 
 ## 119xx Network and UX
 
