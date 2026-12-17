@@ -33902,6 +33902,16 @@
           "scope": "[data-ui='clubhouse']"
         },
         {
+          "name": "--ch-dur-keyboard-ios",
+          "value": "250ms",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-ease-keyboard",
+          "value": "var(--ch-ease-ios)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-dur-msg-time",
           "value": "150ms",
           "scope": "[data-ui='clubhouse']"
@@ -36003,6 +36013,11 @@
         },
         {
           "name": "--ch-dur-keyboard",
+          "value": "0ms",
+          "scope": "[data-ui='clubhouse'][data-motion='off'],\n[data-motion='off'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-dur-keyboard-ios",
           "value": "0ms",
           "scope": "[data-ui='clubhouse'][data-motion='off'],\n[data-motion='off'] [data-ui='clubhouse']"
         },
