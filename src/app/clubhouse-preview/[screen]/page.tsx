@@ -214,7 +214,7 @@ import { ChClockProvider } from '@/clubhouse/lib/use-clock';
  *   /clubhouse-preview/coachhelm-practice-home ?state=empty | empty-new | firstrun | new | capped | player | player-empty | failed | off | noteam   (capped: more plans than Home reads, said on the page; Practice, the tab; failed, off and noteam are the route's own pages; synthetic plans, nothing reaches a server)
  *   /clubhouse-preview/coachhelm-practice-insights ?state=default | empty | error | hours | hours-empty | weeks2 | weeks6 | sgfailed | loading   (Insights and Hours over six weeks of synthetic plans; error: Insights didn't load)
  *   /clubhouse-preview/coachhelm-practice-builder ?state=empty | blocks | sheet | add | stations | ghosts | kept | groups | drills | review | publish | stale | failed   (add: a new Team block's sheet; stations: a new Stations block in a plan with no groups, offering the split; failed: This plan didn't load; the builder over the design page's plan; nothing reaches a server)
- *   /clubhouse-preview/coachhelm-ask ?state=… &q=…   (the Ask sub-tab; states in src/clubhouse/preview/PreviewAsk.tsx)
+ *   /clubhouse-preview/coachhelm-ask ?state=… &q=… &look=a   (the Ask sub-tab; states in src/clubhouse/preview/PreviewAsk.tsx; look=a is option A)
  *   /clubhouse-preview/coachhelm-ask-charts ?chart=… (the chart grammar: seven questions, src/clubhouse/preview/fixtures-ask-charts.ts)
  *   /clubhouse-preview/coachhelm-capabilities ?task=<tool> &state=proposed | confirming | held | saved | undone | cancelled | superseded | failed | expired &density=full | compact &variant=… &play=1 | undo   (every chat capability's card)
  *   /clubhouse-preview/coachhelm-views ?view=standing ?state=early | empty | womens | nobaseline | thin | readsfailed | gamepartial | gameempty | gameedge | gamefailed | failed | off | loading   (the player's Standing, with How you play; Jonah)
@@ -627,7 +627,7 @@ export default async function ClubhousePreview({
     },
     'coachhelm-ask': {
       path: '/golf/dashboard/coachhelm',
-      node: <PreviewAsk state={state} kind={q} />,
+      node: <PreviewAsk state={state} kind={q} look={(await searchParams as { look?: string }).look} />,
     },
     // Every capability of the chat as its card, in every state (docs/clubhouse/coachhelm-chat-v3/CAPABILITIES.md): ?task=create_trip&state=held&density=compact&variant=…&play=1|undo
     'coachhelm-capabilities': {

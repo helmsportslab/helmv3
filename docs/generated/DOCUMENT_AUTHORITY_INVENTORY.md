@@ -1165,6 +1165,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-roster-face-card-edge.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-sheet-title-flight.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-17-coachhelm-ask-a-tokens.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/BUILD.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/DATA-CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/MOTION.md` | current | - | - | - | - |
@@ -2659,6 +2660,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-17-ask-a-shell.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P014-recruiting/DESIGN.md` | current | - | - | - | - |

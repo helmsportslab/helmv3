@@ -13,6 +13,23 @@ import type { FlagDefinition } from './types';
 
 export const FLAG_REGISTRY: readonly FlagDefinition[] = [
   {
+    feature_id: "clubhouse_coachhelm_ask_v2",
+    owner: "clubhouse",
+    purpose: "The coach's CoachHelm Ask as option A, light and airy (docs/clubhouse/coachhelm-ask, owner pick 2026-12-16), on iPhone and desktop, in place of today's Ask, built in stacked steps until it is checked on a real iPhone and in Safari on a Mac.",
+    type: "release",
+    status: "active",
+    created_at: "2026-12-17",
+    expires_at: "2027-03-17",
+    default: false,
+    environment: {
+      production: false,
+      preview: false,
+      development: false,
+    },
+    kill_switch_behavior: null,
+    cleanup_plan: "Off until the owner flips it. Once it has run on production, bake option A in (Ask renders it unconditionally), delete the look it replaces, then remove this entry and run npm run flags:generate.",
+  },
+  {
     feature_id: "clubhouse_team_stats_ledger",
     owner: "clubhouse",
     purpose: "Team stats' \"Strokes ledger\" body (docs/clubhouse/team-stats-ledger, owner pick 2026-12-13) in place of today's team stats cards, desktop and phone, until it is checked with real team data and on a real iPhone.",

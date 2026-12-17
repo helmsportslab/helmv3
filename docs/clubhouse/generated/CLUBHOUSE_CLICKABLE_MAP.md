@@ -1953,11 +1953,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
-- CTL-P013-012 542 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-013 552 `PhoneIconAction` "Chat settings" (onClick) CH-13820
-- CTL-P013-014 553 `PhoneIconAction` "New chat" (onClick) CH-13820
-- CTL-P013-015 590 `button` "Show chats" (button, onClick) CH-13820
-- CTL-P013-016 596 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-012 546 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-013 556 `PhoneIconAction` "Chat settings" (onClick) CH-13820
+- CTL-P013-014 557 `PhoneIconAction` "New chat" (onClick) CH-13820
+- CTL-P013-015 594 `button` "Show chats" (button, onClick) CH-13820
+- CTL-P013-016 600 `button` "New chat" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 

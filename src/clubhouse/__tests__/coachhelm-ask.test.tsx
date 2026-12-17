@@ -1054,3 +1054,48 @@ describe('finding 4 a reopened cut-off turn', () => {
     expect(stop()).toEqual({ stoppedTurn: null, restored: false });
   });
 });
+
+describe('CoachHelm Ask option A, step 1: the look reaches the page (docs/clubhouse/coachhelm-ask)', () => {
+  const lookTree = (load: ChAskLoad, look?: 'a') => (
+    <LazyMotion features={domAnimation}>
+      <ToastProvider>
+        <PhoneChromeProvider>
+          {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
+          <ClubhouseMarker role="coach">
+            <div className="ch-root" data-ui="clubhouse">
+              <Ask load={load} chat={fakeChat().hook} look={look} />
+            </div>
+          </ClubhouseMarker>
+        </PhoneChromeProvider>
+      </ToastProvider>
+    </LazyMotion>
+  );
+  const main = () => document.querySelector('main.ch-ask')!;
+
+  it('no look (flag off): the page carries no option A mark', () => {
+    render(lookTree(ready()));
+    expect(main().hasAttribute('data-ask-look')).toBe(false);
+    expect(main().classList.contains('ch-ask-a')).toBe(false);
+  });
+
+  it('look "a": the chat, a thread and the frame states all carry data-ask-look="a" and the ch-ask-a class', () => {
+    const view = render(lookTree(ready(), 'a'));
+    expect(main().getAttribute('data-ask-look')).toBe('a');
+    expect(main().classList.contains('ch-ask-a')).toBe(true);
+    view.rerender(lookTree(ready({ thread: { id: 'c-putting', title: 'Putting inside 6 feet', messages: ASK_MSGS_ANSWER } }), 'a'));
+    expect(main().getAttribute('data-ask-look')).toBe('a');
+    expect(main().classList.contains('ch-ask-a')).toBe(true);
+    view.rerender(lookTree({ status: 'failed' }, 'a'));
+    expect(main().getAttribute('data-ask-look')).toBe('a');
+    expect(main().classList.contains('ch-ask-a')).toBe(true);
+    view.rerender(lookTree({ status: 'noRoster', teamName: 'Finley University' }, 'a'));
+    expect(main().getAttribute('data-ask-look')).toBe('a');
+    expect(main().classList.contains('ch-ask-a')).toBe(true);
+  });
+
+  it('look "a" keeps the composer and its home placeholder, “Ask about your team”', () => {
+    render(lookTree(ready(), 'a'));
+    expect(box().placeholder).toBe('Ask about your team');
+    expect(main().querySelector('.ch-ask-cmp .ch-ask-cmp__send')).not.toBeNull();
+  });
+});

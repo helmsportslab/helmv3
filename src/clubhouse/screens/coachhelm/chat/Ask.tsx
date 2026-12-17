@@ -41,6 +41,10 @@ import { AskThread } from './Thread';
 import { MissCompassGate, type MissCompassGateValue } from './studio/compass-gate';
 import { rateAnswer } from '@/app/golf/actions/coachhelm-feedback';
 import type { RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
+import '../../../styles/coachhelm-ask-a.css';
+
+/** Ask's look. `a` is option A (docs/clubhouse/coachhelm-ask), behind `clubhouse_coachhelm_ask_v2`; unset is today's look. */
+export type ChAskLook = 'a';
 
 /** The chat implementation: the production hook, or a stand-in for the preview and the tests (nothing goes over the network). */
 export type ChAskChat = typeof useCoachHelmChat;
@@ -73,10 +77,10 @@ function TeamLabel({ name }: { name: string }) {
  * The frame the states without a chat share. The switch (so the Team page is one tap away) is the route's, above this view
  * (SwitchFrame, N13C-67); on a desk the team's name follows it in the top bar.
  */
-function AskFrame({ team, children }: { team?: string; children: ReactNode }) {
+function AskFrame({ team, look, children }: { team?: string; look?: ChAskLook; children: ReactNode }) {
   const phone = useChPhone();
   return (
-    <main className={'ch-ask is-plain' + (phone ? ' is-phone' : '')} aria-label="Ask CoachHelm" data-ch-code="CH-13820">
+    <main className={'ch-ask is-plain' + (phone ? ' is-phone' : '') + (look === 'a' ? ' ch-ask-a' : '')} aria-label="Ask CoachHelm" data-ask-look={look} data-ch-code="CH-13820">
       {phone && <PhoneTop start title="CoachHelm" />}
       {!phone && team && (
         <DeskTop>
@@ -106,26 +110,26 @@ export function askScope(question: string, team: string, names: readonly string[
 }
 
 /** `rate`: how a thumb on an answer is saved. The server action in production; the preview hands in a stand-in. */
-export function Ask({ load, chat = useCoachHelmChat, initial, slashFlags, rate = rateAnswer }: { slashFlags?: { plans: boolean; lineup: boolean }; load: ChAskLoad; chat?: ChAskChat; initial?: ChAskInitial; rate?: RateAnswer }) {
+export function Ask({ load, chat = useCoachHelmChat, initial, slashFlags, rate = rateAnswer, look }: { slashFlags?: { plans: boolean; lineup: boolean }; load: ChAskLoad; chat?: ChAskChat; initial?: ChAskInitial; rate?: RateAnswer; look?: ChAskLook }) {
   if (load.status === 'noRoster') {
     return (
-      <AskFrame team={load.teamName}>
+      <AskFrame team={load.teamName} look={look}>
         <AskNoRoster />
       </AskFrame>
     );
   }
   if (load.status === 'failed') {
     return (
-      <AskFrame>
+      <AskFrame look={look}>
         <AskInputsFailed />
       </AskFrame>
     );
   }
   // A different conversation is a different chat: the hook reads its starting messages once.
-  return <AskChat key={load.data.notFound ? 'gone' : (load.data.thread?.id ?? 'new')} data={load.data} useChatImpl={chat} initial={initial} slashFlags={slashFlags} rate={rate} />;
+  return <AskChat key={load.data.notFound ? 'gone' : (load.data.thread?.id ?? 'new')} data={load.data} useChatImpl={chat} initial={initial} slashFlags={slashFlags} rate={rate} look={look} />;
 }
 
-function AskChat({ data, useChatImpl, initial, slashFlags, rate }: { data: ChAskData; useChatImpl: ChAskChat; initial?: ChAskInitial; slashFlags?: { plans: boolean; lineup: boolean }; rate: RateAnswer }) {
+function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data: ChAskData; useChatImpl: ChAskChat; initial?: ChAskInitial; slashFlags?: { plans: boolean; lineup: boolean }; rate: RateAnswer; look?: ChAskLook }) {
   const phone = useChPhone();
   const router = useRouter();
   // The switch to the Team page (a player's: Board, Standing, Deep dive) is the route's, mounted once above this view in the same
@@ -529,7 +533,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate }: { data: ChAsk
 
   return (
     <MissCompassGate.Provider value={compass}>
-    <main ref={askRoot} className={'ch-ask ch-ak-root' +(phone ? ' is-phone' : '') + (showHome ? ' is-home' : '')} aria-label="Ask CoachHelm" aria-busy={chatSw.pending || undefined} data-switch={chatSw.pending ? 'chat' : undefined} data-ch-busy={chatSw.busy} data-ch-code="CH-13820">
+    <main ref={askRoot} className={'ch-ask ch-ak-root' + (phone ? ' is-phone' : '') + (showHome ? ' is-home' : '') + (look === 'a' ? ' ch-ask-a' : '')} aria-label="Ask CoachHelm" aria-busy={chatSw.pending || undefined} data-switch={chatSw.pending ? 'chat' : undefined} data-ch-busy={chatSw.busy} data-ask-look={look} data-ch-code="CH-13820">
       {phone && (
         <>
           <PhoneTop

@@ -1,0 +1,107 @@
+/* CoachHelm Ask, option A: the shell (docs/clubhouse/coachhelm-ask, BUILD.md step 1).
+   Everything here is scoped to .ch-ask-a, which only flag clubhouse_coachhelm_ask_v2 sets (routes/
+   coachhelm.tsx), so with the flag off Ask draws exactly as before. Step 1 is the page, the composer and the coach's
+   message; later steps restyle home, thinking, blocks and cards on top of the same scope.
+   Inside the scope the Clubhouse colour roles point at option A's palette (tokens.css, --ch-ask-a-*), so every surface
+   Ask already draws takes the new paper, ink and green at once, light and dark. Elevation stays the Clubhouse card
+   shadow token: SPEC's raw shadow is replaced by it (the CSS ratchet allows no raw shadows). */
+
+.ch-ask.ch-ask-a {
+  --ch-workspace: var(--ch-ask-a-bg);
+  --ch-card-bg: var(--ch-ask-a-sf);
+  --ch-sheet-bg: var(--ch-ask-a-sf);
+  --ch-card-ring: var(--ch-ask-a-line);
+  --ch-text-primary: var(--ch-ask-a-ink);
+  --ch-text-secondary: var(--ch-ask-a-ink2);
+  --ch-text-placeholder: var(--ch-ask-a-ink3);
+  --ch-border-subtle: var(--ch-ask-a-line);
+  --ch-border-control: var(--ch-ask-a-line2);
+  background: var(--ch-ask-a-bg);
+  color: var(--ch-ask-a-ink);
+}
+
+/* Composer: pinned, white with a line ring, radius 26; a 124 pt fade behind it so the thread scrolls under cleanly. */
+.ch-ask.ch-ask-a .ch-ask-dock {
+  background: var(--ch-ask-a-bg);
+}
+.ch-ask.ch-ask-a .ch-ask-dock::before {
+  /* SPEC's 124 pt fade is the whole zone from the screen's bottom edge: the dock (about 84 pt) is solid paper, and
+     this is the soft part above it, so the last follow-up stays clear of it once the thread is scrolled to the end. */
+  height: 40px;
+  background: linear-gradient(color-mix(in oklab, var(--ch-ask-a-bg) 0%, transparent), var(--ch-ask-a-bg));
+}
+.ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__box {
+  border-radius: var(--ch-radius-askcomposer);
+  background: var(--ch-ask-a-sf);
+  box-shadow: var(--ch-card-shadow);
+}
+.ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__box:focus-within {
+  box-shadow: var(--ch-elevation-floating-focus);
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock {
+  padding: 0 var(--ch-space-3) calc(var(--ch-space-5) + var(--ch-space-px) * 2);
+}
+.ch-ask.ch-ask-a .ch-ask-cmp textarea {
+  font: var(--ch-type-ask-message);
+}
+
+/* Send is a 36 pt green circle; while working it is Stop (the same circle, the square glyph). Its hit area stays 44 pt
+   (the ::after in coachhelm-ask.css). */
+.ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__send {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-grf);
+  color: var(--ch-ask-a-on-grf);
+}
+.ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__send.is-stop {
+  background: var(--ch-ask-a-grf);
+}
+.ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__send .ink {
+  background: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__send:disabled {
+  background: var(--ch-ask-a-sf3);
+  color: var(--ch-ask-a-ink3);
+}
+
+/* The coach's message: right aligned, at most 82%, the bub fill, radius 22 22 6 22, 17 / 1.4. */
+.ch-ask.ch-ask-a .ch-ak-th .ch-th-user {
+  max-width: 82%;
+  font: var(--ch-type-ask-message);
+  letter-spacing: 0;
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-th-user p {
+  padding: var(--ch-space-2) var(--ch-space-4);
+  border-radius: var(--ch-radius-askbubble) var(--ch-radius-askbubble) var(--ch-radius-tail) var(--ch-radius-askbubble);
+  background: var(--ch-ask-a-bub);
+  box-shadow: none;
+  color: var(--ch-ask-a-ink);
+}
+
+/* The top bar (SPEC, iPhone): option A is paper to the top, so the shell's forest bar, the canvas under it and the status
+   area take the page's paper while option A's Ask is on screen, and only then (:has). Every other page keeps its bar.
+   Phone only: on a desk the shell is the sidebar app, and its canvas carries the sidebar (SPEC, Desktop: step 10). */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-root:has(.ch-ask-a),
+  .ch-root:has(.ch-ask-a) .ch-app,
+  .ch-root:has(.ch-ask-a) .ch-canvas {
+    background: var(--ch-ask-a-bg);
+  }
+  /* Today the bar's lip (shell.css .ch-topbar::after, --ch-frame) and the bell badge's ring (--ch-phone-bar-bg) paint
+     the green the bar sits in; under option A the bar is paper, so they are too. */
+  .ch-root:has(.ch-ask-a) .ch-topbar {
+    --ch-frame: var(--ch-ask-a-bg);
+    --ch-phone-bar-bg: var(--ch-ask-a-bg);
+    /* The bar's title and keys take the on-green inks (coachhelm-ask.css, shell.css); on paper they are the option's. */
+    --ch-on-green-ink: var(--ch-ask-a-ink);
+    --ch-on-green-ink-soft: var(--ch-ask-a-ink2);
+    background: var(--ch-ask-a-bg);
+    color: var(--ch-ask-a-ink);
+    border-bottom: var(--ch-space-px) solid var(--ch-ask-a-line);
+  }
+  .ch-root:has(.ch-ask-a) .ch-topbar button,
+  .ch-root:has(.ch-ask-a) .ch-topbar a {
+    color: var(--ch-ask-a-ink);
+  }
+}
