@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import type { PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import type { ChBuilderData } from '../../../data/practice-home-shape';
 import { formatWith } from '../../../lib/dates';
+import { firstName } from '../../../lib/names';
 import { plural } from '../../../lib/plural';
 import { Segmented } from '../../../ui/Segmented';
 import { FormSheet } from '../../../ui/FormSheet';
@@ -150,7 +151,6 @@ export function PlanDetails({ data, body, setBody, time, rain, saveWords, onPubl
 }
 
 const TILE_TONES = 'ABCDEF';
-const firstName = (name: string | undefined) => (name ?? '').trim().split(/\s+/)[0] || 'A player';
 
 /**
  * Who's coming on a desk (A_d_loaded): one row a group, its letter and its players' first names; then anyone in no group. Every row opens the
@@ -158,7 +158,7 @@ const firstName = (name: string | undefined) => (name ?? '').trim().split(/\s+/)
  */
 function WhoRows({ ref, body, roster, onOpen }: { ref: Ref<HTMLDivElement>; body: PlanBodyV2; roster: ChBuilderData['roster']; onOpen: () => void }) {
   const names = new Map(roster.map((p) => [p.id, p.name]));
-  const listOf = (ids: readonly string[]) => (ids.length ? ids.map((p) => firstName(names.get(p))).join(', ') : 'No players yet');
+  const listOf = (ids: readonly string[]) => (ids.length ? ids.map((p) => firstName(names.get(p) ?? '') || 'A player').join(', ') : 'No players yet');
   const loose = body.players.filter((p) => !body.groups.some((g) => g.players.includes(p)));
   const row = (key: string, lead: ReactNode, words: string, label: string) => (
     <button data-ctl="CTL-P017-263" key={key} type="button" className="ch-prb-pd__wrow" aria-label={label} onClick={onOpen}>

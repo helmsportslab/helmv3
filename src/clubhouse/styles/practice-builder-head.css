@@ -163,7 +163,7 @@
 .ch-prb-hd-root:not(.is-desk) .ch-prb-hd-title {
   --ch-track-hd-title: var(--ch-track-28);
   font: var(--ch-type-display);
-  line-height: 1.1;
+  line-height: var(--ch-lead-tight);
   letter-spacing: var(--ch-track-28);
   /* The display cut, a shade narrower, so a long name sets in two lines as drawn (A_p_long). */
   font-variation-settings: var(--ch-wdth-display);
