@@ -70,7 +70,8 @@ import {
 } from './logic';
 import { useOnboardWrites } from './writes-context';
 import { codeFromEntry } from '../auth/join-state';
-import { joinReason } from './join-reason';
+import { useNativeShell } from '../auth/use-native-shell';
+import { APP_JOIN_LINE, joinReason } from './join-reason';
 import { Input, Textarea } from '../../ui/Input';
 import { AUTH_FAILURE_COPY } from '../../ui/auth-copy';
 
@@ -1002,6 +1003,21 @@ const NEXT_STEPS: Array<[typeof Flag, string, string, string]> = [
   [Bell, 'Turn on notifications', 'Pairings, tee times and team messages', '/golf/dashboard/settings?section=notifications'],
 ];
 
+/**
+ * Words that differ in the iOS app, where joining by team code is web only (owner, 2026-12-14; App Store readiness,
+ * 2026-12-16). Known on a client render (useNativeShell): the app's words alone. During hydration React cannot know, so
+ * both are drawn and auth.css shows the one for where it is from `data-ch-native`, stamped before first paint (SkyScript).
+ */
+function AppWords({ native, web, app }: { native: boolean; web: string; app: string }) {
+  if (native || web === app) return <>{app}</>;
+  return (
+    <>
+      <span data-ch-web-only="">{web}</span>
+      <span data-ch-app-only="">{app}</span>
+    </>
+  );
+}
+
 export function Done({ d, finish, dir }: StepProps) {
   const router = useRouter();
   useEffect(() => {
@@ -1009,6 +1025,8 @@ export function Done({ d, finish, dir }: StepProps) {
   }, [router]);
   const first = d.first.trim() || 'there';
   const reason = joinReason(d.joinError);
+  // Joining by team code is web only (the proxy sends the app's /golf/join to sign in): the app never offers it.
+  const native = useNativeShell();
   if (d.joinedTeam === false) {
     return (
       <Q
@@ -1020,7 +1038,7 @@ export function Done({ d, finish, dir }: StepProps) {
           </>
         }
         title={`Your profile is saved, ${first}.`}
-        sub={reason.sub}
+        sub={<AppWords native={native} web={reason.sub} app={reason.appSub} />}
       >
         <div className="ch-ox-act">
           {reason.onAnotherTeam ? (
@@ -1031,10 +1049,12 @@ export function Done({ d, finish, dir }: StepProps) {
             </>
           ) : (
             <>
-              <Button data-ctl="CTL-P015-080" variant="primary" size="lg" rightIcon={ArrowRight} href="/golf/join" replace>
-                Enter a team code
-              </Button>
-              <Button data-ctl="CTL-P015-081" variant="ghost" size="lg" onClick={() => finish('/golf/dashboard')}>
+              {!native && (
+                <Button data-ctl="CTL-P015-080" data={{ 'data-ch-web-only': '' }} variant="primary" size="lg" rightIcon={ArrowRight} href="/golf/join" replace>
+                  Enter a team code
+                </Button>
+              )}
+              <Button data-ctl="CTL-P015-081" variant={native ? 'primary' : 'ghost'} size="lg" rightIcon={native ? ArrowRight : undefined} onClick={() => finish('/golf/dashboard')}>
                 Go to your dashboard
               </Button>
             </>
@@ -1044,7 +1064,8 @@ export function Done({ d, finish, dir }: StepProps) {
     );
   }
   if (!d.code) {
-    // Finished with no team code at all (signed in on a phone that never saw one): never a dead end, the code is one tap away.
+    // Finished with no team code at all (signed in on a phone that never saw one): never a dead end. On the web the code is
+    // one tap away; in the app, which never takes one, the words say where to use it.
     return (
       <Q
         dir={dir}
@@ -1055,13 +1076,19 @@ export function Done({ d, finish, dir }: StepProps) {
           </>
         }
         title={`You’re all set, ${first}.`}
-        sub="You’re not on a team yet. When your coach sends you a team code, enter it to join the roster."
+        sub={
+          <>
+            You’re not on a team yet. <AppWords native={native} web="When your coach sends you a team code, enter it to join the roster." app={APP_JOIN_LINE} />
+          </>
+        }
       >
         <div className="ch-ox-act">
-          <Button data-ctl="CTL-P015-082" variant="primary" size="lg" rightIcon={ArrowRight} href="/golf/join" replace>
-            Enter a team code
-          </Button>
-          <Button data-ctl="CTL-P015-083" variant="ghost" size="lg" onClick={() => finish('/golf/dashboard')}>
+          {!native && (
+            <Button data-ctl="CTL-P015-082" data={{ 'data-ch-web-only': '' }} variant="primary" size="lg" rightIcon={ArrowRight} href="/golf/join" replace>
+              Enter a team code
+            </Button>
+          )}
+          <Button data-ctl="CTL-P015-083" variant={native ? 'primary' : 'ghost'} size="lg" rightIcon={native ? ArrowRight : undefined} onClick={() => finish('/golf/dashboard')}>
             Go to your dashboard
           </Button>
         </div>

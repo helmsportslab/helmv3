@@ -76,7 +76,7 @@ Admin SLO Center · active · criticality high · owner platform
 
 Auth Onboarding And Join · active · criticality high · owner platform
 
-- **Relations:** 1 doc/structurally-evidenced, 32 import-graph-only (weak)
+- **Relations:** 1 doc/structurally-evidenced, 33 import-graph-only (weak)
 - **Tables:** none
 - **RPCs:** `check_rate_limit_atomic`, `golf_team_by_join_code`
 - **Test surfaces:** 4
@@ -176,7 +176,7 @@ Golf Round Lifecycle · active · criticality high · owner product
 
 iOS Native Shell · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 3 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 4 import-graph-only (weak)
 - **Tables:** none
 - **RPCs:** none
 - **Test surfaces:** 5
@@ -467,6 +467,7 @@ Team Operations · active · criticality high · owner product
 | `golf_round_lifecycle` | `roster_team` | import_graph (weak) |
 | `golf_round_lifecycle` | `shot_tracking` | import_graph (weak) |
 | `golf_round_lifecycle` | `stats_analytics` | import_graph (weak) |
+| `ios_native_shell` | `auth_onboarding_join` | import_graph (weak) |
 | `lift_lab` | `admin_platform` | import_graph (weak) |
 | `lift_lab` | `auth_onboarding_join` | import_graph (weak) |
 | `lift_lab` | `baseball_core` | import_graph (weak) |

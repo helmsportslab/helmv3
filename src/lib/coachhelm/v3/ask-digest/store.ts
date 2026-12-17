@@ -86,7 +86,7 @@ export async function insertDigests(sb: Sb, rows: NewDigest[]): Promise<StoreRea
 /** Digests written in the last day whose wording has not been asked for yet. */
 export async function digestsToWord(sb: Sb, since: string, limit: number): Promise<StoreRead<DigestRow[]>> {
   const { data, error } = await loose(sb)
-    .select('id, event_kind, event_name, lines')
+    .select('id, coach_id, event_kind, event_name, lines')
     .eq('wording', 'template')
     .is('wording_requested_at', null)
     .gte('created_at', since)
@@ -131,6 +131,23 @@ export async function claimForWording(sb: Sb, ids: string[], at: string, reserve
     .is('wording_requested_at', null)
     .select('id');
   return error ? fail(error) : { ok: true, value: ((data ?? []) as Array<{ id: string }>).map((r) => r.id) };
+}
+
+/**
+ * Digests the model may not word (their coach or a player they name has not allowed CoachHelm to use Anthropic): settled on the
+ * template for good, at no cost, in one conditional update. `wording_requested_at` is set so `digestsToWord` never reads them again
+ * (they would otherwise be re-read every tick for a day and could fill its window ahead of digests that may be worded); nothing was
+ * sent, so `cost_usd` stays 0 and the day's spend is unchanged.
+ */
+export async function settleWithoutModel(sb: Sb, ids: string[], at: string): Promise<StoreRead<number>> {
+  if (ids.length === 0) return { ok: true, value: 0 };
+  const { data, error } = await loose(sb)
+    .update({ wording_requested_at: at, wording_settled_at: at, cost_usd: 0 })
+    .in('id', ids)
+    .eq('wording', 'template')
+    .is('wording_requested_at', null)
+    .select('id');
+  return error ? fail(error) : { ok: true, value: (data ?? []).length };
 }
 
 /** Records the batch that carries claimed digests. */

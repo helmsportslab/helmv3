@@ -74,6 +74,8 @@ export interface DigestLine {
   /** What the line puts in Ask's message box (never sent on its own). */
   question: string;
   playerId?: string;
+  /** Every player the text names when it names more than one (the qualifier's squad line), so consent can be checked for each. */
+  playerIds?: string[];
   /** Every figure the text prints, exactly as printed: the model's wording must keep each one and add no other number. */
   figures: string[];
   /** The player's first name when the line is about one player: the wording must keep it. */

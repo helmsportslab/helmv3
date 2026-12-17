@@ -27407,6 +27407,7 @@
         "ch-stl-trend__last",
         "ch-stl-trend__line",
         "ch-stl-trend__pin",
+        "ch-stl-trend__pinname",
         "ch-stl-trend__svg",
         "ch-stl-trend__tick",
         "ch-stl-trend__tip",

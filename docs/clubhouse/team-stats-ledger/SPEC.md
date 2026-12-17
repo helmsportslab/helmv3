@@ -38,7 +38,7 @@ a 3-column row under the table. Never fewer than 3 pillar columns on desktop.
    chip, trend chart 330×130, one
    caption line: "21% of August's gap to the Tour is closed. Dots are
    tournaments."
-3. Tile carousel: three 140-wide tiles (Biggest mover, Best round, Up next),
+3. Tile carousel: three tiles about three quarters of the screen wide (owner, 2026-12-16; was 140 wide) (Biggest mover, Best round, Up next),
    horizontal scroll with snap,
    `scroll-padding-inline: 16px`, the third tile peeks to show there is more.
 4. "FIVE PILLARS" section label, one card, five rows, each min-height 64: color

@@ -559,10 +559,13 @@ const nextConfig = {
             key: 'Referrer-Policy',
             value: 'strict-origin-when-cross-origin',
           },
-          // Permissions policy
+          // Permissions policy. Geolocation is allowed for this origin only: Settings' course location asks for the device's
+          // position once (src/clubhouse/screens/settings/course-location.tsx, locateHere), and `geolocation=()` refused it in
+          // Chromium ("disabled in this document by permissions policy"; checked 2026-12-16). Camera and microphone stay off:
+          // photos and videos come through <input type="file" capture>, which this policy does not govern.
           {
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=()',
+            value: 'camera=(), microphone=(), geolocation=(self)',
           },
           // Enable JS profiling for Sentry
           {

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { haptic } from "../../lib/haptics";
 import { chReport } from "../../lib/track";
+import { openPendingTab } from "../../lib/in-app-browser";
 import { useToast } from "../../ui/Toast";
 import { dayLabel, type ChConv, type ChFile } from "./model";
 import type { ChMessagesApi } from "./MessagesView";
@@ -45,23 +46,21 @@ export function useConversationFiles(api: ChMessagesApi, conv: ChConv) {
     };
   }, [load, conv.id, attempt]);
   const open = async (f: ChFile) => {
-    // The tab opens inside the tap, or iPhone Safari blocks it as a pop-up; the signed address fills it in.
-    const tab = window.open("about:blank", "_blank");
+    // On the web the tab opens inside the tap, or iPhone Safari blocks it as a pop-up; the signed address fills it in.
+    // In the iOS app the file opens in the in-app browser instead of Safari.app (openPendingTab).
+    const tab = openPendingTab("about:blank");
     const list = await api.attachments(f.messageId).catch((err: unknown) => {
       chReport(err, { surface: "messages.attachments", action: "openFile", severity: "low", extra: { messageId: f.messageId } });
       return null;
     });
     const hit = list?.find((x) => x.id === f.id) ?? null;
     if (!hit?.url) {
-      tab?.close();
+      tab.cancel();
       haptic("error");
       toast({ tone: "error", title: `Couldn’t open ${f.name}`, body: "Try again.", code: "CH-7021" });
       return;
     }
-    if (tab) {
-      tab.opener = null;
-      tab.location.href = hit.url;
-    } else window.location.assign(hit.url);
+    tab.land(hit.url);
   };
   return { files, failed, retry: () => setAttempt((n) => n + 1), open };
 }

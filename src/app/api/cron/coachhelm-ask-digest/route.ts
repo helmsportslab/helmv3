@@ -6,6 +6,8 @@
  *   - the service-role client (no session in a cron);
  *   - the screens' loaders as its sources (src/clubhouse/data/ask-digest.ts), so a digest's figure is the screen's number;
  *   - the Message Batches client (the model only words the lines; null without ANTHROPIC_API_KEY, and every digest keeps its template);
+ *   - who has allowed CoachHelm to use Anthropic: a digest is worded by the model only when its coach and every player it names
+ *     said yes (5.1.2(i)); otherwise it keeps the template, which never leaves Helm;
  *   - the app's push path, as a CoachHelm notification, so the coach's own CoachHelm push setting and quiet mode apply. Push is also off
  *     per team until `golf_team_coachhelm_settings.preferences.ask_digest_push` is set to true.
  *
@@ -25,6 +27,7 @@ import { sendPushNotification } from '@/lib/notifications/push';
 import { parseDailyCapUsd, runAskDigest } from '@/lib/coachhelm/v3/ask-digest/run';
 import { anthropicDigestBatchClient } from '@/lib/coachhelm/v3/ask-digest/batch';
 import { askDigestSources } from '@/clubhouse/data/ask-digest';
+import { readCoachesAiConsent, readPlayersAiConsent } from '@/lib/coachhelm/ai-consent-admin';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -54,6 +57,10 @@ async function handle(): Promise<NextResponse> {
     sources: askDigestSources(sb),
     batch: anthropicDigestBatchClient(),
     dailyCapUsd: parseDailyCapUsd(process.env.COACHHELM_ASK_DIGEST_DAILY_USD),
+    consent: {
+      coaches: (ids) => readCoachesAiConsent(ids, sb),
+      players: (ids) => readPlayersAiConsent(ids, sb),
+    },
     push: async (userId, message) => {
       await sendPushNotification('coachhelm_insight', userId, { ...message, audience: 'coach', category: 'ask_digest' });
     },
