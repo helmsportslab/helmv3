@@ -33,6 +33,7 @@ import '../../styles/coachhelm-ask-v2.css';
 import '../../styles/coachhelm-ask.css';
 import '../../styles/coachhelm-ask-a.css';
 import { useGolfUserOptional } from '@/contexts/golf-user-context';
+import { getGreeting, timeOfDayForHour } from '@/lib/utils/time-of-day';
 import { rememberQcTeam } from './qc-team';
 import { Textarea } from '../../ui/Input';
 
@@ -43,6 +44,12 @@ const Ico = ({ d, size = 24 }: { d: string; size?: number }) => (
     <path d={d} />
   </svg>
 );
+
+// RD-006: the sheet never says the app's late-night "Welcome back"; after 10 pm it still says Good evening.
+const sheetTimeOfDay = (hour: number) => {
+  const t = timeOfDayForHour(hour);
+  return t === 'lateNight' ? 'evening' : t;
+};
 
 export interface QuickChatThreadProps {
   chat: ChAskSheetChat;
@@ -106,7 +113,8 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   }, [chat.messages, chat.busy, chat.conversationId]);
 
   // The team this thread began on, so it is only ever picked up again for that team (coach audit, 13 Nov 2026).
-  const teamId = useGolfUserOptional()?.teamId ?? null;
+  const golfUser = useGolfUserOptional();
+  const teamId = golfUser?.teamId ?? null;
   useEffect(() => {
     if (chat.conversationId && teamId && !restored) rememberQcTeam(chat.conversationId, teamId);
   }, [chat.conversationId, teamId, restored]);
@@ -297,6 +305,14 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   }, [open]);
   const late = open && performance.now() - openedAt.current > RESTORE_GRACE_MS;
 
+  // RD-006 C-5: a fresh sheet opens on a greeting (the app's one, time-of-day.ts) and the coach's first name. With no name it drops the name.
+  const [hour, setHour] = useState<number | null>(seam?.hour ?? null);
+  useLayoutEffect(() => {
+    if (open && seam?.hour === undefined) setHour(new Date().getHours());
+  }, [open, seam?.hour]);
+  const first = (seam?.firstName ?? golfUser?.name ?? '').trim().split(/\s+/)[0] ?? '';
+  const hello = hour === null ? null : getGreeting(sheetTimeOfDay(hour)) + (first ? `, ${first}.` : '.');
+
   return (
     <AskLook.Provider value="a">
       {/* A link's own click is caught on its way down (openLink); the link stays the control. */}
@@ -308,6 +324,12 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
           {fresh ? (
             // RD-006 I-2: the starts are there in the first frame, also while today's thread is still being read. If that thread
             // arrives it replaces them (the thread is keyed by it) and fades in on the quick beat (`data-late` on the inner column).
+            <>
+            {hello && (
+              <h2 className="qc-hi">
+                <span className="qc-hi__a">{hello}</span> <span className="qc-hi__q">What should we look at?</span>
+              </h2>
+            )}
             <ul className="qc-starts" aria-label="Starts for this screen">
               {starts.map((s) => (
                 <li key={s.id}>
@@ -330,6 +352,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
                 </li>
               ))}
             </ul>
+            </>
           ) : (
             <>
               {stepping && (
@@ -440,7 +463,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
               ref={field}
               className="cmp__t"
               aria-label="Ask CoachHelm"
-              placeholder={fresh ? 'Ask about your team' : pendingId ? 'Ask something else, or answer the card' : 'Ask a follow-up'}
+              placeholder={fresh ? 'Ask about your team' : 'Ask a follow-up'}
               rows={1}
               value={text}
               data-ch-ask-source=""

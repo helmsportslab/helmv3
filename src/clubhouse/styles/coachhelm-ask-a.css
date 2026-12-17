@@ -36,6 +36,13 @@
   --ch-qc-on-gr: var(--ch-ask-a-on-grf);
   --ch-qc-brass: var(--ch-ask-a-brf);
 }
+/* Its type: the greeting is the Ask home's greeting, and the field takes the answer's body type, so it grows with Text Size and is
+   never under 16px (RD-006 I-6). */
+.ch-ask.ch-ask-a.qc .qc-hi {
+  font: var(--ch-type-ask-greeting);
+  letter-spacing: var(--ch-track-ask-greeting);
+}
+
 .ch-ask.ch-ask-a .ch-ask-dock {
   background: var(--ch-ask-a-bg);
 }
