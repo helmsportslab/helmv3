@@ -21,6 +21,21 @@
 }
 
 /* Composer: pinned, white with a line ring, radius 26; a 124 pt fade behind it so the thread scrolls under cleanly. */
+/* The quick CoachHelm sheet is option A's too (RD-006): it carries .ch-ask.ch-ask-a.qc. The option A tokens are read only here
+   (coachhelm-ask-a-wiring.test); quick-chat.css lays the sheet out with these roles. */
+.ch-ask.ch-ask-a.qc {
+  --ch-qc-bg: var(--ch-ask-a-bg);
+  --ch-qc-sf: var(--ch-ask-a-sf);
+  --ch-qc-sf2: var(--ch-ask-a-sf2);
+  --ch-qc-line: var(--ch-ask-a-line);
+  --ch-qc-line2: var(--ch-ask-a-line2);
+  --ch-qc-ink: var(--ch-ask-a-ink);
+  --ch-qc-ink2: var(--ch-ask-a-ink2);
+  --ch-qc-ink3: var(--ch-ask-a-ink3);
+  --ch-qc-gr: var(--ch-ask-a-gr);
+  --ch-qc-on-gr: var(--ch-ask-a-on-grf);
+  --ch-qc-brass: var(--ch-ask-a-brf);
+}
 .ch-ask.ch-ask-a .ch-ask-dock {
   background: var(--ch-ask-a-bg);
 }
@@ -85,14 +100,14 @@
    area take the page's paper while option A's Ask is on screen, and only then (:has). Every other page keeps its bar.
    Phone only: on a desk the shell is the sidebar app, and its canvas carries the sidebar (SPEC, Desktop: step 10). */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-root:has(.ch-ask-a),
-  .ch-root:has(.ch-ask-a) .ch-app,
-  .ch-root:has(.ch-ask-a) .ch-canvas {
+  .ch-root:has(.ch-ask-a:not(.qc)),
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-app,
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-canvas {
     background: var(--ch-ask-a-bg);
   }
   /* Today the bar's lip (shell.css .ch-topbar::after, --ch-frame) and the bell badge's ring (--ch-phone-bar-bg) paint
      the green the bar sits in; under option A the bar is paper, so they are too. */
-  .ch-root:has(.ch-ask-a) .ch-topbar {
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar {
     --ch-frame: var(--ch-ask-a-bg);
     --ch-phone-bar-bg: var(--ch-ask-a-bg);
     /* The bar's title and keys take the on-green inks (coachhelm-ask.css, shell.css); on paper they are the option's. */
@@ -108,14 +123,14 @@
     --ch-topbar-group-press: var(--ch-ask-a-line);
   }
   /* The right capsule: Chats and New chat as two 44px slices of one pill, as the shell's own trail group. */
-  .ch-root:has(.ch-ask-a) .ch-topbar .ch-aka-pill {
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-aka-pill {
     display: flex;
     align-items: center;
     block-size: 44px;
     border-radius: var(--ch-radius-full);
     background: var(--ch-ask-a-sf2);
   }
-  .ch-root:has(.ch-ask-a) .ch-topbar .ch-aka-pill > .ch-pbar__icon {
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-aka-pill > .ch-pbar__icon {
     position: relative;
     border: 0;
     background: transparent;
@@ -125,7 +140,7 @@
     min-inline-size: 44px;
     block-size: 44px;
   }
-  .ch-root:has(.ch-ask-a) .ch-topbar .ch-aka-pill > * + *::before {
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-aka-pill > * + *::before {
     position: absolute;
     inset-block: var(--ch-space-3);
     inset-inline-start: 0;
@@ -134,11 +149,11 @@
     content: '';
   }
   /* The design's bar has no bell and no CoachHelm key: the two capsules and the title. */
-  .ch-root:has(.ch-ask-a) .ch-topbar [class~='ch-topbar__group--trail'] {
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar [class~='ch-topbar__group--trail'] {
     display: none;
   }
-  .ch-root:has(.ch-ask-a) .ch-topbar button,
-  .ch-root:has(.ch-ask-a) .ch-topbar a {
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar button,
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar a {
     color: var(--ch-ask-a-ink);
   }
 }

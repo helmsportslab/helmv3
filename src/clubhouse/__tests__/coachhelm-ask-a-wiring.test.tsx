@@ -75,7 +75,7 @@ describe('option A cannot reach today’s page', () => {
   it('every rule in coachhelm-ask-a.css is scoped to option A’s Ask: inside .ch-ask-a, or the shell only while it is on screen (:has)', () => {
     const selectors = [...css.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1]!.split(',').map((s) => s.trim())).filter((s) => s && !s.startsWith('@media') && !s.startsWith('@container') && !s.startsWith('(max-height'));
     expect(selectors.length).toBeGreaterThan(5);
-    for (const s of selectors) expect(s, s).toMatch(/^(\.ch-ask\.ch-ask-a(?![\w-])|\.ch-root:has\(\.ch-ask-a\))/);
+    for (const s of selectors) expect(s, s).toMatch(/^(\.ch-ask\.ch-ask-a(?![\w-])|\.ch-root:has\(\.ch-ask-a(?::not\(\.qc\))?\))/);
   });
 
   it('the option A tokens (--ch-ask-a-*, --ch-type-ask-*, --ch-track-ask-*) are read only by option A’s stylesheet', () => {

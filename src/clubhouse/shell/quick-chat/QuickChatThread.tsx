@@ -2,7 +2,6 @@
 
 import { ArrowUpRight, MapPin, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import { describeChatError } from '../../data/coachhelm-chat-error';
@@ -13,8 +12,7 @@ import { haptic } from '../../lib/haptics';
 import { CH_EASE, CH_FADE_MS } from '../../lib/motion';
 import type { ChMotionMode } from '../../lib/reduced-motion';
 import { AskEvidencePanel } from '../../screens/coachhelm/chat/EvidencePanel';
-import { ActivityIsland } from '../../screens/coachhelm/chat/island/ActivityIsland';
-import { useIsland } from '../../screens/coachhelm/chat/island/useIsland';
+import { AskLook } from '../../screens/coachhelm/chat/look';
 import { askLinkHref } from '../../data/coachhelm-chat-links';
 import { noteSendSource } from '../../screens/coachhelm/chat/send-source';
 import { AskThread } from '../../screens/coachhelm/chat/Thread';
@@ -32,6 +30,8 @@ import { useDictation } from './useDictation';
 import { phaseIsNow, useLandingDriver, type TaskPhase } from './use-landing-driver';
 // The turn, the card and the island are styled beside Ask's own rules; the panel can open before Ask has ever been visited.
 import '../../styles/coachhelm-ask-v2.css';
+import '../../styles/coachhelm-ask.css';
+import '../../styles/coachhelm-ask-a.css';
 import { useGolfUserOptional } from '@/contexts/golf-user-context';
 import { rememberQcTeam } from './qc-team';
 import { Textarea } from '../../ui/Input';
@@ -61,8 +61,6 @@ export interface QuickChatThreadProps {
   text: string;
   setText: (next: string | ((was: string) => string)) => void;
   field: RefObject<HTMLTextAreaElement | null>;
-  /** The header's centred slot, where the activity island lives: one line there, and it opens over the body without changing the panel. */
-  islandSlot: HTMLElement | null;
 }
 
 /**
@@ -71,7 +69,7 @@ export interface QuickChatThreadProps {
  * the task card and its receipt, the turn notice, the Latest key, Rule P) is the Ask lane's `AskThread` at compact
  * density, and the activity island is its `ActivityIsland`, both used whole and never restyled here.
  */
-export function QuickChatThread({ chat: useChatImpl, conversationId, initialMessages, restored, open, onClose, leaveTo, looking, pathname, planOn, phone, mode, text, setText, field, islandSlot }: QuickChatThreadProps) {
+export function QuickChatThread({ chat: useChatImpl, conversationId, initialMessages, restored, open, onClose, leaveTo, looking, pathname, planOn, phone, mode, text, setText, field }: QuickChatThreadProps) {
   const reduced = mode !== 'full';
   const seam = useQcSeam();
   const online = useOnline();
@@ -141,9 +139,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on the toggle
   }, [open]);
   const earlier = earlierUntil !== null && turns.length === earlierUntil;
-
-  // The activity island: where CoachHelm's work is shown, in the header's own row, so it covers nothing in the thread.
-  const island = useIsland({ messages: chat.messages, busy: chat.busy, ended: !!notice || stoppedTurn !== null });
 
   // Moment 8: the page behind as the proof.
   const confirmAt = useRef(0);
@@ -303,7 +298,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   const late = open && performance.now() - openedAt.current > RESTORE_GRACE_MS;
 
   return (
-    <>
+    <AskLook.Provider value="a">
       {/* A link's own click is caught on its way down (openLink); the link stays the control. */}
       <div className="qc__body" ref={setBody} onClickCapture={openLink}>
         <p className="ch-sr-only" role="status">
@@ -391,7 +386,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
                 onOpenEvidence={setEvidence}
                 onCardPhase={onCardPhase}
                 onOpenReceipt={openReceipt}
-                island={{ turnId: island.model?.turnId ?? null, open: island.open, pinned: island.pinned, openFor: island.openFor }}
               />
             </>
           )}
@@ -500,10 +494,9 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
           </div>
         </div>
       </div>
-      {islandSlot && !fresh && createPortal(<ActivityIsland island={island} density="compact" onOpenStep={(messageId, ref, label) => setEvidence({ messageId, key: `read-${messageId}-${ref}`, label, ref })} />, islandSlot)}
       {/* A figure's source, over the panel: the app's sheet on the phone and on a desk (the panel has no room beside its thread). */}
       {evidence && <AskEvidencePanel open focus={evidence} messages={chat.messages} phone onClose={() => setEvidence(null)} />}
       {seam?.keyboard ? <div className="qc-kbd-stand-in" aria-hidden="true" style={{ height: seam.keyboard }} /> : null}
-    </>
+    </AskLook.Provider>
   );
 }
