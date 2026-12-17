@@ -1,0 +1,664 @@
+/*
+ * The call sheet (RD-001, option A): the card with the session bar, one row per block, CoachHelm's suggestions and Add a block.
+ * Plain CSS on tokens, every class `ch-prb-card-*`. The tone colours are the day strip's own (practice.css `.ch-prc-day__bar i[data-tone]`);
+ * nothing here adds a colour, a gloss or a left border. Rows move by the individual `translate` and `scale` properties so the list's own
+ * FLIP (ui/ListPresence) and the drag (builder/useRowReorder.ts) never fight over `transform`.
+ */
+
+.ch-prb-card-root {
+  display: grid;
+  gap: var(--ch-space-3);
+  min-width: 0;
+}
+
+.ch-prb-card {
+  /* The time column: 64pt at the default Text Size, and as wide as the numbers need as the text grows (lengths never wrap). */
+  --ch-prb-time: calc(64px * var(--ch-type-scale, 1));
+  min-width: 0;
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-bg-elevated);
+  box-shadow: var(--ch-elevation-card);
+  color: var(--ch-text-primary);
+}
+
+/* ------------------------------------------------------------ session bar */
+
+.ch-prb-card-bar {
+  padding: var(--ch-space-4) var(--ch-space-4) var(--ch-space-3);
+  border-bottom: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-prb-card-bar__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+}
+.ch-prb-card-bar__status {
+  font: var(--ch-type-16-strong);
+  color: var(--ch-text-primary);
+}
+.ch-prb-card-bar[data-over] .ch-prb-card-bar__status {
+  color: var(--ch-warning-600);
+}
+.ch-prb-card-bar__ends {
+  font: var(--ch-type-13-medium);
+  color: var(--ch-text-secondary);
+  white-space: nowrap;
+}
+.ch-prb-card-bar__wrap {
+  position: relative;
+  margin-top: var(--ch-space-3);
+}
+/* The strip's own track (.ch-prc-day__bar) sets the tones; this is its size here: 6px tall, 2px between stretches, round ends. */
+.ch-prb-card-track.ch-prc-day__bar {
+  height: 6px;
+  gap: 2px;
+  border-radius: var(--ch-radius-full);
+}
+.ch-prb-card-track[data-empty] {
+  background: var(--ch-well-bg-flat);
+}
+/* Where practice ends, when the plan runs past it: a marker, and the stretch beyond it underlined in warning (a line and the status word say it too). */
+.ch-prb-card-bar__end {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-text-primary);
+}
+.ch-prb-card-bar__over {
+  position: absolute;
+  top: 9px;
+  right: 0;
+  height: 3px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-warning-600);
+}
+.ch-prb-card-ticks {
+  position: relative;
+  height: calc(18 * var(--ch-type-k));
+  margin-top: 6px;
+}
+.ch-prb-card-ticks span {
+  position: absolute;
+  top: 0;
+  font: var(--ch-type-13-medium);
+  color: var(--ch-text-secondary);
+  white-space: nowrap;
+}
+.ch-prb-card-ticks [data-edge='mid'] {
+  translate: -50% 0;
+}
+.ch-prb-card-ticks [data-edge='end'] {
+  translate: -100% 0;
+}
+/* Desktop: the name of each stretch wider than 80px, under the clock. */
+.ch-prb-card-names {
+  position: relative;
+  height: calc(16 * var(--ch-type-k));
+  margin-top: 2px;
+}
+.ch-prb-card-names span {
+  position: absolute;
+  top: 0;
+  overflow: hidden;
+  font: var(--ch-type-12);
+  color: var(--ch-text-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------- rows */
+
+.ch-prb-card-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-prb-card-row {
+  position: relative;
+  translate: 0 var(--ch-prb-shift, 0px);
+  transition:
+    translate var(--ch-dur-base) var(--ch-ease-ios),
+    background-color var(--ch-dur-quick) var(--ch-ease-out);
+  -webkit-touch-callout: none;
+}
+/* The hairline between rows is inset to the card's padding; the bar's own rule sits above the first. */
+.ch-prb-card-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: var(--ch-space-4);
+  left: var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+  pointer-events: none;
+}
+.ch-prb-card-rows:first-of-type > .ch-prb-card-row:first-child::before {
+  display: none;
+}
+.ch-prb-card-row[data-selected],
+.ch-prb-card-row[data-flash] {
+  background: var(--ch-bg-selected);
+}
+.ch-prb-card-row:has(.ch-prb-card-row__main:active) {
+  background: var(--ch-sel, var(--ch-bg-hover));
+}
+@media (hover: hover) {
+  .ch-prb-card-row:hover:not([data-selected], [data-flash], [data-lifted]) {
+    background: var(--ch-bg-hover);
+  }
+}
+
+.ch-prb-card-row__main {
+  display: grid;
+  grid-template-columns: var(--ch-prb-time) 8px minmax(0, 1fr);
+  column-gap: var(--ch-space-3);
+  align-items: start;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: var(--ch-space-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* A late row's line sits under the body column, close under what it says. */
+.ch-prb-card-row__main:has(+ .ch-prb-card-late) {
+  padding-bottom: 6px;
+}
+.ch-prb-card-row__main:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+  box-shadow: var(--ch-focus-halo);
+}
+
+.ch-prb-card-when {
+  display: grid;
+  grid-column: 1;
+  justify-items: end;
+  text-align: right;
+  white-space: nowrap;
+}
+.ch-prb-card-when__t {
+  font: var(--ch-type-16-strong);
+  color: var(--ch-text-primary);
+}
+.ch-prb-card-when__l {
+  font: var(--ch-type-13);
+  color: var(--ch-text-tertiary);
+}
+
+/* The dot sits on the name's first line: half what is left of the line after the dot's own 8px. */
+.ch-prb-card-dot {
+  grid-column: 2;
+  width: 8px;
+  height: 8px;
+  margin-top: calc((22 * var(--ch-type-k-read) - 8px) / 2);
+  border-radius: var(--ch-radius-full);
+  /* The strip's tones (practice.css): a plain block keeps 3:1 against the card in both themes. */
+  background: color-mix(in srgb, var(--ch-text-tertiary) 60%, var(--ch-card-bg));
+}
+.ch-prb-card-dot[data-tone='skill'] {
+  background: var(--ch-yr-so);
+}
+.ch-prb-card-dot[data-tone='random'] {
+  background: var(--ch-plan-group-d);
+}
+.ch-prb-card-dot[data-tone='pressure'] {
+  background: var(--ch-run-group-a);
+}
+html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='skill'] {
+  background: var(--ch-champagne-500);
+}
+html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
+  background: var(--ch-plan-group-d-night);
+}
+.ch-prb-card-dot[data-tone='ghost'] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--ch-accent-ink);
+}
+
+.ch-prb-card-body {
+  display: grid;
+  grid-column: 3;
+  gap: 2px;
+  min-width: 0;
+}
+.ch-prb-card-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.ch-prb-card-sub {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+
+.ch-prb-card-stations {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.ch-prb-card-station {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ch-space-2);
+  min-width: 0;
+}
+/* The group tones (.ch-prc-disc.g-A to g-F in practice.css) at the station line's 18px. */
+.ch-prb-card-tile.ch-prc-disc {
+  width: calc(18 * var(--ch-type-k));
+  height: calc(18 * var(--ch-type-k));
+  border-radius: var(--ch-radius-xs);
+  font: var(--ch-type-11-strong);
+}
+.ch-prb-card-station__t {
+  min-width: 0;
+  font: var(--ch-type-13);
+  color: var(--ch-text-primary);
+  text-wrap: pretty;
+}
+.ch-prb-card-station__t b {
+  font: var(--ch-type-13-strong);
+}
+
+/* A problem is an icon and words. Errors are danger ink, warnings warning ink; neither is colour alone. */
+.ch-prb-card-prob {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+  font: var(--ch-type-footnote);
+  text-wrap: pretty;
+}
+.ch-prb-card-prob > svg {
+  flex: none;
+  margin-top: calc((18 * var(--ch-type-k-read) - 14px) / 2);
+}
+.ch-prb-card-prob[data-level='error'] {
+  color: var(--ch-danger-600);
+}
+.ch-prb-card-prob[data-level='warning'] {
+  color: var(--ch-warning-600);
+}
+.ch-prb-card-late {
+  margin-top: 0;
+  padding: 0 var(--ch-space-4) var(--ch-space-4);
+  padding-left: calc(var(--ch-space-4) + var(--ch-prb-time) + 8px + 2 * var(--ch-space-3));
+}
+.ch-prb-card-late > span {
+  min-width: 0;
+}
+.ch-prb-card-late button {
+  margin: 0;
+  padding: 13px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ch-prb-card-late__t {
+  color: inherit;
+}
+.ch-prb-card-late__x {
+  color: var(--ch-accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ch-prb-card-late button:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 0;
+  border-radius: var(--ch-radius-xs);
+}
+
+/* Large Text Size: time and length share a line over the name, "2:30 · 1 h", and the hours under the bar drop to the two ends. */
+.ch-prb-card[data-stacked] .ch-prb-card-row__main {
+  grid-template-columns: 8px minmax(0, 1fr);
+  row-gap: var(--ch-space-1);
+}
+.ch-prb-card[data-stacked] .ch-prb-card-when {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-start;
+  text-align: left;
+}
+.ch-prb-card[data-stacked] .ch-prb-card-when__l::before {
+  content: '\00a0·\00a0';
+}
+.ch-prb-card[data-stacked] .ch-prb-card-dot {
+  grid-column: 1;
+}
+.ch-prb-card[data-stacked] .ch-prb-card-body {
+  grid-column: 2;
+}
+.ch-prb-card[data-stacked] .ch-prb-card-late {
+  padding-left: calc(var(--ch-space-4) + 8px + var(--ch-space-3));
+}
+
+/* Reorder: the desktop grip, the buttons that stand in for it, and the row in the air. */
+.ch-prb-card-grip {
+  position: absolute;
+  top: var(--ch-space-3);
+  left: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 32px;
+  color: var(--ch-text-tertiary);
+  cursor: grab;
+  opacity: 0;
+  touch-action: none;
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-prb-card-row:hover .ch-prb-card-grip,
+.ch-prb-card-row:focus-within .ch-prb-card-grip,
+.ch-prb-card-row[data-lifted] .ch-prb-card-grip {
+  opacity: 1;
+}
+.ch-prb-card-rows[data-dragging] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ch-prb-card-rows[data-dragging] .ch-prb-card-row__main,
+.ch-prb-card-rows[data-dragging] .ch-prb-card-grip {
+  cursor: grabbing;
+}
+.ch-prb-card-row[data-lifted] {
+  z-index: 3;
+  scale: 1.02;
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-elevated);
+  box-shadow: var(--ch-elevation-raised);
+  transition: scale var(--ch-dur-press) var(--ch-ease-out);
+}
+.ch-prb-card-row[data-lifted]::before {
+  display: none;
+}
+/* Move up and Move down: out of sight until they take focus, then beside the row's time. */
+.ch-prb-card-moves:not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ch-prb-card-moves:focus-within {
+  position: absolute;
+  top: var(--ch-space-2);
+  left: var(--ch-space-1);
+  z-index: 4;
+  display: grid;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-bg-elevated);
+  box-shadow: var(--ch-elevation-card);
+}
+.ch-prb-card-move {
+  min-width: 32px;
+  min-height: 28px;
+  padding: 0 var(--ch-space-2);
+  border: 0;
+  border-radius: var(--ch-radius-xs);
+  background: none;
+  color: var(--ch-text-primary);
+  font: var(--ch-type-footnote);
+  cursor: pointer;
+}
+.ch-prb-card-move[aria-disabled='true'] {
+  color: var(--ch-text-tertiary);
+  cursor: default;
+}
+.ch-prb-card-move:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 0;
+}
+@media (pointer: coarse) {
+  .ch-prb-card-move {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+/* A row dropped, and one moved by key, under Reduce Motion: a 180 ms fade, no travel. Animations off: nothing. */
+@keyframes ch-prb-card-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.ch-prb-card-row[data-moved] {
+  animation: ch-prb-card-fade var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-prb-card-rows[data-mode='fade'] .ch-prb-card-row,
+.ch-prb-card-rows[data-mode='off'] .ch-prb-card-row,
+.ch-prb-card-rows[data-dropped] .ch-prb-card-row {
+  transition: none;
+}
+.ch-prb-card-rows[data-mode='fade'] .ch-prb-card-row[data-lifted],
+.ch-prb-card-rows[data-mode='off'] .ch-prb-card-row[data-lifted] {
+  scale: none;
+}
+
+/* ------------------------------------------------------------ suggestions */
+
+.ch-prb-card-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-height: 44px;
+  padding: 0 var(--ch-space-3) 0 var(--ch-space-4);
+  border: var(--ch-hairline-w) solid var(--ch-separator);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-subtle);
+  color: var(--ch-accent);
+}
+.ch-prb-card-strip b {
+  font: var(--ch-type-15-strong);
+  color: var(--ch-text-primary);
+}
+.ch-prb-card-strip__acts {
+  display: flex;
+  gap: var(--ch-space-2);
+  margin-left: auto;
+}
+.ch-prb-card-textbtn {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 var(--ch-space-2);
+  border: 0;
+  border-radius: var(--ch-radius-sm);
+  background: none;
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-15-medium);
+  cursor: pointer;
+}
+.ch-prb-card-textbtn.is-keep {
+  color: var(--ch-accent);
+  font-weight: 600;
+}
+.ch-prb-card-textbtn:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 0;
+}
+.ch-prb-card-root[data-desktop] .ch-prb-card-textbtn {
+  min-height: 32px;
+}
+/* A suggestion: an outline, no fill, its times quieter. It is not on the bar until it is kept. */
+.ch-prb-card-ghost {
+  margin: var(--ch-space-2);
+  border: var(--ch-hairline-w) dashed var(--ch-separator-strong);
+  border-radius: var(--ch-radius-md);
+}
+.ch-prb-card-ghost::before {
+  display: none;
+}
+.ch-prb-card-ghost .ch-prb-card-row__main {
+  cursor: default;
+}
+.ch-prb-card-ghost .ch-prb-card-name {
+  color: var(--ch-text-secondary);
+}
+.ch-prb-card-ghost .ch-prb-card-when__t {
+  color: var(--ch-text-tertiary);
+}
+.ch-prb-card-ghost__acts {
+  display: flex;
+  gap: var(--ch-space-2);
+  margin-left: calc(-1 * var(--ch-space-2));
+}
+.ch-prb-card-helper {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 56px;
+  padding: 0 var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+
+/* --------------------------------------------------------------- Add a block */
+
+.ch-prb-card-addrow {
+  position: relative;
+}
+.ch-prb-card-addrow::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: var(--ch-space-4);
+  left: var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+  pointer-events: none;
+}
+.ch-prb-card-add {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ch-space-2);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 var(--ch-space-4);
+  border: 0;
+  border-radius: 0 0 var(--ch-radius-lg) var(--ch-radius-lg);
+  background: none;
+  color: var(--ch-accent);
+  font: var(--ch-type-16-medium);
+  cursor: pointer;
+}
+.ch-prb-card-add:disabled {
+  color: var(--ch-text-tertiary);
+  cursor: default;
+}
+.ch-prb-card-add:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .ch-prb-card-add:hover:not(:disabled) {
+    background: var(--ch-bg-hover);
+  }
+}
+.ch-prb-card-add__key {
+  position: absolute;
+  top: 50%;
+  right: var(--ch-space-4);
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  translate: 0 -50%;
+  border: var(--ch-hairline-w) solid var(--ch-separator-strong);
+  border-radius: var(--ch-radius-xs);
+  color: var(--ch-text-tertiary);
+  font: var(--ch-type-12-medium);
+}
+.ch-prb-card-addnote {
+  margin: 0;
+  padding: 0 var(--ch-space-4) var(--ch-space-4);
+  color: var(--ch-text-tertiary);
+  font: var(--ch-type-footnote);
+  text-align: center;
+}
+/* The phone's five choices, in ActionSheet: its buttons are one centred red line; here each is a name over its line, left-aligned, in ink.
+   The label carries both, split by a newline (pre-line), and ::first-line sets the name apart. */
+.ch-prb-card-pick .ch-fsheet-act__btn,
+.ch-prb-card-pick .ch-fsheet-act__btn.is-danger {
+  display: block;
+  height: auto;
+  min-height: 57px;
+  padding: var(--ch-space-3) var(--ch-space-4);
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+  letter-spacing: normal;
+  text-align: left;
+  white-space: pre-line;
+}
+.ch-prb-card-pick .ch-fsheet-act__btn::first-line {
+  color: var(--ch-text-primary);
+  font: var(--ch-type-headline);
+}
+
+/* ------------------------------------------------------------ the empty card */
+
+.ch-prb-card-empty {
+  display: grid;
+  gap: var(--ch-space-3);
+  padding: var(--ch-space-5) var(--ch-space-4);
+}
+.ch-prb-card-empty__t {
+  margin: 0;
+  font: var(--ch-type-22-strong);
+  color: var(--ch-text-primary);
+}
+.ch-prb-card-empty__p {
+  margin: 0 0 var(--ch-space-2);
+  font: var(--ch-type-16);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+.ch-prb-card-empty__btn {
+  width: 100%;
+}
+.ch-prb-card-link {
+  justify-self: start;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ch-accent);
+  font: var(--ch-type-15-medium);
+  cursor: pointer;
+}
+.ch-prb-card-link:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--ch-radius-xs);
+}
+.ch-prb-card-root[data-desktop] .ch-prb-card-link {
+  min-height: 32px;
+}

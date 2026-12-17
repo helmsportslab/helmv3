@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanBlock, PlanBodyV2, StationsBlock } from '@/lib/coachhelm/v3/practice-plan/model';
 import { addBlock, blocksOf, emptyBody, makeBlock, patchBlock, removeBlock, splitGroups, moveBlockTo, totalOf } from '../builder-model';
-import { barState, chipsForBlock, copyDryToRain, fixSummary, layoutOf, lengthChipsFor, minutesWords, pickNotice, problemsByBlock, rowTimes, validateBoth, withLayout, type NoticeInput } from '../call-sheet-model';
+import { barState, chipsForBlock, copyDryToRain, fixSummary, hourTicks, lateLines, layoutOf, lengthChipsFor, minutesWords, pickNotice, problemsByBlock, rowTimes, validateBoth, withLayout, type NoticeInput } from '../call-sheet-model';
 
 const ZONE = 'America/New_York';
 // Thursday 5 Nov 2026, 2:00 PM Eastern (EST, UTC-5): 19:00 UTC.
@@ -327,5 +327,88 @@ describe('length chips', () => {
     expect(chipsForBlock({ ...team!, len: 20 })).toEqual([10, 15, 20, 30, 45, 60]);
     expect(chipsForBlock({ ...brk!, len: 25 })).toEqual([5, 10, 15, 25]);
     expect(chipsForBlock(stations!)).toEqual([]);
+  });
+});
+
+describe('lateLines', () => {
+  /** Blocks of the given lengths, named by letter, from 2:00 PM Eastern. */
+  const layoutOfLens = (...lens: number[]) => ({
+    blocks: lens.map((len, i): PlanBlock => ({ id: `r${i}`, kind: 'break', title: `Block ${String.fromCharCode(65 + i)}`, len, coach: null, note: '', place: '' })),
+  });
+  const norm = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
+
+  it('says nothing for a plan that fits, and nothing with no end on the calendar', () => {
+    expect(lateLines(layoutOfLens(60, 60, 60), START, END, ZONE).size).toBe(0);
+    expect(lateLines(layoutOfLens(200), START, null, ZONE).size).toBe(0);
+  });
+
+  it('gives the one late row the builder line with its numbers and the Extend button', () => {
+    const lines = lateLines(layoutOfLens(60, 60, 60, 20), START, END, ZONE);
+    expect([...lines.keys()]).toEqual(['r3']);
+    const line = lines.get('r3')!;
+    expect(norm(line.text)).toBe('Runs to 5:20, 20 min past the end. Shorten a block or move the end time.');
+    expect(line.extend?.label).toBe('5:20');
+    expect(+line.extend!.to).toBe(+END + 20 * 60_000);
+  });
+
+  it('gives every late row but the last validatePlan\'s own line, word for word, and the last the builder line', () => {
+    const layout = layoutOfLens(120, 55, 10, 10, 5);
+    const lines = lateLines(layout, START, END, ZONE);
+    expect([...lines.keys()]).toEqual(['r2', 'r3', 'r4']);
+    // 2:00 + 120 + 55 = 4:55; Block C ends 5:05, D ends 5:15, E ends 5:20.
+    expect(norm(lines.get('r2')!.text)).toBe('Block C runs past 5:00 PM.');
+    expect(norm(lines.get('r3')!.text)).toBe('Block D runs past 5:00 PM.');
+    expect(lines.get('r2')!.extend).toBeNull();
+    expect(lines.get('r3')!.extend).toBeNull();
+    expect(norm(lines.get('r4')!.text)).toMatch(/^Runs to 5:20, 20 min past the end\./);
+    expect(lines.get('r4')!.extend?.label).toBe('5:20');
+
+    // The same words validatePlan writes for the blocks that are not last.
+    const body = { ...planWith('team'), variants: { main: layout, rain: null } } as PlanBodyV2;
+    const warned = validateBoth(body, { eventStart: START, eventEnd: END, zone: ZONE }).main.warnings.filter((w) => w.blockId);
+    for (const id of ['r2', 'r3']) expect(norm(lines.get(id)!.text)).toBe(norm(warned.find((w) => w.blockId === id)!.message));
+  });
+
+  it('keeps a no-break space before PM so the line never starts a row with "PM"', () => {
+    const text = lateLines(layoutOfLens(190, 10, 5), START, END, ZONE).get('r1')!.text;
+    expect(text).toContain('5:00\u00a0PM.');
+  });
+
+  it('names an unnamed block rather than starting the line with "runs"', () => {
+    const layout = layoutOfLens(190, 10, 5);
+    layout.blocks[0] = { ...layout.blocks[0]!, title: '  ' };
+    expect(norm(lateLines(layout, START, END, ZONE).get('r0')!.text)).toBe('This block runs past 5:00 PM.');
+  });
+
+  it('counts a late block that runs a minute over, in minutes to the whole minute', () => {
+    const line = lateLines(layoutOfLens(181), START, END, ZONE).get('r0')!;
+    expect(norm(line.text)).toMatch(/^Runs to 5:01, 1 min past the end\./);
+  });
+});
+
+describe('hourTicks', () => {
+  it('writes the start, each whole hour and the end with its PM, along the bar', () => {
+    const ticks = hourTicks(START, 180, ZONE);
+    expect(ticks.map((t) => t.label.replace(/\u00a0/g, ' '))).toEqual(['2:00', '3:00', '4:00', '5:00 PM']);
+    expect(ticks.map((t) => t.edge)).toEqual(['start', 'mid', 'mid', 'end']);
+    expect(ticks[1]!.at).toBeCloseTo(1 / 3);
+    expect(ticks[2]!.at).toBeCloseTo(2 / 3);
+    expect(ticks[3]!.at).toBe(1);
+  });
+
+  it('starts the hours at the next whole hour when the practice starts at half past', () => {
+    const ticks = hourTicks(new Date('2026-11-05T19:30:00Z'), 150, ZONE);
+    expect(ticks.map((t) => t.label.replace(/\u00a0/g, ' '))).toEqual(['2:30', '3:00', '4:00', '5:00 PM']);
+  });
+
+  it('leaves out an hour that would sit on the end, and draws the plan\'s end when it runs past practice', () => {
+    const ticks = hourTicks(START, 200, ZONE);
+    expect(ticks.map((t) => t.label.replace(/\u00a0/g, ' '))).toEqual(['2:00', '3:00', '4:00', '5:20 PM']);
+    expect(hourTicks(START, 185, ZONE).map((t) => t.label.replace(/\u00a0/g, ' '))).toEqual(['2:00', '3:00', '4:00', '5:05 PM']);
+  });
+
+  it('writes every second hour on a long day, and nothing for no span', () => {
+    expect(hourTicks(START, 600, ZONE).filter((t) => t.edge === 'mid')).toHaveLength(4);
+    expect(hourTicks(START, 0, ZONE)).toEqual([]);
   });
 });

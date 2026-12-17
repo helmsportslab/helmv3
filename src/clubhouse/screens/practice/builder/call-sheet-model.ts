@@ -253,3 +253,71 @@ export function chipsForBlock(b: PlanBlock): number[] {
   if (base.length === 0 || base.includes(b.len)) return base;
   return [...base, b.len].sort((x, y) => x - y);
 }
+
+/* ------------------------------------------------------------- late rows */
+
+/** "5:00 PM" with a no-break space before the meridiem, so a line never leaves "PM" alone at the start of the next one. */
+const clockNoBreak = (at: number, zone: string): string => clock12(at, zone).replace(/\s(?=[AP]M$)/, '\u00a0');
+
+export interface LateLine {
+  /** The line under the row. */
+  text: string;
+  /** The last late row only: the clock its "Extend to 5:20" button names (no AM or PM) and the end that button sets. */
+  extend: { label: string; to: Date } | null;
+}
+
+/**
+ * The words under each row that runs past the practice's end (third cold read, "Late lines, one per row at most"). Every late row says
+ * validatePlan's own line, "{title} runs past 5:00 PM.", except the last one, which says the builder's line with the numbers
+ * ("Runs to 5:20, 20 min past the end. Shorten a block or move the end time.") and carries the Extend button. The whole-plan CH-17106
+ * warning gets no line of its own. With no end on the calendar nothing is late.
+ */
+export function lateLines(layout: PlanLayout, eventStart: Date, eventEnd: Date | null, zone: string): Map<string, LateLine> {
+  const lines = new Map<string, LateLine>();
+  if (!eventEnd) return lines;
+  const limit = +eventEnd;
+  let at = +eventStart;
+  const late: Array<{ block: PlanBlock; end: number }> = [];
+  for (const block of layout.blocks) {
+    at += block.len * 60_000;
+    if (at > limit) late.push({ block, end: at });
+  }
+  late.forEach(({ block, end }, i) => {
+    if (i < late.length - 1) {
+      lines.set(block.id, { text: `${block.title.trim() || 'This block'} runs past ${clockNoBreak(limit, zone)}.`, extend: null });
+      return;
+    }
+    const to = dropMeridiem(clock12(end, zone));
+    const over = Math.round((end - limit) / 60_000);
+    lines.set(block.id, { text: `Runs to ${to}, ${minutesWords(over)} past the end. Shorten a block or move the end time.`, extend: { label: to, to: new Date(end) } });
+  });
+  return lines;
+}
+
+/* ------------------------------------------------------------- hour ticks */
+
+export interface HourTick {
+  /** Where it sits along the bar, 0 to 1. */
+  at: number;
+  label: string;
+  /** The start and the end always show; the hours between them drop out at the largest Text Sizes. */
+  edge: 'start' | 'mid' | 'end';
+}
+
+/**
+ * The clock under the session bar: the start, each whole hour between (every second hour on a long day), and the end with its AM or PM.
+ * `spanMin` is what the bar draws: the window, or the plan when it runs past it. An hour that would sit on top of an end is left out.
+ */
+export function hourTicks(eventStart: Date, spanMin: number, zone: string): HourTick[] {
+  if (!(spanMin > 0)) return [];
+  const start = +eventStart;
+  const ticks: HourTick[] = [{ at: 0, label: dropMeridiem(clock12(start, zone)), edge: 'start' }];
+  const minute = Number(/:(\d\d)/.exec(clock12(start, zone))?.[1] ?? 0);
+  const step = spanMin > 480 ? 120 : 60;
+  for (let m = minute === 0 ? step : 60 - minute; m < spanMin; m += step) {
+    const at = m / spanMin;
+    if (at > 0.1 && at < 0.9) ticks.push({ at, label: dropMeridiem(clock12(start + m * 60_000, zone)), edge: 'mid' });
+  }
+  ticks.push({ at: 1, label: clockNoBreak(start + spanMin * 60_000, zone), edge: 'end' });
+  return ticks;
+}
