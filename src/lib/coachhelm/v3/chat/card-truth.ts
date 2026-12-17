@@ -14,6 +14,7 @@
  * No admin client in this file. A read that fails throws `CardReadError`: a card built on a read that did not happen
  * would be a guess, so there is no card.
  */
+import { planTimeOf, readPlanWindows } from '@/lib/golf/practice-plan-time';
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
@@ -387,8 +388,11 @@ export async function seenPublish(sb: Sb, ctx: CoachChatContext, planId: string,
   if (!row || row.team_id !== ctx.team_id) throw new CoachContextError('That plan is not one of your team’s. Ask the coach to press Publish on the plan.', 403);
   const body = parsePlanBody(row.body);
   if (!body) throw new CardReadError('This plan was saved in a newer form, so it cannot be published from here.');
-  const { data: event, error: eventError } = row.event_id ? await sb.from('golf_events').select('start_time, end_time, team_id').eq('id', row.event_id).maybeSingle() : { data: null, error: null };
+  const { data: eventRow, error: eventError } = row.event_id ? await sb.from('golf_events').select('start_time, end_time, team_id').eq('id', row.event_id).maybeSingle() : { data: null, error: null };
   if (eventError) throw new CardReadError('The plan’s practice could not be read just now, so nothing was prepared. Try again in a moment.');
+  // O-2: the plan's own time when it has one: the check and the notices use the time players are given.
+  const own = eventRow && row.event_id ? (await readPlanWindows(sb, [row.event_id])).byEvent.get(row.event_id) : undefined;
+  const event = eventRow ? { ...eventRow, ...planTimeOf(eventRow, own) } : null;
   const zone = ctx.timezone;
   const eventStart = event ? new Date(event.start_time) : new Date();
   const check = validatePlan(body, { eventStart, eventEnd: event?.end_time ? new Date(event.end_time) : undefined, zone });

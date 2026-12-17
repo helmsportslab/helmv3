@@ -72,6 +72,15 @@ describe('movePracticeStart', () => {
     expect(notifyEventUpdate).not.toHaveBeenCalled();
   });
 
+  it('reads Run’s start as the plan’s own time when it has one (O-2), and moves the event by the same amount', async () => {
+    set('golf_practice_plans', { data: { id: 'p1', team_id: 't1' }, error: null }, { data: { event_id: 'e1', starts_at: '2026-12-03T20:00:00+00:00' }, error: null });
+    set('golf_events', { data: event, error: null });
+    set('golf_events:update', { data: [{ id: 'e1' }], error: null });
+    const r = await movePracticeStart({ planId: 'p1', by: 10, from: '2026-12-03T20:00:00.000Z', notify: false });
+    expect(r).toEqual({ success: true, start: '2026-12-03T20:10:00.000Z' });
+    expect(updates[0]!.values).toMatchObject({ start_time: '2026-12-03T19:10:00.000Z', end_time: '2026-12-03T22:20:00.000Z' });
+  });
+
   it('tells players only when Tell players is on', async () => {
     ready();
     await movePracticeStart({ planId: 'p1', by: -5, from: START, notify: true });

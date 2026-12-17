@@ -17913,6 +17913,166 @@ $$;
 
 ALTER FUNCTION "public"."golf_practice_plan_set_publish_at"(uuid, timestamptz) OWNER TO "postgres";
 
+-- Practice (HELD 20261217200000): a plan's own time (O-2). golf_practice_plan_cards reads the plan's own time first.
+CREATE OR REPLACE FUNCTION "public"."golf_practice_plan_set_time"(
+    p_plan_id uuid,
+    p_starts_at timestamptz,
+    p_ends_at timestamptz
+)
+RETURNS void
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_uid uuid := (SELECT auth.uid());
+  v_plan public.golf_practice_plans%ROWTYPE;
+  v_event public.golf_events%ROWTYPE;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'practice_plan_forbidden' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO v_plan
+      FROM public.golf_practice_plans p WHERE p.id = p_plan_id FOR UPDATE;
+  IF NOT FOUND OR NOT public.is_golf_team_coach(v_plan.team_id) THEN
+    RAISE EXCEPTION 'practice_plan_forbidden' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_starts_at IS NULL THEN
+    IF p_ends_at IS NOT NULL THEN
+      RAISE EXCEPTION 'practice_plan_time_shape';
+    END IF;
+    UPDATE public.golf_practice_plans p
+       SET starts_at = NULL, ends_at = NULL,
+           updated_by = v_uid, updated_at = pg_catalog.now()
+     WHERE p.id = v_plan.id;
+    RETURN;
+  END IF;
+
+  IF v_plan.kind <> 'event' OR v_plan.event_id IS NULL THEN
+    RAISE EXCEPTION 'practice_plan_time_kind';
+  END IF;
+  IF p_ends_at IS NOT NULL AND p_ends_at <= p_starts_at THEN
+    RAISE EXCEPTION 'practice_plan_time_shape';
+  END IF;
+  SELECT * INTO v_event FROM public.golf_events e WHERE e.id = v_plan.event_id;
+  IF NOT FOUND OR v_event.status = 'cancelled'
+      OR v_event.cancelled_at IS NOT NULL THEN
+    RAISE EXCEPTION 'practice_plan_event_cancelled';
+  END IF;
+  IF COALESCE(v_event.all_day, false) THEN
+    RAISE EXCEPTION 'practice_plan_all_day';
+  END IF;
+
+  UPDATE public.golf_practice_plans p
+     SET starts_at = p_starts_at, ends_at = p_ends_at,
+         updated_by = v_uid, updated_at = pg_catalog.now()
+   WHERE p.id = v_plan.id;
+END;
+$$;
+
+ALTER FUNCTION "public"."golf_practice_plan_set_time"(uuid, timestamptz, timestamptz) OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."golf_practice_plan_windows"(
+    p_event_ids uuid[]
+)
+RETURNS TABLE (event_id uuid, starts_at timestamptz, ends_at timestamptz)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT p.event_id, p.starts_at, p.ends_at
+    FROM public.golf_practice_plans p
+   WHERE p.event_id = ANY (p_event_ids[1:200])
+     AND p.kind = 'event'
+     AND p.starts_at IS NOT NULL
+     AND (public.is_golf_team_coach(p.team_id)
+         OR (p.status = 'published'
+             AND public.is_golf_team_player(p.team_id)));
+$$;
+
+ALTER FUNCTION "public"."golf_practice_plan_windows"(uuid[]) OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."golf_events_shift_practice_plan_time"()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF NEW.start_time IS NOT NULL AND OLD.start_time IS NOT NULL
+      AND NEW.start_time IS DISTINCT FROM OLD.start_time THEN
+    UPDATE public.golf_practice_plans p
+       SET starts_at = p.starts_at + (NEW.start_time - OLD.start_time),
+           ends_at = p.ends_at + (NEW.start_time - OLD.start_time)
+     WHERE p.event_id = NEW.id
+       AND p.starts_at IS NOT NULL;
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+ALTER FUNCTION "public"."golf_events_shift_practice_plan_time"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."golf_practice_plan_versions_own_time"()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+  v_starts timestamptz;
+  v_ends timestamptz;
+BEGIN
+  IF NEW.kind = 'event' AND pg_catalog.jsonb_typeof(NEW.body) = 'object' THEN
+    SELECT p.starts_at, p.ends_at INTO v_starts, v_ends
+      FROM public.golf_practice_plans p WHERE p.id = NEW.plan_id;
+    IF v_starts IS NOT NULL THEN
+      NEW.body := NEW.body || pg_catalog.jsonb_build_object(
+          'eventStart', v_starts, 'eventEnd', v_ends);
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "public"."golf_practice_plan_versions_own_time"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."golf_practice_plan_cards"(p_plan_ids uuid[])
+RETURNS TABLE (
+    plan_id uuid, state text, title text, live_version integer,
+    published_at timestamptz,
+    event_start timestamptz, event_end timestamptz, event_location text
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT p.id,
+         CASE WHEN e.status = 'cancelled' THEN 'cancelled'
+              WHEN p.status = 'published'
+                  AND p.published_version > 1 THEN 'updated'
+              WHEN p.status = 'published' THEN 'published'
+              ELSE 'taken_down' END,
+         p.title,
+         CASE WHEN p.status = 'published' THEN p.published_version END,
+         p.published_at,
+         COALESCE(p.starts_at, e.start_time),
+         CASE WHEN p.starts_at IS NOT NULL THEN p.ends_at ELSE e.end_time END,
+         e.location
+    FROM public.golf_practice_plans p
+    JOIN public.golf_events e ON e.id = p.event_id
+   WHERE p.id = ANY (p_plan_ids[1:50])
+     AND p.kind = 'event'
+     AND p.first_published_at IS NOT NULL
+     AND (public.is_golf_team_coach(p.team_id)
+         OR public.is_golf_team_player(p.team_id));
+$$;
+
+ALTER FUNCTION "public"."golf_practice_plan_cards"(uuid[]) OWNER TO "postgres";
+
 CREATE OR REPLACE FUNCTION "public"."golf_practice_plan_publish_scheduled"(
     p_plan_id uuid,
     p_expected_version integer,

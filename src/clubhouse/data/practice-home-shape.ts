@@ -164,6 +164,10 @@ export interface ChBuilderData {
   dayWord: string;
   start: string;
   end: string | null;
+  /** O-2: `start`/`end` are the plan's own time, not its calendar event's. */
+  ownTime?: boolean;
+  /** O-2: the plan can hold its own time (20261217200000 is applied). Until then "Move the calendar event too" Off holds Save. */
+  planTimeReady?: boolean;
   zone: string;
   team: string;
   coaches: string[];

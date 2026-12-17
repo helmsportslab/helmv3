@@ -1,3 +1,4 @@
+import { planTimeOf, readPlanWindows } from '@/lib/golf/practice-plan-time';
 import 'server-only';
 import { z } from 'zod';
 import { autoGrid, stationsLen, type PlanBodyV2, type PlanBlock, type PlanWhy } from '../practice-plan/model';
@@ -87,10 +88,13 @@ function toBlock(b: In['blocks'][number], groupIds: string[]): PlanBlock {
  */
 async function planSheetFor(ctx: CoachChatContext, eventId: string | null) {
   const sb = await createClient();
-  const [{ data: event }, { data: team }] = await Promise.all([
+  const [{ data: eventRow }, { data: team }, windows] = await Promise.all([
     eventId ? sb.from('golf_events').select('start_time, end_time').eq('id', eventId).eq('team_id', ctx.team_id).maybeSingle() : Promise.resolve({ data: null }),
     sb.from('golf_teams').select('organization_id').eq('id', ctx.team_id).maybeSingle(),
+    readPlanWindows(sb, eventId ? [eventId] : []),
   ]);
+  // O-2: the plan's own time when it has one.
+  const event = eventRow && eventId ? planTimeOf(eventRow, windows.byEvent.get(eventId)) : null;
   const { data: coaches } = team?.organization_id ? await sb.from('golf_coaches').select('full_name').eq('organization_id', team.organization_id) : { data: [] };
   return {
     team: ctx.team_name,

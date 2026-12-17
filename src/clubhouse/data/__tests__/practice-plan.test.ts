@@ -55,6 +55,8 @@ function rpc(fn: string, args: Record<string, string[]>) {
     playerViews.push(args);
     return Promise.resolve({ data: (tables.golf_practice_plan_versions ?? []).filter((r) => r.plan_id === (args as Record<string, unknown>).p_plan_id && r.is_live === true), error: null });
   }
+  // The plan's own time (O-2): none in these fixtures, so the event's time stands.
+  if (fn === 'golf_practice_plan_windows') return Promise.resolve({ data: [], error: null });
   rpcs.push({ fn, args });
   if (profilesMissing) return Promise.resolve({ data: null, error: { code: 'PGRST202', message: 'Could not find the function public.golf_player_profiles' } });
   if (profilesFail) return Promise.resolve({ data: null, error: { code: '57014', message: 'canceling statement due to statement timeout' } });
