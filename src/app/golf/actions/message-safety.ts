@@ -141,7 +141,9 @@ async function reportGolfMessageImpl(messageId: string, reason: GolfReportReason
 async function alertOps(reportId: string, reason: GolfReportReason): Promise<void> {
   try {
     const admin = createAdminClient();
-    const { data } = await loose(admin).from(REPORTS_TABLE).select('team_id, golf_teams(name)').eq('id', reportId).maybeSingle();
+    const { data, error: teamError } = await loose(admin).from(REPORTS_TABLE).select('team_id, golf_teams(name)').eq('id', reportId).maybeSingle();
+    // The team name only decorates the alert: a failed read still sends it, as "a team".
+    if (teamError) await logServerError(`[reportGolfMessage] alert team read failed: ${describeError(teamError)}`, { action: 'golf.reportGolfMessage.alert', featureArea: 'messaging' });
     const team = (data as { golf_teams?: { name?: string | null } | null } | null)?.golf_teams?.name ?? 'a team';
     const vercelEnv = process.env.VERCEL_ENV ?? null;
     const prefix = vercelEnv === 'production' ? '' : `[${vercelEnv ?? process.env.NODE_ENV ?? 'development'}] `;

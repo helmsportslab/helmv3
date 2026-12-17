@@ -1,6 +1,7 @@
 import { requireSuperAdmin } from '@/lib/admin/require-super-admin';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { logServerError } from '@/lib/server-error-logger';
 import { Surface } from '@/components/fairway';
 import { loose, isSafetySchemaMissing, REPORTS_TABLE } from '@/lib/golf/user-blocks';
 import { TabHeader } from '../_components/TabHeader';
@@ -82,6 +83,9 @@ export default async function ReportsPage() {
       service.from('golf_players').select('user_id, first_name, last_name').in('user_id', userIds),
       service.from('golf_teams').select('id, name').in('id', teamIds),
     ]);
+    // A failed lookup only costs names: the rows below fall back to "Former member" and the team column stays blank. Say so in the log.
+    const lookupError = coaches.error ?? players.error ?? teamRows.error;
+    if (lookupError) await logServerError(`[admin/reports] name lookup failed: ${lookupError.message}`, { action: 'admin.reports.names' });
     for (const p of players.data ?? []) if (p.user_id) names.set(p.user_id, [p.first_name, p.last_name].filter(Boolean).join(' ').trim());
     for (const c of coaches.data ?? []) if (c.user_id && c.full_name?.trim()) names.set(c.user_id, c.full_name.trim());
     for (const t of teamRows.data ?? []) teams.set(t.id, t.name);
@@ -93,10 +97,11 @@ export default async function ReportsPage() {
   const withFiles = [...new Set(rows.filter((r) => r.snapshot_has_attachments && r.message_id).map((r) => r.message_id as string))];
   if (withFiles.length > 0) {
     const service = createAdminClient();
-    const { data: files } = await service
+    const { data: files, error: filesError } = await service
       .from('golf_message_attachments')
       .select('message_id, file_name, mime_type, storage_path')
       .in('message_id', withFiles.slice(0, 100));
+    if (filesError) await logServerError(`[admin/reports] attachment read failed: ${filesError.message}`, { action: 'admin.reports.attachments' });
     await Promise.all(
       (files ?? []).map(async (f) => {
         const { data: signed } = await service.storage.from('golf-attachments').createSignedUrl(f.storage_path, 300);
