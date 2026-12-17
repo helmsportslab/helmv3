@@ -4093,6 +4093,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/roster.css",
         "src/clubhouse/styles/rounds-setup.css",
@@ -4204,6 +4205,7 @@
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
         "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/roster.css",
         "src/clubhouse/styles/rounds-setup.css",
@@ -4830,6 +4832,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/roster.css",
         "src/clubhouse/styles/rounds-setup.css",
@@ -7414,6 +7417,7 @@
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/onboard.css",
         "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/roster.css",
         "src/clubhouse/styles/shell.css",
@@ -8719,7 +8723,9 @@
         "src/clubhouse/styles/messages-details.css",
         "src/clubhouse/styles/messages-inbox.css",
         "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/motion.css",
         "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/shell.css",
         "src/clubhouse/styles/stats-ledger.css",
@@ -8747,7 +8753,9 @@
         "src/clubhouse/styles/messages-details.css",
         "src/clubhouse/styles/messages-inbox.css",
         "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/motion.css",
         "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/shell.css",
         "src/clubhouse/styles/stats-ledger.css",
@@ -8813,7 +8821,9 @@
         "src/clubhouse/styles/messages-details.css",
         "src/clubhouse/styles/messages-inbox.css",
         "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/motion.css",
         "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/stats-ledger.css",
         "src/clubhouse/styles/stats-redesign.css",
@@ -8841,7 +8851,9 @@
         "src/clubhouse/styles/messages-details.css",
         "src/clubhouse/styles/messages-inbox.css",
         "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/motion.css",
         "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/recruiting.css",
         "src/clubhouse/styles/rounds.css",
@@ -8911,7 +8923,9 @@
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
         "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/motion.css",
         "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/recruiting.css",
         "src/clubhouse/styles/roster.css",
@@ -9036,6 +9050,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/roster.css",
         "src/clubhouse/styles/rounds-setup.css",
@@ -9064,6 +9079,129 @@
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/stats-ledger.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-desk.css",
+        "src/clubhouse/styles/ui.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/screens/qualifiers/board-v2/BoardV2Head.tsx",
+      "group": "screens",
+      "exports": [
+        "BoardV2Head"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/goals.css",
+        "src/clubhouse/styles/home.css",
+        "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/messages-details.css",
+        "src/clubhouse/styles/messages-inbox.css",
+        "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/motion.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/shell.css",
+        "src/clubhouse/styles/stats-ledger.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-desk.css",
+        "src/clubhouse/styles/ui.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/screens/qualifiers/board-v2/BoardV2Insights.tsx",
+      "group": "screens",
+      "exports": [
+        "BoardV2Insights",
+        "BoardV2Widgets"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/goals.css",
+        "src/clubhouse/styles/home.css",
+        "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/messages-details.css",
+        "src/clubhouse/styles/messages-inbox.css",
+        "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/stats-ledger.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-desk.css",
+        "src/clubhouse/styles/ui.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/screens/qualifiers/board-v2/BoardV2Race.tsx",
+      "group": "screens",
+      "exports": [
+        "BoardV2Race"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
+        "src/clubhouse/styles/shell.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/screens/qualifiers/board-v2/BoardV2States.tsx",
+      "group": "screens",
+      "exports": [
+        "BoardV2Empty",
+        "BoardV2NewBanner",
+        "BoardV2OfflineBanner",
+        "BoardV2OfflineLabel",
+        "BoardV2PhoneSkeleton",
+        "BoardV2Skeleton"
+      ],
+      "styles": [
+        "src/clubhouse/styles/motion.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
+        "src/clubhouse/styles/qualifiers.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/screens/qualifiers/board-v2/BoardV2Zones.tsx",
+      "group": "screens",
+      "exports": [
+        "BoardV2Zones",
+        "PlayerChips"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/goals.css",
+        "src/clubhouse/styles/home.css",
+        "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/messages-details.css",
+        "src/clubhouse/styles/messages-inbox.css",
+        "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/shell.css",
         "src/clubhouse/styles/stats-ledger.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
@@ -10144,6 +10282,7 @@
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/roster.css",
         "src/clubhouse/styles/rounds-recover.css",
@@ -10674,6 +10813,7 @@
         "src/clubhouse/styles/onboard.css",
         "src/clubhouse/styles/practice-scores.css",
         "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/roster.css",
         "src/clubhouse/styles/rounds-setup.css",
@@ -14953,6 +15093,7 @@
         "src/clubhouse/styles/messages-thread.css",
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/onboard.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/roster.css",
         "src/clubhouse/styles/shell.css",
@@ -15954,6 +16095,7 @@
         "src/clubhouse/styles/coachhelm-ask.css",
         "src/clubhouse/styles/component-playground.css",
         "src/clubhouse/styles/messages-thread.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/quick-chat.css",
         "src/clubhouse/styles/rounds-setup.css",
         "src/clubhouse/styles/rounds-track.css",
@@ -16383,6 +16525,7 @@
         "src/clubhouse/styles/messages-inbox.css",
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/roster.css",
         "src/clubhouse/styles/rounds-setup.css",
@@ -23399,7 +23542,8 @@
         "ch-digitroll__col",
         "ch-digitroll__ghost",
         "ch-pulse",
-        "ch-pulse--twice"
+        "ch-pulse--twice",
+        "ch-qf-panel__head"
       ],
       "tokens": []
     },
@@ -24583,6 +24727,143 @@
           "name": "--ch-skel-base",
           "value": "var(--ch-on-green-rule)",
           "scope": "@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) → .ch-prc:has(> .ch-prc-tabs) > .ch-prc-h ~ .ch-prc-tabs"
+        }
+      ]
+    },
+    {
+      "file": "src/clubhouse/styles/qualifier-board-v2.css",
+      "classes": [
+        "ch-avatar",
+        "ch-pbar",
+        "ch-qf-panel__head",
+        "ch-qv2-badge",
+        "ch-qv2-badge__n",
+        "ch-qv2-badge__t",
+        "ch-qv2-badgecol",
+        "ch-qv2-board",
+        "ch-qv2-card",
+        "ch-qv2-card__btn",
+        "ch-qv2-card__g",
+        "ch-qv2-card__l",
+        "ch-qv2-card__n",
+        "ch-qv2-card__s",
+        "ch-qv2-chev",
+        "ch-qv2-chip",
+        "ch-qv2-chips",
+        "ch-qv2-confirm",
+        "ch-qv2-corrected",
+        "ch-qv2-cut",
+        "ch-qv2-dot",
+        "ch-qv2-dots",
+        "ch-qv2-empty",
+        "ch-qv2-fold",
+        "ch-qv2-fold__in",
+        "ch-qv2-head",
+        "ch-qv2-head__k",
+        "ch-qv2-ins",
+        "ch-qv2-ins-card",
+        "ch-qv2-ins-card__h",
+        "ch-qv2-ins-card__m",
+        "ch-qv2-ins-card__n",
+        "ch-qv2-ins-list",
+        "ch-qv2-ins__i",
+        "ch-qv2-ins__t",
+        "ch-qv2-item",
+        "ch-qv2-lift",
+        "ch-qv2-list",
+        "ch-qv2-lock",
+        "ch-qv2-made",
+        "ch-qv2-made__av",
+        "ch-qv2-newb",
+        "ch-qv2-newb__i",
+        "ch-qv2-newtag",
+        "ch-qv2-offline",
+        "ch-qv2-offline__i",
+        "ch-qv2-panel",
+        "ch-qv2-panel__k",
+        "ch-qv2-pill",
+        "ch-qv2-qchip",
+        "ch-qv2-race",
+        "ch-qv2-race__axis",
+        "ch-qv2-race__bub",
+        "ch-qv2-race__dot",
+        "ch-qv2-race__h",
+        "ch-qv2-race__in",
+        "ch-qv2-race__line",
+        "ch-qv2-race__plot",
+        "ch-qv2-race__shade",
+        "ch-qv2-rchip",
+        "ch-qv2-reopen",
+        "ch-qv2-rinfo",
+        "ch-qv2-ring__bar",
+        "ch-qv2-ring__track",
+        "ch-qv2-rounds",
+        "ch-qv2-rscore",
+        "ch-qv2-scorecard",
+        "ch-qv2-sheet",
+        "ch-qv2-skel",
+        "ch-qv2-skel__cards",
+        "ch-qv2-stats",
+        "ch-qv2-tiles",
+        "ch-qv2-tiles__icon",
+        "ch-qv2-tiles__v",
+        "ch-qv2-wash",
+        "ch-qv2-when",
+        "ch-qv2-widget",
+        "ch-qv2-widget__k",
+        "ch-qv2-widget__s",
+        "ch-qv2-widget__v",
+        "ch-qv2-widgets",
+        "ch-qv2-winner",
+        "ch-qv2-winner__cup",
+        "ch-qv2-winner__t",
+        "ch-qv2-zcap",
+        "ch-qv2-zhead",
+        "ch-qv2-zone",
+        "ch-qv2-zones",
+        "ch-qv2-zpill",
+        "ch-skel"
+      ],
+      "tokens": [
+        {
+          "name": "--ch-phone-bar-bg",
+          "value": "var(--ch-qb-band-a)",
+          "scope": "[data-ui='clubhouse']:has(.ch-qv2-head)"
+        },
+        {
+          "name": "--ch-av-bg",
+          "value": "var(--ch-qb-coin)",
+          "scope": ".ch-qv2-made__av .ch-avatar.ch-avatar[data-tone]"
+        },
+        {
+          "name": "--ch-av-fg",
+          "value": "var(--ch-qb-white)",
+          "scope": ".ch-qv2-made__av .ch-avatar.ch-avatar[data-tone]"
+        },
+        {
+          "name": "--ch-av-bg",
+          "value": "var(--ch-qb-brass)",
+          "scope": ".ch-qv2-made__av > span[data-lead] .ch-avatar.ch-avatar[data-tone]"
+        },
+        {
+          "name": "--ch-av-fg",
+          "value": "var(--ch-qb-brass-ink)",
+          "scope": ".ch-qv2-made__av > span[data-lead] .ch-avatar.ch-avatar[data-tone]"
+        },
+        {
+          "name": "--ch-qv2-lane",
+          "value": "var(--ch-space-8)",
+          "scope": ".ch-qv2-race__plot"
+        },
+        {
+          "name": "--ch-qb-press",
+          "value": "0.98",
+          "scope": ".ch-qv2-card__btn"
+        },
+        {
+          "name": "--ch-qb-press",
+          "value": "1",
+          "scope": "@media (prefers-reduced-motion: reduce) → .ch-qv2-card__btn"
         }
       ]
     },
@@ -36319,6 +36600,411 @@
         {
           "name": "--ch-leg-putting",
           "value": "#3fa96e",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-band-a",
+          "value": "#0b3a25",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-band-b",
+          "value": "#0d4229",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-mint",
+          "value": "#7fd6a3",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-mint-ink",
+          "value": "#06281a",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-brass",
+          "value": "#d9b66e",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-brass-ink",
+          "value": "#2a1f05",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-ivory",
+          "value": "#fbf8f0",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-ink-soft",
+          "value": "#d9e6dc",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-sky",
+          "value": "#a9d2f2",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-sky-ink",
+          "value": "#0b2a40",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-white",
+          "value": "#fff",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-tile-u",
+          "value": "#cfe0d4",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-tile-k",
+          "value": "#d2e2d7",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-gold-k",
+          "value": "#ecd59f",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-gold-d",
+          "value": "#f1dfae",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-coin",
+          "value": "#1d6a46",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-pill-fill",
+          "value": "rgb(255 255 255 / 0.14)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-pill-line",
+          "value": "rgb(255 255 255 / 0.2)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-tile-fill",
+          "value": "rgb(255 255 255 / 0.075)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-tile-line",
+          "value": "rgb(255 255 255 / 0.13)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-ring-track",
+          "value": "rgb(255 255 255 / 0.16)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-winner-a",
+          "value": "rgb(217 182 110 / 0.24)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-winner-b",
+          "value": "rgb(217 182 110 / 0.08)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-winner-line",
+          "value": "rgb(217 182 110 / 0.42)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-lock-fill",
+          "value": "rgb(0 0 0 / 0.2)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-ring-pill",
+          "value": "inset 0 0 0 1px var(--ch-qb-pill-line)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-ring-tile",
+          "value": "inset 0 0 0 1px var(--ch-qb-tile-line)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-ring-winner",
+          "value": "inset 0 0 0 1px var(--ch-qb-winner-line)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-sheet-a",
+          "value": "#faf7ef",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-sheet-b",
+          "value": "#f1ede2",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-warn-fill",
+          "value": "#8a4d00",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-warn-on",
+          "value": "#fff",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-overlap",
+          "value": "var(--ch-space-3)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-radius-tile",
+          "value": "14px",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-radius-cup",
+          "value": "13px",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-radius-sheet",
+          "value": "22px",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-px-5",
+          "value": "5px",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-px-7",
+          "value": "7px",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-px-9",
+          "value": "9px",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-px-10",
+          "value": "10px",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-px-11",
+          "value": "11px",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-px-13",
+          "value": "13px",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-px-22",
+          "value": "22px",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-dur-qb-wait",
+          "value": "1s",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-pill",
+          "value": "700 calc(14 * var(--ch-type-k))/1 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-when",
+          "value": "500 calc(14.5 * var(--ch-type-k))/calc(19 * var(--ch-type-k)) var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-title",
+          "value": "700 calc(31 * var(--ch-type-k))/1.06 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-track-qb-title",
+          "value": "-0.025em",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-tile-v",
+          "value": "700 calc(22 * var(--ch-type-k))/1 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-track-qb-tile-v",
+          "value": "-0.02em",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-tile-u",
+          "value": "600 calc(12 * var(--ch-type-k))/1.2 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-tile-k",
+          "value": "600 calc(11.5 * var(--ch-type-k))/1.2 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-win-k",
+          "value": "700 calc(12 * var(--ch-type-k))/1.2 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-win-n",
+          "value": "700 calc(20 * var(--ch-type-k))/1.2 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-track-qb-win-n",
+          "value": "-0.015em",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-win-d",
+          "value": "600 calc(14 * var(--ch-type-k))/1.3 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-made",
+          "value": "600 calc(13 * var(--ch-type-k))/1.3 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-lock",
+          "value": "500 calc(13.5 * var(--ch-type-k))/1.35 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-lock-b",
+          "value": "600 calc(13.5 * var(--ch-type-k))/1.35 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-sec",
+          "value": "700 calc(22 * var(--ch-type-k))/1.15 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-track-qb-sec",
+          "value": "-0.015em",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-widget-k",
+          "value": "600 calc(12.5 * var(--ch-type-k))/1.25 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-widget-v",
+          "value": "700 calc(26 * var(--ch-type-k))/1 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-track-qb-widget-v",
+          "value": "-0.03em",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-dot",
+          "value": "600 calc(10.5 * var(--ch-type-k))/1.2 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-11-s",
+          "value": "600 calc(11 * var(--ch-type-k))/calc(13 * var(--ch-type-k)) var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-12",
+          "value": "400 calc(12 * var(--ch-type-k))/calc(16 * var(--ch-type-k)) var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-12-m",
+          "value": "500 calc(12 * var(--ch-type-k))/calc(16 * var(--ch-type-k)) var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-12-s",
+          "value": "600 calc(12 * var(--ch-type-k))/calc(16 * var(--ch-type-k)) var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-13",
+          "value": "400 calc(13 * var(--ch-type-k))/calc(18 * var(--ch-type-k)) var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-13-m",
+          "value": "500 calc(13 * var(--ch-type-k))/calc(18 * var(--ch-type-k)) var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-13-s",
+          "value": "600 calc(13 * var(--ch-type-k))/calc(18 * var(--ch-type-k)) var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-14",
+          "value": "400 calc(14 * var(--ch-type-k))/calc(19 * var(--ch-type-k)) var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-15",
+          "value": "400 calc(15 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-15-s",
+          "value": "600 calc(15 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-17-s",
+          "value": "600 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-qb-22-s",
+          "value": "600 calc(22 * var(--ch-type-k))/calc(28 * var(--ch-type-k)) var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-sheet-a",
+          "value": "#1b201c",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-sheet-b",
+          "value": "#151a16",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-warn-fill",
+          "value": "#e7ae57",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-qb-warn-on",
+          "value": "#1c1300",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         }
       ]
