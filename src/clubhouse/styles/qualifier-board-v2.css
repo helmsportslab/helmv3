@@ -435,6 +435,10 @@
   color: var(--ch-text-primary);
   box-shadow: var(--ch-ring-field);
 }
+/* qualifiers.css hides avatars on today's board (.ch-qf-board .ch-avatar); the v2 chips are avatar and name (SPEC §9). */
+.ch-qv2-board .ch-qv2-chip .ch-avatar {
+  display: inline-grid;
+}
 .ch-qv2-chip small {
   font: var(--ch-type-12);
   color: var(--ch-text-secondary);
@@ -869,4 +873,50 @@ button.ch-qv2-ins-card__h:focus-visible {
 }
 .ch-qv2-skel__cards {
   margin-top: var(--ch-space-3);
+}
+
+/* ── Motion (MOTION.md; screens/qualifiers/board-v2/motion.ts runs it, CH_QUALIFIER_BOARD in lib/motion.ts) ─────────
+   The lift's shadow and the new round's tint are drawn at rest as nothing; the script fades them in and out (opacity
+   only). The card's press is the one CSS motion here. */
+.ch-qv2-lift {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ch-radius-lg);
+  box-shadow: var(--ch-elevation-raised);
+  opacity: 0;
+  pointer-events: none;
+}
+.ch-qv2-wash {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--ch-brass-glyph) 22%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.ch-qv2-card__btn {
+  transition: transform var(--ch-dur-press) var(--ch-ease-ios);
+}
+.ch-qv2-card__btn:active {
+  transform: scale(0.98);
+}
+.ch-qv2-badgecol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ch-space-1);
+}
+.ch-qv2-qchip {
+  font: var(--ch-type-11-strong);
+  color: var(--ch-text-secondary);
+}
+.ch-qv2-qchip[data-dir='up'] {
+  color: var(--ch-green-700);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-qv2-card__btn {
+    transition: none;
+  }
+  .ch-qv2-card__btn:active {
+    transform: none;
+  }
 }

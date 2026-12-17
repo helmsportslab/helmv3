@@ -13,7 +13,6 @@ import type { LiveLane } from '../../../live/model';
 import type { ChQDetailCore } from '../../../data/qualifiers';
 import { CrossWash, RankChip } from '../RankChip';
 import { lineCrossing } from '../rank-slide';
-import { RankSlot } from '../RankSlot';
 import { plural, type ChQBoard, type ChQRow, type ChQStatus } from '../model';
 import { qualifierPeek } from '../parts';
 import { cutLine, foldRounds, foldStats, gapToLine, oneDecimal, onCourseNow, roundDots, zonesOf, type ChSegment, type ChZone } from './derive';
@@ -147,11 +146,10 @@ export function BoardV2Zones({
   lanes,
   now,
   moved,
-  slide,
-  armed,
   onPeek,
   offline = false,
   openFirst = null,
+  quiet,
 }: {
   data: ChQDetailCore;
   board: ChQBoard;
@@ -159,14 +157,15 @@ export function BoardV2Zones({
   lanes: readonly LiveLane[];
   /** The clock for "on the course now", from useNow: null until the page has mounted. */
   now: number | null;
+  /** useRankMovers: who the latest re-read moved, for the rank chips. The cards' slide is motion.ts's (useBoardReplay). */
   moved: ReadonlyMap<string, number>;
-  slide: boolean;
-  armed: boolean;
   onPeek: (id: string) => void;
   /** STATES.md, offline: the board is frozen, so a live line says when the player was last heard from, not "thru". */
   offline?: boolean;
   /** STATES.md, first round: the one card that opens on that visit. */
   openFirst?: string | null;
+  /** SPEC §7: how far each card moved this visit; once its chip's moment is over it stays as a quiet chip. */
+  quiet?: ReadonlyMap<string, number>;
 }) {
   const coach = data.role === 'coach';
   // Which cards are open, and which have ever been (their panel is mounted from the first open on, so it can fold away).
@@ -196,6 +195,8 @@ export function BoardV2Zones({
     const sub = lane ? (offline ? `On course at ${CLOCK.format(new Date(lane.heardAt))}` : `R${lane.qualifierRound ?? '?'} ${formatToPar(lane.toPar)} thru ${lane.thru}`) : [pace, r.classYear].filter(Boolean).join(' · ');
     const sep = <span className="ch-sr-only">, </span>;
     const isOpen = open.has(r.playerId);
+    // The chip's loud moment is RankChip's; after it the move stays as a quiet chip for the visit.
+    const calm = by ? 0 : (quiet?.get(r.playerId) ?? 0);
     const toggleBtn = (
       <button
         type="button"
@@ -211,11 +212,20 @@ export function BoardV2Zones({
         }}
       >
         {crossing && <CrossWash tone={crossing.tone} />}
-        <span className="ch-qv2-badge" data-zone={zone.id} data-lead={lead || undefined}>
-          <span className="ch-qv2-badge__n ch-num">
-            {r.tied && <span className="ch-qv2-badge__t">T</span>}
-            {r.position ?? '—'}
+        <span className="ch-qv2-badgecol">
+          <span className="ch-qv2-badge" data-zone={zone.id} data-lead={lead || undefined}>
+            <span className="ch-qv2-badge__n ch-num">
+              {r.tied && <span className="ch-qv2-badge__t">T</span>}
+              {r.position ?? '—'}
+            </span>
           </span>
+          {calm ? (
+            <span className="ch-qv2-qchip ch-num" data-dir={calm > 0 ? 'up' : 'down'}>
+              {calm > 0 ? '↑' : '↓'}
+              {Math.abs(calm)}
+              <span className="ch-sr-only">{calm > 0 ? ' places up' : ' places down'}</span>
+            </span>
+          ) : null}
         </span>
         {sep}
         <span className="ch-qv2-card__n">
@@ -223,7 +233,7 @@ export function BoardV2Zones({
           <span className="ch-qv2-card__l" data-live={lane ? '' : undefined}>
             <span className="ch-qv2-dots" aria-hidden="true">
               {dots.map((d, i) => (
-                <i key={i} data-dot={d} />
+                <i key={i} data-dot={d} data-n={i + 1} />
               ))}
             </span>
             <span>{sub}</span>
@@ -245,17 +255,23 @@ export function BoardV2Zones({
       </button>
     );
     const row = (
-      <RankSlot id={r.playerId} slide={slide && moved.has(r.playerId)} armed={armed}>
+      // No RankSlot: the cards move by motion.ts's FLIP (MOTION.md), and a view-transition boundary arming after the first
+      // paint would remount every card under the first-paint motion.
+      <>
         <div className={'ch-qv2-card' + (lead ? ' is-lead' : '')} data-zone={zone.id} data-live={lane ? '' : undefined} data-cross={crossing?.tone} data-open={isOpen || undefined}>
+          {/* MOTION.md: the new round's tint, drawn at rest as nothing and run by motion.ts. */}
+          <span className="ch-qv2-wash" aria-hidden="true" />
           {coach ? <PlayerPeek player={qualifierPeek(r, data.numRounds)}>{toggleBtn}</PlayerPeek> : toggleBtn}
           <div className="ch-qv2-fold" id={`ch-qv2-fold-${r.playerId}`} data-open={isOpen || undefined} inert={!isOpen}>
             <div className="ch-qv2-fold__in">{seen.has(r.playerId) || isOpen ? <Fold row={r} lane={lane} numRounds={data.numRounds} zone={zone.id} onScorecard={() => onPeek(r.playerId)} /> : null}</div>
           </div>
         </div>
-      </RankSlot>
+      </>
     );
     return (
-      <li key={r.playerId} className="ch-qv2-item">
+      <li key={r.playerId} className="ch-qv2-item" data-rank-id={r.playerId}>
+        {/* MOTION.md: the lift's shadow under the card, drawn at rest as nothing and run by motion.ts. */}
+        <span className="ch-qv2-lift" aria-hidden="true" />
         {by ? <RankChip by={by} crossing={crossing} /> : null}
         {row}
       </li>

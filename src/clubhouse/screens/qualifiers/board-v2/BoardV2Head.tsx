@@ -1,7 +1,7 @@
 'use client';
 
 import { Flag, Lock, Repeat, Star, Trophy, Users, WifiOff, type LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Avatar } from '../../../ui/Avatar';
 import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
@@ -11,6 +11,7 @@ import { SerifText } from '../../../ui/SerifText';
 import { plural, shortRange, type ChQStatus } from '../model';
 import type { ChQDetailCore } from '../../../data/qualifiers';
 import { wonBy } from './derive';
+import { useRingTween } from './motion';
 import '../../../styles/qualifier-board-v2.css';
 
 type Pill = { tone: 'live' | 'final' | 'offline' | 'upcoming'; label: string };
@@ -61,6 +62,9 @@ export function BoardV2Head({
   const entriesOk = !data.entriesError;
   // The progress ring: r 11 on a 26 pt tile, stroke 3.
   const C = 2 * Math.PI * 11;
+  const ring = useRef<SVGCircleElement | null>(null);
+  // MOTION.md: a new round fills the ring from the share it showed (useRingTween); its first paint draws it (motion.ts).
+  useRingTween(ring, C * (1 - share));
 
   const tiles: Array<{ key: string; label: string; value: string; unit?: string; tone: string; icon?: LucideIcon; ring?: boolean }> = [
     { key: 'entrants', label: 'Entrants', value: entriesOk ? String(data.entrants) : '—', tone: 'mint', icon: Users },
@@ -91,7 +95,7 @@ export function BoardV2Head({
               {t.ring ? (
                 <svg viewBox="0 0 26 26" width="26" height="26">
                   <circle cx="13" cy="13" r="11" className="ch-qv2-ring__track" />
-                  <circle cx="13" cy="13" r="11" className="ch-qv2-ring__bar" strokeDasharray={C} strokeDashoffset={C * (1 - share)} transform="rotate(-90 13 13)" />
+                  <circle ref={ring} data-qv2-ring="" cx="13" cy="13" r="11" className="ch-qv2-ring__bar" strokeDasharray={C} strokeDashoffset={C * (1 - share)} transform="rotate(-90 13 13)" />
                 </svg>
               ) : t.icon ? (
                 <Icon icon={t.icon} size={16} />

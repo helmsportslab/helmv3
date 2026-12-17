@@ -138,6 +138,8 @@ export const CH_SPRINGS = {
 export const CH_EASE_IOS = [0.32, 0.72, 0, 1] as const;
 /** The iOS curve as a CSS easing string. */
 export const CH_EASE_IOS_CSS = `cubic-bezier(${CH_EASE_IOS.join(', ')})`;
+/** CH_EASE_OUT as a CSS easing string, for WAAPI. */
+export const CH_EASE_OUT_CSS = `cubic-bezier(${CH_EASE_OUT.join(', ')})`;
 /** The iOS sheet curve: the quick chat's close, live pill out, and the down half of press dips. The iOS curve itself. */
 export const CH_EASE_SHEET = CH_EASE_IOS;
 /** A tapped push and its pop (S4.1): the reveal beat, on the iOS curve. A released swipe finishes on a spring instead. */
@@ -458,6 +460,57 @@ export const CH_STATS_LEDGER = {
   pinMs: 180,
   /** Reduce Motion: the body's one fade. */
   fadeMs: 180,
+} as const;
+
+/**
+ * Named exception, pending Open decision 4 (docs/clubhouse/qualifier-leaderboard/MOTION.md and OPEN-DECISIONS.md: the owner
+ * picked Zones + Race on 2026-12-16, and decision 4 asks him to confirm its motion as he did the Strokes ledger's; flag
+ * clubhouse_qualifier_board_v2, off): the coach's phone qualifier board (`screens/qualifiers/board-v2/motion.ts`).
+ *   First paint, once per qualifier per session, never over a page the server drew: the Rounds-in ring draws (ringStart,
+ *   ring), the widgets rise (widgetRisePx, widgetStep, the reveal beat), the race dots slide in from the axis's left end
+ *   (raceStart, race), the insights rise (insightStart + insightStep each, insight), zone heads and cards rise in a cascade
+ *   (cardStep each, at most cardMaxSteps steps, card) and the filled round dots pop (dotStep each, the marks beat).
+ *   A new round (a re-read that moved the board, or a round new since the coach last looked): after moveStart, a card that
+ *   climbed slides with a lift (scale liftScale at liftAt, the lift shadow fading in and out, lift), the others slide
+ *   without it (slide, slideLag later), a newly scored card enters from below (enterRisePx past enterOverPx, lift), the
+ *   race dots and the ring tween to their new values (tween), the new round dot pops (popStart, pop) and the
+ *   card's tint flashes once (flash). The banner drops in (bannerStart, bannerDropPx, the reveal beat).
+ * MOTION.md's springy overshoot is not used: the gate allows no overshooting curve (motion-gate.test.ts), so every beat
+ * rides the iOS curve or ease-out. The fact tiles do not count up (a count is a named figure: ui/HeroCount.tsx). All
+ * transform, opacity and stroke-dashoffset. Reduce Motion and Animations off: nothing moves, values and order are final.
+ */
+export const CH_QUALIFIER_BOARD = {
+  ringStartMs: 350,
+  ringMs: 1100,
+  widgetStepMs: 60,
+  widgetRisePx: 8,
+  raceStartMs: 80,
+  raceMs: 900,
+  insightStartMs: 120,
+  insightStepMs: 90,
+  insightMs: 500,
+  insightRisePx: 6,
+  cardStepMs: 45,
+  cardMaxSteps: 12,
+  cardMs: 620,
+  cardRisePx: 10,
+  dotStepMs: 45,
+  moveStartMs: 300,
+  liftMs: 1100,
+  liftScale: 1.035,
+  liftAt: 0.45,
+  slideMs: 900,
+  slideLagMs: 80,
+  enterRisePx: 40,
+  enterOverPx: 6,
+  enterScale: 0.94,
+  tweenMs: 900,
+  popStartMs: 350,
+  popMs: 1000,
+  flashMs: 1800,
+  bannerStartMs: 120,
+  bannerDropPx: 14,
+  bannerScale: 0.96,
 } as const;
 
 /**

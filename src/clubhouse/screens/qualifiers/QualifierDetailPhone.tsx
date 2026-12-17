@@ -44,6 +44,7 @@ import { useNow } from '../../lib/use-now';
 import { useOnline } from '../../lib/use-online';
 import { BoardV2Empty, BoardV2OfflineBanner, BoardV2OfflineLabel, useReadAtLabel } from './board-v2/BoardV2States';
 import { firstRoundPlayer } from './board-v2/derive';
+import { useBoardFirstPaint, useBoardReplay } from './board-v2/motion';
 
 const LIST = '/golf/dashboard/qualifiers';
 
@@ -117,6 +118,9 @@ export function QualifierDetailPhone({
     refreshFeed.current();
   }, [offline]);
   const b = data.board;
+  // MOTION.md, first paint: once per qualifier per session, on the v2 board only.
+  const page = useRef<HTMLElement | null>(null);
+  useBoardFirstPaint(page, boardV2 && b ? data.id : null);
   const topScore = Math.max(0, data.squad - data.picks);
   const peeked = peek && b ? (b.rows.find((r) => r.playerId === peek) ?? null) : null;
 
@@ -149,7 +153,7 @@ export function QualifierDetailPhone({
   ];
 
   return (
-    <main className="ch-qfm" aria-label={data.name}>
+    <main ref={page} className="ch-qfm" aria-label={data.name}>
       <PrintHead data={data} />
       <PhoneTop
         heading={false}
@@ -364,6 +368,14 @@ function Board({
   const moved = useRankMovers(order);
   // pa-mot-02: the rows' boundaries mount after the board lands, so a push into the qualifier starts no view transition.
   const armed = useRankSlideArmed();
+  // MOTION.md, new round (v2): the cards FLIP from where they were drawn, on useRankSlide's word, and new rounds pop.
+  const boardRef = useRef<HTMLElement | null>(null);
+  useBoardReplay(boardRef, (b?.rows ?? []).map((r) => `${r.playerId}:${r.played}`).join('|'), v2 && slide, moved);
+  // SPEC §7: each move this visit, so a card keeps a quiet chip once its loud one has gone.
+  const [visitMoves, setVisitMoves] = useState<ReadonlyMap<string, number>>(() => new Map());
+  useEffect(() => {
+    if (moved.size) setVisitMoves((was) => new Map([...was, ...moved]));
+  }, [moved]);
   // STATES.md, offline: "from {t}" is when the board on screen was read, and the clock stops when the browser went offline.
   const readAt = useReadAtLabel(feed);
   const [offlineAt, setOfflineAt] = useState<number | null>(null);
@@ -413,7 +425,7 @@ function Board({
   const canOpen = (r: ChQRow) => coach || r.playerId === data.viewerPlayerId;
   if (v2) {
     return (
-      <section className="ch-qf-panel ch-qf-board ch-qv2-board" aria-labelledby="ch-qfm-lb" data-board-state={firstRoundPlayer(b, status) ? 'first' : status === 'completed' ? 'concluded' : 'live'} data-offline={offline || undefined}>
+      <section ref={boardRef} className="ch-qf-panel ch-qf-board ch-qv2-board" aria-labelledby="ch-qfm-lb" data-board-state={firstRoundPlayer(b, status) ? 'first' : status === 'completed' ? 'concluded' : 'live'} data-offline={offline || undefined}>
         {head}
         {offline && <BoardV2OfflineBanner at={readAt} />}
         {stale && <StaleStandings />}
@@ -424,7 +436,7 @@ function Board({
         <BoardV2Widgets board={b} status={status} lanes={lanes} qualifierId={data.id} now={now} />
         <BoardV2Race board={b} status={status} lanes={lanes} qualifierId={data.id} now={now} />
         <BoardV2Insights board={b} status={status} numRounds={data.numRounds} lanes={lanes} qualifierId={data.id} now={now} />
-        <BoardV2Zones data={data} board={b} status={status} lanes={lanes} now={now} moved={moved} slide={slide} armed={armed} onPeek={onPeek} offline={offline} openFirst={firstRoundPlayer(b, status)} />
+        <BoardV2Zones data={data} board={b} status={status} lanes={lanes} now={now} moved={moved} onPeek={onPeek} offline={offline} openFirst={firstRoundPlayer(b, status)} quiet={visitMoves} />
         <p className="ch-qf-cap">{boardCaption(b, data.picks, data.numRounds, status, coach)}</p>
       </section>
     );

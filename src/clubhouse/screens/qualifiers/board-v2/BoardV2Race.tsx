@@ -1,9 +1,10 @@
 'use client';
 
-import type { CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import type { LiveLane } from '../../../live/model';
 import type { ChQBoard, ChQStatus } from '../model';
 import { onCourseNow, perRound, raceOf, type ChRaceDot } from './derive';
+import { useTweenX } from './motion';
 import '../../../styles/qualifier-board-v2.css';
 
 /** A dot is 28 pt on a plot about 340 pt wide, over a 10-stroke axis: dots closer than this (in strokes) share a lane. */
@@ -34,6 +35,9 @@ export function lanesOf(dots: readonly ChRaceDot[]): Map<string, number> {
 export function BoardV2Race({ board, status, lanes, qualifierId, now }: { board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>; status: ChQStatus; lanes: readonly LiveLane[]; qualifierId: string; now: number | null }) {
   const liveIds = new Set(status === 'completed' || now == null ? [] : onCourseNow(lanes, qualifierId, now).map((l) => l.playerId));
   const race = raceOf(board, liveIds);
+  const plot = useRef<HTMLDivElement | null>(null);
+  // MOTION.md: a re-read glides each dot from where it stood to its new average.
+  useTweenX(plot, '.ch-qv2-race__dot', race.dots.map((d) => `${d.playerId}:${d.x}`).join('|'));
   if (race.dots.length < 2) return null;
   const span = race.axis.max - race.axis.min;
   const pct = (x: number) => ((x - race.axis.min) / span) * 100;
@@ -47,13 +51,13 @@ export function BoardV2Race({ board, status, lanes, qualifierId, now }: { board:
         <b>Pace to the line</b>
         <span>Average to par a round</span>
       </header>
-      <div className="ch-qv2-race__plot" style={{ '--ch-qv2-rows': rows } as CSSProperties} aria-hidden="true">
+      <div ref={plot} className="ch-qv2-race__plot" style={{ '--ch-qv2-rows': rows } as CSSProperties} aria-hidden="true">
         {race.scoreLine != null && <span className="ch-qv2-race__in" style={{ width: `calc(${pct(race.scoreLine)}% + var(--ch-space-4))` }} />}
         {cut != null && race.scoreLine != null && cut > race.scoreLine && <span className="ch-qv2-race__bub" style={{ left: `${pct(race.scoreLine)}%`, width: `${pct(cut) - pct(race.scoreLine)}%` }} />}
         {cut != null && race.scoreLine != null && <span className="ch-qv2-race__shade" style={{ left: `${pct(cut)}%` }} />}
         {race.scoreLine != null && <span className="ch-qv2-race__line" style={{ left: `${pct(race.scoreLine)}%` }} />}
         {race.dots.map((d) => (
-          <span key={d.playerId} className="ch-qv2-race__dot" data-zone={d.zone} data-live={d.live || undefined} style={{ left: `${pct(d.x)}%`, top: `calc(${lane.get(d.playerId)!} * var(--ch-qv2-lane))` }}>
+          <span key={d.playerId} className="ch-qv2-race__dot" data-player-id={d.playerId} data-zone={d.zone} data-live={d.live || undefined} style={{ left: `${pct(d.x)}%`, top: `calc(${lane.get(d.playerId)!} * var(--ch-qv2-lane))` }}>
             {d.initials}
           </span>
         ))}

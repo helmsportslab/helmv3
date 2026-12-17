@@ -33,12 +33,12 @@ const PREVIEW_READ_AT = new Date('2026-09-28T16:12:00').getTime();
  * A qualifier with fake writes and a stand-in feed (it draws without a realtime channel). `paused` shows the feed
  * dropped (P009-B2); `ended` holds it against Oct 8, a week after its last day (D3); `reorder` refreshes to the
  * standings after three more signed rounds two seconds in, inside a transition like router.refresh, so the rows that
- * changed rank slide (B1). `v2` and every `v2-…` state draw the coach's Zones + Race board (clubhouse_qualifier_board_v2).
+ * changed rank slide (B1). `v2` and every `v2-…` state draw the coach's Zones + Race board (clubhouse_qualifier_board_v2); `v2-reorder` is `reorder` on it.
  */
 export function PreviewQualifierDetail({ data, state }: { data: ChQDetail; state?: string }) {
   const writes = useFakeWrites(state === 'failwrites');
   const [shown, setShown] = useState(data);
-  const after = useMemo(() => (state === 'reorder' ? previewDetail(DETAIL_INDEX.live!, data.role, 'jonah', true) : null), [state, data.role]);
+  const after = useMemo(() => (state === 'reorder' || state === 'v2-reorder' ? previewDetail(DETAIL_INDEX.live!, data.role, 'jonah', true) : null), [state, data.role]);
   useEffect(() => {
     if (!after) return;
     const t = window.setTimeout(() => startTransition(() => setShown(after)), 2000);
