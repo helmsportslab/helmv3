@@ -150,6 +150,7 @@ export function BoardV2Zones({
   offline = false,
   openFirst = null,
   quiet,
+  fresh,
 }: {
   data: ChQDetailCore;
   board: ChQBoard;
@@ -166,6 +167,8 @@ export function BoardV2Zones({
   openFirst?: string | null;
   /** SPEC §7: how far each card moved this visit; once its chip's moment is over it stays as a quiet chip. */
   quiet?: ReadonlyMap<string, number>;
+  /** SPEC §7, last-seen.ts: players with a round new to this coach, and its strokes ("Posted 68"). Kept for the visit. */
+  fresh?: ReadonlyMap<string, number | null>;
 }) {
   const coach = data.role === 'coach';
   // Which cards are open, and which have ever been (their panel is mounted from the first open on, so it can fold away).
@@ -192,7 +195,9 @@ export function BoardV2Zones({
     const lead = r.position === 1 && r.played > 0;
     const under = r.toPar != null && r.toPar < 0;
     const pace = `${r.played} of ${plural(data.numRounds, 'round')}`;
-    const sub = lane ? (offline ? `On course at ${CLOCK.format(new Date(lane.heardAt))}` : `R${lane.qualifierRound ?? '?'} ${formatToPar(lane.toPar)} thru ${lane.thru}`) : [pace, r.classYear].filter(Boolean).join(' · ');
+    const isNew = !!fresh?.has(r.playerId);
+    const posted = fresh?.get(r.playerId);
+    const sub = lane ? (offline ? `On course at ${CLOCK.format(new Date(lane.heardAt))}` : `R${lane.qualifierRound ?? '?'} ${formatToPar(lane.toPar)} thru ${lane.thru}`) : isNew && posted != null ? `Posted ${posted}` : [pace, r.classYear].filter(Boolean).join(' · ');
     const sep = <span className="ch-sr-only">, </span>;
     const isOpen = open.has(r.playerId);
     // The chip's loud moment is RankChip's; after it the move stays as a quiet chip for the visit.
@@ -229,8 +234,16 @@ export function BoardV2Zones({
         </span>
         {sep}
         <span className="ch-qv2-card__n">
-          <b>{r.name}</b>
-          <span className="ch-qv2-card__l" data-live={lane ? '' : undefined}>
+          <b>
+            {r.name}
+            {isNew && (
+              <>
+                {' '}
+                <span className="ch-qv2-newtag">New</span>
+              </>
+            )}
+          </b>
+          <span className="ch-qv2-card__l" data-live={lane ? '' : undefined} data-new={!lane && isNew && posted != null ? '' : undefined}>
             <span className="ch-qv2-dots" aria-hidden="true">
               {dots.map((d, i) => (
                 <i key={i} data-dot={d} data-n={i + 1} />
@@ -258,7 +271,7 @@ export function BoardV2Zones({
       // No RankSlot: the cards move by motion.ts's FLIP (MOTION.md), and a view-transition boundary arming after the first
       // paint would remount every card under the first-paint motion.
       <>
-        <div className={'ch-qv2-card' + (lead ? ' is-lead' : '')} data-zone={zone.id} data-live={lane ? '' : undefined} data-cross={crossing?.tone} data-open={isOpen || undefined}>
+        <div className={'ch-qv2-card' + (lead ? ' is-lead' : '')} data-zone={zone.id} data-live={lane ? '' : undefined} data-cross={crossing?.tone} data-open={isOpen || undefined} data-new={isNew || undefined}>
           {/* MOTION.md: the new round's tint, drawn at rest as nothing and run by motion.ts. */}
           <span className="ch-qv2-wash" aria-hidden="true" />
           {coach ? <PlayerPeek player={qualifierPeek(r, data.numRounds)}>{toggleBtn}</PlayerPeek> : toggleBtn}

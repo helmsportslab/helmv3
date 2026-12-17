@@ -17,6 +17,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
 import { CH_DUR_MS, CH_EASE_IOS_CSS, CH_EASE_OUT_CSS, CH_QUALIFIER_BOARD as M } from '../../../lib/motion';
 import { chMotionModeNow } from '../../../lib/reduced-motion';
+import { rankMovers } from '../rank-slide';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 const noSubscribe = () => () => {};
@@ -211,6 +212,36 @@ export function useBoardReplay(root: RefObject<HTMLElement | null>, signature: s
     playNewRounds(el, newRounds(beforeDots, afterDots));
     // Runs when the board changes; `go` and `moved` are read on that render.
   }, [signature]);
+}
+
+// ── New since last seen (last-seen.ts) ──────────────────────────────────────────────────────────────────────────────
+
+/**
+ * MOTION.md, new round since last seen, step 1 and 3 to 7, from the order the coach last saw. Slot i of that order is
+ * where the card now in slot i is drawn, so each mover rankMovers names starts from its old slot; a player newly scored
+ * enters from below; the new rounds pop and flash. Returns the moves, for the rank chips. Exported for tests.
+ */
+export function playSeenReplay(root: HTMLElement, before: readonly string[], fresh: ReadonlyArray<readonly [string, number]>): Map<string, number> {
+  const tops = cardTops(root);
+  const now = [...tops.keys()];
+  const was = before.filter((id) => tops.has(id));
+  const moved = rankMovers(was, now);
+  if (!boardMayMove()) return moved;
+  const from = new Map<string, number>();
+  was.forEach((id, i) => {
+    const slot = tops.get(now[i]!);
+    if (slot != null) from.set(id, slot);
+  });
+  const entered = new Set(now.filter((id) => !was.includes(id)));
+  playMoves(root, movesOf(from, tops, moved, entered));
+  playNewRounds(root, fresh);
+  return moved;
+}
+
+/** MOTION.md, new round since last seen, step 2: the banner drops in. Still under Reduce Motion. Exported for tests. */
+export function playBanner(el: HTMLElement | null): void {
+  if (!boardMayMove()) return;
+  run(el, [{ opacity: 0, transform: `translateY(${-M.bannerDropPx}px) scale(${M.bannerScale})` }, { opacity: 1, transform: 'none' }], CH_DUR_MS.reveal, M.bannerStartMs, CH_EASE_IOS_CSS);
 }
 
 /** MOTION.md, new round, step 6: marks positioned by `left` (the race dots) glide from where they were drawn. */

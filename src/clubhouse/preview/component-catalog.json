@@ -9128,6 +9128,7 @@
       "group": "screens",
       "exports": [
         "BoardV2Empty",
+        "BoardV2NewBanner",
         "BoardV2OfflineBanner",
         "BoardV2OfflineLabel",
         "BoardV2PhoneSkeleton",
@@ -24732,6 +24733,9 @@
         "ch-qv2-lock",
         "ch-qv2-made",
         "ch-qv2-made__av",
+        "ch-qv2-newb",
+        "ch-qv2-newb__i",
+        "ch-qv2-newtag",
         "ch-qv2-offline",
         "ch-qv2-offline__i",
         "ch-qv2-panel",

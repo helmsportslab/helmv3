@@ -2,7 +2,7 @@
 
 import { ChartColumn, Ellipsis, Flag, Lock, LockOpen, MessageSquare, Pencil, Users } from 'lucide-react';
 import { ENTRY_OUT_LABEL } from '@/lib/golf/qualifier-adjustments';
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { ChQDetailCore, ChQDetailSecondary } from '../../data/qualifiers';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/States';
@@ -25,7 +25,7 @@ import { PlayerPeek } from '../../ui/PlayerPeek';
 import type { LiveFeedView } from './live';
 import type { LiveLane } from '../../live/model';
 import { CrossWash, RankChip } from './RankChip';
-import { lineCrossing, useRankMovers, useRankSlide } from './rank-slide';
+import { lineCrossing, RANK_CHIP_MS, useRankMovers, useRankSlide } from './rank-slide';
 import { RankSlot, useRankSlideArmed } from './RankSlot';
 import { Courses, LiveChip, Pairings, Selections, StaleStandings } from './QualifierSections';
 import { NinesSkeleton, Streamed } from './streamed';
@@ -42,9 +42,11 @@ import { BoardV2Insights, BoardV2Widgets } from './board-v2/BoardV2Insights';
 import { BoardV2Race } from './board-v2/BoardV2Race';
 import { useNow } from '../../lib/use-now';
 import { useOnline } from '../../lib/use-online';
-import { BoardV2Empty, BoardV2OfflineBanner, BoardV2OfflineLabel, useReadAtLabel } from './board-v2/BoardV2States';
+import { BoardV2Empty, BoardV2NewBanner, BoardV2OfflineBanner, BoardV2OfflineLabel, useReadAtLabel } from './board-v2/BoardV2States';
 import { firstRoundPlayer } from './board-v2/derive';
-import { useBoardFirstPaint, useBoardReplay } from './board-v2/motion';
+import { playSeenReplay, useBoardFirstPaint, useBoardReplay } from './board-v2/motion';
+import { useLastSeen } from './board-v2/last-seen';
+import { useClubhouseUserId } from '../../shell/context';
 
 const LIST = '/golf/dashboard/qualifiers';
 
@@ -376,6 +378,21 @@ function Board({
   useEffect(() => {
     if (moved.size) setVisitMoves((was) => new Map([...was, ...moved]));
   }, [moved]);
+  // STATES.md and MOTION.md, new since last seen (last-seen.ts): the coach's own mark for this qualifier, on this device.
+  const userId = useClubhouseUserId();
+  const seen = useLastSeen({ on: v2 && coach, userId, qualifierId: data.id, board: data.entriesError || data.roundsError ? null : b });
+  const [seenMoved, setSeenMoved] = useState<ReadonlyMap<string, number>>(() => new Map());
+  useLayoutEffect(() => {
+    if (!seen.before || !boardRef.current) return;
+    // The board is drawn in today's order; it replays from the one the coach last saw, and the movers keep their chips.
+    const by = playSeenReplay(boardRef.current, seen.before, seen.rounds);
+    if (!by.size) return;
+    setSeenMoved(by);
+    setVisitMoves((was) => new Map([...was, ...by]));
+    const t = window.setTimeout(() => setSeenMoved(new Map()), RANK_CHIP_MS);
+    return () => window.clearTimeout(t);
+    // Once, when the mark is read: both are set together, once.
+  }, [seen.before, seen.rounds]);
   // STATES.md, offline: "from {t}" is when the board on screen was read, and the clock stops when the browser went offline.
   const readAt = useReadAtLabel(feed);
   const [offlineAt, setOfflineAt] = useState<number | null>(null);
@@ -428,6 +445,7 @@ function Board({
       <section ref={boardRef} className="ch-qf-panel ch-qf-board ch-qv2-board" aria-labelledby="ch-qfm-lb" data-board-state={firstRoundPlayer(b, status) ? 'first' : status === 'completed' ? 'concluded' : 'live'} data-offline={offline || undefined}>
         {head}
         {offline && <BoardV2OfflineBanner at={readAt} />}
+        {seen.banner.length > 0 && <BoardV2NewBanner segments={seen.banner} onDismiss={seen.dismiss} />}
         {stale && <StaleStandings />}
         <p className="ch-sr-only" aria-live="polite" data-ch-code="CH-09803">
           {announce}
@@ -436,7 +454,7 @@ function Board({
         <BoardV2Widgets board={b} status={status} lanes={lanes} qualifierId={data.id} now={now} />
         <BoardV2Race board={b} status={status} lanes={lanes} qualifierId={data.id} now={now} />
         <BoardV2Insights board={b} status={status} numRounds={data.numRounds} lanes={lanes} qualifierId={data.id} now={now} />
-        <BoardV2Zones data={data} board={b} status={status} lanes={lanes} now={now} moved={moved} onPeek={onPeek} offline={offline} openFirst={firstRoundPlayer(b, status)} quiet={visitMoves} />
+        <BoardV2Zones data={data} board={b} status={status} lanes={lanes} now={now} moved={seenMoved.size ? new Map([...seenMoved, ...moved]) : moved} onPeek={onPeek} offline={offline} openFirst={firstRoundPlayer(b, status)} quiet={visitMoves} fresh={seen.fresh} />
         <p className="ch-qf-cap">{boardCaption(b, data.picks, data.numRounds, status, coach)}</p>
       </section>
     );

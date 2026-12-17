@@ -1,7 +1,7 @@
 'use client';
 
-import { Flag, WifiOff } from 'lucide-react';
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Flag, Sparkles, WifiOff } from 'lucide-react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useClubhouseRole } from '../../../shell/context';
 import { useChClock } from '../../../lib/use-clock';
 import { Badge } from '../../../ui/Badge';
@@ -12,6 +12,8 @@ import type { LiveFeedView } from '../live';
 import { clockLabel } from '../QualifierSections';
 import { offlineBanner, offlineLabel } from './derive';
 import { PlayerChips } from './BoardV2Zones';
+import type { ChSeg } from './last-seen';
+import { playBanner } from './motion';
 import '../../../styles/qualifier-board-v2.css';
 
 /**
@@ -50,6 +52,35 @@ export function BoardV2OfflineBanner({ at }: { at: string | null }) {
       <p>
         {offlineBanner(at).map((p, i) => (p.bold ? <b key={i}>{p.text}</b> : <Fragment key={i}>{p.text}</Fragment>))}
       </p>
+    </div>
+  );
+}
+
+/**
+ * STATES.md, new round banner: what came in since the coach last looked (last-seen.ts). It drops in once (motion.ts,
+ * still under Reduce Motion) and goes once the coach scrolls past it.
+ */
+export function BoardV2NewBanner({ segments, onDismiss }: { segments: readonly ChSeg[]; onDismiss: () => void }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const gone = useRef(onDismiss);
+  gone.current = onDismiss;
+  useLayoutEffect(() => playBanner(ref.current), []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => {
+      // Scrolled past: out of view above the top, not below the fold.
+      if (e && !e.isIntersecting && e.boundingClientRect.bottom <= (e.rootBounds?.top ?? 0)) gone.current();
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className="ch-qv2-newb" role="status">
+      <span className="ch-qv2-newb__i" aria-hidden="true">
+        <Icon icon={Sparkles} size={16} />
+      </span>
+      <p>{segments.map((p, i) => (p.bold ? <b key={i}>{p.text}</b> : <Fragment key={i}>{p.text}</Fragment>))}</p>
     </div>
   );
 }

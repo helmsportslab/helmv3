@@ -920,3 +920,50 @@ button.ch-qv2-ins-card__h:focus-visible {
     transform: none;
   }
 }
+
+/* STATES.md, new round banner, and SPEC §7, the New tag and ring (last-seen.ts). The banner's drop is motion.ts's. */
+.ch-qv2-newb {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ch-space-3);
+  margin-top: var(--ch-space-3);
+  padding: var(--ch-space-3);
+  border-radius: var(--ch-radius-lg);
+  background: color-mix(in oklab, var(--ch-brass-glyph) 12%, var(--ch-card-bg));
+  outline: 1px solid color-mix(in oklab, var(--ch-brass-glyph) 40%, transparent);
+  outline-offset: -1px;
+}
+.ch-qv2-newb__i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-bell-brass-bg);
+  color: var(--ch-bell-brass-ink);
+}
+.ch-qv2-newb p {
+  margin: 0;
+  font: var(--ch-type-14);
+  color: var(--ch-text-secondary);
+}
+.ch-qv2-newb b {
+  color: var(--ch-text-primary);
+}
+.ch-qv2-newtag {
+  display: inline-block;
+  padding: 0 var(--ch-space-2);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-bell-brass-bg);
+  color: var(--ch-bell-brass-ink);
+  font: var(--ch-type-11-strong);
+  vertical-align: middle;
+}
+.ch-qv2-card[data-new] {
+  outline: 2px solid color-mix(in oklab, var(--ch-brass-glyph) 60%, transparent);
+}
+.ch-qv2-card__l[data-new] {
+  color: var(--ch-green-700);
+  font: var(--ch-type-13-strong);
+}
