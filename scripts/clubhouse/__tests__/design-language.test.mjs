@@ -4,8 +4,8 @@ import { applyBlock, contrast, parseColour, readTokens, renderTokenTables } from
 
 const css = `
 [data-ui='clubhouse'] {
-  --ch-workspace: #e8e3d5;
-  --ch-card-bg: #faf7ef;
+  --ch-workspace: #fbf9f4;
+  --ch-card-bg: #fefdf9;
   --ch-bg-surface: var(--ch-card-bg);
   --ch-text-primary: var(--ch-ink-900);
   --ch-ink-900: #1c1b18;
@@ -16,7 +16,7 @@ const css = `
   --ch-type-body: 400 calc(15 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
 }
 html[data-fw-theme='dark'] [data-ui='clubhouse'] {
-  --ch-workspace: #131814;
+  --ch-workspace: #101411;
   --ch-card-bg: #212722;
   --ch-ink-900: #f1ecdf;
 }
