@@ -203,7 +203,7 @@ export interface NoticeInput {
   /** The page opened on a draft restored from this device. */
   restored?: boolean;
   /** The publish hold is running: what it is sending. */
-  sending?: { first: boolean; players: number; notify: number | null; wordingOnly: boolean } | null;
+  sending?: { first: boolean; players: number; notify: number | null; wordingOnly: boolean; committing?: boolean } | null;
   /** The coach tapped Publish and the plan has errors. */
   fix?: FixSummary | null;
   /** Published, and edited since. */
@@ -236,7 +236,11 @@ function fixText(f: FixSummary): string {
  * whole length, and a save problem that starts during it waits and shows after.
  */
 export function pickNotice(input: NoticeInput): Notice | null {
-  if (input.sending) return { kind: 'sending', tone: 'success', role: 'status', text: sendingText(input.sending), actions: [{ id: 'undo', label: 'Undo' }], countdown: true };
+  // Once the hold has run out the request is on its way and can't be called back: no Undo, no ring.
+  if (input.sending) {
+    const live = !input.sending.committing;
+    return { kind: 'sending', tone: 'success', role: 'status', text: sendingText(input.sending), actions: live ? [{ id: 'undo', label: 'Undo' }] : [], countdown: live };
+  }
   if (input.status === 'stale') {
     // RD-001 States, stale: "Eli saved changes. Yours are kept so you can add them back." Without a name, "Another coach" stands in.
     const who = input.staleBy ? `${input.staleBy} saved changes.` : 'Another coach saved changes.';

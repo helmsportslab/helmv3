@@ -68,7 +68,12 @@ export function usePublish({ data, body, title, save, previewing, tell, startHel
   const [hold, setHold] = useState<PublishState['hold']>(null);
   const timer = useRef<number | null>(null);
   const running = useRef(false);
+  // Set when the hold runs out and the request starts: from then on Undo can't take it back.
+  const committing = useRef(false);
   const republish = status === 'published';
+  // The timer runs the commit made at the tap; these carry what the page shows when it fires.
+  const latest = useRef({ body, title, tell, republish });
+  latest.current = { body, title, tell, republish };
 
   const diff = useMemo(() => (republish && liveBody ? diffVersions(liveBody, body, new Date(data.start), data.zone) : null), [republish, liveBody, body, data.start, data.zone]);
   const edited = useMemo<PublishState['edited']>(() => {
@@ -87,10 +92,15 @@ export function usePublish({ data, body, title, save, previewing, tell, startHel
   }, []);
 
   const commit = useCallback(async () => {
-    const wasRepublish = republish;
-    const notify = wasRepublish && !tell ? 'none' : 'now';
+    committing.current = true;
+    timer.current = null;
+    setHold((h) => (h ? { ...h, sending: { ...h.sending, committing: true } } : h));
+    const { republish: wasRepublish, tell: told } = latest.current;
+    const notify = wasRepublish && !told ? 'none' : 'now';
     try {
       // What the coach sees, not what saved a few seconds ago: an edit made during the hold is saved first, and published.
+      // The snapshot is taken with the flush, so what is recorded as published is what the flush saved.
+      const { body: snapBody, title: snapTitle } = latest.current;
       const flushed = await save.flush();
       if (!flushed.ok) {
         setHold(null);
@@ -106,17 +116,18 @@ export function usePublish({ data, body, title, save, previewing, tell, startHel
       }
       save.adopt(res.version);
       setStatus('published');
-      setLiveBody(body);
-      setSent({ body, title });
-      toast({ title: wasRepublish ? 'Republished' : 'Published', body: wasRepublish && !tell ? 'No one was told.' : `${plural(res.recipients, 'person', 'people')} told`, code: 'CH-13081' });
+      setLiveBody(snapBody);
+      setSent({ body: snapBody, title: snapTitle });
+      toast({ title: wasRepublish ? 'Republished' : 'Published', body: wasRepublish && !told ? 'No one was told.' : `${plural(res.recipients, 'person', 'people')} told`, code: 'CH-13081' });
     } catch (err) {
       chReport(err, { surface: 'practice.builder', action: 'practice.publish', severity: 'high' });
       setHold(null);
       toast({ tone: 'error', title: 'Couldn’t publish the plan. Nothing was sent.' });
     } finally {
       running.current = false;
+      committing.current = false;
     }
-  }, [republish, tell, save, data.planId, toast, body, title]);
+  }, [save, data.planId, toast]);
 
   const press: PublishState['press'] = async ({ errors }) => {
     if (running.current || hold) return 'ignored';
@@ -141,7 +152,9 @@ export function usePublish({ data, body, title, save, previewing, tell, startHel
   };
 
   const undo = () => {
-    if (timer.current != null) window.clearTimeout(timer.current);
+    // The hold has run out: the request is already on its way, so there is nothing to take back.
+    if (committing.current || timer.current == null) return;
+    window.clearTimeout(timer.current);
     timer.current = null;
     running.current = false;
     setHold(null);

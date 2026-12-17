@@ -60,7 +60,10 @@ export function BlockSheet({ draft: start, body, onCancel, onDone, onRemove, onD
   const [split, setSplit] = useState<number | null>(null);
   // The fields draw against the plan as Done would leave it, so a split shows its groups rotating before it is kept.
   const shown = applyAll(body, edits);
-  const drawn: PlanBlock = edits.length && block.kind === 'stations' ? { ...block, groupIds: shown.groups.map((g) => g.id).slice(0, block.stations.length), grid: null } : block;
+  // The rotation is rebuilt only when the groups themselves change (a split, a group added or taken away). Moving a player
+  // between groups keeps the stations each group goes to, and any grid the coach set.
+  const regrouped = edits.length > 0 && shown.groups.map((g) => g.id).join() !== body.groups.map((g) => g.id).join();
+  const drawn: PlanBlock = regrouped && block.kind === 'stations' ? { ...block, groupIds: shown.groups.map((g) => g.id).slice(0, block.stations.length), grid: null } : block;
   const dirty = edits.length > 0 || JSON.stringify(block) !== JSON.stringify(start.block);
   const kind = BLOCK_KINDS.find((k) => k.kind === block.kind)?.label.toLowerCase() ?? '';
   const title = start.isNew ? `New ${kind} block` : start.block.title || 'Block';
