@@ -101,7 +101,8 @@ describe('the block sheet on a phone', () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: /^2:00/ }));
     fireEvent.change(nameField(), { target: { value: 'Lag putting' } });
-    fireEvent.click(bar('More, Length'));
+    // The 20 min chip (no Length stepper any more: the chips set it).
+    fireEvent.click(within(sheet()).getByRole('button', { name: /^20\smin$/, hidden: true }));
     // Nothing is in the plan while the sheet is open.
     expect(cards()[0]!.textContent).toContain('Warm-up');
     fireEvent.click(bar('Done'));
@@ -138,9 +139,10 @@ describe('the block sheet on a phone', () => {
   it('R7: a Stations block in a plan with no groups offers the split, and it lands with Add', () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: 'Add stations block' }));
-    expect(within(sheet()).getByText(/No groups yet. Split your 3 players into 3 groups/)).toBeTruthy();
-    fireEvent.click(within(sheet()).getByRole('button', { name: 'Split into 3 groups', hidden: true }));
-    expect(within(sheet()).getByText(/3 groups rotate/)).toBeTruthy();
+    // The split is one row while the plan has no groups; once made it is the "3 groups" row.
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Split 3 players into 3 groups', hidden: true }));
+    expect(within(sheet()).getByText('3 groups')).toBeTruthy();
+    expect(within(sheet()).queryByRole('button', { name: /^Split 3 players/, hidden: true })).toBeNull();
     fireEvent.click(bar('Add'));
     expect(cards()[1]!.textContent).toMatch(/3\sgroups/);
   });
@@ -148,7 +150,7 @@ describe('the block sheet on a phone', () => {
   it('a Stations split that is cancelled leaves the plan with no groups', () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: 'Add stations block' }));
-    fireEvent.click(within(sheet()).getByRole('button', { name: 'Split into 3 groups', hidden: true }));
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Split 3 players into 3 groups', hidden: true }));
     fireEvent.click(bar('Cancel'));
     fireEvent.click(screen.getByRole('button', { name: 'Discard changes', hidden: true }));
     expect(cards()).toHaveLength(1);
