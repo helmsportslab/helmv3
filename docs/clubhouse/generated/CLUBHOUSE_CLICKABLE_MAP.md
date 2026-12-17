@@ -3192,11 +3192,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/builder/PlanDetails.tsx`
 
-- CTL-P017-262 84 `button` "Plan details" (button, onClick)
-- CTL-P017-209 109 `button` "{dateWords}" (button, onClick)
-- CTL-P017-210 112 `button` "{rangeText}" (button, onClick)
-- CTL-P017-211 137 `button` "Publish later" (button, onClick)
-- CTL-P017-212 142 `button` "Delete draft" (button, onClick)
+- CTL-P017-262 85 `button` "Plan details" (button, onClick)
+- CTL-P017-209 110 `button` "{dateWords}" (button, onClick)
+- CTL-P017-210 113 `button` "{rangeText}" (button, onClick)
+- CTL-P017-211 138 `button` "Publish later" (button, onClick)
+- CTL-P017-212 143 `button` "Delete draft" (button, onClick)
 - CTL-P017-263 164 `button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/practice/builder/PlayerPreview.tsx`
