@@ -9,14 +9,13 @@ import { Icon } from '../../ui/Icon';
 import { Ellipsis, Plus } from 'lucide-react';
 import { SkelRows } from '../../ui/States';
 import { LIBRARY_HEAD, BuilderSkeleton, PlayerPracticeHomeSkeleton, PlayerPracticePlanSkeleton, PracticeDrillSkeleton, PracticeHomeSkeleton, PracticeLibrarySkeleton, PracticePlanSkeleton, PrintStudioSkeleton } from './PracticeSkeletons';
-import { LegacyBuilderSkeleton } from './LegacyBuilderSkeleton';
 
 /**
  * A Practice route in waiting, as the page that is coming is shaped: the coach's or the player's (the shell's role is read from
  * context, so this is a client component). Outside the Clubhouse shell the page is on its way to a redirect (practice-gate), and
  * the plain rows it always drew stand in.
  */
-export function PracticeLoading({ page }: { page: 'home' | 'drills' | 'groups' | 'templates' | 'plan' | 'drill' | 'builder' | 'builder-legacy' | 'print' }) {
+export function PracticeLoading({ page }: { page: 'home' | 'drills' | 'groups' | 'templates' | 'plan' | 'drill' | 'builder' | 'print' }) {
   const inClubhouse = useInClubhouse();
   const player = useClubhouseRole() === 'player';
   const phone = useChPhone();
@@ -33,8 +32,6 @@ export function PracticeLoading({ page }: { page: 'home' | 'drills' | 'groups' |
   }
   // The builder and the print studio, the coach's pages: the builder's Mac and phone are different pages, so it takes the
   // width; the studio's columns fold in CSS. The builder's own bars stand through the wait: Back, and a Publish that waits.
-  // Today's step builder, while clubhouse_practice_call_sheet is off: its skeleton as it was on main.
-  if (page === 'builder-legacy') return <LegacyBuilderSkeleton phone={phone} />;
   if (page === 'builder') {
     const publish = (
       <span className="ch-prb-pub">

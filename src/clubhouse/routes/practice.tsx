@@ -24,8 +24,6 @@ import { loadCoachPracticeHome, loadPlayerPracticeHome, loadPlanForBuilder } fro
 import { PracticeHome } from '../screens/practice/PracticeHome';
 import { PlayerPracticeHome } from '../screens/practice/PlayerPracticeHome';
 import { Builder } from '../screens/practice/builder/Builder';
-import { LegacyBuilder } from '../screens/practice/builder/LegacyBuilder';
-import { isFlagEnabled } from '@/lib/flags';
 import type { PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { loadDrill, loadDrills, loadGroups, loadTemplates } from '../data/practice-library';
 import { DrillPage, DrillsPage, GroupsPage, TemplatesPage } from '../screens/practice/LibraryPages';
@@ -252,7 +250,7 @@ export async function PracticePrintRoute({ planId }: { planId: string }) {
   );
 }
 
-/** The builder, a coach's: the call sheet (RD-001) with clubhouse_practice_call_sheet on, today's step builder with it off. A player on this address gets their own plan page's address; nothing of a draft reaches them. */
+/** The builder, a coach's: the call sheet (RD-001). A player on this address gets their own plan page's address; nothing of a draft reaches them. */
 export async function PracticeBuilderRoute({ planId, fill, step }: { planId: string; fill?: boolean; /** `review`: the plan page's "Review and publish" puts focus on Publish. */ step?: string }) {
   const session = await getGolfSessionProfile();
   if (!session) redirect('/golf/dashboard/calendar');
@@ -267,12 +265,6 @@ export async function PracticeBuilderRoute({ planId, fill, step }: { planId: str
   if (load.status !== 'ready') notFound();
   // Another team's plan, by its address, is not found here: a coach edits in their active team (audit 1 Dec 2026, P1).
   if (load.data.teamId !== team.teamId) notFound();
-  // RD-001's call sheet replaces today's step builder only while clubhouse_practice_call_sheet is on; off, the builder is today's,
-  // where "Review and publish" opens on its Review step.
-  if (!isFlagEnabled('clubhouse_practice_call_sheet')) {
-    const data = step === 'review' ? { ...load.data, step: 'review' as const } : load.data;
-    return <LegacyBuilder key={`${planId}:${load.data.version}`} data={data} autoFill={!!fill} drift={drift} />;
-  }
   return <Builder key={`${planId}:${load.data.version}`} data={load.data} autoFill={!!fill} drift={drift} focusPublish={step === 'review'} />;
 }
 

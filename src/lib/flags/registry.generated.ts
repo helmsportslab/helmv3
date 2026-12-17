@@ -13,23 +13,6 @@ import type { FlagDefinition } from './types';
 
 export const FLAG_REGISTRY: readonly FlagDefinition[] = [
   {
-    feature_id: "clubhouse_practice_call_sheet",
-    owner: "clubhouse",
-    purpose: "Practice plan builder's RD-001 call sheet (docs/clubhouse/pages/P017-practice) in place of today's step builder (Blocks, Groups, Drills, Review), until the owner checks it and turns it on.",
-    type: "release",
-    status: "active",
-    created_at: "2026-12-17",
-    expires_at: "2027-03-17",
-    default: false,
-    environment: {
-      production: false,
-      preview: false,
-      development: false,
-    },
-    kill_switch_behavior: null,
-    cleanup_plan: "Off everywhere until the owner turns it on. Once the call sheet has run on production, bake it in (PracticeBuilderRoute renders Builder unconditionally), delete LegacyBuilder and LegacyBlockSheet and the step builder's CSS in practice.css, then remove this entry and run npm run flags:generate.",
-  },
-  {
     feature_id: "clubhouse_qualifier_board_v2",
     owner: "clubhouse",
     purpose: "The coach's Qualifier leaderboard on the phone as Zones + Race (docs/clubhouse/qualifier-leaderboard, owner pick 2026-12-16) in place of today's board, until it is checked with real qualifier data and on a real iPhone.",

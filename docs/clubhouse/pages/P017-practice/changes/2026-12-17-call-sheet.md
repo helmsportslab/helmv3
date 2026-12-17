@@ -53,3 +53,7 @@
   and Move between turns stay (the desk has no other way to do either).
 - Side by sides with the design, every state, and the contrast table:
   `docs/clubhouse/pages/P017-practice/evidence/rd-001/`.
+- No flag: the call sheet replaces the step builder outright (Nick, 17 Dec
+  2026: one page per route). `LegacyBuilder`, `LegacyBlockSheet` and
+  `LegacyBuilderSkeleton` are gone, and their controls are tombstoned in
+  `config/clubhouse/controls/P017.json`.

@@ -48,12 +48,13 @@ accessibility audit; `tools/ios/README.md`).
 
 Older plans and audits stay where they are; link them here when they matter.
 
-- 17 Dec 2026, RD-001 practice plan builder, option A "Call sheet", behind
-  `clubhouse_practice_call_sheet` (off everywhere; off renders today's step
-  builder, `LegacyBuilder`): the coach edits the same sheet players read, with
+- 17 Dec 2026, RD-001 practice plan builder, option A "Call sheet", replaces
+  the step builder (Blocks, Groups, Drills, Review) on its route, with no flag
+  (one page per route): the coach edits the same sheet players read, with
   a 5 second Undo ring on Publish, "Move the calendar event too" on Day and
   time, a rain plan that starts as a copy of the dry plan, and a desk inspector.
-  Turning the switch off needs a plan-only time, which needs a migration (O-2).
+  Setting that switch Off needs a plan-only time, which needs a migration (O-2);
+  until then Off holds Save with one line.
   Page docs: `docs/clubhouse/pages/P017-practice/` (side by sides with the
   design in `evidence/rd-001/`).
 

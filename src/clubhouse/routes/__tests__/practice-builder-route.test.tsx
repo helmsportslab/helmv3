@@ -4,10 +4,9 @@ import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * RD-001's call sheet ships behind clubhouse_practice_call_sheet, off everywhere: the builder route draws today's step builder
- * (LegacyBuilder) while the flag is off and the call sheet (Builder) only once it is on. The flag is read on the server, in the route.
+ * The builder route draws RD-001's call sheet for every coach: it replaced the step builder (Blocks, Groups, Drills, Review)
+ * outright, with no flag (Nick, 17 Dec 2026: one page per route, no flags on a redesign).
  */
-const state = vi.hoisted(() => ({ callSheet: false }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('next/navigation', () => ({
@@ -18,10 +17,6 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), back: vi.fn() }),
   usePathname: () => '/golf/dashboard/practice',
   useSearchParams: () => new URLSearchParams(),
-}));
-vi.mock('@/lib/flags', async (orig) => ({
-  ...(await orig<typeof import('@/lib/flags')>()),
-  isFlagEnabled: (id: string) => (id === 'clubhouse_practice_call_sheet' ? state.callSheet : false),
 }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({}) }));
 vi.mock('@/lib/auth/session', () => ({ getGolfSessionProfile: async () => ({ role: 'coach', player: null }) }));
@@ -39,12 +34,11 @@ vi.mock('../../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
 vi.mock('../../lib/use-phone', () => ({ useChPhone: () => false, CH_PHONE_QUERY: '(max-width: 820px)' }));
 
-import { evaluateFlag, FLAG_REGISTRY } from '@/lib/flags';
+import { FLAG_REGISTRY } from '@/lib/flags';
 import { loadPlanForBuilder } from '../../data/practice-home';
 import type { ChBuilderData } from '../../data/practice-home-shape';
 import { emptyBody } from '../../screens/practice/builder/builder-model';
 import { Builder } from '../../screens/practice/builder/Builder';
-import { LegacyBuilder } from '../../screens/practice/builder/LegacyBuilder';
 import { ToastProvider } from '../../ui/Toast';
 import { PracticeBuilderRoute } from '../practice';
 
@@ -69,7 +63,6 @@ const data = (over: Partial<ChBuilderData> = {}): ChBuilderData => ({
   body: emptyBody('Lakeside', ROSTER.map((r) => r.id), false),
   why: {},
   step: 'blocks',
-  // What the call sheet's loader adds: today's builder takes the same data and never reads them.
   activeVariant: 'rain',
   repeatFrom: { id: 'plan-0', title: 'Last Thursday', weekday: 'Thursday' },
   drills: [],
@@ -80,7 +73,6 @@ const data = (over: Partial<ChBuilderData> = {}): ChBuilderData => ({
 type El = { type: unknown; props: Record<string, unknown> };
 
 beforeEach(() => {
-  state.callSheet = false;
   vi.mocked(loadPlanForBuilder).mockReset().mockResolvedValue({ status: 'ready', data: data() } as never);
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn() }));
 });
@@ -89,39 +81,25 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('clubhouse_practice_call_sheet in the registry', () => {
-  it('is a release flag, off in production, preview and development', () => {
-    const flag = FLAG_REGISTRY.find((f) => f.feature_id === 'clubhouse_practice_call_sheet');
-    expect(flag).toMatchObject({ type: 'release', status: 'active', default: false, environment: { production: false, preview: false, development: false } });
-    for (const environment of ['production', 'preview', 'development'] as const) {
-      expect(evaluateFlag('clubhouse_practice_call_sheet', { environment, skipTelemetry: true, now: new Date('2026-12-17T12:00:00Z') }).value).toBe(false);
-    }
-  });
-});
-
 describe('the builder route', () => {
-  it('flag off: today’s step builder, with the loader’s data as it came', async () => {
+  it('has no flag: the call sheet is the only builder', () => {
+    expect(FLAG_REGISTRY.some((f) => f.feature_id === 'clubhouse_practice_call_sheet')).toBe(false);
+  });
+
+  it('draws the call sheet with the loader’s data as it came', async () => {
     const el = (await PracticeBuilderRoute({ planId: PLAN })) as unknown as El;
-    expect(el.type).toBe(LegacyBuilder);
-    expect(el.props.data).toEqual(data());
-    expect(el.props).not.toHaveProperty('focusPublish');
-  });
-
-  it('flag off: "Review and publish" opens today’s builder on its Review step', async () => {
-    const el = (await PracticeBuilderRoute({ planId: PLAN, step: 'review' })) as unknown as El;
-    expect(el.type).toBe(LegacyBuilder);
-    expect((el.props.data as ChBuilderData).step).toBe('review');
-  });
-
-  it('flag on: the call sheet, with focus on Publish for "Review and publish"', async () => {
-    state.callSheet = true;
-    const el = (await PracticeBuilderRoute({ planId: PLAN, step: 'review' })) as unknown as El;
     expect(el.type).toBe(Builder);
     expect(el.props.data).toEqual(data());
+    expect(el.props.focusPublish).toBe(false);
+  });
+
+  it('"Review and publish" opens it with focus on Publish', async () => {
+    const el = (await PracticeBuilderRoute({ planId: PLAN, step: 'review' })) as unknown as El;
+    expect(el.type).toBe(Builder);
     expect(el.props.focusPublish).toBe(true);
   });
 
-  it('flag off draws today’s builder: its Blocks, Groups, Drills and Review steps, over the call sheet’s data', async () => {
+  it('renders the call sheet, not the old step builder', async () => {
     const el = (await PracticeBuilderRoute({ planId: PLAN })) as unknown as ReactElement;
     render(
       <LazyMotion features={domAnimation}>
@@ -130,8 +108,7 @@ describe('the builder route', () => {
         </div>
       </LazyMotion>,
     );
-    const steps = screen.getByRole('radiogroup', { name: 'Builder step' });
-    for (const step of ['Blocks', 'Groups', 'Drills', 'Review']) expect(steps.textContent).toContain(step);
-    expect(screen.getByText('Start with a warm-up')).toBeTruthy();
+    expect(screen.queryByRole('radiogroup', { name: 'Builder step' })).toBeNull();
+    expect(screen.getByRole('button', { name: /Add a warm-up/ })).toBeTruthy();
   });
 });
