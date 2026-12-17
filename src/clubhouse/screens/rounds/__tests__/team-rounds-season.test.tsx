@@ -60,8 +60,8 @@ describe('Team rounds · the season figures leave practice out', () => {
       ['Rounds', '14', '5 players · 8 practice'],
       ['Average', '73.0', '18 holes, no practice'],
       ['Under par', '0', 'of 6'],
-      // W30: the low round says it leaves practice out, beside a season that has practice to leave out.
-      ['Low round', '70', 'Priya · E · no practice'],
+      // The design: the low round names the player and the day ("Theo · Oct 21"); the average's caption already says practice is out.
+      ['Low round', '70', 'Priya · Sep 12'],
     ]);
     expect(screen.getByText('Varsity · Since August 1 · 6 counted rounds')).toBeTruthy();
   });
@@ -84,7 +84,7 @@ describe('Team rounds · the season figures leave practice out', () => {
   it('with no practice round the captions are as they were', () => {
     const list = PREVIEW_TEAM_ROUNDS.rounds.list.filter((r) => r.type !== 'practice');
     show({ ...PREVIEW_TEAM_ROUNDS, rounds: { list, error: false }, season: { ...PREVIEW_TEAM_ROUNDS.season, rounds: 6, players: 3, practice: 0 } });
-    expect(figures().map((f) => f[2])).toEqual(['3 players', '18 holes', 'of 6', 'Priya · E']);
+    expect(figures().map((f) => f[2])).toEqual(['3 players', '18 holes', 'of 6', 'Priya · Sep 12']);
   });
 });
 

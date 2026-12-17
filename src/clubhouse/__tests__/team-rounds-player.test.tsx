@@ -1,8 +1,8 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-/** Team rounds, RD-004 step 6: the picked player's form card and panel, the Players rail, ?player=, the live region (A-8 to A-13). */
+/** Team rounds, RD-004 step 6: the picked player's form card and panel, the player Select (no rail: the design's pictures have none), ?player=, the live region (A-8 to A-13). */
 const nav = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), search: '', phone: false }));
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
@@ -15,14 +15,14 @@ vi.mock('next/navigation', () => ({
 
 import './dialog-polyfill';
 import { haptic } from '../lib/haptics';
-import { playerForm, railOrder } from '../data/team-events';
+import { playerForm } from '../data/team-events';
 import type { ChTeamRound } from '../data/team-rounds-shape';
 import { previewTeamRounds } from '../preview/fixtures-team-rounds';
 import { CrumbProvider } from '../shell/crumbs';
 import { PhoneChromeProvider } from '../shell/phone-chrome';
 import { ToastProvider } from '../ui/Toast';
 import { TeamRounds } from '../screens/rounds/TeamRounds';
-import { formSlots, formSubline, formTrend } from '../screens/rounds/PlayerForm';
+import { classLabel, formSlots, formSubline, formTrend } from '../screens/rounds/PlayerForm';
 
 const data = previewTeamRounds('loaded');
 const show = (d = data) =>
@@ -52,8 +52,12 @@ afterEach(cleanup);
 
 const form = () => document.querySelector('.ch-trb-form');
 const plates = () => Array.from(document.querySelectorAll('.ch-trb-form__plates li'));
-const rail = () => document.querySelector('.ch-trb-rail') as HTMLElement;
-const railRows = () => Array.from(rail().querySelectorAll<HTMLElement>('.ch-trb-pl'));
+/** Pick a player the way a coach does, in the Select of the tools row (phone and desktop). */
+const pickByName = (name: string) => {
+  const select = screen.getByLabelText('Show rounds for') as HTMLSelectElement;
+  const opt = Array.from(select.options).find((o) => o.textContent === name)!;
+  fireEvent.change(select, { target: { value: opt.value } });
+};
 
 describe('A-8 · the form plates', () => {
   const theo = () => playerForm(data.rounds.list, 'theo', 12, data.seasonStart);
@@ -82,8 +86,13 @@ describe('A-8 · the form plates', () => {
     expect(slots[5]).not.toBeNull();
   });
   it('words the sub line with the class year, or without it', () => {
-    expect(formSubline(2027, 6)).toBe('Class of 2027 · last 6 counted');
-    expect(formSubline(null, 12)).toBe('Last 12 counted');
+    // The design labels the class as the form grid does: Sr, Jr, So, Fr for the season on screen (2026-27).
+    expect(formSubline(2027, 6, '2026-08-01')).toBe('Sr · last 6 counted');
+    expect(formSubline(2028, 6, '2026-08-01')).toBe('Jr · last 6 counted');
+    expect(formSubline(2029, 12, '2026-08-01')).toBe('So · last 12 counted');
+    expect(formSubline(2030, 6, '2026-08-01')).toBe('Fr · last 6 counted');
+    expect(classLabel(2033, '2026-08-01')).toBe('Class of 2033');
+    expect(formSubline(null, 12, '2026-08-01')).toBe('Last 12 counted');
   });
 });
 
@@ -97,19 +106,20 @@ describe('A-9 · the trend line', () => {
   });
   it('says better with a positive drop and worse with a rise, and about the same under 0.4', () => {
     // oldest first in time: the earlier five at +4, the newest five at +2: better by 2.0 a round.
-    expect(trend([4, 4, 4, 4, 4, 2, 2, 2, 2, 2])).toEqual({ text: '2.0 a round better than the 5 before', tone: 'better' });
-    expect(trend([2, 2, 2, 2, 2, 4, 4, 4, 4, 4])).toEqual({ text: '2.0 a round worse than the 5 before', tone: 'worse' });
-    expect(trend([3, 3, 3, 3, 3, 3, 3, 3, 3, 3]).text).toBe('About the same as the 5 before');
+    // The design's form grid reads the change "since August" (last five counted against the first five).
+    expect(trend([4, 4, 4, 4, 4, 2, 2, 2, 2, 2])).toEqual({ text: '2.0 a round better since August', tone: 'better' });
+    expect(trend([2, 2, 2, 2, 2, 4, 4, 4, 4, 4])).toEqual({ text: '2.0 a round worse since August', tone: 'worse' });
+    expect(trend([3, 3, 3, 3, 3, 3, 3, 3, 3, 3]).text).toBe('About the same since August');
   });
-  it('says how many rounds the earlier set holds when it is short of five', () => {
-    expect(trend([4, 2, 2, 2, 2, 2]).text).toBe('2.0 a round better than the 1 before');
+  it('words a short earlier set the same way', () => {
+    expect(trend([4, 2, 2, 2, 2, 2]).text).toBe('2.0 a round better since August');
   });
 });
 
 describe('A-10 · the picked player on a board', () => {
   it('keeps the picked row on screen after a gap when they sit below the shown rows', () => {
     show();
-    fireEvent.click(railRows().find((r) => r.textContent?.includes('Jackson Hale'))!);
+    pickByName('Jackson Hale');
     const rows = Array.from(document.querySelectorAll('.ch-trb-r.is-me'));
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect(row.textContent).toContain('Jackson Hale');
@@ -121,13 +131,13 @@ describe('A-11 · ?player=', () => {
     nav.search = 'player=theo';
     show();
     expect(form()?.textContent).toContain('Theo Marchetti');
-    expect(rail().querySelector('[aria-current="true"]')?.textContent).toContain('Theo Marchetti');
+    expect((screen.getByLabelText('Show rounds for') as HTMLSelectElement).selectedOptions[0]!.textContent).toBe('Theo Marchetti');
   });
   it('ignores an id that is not on the roster', () => {
     nav.search = 'player=nobody';
     show();
     expect(form()).toBeNull();
-    expect(rail().querySelector('[aria-current="true"]')?.textContent).toContain('All players');
+    expect((screen.getByLabelText('Show rounds for') as HTMLSelectElement).selectedOptions[0]!.textContent).toBe('All players');
   });
   it('lets the address win over the player kept for the tab', () => {
     sessionStorage.clear();
@@ -137,7 +147,7 @@ describe('A-11 · ?player=', () => {
   });
   it('writes a pick with replace, never push, and drops the parameter on clear', () => {
     show();
-    fireEvent.click(railRows().find((r) => r.textContent?.includes('Owen Cole'))!);
+    pickByName('Owen Cole');
     expect(nav.replace).toHaveBeenLastCalledWith('/golf/dashboard/rounds?player=owen', { scroll: false });
     fireEvent.click(screen.getByRole('button', { name: 'Show all players' }));
     expect(nav.replace).toHaveBeenLastCalledWith('/golf/dashboard/rounds', { scroll: false });
@@ -146,57 +156,33 @@ describe('A-11 · ?player=', () => {
   it('announces the pick and the clear in a polite live region', () => {
     show();
     const live = document.querySelector('[role="status"][aria-live="polite"][data-ch-code="CH-11414"]')!;
-    fireEvent.click(railRows().find((r) => r.textContent?.includes('Theo Marchetti'))!);
+    pickByName('Theo Marchetti');
     expect(live.textContent).toMatch(/^Showing Theo Marchetti: \d+ events?\.$/);
     fireEvent.click(screen.getByRole('button', { name: 'Show all players' }));
     expect(live.textContent).toBe('Showing all players.');
   });
 });
 
-describe('A-12 · the Players rail', () => {
-  it('lists All players first, then every roster player best average first, the rest by last name', () => {
-    show();
-    const names = railRows().map((r) => r.querySelector('b')!.textContent);
-    const expected = railOrder(data.players, data.rounds.list, data.seasonStart).map((p) => p.name);
-    expect(names).toEqual(['All players', ...expected]);
-    expect(railRows()[0]!.getAttribute('aria-current')).toBe('true');
-    for (const r of railRows()) expect(r.tagName).toBe('BUTTON');
+describe('A-12 · the player filter is the Select, on desktop too', () => {
+  it('draws no Players rail on desktop or on the phone; the Select sits in the tools row with All players first', () => {
+    for (const phone of [false, true]) {
+      nav.phone = phone;
+      const { unmount } = show();
+      expect(document.querySelector('.ch-trb-rail')).toBeNull();
+      expect(document.querySelector('.ch-trb-tools [aria-label="Show rounds for"], .ch-trb-tools .ch-trb-psel')).not.toBeNull();
+      const select = screen.getByLabelText('Show rounds for') as HTMLSelectElement;
+      expect(select.options[0]!.textContent).toBe('All players');
+      expect(select.options.length).toBe(data.players.length + 1);
+      unmount();
+    }
   });
-  it('has a player with no counted rounds sit after those with, saying so', () => {
-    const d = previewTeamRounds('pnone');
-    show(d);
-    const last = railRows().at(-1)!;
-    expect(last.textContent).toContain('Sam Ortiz');
-    expect(last.textContent).toContain('No counted rounds');
-  });
-  it('fires the selection tick once on a pick and marks the row current', () => {
+  it('clears the picked player from the form card with one selection tick', () => {
     show();
-    const row = railRows()[2]!;
-    fireEvent.click(row);
-    expect(haptic).toHaveBeenCalledTimes(1);
-    expect(haptic).toHaveBeenCalledWith('select');
-    expect(railRows()[2]!.getAttribute('aria-current')).toBe('true');
-    expect(railRows()[0]!.getAttribute('aria-current')).toBeNull();
-  });
-  it('is not drawn on the phone, where the select does the picking', () => {
-    nav.phone = true;
-    show();
-    expect(document.querySelector('.ch-trb-rail')).toBeNull();
-    expect(screen.getByLabelText('Show rounds for')).toBeTruthy();
-  });
-});
-
-describe('A-13 · the rail by keyboard', () => {
-  it('has one tab stop and walks with Up and Down; Enter (a button) picks', () => {
-    show();
-    const rows = railRows();
-    expect(rows.filter((r) => r.tabIndex === 0)).toHaveLength(1);
-    rows[0]!.focus();
-    fireEvent.keyDown(rows[0]!, { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(rows[1]);
-    fireEvent.keyDown(rows[1]!, { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(rows[0]);
-    expect(within(rail()).getAllByRole('button').length).toBe(rows.length);
+    pickByName('Cole Bennett');
+    expect(form()?.textContent).toContain('Cole Bennett');
+    vi.mocked(haptic).mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all players' }));
+    expect(vi.mocked(haptic).mock.calls).toEqual([['select']]);
   });
 });
 

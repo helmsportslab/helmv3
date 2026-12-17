@@ -15750,7 +15750,7 @@
     "name": "TEAM_ROUNDS_DESKTOP_THE_PLAYERS_RAIL_BESIDE",
     "chCode": "CH-11931",
     "meaning": "Team rounds, desktop: the Players rail beside the main column",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {

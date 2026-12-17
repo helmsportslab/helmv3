@@ -24,8 +24,8 @@ export const TEAM_CASCADE = { stepMs: 40, capMs: 200 } as const;
 /** The delay of the block at `index` (0 is the first block): `stepMs` apart, never more than `capMs`. */
 export const cascadeDelayMs = (index: number): number => Math.min(Math.max(0, index) * TEAM_CASCADE.stepMs, TEAM_CASCADE.capMs);
 
-/** The blocks that arrive, in the order the page draws them: the title, the figures, the tools, the main column's blocks (inside the swaps) and the rail. */
-export const TEAM_CASCADE_BLOCKS = ':scope > .ch-rd-h, :scope > .ch-trb-figs, :scope > .ch-trb-tools, :scope .ch-trb-main > .ch-swap > .ch-swap__item > .ch-swap__body > :not(.ch-swap), :scope .ch-trb-main > .ch-swap > .ch-swap__item > .ch-swap__body > .ch-swap > .ch-swap__item > .ch-swap__body > :not(.ch-swap), :scope .ch-trb-rail';
+/** The blocks that arrive, in the order the page draws them: the title, the figures, the tools and the main column's blocks (inside the swaps: the top row is one block). */
+export const TEAM_CASCADE_BLOCKS = ':scope > .ch-rd-h, :scope > .ch-trb-figs, :scope > .ch-trb-tools, :scope .ch-trb-main > .ch-swap > .ch-swap__item > .ch-swap__body > :not(.ch-swap), :scope .ch-trb-main > .ch-swap > .ch-swap__item > .ch-swap__body > .ch-swap > .ch-swap__item > .ch-swap__body > :not(.ch-swap)';
 
 export type TeamCascade = 'rise' | 'fade' | null;
 

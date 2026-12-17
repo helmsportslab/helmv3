@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ChevronRight, Flag, Search, Trophy, UserPlus, Users, X } from 'lucide-react';
+import { ChevronRight, Flag, Search, Trophy, UserPlus, Users, WifiOff, X } from 'lucide-react';
 import { countsTowardAverage } from '../../data/rounds-shape';
 import { teamSeasonFrom, type ChTeamEvent, type ChTeamRound, type ChTeamRounds } from '../../data/team-rounds-shape';
 import { formatFixed, formatToPar } from '../../lib/format';
@@ -39,10 +39,9 @@ import { LiveNowCard } from '../home/LiveNowCard';
 import { LiveEventCard } from './LiveEventCard';
 import type { LiveSnapshot } from '../../live/model';
 import { ExportRounds, LIVE_READ_ROUND_HOLES, type ChReadRoundHoles } from './ExportRounds';
-import { playerForm, railOrder } from '../../data/team-events';
+import { playerForm } from '../../data/team-events';
 import { EventBoard, Plate, type BoardFilter } from './EventBoard';
 import { PlayerForm } from './PlayerForm';
-import { PlayersRail } from './PlayersRail';
 import { RovingRows } from '../../ui/RovingRows';
 import { Swap } from '../../ui/Swap';
 import { HeroCount } from '../../ui/HeroCount';
@@ -324,18 +323,11 @@ function TeamRoundsTable({ groups, by, earlierAt }: { groups: Array<{ group: Rou
 /** A round the search keeps: its player, its course or its event's name matches (accents folded). */
 const roundMatches = (r: ChTeamRound, needle: string) => !needle || foldText(r.player).includes(needle) || foldText(r.course).includes(needle) || (r.event != null && foldText(r.event.name).includes(needle));
 
-/** Monday of the week a calendar day falls in (days are already the team's own: the loader reads them in its zone). */
-function mondayOf(iso: string): string {
-  const d = new Date(`${iso}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
-  return d.toISOString().slice(0, 10);
-}
-
-/** The practice rounds of one week, newest week first (a week starts on Monday). */
-function practiceWeeks(rounds: readonly ChTeamRound[]): Array<{ monday: string; rounds: ChTeamRound[] }> {
-  const weeks = new Map<string, ChTeamRound[]>();
-  for (const r of rounds) weeks.set(mondayOf(r.date), [...(weeks.get(mondayOf(r.date)) ?? []), r]);
-  return [...weeks].map(([monday, rs]) => ({ monday, rounds: rs })).sort((a, b) => (a.monday < b.monday ? 1 : -1));
+/** The practice rounds of one day, newest day first (the design's Practice list is one row a day the team practised). */
+function practiceDays(rounds: readonly ChTeamRound[]): Array<{ date: string; rounds: ChTeamRound[] }> {
+  const days = new Map<string, ChTeamRound[]>();
+  for (const r of rounds) days.set(r.date, [...(days.get(r.date) ?? []), r]);
+  return [...days].map(([date, rs]) => ({ date, rounds: rs })).sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
 /** The best of some rounds: the lowest to par, else the lowest score. */
@@ -343,30 +335,20 @@ function bestRound(rounds: readonly ChTeamRound[]): ChTeamRound | null {
   return rounds.reduce<ChTeamRound | null>((m, r) => (m == null || (r.toPar ?? Infinity) < (m.toPar ?? Infinity) || (r.toPar == null && m.toPar == null && r.score < m.score) ? r : m), null);
 }
 
-/** The week's players as first names: "Cole, Theo, Evan +1". */
+/** The day's players as first names, every one of them: "Cole, Dylan, Owen, Theo" (the row truncates, the names don't fold into "+1"). */
 function namesOf(rounds: readonly ChTeamRound[]): string {
-  const names = [...new Set(rounds.map((r) => firstName(r.player)))];
-  return names.length > 3 ? `${names.slice(0, 3).join(', ')} +${names.length - 3}` : names.join(', ');
+  return [...new Set(rounds.map((r) => firstName(r.player)))].join(', ');
 }
 
-/** One practice week on the Practice tab: the date, how many rounds and players, who, and the best round. */
-function PracticeWeekRow({ monday, rounds }: { monday: string; rounds: ChTeamRound[] }) {
+/** One practice day: its date, "N players · course", who played (and "· 9 holes" for a nine-hole day) and the best round as a plate. */
+function PracticeDayRow({ date, rounds }: { date: string; rounds: ChTeamRound[] }) {
   const players = new Set(rounds.map((r) => r.playerId)).size;
-  const courses = new Set(rounds.map((r) => r.course));
   const best = bestRound(rounds);
   return (
     <LedgerRow
-      lead={shortDay(monday)}
-      title={`Week of ${shortDay(monday)}`}
-      meta={
-        <span className="ch-trb-wk">
-          <span>
-            {plural(rounds.length, 'round')} · {plural(players, 'player')}
-            {courses.size === 1 ? ` · ${rounds[0]!.course}` : ''}
-          </span>
-          <span>{namesOf(rounds)}</span>
-        </span>
-      }
+      lead={shortDay(date)}
+      title={`${plural(players, 'player')} · ${rounds[0]!.course}`}
+      meta={`${namesOf(rounds)}${rounds[0]!.holes === 9 ? ' · 9 holes' : ''}`}
       trail={
         best && (
           <span className="ch-trb-best">
@@ -434,8 +416,9 @@ export function eventsShown(events: readonly ChTeamEvent[], q: string, picked: s
 
 const inviteHref = rebuiltHref('/golf/dashboard/roster?invite=1');
 const rosterHref = rebuiltHref('/golf/dashboard/roster');
-/** Practice weeks drawn at first, and how many more each "Show earlier rounds" adds. */
-const PRACTICE_WEEKS = 8;
+/** Practice days drawn on the Practice tab at first, and how many more each "Show earlier rounds" adds; the Events tab shows the newest few. */
+const PRACTICE_DAYS = 8;
+const PRACTICE_DAYS_EVENTS = 4;
 /** Rows of Other counted rounds before "Show all". */
 const OTHER_ROWS = 5;
 
@@ -470,12 +453,17 @@ export function TeamRounds({
   const { refresh, refreshing } = useRefresh();
   // A refresh that fails keeps the list the coach was reading and says it may be out of date; a first load that fails is the error as it came.
   const { value: data, stale } = useLastGood(teamId, fresh, landed);
+  // When the data on screen last landed whole: the stale notice names it ("Showing what loaded at 9:12 AM").
+  const [loadedAt, setLoadedAt] = useState(() => new Date());
+  useEffect(() => {
+    if (!stale) setLoadedAt(new Date());
+  }, [fresh, stale]);
   // The search, the player, the tab and the ledger's grouping come back with the page when the coach returns from a round (shell session state).
   const [q, setQ] = useChSessionState('q', initial?.q ?? '');
   const [player, setPlayer] = useChSessionState<string>('player', initial?.player ?? ALL_PLAYERS);
   const [view, setView] = useChSessionState<TeamView>('view', initial?.view ?? 'events');
   const [group] = useChSessionState<Group>('group', 'month');
-  const [weeks, setWeeks] = useChSessionState<number>('weeks', PRACTICE_WEEKS);
+  const [weeks, setWeeks] = useChSessionState<number>('weeks', PRACTICE_DAYS);
   const [otherAll, setOtherAll] = useState(false);
   // The pick is kept in the address too (?player=<id>, replaced, never pushed) so a link opens on the same player.
   const router = useRouter();
@@ -575,7 +563,7 @@ export function TeamRounds({
             // W30: the low round leaves practice out, as the average does, and says so where there is practice to leave out
             // ("Low round 70, Cole −2" sat over a 68 practice round). The phone's quarter holds the name and score only; its
             // average caption already reads "no practice".
-            { label: 'Low round', value: best ? <HeroCount value={String(best.score)} screen="team-rounds" /> : <NoData />, note: best ? note(`${best.player.split(' ')[0]} · ${best.toPar == null ? shortDay(best.date) : formatToPar(best.toPar)}${s.practice && !phone ? ' · no practice' : ''}`) : undefined },
+            { label: 'Low round', value: best ? <HeroCount value={String(best.score)} screen="team-rounds" /> : <NoData />, note: best ? note(`${best.player.split(' ')[0]} · ${shortDay(best.date)}`) : undefined },
             // Nick, 20 Nov 2026, on the phone's four figures: "Get rid of these words, the page is way too busy". The phone shows
             // the label and the figure alone; desktop keeps its captions.
           ].map((f) => (phone ? { ...f, note: undefined } : f))}
@@ -585,7 +573,11 @@ export function TeamRounds({
     </SectionBoundary>
   );
 
-  const clearSearch = () => setQ('');
+  /** "Clear all filters": the search and the picked player. */
+  const clearFilters = () => {
+    setQ('');
+    if (picked) pick(null);
+  };
   const showAll = () => pick(null);
   /** What Export takes: the rounds on the shown tab, search and player applied (Events: the boards' rows plus Other counted rounds, no practice). */
   const exported = view === 'events' ? [...eventRounds, ...other] : view === 'practice' ? practice : ledgerShown;
@@ -626,10 +618,9 @@ export function TeamRounds({
   const pickedPlayer = picked ? data.players.find((p) => p.id === picked) : undefined;
   const formWindow = phone ? 6 : 12;
   const form = useMemo(() => (picked ? playerForm(list, picked, formWindow, data.seasonStart) : null), [list, picked, formWindow, data.seasonStart]);
-  const rail = useMemo(() => (phone ? [] : railOrder(data.players, list, data.seasonStart)), [phone, data.players, list, data.seasonStart]);
   /** The picked player's form: a card under the tools on the phone, a panel heading the main column on desktop. Not on the ledger (All). */
   const formBlock = pickedPlayer && form && view !== 'all' && (
-    <PlayerForm id={pickedPlayer.id} name={pickedPlayer.name} graduationYear={pickedPlayer.graduationYear} form={form} desk={!phone} onClear={() => pick(null)} />
+    <PlayerForm id={pickedPlayer.id} name={pickedPlayer.name} graduationYear={pickedPlayer.graduationYear} seasonStart={data.seasonStart} form={form} desk={!phone} onClear={() => pick(null)} />
   );
   const otherShown = otherAll ? other : other.slice(0, OTHER_ROWS);
   const nothingMatches = (
@@ -638,52 +629,91 @@ export function TeamRounds({
       code="CH-11324"
       kind="filtered"
       icon={Search}
-      title={`No events or rounds for “${q.trim()}”`}
-      body="Check the spelling, or search part of a name, an event or a course."
+      title={`No rounds for “${q.trim()}”`}
+      body="Check the spelling, or search part of a name or course."
       action={
-        <Button data-ctl="CTL-P011-060" variant="secondary" leftIcon={X} onClick={clearSearch}>
-          Clear search
+        <Button data-ctl="CTL-P011-060" variant="secondary" leftIcon={X} onClick={clearFilters}>
+          Clear all filters
         </Button>
       }
     />
   );
 
-  /** The Events tab: boards newest first (the latest on the green), then the counted rounds that belong to no event. */
   const roundsFailed = (
-    <InlineNotice code="CH-11221" title="The team’s rounds didn’t load" body="Nothing is lost. Posted rounds are still saved; try again." onRetry={refresh} retrying={refreshing} />
+    <InlineNotice code="CH-11221" title="The team’s rounds didn’t load" body="Check your connection, then try again. Nothing you posted is lost." onRetry={refresh} retrying={refreshing} />
   );
+
+  /** The Practice section: one row a day the team practised, the newest `days` (all of them, windowed, on the Practice tab). */
+  const practiceSection = (days: number | null) => {
+    if (!practice.length) return null;
+    const byDay = practiceDays(practice);
+    const shownDays = byDay.slice(0, days ?? weeks);
+    const hidden = days == null ? byDay.slice(weeks).reduce((n, d) => n + d.rounds.length, 0) : 0;
+    return (
+      <Section
+        id="ch-trb-practice"
+        className="ch-trb-prac"
+        title="Practice"
+        meta={
+          <span className="ch-num" data-ch-code="CH-11929">
+            {plural(byDay.length, 'day')} · {plural(practice.length, 'round')} · not in the figures
+          </span>
+        }
+      >
+        <LedgerList label={`Practice, ${practice.length} rounds`}>
+          {picked ? shownDays.flatMap((d) => d.rounds).map((r) => <PracticeRoundRow key={r.id} r={r} />) : shownDays.map((d) => <PracticeDayRow key={d.date} date={d.date} rounds={d.rounds} />)}
+        </LedgerList>
+        {days == null && <ShowEarlier className="ch-trd-more" hidden={hidden} onMore={() => setWeeks((n) => n + PRACTICE_DAYS)} />}
+      </Section>
+    );
+  };
+
+  /** The Events tab: the latest event on the green with Practice beside it (desktop), the other events as boards, Other counted rounds, and on the phone Practice last. */
   const eventsTab = () => {
     if (data.eventsError) return roundsFailed;
     const single = data.events.length === 1;
     const featureRows = phone ? 3 : 5;
     const lone = boards.length === 0 && !liveInFeature;
-    if (lone && needle) return nothingMatches;
+    const prac = practiceSection(PRACTICE_DAYS_EVENTS);
+    if (lone && needle && !prac && !other.length) return nothingMatches;
     const first = !single && !liveInFeature ? boards[0] : undefined;
     const rest = first ? boards.slice(1) : boards;
     const board = (b: (typeof boards)[number], extra: Partial<Parameters<typeof EventBoard>[0]> = {}) => (
       <EventBoard key={b.event.key} event={b.event} picked={picked} filter={b.filter} limit={5} desk={!phone} folded={Math.max(b.event.roundsPlanned ?? 0, b.event.roundsPlayed) >= 5} rowHref={teamRoundsLinks.review} onOpen={opened} {...extra} />
     );
+    const feature =
+      liveInFeature && live ? (
+        <SectionBoundary surface="rounds.team.live" label="Live now" code="CH-16630">
+          <LiveEventCard
+            initial={live}
+            phone={phone}
+            frozen={liveNow != null}
+            eventName={liveEvent?.name}
+            eventKind={liveEvent?.kind}
+            course={liveEvent?.course}
+            round={liveEvent ? liveEvent.roundsPlayed + 1 : null}
+            rounds={liveEvent?.roundsPlanned}
+          />
+        </SectionBoundary>
+      ) : first ? (
+        board(first, { flat: true, limit: picked ? undefined : featureRows, kicker: picked ? `Latest event for ${firstName(pickedName ?? '')}` : 'Latest event' })
+      ) : null;
+    // Desktop: Practice stands beside the feature card (the design's top row); with no feature it follows the boards, as on the phone.
+    const beside = !phone && feature != null;
     return (
       <>
-        {liveInFeature && live && (
-          <SectionBoundary surface="rounds.team.live" label="Live now" code="CH-16630">
-            <LiveEventCard
-              initial={live}
-              phone={phone}
-              frozen={liveNow != null}
-              eventName={liveEvent?.name}
-              eventKind={liveEvent?.kind}
-              course={liveEvent?.course}
-              round={liveEvent ? liveEvent.roundsPlayed + 1 : null}
-              rounds={liveEvent?.roundsPlanned}
-            />
-          </SectionBoundary>
+        {beside ? (
+          <div className="ch-trb-top">
+            {feature}
+            {prac}
+          </div>
+        ) : (
+          feature
         )}
-        {first && board(first, { flat: true, limit: picked ? undefined : featureRows, kicker: picked ? `Latest event for ${firstName(pickedName ?? '')}` : 'Latest event' })}
         {rest.length > 0 && <div className="ch-trb-grid">{rest.map((b) => board(b))}</div>}
         {single && boards[0] && (
           <p className="ch-trb-note is-block" data-ch-code="CH-11925">
-            The first event of the season. Each event gets its own leaderboard as the team plays.
+            {season.length === 1 ? 'The first round of the season. Boards fill in as the team plays.' : 'The first event of the season. Boards fill in as the team plays.'}
           </p>
         )}
         {lone && !other.length && picked && !needle && (
@@ -720,26 +750,17 @@ export function TeamRounds({
             )}
           </Section>
         )}
+        {!beside && prac}
       </>
     );
   };
 
-  /** The Practice tab: practice rounds only, by Monday week (one row per round when a player is picked), the newest 8 weeks. */
+  /** The Practice tab: practice rounds only, by day (one row per round when a player is picked), the newest 8 days. */
   const practiceTab = () => {
     if (!practice.length) {
-      return needle ? nothingMatches : <EmptyState compact code="CH-11325" kind="first-run" icon={Flag} title={picked ? `No practice rounds for ${firstName(pickedName ?? '')}` : 'No practice rounds yet'} body="Practice rounds show up here by week. They are never in the season’s figures." />;
+      return needle ? nothingMatches : <EmptyState compact code="CH-11325" kind="first-run" icon={Flag} title={picked ? `No practice rounds for ${firstName(pickedName ?? '')}` : 'No practice rounds yet'} body="Practice rounds show up here by day. They are never in the season’s figures." />;
     }
-    const byWeek = practiceWeeks(practice);
-    const shownWeeks = byWeek.slice(0, weeks);
-    const hidden = byWeek.slice(weeks).reduce((n, w) => n + w.rounds.length, 0);
-    return (
-      <Section id="ch-trb-practice" title="Practice" meta={<span className="ch-num" data-ch-code="CH-11929">{plural(practice.length, 'round')} · not in the figures</span>}>
-        <LedgerList label={`Practice, ${practice.length} rounds`}>
-          {picked ? shownWeeks.flatMap((w) => w.rounds).map((r) => <PracticeRoundRow key={r.id} r={r} />) : shownWeeks.map((w) => <PracticeWeekRow key={w.monday} monday={w.monday} rounds={w.rounds} />)}
-        </LedgerList>
-        <ShowEarlier className="ch-trd-more" hidden={hidden} onMore={() => setWeeks((n) => n + PRACTICE_WEEKS)} />
-      </Section>
-    );
+    return practiceSection(null);
   };
 
   /** The All tab: today's ledger exactly. */
@@ -767,23 +788,25 @@ export function TeamRounds({
     </>
   );
 
+  /** Search, the player filter (a Select, phone and desktop), the tab, and on desktop Export: one row on desktop, three stacked on the phone. */
   const tools = (
     <div className={'ch-trb-tools' + (phone ? ' is-phone' : '')}>
       <SearchField value={q} onChange={setQ} placeholder="Search event, player or course…" label="Search events, players or courses" />
+      {pickPlayer}
       {phone ? (
-        <div className="ch-trb-tools__row">
-          {pickPlayer}
-          {tab}
-        </div>
+        tab
       ) : (
         <>
-          {tab}
           <span className="ch-trb-tools__sp" />
+          {tab}
           {exported.length > 0 && <ExportRounds rounds={exported} team name={[data.teamName, pickedName, 'rounds']} read={readHoles} />}
         </>
       )}
     </div>
   );
+
+  const loadedTime = loadedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
 
   return (
     <main ref={page} className={'ch-rd ch-trd' + (phone ? ' is-phone' : '')} aria-labelledby="ch-trd-title" aria-busy={refreshing || undefined} data-canopy={phone ? undefined : ''} data-ch-cascade={cascade ?? undefined}>
@@ -803,7 +826,24 @@ export function TeamRounds({
         {phone && book && exported.length > 0 && <ExportRounds rounds={exported} team name={[data.teamName, pickedName, 'rounds']} read={readHoles} icon />}
       </header>
 
-      {stale && <InlineNotice code="CH-11219" title="The team’s rounds may be out of date" body="We couldn’t refresh them just now. This is what loaded last time." onRetry={refresh} retrying={refreshing} />}
+      {stale && (
+        <div className="ch-notice ch-trb-stale" role="status" data-ch-code="CH-11219">
+          <div className="ch-notice__in">
+            <Icon icon={WifiOff} size={18} className="ch-notice__icon" />
+            <div className="ch-notice__txt">
+              <p className="ch-notice__title">The team’s rounds may be out of date</p>
+              <p className="ch-notice__body">
+                {offline ? 'You’re offline. ' : 'We couldn’t refresh them just now. '}Showing what loaded at {loadedTime}.
+              </p>
+            </div>
+            <div className="ch-notice__act">
+              <Button data-ctl="CTL-P011-192" variant="secondary" onClick={refresh} busy={refreshing}>
+                {refreshing ? 'Refreshing…' : 'Refresh'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* "Live now" (P-6, CH-16630): who is out, above the book, when no event is the one in progress. It is its own read: a failed one says so in the band (CH-2222) and the page stays whole. */}
       {liveBand && live && (
@@ -838,12 +878,21 @@ export function TeamRounds({
           code="CH-11320"
           icon={Flag}
           title="No rounds yet"
-          body="Every round your players post shows up here, newest first."
+          body="Rounds show up here as soon as a player posts one. Everything since August 1 counts toward the season."
           action={
-            rosterHref ? (
-              <Button data-ctl="CTL-P011-184" variant="secondary" href={rosterHref}>
-                Open roster
-              </Button>
+            rosterHref || inviteHref ? (
+              <>
+                {rosterHref && (
+                  <Button data-ctl="CTL-P011-184" variant="primary" leftIcon={Users} href={rosterHref}>
+                    Open roster
+                  </Button>
+                )}
+                {inviteHref && (
+                  <Button data-ctl="CTL-P011-193" variant="secondary" leftIcon={UserPlus} href={inviteHref}>
+                    Invite players
+                  </Button>
+                )}
+              </>
             ) : undefined
           }
         />
@@ -858,17 +907,14 @@ export function TeamRounds({
                 {unscored === 1 ? '1 posted round has no score recorded, so it isn’t listed here.' : `${unscored} posted rounds have no score recorded, so they aren’t listed here.`}
               </p>
             )}
-            <div className="ch-trb-split">
-              <div className="ch-trb-main">
-                {/* A player picked or cleared: the form and the boards settle together, keyed on the player (not the tools, so focus stays in the Select or the rail row); a tab change settles what is below the tools. */}
-                <Swap swapKey={playerId}>
-                  {formBlock}
-                  <Swap swapKey={view}>{view === 'events' ? eventsTab() : view === 'practice' ? practiceTab() : allTab()}</Swap>
-                </Swap>
-              </div>
-              {!phone && <PlayersRail rows={rail} picked={picked} onPick={pick} />}
+            <div className="ch-trb-main">
+              {/* A player picked or cleared: the form and the boards settle together, keyed on the player (not the tools, so focus stays in the Select); a tab change settles what is below the tools. */}
+              <Swap swapKey={playerId}>
+                {formBlock}
+                <Swap swapKey={view}>{view === 'events' ? eventsTab() : view === 'practice' ? practiceTab() : allTab()}</Swap>
+              </Swap>
             </div>
-            {/* After a pick, focus stays where it was (the select or the rail row); this says what the page now shows. */}
+            {/* After a pick, focus stays where it was (the select); this says what the page now shows. */}
             <p className="ch-sr-only" role="status" aria-live="polite" data-ch-code="CH-11414">
               {announce}
             </p>

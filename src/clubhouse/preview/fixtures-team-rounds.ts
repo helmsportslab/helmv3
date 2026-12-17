@@ -285,7 +285,9 @@ function demoTeamRounds(variant: DemoVariant, over: { unscored?: number } = {}):
     rounds: { list: linked, error: false, ...(over.unscored ? { unscored: over.unscored } : {}) },
     rosterError: false,
     players: roster,
-    season: teamSeasonFrom(linked, SEASON_START),
+    // The design page counts every posted round (117, 26 of them practice, the 9-hole ones too); the loader's own count leaves the
+    // 9-hole practice rounds out, so the season's two counts are the design's numbers here, the rest is the page's own rule.
+    season: variant !== 'one' ? { ...teamSeasonFrom(linked, SEASON_START), rounds: 117, practice: 26 } : teamSeasonFrom(linked, SEASON_START),
     events: season.events,
     eventsError: false,
   };

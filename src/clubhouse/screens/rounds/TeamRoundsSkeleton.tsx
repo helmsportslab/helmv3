@@ -3,10 +3,10 @@ import '../../styles/rounds.css';
 import { LargeTitleSkeleton } from '../../ui/LargeTitle';
 
 /**
- * Route loading for Team rounds (RD-004), in the footprints of the page it becomes: the head and the season's four figures
- * (64 on the phone), the search (44) and the tools (44; 36 on desktop), the feature board (236), a section title (18) and a
- * board (200); on desktop the 340 wide Players rail of six 56 rows beside the main column. Static: no shimmer. The 150 ms wait
- * and the 300 ms hold are the Skeleton's own (use-busy.ts, shell.css), the 180 ms fade the page's.
+ * Route loading for Team rounds (RD-004), in the footprints of the design's loading picture: the kicker and the title, then on
+ * the phone the green feature block (172), a section title (18 tall, 40% wide) and two boards (210); on desktop the feature
+ * block and the Practice block side by side (300 each, 1.5 to 1). No figures and no tools yet: the picture draws neither. Static:
+ * no shimmer. The 150 ms wait and the 300 ms hold are the Skeleton's own (use-busy.ts, shell.css), the 180 ms fade the page's.
  */
 export function TeamRoundsSkeleton() {
   return (
@@ -15,35 +15,18 @@ export function TeamRoundsSkeleton() {
         <div>
           <Skeleton width={200} height={13} />
           <div style={{ height: 10 }} />
-          <span className="ch-rd-sk-desk">
-            <Skeleton width={190} height={36} radius={10} />
-          </span>
           <LargeTitleSkeleton width={190} />
         </div>
-        <span className="ch-rd-sk-desk">
-          <Skeleton width={372} height={66} radius={12} />
-        </span>
       </header>
-      <span className="ch-rd-sk-phone ch-trb-sk-figs">
-        <Skeleton width="100%" height={64} radius={12} shape="solid" />
-      </span>
-      <div className="ch-trb-sk-tools" aria-hidden="true">
-        <span className="ch-skel ch-trb-sk-bar" />
-        <span className="ch-skel ch-trb-sk-bar" />
+      <div className="ch-trb-sk-phone" aria-hidden="true">
+        <Skeleton width="100%" height={172} radius={16} shape="solid" />
+        <Skeleton width="40%" height={18} radius={6} />
+        <Skeleton width="100%" height={210} radius={16} shape="solid" />
+        <Skeleton width="100%" height={210} radius={16} shape="solid" />
       </div>
-      <div className="ch-trb-split" aria-hidden="true">
-        <div className="ch-trb-main">
-          <Skeleton width="100%" height={236} radius={16} shape="solid" />
-          <div className="ch-trb-sk-sec">
-            <Skeleton width={160} height={18} radius={6} />
-            <Skeleton width="100%" height={200} radius={16} shape="solid" />
-          </div>
-        </div>
-        <div className="ch-trb-sk-rail ch-rd-sk-desk">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} width="100%" height={56} radius={10} shape="solid" />
-          ))}
-        </div>
+      <div className="ch-trb-top ch-trb-sk-desk" aria-hidden="true">
+        <Skeleton width="100%" height={300} radius={16} shape="solid" />
+        <Skeleton width="100%" height={300} radius={16} shape="solid" />
       </div>
     </main>
   );

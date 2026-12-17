@@ -90,7 +90,23 @@ export interface EventBoardProps {
 /** The round a row opens: the latest the player has in this event. */
 const latestRound = (e: ChEventEntry) => (e.rounds.length ? e.rounds.reduce((a, b) => (b.n >= a.n ? b : a)) : null);
 
-const KIND_WORD = { tournament: 'tournament', qualifier: 'qualifier' } as const;
+/** "Theo Marchetti" as the phone's green board prints it (the design): "Theo M.". One word stays as it is. */
+export function shortName(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  const last = parts.length > 1 ? parts[parts.length - 1] : null;
+  return last ? `${parts[0]} ${last.charAt(0).toUpperCase()}.` : (parts[0] ?? name);
+}
+
+/** The board's footnote for players who don't rank: "WD: withdrew during round 2, not ranked." (the design's words); null when everyone ranks. */
+export function unrankedNote(event: ChTeamEvent): string | null {
+  const out = event.board.filter((e) => e.status !== 'ok');
+  if (!out.length) return null;
+  if (out.length > 1) return `${out.length} players didn’t finish, not ranked.`;
+  const e = out[0]!;
+  if (e.status === 'dq') return 'DQ: disqualified, not ranked.';
+  const round = e.rounds.length ? e.rounds.reduce((a, b) => (b.n >= a.n ? b : a)).n : null;
+  return round != null ? `WD: withdrew during round ${round}, not ranked.` : 'WD: withdrew, not ranked.';
+}
 
 export function EventBoard({ event, picked = null, flat = false, limit, folded, desk = false, kicker, filter = null, rowHref, onOpen }: EventBoardProps) {
   const [open, setOpen] = useState(false);
@@ -103,7 +119,7 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
   // The picked player is always on screen: after a gap when they sit below the shown rows.
   const gap = !!pickedRow && cut && !open && !top.includes(pickedRow);
   const rows = gap ? [...top, pickedRow] : top;
-  const hasWd = event.board.some((e) => e.status !== 'ok');
+  const unranked = unrankedNote(event);
   const folds = folded ?? n >= 5;
   const label = `${event.name} leaderboard, team order`;
   const lead = event.board.find((e) => e.status === 'ok' && e.position === 1)?.playerId ?? null;
@@ -134,7 +150,7 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
         <span className="ch-trb-who">
           {desk && <Avatar name={e.player} id={e.playerId} size="sm" />}
           <span className="ch-trb-nm">
-            <b>{e.player}</b>
+            <b>{flat && !desk ? shortName(e.player) : e.player}</b>
             {e.status === 'wd' && e.wdAfterHole != null && <small data-ch-code="CH-11926">WD after {e.wdAfterHole}</small>}
           </span>
         </span>
@@ -183,7 +199,7 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
             )}
           </ListPresence>
         </ol>
-        {cut && (
+        {cut && !flat && (
           <button data-ctl="CTL-P011-179" type="button" className="ch-trb-more" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-ch-code="CH-11927">
             {open ? `Show top ${limit}` : `All ${all.length} players`}
             <Icon icon={open ? ChevronUp : ChevronDown} size={14} />
@@ -195,9 +211,9 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
           Showing {all.length} of {event.board.length}
         </p>
       )}
-      {hasWd && (
+      {unranked && (
         <p className="ch-trb-note" data-ch-code="CH-11926">
-          WD and DQ rounds don’t rank.
+          {unranked}
         </p>
       )}
     </div>
@@ -208,7 +224,6 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
 
   if (flat) {
     const low = teamLow(event);
-    const open_ = event.href ? `Open ${KIND_WORD[event.kind]}` : null;
     return (
       <section className="ch-feat ch-trb-feat" aria-label={`${event.name}, latest event`}>
         <span className="ch-feat__k">
@@ -225,12 +240,18 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
         {list}
         <div className="ch-feat__foot ch-trb-foot">
           {low && <span className="ch-trb-low ch-num">{low}</span>}
-          {open_ && event.href && (
+          {/* The design's "All 5 players ›": the event's own page when it has one, else the board's expand toggle (when rows are cut). */}
+          {event.href ? (
             <Link data-ctl="CTL-P011-180" prefetch={false} href={event.href} className="ch-trb-open" data-ch-code="CH-11927">
-              {open_}
-              <Icon icon={ChevronRight} size={16} />
+              {`All ${all.length} players`}
+              <Icon icon={ChevronRight} size={14} />
             </Link>
-          )}
+          ) : cut ? (
+            <button data-ctl="CTL-P011-191" type="button" className="ch-trb-open" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-ch-code="CH-11927">
+              {open ? `Show top ${limit}` : `All ${all.length} players`}
+              <Icon icon={open ? ChevronUp : ChevronRight} size={14} />
+            </button>
+          ) : null}
         </div>
       </section>
     );

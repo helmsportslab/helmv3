@@ -42,7 +42,7 @@ describe('the live card in the feature slot', () => {
     expect(card.textContent).toContain('Live · Round 1 of 2');
     expect(card.textContent).toContain('Tournament');
     expect(card.querySelector('h2')!.textContent).toBe('Duke Winter Kickoff');
-    expect(card.querySelector('[data-ch-code="CH-11933"]')!.textContent).toBe('Lonnie Poole Golf Course · 5 players on the course');
+    expect(card.querySelector('[data-ch-code="CH-11933"]')!.textContent).toBe('Lonnie Poole Golf Course · team +1 counting four');
     const rows = [...card.querySelectorAll('.ch-trb-lane')].map((r) => r.textContent);
     expect(rows).toEqual(['Theothru 14−2', 'Owenthru 16E', 'Colethru 11+1', 'Dylanthru 9+2', 'Tylerthru 12+3']);
     expect(card.querySelector('.ch-trb-lane__par.is-under')!.textContent).toBe('−2');

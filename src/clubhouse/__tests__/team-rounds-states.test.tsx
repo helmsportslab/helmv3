@@ -55,11 +55,11 @@ describe('A-18 · the events read fails', () => {
 });
 
 describe('nomatch · a search that finds nothing', () => {
-  it('Events says so with the event, player and course wording and a Clear search', () => {
+  it('Events says so in the design’s words with a Clear all filters', () => {
     show(previewTeamRounds('loaded'), { q: 'Brenden' });
-    expect(screen.getByText('No events or rounds for “Brenden”')).toBeTruthy();
-    expect(screen.getByText('Check the spelling, or search part of a name, an event or a course.')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'Clear search' }).length).toBeGreaterThan(0);
+    expect(screen.getByText('No rounds for “Brenden”')).toBeTruthy();
+    expect(screen.getByText('Check the spelling, or search part of a name or course.')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Clear all filters' }).length).toBeGreaterThan(0);
   });
 
   it('All keeps CH-11321 and its own wording', () => {
@@ -75,7 +75,7 @@ describe('one · a single event this season', () => {
     expect(document.querySelectorAll('.ch-trb-board')).toHaveLength(1);
     expect(document.querySelector('.ch-trb-feat')).toBeNull();
     expect(screen.queryByText(/^Latest event/)).toBeNull();
-    expect(screen.getByText('The first event of the season. Each event gets its own leaderboard as the team plays.')).toBeTruthy();
+    expect(screen.getByText('The first round of the season. Boards fill in as the team plays.')).toBeTruthy();
   });
 });
 
@@ -115,7 +115,7 @@ describe('long · long names and many rounds', () => {
 describe('wd · a withdrawal and a search that keeps some players', () => {
   it('adds the WD footnote to the board, and “Showing N of M” when a search keeps some players', () => {
     show(previewTeamRounds('wd'));
-    expect(screen.getByText('WD and DQ rounds don’t rank.')).toBeTruthy();
+    expect(screen.getByText('WD: withdrew during round 2, not ranked.')).toBeTruthy();
     cleanup();
     show(previewTeamRounds('loaded'), { q: 'Cole' });
     expect(screen.getAllByText(/^Showing 2 of 5$/).length).toBeGreaterThan(0);

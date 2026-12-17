@@ -74,9 +74,12 @@ export function LiveEventCard({
   const no = tagged.length ? Math.max(...tagged) : (round ?? 1);
   const limit = phone ? ROWS.phone : ROWS.desk;
   const shown = lanes.slice(0, limit);
+  // The design's line: the team's score is its four best rounds on the course so far ("team +1 counting four"); under four players there is no such score.
+  const scored = lanes.filter((l) => l.toPar != null).map((l) => l.toPar as number).sort((a, b) => a - b);
+  const counting = scored.length >= 4 ? scored.slice(0, 4).reduce((a, b) => a + b, 0) : null;
 
   return (
-    <section className="ch-feat ch-trb-feat ch-trb-live" aria-label={`${name}, live`}>
+    <section className={'ch-feat ch-trb-feat ch-trb-live' + (phone ? '' : ' is-desk')} aria-label={`${name}, live`}>
       <span className="ch-feat__k">
         <span className="ch-feat__kicker" data-ch-code="CH-11932">
           <span key={pulse} className="ch-trb-livedot ch-pulse" aria-hidden="true" />
@@ -88,12 +91,12 @@ export function LiveEventCard({
       <h2 className="ch-feat__title ch-trb-ft">{name}</h2>
       <span className="ch-feat__line" data-ch-code="CH-11933">
         {where ? `${where} · ` : ''}
-        {plural(lanes.length, 'player')} on the course
+        {counting != null ? `team ${toParText(counting)} counting four` : `${plural(lanes.length, 'player')} on the course`}
       </span>
       <ul className="ch-trb-lanes" aria-label={`${name}, players on the course`}>
         {shown.map((l) => (
           <li key={l.roundId} className="ch-trb-lane">
-            <b className="ch-trb-lane__nm">{firstName(l.name)}</b>
+            <b className="ch-trb-lane__nm">{phone ? firstName(l.name) : l.name}</b>
             <span className="ch-trb-lane__thru ch-num">{thruText(l)}</span>
             <span className={'ch-trb-lane__par ch-num' + (l.toPar != null && l.toPar < 0 ? ' is-under' : '')}>{toParText(l.toPar)}</span>
           </li>

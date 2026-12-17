@@ -116,12 +116,12 @@ describe('Team rounds · the Practice tab', () => {
 });
 
 describe('Team rounds · search and errors', () => {
-  it('CH-11324 says nothing matched, keeps the tabs, and Clear search brings the boards back', () => {
+  it('CH-11324 says nothing matched, keeps the tabs, and Clear all filters brings the boards back', () => {
     const data = previewTeamRounds('loaded');
     show(data, { q: 'zzzz nobody' });
-    expect(screen.getByText(/^No events or rounds for “zzzz nobody”$/)).toBeTruthy();
+    expect(screen.getByText(/^No rounds for “zzzz nobody”$/)).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Practice' })).toBeTruthy();
-    const clear = screen.getAllByRole('button', { name: 'Clear search' });
+    const clear = screen.getAllByRole('button', { name: 'Clear all filters' });
     fireEvent.click(clear[clear.length - 1]!);
     expect(boards().length).toBe(data.events.length);
   });

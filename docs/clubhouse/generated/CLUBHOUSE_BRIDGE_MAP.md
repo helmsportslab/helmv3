@@ -1601,7 +1601,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110723 | CH-11928 | 07 Network / offline | `TEAM_ROUNDS_EVENTS_TAB_COUNTED_ROUNDS_THAT` | implemented | Team rounds, Events tab: counted rounds that belong to no event |
 | 110724 | CH-11929 | 07 Network / offline | `TEAM_ROUNDS_PRACTICE_TAB_THE_WEEKS` | implemented | Team rounds, Practice tab: the weeks |
 | 110725 | CH-11930 | 07 Network / offline | `TEAM_ROUNDS_A_PLAYER_IS_PICKED` | implemented | Team rounds: a player is picked (Select on the phone, the Players rail on desktop, or `?player=<id>`) |
-| 110726 | CH-11931 | 07 Network / offline | `TEAM_ROUNDS_DESKTOP_THE_PLAYERS_RAIL_BESIDE` | implemented | Team rounds, desktop: the Players rail beside the main column |
+| 110726 | CH-11931 | 07 Network / offline | `TEAM_ROUNDS_DESKTOP_THE_PLAYERS_RAIL_BESIDE` | reserved | Team rounds, desktop: the Players rail beside the main column |
 | 110727 | CH-11932 | 07 Network / offline | `TEAM_ROUNDS_EVENTS_TAB_A_TOURNAMENT_OR` | implemented | Team rounds, Events tab: a tournament or qualifier round is on the course (any lane in a non-practice round is `on_course`) and the picked player, if any, is on the course |
 | 110728 | CH-11933 | 07 Network / offline | `THE_LIVE_CARDS_SECOND_LINE_AND_ROWS` | implemented | The live card's second line and rows |
 | 110729 | CH-11934 | 07 Network / offline | `THE_LIVE_CARDS_FOOT` | implemented | The live card's foot |

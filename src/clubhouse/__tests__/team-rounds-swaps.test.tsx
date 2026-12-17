@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -50,7 +50,10 @@ describe('Team rounds swaps', () => {
     expect(swap('.ch-trb-main > [data-swap]')!.dataset.swap).toBe('all');
     expect(swap('.ch-trb-main > [data-swap] [data-swap]')!.dataset.swap).toBe('practice');
     expect(swap('.ch-trb-figs > [data-swap]')!.dataset.swap).toBe('all');
-    act(() => document.querySelector<HTMLElement>('[data-ctl="CTL-P011-189"]')!.click());
+    const select = screen.getByLabelText('Show rounds for') as HTMLSelectElement;
+    act(() => {
+      fireEvent.change(select, { target: { value: data.players[0]!.id } });
+    });
     const picked = swap('.ch-trb-main > [data-swap]')!.dataset.swap;
     expect(picked).not.toBe('all');
     expect(swap('.ch-trb-figs > [data-swap]')!.dataset.swap).toBe(picked);

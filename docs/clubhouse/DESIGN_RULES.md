@@ -75,7 +75,7 @@ rejected the result; this tree exists so that cannot happen again.
     a staggered entrance and the count-up of its four season figures, an exception to "Routine first-paint staggering is
     retired" and to the no-count-up rule above, on this page only:
     - Entrance: on the page's first view in a session that the client renders, each block (the title, the figures, the
-      tools, each block of the main column, the Players rail) rises 8 px and fades in, top to bottom, 40 ms apart, the
+      tools, each block of the main column) rises 8 px and fades in, top to bottom, 40 ms apart, the
       delay capped at 200 ms, the first block without one, over the marks beat (--ch-dur-marks, 360 ms) on --ch-ease-out
       (`TEAM_CASCADE` in `screens/rounds/team-motion.ts`; the existing `ch-arrive` keyframe, rules in `rounds.css`).
     - Count-up: the four season figures (Rounds, Average, Under par, Low round) count through `ui/HeroCount`

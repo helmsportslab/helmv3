@@ -134,20 +134,10 @@ describe('the Team rounds figures count up once per session', () => {
 });
 
 describe('haptics: the selection tick only, once per pick', () => {
-  it('a rail pick ticks once and Clear (x) ticks once', () => {
-    render(page());
-    haptic.mockClear();
-    act(() => screen.getAllByRole('button').find((b) => b.getAttribute('data-ctl') === 'CTL-P011-189')!.click());
-    expect(haptic.mock.calls).toEqual([['select']]);
-    haptic.mockClear();
-    act(() => screen.getByRole('button', { name: 'Show all players' }).click());
-    expect(haptic.mock.calls).toEqual([['select']]);
-  });
-
-  it('a pick from the All players row ticks once as well', () => {
+  it('Clear (x) on the form card ticks once', () => {
     render(page({ player: data.players[0]!.id }));
     haptic.mockClear();
-    act(() => document.querySelector<HTMLElement>('[data-ctl="CTL-P011-188"]')!.click());
+    act(() => screen.getByRole('button', { name: 'Show all players' }).click());
     expect(haptic.mock.calls).toEqual([['select']]);
   });
 });

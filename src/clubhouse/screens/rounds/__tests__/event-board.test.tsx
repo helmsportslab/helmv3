@@ -7,7 +7,7 @@ vi.mock('../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTa
 
 import { previewTeamRounds } from '../../../preview/fixtures-team-rounds';
 import type { ChTeamEvent } from '../../../data/team-rounds-shape';
-import { dateRange, EventBoard, plateTone, teamLow, type EventBoardProps } from '../EventBoard';
+import { dateRange, EventBoard, plateTone, shortName, teamLow, unrankedNote, type EventBoardProps } from '../EventBoard';
 import { teamRoundsLinks } from '../TeamRounds';
 
 const events = (state?: string) => previewTeamRounds(state).events;
@@ -116,12 +116,13 @@ describe('EventBoard · withdrawals (CH-11926)', () => {
     const lastRow = rows[rows.length - 1]!;
     expect(lastRow.querySelector('.ch-trb-pos')!.textContent).toBe('WD');
     expect(within(lastRow).getByText('WD after 11')).toBeTruthy();
-    expect(screen.getByText('WD and DQ rounds don’t rank.')).toBeTruthy();
+    // The design's footnote words: which round, and that it doesn't rank.
+    expect(screen.getByText('WD: withdrew during round 2, not ranked.')).toBeTruthy();
   });
 
   it('draws no footnote on a board with nobody withdrawn', () => {
     draw({ event: byName(events(), 'Fall Finale') });
-    expect(screen.queryByText('WD and DQ rounds don’t rank.')).toBeNull();
+    expect(screen.queryByText(/not ranked\./)).toBeNull();
   });
 });
 
@@ -137,21 +138,41 @@ describe('EventBoard · the fold', () => {
 });
 
 describe('EventBoard · the feature on the green (CH-11927)', () => {
-  it('reads Latest event with the dates, the course and size, the team low and an Open link', () => {
+  it('reads Latest event with the dates, the course and size, the team low and “All N players” in the foot', () => {
     const e = byName(events(), 'Fall Finale');
     draw({ event: e, flat: true, limit: 3 });
     expect(screen.getByText('Latest event · Nov 9–10')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Fall Finale' })).toBeTruthy();
     expect(screen.getByText(/5 players · 2 rounds/)).toBeTruthy();
     expect(screen.getByText(/^Team low −?\d|^Team low E/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Open tournament/ }).getAttribute('href')).toBe(e.href);
+    // The foot's right side is the design's "All 5 players ›", the event's own page; nothing says "Open tournament" any more.
+    expect(screen.getByRole('link', { name: /All 5 players/ }).getAttribute('href')).toBe(e.href);
+    expect(screen.queryByRole('link', { name: /Open tournament/ })).toBeNull();
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
   });
 
-  it('names the picked player in the kicker and leaves out Open when the event cannot be opened', () => {
+  it('prints the phone feature’s names short, “Theo M.”, and the desktop feature’s in full', () => {
+    const e = byName(events(), 'Fall Finale');
+    const { unmount } = draw({ event: e, flat: true, limit: 3 });
+    expect(screen.getByText('Theo M.')).toBeTruthy();
+    unmount();
+    draw({ event: e, flat: true, limit: 5, desk: true });
+    expect(screen.getByText('Theo Marchetti')).toBeTruthy();
+  });
+
+  it('marks the leader’s position for champagne and keeps “All N players” a toggle when the event has no page', () => {
+    const e = { ...byName(events(), 'Fall Finale'), href: null };
+    draw({ event: e, flat: true, limit: 3 });
+    expect(document.querySelectorAll('.ch-trb-r.is-lead')).toHaveLength(1);
+    const more = screen.getByRole('button', { name: /All 5 players/ });
+    fireEvent.click(more);
+    expect(screen.getAllByRole('listitem')).toHaveLength(5);
+  });
+
+  it('names the picked player in the kicker and leaves out the event link when it cannot be opened', () => {
     draw({ event: { ...byName(events(), 'Fall Finale'), href: null }, flat: true, kicker: 'Latest event for Theo' });
     expect(screen.getByText(/^Latest event for Theo · /)).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Open tournament/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /All 5 players/ })).toBeNull();
   });
 });
 
@@ -164,6 +185,13 @@ describe('EventBoard · small helpers', () => {
     expect(dateRange('2026-11-09', '2026-11-10')).toBe('Nov 9–10');
     expect(dateRange('2026-10-30', '2026-11-02')).toBe('Oct 30–Nov 2');
     expect(dateRange('2026-11-09', '2026-11-09')).toBe('Nov 9');
+  });
+  it('shortens a name as the design’s phone feature does, and words the unranked footnote', () => {
+    expect(shortName('Theo Marchetti')).toBe('Theo M.');
+    expect(shortName('Alexander Montgomery-Whitfield')).toBe('Alexander M.');
+    expect(shortName('Cher')).toBe('Cher');
+    expect(unrankedNote(byName(events(), 'Fall Finale'))).toBeNull();
+    expect(unrankedNote(byName(events('wd'), 'Fall Finale'))).toBe('WD: withdrew during round 2, not ranked.');
   });
   it('finds the team low', () => {
     expect(teamLow(byName(events(), 'Fall Finale'))).toMatch(/^Team low .+ · \w+, round [12]$/);

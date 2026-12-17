@@ -6,7 +6,6 @@ import {
   eventHref,
   isCountedRound,
   playerForm,
-  railOrder,
   type ChQualifierRow,
   type ChTourLinkRow,
   type ChTourLinkTournament,
@@ -339,23 +338,5 @@ describe('playerForm', () => {
     const list = [...counted(6, () => 0), round('ava', '2026-07-30', 80)];
     expect(playerForm(list, 'ava', 6, SEASON).counted).toBe(6);
     expect(playerForm(list, 'ava', 6).counted).toBe(7);
-  });
-});
-
-describe('railOrder', () => {
-  it('lists every player: best average to par first, then the rest by last name', () => {
-    const rs = [round('ava', '2026-09-01', 74, { type: null }), round('ben', '2026-09-01', 70, { type: null }), round('cal', '2026-09-01', 72, { type: 'practice', averaged: false })];
-    const players = [
-      { id: 'fay', name: 'Fay Green' },
-      { id: 'ava', name: 'Ava Brooks' },
-      { id: 'eli', name: 'Eli Ford' },
-      { id: 'ben', name: 'Ben Carter' },
-      { id: 'cal', name: 'Cal Dunn' },
-    ];
-    const rail = railOrder(players, rs, SEASON);
-    expect(rail.map((p) => p.id)).toEqual(['ben', 'ava', 'cal', 'eli', 'fay']);
-    expect(rail[0]).toMatchObject({ avgToPar: -2, counted: 1 });
-    expect(rail[0]!.plates).toHaveLength(1);
-    expect(rail[2]).toMatchObject({ avgToPar: null, counted: 0, plates: [] });
   });
 });

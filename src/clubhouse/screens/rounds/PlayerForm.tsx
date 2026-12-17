@@ -20,10 +20,10 @@ export function formTrend(form: Pick<ChPlayerForm, 'counted' | 'trend'>): { text
   if (form.counted === 0) return { text: 'No counted rounds yet', tone: 'quiet' };
   const t = form.trend;
   if (!t) return { text: `${form.counted} counted ${pluralWord(form.counted, 'round')} so far`, tone: 'quiet' };
-  const before = `the ${t.earlier} before`;
-  if (t.direction === 'same') return { text: `About the same as ${before}`, tone: 'same' };
+  // The design's form grid reads the change "since August" (its Since Aug column: the last five counted rounds against the first five).
+  if (t.direction === 'same') return { text: 'About the same since August', tone: 'same' };
   const by = formatFixed(Math.abs(t.change), 1);
-  return { text: `${by} a round ${t.direction === 'better' ? 'better' : 'worse'} than ${before}`, tone: t.direction };
+  return { text: `${by} a round ${t.direction === 'better' ? 'better' : 'worse'} since August`, tone: t.direction };
 }
 
 /** The plates as drawn: `slots` of them, oldest left, the newest on the right; missing ones are null and sit at the left. */
@@ -32,15 +32,27 @@ export function formSlots(form: Pick<ChPlayerForm, 'plates'>, slots: number): Ar
   return [...Array.from({ length: Math.max(0, slots - drawn.length) }, () => null), ...drawn];
 }
 
-/** "Class of 2027 · last 6 counted"; with no class year it starts at "Last 6 counted". */
-export function formSubline(graduationYear: number | null | undefined, slots: number): string {
-  return graduationYear ? `Class of ${graduationYear} · last ${slots} counted` : `Last ${slots} counted`;
+/**
+ * The class as the design's form grid labels it: "Sr", "Jr", "So", "Fr" for the season the page shows (a season that starts in August
+ * of year Y ends in the spring of Y + 1, so a player graduating in Y + 1 is a senior). Outside those four years: "Class of 2031".
+ */
+export function classLabel(graduationYear: number | null | undefined, seasonStart: string): string | null {
+  if (!graduationYear) return null;
+  const left = graduationYear - (Number(seasonStart.slice(0, 4)) + 1);
+  return ['Sr', 'Jr', 'So', 'Fr'][left] ?? `Class of ${graduationYear}`;
+}
+
+/** "Jr · last 6 counted"; with no class year it starts at "Last 6 counted". */
+export function formSubline(graduationYear: number | null | undefined, slots: number, seasonStart: string): string {
+  const cls = classLabel(graduationYear, seasonStart);
+  return cls ? `${cls} · last ${slots} counted` : `Last ${slots} counted`;
 }
 
 export function PlayerForm({
   id,
   name,
   graduationYear,
+  seasonStart,
   form,
   desk,
   onClear,
@@ -48,6 +60,8 @@ export function PlayerForm({
   id: string;
   name: string;
   graduationYear?: number | null;
+  /** The season's first day (yyyy-mm-dd): the class label is read against it. */
+  seasonStart: string;
   form: ChPlayerForm;
   /** Desktop: the 12-plate panel. */
   desk: boolean;
@@ -61,7 +75,7 @@ export function PlayerForm({
         {desk ? <Avatar name={name} id={id} size="lg" /> : <Avatar name={name} id={id} size="md" />}
         <span className="ch-trb-form__who">
           <b>{name}</b>
-          <small>{formSubline(graduationYear, slots)}</small>
+          <small>{formSubline(graduationYear, slots, seasonStart)}</small>
         </span>
         <button data-ctl="CTL-P011-187" type="button" className="ch-trb-form__x" aria-label="Show all players" onClick={() => {
             // Clearing is a selection: the one tick, the page's only haptic call for it (the Select and the rail fire their own).

@@ -6614,8 +6614,9 @@ button.ch-hip__row:focus-visible,
   font: var(--ch-type-caption);
 }
 .ch-trb-r.is-lead .ch-trb-pos {
-  color: var(--ch-text-primary);
-  font-weight: var(--ch-fw-600);
+  /* The design's .is-lead: the leader's position number in champagne, bold. */
+  color: var(--ch-champagne-500);
+  font-weight: var(--ch-fw-700);
 }
 .ch-trb-who {
   display: flex;
@@ -6869,10 +6870,12 @@ button.ch-hip__row:focus-visible,
 .ch-trb-board.is-flat .ch-trb-r.is-out .ch-trb-pos {
   color: var(--ch-on-green-ink-muted);
 }
-.ch-trb-board.is-flat .ch-trb-r.is-lead .ch-trb-pos,
 .ch-trb-board.is-flat .ch-trb-nm b,
 .ch-trb-board.is-flat .ch-trb-tot {
   color: var(--ch-on-green-ink);
+}
+.ch-trb-board.is-flat .ch-trb-r.is-lead .ch-trb-pos {
+  color: var(--ch-champagne-300);
 }
 .ch-trb-board.is-flat .ch-trb-nm small,
 .ch-trb-board.is-flat .ch-trb-gap {
@@ -6945,7 +6948,39 @@ button.ch-hip__row:focus-visible,
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--ch-score-under-on-green);
+  /* The design's live dot: champagne with a soft ring, on the green card's kicker. */
+  background: var(--ch-champagne-300);
+  box-shadow: 0 0 0 3px var(--ch-trb-dot-ring);
+}
+.ch-trb-live {
+  --ch-trb-dot-ring: color-mix(in srgb, var(--ch-champagne-300) 22%, transparent);
+}
+.ch-trb-live .ch-feat__kicker {
+  color: var(--ch-champagne-300);
+}
+/* Desktop: one tile a player, side by side (the design's live card), the name in full over "thru 14" and the to par. */
+.ch-trb-live.is-desk .ch-trb-lanes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.ch-trb-live.is-desk .ch-trb-lane {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-on-green-wash-6);
+}
+.ch-trb-live.is-desk .ch-trb-lane__nm {
+  overflow: visible;
+  white-space: normal;
+}
+.ch-trb-live.is-desk .ch-trb-lane__par {
+  text-align: left;
 }
 .ch-trb-lanes {
   margin: 8px 0 0;
@@ -7064,22 +7099,23 @@ button.ch-hip__row:focus-visible,
   }
 }
 
-/* The season figures fold to two by two when a quarter of the row can't hold a label and its figure: measured in em on
-   the wrapper, so it follows Text Size with no script (23em is 368 px at the default size: the 390 px phone has 358 px of row). */
-.ch-trd.is-phone .ch-trb-figs {
-  container-type: inline-size;
-  --ch-trb-em: calc(16 * var(--ch-type-k));
-  font-size: var(--ch-trb-em);
+/* The phone's four figures stand two by two in their card (the design's pictures), at every Text Size. */
+.ch-rd.ch-trd.is-phone .ch-trb-figs dl.ch-fgr {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 12px;
 }
-@container (max-width: 23em) {
-  .ch-rd.ch-trd .ch-trb-figs > dl.ch-fgr {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 12px;
-  }
-  .ch-rd.ch-trd .ch-trb-figs > dl.ch-fgr .ch-fgr__c:nth-child(odd) {
-    padding-left: 0;
-    box-shadow: none;
-  }
+.ch-rd.ch-trd.is-phone .ch-trb-figs dl.ch-fgr .ch-fgr__c {
+  padding-inline: var(--ch-space-4);
+}
+.ch-rd.ch-trd.is-phone .ch-trb-figs dl.ch-fgr .ch-fgr__c:nth-child(odd) {
+  padding-left: 0;
+  box-shadow: none;
+}
+.ch-rd.ch-trd.is-phone .ch-trb-figs dl.ch-fgr .ch-fgr__c:nth-child(even) {
+  padding-right: 0;
+}
+.ch-rd.ch-trd.is-phone .ch-trb-figs dl.ch-fgr dt {
+  white-space: normal;
 }
 
 /* Team rounds page: the tools row, the main column, the board grid. */
@@ -7096,24 +7132,10 @@ button.ch-hip__row:focus-visible,
   flex: none;
   width: 100%;
 }
-.ch-trb-tools.is-phone {
-  container-type: inline-size;
-  --ch-trb-em: calc(16 * var(--ch-type-k));
-  font-size: var(--ch-trb-em);
-}
 .ch-trb-tools.is-phone .ch-search {
   height: 44px;
 }
-.ch-trb-tools__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  align-items: center;
-  gap: 8px;
-}
-.ch-trb-tools__row .ch-seg {
-  width: 100%;
-  margin-left: 0;
-}
+/* The player filter: a Select in the tools row on the phone (its own row, full width) and on desktop (beside the search). */
 .ch-trb-psel {
   display: block;
   min-width: 0;
@@ -7130,11 +7152,9 @@ button.ch-hip__row:focus-visible,
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);
 }
-/* The Text Size where the row can't hold both controls: the player and the tabs stack, each full width. */
-@container (max-width: 20em) {
-  .ch-trb-tools__row {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.ch-trb-tools.is-phone .ch-seg {
+  width: 100%;
+  margin-left: 0;
 }
 .ch-trb-tools:not(.is-phone) {
   flex-direction: row;
@@ -7142,11 +7162,11 @@ button.ch-hip__row:focus-visible,
   gap: 12px;
 }
 .ch-trb-tools:not(.is-phone) .ch-search {
-  width: 340px;
+  width: 260px;
 }
 .ch-trb-tools:not(.is-phone) .ch-trb-psel {
   flex: none;
-  width: 220px;
+  width: 222px;
 }
 .ch-trb-tools:not(.is-phone) .ch-seg {
   margin-left: 0;
@@ -7157,9 +7177,6 @@ button.ch-hip__row:focus-visible,
 
 /* The page's column: sections 24 apart (28 on desktop). The boards stand one to a row, two to a row when the column is wide
    enough to hold both without clipping a name (a container query on the column). */
-.ch-trb-split {
-  display: block;
-}
 .ch-trb-main {
   display: flex;
   flex-direction: column;
@@ -7179,7 +7196,7 @@ button.ch-hip__row:focus-visible,
 .ch-trd:not(.is-phone) .ch-trb-grid {
   gap: 24px;
 }
-@container chtrbmain (min-width: 940px) {
+@container chtrbmain (min-width: 720px) {
   .ch-trb-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -7192,6 +7209,55 @@ button.ch-hip__row:focus-visible,
 .ch-trb-note.is-block {
   margin: 0;
   font: var(--ch-type-footnote);
+}
+/* Practice (the design's list: a day a row, the best plate at the right): beside the feature card on desktop, a flat section last on the phone. */
+.ch-trd:not(.is-phone) .ch-trb-prac {
+  gap: 0;
+  padding-bottom: 8px;
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-bg-surface);
+  box-shadow: var(--ch-elevation-card);
+}
+.ch-trd:not(.is-phone) .ch-trb-prac .ch-sec__head {
+  padding: 16px 20px 12px;
+  box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-border-hairline);
+}
+.ch-trd:not(.is-phone) .ch-trb-prac .ch-lgr {
+  padding: 8px 20px 0;
+}
+.ch-rd.ch-trd.is-phone .ch-trb-prac {
+  gap: 12px;
+}
+.ch-rd.ch-trd.is-phone .ch-trb-prac > .ch-sec__head {
+  padding: 12px 0 0;
+  border-top: var(--ch-ledger-rule-double);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.ch-rd.ch-trd.is-phone .ch-trb-prac .ch-sec__title {
+  font: var(--ch-type-title);
+  letter-spacing: var(--ch-track-20);
+  font-variation-settings: 'wdth' 88;
+}
+.ch-rd.ch-trd.is-phone .ch-trb-prac .ch-sec__meta {
+  color: var(--ch-text-tertiary);
+}
+/* The meta sits under the title, as the design's pictures set it (not beside it). */
+.ch-rd.ch-trd.is-phone .ch-trb-prac .ch-sec__titles {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.ch-trb-prac .ch-lgr__title,
+.ch-trb-prac .ch-lgr__meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The stale notice: the page's ch-notice, not the danger one, with the offline glyph in the warning ink and a Refresh beside the words. */
+.ch-trb-stale .ch-notice__icon {
+  color: var(--ch-warn-icon);
 }
 .ch-trb-best {
   display: inline-flex;
@@ -7229,7 +7295,7 @@ button.ch-hip__row:focus-visible,
   }
 }
 
-/* ── Team rounds player filter (RD-004 step 6): the form card and panel, the Players rail, the split. ──────────────────── */
+/* ── Team rounds player filter (RD-004 step 6): the form card and panel, the Practice card. ──────────────────── */
 /* The form card (phone: 6 plates) and panel (desktop: 12). */
 .ch-trb-form {
   --ch-trb-em: calc(16 * var(--ch-type-k));
@@ -7345,16 +7411,10 @@ button.ch-hip__row:focus-visible,
   --ch-av-ring: transparent;
 }
 
-/* Desktop: the split, main column and the 340px rail, 28px apart. */
+/* Desktop: sections 28 apart, the boards' grid 28 by 24. */
 .ch-trd:not(.is-phone) {
   /* 28: the spacing scale has no step between 24 and 32. */
   --ch-trb-gap-28: calc(var(--ch-space-6) + var(--ch-space-1));
-}
-.ch-trd:not(.is-phone) .ch-trb-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  align-items: start;
-  gap: var(--ch-trb-gap-28);
 }
 .ch-trd:not(.is-phone) .ch-trb-main {
   gap: var(--ch-trb-gap-28);
@@ -7363,173 +7423,45 @@ button.ch-hip__row:focus-visible,
   column-gap: var(--ch-space-6);
   row-gap: var(--ch-trb-gap-28);
 }
-.ch-trb-rail {
-  position: sticky;
-  top: 16px;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-trb-rail__head {
-  padding: 16px 20px 12px;
-  box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-border-hairline);
-}
-.ch-trb-rail__head h2 {
-  margin: 0;
-  font: var(--ch-type-headline);
-}
-.ch-trb-rail__head p {
-  margin: 2px 0 0;
-  font: var(--ch-type-footnote);
-  color: var(--ch-text-tertiary);
-}
-.ch-trb-rail__list {
-  display: flex;
-  flex-direction: column;
-  padding: 4px;
-  margin: 12px 12px 12px;
-  border-radius: var(--ch-radius-md);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
-}
-.ch-trb-pl {
+/* The design's top row: the latest event's green card (or the live card) with Practice beside it, 1.5 to 1. */
+.ch-trb-top {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 12px;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 56px;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: var(--ch-radius-md);
-  background: none;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--ch-space-6);
+  align-items: start;
 }
-.ch-trb-pl:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: -2px;
-}
-@media (hover: hover) {
-  .ch-trb-pl:hover {
-    background: var(--ch-bg-hover);
+@container chtrbmain (max-width: 719px) {
+  .ch-trb-top {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .ch-trb-pl.is-me:hover {
-    background: var(--ch-bg-selected);
-  }
-}
-.ch-trb-pl.is-me {
-  background: var(--ch-bg-selected);
-}
-.ch-trb-pl__face {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--ch-avatar-neutral-bg);
-  color: var(--ch-avatar-neutral-fg);
-}
-.ch-trb-pl__nm {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.ch-trb-pl__nm b {
-  overflow: hidden;
-  font: var(--ch-type-callout);
-  font-weight: var(--ch-fw-500);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ch-trb-pl__nm small {
-  font: var(--ch-type-caption);
-  color: var(--ch-text-tertiary);
-}
-.ch-trb-pl__plates {
-  display: flex;
-  gap: 4px;
-}
-.ch-trb-mp {
-  width: auto;
-  min-width: 26px;
-  height: 20px;
-  padding: 0 2px;
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-600);
-}
-.ch-trb-pl__avg {
-  font: var(--ch-type-figure);
-}
-.ch-trb-pl__avg.is-under {
-  color: var(--ch-score-under);
-}
-.ch-trb-pl__ok {
-  color: var(--ch-green-600);
 }
 @media (forced-colors: active) {
-  .ch-trb-form,
-  .ch-trb-rail {
+  .ch-trb-form {
     outline: 1px solid CanvasText;
   }
 }
 
-/* Team rounds loading (RD-004), the page's footprints: figures 64, search and tools 44 (36 on desktop), the feature board
-   236, a section title 18, a board 200, and on desktop the 340 wide rail of six 56 rows. Static; the wait is the Skeleton's. */
-.ch-trb-sk-tools {
+/* Team rounds loading (RD-004), the design's footprints: on the phone the feature block 172, a section title 18 and two boards 210;
+   on desktop the feature block and Practice side by side, 300 each. Static; the wait is the Skeleton's. */
+.ch-trb-sk-phone {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 16px;
 }
-.ch-trb-sk-bar {
-  display: block;
-  height: 44px;
-  border-radius: var(--ch-radius-md);
-}
-.ch-trb-sk-sec {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.ch-trb-sk-rail {
+.ch-trb-sk-desk {
   display: none;
 }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-trb-sk-tools {
-    flex-direction: row;
+  .ch-trb-sk-phone {
+    display: none;
   }
-  .ch-trb-sk-bar {
-    height: 36px;
-  }
-  .ch-trb-sk-bar:first-child {
-    width: 260px;
-  }
-  .ch-trb-sk-bar:last-child {
-    width: 190px;
-  }
-  .ch-trd .ch-trb-split:has(.ch-trb-sk-rail) {
+  .ch-trb-sk-desk {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 340px;
-    align-items: start;
-    gap: var(--ch-trb-gap-28);
-  }
-  .ch-trb-sk-rail {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-height: 336px;
   }
 }
 
 /* RD-004 motion. Hover washes at once and fades out (a press wash is the page's useChPress, never a scale). */
 @media (hover: hover) {
-  .ch-trb-pl:hover,
   .ch-trb-r.is-link:hover {
     transition-duration: 0s;
   }

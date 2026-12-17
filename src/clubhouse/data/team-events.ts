@@ -9,7 +9,7 @@ import { formatPlace } from '../lib/format';
 
 /**
  * Team rounds events (RD-004): the season's rounds grouped into one board per tournament or qualifier, the player form
- * the filter shows, and the order of the desktop Players rail. Pure and server-safe (no React, no server import): the
+ * the filter shows. Pure and server-safe (no React, no server import): the
  * loader (data/team-rounds.ts) runs `buildSeason` on the server and the screen runs the same functions on the client.
  *
  * Ranking is the qualifier page's (RANK_RULE, screens/qualifiers/model.ts): complete cards first, by total to par, then
@@ -410,37 +410,4 @@ export function playerForm(rounds: readonly ChTeamRound[], playerId: string, n: 
     trend = { change, direction: Math.abs(change) < TREND_SAME_BELOW ? 'same' : change > 0 ? 'better' : 'worse', earlier: before.length };
   }
   return { plates: counted.slice(0, Math.max(0, n)), counted: counted.length, avgToPar: mean(par.map((r) => r.toPar)), trend };
-}
-
-export interface ChRailPlayer {
-  id: string;
-  name: string;
-  graduationYear?: number | null;
-  /** Mean to par over the counted rounds; null with none. */
-  avgToPar: number | null;
-  counted: number;
-  /** The last 6 counted rounds, newest first. */
-  plates: ChTeamRound[];
-}
-
-const lastName = (full: string) => full.trim().split(/\s+/).slice(-1)[0] ?? full;
-
-/**
- * The desktop Players rail's order: every roster player; those with a counted round first by average to par, best first,
- * then the rest by last name.
- */
-export function railOrder(
-  players: ReadonlyArray<{ id: string; name: string; graduationYear?: number | null }>,
-  rounds: readonly ChTeamRound[],
-  since?: string,
-): ChRailPlayer[] {
-  const rows = players.map((p) => {
-    const f = playerForm(rounds, p.id, 6, since);
-    return { ...p, avgToPar: f.avgToPar, counted: f.counted, plates: f.plates };
-  });
-  const byName = (a: { name: string }, b: { name: string }) => compareName(lastName(a.name), lastName(b.name)) || compareName(a.name, b.name);
-  return [
-    ...rows.filter((r) => r.counted > 0).sort((a, b) => (a.avgToPar ?? Infinity) - (b.avgToPar ?? Infinity) || byName(a, b)),
-    ...rows.filter((r) => r.counted === 0).sort(byName),
-  ];
 }
