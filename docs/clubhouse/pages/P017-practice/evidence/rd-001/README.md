@@ -38,9 +38,9 @@ under it, WCAG 2.1: 4.5:1 for text under 24 px (18.66 px bold), 3:1 above. Colou
 
 | Width | Theme | Text runs | Below the need | Lowest |
 |---|---|---|---|---|
-| 390 | light | 809 | 0 | 5.13:1, "Didn't save." on the error card |
-| 390 | dark | 810 | 0 | 4.98:1, "Add a warm-up" (ivory on green) |
-| 1440 | light | 1550 | 0 | 4.74:1, the coach-clash line on a selected row |
-| 1440 | dark | 1550 | 0 | 4.98:1, "Publish" (ivory on green) |
+| 390 | light | 801 | 0 | 5.13:1, "Fix 1 thing before publishing." on the error card |
+| 390 | dark | 769 | 0 | 4.98:1, "Add a warm-up" (ivory on green) |
+| 1440 | light | 1561 | 0 | 4.74:1, the coach-clash line on a selected row |
+| 1440 | dark | 1561 | 0 | 4.98:1, "Publish" (ivory on green) |
 
-The header rows Nick flagged ("Fix this text no contrast") read 13.4:1 light and 15.2:1 dark.
+The header rows Nick flagged ("Fix this text no contrast") read 16.4:1 light and 15.8:1 dark on the 17 Dec page colours.
