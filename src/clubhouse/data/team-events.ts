@@ -254,9 +254,11 @@ export function buildSeason(input: ChSeasonInput): ChTeamSeasonSections {
     if (!tr || !t) continue;
     const round = link.round_id ? (all.get(link.round_id) ?? null) : null;
     if (link.round_id && round && round.date < seasonStart) continue;
+    // A link with no round in the list (a WD entered by the coach) is in the season when its tournament is.
+    if (!round && (t.end_date ?? t.start_date) && String(t.end_date ?? t.start_date).slice(0, 10) < seasonStart) continue;
     // A card with no score isn't in the list: only a WD or DQ keeps a row for it.
     const status = statusOf(link.status);
-    if (!round && (status === 'ok' || !link.round_id)) continue;
+    if (!round && status === 'ok') continue;
     if (round && !countsTowardAverage(round)) continue;
     const key = `t:${t.id}`;
     const draft =

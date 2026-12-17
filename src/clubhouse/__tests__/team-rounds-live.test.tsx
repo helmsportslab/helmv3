@@ -14,17 +14,17 @@ import { CrumbProvider } from '../shell/crumbs';
 import { PhoneChromeProvider } from '../shell/phone-chrome';
 import { ToastProvider } from '../ui/Toast';
 import type { LiveSnapshot } from '../live/model';
-import { LiveEventCard } from '../screens/rounds/LiveEventCard';
+import { LiveEventCard, liveEventLanes, liveLaneScope } from '../screens/rounds/LiveEventCard';
 import { TeamRounds } from '../screens/rounds/TeamRounds';
 
-const page = (live: LiveSnapshot, initial?: Parameters<typeof TeamRounds>[0]['initial']) =>
+const page = (live: LiveSnapshot, initial?: Parameters<typeof TeamRounds>[0]['initial'], data = previewTeamRounds('live')) =>
   render(
     <LazyMotion features={domAnimation}>
       <ToastProvider>
         <CrumbProvider>
           <PhoneChromeProvider>
             <div className="ch-root" data-ui="clubhouse">
-              <TeamRounds data={previewTeamRounds('live')} teamId="t1" live={live} liveNow={PREVIEW_TEAM_LIVE_NOW} initial={initial} />
+              <TeamRounds data={data} teamId="t1" live={live} liveNow={PREVIEW_TEAM_LIVE_NOW} initial={initial} />
             </div>
           </PhoneChromeProvider>
         </CrumbProvider>
@@ -64,9 +64,35 @@ describe('the live card in the feature slot', () => {
     expect(document.querySelector('.ch-trb-feat')).not.toBeNull();
   });
 
+  it('draws the live event\'s own board when the card is hidden for a picked player who is not on the course', () => {
+    const base = previewTeamRounds('live');
+    const [liveEvent, finished] = base.events;
+    const onCourse = new Set(PREVIEW_TEAM_ROUNDS_LIVE.lanes.map((l) => l.playerId));
+    // A player not on the course who has a card on the live event's board (a round of it already posted).
+    const luca = base.players.find((p) => !onCourse.has(p.id))!.id;
+    const data = { ...base, events: [{ ...liveEvent!, board: [{ ...finished!.board[0]!, playerId: luca }] }, ...base.events.slice(1)] };
+    page(PREVIEW_TEAM_ROUNDS_LIVE, { player: luca }, data);
+    expect(screen.queryByRole('region', { name: /live$/ })).toBeNull();
+    expect(screen.getAllByRole('heading', { name: 'Duke Winter Kickoff' }).length).toBeGreaterThan(0);
+  });
+
   it('keeps the card for a picked player who is on the course', () => {
     page(PREVIEW_TEAM_ROUNDS_LIVE, { player: 'theo' });
     expect(screen.getByRole('region', { name: 'Duke Winter Kickoff, live' })).toBeTruthy();
+  });
+});
+
+describe('scoping the card to one event', () => {
+  it('keeps each lane on its own event: a qualifier by its id, tournament rounds together', () => {
+    const lanes = PREVIEW_TEAM_ROUNDS_LIVE.lanes;
+    const [a, b] = lanes.filter((l) => l.phase === 'on_course' && l.roundType !== 'practice');
+    const other = { ...b!, roundType: 'qualifier' as const, qualifierId: 'q-other', qualifierRound: 1 };
+    const snap: LiveSnapshot = { ...PREVIEW_TEAM_ROUNDS_LIVE, lanes: [{ ...a!, roundType: 'qualifier', qualifierId: 'q-main', qualifierRound: 1 }, other] };
+    expect(liveEventLanes(snap).map((l) => l.playerId)).toHaveLength(2);
+    expect(liveEventLanes(snap, 'q-main').map((l) => l.playerId)).toEqual([a!.playerId]);
+    expect(liveEventLanes(snap, 'q-other').map((l) => l.playerId)).toEqual([b!.playerId]);
+    expect(liveEventLanes(snap, 'tournament')).toEqual([]);
+    expect(liveLaneScope({ qualifierId: null, roundType: 'tournament' })).toBe('tournament');
   });
 });
 

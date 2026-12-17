@@ -191,6 +191,25 @@ describe('buildTeamEvents: ranking', () => {
     expect(out.roundEvents.get(c1.id)?.status).toBe('dq');
   });
 
+  it('keeps a coach-entered WD with no round at all, for this season only', () => {
+    const t = T('1');
+    const old = T('2', { start_date: '2026-03-01', end_date: '2026-03-02' });
+    const a1 = round('ava', '2026-10-05', 72);
+    const out = build(
+      [a1],
+      [
+        link(a1, t, 1),
+        { round_id: null, player_id: 'ben', status: 'wd', wd_after_hole: 7, tround: { round_number: 1, tournament_id: '1', t } },
+        { round_id: null, player_id: 'cal', status: 'wd', wd_after_hole: 3, tround: { round_number: 1, tournament_id: '2', t: old } },
+      ],
+    );
+    expect(out.events).toHaveLength(1);
+    expect(out.events[0]!.board.map((e) => [e.playerId, e.status, e.wdAfterHole])).toEqual([
+      ['ava', 'ok', null],
+      ['ben', 'wd', 7],
+    ]);
+  });
+
   it('leaves out a round with no score (not in the list) and the player with no other card', () => {
     const t = T('1');
     const a1 = round('ava', '2026-10-05', 72);

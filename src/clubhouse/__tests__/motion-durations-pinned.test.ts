@@ -244,7 +244,7 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
     expect(token('ch-dur-marks')).toBe('360ms');
     const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
     expect(rules).toMatch(/A ninth \(owner, Nick, 2026-12-17; RD-004 Team rounds/);
-    expect(rules).toMatch(/40 ms apart, the\s+delay capped at 200 ms/);
-    expect(rules).toMatch(/one 180 ms opacity fade, `CH_FADE_MS`, no transform, no delay/);
+    expect(rules).toMatch(/40\s+ms\s+apart,\s+the\s+delay\s+capped\s+at\s+200\s+ms/);
+    expect(rules).toMatch(/one\s+180\s+ms\s+opacity\s+fade,\s+`CH_FADE_MS`,\s+no\s+transform,\s+no\s+delay/);
   });
 });

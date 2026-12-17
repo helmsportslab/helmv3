@@ -91,12 +91,16 @@ export async function loadTeamRounds(input: { teamId: string }): Promise<ChTeamR
   if (!failed) {
     // Every season round id, scored or not: a WD or DQ card with no score is a row of its own on the board.
     const ids = rows.filter((r) => r.round_date.slice(0, 10) >= seasonStart).map((r) => r.id);
-    const [tourRes, qualRes] = await Promise.all([readTourLinks(supabase, ids), readQualifiers(supabase, input.teamId, seasonStart)]);
-    if (tourRes.error || qualRes.error) {
+    const [tourRes, statusRes, qualRes] = await Promise.all([
+      readTourLinks(supabase, ids),
+      readStatusLinks(supabase, roster.map((p) => p.id)),
+      readQualifiers(supabase, input.teamId, seasonStart),
+    ]);
+    if (tourRes.error || statusRes.error || qualRes.error) {
       eventsError = true;
-      log('events', tourRes.error ?? qualRes.error);
+      log('events', tourRes.error ?? statusRes.error ?? qualRes.error);
     } else {
-      const season = buildSeason({ rounds: list, tourLinks: tourRes.data, qualifiers: qualRes.data, seasonStart, players: roster });
+      const season = buildSeason({ rounds: list, tourLinks: mergeLinks(tourRes.data, statusRes.data), qualifiers: qualRes.data, seasonStart, players: roster });
       events = season.events;
       linked = list.map((r) => ({ ...r, event: season.roundEvents.get(r.id) ?? null }));
     }
@@ -125,6 +129,31 @@ async function readTourLinks(supabase: Supabase, ids: readonly string[]): Promis
     data.push(...((res.data ?? []) as unknown as ChTourLinkRow[]));
   }
   return { data, error: null };
+}
+
+/**
+ * Every WD and DQ link for these players, whatever round it points at. A coach-entered withdrawal has no `round_id` (or points at a
+ * round that never completed), so the read by completed round ids above cannot see it; the board needs it to show the row.
+ */
+async function readStatusLinks(supabase: Supabase, playerIds: readonly string[]): Promise<{ data: ChTourLinkRow[]; error: unknown }> {
+  const data: ChTourLinkRow[] = [];
+  for (const chunk of chunkIds(playerIds)) {
+    const res = await tourTable(supabase, 'golf_tournament_player_rounds').select(TOUR_LINK_COLUMNS).in('player_id', chunk).in('status', ['wd', 'dq', 'dq_pending']);
+    if (res.error) return isTourSchemaMissing(res.error) ? { data: [], error: null } : { data: [], error: res.error };
+    data.push(...((res.data ?? []) as unknown as ChTourLinkRow[]));
+  }
+  return { data, error: null };
+}
+
+/** The two reads can return the same link (a WD on a completed round): keep one of each. */
+function mergeLinks(a: ChTourLinkRow[], b: ChTourLinkRow[]): ChTourLinkRow[] {
+  const seen = new Set<string>();
+  return [...a, ...b].filter((l) => {
+    const key = JSON.stringify(l);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /** The team's qualifiers in the season: ended on or after `seasonStart`, or with no end and started on or after it. */

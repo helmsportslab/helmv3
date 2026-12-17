@@ -26,17 +26,23 @@ import '../../styles/live.css';
 const ROWS = { phone: 6, desk: 8 } as const;
 
 /** The lanes on the card: on the course in a tournament or qualifier round (practice rounds have no event), by to par. */
-export function liveEventLanes(snapshot: LiveSnapshot): LiveLane[] {
+export function liveEventLanes(snapshot: LiveSnapshot, scope?: string | null): LiveLane[] {
   return sortLanes(
-    snapshot.lanes.filter((l) => l.phase === 'on_course' && l.roundType !== 'practice'),
+    snapshot.lanes.filter((l) => l.phase === 'on_course' && l.roundType !== 'practice' && (scope == null || liveLaneScope(l) === scope)),
     'to_par',
   );
+}
+
+/** Which event card a lane belongs on: its qualifier's id, or "tournament" (a lane carries no tournament id, so tournaments share one). */
+export function liveLaneScope(l: Pick<LiveLane, 'qualifierId' | 'roundType'>): string {
+  return l.qualifierId ?? 'tournament';
 }
 
 export function LiveEventCard({
   initial,
   phone,
   frozen = false,
+  scope,
   eventName,
   eventKind,
   course,
@@ -47,6 +53,8 @@ export function LiveEventCard({
   phone: boolean;
   /** The preview and the tests: no feed, the snapshot as given. */
   frozen?: boolean;
+  /** Only this event's lanes (`liveLaneScope`); omitted: every lane on the course. */
+  scope?: string | null;
   /** The event's name when the page knows it; else the tracked tournament's. */
   eventName?: string | null;
   eventKind?: 'tournament' | 'qualifier' | null;
@@ -60,7 +68,7 @@ export function LiveEventCard({
   const beat = Math.max(0, ...[...live.changes.values()].map((c) => c.n));
   const { seq: pulse } = useChangedValue(beat, { equals: (was, next) => next <= was });
 
-  const lanes = liveEventLanes(live.snapshot);
+  const lanes = liveEventLanes(live.snapshot, scope);
   const failed = liveReadFailed(live, frozen);
   if (!lanes.length) return failed ? <LiveReadFailed onRetry={live.refresh} /> : null;
 
