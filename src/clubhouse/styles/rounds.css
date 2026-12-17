@@ -6583,7 +6583,7 @@ button.ch-hip__row:focus-visible,
   box-sizing: border-box;
   color: inherit;
   text-decoration: none;
-  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  border-top: var(--ch-hairline-w) solid color-mix(in srgb, var(--ch-border-strong) 55%, transparent);
   transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-trb-rows > .ch-trb-li:first-child > .ch-trb-r {
@@ -6594,7 +6594,7 @@ button.ch-hip__row:focus-visible,
   border-top: 0;
   background: var(--ch-bg-subtle);
   font: var(--ch-type-caption);
-  color: var(--ch-text-tertiary);
+  color: var(--ch-text-secondary);
 }
 .ch-trb-cells {
   display: grid;
@@ -6639,7 +6639,7 @@ button.ch-hip__row:focus-visible,
 }
 .ch-trb-nm small {
   font: var(--ch-type-footnote);
-  color: var(--ch-text-tertiary);
+  color: var(--ch-text-secondary);
 }
 .ch-trb-tot {
   text-align: right;
@@ -6662,7 +6662,7 @@ button.ch-hip__row:focus-visible,
 }
 .ch-trb-r.is-out .ch-trb-pos {
   font: var(--ch-type-caption);
-  color: var(--ch-text-tertiary);
+  color: var(--ch-text-secondary);
 }
 @media (hover: hover) {
   .ch-trb-r.is-link:hover {
@@ -6714,7 +6714,7 @@ button.ch-hip__row:focus-visible,
 .ch-trb-p.is-out {
   background: none;
   font-weight: var(--ch-fw-400);
-  color: var(--ch-text-tertiary);
+  color: var(--ch-text-secondary);
 }
 
 /* "All 5 players" / "Show top 3": the board's expand row, 44 tall. */
@@ -6726,7 +6726,7 @@ button.ch-hip__row:focus-visible,
   width: 100%;
   min-height: 44px;
   border: 0;
-  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  border-top: var(--ch-hairline-w) solid color-mix(in srgb, var(--ch-border-strong) 55%, transparent);
   background: none;
   font: var(--ch-type-callout);
   color: inherit;
@@ -6736,15 +6736,15 @@ button.ch-hip__row:focus-visible,
   display: grid;
   place-items: center;
   min-height: 20px;
-  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  border-top: var(--ch-hairline-w) solid color-mix(in srgb, var(--ch-border-strong) 55%, transparent);
   font: var(--ch-type-footnote);
   line-height: var(--ch-lead-tight);
-  color: var(--ch-text-tertiary);
+  color: var(--ch-text-secondary);
 }
 .ch-trb-note {
   margin: 8px 4px 0;
   font: var(--ch-type-caption);
-  color: var(--ch-text-tertiary);
+  color: var(--ch-text-secondary);
 }
 
 /* The event's head on the canvas: the whole title row is one link (a stretched one), with the type pill and a chevron at its end. */
@@ -6778,7 +6778,7 @@ button.ch-hip__row:focus-visible,
   overflow-wrap: anywhere;
 }
 .ch-trb-go {
-  color: var(--ch-text-tertiary);
+  color: var(--ch-text-secondary);
 }
 /* Desktop: each event is a card, its board a bordered table inside it. */
 .ch-trd:not(.is-phone) .ch-trb-ev {
@@ -6790,14 +6790,14 @@ button.ch-hip__row:focus-visible,
 }
 .ch-trd:not(.is-phone) .ch-trb-ev .ch-sec__head {
   padding: 16px 20px 12px;
-  box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-border-hairline);
+  box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 color-mix(in srgb, var(--ch-border-strong) 55%, transparent);
 }
 .ch-trd:not(.is-phone) .ch-trb-ev .ch-trb-boardwrap {
   margin: 16px 16px 0;
 }
 .ch-trd:not(.is-phone) .ch-trb-ev .ch-trb-board {
   border-radius: var(--ch-radius-md);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) color-mix(in srgb, var(--ch-border-strong) 55%, transparent);
 }
 
 /* Phone: the board section is flat, as the pictures draw it. A rule on top, the event's title row on the canvas, then ONE card
@@ -6818,7 +6818,7 @@ button.ch-hip__row:focus-visible,
   font-variation-settings: 'wdth' 88;
 }
 .ch-rd.ch-trd.is-phone .ch-trb-ev .ch-sec__meta {
-  color: var(--ch-text-tertiary);
+  color: var(--ch-text-secondary);
 }
 .ch-rd.ch-trd.is-phone .ch-trb-ev > .ch-sec__head ~ * {
   padding: 0;
@@ -6864,11 +6864,11 @@ button.ch-hip__row:focus-visible,
 }
 .ch-trb-board.is-flat .ch-trb-r.is-head {
   background: var(--ch-on-green-wash-5);
-  color: var(--ch-on-green-ink-muted);
+  color: var(--ch-on-green-ink-soft);
 }
 .ch-trb-board.is-flat .ch-trb-pos,
 .ch-trb-board.is-flat .ch-trb-r.is-out .ch-trb-pos {
-  color: var(--ch-on-green-ink-muted);
+  color: var(--ch-on-green-ink-soft);
 }
 .ch-trb-board.is-flat .ch-trb-nm b,
 .ch-trb-board.is-flat .ch-trb-tot {
@@ -6879,7 +6879,7 @@ button.ch-hip__row:focus-visible,
 }
 .ch-trb-board.is-flat .ch-trb-nm small,
 .ch-trb-board.is-flat .ch-trb-gap {
-  color: var(--ch-on-green-ink-muted);
+  color: var(--ch-on-green-ink-soft);
 }
 .ch-trb-board.is-flat .ch-trb-tot.is-under {
   color: var(--ch-score-under-on-green);
@@ -6912,7 +6912,7 @@ button.ch-hip__row:focus-visible,
 .ch-trb-board.is-flat .ch-trb-p.is-none,
 .ch-trb-board.is-flat .ch-trb-p.is-out {
   background: none;
-  color: var(--ch-on-green-ink-muted);
+  color: var(--ch-on-green-ink-soft);
 }
 .ch-trb-board.is-flat .ch-trb-more {
   justify-content: center;
@@ -7008,7 +7008,7 @@ button.ch-hip__row:focus-visible,
 }
 .ch-trb-lane__thru {
   font: var(--ch-type-footnote);
-  color: var(--ch-on-green-ink-muted);
+  color: var(--ch-on-green-ink-soft);
 }
 .ch-trb-lane__par {
   text-align: right;
@@ -7156,6 +7156,12 @@ button.ch-hip__row:focus-visible,
   width: 100%;
   margin-left: 0;
 }
+/* The phone's three tabs share the whole track (the owner: it runs all the way across, not clumped left). */
+.ch-trb-tools.is-phone .ch-seg__b {
+  flex: 1 1 0;
+  justify-content: center;
+  text-align: center;
+}
 .ch-trb-tools:not(.is-phone) {
   flex-direction: row;
   align-items: center;
@@ -7204,7 +7210,7 @@ button.ch-hip__row:focus-visible,
 /* On the green feature board the tertiary text role is too dim: the notes take the on-green muted ink and the card's side padding. */
 .ch-trb-feat .ch-trb-note {
   margin: 8px var(--ch-trb-pad-l) 0;
-  color: var(--ch-on-green-ink-muted);
+  color: var(--ch-on-green-ink-soft);
 }
 .ch-trb-note.is-block {
   margin: 0;
@@ -7220,7 +7226,7 @@ button.ch-hip__row:focus-visible,
 }
 .ch-trd:not(.is-phone) .ch-trb-prac .ch-sec__head {
   padding: 16px 20px 12px;
-  box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-border-hairline);
+  box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 color-mix(in srgb, var(--ch-border-strong) 55%, transparent);
 }
 .ch-trd:not(.is-phone) .ch-trb-prac .ch-lgr {
   padding: 8px 20px 0;
@@ -7241,7 +7247,7 @@ button.ch-hip__row:focus-visible,
   font-variation-settings: 'wdth' 88;
 }
 .ch-rd.ch-trd.is-phone .ch-trb-prac .ch-sec__meta {
-  color: var(--ch-text-tertiary);
+  color: var(--ch-text-secondary);
 }
 /* The meta sits under the title, as the design's pictures set it (not beside it). */
 .ch-rd.ch-trd.is-phone .ch-trb-prac .ch-sec__titles {
@@ -7266,12 +7272,12 @@ button.ch-hip__row:focus-visible,
 }
 .ch-trb-best small {
   font: var(--ch-type-caption);
-  color: var(--ch-text-tertiary);
+  color: var(--ch-text-secondary);
 }
 .ch-trb-best em {
   font: var(--ch-type-footnote);
   font-style: normal;
-  color: var(--ch-text-tertiary);
+  color: var(--ch-text-secondary);
 }
 .ch-trb-p {
   width: var(--ch-trb-cell, 34px);
@@ -7331,7 +7337,7 @@ button.ch-hip__row:focus-visible,
 }
 .ch-trb-form__who small {
   font: var(--ch-type-footnote);
-  color: var(--ch-text-tertiary);
+  color: var(--ch-text-secondary);
 }
 .ch-trb-form__x {
   display: grid;
@@ -7386,7 +7392,7 @@ button.ch-hip__row:focus-visible,
 }
 .ch-trb-fp.is-none {
   background: none;
-  color: var(--ch-text-tertiary);
+  color: var(--ch-text-secondary);
   font-weight: var(--ch-fw-400);
 }
 .ch-trb-form__trend {
@@ -7402,7 +7408,7 @@ button.ch-hip__row:focus-visible,
   color: var(--ch-score-under);
 }
 .ch-trb-form__trend.is-quiet {
-  color: var(--ch-text-tertiary);
+  color: var(--ch-text-secondary);
 }
 
 /* The faces on the feature's green card: a calm wash, not the paper coin. */
