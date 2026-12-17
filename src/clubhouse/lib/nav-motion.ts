@@ -79,6 +79,8 @@ let navKind: ChNavKind = 'fade';
  * skeleton: the route's skeleton is there in the first frame, whole.
  */
 let navTab = false;
+/** The navigation under way is a sideways switch inside a page (Practice's tabs): old page held, then a crossfade, on any width. */
+let navSideways = false;
 /** The push under way replaces the history entry (chPushTo `replaced`): nothing is kept beneath it for a swipe back. */
 let replacing = false;
 
@@ -89,6 +91,7 @@ function tabRoots(): string[] {
 function clear() {
   navKind = 'fade';
   navTab = false;
+  navSideways = false;
   replacing = false;
   dropHeld();
   forgetShare();
@@ -97,6 +100,7 @@ function clear() {
 function mark(kind: ChNavKind, tab = false) {
   window.clearTimeout(lapse);
   navTab = tab;
+  navSideways = false;
   // A push and a pop slide only on a phone with motion on: under Reduce Motion they crossfade (owner decision 2, OQ-15).
   navKind = kind !== 'fade' && phoneNow() && chMotionModeNow() === 'full' ? kind : 'fade';
   lapse = window.setTimeout(clear, LAPSE_MS);
@@ -124,9 +128,13 @@ export function chNavKind(): ChNavKind {
 export function chNavCrossfades(): boolean {
   if (typeof window === 'undefined') return true;
   if (poppedByUA()) return false;
+  if (navSideways && chMotionModeNow() !== 'off') return true;
   const mode = chMotionModeNow();
   if (phoneNow() && mode === 'fade') return true;
-  if (navTab) return false;
+  // A phone section switch crossfades too (owner, 17 Dec 2026, from his iPhone recordings: the old page came back and the
+  // new one snapped in). The crossfade holds the old page until the new one, or its skeleton, is drawn, then fades them
+  // together. A desktop sidebar item still swaps at once.
+  if (navTab) return phoneNow();
   return !(phoneNow() && mode === 'full');
 }
 
@@ -189,6 +197,18 @@ export function chPushTo(source: Element | null, go: () => void, { replaced = fa
   if (navKind === 'push' && source) captureShare(source);
   else forgetShare();
   holdForPush(from);
+  go();
+}
+
+/**
+ * A sideways switch the code makes rather than a tap on a link (Practice's Plans · Drills · Groups · Templates, each its own
+ * address): the page in view stays up, whole, until the next one, or its skeleton, is drawn, and the two crossfade
+ * (RouteFrame's held crossfade), at every width. It is not a push: nothing slides, and the header and the tabs, which the
+ * skeleton draws as they are, stand still. Animations off swaps at once.
+ */
+export function chSwitchTo(go: () => void): void {
+  mark('fade');
+  navSideways = true;
   go();
 }
 

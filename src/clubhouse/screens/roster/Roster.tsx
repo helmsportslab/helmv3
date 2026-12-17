@@ -25,6 +25,7 @@ import { SectionBoundary } from '../../ui/SectionBoundary';
 import { useToast } from '../../ui/Toast';
 import { useAction } from '../../lib/use-action';
 import { haptic } from '../../lib/haptics';
+import { chInApp, chShareFile } from '../../lib/in-app-files';
 import { sgBaseline } from '../../lib/sg';
 import { CH_PHONE_QUERY, useChPhone } from '../../lib/use-phone';
 import { DataTable, type DataColumn } from '../../ui/DataTable';
@@ -315,7 +316,7 @@ export function Roster({ data }: { data: ChRoster; }) {
     [runAvailability, setAvailability.pending, notesOn, reasonSaved],
   );
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
     const head = ['Player', 'Class', 'Status', 'Availability', 'Rounds', TERMS.scoringAvg.short, `${TERMS.strokesGained.short} per round`, TERMS.handicap.long];
     const lines = rows.map((p) =>
       [
@@ -331,20 +332,31 @@ export function Roster({ data }: { data: ChRoster; }) {
         .map((v) => `"${String(v).replace(/"/g, '""')}"`)
         .join(','),
     );
+    const name = `${data.teamName.replace(/\W+/g, '-').toLowerCase()}-roster.csv`;
     try {
       const blob = new Blob([[head.join(','), ...lines].join('\n')], { type: 'text/csv' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${data.teamName.replace(/\W+/g, '-').toLowerCase()}-roster.csv`;
-      a.click();
-      URL.revokeObjectURL(a.href);
+      if (chInApp()) {
+        // The app has no downloads: the file goes out through the share sheet, and only a sheet that took it counts.
+        const how = await chShareFile(new File([blob], name, { type: 'text/csv' }), name);
+        if (how === 'cancelled') return;
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
       // CH-3702: an export lands with the success tap.
       haptic('success');
       toast({ title: `Roster exported · ${plural(rows.length, 'player')}` });
     } catch {
-      // The browser refused the download (a blob or link it won't open): told, not reported.
+      // The browser refused the download, or the app's share sheet would not take the file: told, not reported.
       haptic('error');
-      toast({ tone: 'error', title: 'Couldn’t export the roster', body: 'Your browser blocked the download. Try again, or use a desktop browser.', code: 'CH-3005' });
+      toast(
+        chInApp()
+          ? { tone: 'error', title: 'Couldn’t export the roster', body: 'The share sheet didn’t take the file, so nothing was saved. Try again.', code: 'CH-3005' }
+          : { tone: 'error', title: 'Couldn’t export the roster', body: 'Your browser blocked the download. Try again, or use a desktop browser.', code: 'CH-3005' },
+      );
     }
   };
 
@@ -502,7 +514,7 @@ export function Roster({ data }: { data: ChRoster; }) {
         </div>
         <div className="ch-rs-head__act">
           {players.length > 0 && (
-            <Button data-ctl="CTL-P003-005" variant="secondary" leftIcon={Download} onClick={exportCsv}>
+            <Button data-ctl="CTL-P003-005" variant="secondary" leftIcon={Download} onClick={() => void exportCsv()}>
               Export
             </Button>
           )}

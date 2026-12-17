@@ -136,6 +136,9 @@ function Moving({ as, keys, flip, motion, cut, arrives, rowRef, children, ...res
       layout={flip ? 'position' : undefined}
       layoutDependency={flip ? keys : undefined}
       data-leaving={present ? undefined : ''}
+      // A row a cut takes away is out of the layout at once: held a frame at opacity 0 it still took its room, so the
+      // empty card that replaces it stood below it, then jumped up (Messages filters, iPhone recording 2026-12-17).
+      style={!present && cut ? { ...rest.style, display: 'none' } : rest.style}
       aria-hidden={present ? rest['aria-hidden'] : true}
       inert={!present}
       initial={arriving ? (fade ? FADE_FROM : RISE_FROM) : false}
