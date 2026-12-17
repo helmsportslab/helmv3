@@ -2044,3 +2044,32 @@
   border-radius: var(--ch-radius-full);
   background: var(--ch-ask-a-grf);
 }
+
+/* A failed turn: the way on is two large keys under the sentence, Try again first. */
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice.is-keys {
+  flex-wrap: wrap;
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice .keys {
+  display: flex;
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+  inline-size: 100%;
+  gap: var(--ch-space-3);
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice .keys .ch-btn {
+  flex: 1 1 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ch-space-2);
+  min-block-size: var(--ch-space-12);
+  border-radius: var(--ch-radius-full);
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice .keys .ch-btn--primary {
+  background: var(--ch-ask-a-gr);
+  color: var(--ch-ask-a-sf);
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice .keys .ch-btn--secondary {
+  background: var(--ch-ask-a-sf2);
+  color: var(--ch-ask-a-ink);
+}
