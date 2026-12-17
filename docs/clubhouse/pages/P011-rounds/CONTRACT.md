@@ -44,6 +44,39 @@ the preview, from fixtures and fake ports. Picking a hole in the review changes
 state only, so a reload opens on the first hole over par again. A test covers
 110101 to 110115.
 
+### Team rounds (RD-004): event boards and a player filter
+
+The coach's Team rounds (`screens/rounds/TeamRounds.tsx`), top to bottom: header, the four season figures, tools (search, a
+player Select, Events | Practice | All), the picked player's form card, the latest event, the other events, Practice, and on
+desktop the Players rail. Codes: CH-11809, CH-11925 to CH-11934 in the catalog.
+
+- **Tabs.** Events (default) shows one leaderboard per tournament or qualifier this season, newest first, then the counted
+  rounds that belong to no event ("Other counted rounds"). Practice shows practice rounds by week. All is the old ledger,
+  unchanged. The tab, the search and the player come back with the page (session state).
+- **Boards and ranking.** `buildTeamEvents` (`data/team-events.ts`, run on the server by `loadTeamRounds`) ranks each event by
+  the qualifier page's rule; ties print "T2", a withdrawal sorts last with "WD after N" and does not rank. A row is one link
+  to the player's latest round in the event. The latest event is the green feature board (top 3 on the phone, top 5 on
+  desktop, "All N players" expands in place, foot "Team low" and "Open tournament"); the rest are plain boards, two across on
+  a wide main column. An event with five or more rounds folds each row (name, then the plates).
+- **Player filter.** The player Select (phone) or a Players rail row (desktop, 340px, sticky) picks one player, mirrored in
+  `?player=<id>` (replaced, never pushed; an id off the roster is ignored). The figures become that player's four; the
+  boards keep only their events, with the player's row tinted and shown after a "…" gap when below the shown rows; a form card
+  shows the last 6 (desktop 12) counted rounds and one trend line. The pick is announced in a polite live region (CH-11414);
+  focus stays where it was.
+- **Live card.** While a tournament or qualifier round has a player on the course, `LiveEventCard` takes the feature slot
+  (CH-11932 to CH-11934): "Live · Round 1 of 2", the type pill, the event name, "course · N players on the course", a row per
+  player (first name, "thru 14", to par), then "Updates as each hole is posted". The event has no board of its own meanwhile,
+  and the newest finished event becomes the first ordinary board. It reads the page's `LiveSnapshot` and is current through
+  `useLiveRounds`; the match is made on the client. Hidden when a player is picked who is not on the course. A failed live
+  read is never an empty slot: CH-2222 with Try again when nothing is on the card, CH-16604 or CH-16605 on its foot when
+  lanes are kept. When only practice rounds are out, the old "Live now" band (CH-16630) still shows above the book.
+- **States.** Loading, empty, no match, one event, long names, WD rows, the events read failing (CH-11221, the other tabs
+  still work), stale data and the roster failing each have a preview state (`/clubhouse-preview/team-rounds?state=`).
+- **Motion, a named exception.** On this page alone the first view in a session rises in with a staggered entrance and the
+  four figures count up (DESIGN_RULES, the ninth exception; `team-motion.ts`; pinned in `motion-gate.test.ts`). Under Reduce
+  Motion both are one 180 ms opacity fade (`CH_FADE_MS`); never again on a revisit, tab change, player pick or search. The
+  live dot pulses three times and rests (`.ch-pulse`).
+
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
 | 110101 | — | `LIBRARY_READY` | Rounds opens for a player on "Your rounds", read on the server before first paint: the round in progress (or the idle card, "No round in progress") beside the season card, then the search and grouping tools and every posted round by month or by course. The header reads "Since August 1 · N counted rounds". Only the player's own rounds are read (110803). |

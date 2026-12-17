@@ -131,6 +131,23 @@ to be continued, as on the legacy page.
   The hero stacks, the score sits beside its to par, and the figures wrap to
   three columns. The card scrolls sideways inside its own frame, never the page.
 
+## Team rounds on the phone (coach; no owner board)
+
+No owner phone board exists for the coach's Team rounds. The layout is the RD-004 design page's, drawn at 390 and 1440 from
+the preview harness. Top to bottom, 16px page edge (20px from 428px), sections 24px apart:
+
+- Header: kicker "<team> · Since August 1 · N counted rounds", the large title "Team rounds".
+- The four season figures (Rounds, Average, Under par, Low round), no notes on the phone.
+- Tools: the search field full width, then one row of the player Select (left) and the Events | Practice | All Segmented
+  (right), both 44px, 8px apart.
+- A picked player's form card: face, name, "Class of 2027 · last 6 counted", a 44pt "Show all players" clear button, six
+  plates and one trend line.
+- The latest event as the green feature board (kicker, type pill, name, "course · N players · N rounds", the top 3 rows,
+  "All N players", then "Team low" and "Open tournament"), or the live card while a round is on the course ("Live · Round 1
+  of 2", a row per player with "thru 14" and to par, "Updates as each hole is posted").
+- The other events as boards (Pos | Player | a plate per round | Total, rows 48px), then Practice. Events with five or
+  more rounds fold each row. There is no Players rail on the phone; the Select is the picker.
+
 ## Tracking: board to engine
 
 The board is `rounds-track.jsx` / `rounds-track.css`. The screen is Clubhouse's
