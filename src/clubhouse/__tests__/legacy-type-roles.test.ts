@@ -73,7 +73,7 @@ const STEP_READS: Record<string, number> = {
   'styles/coachhelm-ask-look.css': 37,
   'styles/component-playground.css': 3,
   'styles/controls.css': 28,
-  'styles/home.css': 140,
+  'styles/home.css': 158, // RD-002 PR 1: +18 reads in the new tile block (package names the numeric steps); PR 2 deletes the old Home CSS and lowers this
   'styles/hub.css': 91,
   'styles/messages-inbox.css': 12,
   'styles/messages-overlays.css': 9,

@@ -442,6 +442,19 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/preview/PreviewHomeParts.tsx",
+      "group": "preview",
+      "exports": [
+        "PreviewHomeParts"
+      ],
+      "styles": [
+        "src/clubhouse/styles/home.css",
+        "src/clubhouse/styles/shell.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/preview/PreviewHub.tsx",
       "group": "preview",
       "exports": [
@@ -5578,6 +5591,34 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/screens/home/HomeTile.tsx",
+      "group": "screens",
+      "exports": [
+        "HomeTile",
+        "TileBlock"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/goals.css",
+        "src/clubhouse/styles/home.css",
+        "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/messages-details.css",
+        "src/clubhouse/styles/messages-inbox.css",
+        "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/stats-ledger.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-desk.css",
+        "src/clubhouse/styles/ui.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/screens/home/LatestRound.tsx",
       "group": "screens",
       "exports": [
@@ -5840,6 +5881,33 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/screens/home/ScorecardStrip.tsx",
+      "group": "screens",
+      "exports": [
+        "ScorecardStrip"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/goals.css",
+        "src/clubhouse/styles/home.css",
+        "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/messages-details.css",
+        "src/clubhouse/styles/messages-inbox.css",
+        "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/stats-ledger.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-desk.css",
+        "src/clubhouse/styles/ui.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/screens/home/SkeletonDeskHead.tsx",
       "group": "screens",
       "exports": [
@@ -5970,6 +6038,35 @@
       ],
       "styles": [
         "src/clubhouse/styles/live.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/screens/home/TodaysPlan.tsx",
+      "group": "screens",
+      "exports": [
+        "TodaysPlan",
+        "TodaysPlanCard",
+        "TodaysPlanSkeleton"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/goals.css",
+        "src/clubhouse/styles/home.css",
+        "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/messages-details.css",
+        "src/clubhouse/styles/messages-inbox.css",
+        "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/stats-ledger.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-desk.css",
+        "src/clubhouse/styles/ui.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -22698,6 +22795,16 @@
         "ch-h-pager",
         "ch-h-pane",
         "ch-h-pane__head",
+        "ch-h-parts",
+        "ch-h-plan__ampm",
+        "ch-h-plan__bar",
+        "ch-h-plan__ends",
+        "ch-h-plan__head",
+        "ch-h-plan__label",
+        "ch-h-plan__seg",
+        "ch-h-plan__strip",
+        "ch-h-plan__time",
+        "ch-h-plan__what",
         "ch-h-qc",
         "ch-h-qc__a",
         "ch-h-qc__fail",
@@ -22732,6 +22839,29 @@
         "ch-h-round__who",
         "ch-h-sec",
         "ch-h-sheet",
+        "ch-h-strip",
+        "ch-h-strip__m",
+        "ch-h-strip__row",
+        "ch-h-strip__sum",
+        "ch-h-tile",
+        "ch-h-tile__block",
+        "ch-h-tile__body",
+        "ch-h-tile__chip",
+        "ch-h-tile__empty",
+        "ch-h-tile__empty-line",
+        "ch-h-tile__empty-sentence",
+        "ch-h-tile__failed",
+        "ch-h-tile__failed-icon",
+        "ch-h-tile__failed-line",
+        "ch-h-tile__failed-title",
+        "ch-h-tile__go",
+        "ch-h-tile__head",
+        "ch-h-tile__meta",
+        "ch-h-tile__note",
+        "ch-h-tile__outline",
+        "ch-h-tile__quiet",
+        "ch-h-tile__retry",
+        "ch-h-tile__title",
         "ch-h-topar",
         "ch-hm",
         "ch-hm--coach",
@@ -38205,6 +38335,21 @@
           "name": "--ch-qb-warn-on",
           "value": "#1c1300",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-h-tile-edge",
+          "value": "0 0 0 1px var(--ch-border-hairline), 0 1px 2px rgb(28 25 18 / 0.06)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-h-count-sep",
+          "value": "rgb(255 255 255 / 0.45)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-h-dot-muted",
+          "value": "color-mix(in srgb, var(--ch-ink-900) 25%, transparent)",
+          "scope": "[data-ui='clubhouse']"
         }
       ]
     },
@@ -39436,6 +39581,10 @@
     {
       "name": "home-player",
       "href": "/clubhouse-preview/home-player"
+    },
+    {
+      "name": "home-parts",
+      "href": "/clubhouse-preview/home-parts"
     },
     {
       "name": "hub",

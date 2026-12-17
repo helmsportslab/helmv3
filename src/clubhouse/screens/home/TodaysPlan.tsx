@@ -1,0 +1,216 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { plural } from '../../lib/plural';
+import { Button } from '../../ui/Button';
+import { HomeTile, TileBlock } from './HomeTile';
+import { PLAN_REASSURE, coachTodaysPlan, playerTodaysPlan, type PlanBlock, type PlanEnds, type TodaysPlanView } from './todays-plan-model';
+
+import type { ChPlayerPracticeHome, ChPracticeHome, ChPracticeLoad } from '../../data/practice-home-shape';
+
+/**
+ * RD-002 Today's plan: the day's blocks drawn to scale, for a coach and a player. One card for every state the package lists:
+ * published, draft, updated and done (with a chip for the coach), no plan written, plan not posted, no practice today, failed,
+ * and unavailable (not drawn). It draws through HomeTile, so loading, failed and empty look like every other card's.
+ *
+ * The strip is this file's own (a PlanStrip), coloured by time and not by kind of drill: the block that is on or next is
+ * --ch-green-500 with a white label, later blocks --ch-green-50, past blocks --ch-bg-subtle. The fill moves to the next block when
+ * a block's start passes (the card re-reads the clock each minute), as a 260 ms background transition.
+ */
+type Who = 'coach' | 'player';
+
+/** The minute the card draws, kept current: the server's clock first (so the first client frame matches the server's), then each minute. */
+function useMinuteClock(serverNow: number): number {
+  const [now, setNow] = useState(serverNow);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const toNextMinute = 60_000 - (Date.now() % 60_000);
+    let every: ReturnType<typeof setInterval> | undefined;
+    const first = setTimeout(() => {
+      tick();
+      every = setInterval(tick, 60_000);
+    }, toNextMinute);
+    return () => {
+      clearTimeout(first);
+      if (every) clearInterval(every);
+    };
+  }, []);
+  return now;
+}
+
+/** "3:30 PM" as the big time and its small PM; "All day" stays one piece. */
+function TimeFigure({ time }: { time: string }) {
+  const m = /^(\d{1,2}:\d{2})\s*([AP]M)$/i.exec(time);
+  return (
+    <span className="ch-h-plan__time ch-num">
+      {m ? (
+        <>
+          {m[1]}
+          <span className="ch-h-plan__ampm">{m[2]!.toUpperCase()}</span>
+        </>
+      ) : (
+        time
+      )}
+    </span>
+  );
+}
+
+/** The strip's words: what is drawn is what is said. */
+const stripLabel = (blocks: readonly PlanBlock[]) => {
+  const next = blocks.find((b) => b.state === 'next');
+  const total = blocks.reduce((n, b) => n + b.min, 0);
+  return `${plural(blocks.length, 'block')}, ${total} min${next?.name ? `, ${next.name} is next` : ''}`;
+};
+
+function PlanStrip({ blocks, ends, outline = false }: { blocks: readonly PlanBlock[]; ends: PlanEnds | null; outline?: boolean }) {
+  return (
+    <div className={'ch-h-plan__strip' + (outline ? ' is-outline' : '')}>
+      <div className="ch-h-plan__bar" {...(outline ? { 'aria-hidden': true } : { role: 'img', 'aria-label': stripLabel(blocks) })}>
+        {blocks.map((b) => (
+          <i key={b.key} className="ch-h-plan__seg" data-state={b.state} style={{ flexGrow: b.min }}>
+            {b.name && (
+              <>
+                <span>{b.name}</span>
+                <small>{b.min} min</small>
+              </>
+            )}
+          </i>
+        ))}
+      </div>
+      {ends && (
+        <div className="ch-h-plan__ends ch-num" aria-hidden="true">
+          <span>{ends.from}</span>
+          {ends.mid && (
+            <span className="is-mid" style={{ left: `${Math.round(ends.mid.at * 1000) / 10}%` }}>
+              {ends.mid.label}
+            </span>
+          )}
+          {ends.to && <span>{ends.to}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Five outlined blocks, four equal and the fifth 0.4 wide, the loaded strip's height: the empty card's own visual. */
+const OUTLINE_BLOCKS: PlanBlock[] = [1, 1, 1, 1, 0.4].map((min, i) => ({ key: `o${i}`, min, name: null, state: 'later' }));
+
+/** The card, from its model. Exported so the board's skeleton and the preview can draw a state without the loaders. */
+export function TodaysPlanCard({ view, who, withAction = true }: { view: TodaysPlanView; who: Who; /** False when an earlier card on the page already carries this action: each action shows once a page. */ withAction?: boolean }) {
+  if (view.kind === 'hidden') return null;
+  if (view.kind === 'failed') return <HomeTile tile="plan" title="Today’s plan" mode="failed" what="Today’s plan" reassure={PLAN_REASSURE} />;
+  if (view.kind === 'none') {
+    return (
+      <HomeTile
+        tile="plan"
+        title="Today’s plan"
+        mode="empty"
+        visual={<PlanStrip blocks={OUTLINE_BLOCKS} ends={null} outline />}
+        line="No practice today"
+        sentence={who === 'coach' ? 'A plan you publish shows here as the day’s blocks, in order.' : 'When your coach posts a plan, the day shows here block by block.'}
+        action={
+          who === 'coach' && withAction ? (
+            <Button data-ctl="CTL-P002-090" variant="primary" size="md" href="/golf/dashboard/practice?new=1">
+              New plan
+            </Button>
+          ) : undefined
+        }
+      />
+    );
+  }
+  if (view.kind === 'noplan') {
+    return (
+      <HomeTile
+        tile="plan"
+        title="Today’s plan"
+        mode="empty"
+        visual={
+          <>
+            <div className="ch-h-plan__head is-outline">
+              <TimeFigure time={view.time} />
+              <span className="ch-h-plan__what">
+                <b>{view.title}</b>
+                {view.place && <span>{view.place}</span>}
+              </span>
+            </div>
+            <PlanStrip blocks={OUTLINE_BLOCKS} ends={null} outline />
+          </>
+        }
+        line="No plan written yet"
+        sentence="Players see the blocks here once you publish it."
+        action={
+          withAction ? (
+            <Button data-ctl="CTL-P002-091" variant="primary" size="md" href={view.newHref}>
+              New plan
+            </Button>
+          ) : undefined
+        }
+      />
+    );
+  }
+  if (view.kind === 'unposted') {
+    return (
+      <HomeTile
+        tile="plan"
+        title="Today’s plan"
+        mode="empty"
+        visual={
+          <>
+            <div className="ch-h-plan__head is-outline">
+              <TimeFigure time={view.time} />
+              {view.title && (
+                <span className="ch-h-plan__what">
+                  <b>{view.title}</b>
+                </span>
+              )}
+            </div>
+            <PlanStrip blocks={OUTLINE_BLOCKS} ends={null} outline />
+          </>
+        }
+        line="Plan not posted yet"
+        sentence="Your coach is still writing it. The blocks show here once it’s posted."
+      />
+    );
+  }
+  const detail = [view.place, view.minutes ? `${view.minutes} min` : ''].filter(Boolean).join(' · ');
+  return (
+    <HomeTile data-ctl="CTL-P002-092" tile="plan" title="Today’s plan" chip={view.chip ?? undefined} href={view.href} linkLabel="Open today’s plan" ctl="CTL-P002-110">
+      <div className="ch-h-plan__head">
+        <TimeFigure time={view.time} />
+        <span className="ch-h-plan__what">
+          <b>{view.title}</b>
+          {detail && <span>{detail}</span>}
+        </span>
+      </div>
+      {view.blocks.length > 0 && (
+        <>
+          {view.label && <p className="ch-h-plan__label">{view.label}</p>}
+          <PlanStrip blocks={view.blocks} ends={view.ends} />
+        </>
+      )}
+    </HomeTile>
+  );
+}
+
+/** Today's plan while the page loads: the card's title and grey blocks where the time, the title and the strip go. */
+export function TodaysPlanSkeleton() {
+  return (
+    <HomeTile tile="plan" title="Today’s plan" mode="loading">
+      <div className="ch-h-plan__head">
+        <TileBlock w="104px" h={34} />
+        <span className="ch-h-plan__what">
+          <TileBlock w="70%" h={20} />
+          <TileBlock w="50%" h={16} />
+        </span>
+      </div>
+      <TileBlock h={56} />
+    </HomeTile>
+  );
+}
+
+/** The widget on the board: the loader's answer, drawn for the viewer's role. `serverNow` is when the page was read. */
+export function TodaysPlan(props: ({ who: 'coach'; practice: ChPracticeLoad<ChPracticeHome> } | { who: 'player'; practice: ChPracticeLoad<ChPlayerPracticeHome> }) & { serverNow: number; withAction?: boolean }) {
+  const now = useMinuteClock(props.serverNow);
+  const view = props.who === 'coach' ? coachTodaysPlan(props.practice, now) : playerTodaysPlan(props.practice, now);
+  return <TodaysPlanCard view={view} who={props.who} withAction={props.withAction} />;
+}

@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1952 controls in 440 files; 17 forward their caller's id.
+1957 controls in 442 files; 18 forward their caller's id.
 
 ## P001 Shell
 
@@ -167,7 +167,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P002 Home
 
-84 controls.
+89 controls.
 
 ### `src/clubhouse/screens/home/Brief.tsx`
 
@@ -244,6 +244,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P002-039 471 `Button` "Round recap" (button, href)
 - CTL-P002-040 476 `Button` "Player stats" (button, href)
 
+### `src/clubhouse/screens/home/HomeTile.tsx`
+
+- CTL-P002-089 62 `Button` "{Trying again…|Try again}" (button, onClick)
+- forwards 92 `Link` "{linkLabel}" (link, href)
+
 ### `src/clubhouse/screens/home/LatestRound.tsx`
 
 - CTL-P002-041 116 `IconButton` "Previous round" (button, onClick)
@@ -308,6 +313,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/home/TeammatesLiveCard.tsx`
 
 - CTL-P002-072 70 `button` "{seeAll}" (button, onClick) CH-16606
+
+### `src/clubhouse/screens/home/TodaysPlan.tsx`
+
+- CTL-P002-090 113 `Button` "New plan" (button, href)
+- CTL-P002-091 143 `Button` "New plan" (button, href)
+- CTL-P002-092 177 `HomeTile` "{title} {{detail}|} {{{label}|}|}" (href)
 
 ### `src/clubhouse/screens/home/UpNext.tsx`
 
