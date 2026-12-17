@@ -155,7 +155,7 @@ function Row({ lead, title, sub, detail, onClick, className = '', label }: { lea
   );
   if (!onClick) return <div className={`ch-prb-ed-row ${className}`}>{body}</div>;
   return (
-    <button type="button" className={`ch-prb-ed-row ${className}`} aria-label={label} onClick={onClick}>
+    <button data-ctl="CTL-P017-178" type="button" className={`ch-prb-ed-row ${className}`} aria-label={label} onClick={onClick}>
       {body}
     </button>
   );
@@ -225,7 +225,7 @@ function CoachRow({ value, coaches, onChange }: { value: string | null; coaches:
 
 function DrillRow({ drill, drills, onOpen }: { drill: DrillRef | null; drills: readonly ChBankDrill[]; onOpen: () => void }) {
   const w = drillWords(drill, drills);
-  return <Row lead={<Icon icon={Target} size={18} className="ch-prb-ed-row__i" />} title={w.title} sub={w.sub} onClick={onOpen} label={`Drill, ${w.title}`} />;
+  return <Row data-ctl="CTL-P017-179" lead={<Icon icon={Target} size={18} className="ch-prb-ed-row__i" />} title={w.title} sub={w.sub} onClick={onOpen} label={`Drill, ${w.title}`} />;
 }
 
 /* ---------------------------------------------------------------------------------------------- pages */
@@ -445,7 +445,7 @@ export function BlockEditor(props: BlockEditorProps) {
   const stationsSection = (b: StationsBlock) => {
     const full = b.stations.length >= MAX_STATIONS;
     const add = (
-      <button type="button" className="ch-prb-ed-add" aria-disabled={full || undefined} disabled={full} onClick={() => onChange(setStationCount(b, b.stations.length + 1, body))}>
+      <button data-ctl="CTL-P017-180" type="button" className="ch-prb-ed-add" aria-disabled={full || undefined} disabled={full} onClick={() => onChange(setStationCount(b, b.stations.length + 1, body))}>
         <Icon icon={Plus} size={16} />
         <span>Add station</span>
       </button>
@@ -460,7 +460,7 @@ export function BlockEditor(props: BlockEditorProps) {
                 <div className="ch-prb-ed-station__h">
                   {tile(i)}
                   <b>Station {letterOf(i)}</b>
-                  <button type="button" className="ch-prb-ed-quiet" disabled={b.stations.length <= 1} onClick={() => removeStation(b, s.id)}>
+                  <button data-ctl="CTL-P017-181" type="button" className="ch-prb-ed-quiet" disabled={b.stations.length <= 1} onClick={() => removeStation(b, s.id)}>
                     Remove station
                   </button>
                 </div>
@@ -473,7 +473,7 @@ export function BlockEditor(props: BlockEditorProps) {
           <div className={'ch-prb-ed-card' + (bad ? ' is-error' : '')}>
             {b.stations.map((s, i) => {
               const sub = [s.drill ? drillWords(s.drill, bank).title : '', s.coach ?? ''].filter(Boolean).join(' · ');
-              return <Row key={s.id} lead={tile(i)} title={s.place || `Station ${letterOf(i)}`} sub={sub || undefined} label={`Station ${letterOf(i)}, ${s.place}`} onClick={() => push({ k: 'station', id: s.id })} />;
+              return <Row data-ctl="CTL-P017-182" key={s.id} lead={tile(i)} title={s.place || `Station ${letterOf(i)}`} sub={sub || undefined} label={`Station ${letterOf(i)}, ${s.place}`} onClick={() => push({ k: 'station', id: s.id })} />;
             })}
             {add}
           </div>
@@ -493,7 +493,7 @@ export function BlockEditor(props: BlockEditorProps) {
       return (
         <Section label={label} id={`${id}-g`}>
           {onSplit && players > 0 ? (
-            <Row lead={<Icon icon={Users} size={18} className="ch-prb-ed-row__i" />} title={words} onClick={() => onSplit(splitN)} label={words} />
+            <Row data-ctl="CTL-P017-183" lead={<Icon icon={Users} size={18} className="ch-prb-ed-row__i" />} title={words} onClick={() => onSplit(splitN)} label={words} />
           ) : (
             <p className="ch-prb-ed-note">{players ? 'No groups yet.' : 'No groups yet. Add players to the plan, then split them into groups.'}</p>
           )}
@@ -504,7 +504,7 @@ export function BlockEditor(props: BlockEditorProps) {
     const detail = block.kind === 'stations' ? plural(players, 'player') : listWords(body.groups.map((g) => g.name));
     return (
       <Section label={label} id={`${id}-g`}>
-        <Row lead={<Icon icon={Users} size={18} className="ch-prb-ed-row__i" />} title={n ? plural(n, 'group') : 'Add groups'} detail={n ? detail : undefined} onClick={groupsOpen ? openGroups : undefined} label={n ? `${plural(n, 'group')}, who’s coming` : 'Add groups, who’s coming'} />
+        <Row data-ctl="CTL-P017-184" lead={<Icon icon={Users} size={18} className="ch-prb-ed-row__i" />} title={n ? plural(n, 'group') : 'Add groups'} detail={n ? detail : undefined} onClick={groupsOpen ? openGroups : undefined} label={n ? `${plural(n, 'group')}, who’s coming` : 'Add groups, who’s coming'} />
         {lines('groups')}
       </Section>
     );
@@ -672,12 +672,12 @@ export function BlockEditor(props: BlockEditorProps) {
         {inspector ? (
           <>
             {onDuplicate && (
-              <button type="button" className="ch-prb-ed-quiet" onClick={onDuplicate}>
+              <button data-ctl="CTL-P017-185" type="button" className="ch-prb-ed-quiet" onClick={onDuplicate}>
                 <Icon icon={Copy} size={14} /> Duplicate block
               </button>
             )}
             {onDelete && (
-              <button type="button" className="ch-prb-ed-quiet is-danger" onClick={() => setAsking(true)}>
+              <button data-ctl="CTL-P017-186" type="button" className="ch-prb-ed-quiet is-danger" onClick={() => setAsking(true)}>
                 <Icon icon={Trash2} size={14} /> Delete block
               </button>
             )}
@@ -685,12 +685,12 @@ export function BlockEditor(props: BlockEditorProps) {
         ) : (
           <>
             {onDuplicate && (
-              <Button variant="secondary" leftIcon={Copy} onClick={onDuplicate}>
+              <Button data-ctl="CTL-P017-187" variant="secondary" leftIcon={Copy} onClick={onDuplicate}>
                 Duplicate block
               </Button>
             )}
             {onDelete && (
-              <Button variant="secondary" className="ch-prb-ed-danger" leftIcon={Trash2} onClick={() => setAsking(true)}>
+              <Button data-ctl="CTL-P017-188" variant="secondary" className="ch-prb-ed-danger" leftIcon={Trash2} onClick={() => setAsking(true)}>
                 Delete block
               </Button>
             )}
@@ -702,7 +702,7 @@ export function BlockEditor(props: BlockEditorProps) {
   /* A page. */
   const backBar = (title: string, backTo: string) => (
     <div className="ch-prb-ed-pagebar">
-      <button type="button" className="ch-prb-ed-back" onClick={pop}>
+      <button data-ctl="CTL-P017-189" type="button" className="ch-prb-ed-back" onClick={pop}>
         <Icon icon={ChevronLeft} size={18} />
         <span>{backTo}</span>
       </button>
@@ -728,7 +728,7 @@ export function BlockEditor(props: BlockEditorProps) {
           {backBar('Drill', owner)}
           {bankNote}
           {has && (
-            <button
+            <button data-ctl="CTL-P017-190"
               type="button"
               className="ch-prb-ed-quiet"
               onClick={() => {
@@ -764,7 +764,7 @@ export function BlockEditor(props: BlockEditorProps) {
       <>
         {backBar(`Station ${letterOf(i)}`, titleOf(block))}
         {stationFields(block, s, i)}
-        <button
+        <button data-ctl="CTL-P017-191"
           type="button"
           className="ch-prb-ed-remove"
           disabled={block.stations.length <= 1}

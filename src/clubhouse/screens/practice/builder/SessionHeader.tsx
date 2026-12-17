@@ -190,7 +190,7 @@ export function SessionHeader({ variant, title, onTitle, titleId, titleAs = 'h1'
             }}
           />
         ) : (
-          <button ref={button} type="button" className="ch-prb-hd-edit" aria-describedby={rule ? errId : undefined} onClick={begin}>
+          <button data-ctl="CTL-P017-214" ref={button} type="button" className="ch-prb-hd-edit" aria-describedby={rule ? errId : undefined} onClick={begin}>
             {title}
           </button>
         )}
@@ -206,7 +206,7 @@ export function SessionHeader({ variant, title, onTitle, titleId, titleAs = 'h1'
           const w = words[r.id];
           const warn = r.id === 'who' && noGroup ? noGroup : null;
           return (
-            <button
+            <button data-ctl="CTL-P017-215"
               key={r.id}
               type="button"
               className="ch-prb-hd-row"

@@ -624,7 +624,7 @@ export function PlanFormatSkeleton() {
  */
 export function BuilderSkeleton({ phone }: { phone: boolean }) {
   const head = (
-    <div className="ch-prb-hd-root" aria-hidden="true">
+    <div className="ch-prb-hd-root" data-skel="" aria-hidden="true">
       <Skeleton width="60%" height={28} radius={8} />
       {[80, 55, 85].map((w) => (
         <Skeleton key={w} width={`${w}%`} height={16} radius={6} />
@@ -632,7 +632,7 @@ export function BuilderSkeleton({ phone }: { phone: boolean }) {
     </div>
   );
   const card = (
-    <div className="ch-prb-card" data-ch="call-sheet" aria-hidden="true">
+    <div className="ch-prb-card" data-ch="call-sheet" data-skel="" aria-hidden="true">
       <div className="ch-prb-card-bar">
         <Skeleton width={120} height={16} radius={6} />
         <Skeleton width="100%" height={12} radius={6} />

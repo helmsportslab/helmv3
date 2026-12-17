@@ -721,3 +721,19 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
     outline-offset: -1px;
   }
 }
+
+/* The skeleton's stubs (BuilderSkeleton, A_p_loading): stacked bars keep the gaps the lines they stand for have. */
+.ch-prb-hd-root[data-skel] {
+  gap: var(--ch-space-2);
+  padding-block-end: var(--ch-space-4);
+}
+.ch-prb-hd-root[data-skel] > :first-child {
+  margin-block-end: var(--ch-space-2);
+}
+.ch-prb-card[data-skel] .ch-prb-card-bar {
+  display: grid;
+  gap: var(--ch-space-3);
+}
+.ch-prb-card[data-skel] .ch-prb-card-body {
+  gap: var(--ch-space-2);
+}

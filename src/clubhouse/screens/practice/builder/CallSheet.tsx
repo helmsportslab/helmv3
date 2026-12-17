@@ -360,7 +360,7 @@ export function CallRow({
           <Icon icon={GripVertical} size={16} />
         </span>
       )}
-      <button
+      <button data-ctl="CTL-P017-194"
         type="button"
         className="ch-prb-card-row__main"
         aria-current={selected ? 'true' : undefined}
@@ -412,13 +412,13 @@ export function CallRow({
         <div className="ch-prb-card-prob ch-prb-card-late" data-level="warning" data-ch-code="CH-17106" data-no-drag="">
           <Icon icon={AlertTriangle} size={14} />
           {/* The line opens Day and time: a key over the whole line, named by the sentence, so the words run on into Extend as text (A_p_many). */}
-          <button type="button" className="ch-prb-card-late__t" aria-label={late.text} onClick={onOpenTime} />
+          <button data-ctl="CTL-P017-195" type="button" className="ch-prb-card-late__t" aria-label={late.text} onClick={onOpenTime} />
           <span>
             <span aria-hidden="true">{late.text}</span>
             {late.extend && (
               <>
                 {' '}
-                <button type="button" className="ch-prb-card-late__x" onClick={() => onExtend(late.extend!.to)}>
+                <button data-ctl="CTL-P017-196" type="button" className="ch-prb-card-late__x" onClick={() => onExtend(late.extend!.to)}>
                   Extend to {late.extend.label}
                 </button>
               </>
@@ -427,7 +427,7 @@ export function CallRow({
         </div>
       )}
       <span className="ch-prb-card-moves" data-no-drag="">
-        <button
+        <button data-ctl="CTL-P017-197"
           type="button"
           className="ch-prb-card-move"
           data-move="up"
@@ -437,7 +437,7 @@ export function CallRow({
         >
           Up
         </button>
-        <button
+        <button data-ctl="CTL-P017-198"
           type="button"
           className="ch-prb-card-move"
           data-move="down"
@@ -492,15 +492,15 @@ function GhostRow({
             </span>
           )}
           <span className="ch-prb-card-ghost__acts">
-            <button type="button" className="ch-prb-card-textbtn is-keep" aria-label={`Keep ${title}`} onClick={onKeep}>
+            <button data-ctl="CTL-P017-199" type="button" className="ch-prb-card-textbtn is-keep" aria-label={`Keep ${title}`} onClick={onKeep}>
               Keep
             </button>
             {canSwap && (
-              <button type="button" className="ch-prb-card-textbtn" aria-label={`Swap ${title}`} onClick={onSwap}>
+              <button data-ctl="CTL-P017-200" type="button" className="ch-prb-card-textbtn" aria-label={`Swap ${title}`} onClick={onSwap}>
                 Swap
               </button>
             )}
-            <button type="button" className="ch-prb-card-textbtn" aria-label={`Skip ${title}`} onClick={onSkip}>
+            <button data-ctl="CTL-P017-201" type="button" className="ch-prb-card-textbtn" aria-label={`Skip ${title}`} onClick={onSkip}>
               Skip
             </button>
           </span>
@@ -686,10 +686,10 @@ export function CallSheet(props: CallSheetProps) {
           <Icon icon={Sparkles} size={16} />
           <b>{plural(ghosts.length, 'suggestion')}</b>
           <span className="ch-prb-card-strip__acts">
-            <button type="button" className="ch-prb-card-textbtn is-keep" onClick={props.onKeepAll}>
+            <button data-ctl="CTL-P017-202" type="button" className="ch-prb-card-textbtn is-keep" onClick={props.onKeepAll}>
               Keep all
             </button>
-            <button type="button" className="ch-prb-card-textbtn" onClick={props.onRemoveAll}>
+            <button data-ctl="CTL-P017-203" type="button" className="ch-prb-card-textbtn" onClick={props.onRemoveAll}>
               Remove all
             </button>
           </span>
@@ -776,7 +776,7 @@ export function CallSheet(props: CallSheetProps) {
             {helper === 'failed' && (
               <div className="ch-prb-card-helper" role="alert">
                 <span>CoachHelm couldn’t draft this. Try again.</span>
-                <button type="button" className="ch-prb-card-textbtn is-keep" onClick={props.onRetryHelper}>
+                <button data-ctl="CTL-P017-204" type="button" className="ch-prb-card-textbtn is-keep" onClick={props.onRetryHelper}>
                   Try again
                 </button>
               </div>
@@ -811,16 +811,16 @@ function EmptyCard({
     <div className="ch-prb-card-empty" data-ch="builder-empty">
       <h2 className="ch-prb-card-empty__t">Nothing planned yet</h2>
       <p className="ch-prb-card-empty__p">Start with a warm-up. Times fill in as you add blocks, and the bar shows what’s left.</p>
-      <Button variant="primary" size={desktop ? 'md' : 'lg'} feel="press" className="ch-prb-card-empty__btn" onClick={onAddWarmup}>
+      <Button data-ctl="CTL-P017-205" variant="primary" size={desktop ? 'md' : 'lg'} feel="press" className="ch-prb-card-empty__btn" onClick={onAddWarmup}>
         Add a warm-up
       </Button>
       {repeatFrom && (
-        <Button variant="secondary" size={desktop ? 'md' : 'lg'} className="ch-prb-card-empty__btn" busy={repeating} onClick={onRepeat}>
+        <Button data-ctl="CTL-P017-206" variant="secondary" size={desktop ? 'md' : 'lg'} className="ch-prb-card-empty__btn" busy={repeating} onClick={onRepeat}>
           Start from last {repeatFrom.weekday}
         </Button>
       )}
       {onDraft && (
-        <button type="button" className="ch-prb-card-link" onClick={onDraft}>
+        <button data-ctl="CTL-P017-207" type="button" className="ch-prb-card-link" onClick={onDraft}>
           Or let CoachHelm draft it.
         </button>
       )}

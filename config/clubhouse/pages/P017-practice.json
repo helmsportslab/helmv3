@@ -73,7 +73,7 @@
     {
       "route": "/golf/dashboard/practice/plan/[planId]/edit",
       "audience": "coach",
-      "name": "Plan builder",
+      "name": "Plan builder: call sheet",
       "coach": "src/clubhouse/screens/practice/builder/Builder.tsx#Builder"
     },
     {
@@ -167,9 +167,22 @@
       "src/clubhouse/screens/practice/__tests__/starters.test.ts",
       "src/clubhouse/screens/practice/__tests__/week-strip-no-data.test.tsx",
       "src/clubhouse/screens/practice/builder/__tests__/autosave-failure.test.tsx",
+      "src/clubhouse/screens/practice/builder/__tests__/block-editor.test.tsx",
+      "src/clubhouse/screens/practice/builder/__tests__/block-sheet.test.tsx",
       "src/clubhouse/screens/practice/builder/__tests__/builder-model.test.ts",
+      "src/clubhouse/screens/practice/builder/__tests__/builder-notice.test.tsx",
+      "src/clubhouse/screens/practice/builder/__tests__/call-sheet-model.test.ts",
+      "src/clubhouse/screens/practice/builder/__tests__/call-sheet.test.tsx",
+      "src/clubhouse/screens/practice/builder/__tests__/creation-rules.test.ts",
+      "src/clubhouse/screens/practice/builder/__tests__/groups-panel.test.tsx",
       "src/clubhouse/screens/practice/builder/__tests__/leave-guard.test.tsx",
-      "src/clubhouse/screens/practice/builder/__tests__/review-one-publish.test.tsx",
+      "src/clubhouse/screens/practice/builder/__tests__/player-preview.test.tsx",
+      "src/clubhouse/screens/practice/builder/__tests__/publish-bar.test.tsx",
+      "src/clubhouse/screens/practice/builder/__tests__/rain-plan-control.test.tsx",
+      "src/clubhouse/screens/practice/builder/__tests__/session-header.test.tsx",
+      "src/clubhouse/screens/practice/builder/__tests__/time-popover.test.tsx",
+      "src/clubhouse/screens/practice/builder/__tests__/time-sheet.test.tsx",
+      "src/clubhouse/screens/practice/builder/__tests__/useAutosave-audit.test.tsx",
       "src/app/golf/actions/__tests__/practice-plan-save-body.test.ts",
       "src/app/golf/actions/__tests__/practice-publish.test.ts",
       "src/lib/golf/__tests__/practice-errors.test.ts",
@@ -204,7 +217,7 @@
       "id": "ACT-P017-PUBLISH",
       "label": "Publish or republish the plan",
       "component": "src/clubhouse/screens/practice/builder/Builder.tsx",
-      "handler": "Builder's publish hold (8 s Undo); PlanRun's shift republish",
+      "handler": "Builder's Publish: one tap, a 10 s hold with Undo, and the coach stays on the page; PlanRun's shift republish",
       "service": "src/app/golf/actions/practice-publish.ts#publishPracticePlan",
       "data": [
         "golf_practice_plans",
@@ -213,7 +226,7 @@
       ],
       "tests": [
         "src/app/golf/actions/__tests__/practice-publish.test.ts",
-        "src/clubhouse/screens/practice/builder/__tests__/review-one-publish.test.tsx",
+        "src/clubhouse/screens/practice/builder/__tests__/publish-bar.test.tsx",
         "src/clubhouse/screens/practice/__tests__/builder-republish.test.ts"
       ]
     },

@@ -125,7 +125,7 @@ export function PlayerPreview({ open, onClose, body, roster, eventStart, zone, l
       title={title}
       width={480}
       footer={
-        <Button variant="secondary" onClick={onClose}>
+        <Button data-ctl="CTL-P017-213" variant="secondary" onClick={onClose}>
           Close
         </Button>
       }

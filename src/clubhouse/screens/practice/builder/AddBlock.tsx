@@ -89,7 +89,7 @@ export function AddBlock({ desktop, at, disabled, startOpen = false, onAdd }: Ad
   if (disabled) {
     return (
       <div className="ch-prb-card-addrow">
-        <button type="button" className="ch-prb-card-add" disabled aria-describedby={noteId}>
+        <button data-ctl="CTL-P017-175" type="button" className="ch-prb-card-add" disabled aria-describedby={noteId}>
           {face}
         </button>
         <p id={noteId} className="ch-prb-card-addnote">
@@ -111,7 +111,7 @@ export function AddBlock({ desktop, at, disabled, startOpen = false, onAdd }: Ad
           open={open}
           onOpenChange={setOpen}
           trigger={(p) => (
-            <button type="button" className="ch-prb-card-add" data-ch="add-block" {...p}>
+            <button data-ctl="CTL-P017-176" type="button" className="ch-prb-card-add" data-ch="add-block" {...p}>
               {face}
             </button>
           )}
@@ -122,7 +122,7 @@ export function AddBlock({ desktop, at, disabled, startOpen = false, onAdd }: Ad
 
   return (
     <div className="ch-prb-card-addrow">
-      <button type="button" className="ch-prb-card-add" data-ch="add-block" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <button data-ctl="CTL-P017-177" type="button" className="ch-prb-card-add" data-ch="add-block" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         {face}
       </button>
       {/* ActionSheet draws a choice as one centred red line; this wrapper is the hook that gives these five their name and their line (practice-builder-sheet.css). */}

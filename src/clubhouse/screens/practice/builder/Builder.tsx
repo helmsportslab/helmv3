@@ -141,7 +141,8 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const end = useMemo(() => (data.end ? new Date(data.end) : null), [data.end]);
   const kinds = useMemo(() => new Map(drills.map((d) => [d.ref, d.kind])), [drills]);
   const drillOf = useMemo(() => new Map(drills.map((d) => [d.ref, d])), [drills]);
-  const names = useMemo(() => new Map(data.roster.map((p) => [p.id, p.name])), [data.roster]);
+  // Coaches are stored by name (BlockEditor's Coach rows), so a coach's clash names them rather than reading "A coach".
+  const names = useMemo(() => new Map([...data.coaches.map((c): [string, string] => [c, c]), ...data.roster.map((p): [string, string] => [p.id, p.name])]), [data.coaches, data.roster]);
   const kindOf = useCallback((d: Parameters<typeof keyOfDrill>[0]) => (d ? (kinds.get(keyOfDrill(d)) ?? 'plain') : 'plain'), [kinds]);
   const drillName = useCallback((d: Parameters<typeof keyOfDrill>[0]) => (d ? (drillOf.get(keyOfDrill(d))?.name ?? null) : null), [drillOf]);
   const check = useMemo(() => validateBoth(body, { eventStart: start, eventEnd: end ?? undefined, zone: data.zone, names }), [body, start, end, data.zone, names]);
@@ -515,7 +516,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
           title={titleGone ? <span className="ch-prb-bar__t"><b>{title}</b><span>{saveWords}</span></span> : <span className="ch-prb-bar__s">{saveWords}</span>}
           action={
             <>
-              <Menu label="More" open={moreOpen} onOpenChange={setMoreOpen} items={moreItems} trigger={(p) => <button data-ctl="CTL-P017-093" type="button" {...p} className="ch-pbar__icon ch-prb-more" aria-label="More"><Icon icon={Ellipsis} size={20} /></button>} />
+              <Menu label="More" open={moreOpen} onOpenChange={setMoreOpen} items={moreItems} trigger={(p) => <button data-ctl="CTL-P017-192" type="button" {...p} className="ch-pbar__icon ch-prb-more" aria-label="More"><Icon icon={Ellipsis} size={20} /></button>} />
               {publishKey}
             </>
           }

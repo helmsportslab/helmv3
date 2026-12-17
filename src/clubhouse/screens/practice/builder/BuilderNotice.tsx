@@ -175,7 +175,7 @@ function NoticeCard({
           <div className="ch-prb-note-acts">
             {notice.actions.map((a) => (
               // Under Reduce Motion there is no ring, so the key counts: "Undo (9)". Its name is that text, which is what is on it.
-              <Button key={a.id} variant="secondary" data={{ 'data-ch-notice-action': a.id }} onClick={() => onAction(a.id)}>
+              <Button data-ctl="CTL-P017-193" key={a.id} variant="secondary" data={{ 'data-ch-notice-action': a.id }} onClick={() => onAction(a.id)}>
                 {a.id === 'undo' && counting && reduced ? `${a.label} (${seconds})` : a.label}
               </Button>
             ))}

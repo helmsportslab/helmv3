@@ -61,7 +61,7 @@ export function PlanDetails({ data, body, setBody, time, rain, onChangeWithHelm,
       <div className="ch-prb-pd__head">
         <h2>Plan details</h2>
         {onChangeWithHelm && (
-          <button data-ctl="CTL-P017-170" type="button" className="ch-prb-pd__helm" onClick={onChangeWithHelm}>
+          <button data-ctl="CTL-P017-208" type="button" className="ch-prb-pd__helm" onClick={onChangeWithHelm}>
             <Icon icon={Sparkles} size={16} />
             Change with CoachHelm
           </button>
@@ -69,11 +69,11 @@ export function PlanDetails({ data, body, setBody, time, rain, onChangeWithHelm,
       </div>
       <Field label="Day and time">
         <div className={'ch-prb-pd__when ' + TIME_POPOVER_HOST}>
-          <button data-ctl="CTL-P017-171" ref={dateRef} type="button" className="ch-prb-pd__fld" aria-haspopup="dialog" aria-expanded={pop === 'date'} onClick={() => setPop(pop === 'date' ? null : 'date')}>
+          <button data-ctl="CTL-P017-209" ref={dateRef} type="button" className="ch-prb-pd__fld" aria-haspopup="dialog" aria-expanded={pop === 'date'} onClick={() => setPop(pop === 'date' ? null : 'date')}>
             <Icon icon={CalendarDays} size={16} />
             {dateWords}
           </button>
-          <button data-ctl="CTL-P017-172" ref={timeRef} type="button" className="ch-prb-pd__fld" aria-haspopup="dialog" aria-expanded={pop === 'time'} onClick={() => setPop(pop === 'time' ? null : 'time')}>
+          <button data-ctl="CTL-P017-210" ref={timeRef} type="button" className="ch-prb-pd__fld" aria-haspopup="dialog" aria-expanded={pop === 'time'} onClick={() => setPop(pop === 'time' ? null : 'time')}>
             <Icon icon={Clock} size={16} />
             {rangeText(start, end, data.zone)}
           </button>
@@ -101,12 +101,12 @@ export function PlanDetails({ data, body, setBody, time, rain, onChangeWithHelm,
       {(onPublishLater || onDelete) && (
         <div className="ch-prb-pd__quiet">
           {onPublishLater && (
-            <button data-ctl="CTL-P017-173" type="button" onClick={onPublishLater}>
+            <button data-ctl="CTL-P017-211" type="button" onClick={onPublishLater}>
               Publish later
             </button>
           )}
           {onDelete && (
-            <button data-ctl="CTL-P017-174" type="button" className="is-danger" onClick={onDelete}>
+            <button data-ctl="CTL-P017-212" type="button" className="is-danger" onClick={onDelete}>
               Delete draft
             </button>
           )}

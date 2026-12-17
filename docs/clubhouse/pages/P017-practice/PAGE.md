@@ -152,7 +152,7 @@ and player screens are retired, so this is the whole of that gate now).
 | Published | the same | "Published"; "Players have this plan." | `status = 'published'`, `edited_after_publish = false` |
 | Published, with edits players do not have | the same | "Updated" on the week and row with "Edits not published"; on the plan page "Players still have the plan as you last published it." | `edited_after_publish = true` |
 | Ended | home rows, week | "Ended" | the practice's end is past |
-| Saving, saved, offline, failed, stale | builder | "Saving…", "Saved", "Offline · changes kept on this device", "Couldn't save · Try again", "Another coach changed this plan." (or the coach's name, "Coach Lin saved changes.") and "Your changes are kept to re-apply." with Load latest, then Re-apply my changes (RULES R14) | `useAutosave` |
+| Saving, saved, offline, failed, stale | builder | One caption in the bar ("Saving", "Saved", "Offline", "Not saved") and one notice at a time (`pickNotice`): "Didn't save. Your changes are kept here. Publish waits until they save." with Try again; "You're offline. Edits are kept here and save when you're back. Publish needs a connection."; "Coach Lin saved changes. Yours are kept so you can add them back." (or "Another coach saved changes.") with Load latest (RULES R14) | `useAutosave` |
 | Insights: no published practice in the weeks | insights | "No published practice in these weeks" and Go to Practice | no live version on a practice in the window |
 | Insights: a read failed | insights | "Insights didn't load" with Try again; never zero minutes | the practices, plans, drills or roster read failed |
 | Insights: strokes gained | insights | the figure and its change; "No rounds in this window"; "N rounds in this window; strokes gained needs 3 from a player"; "Strokes gained didn't load" | `sgOver` in `data/practice-insights.ts` |
@@ -183,9 +183,15 @@ publish function clears (`editedAfterPublish` in `data/practice-plan.ts`).
   long. Work on putting and pressure."). The picks travel in `sessionStorage`
   under `ch-prc-ask:<planId>` and are
   taken once.
-- **Publish**. Review's Publish opens a confirm (facts, then the press), then an
-  8 second hold with Undo before
-  anything is written or sent.
+- **The call sheet** (RD-001, `builder/CallSheet.tsx`). The builder is one page:
+  the title and the plan's facts, then one card with the session bar and a row a
+  block, then Add a block. A block opens one editor (`BlockEditor`): a sheet on
+  a phone, the inspector on a desk, where Plan details shows when nothing is
+  selected. Problems show on their rows; Publish with problems shows "Fix N
+  things before publishing" with Show.
+- **Publish**. One tap starts a 10 second hold with Undo before anything is
+  written or sent; the coach stays on the builder, and the bar reads Published,
+  then Republish after an edit. No confirm.
 - **Run** (`PlanRun`). From 15 minutes before the start until the end, on a
   published plan: the block under way, each
   group's stop now and next (one clock a row), and two shifts of five minutes
@@ -320,8 +326,9 @@ that name.
 
 `/clubhouse-preview/coachhelm-practice-home` (`empty`, `firstrun`, `new`,
 `player`, `player-empty`), `-builder`
-(`empty`, `blocks`, `sheet`, `ghosts`, `kept`, `groups`, `drills`, `review`,
-`publish`, `stale`), `-run` (`draft`,
+(`loaded`, `empty`, `loading`, `failed`, `notloaded`, `offline`, `long`, `many`,
+`bigtype`, `sent`, `republish`, `stale`, `errors`, `add`, `team`, `stations`, `course`,
+`time`, `more`, `rain`, `ghosts`, `kept`; one a picture in the RD-001 package), `-run` (`draft`,
 `edited`), `-library` (`tab=drills|drill|groups|templates`,
 `state=empty|library`), `-print` (`norotation`, `nodrills`,
 `draft`, `unread`, `long`, `cards`, `tall`), `-insights` (`default`, `empty`, `error`,

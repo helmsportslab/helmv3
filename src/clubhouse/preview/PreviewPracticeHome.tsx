@@ -1,6 +1,8 @@
 'use client';
 
+import { useEffect } from 'react';
 import { TERMS } from '../lib/glossary';
+import { MAX_BODY_PX, DEFAULT_BODY_PX, typeScaleValue } from '../lib/type-scale';
 import type { PlanPartData } from '../screens/coachhelm/plan/PlanCard';
 import { Builder } from '../screens/practice/builder/Builder';
 import { addBlock, emptyBody, makeBlock } from '../screens/practice/builder/builder-model';
@@ -117,9 +119,11 @@ const DRILLS: ChBuilderData['drills'] = [
 ];
 const PLAN: PlanPartData = PT_PLAN;
 
-/** The plan with a course block whose holes aren't picked: Publish shows the Fix notice (p_conflict, d_conflict). */
+/** The plan with a coach booked twice in the rotation: Publish shows the Fix notice (p_conflict, d_conflict). */
 function withError(body: PlanBodyV2): PlanBodyV2 {
-  const blocks = body.variants.main.blocks.map((b): PlanBlock => (b.kind === 'course' ? { ...b, holeFrom: 0, holeTo: 0 } : b));
+  // p_conflict, d_conflict: one coach on two stations of the 2:30 rotation, so the rotation block carries the problem.
+  const coach = PP_COACHES[0];
+  const blocks = body.variants.main.blocks.map((b): PlanBlock => (b.kind === 'stations' ? { ...b, stations: b.stations.map((st, i) => (i < 2 ? { ...st, coach } : st)) } : b));
   return { ...body, variants: { ...body.variants, main: { blocks } } };
 }
 /** The plan with three more blocks, so it runs past 5:00 (A_p_many, d_many). */
@@ -135,6 +139,15 @@ const LONG_PLACE = 'Lakeside Golf Club, North Course practice grounds and short 
  * course, time, more, rain and ghosts. The old step states (groups, drills, review, publish, blocks, sheet) open as loaded; kept stays.
  */
 export function PreviewPracticeBuilder({ state }: { state?: string }) {
+  // bigtype (A_p_big): the largest standard Text Size, written where TypeScaleScript writes the phone's own.
+  useEffect(() => {
+    if (state !== 'bigtype') return;
+    const root = document.documentElement.style;
+    const k = typeScaleValue(MAX_BODY_PX / DEFAULT_BODY_PX);
+    root.setProperty('--ch-type-scale', k);
+    root.setProperty('--ch-type-scale-read', k);
+    return () => { root.removeProperty('--ch-type-scale'); root.removeProperty('--ch-type-scale-read'); };
+  }, [state]);
   if (state === 'loading') return <PracticeLoading page="builder" />;
   const roster = [...PP_NAMES].map(([id, name]) => ({ id, name }));
   const plan = PLAN.draft.body;

@@ -78,10 +78,10 @@ export function TimePopover({ mode, open, onClose, anchorRef, ...cfg }: TimePopo
         >
           <TimeDraftBody draft={draft} parts={mode === 'date' ? { grid: true } : { time: true, arrive: true }} idPrefix={`ch-prb-pop-${mode}`} />
           <div className="ch-prb-pop__acts">
-            <Button variant="secondary" size="sm" onClick={close}>
+            <Button data-ctl="CTL-P017-216" variant="secondary" size="sm" onClick={close}>
               Cancel
             </Button>
-            <Button variant="primary" size="sm" disabled={!draft.valid} busy={draft.busy} onClick={() => void draft.save()}>
+            <Button data-ctl="CTL-P017-217" variant="primary" size="sm" disabled={!draft.valid} busy={draft.busy} onClick={() => void draft.save()}>
               Save
             </Button>
           </div>

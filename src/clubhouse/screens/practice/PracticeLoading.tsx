@@ -35,7 +35,7 @@ export function PracticeLoading({ page }: { page: 'home' | 'drills' | 'groups' |
   if (page === 'builder') {
     const publish = (
       <span className="ch-prb-pub">
-        <Button variant="primary" size="sm" disabled>
+        <Button data-ctl="CTL-P017-174" variant="primary" size="sm" disabled>
           Publish
         </Button>
       </span>

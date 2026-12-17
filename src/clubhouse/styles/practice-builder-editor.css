@@ -526,3 +526,33 @@ button.ch-prb-ed-row[data-ch-pressed] {
     color: var(--ch-on-fill-50);
   }
 }
+
+/* Chips (RD-001 Sizes: 36 tall on a phone and 32 on a desk, 14 side padding, 8 apart, wrapping). The house pill is a footnote
+   in the secondary ink; here they hold the sheet's choices, so they read at the subhead in the primary ink (p_team, p_time). */
+.ch-prb-ed .ch-pills,
+.ch-prb-time-arrive .ch-pills {
+  gap: var(--ch-space-2);
+}
+.ch-prb-ed .ch-pill,
+.ch-prb-time-arrive .ch-pill {
+  padding-inline: calc(var(--ch-space-3) + var(--ch-space-px) * 2);
+  color: var(--ch-text-primary);
+  font: var(--ch-type-subhead);
+  font-variant-numeric: tabular-nums;
+}
+.ch-prb-ed--inspector .ch-pill,
+.ch-prb-pop .ch-pill {
+  height: var(--ch-space-8);
+  font: var(--ch-type-detail);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The phone's block and Day and time sheets (RD-001 Tokens: the block sheet is ivory, p_team, p_time): the sheet takes the surface,
+   and its grouped rows, fields and chips sit a step up on the elevated ivory, light and dark alike. */
+.ch-fsheet:has(.ch-prb-ed, .ch-prb-time) {
+  --ch-card-bg: var(--ch-bg-elevated);
+  background: var(--ch-bg-surface);
+}
+.ch-fsheet .ch-prb-ed__page {
+  background: var(--ch-bg-surface);
+}
