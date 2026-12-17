@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ChRoundsLibrary } from '../data/rounds-shape';
-import type { LiveShare } from '../live/model';
+import type { LiveShare, LiveSnapshot } from '../live/model';
 import type { LiveSharePorts } from '../live/share-ports';
 import type { ChTeamRounds } from '../data/team-rounds-shape';
 import { RoundsLibrary } from '../screens/rounds/RoundsLibrary';
@@ -38,8 +38,21 @@ export function PreviewRounds({ data, state }: { data: ChRoundsLibrary; state?: 
   return <RoundsLibrary data={data} playerId="preview-player" writes={writes} sharePorts={sharePorts} readHoles={readHoles} />;
 }
 
-/** Team rounds for the dev preview: Export's holes are made up from the listed rounds, so nothing reaches the server. */
-export function PreviewTeamRounds({ data }: { data: ChTeamRounds }) {
+/**
+ * Team rounds for the dev preview: Export's holes are made up from the listed rounds, so nothing reaches the server.
+ * `live` is the round in progress (state=live) and `liveNow` the clock it reads at. `stale` draws the page good first and then
+ * hands it a failed refresh, the way a coach sees "may be out of date" (CH-11219). `player` is the fixture player the page opens
+ * picked (`?player=<id>`); `state` opens the Practice tab (practice) and a search with no match (nomatch).
+ */
+export function PreviewTeamRounds({ data, live, liveNow, stale = false, player = null, state }: { data: ChTeamRounds; live?: LiveSnapshot; liveNow?: number; stale?: boolean; player?: string | null; state?: string }) {
+  const [shown, setShown] = useState(data);
+  useEffect(() => {
+    // The refresh that failed arrives after the page is on screen.
+    if (stale) setShown({ ...data, rounds: { list: [], error: true } });
+    else setShown(data);
+  }, [data, stale]);
   const readHoles = useMemo(() => previewReadRoundHoles(data.rounds.list), [data.rounds.list]);
-  return <TeamRounds teamId="preview-team" data={data} readHoles={readHoles} />;
+  // The tab and the search are the screen's own state; the preview's states open on them (practice, nomatch).
+  const initial = useMemo(() => ({ player, view: state === 'practice' ? ('practice' as const) : undefined, q: state === 'nomatch' ? 'Brenden' : undefined }), [player, state]);
+  return <TeamRounds teamId="preview-team" data={shown} live={live} liveNow={liveNow} readHoles={readHoles} initial={initial} />;
 }

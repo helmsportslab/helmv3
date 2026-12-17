@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { cascadeDelayMs, TEAM_CASCADE } from '../screens/rounds/team-motion';
 import { CH_EASE_IOS, CH_EASE_OUT, CH_HERO_COUNT, CH_LINE_DRAW, CH_PALETTE_MS, CH_POP_BACK_MS, CH_PUSH_MS, CH_SPRING_SETTLE_MS, CH_STATS_LEDGER } from '../lib/motion';
 
 /**
@@ -234,5 +235,16 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
     expect(tokens.match(/--ch-glass-specular: 0 0 0 0 transparent;/g)).toHaveLength(3);
     expect(tokens).toMatch(/--ch-elevation-sheet: var\(--ch-glass-specular\), var\(--ch-elevation-raised\);/);
     expect(tokens).toMatch(/--ch-crh-sheet-shadow: var\(--ch-glass-specular\), /);
+  });
+  // The Team rounds exception (owner, Nick, 2026-12-17; RD-004): the entrance's step, cap and its rules entry, and the figures'
+  // count on the same HeroCount timings. A change here is a change to DESIGN_RULES (the ninth exception) and screens/rounds/team-motion.ts.
+  it('the Team rounds exception: its cascade timings and its rules entry', () => {
+    expect(TEAM_CASCADE).toEqual({ stepMs: 40, capMs: 200 });
+    expect([0, 1, 2, 5, 9].map(cascadeDelayMs)).toEqual([0, 40, 80, 200, 200]);
+    expect(token('ch-dur-marks')).toBe('360ms');
+    const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
+    expect(rules).toMatch(/A ninth \(owner, Nick, 2026-12-17; RD-004 Team rounds/);
+    expect(rules).toMatch(/40\s+ms\s+apart,\s+the\s+delay\s+capped\s+at\s+200\s+ms/);
+    expect(rules).toMatch(/one\s+180\s+ms\s+opacity\s+fade,\s+`CH_FADE_MS`,\s+no\s+transform,\s+no\s+delay/);
   });
 });

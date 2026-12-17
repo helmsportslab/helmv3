@@ -168,7 +168,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P008 | 2 | 1 | 3 | 6 | 15 | 45 | 3 | 10 | 3 | 3 | 8 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 142 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
 | P010 | 3 | 11 | — | 18 | 10 | 25 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 96 |
-| P011 | 16 | 16 | — | 28 | 11 | 49 | 22 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 11 | 3 | 1 | 1 | — | 1 | 2 | 3 | 222 |
+| P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
 | P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
@@ -1482,6 +1482,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110213 | CH-11412 | 02 Initial loading / skeleton | `TEAM_ROUNDS_IS_REFRESHING_WITH_THE_PAGE` | implemented | Team rounds is refreshing (a Try again is running) with the page on screen |
 | 110214 | CH-11413 | 02 Initial loading / skeleton | `TEAM_ROUNDS_IS_LOADING` | implemented | Team rounds is loading |
 | 110215 | CH-11421 | 02 Initial loading / skeleton | `THE_COURSE_PAGE_DIDNT_LOAD` | implemented | The course page didn't load (P-7) |
+| 110216 | CH-11414 | 02 Initial loading / skeleton | `TEAM_ROUNDS_A_PLAYER_IS_PICKED_OR` | implemented | Team rounds: a player is picked or cleared |
 | 110280 | CH-11480 | 02 Initial loading / skeleton | `EXPORT_IS_READING_THE_HOLES_OF_THE` | implemented | Export is reading the holes of the rounds it holds (F-02) |
 | 110401 | CH-11301 | 04 Empty | `NO_ROUND_POSTED_AND_NONE_IN_PROGRESS` | implemented | No round posted and none in progress |
 | 110402 | CH-11302 | 04 Empty | `ROUNDS_POSTED_BUT_NO_COUNTABLE_18_HOLE` | implemented | Rounds posted, but no countable 18-hole round since August 1 |
@@ -1509,6 +1510,10 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110424 | CH-11330 | 04 Empty | `A_COURSE_PAGE_THIS_VIEWER_HAS_NO` | implemented | A course page this viewer has no rounds at: a valid key with no rounds, or another player's course |
 | 110425 | CH-11331 | 04 Empty | `A_COACHS_COURSE_PAGE_FOR_A_PLAYER` | implemented | A coach's course page for a player who isn't on their team |
 | 110426 | CH-11333 | 04 Empty | `THE_COURSE_PAGES_HOLE_BY_HOLE_WITH` | implemented | The course page's Hole by hole with no round here entered hole by hole (or the holes didn't load) |
+| 110427 | CH-11323 | 04 Empty | `TEAM_ROUNDS_EVENTS_TAB_A_PICKED_PLAYER` | implemented | Team rounds, Events tab: a picked player has played no event this season |
+| 110428 | CH-11324 | 04 Empty | `TEAM_ROUNDS_THE_SEARCH_MATCHES_NO_EVENT` | implemented | Team rounds: the search matches no event, round, player or course |
+| 110429 | CH-11325 | 04 Empty | `TEAM_ROUNDS_PRACTICE_TAB_NO_PRACTICE_ROUNDS` | implemented | Team rounds, Practice tab: no practice rounds |
+| 110430 | CH-11326 | 04 Empty | `TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS` | implemented | Team rounds, Events tab: the season has no tournament or qualifier round yet |
 | 110490 | CH-11390 | 04 Empty | `A_COACH_ON_A_PLAYERS_ROUND_FLOW` | implemented | A coach on a player's round flow: /rounds/new, /rounds/recover or /rounds/continue/[id] (GAP-R-12) |
 | 110491 | CH-11391 | 04 Empty | `A_COACH_ON_A_COURSE_PAGE_WITH` | implemented | A coach on a course page with no player named, or a player id that isn't one (GAP-S-20) |
 | 110501 | CH-11101 | 05 Validation | `NEXT_SHOT_CANT_BE_RECORDED_YET` | implemented | Next shot can't be recorded yet |
@@ -1590,6 +1595,16 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110717 | CH-11922 | 07 Network / offline | `SAVE_IMAGE_DOWNLOADED_THE_PICTURE` | implemented | Save image downloaded the picture |
 | 110718 | CH-11923 | 07 Network / offline | `SHARING_THE_CARD_FAILS` | implemented | Sharing the card fails (not closing the share sheet, not a refused share) |
 | 110719 | CH-11924 | 07 Network / offline | `THE_REVIEW_IS_OPENED_STRAIGHT_FROM_POST` | implemented | The review is opened straight from Post round (`?just=submitted`) |
+| 110720 | CH-11926 | 07 Network / offline | `TEAM_ROUNDS_A_WITHDRAWAL_OR_DISQUALIFICATION_ON` | implemented | Team rounds: a withdrawal or disqualification on an event board |
+| 110721 | CH-11927 | 07 Network / offline | `TEAM_ROUNDS_THE_WORDS_AROUND_AN_EVENT` | implemented | Team rounds: the words around an event board |
+| 110722 | CH-11925 | 07 Network / offline | `TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS_2` | implemented | Team rounds, Events tab: the season has one event |
+| 110723 | CH-11928 | 07 Network / offline | `TEAM_ROUNDS_EVENTS_TAB_COUNTED_ROUNDS_THAT` | implemented | Team rounds, Events tab: counted rounds that belong to no event |
+| 110724 | CH-11929 | 07 Network / offline | `TEAM_ROUNDS_PRACTICE_TAB_THE_WEEKS` | implemented | Team rounds, Practice: the days |
+| 110725 | CH-11930 | 07 Network / offline | `TEAM_ROUNDS_A_PLAYER_IS_PICKED` | implemented | Team rounds: a player is picked (Select on the phone, or `?player=<id>`) |
+| 110726 | CH-11931 | 07 Network / offline | `TEAM_ROUNDS_DESKTOP_THE_PLAYERS_RAIL_BESIDE` | reserved | Team rounds, desktop: the top row |
+| 110727 | CH-11932 | 07 Network / offline | `TEAM_ROUNDS_EVENTS_TAB_A_TOURNAMENT_OR` | implemented | Team rounds, Events tab: a tournament or qualifier round is on the course (any lane in a non-practice round is `on_course`) and the picked player, if any, is on the course |
+| 110728 | CH-11933 | 07 Network / offline | `THE_LIVE_CARDS_SECOND_LINE_AND_ROWS` | implemented | The live card's second line and rows |
+| 110729 | CH-11934 | 07 Network / offline | `THE_LIVE_CARDS_FOOT` | implemented | The live card's foot |
 | 110760 | CH-11960 | 07 Network / offline | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | implemented | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | 07 Network / offline | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | implemented | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |
 | 110762 | CH-11962 | 07 Network / offline | `THE_COURSE_NUDGE_THE_ROUND_HAS_NO` | implemented | The course nudge (chs-23, Slice 8b): the round has no library course (a course typed by hand) |
@@ -1662,6 +1677,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 111809 | — | 18 Accessibility | `NO_AXE_VIOLATIONS_IN_THE_SCANNED_PREVIEW_PAGES` | reserved | No axe violations on the 12 Rounds preview pages in clubhouse:a11y (the library: default, empty, failed; the review: default, coach, no shots; setup: default and failed courses; tracking: default, putt, holed and card) at 1280px and 390px, 24 scans, clean on 2026-09-30 after the fixes. It is a script (scripts/clubhouse/a11y.mjs), not a vitest test, so this stays reserved; the other preview states, the open sheets and the untouched tracking states are not scanned. |
 | 111810 | — | 18 Accessibility | `THE_SCORECARD_SCROLLS_IN_A_FOCUSABLE_REGION` | implemented | The scorecard on the shot screen's sheets (Scorecard and Round complete) scrolls sideways inside a labelled, focusable region (role region, tabIndex 0, "Scorecard"), so the keyboard can scroll it (axe scrollable-region-focusable). Found and fixed on 2026-09-30 by clubhouse:a11y; rounds-contracts.test.tsx asserts the region on both sheets. |
 | 111811 | — | 18 Accessibility | `FIGURES_ARE_DEFINITION_LISTS` | implemented | The season and review figures are description lists in which a term is followed by its value and then its sub-line as a second description (label, figure, then "avg · +1.9 to par" or "+1"), never a bare span inside the list (axe definition-list). |
+| 111812 | CH-11809 | 18 Accessibility | `TEAM_ROUNDS_A_SCREEN_READER_REACHES_AN` | implemented | Team rounds: a screen reader reaches an event board |
 | 111901 | — | 19 Responsive layout | `LIBRARY_AND_REVIEW_PHONE_LAYOUT` | implemented | At phone width the library and the review are the phone build (useChPhone), not a shrunken desktop. The library's top bar is the tab root's "Rounds" with no back link and it keeps its own header; below 860px the round card and the season card stack, and at 640px and below the book drops Out · In · Tot and the meters to a date tile, the course and tee, and the to-par box (a group's header drops its average and low). The review's top bar is "Round" with "‹ Rounds" (or "‹ Stats" for a coach), its hero stacks and its card scrolls sideways inside its own frame. Tested in rounds-contracts.test.tsx with the shell's top-bar slot (the top bars) and against the stylesheet's container rules (the stacking and the dropped columns); seen headless at 390 on 2026-09-30, not on an iPhone. |
 | 111902 | — | 19 Responsive layout | `PHONE_RIBBON_DRAWS_THE_LAST_TEN` | implemented | On the phone the season ribbon draws the last ten rounds on a narrower canvas, so its labels stay readable; the desktop draws the last twenty. |
 | 111903 | — | 19 Responsive layout | `SETUP_AND_TRACKING_ARE_FULL_SCREEN_ON_THE_PHONE` | implemented | A new round and the shot screen are full-screen flows on the phone: the tab bar hides while either is open (usePhoneTabsHidden). Setup keeps Start round in a dock above the home indicator and Back in its band; the shot screen keeps Exit and Scorecard in its own top bar. Tested in rounds-contracts.test.tsx (the tab bar hides while either is open and returns when it closes; Start round is in the dock, Exit and Scorecard in the shot screen's top bar); setup and tracking were also driven in real Chromium at 390 on 2026-09-30 (a shot recorded; the dock read "Finley GC · Blue · 18 holes · Par 72"), not on an iPhone. |

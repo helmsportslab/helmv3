@@ -5,42 +5,29 @@ import { TeamRoundsSkeleton } from '../screens/rounds/TeamRoundsSkeleton';
 afterEach(cleanup);
 
 /**
- * Team rounds in waiting (CH-11413): on a desk the loaded book's own table (`.ch-trd-tbl`, TeamRounds), its label row in the
- * table's columns and a month's band over its rounds, so the rows land where they load; on a phone a month's section and rows.
+ * Team rounds in waiting (CH-11413, RD-004 A-15): the design's loading picture, static. aria-busy with its label; no shimmer.
  */
 describe('TeamRoundsSkeleton', () => {
-  it('CH-11413 the desk table: the label row, then two months, each a band over rows in the real columns', () => {
+  it('CH-11413 is busy with the label “Loading team rounds”', () => {
     const { container } = render(<TeamRoundsSkeleton />);
     const main = container.querySelector('main[data-ch-code="CH-11413"]')!;
     expect(main.getAttribute('aria-busy')).toBe('true');
-    const tbl = main.querySelector('.ch-rd-sk-desk > .ch-trd-tbl')!;
-    expect(tbl).not.toBeNull();
-    expect(tbl.getAttribute('aria-hidden')).toBe('true');
-    // The label row: Date, Player, Course, Tees, Type, Score, To par and the chevron's column.
-    const head = tbl.querySelectorAll('.ch-trd-tr--head');
-    expect(head).toHaveLength(1);
-    expect(head[0]!.children).toHaveLength(8);
-    expect(tbl.querySelectorAll('.ch-trd-grp')).toHaveLength(2);
-    const rows = [...tbl.querySelectorAll('.ch-trd-tr:not(.ch-trd-tr--head)')];
-    expect(rows).toHaveLength(7);
-    for (const row of rows) {
-      expect([...row.children].map((c) => c.className)).toEqual([
-        'ch-trd-td--date',
-        'ch-trd-td--who',
-        'ch-trd-td--course',
-        'ch-trd-td--tee',
-        'ch-trd-td--type',
-        'r ch-trd-td--score',
-        'r ch-trd-td--par',
-        'ch-trd-td--go',
-      ]);
-    }
+    expect(main.getAttribute('aria-label')).toBe('Loading team rounds');
   });
 
-  it('CH-11413 the phone: one month’s section and its rows, and no table', () => {
+  it('CH-11413 draws the design’s loading footprints: phone feature 172, title 18, two boards 210; desktop two blocks of 300 side by side', () => {
     const { container } = render(<TeamRoundsSkeleton />);
-    const phone = container.querySelector('.ch-rd-sk-phone > .ch-rd-sk-sec')!;
-    expect(phone.querySelectorAll('.ch-rd-sk-row')).toHaveLength(4);
-    expect(phone.querySelector('.ch-trd-tbl')).toBeNull();
+    const phone = [...container.querySelectorAll<HTMLElement>('.ch-trb-sk-phone .ch-skel')].map((n) => n.style.height);
+    expect(phone).toEqual(['172px', '18px', '210px', '210px']);
+    const desk = [...container.querySelectorAll<HTMLElement>('.ch-trb-top .ch-skel')].map((n) => n.style.height);
+    expect(desk).toEqual(['300px', '300px']);
+    // No figures, no tool bars and no rail: the picture draws none.
+    expect(container.querySelector('.ch-trb-sk-bar, .ch-trb-sk-rail, .ch-trb-sk-figs')).toBeNull();
+  });
+
+  it('CH-11413 is static: no shimmer class and no inline animation', () => {
+    const { container } = render(<TeamRoundsSkeleton />);
+    expect(container.querySelector('[class*="shimmer"]')).toBeNull();
+    expect(container.querySelector('[style*="animation"]')).toBeNull();
   });
 });

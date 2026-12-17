@@ -1,6 +1,6 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Team rounds' season figures leave practice out, as Stats does (owner, 11 Nov 2026), and say so; the list runs back past
@@ -18,8 +18,15 @@ import { CrumbProvider } from '../../../shell/crumbs';
 import { PhoneChromeProvider } from '../../../shell/phone-chrome';
 import { ToastProvider } from '../../../ui/Toast';
 import { TeamRounds } from '../TeamRounds';
+import { firstViewKey, resetFirstViews } from '../../../lib/motion-glide';
 import type { ChTeamRounds } from '../../../data/team-rounds-shape';
 import { expectLabelInName } from '../../../__tests__/label-in-name';
+
+// The figures count up on a session's first client view (RD-004); these tests read their final text, so the session has seen the page.
+beforeEach(() => {
+  resetFirstViews();
+  sessionStorage.setItem(firstViewKey('count:team-rounds'), '1');
+});
 
 const show = (data: ChTeamRounds, onPhone = false) => {
   phone.on = onPhone;
@@ -29,7 +36,7 @@ const show = (data: ChTeamRounds, onPhone = false) => {
         <CrumbProvider>
           <PhoneChromeProvider>
             <div className="ch-root" data-ui="clubhouse">
-              <TeamRounds data={data} teamId="t1" />
+              <TeamRounds data={data} teamId="t1" initial={{ view: 'all' }} />
             </div>
           </PhoneChromeProvider>
         </CrumbProvider>
@@ -53,8 +60,8 @@ describe('Team rounds · the season figures leave practice out', () => {
       ['Rounds', '14', '5 players · 8 practice'],
       ['Average', '73.0', '18 holes, no practice'],
       ['Under par', '0', 'of 6'],
-      // W30: the low round says it leaves practice out, beside a season that has practice to leave out.
-      ['Low round', '70', 'Priya · E · no practice'],
+      // The design: the low round names the player and the day ("Theo · Oct 21"); the average's caption already says practice is out.
+      ['Low round', '70', 'Priya · Sep 12'],
     ]);
     expect(screen.getByText('Varsity · Since August 1 · 6 counted rounds')).toBeTruthy();
   });
@@ -77,7 +84,7 @@ describe('Team rounds · the season figures leave practice out', () => {
   it('with no practice round the captions are as they were', () => {
     const list = PREVIEW_TEAM_ROUNDS.rounds.list.filter((r) => r.type !== 'practice');
     show({ ...PREVIEW_TEAM_ROUNDS, rounds: { list, error: false }, season: { ...PREVIEW_TEAM_ROUNDS.season, rounds: 6, players: 3, practice: 0 } });
-    expect(figures().map((f) => f[2])).toEqual(['3 players', '18 holes', 'of 6', 'Priya · E']);
+    expect(figures().map((f) => f[2])).toEqual(['3 players', '18 holes', 'of 6', 'Priya · Sep 12']);
   });
 });
 
@@ -104,14 +111,17 @@ describe('Team rounds · where the season ends', () => {
     expect(within(line.previousElementSibling as HTMLElement).getByRole('heading', { name: 'August 2026' })).toBeTruthy();
   });
 
-  it('is not drawn when every listed round is in the season, or when the list is by player', () => {
+  it('is not drawn when every listed round is in the season, or on the Events and Practice tabs (the By player switch is gone)', async () => {
     show(PREVIEW_TEAM_ROUNDS);
     expect(screen.queryByText(LINE)).toBeNull();
     cleanup();
     show(PREVIEW_TEAM_ROUNDS_EARLIER);
-    fireEvent.click(screen.getByRole('radio', { name: 'By player' }));
-    expect(screen.getByRole('table', { name: 'Team rounds' }).className).toContain('is-by-player');
-    expect(screen.queryByText(LINE)).toBeNull();
+    expect(screen.getByText(LINE)).toBeTruthy();
+    // A tab change is a swap: the old tab fades out where it stood (aria-hidden, inert), then goes.
+    fireEvent.click(screen.getByRole('radio', { name: 'Events' }));
+    await waitFor(() => expect(screen.queryByText(LINE)).toBeNull());
+    fireEvent.click(screen.getByRole('radio', { name: 'Practice' }));
+    await waitFor(() => expect(screen.queryByText(LINE)).toBeNull());
   });
 });
 
