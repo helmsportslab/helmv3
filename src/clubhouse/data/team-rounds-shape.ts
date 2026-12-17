@@ -7,16 +7,80 @@ import { mean } from '../lib/stats-signal';
  * row (`ChLibraryRound`, one total and one season rule) with the player it belongs to.
  */
 
+export type ChEventKind = 'tournament' | 'qualifier';
+export type ChEventStatus = 'ok' | 'wd' | 'dq';
+
+/** The event a round belongs to (RD-004): linked by the tournament player-round link or by `qualifier_id`. */
+export interface ChRoundEvent {
+  id: string;
+  kind: ChEventKind;
+  name: string;
+  /** Which round of the event this was; null when the link does not say. */
+  roundNumber: number | null;
+  /** Rounds the event is planned for; null when unknown. */
+  roundsCount: number | null;
+  startDate: string;
+  endDate: string;
+  course: string | null;
+  /** The player's standing in the event: `dq_pending` reads as `dq`. */
+  status: ChEventStatus;
+  wdAfterHole: number | null;
+}
+
 export interface ChTeamRound extends ChLibraryRound {
   playerId: string;
   /** The player's name as the roster shows it. */
   player: string;
+  /** The event this round belongs to this season; null for practice and for rounds linked to none. Set once the links are read. */
+  event: ChRoundEvent | null;
+  /** golf_rounds.qualifier_id and qualifier_round_number: what links a round to a qualifier. Absent in older fixtures. */
+  qualifierId?: string | null;
+  qualifierRound?: number | null;
+}
+
+/** One player's row on an event board. */
+export interface ChEventEntry {
+  playerId: string;
+  player: string;
+  /** The rounds with a score, in round order. */
+  rounds: Array<{ n: number; roundId: string; score: number | null; toPar: number | null }>;
+  /** Strokes and to par over those rounds; null with no scored round (a WD with no card). */
+  total: number | null;
+  toPar: number | null;
+  /** `dq_pending` shows as `dq`. */
+  status: ChEventStatus;
+  wdAfterHole: number | null;
+  /** Null for a WD or DQ and for a card with no to-par. */
+  position: number | null;
+  tied: boolean;
+}
+
+/** One tournament or qualifier the team played this season, with its board. Events come newest first. */
+export interface ChTeamEvent {
+  /** 't:<tournament id>' or 'q:<qualifier id>'. */
+  key: string;
+  kind: ChEventKind;
+  id: string;
+  name: string;
+  /** The one course every round was played on; null when they differ or none is known. */
+  course: string | null;
+  start: string;
+  end: string;
+  roundsPlanned: number | null;
+  /** The most rounds any ranked player has in. */
+  roundsPlayed: number;
+  /** Where the board header opens (rebuiltHref); null renders plain text. */
+  href: string | null;
+  /** The tournament's tie rule (golf_tournaments.tiebreak); null on a qualifier. */
+  tiebreak: 'ties_stand' | 'ncaa' | 'playoff' | 'card_playoff' | null;
+  board: ChEventEntry[];
 }
 
 export type ChTeamRoundRow = ChRoundListRow & {
   player_id: string;
   /** Which round of a qualifier this was, and when it was posted: the order of one player's rounds on one day. */
   qualifier_round_number?: number | null;
+  qualifier_id?: string | null;
   created_at?: string | null;
 };
 
@@ -61,7 +125,15 @@ export function toTeamRounds(rows: readonly ChTeamRoundRow[], names: ReadonlyMap
       unscored += 1;
       continue;
     }
-    list.push({ ...round, playerId: row.player_id, player: names.get(row.player_id) ?? 'Unnamed player' });
+    list.push({
+      ...round,
+      playerId: row.player_id,
+      player: names.get(row.player_id) ?? 'Unnamed player',
+      // The links are read after the rounds (data/team-rounds.ts), which then fills this in.
+      event: null,
+      qualifierId: row.qualifier_id ?? null,
+      qualifierRound: row.qualifier_round_number ?? null,
+    });
   }
   // Newest day first. Inside a day, one player's rounds stay together, in the order they were played: round 1 above round 2.
   const played = (r: ChTeamRound) => raw.get(r.id)?.qualifier_round_number ?? Number.MAX_SAFE_INTEGER;
