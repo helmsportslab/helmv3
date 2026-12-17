@@ -5,6 +5,7 @@ import { SkeletonLede, SkeletonListAction, SkeletonMine } from './SkeletonListPa
 import { FORM_HELP, FORM_LEDE, stageNoteText } from './model';
 import '../../styles/qualifiers.css';
 import { LargeTitleSkeleton } from '../../ui/LargeTitle';
+import { BoardV2PhoneSkeleton } from './board-v2/BoardV2States';
 
 /**
  * Route loading for the Qualifiers list: head, tools, the hero and a row of cards in their final slots; on a phone, the
@@ -139,8 +140,12 @@ function SkelMeta() {
   );
 }
 
-/** Route loading for one qualifier: the way back, head, facts, the leaderboard and the side sections. */
-export function QualifierDetailSkeleton() {
+/**
+ * Route loading for one qualifier: the way back, head, facts, the leaderboard and the side sections. `boardV2`
+ * (clubhouse_qualifier_board_v2, read by loading.tsx on the server): a coach's phone waits on the Zones + Race board's
+ * own shape (STATES.md, loading) instead of today's.
+ */
+export function QualifierDetailSkeleton({ boardV2 = false }: { boardV2?: boolean } = {}) {
   return (
     <main className="ch-qf" aria-busy="true" aria-label="Loading the qualifier" data-ch-code="CH-09402" data-canopy="">
       <div className="ch-qf-back">
@@ -204,63 +209,78 @@ export function QualifierDetailSkeleton() {
       {/* The phone's qualifier (QualifierDetailPhone) on its own classes, each line at the loaded line's height: the
           status and dates, the name, the entrants line, the coach's two actions, the two figures and the
           leaderboard's rows. The desktop shape above is hidden on the phone (qualifiers.css). */}
-      <div className="ch-qfm ch-qfm-skel" aria-hidden="true">
-        <div className="ch-qfm-head">
-          <span className="ch-qfm-head__k">
-            <Skeleton width={52} height={22} radius={5} />
-            <Skeleton width={92} height={13} />
-          </span>
-          <Held className="ch-qfm-held--name">
-            <Skeleton width={250} height={28} radius={8} />
-          </Held>
-          <Held className="ch-qfm-held--line">
-            <Skeleton width={150} height={14} />
-          </Held>
+      {boardV2 ? (
+        <div className="ch-qfm ch-qfm-skel" aria-hidden="true">
+          <BoardV2PhoneSkeleton classic={<PhoneClassic />} />
         </div>
-        <SkeletonCoachActions phone />
-        <div className="ch-qfm-facts">
-          {Array.from({ length: 2 }, (_, i) => (
-            <div key={i}>
-              <Held className="ch-qfm-held--dt">
-                <Skeleton width={58} height={12} />
-              </Held>
-              <Skeleton width={64} height={22} radius={6} />
-              <Held className="ch-qfm-held--viz" />
-            </div>
-          ))}
+      ) : (
+        <div className="ch-qfm ch-qfm-skel" aria-hidden="true">
+          <PhoneClassic />
         </div>
-        <div className="ch-qf-panel">
-          <div className="ch-qf-panel__head">
-            <Held className="ch-qfm-held--h2">
-              <Skeleton width={128} height={18} />
-            </Held>
-          </div>
-          {/* The board's header once and its 56pt rows (P009-A1): Pos, Player, the to-par plate, Thru. */}
-          <div className="ch-qfm-lbhead">
-            <Skeleton width={22} height={10} />
-            <Skeleton width={40} height={10} />
-            <Skeleton width={34} height={10} />
-            <Skeleton width={26} height={10} />
-          </div>
-          <ol className="ch-qfm-lb">
-            {Array.from({ length: 7 }, (_, i) => (
-              <li key={i}>
-                <span className="ch-qfm-lb__row is-static">
-                  <Skeleton width={14} height={14} />
-                  <span className="ch-qfm-lb__n">
-                    <Held className="ch-qfm-held--b">
-                      <Skeleton width={128} height={14} />
-                    </Held>
-                  </span>
-                  <Skeleton width={48} height={30} radius={4} />
-                  <Skeleton width={24} height={12} />
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
+      )}
     </main>
+  );
+}
+
+/** Today's phone qualifier in waiting (QualifierDetailPhone), each line at the loaded line's height. */
+function PhoneClassic() {
+  return (
+    <>
+    <div className="ch-qfm-head">
+      <span className="ch-qfm-head__k">
+        <Skeleton width={52} height={22} radius={5} />
+        <Skeleton width={92} height={13} />
+      </span>
+      <Held className="ch-qfm-held--name">
+        <Skeleton width={250} height={28} radius={8} />
+      </Held>
+      <Held className="ch-qfm-held--line">
+        <Skeleton width={150} height={14} />
+      </Held>
+    </div>
+    <SkeletonCoachActions phone />
+    <div className="ch-qfm-facts">
+      {Array.from({ length: 2 }, (_, i) => (
+        <div key={i}>
+          <Held className="ch-qfm-held--dt">
+            <Skeleton width={58} height={12} />
+          </Held>
+          <Skeleton width={64} height={22} radius={6} />
+          <Held className="ch-qfm-held--viz" />
+        </div>
+      ))}
+    </div>
+    <div className="ch-qf-panel">
+      <div className="ch-qf-panel__head">
+        <Held className="ch-qfm-held--h2">
+          <Skeleton width={128} height={18} />
+        </Held>
+      </div>
+      {/* The board's header once and its 56pt rows (P009-A1): Pos, Player, the to-par plate, Thru. */}
+      <div className="ch-qfm-lbhead">
+        <Skeleton width={22} height={10} />
+        <Skeleton width={40} height={10} />
+        <Skeleton width={34} height={10} />
+        <Skeleton width={26} height={10} />
+      </div>
+      <ol className="ch-qfm-lb">
+        {Array.from({ length: 7 }, (_, i) => (
+          <li key={i}>
+            <span className="ch-qfm-lb__row is-static">
+              <Skeleton width={14} height={14} />
+              <span className="ch-qfm-lb__n">
+                <Held className="ch-qfm-held--b">
+                  <Skeleton width={128} height={14} />
+                </Held>
+              </span>
+              <Skeleton width={48} height={30} radius={4} />
+              <Skeleton width={24} height={12} />
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+    </>
   );
 }
 

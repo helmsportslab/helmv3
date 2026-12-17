@@ -13,6 +13,23 @@ import type { FlagDefinition } from './types';
 
 export const FLAG_REGISTRY: readonly FlagDefinition[] = [
   {
+    feature_id: "clubhouse_qualifier_board_v2",
+    owner: "clubhouse",
+    purpose: "The coach's Qualifier leaderboard on the phone as Zones + Race (docs/clubhouse/qualifier-leaderboard, owner pick 2026-12-16) in place of today's board, until it is checked with real qualifier data and on a real iPhone.",
+    type: "release",
+    status: "active",
+    created_at: "2026-12-16",
+    expires_at: "2027-03-16",
+    default: false,
+    environment: {
+      production: false,
+      preview: false,
+      development: false,
+    },
+    kill_switch_behavior: null,
+    cleanup_plan: "Off until the owner flips it. Once it has run on production, bake the new board in (QualifierDetailPhone renders it unconditionally), delete the board it replaces, then remove this entry and run npm run flags:generate.",
+  },
+  {
     feature_id: "clubhouse_team_stats_ledger",
     owner: "clubhouse",
     purpose: "Team stats' \"Strokes ledger\" body (docs/clubhouse/team-stats-ledger, owner pick 2026-12-13) in place of today's team stats cards, desktop and phone, until it is checked with real team data and on a real iPhone.",

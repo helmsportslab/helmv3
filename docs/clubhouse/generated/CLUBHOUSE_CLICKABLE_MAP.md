@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1914 controls in 423 files; 17 forward their caller's id.
+1920 controls in 426 files; 17 forward their caller's id.
 
 ## P001 Shell
 
@@ -1287,11 +1287,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P009 Qualifiers
 
-73 controls.
+79 controls.
 
 ### `src/clubhouse/routes/qualifiers.tsx`
 
-- CTL-P009-001 152 `Button` "{Back to the qualifier|Se…" (button, href) CH-09311
+- CTL-P009-001 155 `Button` "{Back to the qualifier|Se…" (button, href) CH-09311
 
 ### `src/clubhouse/screens/qualifiers/AdjustSheet.tsx`
 
@@ -1318,28 +1318,28 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/qualifiers/QualifierDetail.tsx`
 
-- CTL-P009-009 160 `Button` "Keep it open" (button, onClick) CH-09501
-- CTL-P009-010 163 `Button` "{Closing…|Close qualif…" (button, onClick) CH-09501
-- CTL-P009-011 210 `BackLink` "Qualifiers" (link, href)
-- CTL-P009-012 227 `Button` "{View squad|Manage selections}" (button, href)
-- CTL-P009-013 230 `Button` "Edit qualifier" (button, href)
-- CTL-P009-014 234 `Button` "Close qualifier" (button, onClick)
-- CTL-P009-015 246 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
-- CTL-P009-016 536 `div` "{name}{You|}{{classYear}{·|}{{note}|}|} {{…" (onClick)
-- CTL-P009-017 590 `button` "{Hide|Show} {your|{name}’s} sco…" (button, onClick)
+- CTL-P009-009 163 `Button` "Keep it open" (button, onClick) CH-09501
+- CTL-P009-010 166 `Button` "{Closing…|Close qualif…" (button, onClick) CH-09501
+- CTL-P009-011 214 `BackLink` "Qualifiers" (link, href)
+- CTL-P009-012 231 `Button` "{View squad|Manage selections}" (button, href)
+- CTL-P009-013 234 `Button` "Edit qualifier" (button, href)
+- CTL-P009-014 238 `Button` "Close qualifier" (button, onClick)
+- CTL-P009-015 250 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
+- CTL-P009-016 540 `div` "{name}{You|}{{classYear}{·|}{{note}|}|} {{…" (onClick)
+- CTL-P009-017 594 `button` "{Hide|Show} {your|{name}’s} sco…" (button, onClick)
 
 ### `src/clubhouse/screens/qualifiers/QualifierDetailPhone.tsx`
 
-- CTL-P009-018 133 `PhoneIconAction` "Qualifier actions" (onClick)
-- CTL-P009-019 151 `Button` "Manage selections" (button, href)
-- CTL-P009-020 157 `Button` "Close qualifier" (button, onClick)
-- CTL-P009-021 243 `Button` "Edit details" (button, href)
-- CTL-P009-022 249 `Button` "Close qualifier" (button, onClick)
-- CTL-P009-023 260 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
-- CTL-P009-024 424 `button` "{body} . Show {your|their} roun…" (button, onClick)
-- CTL-P009-025 519 `Button` "Message" (button, href)
-- CTL-P009-026 524 `Button` "Stats" (button, href)
-- CTL-P009-027 538 `button` "R{i}{· {formatToPar}|}" (button, onClick)
+- CTL-P009-018 167 `PhoneIconAction` "Qualifier actions" (onClick)
+- CTL-P009-019 189 `Button` "Manage selections" (button, href)
+- CTL-P009-020 195 `Button` "Close qualifier" (button, onClick)
+- CTL-P009-021 283 `Button` "Edit details" (button, href)
+- CTL-P009-022 289 `Button` "Close qualifier" (button, onClick)
+- CTL-P009-023 300 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
+- CTL-P009-024 532 `button` "{body} . Show {your|their} roun…" (button, onClick)
+- CTL-P009-025 627 `Button` "Message" (button, href)
+- CTL-P009-026 632 `Button` "Stats" (button, href)
+- CTL-P009-027 646 `button` "R{i}{· {formatToPar}|}" (button, onClick)
 
 ### `src/clubhouse/screens/qualifiers/QualifierForm.tsx`
 
@@ -1400,6 +1400,21 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/qualifiers/RulesText.tsx`
 
 - CTL-P009-066 22 `button` "{Show less|Show all rules}" (button, onClick)
+
+### `src/clubhouse/screens/qualifiers/board-v2/BoardV2Head.tsx`
+
+- CTL-P009-075 154 `button` "Reopen" (button, onClick) CH-09901
+- CTL-P009-076 169 `Button` "Cancel" (button, onClick)
+- CTL-P009-077 172 `Button` "Reopen qualifier" (button, onClick)
+
+### `src/clubhouse/screens/qualifiers/board-v2/BoardV2Insights.tsx`
+
+- CTL-P009-080 75 `button` "{head}" (button, onClick)
+
+### `src/clubhouse/screens/qualifiers/board-v2/BoardV2Zones.tsx`
+
+- CTL-P009-079 104 `button` "Scorecards" (button, onClick)
+- CTL-P009-078 206 `button` "{T|}{position} {{↑|↓}{abs} {pla…" (button, onClick)
 
 ## P010 Team Hub
 
