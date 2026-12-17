@@ -130,6 +130,20 @@ describe('menuUpNext: SPEC 3.1', () => {
     expect(menuUpNext('player', { nextEvent: e }, NOW, TZ)).toMatchObject({ when: 'Fri · 8:42 AM tee time', where: 'Bus leaves 6:15 AM', status: { text: 'Not answered', attention: true } });
   });
 
+  it('an all-day event and a trip say their days, never a midnight time range, and only a departure counts down', () => {
+    // Fri 16 Oct, as the reads hand it over: the bounds are New York's days, the departure 6:15 AM.
+    const trip = { ...PRACTICE, kind: 'Travel', title: 'Pinehurst trip', startsAt: '2026-10-16T04:00:00.000Z', endsAt: '2026-10-19T04:00:00.000Z', tripFirstLeg: 'Leaves 6:15 AM', days: { first: '2026-10-16', last: '2026-10-18', label: 'Fri 16 – Sun 18 Oct', leaves: '2026-10-16T10:15:00Z' } };
+    expect(menuUpNext('player', { nextEvent: trip }, NOW, TZ)).toMatchObject({ when: 'Fri 16 – Sun 18 Oct', where: 'Leaves 6:15 AM', startsAt: Date.parse('2026-10-16T10:15:00Z') });
+    expect(tileOf(menuTiles('player', playerItems, SHELL, NO_BADGES, { nextEvent: trip }, NOW), 'calendar')).toMatchObject({ figure: 'Fri' });
+    const allDay = { ...PRACTICE, startsAt: '2026-10-14T04:00:00.000Z', endsAt: '2026-10-15T04:00:00.000Z', days: { first: '2026-10-14', last: '2026-10-14', label: 'All day', leaves: null } };
+    expect(menuUpNext('coach', { nextEvent: allDay }, NOW, TZ)).toMatchObject({ when: 'All day', startsAt: null });
+    expect(tileOf(menuTiles('coach', coachItems, SHELL, NO_BADGES, { nextEvent: allDay }, NOW), 'calendar')).toMatchObject({ figure: 'Today' });
+    // Under way (departed Wednesday morning, back Friday): Today, and the card stays until the last day ends.
+    const underWay = { ...trip, startsAt: '2026-10-14T04:00:00.000Z', days: { ...trip.days, first: '2026-10-14', leaves: '2026-10-14T10:15:00Z' } };
+    expect(tileOf(menuTiles('player', playerItems, SHELL, NO_BADGES, { nextEvent: underWay }, NOW), 'calendar')).toMatchObject({ figure: 'Today' });
+    expect(holdLastGood({ nextEvent: underWay }, {}, Date.parse('2026-10-18T23:00:00Z')).nextEvent).toEqual(underWay);
+  });
+
   it('an empty week and a calendar not read say different things', () => {
     expect(menuUpNext('coach', { nextEvent: null }, NOW, TZ)).toMatchObject({ title: 'No events this week', when: 'Add an event', waits: [] });
     expect(menuUpNext('player', { nextEvent: null }, NOW, TZ).when).toBeNull();

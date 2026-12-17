@@ -142,6 +142,8 @@ export interface ChHomeEvent {
   type: 'practice' | 'qualifier' | 'tournament' | 'meeting' | 'travel' | 'other';
   /** Team-local date, YYYY-MM-DD. */
   date: string;
+  /** Team-local last day, YYYY-MM-DD: `date` for a one-day event, the last day for an all-day span or a trip. Optional for fixtures. */
+  lastDate?: string;
   /** Team clock for relative day labels. Server reads always set it; old fixtures use the product default. */
   timezone?: string;
   startIso: string;
@@ -998,6 +1000,7 @@ export async function loadHomeWeek(
     title: e.title,
     type: HOME_TYPES.has(e.event_type) ? (e.event_type as ChHomeEvent['type']) : ('other' as const),
     date: e.localDate,
+    lastDate: e.lastDate,
     timezone: tz,
     startIso: e.start_time,
     endIso: e.end_time,
