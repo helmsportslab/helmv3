@@ -814,7 +814,8 @@ function EmptyCard({
           Start from last {repeatFrom.weekday}
         </Button>
       )}
-      {onDraft && (
+      {/* The phone's empty card is the design's (A_p_empty): its two buttons and nothing more; CoachHelm drafts from More there. */}
+      {onDraft && desktop && (
         <button data-ctl="CTL-P017-207" type="button" className="ch-prb-card-link" onClick={onDraft}>
           Or let CoachHelm draft it.
         </button>

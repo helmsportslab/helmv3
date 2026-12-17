@@ -637,11 +637,16 @@ describe('empty state', () => {
     expect(p.onAddWarmup).toHaveBeenCalledTimes(1);
     unmount();
 
-    const full = show({ layout: EMPTY, repeatFrom: { id: 'old', title: 'Thursday practice', weekday: 'Thursday' }, onRepeat: vi.fn(), onDraft: vi.fn() });
+    // The phone's empty card is the design's (A_p_empty): its two buttons, no CoachHelm link (CoachHelm drafts from More there).
+    const phone = show({ layout: EMPTY, repeatFrom: { id: 'old', title: 'Thursday practice', weekday: 'Thursday' }, onRepeat: vi.fn(), onDraft: vi.fn() });
     const repeat = screen.getByRole('button', { name: 'Start from last Thursday' });
     expect(repeat.className).toContain('ch-btn--secondary');
     fireEvent.click(repeat);
-    expect(full.p.onRepeat).toHaveBeenCalledTimes(1);
+    expect(phone.p.onRepeat).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Or let CoachHelm draft it.' })).toBeNull();
+    phone.unmount();
+
+    const full = show({ desktop: true, layout: EMPTY, repeatFrom: { id: 'old', title: 'Thursday practice', weekday: 'Thursday' }, onRepeat: vi.fn(), onDraft: vi.fn() });
     fireEvent.click(screen.getByRole('button', { name: 'Or let CoachHelm draft it.' }));
     expect(full.p.onDraft).toHaveBeenCalledTimes(1);
   });

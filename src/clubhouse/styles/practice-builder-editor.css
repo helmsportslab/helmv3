@@ -191,11 +191,15 @@ button.ch-prb-ed-row[data-ch-pressed] {
   flex: 1 1 auto;
   gap: var(--ch-space-px);
   min-width: 0;
-  text-wrap: pretty;
+  /* Greedy wrapping, as drawn (A_p_edit's split line runs to the switch). */
+  text-wrap: wrap;
 }
+/* A row's name is the subhead at 600 and the line under it the footnote in the primary ink, as drawn (A_p_edit: "Short putts" over
+   "Clock drill 3 to 5 ft"); the secondary ink went pale on the sheet's ivory. */
 .ch-prb-ed-row__t b {
-  font: var(--ch-type-headline);
-  letter-spacing: var(--ch-track-16);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
 }
 .ch-prb-ed-row--pick .ch-prb-ed-row__t b {
   font: var(--ch-type-headline);
@@ -206,7 +210,7 @@ button.ch-prb-ed-row[data-ch-pressed] {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   letter-spacing: var(--ch-track-13);
-  color: var(--ch-text-secondary);
+  color: var(--ch-text-primary);
 }
 .ch-prb-ed-row__d {
   flex: none;
@@ -573,4 +577,20 @@ button.ch-prb-ed-row[data-ch-pressed] {
   button.ch-prb-ed-split__w:hover {
     background: var(--ch-sel);
   }
+}
+
+/* Turns in the block sheet (A_p_edit, A_d_edit): the picked turn is an ivory plate lifted off the well with the primary ink, as drawn,
+   not the house's green plate. Only the toggle's own tokens change, so Segmented still draws it (controls.css). */
+.ch-prb-ed {
+  --ch-seg-on-bg: var(--ch-bg-elevated);
+  --ch-seg-on-ink: var(--ch-text-primary);
+  --ch-seg-on-shadow: var(--ch-shadow-sm);
+}
+
+/* The empty card's two buttons are capsules 44 tall with the subhead at 600, as drawn (A_p_empty). */
+.ch-prb-card-empty__btn.ch-btn {
+  min-block-size: calc(var(--ch-space-10) + var(--ch-space-1));
+  border-radius: var(--ch-radius-full);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
 }

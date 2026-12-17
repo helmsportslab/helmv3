@@ -528,7 +528,8 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
         <SessionHeader variant="phone" titleId="ch-prb-title" {...headerProps} />
         {callSheet}
         {askLine}
-        <div className="ch-prb-rain"><RainPlanSwitch {...rain} /></div>
+        {/* An empty plan has nothing to copy for rain: the design's empty page ends at the card (A_p_empty). */}
+        {body.variants.main.blocks.length > 0 && <div className="ch-prb-rain"><RainPlanSwitch {...rain} /></div>}
         {sheets}
       </main>
     );

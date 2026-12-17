@@ -286,7 +286,8 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-primary);
-  text-wrap: pretty;
+  /* Greedy wrapping, as drawn (A_p_loaded): WebKit's pretty wrapping pulled "Up and down from" apart to even the lines. */
+  text-wrap: wrap;
 }
 .ch-prb-card-station__t b {
   font: var(--ch-type-footnote);

@@ -48,6 +48,16 @@
   color: var(--ch-green-800);
   font: var(--ch-type-headline);
 }
+/* Back: "< Practice" in the same well as More, a capsule 44 tall with a hairline ring, in the bar's ivory ink (A_p_loaded): the
+   house's champagne word on the green read as a faint green in WebKit and lost the way out. */
+.ch-topbar[data-phone='page']:has(.ch-prb-more) .ch-pbar__back {
+  block-size: calc(var(--ch-space-10) + var(--ch-space-1));
+  padding-inline: var(--ch-space-3) calc(var(--ch-space-4) + var(--ch-space-px) * 2);
+  border-radius: var(--ch-radius-full);
+  background: color-mix(in oklab, var(--ch-on-green-ink) 10%, transparent);
+  box-shadow: inset 0 0 0 var(--ch-space-px) color-mix(in oklab, var(--ch-on-green-ink) 16%, transparent);
+  color: var(--ch-on-green-ink);
+}
 /* More: the ellipsis in a round well a shade lighter than the bar, 40 across, as the picture's (A_p_loaded). */
 .ch-topbar[data-phone='page'] .ch-prb-more {
   inline-size: var(--ch-space-10);
