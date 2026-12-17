@@ -2985,6 +2985,21 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/screens/coachhelm/chat/HomeA.tsx",
+      "group": "screens",
+      "exports": [
+        "AskHomeA"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/coachhelm-ask-a.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/shell.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/screens/coachhelm/chat/Prose.tsx",
       "group": "screens",
       "exports": [
@@ -18717,7 +18732,22 @@
     {
       "file": "src/clubhouse/styles/coachhelm-ask-a.css",
       "classes": [
+        "ch-ak-scope",
         "ch-ak-th",
+        "ch-aka-home",
+        "ch-aka-home__hi",
+        "ch-aka-home__mark",
+        "ch-aka-moved",
+        "ch-aka-moved__dots",
+        "ch-aka-setup",
+        "ch-aka-setup__go",
+        "ch-aka-setup__meter",
+        "ch-aka-setup__t",
+        "ch-aka-setup__tick",
+        "ch-aka-since",
+        "ch-aka-since__fig",
+        "ch-aka-since__t",
+        "ch-aka-starters",
         "ch-app",
         "ch-ask",
         "ch-ask-a",

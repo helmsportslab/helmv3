@@ -34,6 +34,7 @@ import { AskEvidencePanel } from './EvidencePanel';
 import { conversationHref, HistoryDrawer, HistoryPanel } from './History';
 import { cleanChatTitle, deleteChat, readChatTitle, renameChat, restoreChat } from '../../../data/coachhelm-chat-manage';
 import { AskHomeV2 } from './Home';
+import { AskHomeA } from './HomeA';
 import { AskInputsFailed, AskNoRoster, AskThreadFailed, AskUnavailable } from './States';
 import { useViewSwitch } from '../use-view-switch';
 import { COACHHELM_HREF } from './SubTabs';
@@ -455,6 +456,9 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     <AskUnavailable onNew={newChat} phone={phone} />
   ) : data.threadFailed ? (
     <AskThreadFailed onNew={newChat} />
+  ) : showHome && look === 'a' && phone && !player ? (
+    // Option A's phone home (BUILD step 2); the desk keeps today's until step 10.
+    <AskHomeA data={data} onAsk={ask} />
   ) : showHome ? (
     <AskHomeV2 data={data} phone={phone} heroComposer={composer('hero')} onAsk={ask} focus={data.focus} />
   ) : (

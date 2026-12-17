@@ -219,6 +219,7 @@ export async function loadAskCoachHelm({ conversationId }: { conversationId?: st
       : buildAskSuggestions({ openers: [], recentCovered: 0, rosterCount: ctx.roster.length }),
     pulse: pulseData,
     noRounds: noRoundsFrom(pulse),
+    setup: { rosterCount: ctx.roster.length, scheduledThisWeek: pulse && pulse.upcoming_week_events !== undefined ? pulse.upcoming_week_events > 0 : null },
     conversations,
     thread: thread?.kind === 'found' ? thread.thread : null,
     notFound: (!!asked && !wanted) || thread?.kind === 'missing',

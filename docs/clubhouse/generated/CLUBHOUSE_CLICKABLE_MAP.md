@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1914 controls in 423 files; 17 forward their caller's id.
+1918 controls in 424 files; 17 forward their caller's id.
 
 ## P001 Shell
 
@@ -1923,7 +1923,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P013 CoachHelm
 
-297 controls.
+301 controls.
 
 ### `src/clubhouse/screens/coachhelm/CoachHelmOffNotice.tsx`
 
@@ -1953,11 +1953,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
-- CTL-P013-012 546 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-013 556 `PhoneIconAction` "Chat settings" (onClick) CH-13820
-- CTL-P013-014 557 `PhoneIconAction` "New chat" (onClick) CH-13820
-- CTL-P013-015 594 `button` "Show chats" (button, onClick) CH-13820
-- CTL-P013-016 600 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-012 550 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-013 560 `PhoneIconAction` "Chat settings" (onClick) CH-13820
+- CTL-P013-014 561 `PhoneIconAction` "New chat" (onClick) CH-13820
+- CTL-P013-015 598 `button` "Show chats" (button, onClick) CH-13820
+- CTL-P013-016 604 `button` "New chat" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 
@@ -2001,6 +2001,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P013-032 61 `button` "{text}" (button, onClick)
 - CTL-P013-033 74 `button` "{headline}" (button, onClick)
 - CTL-P013-034 87 `button` "{text} {{TAG}|}" (button, onClick) CH-13721
+
+### `src/clubhouse/screens/coachhelm/chat/HomeA.tsx`
+
+- CTL-P013-315 54 `button` "{movedLabel}" (button, onClick)
+- CTL-P013-316 103 `Link` "{action}: {title}" (link, href)
+- CTL-P013-317 119 `button` "{text} {tag}" (button, onClick) CH-13721
+- CTL-P013-318 135 `button` "{{figure}|} {category}…" (button, onClick) CH-13721
 
 ### `src/clubhouse/screens/coachhelm/chat/Prose.tsx`
 

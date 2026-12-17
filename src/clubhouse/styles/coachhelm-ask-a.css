@@ -105,3 +105,281 @@
     color: var(--ch-ask-a-ink);
   }
 }
+
+/* ── Home (BUILD step 2; SPEC "Home", STATES home, sheet, first) ─────────────────────────────────────────────── */
+
+/* The scope line is a quiet pill at the top of the new chat. */
+.ch-ask.ch-ask-a .ch-ak-scope {
+  justify-self: center;
+  margin-inline: auto;
+  padding: var(--ch-space-1_5) var(--ch-space-3);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-sf2);
+  color: var(--ch-ask-a-ink2);
+  font: var(--ch-type-13);
+  inline-size: fit-content;
+}
+.ch-ask.ch-ask-a .ch-ak-scope b {
+  color: var(--ch-ask-a-ink);
+  font-weight: 600;
+}
+
+/* The page: the mark and the greeting in the middle, the starters at the foot over the pinned composer. */
+.ch-ask.ch-ask-a .ch-aka-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-5);
+  min-block-size: 100%;
+  padding: var(--ch-space-4) var(--ch-space-6) var(--ch-space-4);
+}
+.ch-ask.ch-ask-a .ch-aka-home__hi {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ch-space-4);
+  text-align: center;
+}
+.ch-ask.ch-ask-a .ch-aka-home__mark {
+  display: grid;
+  place-items: center;
+  inline-size: 46px;
+  block-size: 46px;
+  color: var(--ch-ask-a-br);
+}
+.ch-ask.ch-ask-a .ch-aka-home__hi h2 {
+  margin: 0;
+  max-inline-size: 320px;
+  font: var(--ch-type-ask-greeting);
+  letter-spacing: var(--ch-ask-a-track-greeting);
+  color: var(--ch-ask-a-ink);
+  text-wrap: balance;
+}
+.ch-ask.ch-ask-a .ch-aka-home__hi p {
+  margin: 0;
+  max-inline-size: 300px;
+  font: var(--ch-type-15);
+  color: var(--ch-ask-a-ink2);
+  text-wrap: pretty;
+}
+
+/* "3 things moved since Monday": a white pill, a dot per line in its tone. */
+.ch-ask.ch-ask-a .ch-aka-moved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-block-size: 44px;
+  padding: 0 var(--ch-space-4);
+  border: var(--ch-space-px) solid var(--ch-ask-a-line);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-sf);
+  box-shadow: var(--ch-card-shadow);
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-15-medium);
+}
+.ch-ask.ch-ask-a .ch-aka-moved__dots {
+  display: inline-flex;
+  gap: var(--ch-space-1);
+}
+.ch-ask.ch-ask-a .ch-aka-moved__dots i {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-sky);
+}
+.ch-ask.ch-ask-a .ch-aka-moved__dots i[data-tone='gain'] {
+  background: var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-aka-moved__dots i[data-tone='loss'] {
+  background: var(--ch-ask-a-loss);
+}
+
+/* Starters: a row of cards that scrolls sideways, each the question and its tag. */
+.ch-ask.ch-ask-a .ch-aka-starters {
+  display: flex;
+  gap: var(--ch-space-2);
+  margin: 0 calc(-1 * (var(--ch-space-6) + var(--ch-space-4)));
+  padding: var(--ch-space-1) var(--ch-space-4);
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--ch-space-4);
+  scrollbar-width: none;
+}
+.ch-ask.ch-ask-a .ch-aka-starters li {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+.ch-ask.ch-ask-a .ch-aka-starters button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
+  inline-size: 172px;
+  min-block-size: 96px;
+  padding: var(--ch-space-3) var(--ch-space-4);
+  border: var(--ch-space-px) solid var(--ch-ask-a-line);
+  border-radius: var(--ch-radius-askblock);
+  background: var(--ch-ask-a-sf);
+  box-shadow: var(--ch-card-shadow);
+  text-align: start;
+}
+.ch-ask.ch-ask-a .ch-aka-starters b {
+  font: var(--ch-type-15-strong);
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-aka-starters small {
+  font: var(--ch-type-13);
+  color: var(--ch-ask-a-ink2);
+}
+
+/* First time: what is set up and what is left, with a meter. */
+.ch-ask.ch-ask-a .ch-aka-setup {
+  padding: var(--ch-space-4);
+  border: var(--ch-space-px) solid var(--ch-ask-a-line);
+  border-radius: var(--ch-radius-askblock);
+  background: var(--ch-ask-a-sf);
+  box-shadow: var(--ch-card-shadow);
+}
+.ch-ask.ch-ask-a .ch-aka-setup__meter {
+  block-size: 6px;
+  margin-block-end: var(--ch-space-2);
+  overflow: hidden;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-sf3);
+}
+.ch-ask.ch-ask-a .ch-aka-setup__meter i {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-grf);
+}
+.ch-ask.ch-ask-a .ch-aka-setup ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-ask.ch-ask-a .ch-aka-setup li {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-block-size: 56px;
+  padding-block: var(--ch-space-3);
+  border-block-start: var(--ch-space-px) solid var(--ch-ask-a-line);
+}
+.ch-ask.ch-ask-a .ch-aka-setup li:first-child {
+  border-block-start: 0;
+}
+.ch-ask.ch-ask-a .ch-aka-setup__tick {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border: var(--ch-space-px) solid var(--ch-ask-a-line2);
+  border-radius: var(--ch-radius-full);
+  color: var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-aka-setup li[data-done] .ch-aka-setup__tick {
+  border-color: transparent;
+  background: var(--ch-ask-a-sf3);
+}
+.ch-ask.ch-ask-a .ch-aka-setup__t {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+.ch-ask.ch-ask-a .ch-aka-setup__t b {
+  font: var(--ch-type-15-strong);
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-aka-setup li[data-done] .ch-aka-setup__t b {
+  color: var(--ch-ask-a-ink2);
+  text-decoration: line-through;
+}
+.ch-ask.ch-ask-a .ch-aka-setup__t small {
+  font: var(--ch-type-13);
+  color: var(--ch-ask-a-ink2);
+}
+.ch-ask.ch-ask-a .ch-aka-setup__go {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  min-inline-size: 56px;
+  min-block-size: 36px;
+  padding: 0 var(--ch-space-3);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-sf3);
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-14-strong);
+  text-decoration: none;
+}
+.ch-ask.ch-ask-a .ch-aka-setup__go.is-primary {
+  background: var(--ch-ask-a-grf);
+  color: var(--ch-ask-a-on-grf);
+}
+
+/* The Since Monday sheet (a ListSheet: the phone's own sheet, on the top layer). Each line leads with its figure in its tone. */
+.ch-ask.ch-ask-a .ch-aka-since {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-ask.ch-ask-a .ch-aka-since li + li {
+  border-block-start: var(--ch-space-px) solid var(--ch-ask-a-line);
+}
+.ch-ask.ch-ask-a .ch-aka-since button {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: center;
+  gap: var(--ch-space-3);
+  inline-size: 100%;
+  min-block-size: 64px;
+  padding: var(--ch-space-3) 0;
+  text-align: start;
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a .ch-aka-since__fig {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ch-space-0_5);
+  color: var(--ch-ask-a-sky);
+}
+.ch-ask.ch-ask-a .ch-aka-since__fig[data-tone='gain'] {
+  color: var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-aka-since__fig[data-tone='loss'] {
+  color: var(--ch-ask-a-loss);
+}
+.ch-ask.ch-ask-a .ch-aka-since__fig b {
+  font: var(--ch-type-ask-headline);
+  font-variant-numeric: tabular-nums;
+}
+.ch-ask.ch-ask-a .ch-aka-since__fig i {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: var(--ch-radius-full);
+  background: currentColor;
+}
+.ch-ask.ch-ask-a .ch-aka-since__fig small {
+  font: var(--ch-type-12-medium);
+  color: var(--ch-ask-a-ink2);
+}
+.ch-ask.ch-ask-a .ch-aka-since__t {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-0_5);
+  min-inline-size: 0;
+}
+.ch-ask.ch-ask-a .ch-aka-since__t b {
+  font: var(--ch-type-15-medium);
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-aka-since__t small {
+  font: var(--ch-type-13);
+  color: var(--ch-ask-a-ink2);
+}

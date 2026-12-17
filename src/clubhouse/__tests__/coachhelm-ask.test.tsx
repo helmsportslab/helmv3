@@ -1099,3 +1099,102 @@ describe('CoachHelm Ask option A, step 1: the look reaches the page (docs/clubho
     expect(main().querySelector('.ch-ask-cmp .ch-ask-cmp__send')).not.toBeNull();
   });
 });
+
+describe('CoachHelm Ask option A, step 2: the phone home', () => {
+  const homeTree = (load: ChAskLoad, fake: Fake, look?: 'a') => (
+    <LazyMotion features={domAnimation}>
+      <ToastProvider>
+        <PhoneChromeProvider>
+          {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
+          <ClubhouseMarker role="coach">
+            <div className="ch-root" data-ui="clubhouse">
+              <Ask load={load} chat={fake.hook} look={look} />
+            </div>
+          </ClubhouseMarker>
+        </PhoneChromeProvider>
+      </ToastProvider>
+    </LazyMotion>
+  );
+
+  it('flag off: the phone keeps today’s home', () => {
+    phoneState.on = true;
+    render(homeTree(ready(), fakeChat()));
+    expect(document.querySelector('.ch-aka-home')).toBeNull();
+    expect(document.querySelector('.ch-ak-home')).not.toBeNull();
+  });
+
+  it('look a on the desk keeps today’s home until step 10', () => {
+    render(homeTree(ready(), fakeChat(), 'a'));
+    expect(document.querySelector('.ch-aka-home')).toBeNull();
+  });
+
+  it('look a on the phone: the greeting asks the question, the pill counts what moved, the starters are cards', () => {
+    phoneState.on = true;
+    render(homeTree(ready({ firstName: 'Maya' }), fakeChat(), 'a'));
+    expect(document.querySelector('.ch-ak-home')).toBeNull();
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/^Good (morning|afternoon|evening), Maya\. What should we look at\?$/);
+    const pill = screen.getByRole('button', { name: '3 things moved since Monday' });
+    expect(pill).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(pill).toHaveAttribute('aria-expanded', 'false');
+    const starters = within(screen.getByRole('list', { name: 'Questions to start with' })).getAllByRole('button');
+    expect(starters.length).toBe(PREVIEW_ASK_DATA.suggestions.slice(0, 4).length);
+    expect(starters[0]!.textContent).toBe(PREVIEW_ASK_DATA.suggestions[0]!.text + 'Team');
+    expect(document.querySelector('.ch-aka-setup')).toBeNull();
+  });
+
+  it('the pill opens Since Monday; a line asks its own question and closes the sheet', async () => {
+    phoneState.on = true;
+    const fake = fakeChat();
+    render(homeTree(ready(), fake, 'a'));
+    await userEvent.click(screen.getByRole('button', { name: '3 things moved since Monday' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Since Monday' });
+    const lines = within(sheet).getAllByRole('button').filter((b) => b.closest('.ch-aka-since'));
+    expect(lines.map((b) => b.querySelector('.ch-aka-since__fig b')?.textContent ?? null)).toEqual(['58%', '3', '2']);
+    expect(lines.map((b) => b.querySelector('.ch-aka-since__fig')!.getAttribute('data-tone'))).toEqual(['loss', 'gain', 'loss']);
+    await userEvent.click(lines[1]!);
+    expect(fake.calls.send).toHaveBeenCalledWith('What is behind Theo Marchetti’s last three rounds?');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Since Monday' })).toBeNull());
+  });
+
+  it('a starter card sends its question', async () => {
+    phoneState.on = true;
+    const fake = fakeChat();
+    render(homeTree(ready(), fake, 'a'));
+    const first = within(screen.getByRole('list', { name: 'Questions to start with' })).getAllByRole('button')[0]!;
+    await userEvent.click(first);
+    expect(fake.calls.send).toHaveBeenCalledWith(PREVIEW_ASK_DATA.suggestions[0]!.text);
+  });
+
+  it('no first name: the greeting says Coach', () => {
+    phoneState.on = true;
+    render(homeTree(ready({ firstName: undefined }), fakeChat(), 'a'));
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/, Coach\. What should we look at\?$/);
+  });
+
+  it('no findings (or a pulse that did not load): no pill', () => {
+    phoneState.on = true;
+    render(homeTree(ready({ pulse: null }), fakeChat(), 'a'));
+    expect(screen.queryByRole('button', { name: /moved since Monday/ })).toBeNull();
+  });
+
+  it('first time: the setup card says what is done and what is left, with links that go somewhere, and starters that need no stats', () => {
+    phoneState.on = true;
+    render(homeTree(ready({ ...PREVIEW_ASK_NOROUNDS, firstName: 'Maya' }), fakeChat(), 'a'));
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Hi Maya, I’m CoachHelm.');
+    const meter = screen.getByRole('progressbar', { name: 'Setup' });
+    expect(meter).toHaveAttribute('aria-valuenow', '1');
+    expect(meter).toHaveAttribute('aria-valuemax', '3');
+    expect(screen.getByRole('link', { name: 'Log: Log the first round' })).toHaveAttribute('href', '/golf/dashboard/rounds/new');
+    expect(screen.getByRole('link', { name: 'Add: Add this week’s schedule' })).toHaveAttribute('href', '/golf/dashboard/calendar?new=1');
+    expect(screen.queryByRole('link', { name: /Add your roster/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /moved since Monday/ })).toBeNull();
+    const starters = within(screen.getByRole('list', { name: 'Questions to start with' })).getAllByRole('button');
+    expect(starters.map((b) => b.querySelector('b')!.textContent)).toEqual(['What can you do?', 'Plan a first practice', 'How do players log a round?']);
+  });
+
+  it('a player never gets option A’s home', () => {
+    phoneState.on = true;
+    render(homeTree(ready({ role: 'player' }), fakeChat(), 'a'));
+    expect(document.querySelector('.ch-aka-home')).toBeNull();
+  });
+});
