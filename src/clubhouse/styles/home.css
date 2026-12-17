@@ -6056,3 +6056,370 @@ html[data-fw-theme='dark'] .ch-h-form__bar {
     outline-offset: -1px;
   }
 }
+
+/* ───────────────────────── RD-002 Home: the Tile board ─────────────────────────
+   One card shell (HomeTile), the 18-hole strip (ScorecardStrip) and Today's plan. The old phone stack and .ch-h-dash rules go in PR 2
+   once nothing renders them. Type is --ch-type-* only (five sizes on a phone: 34, 56, 17/22, 17, 13; the PM beside a time is 15);
+   colour is tokens only; every duration is a --ch-dur-* token, so Reduce Motion needs no extra rule here. */
+
+.ch-h-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--ch-space-5);
+  border-radius: var(--ch-radius-xl);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-h-tile-edge);
+  color: var(--ch-text-primary);
+}
+.ch-h-tile__head {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-height: 44px;
+  margin-block: calc(var(--ch-space-2) * -1) 0;
+}
+.ch-h-tile__title {
+  margin: 0;
+  font: var(--ch-type-17-medium);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-primary);
+}
+.ch-h-tile__chip {
+  margin-inline-start: auto;
+  font: var(--ch-type-17);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-secondary);
+}
+.ch-h-tile__meta {
+  margin-inline-start: auto;
+  font: var(--ch-type-17);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-secondary);
+}
+.ch-h-tile__go {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline: auto calc(var(--ch-space-3) * -1);
+  color: var(--ch-text-primary);
+}
+.ch-h-tile__meta + .ch-h-tile__go,
+.ch-h-tile__chip + .ch-h-tile__go {
+  margin-inline-start: 0;
+}
+/* The whole card is the target: the link's box stretches over it, and a control inside lifts above. */
+.ch-h-tile__go::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.ch-h-tile.is-pressable :is(button, a):not(.ch-h-tile__go) {
+  position: relative;
+  z-index: 1;
+}
+.ch-h-tile__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ch-space-3);
+  min-width: 0;
+}
+@media (hover: hover) {
+  .ch-h-tile.is-pressable:hover {
+    box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-strong);
+  }
+}
+.ch-h-tile.is-pressable[data-ch-pressed] {
+  background: var(--ch-press-well, var(--ch-card-bg));
+}
+
+/* Loading: grey blocks where values go; the title stays. */
+.ch-h-tile__block {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-bg-subtle);
+}
+.ch-h-tile__block.is-round {
+  border-radius: var(--ch-radius-full);
+}
+
+/* One card failed: an icon, the line, the reassurance and Try again. Two or more: a quiet line under the title. */
+.ch-h-tile__failed {
+  align-items: flex-start;
+  gap: var(--ch-space-2);
+  padding-block: var(--ch-space-2) 0;
+}
+.ch-h-tile__failed-icon {
+  color: var(--ch-text-tertiary);
+}
+.ch-h-tile__failed-title {
+  margin: 0;
+  font: var(--ch-type-17-medium);
+  letter-spacing: var(--ch-track-17);
+}
+.ch-h-tile__failed-line,
+.ch-h-tile__note {
+  margin: 0;
+  font: var(--ch-type-17);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-secondary);
+}
+.ch-h-tile__retry {
+  margin-block-start: var(--ch-space-2);
+}
+.ch-h-tile__quiet {
+  margin: 0;
+  font: var(--ch-type-17);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-tertiary);
+}
+
+/* An empty card: the faint outline of its own visual, a title line, one sentence, and a coach's one action. Not pressable, no chevron. */
+.ch-h-tile__empty {
+  flex: 1;
+  gap: 0;
+}
+.ch-h-tile__outline {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--ch-space-3);
+  min-height: 56px;
+  margin-block-end: var(--ch-space-4);
+  color: var(--ch-text-tertiary);
+}
+.ch-h-tile__empty-line {
+  margin: 0;
+  font: var(--ch-type-17-medium);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-primary);
+}
+.ch-h-tile__empty-sentence {
+  max-width: 36ch;
+  margin: var(--ch-space-1) 0 0;
+  font: var(--ch-type-17);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-secondary);
+}
+.ch-h-tile__empty .ch-btn {
+  align-self: flex-start;
+  margin-block-start: var(--ch-space-4);
+}
+
+/* ── The 18-hole strip: marks only, two rows of nine, Out and In at the right ── */
+.ch-h-strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-3);
+  padding: var(--ch-space-3) var(--ch-space-4);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-bg-subtle);
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+}
+.ch-h-strip__row {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr)) auto;
+  align-items: center;
+}
+.ch-h-strip__m {
+  position: relative;
+  justify-self: center;
+  width: 20px;
+  height: 20px;
+}
+.ch-h-strip__m::before,
+.ch-h-strip__m::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  box-sizing: border-box;
+  translate: -50% -50%;
+}
+.ch-h-strip__m[data-mark='par']::before {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-text-tertiary);
+}
+.ch-h-strip__m[data-mark='open']::before {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--ch-radius-full);
+  box-shadow: inset 0 0 0 1px var(--ch-text-tertiary);
+}
+.ch-h-strip__m[data-mark='birdie']::before,
+.ch-h-strip__m[data-mark='eagle']::before {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-green-500);
+}
+.ch-h-strip__m[data-mark='eagle']::before {
+  width: 16px;
+  height: 16px;
+  box-shadow: 0 0 0 2px var(--ch-bg-subtle), 0 0 0 3.5px var(--ch-green-500);
+}
+.ch-h-strip__m[data-mark='bogey']::before,
+.ch-h-strip__m[data-mark='double']::before {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--ch-radius-xs);
+  box-shadow: inset 0 0 0 1.5px var(--ch-text-secondary);
+}
+.ch-h-strip__m[data-mark='double']::after {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--ch-radius-sample);
+  box-shadow: inset 0 0 0 1.5px var(--ch-text-secondary);
+}
+.ch-h-strip__sum {
+  min-width: 44px;
+  margin-inline-start: var(--ch-space-3);
+  padding-inline-start: var(--ch-space-3);
+  border-inline-start: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  font: var(--ch-type-17);
+  letter-spacing: var(--ch-track-17);
+  text-align: end;
+  color: var(--ch-text-primary);
+}
+.ch-h-strip.is-empty .ch-h-strip__sum {
+  color: var(--ch-text-tertiary);
+}
+
+/* ── Today's plan ── */
+.ch-h-plan__head {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-4);
+  min-width: 0;
+}
+.ch-h-plan__time {
+  flex: none;
+  padding-inline-end: var(--ch-space-4);
+  border-inline-end: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  font: var(--ch-type-34-strong);
+  letter-spacing: var(--ch-track-34);
+  white-space: nowrap;
+}
+.ch-h-plan__ampm {
+  margin-inline-start: 2px;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-h-plan__what {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  font: var(--ch-type-17);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-secondary);
+}
+.ch-h-plan__what b {
+  font: var(--ch-type-17-medium);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-primary);
+  overflow-wrap: anywhere;
+}
+.ch-h-plan__head.is-outline :is(.ch-h-plan__time, .ch-h-plan__what b) {
+  color: var(--ch-text-tertiary);
+}
+.ch-h-plan__label {
+  margin: var(--ch-space-1) 0 0;
+  padding-block-end: var(--ch-space-2);
+  border-block-end: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
+.ch-h-plan__strip {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ch-space-2);
+}
+/* 56 tall on a phone; on a board row that is taller than its content the strip takes the spare height. */
+.ch-h-plan__bar {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-height: 56px;
+}
+.ch-h-plan__seg {
+  display: flex;
+  align-items: flex-end;
+  flex-basis: 0;
+  min-width: 0;
+  padding: var(--ch-space-2);
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-green-50);
+  color: var(--ch-chart-gain);
+  font: var(--ch-type-13-strong);
+  overflow: hidden;
+  transition: background-color var(--ch-dur-base) var(--ch-ease-ios);
+}
+.ch-h-plan__seg small {
+  display: none;
+  font: var(--ch-type-13);
+}
+.ch-h-plan__seg > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.ch-h-plan__seg[data-state='next'] {
+  background: var(--ch-green-500);
+  color: var(--ch-text-on-accent);
+}
+/* On the desktop board the blocks are tall enough to say their minutes too (plan-a-desk). */
+@media (min-width: 1024px) {
+  .ch-h-plan__seg {
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+    font: var(--ch-type-17-medium);
+    letter-spacing: var(--ch-track-17);
+  }
+  .ch-h-plan__seg small {
+    display: block;
+  }
+}
+.ch-h-plan__seg[data-state='past'] {
+  background: var(--ch-bg-subtle);
+  color: var(--ch-text-secondary);
+}
+.ch-h-plan__ends {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  min-height: calc(18px * var(--ch-type-k));
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
+.ch-h-plan__ends .is-mid {
+  position: absolute;
+  top: 0;
+}
+.ch-h-plan__strip.is-outline .ch-h-plan__seg {
+  background: none;
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+}
+/* Reduce Motion: the fill still changes, as the 180 ms fade. */
+@media (prefers-reduced-motion: reduce) {
+  .ch-h-plan__seg {
+    transition-duration: var(--ch-dur-crossfade-rm);
+  }
+}
+
+/* The parts preview (/clubhouse-preview/home-parts): one column of cards at the board's phone gap. */
+.ch-h-parts {
+  gap: var(--ch-space-3);
+}

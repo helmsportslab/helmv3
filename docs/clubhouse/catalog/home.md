@@ -20,6 +20,14 @@ loaders `src/clubhouse/data/home.ts` (coach) and
 `/clubhouse-preview/home` (`?state=empty|failed|loading|error`) and
 `/clubhouse-preview/home-player` (`?state=empty|noevents|failed|loading`).
 
+RD-002 (Tile board, in two PRs): PR 1 adds the new parts beside today's page, shown only at
+`/clubhouse-preview/home-parts` (`?state=plan|loading|quiet|tiles|strip|strip-empty`,
+`&plan=none|open|draft|published|updated|done|failed|unavailable`, `&viewer=player`). `HomeTile` is the one card shell
+(ready, loading, failed, quiet-failed and empty bodies); `TodaysPlan` draws the day's blocks for a coach or a player from the
+practice loaders Practice already uses (no new query, no migration); `ScorecardStrip` is the 18-hole strip, marks only. The
+three Home tokens (`--ch-h-tile-edge`, `--ch-h-count-sep`, `--ch-h-dot-muted`) sit in their own block at the end of
+`tokens.css`. Tests: `screens/home/__tests__/rd002-parts.test.tsx`. PR 2 puts them on the route and retires the old cards.
+
 Home only reads. It has no saves, so no error toasts (20xx), validation (21xx)
 or confirmations (25xx). Offline, slow and full-page errors are the shell's
 (1xxx). Each section fails on its own: the rest of Home keeps working.

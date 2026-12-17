@@ -2365,3 +2365,13 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-qb-warn-fill: #e7ae57;
   --ch-qb-warn-on: #1c1300;
 }
+
+/* RD-002 Home (Tile board). Three tokens, scoped to Home, in their own block so they sit clear of the other redesigns' tokens (call C-9). */
+[data-ui='clubhouse'] {
+  /* The card's real edge (I-10): a 1px hairline and a soft 1px drop, so a card reads as a card on the ivory page in light and dark. */
+  --ch-h-tile-edge: 0 0 0 1px var(--ch-border-hairline), 0 1px 2px rgb(28 25 18 / 0.06);
+  /* Up next's colon between the digit pairs: white at 45% on the green card, which keeps its green in dark. */
+  --ch-h-count-sep: rgb(255 255 255 / 0.45);
+  /* The queue tile's dots for the kinds that aren't the largest: ink at 25%, so it follows the ink in dark. */
+  --ch-h-dot-muted: color-mix(in srgb, var(--ch-ink-900) 25%, transparent);
+}
