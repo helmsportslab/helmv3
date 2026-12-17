@@ -370,36 +370,52 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
                         );
                       }
                       if (b.kind !== 'proposal') return null;
-                      const focus = focusForProposal(turn.id, b.view);
                       // Several cards in one turn: the one safe "approve all" sits under the last of them.
-                      const proposed = turn.blocks.flatMap((x) => (x.kind === 'proposal' ? [x.view] : []));
-                      const last = proposed.length > 1 && proposed[proposed.length - 1] === b.view;
-                      const batch = last ? cards.batchOf(proposed) : null;
-                      const task = (
-                        <TaskCard
-                          key={b.key}
-                          view={b.view}
-                          density={density}
-                          // The card arrived in this visit while the turn was live: it rises out of the answer. A stored one draws still.
-                          fresh={fresh || turn.active}
-                          busy={busy}
-                          roster={players}
-                          team={team}
-                          evidence={focus && evidenceAvailable(messages, focus) ? { open: evidenceFocus?.key === b.view.key, onOpen: () => onOpenEvidence(focus) } : undefined}
-                          onApprove={onApprove}
-                          onDeny={onDeny}
-                          onSend={onSend}
-                          onPhase={(key, phase, receipt) => {
-                            cards.onPhase(key, phase);
-                            onCardPhase?.(key, phase, receipt);
-                          }}
-                          onEdit={onEditCard}
-                          revision={cards.revisionOf(b.view)}
-                          onEditOpen={cards.onEditOpen}
-                          onOpenReceipt={onOpenReceipt}
-                          undoSignal={cards.undoSignalOf(b.view)}
-                        />
-                      );
+                      const blocks = turn.blocks.flatMap((x) => (x.kind === 'proposal' ? [x] : []));
+                      const proposed = blocks.map((x) => x.view);
+                      const several = proposed.length > 1;
+                      const last = several && proposed[proposed.length - 1] === b.view;
+                      const batch = last || (several && lookA) ? cards.batchOf(proposed) : null;
+                      const taskOf = (blk: { key: string; view: (typeof proposed)[number] }) => {
+                        const focus = focusForProposal(turn.id, blk.view);
+                        return (
+                          <TaskCard
+                            key={blk.key}
+                            view={blk.view}
+                            density={density}
+                            // The card arrived in this visit while the turn was live: it rises out of the answer. A stored one draws still.
+                            fresh={fresh || turn.active}
+                            busy={busy}
+                            roster={players}
+                            team={team}
+                            evidence={focus && evidenceAvailable(messages, focus) ? { open: evidenceFocus?.key === blk.view.key, onOpen: () => onOpenEvidence(focus) } : undefined}
+                            onApprove={onApprove}
+                            onDeny={onDeny}
+                            onSend={onSend}
+                            onPhase={(key, phase, receipt) => {
+                              cards.onPhase(key, phase);
+                              onCardPhase?.(key, phase, receipt);
+                            }}
+                            onEdit={onEditCard}
+                            revision={cards.revisionOf(blk.view)}
+                            onEditOpen={cards.onEditOpen}
+                            onOpenReceipt={onOpenReceipt}
+                            undoSignal={cards.undoSignalOf(blk.view)}
+                          />
+                        );
+                      };
+                      // Option A on a wide screen: the cards of one turn sit side by side, one band of "Approve both" under them.
+                      // The first of them draws the deck; the others draw nothing in their own place.
+                      if (lookA && several) {
+                        if (proposed[0] !== b.view) return null;
+                        return (
+                          <div key={b.key} className="ch-akc-deck is-pair">
+                            <div className="ch-akc-pair">{blocks.map((blk) => taskOf(blk))}</div>
+                            {batch && <BatchBar {...batch} />}
+                          </div>
+                        );
+                      }
+                      const task = taskOf(b);
                       // The last of several keeps one place in the tree whether or not the bar is drawn, so its card never remounts mid-hold.
                       if (!last) return task;
                       return (

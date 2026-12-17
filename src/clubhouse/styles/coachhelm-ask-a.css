@@ -1091,6 +1091,23 @@
   box-shadow: none;
 }
 
+/* Two or more cards in one turn: stacked on a phone, side by side once the thread is wide, the band under both. */
+.ch-ask.ch-ask-a .ch-akc-deck.is-pair {
+  align-items: stretch;
+  inline-size: 100%;
+}
+.ch-ask.ch-ask-a .ch-akc-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-space-3);
+  align-items: start;
+}
+@container (min-width: 700px) {
+  .ch-ask.ch-ask-a .ch-akc-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* "Approve both": one band for two cards, one ring and one Undo, in the same green as a single task's hold. */
 .ch-ask.ch-ask-a .ch-akc-all {
   max-width: none;
@@ -1105,10 +1122,19 @@
   color: var(--ch-ask-a-ink2);
   font: var(--ch-type-ask-fact-label);
 }
+.ch-ask.ch-ask-a .ch-akc-all__top {
+  align-items: center;
+  gap: var(--ch-space-2);
+}
 .ch-ask.ch-ask-a .ch-akc-all__top > .ch-btn {
   border-radius: var(--ch-radius-full);
   background: var(--ch-ask-a-grf);
   color: var(--ch-ask-a-on-grf);
+}
+.ch-ask.ch-ask-a .ch-akc-all__top > .ch-btn--ghost {
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-sf);
+  color: var(--ch-ask-a-ink);
 }
 .ch-ask.ch-ask-a .ch-akc-all__list {
   border-top-color: var(--ch-ask-a-line2);

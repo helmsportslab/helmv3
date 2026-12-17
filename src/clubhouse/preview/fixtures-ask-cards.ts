@@ -28,7 +28,7 @@ const SEVERAL: UIMessage[] = [
 ];
 
 /** The design's "Asks to add an event": one card, the facts the coach checks, before anything is saved. */
-const MEETING: UIMessage[] = (() => {
+const meetingParts = (): unknown[] => {
   const cap = capTask('create_event')!;
   const key = 'event:team-meeting:2026-12-17:07:00:07:30';
   const proposal = {
@@ -55,15 +55,20 @@ const MEETING: UIMessage[] = (() => {
     tool: 'create_event',
   };
   return [
-    user('u1', 'Add a team meeting Thursday at 7 AM in Room 114'),
-    assistant('a1', [
-      step(1, 'Checking the calendar', 'get_calendar'),
-      text('Here\u2019s the meeting, check it, then add it.'),
-      { type: 'tool-create_event', toolCallId: 'call-create_event', state: 'approval-requested', input: {}, approval: { id: key } },
-      { type: 'data-action-proposal', id: `proposal-${key}`, data: proposal },
-    ]),
+    { type: 'tool-create_event', toolCallId: 'call-create_event', state: 'approval-requested', input: {}, approval: { id: key } },
+    { type: 'data-action-proposal', id: `proposal-${key}`, data: proposal },
   ];
-})();
+};
+const MEETING: UIMessage[] = [
+  user('u1', 'Add a team meeting Thursday at 7 AM in Room 114'),
+  assistant('a1', [step(1, 'Checking the calendar', 'get_calendar'), text('Here\u2019s the meeting, check it, then add it.'), ...meetingParts()]),
+];
+
+/** The design's desktop "Tasks": the meeting and the reminder, two cards side by side with one band to approve both. */
+const PAIR: UIMessage[] = [
+  user('u1', 'Set up next week: team meeting Thursday 7 AM in Room 114, and remind everyone about the qualifier'),
+  assistant('a1', [step(1, 'Checking the calendar and RSVPs', 'get_calendar'), text('Two things to add. Check each, or approve both.'), ...meetingParts(), ...waiting('create_team_announcement')]),
+];
 
 /** A confirmed change the server refused because the event had moved on: the card is out of date, and asking again is the way on. */
 function outOfDate(): UIMessage[] {
@@ -84,5 +89,6 @@ function outOfDate(): UIMessage[] {
 export const ASK_CARD_STATES: Record<string, { messages: UIMessage[] }> = {
   several: { messages: SEVERAL },
   meeting: { messages: MEETING },
+  pair: { messages: PAIR },
   outofdate: { messages: outOfDate() },
 };
