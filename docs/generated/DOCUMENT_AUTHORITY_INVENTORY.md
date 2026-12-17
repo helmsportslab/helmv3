@@ -1178,6 +1178,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-17-qualifier-board-v2-states.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-qualifier-board-v2-unflag.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-quick-chat-keyboard-and-starts.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-17-rd-004-on-green-washes.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-solid-pill-and-builder-find.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-transition-flashes.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-zone-day-start.md` | current | - | - | - | - |
@@ -1427,6 +1428,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-16-share-stay.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-17-menu-days-author.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-17-quick-chat-keyboard-and-starts.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-17-transition-flashes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CONTRACT.md` | current | - | - | yes | - |
@@ -2482,6 +2484,8 @@ them would bury everything above.
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-premium-stats.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-shot-panel-detents.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P011-rounds/changes/2026-12-17-rd-004-team-rounds.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P011-rounds/rd-004-shots/PICTURE-WINS.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P012-classes/DESIGN.md` | current | - | - | - | - |
@@ -2699,6 +2703,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-16-ask-phone-contrast.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-16-in-app-print.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-17-said-once.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P014-recruiting/DESIGN.md` | current | - | - | - | - |

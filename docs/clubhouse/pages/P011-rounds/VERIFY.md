@@ -489,6 +489,12 @@ before, after, baseline or evidence.
 | `P011__rounds__player__1440x932__default__before__c882964.png` | before | c882964 | rounds (player), 1440x932px, default; /clubhouse-preview/rounds |
 | `P011__rounds__player__402__default__after__8c9eb23.png` | after | 8c9eb23 | rounds (player), 402px, default; /clubhouse-preview/rounds |
 | `P011__rounds__player__402__default__before__c882964.png` | before | c882964 | rounds (player), 402px, default; /clubhouse-preview/rounds |
+| `P011__team-rounds__coach__1440__live__after__1765959.png` | after | 1765959 | team-rounds (coach), 1440px, live |
+| `P011__team-rounds__coach__1440__loaded__after__1765959.png` | after | 1765959 | team-rounds (coach), 1440px, loaded |
+| `P011__team-rounds__coach__1440__player__after__1765959.png` | after | 1765959 | team-rounds (coach), 1440px, player |
+| `P011__team-rounds__coach__390__live__after__1765959.png` | after | 1765959 | team-rounds (coach), 390px, live |
+| `P011__team-rounds__coach__390__loaded__after__1765959.png` | after | 1765959 | team-rounds (coach), 390px, loaded |
+| `P011__team-rounds__coach__390__player__after__1765959.png` | after | 1765959 | team-rounds (coach), 390px, player |
 
 ## 2026-10-02 — Narrow setup layout and course selection
 

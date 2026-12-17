@@ -26,7 +26,7 @@ import { WhatsNew } from '@/clubhouse/screens/whats-new/WhatsNew';
 import { WhatsNewSkeleton } from '@/clubhouse/screens/whats-new/WhatsNewSkeleton';
 import { PREVIEW_WHATS_NEW, PREVIEW_WHATS_NEW_EMPTY, PREVIEW_WHATS_NEW_FAILED, PREVIEW_WHATS_NEW_NO_TEAM, PREVIEW_WHATS_NEW_PARTIAL, PREVIEW_WHATS_NEW_TRUNCATED } from '@/clubhouse/preview/fixtures-whats-new';
 import { PreviewTournaments, TOUR_PREVIEW_PATHS } from '@/clubhouse/preview/PreviewTournaments';
-import { PREVIEW_TEAM_ROUNDS, PREVIEW_TEAM_ROUNDS_EARLIER, PREVIEW_TEAM_ROUNDS_EMPTY, PREVIEW_TEAM_ROUNDS_FAILED, PREVIEW_TEAM_ROUNDS_NO_ROSTER, PREVIEW_TEAM_ROUNDS_ROSTER_FAILED } from '@/clubhouse/preview/fixtures-team-rounds';
+import { PREVIEW_TEAM_LIVE_NOW, PREVIEW_TEAM_ROUNDS_LIVE, previewTeamPlayer, previewTeamRounds } from '@/clubhouse/preview/fixtures-team-rounds';
 import { PreviewClasses } from '@/clubhouse/preview/PreviewClasses';
 import { ClassesNoTeam } from '@/clubhouse/screens/classes/ClassesNoTeam';
 import { ClassesSkeleton } from '@/clubhouse/screens/classes/ClassesSkeleton';
@@ -189,7 +189,7 @@ import { ChClockProvider } from '@/clubhouse/lib/use-clock';
  *   /clubhouse-preview/home-player &live=practice | qualifier | stale | none   (the player's own live card; P-6)
  *   /clubhouse-preview/hub, hub-player ?state=empty | failed | partial | noteam | loading | failwrites, &tab=home | ann | travel | docs | tasks   (loading draws the tab's own skeleton; partial: Announcements and Tasks didn't load)
  *   /clubhouse-preview/rounds ?state=idle | many | empty | noseason | failed | unfinished-failed | failwrites   (Jonah)
- *   /clubhouse-preview/team-rounds ?state=earlier | empty | failed | rosterfailed | noroster | loading   (the coach's Team rounds; earlier: rounds from before this season)
+ *   /clubhouse-preview/team-rounds ?state=loaded (default) | player | pnone | live | wd | one | practice | nomatch | stale | long | loading | error | empty | earlier | unscored | eventserror | rosterfailed | noroster, &player=<fixture id>   (the coach's Team rounds over the demo season; player opens Theo and pnone Sam, both overridable with &player=; earlier: rounds from before this season; failed is error's old name)
  *   /clubhouse-preview/round ?state=coach | noshots | noholes | total | holebyhole | nosg | failed | notfound | loading, &from=rounds   (a round's review; from=rounds: opened from Team rounds, so a coach's; failed: CH-11206, notfound: CH-11307)
  *   /clubhouse-preview/classes ?state=clear | empty | failed | partial | mixed | noteam | loading | failwrites | failsync | read-notschedule | read-fault | read-none | read-warn   (Jonah)
  *   /clubhouse-preview/setup ?state=failcourses | failtees | failholes | failstart | noqualifiers | qualifiersfailed | loading   (new round; loading: CH-11407)
@@ -384,7 +384,12 @@ export default async function ClubhousePreview({
           <TeamRoundsSkeleton />
         ) : (
           <PreviewTeamRounds
-            data={{ earlier: PREVIEW_TEAM_ROUNDS_EARLIER, empty: PREVIEW_TEAM_ROUNDS_EMPTY, failed: PREVIEW_TEAM_ROUNDS_FAILED, rosterfailed: PREVIEW_TEAM_ROUNDS_ROSTER_FAILED, noroster: PREVIEW_TEAM_ROUNDS_NO_ROSTER }[state ?? ''] ?? PREVIEW_TEAM_ROUNDS}
+            data={previewTeamRounds(state)}
+            live={state === 'live' ? PREVIEW_TEAM_ROUNDS_LIVE : undefined}
+            liveNow={state === 'live' ? PREVIEW_TEAM_LIVE_NOW : undefined}
+            stale={state === 'stale'}
+            player={previewTeamPlayer(state, (await searchParams as { player?: string }).player)}
+            state={state}
           />
         ),
     },

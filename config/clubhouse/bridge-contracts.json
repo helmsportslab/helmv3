@@ -14422,6 +14422,17 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110216,
+    "page": "P011",
+    "category": 2,
+    "item": 16,
+    "name": "TEAM_ROUNDS_A_PLAYER_IS_PICKED_OR",
+    "chCode": "CH-11414",
+    "meaning": "Team rounds: a player is picked or cleared",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110280,
     "page": "P011",
     "category": 2,
@@ -14717,6 +14728,50 @@
     "name": "THE_COURSE_PAGES_HOLE_BY_HOLE_WITH",
     "chCode": "CH-11333",
     "meaning": "The course page's Hole by hole with no round here entered hole by hole (or the holes didn't load)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110427,
+    "page": "P011",
+    "category": 4,
+    "item": 27,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_A_PICKED_PLAYER",
+    "chCode": "CH-11323",
+    "meaning": "Team rounds, Events tab: a picked player has played no event this season",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110428,
+    "page": "P011",
+    "category": 4,
+    "item": 28,
+    "name": "TEAM_ROUNDS_THE_SEARCH_MATCHES_NO_EVENT",
+    "chCode": "CH-11324",
+    "meaning": "Team rounds: the search matches no event, round, player or course",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110429,
+    "page": "P011",
+    "category": 4,
+    "item": 29,
+    "name": "TEAM_ROUNDS_PRACTICE_TAB_NO_PRACTICE_ROUNDS",
+    "chCode": "CH-11325",
+    "meaning": "Team rounds, Practice tab: no practice rounds",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110430,
+    "page": "P011",
+    "category": 4,
+    "item": 30,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS",
+    "chCode": "CH-11326",
+    "meaning": "Team rounds, Events tab: the season has no tournament or qualifier round yet",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
@@ -15622,6 +15677,116 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110720,
+    "page": "P011",
+    "category": 7,
+    "item": 20,
+    "name": "TEAM_ROUNDS_A_WITHDRAWAL_OR_DISQUALIFICATION_ON",
+    "chCode": "CH-11926",
+    "meaning": "Team rounds: a withdrawal or disqualification on an event board",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110721,
+    "page": "P011",
+    "category": 7,
+    "item": 21,
+    "name": "TEAM_ROUNDS_THE_WORDS_AROUND_AN_EVENT",
+    "chCode": "CH-11927",
+    "meaning": "Team rounds: the words around an event board",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110722,
+    "page": "P011",
+    "category": 7,
+    "item": 22,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS_2",
+    "chCode": "CH-11925",
+    "meaning": "Team rounds, Events tab: the season has one event",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110723,
+    "page": "P011",
+    "category": 7,
+    "item": 23,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_COUNTED_ROUNDS_THAT",
+    "chCode": "CH-11928",
+    "meaning": "Team rounds, Events tab: counted rounds that belong to no event",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110724,
+    "page": "P011",
+    "category": 7,
+    "item": 24,
+    "name": "TEAM_ROUNDS_PRACTICE_TAB_THE_WEEKS",
+    "chCode": "CH-11929",
+    "meaning": "Team rounds, Practice: the days",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110725,
+    "page": "P011",
+    "category": 7,
+    "item": 25,
+    "name": "TEAM_ROUNDS_A_PLAYER_IS_PICKED",
+    "chCode": "CH-11930",
+    "meaning": "Team rounds: a player is picked (Select on the phone, or `?player=<id>`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110726,
+    "page": "P011",
+    "category": 7,
+    "item": 26,
+    "name": "TEAM_ROUNDS_DESKTOP_THE_PLAYERS_RAIL_BESIDE",
+    "chCode": "CH-11931",
+    "meaning": "Team rounds, desktop: the top row",
+    "status": "reserved",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110727,
+    "page": "P011",
+    "category": 7,
+    "item": 27,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_A_TOURNAMENT_OR",
+    "chCode": "CH-11932",
+    "meaning": "Team rounds, Events tab: a tournament or qualifier round is on the course (any lane in a non-practice round is `on_course`) and the picked player, if any, is on the course",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110728,
+    "page": "P011",
+    "category": 7,
+    "item": 28,
+    "name": "THE_LIVE_CARDS_SECOND_LINE_AND_ROWS",
+    "chCode": "CH-11933",
+    "meaning": "The live card's second line and rows",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110729,
+    "page": "P011",
+    "category": 7,
+    "item": 29,
+    "name": "THE_LIVE_CARDS_FOOT",
+    "chCode": "CH-11934",
+    "meaning": "The live card's foot",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110760,
     "page": "P011",
     "category": 7,
@@ -16464,6 +16629,17 @@
       "src/clubhouse/__tests__/round-review.test.tsx",
       "src/clubhouse/__tests__/rounds.test.tsx"
     ]
+  },
+  {
+    "id": 111812,
+    "page": "P011",
+    "category": 18,
+    "item": 12,
+    "name": "TEAM_ROUNDS_A_SCREEN_READER_REACHES_AN",
+    "chCode": "CH-11809",
+    "meaning": "Team rounds: a screen reader reaches an event board",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
     "id": 111901,
