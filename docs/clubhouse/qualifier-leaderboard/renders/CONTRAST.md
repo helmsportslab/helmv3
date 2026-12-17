@@ -1,6 +1,11 @@
 # Contrast, computed
 
-WCAG 2.x contrast ratios from the design hexes, computed 17 Dec 2026 (relative luminance, sRGB). The band is `#0b3a25` to `#0d4229` in light and dark, so the band rows hold for both. Translucent fills are blended onto the band end color first. Not measured from pixels: these are the colors the CSS sets. Large text is 24 pt, or 18.66 pt bold; the bar for body is 4.5:1, and the spec aims for 7:1 on body text.
+WCAG 2.x contrast ratios from the design hexes, computed 17 Dec 2026 (relative
+luminance, sRGB). The band is `#0b3a25` to `#0d4229` in light and dark, so the
+band rows hold for both. Translucent fills are blended onto the band end color
+first. Not measured from pixels: these are the colors the CSS sets. Large text
+is 24 pt, or 18.66 pt bold; the bar for body is 4.5:1, and the spec aims for 7:1
+on body text.
 
 | Pair | Text | Background | Size (pt) | Ratio | 7:1 | 4.5:1 |
 | --- | --- | --- | --- | --- | --- | --- |

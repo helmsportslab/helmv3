@@ -1,6 +1,6 @@
 # P009 — Changelog
 
-## 2026-12-16 — Qualifier board v2: header band, fact tiles, closed block (PR 2 of 8)
+## 2026-12-16 — Qualifier board v2: header band, tiles, closed block (2 of 8)
 
 ```text
 Design package: docs/clubhouse/qualifier-leaderboard (Zones + Race, owner pick 2026-12-16)

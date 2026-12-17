@@ -134,6 +134,13 @@ describe('cutLine and gapToLine', () => {
     expect(cutLine(b, 'completed')).toEqual([{ text: 'Jonah', bold: true }, { text: ' made the last spot by 3 shots' }]);
   });
 
+  it('completed, a tie at the cut the coach resolved: only the chosen player is named, and no margin is claimed', () => {
+    // jonah and mia finish level for the last place (+1 each); the coach confirmed jonah.
+    const rounds = [round('theo', 1, 0), round('eli', 1, 0), round('ava', 1, 0), round('jonah', 1, 1), round('mia', 1, 1), round('sam', 1, 3)];
+    const b = buildBoard({ entrants: FIELD, rounds, squad: 4, picks: 0, status: 'completed', selectionState: 'selected', selections: ['theo', 'eli', 'ava', 'jonah'].map((playerId) => ({ playerId, type: 'top_score' as const, reasoning: null })), numRounds: 1 });
+    expect(cutLine(b, 'completed')).toEqual([{ text: 'Jonah', bold: true }, { text: ' took the last spot' }]);
+  });
+
   it('level at the cut says Tied at the line; no row below the line has no line', () => {
     const tied = board([round('theo', 1, 0), round('eli', 1, 0), round('ava', 1, 0), round('jonah', 1, 1), round('mia', 1, 1), round('sam', 1, 1)]);
     expect(cutLine(tied, 'in_progress')).toEqual([{ text: 'Tied at the line' }]);

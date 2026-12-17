@@ -6,6 +6,7 @@ import { ENTRY_OUT_LABEL } from '@/lib/golf/qualifier-adjustments';
 import { Avatar } from '../../../ui/Avatar';
 import { Icon } from '../../../ui/Icon';
 import { PlayerPeek } from '../../../ui/PlayerPeek';
+import { formatClock, weekdayMonthDay } from '../../../lib/dates';
 import { formatToPar } from '../../../lib/format';
 import { haptic } from '../../../lib/haptics';
 import { chTrail } from '../../../lib/track';
@@ -36,11 +37,8 @@ export function cutBetween(board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>,
 }
 
 
-const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
-/** "Wed, Sep 24" from a plain date (SPEC §8). Read at noon UTC so no time zone moves the day. */
-export const weekdayDay = (d: string): string => WEEKDAY.format(new Date(`${d.slice(0, 10)}T12:00:00Z`));
-
-const CLOCK = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
+/** "Wed, Sep 24" from a plain date (SPEC §8): lib/dates reads it at noon UTC so no time zone moves the day. */
+export const weekdayDay = (d: string): string => weekdayMonthDay(d.slice(0, 10));
 
 /** To par a round to one decimal: "+1.5", "−0.5", "E". */
 export function paceLabel(n: number | null): string {
@@ -75,7 +73,7 @@ function Fold({ row, lane, numRounds, zone, onScorecard }: { row: ChQRow; lane: 
             ) : r.state === 'live' && lane ? (
               <span className="ch-qv2-rinfo ch-qv2-rinfo--live">
                 <b>
-                  On course at {CLOCK.format(new Date(lane.heardAt))} · thru {lane.thru}
+                  On course at {formatClock(lane.heardAt)} · thru {lane.thru}
                 </b>
               </span>
             ) : (
@@ -197,7 +195,7 @@ export function BoardV2Zones({
     const pace = `${r.played} of ${plural(data.numRounds, 'round')}`;
     const isNew = !!fresh?.has(r.playerId);
     const posted = fresh?.get(r.playerId);
-    const sub = lane ? (offline ? `On course at ${CLOCK.format(new Date(lane.heardAt))}` : `R${lane.qualifierRound ?? '?'} ${formatToPar(lane.toPar)} thru ${lane.thru}`) : isNew && posted != null ? `Posted ${posted}` : [pace, r.classYear].filter(Boolean).join(' · ');
+    const sub = lane ? (offline ? `On course at ${formatClock(lane.heardAt)}` : `R${lane.qualifierRound ?? '?'} ${formatToPar(lane.toPar)} thru ${lane.thru}`) : isNew && posted != null ? `Posted ${posted}` : [pace, r.classYear].filter(Boolean).join(' · ');
     const sep = <span className="ch-sr-only">, </span>;
     const isOpen = open.has(r.playerId);
     // The chip's loud moment is RankChip's; after it the move stays as a quiet chip for the visit.

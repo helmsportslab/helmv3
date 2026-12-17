@@ -92,7 +92,7 @@ export function BoardV2NewBanner({ segments, onDismiss }: { segments: readonly C
 export function BoardV2Empty({ entrants, rows }: { entrants: number; rows: readonly ChQRow[] }) {
   return (
     <div className="ch-qv2-empty">
-      <EmptyState code="CH-09304" icon={Flag} title="Awaiting first round" body={`${plural(entrants, 'player')} entered. Standings appear once a player submits a round.`} />
+      <EmptyState code="CH-09304" kind="first-run" icon={Flag} title="Awaiting first round" body={`${plural(entrants, 'player')} entered. Standings appear once a player submits a round.`} />
       {rows.length > 0 && (
         <section className="ch-qv2-zone" data-zone="entered" aria-label="Entered">
           <div className="ch-qv2-zhead">

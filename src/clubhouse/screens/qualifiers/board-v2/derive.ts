@@ -1,5 +1,8 @@
 import type { LiveLane } from '../../../live/model';
 import { isOnCourse } from '../../../live/model';
+import { formatFixed } from '../../../lib/format';
+import { firstName } from '../../../lib/names';
+import { plural, pluralWord } from '../../../lib/plural';
 import type { ChQBoard, ChQRound, ChQRow, ChQStatus } from '../model';
 
 /**
@@ -11,7 +14,7 @@ import type { ChQBoard, ChQRound, ChQRow, ChQStatus } from '../model';
 /** A figure to one decimal, with a whole number left whole: 0.5, 1.5, 15. */
 export function oneDecimal(n: number): string {
   const r = Math.round(Math.abs(n) * 10) / 10;
-  return Number.isInteger(r) ? String(r) : r.toFixed(1);
+  return Number.isInteger(r) ? String(r) : formatFixed(r, 1);
 }
 
 /** To par over the rounds played: the pace a player is on, comparable between players with different rounds in. Null with no round. */
@@ -33,7 +36,7 @@ export interface ChZone {
   rows: ChQRow[];
 }
 
-const playersWord = (n: number) => `${n} player${n === 1 ? '' : 's'}`;
+const playersWord = (n: number) => plural(n, 'player');
 
 /**
  * The board's rows in zones (SPEC §6). While the qualifier is on: Inside the line (the places won on score), Bubble (the
@@ -67,8 +70,6 @@ export function zonesOf(board: Pick<ChQBoard, 'rows' | 'unscored' | 'topScore' |
 /** A sentence in pieces so the screen can set the names in bold without parsing strings (SPEC §6). */
 export type ChSegment = { text: string; bold?: boolean };
 
-const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
-
 /** "Jonah and Mia": first names joined, in board order. */
 export function namesOf(rows: ReadonlyArray<Pick<ChQRow, 'name'>>): string {
   const names = rows.map((r) => firstName(r.name));
@@ -97,10 +98,12 @@ export function cutLine(board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>, st
   if (status === 'completed') {
     if (last.toPar == null || next.toPar == null) return null;
     const shots = next.toPar - last.toPar;
-    const holders = rows.filter((r) => r.position != null && r.position === last.position);
+    // Level with the last spot AND still in the squad: once a coach resolves a tie, the player passed over is not named.
+    const holders = rows.filter((r) => r.position != null && r.position === last.position && (r.state === 'qualified' || r.state === 'selected' || r.state === 'pick'));
+    if (!holders.length) return null;
     return [
       { text: namesOf(holders), bold: true },
-      { text: ` made the last spot by ${shots} shot${shots === 1 ? '' : 's'}` },
+      { text: shots > 0 ? ` made the last spot by ${plural(shots, 'shot')}` : ' took the last spot' },
     ];
   }
   const a = perRound(last);
@@ -125,8 +128,8 @@ export function gapToLine(row: ChQRow, board: Pick<ChQBoard, 'rows' | 'topScore'
     const edge = board.rows[board.topScore - 1];
     if (!edge || edge.toPar == null || row.toPar == null) return null;
     const shots = Math.abs(row.toPar - edge.toPar);
-    if (index < board.topScore) return shots === 0 ? null : `${shots} shot${shots === 1 ? '' : 's'} inside`;
-    return shots === 0 ? null : `${shots} shot${shots === 1 ? '' : 's'} back`;
+    if (index < board.topScore) return shots === 0 ? null : `${plural(shots, 'shot')} inside`;
+    return shots === 0 ? null : `${plural(shots, 'shot')} back`;
   }
   if (index < board.topScore) {
     const below = board.rows[board.topScore];
@@ -289,9 +292,9 @@ export function widgetsOf(board: Pick<ChQBoard, 'rows'>, status: ChQStatus, lane
     const imp = bestImprovement(board);
     return {
       kind: 'concluded',
-      first: { label: 'Won by', value: won ? String(won.shots) : '—', sub: won ? `${won.shots === 1 ? 'shot' : 'shots'} · ${won.name.split(/\s+/)[0]}` : 'Tied at the top' },
+      first: { label: 'Won by', value: won ? String(won.shots) : '—', sub: won ? `${pluralWord(won.shots, 'shot')} · ${firstName(won.name)}` : 'Tied at the top' },
       second: lowTile,
-      third: { label: 'Improved', value: imp ? `−${imp.strokes}` : '—', sub: imp ? `${imp.name.split(/\s+/)[0]} · R${imp.from} to R${imp.to}` : 'No drops yet' },
+      third: { label: 'Improved', value: imp ? `−${imp.strokes}` : '—', sub: imp ? `${firstName(imp.name)} · R${imp.from} to R${imp.to}` : 'No drops yet' },
     };
   }
   const course = onCourseNow(lanes, qualifierId, now);
@@ -336,7 +339,7 @@ export function insightsOf(
     if (top && top.toPar != null) {
       out.push({
         kind: 'done',
-        segments: [{ text: top.name, bold: true }, { text: won ? ` won by ${won.shots} shot${won.shots === 1 ? '' : 's'}.` : ' finished first.' }],
+        segments: [{ text: top.name, bold: true }, { text: won ? ` won by ${plural(won.shots, 'shot')}.` : ' finished first.' }],
       });
     }
   } else if (scored.length === 1 && scored[0]!.total != null) {
@@ -347,9 +350,9 @@ export function insightsOf(
     out.push({ kind: 'live', segments: [{ text: `${course.length} on the course now.` }] });
   }
   const climb = biggestClimb(board);
-  if (climb) out.push({ kind: 'climb', segments: [{ text: climb.name, bold: true }, { text: ` climbed ${climb.places} place${climb.places === 1 ? '' : 's'}.` }] });
+  if (climb) out.push({ kind: 'climb', segments: [{ text: climb.name, bold: true }, { text: ` climbed ${plural(climb.places, 'place')}.` }] });
   const drop = board.rows.reduce<{ name: string; places: number } | null>((best, r) => (r.move != null && r.move < 0 && (!best || -r.move > best.places) ? { name: r.name, places: -r.move } : best), null);
-  if (drop) out.push({ kind: 'drop', segments: [{ text: drop.name, bold: true }, { text: ` dropped ${drop.places} place${drop.places === 1 ? '' : 's'}.` }] });
+  if (drop) out.push({ kind: 'drop', segments: [{ text: drop.name, bold: true }, { text: ` dropped ${plural(drop.places, 'place')}.` }] });
   const everyone = board.rows.length + board.unscored.length;
   if (status !== 'completed' && everyone > 0 && numRounds > 0 && board.unscored.length === 0 && board.rows.every((r) => r.played >= numRounds)) {
     out.push({ kind: 'done', segments: [{ text: 'Every player has posted every round.' }] });

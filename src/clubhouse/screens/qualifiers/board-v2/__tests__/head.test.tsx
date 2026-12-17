@@ -63,7 +63,8 @@ describe('the board v2 head (flag clubhouse_qualifier_board_v2)', () => {
     expect(tile('rounds')).toContain(String(data.numRounds));
     const due = data.entrants * data.numRounds;
     expect(tile('in')).toContain(`${data.board!.submitted}/${due}`);
-    expect(tile('spots')).toContain(String(data.squad));
+    // The squad includes the coach's picks, so the tile shows the places decided on score and the picks beside them: 4+1, not 5+1.
+    expect(tile('spots')).toBe(`${data.squad - data.picks}${data.picks ? `+${data.picks}` : ''}Spots`);
     // A live qualifier shows no winner and no lock row.
     expect(document.querySelector('.ch-qv2-winner')).toBeNull();
     expect(document.querySelector('.ch-qv2-lock')).toBeNull();

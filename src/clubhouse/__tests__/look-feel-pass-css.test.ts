@@ -49,6 +49,10 @@ describe('weights', () => {
 describe('the type scale (mot-08, owner-approved 2026-10-23)', () => {
   it('every text size up to 36px sits on one of the 12 steps (the 11, plus the desktop large title 30, MOTION-AND-VISUAL 4.3)', () => {
     const steps = [11, 12, 13, 14, 15, 16, 17, 20, 22, 28, 30, 34];
+    // Zones + Race, the coach's phone Qualifier board (docs/clubhouse/qualifier-leaderboard/SPEC.md): the picture Nick picked sets 10.5,
+    // 11.5, 12.5, 13.5, 14.5, 26 and 31, and he signed those sizes off in the session that built it (2026-12-17). Only the board's
+    // --ch-type-qb-* roles in tokens.css use them.
+    steps.push(10.5, 11.5, 12.5, 13.5, 14.5, 26, 31);
     const size = String.raw`(?:calc\(\s*([\d.]+)\s*\*\s*var\(--ch-type-k\)\s*\)|([\d.]+)px)`;
     const decl = new RegExp(String.raw`(?:font-size:\s*|(?:^|[;{\s])(?:font|--ch-type-[a-z0-9-]+):\s*(?:(?:italic|normal|\d{3})\s+)*)` + size, 'gm');
     const off: string[] = [];

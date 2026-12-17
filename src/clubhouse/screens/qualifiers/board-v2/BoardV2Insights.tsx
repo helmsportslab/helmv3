@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, Info, Radio, Trophy, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
+import { ChevronDown, Info, Medal, Radio, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { haptic } from '../../../lib/haptics';
 import { chTrail } from '../../../lib/track';
@@ -28,7 +28,7 @@ export function BoardV2Widgets({ board, status, lanes, qualifierId, now }: { boa
   );
 }
 
-const ICON: Record<ChInsightKind, LucideIcon> = { climb: TrendingUp, drop: TrendingDown, live: Radio, done: Trophy, info: Info };
+const ICON: Record<ChInsightKind, LucideIcon> = { climb: TrendingUp, drop: TrendingDown, live: Radio, done: Medal, info: Info };
 
 /** SPEC §5: the card's open state is kept for the session only, a qualifier at a time. */
 const openFor = new Map<string, boolean>();

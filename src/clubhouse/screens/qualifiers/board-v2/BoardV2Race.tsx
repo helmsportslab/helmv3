@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, type CSSProperties } from 'react';
+import { formatFixed } from '../../../lib/format';
 import type { LiveLane } from '../../../live/model';
 import type { ChQBoard, ChQStatus } from '../model';
 import { onCourseNow, perRound, raceOf, type ChRaceDot } from './derive';
@@ -11,7 +12,7 @@ import '../../../styles/qualifier-board-v2.css';
 const LANE_GAP = 0.9;
 const TICKS = [-2, 0, 2, 4, 6, 8] as const;
 const tick = (n: number) => (n === 0 ? 'E' : n > 0 ? `+${n}` : `−${Math.abs(n)}`);
-const oneDecimal = (n: number) => (Math.round(n * 10) / 10).toFixed(1).replace('-', '−');
+const oneDecimal = (n: number) => formatFixed(Math.round(n * 10) / 10, 1);
 
 /** Stack dots that would overlap into lanes, left to right, so every initial stays readable. */
 export function lanesOf(dots: readonly ChRaceDot[]): Map<string, number> {

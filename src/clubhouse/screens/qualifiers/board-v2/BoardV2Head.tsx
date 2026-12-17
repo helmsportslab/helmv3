@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays, Lock, Star, Trophy, Users, WifiOff, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Lock, Medal, Star, Users, WifiOff, type LucideIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Avatar } from '../../../ui/Avatar';
 import { Button } from '../../../ui/Button';
@@ -69,7 +69,7 @@ export function BoardV2Head({
   const tiles: Array<{ key: string; label: string; value: string; unit?: string; tone: string; icon?: LucideIcon; ring?: boolean }> = [
     { key: 'entrants', label: 'Entrants', value: entriesOk ? String(data.entrants) : '—', tone: 'mint', icon: Users },
     { key: 'rounds', label: 'Rounds each', value: String(data.numRounds), tone: 'sky', icon: CalendarDays },
-    { key: 'spots', label: 'Spots', value: String(data.squad), unit: data.picks ? `+${data.picks}` : undefined, tone: 'brass', icon: Star },
+    { key: 'spots', label: 'Spots', value: String(topScore), unit: data.picks ? `+${data.picks}` : undefined, tone: 'brass', icon: Star },
     { key: 'in', label: 'Rounds in', value: b ? String(submitted) : '—', unit: b && due > 0 ? `/${due}` : undefined, tone: 'mint', ring: true },
   ];
 
@@ -91,7 +91,7 @@ export function BoardV2Head({
       {done && winner && (
         <div className="ch-qv2-winner" data-ch-code="CH-09910">
           <span className="ch-qv2-winner__cup" aria-hidden="true">
-            <Icon icon={Trophy} size={22} />
+            <Icon icon={Medal} size={22} />
           </span>
           <span className="ch-qv2-winner__t">
             <small>Winner</small>
@@ -106,7 +106,7 @@ export function BoardV2Head({
           <span className="ch-qv2-made__av">
             {made.slice(0, 6).map((r, i) => (
               <span key={r.playerId} data-lead={i === 0 || undefined}>
-                <Avatar name={r.name} id={r.playerId} size={32} />
+                <Avatar name={r.name} id={r.playerId} size="sm" />
               </span>
             ))}
           </span>
@@ -140,7 +140,7 @@ export function BoardV2Head({
       <p className="ch-sr-only">
         {entriesOk ? `${plural(data.entrants, 'entrant')}, ` : ''}
         {plural(data.numRounds, 'round')} each, {plural(data.squad, 'spot')}
-        {data.picks ? ` (${topScore} on score, ${data.picks} coach’s ${data.picks === 1 ? 'pick' : 'picks'})` : ''}
+        {data.picks ? ` (${topScore} on score, ${plural(data.picks, 'coach’s pick', 'coach’s picks')})` : ''}
         {b ? `, ${submitted} of ${due} rounds in` : ''}.
       </p>
 
