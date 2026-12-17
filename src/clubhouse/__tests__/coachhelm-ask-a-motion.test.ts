@@ -30,7 +30,7 @@ describe('option A motion', () => {
   it('Reduce Motion: the rules that travel drop the travel, and the fades that remain opt in to the 180 ms fade', () => {
     const block = ask.slice(ask.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
     expect(block).toContain('--ch-arrive-t: none');
-    expect(block).toContain('--ch-rm-animation: var(--ch-dur-crossfade-rm)');
+    expect(block).toContain('--ch-rm-animation: var(--ch-dur-quick)');
     expect(block).toContain('.ch-ak-wk .slot.is-landing');
     expect(block).toContain('.ch-ask-ev');
   });
