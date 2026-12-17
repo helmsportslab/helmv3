@@ -1,13 +1,14 @@
 /* Zones + Race, the coach's phone board (docs/clubhouse/qualifier-leaderboard/SPEC.md §1), behind clubhouse_qualifier_board_v2.
    The forest band: status row, name, four fact tiles and, once the qualifier is closed, the winner, the team and the lock row.
-   Tokens only: the band is forest in both themes, so its ink is the on-green set. */
+   Tokens only: the band is forest in both themes, so its fill is the surface greens (--ch-green-800/900, deep at night) and its ink the on-green set.
+   Not --ch-forest-800/900: those are ink on the page and go pale mint at night (tokens.css), which painted the band pale with ivory type on it. */
 .ch-qv2-head {
   display: flex;
   flex-direction: column;
   gap: var(--ch-space-3);
   padding: var(--ch-space-4);
   border-radius: var(--ch-radius-xl);
-  background: linear-gradient(180deg, var(--ch-forest-900), var(--ch-forest-800));
+  background: linear-gradient(180deg, var(--ch-green-900), var(--ch-green-800));
   color: var(--ch-on-green-ink);
 }
 .ch-qv2-head__k {
@@ -33,7 +34,7 @@
 }
 .ch-qv2-pill[data-tone='final'] {
   background: var(--ch-brass-glyph);
-  color: var(--ch-forest-900);
+  color: var(--ch-green-900);
 }
 .ch-qv2-dot {
   width: 8px;
@@ -78,12 +79,16 @@
   height: 26px;
   border-radius: var(--ch-radius-sm);
   background: var(--ch-hero-mint);
-  color: var(--ch-forest-900);
+  color: var(--ch-green-900);
   display: grid;
   place-items: center;
 }
 .ch-qv2-tiles__icon[data-tone='sky'] {
   background: var(--ch-info-100);
+}
+/* --ch-info-100 is a night-blue tint after dark; the tile stays a light sky under its deep ink, so it takes the lifted blue. */
+html[data-fw-theme='dark'] .ch-qv2-tiles__icon[data-tone='sky'] {
+  background: var(--ch-info-600);
 }
 .ch-qv2-tiles__icon[data-tone='brass'] {
   background: var(--ch-brass-glyph);
@@ -130,7 +135,7 @@
   height: 44px;
   border-radius: var(--ch-radius-md);
   background: var(--ch-brass-glyph);
-  color: var(--ch-forest-900);
+  color: var(--ch-green-900);
 }
 .ch-qv2-winner__t {
   display: flex;
@@ -159,13 +164,18 @@
 .ch-qv2-made__av {
   display: inline-flex;
 }
-.ch-qv2-made__av .ch-avatar {
-  outline: 2px solid var(--ch-forest-800);
+/* Doubled class and [data-tone]: the avatar's own night tones (ui.css, html[data-fw-theme='dark'] .ch-avatar[data-tone]) outrank a single class. */
+.ch-qv2-made__av .ch-avatar.ch-avatar[data-tone] {
+  /* The band is deep green in both themes, so its coins are pale on it in both: the neutral coin goes dark at night and
+     would sink into the band. */
+  --ch-av-bg: color-mix(in oklab, var(--ch-hero-mint) 25%, var(--ch-on-fill-100));
+  --ch-av-fg: var(--ch-green-800);
+  outline: 2px solid var(--ch-green-800);
 }
 .ch-qv2-made__av > span + span {
   margin-left: calc(-1 * var(--ch-space-1));
 }
-.ch-qv2-made__av > span[data-lead] .ch-avatar {
+.ch-qv2-made__av > span[data-lead] .ch-avatar.ch-avatar[data-tone] {
   outline: 2px solid var(--ch-brass-glyph);
 }
 .ch-qv2-lock {
@@ -193,8 +203,8 @@
   border: 0;
   border-radius: var(--ch-radius-full);
   font: var(--ch-type-14-strong);
-  background: var(--ch-ivory-50);
-  color: var(--ch-forest-900);
+  background: var(--ch-on-fill-50);
+  color: var(--ch-green-900);
 }
 /* 36 drawn, 44 to the finger. */
 .ch-qv2-reopen::before {
@@ -319,7 +329,7 @@
 }
 .ch-qv2-badge[data-lead] {
   background: var(--ch-brass-glyph);
-  color: var(--ch-forest-900);
+  color: var(--ch-green-900);
 }
 .ch-qv2-badge__n {
   display: inline-flex;
