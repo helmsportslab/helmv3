@@ -1170,6 +1170,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-16-qualifier-board-v2-styles.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-roster-face-card-edge.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-sheet-title-flight.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-17-light-ivory-page.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-qualifier-board-v2-last-seen.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-qualifier-board-v2-motion.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-qualifier-board-v2-states.md` | current | - | - | - | - |
@@ -2793,6 +2794,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-16-native-share.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-16-no-team-code-in-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P015-auth/changes/2026-12-17-ivory-paper-no-grain.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/DESIGN.md` | current | - | - | - | - |
