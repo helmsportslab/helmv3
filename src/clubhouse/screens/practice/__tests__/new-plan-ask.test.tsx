@@ -131,6 +131,8 @@ const data = (planId: string): ChBuilderData => ({
   body: emptyBody('Lakeside', ['r1'], false),
   why: {},
   step: 'blocks',
+  activeVariant: 'main',
+  repeatFrom: null,
   drills: [],
   helperOn: true,
   facts: [],

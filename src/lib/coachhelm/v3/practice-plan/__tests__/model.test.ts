@@ -123,4 +123,11 @@ describe('the body a save sends', () => {
     expect(sent.variants.main.blocks[0]).toBe(b.variants.main.blocks[0]);
     expect(sent.groups).toBe(b.groups);
   });
+
+  it('a coach on two stations is one problem, named, at the first turn it clashes (RD-001 p_conflict)', () => {
+    const b = body();
+    const both = { ...b, variants: { ...b.variants, main: { blocks: b.variants.main.blocks.map((x) => (x.kind === 'stations' ? { ...x, stations: x.stations.map((st) => ({ ...st, coach: 'Coach Lin' })) } : x)) } } };
+    const clash = validatePlan(both, { eventStart: start, zone: 'America/New_York', names: new Map([['Coach Lin', 'Coach Lin']]) }).errors.filter((e) => e.code === 'CH-17102');
+    expect(clash).toEqual([{ code: 'CH-17102', message: 'Coach Lin is at two places at 2:30 PM.', blockId: 's' }]);
+  });
 });

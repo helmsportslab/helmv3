@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const room = vi.hoisted(() => ({ phone: false }));
@@ -17,6 +17,7 @@ import type { ChBuilderData } from '../../../../data/practice-home-shape';
 import { ToastProvider } from '../../../../ui/Toast';
 import { Builder } from '../Builder';
 import { addBlock, emptyBody, makeBlock } from '../builder-model';
+import { ChromeHost } from './chrome';
 
 const ROSTER = [{ id: '11111111-1111-4111-8111-111111111111', name: 'Ava Lind' }, { id: '22222222-2222-4222-8222-222222222222', name: 'Eli Brandt' }];
 const base = emptyBody('Lakeside', ROSTER.map((r) => r.id), false);
@@ -39,6 +40,8 @@ const data: ChBuilderData = {
   body: addBlock(base, makeBlock('team', base, 't')),
   why: {},
   step: 'review',
+  activeVariant: 'main',
+  repeatFrom: null,
   drills: [],
   helperOn: false,
   facts: [],
@@ -48,7 +51,7 @@ const show = () =>
     <LazyMotion features={domAnimation}>
       <div className="ch-root" data-ui="clubhouse">
         <ToastProvider>
-          <Builder data={data} />
+          <ChromeHost><Builder data={data} /></ChromeHost>
         </ToastProvider>
       </div>
     </LazyMotion>,
@@ -65,24 +68,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** One primary action a screen: Review used to draw Publish in the head and again in its own strip on a Mac. */
-describe('the builder’s Review step has one Publish key', () => {
-  it('on a Mac it is the head’s: Review’s strip keeps Print only, and Delete draft is red at the end, away from it', () => {
+/** One primary action a screen: the old Review step drew Publish in the head and again in its own strip. The call sheet draws it once, in the bar. */
+describe('the builder has one Publish key', () => {
+  it('on a desk it is the top bar’s, and Delete draft is a quiet line at the end of Plan details', () => {
     show();
     const publish = screen.getAllByRole('button', { name: 'Publish' });
     expect(publish).toHaveLength(1);
-    expect(publish[0]!.closest('.ch-prb-head')).not.toBeNull();
-    const strip = screen.getByRole('region', { name: 'Before you publish' });
-    expect(within(strip).getAllByRole('button').map((b) => b.textContent)).toEqual(['Print']);
+    expect(publish[0]!.closest('.ch-prb-desk-bar, .ch-topbar__dslot')).not.toBeNull();
     const del = screen.getByRole('button', { name: 'Delete draft' });
-    expect(del.closest('.ch-prc-review__end')).not.toBeNull();
-    expect(del.className).toMatch(/ch-prc-destructive/);
+    expect(del.closest('.ch-prb-panel')).not.toBeNull();
+    expect(del.className).not.toMatch(/primary/);
   });
-  it('on a phone there is no head, so it is the strip’s', () => {
+  it('on a phone it is the pill in the bar, with More beside it', () => {
     room.phone = true;
     show();
     const publish = screen.getAllByRole('button', { name: 'Publish' });
     expect(publish).toHaveLength(1);
-    expect(publish[0]!.closest('.ch-prc-strip')).not.toBeNull();
+    expect(publish[0]!.closest('.ch-prb-pub')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'More' })).toBeTruthy();
   });
 });

@@ -211,11 +211,14 @@ export function PillGroup<V extends string>({
   value,
   options,
   onChange,
+  solid = false,
 }: {
   label: string;
   value: V;
   options: ReadonlyArray<SegOption<V>>;
   onChange: (v: V) => void;
+  /** The picked pill is a solid plate (`.ch-pill--solid`) instead of the pale one: for a short row whose one choice must read at a glance. */
+  solid?: boolean;
 }) {
   return (
     <div className="ch-pills" role="group" aria-label={label}>
@@ -223,7 +226,7 @@ export function PillGroup<V extends string>({
         <button data-ctl="CTL-P000-041"
           key={o.value}
           type="button"
-          className="ch-pill ch-num"
+          className={solid ? 'ch-pill ch-pill--solid ch-num' : 'ch-pill ch-num'}
           aria-pressed={o.value === value}
           aria-label={o.aria}
           onClick={() => {

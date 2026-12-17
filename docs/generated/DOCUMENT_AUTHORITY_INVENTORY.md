@@ -557,6 +557,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/clubhouse/history/README.md` | current | - | - | - | 1 |
 | `docs/clubhouse/live-rounds/README.md` | current | - | - | - | - |
 | `docs/clubhouse/notifications/README.md` | current | - | - | yes | - |
+| `docs/clubhouse/pages/P017-practice/evidence/rd-001/README.md` | current | - | - | - | - |
 | `docs/clubhouse/qualifier-leaderboard/README.md` | current | - | - | - | - |
 | `docs/clubhouse/qualifier-leaderboard/prototype/README.md` | current | - | - | - | - |
 | `docs/clubhouse/section-menu/README.md` | current | - | - | - | - |
@@ -1175,6 +1176,8 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-17-qualifier-board-v2-motion.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-qualifier-board-v2-polish.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-qualifier-board-v2-states.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-17-qualifier-board-v2-unflag.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-17-solid-pill-and-builder-find.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-transition-flashes.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-zone-day-start.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/CAPABILITIES.md` | current | - | - | - | - |
@@ -2261,6 +2264,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-motion.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-polish.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-states.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-unflagged.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P010-hub/DESIGN.md` | current | - | - | - | - |
@@ -2924,6 +2928,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-16-in-app-print.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P017-practice/changes/2026-12-17-call-sheet.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-17-tab-switch-steady.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/auth.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/calendar.md` | current | - | - | - | - |

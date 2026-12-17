@@ -171,6 +171,10 @@ export interface ChBuilderData {
   body: PlanBodyV2;
   why: Record<string, PlanWhy>;
   step: 'blocks' | 'groups' | 'drills' | 'review';
+  /** The layout players follow on the day (the coach's own switch, not this builder's): the builder opens on it. */
+  activeVariant: 'main' | 'rain';
+  /** The newest earlier published plan on this practice's weekday, for "Start from last {weekday}"; null when there is none. */
+  repeatFrom: { id: string; title: string; weekday: string } | null;
   drills: ChBankDrill[];
   /** Part of the drill bank didn't read (GAP-S-28): the builder says so above the bank. */
   drillsFailed?: boolean;

@@ -139,6 +139,20 @@
   font-weight: 600;
   box-shadow: inset 0 0 0 1px var(--ch-selected-pill-ring);
 }
+/* The solid pill: a picked chip that must read at a glance in a short row of choices (RD-001 block editor and Day and time,
+   "selected chip fill"). Opt-in; every other pill keeps the pale plate above. Ink stays ivory at night (CONS-22). */
+.ch-pill.ch-pill--solid[aria-pressed='true'] {
+  background: var(--ch-selected-strong);
+  box-shadow: none;
+  color: var(--ch-on-fill-50);
+}
+@media (hover: hover) {
+  .ch-pill.ch-pill--solid[aria-pressed='true']:hover {
+    background: var(--ch-selected-strong);
+    box-shadow: none;
+    color: var(--ch-on-fill-50);
+  }
+}
 
 /* Search */
 .ch-search {
