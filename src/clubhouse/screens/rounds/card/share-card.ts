@@ -1,4 +1,5 @@
 import type { CardModel } from './card-model';
+import { ChInAppShareUnavailable } from '../../../lib/in-app-files';
 
 /**
  * P011: getting the card's picture off the screen. The image is made on this device (draw-card.ts) and goes nowhere
@@ -35,7 +36,16 @@ export function cardFileName(m: CardModel, date: string): string {
  * is reported as `cancelled`; a share the browser refuses (the tap's permission lapsed, NotAllowedError) falls back to the
  * download, so the player still ends up with the picture. Any other error is thrown for the caller to say so.
  */
-export async function deliverCard(file: File, title: string, env: { nav: ShareNav | undefined; download: (file: File) => void }): Promise<Delivery> {
+export async function deliverCard(
+  file: File,
+  title: string,
+  env: {
+    nav: ShareNav | undefined;
+    download: (file: File) => void;
+    /** Inside the iOS app, where a download does nothing: a refused or missing share sheet throws instead of "downloading". */
+    inApp?: boolean;
+  },
+): Promise<Delivery> {
   if (canShareFile(env.nav, file)) {
     try {
       await env.nav!.share!({ files: [file], title });
@@ -43,9 +53,10 @@ export async function deliverCard(file: File, title: string, env: { nav: ShareNa
     } catch (e) {
       const name = e instanceof Error || e instanceof DOMException ? e.name : '';
       if (name === 'AbortError') return 'cancelled';
-      if (name !== 'NotAllowedError') throw e;
+      if (name !== 'NotAllowedError' || env.inApp) throw e;
     }
   }
+  if (env.inApp) throw new ChInAppShareUnavailable();
   env.download(file);
   return 'downloaded';
 }

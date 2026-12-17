@@ -65,7 +65,12 @@ export function PhoneScreen({
   usePhoneCover(!immersive);
   // Leaving, it no longer holds the page back: the page returns as it slides out.
   const [present, safeToRemove] = usePresence();
-  usePhonePushed(present);
+  // The screen's first commit is its frame alone and its content follows in a deferred render (POP-02). The slide, and the
+  // page beneath drawing back, wait for that content and one painted frame (`go`): the screen arrives drawn, so the list
+  // never slides away from a blank strip with the messages popping in after.
+  const ready = useDeferredValue(true, false);
+  const painted = usePaintedAfter(ready);
+  usePhonePushed(present && painted);
   useOverlayScrollLock();
   const reduced = useChReducedMotion();
   // Under Reduce Motion the screen fades in and out over the quick beat instead of sliding (owner decision 2, OQ-15);
@@ -90,7 +95,6 @@ export function PhoneScreen({
   // in a deferred render straight after that commit, while the slide runs on the compositor, and lands under it. What
   // is deferred is a constant (true), not the children: a parent render cannot restart it, so the content cannot be
   // starved by a busy parent, and once in, it renders with every update as usual.
-  const ready = useDeferredValue(true, false);
   const body = ready ? children : null;
   useEdgeSwipeBack(ref, { enabled: !covered, reduced, exit, ready });
   useKeepDockClear(ref, !immersive);
@@ -119,7 +123,6 @@ export function PhoneScreen({
       });
     };
   }, [labelledBy, ready]);
-  const painted = usePaintedAfter(true);
   useShareFlight(ref, share, mode === 'full' && !reduced, ready && painted, present);
   return (
     <m.section

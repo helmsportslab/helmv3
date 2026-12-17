@@ -8247,7 +8247,11 @@
       "exports": [
         "PracticeLoading"
       ],
-      "styles": [],
+      "styles": [
+        "src/clubhouse/styles/coachhelm-ask.css",
+        "src/clubhouse/styles/section-menu.css",
+        "src/clubhouse/styles/shell.css"
+      ],
       "examples": [],
       "fixture": "Contextual module"
     },
@@ -8268,6 +8272,7 @@
       "group": "screens",
       "exports": [
         "BuilderSkeleton",
+        "LIBRARY_HEAD",
         "PlanFormatSkeleton",
         "PlayerPracticeHomeSkeleton",
         "PlayerPracticePlanSkeleton",
@@ -8278,15 +8283,41 @@
         "PrintStudioSkeleton"
       ],
       "styles": [
+        "src/clubhouse/styles/auth.css",
         "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/classes.css",
+        "src/clubhouse/styles/coachhelm-ask-cards.css",
+        "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-plan.css",
+        "src/clubhouse/styles/coachhelm-read.css",
+        "src/clubhouse/styles/coachhelm-team.css",
+        "src/clubhouse/styles/coachhelm-thread.css",
+        "src/clubhouse/styles/coachhelm-views.css",
         "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/onboard.css",
         "src/clubhouse/styles/practice-insights.css",
+        "src/clubhouse/styles/practice-scores.css",
         "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/roster.css",
+        "src/clubhouse/styles/rounds-setup.css",
+        "src/clubhouse/styles/rounds-track.css",
+        "src/clubhouse/styles/rounds.css",
         "src/clubhouse/styles/settings.css",
         "src/clubhouse/styles/shell.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-home.css",
+        "src/clubhouse/styles/tournaments-import.css",
+        "src/clubhouse/styles/tournaments-lineup.css",
+        "src/clubhouse/styles/tournaments-live.css",
+        "src/clubhouse/styles/tournaments-player.css",
+        "src/clubhouse/styles/tournaments-review.css",
+        "src/clubhouse/styles/tournaments.css",
         "src/clubhouse/styles/ui.css"
       ],
       "examples": [],
