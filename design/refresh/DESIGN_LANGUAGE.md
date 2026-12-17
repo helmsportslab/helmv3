@@ -64,24 +64,24 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 
 | Token | Light | Dark | Role | On the page, light | On the page, dark |
 |---|---|---|---|---|---|
-| `--ch-workspace` | `#e8e3d5` | `#131814` | The linen page, under the light and the paper tint (S1.1) | — | — |
-| `--ch-bg-page` | `#e8e3d5` | `#111512` | The recessed page: desktop main column, inset grouped lists (S1.2) | 1.00 | 1.03 |
-| `--ch-card-bg` | `#faf7ef` | `#212722` | The one card; `--ch-bg-surface`, sheets, the chart paper and bubbles name it (S1.3) | 1.20 | 1.18 |
-| `--ch-bg-surface` | `#faf7ef` | `#212722` | Same card | 1.20 | 1.18 |
-| `--ch-bg-elevated` | `#fcfaf5` | `#2c322d` | Raised surfaces: menus, popovers, the secondary key (S1.6) | 1.23 | 1.37 |
-| `--ch-bg-subtle` | `#f1ede2` | `#181d19` | Tiles and wells inside a card; `--ch-well-bg-flat` names it | 1.10 | 1.05 |
-| `--ch-bg-selected` | `#ebe4d2` | `#2c322d` | Selected row or option, always with a non-colour cue (S1.8b) | 1.01 | 1.37 |
-| `--ch-feature-bg` | `#0b3a25` | `#123d29` | The one deep green feature card per view | 9.95 | 1.48 |
+| `--ch-workspace` | `#fbf9f4` | `#101411` | The linen page, under the light and the paper tint (S1.1) | — | — |
+| `--ch-bg-page` | `#fbf9f4` | `#101411` | The recessed page: desktop main column, inset grouped lists (S1.2) | 1.00 | 1.00 |
+| `--ch-card-bg` | `#fefdf9` | `#212722` | The one card; `--ch-bg-surface`, sheets, the chart paper and bubbles name it (S1.3) | 1.03 | 1.22 |
+| `--ch-bg-surface` | `#fefdf9` | `#212722` | Same card | 1.03 | 1.22 |
+| `--ch-bg-elevated` | `#fffefb` | `#2c322d` | Raised surfaces: menus, popovers, the secondary key (S1.6) | 1.04 | 1.42 |
+| `--ch-bg-subtle` | `#f1ede2` | `#181d19` | Tiles and wells inside a card; `--ch-well-bg-flat` names it | 1.11 | 1.09 |
+| `--ch-bg-selected` | `#ebe4d2` | `#2c322d` | Selected row or option, always with a non-colour cue (S1.8b) | 1.21 | 1.42 |
+| `--ch-feature-bg` | `#0b3a25` | `#123d29` | The one deep green feature card per view | 12.12 | 1.53 |
 
 #### Ink
 
 | Token | Light | Dark | Role | Light ratios | Dark ratios |
 |---|---|---|---|---|---|
-| `--ch-text-primary` | `#1c1b18` | `#f1ecdf` | Titles, values | 16.09 on card-bg, 13.43 on workspace | 12.92 on card-bg, 15.24 on workspace |
-| `--ch-text-secondary` | `#3a3833` | `#e2dccd` | Meta, notes, row subtitles | 10.94 on card-bg, 9.13 on workspace | 11.14 on card-bg, 13.14 on workspace |
-| `--ch-text-tertiary` | `#46433d` | `#d0c9b8` | Axis labels, timestamps; never a sentence | 9.21 on card-bg, 7.69 on workspace | 9.24 on card-bg, 10.89 on workspace |
-| `--ch-ink-500` | `#55524b` | `#c4bdad` | Placeholder and the quietest text (S1.7) | 7.28 on card-bg, 6.08 on workspace | 8.15 on card-bg, 9.61 on workspace |
-| `--ch-accent-ink` | `#155a39` | `#7cc79b` | Links and accent text; `--ch-accent` is the fill, never text | 7.68 on card-bg, 6.41 on workspace | 7.62 on card-bg, 8.99 on workspace |
+| `--ch-text-primary` | `#1c1b18` | `#f1ecdf` | Titles, values | 16.92 on card-bg, 16.37 on workspace | 12.92 on card-bg, 15.75 on workspace |
+| `--ch-text-secondary` | `#3a3833` | `#e2dccd` | Meta, notes, row subtitles | 11.50 on card-bg, 11.13 on workspace | 11.14 on card-bg, 13.58 on workspace |
+| `--ch-text-tertiary` | `#46433d` | `#d0c9b8` | Axis labels, timestamps; never a sentence | 9.68 on card-bg, 9.37 on workspace | 9.24 on card-bg, 11.26 on workspace |
+| `--ch-ink-500` | `#55524b` | `#c4bdad` | Placeholder and the quietest text (S1.7) | 7.66 on card-bg, 7.41 on workspace | 8.15 on card-bg, 9.94 on workspace |
+| `--ch-accent-ink` | `#155a39` | `#7cc79b` | Links and accent text; `--ch-accent` is the fill, never text | 8.08 on card-bg, 7.82 on workspace | 7.62 on card-bg, 9.29 on workspace |
 | `--ch-on-green-ink` | `#f4eedd` | `#f4eedd` | Text on the green frame and feature card | 11.01 on feature-bg | 10.50 on feature-bg |
 | `--ch-text-on-accent` | `#ffffff` | `#f4eedd` | Text on a primary key | 12.76 on primary-bg | 4.98 on primary-bg |
 
@@ -89,41 +89,41 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 
 | Token | Light | Dark | Role | Light ratios | Dark ratios |
 |---|---|---|---|---|---|
-| `--ch-card-ring` | `rgb(28 25 18 / 0.08)` | `rgb(241 236 223 / 0.08)` | The card edge, drawn as `0 0 0 1px` (S1.4); a boundary, not a 3:1 line | 1.17 on card-bg, 1.17 on workspace | 1.25 on card-bg, 1.22 on workspace |
+| `--ch-card-ring` | `rgb(28 25 18 / 0.08)` | `rgb(241 236 223 / 0.08)` | The card edge, drawn as `0 0 0 1px` (S1.4); a boundary, not a 3:1 line | 1.17 on card-bg, 1.17 on workspace | 1.25 on card-bg, 1.20 on workspace |
 | `--ch-separator` | `rgb(28 27 24 / 0.1)` | `rgb(241 236 223 / 0.1)` | Row hairlines, inset 16 from the leading edge | 1.22 on card-bg | 1.33 on card-bg |
-| `--ch-border-control` | `#7d7972` | `#807b6e` | Inputs, search, chips, switch off-ring, chart track rings (S1.8, 3:1) | 4.04 on card-bg, 3.38 on workspace | 3.61 on card-bg, 4.26 on workspace |
-| `--ch-border-focus` | `#1f6b45` | `#6db488` | Keyboard focus ring, 2px | 6.04 on card-bg, 5.04 on workspace | 6.19 on card-bg, 7.30 on workspace |
+| `--ch-border-control` | `#7d7972` | `#807b6e` | Inputs, search, chips, switch off-ring, chart track rings (S1.8, 3:1) | 4.25 on card-bg, 4.12 on workspace | 3.61 on card-bg, 4.40 on workspace |
+| `--ch-border-focus` | `#1f6b45` | `#6db488` | Keyboard focus ring, 2px | 6.35 on card-bg, 6.15 on workspace | 6.19 on card-bg, 7.55 on workspace |
 
 #### Data marks
 
 | Token | Light | Dark | Role | Light ratios | Dark ratios |
 |---|---|---|---|---|---|
-| `--ch-chart-gain` | `#0f5233` | `#a9e0c0` | Gain text and signed numbers (S2.5) | 8.62 on card-bg | 10.24 on card-bg |
-| `--ch-chart-loss` | `#7a4500` | `#f5c982` | Loss text and signed numbers (S2.5) | 7.32 on card-bg | 9.84 on card-bg |
-| `--ch-chart-gain-fill` | `#0b3a25` | `#c2f2d3` | Gain bars and marks | 11.92 on card-bg, 9.42 on chart-track | 12.29 on card-bg, 10.58 on chart-track |
-| `--ch-chart-loss-fill` | `#b06e0e` | `#b36c10` | Loss bars and marks; 3:1 on the card and on the track itself | 3.86 on card-bg, 3.05 on chart-track | 3.68 on card-bg, 3.17 on chart-track |
-| `--ch-chart-flat` | `#6b675f` | `#a39d90` | Steady or within-noise marks, drawn in ink | 5.26 on card-bg, 4.16 on chart-track | 5.65 on card-bg, 4.86 on chart-track |
-| `--ch-chart-line` | `#2d6a47` | `#6db488` | The series line, 2px, one dot on the newest round (S2.4) | 6.01 on card-bg | 6.19 on card-bg |
-| `--ch-chart-zero` | `#5f5c55` | `#ada697` | Mean and zero rules, 1px dashed | 6.23 on card-bg | 6.30 on card-bg |
-| `--ch-separator-chart` | `#8a867c` | `#7a7568` | Gridlines, 1px, dashed 2 4, at most three (S2.2) | 3.39 on card-bg | 3.32 on card-bg |
-| `--ch-chart-track` | `#e3ddcf` | `#2c322d` | Bar and progress tracks, ringed with `--ch-chart-track-ring` (S2.6) | 1.26 on card-bg | 1.16 on card-bg |
-| `--ch-chart-par` | `#c9c2b1` | `#3a403b` | Par segments, ringed like the track | 1.66 on card-bg | 1.43 on card-bg |
-| `--ch-chart-gilt` | `#927840` | `#c9ad74` | Qualifying line and its legend key | 3.94 on card-bg | 7.05 on card-bg |
-| `--ch-score-under` | `#0f5233` | `#a9e0c0` | Under par, text and rings: the gain (MOTION-AND-VISUAL 4.7) | 8.62 on card-bg | 10.24 on card-bg |
-| `--ch-score-under-fill` | `#0b3a25` | `#c2f2d3` | A filled under-par mark or hole chip, under `--ch-score-fill-ink` (4.7) | 11.92 on card-bg, 11.92 on score-fill-ink | 12.29 on card-bg, 12.45 on score-fill-ink |
-| `--ch-score-birdie-fill` | `#2a7d53` | `#5fa57a` | The scoring mix and live beads: birdie, a step lighter than eagle or better | 4.72 on card-bg, 2.53 on score-eagle-fill | 5.19 on card-bg, 2.37 on score-eagle-fill |
-| `--ch-champagne-100` | `#efe6d2` | `#2b2619` | Attention (4.7): a due date and the personal-best badge, with `--ch-champagne-ink` | 1.16 on card-bg, 5.21 on champagne-ink | 1.01 on card-bg, 7.96 on champagne-ink |
-| `--ch-chart-flag` | `#b03a2e` | `#ef8576` | The pin flag, drawn as on the course | 5.62 on card-bg | 6.01 on card-bg |
-| `--ch-flag` | `#b3261e` | `#f28b7d` | Errors and destructive actions: red means nothing else (4.7) | 6.11 on card-bg | 6.36 on card-bg |
+| `--ch-chart-gain` | `#0f5233` | `#a9e0c0` | Gain text and signed numbers (S2.5) | 9.07 on card-bg | 10.24 on card-bg |
+| `--ch-chart-loss` | `#7a4500` | `#f5c982` | Loss text and signed numbers (S2.5) | 7.70 on card-bg | 9.84 on card-bg |
+| `--ch-chart-gain-fill` | `#0b3a25` | `#c2f2d3` | Gain bars and marks | 12.53 on card-bg, 9.42 on chart-track | 12.29 on card-bg, 10.58 on chart-track |
+| `--ch-chart-loss-fill` | `#b06e0e` | `#b36c10` | Loss bars and marks; 3:1 on the card and on the track itself | 4.06 on card-bg, 3.05 on chart-track | 3.68 on card-bg, 3.17 on chart-track |
+| `--ch-chart-flat` | `#6b675f` | `#a39d90` | Steady or within-noise marks, drawn in ink | 5.53 on card-bg, 4.16 on chart-track | 5.65 on card-bg, 4.86 on chart-track |
+| `--ch-chart-line` | `#2d6a47` | `#6db488` | The series line, 2px, one dot on the newest round (S2.4) | 6.32 on card-bg | 6.19 on card-bg |
+| `--ch-chart-zero` | `#5f5c55` | `#ada697` | Mean and zero rules, 1px dashed | 6.55 on card-bg | 6.30 on card-bg |
+| `--ch-separator-chart` | `#8a867c` | `#7a7568` | Gridlines, 1px, dashed 2 4, at most three (S2.2) | 3.57 on card-bg | 3.32 on card-bg |
+| `--ch-chart-track` | `#e3ddcf` | `#2c322d` | Bar and progress tracks, ringed with `--ch-chart-track-ring` (S2.6) | 1.33 on card-bg | 1.16 on card-bg |
+| `--ch-chart-par` | `#c9c2b1` | `#3a403b` | Par segments, ringed like the track | 1.74 on card-bg | 1.43 on card-bg |
+| `--ch-chart-gilt` | `#927840` | `#c9ad74` | Qualifying line and its legend key | 4.14 on card-bg | 7.05 on card-bg |
+| `--ch-score-under` | `#0f5233` | `#a9e0c0` | Under par, text and rings: the gain (MOTION-AND-VISUAL 4.7) | 9.07 on card-bg | 10.24 on card-bg |
+| `--ch-score-under-fill` | `#0b3a25` | `#c2f2d3` | A filled under-par mark or hole chip, under `--ch-score-fill-ink` (4.7) | 12.53 on card-bg, 11.92 on score-fill-ink | 12.29 on card-bg, 12.45 on score-fill-ink |
+| `--ch-score-birdie-fill` | `#2a7d53` | `#5fa57a` | The scoring mix and live beads: birdie, a step lighter than eagle or better | 4.96 on card-bg, 2.53 on score-eagle-fill | 5.19 on card-bg, 2.37 on score-eagle-fill |
+| `--ch-champagne-100` | `#efe6d2` | `#2b2619` | Attention (4.7): a due date and the personal-best badge, with `--ch-champagne-ink` | 1.22 on card-bg, 5.21 on champagne-ink | 1.01 on card-bg, 7.96 on champagne-ink |
+| `--ch-chart-flag` | `#b03a2e` | `#ef8576` | The pin flag, drawn as on the course | 5.91 on card-bg | 6.01 on card-bg |
+| `--ch-flag` | `#b3261e` | `#f28b7d` | Errors and destructive actions: red means nothing else (4.7) | 6.42 on card-bg | 6.36 on card-bg |
 
 #### Keys
 
 | Token | Light | Dark | Role | Light ratios | Dark ratios |
 |---|---|---|---|---|---|
-| `--ch-primary-bg` | `#0b3a25` | `#25734d` | Primary key, solid (no gradient) | 11.92 on card-bg | 2.64 on card-bg |
-| `--ch-primary-bg-hover` | `#124b2e` | `#2c7a52` | Primary key, hover | 9.47 on card-bg | 2.91 on card-bg |
-| `--ch-primary-bg-press` | `#08301e` | `#17543a` | Primary key, pressed | 13.51 on card-bg | 1.72 on card-bg |
-| `--ch-btn-secondary-bg` | `#fcfaf5` | `#2c322d` | Secondary key | 1.03 on card-bg | 1.16 on card-bg |
+| `--ch-primary-bg` | `#0b3a25` | `#25734d` | Primary key, solid (no gradient) | 12.53 on card-bg | 2.64 on card-bg |
+| `--ch-primary-bg-hover` | `#124b2e` | `#2c7a52` | Primary key, hover | 9.96 on card-bg | 2.91 on card-bg |
+| `--ch-primary-bg-press` | `#08301e` | `#17543a` | Primary key, pressed | 14.21 on card-bg | 1.72 on card-bg |
+| `--ch-btn-secondary-bg` | `#fffefb` | `#2c322d` | Secondary key | 1.01 on card-bg | 1.16 on card-bg |
 
 #### The one toggle
 
