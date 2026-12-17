@@ -462,13 +462,14 @@ export function Body({ label, card, wordless = false, rows = [], children }: { l
   const channels = p.delivery?.note ?? null;
   // Option A's event card while it waits: the four facts a coach checks, as a panel; the week and the notice wait behind Details.
   const cal = card.proposal.visual?.kind === 'cal' ? card.proposal.visual : null;
-  const panelled = lookA && card.tool === 'create_event' && phase === 'proposed' && !!cal && !open && !timeOpen;
+  const panelled = lookA && card.tool === 'create_event' && !!cal && !open && !timeOpen;
+  const editable = phase === 'proposed';
   const how = p.delivery ? p.delivery.channels.map((c, i) => (i === 0 ? channelChip(c) : channelChip(c).toLowerCase())) : [];
   const panelRows: PanelRow[] = !panelled || !cal
     ? []
     : [
-        { label: 'When', value: (<><span className="ch-num">{[dayWords(cal.date), cal.start ? clockRange(cal.start, cal.end) : 'All day'].join(' \u00b7 ')}</span>{was && was.version !== version && <span className="ch-aka-was">Was {was.text}</span>}</>), onEdit: canTime ? () => openTime(true) : canEdit && fields.some((f) => f.key === 'date') ? () => setOpen(true) : undefined, ctl: 'CTL-P013-327', editLabel: 'Edit when' },
-        ...(cal.where ? [{ label: 'Where', value: cal.where, onEdit: canEdit && fields.some((f) => f.key === 'location') ? () => setOpen(true) : undefined, ctl: 'CTL-P013-328', editLabel: 'Edit where' }] : []),
+        { label: 'When', value: (<><span className="ch-num">{[dayWords(cal.date), cal.start ? clockRange(cal.start, cal.end) : 'All day'].join(' \u00b7 ')}</span>{was && was.version !== version && <span className="ch-aka-was">Was {was.text}</span>}</>), onEdit: !editable ? undefined : canTime ? () => openTime(true) : canEdit && fields.some((f) => f.key === 'date') ? () => setOpen(true) : undefined, ctl: 'CTL-P013-327', editLabel: 'Edit when' },
+        ...(cal.where ? [{ label: 'Where', value: cal.where, onEdit: editable && canEdit && fields.some((f) => f.key === 'location') ? () => setOpen(true) : undefined, ctl: 'CTL-P013-328', editLabel: 'Edit where' }] : []),
         ...(cal.who ? [{ label: 'Who', value: cal.who }] : []),
         ...(card.copy.reach === 'sends' && how.length ? [{ label: 'Tells them', value: `${how.length > 1 ? `${how.slice(0, -1).join(', ')} and ${how[how.length - 1]}` : how[0]}, right away` }] : []),
       ];

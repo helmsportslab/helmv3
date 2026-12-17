@@ -2,13 +2,14 @@
 
 import { Button } from '../../../../ui/Button';
 
-import { CircleAlert, ClipboardCheck, ArrowUpRight, Flag, Lock, Megaphone, CalendarPlus, StickyNote, Truck, Trophy, Target, Users, type LucideIcon } from 'lucide-react';
+import { CircleAlert, ClipboardCheck, Clock, RotateCcw, ArrowUpRight, Flag, Lock, Megaphone, CalendarPlus, StickyNote, Truck, Trophy, Target, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ActionProposal, ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import { formatWith } from '../../../../lib/dates';
 import type { AskProposalView } from '../../../../data/coachhelm-chat-thread';
 import { askLinkHref } from '../../../../data/coachhelm-chat-links';
 import { CoachMark } from '../CoachMark';
+import { useAskLook } from '../look';
 import { Avatar } from '../../../../ui/Avatar';
 import { Badge } from '../../../../ui/Badge';
 import { Icon } from '../../../../ui/Icon';
@@ -375,6 +376,7 @@ function useSecondsLeft(until: string | null, running: boolean): number {
  * where it was. A stored receipt past its window draws the outcome with no ring.
  */
 export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, telling = false, coins = [], onPhase, watched = false, failedLine = 'Nothing was saved.', onRetry, onAskAgain, holdLine, onOpen, onOpenNow, undoSignal = 0 }: { /** The sentence beside the ring, from the capability's own copy. */ holdLine?: (seconds: number) => string; /** Called as Open is pressed, before it navigates. */ onOpen?: (receipt: ActionReceipt) => void; /** "Save now and open": the write is in, and the shell goes to `href` its own way (quick chat keeps its landing by pushing, never loading the page). Absent: the page is loaded at `href`. */ onOpenNow?: (receipt: ActionReceipt, href: string) => void; /** Rises by one when several cards are undone together: this row presses its own Undo. */ undoSignal?: number; failedLine?: string; onRetry?: () => void; /** The card is no longer true (`card_out_of_date`): the one way on is to ask again. */ onAskAgain?: () => void; receipt: ActionReceipt; idempotencyKey: string; undoneLine?: string; /** Someone hears about this once the window closes. */ telling?: boolean; /** Who was told, where the card knows. */ coins?: readonly string[]; onPhase?: (phase: ReceiptPhase) => void; /** This visit saw the write happen: its check draws and "Told" follows. A stored one draws still. */ watched?: boolean }) {
+  const lookA = useAskLook() === 'a';
   const held = receipt.status === 'held' && receipt.held_until ? receipt.held_until : null;
   const [phase, setPhase] = useState<Phase>(held ? { kind: 'held' } : receipt.status === 'cancelled' ? { kind: 'undone' } : { kind: 'done', receipt });
   // The hold this row began with, kept after the server's final receipt replaces the held one (the ring's clock must not restart).
@@ -495,6 +497,7 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
   if (phase.kind === 'undone')
     return (
       <div ref={line} className="receipt undone" role="status" tabIndex={-1}>
+        {lookA && <Icon icon={RotateCcw} size={18} />}
         <div>
           <b>{undoneLine}</b>
         </div>
@@ -514,11 +517,11 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
           {!closed && <span className="n ch-num">{secs}</span>}
         </span>
         <div>
-          <b>{receipt.summary}</b>
+          <b>{lookA && !late && !undoFailed && phase.kind === 'held' && !closed ? `Adding in ${when}` : receipt.summary}</b>
           <span className="sub" aria-hidden="true">
-            {late ? 'Too late to undo. It’s saved. Open it to change it.' : undoFailed ? 'Couldn’t undo that. Try again.' : phase.kind === 'undoing' ? 'Undoing…' : closed ? (saving ? 'Saving…' : 'Not saved yet.') : holdLine ? holdLine(secs) : telling ? `Not saved yet. Saves in ${when}, then players are told.` : `Not saved yet. Saves in ${when}.`}
+            {late ? 'Too late to undo. It’s saved. Open it to change it.' : undoFailed ? 'Couldn’t undo that. Try again.' : phase.kind === 'undoing' ? 'Undoing…' : closed ? (saving ? 'Saving…' : 'Not saved yet.') : lookA ? (telling ? 'Nobody hears until then' : 'Nothing is saved until then') : holdLine ? holdLine(secs) : telling ? `Not saved yet. Saves in ${when}, then players are told.` : `Not saved yet. Saves in ${when}.`}
           </span>
-          {!closed && phase.kind === 'held' && (
+          {!lookA && !closed && phase.kind === 'held' && (
             <button data-ctl="CTL-P013-080" type="button" className="lk now" onClick={() => void saveNow()}>
               Save now and open
               <Icon icon={ArrowUpRight} size={14} />
@@ -563,6 +566,10 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
   }
   const link = r.created.find((c) => c.href);
   const delivered = r.notifications.filter((n) => n.status !== 'failed');
+  // Option A's done band, in the design's words: where it landed, and who was told by what.
+  const onCalendar = r.created.some((c) => c.kind === 'event');
+  const toldCount = delivered.reduce((sum, n) => sum + n.recipients, 0);
+  const toldWords = lookA && delivered.length > 0 ? `${plural(toldCount, 'player')} told \u00b7 ${delivered.map((n) => n.channel.toLowerCase()).join(' and ')}` : null;
   // The check draws, and "Told" follows it, only for a save this visit watched (it arrived live, or its hold was on screen).
   const live = watched || !!heldUntil;
   return (
@@ -574,7 +581,8 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
           </svg>
         </span>
         <div>
-          <b>{r.summary}</b>
+          <b>{lookA && r.status !== 'partial' && onCalendar ? 'On the calendar' : r.summary}</b>
+          {lookA && r.status !== 'partial' && toldWords && <span className="sub">{toldWords}</span>}
           {r.status === 'partial' && <span className="sub">{r.partial_failures.join(' ')} Check what was created before you try again.</span>}
         </div>
         {link?.href && (
@@ -584,7 +592,12 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
           </a>
         )}
       </div>
-      {delivered.length > 0 && (
+      {lookA && onCalendar && r.status !== 'partial' && (
+        <p className="after">
+          <Icon icon={Clock} size={14} /> After this, change or cancel it in Calendar
+        </p>
+      )}
+      {!lookA && delivered.length > 0 && (
         <p className={'told' + (live ? ' is-live' : '')}>
           {/* Coins say who, so they show only when they're everyone the count says was told. */}
           {coins.length > 0 && delivered.some((n) => n.recipients === coins.length) && (

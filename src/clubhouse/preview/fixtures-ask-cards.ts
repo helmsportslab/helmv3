@@ -28,7 +28,8 @@ const SEVERAL: UIMessage[] = [
 ];
 
 /** The design's "Asks to add an event": one card, the facts the coach checks, before anything is saved. */
-const meetingParts = (): unknown[] => {
+const MEETING_KEY = 'event:team-meeting:2026-12-17:07:00:07:30';
+const meetingParts = (approved: boolean | null = null, receipt?: Record<string, unknown>): unknown[] => {
   const cap = capTask('create_event')!;
   const key = 'event:team-meeting:2026-12-17:07:00:07:30';
   const proposal = {
@@ -55,14 +56,38 @@ const meetingParts = (): unknown[] => {
     tool: 'create_event',
   };
   return [
-    { type: 'tool-create_event', toolCallId: 'call-create_event', state: 'approval-requested', input: {}, approval: { id: key } },
+    { type: 'tool-create_event', toolCallId: 'call-create_event', state: approved === null ? 'approval-requested' : 'approval-responded', input: {}, approval: approved === null ? { id: key } : { id: key, approved } },
     { type: 'data-action-proposal', id: `proposal-${key}`, data: proposal },
+    ...(receipt ? [{ type: 'data-action-receipt', id: `receipt-${key}`, data: receipt }] : []),
   ];
 };
+const meetingReceipt = (over: Record<string, unknown>): Record<string, unknown> => ({
+  action: 'Add to calendar',
+  summary: 'Team meeting',
+  created: [],
+  notifications: [],
+  partial_failures: [],
+  retryable: false,
+  idempotency_key: MEETING_KEY,
+  at: '2026-12-17T13:40:00.000Z',
+  ...over,
+});
+const meetingTurn = (parts: unknown[]): UIMessage[] => [
+  user('u1', 'Add a team meeting Thursday at 7 AM in Room 114'),
+  assistant('a1', [step(1, 'Checking the calendar', 'get_calendar'), text('Here\u2019s the meeting, check it, then add it.'), ...parts]),
+];
 const MEETING: UIMessage[] = [
   user('u1', 'Add a team meeting Thursday at 7 AM in Room 114'),
   assistant('a1', [step(1, 'Checking the calendar', 'get_calendar'), text('Here\u2019s the meeting, check it, then add it.'), ...meetingParts()]),
 ];
+
+/** The meeting card through its other states, for the side-by-sides with the design (Holding, Done, Undone, Failed). */
+const MEETING_HELD = (): UIMessage[] => meetingTurn(meetingParts(true, meetingReceipt({ status: 'held', held_until: new Date(Date.now() + 13_000).toISOString() })));
+const MEETING_DONE: UIMessage[] = meetingTurn(
+  meetingParts(true, meetingReceipt({ status: 'completed', created: [{ kind: 'event', count: 1, href: '/golf/dashboard/calendar', label: 'Team meeting' }], notifications: [{ channel: 'Push and email', recipients: 12, status: 'sent' }] })),
+);
+const MEETING_UNDONE: UIMessage[] = meetingTurn(meetingParts(true, meetingReceipt({ status: 'cancelled' })));
+const MEETING_FAILED: UIMessage[] = meetingTurn(meetingParts(true, meetingReceipt({ status: 'failed', error: 'The calendar did not answer. Nothing was saved.', summary: 'The event was not added. Nothing was saved.', retryable: true })));
 
 /** The design's desktop "Tasks": the meeting and the reminder, two cards side by side with one band to approve both. */
 const PAIR: UIMessage[] = [
@@ -90,5 +115,9 @@ export const ASK_CARD_STATES: Record<string, { messages: UIMessage[] }> = {
   several: { messages: SEVERAL },
   meeting: { messages: MEETING },
   pair: { messages: PAIR },
+  meetingheld: { messages: MEETING_HELD() },
+  meetingdone: { messages: MEETING_DONE },
+  meetingundone: { messages: MEETING_UNDONE },
+  meetingfailed: { messages: MEETING_FAILED },
   outofdate: { messages: outOfDate() },
 };

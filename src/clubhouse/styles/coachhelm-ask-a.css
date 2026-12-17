@@ -1015,6 +1015,11 @@
 .ch-ask.ch-ask-a .ch-akc-foot.is-panelled .ch-akc-keys > :not([data-ch-card-more]) {
   display: none;
 }
+/* After the decision the card is the panel and the receipt row under it is the one band saying what happened; no Details key. */
+.ch-ask.ch-ask-a .ch-akc:not([data-phase='proposed']) .ch-akc-foot.is-panelled .ch-akc-keys,
+.ch-ask.ch-ask-a .ch-akc:not([data-phase='proposed']) .ch-akc-foot.is-panelled .ch-akc-after {
+  display: none;
+}
 
 /* What happened, as a band under the body: the hold with its ring and Undo, done, undone, and the failure. */
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt {
@@ -1041,6 +1046,14 @@
 }
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt .lk {
   color: var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .after {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+  margin: 0 var(--ch-space-4) var(--ch-space-4);
+  color: var(--ch-ask-a-ink3);
+  font: var(--ch-type-ask-fact-label);
 }
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.undone {
   background: var(--ch-ask-a-sf2);
@@ -1681,6 +1694,13 @@
 .ch-ask.ch-ask-a .ch-aka-cards li:nth-child(3),
 .ch-ask.ch-ask-a .ch-aka-starters li:nth-child(3) { animation-delay: calc(var(--ch-ask-step-home) * 5); }
 .ch-ask.ch-ask-a .ch-aka-starters li:nth-child(4) { animation-delay: calc(var(--ch-ask-step-home) * 6); }
+
+/* Undo: the card goes back to a draft and the undone band settles in with a quick fade (MOTION "Undo", quick 180). Only a fade, so Reduce Motion keeps it. */
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.undone {
+  --ch-arrive-t: none;
+  --ch-rm-animation: var(--ch-dur-crossfade-rm);
+  animation: ch-arrive var(--ch-dur-quick) var(--ch-ease-ios) backwards;
+}
 
 /* Asking: your message rises into place; the follow-ups rise 6 pt, 120 ms apart, once the answer is there. Only the newest turn. */
 .ch-ask.ch-ask-a .ch-ak-page.is-last .ch-th-user {

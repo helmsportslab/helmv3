@@ -58,6 +58,8 @@ describe('the calendar card in option A (BUILD step 8)', () => {
 
   it('fills the block while the save is held', () => {
     show('a', { status: 'held', held_until: new Date(Date.now() + 8000).toISOString(), action: 'Add', summary: 'Added', created: [], notifications: [], partial_failures: [], idempotency_key: 'k' } as unknown as AskProposalView['receipt']);
+    // The held card is the four facts and the hold band; the week is behind Details.
+    fireEvent.click(screen.getByRole('button', { name: /Details/ }));
     expect(document.querySelector('.ch-ak-wk .slot.is-ev.is-landing')).not.toBeNull();
     expect(document.querySelector('.ch-ak-wk .slot.is-open')).toBeNull();
   });
