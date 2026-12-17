@@ -89,6 +89,51 @@ const MEETING_DONE: UIMessage[] = meetingTurn(
 const MEETING_UNDONE: UIMessage[] = meetingTurn(meetingParts(true, meetingReceipt({ status: 'cancelled' })));
 const MEETING_FAILED: UIMessage[] = meetingTurn(meetingParts(true, meetingReceipt({ status: 'failed', error: 'The calendar did not answer. Nothing was saved.', summary: 'The event was not added. Nothing was saved.', retryable: true })));
 
+/** The design's "Publish a plan": the same card as the gallery's, filled with the design's team (Thursday practice, 11 of 12 going). */
+const PUB_KEY = 'publish_plan:plan-thu:2:chat';
+const pubParts = (approved: boolean | null = null, receipt?: Record<string, unknown>): unknown[] => {
+  const cap = capTask('publish_practice_plan')!;
+  const proposal = {
+    ...cap.proposal,
+    action: 'Publish to 11',
+    summary: 'Thursday practice',
+    publish: {
+      ...(cap.proposal as { publish: Record<string, unknown> }).publish,
+      heading: 'Publish Thursday\u2019s plan',
+      coinsMore: 8,
+      tellsLine: '11 players, Coach Reyes',
+      folder: 'Practice plans',
+      sample: { player: 'Jonah', title: 'Thursday practice, 2:00 PM', body: 'You start on the practice green with Group B: lag ladder.' },
+    },
+    notifications: ['Posts in Team chat and Practice plans. Emma is out Thursday, so she won\u2019t get it.'],
+    idempotency_key: PUB_KEY,
+    tool: 'publish_practice_plan',
+  };
+  return [
+    { type: 'tool-publish_practice_plan', toolCallId: 'call-publish', state: approved === null ? 'approval-requested' : 'approval-responded', input: {}, approval: approved === null ? { id: PUB_KEY } : { id: PUB_KEY, approved } },
+    { type: 'data-action-proposal', id: `proposal-${PUB_KEY}`, data: proposal },
+    ...(receipt ? [{ type: 'data-action-receipt', id: `receipt-${PUB_KEY}`, data: receipt }] : []),
+  ];
+};
+const pubReceipt = (over: Record<string, unknown>): Record<string, unknown> => ({
+  action: 'Publish to 11',
+  summary: 'Thursday practice',
+  created: [],
+  notifications: [],
+  partial_failures: [],
+  retryable: false,
+  idempotency_key: PUB_KEY,
+  at: '2026-12-17T18:42:00.000Z',
+  ...over,
+});
+const pubTurn = (parts: unknown[]): UIMessage[] => [
+  user('u1', 'Publish it to the team'),
+  assistant('a1', [step(1, 'Checking who\u2019s going', 'get_roster'), text('Ready to send. Emma is out Thursday, so she won\u2019t get it.'), ...parts]),
+];
+const PUB: UIMessage[] = pubTurn(pubParts());
+const PUB_HELD = (): UIMessage[] => pubTurn(pubParts(true, pubReceipt({ status: 'held', held_until: new Date(Date.now() + 13_000).toISOString() })));
+const PUB_DONE: UIMessage[] = pubTurn(pubParts(true, pubReceipt({ status: 'completed', created: [{ kind: 'practice_plan', count: 1, href: '/golf/dashboard/practice/plan/plan-thu', label: 'Thursday practice' }], notifications: [{ channel: 'Team chat', recipients: 11, status: 'sent' }] })));
+
 /** The design's desktop "Tasks": the meeting and the reminder, two cards side by side with one band to approve both. */
 const PAIR: UIMessage[] = [
   user('u1', 'Set up next week: team meeting Thursday 7 AM in Room 114, and remind everyone about the qualifier'),
@@ -119,5 +164,8 @@ export const ASK_CARD_STATES: Record<string, { messages: UIMessage[] }> = {
   meetingdone: { messages: MEETING_DONE },
   meetingundone: { messages: MEETING_UNDONE },
   meetingfailed: { messages: MEETING_FAILED },
+  pub: { messages: PUB },
+  pubheld: { messages: PUB_HELD() },
+  pubdone: { messages: PUB_DONE },
   outofdate: { messages: outOfDate() },
 };
