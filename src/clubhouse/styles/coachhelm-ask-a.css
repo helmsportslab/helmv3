@@ -1271,6 +1271,11 @@
   display: flex;
   width: 144px;
 }
+.ch-ask.ch-ask-a .ch-aka-swipe:not([data-open]):not([data-live]) .ch-aka-swipe__acts {
+  /* Closed: the actions wait out the slide back, then drop out, so no edge of them shows round a resting row. */
+  visibility: hidden;
+  transition: visibility var(--ch-dur-quick) step-end;
+}
 .ch-ask.ch-ask-a .ch-aka-swipe__act {
   display: flex;
   flex: 1 1 0;

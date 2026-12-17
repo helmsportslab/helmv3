@@ -72,7 +72,7 @@ export function SwipeRow({ children, onRename, onDelete, deleteWaits, label }: {
     move(to);
   };
   return (
-    <div className="ch-aka-swipe" data-open={open ? '' : undefined}>
+    <div className="ch-aka-swipe" data-open={open ? '' : undefined} data-live={live ? '' : undefined}>
       <div className="ch-aka-swipe__acts" aria-hidden={open ? undefined : true}>
         {onRename && (
           <button data-ctl="CTL-P013-320" type="button" className="ch-aka-swipe__act is-rename" tabIndex={open ? 0 : -1} aria-label={`Rename ${label}`} onClick={() => { settle(0); onRename(); }}>
