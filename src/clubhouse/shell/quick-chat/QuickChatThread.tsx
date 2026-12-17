@@ -50,8 +50,6 @@ export interface QuickChatThreadProps {
   initialMessages?: ChatUIMessage[];
   /** Today's thread came back from the server: it is drawn at rest under the "Earlier today" rule. */
   restored: boolean;
-  /** Today's thread is still being read: the starts are held back so they cannot flash before it. */
-  restoring: boolean;
   open: boolean;
   onClose: () => void;
   leaveTo: (href: string) => void;
@@ -73,7 +71,7 @@ export interface QuickChatThreadProps {
  * the task card and its receipt, the turn notice, the Latest key, Rule P) is the Ask lane's `AskThread` at compact
  * density, and the activity island is its `ActivityIsland`, both used whole and never restyled here.
  */
-export function QuickChatThread({ chat: useChatImpl, conversationId, initialMessages, restored, restoring, open, onClose, leaveTo, looking, pathname, planOn, phone, mode, text, setText, field, islandSlot }: QuickChatThreadProps) {
+export function QuickChatThread({ chat: useChatImpl, conversationId, initialMessages, restored, open, onClose, leaveTo, looking, pathname, planOn, phone, mode, text, setText, field, islandSlot }: QuickChatThreadProps) {
   const reduced = mode !== 'full';
   const seam = useQcSeam();
   const online = useOnline();
@@ -297,7 +295,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   const canSend = !!text.trim() && online;
   // With the chip dropped the screen is still the screen: its starts stay, without the player's name.
   const starts = quickStarts(chip ?? (context ? { ...context, screen: qcScreen(pathname), playerName: null, playerId: null } : null), pathname, { count: phone ? 3 : 4, planOn: planOn || !!seam?.planOn });
-  // MQ-2-2: starts that could not be shown with the panel (today's thread was still being read) fade in when it is known there is none.
+  // MQ-2-2: today's thread, when it was read after the panel opened, fades in on the quick beat instead of cutting in.
   const openedAt = useRef(0);
   useLayoutEffect(() => {
     if (open) openedAt.current = performance.now();
@@ -313,30 +311,30 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
         </p>
         <div className="qc__inner" data-late={restored && late ? '' : undefined}>
           {fresh ? (
-            !restoring && (
-              <ul className="qc-starts" aria-label="Starts for this screen" data-late={late ? '' : undefined}>
-                {starts.map((s) => (
-                  <li key={s.id}>
-                    <button data-ctl="CTL-P001-049"
-                      type="button"
-                      className="qc-start"
-                      data-ch-press=""
-                      onClick={(e) => {
-                        // MO-2-4: the question rises out of the words that were tapped.
-                        noteSendSource(e.currentTarget.querySelector('[data-ch-ask-source]'));
-                        send(s.ask, s.id);
-                      }}
-                    >
-                      <span className="qc-start__q" data-ch-ask-source="">
-                        {s.ask}
-                      </span>
-                      <span className="qc-start__d">{s.does}</span>
-                      <Icon icon={ArrowUpRight} size={16} className="qc-start__go" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )
+            // RD-006 I-2: the starts are there in the first frame, also while today's thread is still being read. If that thread
+            // arrives it replaces them (the thread is keyed by it) and fades in on the quick beat (`data-late` on the inner column).
+            <ul className="qc-starts" aria-label="Starts for this screen">
+              {starts.map((s) => (
+                <li key={s.id}>
+                  <button data-ctl="CTL-P001-049"
+                    type="button"
+                    className="qc-start"
+                    data-ch-press=""
+                    onClick={(e) => {
+                      // MO-2-4: the question rises out of the words that were tapped.
+                      noteSendSource(e.currentTarget.querySelector('[data-ch-ask-source]'));
+                      send(s.ask, s.id);
+                    }}
+                  >
+                    <span className="qc-start__q" data-ch-ask-source="">
+                      {s.ask}
+                    </span>
+                    <span className="qc-start__d">{s.does}</span>
+                    <Icon icon={ArrowUpRight} size={16} className="qc-start__go" />
+                  </button>
+                </li>
+              ))}
+            </ul>
           ) : (
             <>
               {stepping && (

@@ -151,19 +151,19 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/quick-chat/QuickChatSession.tsx`
 
-- CTL-P001-045 298 `div` "Quick chat backdrop (ledger)" (onClick)
-- CTL-P001-046 310 `IconButton` "New chat" (button, onClick)
-- CTL-P001-047 323 `Button` "{Open in Ask|Open Ask}" (button, onClick)
-- CTL-P001-048 326 `IconButton` "Close" (button, onClick)
+- CTL-P001-045 349 `div` "Quick chat backdrop (ledger)" (onClick)
+- CTL-P001-046 361 `IconButton` "New chat" (button, onClick)
+- CTL-P001-047 374 `Button` "{Open in Ask|Open Ask}" (button, onClick)
+- CTL-P001-048 377 `IconButton` "Close" (button, onClick)
 
 ### `src/clubhouse/shell/quick-chat/QuickChatThread.tsx`
 
-- CTL-P001-049 320 `button` "{ask} {does}" (button, onClick)
-- CTL-P001-050 420 `button` "Remove" (button, onClick)
-- CTL-P001-051 441 `button` "Add to your question" (button)
-- CTL-P001-052 479 `button` "{Stop dictating|Dictate}" (button, onClick)
-- CTL-P001-053 484 `button` "Stop" (button, onClick)
-- CTL-P001-054 488 `button` "Send" (button, onClick)
+- CTL-P001-049 319 `button` "{ask} {does}" (button, onClick)
+- CTL-P001-050 418 `button` "Remove" (button, onClick)
+- CTL-P001-051 439 `button` "Add to your question" (button)
+- CTL-P001-052 477 `button` "{Stop dictating|Dictate}" (button, onClick)
+- CTL-P001-053 482 `button` "Stop" (button, onClick)
+- CTL-P001-054 486 `button` "Send" (button, onClick)
 
 ## P002 Home
 
@@ -2166,18 +2166,18 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/ConfirmCard.tsx`
 
-- CTL-P013-075 195 `button` "{value} {source}" (button, onClick)
-- CTL-P013-076 232 `Button` "Change" (button, onClick)
-- CTL-P013-077 313 `button` "See what this is based on" (button, onClick)
-- CTL-P013-078 321 `Button` "Cancel" (button, onClick)
-- CTL-P013-079 330 `Button` "{{action}|{verb}}" (button, onClick)
-- CTL-P013-330 364 `Button` "Try again" (button, onClick)
-- CTL-P013-331 367 `Button` "Not now" (button, onClick)
-- CTL-P013-080 572 `button` "Save now and open" (button, onClick)
-- CTL-P013-081 579 `Button` "{Undo|Undo, {when} left}" (button, onClick)
-- CTL-P013-082 603 `Button` "Ask again" (button, onClick)
-- CTL-P013-083 608 `Button` "Try again" (button, onClick)
-- CTL-P013-084 637 `a` "Open" (link, onClick, href)
+- CTL-P013-075 196 `button` "{value} {source}" (button, onClick)
+- CTL-P013-076 233 `Button` "Change" (button, onClick)
+- CTL-P013-077 314 `button` "See what this is based on" (button, onClick)
+- CTL-P013-078 322 `Button` "Cancel" (button, onClick)
+- CTL-P013-079 331 `Button` "{{action}|{verb}}" (button, onClick)
+- CTL-P013-330 365 `Button` "Try again" (button, onClick)
+- CTL-P013-331 368 `Button` "Not now" (button, onClick)
+- CTL-P013-080 573 `button` "Save now and open" (button, onClick)
+- CTL-P013-081 580 `Button` "{Undo|Undo, {when} left}" (button, onClick)
+- CTL-P013-082 605 `Button` "Ask again" (button, onClick)
+- CTL-P013-083 610 `Button` "Try again" (button, onClick)
+- CTL-P013-084 639 `a` "Open" (link, onClick, href)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/FollowUps.tsx`
 
@@ -2240,10 +2240,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/TurnNotice.tsx`
 
-- CTL-P013-110 49 `Button` "Try again" (button, onClick) CH-13251
-- CTL-P013-111 53 `Button` "{Start a new chat|New c…" (button, onClick) CH-13251
-- CTL-P013-336 60 `Button` "Try again" (button, onClick) CH-13251
-- CTL-P013-337 65 `Button` "Start a new chat" (button, onClick) CH-13251
+- CTL-P013-110 50 `Button` "Try again" (button, onClick) CH-13251
+- CTL-P013-111 54 `Button` "{Start a new chat|New c…" (button, onClick) CH-13251
+- CTL-P013-336 61 `Button` "Try again" (button, onClick) CH-13251
+- CTL-P013-337 66 `Button` "Start a new chat" (button, onClick) CH-13251
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/Work.tsx`
 

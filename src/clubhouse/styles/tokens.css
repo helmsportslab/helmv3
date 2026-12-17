@@ -1167,6 +1167,10 @@
   --ch-ease-sheet: var(--ch-ease-ios);
   /* Messages v2: the iOS keyboard's ride (MOT-KB-1), on --ch-ease-sheet; lib/motion.ts CH_MS.keyboard. */
   --ch-dur-keyboard: 480ms;
+  /* Quick Ask (RD-006): the sheet's composer and body floor follow the iOS keyboard's own beat, 250 ms. The package asks for
+     cubic-bezier(0.38, 0.7, 0.125, 1); the 2026-12-03 doctrine allows two curves, so this names the iOS curve until Nick decides. */
+  --ch-dur-keyboard-ios: 250ms;
+  --ch-ease-keyboard: var(--ch-ease-ios);
   /* Messages v2 thread beats (MSG-208, MSG-202, MSG-210, MSG-211): a hover time, the bar's hairline, the date pill out, the jump key out. */
   --ch-dur-msg-time: 150ms;
   --ch-dur-msg-rule: 200ms;
@@ -1716,6 +1720,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-dur-spring-send: 0ms;
   --ch-dur-spring-pop: 0ms;
   --ch-dur-keyboard: 0ms;
+  --ch-dur-keyboard-ios: 0ms;
   --ch-dur-msg-time: 0ms;
   --ch-dur-msg-rule: 0ms;
   --ch-dur-msg-pill-out: 0ms;
