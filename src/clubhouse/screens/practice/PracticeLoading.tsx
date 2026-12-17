@@ -3,7 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useChPhone } from '../../lib/use-phone';
 import { useClubhouseRole, useInClubhouse } from '../../shell/context';
-import { PhoneTop } from '../../shell/phone-chrome';
+import { DeskTop, PhoneTop } from '../../shell/phone-chrome';
+import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Plus } from 'lucide-react';
 import { SkelRows } from '../../ui/States';
@@ -30,8 +31,22 @@ export function PracticeLoading({ page }: { page: 'home' | 'drills' | 'groups' |
     );
   }
   // The builder and the print studio, the coach's pages: the builder's Mac and phone are different pages, so it takes the
-  // width; the studio's columns fold in CSS.
-  if (page === 'builder') return <BuilderSkeleton phone={phone} />;
+  // width; the studio's columns fold in CSS. The builder's own bars stand through the wait: Back, and a Publish that waits.
+  if (page === 'builder') {
+    const publish = (
+      <span className="ch-prb-pub">
+        <Button variant="primary" size="sm" disabled>
+          Publish
+        </Button>
+      </span>
+    );
+    return (
+      <>
+        {phone ? <PhoneTop lead back={{ label: 'Practice', ariaLabel: 'Back to Practice', onBack: () => router.push('/golf/dashboard/practice') }} title={null} action={publish} /> : <DeskTop>{publish}</DeskTop>}
+        <BuilderSkeleton phone={phone} />
+      </>
+    );
+  }
   if (page === 'print') return <PrintStudioSkeleton />;
   if (page === 'home') return player ? <PlayerPracticeHomeSkeleton /> : <PracticeHomeSkeleton />;
   if (page === 'plan') return player ? <PlayerPracticePlanSkeleton /> : <PracticePlanSkeleton />;

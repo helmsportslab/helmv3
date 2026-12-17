@@ -6,7 +6,7 @@ import { haptic } from '../../../lib/haptics';
 /**
  * Drag to reorder the call sheet's rows (RD-001, Reorder I-28 and I-33), on pointer events and no library.
  *   Phone: press and hold a row 400 ms (a finger that moves first is a scroll, so it never lifts), `lift` plays, the row follows the finger,
- *   the rows it passes make room, `snap` plays for each slot crossed, and letting go plays `commit` and asks for the move once.
+ *   the rows it passes make room, `snap` plays for each slot crossed, and letting go plays `snap` (a drop is not a shot logged) and asks for the move once.
  *   Desktop: the grip on a row starts the same drag at once (after a 3px move, so a click on it is still a click).
  * The dragged row and the rows making room move by the individual `translate` property, never `transform`, so the list's own FLIP
  * (ui/ListPresence) reads the finger's end position as where the row already is and has nothing left to correct on drop.
@@ -77,7 +77,7 @@ export function useRowReorder({ listRef, onMove }: { listRef: RefObject<HTMLElem
     quiet.current = Date.now() + 350;
     setDrag(null);
     if (commit) {
-      haptic('commit');
+      haptic('snap');
       setDropped(true);
       // Two frames: the render that reorders the rows, then the one after it paints.
       requestAnimationFrame(() => requestAnimationFrame(() => setDropped(false)));

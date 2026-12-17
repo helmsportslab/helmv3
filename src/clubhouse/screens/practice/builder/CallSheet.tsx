@@ -561,6 +561,8 @@ export interface CallSheetProps {
   /** The copy is running: the button is busy and does nothing twice. */
   repeating?: boolean;
   onDraft?: () => void;
+  /** The Add a block choices are open on arrival (a preview). */
+  addOpen?: boolean;
   /** Goes first in the root, above the suggestions strip and the card: the Dry plan and Rain plan control and its note. */
   above?: ReactNode;
 }
@@ -778,7 +780,7 @@ export function CallSheet(props: CallSheetProps) {
                 </button>
               </div>
             )}
-            <AddBlock desktop={desktop} at={addAt} disabled={addDisabled} onAdd={onAdd} />
+            <AddBlock desktop={desktop} at={addAt} disabled={addDisabled} startOpen={props.addOpen} onAdd={onAdd} />
           </>
         )}
       </div>

@@ -617,103 +617,64 @@ export function PlanFormatSkeleton() {
   );
 }
 
-/** A block card in waiting: the card, its time stub (green on a Mac), the title and the line under it. */
-function BuilderBlock({ i, green }: { i: number; green: boolean }) {
-  return (
-    <li>
-      <div className="ch-prc-block">
-        <span className="ch-prc-block__main">
-          <span className={'ch-prc-block__tm' + (green ? ' ch-prb-sk-green' : '')}>
-            <SkelLine line={24} bar={14} width={40} />
-          </span>
-          <span className="ch-prc-block__t">
-            <b>
-              <SkelLine line={22} bar={15} width={[180, 150, 210, 130][i % 4]!} />
-            </b>
-            <span>
-              <SkelLine line={18} bar={11} width={[120, 160, 100, 140][i % 4]!} />
-            </span>
-          </span>
-        </span>
-      </div>
-    </li>
-  );
-}
-
 /**
- * The plan builder in waiting (Builder.tsx), on its first step, Blocks. On a Mac: the green head (the way back, the plan's name
- * with when and where under it, the steps, the day's strip, Preview and Publish), then Drills, the board of blocks and the
- * Inspector side by side. On a phone (the bar holds the name): the steps, the card with when and where and the strip, then the
- * blocks. The two are different pages, so the width is PracticeLoading's to give. It was eight plain rows, the shape of no page.
+ * The plan builder in waiting (Builder.tsx, the call sheet): the title, the three lines under it and the session card with its bar and five
+ * rows. On a phone that is the page; on a Mac the card sits in the middle and the inspector beside it holds five field stubs. The bars (Back and
+ * a Publish that waits) are PracticeLoading's. Static stubs, no shimmer (RD-001, States, Loading).
  */
 export function BuilderSkeleton({ phone }: { phone: boolean }) {
-  const blocks = (
-    <ol className="ch-prc-blocks">
-      {[0, 1, 2, 3].map((i) => (
-        <BuilderBlock key={i} i={i} green={!phone} />
+  const head = (
+    <div className="ch-prb-hd-root" aria-hidden="true">
+      <Skeleton width="60%" height={28} radius={8} />
+      {[80, 55, 85].map((w) => (
+        <Skeleton key={w} width={`${w}%`} height={16} radius={6} />
       ))}
-    </ol>
+    </div>
+  );
+  const card = (
+    <div className="ch-prb-card" data-ch="call-sheet" aria-hidden="true">
+      <div className="ch-prb-card-bar">
+        <Skeleton width={120} height={16} radius={6} />
+        <Skeleton width="100%" height={12} radius={6} />
+      </div>
+      <ol className="ch-prb-card-rows">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <li key={i} className="ch-prb-card-row">
+            <span className="ch-prb-card-row__main">
+              <Skeleton width={40} height={16} radius={6} />
+              <span className="ch-prb-card-body">
+                <Skeleton width="60%" height={16} radius={6} />
+                <Skeleton width="40%" height={12} radius={6} />
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
   if (phone) {
     return (
-      <main className="ch-page ch-prc ch-prb is-phone" data-ch="practice-builder" aria-busy="true" aria-label="Loading the plan builder">
-        <div className="ch-prb-sticky" aria-hidden="true">
-          <Skeleton width="100%" height={36} radius={12} />
-        </div>
-        <div className="ch-prb-sub" aria-hidden="true">
-          <SkelLine line={20} bar={13} width={220} />
-          <Skeleton width="100%" height={40} radius={8} />
-          <SkelLine line={18} bar={11} width={64} />
-        </div>
-        <div className="ch-prb-col" aria-hidden="true">
-          {blocks}
-        </div>
+      <main className="ch-page ch-prb-page is-phone" data-ch="practice-builder" aria-busy="true" aria-label="Loading the plan builder">
+        {head}
+        {card}
       </main>
     );
   }
   return (
-    <main className="ch-prc ch-prb is-desk" data-ch="practice-builder" aria-busy="true" aria-label="Loading the plan builder">
-      <header className="ch-prb-head ch-prb-sk-green" aria-hidden="true">
-        <span className="ch-backlink ch-prc-sk-still">
-          <SkelLine line={18} bar={12} width={70} />
-        </span>
-        <div className="ch-prb-head__t">
-          <span className="ch-prb-title">
-            <SkelLine line={30} bar={22} width={220} />
-          </span>
-          <div className="ch-prb-head__m">
-            <SkelLine line={18} bar={12} width={240} />
-          </div>
+    <main className="ch-prb-page is-desk" data-ch="practice-builder" aria-busy="true" aria-label="Loading the plan builder">
+      <div className="ch-prb-desk">
+        <div className="ch-prb-desk__main">
+          {head}
+          {card}
         </div>
-        <div className="ch-prb-head__steps">
-          <Skeleton width={320} height={36} radius={12} />
-        </div>
-        <div className="ch-prc-ribbon">
-          <SkelLine line={18} bar={11} width={120} />
-          <Skeleton width="100%" height={12} radius={6} />
-        </div>
-        <Skeleton width={84} height={36} radius={12} />
-        <Skeleton width={96} height={36} radius={12} />
-      </header>
-      <div className="ch-prb-body has-rail" aria-hidden="true">
-        <div className="ch-prb-rail">
-          <SkelLine line={24} bar={16} width={60} />
-          <Skeleton width="100%" height={36} radius={12} />
-          {[150, 120, 170, 110, 140, 130].map((w) => (
-            <SkelLine key={w} line={44} bar={13} width={w} />
-          ))}
-        </div>
-        <div className="ch-prb-board">{blocks}</div>
-        <div className="ch-prb-insp">
-          <SkelLine line={24} bar={16} width={120} />
-          <SkelLine line={18} bar={12} width={180} />
-          {[0, 1].map((i) => (
+        <aside className="ch-prb-panel" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="ch-field">
-              <SkelLine line={18} bar={11} width={60} />
+              <Skeleton width={72} height={12} radius={6} />
               <Skeleton width="100%" height={40} radius={10} />
             </div>
           ))}
-        </div>
+        </aside>
       </div>
     </main>
   );

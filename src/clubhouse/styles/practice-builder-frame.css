@@ -20,7 +20,7 @@
 /* ---------------------------------------------------------------- phone bar */
 
 .ch-prb-bar__s {
-  font: var(--ch-type-13-medium);
+  font: var(--ch-type-footnote);
   color: var(--ch-on-green-ink-soft);
   white-space: nowrap;
 }
@@ -30,14 +30,15 @@
 }
 .ch-prb-bar__t b {
   overflow: hidden;
-  font: var(--ch-type-17-strong);
+  font: var(--ch-type-headline);
   color: var(--ch-on-green-ink);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .ch-prb-bar__t span {
   overflow: hidden;
-  font: var(--ch-type-12);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-on-green-ink-soft);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -49,13 +50,14 @@
   }
 }
 
-/* Publish is the one filled key in the bars (A-6): ivory on the phone's green, its ink the deep green so it reads at night too. */
+/* Publish is the one filled key in the bars (A-6): ivory on the phone's green, its ink the deep green so it reads at night too. The fill is
+   --ch-on-fill-50, which stays ivory at night (the palette's ivory goes dark there and would put the deep green on dark). */
 .ch-prb-pub {
   display: inline-flex;
   flex: none;
 }
 .ch-topbar[data-phone='page'] .ch-prb-pub .ch-btn {
-  background: var(--ch-ivory-50);
+  background: var(--ch-on-fill-50);
   color: var(--ch-green-800);
 }
 .ch-topbar[data-phone='page'] .ch-prb-pub .ch-btn:disabled {
@@ -108,7 +110,8 @@ html[data-fw-theme='dark'] .ch-prb-page.is-desk {
 }
 .ch-prb-desk__save {
   margin-inline-start: auto;
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
   white-space: nowrap;
 }
@@ -151,7 +154,7 @@ html[data-fw-theme='dark'] .ch-prb-page.is-desk {
 }
 .ch-prb-pd__head h2 {
   margin: 0;
-  font: var(--ch-type-17-strong);
+  font: var(--ch-type-headline);
   color: var(--ch-text-primary);
 }
 .ch-prb-pd__helm {
@@ -162,7 +165,8 @@ html[data-fw-theme='dark'] .ch-prb-page.is-desk {
   padding: 0;
   border: 0;
   background: none;
-  font: var(--ch-type-14-strong);
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
   color: var(--ch-accent-ink);
   cursor: pointer;
 }
@@ -188,7 +192,8 @@ html[data-fw-theme='dark'] .ch-prb-page.is-desk {
   border: var(--ch-hairline-w) solid var(--ch-separator-strong);
   border-radius: var(--ch-radius-md);
   background: var(--ch-card-bg);
-  font: var(--ch-type-14);
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-primary);
   text-align: start;
   white-space: nowrap;
@@ -196,7 +201,8 @@ html[data-fw-theme='dark'] .ch-prb-page.is-desk {
 }
 .ch-prb-pd__note {
   margin: var(--ch-space-2) 0 0;
-  font: var(--ch-type-12);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
   text-wrap: pretty;
 }
@@ -211,11 +217,12 @@ html[data-fw-theme='dark'] .ch-prb-page.is-desk {
 }
 .ch-prb-pd__whohead h3 {
   margin: 0;
-  font: var(--ch-type-13-medium);
+  font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
 }
 .ch-prb-pd__whohead span {
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
 .ch-prb-pd__quiet {
@@ -227,7 +234,8 @@ html[data-fw-theme='dark'] .ch-prb-page.is-desk {
   padding: 0;
   border: 0;
   background: none;
-  font: var(--ch-type-14-strong);
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
   color: var(--ch-accent-ink);
   cursor: pointer;
 }

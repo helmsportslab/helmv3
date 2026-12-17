@@ -119,7 +119,7 @@ function HoldRing({ startedAt, holdMs, seconds }: { startedAt: number; holdMs: n
         <circle className="ch-prb-note-ring-bg" cx="8" cy="8" r="6.5" />
         <circle ref={arc} className="ch-prb-note-ring-fg" cx="8" cy="8" r="6.5" pathLength={100} />
       </svg>
-      <span className="ch-prb-note-sec">{seconds}</span>
+      <span className="ch-prb-note-sec ch-num">{seconds}</span>
     </span>
   );
 }

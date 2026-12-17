@@ -56,7 +56,8 @@
   text-wrap: pretty;
 }
 .ch-prb-note-lead {
-  font: var(--ch-type-13-strong);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
 }
 .ch-prb-note-card[data-tone='neutral'] .ch-prb-note-lead {
   color: var(--ch-text-primary);
@@ -86,7 +87,8 @@
   width: 100%;
   min-height: 44px;
   color: var(--ch-text-primary);
-  font: var(--ch-type-15-medium);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
 }
 
 /* The publish hold's ring (the approach of ui/Toast.tsx's `.ch-toast__ring`): a track and an arc that empties by stroke-dashoffset, driven by
@@ -121,8 +123,8 @@
 }
 .ch-prb-note-sec {
   position: relative;
-  font: var(--ch-type-12);
-  font-variant-numeric: tabular-nums;
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
 }
 
 /* ------------------------------------------------------------------ header */
@@ -133,8 +135,12 @@
 }
 /* The title: the phone's large title (ui/LargeTitle) at the spec's 28 strong; on a desk it keeps the shell's own page-title role. */
 .ch-prb-hd-root:not(.is-desk) .ch-prb-hd-title {
-  font: var(--ch-type-28-strong);
+  --ch-track-hd-title: var(--ch-track-28);
+  font: var(--ch-type-display);
   letter-spacing: var(--ch-track-28);
+}
+.ch-prb-hd-root.is-desk .ch-prb-hd-title {
+  --ch-track-hd-title: var(--ch-track-large-title);
 }
 .ch-prb-hd-title {
   min-width: 0;
@@ -150,8 +156,11 @@
   border-radius: var(--ch-radius-sm);
   background: none;
   color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: var(--ch-track-hd-title);
   font-variation-settings: inherit;
   text-align: start;
   text-wrap: inherit;
@@ -170,7 +179,7 @@
   background: transparent;
   box-shadow: none;
   color: var(--ch-title-ink);
-  font: var(--ch-type-28-strong);
+  font: var(--ch-type-display);
   letter-spacing: var(--ch-track-28);
   font-variation-settings: var(--ch-wdth-dense);
 }
@@ -187,7 +196,7 @@
 .ch-prb-hd-status {
   margin: 0;
   color: var(--ch-text-secondary);
-  font: var(--ch-type-detail);
+  font: var(--ch-type-callout);
 }
 .ch-prb-hd-rows {
   display: grid;
@@ -213,7 +222,8 @@
   border-radius: var(--ch-radius-sm);
   background: none;
   color: var(--ch-text-secondary);
-  font: var(--ch-type-15-medium);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
   text-align: start;
   cursor: pointer;
 }
@@ -300,7 +310,8 @@
   font: var(--ch-type-headline);
 }
 .ch-prb-rain-row.is-desk .ch-prb-rain-name {
-  font: var(--ch-type-14-strong);
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
 }
 .ch-prb-rain-foot {
   margin: 0;

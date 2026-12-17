@@ -6,7 +6,7 @@ import { autoGrid, stationsLen, type CourseBlock, type DrillRef, type OwnBlock, 
 import type { ChBankDrill } from '../../../data/practice-home-shape';
 import { haptic } from '../../../lib/haptics';
 import { CH_DUR_MS, CH_EASE_OUT, CH_FADE_MS } from '../../../lib/motion';
-import { plural } from '../../../lib/plural';
+import { plural, pluralWord } from '../../../lib/plural';
 import { useChMotionMode, type ChMotionMode } from '../../../lib/reduced-motion';
 import { Button } from '../../../ui/Button';
 import { ActionSheet } from '../../../ui/FormSheet';
@@ -380,7 +380,7 @@ export function BlockEditor(props: BlockEditorProps) {
           {minutesWords(block.len)}
           {'\u00a0'}· {block.turns}
           {'\u00a0'}
-          {block.turns === 1 ? 'turn' : 'turns'} of {block.turnMin}
+          {pluralWord(block.turns, 'turn')} of {block.turnMin}
           {'\u00a0'}min
         </p>
         {lines('length')}
@@ -456,7 +456,7 @@ export function BlockEditor(props: BlockEditorProps) {
         {inspector ? (
           <>
             {b.stations.map((s, i) => (
-              <div key={s.id} className={'ch-prb-ed-card ch-prb-ed-station' + (bad ? ' is-bad' : '')}>
+              <div key={s.id} className={'ch-prb-ed-card ch-prb-ed-station' + (bad ? ' is-error' : '')}>
                 <div className="ch-prb-ed-station__h">
                   {tile(i)}
                   <b>Station {letterOf(i)}</b>
@@ -470,7 +470,7 @@ export function BlockEditor(props: BlockEditorProps) {
             <div className="ch-prb-ed-card">{add}</div>
           </>
         ) : (
-          <div className={'ch-prb-ed-card' + (bad ? ' is-bad' : '')}>
+          <div className={'ch-prb-ed-card' + (bad ? ' is-error' : '')}>
             {b.stations.map((s, i) => {
               const sub = [s.drill ? drillWords(s.drill, bank).title : '', s.coach ?? ''].filter(Boolean).join(' · ');
               return <Row key={s.id} lead={tile(i)} title={s.place || `Station ${letterOf(i)}`} sub={sub || undefined} label={`Station ${letterOf(i)}, ${s.place}`} onClick={() => push({ k: 'station', id: s.id })} />;

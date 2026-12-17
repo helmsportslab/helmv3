@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from 'react';
 import { toPlayerPlan, type DrillRef, type PathStop, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { formatWith } from '../../../lib/dates';
+import { firstName } from '../../../lib/names';
 import { useChPhone } from '../../../lib/use-phone';
 import { Button } from '../../../ui/Button';
 import { ListSheet } from '../../../ui/FormSheet';
@@ -28,7 +29,6 @@ export interface PlayerPreviewProps {
 }
 
 const stopTime = (at: Date, zone: string): string => formatWith(at, { hour: 'numeric', minute: '2-digit', timeZone: zone }).replace(/\u202f/g, ' ').replace(/\s?[AP]M$/, '');
-const firstName = (name: string): string => name.split(/\s+/)[0] || name;
 
 /** What one player's copy of the plan says, in the call sheet's row style: the clock and length on the left, a tone dot, the stop, where it is. No Why, no other group's stations. */
 function PlayerPlan({ body, playerId, name, eventStart, zone, layout, kindOf }: { body: PlanBodyV2; playerId: string; name: string; eventStart: string; zone: string; layout: LayoutKey; kindOf: (d: DrillRef | null | undefined) => DayKind }) {

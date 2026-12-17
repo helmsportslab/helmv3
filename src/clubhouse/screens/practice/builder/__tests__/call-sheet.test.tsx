@@ -510,7 +510,9 @@ describe('reorder by drag', () => {
     expect(row('r2').style.getPropertyValue('--ch-prb-shift')).toBe('-100px');
     expect(row('r3').style.getPropertyValue('--ch-prb-shift')).toBe('0px');
     up(280);
-    expect(haptic).toHaveBeenCalledWith('commit');
+    // The slot crossed and the drop each snap; a drop is not a shot logged, so it never plays `commit`.
+    expect(haptic.mock.calls.filter(([kind]) => kind === 'snap')).toHaveLength(2);
+    expect(haptic).not.toHaveBeenCalledWith('commit');
     expect(p.onMove).toHaveBeenCalledTimes(1);
     expect(p.onMove).toHaveBeenCalledWith('r0', 2);
     expect(row('r0').hasAttribute('data-lifted')).toBe(false);
@@ -536,7 +538,8 @@ describe('reorder by drag', () => {
     moveTo(160);
     up(160);
     expect(p.onMove).not.toHaveBeenCalled();
-    expect(haptic).toHaveBeenCalledWith('commit');
+    expect(haptic).toHaveBeenCalledWith('snap');
+    expect(haptic).not.toHaveBeenCalledWith('commit');
   });
 
   it('a finger that moves before 400 ms is a scroll: the row never lifts', () => {

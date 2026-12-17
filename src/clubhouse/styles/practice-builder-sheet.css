@@ -34,14 +34,14 @@
   gap: var(--ch-space-3);
 }
 .ch-prb-card-bar__status {
-  font: var(--ch-type-16-strong);
+  font: var(--ch-type-headline);
   color: var(--ch-text-primary);
 }
 .ch-prb-card-bar[data-over] .ch-prb-card-bar__status {
   color: var(--ch-warning-600);
 }
 .ch-prb-card-bar__ends {
-  font: var(--ch-type-13-medium);
+  font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
   white-space: nowrap;
 }
@@ -84,7 +84,7 @@
 .ch-prb-card-ticks span {
   position: absolute;
   top: 0;
-  font: var(--ch-type-13-medium);
+  font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
   white-space: nowrap;
 }
@@ -104,7 +104,8 @@
   position: absolute;
   top: 0;
   overflow: hidden;
-  font: var(--ch-type-12);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-tertiary);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -142,8 +143,13 @@
 .ch-prb-card-row[data-flash] {
   background: var(--ch-bg-selected);
 }
-.ch-prb-card-row:has(.ch-prb-card-row__main:active) {
+.ch-prb-card-row:has(.ch-prb-card-row__main[data-ch-pressed]) {
   background: var(--ch-sel, var(--ch-bg-hover));
+}
+@media (hover: hover) {
+  .ch-prb-card-row:has(.ch-prb-card-row__main:active) {
+    background: var(--ch-sel, var(--ch-bg-hover));
+  }
 }
 @media (hover: hover) {
   .ch-prb-card-row:hover:not([data-selected], [data-flash], [data-lifted]) {
@@ -164,7 +170,10 @@
   border: 0;
   background: none;
   color: inherit;
-  font: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
   text-align: left;
   cursor: pointer;
   -webkit-user-select: none;
@@ -189,11 +198,12 @@
   white-space: nowrap;
 }
 .ch-prb-card-when__t {
-  font: var(--ch-type-16-strong);
+  font: var(--ch-type-headline);
   color: var(--ch-text-primary);
 }
 .ch-prb-card-when__l {
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-tertiary);
 }
 
@@ -266,16 +276,19 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   width: calc(18 * var(--ch-type-k));
   height: calc(18 * var(--ch-type-k));
   border-radius: var(--ch-radius-xs);
-  font: var(--ch-type-11-strong);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
 }
 .ch-prb-card-station__t {
   min-width: 0;
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-primary);
   text-wrap: pretty;
 }
 .ch-prb-card-station__t b {
-  font: var(--ch-type-13-strong);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
 }
 
 /* A problem is an icon and words. Errors are danger ink, warnings warning ink; neither is colour alone. */
@@ -289,7 +302,7 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
 }
 .ch-prb-card-prob > svg {
   flex: none;
-  margin-top: calc((18 * var(--ch-type-k-read) - 14px) / 2);
+  margin-top: calc((18 * var(--ch-type-k-read) - var(--ch-space-3) - var(--ch-space-0_5)) / 2);
 }
 .ch-prb-card-prob[data-level='error'] {
   color: var(--ch-danger-600);
@@ -307,10 +320,13 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
 }
 .ch-prb-card-late button {
   margin: 0;
-  padding: 13px 0;
+  padding: calc(var(--ch-space-3) + var(--ch-space-px)) 0;
   border: 0;
   background: none;
-  font: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
   text-align: left;
   cursor: pointer;
 }
@@ -319,12 +335,12 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
 }
 .ch-prb-card-late__x {
   color: var(--ch-accent);
-  font-weight: 600;
+  font-weight: var(--ch-fw-600);
   white-space: nowrap;
 }
 .ch-prb-card-late button:focus-visible {
   outline: 2px solid var(--ch-border-focus);
-  outline-offset: 0;
+  outline-offset: 2px;
   border-radius: var(--ch-radius-xs);
 }
 
@@ -368,10 +384,20 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   touch-action: none;
   transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
 }
-.ch-prb-card-row:hover .ch-prb-card-grip,
 .ch-prb-card-row:focus-within .ch-prb-card-grip,
 .ch-prb-card-row[data-lifted] .ch-prb-card-grip {
   opacity: 1;
+}
+@media (hover: hover) {
+  .ch-prb-card-row:hover .ch-prb-card-grip {
+    opacity: 1;
+  }
+}
+/* Where nothing hovers the grip is there at rest: the handle a finger can drag by, beside the press-and-hold. */
+@media (hover: none), (pointer: coarse) {
+  .ch-prb-card-grip {
+    opacity: 1;
+  }
 }
 .ch-prb-card-rows[data-dragging] {
   -webkit-user-select: none;
@@ -395,8 +421,8 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
 /* Move up and Move down: out of sight until they take focus, then beside the row's time. */
 .ch-prb-card-moves:not(:focus-within) {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--ch-space-px);
+  height: var(--ch-space-px);
   overflow: hidden;
   clip-path: inset(50%);
 }
@@ -429,7 +455,7 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
 }
 .ch-prb-card-move:focus-visible {
   outline: 2px solid var(--ch-border-focus);
-  outline-offset: 0;
+  outline-offset: -2px;
 }
 @media (pointer: coarse) {
   .ch-prb-card-move {
@@ -437,17 +463,9 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
     min-height: 44px;
   }
 }
-/* A row dropped, and one moved by key, under Reduce Motion: a 180 ms fade, no travel. Animations off: nothing. */
-@keyframes ch-prb-card-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
+/* A row dropped, and one moved by key, under Reduce Motion: the shared quick fade (motion.css ch-in), no travel. Animations off: nothing. */
 .ch-prb-card-row[data-moved] {
-  animation: ch-prb-card-fade var(--ch-dur-quick) var(--ch-ease-out);
+  animation: ch-in var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-prb-card-rows[data-mode='fade'] .ch-prb-card-row,
 .ch-prb-card-rows[data-mode='off'] .ch-prb-card-row,
@@ -473,7 +491,8 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   color: var(--ch-accent);
 }
 .ch-prb-card-strip b {
-  font: var(--ch-type-15-strong);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);
 }
 .ch-prb-card-strip__acts {
@@ -489,16 +508,17 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   border-radius: var(--ch-radius-sm);
   background: none;
   color: var(--ch-text-secondary);
-  font: var(--ch-type-15-medium);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
   cursor: pointer;
 }
 .ch-prb-card-textbtn.is-keep {
   color: var(--ch-accent);
-  font-weight: 600;
+  font-weight: var(--ch-fw-600);
 }
 .ch-prb-card-textbtn:focus-visible {
   outline: 2px solid var(--ch-border-focus);
-  outline-offset: 0;
+  outline-offset: 2px;
 }
 .ch-prb-card-root[data-desktop] .ch-prb-card-textbtn {
   min-height: 32px;
@@ -566,7 +586,8 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   border-radius: 0 0 var(--ch-radius-lg) var(--ch-radius-lg);
   background: none;
   color: var(--ch-accent);
-  font: var(--ch-type-16-medium);
+  font: var(--ch-type-headline);
+  font-weight: var(--ch-fw-500);
   cursor: pointer;
 }
 .ch-prb-card-add:disabled {
@@ -594,7 +615,7 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   border: var(--ch-hairline-w) solid var(--ch-separator-strong);
   border-radius: var(--ch-radius-xs);
   color: var(--ch-text-tertiary);
-  font: var(--ch-type-12-medium);
+  font: var(--ch-type-caption);
 }
 .ch-prb-card-addnote {
   margin: 0;
@@ -631,12 +652,13 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
 }
 .ch-prb-card-empty__t {
   margin: 0;
-  font: var(--ch-type-22-strong);
+  font: var(--ch-type-title);
   color: var(--ch-text-primary);
 }
 .ch-prb-card-empty__p {
   margin: 0 0 var(--ch-space-2);
-  font: var(--ch-type-16);
+  font: var(--ch-type-headline);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
   text-wrap: pretty;
 }
@@ -651,7 +673,8 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   border: 0;
   background: none;
   color: var(--ch-accent);
-  font: var(--ch-type-15-medium);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
   cursor: pointer;
 }
 .ch-prb-card-link:focus-visible {
@@ -661,4 +684,14 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
 }
 .ch-prb-card-root[data-desktop] .ch-prb-card-link {
   min-height: 32px;
+}
+
+/* Forced colours drop shadows, so the card, the row in the air and the Move keys keep an edge. */
+@media (forced-colors: active) {
+  .ch-prb-card,
+  .ch-prb-card-row[data-lifted],
+  .ch-prb-card-moves {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
 }

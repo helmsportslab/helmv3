@@ -82,7 +82,12 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const [view, setView] = useState<LayoutKey>(preview?.rain || (data.activeVariant === 'rain' && data.body.variants.rain) ? 'rain' : 'main');
   const layout = layoutOf(body, view);
   const blocks = layout.blocks;
-  const [selected, setSelected] = useState<string | null>(null);
+  // A preview opens on a block: the phone's sheet, or the desk's inspector (the same block, two surfaces).
+  const [selected, setSelected] = useState<string | null>(() => {
+    const s = preview?.sheet;
+    if (phone || !(s === 'block' || s === 'team' || s === 'stations' || s === 'course')) return null;
+    return blocksOf(data.body, 'main').find((b) => s === 'block' || b.kind === s)?.id ?? null;
+  });
   const [drills, setDrills] = useState<ChBankDrill[]>(data.drills);
   const [newDrill, setNewDrill] = useState(false);
   const useDrill = useRef<((d: ChBankDrill) => void) | null>(null);
@@ -90,8 +95,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
     const s = preview?.sheet;
     const list = blocksOf(data.body, view);
     const first = (k?: BlockKind) => list.find((b) => !k || b.kind === k);
-    if (s === 'add') return { block: makeBlock('team', data.body, 'preview-new'), isNew: true, layout: view };
-    if (s === 'block' || s === 'team' || s === 'stations' || s === 'course') {
+    if (phone && (s === 'block' || s === 'team' || s === 'stations' || s === 'course')) {
       const b = first(s === 'block' ? undefined : s);
       if (b) return { block: b, isNew: false, layout: view };
     }
@@ -360,6 +364,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
         selectedId={selected}
         flashId={flash}
         onOpen={(id) => { const b = blocks.find((x) => x.id === id); if (b) openBlock(b); }}
+        addOpen={preview?.sheet === 'add'}
         onAdd={(k) => openNew(k)}
         onMove={(id, to) => setBody((b) => moveBlockTo(b, id, to, view))}
         onExtend={(to) => askTime(to)}

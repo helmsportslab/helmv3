@@ -31,6 +31,8 @@ export interface AddBlockProps {
   at: string;
   /** At 40 blocks: the row is off and says why. */
   disabled?: boolean;
+  /** The choices are open on arrival (a preview of the pressed row). */
+  startOpen?: boolean;
   onAdd: (kind: BlockKind) => void;
 }
 
@@ -38,8 +40,8 @@ export interface AddBlockProps {
  * The "Add a block" row at the end of the call sheet. It only says which kind was picked; the page adds the block and opens its editor.
  * Opening is silent; picking one is the insert, so its `press` plays then and not before.
  */
-export function AddBlock({ desktop, at, disabled, onAdd }: AddBlockProps) {
-  const [open, setOpen] = useState(false);
+export function AddBlock({ desktop, at, disabled, startOpen = false, onAdd }: AddBlockProps) {
+  const [open, setOpen] = useState(startOpen);
   const noteId = useId();
   const title = `Add a block at ${at}`;
   const pick = (kind: BlockKind) => {
