@@ -29,9 +29,11 @@ export function newId(prefix = 'b'): string {
   return `${prefix}-${Date.now().toString(36)}-${seq}`;
 }
 
-export const blocksOf = (body: PlanBodyV2): PlanBlock[] => body.variants.main.blocks;
-const withBlocks = (body: PlanBodyV2, blocks: PlanBlock[]): PlanBodyV2 => ({ ...body, variants: { ...body.variants, main: { blocks } } });
-export const totalOf = (body: PlanBodyV2): number => blocksOf(body).reduce((s, b) => s + b.len, 0);
+/** Which of the plan's two layouts an edit reads and writes: the dry plan (`main`, the default) or the rain plan. */
+export type LayoutKey = 'main' | 'rain';
+export const blocksOf = (body: PlanBodyV2, key: LayoutKey = 'main'): PlanBlock[] => body.variants[key]?.blocks ?? [];
+const withBlocks = (body: PlanBodyV2, blocks: PlanBlock[], key: LayoutKey = 'main'): PlanBodyV2 => ({ ...body, variants: { ...body.variants, [key]: { blocks } } });
+export const totalOf = (body: PlanBodyV2, key: LayoutKey = 'main'): number => blocksOf(body, key).reduce((s, b) => s + b.len, 0);
 
 /** What each kind of block is called when the coach adds it, before they name it: a word a player would understand, never "Team block". */
 export const KIND_TITLE: Record<PlanBlock['kind'], string> = { team: 'Warm-up', stations: 'Stations', course: 'On the course', own: 'Own work', break: 'Break' };
@@ -41,11 +43,11 @@ export const KIND_TITLE: Record<PlanBlock['kind'], string> = { team: 'Warm-up', 
  * because "Team block" told a player nothing and the coach has to say which it is (a talk, a lift, film). Its place is the plan's, and its
  * length is the kind's usual one, cut to what is left of the practice when that is shorter (never under 5). A Course block names its holes.
  */
-export function makeBlock(kind: PlanBlock['kind'], body: PlanBodyV2, id: string = newId(), openMin: number | null = null): PlanBlock {
+export function makeBlock(kind: PlanBlock['kind'], body: PlanBodyV2, id: string = newId(), openMin: number | null = null, key: LayoutKey = 'main'): PlanBlock {
   const fit = (usual: number) => (openMin != null && openMin >= 5 && openMin < usual ? Math.floor(openMin / 5) * 5 : usual);
   const place = body.place.slice(0, 40);
   const base = { id, coach: null, note: '' };
-  const first = blocksOf(body).length === 0;
+  const first = blocksOf(body, key).length === 0;
   if (kind === 'team') return { ...base, kind, len: fit(first ? 15 : 20), title: first ? KIND_TITLE.team : '', place, drill: null };
   if (kind === 'break') return { ...base, kind, len: fit(10), title: KIND_TITLE.break, place: '' };
   if (kind === 'own') return { ...base, kind, len: fit(30), title: KIND_TITLE.own, place, lines: {} };
@@ -137,22 +139,26 @@ export function fillGroups(body: PlanBodyV2, saved: readonly SavedGroup[] = []):
   return syncStations({ ...body, groups });
 }
 
-export const addBlock = (body: PlanBodyV2, block: PlanBlock, at?: number): PlanBodyV2 => {
-  const blocks = [...blocksOf(body)];
+export const addBlock = (body: PlanBodyV2, block: PlanBlock, at?: number, key: LayoutKey = 'main'): PlanBodyV2 => {
+  const blocks = [...blocksOf(body, key)];
   blocks.splice(at ?? blocks.length, 0, block);
-  return withBlocks(body, blocks);
+  return withBlocks(body, blocks, key);
 };
-export const removeBlock = (body: PlanBodyV2, id: string): PlanBodyV2 => withBlocks(body, blocksOf(body).filter((b) => b.id !== id));
-export const patchBlock = (body: PlanBodyV2, id: string, next: (b: PlanBlock) => PlanBlock): PlanBodyV2 => withBlocks(body, blocksOf(body).map((b) => (b.id === id ? next(b) : b)));
+export const removeBlock = (body: PlanBodyV2, id: string, key: LayoutKey = 'main'): PlanBodyV2 => withBlocks(body, blocksOf(body, key).filter((b) => b.id !== id), key);
+export const patchBlock = (body: PlanBodyV2, id: string, next: (b: PlanBlock) => PlanBlock, key: LayoutKey = 'main'): PlanBodyV2 => withBlocks(body, blocksOf(body, key).map((b) => (b.id === id ? next(b) : b)), key);
 
-export function moveBlock(body: PlanBodyV2, id: string, by: -1 | 1): PlanBodyV2 {
-  const blocks = [...blocksOf(body)];
+export function moveBlock(body: PlanBodyV2, id: string, by: -1 | 1, key: LayoutKey = 'main'): PlanBodyV2 {
+  const at = blocksOf(body, key).findIndex((b) => b.id === id);
+  return moveBlockTo(body, id, at + by, key);
+}
+/** A block to another place in the order (a drag, or a step of one); a place outside the list changes nothing. */
+export function moveBlockTo(body: PlanBodyV2, id: string, to: number, key: LayoutKey = 'main'): PlanBodyV2 {
+  const blocks = [...blocksOf(body, key)];
   const at = blocks.findIndex((b) => b.id === id);
-  const to = at + by;
-  if (at < 0 || to < 0 || to >= blocks.length) return body;
+  if (at < 0 || to < 0 || to >= blocks.length || to === at) return body;
   const [b] = blocks.splice(at, 1);
   blocks.splice(to, 0, b!);
-  return withBlocks(body, blocks);
+  return withBlocks(body, blocks, key);
 }
 
 /** Length in 5s, 5 to 360. A Stations block's length is its turns, so the step changes its turn minutes instead (N-00 4.5). */
@@ -181,7 +187,10 @@ export function setHoles(b: CourseBlock, from: number, to: number): CourseBlock 
 /** Which stations rotate who follows the plan's groups, and a coach's grid gives way to the automatic one when they change. */
 function syncStations(body: PlanBodyV2): PlanBodyV2 {
   const ids = body.groups.map((g) => g.id);
-  return withBlocks(body, blocksOf(body).map((b) => (b.kind === 'stations' ? { ...b, groupIds: ids.slice(0, b.stations.length), grid: null } : b)));
+  const sync = (blocks: PlanBlock[]) => blocks.map((b) => (b.kind === 'stations' ? { ...b, groupIds: ids.slice(0, b.stations.length), grid: null } : b));
+  const next = withBlocks(body, sync(blocksOf(body)));
+  // Groups belong to the plan, so the rain plan's rotations follow them too.
+  return body.variants.rain ? withBlocks(next, sync(blocksOf(body, 'rain')), 'rain') : next;
 }
 
 const letterOf = (i: number) => LETTERS[i] ?? String(i + 1);
@@ -240,19 +249,19 @@ export interface DrillSlot {
   /** The minutes this slot has, for "Drill runs 25 min; turn is 20" (CH-13180). */
   minutes: number;
 }
-export function drillSlots(body: PlanBodyV2): DrillSlot[] {
-  return blocksOf(body).flatMap((b): DrillSlot[] => {
+export function drillSlots(body: PlanBodyV2, key: LayoutKey = 'main'): DrillSlot[] {
+  return blocksOf(body, key).flatMap((b): DrillSlot[] => {
     if (b.kind === 'team') return [{ id: b.id, blockId: b.id, head: b.title, sub: b.place || 'Everyone', drill: b.drill, minutes: b.len }];
     if (b.kind === 'stations') return b.stations.map((s, i) => ({ id: s.id, blockId: b.id, head: `${b.title} · station ${i + 1}`, sub: s.place, drill: s.drill, minutes: b.turnMin }));
     return [];
   });
 }
-export function setSlotDrill(body: PlanBodyV2, slotId: string, drill: DrillRef | null): PlanBodyV2 {
-  return withBlocks(body, blocksOf(body).map((b) => {
+export function setSlotDrill(body: PlanBodyV2, slotId: string, drill: DrillRef | null, key: LayoutKey = 'main'): PlanBodyV2 {
+  return withBlocks(body, blocksOf(body, key).map((b) => {
     if (b.kind === 'team' && b.id === slotId) return { ...b, drill };
     if (b.kind === 'stations' && b.stations.some((s) => s.id === slotId)) return { ...b, stations: b.stations.map((s) => (s.id === slotId ? { ...s, drill } : s)) };
     return b;
-  }));
+  }), key);
 }
 export const refOf = (ref: string): DrillRef | null => {
   const [src, id] = ref.split(':');
