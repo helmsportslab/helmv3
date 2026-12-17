@@ -1,3 +1,4 @@
+<!-- markdownlint-disable MD013 -->
 # Open decisions for Nick
 
 1. **Plan link migration.** `plan_id` on events needs a migration. Hold it, or ship the calendar flow with the plan in notes first?

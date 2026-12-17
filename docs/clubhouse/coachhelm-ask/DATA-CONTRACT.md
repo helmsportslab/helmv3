@@ -1,3 +1,4 @@
+<!-- markdownlint-disable MD013 -->
 # Data contract
 
 Checked against helmv3 `main` at 1ee29a14 (Dec 16, 2026). Engine: `src/lib/coachhelm/v3/chat/` (engine/protocol.ts, engine/turn.ts, tasks/, create-tools.ts, editable.ts, undo-hold.ts). Route: `src/app/api/coachhelm/v3/chat/stream/route.ts`. UI: `src/clubhouse/screens/coachhelm/chat/`.
@@ -7,6 +8,7 @@ Most of this design is a new face on events the backend already sends. The new w
 ## Works today
 
 ### Asking
+
 - **Thinking steps** come from `step_update` events. Each step has a kind (`read`, `find`, `compare`, `calculate`, `visual`, `draft`, `check`) and a subject (player, team, round, event, qualifier, tournament, plan, document). The step's mark and read chip map from these.
 - **Words** come from `text_delta`. The reveal pace is client side (`reveal.ts`, `REVEAL_CLEAR`); the design's ≤ 40 words/s fits it.
 - **Follow-ups** come from `suggestions` (engine/suggestions.ts). The design shows two.
@@ -14,10 +16,12 @@ Most of this design is a new face on events the backend already sends. The new w
 - **Stop**: the route passes `req.signal` into the turn, and an aborted request finishes as `stopped` (`ChatTurnStatus`). The client's Stop aborts the request, so Stop is real end to end. The design's freeze-and-morph is client only.
 
 ### Blocks
+
 - The block kinds in the gallery map to today's studio and composition kinds (`studio/`, `visual/`, `cards/answers.tsx`). Choices is the brief block (`parts/BriefCard.tsx`). The plan is `draft_practice_plan`.
 - "Not enough yet" and the measured vs. hypothesis note are existing honesty parts (`cards/truth.ts`); the design restyles them.
 
 ### Tasks
+
 - **Proposal → decision**: tasks arrive as an ActionProposal; the coach's tap is a `decision` call. `awaiting_decision` is the turn status while a card waits.
 - **Editing a card**: the editable fields come from the task's zod schema (`editable.ts`). `reviseInput` re-plans from the edit with every check and **no model call**. Date and time shapes are detected from the schema pattern, so the time sheet can be driven by the same fields.
   - `create_event` editable keys: title, event_type, date, start, end, location, notes, invite_player_ids, requires_rsvp.
@@ -33,9 +37,11 @@ Most of this design is a new face on events the backend already sends. The new w
 - **Message the team**: `draft_message` hands the draft to Messages; Ask never sends.
 
 ### Errors
+
 - `ChatErrorKind`: offline, lost, model, declined, truncated, budget, off, rate, signed_out, gone, card_retry, card_gone, consent. Each design error state maps to one: Lost connection → `lost`, Offline → `offline`, Too many questions → `budget` (or `rate`), Failed task → `card_retry`, Out of date → `card_gone`.
 
 ### History
+
 - Search, rename and delete exist (`History.tsx`). Day breaks and jump to latest are client only.
 
 ### Tournament flow, today
@@ -50,7 +56,7 @@ Most of this design is a new face on events the backend already sends. The new w
 ## New work
 
 | | What | Where | Size |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | NEW | **Offline queue**: a question asked offline waits and sends when back ("Sends when you’re online"). | Client, Composer + Ask | M |
 | NEW | **Since Monday digest** as three lines with a figure each, each line asking about itself. Today's `DigestCard` holds the content; the shape and the "ask about this" tap are new. | Client; the figure per line may need a field on the digest | S–M |
 | NEW | **Link the plan to the event.** `create_event` has no `plan_id`, so the plan can only ride in notes. A `plan_id` would let Calendar open the plan and drives the plan warning. Needs a migration (held for Nick). | create-tools.ts + events table | M |

@@ -1,3 +1,4 @@
+<!-- markdownlint-disable MD013 -->
 # States
 
 Every state with its exact copy. Sample names are placeholders; the shapes and wording are the spec. Typographic apostrophes (’) throughout. `prototype/ask.html#solo=<key>` shows each phone state alone; renders are in `renders/phone/p_<key>.png`.
@@ -5,7 +6,7 @@ Every state with its exact copy. Sample names are placeholders; the shapes and w
 ## Home
 
 | Key | State | Copy |
-|---|---|---|
+| --- | --- | --- |
 | `home` | Returning coach | Scope pill "Reading Finley University · this season". Greeting "Good afternoon, Maya. What should we look at?" Pill "3 things moved since Monday". Starters: "Brief me on Finley University" (Team), "Where are we losing the most strokes?" (Strokes gained), "Who is trending up this month?" (Season), "Plan Thursday’s practice" (Practice). Composer "Ask about your team". |
 | `sheet` | Since Monday | Title "Since Monday", line "Tap one and I’ll dig in." Rows: **71%** Putting "Putts from 3 to 6 feet fell to 71%" · Team · last 10 rounds. **3** Scoring "Theo Marchetti has 3 rounds under 72 in a row" · Theo · since Dec 1. **2** Qualifier "2 players haven’t replied for Jan 12" · Spring qualifier RSVPs. |
 | `typing` | Typing | Typed "How is". Chips finish it: "How is **putting** since Monday?", "Who **putts** best inside 6 ft?", "Plan a **putting** practice" (Task). |
@@ -14,14 +15,14 @@ Every state with its exact copy. Sample names are placeholders; the shapes and w
 ## Asking
 
 | Key | State | Copy |
-|---|---|---|
+| --- | --- | --- |
 | `thinking` | Thinking | Title "Comparing putts by distance". Steps: "Read 40 player rounds" Oct 2 to Dec 12 (done) · "Found putt distances" 612 putts (done) · "Comparing 3 distance bands" (now) · "Checking what moved since Monday" (next). Read chips: Team stats 40 rounds · Putt distances 612 · Team average before Monday. Composer shows Stop. |
 | `stream` | Streaming | Work "Read 40 rounds · 2 s". Headline "The team **gains 0.31 strokes** a round on the greens." Body streaming "Short putts are the soft spot: 3 to 6 feet fell…". Block skeleton holds its height. |
 
 ## Answers
 
 | Key | State | Copy |
-|---|---|---|
+| --- | --- | --- |
 | `stat` | Stat | Block "Strokes gained putting · team" Verified. **+0.31** strokes a round, tag "3–6 ft −9%". Bands: 0 to 3 ft 97% · 3 to 6 ft 71% · 6 to 10 ft 44%, marker "Team average before Monday". Source "Team stats · 40 player rounds, Oct 2 to Dec 12 · Open". Follow-ups "Who putts best inside 6 ft?" · "Build a putting practice". |
 | `chart` | Chart, rated up | Headline "Jonah’s biggest loss is **approach, −0.9 a round**." Body "Everything else is close to the team. Check his approach distances before changing his practice." Block "Jonah Okafor · strokes gained" per round: Off the tee +0.2, Approach −0.9, Around the green +0.1, Putting −0.3; axis "Loses · Team baseline · Gains". Source "8 rounds · Oct 2 to Dec 12 · Jonah’s stats". Thumb filled, "Thanks, noted". Follow-ups "Show his approach distances" · "Plan a session for Jonah". |
 | `brief` | Choices | Work "Checked calendar and stats · 2 steps". "Three quick questions, then I’ll build it." Card "Question 1 of 3" / "What should Thursday work on?" / "Your stats point at short putts and lag since Monday." Options (best guesses picked): Short putts, 3 to 6 ft "71% this week, down from 80%" ✓ · Lag putting "3-putts from 30 ft plus: 9 in 10 rounds" ✓ · Up and down "Holding steady at 52%". Buttons "Skip, just build" · "Next". Question 2: "How long is practice?" / "Your calendar is free 2:00 to 5:00 PM." 2 hours · 3 hours "Uses the whole free block" ✓. |
@@ -34,7 +35,7 @@ Gallery blocks (see `prototype/ask.html`, Gallery): trend "Team scoring average 
 Full flows in TASKS.md. Copy per state:
 
 | Key | State | Copy |
-|---|---|---|
+| --- | --- | --- |
 | `evAsk` | Asks to add an event | Coach "Add a team meeting Thursday at 7 AM in Room 114". Work "Checked the calendar · No clashes". "Here’s the meeting. Check it, then add it." Card: THU 17 · "Team meeting" · "New calendar event". When "Thu, Dec 17 · 7 to 7:30 AM" [Edit] · Where "Room 114, Athletics Center" [Edit] · Who "Everyone · 12 players" · Tells them "Push and email, right away". Buttons "Add to calendar" · "Not now". |
 | `evEdit` | Editing one detail | When row open: 6:30 AM · **7:00 AM** · 7:30 AM · 8:00 AM. "Updating the card…" Buttons "Add to calendar" · "Cancel edit". |
 | `evHeld` | Holding | Ring with seconds. "Adding in 5 seconds" / "Nobody hears until then" [Undo]. |
@@ -52,7 +53,7 @@ Full flows in TASKS.md. Copy per state:
 ## When things go wrong
 
 | Key | State | Copy |
-|---|---|---|
+| --- | --- | --- |
 | `error` | Lost connection | "Stopped while reading rounds" / "I lost the connection partway through" / "Your question is saved. Nothing was changed." [Try again] [New chat]. |
 | `offline` | Offline | Banner "**You’re offline.** Answers here are saved. New questions wait." Queued message with "Sends when you’re online". |
 | (desktop offline) | Failed while offline | "You went offline while I was planning" / "Nothing was saved. I’ll pick this up when you’re back, or you can try now." [Try again] [Dismiss]. |
@@ -61,7 +62,7 @@ Full flows in TASKS.md. Copy per state:
 ## History
 
 | Key | State | Copy |
-|---|---|---|
+| --- | --- | --- |
 | `long` | Long conversation | Subtitle "14 questions". Day breaks "Yesterday · 4:10 PM", "Today · 2:14 PM". Jump-to-latest button. |
 | `chats` | Chats | "Search chats". Groups Today / Yesterday / This week / Earlier. Row: title, time, last answer ("The team gains 0.31 strokes a round on the greens"). Swipe: Rename · Delete. |
 | `chatsQ` | Search chats | Query "putt" · "4 chats" · "Matches", with the match bolded in each title and line. |
@@ -69,7 +70,7 @@ Full flows in TASKS.md. Copy per state:
 ## Practice plan to calendar
 
 | State | Copy |
-|---|---|
+| --- | --- |
 | Ask | Chip "Add it to the calendar". Thinking "Checking Thursday on the calendar": the plan · Thursday on the calendar · who sees it. "Here it is on Thursday. Check it, then add it." / "It starts after class lets out and the 7 AM meeting. Nobody is told; it just shows up on their calendar." Card "Thursday practice" / "New calendar event, from your plan". Week strip Mon 14 to Sun 20, legend "Team meeting 7 AM" · "Film 5:30 PM" · "Practice 2 to 5 PM". Plan row "Practice plan" / "4 blocks · stays a draft" [View]. Facts: When "Thu, Dec 17 · 2 to 5 PM" [Edit] · Where "Range and practice green" [Edit] · Who "Whole team, 12 players. Nobody is told" [Add to Thursday] [Not now]. |
 | Holding | "Saving in 8 seconds" / "Tap Undo and nothing is saved" [Undo]. |
 | Done | "On Thursday’s calendar" / "Nobody was told · 6:42 PM" [Open]. "After this, change or delete it in Calendar". Follow-ups "Publish it to the team" · "Make it every Thursday". |
@@ -79,7 +80,7 @@ Full flows in TASKS.md. Copy per state:
 ## Changing the time
 
 | State | Copy |
-|---|---|
+| --- | --- |
 | Time sheet | Cancel · "Practice time" · Done. Rows Date "Thu, Dec 17" · Starts "2:00 PM" · Ends "5:00 PM" · Length "3 hours" with "Kept when you move the start". |
 | Clash | Starts 3:00 PM, Ends 6:00 PM. "Runs into Film at 5:30 PM" / "Practice would end at 6, so players are booked twice for 30 minutes." [End at 5:30] [Keep 3 to 6]. |
 | Fixed | Ends 5:30 PM, Length "2 hours 30 min" with "You changed the end". "Fits. Ends before Film at 5:30 PM." |
@@ -92,7 +93,7 @@ Full flows in TASKS.md. Copy per state:
 Plays in `prototype/tournament.html` (`#solo=<state>`, add `&dark`). Renders in `renders/tournament/`.
 
 | State | Copy |
-|---|---|
+| --- | --- |
 | Ask | Coach: "Add the Sandhills Invitational to the calendar and invite the players from our last qualifier". |
 | Thinking | "Finding your latest qualifier" · Qualifiers · Pinehurst, Dec 12 / "Reading the leaderboard" · Leaderboard · 8 players · top 5 / "Checking Jan 22 to 24" · Calendar · No clashes / "Checking classes those days" · Classes · All clear. Work line "Read 4 things · 5 s". |
 | Board | "Five players made it at Pinehurst. Check them, then add the tournament." / "Eli won at 3 under. Sofia missed the cut by one shot, so she’s off for now. Tap her name to add her." Board "Pinehurst qualifier" / "Dec 12 to 13 · Top 5 go" / Final. Rows 1 Eli Brandt 70 71 −3 · 2 Jonah Okafor 72 71 −1 · T3 Priya Natarajan 73 72 +1 · T3 Theo Marchetti 71 74 +1 · 5 Sam Whitfield 74 72 +2 · CUT "Sofia missed by 1" · 6 Sofia Alvarez 75 72 +3. Footer "Ava Lindqvist +6 · Owen Park +9", "5 picked of 8", "Tap a name to change". |

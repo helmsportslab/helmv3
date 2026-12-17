@@ -1,3 +1,4 @@
+<!-- markdownlint-disable MD013 -->
 # Build plan
 
 Behind `clubhouse_coachhelm_ask_v2` (off) in `config/feature-flags.yml`. No merge, no flag flip, no migration without Nick.

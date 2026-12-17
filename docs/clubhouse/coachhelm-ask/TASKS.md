@@ -1,10 +1,11 @@
+<!-- markdownlint-disable MD013 -->
 # Tasks
 
 Every task CoachHelm does from Ask uses one card and one lifecycle. The card says what will happen, who hears and how, and has one button named for the act. Nothing is written until the 8 second hold closes. The coach can always Undo inside the hold, and the card always says plainly what happened.
 
 ## The lifecycle
 
-```
+```text
 draft ──Edit──▶ draft (re-planned, no model call)
   │
   ├─Not now──▶ dismissed (card stays, buttons gone, "Not added")
@@ -18,6 +19,7 @@ draft ──Edit──▶ draft (re-planned, no model call)
 ```
 
 Rules for every task:
+
 1. **The button is the verb**: "Add to calendar", "Add to Thursday", "Publish to 11", "Move it", "Post it". Never "Confirm" or "OK".
 2. **Who hears** is a row on every card, always true to the backend: "Push and email, right away", "Nobody is told", "Push, right away".
 3. **Undo means nothing happened**: no record, no notification. The undone line says so.
@@ -52,7 +54,7 @@ Ask drafts; Messages sends. Card: To, the message, "Open in Messages", Edit. Ask
 Plays in `prototype/calendar-flow.html`.
 
 | Beat | What the coach sees | Timing |
-|---|---|---|
+| --- | --- | --- |
 | The ask | Taps "Add it to the calendar" under the plan. The chip dips and becomes their message. Send turns into Stop. | press 110 · quick 180 |
 | Thinking | Three steps light in order with chips: the plan, Thursday on the calendar, the roster. | each ≥ 400 ms |
 | The card | Streams in. Thursday is marked in the week, the 7 AM meeting already there, the practice a dashed block 2 to 5. The plan rides along. The card says nobody is told. | words 40/s · reveal 520 |
@@ -67,6 +69,7 @@ Undo lifts the block off; "Undone. Nothing was saved. The plan is still a draft"
 Three ways, one rule: the coach always sees the new time against the rest of the day before anything is saved.
 
 **1. Before it's saved, on the card (Edit).**
+
 1. Edit on When opens the time sheet over the dimmed chat (Apple Calendar shape): a strip of Thursday 12 to 8 PM, then Date, Starts (wheel open), Ends, Length.
 2. Moving Starts 2 → 3 moves Ends 5 → 6, so practice stays 3 hours ("Kept when you move the start"). The block slides on the strip and on the card behind.
 3. 3 to 6 runs into Film at 5:30. The overlap hatches red and the sheet names it: "Runs into Film at 5:30 PM. Practice would end at 6, so players are booked twice for 30 minutes."
@@ -83,7 +86,7 @@ Three ways, one rule: the coach always sees the new time against the rest of the
 Plays in `prototype/tournament.html`. One ask, two confirms: the tournament with its invites, then the trip. The trip questions are Team Hub's own Plan a trip sheet (`hub/sheets.tsx` TripSheet), asked one at a time; the card is Ask's `create_trip` card. Each confirm holds 8 s with Undo, and nothing leaves Clubhouse before it closes.
 
 | Beat | What the coach sees | Timing |
-|---|---|---|
+| --- | --- | --- |
 | The ask | "Add the Sandhills Invitational to the calendar and invite the players from our last qualifier." | press 110 |
 | Thinking | Four steps with chips: latest qualifier, leaderboard, the three days on the calendar, classes those days. | each ≥ 600 ms |
 | The board | The qualifier as a dot strip and rows; the top 5 are ticked, a cut line names who missed and by how much. Tapping a name adds or drops them. | dots 70 ms apart, rows 420 |

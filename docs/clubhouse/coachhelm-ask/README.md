@@ -1,3 +1,4 @@
+<!-- markdownlint-disable MD013 -->
 # CoachHelm Ask, option A (iPhone and desktop)
 
 Redesign of the coach's CoachHelm Ask page: home, asking, the answers it builds, the tasks it does, and what happens when things go wrong. Nick picked **A (light, airy)** on Dec 16, 2026, then asked for a desktop version, full motion, every state, the practice plan to calendar flow, and editing the practice time.
@@ -17,7 +18,7 @@ All data in the prototypes is sample data (Finley University, Coach Maya Reyes, 
 ## Files
 
 | File | What it holds |
-|---|---|
+| --- | --- |
 | `SPEC.md` | Layout, type, color and every part, iPhone and desktop, mapped to today's files |
 | `MOTION.md` | Every animation: trigger, timing, easing, the ch token, reduced motion |
 | `STATES.md` | Every state with its exact copy |
@@ -30,7 +31,7 @@ All data in the prototypes is sample data (Finley University, Coach Maya Reyes, 
 | `prototype/tournament.html` | Tournament from a qualifier, invites and the travel plan |
 | `renders/` | WebKit renders: phone states at 390 pt, desktop at 1440, all three flows, light and dark |
 
-Live pages (private to Nick): the design is at https://claude.ai/artifact/QfxHMVjz2RbGvvP6DGcrRR the calendar flow with time edits at https://claude.ai/artifact/KiVefsBZxapA5eDgVx2ocD, and the tournament flow at https://claude.ai/artifact/ED2HtDro7YpKQPf3pdX9Uo.
+Live pages (private to Nick): the design is at <https://claude.ai/artifact/QfxHMVjz2RbGvvP6DGcrRR> the calendar flow with time edits at <https://claude.ai/artifact/KiVefsBZxapA5eDgVx2ocD>, and the tournament flow at <https://claude.ai/artifact/ED2HtDro7YpKQPf3pdX9Uo>.
 
 Prototype hooks: `ask.html#solo=<state>` shows one phone state (add `&dark`); `calendar-flow.html#playE` plays the time edit.
 

@@ -1,3 +1,4 @@
+<!-- markdownlint-disable MD013 -->
 # Motion
 
 Tokens are today's (`src/clubhouse/styles/*.css`): `--ch-dur-press` 110, `quick` 180, `base` 260, `release` 280, `marks` 360, `reveal` 520. Easing `--ch-ease-ios` cubic-bezier(0.32,0.72,0,1), `--ch-ease-out` (0.22,1,0.36,1), `--ch-ease-io` (0.65,0,0.35,1). Values marked **new** have no token today.
@@ -7,7 +8,7 @@ Rules: transform and opacity only, except the ring (stroke-dashoffset) and the s
 ## Home
 
 | What | Animation | Duration | Delay | Easing |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Greeting, pill, starters | Fade + 8 px rise, in order | base 260 | 50 ms apart | ios |
 | Since Monday sheet | Slide up, chat dims to 40% | release 280 | 0 | ios, no bounce |
 | Sheet lines | Fade + 6 px rise | base 260 | 40 ms apart, after 120 | ios |
@@ -17,7 +18,7 @@ Rules: transform and opacity only, except the ring (stroke-dashoffset) and the s
 ## Asking
 
 | What | Animation | Duration | Delay | Easing |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Send | Message rises 8 px into place, fades in; Send morphs to Stop | quick 180 | 0 | ios |
 | Thinking title | Fade in | 150 **new** | after send | out |
 | Each step | Pending → current (pulse, light sweep 1.4 s loop **new**) → done (check pops 0.6 → 1) | marks 360 | each step lives at least 400 ms **new** (`readLife`) | out |
@@ -35,7 +36,7 @@ Rules: transform and opacity only, except the ring (stroke-dashoffset) and the s
 ## Tasks
 
 | What | Animation | Duration | Delay | Easing |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Card arrives | Fade + scale 0.98 → 1 + 10 px rise | reveal 520 | after the headline | ios |
 | Edit a row | Row opens in place, value pills slide in | base 260 | 30 ms apart | ios |
 | Card updates after edit | Changed value crossfades; card glows once (green ring fades) | quick 180; glow 1.6 s **new** | 0 | out |
@@ -49,7 +50,7 @@ Rules: transform and opacity only, except the ring (stroke-dashoffset) and the s
 ## Practice plan to calendar
 
 | What | Animation | Duration | Delay | Easing |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Chip "Add it to the calendar" | Dips, becomes the coach's message | press 110 + quick 180 | 0 | ios |
 | Thinking steps (plan, Thursday, roster) | As Asking | 360 each, ≥ 400 life | | out |
 | Week strip | Days fade in left to right, Thursday marked | base 260 | 30 ms apart | ios |
@@ -60,7 +61,7 @@ Rules: transform and opacity only, except the ring (stroke-dashoffset) and the s
 ## Changing the time
 
 | What | Animation | Duration | Delay | Easing |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Edit press | Scale 0.96 | press 110 | 0 | ios |
 | Time sheet | Slides up over a dimmed chat (0 → 40%) | 500 **new** (Apple sheet) | 0 | ios |
 | Wheel turn | Items move 36 pt per step | 500 **new** | 0 | ios |
@@ -74,7 +75,7 @@ Rules: transform and opacity only, except the ring (stroke-dashoffset) and the s
 ## Desktop
 
 | What | Animation | Duration | Delay | Easing |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | What I read panel | Slides in from the right; column margin moves with it | release 280 + 140 = 420 | 0 | ios |
 | Search anywhere | Glass panel fades + scales 0.98 → 1; app blurs | base 260 | 0 | ios |
 | Cards side by side | Arrive 60 ms apart | reveal 520 | 60 | ios |
@@ -86,7 +87,7 @@ Every move becomes a plain fade (`--ch-dur-crossfade-rm` 180). No rise, scale, s
 ## Tournament from a qualifier
 
 | What | Animation | Duration | Delay | Easing |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Thinking steps | Each step lights; chip fades in | each ≥ 600 | in order | ios |
 | Board dots | Dots drop onto the strip by score | 70 apart | after the headline | out |
 | Board rows | Rows rise 8 px and fade in; ticks draw | 420 | 40 apart | ios |

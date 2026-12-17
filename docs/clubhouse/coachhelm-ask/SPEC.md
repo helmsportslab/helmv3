@@ -1,3 +1,4 @@
+<!-- markdownlint-disable MD013 -->
 # Spec
 
 Option A: light and airy, warm paper, one green, plain words. No gloss or glass on phone. Desktop gets glass only on search-anywhere (Nick's Dec 13 exception).
@@ -7,7 +8,7 @@ Today's code: `src/clubhouse/screens/coachhelm/chat/` (Ask.tsx, Home.tsx, Thread
 ## Color
 
 | Token | Light | Dark | Use |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | bg | #fbf9f4 | #101411 | Page |
 | sf | #ffffff | #1a1f1b | Blocks, cards, composer |
 | sf2 | #f4f1e8 | #20261f | Second buttons, chips |
@@ -31,7 +32,7 @@ Shadow: `0 1px 2px rgb(40 34 20/.05), 0 8px 24px -12px rgb(40 34 20/.18)` plus a
 Instrument Sans in the prototype stands in for the app face. Tabular numbers everywhere a number lines up.
 
 | Role | Size / line / weight | Tracking |
-|---|---|---|
+| --- | --- | --- |
 | Greeting | 30 / 1.12 / 650 | −0.025em |
 | Headline sentence | 21 / 1.3 / 600 | −0.015em |
 | Coach's message | 17 / 1.4 / 400 | 0 |
@@ -50,6 +51,7 @@ No text under 11 pt. Inputs are 16 px so iOS doesn't zoom.
 **Top bar** (`Ask.tsx`): chats button left, title centered (the chat's name, or CoachHelm on home), new chat right. 44 pt targets.
 
 **Home** (`Home.tsx`, `DigestCard.tsx`):
+
 - "Reading Finley University · this season" scope pill at the top.
 - CoachHelm mark 46 pt, greeting "Good afternoon, Maya. What should we look at?" left aligned, 24 pt side margins.
 - "3 things moved since Monday" pill: three small figures stacked, opens the Since Monday sheet.
@@ -59,6 +61,7 @@ No text under 11 pt. Inputs are 16 px so iOS doesn't zoom.
 **Composer** (`Composer.tsx`): pinned 22 pt from the bottom, 12 pt sides, white with a line ring, radius 26. Placeholder "Ask about your team" on home, "Ask a follow-up" in a chat. Send is a 36 pt green circle; while working it becomes Stop (square). A 124 pt fade sits behind it so content scrolls under cleanly. Typing shows suggestion chips that finish the question, with the typed part in ink and the rest in ink3.
 
 **Conversation** (`Thread.tsx`):
+
 - Coach's message: right aligned, max 82%, bub fill, radius 22 22 6 22.
 - Work line (`Work.tsx`): green check, "Read 40 rounds", time, chevron. Tap opens the steps.
 - Headline sentence, one number or phrase in green (gain) or loss color.
@@ -70,6 +73,7 @@ No text under 11 pt. Inputs are 16 px so iOS doesn't zoom.
 **Thinking** (`Steps.tsx`, `ReadChip.tsx`): a title for what it's doing, then up to four steps. Done steps get a green check and a meta ("Oct 2 to Dec 12"); the current step has a soft pulse and a light sweep; future steps are ink3. Read chips under it name what it read ("Team stats 40 rounds", "Putt distances 612").
 
 **Blocks** (`visual/`, `studio/`, `parts/AnswerCard.tsx`): white card, radius 22, 18 pt padding, line ring and shadow. Title row with a small tag ("Verified", "lower is better"). Kinds and what each shows are in the gallery of `prototype/ask.html`:
+
 - figure + putt profile, strokes gained (diverging bars from zero), trend (line with par line), ranking (5 rows, leader in green), comparison (two columns), KPIs (three tiles with change), week (7 days, colored event chips), qualifier board (with cut line), practice plan (timeline + rows), choices (one question at a time), measured vs. hypothesis note, table fallback, not enough yet.
 
 **Task cards** (`parts/TaskCard.tsx`, `ConfirmCard.tsx`, `cards/kit.tsx`): same shell as a block. Head: icon tile (date tile for events), title 17/650, a line saying what kind of change. Facts list: label column 84 pt, value, Edit on editable rows. Buttons: primary full green 48 pt with a verb ("Add to calendar", "Publish to 11", "Add to Thursday"), then "Not now". Holding: an 8 second ring, a line, Undo. Done: check, one line of what happened, Open, and where to change it later.
@@ -92,6 +96,7 @@ Not the phone layout. Built on today's desktop shell (sidebar, team switcher ato
 ## Practice plan to calendar, and the time sheet
 
 See TASKS.md for the flow and STATES.md for copy. Parts:
+
 - **Week strip on the card**: Mon to Sun, Thursday marked; other events as chips (7 AM meeting, Film 5:30 PM); the practice as a dashed block until saved, solid green after.
 - **Time sheet**: iOS sheet over a dimmed chat. Grab handle; Cancel / "Practice time" / Done. A strip of Thursday 12 to 8 PM with hour labels, Film, and the practice block; overlap is hatched loss color. Rows: Date, Starts (pill, wheel open), Ends, Length with a caption ("Kept when you move the start" / "You changed the end"). Wheel items 36 pt with a selection band.
 - **Clash panel** under the rows: loss tint, title, one sentence, two buttons ("End at 5:30", "Keep 3 to 6"). Fixed panel: green, one line.
