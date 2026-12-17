@@ -188,7 +188,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/clubhouse/AUDITS.md` | generated | - | - | - | - |
 | `docs/clubhouse/generated/CLUBHOUSE_ACTION_MAP.md` | generated | - | - | - | - |
 | `docs/clubhouse/generated/CLUBHOUSE_BRIDGE_MAP.md` | generated | - | - | yes | - |
-| `docs/clubhouse/generated/CLUBHOUSE_CLICKABLE_MAP.md` | generated | - | - | - | 6 |
+| `docs/clubhouse/generated/CLUBHOUSE_CLICKABLE_MAP.md` | generated | - | - | - | - |
 | `docs/clubhouse/generated/CLUBHOUSE_HELD_MAP.md` | generated | - | - | - | - |
 | `docs/clubhouse/generated/CLUBHOUSE_PAGE_MAP.md` | generated | - | - | - | - |
 | `docs/clubhouse/generated/CLUBHOUSE_ROUTE_MAP.md` | generated | - | - | - | - |
@@ -1242,7 +1242,7 @@ them would bury everything above.
 | `docs/clubhouse/held/data/tournaments.md` | current | - | - | - | - |
 | `docs/clubhouse/held/features/conversation-files.md` | current | - | - | - | - |
 | `docs/clubhouse/held/features/qualifier-squad-and-entrants.md` | current | - | - | - | - |
-| `docs/clubhouse/history/CLICKABLES.md` | current | - | - | - | - |
+| `docs/clubhouse/history/CLICKABLES.md` | current | - | - | - | 1 |
 | `docs/clubhouse/history/HANDOFF.md` | current | - | - | - | - |
 | `docs/clubhouse/history/UX_OPTIMIZATION.md` | current | - | - | - | - |
 | `docs/clubhouse/history/motion/2026-10-20-auth.md` | current | - | - | - | - |
@@ -1564,6 +1564,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P002-home/changes/2026-12-16-premium-stats.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-17-event-last-day.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P002-home/changes/2026-12-17-rd002-home-board.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-17-rd002-home-parts.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CONTRACT.md` | current | - | - | yes | - |
@@ -2970,7 +2971,7 @@ them would bury everything above.
 | `docs/clubhouse/phone/demo-entry.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/foundation.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/home-player.md` | current | - | - | - | - |
-| `docs/clubhouse/phone/home.md` | current | - | - | - | - |
+| `docs/clubhouse/phone/home.md` | current | - | - | - | 1 |
 | `docs/clubhouse/phone/join-team.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/live.md` | current | - | - | - | 1 |
 | `docs/clubhouse/phone/messages.md` | current | - | - | - | - |
