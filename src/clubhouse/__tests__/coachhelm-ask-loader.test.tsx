@@ -208,6 +208,25 @@ describe('loadAskCoachHelm', () => {
     expect(res.data.pulse?.coverage).toBe('No player has a recorded round yet.');
   });
 
+  it('option A’s first-time card: the roster count, and whether the team has an event in the next seven days (null when unread)', async () => {
+    ctxState.pulse = pulse({ upcoming_week_events: 2 });
+    let res = await load();
+    if (res.status !== 'ready') throw new Error('not ready');
+    expect(res.data.setup).toEqual({ rosterCount: res.data.players.length, scheduledThisWeek: true });
+    ctxState.pulse = pulse({ upcoming_week_events: 0 });
+    res = await load();
+    if (res.status !== 'ready') throw new Error('not ready');
+    expect(res.data.setup?.scheduledThisWeek).toBe(false);
+    ctxState.pulse = pulse({ failed: ['events'] });
+    res = await load();
+    if (res.status !== 'ready') throw new Error('not ready');
+    expect(res.data.setup?.scheduledThisWeek).toBeNull();
+    ctxState.pulse = null;
+    res = await load();
+    if (res.status !== 'ready') throw new Error('not ready');
+    expect(res.data.setup?.scheduledThisWeek).toBeNull();
+  });
+
   it('CH-13223 a pulse that does not load is pulse: null (the chat still works), never an empty list of findings', async () => {
     ctxState.pulse = null;
     const res = await load();

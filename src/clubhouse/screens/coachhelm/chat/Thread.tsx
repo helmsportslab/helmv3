@@ -24,6 +24,8 @@ import { useToast } from '../../../ui/Toast';
 import { AnswerCard } from './parts/AnswerCard';
 import type { TurnEnd } from './parts/TurnNotice';
 import { LiveDot } from './parts/Work';
+import { dayBreaks } from '../../../data/coachhelm-chat-days';
+import { useAskLook } from './look';
 import { takeSendSource } from './send-source';
 import { TURN_TIMING } from './turn-timing';
 import { PlanVersions } from '../plan/PlanCard';
@@ -55,6 +57,10 @@ export interface AskThreadProps {
   /** The failed answer's sentence and what to offer (describeChatError), or null. */
   error: ChatErrorNotice | null;
   offline: boolean;
+  /** The team's time zone, for the day breaks (option A). Absent: the device's. */
+  timezone?: string;
+  /** Option A: questions asked offline, waiting to send. */
+  queued?: readonly string[];
   phone: boolean;
   players: Array<{ id: string; name: string }>;
   /** Who is asking: a player's next steps are read-only and about their own game. */
@@ -128,7 +134,7 @@ const pendingTurn = (id: string): AskAssistantTurn => ({ role: 'assistant', id, 
  * open and fold, charts land and text streams without the thread scrolling. It follows the newest words only when the coach
  * has scrolled to the live edge; otherwise the Latest key says there is more below.
  */
-export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedRestored = false, onArtifact, messages, busy, error, offline, phone, players, onApprove, onDeny, onSend, rating = null, onRetry, onNewChat, evidenceFocus, onOpenEvidence, density = 'full', jumpHost, onCardPhase, onEditCard, onApproveAll, onOpenReceipt, island }: AskThreadProps) {
+export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedRestored = false, onArtifact, messages, busy, error, offline, queued, timezone, phone, players, onApprove, onDeny, onSend, rating = null, onRetry, onNewChat, evidenceFocus, onOpenEvidence, density = 'full', jumpHost, onCardPhase, onEditCard, onApproveAll, onOpenReceipt, island }: AskThreadProps) {
   const toast = useToast();
   const reduced = useChReducedMotion();
   const turns = useMemo(() => buildTurns(messages, { busy }), [messages, busy]);
@@ -142,6 +148,9 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
   const lastAssistantId = [...turns].reverse().find((t) => t.role === 'assistant')?.id;
   const lastUserId = [...turns].reverse().find((t) => t.role === 'user')?.id;
   const pages = useMemo(() => pagesOf(turns), [turns]);
+  // Option A: a quiet day line above the first page of each day (restored messages carry the time they were written).
+  const lookA = useAskLook() === 'a';
+  const breaks = useMemo(() => (lookA ? dayBreaks(pages, messages, timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone) : new Map<string, string>()), [lookA, pages, messages, timezone]);
   const changed = useMemo(() => failedAnswerChangedNothing(messages), [messages]);
   // What the cards' built behaviours need kept across the turn: an edit's answer, open edit forms, each write's state, the one batch.
   const cards = useCardShell({ messages, busy, onApproveAll });
@@ -289,6 +298,13 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
     }
   }, [turns, toast]);
 
+  // A question that starts waiting is brought into view above the composer, so the coach sees it was kept.
+  const waiting = queued?.length ?? 0;
+  useEffect(() => {
+    if (waiting === 0) return;
+    colRef.current?.querySelector<HTMLElement>('[data-ch-queued]:last-of-type')?.scrollIntoView({ block: 'end', behavior: reduced ? 'auto' : 'smooth' });
+  }, [waiting, reduced]);
+
   const openRead = useCallback((messageId: string) => (ref: string, label: string) => onOpenEvidence({ messageId, key: `read-${messageId}-${ref}`, label, ref }), [onOpenEvidence]);
 
   return (
@@ -299,6 +315,11 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
           const lastPage = pageIndex === pages.length - 1;
           return (
             <div key={page.id} className={'ch-ak-page' + (lastPage ? ' is-last' : '')}>
+              {breaks.has(page.id) && (
+                <p className="ch-aka-day" role="separator">
+                  <span>{breaks.get(page.id)}</span>
+                </p>
+              )}
               {[
                 ...page.turns.map((turn, turnIndex) => {
                 const fresh = !knownTurns.current?.has(turn.id);
@@ -349,36 +370,52 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
                         );
                       }
                       if (b.kind !== 'proposal') return null;
-                      const focus = focusForProposal(turn.id, b.view);
                       // Several cards in one turn: the one safe "approve all" sits under the last of them.
-                      const proposed = turn.blocks.flatMap((x) => (x.kind === 'proposal' ? [x.view] : []));
-                      const last = proposed.length > 1 && proposed[proposed.length - 1] === b.view;
-                      const batch = last ? cards.batchOf(proposed) : null;
-                      const task = (
-                        <TaskCard
-                          key={b.key}
-                          view={b.view}
-                          density={density}
-                          // The card arrived in this visit while the turn was live: it rises out of the answer. A stored one draws still.
-                          fresh={fresh || turn.active}
-                          busy={busy}
-                          roster={players}
-                          team={team}
-                          evidence={focus && evidenceAvailable(messages, focus) ? { open: evidenceFocus?.key === b.view.key, onOpen: () => onOpenEvidence(focus) } : undefined}
-                          onApprove={onApprove}
-                          onDeny={onDeny}
-                          onSend={onSend}
-                          onPhase={(key, phase, receipt) => {
-                            cards.onPhase(key, phase);
-                            onCardPhase?.(key, phase, receipt);
-                          }}
-                          onEdit={onEditCard}
-                          revision={cards.revisionOf(b.view)}
-                          onEditOpen={cards.onEditOpen}
-                          onOpenReceipt={onOpenReceipt}
-                          undoSignal={cards.undoSignalOf(b.view)}
-                        />
-                      );
+                      const blocks = turn.blocks.flatMap((x) => (x.kind === 'proposal' ? [x] : []));
+                      const proposed = blocks.map((x) => x.view);
+                      const several = proposed.length > 1;
+                      const last = several && proposed[proposed.length - 1] === b.view;
+                      const batch = last || (several && lookA) ? cards.batchOf(proposed) : null;
+                      const taskOf = (blk: { key: string; view: (typeof proposed)[number] }) => {
+                        const focus = focusForProposal(turn.id, blk.view);
+                        return (
+                          <TaskCard
+                            key={blk.key}
+                            view={blk.view}
+                            density={density}
+                            // The card arrived in this visit while the turn was live: it rises out of the answer. A stored one draws still.
+                            fresh={fresh || turn.active}
+                            busy={busy}
+                            roster={players}
+                            team={team}
+                            evidence={focus && evidenceAvailable(messages, focus) ? { open: evidenceFocus?.key === blk.view.key, onOpen: () => onOpenEvidence(focus) } : undefined}
+                            onApprove={onApprove}
+                            onDeny={onDeny}
+                            onSend={onSend}
+                            onPhase={(key, phase, receipt) => {
+                              cards.onPhase(key, phase);
+                              onCardPhase?.(key, phase, receipt);
+                            }}
+                            onEdit={onEditCard}
+                            revision={cards.revisionOf(blk.view)}
+                            onEditOpen={cards.onEditOpen}
+                            onOpenReceipt={onOpenReceipt}
+                            undoSignal={cards.undoSignalOf(blk.view)}
+                          />
+                        );
+                      };
+                      // Option A on a wide screen: the cards of one turn sit side by side, one band of "Approve both" under them.
+                      // The first of them draws the deck; the others draw nothing in their own place.
+                      if (lookA && several) {
+                        if (proposed[0] !== b.view) return null;
+                        return (
+                          <div key={b.key} className="ch-akc-deck is-pair">
+                            <div className="ch-akc-pair">{blocks.map((blk) => taskOf(blk))}</div>
+                            {batch && <BatchBar {...batch} />}
+                          </div>
+                        );
+                      }
+                      const task = taskOf(b);
                       // The last of several keeps one place in the tree whether or not the bar is drawn, so its card never remounts mid-hold.
                       if (!last) return task;
                       return (
@@ -417,6 +454,15 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
             </div>
           );
         })}
+      {/* Option A's offline queue: a question that is waiting for the connection, drawn as the coach's own message with one line under it. */}
+      {queued?.map((text, i) => (
+        <div key={`queued-${i}-${text}`} className="ch-th-turn ch-th-user ch-aka-queued" data-ch-queued="">
+          <p>
+            <AskUserText text={text} names={names} />
+          </p>
+          <small>Sends when you’re online</small>
+        </div>
+      ))}
       </div>
       {more &&
         createPortal(

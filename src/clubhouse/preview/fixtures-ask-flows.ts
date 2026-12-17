@@ -10,7 +10,7 @@ const ASK_ROSTER_COUNT = ASK_PLAYERS.length;
 /** The design page's flows (ask/redesign FL): the words a coach said and the draft each produces, as real parts on a real turn. */
 type Flow = { q: string; scope: string; tool: string; action: string; title: string; facts: Array<[string, string]>; on: string; done: string; publish?: ActionProposal['publish']; visual?: TaskVisual; sources?: Record<string, string> };
 export const ASK_FLOWS: Record<string, Flow> = {
-  m_cal: { visual: { kind: 'cal', date: '2026-11-05', start: '14:00', end: '17:00', title: 'Thursday practice', where: 'Range and short game', who: 'Varsity', rsvp: false }, q: 'Add Thursday’s practice to the calendar', scope: 'Varsity · calendar', tool: 'create_event', action: 'Add to calendar', title: 'Thursday practice', facts: [['When', 'Thu, Nov 5 · 2:00 to 5:00 PM'], ['Where', 'Range and short game'], ['Who', 'Varsity']], on: 'Everyone on the team hears once Undo closes.', done: 'Added to the calendar.' },
+  m_cal: { visual: { kind: 'cal', date: '2026-11-05', start: '14:00', end: '17:00', title: 'Thursday practice', where: 'Range and short game', who: 'Varsity', rsvp: false }, q: 'Add Thursday’s practice to the calendar', scope: 'Varsity · calendar', tool: 'create_event', action: 'Add to calendar', title: 'Thursday practice', facts: [['When', 'Thu, Nov 5 · 2:00 to 5:00 PM'], ['Where', 'Range and short game'], ['Who', 'Varsity']], on: 'Nobody is told.', done: 'Added to the calendar.' },
   m_fold: { q: 'Save this in a new folder called November', scope: 'Varsity · documents', tool: 'save_folder', action: 'Save to November', title: 'Thursday practice', facts: [['Folder', 'November'], ['Who sees it', 'Only coaches']], on: 'Nothing is sent. Only coaches can see it.', done: 'Saved in November.' },
   m_focus: { q: 'Set Jonah’s focus on approach', scope: 'Jonah Okafor · focus', tool: 'create_focus_area', action: 'Assign focus', title: 'Approach for Jonah', facts: [['Focus', 'Approach, 150 to 175'], ['Why', 'Greens from 150 to 175 are down 8%']], on: 'Jonah sees it on Home.', done: 'Assigned.' },
   m_pub: { q: 'Publish Thursday’s plan', scope: 'Varsity · practice', tool: 'publish_practice_plan', action: 'Publish to 11 people', title: 'Thursday’s plan', facts: [['When', 'Thu, Nov 5 · 2:00 to 5:00 PM'], ['Where', 'Range and short game'], ['Tells', '9 players and 2 coaches, push and bell']], on: 'It files in Documents and the 11 people hear once Undo closes, 8 seconds later. The plan posts in Team chat, with no second push.', done: 'Published. 11 people told.', publish: { heading: 'Publish Thursday’s plan?', coins: ['Sam Moore', 'Jonah Okafor', 'Eli Brandt', 'Theo Marchetti', 'Ava Lindqvist', 'Priya Natarajan', 'Sofia Alvarez', 'Dan Whitfield', 'Owen Park'].map((name) => ({ name })), tellsLine: '9 players and 2 coaches, push and bell', folder: 'Practice plans', teamChat: true, sample: { player: 'Jonah', title: 'Practice plan for Thursday', body: '2:00 PM · You start on the putting green with Group B' } } },
@@ -39,7 +39,10 @@ export const ASK_PREVIEW_WEEK: QuickChatWeek = {
     { date: '2026-11-07', hasEvent: true },
     { date: '2026-11-08', hasEvent: false },
   ],
-  items: [{ title: 'Lift', start: '2026-11-04T15:00:00Z', end: '2026-11-04T16:00:00Z' }],
+  items: [
+    { title: 'Team meeting', start: '2026-11-05T07:00:00Z', end: '2026-11-05T08:00:00Z' },
+    { title: 'Film', start: '2026-11-05T17:30:00Z', end: '2026-11-05T18:30:00Z' },
+  ],
   timeZone: 'UTC',
 };
 
@@ -64,7 +67,7 @@ export function askFlowMessages(scene: string, stage: string): { messages: UIMes
   }
   const reads = [step(1, 'Read what it needs')];
   if (stage === 'reads' || stage === 'steps' || stage === 'typing') return { messages: [q, { id: 'a1', role: 'assistant', parts: [step(1, 'Reading', true)] } as unknown as UIMessage], busy: true };
-  const proposal: ActionProposal & { tool: string } = { ...(f.publish ? { publish: f.publish } : {}), tool: f.tool, action: f.action, summary: f.title, ...(f.visual ? { visual: f.visual } : {}), facts: f.facts.map(([label, value]) => ({ label, value, ...(f.sources?.[label] ? { source: f.sources[label] } : {}) })), affects: [{ kind: 'team', id: 't', label: 'Varsity' }], notifications: [f.on], missing: [], idempotency_key: `key-${scene}` };
+  const proposal: ActionProposal & { tool: string } = { ...(f.publish ? { publish: f.publish } : {}), tool: f.tool, action: f.action, summary: f.title, ...(f.visual ? { visual: f.visual } : {}), facts: f.facts.map(([label, value]) => ({ label, value, ...(f.sources?.[label] ? { source: f.sources[label] } : {}) })), affects: [{ kind: 'team', id: 't', label: 'Varsity' }], notifications: [f.on], missing: [], idempotency_key: `key-${scene}`, ...(f.visual?.kind === 'cal' && f.visual.start && f.visual.end ? { editable: [{ key: 'date', label: 'When', type: 'date', value: f.visual.date, required: true }, { key: 'start', label: 'Starts', type: 'time', value: f.visual.start, required: true }, { key: 'end', label: 'Ends', type: 'time', value: f.visual.end, required: false }] } : {}) };
   const phase = stage === 'draft' || stage === 'confirm' || stage === 'fill' ? 'requested' : stage === 'cancelled' ? 'denied' : 'approved';
   const parts: unknown[] = [...reads, { type: 'text', text: `Here’s a draft: ${f.title}. Change anything.`, state: 'done' }, { type: `tool-${f.tool}`, toolCallId: 'c1', input: {}, state: phase === 'requested' ? 'approval-requested' : 'approval-responded', approval: phase === 'requested' ? { id: 'approval-1' } : { id: 'approval-1', approved: phase === 'approved' } }, { type: 'data-action-proposal', id: `proposal-key-${scene}`, data: proposal }];
   if (stage === 'receipt' || stage === 'told' || stage === 'failed' || stage === 'partial') parts.push({ type: 'data-action-receipt', id: `receipt-key-${scene}`, data: { status: stage === 'told' ? 'completed' : stage === 'failed' ? 'failed' : stage === 'partial' ? 'partial' : 'held', ...(stage === 'told' ? {} : { held_until: new Date(Date.now() + 8000).toISOString() }), action: f.action, summary: f.done, created: [], partial_failures: stage === 'partial' ? ['The invite didn’t go out.'] : [], notifications: stage === 'told' ? [{ channel: 'push', recipients: ASK_ROSTER_COUNT, status: 'sent', summary: 'Told the team' }] : [], idempotency_key: `key-${scene}` } as unknown as ActionReceipt });
@@ -112,6 +115,8 @@ export function askIdRoute(id?: string): AskIdRoute | null {
     if (s === 'undone') return { flow: askFlowMessages('plan_event', 'receipt'), press: ['Undo'] };
     return { flow: askFlowMessages('plan_event', STAGE[s] ?? s) };
   }
+  // The time sheet (BUILD step 9): the calendar draft with "Change time" pressed.
+  if (id === 'S-ASK.moment.cal.time') return { flow: askFlowMessages('m_cal', 'draft'), press: ['Change time'] };
   m = id.match(/^S-ASK\.publish(?:\.(commit|receipt|told|undone|cancelled))?$/);
   if (m) {
     const s = m[1];

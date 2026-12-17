@@ -88,8 +88,9 @@ async function CoachHelmView({ coachId, teamId, ask, conversationId, initialPlay
   // "did not load" notice, never with a chat that runs against a switch that is off.
   const gate = await loadCoachHelmGate(coachId, teamId);
   if (gate.status === 'off') return <CoachHelmOff off={gate.off} />;
-  if (gate.status === 'failed') return <Ask load={{ status: 'failed' }} />;
-  return <Ask slashFlags={{ plans: true, lineup: true }} load={await loadAskCoachHelm({ conversationId })} />;
+  // Option A (docs/clubhouse/coachhelm-ask) is the coach's Ask. A player's Ask above keeps the look it had: it has no design yet.
+  if (gate.status === 'failed') return <Ask look="a" load={{ status: 'failed' }} />;
+  return <Ask look="a" slashFlags={{ plans: true, lineup: true }} load={await loadAskCoachHelm({ conversationId })} />;
 }
 
 /** One read for a coach: state by state as `CoachPlayerPage` (coachhelm-read 02-PLAN 3.3). */

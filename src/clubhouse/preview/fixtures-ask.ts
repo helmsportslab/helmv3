@@ -65,6 +65,7 @@ export const PREVIEW_ASK_DATA: ChAskData = {
   }),
   pulse: { findings: ASK_FINDINGS, coverage: '6 of 8 players have a round in the last 30 days. Answers cover those 6.', asOfLabel: '2:00 PM' },
   noRounds: false,
+  setup: { rosterCount: ASK_PLAYERS.length, scheduledThisWeek: true },
   conversations: { list: ASK_CONVERSATIONS, error: false },
   thread: null,
   notFound: false,
@@ -109,6 +110,7 @@ export const PREVIEW_ASK_NOROUNDS: ChAskData = {
   suggestions: buildAskSuggestions({ openers: [], recentCovered: 0, rosterCount: ASK_PLAYERS.length }),
   pulse: { findings: [], coverage: 'No player has a recorded round yet.', asOfLabel: '2:00 PM' },
   noRounds: true,
+  setup: { rosterCount: ASK_PLAYERS.length, scheduledThisWeek: false },
   conversations: { list: [], error: false },
 };
 

@@ -220,6 +220,8 @@ export const MeasurementSeries = z.object({
       /** Optional label for a categorical bucket, e.g. '3-8 ft'. */
       bucket: z.string().nullable().default(null),
       sample_size: z.number().int().nonnegative().default(0),
+      /** What this bucket is read against, on the same scale (the team's average before the window): a marker on its bar. */
+      reference: z.number().nullable().optional(),
     }),
   ),
   window_start: z.string().nullable(),
@@ -231,6 +233,8 @@ export const MeasurementSeries = z.object({
   method: z.string(),
   benchmark: BenchmarkRef.nullable().default(null),
   direction: z.enum(['higher_better', 'lower_better']).nullable().default(null),
+  /** In words, what each point's `reference` is ("Team average before Monday"): the key under its bars. */
+  reference_label: z.string().nullable().optional(),
 });
 export type MeasurementSeries = z.infer<typeof MeasurementSeries>;
 

@@ -13,7 +13,6 @@ import { ratchet, ROOT, walk, type Hit } from './_scan';
  * time) and the CoachHelm mark (#2904, held). Counts may only fall.
  */
 const ALLOW: Record<string, number> = {
-  'screens/coachhelm/chat/CoachMark.tsx': 1,
   'screens/coachhelm/chat/parts/Allowance.tsx': 1,
   'screens/coachhelm/chat/parts/BriefCard.tsx': 1,
   'screens/coachhelm/chat/parts/ConfirmCard.tsx': 1,

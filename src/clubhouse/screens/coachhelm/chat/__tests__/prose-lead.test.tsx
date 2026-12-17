@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parseProse } from '../../../../data/coachhelm-chat-thread';
-import { AskProse, afterSecondSentence, splitLead } from '../Prose';
+import { AskProse, afterSecondSentence, afterSentence, splitLead, toneOfBold } from '../Prose';
 import { revealMode, setRevealMode } from '../reveal';
 
 /**
@@ -95,5 +95,27 @@ describe('AskProse · streaming words', () => {
     setRevealMode('smooth');
     const { container } = render(<AskProse text="Two words" playersByName={{}} />);
     expect(container.querySelector('.w')).toBeNull();
+  });
+});
+
+describe('Ask option A: the one-sentence lead and the bold phrase’s tone', () => {
+  it('splitLead takes one sentence when asked', () => {
+    const blocks = splitLead([{ kind: 'paragraph', text: 'First one. Second one. Third one.' }], 1);
+    expect(blocks.map((b) => (b.kind === 'paragraph' ? b.text : ''))).toEqual(['First one.', 'Second one. Third one.']);
+  });
+
+  it('afterSentence counts to the sentence asked for', () => {
+    expect(afterSentence('He is at +0.99 a round. The team is close.', 1)).toBe('He is at +0.99 a round. '.length);
+    expect(afterSentence('One sentence.', 1)).toBeNull();
+  });
+
+  it('a bold phrase is a loss when its words or the rest of its clause say so', () => {
+    expect(toneOfBold('0.31 strokes a round', ' putting over the last 10 rounds.')).toBe('gain');
+    expect(toneOfBold('approach', ' is still costing him close to a stroke a round.')).toBe('loss');
+    expect(toneOfBold('−0.9 a round')).toBe('loss');
+    expect(toneOfBold('lost 2 shots')).toBe('loss');
+    expect(toneOfBold('downhill putts from 4 to 6 feet', '. The team makes 58% of those')).toBe('gain');
+    // Only the clause: a loss word after the next comma belongs to another clause.
+    expect(toneOfBold('+0.4', ', though he lost a shot on approach')).toBe('gain');
   });
 });

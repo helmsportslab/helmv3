@@ -258,16 +258,16 @@ function PreviewAskPlay({ name, role }: { name?: string; role?: 'player' }) {
  * panel folded) | offline | error (with `&q=rate|budget|gone|fault|dropped`), and any conversation state of
  * fixtures-ask-thread.ts: answer | visual (a strokes gained anatomy) | compose (a model-designed composition) | composelive (the same, arriving live, with
  * its motion) | staging (the 2026-10-29 staging transcript: roster, tasks, tournaments, events, a pipe table, a team ranking and
- * comparison) | thinking | working | action | confirmed | cancelled | receipt | receiptfailed | abandoned |
+ * comparison) | thinking | working | asking and streaming (option A’s thinking list and its work line, with `look=a`) | action | confirmed | cancelled | receipt | receiptfailed | abandoned |
  * rejected | readfail | partial | verified (a verified answer, its mark in the leaf head) | long | reads (an answer that names Jonah's reads, each a link to his Deep dive) | readsother
  * (the same reads for a player not on the team: no links). Nothing reaches the server.
  */
-export function PreviewAsk(props: { state?: string; kind?: string; messages?: UIMessage[]; busy?: boolean; role?: 'player' }) {
+export function PreviewAsk(props: { state?: string; kind?: string; messages?: UIMessage[]; busy?: boolean; role?: 'player'; look?: string }) {
   if (props.state === 'play') return <PreviewAskPlay name={props.kind} role={props.role} />;
   return <PreviewAskStill {...props} />;
 }
 
-function PreviewAskStill({ state, kind, messages, busy, role }: { state?: string; kind?: string; messages?: UIMessage[]; busy?: boolean; role?: 'player' }) {
+function PreviewAskStill({ state, kind, messages, busy, role, look }: { state?: string; kind?: string; messages?: UIMessage[]; busy?: boolean; role?: 'player'; look?: string }) {
   const offline = state === 'offline';
   useEffect(() => {
     if (!offline) return;
@@ -320,5 +320,5 @@ function PreviewAskStill({ state, kind, messages, busy, role }: { state?: string
   }, [state, kind, messages, busy, role]);
 
   if (state === 'loading') return <AskSkeleton />;
-  return <Ask load={load} chat={chat} initial={initial} rate={previewRate} />;
+  return <Ask load={load} chat={chat} initial={initial} rate={previewRate} look={look === 'a' ? 'a' : undefined} />;
 }
