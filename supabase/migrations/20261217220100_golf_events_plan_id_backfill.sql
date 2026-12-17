@@ -10,9 +10,10 @@
 -- the newest. Rows already linked, and plans without an event, are not touched.
 -- Idempotent: a second run matches no row.
 --
--- The write must not look like an edit. golf_events_touch_updated_at would bump
--- updated_at (the drag-and-drop version token) and golf_events_change_mark would
--- record a change the players are told about. Both stand down while
+-- The write must not look like an edit. golf_events_touch_updated_at would
+-- bump updated_at (the drag-and-drop version token) and
+-- golf_events_change_mark would record a change the players are told about.
+-- Both stand down while
 -- helm.change_mark_writer = 'on' (set for this transaction only, the same
 -- exemption the delivery writer uses), so no event's token moves and no
 -- "this changed" mark appears.
@@ -28,10 +29,11 @@
 --     join public.golf_events e on e.id = p.event_id and e.team_id = p.team_id
 --    where e.plan_id is null;
 --
--- ROLLBACK: supabase/rollbacks/20261217220100_golf_events_plan_id_backfill.rollback.sql
+-- ROLLBACK: the file of the same name, suffix .rollback.sql, in rollbacks/.
 -- VERIFY: select 1 where not exists (select 1
 -- VERIFY:   from public.golf_practice_plans p
--- VERIFY:   join public.golf_events e on e.id = p.event_id and e.team_id = p.team_id
+-- VERIFY:   join public.golf_events e on e.id = p.event_id
+-- VERIFY:     and e.team_id = p.team_id
 -- VERIFY:  where e.plan_id is null);
 
 SET LOCAL lock_timeout = '3s';
@@ -40,16 +42,18 @@ SELECT set_config('helm.change_mark_writer', 'on', true);
 UPDATE public.golf_events AS e
 SET plan_id = pick.plan_id
 FROM (
-  SELECT DISTINCT ON (p.event_id) p.event_id, p.id AS plan_id
-  FROM public.golf_practice_plans AS p
-  WHERE p.event_id IS NOT NULL
-  ORDER BY p.event_id, (p.taken_down_at IS NULL) DESC, p.created_at DESC, p.id
+    SELECT DISTINCT ON (p.event_id)
+        p.event_id,
+        p.id AS plan_id
+    FROM public.golf_practice_plans AS p
+    INNER JOIN public.golf_events AS ev
+        ON p.event_id = ev.id AND p.team_id = ev.team_id
+    ORDER BY
+        p.event_id,
+        (p.taken_down_at IS null) DESC,
+        p.created_at DESC,
+        p.id
 ) AS pick
-WHERE e.id = pick.event_id
-  AND e.plan_id IS NULL
-  AND EXISTS (
-    SELECT 1 FROM public.golf_practice_plans AS q
-    WHERE q.id = pick.plan_id AND q.team_id = e.team_id
-  );
+WHERE e.id = pick.event_id AND e.plan_id IS null;
 
 SELECT set_config('helm.change_mark_writer', '', true);

@@ -10,9 +10,10 @@
 -- docs/clubhouse/coachhelm-ask/DATA-CONTRACT.md (row "Link the plan to the
 -- event") and OPEN-DECISIONS.md item 1.
 --
--- What. Additive only: one nullable uuid column on golf_events, a foreign key to
--- golf_practice_plans(id) ON DELETE SET NULL (deleting a plan leaves the event),
--- a partial index on the linked rows, and a BEFORE INSERT/UPDATE trigger that
+-- What. Additive only: one nullable uuid column on golf_events, a foreign
+-- key to golf_practice_plans(id) ON DELETE SET NULL (deleting a plan leaves
+-- the event), a partial index on the linked rows, and a BEFORE INSERT/UPDATE
+-- trigger that
 -- refuses a plan from another team. Every existing row reads NULL, so nothing
 -- changes until a writer sets it. golf_practice_plans.event_id (the other
 -- direction) is untouched; the two pointers are written together by the app.
@@ -42,12 +43,16 @@
 
 SET LOCAL lock_timeout = '3s';
 
+-- The FK is on a brand-new column, so every row is NULL: the validation scan
+-- has nothing to check, and the one transaction cannot split NOT VALID from
+-- VALIDATE. The lock_timeout above caps the wait.
 ALTER TABLE public.golf_events
 ADD COLUMN IF NOT EXISTS plan_id uuid
+-- squawk-ignore adding-foreign-key-constraint
 REFERENCES public.golf_practice_plans (id) ON DELETE SET NULL;
 
 COMMENT ON COLUMN public.golf_events.plan_id IS
-'The practice plan this event runs, if any. Set by CoachHelm''s calendar flow; same team as the event (trigger golf_events_plan_same_team). NULL when the plan only rides in the notes.';
+'Practice plan this event runs, if any; same team as the event.';
 
 -- The index is plain, not CONCURRENTLY: the apply path runs this file in one
 -- transaction, where CONCURRENTLY is refused, and ADD COLUMN above already
@@ -83,7 +88,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.golf_events_plan_same_team() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.golf_events_plan_same_team() FROM public;
 
 DROP TRIGGER IF EXISTS golf_events_plan_same_team ON public.golf_events;
 CREATE TRIGGER golf_events_plan_same_team
