@@ -27,6 +27,15 @@ Held items:     golf_qualifier_view_marks migration (Open decision 1)
 - With the flag on, the band replaces the head, the closed note and the
   facts on the coach's phone. With it off the page is exactly as before.
 
+### Fixed after WebKit review (2026-12-17)
+
+- At night the band was pale: it used `--ch-forest-800/900`, which are ink
+  tokens that turn mint in the dark theme. It now uses `--ch-green-800/900`
+  (deep in both themes), as do the ink on its brass and mint fills. Reopen
+  and the "Made the team" avatars take `--ch-on-fill-*` / `--ch-green-*` so
+  they keep their light-on-dark pairing at night; the Rounds tile's sky icon
+  uses `--ch-info-600` in the dark theme.
+
 ### Not yet
 
 - Count-up and the pulse's replay belong to PR 7 (motion). The offline pill
