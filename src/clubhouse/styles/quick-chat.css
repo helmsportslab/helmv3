@@ -195,14 +195,16 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 
 /* MO-1-3: the composer is the part that rides the keyboard; the sheet's frame does not move. --ch-qc-kb is how much
    of the sheet the keyboard covers (QuickChatSession's ride). The body's floor is set in the same frame. */
-.ch-qcs .qc__foot { flex: none; transform: translateY(calc(-1 * var(--ch-qc-kb, 0px))); transition: transform var(--ch-dur-keyboard) var(--ch-ease-ios); }
+/* RD-006 I-4: the foot and the body's floor move together on the iOS keyboard's own beat (250 ms, its curve), so nothing moves against the keys.
+   They used to take 480 ms and 0 ms. Reduce Motion: both jump to place. */
+.ch-qcs .qc__foot { flex: none; transform: translateY(calc(-1 * var(--ch-qc-kb, 0px))); transition: transform var(--ch-dur-keyboard-ios) var(--ch-ease-keyboard); }
 .ch-qcs.is-reduce .qc__foot { transition: none; }
 .ch-qcs .qc__body { padding-bottom: calc(16px + var(--ch-qc-kb, 0px)); }
 .ch-qcs .qc__body .qc__inner { position: relative; min-height: 100%; }
 /* The starts sit on the composer they feed, at the foot of the open page; the one that is tapped rises to its top as the question. */
 .ch-qcs .qc__inner > .qc-starts:not(.is-leaving) { margin-top: auto; }
 /* Late content crossfades in on the quick beat, with no rise (MOTION-AND-VISUAL 3.5; motion.css ch-in). */
-.ch-qcs .qc__inner[data-late], .ch-qcs .qc-starts[data-late] { animation: ch-in var(--ch-dur-quick) var(--ch-ease-out) backwards; }
+.ch-qcs .qc__inner[data-late] { animation: ch-in var(--ch-dur-quick) var(--ch-ease-out) backwards; }
 /* The capture browser has no keyboard: the preview draws where one would be. Never in the app. */
 .ch-qcs .qc-kbd-stand-in { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--ch-z-overlay); display: grid; place-items: center; background: var(--ch-well-bg-flat); box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-border-hairline); }
 
