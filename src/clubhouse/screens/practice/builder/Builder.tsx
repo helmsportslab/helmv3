@@ -32,7 +32,7 @@ import { Segmented } from '../../../ui/Segmented';
 import { CH_TOAST_ACTION_MS, useToast } from '../../../ui/Toast';
 import { chReport } from '../../../lib/track';
 import type { PlanPartData } from '../../coachhelm/plan/PlanCard';
-import { printPlan } from '../../coachhelm/plan/PrintPlan';
+import { pdfFailedToast, printPlan } from '../../coachhelm/plan/PrintPlan';
 import { PracticePlanSheet } from '../../coachhelm/plan/sheet/PracticePlanSheet';
 import { toSheetModel } from '../../coachhelm/plan/sheet/plan-sheet-model';
 import { addBlock, addGroup, askWords, takeAskPicks, BLOCK_KINDS, blockDaySegs, blockSub, blocksOf, clockFor, drillSlots, fmtMinutes, ghostsFrom, keepGhost, keyOfDrill, makeBlock, moveBlock, movePlayer, patchBlock, refOf, removeBlock, removeGroup, restoreGroup, ribbon, setSlotDrill, splitGroups, STEPS, totalOf, type BuilderStep, type DayKind, type Ghost } from './builder-model';
@@ -447,7 +447,8 @@ export function Builder({ data, autoFill = false, preview, drift = [] }: { data:
     setLose({ unsaved, ghosts: unkept });
     setAskLeave(true);
   };
-  const printIt = () => void printPlan(sheetModel);
+  // In the app, printPlan hands a PDF to the share sheet; if nothing came of it, the coach is told.
+  const printIt = () => void printPlan(sheetModel).then((ok) => { if (!ok) toast(pdfFailedToast(true)); });
 
   const sheetModel = useMemo(
     () =>

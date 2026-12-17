@@ -14,8 +14,8 @@
 Everything you need to fill in App Store Connect and submit. The native build is
 ready (version bumped, icon, splash, privacy strings, encryption flag, push
 entitlement). What requires *you* is: archive + upload, paste this metadata,
-upload screenshots, answer the privacy questionnaire, attach the demo login,
-and hit Submit.
+upload screenshots, answer the privacy questionnaire, enter the review
+accounts (§8; in App Store Connect only), and hit Submit.
 
 > **This is a big one.** The store last saw this app at v1.7 (PR #298).
 > **942 commits** have landed since. The entire dashboard was rebuilt on the
@@ -185,7 +185,14 @@ the calendar has upcoming events. Before submitting, sign in to each account on
 a phone, and delete the spare once yourself (then re-run the script to bring it
 back).
 
-**Review notes (paste this):**
+- Do **not** use the shared demo account. It is the account prospects sign in
+  to, it is read-only, and it cannot be deleted, so a reviewer could not try
+  saving a change or deleting an account with it.
+- Give Apple **dedicated, writable** review accounts on the demo team: one
+  coach account and one player account, plus one **spare account the reviewer
+  may delete**.
+- Put the coach account in the sign-in fields and the player and spare
+  accounts in the review notes, all entered in App Store Connect only.
 
 ```text
 GolfHelm is the team app for college golf programs: coaches run the roster,
@@ -228,9 +235,9 @@ before).** Accounts are made on the web only. In the app:
 - Sign in shows no "Create an account" and no "Have a team code?"; the pending
   coach screen shows no "Sign up with your team code".
 - The proxy sends any app request for a sign-up, team-code join or
-  staff-invite join page to sign in (`src/lib/native/account-creation-routes.ts`),
-  so an invite link that universal links open in the app cannot reach sign-up.
-- The demo's read-only notice does not mention signing up.
+  staff-invite join page, or the demo lead form (`/golf/demo`), to sign in
+  (`src/lib/native/account-creation-routes.ts`), so a link that universal
+  links open in the app cannot reach sign-up or the lead form.
 
 Before submitting, check on the TestFlight build: sign in shows only the
 fields, "Forgot password?", Privacy and Terms.
@@ -362,7 +369,8 @@ accounts, and updated metadata. Tracked separately.
 2. App Store Connect → **+ Version 2.0** → paste §1, §3, §4, §5, §6; set URLs (§2).
 3. **Recapture and upload screenshots** (§10) — do not reuse the 1.7 set.
 4. **App Privacy** → §7. **Age rating** → §9.
-5. **App Review Information** → demo login + notes (§8). **Verify the login first.**
+5. **App Review Information** → the dedicated review accounts (entered in App
+   Store Connect only) + notes (§8). **Verify every login first.**
 6. Select the build (wait for "processing" to finish), set pricing **Free**, then
    **Add for Review → Submit**.
 

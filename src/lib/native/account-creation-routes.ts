@@ -29,3 +29,19 @@ export function isAccountCreationRoute(pathname: string): boolean {
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }
+
+/**
+ * Lead forms (App Review risk check, 16 Dec 2026): the demo request page asks
+ * a visitor for their name, school and email, which is a marketing surface,
+ * and the app reaches it without meaning to (an expired shared-demo session is
+ * sent there). The app goes to sign in instead, as for the pages above.
+ */
+export const NATIVE_LEAD_FORM_PREFIXES = ['/golf/demo', '/baseball/demo'] as const;
+
+/** Pages the app never shows: sign-up and join (above) and the demo lead form. */
+export function isNativeWebOnlyRoute(pathname: string): boolean {
+  return (
+    isAccountCreationRoute(pathname) ||
+    NATIVE_LEAD_FORM_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+  );
+}

@@ -3,6 +3,7 @@
 import { Share } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { haptic } from '../../lib/haptics';
+import { chInApp, chShareFile } from '../../lib/in-app-files';
 import { chTrail } from '../../lib/track';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
@@ -96,7 +97,11 @@ export function BestCardShare({ card }: { card: ChBestCard }) {
       const blob = await toBlob(c);
       if (!blob) throw new Error('no image');
       const file = new File([blob], `personal-best-${card.score}.png`, { type: 'image/png' });
-      if (typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+      if (chInApp()) {
+        // The app has no downloads: the share sheet (Save Image, Files, Messages) is the only way out, and a sheet
+        // that won't take the picture is a failure, not a quiet success.
+        if ((await chShareFile(file, `Best score · ${card.score}`)) === 'cancelled') return;
+      } else if (typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
         await navigator.share({ files: [file], title: `Best score · ${card.score}` });
       } else {
         // No share sheet (a desktop browser): the image downloads instead.
