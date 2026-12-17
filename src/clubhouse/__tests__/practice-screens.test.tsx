@@ -50,6 +50,8 @@ const data = (over: Partial<ChBuilderData> = {}): ChBuilderData => ({
   body: emptyBody('Lakeside', ROSTER.map((r) => r.id), false),
   why: {},
   step: 'blocks',
+  activeVariant: 'main',
+  repeatFrom: null,
   drills: [{ ref: 'lib:d1', name: 'Gate drill', area: 'Putting', kind: 'skill', minutes: 45, source: 'GolfHelm' }],
   helperOn: true,
   facts: [{ lead: 'Putting', text: 'loses 0.9 a round' }],

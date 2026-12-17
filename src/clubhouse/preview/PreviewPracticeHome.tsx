@@ -141,6 +141,8 @@ export function PreviewPracticeBuilder({ state }: { state?: string }) {
     body,
     why: state === 'kept' ? PLAN.draft.why : {},
     step: state === 'groups' ? 'groups' : state === 'drills' ? 'drills' : state === 'review' || state === 'publish' ? 'review' : 'blocks',
+    activeVariant: 'main',
+    repeatFrom: null,
     drills: DRILLS,
     helperOn: true,
     facts: [

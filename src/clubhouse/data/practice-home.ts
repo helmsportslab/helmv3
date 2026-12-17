@@ -500,6 +500,33 @@ async function helperFacts(sb: Sb, teamId: string, after: Date, zone: string, ct
 
 /** A coach's plan, as the builder edits it: its draft body, the Why lines, the event's window, the roster and the bank. RLS answers coaches of the plan's team only. */
 /**
+ * The plan "Start from last {weekday}" copies (RD-001): the newest published plan for this team, other than this one, whose practice started
+ * before this one and fell on the same weekday in the team's zone. Built from the rows Practice home turns into `copies` (a called-off
+ * practice's plan stays copyable there, so it does here). Null when there is none, or when a read fails (logged): the button just doesn't show.
+ */
+async function repeatFromFor(sb: Awaited<ReturnType<typeof createClient>>, plan: Pick<PlanRow, 'id' | 'team_id'>, event: Pick<EventRow, 'start_time' | 'end_time' | 'all_day'>, zone: string): Promise<{ id: string; title: string; weekday: string } | null> {
+  const weekdayOf = (e: Pick<EventRow, 'start_time' | 'end_time' | 'all_day'>) => new Date(`${eventDay(e as EventRow, zone)}T12:00:00Z`).getUTCDay();
+  const { data: plans, error } = await practiceTables(sb).from('golf_practice_plans').select('id, title, event_id').eq('team_id', plan.team_id).eq('status', 'published').neq('id', plan.id).not('event_id', 'is', null);
+  if (error) {
+    if (!isPracticeMissing(error.code)) chLogServer('practice.builder', 'repeat from', error, 'practice_plans');
+    return null;
+  }
+  const byEvent = new Map((plans ?? []).flatMap((p) => (p.event_id ? [[p.event_id, p] as const] : [])));
+  if (byEvent.size === 0) return null;
+  const reads = await Promise.all(chunks([...byEvent.keys()]).map((ids) => sb.from('golf_events').select(EVENT_COLUMNS).in('id', ids).lt('start_time', event.start_time)));
+  const failed = reads.find((r) => r.error)?.error;
+  if (failed) {
+    chLogServer('practice.builder', 'repeat from events', failed, 'practice_plans');
+    return null;
+  }
+  const day = weekdayOf(event);
+  const newest = reads.flatMap((r) => r.data ?? []).filter((e) => weekdayOf(e) === day).sort((a, b) => b.start_time.localeCompare(a.start_time))[0];
+  const hit = newest ? byEvent.get(newest.id) : undefined;
+  if (!newest || !hit) return null;
+  return { id: hit.id, title: hit.title || newest.title, weekday: formatWith(dayAt(newest, zone), { weekday: 'long', timeZone: 'UTC' }) };
+}
+
+/**
  * `gone` only when the plan (or its event) answered with no row; a read that failed is `failed` (GAP-S-03), so the
  * builder never tells a coach their plan was removed because of a network blip.
  */
@@ -537,12 +564,13 @@ export async function loadPlanForBuilder(planId: string): Promise<{ status: 'rea
   const start = new Date(event.start_time);
   const helper = await helperGate(sb, row.team_id);
   const helperOn = helper.on;
-  const [bank, facts, coaches, filed] = await Promise.all([
+  const [bank, facts, coaches, filed, repeatFrom] = await Promise.all([
     drillBank(sb, row.team_id, body),
     helperOn ? helperFacts(sb, row.team_id, start, team.zone, helper.ctx) : Promise.resolve([]),
     team.org ? sb.from('golf_coaches').select('full_name').eq('organization_id', team.org) : Promise.resolve({ data: [] as Array<{ full_name: string | null }>, error: null }),
     // A read that fails leaves the default folder; `practice_plan_id` comes with the held migrations, so the column isn't in the generated types yet.
     practiceTables(sb).from('golf_documents').select('folder').eq('practice_plan_id', row.id).maybeSingle(),
+    repeatFromFor(sb, row, event, team.zone),
   ]);
   if (coaches.error) chLogServer('practice.builder', 'coaches', coaches.error, 'practice_plans');
   // The folder column comes with the held migrations: only a failure other than "not there yet" is reported.
@@ -572,6 +600,8 @@ export async function loadPlanForBuilder(planId: string): Promise<{ status: 'rea
       body: lifted.body,
       why: lifted.why,
       repaired: kept.dropped > 0 || lifted.moved > 0,
+      activeVariant: row.active_variant === 'rain' ? 'rain' : 'main',
+      repeatFrom,
       step: row.step === 'groups' || row.step === 'drills' || row.step === 'review' ? row.step : 'blocks',
       drills: bank.drills,
       drillsFailed: bank.failed,

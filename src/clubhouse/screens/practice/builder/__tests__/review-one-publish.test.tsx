@@ -39,6 +39,8 @@ const data: ChBuilderData = {
   body: addBlock(base, makeBlock('team', base, 't')),
   why: {},
   step: 'review',
+  activeVariant: 'main',
+  repeatFrom: null,
   drills: [],
   helperOn: false,
   facts: [],

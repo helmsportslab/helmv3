@@ -18,6 +18,8 @@ export interface PracticePlanRow {
   /** Scheduled publish (RULES F6, 20261201100000). Absent until that migration is applied, so the builder hides Publish at. */
   publish_at?: string | null;
   publish_at_set_by?: string | null;
+  /** Which layout players follow on the day: the coach's own switch (default main). */
+  active_variant?: string;
   updated_at: string;
 }
 export interface PracticePlanVersionRow {
