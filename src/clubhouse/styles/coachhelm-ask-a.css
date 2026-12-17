@@ -1970,3 +1970,77 @@
   background: var(--ch-ask-a-sf2);
   color: var(--ch-ask-a-ink);
 }
+
+/* Publish: who hears it and what they see, as the first thing; the filing line and the rest wait behind Details. */
+.ch-ask.ch-ask-a .ch-akc-pubA {
+  display: grid;
+  gap: var(--ch-space-3);
+}
+.ch-ask.ch-ask-a .ch-akc-pubA__who {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-2) var(--ch-space-3);
+}
+.ch-ask.ch-ask-a .ch-akc-pubA__lock {
+  display: inline-flex;
+  flex: none;
+  white-space: nowrap;
+  align-items: center;
+  gap: var(--ch-space-1);
+  color: var(--ch-ask-a-ink3);
+  font: var(--ch-type-ask-fact-label);
+}
+.ch-ask.ch-ask-a .ch-akc-pubA__who > .ch-akc-pubA__avs {
+  display: inline-flex;
+  align-items: center;
+}
+.ch-ask.ch-ask-a .ch-akc-pubA__avs > * + * {
+  margin-inline-start: calc(var(--ch-space-1) / -2);
+}
+.ch-ask.ch-ask-a .ch-akc-pubA__more {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--ch-space-6);
+  block-size: var(--ch-space-6);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-sf2);
+  color: var(--ch-ask-a-ink2);
+  font: var(--ch-type-ask-fact-label);
+}
+.ch-ask.ch-ask-a .ch-akc-pubA__tells {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  color: var(--ch-ask-a-ink2);
+  font: var(--ch-type-ask-fact-label);
+}
+.ch-ask.ch-ask-a .ch-akc-pubA__sample {
+  display: flex;
+  gap: var(--ch-space-3);
+  padding: var(--ch-space-3);
+  border: 1px solid var(--ch-ask-a-line);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-ask-a-sf);
+}
+.ch-ask.ch-ask-a .ch-akc-pubA__sample > span:last-child {
+  display: grid;
+  gap: var(--ch-space-1);
+  color: var(--ch-ask-a-ink2);
+  font: var(--ch-type-ask-fact-label);
+}
+.ch-ask.ch-ask-a .ch-akc-pubA__sample small {
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a .ch-akc-pubA__sample b {
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-14-strong);
+}
+.ch-ask.ch-ask-a .ch-akc-pubA__app {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--ch-space-8);
+  block-size: var(--ch-space-8);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-grf);
+}

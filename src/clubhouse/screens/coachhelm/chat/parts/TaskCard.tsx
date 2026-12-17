@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Megaphone } from 'lucide-react';
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { AskProposalView } from '../../../../data/coachhelm-chat-thread';
 import { haptic } from '../../../../lib/haptics';
@@ -147,6 +148,8 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
   const sends = p.notifications.length > 0 && !p.notifications.every((n) => /^(nobody|nothing)/i.test(n));
   const lands = landsOf(view.tool, p.visual);
   // An event's tile is its day, as the design draws it; every other task keeps its icon.
+  // Publishing says what it posts and where, in the plan's own name, with the megaphone.
+  const pubA = lookA && p.publish ? { head: p.publish.heading, sub: p.publish.teamChat ? `Posts in Team chat and ${p.publish.folder}` : `Files in ${p.publish.folder}` } : null;
   const dateTile = lookA && view.tool === 'create_event' && p.visual?.kind === 'cal' ? dayParts(p.visual.date) : null;
   return (
     <section ref={cardRef} className={'conf ch-ak-task' + (density === 'compact' ? ' is-compact' : '') + (landing && phase === 'saved' ? ' flash' : '') + (arriving ? ' is-arriving' : '')} aria-label={p.action} data-phase={phase} data-ch-code="CH-13951">
@@ -160,16 +163,16 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
                 <b className="ch-num">{dateTile.day}</b>
               </>
             ) : (
-              <Icon icon={copy.icon} size={20} />
+              <Icon icon={pubA ? Megaphone : copy.icon} size={20} />
             )}
           </span>
         )}
         <span className="tt">
-          <b>{dateTile && p.visual?.kind === 'cal' ? p.visual.title : copy.head}</b>
-          {lookA && <span className="ch-akt-sub">{dateTile ? 'New calendar event' : copy.mark}</span>}
+          <b>{pubA ? pubA.head : dateTile && p.visual?.kind === 'cal' ? p.visual.title : copy.head}</b>
+          {lookA && <span className="ch-akt-sub">{pubA ? pubA.sub : dateTile ? 'New calendar event' : copy.mark}</span>}
         </span>
         {/* Option A says nothing in the head while the card waits: the card is the question. */}
-        <span className={'dchip' + (landing && phase === 'saved' ? ' is-pop' : '')} hidden={lookA && phase === 'proposed'}>
+        <span className={'dchip' + (landing && phase === 'saved' ? ' is-pop' : '')} hidden={lookA && (phase === 'proposed' || !!pubA)}>
           <Badge tone={phase === 'saved' ? 'positive' : phase === 'failed' || phase === 'partial' || phase === 'held' ? 'warning' : 'neutral'}>{badge}</Badge>
         </span>
       </div>

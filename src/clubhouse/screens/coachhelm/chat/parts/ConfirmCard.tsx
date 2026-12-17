@@ -608,7 +608,7 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
           </svg>
         </span>
         <div>
-          <b>{lookA && r.status !== 'partial' && onCalendar ? 'On the calendar' : r.summary}</b>
+          <b>{lookA && r.status !== 'partial' && onCalendar ? 'On the calendar' : lookA && r.status !== 'partial' && r.created.some((c) => c.kind === 'practice_plan') ? 'Published' : r.summary}</b>
           {lookA && r.status !== 'partial' && toldWords && <span className="sub">{toldWords}</span>}
           {r.status === 'partial' && <span className="sub">{r.partial_failures.join(' ')} Check what was created before you try again.</span>}
         </div>

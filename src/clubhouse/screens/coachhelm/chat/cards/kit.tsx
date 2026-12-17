@@ -411,7 +411,7 @@ function toldLine(card: CardBodyProps & { copy: CardCopy }, lede: string, wordle
  * `rows`: the facts the body has not set in its own words. `wordless`: the body has no words of its own to show when the
  * plan carries none (an older card).
  */
-export function Body({ label, card, wordless = false, rows = [], children }: { label: string; card: CardBodyProps & { copy: CardCopy }; wordless?: boolean; rows?: readonly ProposalFact[]; children: ReactNode }) {
+export function Body({ label, card, wordless = false, rows = [], lead, children }: { label: string; card: CardBodyProps & { copy: CardCopy }; wordless?: boolean; rows?: readonly ProposalFact[]; /** Option A: what the card leads with. The rest of the body waits behind Details. */ lead?: ReactNode; children: ReactNode }) {
   const { proposal: p, phase, density, receipt } = card;
   const fields = editableOf(p);
   const canEdit = phase === 'proposed' && !!card.onEdit && fields.length > 0;
@@ -462,7 +462,8 @@ export function Body({ label, card, wordless = false, rows = [], children }: { l
   const channels = p.delivery?.note ?? null;
   // Option A's event card while it waits: the four facts a coach checks, as a panel; the week and the notice wait behind Details.
   const cal = card.proposal.visual?.kind === 'cal' ? card.proposal.visual : null;
-  const panelled = lookA && card.tool === 'create_event' && !!cal && !open && !timeOpen;
+  const led = lookA && !!lead && !open;
+  const panelled = (lookA && card.tool === 'create_event' && !!cal && !open && !timeOpen) || led;
   const editable = phase === 'proposed';
   const how = p.delivery ? p.delivery.channels.map((c, i) => (i === 0 ? channelChip(c) : channelChip(c).toLowerCase())) : [];
   const panelRows: PanelRow[] = !panelled || !cal
@@ -483,7 +484,8 @@ export function Body({ label, card, wordless = false, rows = [], children }: { l
       )}
       {/* The card glows once when its time changes: a green ring that fades, keyed to the version so a new one plays again (MOTION, "Card updates after edit"). */}
       {lookA && was && was.version !== version && <span key={version} className="ch-akc-glow" aria-hidden="true" />}
-      {panelled && <FactsPanelA rows={panelRows} />}
+      {panelled && !led && <FactsPanelA rows={panelRows} />}
+      {led && lead}
       {!panelled && <CardWas.Provider value={was && was.version !== version ? was.text : null}>{children}</CardWas.Provider>}
       <Rows facts={unset} density={density} subject={p.summary} onAsk={asking} />
       {missed.length > 0 && <p className="ch-akc-missed">Did not get it: {missed.map((m) => `${m.name} (${m.reason})`).join(', ')}</p>}

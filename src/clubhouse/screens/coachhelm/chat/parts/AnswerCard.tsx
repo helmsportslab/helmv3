@@ -12,7 +12,7 @@ import { Icon } from '../../../../ui/Icon';
 import { chReport } from '../../../../lib/track';
 import { useToast } from '../../../../ui/Toast';
 import { AskEvidenceView } from '../Evidence';
-import { AskProse } from '../Prose';
+import { AskProse, afterSentence } from '../Prose';
 import { windowOf } from '../ask-scope-window';
 import { StatBlock, statShapeOf } from './StatBlock';
 import { elapsedWords, islandModel } from '../island/model';
@@ -288,7 +288,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
     if (b.kind === 'text')
       return (
         <div className={'prose' + (lookA && b.lead ? ' ch-aka-lead' : '')} key={b.key}>
-          <AskProse text={b.key === lastText ? revealed : b.text} lead={b.lead} leadSentences={lookA ? 1 : 2} playersByName={playersByName} streaming={live} pending={pending && b.key === lastText} chip={chip} />
+          <AskProse text={b.key === lastText ? revealed : b.text} lead={b.lead} leadSentences={lookA && afterSentence(b.text, 2) !== null ? 1 : 2} playersByName={playersByName} streaming={live} pending={pending && b.key === lastText} chip={chip} />
         </div>
       );
     // Visuals are complete at first paint (owner decision Q-153): no skeleton before them, nothing grows inside them.

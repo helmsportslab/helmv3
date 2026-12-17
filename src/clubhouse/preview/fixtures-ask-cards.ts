@@ -100,6 +100,7 @@ const pubParts = (approved: boolean | null = null, receipt?: Record<string, unkn
     publish: {
       ...(cap.proposal as { publish: Record<string, unknown> }).publish,
       heading: 'Publish Thursday\u2019s plan',
+      coins: (cap.proposal as { publish: { coins: { name: string }[] } }).publish.coins.slice(0, 3),
       coinsMore: 8,
       tellsLine: '11 players, Coach Reyes',
       folder: 'Practice plans',
