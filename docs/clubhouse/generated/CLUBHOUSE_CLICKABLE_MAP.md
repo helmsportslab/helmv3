@@ -113,11 +113,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/SectionMenu.tsx`
 
-- CTL-P001-059 285 `Link` "{name}" (link, onClick, href)
-- CTL-P001-060 319 `Link` "{name}" (link, onClick, href)
-- CTL-P001-061 337 `button` "{Less|More} {{length}|}" (button, onClick)
-- CTL-P001-083 344 `button` "Account" (button, onClick)
-- CTL-P001-062 392 `Link` "{eyebrow} {{left}|} {kind} {t…" (link, onClick, href)
+- CTL-P001-059 311 `Link` "{name}" (link, onClick, href)
+- CTL-P001-060 345 `Link` "{name}" (link, onClick, href)
+- CTL-P001-061 363 `button` "{Less|More} {{length}|}" (button, onClick)
+- CTL-P001-083 370 `button` "Account" (button, onClick)
+- CTL-P001-062 418 `Link` "{eyebrow} {{left}|} {kind} {t…" (link, onClick, href)
 
 ### `src/clubhouse/shell/Sidebar.tsx`
 
