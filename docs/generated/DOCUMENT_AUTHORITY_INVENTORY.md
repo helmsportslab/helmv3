@@ -311,6 +311,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-01-plan-run-print.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-10-flags-removed-brief-record-plan.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-16-plan-sheet-elevation.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-17-ask-a-plan-calendar.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-01-plan-run-print.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-06-new-plan-cards-on-a-phone.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-10-plan-sections.md` | current | - | - | - | - |

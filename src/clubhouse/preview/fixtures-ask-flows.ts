@@ -10,7 +10,7 @@ const ASK_ROSTER_COUNT = ASK_PLAYERS.length;
 /** The design page's flows (ask/redesign FL): the words a coach said and the draft each produces, as real parts on a real turn. */
 type Flow = { q: string; scope: string; tool: string; action: string; title: string; facts: Array<[string, string]>; on: string; done: string; publish?: ActionProposal['publish']; visual?: TaskVisual; sources?: Record<string, string> };
 export const ASK_FLOWS: Record<string, Flow> = {
-  m_cal: { visual: { kind: 'cal', date: '2026-11-05', start: '14:00', end: '17:00', title: 'Thursday practice', where: 'Range and short game', who: 'Varsity', rsvp: false }, q: 'Add Thursday’s practice to the calendar', scope: 'Varsity · calendar', tool: 'create_event', action: 'Add to calendar', title: 'Thursday practice', facts: [['When', 'Thu, Nov 5 · 2:00 to 5:00 PM'], ['Where', 'Range and short game'], ['Who', 'Varsity']], on: 'Everyone on the team hears once Undo closes.', done: 'Added to the calendar.' },
+  m_cal: { visual: { kind: 'cal', date: '2026-11-05', start: '14:00', end: '17:00', title: 'Thursday practice', where: 'Range and short game', who: 'Varsity', rsvp: false }, q: 'Add Thursday’s practice to the calendar', scope: 'Varsity · calendar', tool: 'create_event', action: 'Add to calendar', title: 'Thursday practice', facts: [['When', 'Thu, Nov 5 · 2:00 to 5:00 PM'], ['Where', 'Range and short game'], ['Who', 'Varsity']], on: 'Nobody is told.', done: 'Added to the calendar.' },
   m_fold: { q: 'Save this in a new folder called November', scope: 'Varsity · documents', tool: 'save_folder', action: 'Save to November', title: 'Thursday practice', facts: [['Folder', 'November'], ['Who sees it', 'Only coaches']], on: 'Nothing is sent. Only coaches can see it.', done: 'Saved in November.' },
   m_focus: { q: 'Set Jonah’s focus on approach', scope: 'Jonah Okafor · focus', tool: 'create_focus_area', action: 'Assign focus', title: 'Approach for Jonah', facts: [['Focus', 'Approach, 150 to 175'], ['Why', 'Greens from 150 to 175 are down 8%']], on: 'Jonah sees it on Home.', done: 'Assigned.' },
   m_pub: { q: 'Publish Thursday’s plan', scope: 'Varsity · practice', tool: 'publish_practice_plan', action: 'Publish to 11 people', title: 'Thursday’s plan', facts: [['When', 'Thu, Nov 5 · 2:00 to 5:00 PM'], ['Where', 'Range and short game'], ['Tells', '9 players and 2 coaches, push and bell']], on: 'It files in Documents and the 11 people hear once Undo closes, 8 seconds later. The plan posts in Team chat, with no second push.', done: 'Published. 11 people told.', publish: { heading: 'Publish Thursday’s plan?', coins: ['Sam Moore', 'Jonah Okafor', 'Eli Brandt', 'Theo Marchetti', 'Ava Lindqvist', 'Priya Natarajan', 'Sofia Alvarez', 'Dan Whitfield', 'Owen Park'].map((name) => ({ name })), tellsLine: '9 players and 2 coaches, push and bell', folder: 'Practice plans', teamChat: true, sample: { player: 'Jonah', title: 'Practice plan for Thursday', body: '2:00 PM · You start on the putting green with Group B' } } },
@@ -39,7 +39,10 @@ export const ASK_PREVIEW_WEEK: QuickChatWeek = {
     { date: '2026-11-07', hasEvent: true },
     { date: '2026-11-08', hasEvent: false },
   ],
-  items: [{ title: 'Lift', start: '2026-11-04T15:00:00Z', end: '2026-11-04T16:00:00Z' }],
+  items: [
+    { title: 'Team meeting', start: '2026-11-05T07:00:00Z', end: '2026-11-05T08:00:00Z' },
+    { title: 'Film', start: '2026-11-05T17:30:00Z', end: '2026-11-05T18:30:00Z' },
+  ],
   timeZone: 'UTC',
 };
 

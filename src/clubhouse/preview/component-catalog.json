@@ -3592,6 +3592,7 @@
         "src/clubhouse/styles/base.css",
         "src/clubhouse/styles/calendar.css",
         "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-plan.css",
         "src/clubhouse/styles/goals.css",
@@ -3629,6 +3630,7 @@
         "src/clubhouse/styles/base.css",
         "src/clubhouse/styles/calendar.css",
         "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/home.css",
@@ -18845,6 +18847,7 @@
         "ch-ak-task__body",
         "ch-ak-th",
         "ch-ak-turn",
+        "ch-ak-wk",
         "ch-aka-acts",
         "ch-aka-blk",
         "ch-aka-day",
@@ -19017,6 +19020,11 @@
           "name": "--ch-loss",
           "value": "var(--ch-ask-a-loss)",
           "scope": ".ch-ask.ch-ask-a"
+        },
+        {
+          "name": "--ch-arrive-t",
+          "value": "translateY(calc(var(--ch-space-1_5) * -1))",
+          "scope": ".ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing"
         }
       ]
     },

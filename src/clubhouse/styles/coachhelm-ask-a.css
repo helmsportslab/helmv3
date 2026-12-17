@@ -1139,3 +1139,102 @@
   color: var(--ch-ask-a-on-grf);
   box-shadow: var(--ch-card-shadow);
 }
+
+/* ── Step 8: Practice plan to calendar (BUILD.md 8) ──────────────────────────────────────────────────────────────────
+   The week the event lands in: Monday to Sunday, the day marked, the day's other events in amber, the new event a dashed green
+   block until it is saved, then filled. Words under the grid say what is on the day. */
+.ch-ask.ch-ask-a .ch-ak-wk {
+  padding: var(--ch-space-2) 0 var(--ch-space-3);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .wh,
+.ch-ask.ch-ask-a .ch-ak-wk .wb {
+  grid-template-columns: var(--ch-space-5) repeat(7, minmax(0, 1fr));
+  gap: var(--ch-space-1);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .wh > span {
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .wh b {
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .wh .on {
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-ask-a-grt);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .wh .on small,
+.ch-ask.ch-ask-a .ch-ak-wk .wh .on b {
+  color: var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .wh em {
+  background: var(--ch-ask-a-line2);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .wh em.is-busy {
+  background: var(--ch-ask-a-br);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .wh em.is-free {
+  background: var(--ch-ask-a-line2);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .wh em.is-new {
+  background: var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .col {
+  background-color: var(--ch-ask-a-sf2);
+  background-image: linear-gradient(var(--ch-ask-a-line) var(--ch-hairline-w), transparent 0);
+  border-radius: var(--ch-radius-md);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .col.on {
+  background-color: var(--ch-ask-a-grt);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .hrs span {
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .busy {
+  background: var(--ch-ask-a-brt);
+  color: var(--ch-ask-a-br);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .slot.is-open {
+  background: var(--ch-ask-a-grt);
+  box-shadow: none;
+  border: var(--ch-hairline-w) dashed var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .slot.is-ev {
+  background: var(--ch-ask-a-grf);
+  color: var(--ch-ask-a-on-grf);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .lg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2);
+  margin: var(--ch-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-ask.ch-ask-a .ch-ak-wk .lg li {
+  padding: var(--ch-space-1) var(--ch-space-2);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-brt);
+  color: var(--ch-ask-a-br);
+  font: var(--ch-type-ask-fact-label);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .lg li.is-new {
+  background: var(--ch-ask-a-grt);
+  color: var(--ch-ask-a-gr);
+  border: var(--ch-hairline-w) dashed var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .lg li span {
+  font-weight: var(--ch-fw-400);
+}
+/* The block fills and drops onto the day the moment the hold starts (the existing arrive keyframe; the longer "land" beat is step 11's). */
+.ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing {
+  --ch-arrive-t: translateY(calc(var(--ch-space-1_5) * -1));
+  animation: ch-arrive var(--ch-dur-reveal) var(--ch-ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing {
+    animation: none;
+  }
+}
+.ch-ask.ch-ask-a .ch-ak-wk .lg li.is-new.is-set {
+  border-style: solid;
+}
