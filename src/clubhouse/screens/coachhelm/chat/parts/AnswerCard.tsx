@@ -12,8 +12,9 @@ import { Icon } from '../../../../ui/Icon';
 import { chReport } from '../../../../lib/track';
 import { useToast } from '../../../../ui/Toast';
 import { AskEvidenceView } from '../Evidence';
-import { AskProse } from '../Prose';
+import { AskProse, afterSentence } from '../Prose';
 import { windowOf } from '../ask-scope-window';
+import { StatBlock, statShapeOf } from './StatBlock';
 import { elapsedWords, islandModel } from '../island/model';
 import { TurnIsland } from '../island/TurnIsland';
 import { sentencesSince, TURN_TIMING } from '../turn-timing';
@@ -24,10 +25,12 @@ import { RatingKeys, RatingReasons, useAnswerRating } from './Rating';
 import type { AnswerRatingValue, RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 import { ReadChip } from './ReadChip';
 import { Sources } from './Sources';
+import { AnswerFootA } from './AnswerFootA';
 import { ArtifactCard } from './Artifact';
 import type { AskArtifact } from './artifacts';
 import { TurnNotice, type TurnEnd } from './TurnNotice';
-import { revealMode, useReveal } from '../reveal';
+import { revealMode, useReveal, REVEAL_CEIL_CPS_A } from '../reveal';
+import { useAskLook } from '../look';
 import { pastOf } from '../work-tense';
 import { useWork, useWorkListId, WorkLine } from './Work';
 
@@ -196,7 +199,9 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
   const lastText = lastBlock?.key;
   // The block being written is released by the frame clock when the surface chose the smoothed reveal; every other block, and
   // every block once the turn is not live, is whole.
-  const revealed = useReveal(lastBlock?.kind === 'text' ? lastBlock.text : '', live && revealMode() === 'smooth', lastText ?? null);
+  const look = useAskLook();
+  const lookA = look === 'a';
+  const revealed = useReveal(lastBlock?.kind === 'text' ? lastBlock.text : '', live && revealMode() === 'smooth', lastText ?? null, look === 'a' ? REVEAL_CEIL_CPS_A : null);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(turn.answerText);
@@ -260,7 +265,8 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
   const leafy = reads.length > 0 || turn.envelopes.length > 0;
   const firstLeaf = useRef<boolean | null>(null);
   if (opens && firstLeaf.current === null) firstLeaf.current = leafy || opens.blocks.some(isFigure);
-  const isLeaf = (run: BodyRun) => (run === opens ? firstLeaf.current === true : figuresOnly(run));
+  // Option A has no leaf: the answer is words on the page, and each figure is a card of its own (SPEC "Blocks").
+  const isLeaf = (run: BodyRun) => !lookA && (run === opens ? firstLeaf.current === true : figuresOnly(run));
   const windowLine = windowOf(turn.envelopes);
   // A verified answer (the read's envelope carries the mark): the same figures as the page it names, for the window it names.
   // Only when it is the turn's only read: an answer that also read something else is not the saved answer alone.
@@ -277,18 +283,35 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
       </button>
     </>
   );
+  const firstFigure = segments.flatMap((x) => (x.kind === 'body' ? x.blocks : [])).find(isFigure)?.key;
   const drawBlock = (b: BodyBlock, inLeaf: boolean) => {
     if (b.kind === 'text')
       return (
-        <div className="prose" key={b.key}>
-          <AskProse text={b.key === lastText ? revealed : b.text} lead={b.lead} playersByName={playersByName} streaming={live} pending={pending && b.key === lastText} chip={chip} />
+        <div className={'prose' + (lookA && b.lead ? ' ch-aka-lead' : '')} key={b.key}>
+          <AskProse text={b.key === lastText ? revealed : b.text} lead={b.lead} leadSentences={lookA && afterSentence(b.text, 2) !== null ? 1 : 2} playersByName={playersByName} streaming={live} pending={pending && b.key === lastText} chip={chip} />
         </div>
       );
     // Visuals are complete at first paint (owner decision Q-153): no skeleton before them, nothing grows inside them.
+    // Option A draws a figure and the bands it is made of as one block, the Verified mark inside it.
+    const stat = lookA && b.kind === 'evidence' ? statShapeOf(b.envelope) : null;
+    if (stat && b.kind === 'evidence')
+      return (
+        <div key={b.key} className="ch-ak-vis ch-aka-blk is-stat">
+          <StatBlock shape={stat} envelope={b.envelope} verified={verified && b.key === firstFigure ? verified.id : null} grow={live} />
+        </div>
+      );
     const figure = b.kind === 'evidence' ? <AskEvidenceView envelope={b.envelope} roster={players} /> : b.kind === 'visual' ? <CoachVisualArtifact artifact={b.artifact} /> : <CoachComposition composition={b.composition} live={false} />;
     // In a leaf a figure is one more ruled section; among plain words it is a leaf of its own.
     return (
-      <div key={b.key} className={'ch-ak-vis' + (inLeaf ? '' : ' ch-ak-leaf is-figure')}>
+      <div key={b.key} className={'ch-ak-vis' + (lookA ? ' ch-aka-blk' : inLeaf ? '' : ' ch-ak-leaf is-figure')}>
+        {/* Option A has no leaf head: a verified answer's mark is a tag on its first card (SPEC "Blocks", the title row's tag). */}
+        {lookA && verified && b.key === firstFigure && (
+          <span className="ch-aka-verified" data-ch-verified={verified.id}>
+            <Icon icon={BadgeCheck} size={13} />
+            Verified
+            <span className="ch-sr-only">: the same figures as the {verified.basis}</span>
+          </span>
+        )}
         {figure}
       </div>
     );
@@ -300,7 +323,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
     <div className={'ch-ak-turn' + (fresh ? ' is-new' : '') + (settled && watched.current ? ' is-settling' : '')}>
       <article className="msg-a" aria-label="CoachHelm answer" aria-busy={live || undefined}>
         {flow
-          ? showIsland && model && <TurnIsland model={model} summary={summary} meta={meta} words={waitWords} open={islandOpen} onToggle={() => setChosen(!islandOpen)} onOpenStep={onOpenRead} />
+          ? showIsland && model && <TurnIsland model={model} summary={summary} meta={meta} words={waitWords} open={islandOpen} onToggle={() => setChosen(!islandOpen)} onOpenStep={onOpenRead} reads={reads} />
           : work.line.kind !== 'none' && (
               <div className="ch-ak-wlrow">
                 <WorkLine work={work} listId={listId} handle={island ? { open: island.open, onOpen: island.onOpen } : undefined} />
@@ -341,7 +364,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
         })}
         {papers}
         {/* Plain words keep their sources and the copy key on one quiet row under them. */}
-        {foot && !(lastBody && isLeaf(lastBody)) && <Sources reads={reads} onOpen={onOpenRead} openRef={openRef} action={copyKey} plain />}
+        {foot && !(lastBody && isLeaf(lastBody)) && (lookA ? <AnswerFootA reads={reads} onOpen={onOpenRead} openRef={openRef} action={copyKey} /> : <Sources reads={reads} onOpen={onOpenRead} openRef={openRef} action={copyKey} plain />)}
         {rateable && rated.asking && rated.value && <RatingReasons rating={rated.value.rating} onReason={rated.because} />}
         {end && onRetry && onNewChat && <TurnNotice end={end} offline={offline} changed={changed} onRetry={onRetry} onNewChat={onNewChat} />}
         {/* What a screen reader hears of the answer: sentences, not words. The words themselves are not a live region. */}

@@ -110,7 +110,21 @@ export const ASK_EV_PARTIAL = envelope({
 export const ASK_EV_VERIFIED: ToolEnvelope = {
   ...envelope({
     summary: 'Strokes gained putting, the team',
-    measurements: [measurement({ metric_id: 'sg_putting', metric_label: 'SG putting', entity: who('team-1', 'Finley University', 'team'), unit: 'strokes', value: 0.31, sample_size: 40, sample_unit: 'rounds', direction: 'higher_better' })],
+    measurements: [measurement({ metric_id: 'sg_putting', metric_label: 'Strokes gained putting', entity: who('team-1', 'Finley University', 'team'), unit: 'strokes', value: 0.31, sample_size: 40, sample_unit: 'rounds', direction: 'higher_better' })],
+    // The design's three bands: each against the team's average before Monday (a tick on its bar).
+    series: [
+      series({
+        metric_id: 'putt_make_rate_by_distance',
+        metric_label: 'Make rate by distance',
+        entity: who('team-1', 'Finley University', 'team'),
+        reference_label: 'Team average before Monday',
+        points: [
+          { at: '2026-12-12', value: 97, bucket: '0-3 ft', sample_size: 212, reference: 96 },
+          { at: '2026-12-12', value: 71, bucket: '3-6 ft', sample_size: 188, reference: 78 },
+          { at: '2026-12-12', value: 44, bucket: '6-10 ft', sample_size: 140, reference: 43 },
+        ],
+      }),
+    ],
   }),
   window_label: 'last 10 rounds',
   verified: { id: 'team_putting', question: 'How is the team putting?', basis: 'Team Stats page', window: 'last 10 rounds' },
@@ -302,7 +316,7 @@ export const ASK_MSGS_REJECTED: UIMessage[] = [
 export const ASK_MSGS_READFAIL: UIMessage[] = [user('u1', 'How is the team putting?'), assistant('a1', [step(1, 'Reading the last 38 recorded rounds', 'get_recent_rounds'), ev('fail', ASK_EV_FAILED, 'get_recent_rounds'), text('I could not read your rounds just now, so I have no putting numbers to give you.')])];
 
 /** A partial read: the note stays on the figure. */
-export const ASK_MSGS_VERIFIED: UIMessage[] = [user('u1', 'How is the team putting?'), assistant('a1', [step(1, 'Reading the verified answer', 'get_verified_answer'), text('The team gains **0.31 strokes a round** putting over the last 10 rounds, from 40 rounds on the Team Stats page.'), ev('verified', ASK_EV_VERIFIED, 'get_verified_answer')])];
+export const ASK_MSGS_VERIFIED: UIMessage[] = [user('u1', 'How is the team putting?'), assistant('a1', [step(1, 'Reading the verified answer', 'get_verified_answer'), text('The team **gains 0.31 strokes** a round on the greens.\n\nShort putts are the soft spot: 3 to 6 feet fell to 71% since Monday.'), ev('verified', ASK_EV_VERIFIED, 'get_verified_answer'), { type: 'data-suggestions', id: 'suggest-verified', data: { items: [{ label: 'Who putts best inside 6 ft?', prompt: 'Who putts best inside 6 feet?' }, { label: 'Build a putting practice', prompt: 'Build a putting practice for this week' }] } } as never])];
 
 export const ASK_MSGS_PARTIAL: UIMessage[] = [user('u1', 'How many putts per round are we taking?'), assistant('a1', [step(1, 'Reading recorded statistics', 'get_player_metrics'), text('The team averages **31.4 putts per round**.'), ev('partial', ASK_EV_PARTIAL)])];
 
@@ -567,6 +581,27 @@ export const ASK_ERRORS = {
 };
 
 /** A thread by preview state name (`?state=`). */
+/** Option A's asking states (STATES `thinking` and `stream`): steps as the engine sends them, done with their meta, one running, one next. */
+const stepAt = (n: number, label: string, o: { state: 'done' | 'active' | 'next'; done?: string; detail?: string; tool?: string; kind?: string }) => ({
+  type: 'data-progress',
+  id: `progress-${n}`,
+  data: { label, tool: o.tool ?? 'get_team_overview', state: o.state, ...(o.done ? { done: o.done } : {}), ...(o.detail ? { detail: o.detail } : {}), ...(o.kind ? { kind: o.kind } : {}) },
+});
+/** A read as the engine sends it, with its ref: it becomes one of the turn's reads (a chip), not a figure in the body. */
+const read = (id: string, e: ToolEnvelope, tool: string) => ({ type: 'data-evidence', id: `evidence-${id}`, data: { tool, envelope: e, ref: `ref-${id}` } });
+const ASKING_READS = [read('slope', ASK_EV_SLOPE, 'get_putting_distance_profile'), read('ranking', ASK_EV_RANKING, 'get_team_metric_ranking')];
+const ASKING_STEPS = (last: 'active' | 'done') => [
+  stepAt(1, 'Reading 40 player rounds', { state: 'done', done: 'Read 40 player rounds', detail: 'Oct 2 to Dec 12', tool: 'get_recent_rounds', kind: 'read' }),
+  stepAt(2, 'Finding putt distances', { state: 'done', done: 'Found putt distances', detail: '612 putts', tool: 'get_putting_distance_profile', kind: 'find' }),
+  stepAt(3, 'Comparing 3 distance bands', { state: last, done: 'Compared 3 distance bands', tool: 'get_putting_distance_profile', kind: 'compare' }),
+  stepAt(4, 'Checking what moved since Monday', { state: last === 'active' ? 'next' : 'done', done: 'Checked what moved since Monday', tool: 'get_team_metric_ranking', kind: 'check' }),
+];
+export const ASK_MSGS_ASKING: UIMessage[] = [user('u1', 'How is the team putting?'), assistant('a1', [...ASKING_STEPS('active'), ...ASKING_READS])];
+export const ASK_MSGS_STREAMING: UIMessage[] = [
+  user('u1', 'How is the team putting?'),
+  assistant('a1', [...ASKING_STEPS('done'), ...ASKING_READS, text('The team **gains 0.31 strokes** a round on the greens. Short putts are the soft spot: 3 to 6 feet fell')]),
+];
+
 export const ASK_THREAD_STATES: Record<string, { messages: UIMessage[]; busy?: boolean; error?: keyof typeof ASK_ERRORS; focus?: EvidenceFocus }> = {
   answer: { messages: ASK_MSGS_ANSWER },
   visual: { messages: ASK_MSGS_VISUAL },
@@ -577,6 +612,8 @@ export const ASK_THREAD_STATES: Record<string, { messages: UIMessage[]; busy?: b
   staging: { messages: ASK_MSGS_STAGING },
   thinking: { messages: ASK_MSGS_THINKING, busy: true },
   working: { messages: ASK_MSGS_WORKING, busy: true },
+  asking: { messages: ASK_MSGS_ASKING, busy: true },
+  streaming: { messages: ASK_MSGS_STREAMING, busy: true },
   action: { messages: ASK_MSGS_ACTION, focus: ASK_FOCUS_JONAH },
   confirmed: { messages: ASK_MSGS_CONFIRMED },
   cancelled: { messages: ASK_MSGS_CANCELLED },

@@ -1,5 +1,10 @@
 'use client';
 
+import { Lock } from 'lucide-react';
+import { Avatar } from '../../../../ui/Avatar';
+import { CoachMark } from '../CoachMark';
+import { Icon } from '../../../../ui/Icon';
+import { useAskLook } from '../look';
 import { missingRows, unsetOf, type BodyProps } from './bodies-schedule';
 import { count, dayWords, factOf, peopleOf, plural, restOf, valueOf } from './facts';
 import { Body, Bubble, Change, Clamp, Delivery, Diff, Meta, Notice, People, Quote, Thing, Who, sentence, tense } from './kit';
@@ -223,13 +228,45 @@ export function DrillBody(props: BodyProps) {
 
 export function PublishPlanBody(props: BodyProps) {
   const { proposal: p, phase, density, roster } = props;
+  const lookA = useAskLook() === 'a';
   const pub = p.publish;
   const tells = pub?.tellsLine ?? valueOf(p, 'Tells') ?? '';
   const everyone = pub?.people;
   const people = everyone ? everyone.map((x) => ({ id: x.id ?? x.name, name: x.name })) : (pub?.coins ?? []).map((c) => who(roster, c.name));
   const lede = tense(phase, { will: `Sends to ${tells}`, did: `Sent to ${tells}`, not: `Not sent. It would have gone to ${tells}.` });
+  const lead =
+    lookA && pub ? (
+      <div className="ch-akc-pubA">
+        <div className="ch-akc-pubA__who">
+          <span className="ch-akc-pubA__avs" aria-hidden="true">
+            {pub.coins.slice(0, 3).map((c) => (
+              <Avatar key={c.name} name={c.name} size="xs" />
+            ))}
+            {pub.coins.length - 3 + (pub.coinsMore ?? 0) > 0 && <span className="ch-akc-pubA__more ch-num">+{pub.coins.length - 3 + (pub.coinsMore ?? 0)}</span>}
+          </span>
+          <span className="ch-akc-pubA__tells">{tells}</span>
+          {pub.teamChat !== undefined && (
+            <span className="ch-akc-pubA__lock">
+              <Icon icon={Lock} size={12} /> Team only
+            </span>
+          )}
+        </div>
+        {pub.sample && (
+          <div className="ch-akc-pubA__sample">
+            <span className="ch-akc-pubA__app" aria-hidden="true">
+              <CoachMark />
+            </span>
+            <span>
+              <small>What {pub.sample.player} sees in Team chat</small>
+              <b>{pub.sample.title}</b>
+              <span>{pub.sample.body}</span>
+            </span>
+          </div>
+        )}
+      </div>
+    ) : undefined;
   return (
-    <Body label={lede} card={props}>
+    <Body label={lede} card={props} lead={lead}>
       <Who proposal={p} density={density}>
         <People people={people} total={everyone ? people.length : people.length + (pub?.coinsMore ?? 0)} density={density} label="people" />
       </Who>

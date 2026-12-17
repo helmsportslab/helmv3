@@ -65,6 +65,9 @@ export interface ProgramPulse {
   players_with_recent_rounds: number;
   recent_window_days: number;
   active_roster: number;
+  /** Team events (not cancelled, classes left out) starting in the next seven days. Absent when the events read failed: an unread
+   *  calendar is not an empty one. */
+  upcoming_week_events?: number;
   /** When this read ran. */
   as_of: string;
   /**
@@ -498,6 +501,7 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
     players_with_recent_rounds: ctx.roster.filter((p) => recentlyCovered.has(p.id)).length,
     recent_window_days: RECENT_PLAYER_WINDOW_DAYS,
     active_roster: ctx.roster.length,
+    ...(eventsRead.failed ? {} : { upcoming_week_events: events.filter((e) => e.status !== 'cancelled' && Date.parse(e.start_time) <= now + 7 * DAY).length }),
     as_of: asOf,
     ...(failed.length > 0 ? { failed } : {}),
   };

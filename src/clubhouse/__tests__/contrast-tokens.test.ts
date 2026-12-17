@@ -180,15 +180,11 @@ describe('the Ask thread at night: the avatar mark (2026-10-28)', () => {
     return m[1]!;
   };
 
-  it("the avatar's wheel reads at 3:1 or more on its own disc, day and night (non-text mark)", () => {
-    expect(reads('.ch-th-mk-helm', 'stroke')).toBe('ch-hero-mint');
-    expect(reads('.ch-th-mk-hub', 'fill')).toBe('ch-green-fill-700');
-    expect(reads('.ch-th-mark', 'background')).toBe('ch-green-fill-700');
-    // The mint is one colour in both themes; the disc is green-700 by day and the night's own fill-700.
-    const mint = hex(token('ch-hero-mint', 'light'));
-    expect(tokens).toMatch(/--ch-green-fill-700: var\(--ch-green-700\);/);
-    expect(contrast(mint, hex(token('ch-green-700', 'light'))), 'light').toBeGreaterThanOrEqual(3);
-    expect(contrast(mint, hex(token('ch-green-fill-700', 'dark'))), 'dark').toBeGreaterThanOrEqual(3);
+  it("the avatar is the brass wheel on no disc (owner, 2026-12-17: the dark green disc is banned); it is decorative, so no 3:1 mark contrast applies", () => {
+    expect(reads('.ch-th-mark', 'color')).toBe('ch-brass-glyph');
+    const body = [...thread.matchAll(/([^{}]*)\{([^{}]*)\}/g)].find((m) => m[1]!.split(',').some((x) => x.trim() === '.ch-th-mark'))?.[2] ?? '';
+    expect(body).not.toMatch(/background|border-radius/);
+    expect(readFileSync(join(__dirname, '../screens/coachhelm/chat/CoachMark.tsx'), 'utf8')).toMatch(/aria-hidden="true"/);
   });
 
   it('light keeps its deep-green mark', () => {

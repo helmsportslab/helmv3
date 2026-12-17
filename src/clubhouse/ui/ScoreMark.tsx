@@ -1,8 +1,12 @@
 import { NO_DATA } from '../lib/format';
 
-type Kind = 'eagle' | 'birdie' | 'bogey' | 'double' | '';
+export type ScoreKind = 'eagle' | 'birdie' | 'bogey' | 'double' | '';
 
-function kindOf(score: number | null, par: number | null): Kind {
+/**
+ * How a hole reads against par: the one place a score is classed (RD-002 C-12), so the sheet's marks and Home's
+ * scorecard strip can't disagree. Two or more under is an eagle, two or more over a double.
+ */
+export function scoreKind(score: number | null | undefined, par: number | null | undefined): ScoreKind {
   if (score == null || par == null) return '';
   const d = score - par;
   return d <= -2 ? 'eagle' : d === -1 ? 'birdie' : d === 1 ? 'bogey' : d >= 2 ? 'double' : '';
@@ -13,7 +17,7 @@ function kindOf(score: number | null, par: number | null): Kind {
  * over par (green outline), doubled for eagle and double bogey.
  */
 export function ScoreMark({ score, par, size = 'md', hidden = false }: { score: number | null; par: number | null; size?: 'sm' | 'md'; hidden?: boolean }) {
-  const kind = kindOf(score, par);
+  const kind = scoreKind(score, par);
   const cls = ['ch-score', size === 'sm' && 'ch-score--sm', kind && `ch-score--${kind}`, score == null && 'ch-score--empty']
     .filter(Boolean)
     .join(' ');

@@ -1,16 +1,20 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Megaphone } from 'lucide-react';
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { AskProposalView } from '../../../../data/coachhelm-chat-thread';
 import { haptic } from '../../../../lib/haptics';
 import { useChReducedMotion } from '../../../../lib/reduced-motion';
 import { Badge } from '../../../../ui/Badge';
 import { Button } from '../../../../ui/Button';
+import { Icon } from '../../../../ui/Icon';
 import { announceLanding } from '../../../../shell/quick-chat/landing';
 import { flyDraftHome } from '../ask-flight';
+import { useAskLook } from '../look';
 import { CardBody, cardCopy, drawsSubject, isOutOfDate, isWithdrawn, type CardDensity, type CardPerson, type CardPhase } from '../cards';
 import { landsOf, phaseOfReceipt, Receipt, type ReceiptPhase } from './ConfirmCard';
+import { dayParts } from '../cards/facts';
 
 export interface TaskCardProps {
   view: AskProposalView;
@@ -62,6 +66,7 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
   const copy = cardCopy(view.tool, p);
   const receipt = view.receipt;
   const reduced = useChReducedMotion();
+  const lookA = useAskLook() === 'a';
   const cardRef = useRef<HTMLElement>(null);
   const [pressed, setPressed] = useState<'confirm' | 'cancel' | null>(null);
   const [arriving] = useState(fresh && !receipt && (status === 'live' || status === 'preparing'));
@@ -139,16 +144,35 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
     (ok ? onApprove : onDeny)(view.approvalId);
   };
   const badge =
-    phase === 'saved' || phase === 'partial' ? copy.badge : phase === 'undone' ? 'Undone' : phase === 'held' ? 'Holding' : phase === 'failed' ? (isOutOfDate(receipt) ? 'Out of date' : 'Failed') : phase === 'cancelled' || phase === 'superseded' ? 'Set aside' : 'Not saved';
+    phase === 'saved' || phase === 'partial' ? copy.badge : phase === 'undone' ? 'Undone' : phase === 'held' ? 'Holding' : phase === 'failed' ? (isOutOfDate(receipt) ? 'Out of date' : lookA && view.tool === 'create_event' ? 'Not added' : 'Failed') : phase === 'cancelled' || phase === 'superseded' ? 'Set aside' : 'Not saved';
   const sends = p.notifications.length > 0 && !p.notifications.every((n) => /^(nobody|nothing)/i.test(n));
   const lands = landsOf(view.tool, p.visual);
+  // An event's tile is its day, as the design draws it; every other task keeps its icon.
+  // Publishing says what it posts and where, in the plan's own name, with the megaphone.
+  const pubA = lookA && p.publish ? { head: p.publish.heading, sub: p.publish.teamChat ? `Posts in Team chat and ${p.publish.folder}` : `Files in ${p.publish.folder}` } : null;
+  const dateTile = lookA && view.tool === 'create_event' && p.visual?.kind === 'cal' ? dayParts(p.visual.date) : null;
   return (
     <section ref={cardRef} className={'conf ch-ak-task' + (density === 'compact' ? ' is-compact' : '') + (landing && phase === 'saved' ? ' flash' : '') + (arriving ? ' is-arriving' : '')} aria-label={p.action} data-phase={phase} data-ch-code="CH-13951">
       <div className="hd">
+        {/* Option A: the head says what this will become, with its own tile and one quiet line for who it reaches. */}
+        {lookA && (
+          <span className={'ch-akt-tile' + (dateTile ? ' is-date' : '')} aria-hidden="true">
+            {dateTile ? (
+              <>
+                <small>{dateTile.weekday}</small>
+                <b className="ch-num">{dateTile.day}</b>
+              </>
+            ) : (
+              <Icon icon={pubA ? Megaphone : copy.icon} size={20} />
+            )}
+          </span>
+        )}
         <span className="tt">
-          <b>{copy.head}</b>
+          <b>{pubA ? pubA.head : dateTile && p.visual?.kind === 'cal' ? p.visual.title : copy.head}</b>
+          {lookA && <span className="ch-akt-sub">{pubA ? pubA.sub : dateTile ? 'New calendar event' : copy.mark}</span>}
         </span>
-        <span className={'dchip' + (landing && phase === 'saved' ? ' is-pop' : '')}>
+        {/* Option A says nothing in the head while the card waits: the card is the question. */}
+        <span className={'dchip' + (landing && phase === 'saved' ? ' is-pop' : '')} hidden={lookA && (phase === 'proposed' || !!pubA)}>
           <Badge tone={phase === 'saved' ? 'positive' : phase === 'failed' || phase === 'partial' || phase === 'held' ? 'warning' : 'neutral'}>{badge}</Badge>
         </span>
       </div>
@@ -204,7 +228,8 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
           receipt={receipt}
           idempotencyKey={view.key}
           undoneLine={copy.undone}
-          failedLine={copy.untouched}
+          failedTitle={lookA && view.tool === 'create_event' ? 'Couldn’t add the event' : undefined}
+          failedLine={lookA && sends ? 'Nothing was saved and nobody was told.' : copy.untouched}
           holdLine={(seconds) => copy.hold(seconds)}
           telling={sends}
           coins={p.affects.filter((a) => a.kind === 'player').map((a) => a.label)}
