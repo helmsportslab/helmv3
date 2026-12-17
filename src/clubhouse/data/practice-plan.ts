@@ -1,3 +1,4 @@
+import { planTimeOf, readPlanWindows } from '@/lib/golf/practice-plan-time';
 import 'server-only';
 import { formatWith } from '../lib/dates';
 import { createClient } from '@/lib/supabase/server';
@@ -29,6 +30,10 @@ export interface CoachPlanExtras {
   /** The practice's event and its end now, for R15's Extend. */
   eventId: string | null;
   end: Date | null;
+  /** O-2: the plan has its own time (`start`/`end` are it), not its event's. */
+  ownTime: boolean;
+  /** O-2: the plan-time function is there; until it is, "Move the calendar event too" Off holds Save. */
+  planTimeReady: boolean;
   /** RULES R12: the drills the live version froze; null when not published, or a version written before the freeze. */
   liveDrills: DrillSnapshot | null;
   /** R12: frozen drills whose card in the bank now reads differently, or was archived. Empty when that read failed. */
@@ -70,12 +75,16 @@ async function context(sb: Awaited<ReturnType<typeof createClient>>, eventId: st
   // player may not read a teammate's golf_players row once 20261017005000 is applied (every mate would read "—"). The
   // profiles are the team's, read beside the roster; only active members are kept, so a coach's "seen N of M" counts
   // the active roster as before.
-  const [{ data: team, error: teamError }, { data: members, error: membersError }, profiles, zone] = await Promise.all([
+  const [{ data: team, error: teamError }, { data: members, error: membersError }, profiles, zone, windows] = await Promise.all([
     sb.from('golf_teams').select('name, organization_id').eq('id', event.team_id).maybeSingle(),
     sb.from('golf_team_members').select('player_id').eq('team_id', event.team_id).eq('status', 'active'),
     readGolfPlayerProfiles(sb, { teamIds: [event.team_id] }),
     loadTeamZone(sb, event.team_id, 'practice.plan'),
+    readPlanWindows(sb, [eventId]),
   ]);
+  // The plan's own time (O-2) wins over its event's. A failed read shows the event's time and is reported.
+  if (windows.error) chLogServer('practice.plan', 'plan time', windows.error, 'practice_plans');
+  const time = planTimeOf(event, windows.byEvent.get(eventId));
   if (teamError || membersError || profiles.error) {
     chLogServer('practice.plan', 'team context', teamError ?? membersError ?? profiles.error ?? { message: 'context failed' }, 'practice_plans');
     return FAILED;
@@ -88,7 +97,17 @@ async function context(sb: Awaited<ReturnType<typeof createClient>>, eventId: st
   for (const p of profiles.data) if (active.has(p.id)) names.set(p.id, [p.first_name, p.last_name].filter(Boolean).join(' '));
   const cancelled = event.status === 'cancelled' || event.cancelled_at != null;
   // R18 counts every active member, named or not: a member whose profile didn't come back is still on the team.
-  return { event, team, zone, cancelled, names, active: [...active], coaches: (coaches ?? []).map((c) => c.full_name).filter((n): n is string => !!n) };
+  return {
+    event: { ...event, start_time: time.start_time, end_time: time.end_time },
+    ownTime: time.own,
+    planTimeReady: windows.ready,
+    team,
+    zone,
+    cancelled,
+    names,
+    active: [...active],
+    coaches: (coaches ?? []).map((c) => c.full_name).filter((n): n is string => !!n),
+  };
 }
 
 /**
@@ -182,6 +201,8 @@ export async function loadCoachPlan(planId: string): Promise<PlanPageLoad> {
     start,
     end,
     eventId: row.event_id,
+    ownTime: ctx.ownTime,
+    planTimeReady: ctx.planTimeReady,
     liveDrills,
     drift,
     // R15 reads what players have: the live body against the practice's end now, and its end at publish.

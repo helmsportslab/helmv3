@@ -85,8 +85,10 @@ async function movePracticeStartImpl(input: { planId: string; by: number; from: 
   const sb = await createClient();
   const plan = await coachPlan(sb, input.planId, FAILED_MOVE);
   if (!plan.ok) return { ...plan.result, code: 'CH-17021' };
-  const { data: row, error: rowError } = await practiceTables(sb).from('golf_practice_plans').select('event_id').eq('id', input.planId).maybeSingle();
-  const eventId = (row as { event_id: string | null } | null)?.event_id ?? null;
+  // '*' so the plan's own time (O-2) comes along once 20261217200000 is applied, and the read still works before.
+  const { data: row, error: rowError } = await practiceTables(sb).from('golf_practice_plans').select('*').eq('id', input.planId).maybeSingle();
+  const planRow = row as { event_id: string | null; starts_at?: string | null } | null;
+  const eventId = planRow?.event_id ?? null;
   if (rowError || !eventId) return { success: false, error: rowError ? FAILED_MOVE : 'This plan has no practice to move.', code: 'CH-17021' };
   const { data: event, error: eventError } = await sb.from('golf_events').select('id, team_id, start_time, end_time, all_day, status, cancelled_at').eq('id', eventId).maybeSingle();
   if (eventError) {
@@ -95,13 +97,16 @@ async function movePracticeStartImpl(input: { planId: string; by: number; from: 
   }
   if (!event || event.team_id !== plan.teamId || event.status === 'cancelled' || event.cancelled_at) return { success: false, error: 'This practice was cancelled or moved off the calendar.', code: 'CH-17021' };
   if (event.all_day) return { success: false, error: 'An all-day practice has no start to move.', code: 'CH-17021' };
-  const start = Date.parse(event.start_time);
+  // Run shows the plan's start: its own when it has one. Moving the event carries the plan's own time by the same amount (the
+  // golf_events trigger), so the plan's start moves by `by` either way.
+  const start = Date.parse(planRow?.starts_at ?? event.start_time);
   if (start !== seen) return { success: false, error: 'The start changed since you opened Run. Nothing moved.', code: 'CH-17021', stale: true };
   const now = Date.now();
   if (now >= start) return { success: false, error: 'Practice has started. Move the rest of it instead.', code: 'CH-17021' };
   const shift = input.by * 60_000;
   if (start + shift <= now) return { success: false, error: 'That start has already passed.', code: 'CH-17021' };
-  const next = { start_time: new Date(start + shift).toISOString(), ...(event.end_time ? { end_time: new Date(Date.parse(event.end_time) + shift).toISOString() } : {}), updated_at: new Date().toISOString() };
+  const eventStart = Date.parse(event.start_time);
+  const next = { start_time: new Date(eventStart + shift).toISOString(), ...(event.end_time ? { end_time: new Date(Date.parse(event.end_time) + shift).toISOString() } : {}), updated_at: new Date().toISOString() };
   // Only the start the coach saw: zero rows means it moved meanwhile (or the coach can't edit this team's calendar).
   const { data: moved, error } = await sb.from('golf_events').update(next).eq('id', eventId).eq('team_id', plan.teamId).eq('start_time', event.start_time).select('id');
   if (error) {
@@ -123,12 +128,47 @@ async function movePracticeStartImpl(input: { planId: string; by: number; from: 
   revalidatePath('/golf/dashboard/calendar');
   updateTag(CACHE_TAGS.DASHBOARD);
   updateTag(CACHE_TAGS.CALENDAR);
-  return { success: true, start: next.start_time };
+  return { success: true, start: new Date(start + shift).toISOString() };
+}
+
+const FAILED_TIME = 'Couldn’t save the plan’s time. Nothing changed.';
+
+/**
+ * O-2 (owner, 17 Dec 2026): "Move the calendar event too" Off. The plan takes its own time and the calendar event stays where it
+ * is; players see the plan's time on the plan and the event's on their calendar. The day and times arrive as the team's wall clock
+ * and are read in the team's zone here. A null start clears the plan's time, so it follows its event again (the switch On does
+ * this after it moves the event). golf_practice_plan_set_time is the check that counts; it does not bump the plan's version.
+ */
+async function setPracticePlanTimeImpl(input: { planId: string; date: string; start: string; end: string | null } | { planId: string; clear: true }): Promise<PracticeResult<{ start: string | null; end: string | null }>> {
+  const sb = await createClient();
+  const plan = await coachPlan(sb, input.planId, FAILED_TIME);
+  if (!plan.ok) return { ...plan.result, code: 'CH-17021' };
+  let start: Date | null = null;
+  let end: Date | null = null;
+  if (!('clear' in input)) {
+    const zone = await practiceTeamZone(sb, plan.teamId);
+    start = publishAtInstant(input.date, input.start, zone);
+    end = input.end ? publishAtInstant(input.date, input.end, zone) : null;
+    if (!start || (input.end && !end)) return { success: false, error: 'Pick a day and a start time.', code: 'CH-17021' };
+    if (end && end.getTime() <= start.getTime()) return { success: false, error: 'End the plan after it starts.', code: 'CH-17021' };
+  }
+  const { error } = await practiceRpc(sb, 'golf_practice_plan_set_time', { p_plan_id: input.planId, p_starts_at: start?.toISOString() ?? null, p_ends_at: end?.toISOString() ?? null });
+  if (error) {
+    const m = practiceErrorOf(error.message);
+    if (!m.token) void logServerError(`setPracticePlanTime failed: ${describeError(error)}`, { action: 'golf.setPracticePlanTime', featureArea: 'practice' }, 'warning');
+    const words = m.token === 'practice_plan_event_cancelled' ? 'This practice was cancelled, so its time can’t change.' : m.token ? m.message : FAILED_TIME;
+    return { success: false, error: words, code: 'CH-17021', unavailable: isPracticeMissing(error.code) };
+  }
+  revalidatePath(`/golf/dashboard/practice/plan/${input.planId}`);
+  revalidatePath('/golf/dashboard/practice');
+  updateTag(CACHE_TAGS.DASHBOARD);
+  return { success: true, start: start?.toISOString() ?? null, end: end?.toISOString() ?? null };
 }
 
 const observedSchedule = withAdminObserved('schedulePracticePublish', { sport: 'golf', feature: 'practice_plans' }, schedulePracticePublishImpl);
 const observedCancel = withAdminObserved('cancelScheduledPublish', { sport: 'golf', feature: 'practice_plans' }, cancelScheduledPublishImpl);
 const observedMoveStart = withAdminObserved('movePracticeStart', { sport: 'golf', feature: 'practice_plans' }, movePracticeStartImpl);
+const observedPlanTime = withAdminObserved('setPracticePlanTime', { sport: 'golf', feature: 'practice_plans' }, setPracticePlanTimeImpl);
 
 export async function schedulePracticePublish(input: { planId: string; date: string; time: string }) {
   return observedSchedule(input);
@@ -138,4 +178,7 @@ export async function cancelScheduledPublish(input: { planId: string }) {
 }
 export async function movePracticeStart(input: { planId: string; by: number; from: string; notify: boolean }) {
   return observedMoveStart(input);
+}
+export async function setPracticePlanTime(input: { planId: string; date: string; start: string; end: string | null } | { planId: string; clear: true }) {
+  return observedPlanTime(input);
 }

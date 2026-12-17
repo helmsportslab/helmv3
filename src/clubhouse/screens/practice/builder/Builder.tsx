@@ -250,6 +250,9 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   };
   const timeCfg: TimeDraftConfig = {
     eventId: data.eventId ?? '',
+    planId: data.planId,
+    ownTime: !!data.ownTime,
+    planTimeReady: !!data.planTimeReady,
     start: data.start,
     end: data.end,
     zone: data.zone,

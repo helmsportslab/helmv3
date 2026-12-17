@@ -100,6 +100,26 @@ describe('publish uses the team’s own zone (golf_team_settings)', () => {
     expect(changes).not.toMatch(/3:00/);
     expect(calls.some((c) => c.table === 'golf_team_settings')).toBe(true);
   });
+  // O-2 (Codex review on #3085): the scheduled publish runs on the service role, which golf_practice_plan_windows answers
+  // nothing for, so publish reads the plan's own time from the plan row itself.
+  it('times What changed from the plan’s own start, read from the plan row', async () => {
+    set(
+      'golf_practice_plans',
+      { data: { id: 'pl', title: 'Thursday', body: body([block('w', 60), block('c', 30)], ['p1']), event_id: 'ev', version: 4, published_version: 1 }, error: null },
+      { data: { starts_at: '2026-11-05T21:00:00Z', ends_at: '2026-11-05T23:00:00Z' }, error: null },
+    );
+    set('golf_practice_plan_versions', { data: { body: { v: 2, focus: 'Lag', notes: '', place: 'Lakeside', arrivalBufferMin: 15, bring: [], players: ['p1'], groups: [], blocks: [block('w', 30), block('c', 30)] } }, error: null });
+    set('golf_events', { data: { start_time: '2026-11-05T19:00:00Z', end_time: '2026-11-05T22:00:00Z', team_id: 't1' }, error: null });
+    set('golf_team_settings', { data: { timezone: 'America/Los_Angeles' }, error: null });
+    rpc.mockResolvedValue({ data: [{ published_version: 2, document_id: null, first_publish: false, recipients: [] }], error: null });
+    const r = await publishPracticePlan({ planId: 'pl', expectedVersion: 4, notify: 'now' });
+    expect(r.success).toBe(true);
+    expect(rpc.mock.calls.map((c) => c[0])).toEqual(['golf_practice_plan_publish']);
+    const changes = (rpc.mock.calls[0]![1] as { p_changes: string[] }).p_changes.join(' ');
+    // The plan starts at 21:00Z, 1:00 PM in Los Angeles (the event: 11:00 AM). Chipping moves from 1:30 to 2:00.
+    expect(changes).toMatch(/2:00/);
+    expect(changes).not.toMatch(/12:00/);
+  });
 });
 
 describe('save drops players who left the team', () => {

@@ -2797,6 +2797,11 @@ ALTER TABLE ONLY "public"."golf_practice_plans"
     ADD COLUMN IF NOT EXISTS "publish_at" timestamp with time zone,
     ADD COLUMN IF NOT EXISTS "publish_at_set_by" "uuid";
 
+-- Practice (HELD 20261217200000): a plan's own time (O-2).
+ALTER TABLE ONLY "public"."golf_practice_plans"
+    ADD COLUMN IF NOT EXISTS "starts_at" timestamp with time zone,
+    ADD COLUMN IF NOT EXISTS "ends_at" timestamp with time zone;
+
 ALTER TABLE ONLY "public"."golf_team_drills"
     ADD COLUMN IF NOT EXISTS "score_format" "jsonb";
 

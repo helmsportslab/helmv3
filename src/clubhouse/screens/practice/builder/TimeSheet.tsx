@@ -4,6 +4,7 @@ import { CalendarDays } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type ReactNode } from 'react';
 import { updateGolfEvent } from '@/app/golf/actions/calendar-events';
+import { setPracticePlanTime } from '@/app/golf/actions/practice-schedule';
 import type { PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { offsetMinutesFor } from '@/lib/golf/timezone';
 import { formatWith, isoDay } from '../../../lib/dates';
@@ -40,6 +41,9 @@ export interface SaveEventInput {
 }
 export type SaveEvent = (eventId: string, input: SaveEventInput) => Promise<{ success: boolean; error?: string }>;
 
+/** The plan-only time write (O-2); `setPracticePlanTime` when omitted. A test hands in its own. */
+export type SavePlanTime = (input: { planId: string; date: string; start: string; end: string | null } | { planId: string; clear: true }) => Promise<{ success: boolean; error?: string }>;
+
 export type ArriveMin = PlanBodyV2['arrivalBufferMin'];
 
 /** The practice and the plan, as the sheet and the popover read them. */
@@ -69,6 +73,14 @@ export interface TimeDraftConfig {
   previewing?: boolean;
   /** "Move the calendar event too", held by the page (the desk's switch sits in Plan details, outside the popover). Omitted: the draft keeps its own, on at each opening. */
   moveEvent?: boolean;
+  /** O-2: the plan the time belongs to. With the switch Off, Save gives the plan its own time and leaves the event. */
+  planId?: string;
+  /** O-2: `start`/`end` are the plan's own time. The switch On then clears it after it moves the event, so the plan follows the event again. */
+  ownTime?: boolean;
+  /** O-2: the database can hold a plan's own time. False (the migration not yet applied): the switch Off holds Save and says why. */
+  planTimeReady?: boolean;
+  /** The plan-only write; `setPracticePlanTime` when omitted. */
+  savePlanTime?: SavePlanTime;
 }
 
 /* ------------------------------------------------------------------ pure parts */
@@ -112,6 +124,8 @@ export const MOVE_EVENT_LABEL = 'Move the calendar event too';
 export const MOVE_EVENT_SUB = 'Players see the new time on their calendar.';
 /** With the switch off: why a new time can't be saved (the plan has no time of its own to keep yet). */
 export const MOVE_EVENT_OFF = 'For now the time can only change with the calendar event. Turn this on to save a new time.';
+/** Off, once a plan can hold its own time (O-2): the calendar keeps its time and the plan takes the new one. */
+export const MOVE_EVENT_OFF_PLAN = 'The calendar event keeps its time. Players see the new time on the plan.';
 
 export const ENDS_AFTER_START = 'Ends must be after it starts.';
 export const MOVE_FAILED = 'Couldn’t move the practice. Try again.';
@@ -142,6 +156,8 @@ export interface TimeDraft {
   setMoveEvent: (v: boolean) => void;
   /** The time changed with the switch off: Save is off, and MOVE_EVENT_OFF says why. */
   heldByCalendar: boolean;
+  /** O-2: the switch Off saves the plan's own time (the database holds it and there is a plan). */
+  planTime: boolean;
   fits: string | null;
   calendarLine: string | null;
   chips: ArriveMin[];
@@ -185,7 +201,9 @@ export function useTimeDraft(cfg: TimeDraftConfig, open: boolean, onDone: () => 
   const e = minutesOf(draft.end);
   const endsBeforeStart = s !== null && e !== null && e <= s;
   const moved = draft.date !== was.date || draft.start !== was.start || draft.end !== was.end;
-  const heldByCalendar = moved && !moveEvent;
+  // Off saves the plan's own time; only a database without it (or a plan with no id) still holds Save.
+  const planTime = !!(cfg.planTimeReady && cfg.planId);
+  const heldByCalendar = moved && !moveEvent && !planTime;
   const valid = draft.start !== '' && !endsBeforeStart && !heldByCalendar;
 
   const save = async (): Promise<boolean> => {
@@ -194,7 +212,22 @@ export function useTimeDraft(cfg: TimeDraftConfig, open: boolean, onDone: () => 
     setBusy(true);
     setError(null);
     try {
-      if (moved && !cfg.previewing && cfg.eventId) {
+      const ownWrite = cfg.savePlanTime ?? setPracticePlanTime;
+      const planWrite = async (input: Parameters<SavePlanTime>[0]): Promise<boolean> => {
+        const res = await ownWrite(input).catch((err: unknown) => {
+          chReport(err, { surface: 'practice.builder', action: 'practice.planTime', severity: 'high' });
+          return null;
+        });
+        if (res?.success) return true;
+        haptic('error');
+        setError(res?.error || MOVE_FAILED);
+        return false;
+      };
+      // Off: the plan takes its own time and the calendar event stays.
+      if (moved && !cfg.previewing && !moveEvent && cfg.planId) {
+        if (!(await planWrite({ planId: cfg.planId, date: draft.date, start: draft.start, end: draft.end || null }))) return false;
+        haptic('success');
+      } else if (moved && !cfg.previewing && cfg.eventId) {
         const write = cfg.saveEvent ?? updateGolfEvent;
         // The offset is the zone's at the chosen day and time, so a move across a clock change still lands on the right hour (as Builder's movePractice).
         const res = await write(cfg.eventId, { startDate: draft.date, startTime: draft.start, endTime: draft.end || undefined, timezoneOffset: offsetMinutesFor(draft.date, draft.start, cfg.zone) ?? undefined }).catch((err: unknown) => {
@@ -206,10 +239,15 @@ export function useTimeDraft(cfg: TimeDraftConfig, open: boolean, onDone: () => 
           setError(res?.error || MOVE_FAILED);
           return false;
         }
+        // On, for a plan that had its own time: it follows the moved event again. A failed clear says so; the event has moved.
+        if (cfg.ownTime && cfg.planId && !(await planWrite({ planId: cfg.planId, clear: true }))) {
+          (cfg.refresh ?? (() => router.refresh()))();
+          return false;
+        }
         haptic('success');
       }
       if (draft.arrive !== cfg.arrivalBufferMin) cfg.onArrive(draft.arrive);
-      if (moved && !cfg.previewing && cfg.eventId) (cfg.refresh ?? (() => router.refresh()))();
+      if (moved && !cfg.previewing && (cfg.eventId || cfg.planId)) (cfg.refresh ?? (() => router.refresh()))();
       onDone();
       return true;
     } finally {
@@ -230,6 +268,7 @@ export function useTimeDraft(cfg: TimeDraftConfig, open: boolean, onDone: () => 
     moveEvent,
     setMoveEvent: setOwnMove,
     heldByCalendar,
+    planTime,
     fits: fitsLine(cfg.plannedMin, draft.start, draft.end),
     calendarLine: calendarLine(cfg.inSeries),
     chips: arriveChips(cfg.arrivalBufferMin),
@@ -314,7 +353,7 @@ export function TimeDraftBody({ draft, parts = { day: true, time: true, arrive: 
         </div>
       )}
       {parts.move ? (
-        <MoveEventRow on={draft.moveEvent} onChange={draft.setMoveEvent} seriesLine={draft.calendarLine} />
+        <MoveEventRow on={draft.moveEvent} onChange={draft.setMoveEvent} seriesLine={draft.calendarLine} planTime={draft.planTime} />
       ) : (
         draft.calendarLine && (
           <p className="ch-prb-time-cal">
@@ -336,7 +375,7 @@ export function TimeDraftBody({ draft, parts = { day: true, time: true, arrive: 
  * "Move the calendar event too" (A_d_loaded, A_p_edit's sheets): a grouped row with its name, "Players see the new time on their calendar."
  * and the switch. Off, one plain line under it says a new time can't be saved yet; a practice in a series adds that only it moves.
  */
-export function MoveEventRow({ on, onChange, seriesLine, desk = false }: { on: boolean; onChange: (next: boolean) => void; seriesLine?: string | null; desk?: boolean }) {
+export function MoveEventRow({ on, onChange, seriesLine, desk = false, planTime = false }: { on: boolean; onChange: (next: boolean) => void; seriesLine?: string | null; desk?: boolean; planTime?: boolean }) {
   return (
     <div className="ch-prb-time-move-wrap">
       <div className={'ch-prb-time-move' + (desk ? ' is-desk' : '')} data-ch="move-calendar-event">
@@ -349,7 +388,7 @@ export function MoveEventRow({ on, onChange, seriesLine, desk = false }: { on: b
       </div>
       {!on && (
         <p className="ch-prb-time-line" role="status">
-          {MOVE_EVENT_OFF}
+          {planTime ? MOVE_EVENT_OFF_PLAN : MOVE_EVENT_OFF}
         </p>
       )}
       {seriesLine && <p className="ch-prb-time-line">{seriesLine}</p>}

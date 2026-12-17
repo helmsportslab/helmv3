@@ -279,3 +279,8 @@ CREATE OR REPLACE TRIGGER "golf_shots_tournament_freeze" BEFORE INSERT OR DELETE
 CREATE OR REPLACE TRIGGER "golf_practice_plans_publish_at_clear" BEFORE UPDATE OF "published_version", "taken_down_at" ON "public"."golf_practice_plans" FOR EACH ROW EXECUTE FUNCTION "public"."golf_practice_plans_publish_at_clear"();
 
 CREATE OR REPLACE TRIGGER "golf_events_plan_same_team" BEFORE INSERT OR UPDATE OF "plan_id", "team_id" ON "public"."golf_events" FOR EACH ROW EXECUTE FUNCTION "public"."golf_events_plan_same_team"();
+
+-- Practice (HELD 20261217200000): moving the event carries the plan's own time; a published version carries it.
+CREATE OR REPLACE TRIGGER "golf_events_shift_practice_plan_time" AFTER UPDATE OF "start_time" ON "public"."golf_events" FOR EACH ROW EXECUTE FUNCTION "public"."golf_events_shift_practice_plan_time"();
+
+CREATE OR REPLACE TRIGGER "golf_practice_plan_versions_own_time" BEFORE INSERT ON "public"."golf_practice_plan_versions" FOR EACH ROW EXECUTE FUNCTION "public"."golf_practice_plan_versions_own_time"();

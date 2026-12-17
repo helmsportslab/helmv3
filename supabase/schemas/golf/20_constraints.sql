@@ -1527,6 +1527,10 @@ ALTER TABLE ONLY "public"."golf_tournament_score_notes"
 ALTER TABLE ONLY "public"."golf_practice_plans"
     ADD CONSTRAINT "golf_practice_plans_publish_at_shape" CHECK ((("publish_at" IS NULL) = ("publish_at_set_by" IS NULL)));
 
+-- Practice (HELD 20261217200000).
+ALTER TABLE ONLY "public"."golf_practice_plans"
+    ADD CONSTRAINT "golf_practice_plans_own_time_shape" CHECK ((("ends_at" IS NULL) OR (("starts_at" IS NOT NULL) AND ("ends_at" > "starts_at"))));
+
 ALTER TABLE ONLY "public"."golf_team_drills"
     ADD CONSTRAINT "golf_team_drills_score_format_shape" CHECK ((("score_format" IS NULL) OR
 CASE

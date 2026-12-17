@@ -1,3 +1,4 @@
+import { readPlanWindows } from '@/lib/golf/practice-plan-time';
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { parseVersionBody } from '@/lib/coachhelm/v3/practice-plan/model';
@@ -74,7 +75,7 @@ export async function loadPlanFollowUp(planId: string): Promise<ChPlanFollowUp |
   }
   const plan = data as { id: string; team_id: string; kind: string; status: string; event_id: string | null; published_version: number | null } | null;
   if (!plan || plan.kind !== 'event' || plan.status !== 'published' || plan.published_version == null || !plan.event_id) return null;
-  const [event, version, lines, marks, makeups, profiles, zone] = await Promise.all([
+  const [event, version, lines, marks, makeups, profiles, zone, windows] = await Promise.all([
     sb.from('golf_events').select('start_time').eq('id', plan.event_id).maybeSingle(),
     db.from('golf_practice_plan_versions').select('body').eq('plan_id', plan.id).eq('version', plan.published_version).maybeSingle(),
     db.from('golf_practice_plan_lines').select('player_id, block_id').eq('plan_id', plan.id).eq('version', plan.published_version),
@@ -82,6 +83,7 @@ export async function loadPlanFollowUp(planId: string): Promise<ChPlanFollowUp |
     db.from('golf_practice_plans').select('id, for_player_id, due_on, completed_at').eq('source_plan_id', plan.id).eq('kind', 'makeup').eq('status', 'published').order('due_on', { ascending: true }).limit(60),
     readGolfPlayerProfiles(sb, { teamIds: [plan.team_id] }),
     loadTeamZone(sb, plan.team_id, 'practice.followup'),
+    readPlanWindows(sb, [plan.event_id]),
   ]);
   if (event.error || version.error || profiles.error) {
     chLogServer('practice.followup', 'context', event.error ?? version.error ?? profiles.error ?? { message: 'context failed' }, 'practice_plans');
@@ -90,7 +92,8 @@ export async function loadPlanFollowUp(planId: string): Promise<ChPlanFollowUp |
   const names = new Map(profiles.data.map((p) => [p.id, [p.first_name, p.last_name].filter(Boolean).join(' ') || 'A player']));
   const name = (id: string) => names.get(id) ?? 'A player';
   const live = parseVersionBody((version.data as { body: unknown } | null)?.body);
-  const start = (event.data as { start_time: string } | null)?.start_time;
+  // O-2: the plan's own start when it has one.
+  const start = windows.byEvent.get(plan.event_id)?.start ?? (event.data as { start_time: string } | null)?.start_time;
   // Own work: unread lines or marks leave the roll-up off rather than say "0 of 8".
   let ownWork: ChPlanFollowUp['ownWork'] = null;
   if (lines.error || marks.error) {
