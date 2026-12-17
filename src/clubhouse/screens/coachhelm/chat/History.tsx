@@ -190,7 +190,7 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNew, newWaits,
                             <span className="ch-aka-hist__t">
                               <MarkedTitle title={c.title} query={q} />
                             </span>
-                            <time className="ch-aka-hist__when" dateTime={c.updatedAt}>
+                            <time className="ch-aka-hist__when ch-num" dateTime={c.updatedAt}>
                               {whenLabel(c.updatedAt, nowIso, timezone)}
                             </time>
                           </>

@@ -87,7 +87,7 @@ export function AskHomeA({ data, onAsk, heroComposer }: { data: ChAskData; onAsk
               return (
                 <li key={f.id}>
                   <button data-ctl="CTL-P013-326" type="button" data-ch-ask-source="" data-ch-code="CH-13721" onClick={() => askFinding(f)}>
-                    <span className="ch-aka-cards__fig" data-tone={findingTone(f.tone)}>
+                    <span className="ch-aka-cards__fig ch-num" data-tone={findingTone(f.tone)}>
                       {figure ? <b>{figure}</b> : <i aria-hidden="true" />}
                       <small>{f.category}</small>
                     </span>
@@ -161,7 +161,7 @@ export function AskHomeA({ data, onAsk, heroComposer }: { data: ChAskData; onAsk
             return (
               <li key={f.id}>
                 <button data-ctl="CTL-P013-318" type="button" data-ch-ask-source="" data-ch-code="CH-13721" onClick={() => askFinding(f)}>
-                  <span className="ch-aka-since__fig" data-tone={tone}>
+                  <span className="ch-aka-since__fig ch-num" data-tone={tone}>
                     {figure ? <b>{figure}</b> : <i aria-hidden="true" />}
                     <small>{f.category}</small>
                   </span>

@@ -78,8 +78,8 @@ describe('option A cannot reach today’s page', () => {
     for (const s of selectors) expect(s, s).toMatch(/^(\.ch-ask\.ch-ask-a(?![\w-])|\.ch-root:has\(\.ch-ask-a\))/);
   });
 
-  it('the option A tokens (--ch-ask-a-*, --ch-type-ask-*, --ch-radius-ask*) are read only by option A’s stylesheet', () => {
-    for (const prefix of ['var(--ch-ask-a-', 'var(--ch-type-ask-', 'var(--ch-radius-ask']) {
+  it('the option A tokens (--ch-ask-a-*, --ch-type-ask-*, --ch-track-ask-*) are read only by option A’s stylesheet', () => {
+    for (const prefix of ['var(--ch-ask-a-', 'var(--ch-type-ask-', 'var(--ch-track-ask-']) {
       const readers = readdirSync(styles).filter((f) => f.endsWith('.css') && f !== 'tokens.css' && readFileSync(join(styles, f), 'utf8').includes(prefix));
       expect(readers, prefix).toEqual(['coachhelm-ask-a.css']);
     }

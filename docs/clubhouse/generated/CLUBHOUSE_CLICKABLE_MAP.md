@@ -2016,9 +2016,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/HistoryA.tsx`
 
-- CTL-P013-320 77 `button` "Rename {label}" (button, onClick)
-- CTL-P013-321 83 `button` "Delete {label}" (button, onClick)
-- CTL-P013-322 89 `div` "{children}" (onPointerDown)
+- CTL-P013-320 78 `button` "Rename {label}" (button, onClick)
+- CTL-P013-321 84 `button` "Delete {label}" (button, onClick)
+- CTL-P013-322 90 `div` "{children}" (onPointerDown)
 
 ### `src/clubhouse/screens/coachhelm/chat/Home.tsx`
 
@@ -2193,7 +2193,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/StatBlock.tsx`
 
-- CTL-P013-332 113 `Link` "Open" (link, href)
+- CTL-P013-332 114 `Link` "Open" (link, href)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/Steps.tsx`
 

@@ -3032,8 +3032,24 @@
         "HistoryPanel"
       ],
       "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/class-awareness.css",
         "src/clubhouse/styles/coachhelm-ask-a.css",
-        "src/clubhouse/styles/coachhelm-ask.css"
+        "src/clubhouse/styles/coachhelm-ask.css",
+        "src/clubhouse/styles/goals.css",
+        "src/clubhouse/styles/home.css",
+        "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/messages-details.css",
+        "src/clubhouse/styles/messages-inbox.css",
+        "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/stats-ledger.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-desk.css",
+        "src/clubhouse/styles/ui.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -3072,9 +3088,23 @@
       ],
       "styles": [
         "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/class-awareness.css",
         "src/clubhouse/styles/coachhelm-ask-a.css",
+        "src/clubhouse/styles/goals.css",
+        "src/clubhouse/styles/home.css",
+        "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/messages-details.css",
+        "src/clubhouse/styles/messages-inbox.css",
+        "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice.css",
-        "src/clubhouse/styles/shell.css"
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/shell.css",
+        "src/clubhouse/styles/stats-ledger.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-desk.css",
+        "src/clubhouse/styles/ui.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -19921,7 +19951,7 @@
         },
         {
           "name": "--ch-rm-animation",
-          "value": "var(--ch-dur-crossfade-rm)",
+          "value": "var(--ch-dur-quick)",
           "scope": ".ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.undone"
         },
         {
@@ -19946,7 +19976,7 @@
         },
         {
           "name": "--ch-rm-animation",
-          "value": "var(--ch-dur-crossfade-rm)",
+          "value": "var(--ch-dur-quick)",
           "scope": ".ch-ask.ch-ask-a .ch-akc-glow"
         },
         {
@@ -19956,7 +19986,7 @@
         },
         {
           "name": "--ch-rm-animation",
-          "value": "var(--ch-dur-crossfade-rm)",
+          "value": "var(--ch-dur-quick)",
           "scope": ".ch-ask.ch-ask-a .ch-ak-wk .wh > span"
         },
         {
@@ -19966,7 +19996,7 @@
         },
         {
           "name": "--ch-rm-animation",
-          "value": "var(--ch-dur-crossfade-rm)",
+          "value": "var(--ch-dur-quick)",
           "scope": ".ch-ask.ch-ask-a .ch-ak-wk .slot.is-open"
         },
         {
@@ -19996,7 +20026,7 @@
         },
         {
           "name": "--ch-rm-animation",
-          "value": "var(--ch-dur-crossfade-rm)",
+          "value": "var(--ch-dur-quick)",
           "scope": "@media (prefers-reduced-motion: reduce) → .ch-ask.ch-ask-a .ch-aka-home__hi > *,\n  .ch-ask.ch-ask-a .ch-aka-cards li,\n  .ch-ask.ch-ask-a .ch-aka-starters li,\n  .ch-ask.ch-ask-a .ch-ak-page.is-last .ch-th-user,\n  .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > *,\n  .ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing"
         },
         {
@@ -20011,7 +20041,7 @@
         },
         {
           "name": "--ch-rm-animation",
-          "value": "var(--ch-dur-crossfade-rm)",
+          "value": "var(--ch-dur-quick)",
           "scope": "@media (prefers-reduced-motion: reduce) → .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-ev"
         },
         {
@@ -20026,7 +20056,7 @@
         },
         {
           "name": "--ch-rm-animation",
-          "value": "var(--ch-dur-crossfade-rm)",
+          "value": "var(--ch-dur-quick)",
           "scope": ".ch-ask.ch-ask-a .ch-aka-stat.is-grow .ch-aka-stat__fill"
         }
       ]
@@ -38269,6 +38299,16 @@
           "scope": "[data-ui='clubhouse']"
         },
         {
+          "name": "--ch-type-ask-task-title",
+          "value": "650 calc(17 * var(--ch-type-k-read))/1.3 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-ask-date-day",
+          "value": "650 calc(19 * var(--ch-type-k-read))/1.1 var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-type-ask-block-title",
           "value": "650 calc(15 * var(--ch-type-k-read))/1.3 var(--ch-font-sans)",
           "scope": "[data-ui='clubhouse']"
@@ -38309,38 +38349,23 @@
           "scope": "[data-ui='clubhouse']"
         },
         {
-          "name": "--ch-ask-a-track-greeting",
+          "name": "--ch-track-ask-greeting",
           "value": "-0.025em",
           "scope": "[data-ui='clubhouse']"
         },
         {
-          "name": "--ch-ask-a-track-headline",
+          "name": "--ch-track-ask-headline",
           "value": "-0.015em",
           "scope": "[data-ui='clubhouse']"
         },
         {
-          "name": "--ch-ask-a-track-figure",
+          "name": "--ch-track-ask-figure",
           "value": "-0.03em",
           "scope": "[data-ui='clubhouse']"
         },
         {
-          "name": "--ch-ask-a-track-stat",
+          "name": "--ch-track-ask-stat",
           "value": "-0.045em",
-          "scope": "[data-ui='clubhouse']"
-        },
-        {
-          "name": "--ch-radius-askcomposer",
-          "value": "26px",
-          "scope": "[data-ui='clubhouse']"
-        },
-        {
-          "name": "--ch-radius-askblock",
-          "value": "22px",
-          "scope": "[data-ui='clubhouse']"
-        },
-        {
-          "name": "--ch-radius-askbubble",
-          "value": "22px",
           "scope": "[data-ui='clubhouse']"
         },
         {

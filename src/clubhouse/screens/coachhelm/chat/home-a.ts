@@ -1,4 +1,5 @@
 import type { ChAskData, ChAskFinding } from '../../../data/coachhelm-chat-shape';
+import { plural } from '../../../lib/plural';
 
 /**
  * CoachHelm Ask option A's home (docs/clubhouse/coachhelm-ask, BUILD step 2): what the screen draws, worked out from the loader's data
@@ -22,7 +23,7 @@ export function findingTone(tone: ChAskFinding['tone']): ChAskATone {
  */
 const MONTH = /(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*$/i;
 export function findingFigure(headline: string): string | null {
-  const numbers = [...headline.matchAll(/(?<![\w.])(\d+(?:\.\d+)?%?)(?![\w])/g)];
+  const numbers = [...headline.matchAll(/(\d+(?:\.\d+)?%?)(?![\w])/g)].filter((m) => !/[\w.]/.test(headline[m.index - 1] ?? ''));
   const percent = numbers.find((m) => m[1]!.endsWith('%'));
   if (percent) return percent[1]!;
   const count = numbers.find((m) => !MONTH.test(headline.slice(0, m.index)));
@@ -31,7 +32,7 @@ export function findingFigure(headline: string): string | null {
 
 /** "3 things moved since Monday", "1 thing moved since Monday". */
 export function movedLabel(count: number): string {
-  return `${count} ${count === 1 ? 'thing' : 'things'} moved since Monday`;
+  return `${plural(count, 'thing')} moved since Monday`;
 }
 
 export interface ChAskASetupRow {
@@ -55,7 +56,7 @@ export function setupRows(setup: ChAskData['setup']): ChAskASetupRow[] {
     {
       id: 'roster',
       title: 'Add your roster',
-      sub: rosterCount === 1 ? '1 player' : `${rosterCount} players`,
+      sub: plural(rosterCount, 'player'),
       done: rosterCount > 0,
       href: rosterCount > 0 ? null : '/golf/dashboard/roster',
       action: rosterCount > 0 ? null : 'Add',

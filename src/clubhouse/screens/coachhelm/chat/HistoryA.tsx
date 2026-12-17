@@ -4,6 +4,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { localDay } from '../../../data/coachhelm-chat-shape';
 import { Icon } from '../../../ui/Icon';
+import { formatWith } from '../../../lib/dates';
 
 /**
  * Option A's chats list (BUILD step 7): the pieces the list adds on top of today's rows, all drawn only when the look is A.
@@ -41,10 +42,10 @@ export function whenLabel(iso: string, nowIso: string, timezone: string): string
   const day = localDay(iso, timezone);
   const today = localDay(nowIso, timezone);
   const at = new Date(iso);
-  if (day === today) return new Intl.DateTimeFormat('en-US', { timeZone: timezone, hour: 'numeric', minute: '2-digit' }).format(at);
+  if (day === today) return formatWith(at, { timeZone: timezone, hour: 'numeric', minute: '2-digit' });
   const gap = Math.round((Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10)) - Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10))) / 86_400_000);
-  if (gap < 7) return new Intl.DateTimeFormat('en-US', { timeZone: timezone, weekday: 'short' }).format(at);
-  return new Intl.DateTimeFormat('en-US', { timeZone: timezone, month: 'short', day: 'numeric' }).format(at);
+  if (gap < 7) return formatWith(at, { timeZone: timezone, weekday: 'short' });
+  return formatWith(at, { timeZone: timezone, month: 'short', day: 'numeric' });
 }
 
 const OPEN_AT = 144;

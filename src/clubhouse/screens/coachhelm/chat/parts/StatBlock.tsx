@@ -7,6 +7,7 @@ import { evidenceBlocks } from '../../../../data/coachhelm-chat-thread';
 import { rebuiltHref } from '../../../../shell/nav';
 import { useLightPlace } from '../../../../shell/light';
 import { Icon } from '../../../../ui/Icon';
+import { formatFixed } from '../../../../lib/format';
 
 /**
  * Option A's answer block (design: "Stat answer"): one white card holding the headline figure, the bands it is made of
@@ -36,7 +37,7 @@ const minus = (n: number) => (n < 0 ? '\u2212' : '');
 /** "+0.31": a sign, then the figure to the decimals its unit carries. */
 function figureOf(m: Measurement): string {
   const v = m.value ?? 0;
-  const text = Math.abs(v).toFixed(m.unit === 'strokes' ? 2 : 1);
+  const text = formatFixed(Math.abs(v), m.unit === 'strokes' ? 2 : 1);
   return `${v > 0 ? '+' : minus(v)}${text}`;
 }
 
@@ -77,7 +78,7 @@ export function StatBlock({ shape, envelope, verified, grow = false }: { shape: 
         )}
       </header>
       <p className="ch-aka-stat__fig">
-        <b data-tone={tone} className="ch-aka-stat__num">
+        <b data-tone={tone} className="ch-aka-stat__num ch-num">
           {figure}
         </b>
         <span className="ch-aka-stat__unit">

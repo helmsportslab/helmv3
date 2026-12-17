@@ -1,4 +1,5 @@
 import type { UIMessage } from 'ai';
+import { formatWith, isoDay } from '../lib/dates';
 
 /**
  * When each restored message was written, kept on the message itself (`metadata.createdAt`) so the thread can break the day
@@ -18,7 +19,7 @@ export function createdAtOf(message: UIMessage | undefined): string | null {
   return typeof v === 'string' ? v : null;
 }
 
-const dayOf = (iso: string, timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+const dayOf = (iso: string, timeZone: string) => isoDay(iso, timeZone);
 
 /**
  * The day breaks of a thread: for each page (a question and its answer), the label to draw above it when it was written on a
@@ -36,7 +37,7 @@ export function dayBreaks(pages: readonly { id: string }[], messages: readonly U
     if (!at) continue;
     const day = dayOf(at, timeZone);
     if (day !== prev) {
-      out.set(p.id, day === today ? 'Today' : day === yesterday ? 'Yesterday' : new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(at)));
+      out.set(p.id, day === today ? 'Today' : day === yesterday ? 'Yesterday' : formatWith(new Date(at), { timeZone, weekday: 'short', month: 'short', day: 'numeric' }));
     }
     prev = day;
   }

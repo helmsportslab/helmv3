@@ -1,3 +1,5 @@
+import { plural } from '../../../../lib/plural';
+
 /**
  * The arithmetic of the time sheet (option A, BUILD step 9): minutes in a day, "5:30 PM", a length in words, a move that keeps the
  * length, and the first event on the day a new time would run into. Pure, so the sheet and its tests share it.
@@ -26,7 +28,7 @@ export function clockWords(minutes: number): string {
 export function lengthWords(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  const hours = h ? `${h} ${h === 1 ? 'hour' : 'hours'}` : '';
+  const hours = h ? `${plural(h, 'hour')}` : '';
   return [hours, m ? `${m} min` : ''].filter(Boolean).join(' ') || '0 min';
 }
 

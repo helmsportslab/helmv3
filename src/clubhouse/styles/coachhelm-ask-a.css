@@ -31,9 +31,9 @@
   background: linear-gradient(color-mix(in oklab, var(--ch-ask-a-bg) 0%, transparent), var(--ch-ask-a-bg));
 }
 .ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__box {
-  border-radius: var(--ch-radius-askcomposer);
+  border-radius: var(--ch-radius-full);
   background: var(--ch-ask-a-sf);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
 }
 .ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__box:focus-within {
   box-shadow: var(--ch-elevation-floating-focus);
@@ -75,7 +75,7 @@
 }
 .ch-ask.ch-ask-a .ch-ak-th .ch-th-user p {
   padding: var(--ch-space-2) var(--ch-space-4);
-  border-radius: var(--ch-radius-askbubble) var(--ch-radius-askbubble) var(--ch-radius-tail) var(--ch-radius-askbubble);
+  border-radius: var(--ch-radius-xl) var(--ch-radius-xl) var(--ch-radius-tail) var(--ch-radius-xl);
   background: var(--ch-ask-a-bub);
   box-shadow: none;
   color: var(--ch-ask-a-ink);
@@ -153,7 +153,7 @@
   border-radius: var(--ch-radius-full);
   background: var(--ch-ask-a-sf2);
   color: var(--ch-ask-a-ink2);
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
   inline-size: fit-content;
 }
 /* In Chat settings' way in: the chip is a key with the design's chevron. */
@@ -166,7 +166,7 @@
 }
 .ch-ask.ch-ask-a .ch-ak-scope b {
   color: var(--ch-ask-a-ink);
-  font-weight: 600;
+  font-weight: var(--ch-fw-600);
 }
 
 /* The page: the mark and the greeting in the middle, the starters at the foot over the pinned composer. */
@@ -201,7 +201,7 @@
   margin: 0;
   max-inline-size: 310px;
   font: var(--ch-type-ask-greeting);
-  letter-spacing: var(--ch-ask-a-track-greeting);
+  letter-spacing: var(--ch-track-ask-greeting);
   color: var(--ch-ask-a-ink);
   /* The design wraps the line plainly at 310px ("...Maya. / What should we look / at?"); the global h2 balance would not. */
   text-wrap: wrap;
@@ -209,7 +209,7 @@
 .ch-ask.ch-ask-a .ch-aka-home__hi p {
   margin: 0;
   max-inline-size: 300px;
-  font: var(--ch-type-15);
+  font: var(--ch-type-body);
   color: var(--ch-ask-a-ink2);
   text-wrap: pretty;
 }
@@ -224,11 +224,12 @@
   border: var(--ch-space-px) solid var(--ch-ask-a-line);
   border-radius: var(--ch-radius-full);
   background: var(--ch-ask-a-sf);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
   inline-size: fit-content;
   white-space: nowrap;
   color: var(--ch-ask-a-ink);
-  font: var(--ch-type-15-medium);
+  font: var(--ch-type-body);
+  font-weight: var(--ch-fw-500);
 }
 .ch-ask.ch-ask-a .ch-aka-moved__dots {
   display: inline-flex;
@@ -273,17 +274,17 @@
   min-block-size: 96px;
   padding: var(--ch-space-3) var(--ch-space-4);
   border: var(--ch-space-px) solid var(--ch-ask-a-line);
-  border-radius: var(--ch-radius-askblock);
+  border-radius: var(--ch-radius-xl);
   background: var(--ch-ask-a-sf);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
   text-align: start;
 }
 .ch-ask.ch-ask-a .ch-aka-starters b {
-  font: var(--ch-type-15-strong);
+  font: var(--ch-type-figure);
   color: var(--ch-ask-a-ink);
 }
 .ch-ask.ch-ask-a .ch-aka-starters small {
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
   color: var(--ch-ask-a-ink2);
 }
 
@@ -291,9 +292,9 @@
 .ch-ask.ch-ask-a .ch-aka-setup {
   padding: var(--ch-space-4);
   border: var(--ch-space-px) solid var(--ch-ask-a-line);
-  border-radius: var(--ch-radius-askblock);
+  border-radius: var(--ch-radius-xl);
   background: var(--ch-ask-a-sf);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
 }
 .ch-ask.ch-ask-a .ch-aka-setup__meter {
   block-size: 6px;
@@ -345,7 +346,7 @@
   min-inline-size: 0;
 }
 .ch-ask.ch-ask-a .ch-aka-setup__t b {
-  font: var(--ch-type-15-strong);
+  font: var(--ch-type-figure);
   color: var(--ch-ask-a-ink);
 }
 .ch-ask.ch-ask-a .ch-aka-setup li[data-done] .ch-aka-setup__t b {
@@ -353,7 +354,7 @@
   text-decoration: line-through;
 }
 .ch-ask.ch-ask-a .ch-aka-setup__t small {
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
   color: var(--ch-ask-a-ink2);
 }
 .ch-ask.ch-ask-a .ch-aka-setup__go {
@@ -366,7 +367,8 @@
   border-radius: var(--ch-radius-full);
   background: var(--ch-ask-a-sf3);
   color: var(--ch-ask-a-ink);
-  font: var(--ch-type-14-strong);
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
   text-decoration: none;
 }
 .ch-ask.ch-ask-a .ch-aka-setup__go.is-primary {
@@ -409,7 +411,6 @@
 }
 .ch-ask.ch-ask-a .ch-aka-since__fig b {
   font: var(--ch-type-ask-headline);
-  font-variant-numeric: tabular-nums;
 }
 .ch-ask.ch-ask-a .ch-aka-since__fig i {
   inline-size: 10px;
@@ -418,7 +419,7 @@
   background: currentColor;
 }
 .ch-ask.ch-ask-a .ch-aka-since__fig small {
-  font: var(--ch-type-12-medium);
+  font: var(--ch-type-caption);
   color: var(--ch-ask-a-ink2);
 }
 .ch-ask.ch-ask-a .ch-aka-since__t {
@@ -428,11 +429,12 @@
   min-inline-size: 0;
 }
 .ch-ask.ch-ask-a .ch-aka-since__t b {
-  font: var(--ch-type-15-medium);
+  font: var(--ch-type-body);
+  font-weight: var(--ch-fw-500);
   color: var(--ch-ask-a-ink);
 }
 .ch-ask.ch-ask-a .ch-aka-since__t small {
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
   color: var(--ch-ask-a-ink2);
 }
 
@@ -483,10 +485,6 @@
 .ch-ask.ch-ask-a .ch-ak-isl .hd .mk .arc,
 .ch-ask.ch-ask-a .ch-ak-isl .hd .mk .ck {
   stroke: var(--ch-ask-a-gr);
-}
-.ch-ask.ch-ask-a .ch-ak-isl .hd:focus-visible,
-.ch-ask.ch-ask-a .ch-ak-isl .st .op:focus-visible {
-  outline-color: var(--ch-ask-a-gr);
 }
 
 /* The steps on their rail. The marks become dots: done, a green dot; now, a green ring around a dot; later, a dim ring. */
@@ -639,7 +637,7 @@
 .ch-ask.ch-ask-a .ch-aka-lead .ch-th-prose > .ch-th-p:first-child {
   color: var(--ch-ask-a-ink);
   font: var(--ch-type-ask-headline);
-  letter-spacing: var(--ch-ask-a-track-headline);
+  letter-spacing: var(--ch-track-ask-headline);
   text-wrap: wrap;
 }
 /* The design wraps an answer's words plainly (WebKit's "pretty" would end the lines early). */
@@ -662,9 +660,9 @@
   box-sizing: border-box;
   min-width: 0;
   padding: var(--ch-space-5) var(--ch-space-5) var(--ch-space-4);
-  border-radius: var(--ch-radius-askblock);
+  border-radius: var(--ch-radius-xl);
   background: var(--ch-ask-a-sf);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
 }
 .ch-ask.ch-ask-a .ch-aka-blk .ch-aks-title > span {
   color: var(--ch-ask-a-ink);
@@ -737,7 +735,7 @@
 .ch-ask.ch-ask-a .ch-aks-fig[data-one] .ch-aks-fig__value {
   color: var(--ch-ask-a-gr);
   font: var(--ch-type-ask-figure);
-  letter-spacing: var(--ch-ask-a-track-figure);
+  letter-spacing: var(--ch-track-ask-figure);
 }
 .ch-ask.ch-ask-a .ch-aks-fig[data-one] .ch-aks-fig__value[data-tone='loss'] {
   color: var(--ch-chart-loss);
@@ -761,7 +759,7 @@
   border: 0;
   background: none;
   color: var(--ch-ask-a-gr);
-  font: inherit;
+  font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
   cursor: pointer;
 }
@@ -864,9 +862,9 @@
    same card, so the card never changes size under the coach's thumb. */
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task {
   max-width: none;
-  border-radius: var(--ch-radius-askblock);
+  border-radius: var(--ch-radius-xl);
   background: var(--ch-ask-a-sf);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
 }
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .hd {
   align-items: flex-start;
@@ -889,8 +887,7 @@
   color: var(--ch-ask-a-gr);
 }
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .tt b {
-  font: var(--ch-type-ask-block-title);
-  font-size: calc(17 * var(--ch-type-k-read));
+  font: var(--ch-type-ask-task-title);
   color: var(--ch-ask-a-ink);
 }
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .tt .ch-akt-sub {
@@ -947,13 +944,11 @@
   color: var(--ch-ask-a-gr);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-650);
-  line-height: 1;
+  line-height: var(--ch-lead-tight);
 }
 .ch-ask.ch-ask-a .ch-akt-tile.is-date b {
   color: var(--ch-ask-a-ink);
-  font: var(--ch-type-ask-block-title);
-  font-size: calc(19 * var(--ch-type-k-read));
-  line-height: 1.1;
+  font: var(--ch-type-ask-date-day);
 }
 /* The verb first, then "Not now" (design); the DOM keeps Not now first so the tab order and the tests do not move. */
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns .cx {
@@ -989,7 +984,8 @@
 .ch-ask.ch-ask-a .ch-akc-panel dd {
   margin: 0;
   color: var(--ch-ask-a-ink);
-  font: var(--ch-type-14-strong);
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
   text-wrap: wrap;
 }
 .ch-ask.ch-ask-a .ch-akc-panel__edit {
@@ -1122,7 +1118,7 @@
 /* "Approve both": one band for two cards, one ring and one Undo, in the same green as a single task's hold. */
 .ch-ask.ch-ask-a .ch-akc-all {
   max-width: none;
-  border-radius: var(--ch-radius-askblock);
+  border-radius: var(--ch-radius-xl);
   background: var(--ch-ask-a-grt);
 }
 .ch-ask.ch-ask-a .ch-akc-all__tx > b {
@@ -1170,9 +1166,9 @@
   margin-top: var(--ch-space-4);
   padding: var(--ch-space-4) var(--ch-space-5) var(--ch-space-5);
   border-top: 0;
-  border-radius: var(--ch-radius-askblock);
+  border-radius: var(--ch-radius-xl);
   background: var(--ch-ask-a-sf);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
   gap: var(--ch-space-3);
 }
 .ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice .mk {
@@ -1247,7 +1243,6 @@
   flex: none;
   color: var(--ch-ask-a-ink3);
   font: var(--ch-type-ask-fact-label);
-  font-variant-numeric: tabular-nums;
 }
 .ch-ask.ch-ask-a .ch-ask-hist__row.is-on {
   outline: var(--ch-space-px) solid var(--ch-ask-a-gr);
@@ -1322,7 +1317,7 @@
 .ch-ask.ch-ask-a .ch-ak-jump {
   background: var(--ch-ask-a-gr);
   color: var(--ch-ask-a-on-grf);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
 }
 
 /* ── Step 8: Practice plan to calendar (BUILD.md 8) ──────────────────────────────────────────────────────────────────
@@ -1467,7 +1462,7 @@
   opacity: 0.9;
 }
 .ch-ask.ch-ask-a .ch-aka-strip .trk > b.is-clash {
-  background: repeating-linear-gradient(135deg, var(--ch-ask-a-loss) 0 var(--ch-space-1), var(--ch-ask-a-losst) var(--ch-space-1) var(--ch-space-2));
+  background: var(--ch-ask-a-loss);
   opacity: 1;
 }
 .ch-ask.ch-ask-a .ch-aka-strip .hrs {
@@ -1614,9 +1609,9 @@
   block-size: 100%;
   padding: var(--ch-space-4);
   border: var(--ch-space-px) solid var(--ch-ask-a-line);
-  border-radius: var(--ch-radius-askblock);
+  border-radius: var(--ch-radius-xl);
   background: var(--ch-ask-a-sf);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
   text-align: start;
 }
 .ch-ask.ch-ask-a .ch-aka-cards__fig {
@@ -1633,7 +1628,6 @@
 }
 .ch-ask.ch-ask-a .ch-aka-cards__fig b {
   font: var(--ch-type-ask-figure);
-  font-variant-numeric: tabular-nums;
 }
 .ch-ask.ch-ask-a .ch-aka-cards__fig i {
   inline-size: 10px;
@@ -1642,15 +1636,16 @@
   background: currentColor;
 }
 .ch-ask.ch-ask-a .ch-aka-cards__fig small {
-  font: var(--ch-type-12-medium);
+  font: var(--ch-type-caption);
   color: var(--ch-ask-a-ink2);
 }
 .ch-ask.ch-ask-a .ch-aka-cards__t {
-  font: var(--ch-type-15-medium);
+  font: var(--ch-type-body);
+  font-weight: var(--ch-fw-500);
   color: var(--ch-ask-a-ink);
 }
 .ch-ask.ch-ask-a .ch-aka-cards button > small {
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
   color: var(--ch-ask-a-ink2);
 }
 
@@ -1696,7 +1691,7 @@
 /* Undo: the card goes back to a draft and the undone band settles in with a quick fade (MOTION "Undo", quick 180). Only a fade, so Reduce Motion keeps it. */
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.undone {
   --ch-arrive-t: none;
-  --ch-rm-animation: var(--ch-dur-crossfade-rm);
+  --ch-rm-animation: var(--ch-dur-quick);
   animation: ch-arrive var(--ch-dur-quick) var(--ch-ease-ios) backwards;
 }
 
@@ -1720,13 +1715,13 @@
 .ch-ask.ch-ask-a .ch-akc-glow {
   position: absolute;
   inset: calc(var(--ch-space-2) * -1);
-  border-radius: var(--ch-radius-askblock);
+  border-radius: var(--ch-radius-xl);
   outline: var(--ch-space-0_5) solid var(--ch-ask-a-grf);
   opacity: 0;
   pointer-events: none;
   --ch-arrive-o: 1;
   --ch-arrive-t: none;
-  --ch-rm-animation: var(--ch-dur-crossfade-rm);
+  --ch-rm-animation: var(--ch-dur-quick);
   animation: ch-arrive var(--ch-ask-dur-glow) var(--ch-ease-out);
 }
 
@@ -1734,7 +1729,7 @@
 .ch-ask.ch-ask-a .ch-ak-wk .wh > span {
   animation: ch-arrive var(--ch-dur-base) var(--ch-ease-ios) backwards;
   --ch-arrive-t: none;
-  --ch-rm-animation: var(--ch-dur-crossfade-rm);
+  --ch-rm-animation: var(--ch-dur-quick);
 }
 .ch-ask.ch-ask-a .ch-ak-wk .wh > span:nth-child(3) { animation-delay: calc(var(--ch-ask-step-week) * 1); }
 .ch-ask.ch-ask-a .ch-ak-wk .wh > span:nth-child(4) { animation-delay: calc(var(--ch-ask-step-week) * 2); }
@@ -1744,7 +1739,7 @@
 .ch-ask.ch-ask-a .ch-ak-wk .wh > span:nth-child(8) { animation-delay: calc(var(--ch-ask-step-week) * 6); }
 .ch-ask.ch-ask-a .ch-ak-wk .slot.is-open {
   --ch-arrive-t: none;
-  --ch-rm-animation: var(--ch-dur-crossfade-rm);
+  --ch-rm-animation: var(--ch-dur-quick);
   animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) calc(var(--ch-ask-step-week) * 7) backwards;
 }
 /* Land: the block fills green and drops 6 pt onto the day over 560 ms; the day's date pulses once. */
@@ -1775,7 +1770,7 @@
   .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > *,
   .ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing {
     --ch-arrive-t: none;
-    --ch-rm-animation: var(--ch-dur-crossfade-rm);
+    --ch-rm-animation: var(--ch-dur-quick);
   }
   .ch-ask.ch-ask-a .ch-ak-wk .wh .on.is-pulse b {
     animation: none;
@@ -1783,7 +1778,7 @@
   .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-ev {
     --ch-arrive-o: 0;
     --ch-arrive-t: none;
-    --ch-rm-animation: var(--ch-dur-crossfade-rm);
+    --ch-rm-animation: var(--ch-dur-quick);
   }
 }
 
@@ -1795,9 +1790,9 @@
 }
 .ch-ask.ch-ask-a .ch-aka-stat {
   padding: var(--ch-space-4) var(--ch-space-4) var(--ch-space-4);
-  border-radius: var(--ch-radius-askblock);
+  border-radius: var(--ch-radius-xl);
   background: var(--ch-ask-a-sf);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
   outline: var(--ch-space-px) solid var(--ch-ask-a-line);
   outline-offset: calc(var(--ch-space-px) * -1);
 }
@@ -1809,7 +1804,7 @@
 }
 .ch-ask.ch-ask-a .ch-aka-stat__title {
   color: var(--ch-ask-a-ink2);
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
 }
 .ch-ask.ch-ask-a .ch-aka-stat__tag {
@@ -1842,12 +1837,8 @@
 }
 .ch-ask.ch-ask-a .ch-aka-stat__num {
   font: var(--ch-type-ask-stat);
-  letter-spacing: var(--ch-ask-a-track-stat);
+  letter-spacing: var(--ch-track-ask-stat);
   color: var(--ch-ask-a-gr);
-}
-/* Tabular digits, as the design's figure (a proportional 1 sits hard against the point at this size). */
-.ch-ask.ch-ask-a .ch-aka-stat__num {
-  font-variant-numeric: lining-nums tabular-nums;
 }
 .ch-ask.ch-ask-a .ch-aka-stat__num[data-tone='loss'] {
   color: var(--ch-ask-a-loss);
@@ -1856,9 +1847,8 @@
   display: grid;
   padding-block-end: var(--ch-space-1_5);
   color: var(--ch-ask-a-ink2);
-  font: var(--ch-type-15);
+  font: var(--ch-type-body);
   font-weight: var(--ch-fw-600);
-  line-height: 1.25;
 }
 .ch-ask.ch-ask-a .ch-aka-stat__bars {
   display: grid;
@@ -1873,7 +1863,7 @@
   align-items: center;
   gap: calc(var(--ch-space-2) + var(--ch-space-0_5));
   color: var(--ch-ask-a-ink2);
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
 }
 .ch-ask.ch-ask-a .ch-aka-stat__track {
   position: relative;
@@ -1895,7 +1885,7 @@
   animation: ch-arrive var(--ch-ask-dur-land) var(--ch-ease-ios) both;
   --ch-arrive-o: 0;
   --ch-arrive-t: scaleX(0);
-  --ch-rm-animation: var(--ch-dur-crossfade-rm);
+  --ch-rm-animation: var(--ch-dur-quick);
 }
 .ch-ask.ch-ask-a .ch-aka-stat__bars li[data-tone='loss'] .ch-aka-stat__fill {
   background: var(--ch-ask-a-loss);
@@ -1934,14 +1924,14 @@
 .ch-ask.ch-ask-a .ch-aka-stat__src {
   margin: var(--ch-space-3) 0 0;
   color: var(--ch-ask-a-ink3);
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
 }
 
 .ch-ask.ch-ask-a .ch-aka-stat__open {
   display: inline-block;
   margin-block-start: var(--ch-space-2);
   color: var(--ch-ask-a-gr);
-  font: var(--ch-type-13);
+  font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-650);
   text-decoration: none;
 }
@@ -2040,7 +2030,8 @@
 }
 .ch-ask.ch-ask-a .ch-akc-pubA__sample b {
   color: var(--ch-ask-a-ink);
-  font: var(--ch-type-14-strong);
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
 }
 .ch-ask.ch-ask-a .ch-akc-pubA__app {
   display: grid;
@@ -2095,4 +2086,46 @@
   color: var(--ch-ask-a-ink);
   font: var(--ch-type-ask-fact-label);
   font-weight: var(--ch-fw-650);
+}
+
+/* A card keeps an edge under forced colours, where shadows are dropped. */
+@media (forced-colors: active) {
+  .ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__box,
+  /* "3 things moved since Monday": a white pill,
+  a dot per line in its tone. */
+.ch-ask.ch-ask-a .ch-aka-moved,
+  .ch-ask.ch-ask-a .ch-aka-starters button,
+  /* First time: what is set up and what is left,
+  with a meter. */
+.ch-ask.ch-ask-a .ch-aka-setup,
+  /* A block: a white card,
+  radius 22,
+  a line ring and the card shadow. Its own sections keep their rules inside it. */
+.ch-ask.ch-ask-a .ch-aka-blk,
+  /* ── Step 5: the task card (BUILD.md 5,
+  TASKS.md) ────────────────────────────────────────────────────────────────────
+   One shell for every task: a white card,
+  a head with its own tile,
+  the body the capability draws,
+  one verb button and a quiet
+   "Not now",
+  and under it the hold (a ring and Undo),
+  the done band,
+  the undone line or the failure. Every state is a band on the
+   same card,
+  so the card never changes size under the coach's thumb. */
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task,
+  /* An error is a card in the conversation,
+  never a toast: what stopped,
+  what is still true,
+  and the one way forward. Amber,
+  not red. */
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice,
+  /* Jump to latest: a solid green pill-circle with a white arrow,
+  readable over any answer. */
+.ch-ask.ch-ask-a .ch-ak-jump,
+  .ch-ask.ch-ask-a .ch-aka-cards button,
+  .ch-ask.ch-ask-a .ch-aka-stat {
+    border: 1px solid CanvasText;
+  }
 }
