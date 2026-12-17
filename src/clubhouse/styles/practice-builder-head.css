@@ -158,11 +158,16 @@
 .ch-prb-hd-root[data-skel] > :first-child {
   margin-block-end: var(--ch-space-2);
 }
-/* The title: the phone's large title (ui/LargeTitle) at the spec's 28 strong; on a desk it keeps the shell's own page-title role. */
+/* The title: the phone's large title (ui/LargeTitle) at the spec's 28 strong; on a desk it keeps the shell's own page-title role. A long
+   name runs greedy on lines 31 apart (A_p_long: two full lines), where the large title's balanced wrap at 34 made three short ones. */
 .ch-prb-hd-root:not(.is-desk) .ch-prb-hd-title {
   --ch-track-hd-title: var(--ch-track-28);
   font: var(--ch-type-display);
+  line-height: 1.1;
   letter-spacing: var(--ch-track-28);
+  /* The display cut, a shade narrower, so a long name sets in two lines as drawn (A_p_long). */
+  font-variation-settings: var(--ch-wdth-display);
+  text-wrap: wrap;
 }
 .ch-prb-hd-root.is-desk .ch-prb-hd-title {
   /* A_d_loaded draws the name at 34 strong, not the shell's 40 heavy page title. */
@@ -177,8 +182,6 @@
   --ch-title-ink: var(--ch-text-primary);
   color: var(--ch-title-ink);
   overflow-wrap: anywhere;
-  /* Greedy, as drawn (A_p_long: two full lines); the large title's balanced wrap made three short ones. */
-  text-wrap: wrap;
 }
 /* The name as words: a button that looks like the heading, so a tap puts the cursor in it. */
 .ch-prb-hd-edit {

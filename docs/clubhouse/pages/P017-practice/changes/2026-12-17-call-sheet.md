@@ -42,3 +42,12 @@
 - Preview: `coachhelm-practice-builder?state=` has a state for each package
   picture, `bigtype` included (the XXL Text Size). `notloaded` is the "didn't
   load" state, and `failed` is now a failed save.
+- Phone bar: while a send is held the key reads Published on the ivory pill and
+  the caption steps aside (A_p_sent); from XXL Text Size the caption is left
+  out (A_p_big). "Ask CoachHelm to change it" comes after Rain plan on a phone
+  (A_p_many). The sending card is pale green with a green hairline.
+- A long name sets greedy in two lines on the phone (A_p_long), 31 apart.
+- Desk inspector: Delete block is a dark text row (A_d_edit); Duplicate block
+  and Move between turns stay (the desk has no other way to do either).
+- Side by sides with the design, every state, and the contrast table:
+  `docs/clubhouse/pages/P017-practice/evidence/rd-001/`.

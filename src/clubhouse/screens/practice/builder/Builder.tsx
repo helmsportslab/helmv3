@@ -590,14 +590,17 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
 function useLargeText(): boolean {
   const [large, setLarge] = useState(false);
   useEffect(() => {
-    const read = () => setLarge(readTypeK(document.documentElement) >= 1.2);
+    const html = document.documentElement;
+    const read = () => setLarge(readTypeK(html) >= 1.2);
     read();
-    // iOS fires a resize when Text Size changes, as lib/dynamic-type.ts reads it.
+    // The Text Size lands on <html> as --ch-type-scale (TypeScaleScript, lib/dynamic-type.ts), whenever iOS reports a change; a resize
+    // covers a browser's own root size.
+    const seen = new MutationObserver(read);
+    seen.observe(html, { attributes: true, attributeFilter: ['style'] });
     window.addEventListener('resize', read);
-    document.addEventListener('visibilitychange', read);
     return () => {
+      seen.disconnect();
       window.removeEventListener('resize', read);
-      document.removeEventListener('visibilitychange', read);
     };
   }, []);
   return large;
