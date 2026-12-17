@@ -786,8 +786,10 @@
   color: var(--ch-ask-a-ink3);
   cursor: pointer;
 }
+/* Selected: the green word and a green ring (an outline, not a fill: the one toggle owns selected fills). */
 .ch-ask.ch-ask-a .ch-aka-acts .sb.is-on {
-  background: var(--ch-ask-a-grt);
+  outline: var(--ch-space-px) solid var(--ch-ask-a-gr);
+  outline-offset: calc(var(--ch-space-px) * -1);
   color: var(--ch-ask-a-gr);
 }
 
@@ -1113,16 +1115,14 @@
   font-variant-numeric: tabular-nums;
 }
 .ch-ask.ch-ask-a .ch-ask-hist__row.is-on {
-  background: var(--ch-ask-a-grt);
+  outline: var(--ch-space-px) solid var(--ch-ask-a-gr);
+  outline-offset: calc(var(--ch-space-px) * -1);
 }
 .ch-ask.ch-ask-a .ch-aka-hist__mark {
   border-radius: var(--ch-radius-sm);
   background: var(--ch-ask-a-grt);
   color: var(--ch-ask-a-gr);
   font-weight: var(--ch-fw-600);
-}
-.ch-ask.ch-ask-a .ch-ask-hist__row.is-on .ch-aka-hist__mark {
-  background: var(--ch-ask-a-sf);
 }
 .ch-ask.ch-ask-a .ch-aka-swipe {
   position: relative;
