@@ -150,7 +150,7 @@ export function PreviewPracticeBuilder({ state }: { state?: string }) {
       { lead: 'Hargrove Invitational', text: 'starts Monday' },
     ],
   };
-  return <Builder data={data} preview={{ ghosts: state === 'ghosts' || state === 'kept' ? PLAN : undefined, kept: state === 'kept', publish: state === 'publish', sheet: state === 'sheet' ? 'block' : state === 'add' || state === 'stations' ? state : undefined, stale: state === 'stale' }} />;
+  return <Builder data={data} preview={{ ghosts: state === 'ghosts' || state === 'kept' ? PLAN : undefined, kept: state === 'kept', sending: state === 'sent', sheet: state === 'sheet' ? 'block' : state === 'add' || state === 'stations' ? state : undefined, stale: state === 'stale' }} />;
 }
 
 /** A row with its written fields, as Drills reads them: the desk shows the picked drill beside the list. */

@@ -185,7 +185,7 @@ export function setHoles(b: CourseBlock, from: number, to: number): CourseBlock 
 }
 
 /** Which stations rotate who follows the plan's groups, and a coach's grid gives way to the automatic one when they change. */
-function syncStations(body: PlanBodyV2): PlanBodyV2 {
+export function syncStations(body: PlanBodyV2): PlanBodyV2 {
   const ids = body.groups.map((g) => g.id);
   const sync = (blocks: PlanBlock[]) => blocks.map((b) => (b.kind === 'stations' ? { ...b, groupIds: ids.slice(0, b.stations.length), grid: null } : b));
   const next = withBlocks(body, sync(blocksOf(body)));

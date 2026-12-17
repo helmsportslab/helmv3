@@ -189,8 +189,6 @@ export interface NoticeInput {
   drillsFailed?: boolean;
   /** driftLine's words, when published drills changed in the bank. */
   drift?: string | null;
-  /** "phone" or "computer": where the unsaved changes are kept. */
-  device?: 'phone' | 'computer';
 }
 
 const sentence = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`);
@@ -214,16 +212,15 @@ function fixText(f: FixSummary): string {
  * whole length, and a save problem that starts during it waits and shows after.
  */
 export function pickNotice(input: NoticeInput): Notice | null {
-  const device = input.device ?? 'phone';
   if (input.sending) return { kind: 'sending', tone: 'success', role: 'status', text: sendingText(input.sending), actions: [{ id: 'undo', label: 'Undo' }], countdown: true };
   if (input.status === 'stale') {
     const who = input.staleBy ? `${input.staleBy} saved changes.` : 'Another coach changed this plan.';
     return { kind: 'stale', tone: 'warning', role: 'alert', text: `${who} Your changes are kept to re-apply.`, actions: [{ id: 'loadLatest', label: 'Load latest' }] };
   }
-  if (input.status === 'failed') return { kind: 'failed', tone: 'danger', role: 'alert', text: `Didn’t save. Your changes are on this ${device}. Publish waits until they save.`, actions: [{ id: 'tryAgain', label: 'Try again' }] };
+  if (input.status === 'failed') return { kind: 'failed', tone: 'danger', role: 'alert', text: `Didn’t save. Your changes are kept here. Publish waits until they save.`, actions: [{ id: 'tryAgain', label: 'Try again' }] };
   if (input.keptMine) return { kind: 'keptMine', tone: 'neutral', role: 'status', text: 'Your changes from before the other coach’s save are kept.', actions: [{ id: 'reapply', label: 'Re-apply my changes' }, { id: 'discard', label: 'Discard them' }] };
   if (input.restored) return { kind: 'restored', tone: 'neutral', role: 'status', text: 'Restored your changes', actions: [] };
-  if (input.status === 'offline') return { kind: 'offline', tone: 'neutral', role: 'status', text: `You’re offline. Edits save on this ${device} and sync when you’re back. Publish needs a connection.`, actions: [] };
+  if (input.status === 'offline') return { kind: 'offline', tone: 'neutral', role: 'status', text: `You’re offline. Edits are kept here and save when you’re back. Publish needs a connection.`, actions: [] };
   if (input.fix && input.fix.count > 0) return { kind: 'fix', tone: 'danger', role: 'alert', text: fixText(input.fix), actions: input.fix.first?.problem.blockId ? [{ id: 'show', label: 'Show' }] : [] };
   if (input.edited) {
     const e = input.edited;

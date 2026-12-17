@@ -252,8 +252,7 @@ describe('pickNotice: ten notices, first match wins', () => {
   });
 
   it('didn\'t save says where the changes are kept, and offers Try again', () => {
-    expect(pickNotice({ status: 'failed' })!.text).toBe('Didn’t save. Your changes are on this phone. Publish waits until they save.');
-    expect(pickNotice({ status: 'failed', device: 'computer' })!.text).toBe('Didn’t save. Your changes are on this computer. Publish waits until they save.');
+    expect(pickNotice({ status: 'failed' })!.text).toBe('Didn’t save. Your changes are kept here. Publish waits until they save.');
     expect(pickNotice({ status: 'failed' })!.actions.map((a) => a.label)).toEqual(['Try again']);
   });
 
@@ -265,7 +264,7 @@ describe('pickNotice: ten notices, first match wins', () => {
 
   it('offline has no button and says edits are kept', () => {
     const n = pickNotice({ status: 'offline' })!;
-    expect(n.text).toBe('You’re offline. Edits save on this phone and sync when you’re back. Publish needs a connection.');
+    expect(n.text).toBe('You’re offline. Edits are kept here and save when you’re back. Publish needs a connection.');
     expect(n.actions).toEqual([]);
   });
 

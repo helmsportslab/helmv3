@@ -23,6 +23,7 @@ import type { ChBuilderData } from '../../../../data/practice-home-shape';
 import { ToastProvider } from '../../../../ui/Toast';
 import { Builder } from '../Builder';
 import { addBlock, emptyBody, makeBlock } from '../builder-model';
+import { ChromeHost } from './chrome';
 
 const ROSTER = [
   { id: '11111111-1111-4111-8111-111111111111', name: 'Ava Lind' },
@@ -60,7 +61,7 @@ const show = (d = data()) =>
     <LazyMotion features={domAnimation}>
       <div className="ch-root" data-ui="clubhouse">
         <ToastProvider>
-          <Builder data={d} />
+          <ChromeHost><Builder data={d} /></ChromeHost>
         </ToastProvider>
       </div>
     </LazyMotion>,
@@ -84,6 +85,12 @@ afterEach(() => cleanup());
 const cards = () => within(screen.getByRole('list', { name: 'Blocks' })).queryAllByRole('listitem');
 const sheet = () => document.querySelector('dialog[open].ch-fsheet-dlg') as HTMLElement;
 const nameField = () => within(sheet()).getByRole('textbox', { name: 'Name', hidden: true }) as HTMLInputElement;
+/** Add a block, then the kind (RD-001: one Add a block row, five kinds): the phone's action sheet or the desk's menu. */
+const addKind = (label: string) => {
+  fireEvent.click(screen.getByRole('button', { name: /^Add a block/ }));
+  const pick = (screen.queryAllByRole('menuitem', { name: new RegExp(`^${label}`) })[0] ?? screen.getByRole('button', { name: new RegExp(`^${label}`), hidden: true }));
+  fireEvent.click(pick);
+};
 const bar = (label: string) => within(sheet()).getByRole('button', { name: label, hidden: true });
 
 describe('the block sheet on a phone', () => {
@@ -115,12 +122,12 @@ describe('the block sheet on a phone', () => {
   it('a new block joins the plan only on Add, and Cancel adds nothing', () => {
     show();
     expect(cards()).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Add break block' }));
+    addKind('Break');
     expect(within(sheet()).getByText('New break block')).toBeTruthy();
     expect(cards()).toHaveLength(1);
     fireEvent.click(bar('Cancel'));
     expect(cards()).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Add break block' }));
+    addKind('Break');
     fireEvent.click(bar('Add'));
     expect(cards()).toHaveLength(2);
     expect(cards()[1]!.textContent).toContain('Break');
@@ -128,7 +135,7 @@ describe('the block sheet on a phone', () => {
 
   it('a later Team block starts unnamed, and Add waits for a name', () => {
     show();
-    fireEvent.click(screen.getByRole('button', { name: 'Add team block' }));
+    addKind('Team drill');
     expect(nameField().value).toBe('');
     expect((bar('Add') as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(nameField(), { target: { value: 'Film' } });
@@ -138,7 +145,7 @@ describe('the block sheet on a phone', () => {
 
   it('R7: a Stations block in a plan with no groups offers the split, and it lands with Add', () => {
     show();
-    fireEvent.click(screen.getByRole('button', { name: 'Add stations block' }));
+    addKind('Stations');
     // The split is one row while the plan has no groups; once made it is the "3 groups" row.
     fireEvent.click(within(sheet()).getByRole('button', { name: 'Split 3 players into 3 groups', hidden: true }));
     expect(within(sheet()).getByText('3 groups')).toBeTruthy();
@@ -149,19 +156,23 @@ describe('the block sheet on a phone', () => {
 
   it('a Stations split that is cancelled leaves the plan with no groups', () => {
     show();
-    fireEvent.click(screen.getByRole('button', { name: 'Add stations block' }));
+    addKind('Stations');
     fireEvent.click(within(sheet()).getByRole('button', { name: 'Split 3 players into 3 groups', hidden: true }));
     fireEvent.click(bar('Cancel'));
     fireEvent.click(screen.getByRole('button', { name: 'Discard changes', hidden: true }));
     expect(cards()).toHaveLength(1);
-    fireEvent.click(screen.getByRole('radio', { name: 'Groups' }));
+    // Groups live in the Who's coming sheet now (RD-001), not a Groups step.
+    fireEvent.click(screen.getByRole('button', { name: /^Who’s coming/ }));
     expect(screen.getByText(/No groups yet/)).toBeTruthy();
   });
 
   it('R8: a drill the bank no longer has is kept and said on its block', () => {
     const team = { ...makeBlock('team', base, 't'), drill: { src: 'team' as const, id: 'gone' } };
     show(data(addBlock(base, team)));
-    expect(cards()[0]!.textContent).toContain('Archived drill: restore or replace');
+    // The row stays short; the block's own sheet says it (RD-001: row sublines no longer carry the bank's state).
+    fireEvent.click(screen.getByRole('button', { name: /^2:00, / }));
+    expect(within(sheet()).getByText('Archived drill')).toBeTruthy();
+    expect(within(sheet()).getByText('Restore or replace')).toBeTruthy();
   });
 });
 
@@ -169,7 +180,7 @@ describe('on a desk', () => {
   it('a new block is added through the same draft sheet, then opens in the inspector', () => {
     room.phone = false;
     show();
-    fireEvent.click(screen.getByRole('button', { name: 'Add own work block' }));
+    addKind('Your own');
     const modal = document.querySelector('dialog[open]') as HTMLElement;
     expect(cards()).toHaveLength(1);
     fireEvent.click(within(modal).getByRole('button', { name: 'Add', hidden: true }));

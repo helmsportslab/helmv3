@@ -6,6 +6,7 @@ import { expectDeclaredKeyboards, expectKeyboard, onTouchKeyboard } from '../../
 import { emptyBody } from '../builder/builder-model';
 import { Builder } from '../builder/Builder';
 import { NewPlanSheet } from '../NewPlanSheet';
+import { ChromeHost } from '../builder/__tests__/chrome';
 
 // The mocks of new-plan-ask.test.tsx, which mounts both of these.
 const create = vi.fn();
@@ -94,8 +95,10 @@ describe('the builder · What you want', () => {
   it('opens a text keyboard whose key reads Send, and Send asks CoachHelm once', async () => {
     const u = user();
     await act(async () => {
-      render(<Builder data={data} />);
+      render(<ChromeHost><Builder data={data} /></ChromeHost>);
     });
+    // The ask lives in the desk inspector's CoachHelm tab (RD-001).
+    await u.click(screen.getByRole('radio', { name: 'CoachHelm' }));
     await u.click(screen.getAllByRole('button', { name: 'Or tell it what you want' })[0]!);
     const ask = screen.getByRole('textbox', { name: 'What you want' }) as HTMLInputElement;
     const form = ask.form!;
@@ -117,8 +120,10 @@ describe('the builder · What you want', () => {
   it('Send on an empty ask sends nothing (the Send button is off)', async () => {
     const u = user();
     await act(async () => {
-      render(<Builder data={data} />);
+      render(<ChromeHost><Builder data={data} /></ChromeHost>);
     });
+    // The ask lives in the desk inspector's CoachHelm tab (RD-001).
+    await u.click(screen.getByRole('radio', { name: 'CoachHelm' }));
     await u.click(screen.getAllByRole('button', { name: 'Or tell it what you want' })[0]!);
     const ask = screen.getByRole('textbox', { name: 'What you want' }) as HTMLInputElement;
     const submits = vi.fn();

@@ -1,0 +1,236 @@
+/* RD-001, the builder's frame: the page root (`.ch-prb-page`), the phone bar's caption and Publish, the desk's top-bar items, the inspector
+   and Plan details. Plain CSS on --ch-* tokens. The old builder's `.ch-prb` and `.ch-prc` rules are not on this page's root. */
+
+/* The section menu has no place in the builder: the bar's Back and More are the page's own (A-1). */
+.ch-root:has(.ch-prb-page) .ch-topbar[data-phone='page'] .ch-menubtn {
+  display: none;
+}
+
+.ch-prb-page {
+  display: block;
+  min-width: 0;
+}
+.ch-prb-page.is-phone {
+  display: grid;
+  align-content: start;
+  gap: var(--ch-space-3);
+  padding-bottom: var(--ch-space-8);
+}
+
+/* ---------------------------------------------------------------- phone bar */
+
+.ch-prb-bar__s {
+  font: var(--ch-type-13-medium);
+  color: var(--ch-on-green-ink-soft);
+  white-space: nowrap;
+}
+.ch-prb-bar__t {
+  display: grid;
+  min-width: 0;
+}
+.ch-prb-bar__t b {
+  overflow: hidden;
+  font: var(--ch-type-17-strong);
+  color: var(--ch-on-green-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-prb-bar__t span {
+  overflow: hidden;
+  font: var(--ch-type-12);
+  color: var(--ch-on-green-ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The caption never truncates: past what the bar can hold at a large Text Size it goes (A_p_big). */
+@container (max-width: 0) {
+  .ch-prb-bar__s {
+    display: none;
+  }
+}
+
+/* Publish is the one filled key in the bars (A-6): ivory on the phone's green, its ink the deep green so it reads at night too. */
+.ch-prb-pub {
+  display: inline-flex;
+  flex: none;
+}
+.ch-topbar[data-phone='page'] .ch-prb-pub .ch-btn {
+  background: var(--ch-ivory-50);
+  color: var(--ch-green-800);
+}
+.ch-topbar[data-phone='page'] .ch-prb-pub .ch-btn:disabled {
+  opacity: 0.6;
+}
+
+.ch-prb-notice {
+  min-width: 0;
+}
+.ch-prb-rain {
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------------- desk */
+
+.ch-prb-page.is-desk {
+  --ch-prb-table: var(--ch-ivory-200);
+  min-height: calc(100dvh - var(--ch-topbar-h) - var(--ch-space-4));
+  background: var(--ch-prb-table);
+}
+html[data-fw-theme='dark'] .ch-prb-page.is-desk {
+  --ch-prb-table: var(--ch-grouped-bg);
+}
+.ch-prb-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: start;
+}
+.ch-prb-desk__main {
+  display: grid;
+  align-content: start;
+  gap: var(--ch-space-4);
+  width: 100%;
+  max-width: var(--ch-measure-reading);
+  min-width: 0;
+  margin: 0 auto;
+  padding: var(--ch-space-6) var(--ch-space-6) var(--ch-space-10);
+}
+.ch-prb-panel {
+  position: sticky;
+  top: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--ch-space-4);
+  max-height: calc(100dvh - var(--ch-topbar-h) - var(--ch-space-4));
+  overflow-y: auto;
+  padding: var(--ch-space-4);
+  border-left: var(--ch-hairline-w) solid var(--ch-separator);
+  background: var(--ch-card-bg);
+}
+.ch-prb-desk__save {
+  margin-inline-start: auto;
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+  white-space: nowrap;
+}
+.ch-prb-desk__icon {
+  display: grid;
+  place-items: center;
+  width: calc(36 * var(--ch-type-k));
+  height: calc(36 * var(--ch-type-k));
+  padding: 0;
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: var(--ch-text-secondary);
+  cursor: pointer;
+}
+.ch-prb-desk__icon[data-ch-pressed] {
+  background: var(--ch-bg-subtle);
+}
+@media (hover: hover) {
+  .ch-prb-desk__icon:hover {
+    background: var(--ch-bg-subtle);
+  }
+}
+.ch-prb-desk__icon:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+
+/* ----------------------------------------------------------- plan details */
+
+.ch-prb-pd {
+  display: grid;
+  gap: var(--ch-space-4);
+}
+.ch-prb-pd__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+}
+.ch-prb-pd__head h2 {
+  margin: 0;
+  font: var(--ch-type-17-strong);
+  color: var(--ch-text-primary);
+}
+.ch-prb-pd__helm {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--ch-type-14-strong);
+  color: var(--ch-accent-ink);
+  cursor: pointer;
+}
+.ch-prb-pd__helm:focus-visible,
+.ch-prb-pd__quiet button:focus-visible,
+.ch-prb-pd__fld:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+.ch-prb-pd__when {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--ch-space-2);
+}
+.ch-prb-pd__fld {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--ch-space-3);
+  border: var(--ch-hairline-w) solid var(--ch-separator-strong);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-card-bg);
+  font: var(--ch-type-14);
+  color: var(--ch-text-primary);
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ch-prb-pd__note {
+  margin: var(--ch-space-2) 0 0;
+  font: var(--ch-type-12);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+.ch-prb-pd__who {
+  display: grid;
+  gap: var(--ch-space-2);
+}
+.ch-prb-pd__whohead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.ch-prb-pd__whohead h3 {
+  margin: 0;
+  font: var(--ch-type-13-medium);
+  color: var(--ch-text-secondary);
+}
+.ch-prb-pd__whohead span {
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
+.ch-prb-pd__quiet {
+  display: flex;
+  gap: var(--ch-space-4);
+}
+.ch-prb-pd__quiet button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--ch-type-14-strong);
+  color: var(--ch-accent-ink);
+  cursor: pointer;
+}
+.ch-prb-pd__quiet button.is-danger {
+  color: var(--ch-danger-600);
+}

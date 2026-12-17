@@ -511,7 +511,7 @@ async function repeatFromFor(sb: Awaited<ReturnType<typeof createClient>>, plan:
     if (!isPracticeMissing(error.code)) chLogServer('practice.builder', 'repeat from', error, 'practice_plans');
     return null;
   }
-  const byEvent = new Map((plans ?? []).flatMap((p) => (p.event_id ? [[p.event_id, p] as const] : [])));
+  const byEvent = new Map((Array.isArray(plans) ? plans : []).flatMap((p) => (p.event_id ? [[p.event_id, p] as const] : [])));
   if (byEvent.size === 0) return null;
   const reads = await Promise.all(chunks([...byEvent.keys()]).map((ids) => sb.from('golf_events').select(EVENT_COLUMNS).in('id', ids).lt('start_time', event.start_time)));
   const failed = reads.find((r) => r.error)?.error;
