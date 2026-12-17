@@ -2,7 +2,7 @@
 -- must belong to the event's team, and deleting the plan leaves the event.
 BEGIN;
 \ir _helpers.sql
-SELECT plan(9);
+SELECT plan(8);
 
 -- Fixture ----------------------------------------------------------------------------------------
 -- Team X: coach H, event E1 and E2. Team Y: coach U, plan PY. Plan PX is team X's.
