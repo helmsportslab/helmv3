@@ -17,6 +17,8 @@ import { Tooltip } from '../../../ui/Tooltip';
 import { useAskKept } from './drafts';
 import { COACHHELM_HREF } from './SubTabs';
 import { Input } from '../../../ui/Input';
+import { MarkedTitle, SwipeRow, whenLabel } from './HistoryA';
+import { useAskLook } from './look';
 
 export interface AskHistoryProps {
   conversations: { list: ChAskConversation[]; error: boolean };
@@ -94,6 +96,7 @@ export function conversationHref(id: string): string {
  */
 function HistoryList({ conversations, openId, nowIso, timezone, onNew, newWaits, onNavigate, onOpen, onRename, onDelete, deleteWaits }: AskHistoryProps) {
   const [renaming, setRenaming] = useState<string | null>(null);
+  const lookA = useAskLook() === 'a';
   // Focus is never dropped on the page (review of #2723, item 2): a rename hands it back to that row's Options, and a delete moves
   // it to the next row (the one before it at the end), or to the search when no chat is left. It lands once the list has redrawn.
   const scroll = useRef<HTMLDivElement>(null);
@@ -161,8 +164,15 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNew, newWaits,
                       </li>
                     );
                   }
-                  return (
-                    <li key={c.id} className="ch-ask-hist__item" data-chat={c.id}>
+                  const askDelete = () => {
+                    const ids = groups.flatMap((gr) => gr.items.map((it) => it.id));
+                    const at = ids.indexOf(c.id);
+                    const next = ids[at + 1] ?? ids[at - 1];
+                    focusAfter.current = next ? { to: 'row', id: next } : { to: 'search' };
+                    onDelete?.(c.id);
+                  };
+                  const inner = (
+                    <>
                       <Link data-ctl="CTL-P013-026"
                         href={conversationHref(c.id)}
                         className={'ch-ask-hist__row' + (on ? ' is-on' : '')}
@@ -175,7 +185,18 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNew, newWaits,
                           onOpen(c.id);
                         }}
                       >
-                        {c.title}
+                        {lookA ? (
+                          <>
+                            <span className="ch-aka-hist__t">
+                              <MarkedTitle title={c.title} query={q} />
+                            </span>
+                            <time className="ch-aka-hist__when" dateTime={c.updatedAt}>
+                              {whenLabel(c.updatedAt, nowIso, timezone)}
+                            </time>
+                          </>
+                        ) : (
+                          c.title
+                        )}
                       </Link>
                       {(onRename || onDelete) && (
                         <Menu
@@ -187,13 +208,7 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNew, newWaits,
                               ? [
                                   deleteWaits === c.id
                                     ? { label: 'Delete', icon: Trash2, disabled: true, caption: 'Stop the answer first.' }
-                                    : { label: 'Delete', icon: Trash2, danger: true, feel: 'warning' as const, onSelect: () => {
-                                        const ids = groups.flatMap((gr) => gr.items.map((it) => it.id));
-                                        const at = ids.indexOf(c.id);
-                                        const next = ids[at + 1] ?? ids[at - 1];
-                                        focusAfter.current = next ? { to: 'row', id: next } : { to: 'search' };
-                                        onDelete(c.id);
-                                      } },
+                                    : { label: 'Delete', icon: Trash2, danger: true, feel: 'warning' as const, onSelect: askDelete },
                                 ]
                               : []),
                           ]}
@@ -203,6 +218,17 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNew, newWaits,
                             </button>
                           )}
                         />
+                      )}
+                    </>
+                  );
+                  return (
+                    <li key={c.id} className={'ch-ask-hist__item' + (lookA ? ' is-a' : '')} data-chat={c.id}>
+                      {lookA ? (
+                        <SwipeRow label={c.title} onRename={onRename ? () => setRenaming(c.id) : undefined} onDelete={onDelete ? askDelete : undefined} deleteWaits={deleteWaits === c.id}>
+                          {inner}
+                        </SwipeRow>
+                      ) : (
+                        inner
                       )}
                     </li>
                   );

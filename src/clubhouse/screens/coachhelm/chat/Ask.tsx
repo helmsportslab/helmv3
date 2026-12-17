@@ -471,6 +471,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
         <EarlierMessages key={data.thread.id} conversationId={data.thread.id} before={data.thread.earlier.before} onLoaded={chat.prependEarlier} />
       )}
       <AskThread
+        timezone={data.timezone}
         viewer={data.role === 'player' ? 'player' : 'coach'}
         team={data.teamName}
         onArtifact={setArtifact}

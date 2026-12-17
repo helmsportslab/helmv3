@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1919 controls in 425 files; 17 forward their caller's id.
+1922 controls in 426 files; 17 forward their caller's id.
 
 ## P001 Shell
 
@@ -1923,7 +1923,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P013 CoachHelm
 
-302 controls.
+305 controls.
 
 ### `src/clubhouse/screens/coachhelm/CoachHelmOffNotice.tsx`
 
@@ -1953,11 +1953,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
-- CTL-P013-012 556 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-013 566 `PhoneIconAction` "Chat settings" (onClick) CH-13820
-- CTL-P013-014 567 `PhoneIconAction` "New chat" (onClick) CH-13820
-- CTL-P013-015 604 `button` "Show chats" (button, onClick) CH-13820
-- CTL-P013-016 610 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-012 557 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-013 567 `PhoneIconAction` "Chat settings" (onClick) CH-13820
+- CTL-P013-014 568 `PhoneIconAction` "New chat" (onClick) CH-13820
+- CTL-P013-015 605 `button` "Show chats" (button, onClick) CH-13820
+- CTL-P013-016 611 `button` "New chat" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 
@@ -1974,8 +1974,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/EarlierMessages.tsx`
 
-- CTL-P013-305 51 `Button` "Try again" (button, onClick) CH-13947
-- CTL-P013-306 56 `Button` "{Loading earlier messag…" (button, onClick) CH-13947
+- CTL-P013-305 52 `Button` "Try again" (button, onClick) CH-13947
+- CTL-P013-306 57 `Button` "{Loading earlier messag…" (button, onClick) CH-13947
 
 ### `src/clubhouse/screens/coachhelm/chat/Evidence.tsx`
 
@@ -1987,14 +1987,20 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/History.tsx`
 
-- CTL-P013-025 129 `Button` "New chat" (button, onClick) CH-13323
-- CTL-P013-026 166 `Link` "{title}" (link, onClick, href)
-- CTL-P013-303 201 `button` "Options for {title}" (button)
-- CTL-P013-027 231 `button` "Hide chats" (button, onClick) CH-13820
-- CTL-P013-028 236 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-029 262 `dialog` "{retainContent}" (onClick) CH-13822
-- CTL-P013-030 280 `aside` "Chats New chat" (onPointerDown) CH-13822
-- CTL-P013-031 286 `button` "New chat" (button, onClick) CH-13822
+- CTL-P013-025 132 `Button` "New chat" (button, onClick) CH-13323
+- CTL-P013-026 176 `Link` "{{whenLabel}|{title}}" (link, onClick, href)
+- CTL-P013-303 216 `button` "Options for {title}" (button)
+- CTL-P013-027 257 `button` "Hide chats" (button, onClick) CH-13820
+- CTL-P013-028 262 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-029 288 `dialog` "{retainContent}" (onClick) CH-13822
+- CTL-P013-030 306 `aside` "Chats New chat" (onPointerDown) CH-13822
+- CTL-P013-031 312 `button` "New chat" (button, onClick) CH-13822
+
+### `src/clubhouse/screens/coachhelm/chat/HistoryA.tsx`
+
+- CTL-P013-320 77 `button` "Rename {label}" (button, onClick)
+- CTL-P013-321 83 `button` "Delete {label}" (button, onClick)
+- CTL-P013-322 89 `div` "{children}" (onPointerDown)
 
 ### `src/clubhouse/screens/coachhelm/chat/Home.tsx`
 
@@ -2021,7 +2027,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Thread.tsx`
 
-- CTL-P013-039 441 `button` "{More below. Jump to t…" (button, onClick) CH-13850
+- CTL-P013-039 453 `button` "{More below. Jump to t…" (button, onClick) CH-13850
 
 ### `src/clubhouse/screens/coachhelm/chat/cards/ApproveAll.tsx`
 

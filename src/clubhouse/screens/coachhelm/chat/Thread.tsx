@@ -24,6 +24,8 @@ import { useToast } from '../../../ui/Toast';
 import { AnswerCard } from './parts/AnswerCard';
 import type { TurnEnd } from './parts/TurnNotice';
 import { LiveDot } from './parts/Work';
+import { dayBreaks } from '../../../data/coachhelm-chat-days';
+import { useAskLook } from './look';
 import { takeSendSource } from './send-source';
 import { TURN_TIMING } from './turn-timing';
 import { PlanVersions } from '../plan/PlanCard';
@@ -55,6 +57,8 @@ export interface AskThreadProps {
   /** The failed answer's sentence and what to offer (describeChatError), or null. */
   error: ChatErrorNotice | null;
   offline: boolean;
+  /** The team's time zone, for the day breaks (option A). Absent: the device's. */
+  timezone?: string;
   /** Option A: questions asked offline, waiting to send. */
   queued?: readonly string[];
   phone: boolean;
@@ -130,7 +134,7 @@ const pendingTurn = (id: string): AskAssistantTurn => ({ role: 'assistant', id, 
  * open and fold, charts land and text streams without the thread scrolling. It follows the newest words only when the coach
  * has scrolled to the live edge; otherwise the Latest key says there is more below.
  */
-export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedRestored = false, onArtifact, messages, busy, error, offline, queued, phone, players, onApprove, onDeny, onSend, rating = null, onRetry, onNewChat, evidenceFocus, onOpenEvidence, density = 'full', jumpHost, onCardPhase, onEditCard, onApproveAll, onOpenReceipt, island }: AskThreadProps) {
+export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedRestored = false, onArtifact, messages, busy, error, offline, queued, timezone, phone, players, onApprove, onDeny, onSend, rating = null, onRetry, onNewChat, evidenceFocus, onOpenEvidence, density = 'full', jumpHost, onCardPhase, onEditCard, onApproveAll, onOpenReceipt, island }: AskThreadProps) {
   const toast = useToast();
   const reduced = useChReducedMotion();
   const turns = useMemo(() => buildTurns(messages, { busy }), [messages, busy]);
@@ -144,6 +148,9 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
   const lastAssistantId = [...turns].reverse().find((t) => t.role === 'assistant')?.id;
   const lastUserId = [...turns].reverse().find((t) => t.role === 'user')?.id;
   const pages = useMemo(() => pagesOf(turns), [turns]);
+  // Option A: a quiet day line above the first page of each day (restored messages carry the time they were written).
+  const lookA = useAskLook() === 'a';
+  const breaks = useMemo(() => (lookA ? dayBreaks(pages, messages, timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone) : new Map<string, string>()), [lookA, pages, messages, timezone]);
   const changed = useMemo(() => failedAnswerChangedNothing(messages), [messages]);
   // What the cards' built behaviours need kept across the turn: an edit's answer, open edit forms, each write's state, the one batch.
   const cards = useCardShell({ messages, busy, onApproveAll });
@@ -308,6 +315,11 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
           const lastPage = pageIndex === pages.length - 1;
           return (
             <div key={page.id} className={'ch-ak-page' + (lastPage ? ' is-last' : '')}>
+              {breaks.has(page.id) && (
+                <p className="ch-aka-day" role="separator">
+                  <span>{breaks.get(page.id)}</span>
+                </p>
+              )}
               {[
                 ...page.turns.map((turn, turnIndex) => {
                 const fresh = !knownTurns.current?.has(turn.id);

@@ -2974,7 +2974,21 @@
         "HistoryPanel"
       ],
       "styles": [
+        "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/screens/coachhelm/chat/HistoryA.tsx",
+      "group": "screens",
+      "exports": [
+        "MarkedTitle",
+        "SwipeRow"
+      ],
+      "styles": [
+        "src/clubhouse/styles/coachhelm-ask-a.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -18822,6 +18836,7 @@
       "file": "src/clubhouse/styles/coachhelm-ask-a.css",
       "classes": [
         "ch-ak-isl",
+        "ch-ak-jump",
         "ch-ak-notice",
         "ch-ak-rate",
         "ch-ak-say",
@@ -18832,7 +18847,11 @@
         "ch-ak-turn",
         "ch-aka-acts",
         "ch-aka-blk",
+        "ch-aka-day",
         "ch-aka-foot",
+        "ch-aka-hist__mark",
+        "ch-aka-hist__t",
+        "ch-aka-hist__when",
         "ch-aka-home",
         "ch-aka-home__hi",
         "ch-aka-home__mark",
@@ -18853,6 +18872,10 @@
         "ch-aka-src__item",
         "ch-aka-src__open",
         "ch-aka-starters",
+        "ch-aka-swipe",
+        "ch-aka-swipe__act",
+        "ch-aka-swipe__acts",
+        "ch-aka-swipe__face",
         "ch-aka-verified",
         "ch-akc-all",
         "ch-akc-all__list",
@@ -18881,6 +18904,9 @@
         "ch-ask-cmp__box",
         "ch-ask-cmp__send",
         "ch-ask-dock",
+        "ch-ask-hist__group",
+        "ch-ask-hist__item",
+        "ch-ask-hist__row",
         "ch-btn",
         "ch-btn--ghost",
         "ch-btn--primary",

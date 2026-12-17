@@ -1028,3 +1028,114 @@
 .ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice.is-stopped > .ch-btn {
   grid-column: 1 / -1;
 }
+
+/* ── Step 7: History (BUILD.md 7) ────────────────────────────────────────────────────────────────────────────────────
+   The chats list: day groups, a row with its title and when it was last used, the search words marked, and on a touch screen a
+   row that slides to Rename and Delete. */
+.ch-ask.ch-ask-a .ch-ask-hist__group {
+  color: var(--ch-ask-a-ink3);
+  font: var(--ch-type-ask-fact-label);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ask.ch-ask-a .ch-ask-hist__item.is-a {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ch-radius-lg);
+}
+.ch-ask.ch-ask-a .ch-ask-hist__row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ch-space-3);
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-aka-hist__t {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font: var(--ch-type-ask-fact-value);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-ask.ch-ask-a .ch-aka-hist__when {
+  flex: none;
+  color: var(--ch-ask-a-ink3);
+  font: var(--ch-type-ask-fact-label);
+  font-variant-numeric: tabular-nums;
+}
+.ch-ask.ch-ask-a .ch-ask-hist__row.is-on {
+  background: var(--ch-ask-a-grt);
+}
+.ch-ask.ch-ask-a .ch-aka-hist__mark {
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-ask-a-grt);
+  color: var(--ch-ask-a-gr);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ask.ch-ask-a .ch-ask-hist__row.is-on .ch-aka-hist__mark {
+  background: var(--ch-ask-a-sf);
+}
+.ch-ask.ch-ask-a .ch-aka-swipe {
+  position: relative;
+}
+.ch-ask.ch-ask-a .ch-aka-swipe__face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--ch-ask-a-bg);
+  touch-action: pan-y;
+  transition: transform var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-ask.ch-ask-a .ch-aka-swipe__acts {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  width: 144px;
+}
+.ch-ask.ch-ask-a .ch-aka-swipe__act {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ch-space-1);
+  border: 0;
+  color: var(--ch-ask-a-on-grf);
+  font: var(--ch-type-ask-work);
+  cursor: pointer;
+}
+.ch-ask.ch-ask-a .ch-aka-swipe__act.is-rename {
+  background: var(--ch-ask-a-grf);
+}
+.ch-ask.ch-ask-a .ch-aka-swipe__act.is-delete {
+  background: var(--ch-ask-a-loss);
+}
+.ch-ask.ch-ask-a .ch-aka-swipe__act:disabled {
+  opacity: 0.45;
+}
+.ch-ask.ch-ask-a .ch-aka-swipe__face > .ch-ask-hist__row {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* Day lines inside a restored thread: a hairline either side of "Today", "Yesterday" or "Tue, Dec 15". */
+.ch-ask.ch-ask-a .ch-aka-day {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  margin: var(--ch-space-4) 0 var(--ch-space-3);
+  color: var(--ch-ask-a-ink3);
+  font: var(--ch-type-ask-fact-label);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ask.ch-ask-a .ch-aka-day::before,
+.ch-ask.ch-ask-a .ch-aka-day::after {
+  content: '';
+  flex: 1 1 0;
+  height: var(--ch-hairline-w);
+  background: var(--ch-ask-a-line);
+}
+/* Jump to latest: a solid green pill-circle with a white arrow, readable over any answer. */
+.ch-ask.ch-ask-a .ch-ak-jump {
+  background: var(--ch-ask-a-gr);
+  color: var(--ch-ask-a-on-grf);
+  box-shadow: var(--ch-card-shadow);
+}

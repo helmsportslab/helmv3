@@ -3,6 +3,7 @@
 import { ChevronUp, RotateCw } from 'lucide-react';
 import { useState } from 'react';
 import { restoreUIMessages } from '@/lib/coachhelm/v3/chat/restore';
+import { stampCreated } from '../../../data/coachhelm-chat-days';
 import type { ChatMessage } from '@/lib/coachhelm/v3/chat/types';
 import type { ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import { Button } from '../../../ui/Button';
@@ -37,7 +38,7 @@ export function EarlierMessages({
       if (!res.ok) throw new Error(`earlier ${res.status}`);
       const body = (await res.json()) as { messages?: ChatMessage[]; has_more?: boolean; next_before?: string | null };
       // A page the thread refused (an answer started meanwhile) was never shown: the cursor stays on it, so the key reads it again.
-      if (onLoaded(restoreUIMessages(body.messages ?? [], { steps: true }))) setCursor(body.has_more && body.next_before ? body.next_before : null);
+      if (onLoaded(stampCreated(restoreUIMessages(body.messages ?? [], { steps: true }), body.messages ?? []))) setCursor(body.has_more && body.next_before ? body.next_before : null);
       setState('idle');
     } catch {
       setState('failed');
