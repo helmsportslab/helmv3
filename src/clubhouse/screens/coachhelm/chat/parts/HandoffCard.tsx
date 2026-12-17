@@ -1,7 +1,7 @@
 'use client';
 import { useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { LayoutGrid, ListChecks, MessageCircle, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, LayoutGrid, ListChecks, MessageCircle, type LucideIcon } from 'lucide-react';
 import { Button } from '../../../../ui/Button';
 import { useToast } from '../../../../ui/Toast';
 import { messagesPrefillHref } from '../../../messages/prefill';
@@ -9,6 +9,8 @@ import type { AskHandoffData } from '../../../../data/coachhelm-chat-thread';
 import { captureBoard } from '../board-image';
 import { formatWith } from '../../../../lib/dates';
 import { chReport } from '../../../../lib/track';
+import { Icon } from '../../../../ui/Icon';
+import { useAskLook } from '../look';
 
 const HEAD: Record<AskHandoffData['kind'], { icon: LucideIcon; on: string; lede: string }> = {
   board: { icon: LayoutGrid, on: 'Nothing is sent until you tap Send.', lede: 'You send it from Messages' },
@@ -32,6 +34,8 @@ export function HandoffCard({ handoff, tiles }: { handoff: AskHandoffData; tiles
   const board = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const head = HEAD[handoff.kind] ?? HEAD.message;
+  const lookA = useAskLook() === 'a';
+  const reaches = [handoff.thread, handoff.players.length > 1 ? `${handoff.players.length} players` : null].filter(Boolean).join(' \u00b7 ');
   const { poll } = handoff;
 
   const open = async () => {
@@ -51,13 +55,23 @@ export function HandoffCard({ handoff, tiles }: { handoff: AskHandoffData; tiles
   };
 
   return (
-    <section className="conf ch-ak-handoff">
+    <section className={'conf ch-ak-handoff' + (lookA ? ' ch-ak-task' : '')}>
       <div className="hd">
+        {lookA && (
+          <span className="ch-akt-tile" aria-hidden="true">
+            <Icon icon={head.icon} size={20} />
+          </span>
+        )}
         <span className="tt">
           <b>{handoff.title}</b>
-          <span>{head.lede}</span>
+          <span>{lookA ? `Draft \u00b7 ${head.lede.charAt(0).toLowerCase()}${head.lede.slice(1)}` : head.lede}</span>
         </span>
       </div>
+      {lookA && reaches && (
+        <p className="ch-ak-reach">
+          <span>To</span> <b>{reaches}</b>
+        </p>
+      )}
       {handoff.kind === 'board' && tiles && (
         <div ref={board} className="ch-ak-board" data-ch-board="">
           {handoff.draft && <p className="bnote">{handoff.draft}</p>}
@@ -83,9 +97,9 @@ export function HandoffCard({ handoff, tiles }: { handoff: AskHandoffData; tiles
           </small>
         </div>
       )}
-      <p className="oncf">{head.on}</p>
+      {!lookA && <p className="oncf">{head.on}</p>}
       <div className="btns">
-        <Button data-ctl="CTL-P013-086" variant="primary" busy={busy} onClick={() => void open()}>
+        <Button data-ctl="CTL-P013-086" variant="primary" busy={busy} rightIcon={lookA ? ArrowUpRight : undefined} onClick={() => void open()}>
           Open in Messages
         </Button>
       </div>

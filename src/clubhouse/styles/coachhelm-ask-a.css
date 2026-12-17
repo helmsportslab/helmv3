@@ -2073,3 +2073,19 @@
   background: var(--ch-ask-a-sf2);
   color: var(--ch-ask-a-ink);
 }
+
+/* A draft handed to Messages: who it reaches, in a quiet line, then the words as the message will read. */
+.ch-ask.ch-ask-a .ch-ak-handoff .ch-ak-reach {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ch-space-2);
+  margin: var(--ch-space-2) 0 var(--ch-space-3);
+  padding-inline: var(--ch-space-4);
+  color: var(--ch-ask-a-ink3);
+  font: var(--ch-type-ask-fact-label);
+}
+.ch-ask.ch-ask-a .ch-ak-handoff .ch-ak-reach b {
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-ask-fact-label);
+  font-weight: var(--ch-fw-650);
+}

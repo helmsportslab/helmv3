@@ -136,6 +136,16 @@ const PUB_HELD = (): UIMessage[] => pubTurn(pubParts(true, pubReceipt({ status: 
 const PUB_SUGGEST = { type: 'data-suggestions', id: 'suggest-pub', data: { items: [{ label: 'Message Emma separately', prompt: 'Message Emma separately about Thursday practice' }, { label: 'Add a putting test', prompt: 'Add a putting test to Thursday practice' }] } };
 const PUB_DONE: UIMessage[] = pubTurn([...pubParts(true, pubReceipt({ status: 'completed', created: [{ kind: 'practice_plan', count: 1, href: '/golf/dashboard/practice/plan/plan-thu', label: 'Thursday practice' }], notifications: [{ channel: 'Team chat', recipients: 11, status: 'sent' }] })), PUB_SUGGEST]);
 
+/** The design's "Message the team": a draft the coach sends from Messages. */
+const HANDOFF: UIMessage[] = [
+  user('u1', 'Tell the team to bring their own balls'),
+  assistant('a1', [
+    step(1, 'Read the plan', 'get_practice_plan'),
+    text('I drafted it. You send it from Messages.'),
+    { type: 'data-handoff', id: 'handoff-1', data: { kind: 'message', players: Array.from({ length: 12 }, (_, i) => `p-${i + 1}`), conversationId: 'c-team', thread: 'Team chat', title: 'Message for the team', draft: 'Thursday is all putting: 2:00 on the range, then the practice green at 2:30. Bring your own balls for the lag ladder. Ava and Jade, come at 2:30 after class.' } },
+  ]),
+];
+
 /** The design's desktop "Tasks": the meeting and the reminder, two cards side by side with one band to approve both. */
 const PAIR: UIMessage[] = [
   user('u1', 'Set up next week: team meeting Thursday 7 AM in Room 114, and remind everyone about the qualifier'),
@@ -166,6 +176,7 @@ export const ASK_CARD_STATES: Record<string, { messages: UIMessage[] }> = {
   meetingdone: { messages: MEETING_DONE },
   meetingundone: { messages: MEETING_UNDONE },
   meetingfailed: { messages: MEETING_FAILED },
+  handoff: { messages: HANDOFF },
   pub: { messages: PUB },
   pubheld: { messages: PUB_HELD() },
   pubdone: { messages: PUB_DONE },
