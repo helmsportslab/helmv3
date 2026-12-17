@@ -6,7 +6,7 @@ import { autoGrid, stationsLen, type CourseBlock, type DrillRef, type OwnBlock, 
 import type { ChBankDrill } from '../../../data/practice-home-shape';
 import { haptic } from '../../../lib/haptics';
 import { CH_DUR_MS, CH_EASE_OUT, CH_FADE_MS } from '../../../lib/motion';
-import { plural, pluralWord } from '../../../lib/plural';
+import { plural } from '../../../lib/plural';
 import { useChMotionMode, type ChMotionMode } from '../../../lib/reduced-motion';
 import { Button } from '../../../ui/Button';
 import { ActionSheet } from '../../../ui/FormSheet';
@@ -14,9 +14,10 @@ import { Icon } from '../../../ui/Icon';
 import { Input, Textarea } from '../../../ui/Input';
 import { PillGroup } from '../../../ui/Segmented';
 import { Stepper } from '../../../ui/Stepper';
-import { holesTitle, KIND_TITLE, keyOfDrill, refOf, setHoles, setStationCount } from './builder-model';
+import { Switch } from '../../../ui/Switch';
+import { holesTitle, KIND_TITLE, keyOfDrill, refOf, setHoles, setStationCount, setStationsLen, setTurnMin, turnsGap, turnsWords } from './builder-model';
 import type { LayoutKey } from './builder-model';
-import { chipsForBlock, layoutOf, minutesWords } from './call-sheet-model';
+import { chipsForBlock, layoutOf } from './call-sheet-model';
 import { BankList, kindLabel, MinutesChips, NAME_HINT, WHERE_CHIPS, WhereChips } from './Sheets';
 import '../../../styles/practice-builder-editor.css';
 
@@ -27,7 +28,7 @@ import '../../../styles/practice-builder-editor.css';
  *
  * Sections, in order, by kind (spec: Block sheet states):
  *   Team      Name, Length, Drill, Where, Coach, Note for players
- *   Stations  Name, Length (read-only: its turns make it), Turns, Move between turns, Stations, Groups, Who goes where
+ *   Stations  Name, Length (chips; the turns that fit follow), Turns, Stations, Groups (the split switch), Who goes where, Move between turns
  *   Course    Name, Length, Holes, Format, Groups on the course, Note for players
  *   Break     Name, Length, Where, Note for players
  *   Own       Name, Length, Lines
@@ -76,6 +77,8 @@ export interface BlockEditorProps {
   onDuplicate?: () => void;
   onDelete?: () => void;
   fresh?: boolean;
+  /** Player id to name, for the split written out under the groups switch ("A: Sofia, Maya, Lena."). */
+  playerNames?: ReadonlyMap<string, string>;
 }
 
 const LETTERS = 'ABCDEFGH';
@@ -263,7 +266,7 @@ function scrollParent(el: HTMLElement | null): HTMLElement | null {
 /* ---------------------------------------------------------------------------------------------- the editor */
 
 export function BlockEditor(props: BlockEditorProps) {
-  const { mode, block, body, layout = 'main', onChange, clockRange, clock, coaches = [], drills, bankNote, onNewDrill, problems = [], onSplit, renderGroups, onOpenGroups, onDuplicate, onDelete, fresh = false } = props;
+  const { mode, block, body, layout = 'main', onChange, clockRange, clock, coaches = [], drills, bankNote, onNewDrill, problems = [], onSplit, renderGroups, onOpenGroups, onDuplicate, onDelete, fresh = false, playerNames } = props;
   const id = useId();
   const motion = useChMotionMode();
   const inspector = mode === 'inspector';
@@ -371,18 +374,29 @@ export function BlockEditor(props: BlockEditorProps) {
       {clockRange && <span className="ch-prb-ed-aside ch-num">{clockRange}</span>}
     </div>
   );
+  // A Stations length the turns can't fill comes back shorter; the length the coach asked for is kept here to say so.
+  const [askedLen, setAskedLen] = useState<number | null>(null);
+  const gap = block.kind === 'stations' ? turnsGap(block, askedLen) : null;
   const length =
     block.kind === 'stations' ? (
       <section className="ch-prb-ed-sec" aria-labelledby={`${id}-len`}>
         {lengthHead}
-        {/* Its turns make it: read, never set here (the Turns and Move chips set them). */}
-        <p className="ch-prb-ed-len ch-num">
-          {minutesWords(block.len)}
-          {'\u00a0'}· {block.turns}
-          {'\u00a0'}
-          {pluralWord(block.turns, 'turn')} of {block.turnMin}
-          {'\u00a0'}min
-        </p>
+        {/* The length decides the turns: as many turns as fit (setStationsLen), so it always matches them (CH-17109). */}
+        <MinutesChips
+          label="Length"
+          value={block.len}
+          chips={chipsForBlock(block)}
+          other={{ min: 5, max: 360, step: 5 }}
+          onChange={(len) => {
+            setAskedLen(len);
+            onChange(setStationsLen(block, len));
+          }}
+        />
+        {gap && (
+          <p className="ch-prb-ed-note" role="status">
+            {gap}
+          </p>
+        )}
         {lines('length')}
       </section>
     ) : (
@@ -447,12 +461,12 @@ export function BlockEditor(props: BlockEditorProps) {
     const add = (
       <button data-ctl="CTL-P017-180" type="button" className="ch-prb-ed-add" aria-disabled={full || undefined} disabled={full} onClick={() => onChange(setStationCount(b, b.stations.length + 1, body))}>
         <Icon icon={Plus} size={16} />
-        <span>Add station</span>
+        <span>Add a station</span>
       </button>
     );
     const bad = errs('stations').length > 0;
     return (
-      <Section label="Stations" id={`${id}-st`}>
+      <Section label={inspector ? 'Stations and drills' : 'Stations'} id={`${id}-st`}>
         {inspector ? (
           <>
             {b.stations.map((s, i) => (
@@ -472,13 +486,56 @@ export function BlockEditor(props: BlockEditorProps) {
         ) : (
           <div className={'ch-prb-ed-card' + (bad ? ' is-error' : '')}>
             {b.stations.map((s, i) => {
-              const sub = [s.drill ? drillWords(s.drill, bank).title : '', s.coach ?? ''].filter(Boolean).join(' · ');
+              // As drawn (A_p_edit): the place, and under it the station's drill.
+              const sub = s.drill ? drillWords(s.drill, bank).title : '';
               return <Row data-ctl="CTL-P017-182" key={s.id} lead={tile(i)} title={s.place || `Station ${letterOf(i)}`} sub={sub || undefined} label={`Station ${letterOf(i)}, ${s.place}`} onClick={() => push({ k: 'station', id: s.id })} />;
             })}
             {add}
           </div>
         )}
         {lines('stations')}
+      </Section>
+    );
+  };
+
+  /* Groups on a Stations block: one switch row, the split written out under it (A_p_edit, A_d_edit). On, the block rotates the plan's groups
+     (made now with onSplit when the plan has none); off, it rotates nobody, and the errors under it say so (R7). The words open Who's coming. */
+  const splitSwitch = (b: StationsBlock) => {
+    const groups = body.groups;
+    const players = body.players.length;
+    const on = groups.length > 0 && b.groupIds.length > 0;
+    const first = (pid: string) => (playerNames?.get(pid) ?? '').trim().split(/\s+/)[0] || 'A player';
+    const splitN = Math.min(6, Math.max(2, b.stations.length));
+    const title = groups.some((g) => g.savedGroupId) ? 'Split from saved groups' : 'Split into groups';
+    const sub = groups.length
+      ? groups.map((g) => `${g.name}: ${g.players.length ? g.players.map(first).join(', ') : 'nobody yet'}.`).join(' ')
+      : players
+        ? `${plural(players, 'player')} into ${splitN} groups.`
+        : 'Add players to the plan, then split them into groups.';
+    const flip = (next: boolean) => {
+      if (!next) return onChange({ ...b, groupIds: [], grid: null });
+      if (!groups.length) return onSplit?.(splitN);
+      onChange({ ...b, groupIds: groups.map((g) => g.id).slice(0, b.stations.length), grid: null });
+    };
+    const words = (
+      <span className="ch-prb-ed-row__t">
+        <b>{title}</b>
+        <span>{sub}</span>
+      </span>
+    );
+    return (
+      <Section label="Groups" id={`${id}-g`}>
+        <div className="ch-prb-ed-card ch-prb-ed-split">
+          {groupsOpen && groups.length ? (
+            <button data-ctl="CTL-P017-258" type="button" className="ch-prb-ed-split__w" onClick={openGroups}>
+              {words}
+            </button>
+          ) : (
+            <div className="ch-prb-ed-split__w">{words}</div>
+          )}
+          <Switch checked={on} hideLabel label={title} disabled={!on && !groups.length && !(onSplit && players)} onChange={flip} />
+        </div>
+        {lines('groups')}
       </Section>
     );
   };
@@ -510,24 +567,22 @@ export function BlockEditor(props: BlockEditorProps) {
     );
   };
 
+  /* Who goes where (from option C): a row a turn with its clock, a column a group, each cell the station that group is at. */
   const gridSection = (b: StationsBlock) => {
     if (b.groupIds.length === 0) return null;
     const grid = b.grid ?? autoGrid(b);
-    const groupName = (gid: string) => {
-      if (!gid) return '–';
-      const g = body.groups.find((x) => x.id === gid);
-      return g ? `Group ${g.name}` : 'A group';
-    };
+    const cols = body.groups.filter((g) => b.groupIds.includes(g.id) || grid.some((row) => row.includes(g.id)));
+    const everyOnce = b.groupIds.length === b.stations.length && b.turns === b.stations.length;
     return (
-      <Section label="Who goes where" aside={`Move ${b.moveMin}\u00a0min`} id={`${id}-w`}>
+      <Section label="Who goes where" aside={b.moveMin ? `Move ${b.moveMin}\u00a0min` : undefined} id={`${id}-w`}>
         <div className="ch-prb-ed-card ch-prb-ed-grid">
           <table aria-labelledby={`${id}-w`}>
             <thead>
               <tr>
                 <td />
-                {b.stations.map((s, i) => (
-                  <th key={s.id} scope="col" aria-label={`Station ${letterOf(i)}, ${s.place}`}>
-                    {tile(i)}
+                {cols.map((g) => (
+                  <th key={g.id} scope="col">
+                    Group {g.name}
                   </th>
                 ))}
               </tr>
@@ -539,15 +594,28 @@ export function BlockEditor(props: BlockEditorProps) {
                     <b>Turn {t + 1}</b>
                     {clock && <span className="ch-num">{clock(t * (b.turnMin + b.moveMin))}</span>}
                   </th>
-                  {row.map((gid, c) => (
-                    <td key={c}>{groupName(gid)}</td>
-                  ))}
+                  {cols.map((g) => {
+                    const at = row.indexOf(g.id);
+                    const st = at >= 0 ? b.stations[at] : undefined;
+                    return (
+                      <td key={g.id} aria-label={st ? `Group ${g.name}: station ${letterOf(at)}, ${st.place}` : `Group ${g.name}: no station`}>
+                        {st ? (
+                          <span className="ch-prb-ed-grid__c" aria-hidden="true">
+                            {tile(at)}
+                            <span>{st.place || `Station ${letterOf(at)}`}</span>
+                          </span>
+                        ) : (
+                          <span aria-hidden="true">–</span>
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        {b.groupIds.length === b.stations.length && <p className="ch-prb-ed-note">Each group sees every station once.</p>}
+        {everyOnce && <p className="ch-prb-ed-note">Each group sees every station once.</p>}
       </Section>
     );
   };
@@ -590,21 +658,31 @@ export function BlockEditor(props: BlockEditorProps) {
       </>
     );
   } else if (block.kind === 'stations') {
-    const turnOther = { min: 5, max: 120, step: 5 };
+    // Turns as drawn: 15, 20 or 30 min (a turn of another length, from a draft or the old sheet, shows as its own choice).
+    const turnChips = TURN_CHIPS.includes(block.turnMin) ? TURN_CHIPS : [...TURN_CHIPS, block.turnMin].sort((a, b) => a - b);
     const moves = MOVE_CHIPS.includes(block.moveMin) ? MOVE_CHIPS : [...MOVE_CHIPS, block.moveMin].sort((a, b) => a - b);
     const withLen = (b: StationsBlock): StationsBlock => ({ ...b, len: stationsLen(b) });
     sections = (
       <>
         {length}
-        <Section label="Turns" id={`${id}-t`}>
-          <MinutesChips label="Turns" value={block.turnMin} chips={TURN_CHIPS} other={turnOther} segmented onChange={(turnMin) => onChange(withLen({ ...block, turnMin }))} />
+        <Section label="Turns" aside={turnsWords(block)} id={`${id}-t`}>
+          <MinutesChips
+            label="Turns"
+            value={block.turnMin}
+            chips={turnChips}
+            segmented
+            onChange={(turnMin) => {
+              setAskedLen(null);
+              onChange(setTurnMin(block, turnMin));
+            }}
+          />
         </Section>
+        {stationsSection(block)}
+        {splitSwitch(block)}
+        {gridSection(block)}
         <Section label="Move between turns" id={`${id}-m`}>
           <MinutesChips label="Move between turns" value={block.moveMin} chips={moves} onChange={(moveMin) => onChange(withLen({ ...block, moveMin }))} />
         </Section>
-        {stationsSection(block)}
-        {groupsSection('Groups')}
-        {gridSection(block)}
       </>
     );
   } else if (block.kind === 'course') {

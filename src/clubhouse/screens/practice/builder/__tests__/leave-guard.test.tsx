@@ -80,7 +80,7 @@ describe('a failed save in the builder', () => {
   it('says so in the notice under the bar, where Publish waits', () => {
     show();
     // RD-001: the one notice slot carries the fixed words; the reason now shows on the block it is about.
-    expect(screen.getByRole('alert').textContent).toContain('Didn’t save. Your changes are kept here. Publish waits until they save.');
+    expect(screen.getByRole('alert').textContent).toContain('Didn’t save. Your changes are on this phone. Publish waits until they save.');
   });
 
   it('asks before Back leaves edits that did not save, and leaves on Leave', async () => {

@@ -5,7 +5,7 @@ import { TERMS } from '../lib/glossary';
 import { MAX_BODY_PX, DEFAULT_BODY_PX, typeScaleValue } from '../lib/type-scale';
 import type { PlanPartData } from '../screens/coachhelm/plan/PlanCard';
 import { Builder } from '../screens/practice/builder/Builder';
-import { addBlock, emptyBody, makeBlock } from '../screens/practice/builder/builder-model';
+import { emptyBody } from '../screens/practice/builder/builder-model';
 import type { PlanBlock, PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { PlayerPracticeHome } from '../screens/practice/PlayerPracticeHome';
 import { PracticeHome } from '../screens/practice/PracticeHome';
@@ -111,27 +111,54 @@ export function PreviewPracticeHome({ state }: { state?: string }) {
 
 const DRILLS: ChBuilderData['drills'] = [
   // The refs the design's plan names (fixtures-practice-thread), so a slot shows its drill and the mix bar has its kinds.
-  { ref: 'team:clock', name: 'Clock drill, 3 to 5 ft', area: 'Putting', kind: 'skill', minutes: 20, source: 'Your bank' },
-  { ref: 'team:lag', name: 'Lag ladder, 20 to 40 ft', area: 'Putting', kind: 'skill', minutes: 20, source: 'Your bank' },
+  // Named as the RD-001 pictures write them (A_p_loaded): "Short putts, Clock drill 3 to 5 ft".
+  { ref: 'team:clock', name: 'Clock drill 3 to 5 ft', area: 'Putting', kind: 'skill', minutes: 20, source: 'Your bank' },
+  { ref: 'team:lag', name: 'Lag ladder 20 to 40 ft', area: 'Putting', kind: 'skill', minutes: 20, source: 'Your bank' },
   { ref: 'team:make7', name: 'Make 7 from 5 feet', area: 'Putting', kind: 'pressure', minutes: 15, source: 'Your bank' },
   { ref: 'team:updown', name: 'Up and down from 20 yards', area: TERMS.shortGame.long, kind: 'random', minutes: 20, source: 'Your bank' },
   { ref: 'lib:gate', name: 'Gate drill, 4 feet', area: 'Putting', kind: 'skill', minutes: 15, source: 'GolfHelm' },
 ];
 const PLAN: PlanPartData = PT_PLAN;
 
+/* The RD-001 pictures' own plan (A_p_loaded, A_d_loaded): Thursday, Nov 5, 2:00 to 5:00 PM at Lakeside Golf Club, 9 players in A, B and C. */
+type Row = [id: string, title: string, len: number, place: string, drill?: string];
+const team = ([id, title, len, place, drill]: Row): PlanBlock => ({ id, kind: 'team', title, len, coach: null, note: '', place, drill: drill ? { src: 'team', id: drill } : null });
+const brk = ([id, title, len, place]: Row): PlanBlock => ({ id, kind: 'break', title, len, coach: null, note: '', place });
+const holes = (id: string, len: number): PlanBlock => ({ id, kind: 'course', title: 'Holes 1 to 6', len, coach: null, note: 'Putt everything out', holeFrom: 1, holeTo: 6, format: 'stroke', pairings: [], qualifierId: null });
+const ROTATION: PlanBlock = {
+  id: 'b2', kind: 'stations', title: 'Putting rotation', len: 60, coach: null, note: '', groupIds: ['A', 'B', 'C'], turnMin: 20, moveMin: 0, turns: 3, grid: null,
+  stations: [
+    { id: 's1', place: 'Short putts', coach: null, drill: { src: 'team', id: 'clock' }, note: '' },
+    { id: 's2', place: 'Lag green', coach: null, drill: { src: 'team', id: 'lag' }, note: '' },
+    { id: 's3', place: 'Chipping area', coach: null, drill: { src: 'team', id: 'updown' }, note: '' },
+  ],
+};
+const WARM = team(['b1', 'Warm-up', 30, 'Range']);
+const DESIGN_BLOCKS: PlanBlock[] = [WARM, ROTATION, brk(['b3', 'Move to the course', 10, 'Water at the cart barn']), holes('b4', 60), team(['b5', 'Pressure finish', 15, 'Putting green', 'make7']), team(['b6', 'Wrap', 5, 'Clubhouse patio'])];
+/** A_p_many: nine blocks that run to 5:20. */
+const MANY_BLOCKS: PlanBlock[] = [
+  WARM,
+  ROTATION,
+  brk(['m1', 'Water', 5, 'Cart barn']),
+  team(['m2', 'Bunker basics', 15, 'Short game area']),
+  brk(['b3', 'Move to the course', 10, 'Carts at the barn']),
+  holes('b4', 55),
+  team(['m3', 'Up and down game', 10, 'Chipping area']),
+  team(['b5', 'Pressure finish', 10, '', 'make7']),
+  team(['b6', 'Wrap', 5, 'Clubhouse patio']),
+];
+// The team's saved groups, A, B and C (A_p_edit: "Split from saved groups").
+const SAVED_GROUPS = PLAN.draft.body.groups.map((g) => ({ ...g, savedGroupId: `saved-${g.id}` }));
+const designBody = (blocks: PlanBlock[]): PlanBodyV2 => ({ ...PLAN.draft.body, groups: SAVED_GROUPS, focus: 'Putts inside 6 feet and speed from long range. Finish under pressure.', place: 'Lakeside Golf Club', variants: { main: { blocks }, rain: null } });
+
 /** The plan with a coach booked twice in the rotation: Publish shows the Fix notice (p_conflict, d_conflict). */
 function withError(body: PlanBodyV2): PlanBodyV2 {
   // p_conflict, d_conflict: one coach on two stations of the 2:30 rotation, so the rotation block carries the problem.
-  const coach = PP_COACHES[0];
+  const coach = PP_COACHES[0] ?? null;
   const blocks = body.variants.main.blocks.map((b): PlanBlock => (b.kind === 'stations' ? { ...b, stations: b.stations.map((st, i) => (i < 2 ? { ...st, coach } : st)) } : b));
   return { ...body, variants: { ...body.variants, main: { blocks } } };
 }
-/** The plan with three more blocks, so it runs past 5:00 (A_p_many, d_many). */
-function withMore(body: PlanBodyV2): PlanBodyV2 {
-  const extra: Array<[string, string, number]> = [['m1', 'Bunker play', 30], ['m2', 'Wedge ladder', 25], ['m3', 'Cool-down putts', 20]];
-  return extra.reduce((b, [id, title, len]) => addBlock(b, { ...makeBlock('team', b, id), title, len, place: 'Short game area' } as PlanBlock), body);
-}
-const LONG_PLACE = 'Lakeside Golf Club, North Course practice grounds and short game area';
+const LONG_PLACE = 'Lakeside Golf Club North Course practice facility';
 
 /**
  * `coachhelm-practice-builder?state=`: the builder, with its save, publish and helper seams closed. One state per picture in the RD-001 package:
@@ -150,15 +177,16 @@ export function PreviewPracticeBuilder({ state }: { state?: string }) {
   }, [state]);
   if (state === 'loading') return <PracticeLoading page="builder" />;
   const roster = [...PP_NAMES].map(([id, name]) => ({ id, name }));
-  const plan = PLAN.draft.body;
-  let body: PlanBodyV2 = state === 'empty' ? emptyBody('Lakeside Golf Club', roster.map((r) => r.id), false) : plan;
+  const plan = designBody(DESIGN_BLOCKS);
+  // A_p_empty: the practice's place and players and its groups, nothing planned and no focus yet.
+  let body: PlanBodyV2 = state === 'empty' ? { ...emptyBody('Lakeside Golf Club', roster.map((r) => r.id), false), groups: plan.groups } : plan;
   // Suggestions under a plan the coach began (d_ghosts, p_ghosts): two blocks kept, CoachHelm's ideas for the rest of the window.
   const begun = (blocks: PlanBlock[]): PlanBodyV2 => ({ ...plan, variants: { ...plan.variants, main: { blocks } } });
   if (state === 'ghosts') body = begun(plan.variants.main.blocks.slice(0, 2));
   const suggested = state === 'ghosts' ? { ...PLAN, draft: { ...PLAN.draft, body: begun(plan.variants.main.blocks.slice(2)) } } : PLAN;
   if (state === 'errors') body = withError(plan);
-  if (state === 'many') body = withMore(plan);
-  if (state === 'long') body = { ...plan, place: LONG_PLACE };
+  if (state === 'many') body = designBody(MANY_BLOCKS);
+  if (state === 'long') body = { ...plan, place: LONG_PLACE, variants: { main: { blocks: plan.variants.main.blocks.map((b) => (b.id === 'b5' ? { ...b, title: 'Pressure finish: 25 in a row from 3 feet' } : b)) }, rain: null } };
   if (state === 'rain') body = { ...plan, variants: { ...plan.variants, rain: { blocks: plan.variants.main.blocks.map((b) => (b.kind === 'course' ? { ...b, kind: 'team', title: 'Indoor putting, 25 in a row', place: 'Indoor studio', drill: null } as PlanBlock : b)) } } };
   const published = state === 'republish';
   const data: ChBuilderData = {
@@ -172,7 +200,7 @@ export function PreviewPracticeBuilder({ state }: { state?: string }) {
     publishAt: null,
     // What players have: the plan without its last block, so Republish has a change to send.
     liveBody: published ? { ...plan, variants: { ...plan.variants, main: { blocks: plan.variants.main.blocks.slice(0, -1) } } } : null,
-    title: state === 'long' ? 'Thursday short game, putting and pressure finish before the Hargrove Invitational' : 'Thursday practice',
+    title: state === 'long' ? 'Thursday practice before the Hargrove Invitational qualifier' : 'Thursday practice',
     meta: 'Thu, Nov 5 · 2:00 to 5:00 PM · Lakeside Golf Club',
     dayWord: 'Thursday',
     start: '2026-11-05T19:00:00Z',

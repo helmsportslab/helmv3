@@ -13,6 +13,7 @@ import { localToday } from '../../../ui/date-time';
 import { DateField, MonthGrid } from '../../../ui/DateField';
 import { Icon } from '../../../ui/Icon';
 import { PillGroup } from '../../../ui/Segmented';
+import { Switch } from '../../../ui/Switch';
 import { TimeField } from '../../../ui/TimeField';
 import { PracticeSheet } from '../PracticeSheet';
 import { minutesWords } from './call-sheet-model';
@@ -20,9 +21,14 @@ import '../../../styles/practice-builder-time.css';
 
 /**
  * Day and time (RD-001, p_time, I-30, D-1): one sheet on the phone, one popover on a desk (TimePopover.tsx), the same draft under both.
- * Day, Starts and Ends, a line saying whether the plan fits, how early players arrive, and a sentence about what Save does to the
- * calendar. Nothing is written until Save: Save moves the calendar event once (`updateGolfEvent`, then `router.refresh()`) and puts the
- * arrival time into the plan, which then saves through autosave like any edit. Cancel throws the draft away.
+ * Day, Starts and Ends, a line saying whether the plan fits, how early players arrive, and the "Move the calendar event too" switch (the
+ * phone has it in the sheet, the desk under the fields in Plan details, A_d_loaded). Nothing is written until Save: Save moves the calendar
+ * event once (`updateGolfEvent`, then `router.refresh()`) and puts the arrival time into the plan, which then saves through autosave like any
+ * edit. Cancel throws the draft away.
+ *
+ * The switch is on by default, and on is the only way a time changes today: the practice's time is the calendar event's. A plan that keeps a
+ * time of its own needs the plan to store one, which it does not yet, so with the switch off a changed time cannot be saved (Save is off and
+ * one line says why). The arrival time is the plan's own and saves either way.
  */
 
 /** What the calendar's update takes from this sheet, and what it hands back: the slice of `updateGolfEvent` the builder uses. */
@@ -61,6 +67,8 @@ export interface TimeDraftConfig {
   refresh?: () => void;
   /** A preview has no calendar: Save only closes it (and still carries the arrival time into the plan). */
   previewing?: boolean;
+  /** "Move the calendar event too", held by the page (the desk's switch sits in Plan details, outside the popover). Omitted: the draft keeps its own, on at each opening. */
+  moveEvent?: boolean;
 }
 
 /* ------------------------------------------------------------------ pure parts */
@@ -96,9 +104,14 @@ export function fitsLine(plannedMin: number, start: string, end: string): string
   return over > 0 ? `${takes}, ${minutesWords(over)} past ${clockWords(end)}.` : `${takes}, so ${clockWords(end)} fits.`;
 }
 
-/** The sentence under the rows: what Save does to the calendar. The last sentence only when this practice is in a series. */
-export const calendarLine = (inSeries: boolean): string =>
-  `Saving moves this practice on the team calendar. Players see the new time once you publish.${inSeries ? ' Only this practice moves, not the rest of the series.' : ''}`;
+/** The line for a practice in a series: only this one moves. Null for a practice on its own. */
+export const calendarLine = (inSeries: boolean): string | null => (inSeries ? 'Only this practice moves, not the rest of the series.' : null);
+
+/** The switch row (A_d_loaded): its name and the line under it. */
+export const MOVE_EVENT_LABEL = 'Move the calendar event too';
+export const MOVE_EVENT_SUB = 'Players see the new time on their calendar.';
+/** With the switch off: why a new time can't be saved (the plan has no time of its own to keep yet). */
+export const MOVE_EVENT_OFF = 'For now the time can only change with the calendar event. Turn this on to save a new time.';
 
 export const ENDS_AFTER_START = 'Ends must be after it starts.';
 export const MOVE_FAILED = 'Couldn’t move the practice. Try again.';
@@ -124,8 +137,13 @@ export interface TimeDraft {
   valid: boolean;
   /** The day, start or end differs from the calendar's: the event is written on Save. */
   moved: boolean;
+  /** "Move the calendar event too": on by default. */
+  moveEvent: boolean;
+  setMoveEvent: (v: boolean) => void;
+  /** The time changed with the switch off: Save is off, and MOVE_EVENT_OFF says why. */
+  heldByCalendar: boolean;
   fits: string | null;
-  calendarLine: string;
+  calendarLine: string | null;
   chips: ArriveMin[];
   busy: boolean;
   /** The calendar's own message (or ours) under Save; the sheet stays open. */
@@ -147,6 +165,8 @@ export function useTimeDraft(cfg: TimeDraftConfig, open: boolean, onDone: () => 
   };
   const fresh = () => ({ date: was.date, start: was.start, end: cfg.endPreset ?? was.end, arrive: cfg.arrivalBufferMin });
   const [draft, setDraft] = useState(fresh);
+  const [ownMove, setOwnMove] = useState(true);
+  const moveEvent = cfg.moveEvent ?? ownMove;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
@@ -156,6 +176,7 @@ export function useTimeDraft(cfg: TimeDraftConfig, open: boolean, onDone: () => 
     setSeenOpen(open);
     if (open) {
       setDraft(fresh());
+      setOwnMove(true);
       setError(null);
     }
   }
@@ -163,8 +184,9 @@ export function useTimeDraft(cfg: TimeDraftConfig, open: boolean, onDone: () => 
   const s = minutesOf(draft.start);
   const e = minutesOf(draft.end);
   const endsBeforeStart = s !== null && e !== null && e <= s;
-  const valid = draft.start !== '' && !endsBeforeStart;
   const moved = draft.date !== was.date || draft.start !== was.start || draft.end !== was.end;
+  const heldByCalendar = moved && !moveEvent;
+  const valid = draft.start !== '' && !endsBeforeStart && !heldByCalendar;
 
   const save = async (): Promise<boolean> => {
     if (running.current || !valid) return false;
@@ -205,6 +227,9 @@ export function useTimeDraft(cfg: TimeDraftConfig, open: boolean, onDone: () => 
     endsBeforeStart,
     valid,
     moved,
+    moveEvent,
+    setMoveEvent: setOwnMove,
+    heldByCalendar,
     fits: fitsLine(cfg.plannedMin, draft.start, draft.end),
     calendarLine: calendarLine(cfg.inSeries),
     chips: arriveChips(cfg.arrivalBufferMin),
@@ -223,6 +248,8 @@ export interface TimeParts {
   grid?: boolean;
   time?: boolean;
   arrive?: boolean;
+  /** The "Move the calendar event too" row (the phone sheet; the desk shows it in Plan details). */
+  move?: boolean;
 }
 
 /** One row of the grouped card: its name, and the field on the right. The field's own label names it for assistive tech. */
@@ -238,7 +265,7 @@ function Row({ name, children }: { name: string; children: ReactNode }) {
 }
 
 /** What the draft says under its rows: the fits line (or why Save is off), Players arrive early, the calendar sentence, and a failed save in red. */
-export function TimeDraftBody({ draft, parts = { day: true, time: true, arrive: true }, idPrefix = 'ch-prb-time' }: { draft: TimeDraft; parts?: TimeParts; idPrefix?: string }) {
+export function TimeDraftBody({ draft, parts = { day: true, time: true, arrive: true, move: true }, idPrefix = 'ch-prb-time' }: { draft: TimeDraft; parts?: TimeParts; idPrefix?: string }) {
   const fieldHelp = `${idPrefix}-help`;
   return (
     <div className="ch-prb-time">
@@ -278,6 +305,7 @@ export function TimeDraftBody({ draft, parts = { day: true, time: true, arrive: 
             Players arrive early
           </span>
           <PillGroup<string>
+            solid
             label="Players arrive early"
             value={String(draft.arrive)}
             options={draft.chips.map((n) => ({ value: String(n), label: arriveLabel(n) }))}
@@ -285,15 +313,46 @@ export function TimeDraftBody({ draft, parts = { day: true, time: true, arrive: 
           />
         </div>
       )}
-      <p className="ch-prb-time-cal">
-        <Icon icon={CalendarDays} size={16} />
-        <span>{draft.calendarLine}</span>
-      </p>
+      {parts.move ? (
+        <MoveEventRow on={draft.moveEvent} onChange={draft.setMoveEvent} seriesLine={draft.calendarLine} />
+      ) : (
+        draft.calendarLine && (
+          <p className="ch-prb-time-cal">
+            <Icon icon={CalendarDays} size={16} />
+            <span>{draft.calendarLine}</span>
+          </p>
+        )
+      )}
       {draft.error && (
         <p className="ch-prb-time-line is-error" role="alert">
           {draft.error}
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * "Move the calendar event too" (A_d_loaded, A_p_edit's sheets): a grouped row with its name, "Players see the new time on their calendar."
+ * and the switch. Off, one plain line under it says a new time can't be saved yet; a practice in a series adds that only it moves.
+ */
+export function MoveEventRow({ on, onChange, seriesLine, desk = false }: { on: boolean; onChange: (next: boolean) => void; seriesLine?: string | null; desk?: boolean }) {
+  return (
+    <div className="ch-prb-time-move-wrap">
+      <div className={'ch-prb-time-move' + (desk ? ' is-desk' : '')} data-ch="move-calendar-event">
+        <div className="ch-prb-time-move__txt">
+          <p className="ch-prb-time-move__name">{MOVE_EVENT_LABEL}</p>
+          <p className="ch-prb-time-move__sub">{MOVE_EVENT_SUB}</p>
+        </div>
+        {/* The row names the switch in words already, so its own label is for assistive tech alone. */}
+        <Switch checked={on} hideLabel label={MOVE_EVENT_LABEL} onChange={onChange} />
+      </div>
+      {!on && (
+        <p className="ch-prb-time-line" role="status">
+          {MOVE_EVENT_OFF}
+        </p>
+      )}
+      {seriesLine && <p className="ch-prb-time-line">{seriesLine}</p>}
     </div>
   );
 }

@@ -6,27 +6,29 @@ import { Icon } from '../../../ui/Icon';
 import { Input } from '../../../ui/Input';
 import { LargeTitle } from '../../../ui/LargeTitle';
 import { plural } from '../../../lib/plural';
+import { formatWith } from '../../../lib/dates';
 import { clockWithMeridiem } from './call-sheet-model';
+import type { SaveStatus } from './useAutosave';
 import '../../../styles/practice-builder-head.css';
 
 /**
- * The call sheet's header (RD-001, "SessionHeader row text" and the Fourth and Fifth cold reads): the plan's large editable title, the one
- * status line under it, and four rows (Day and time, Place, Focus, Who's coming), each a button.
+ * The call sheet's header (RD-001, as A_p_loaded and A_d_loaded draw it): the plan's large editable title and four rows under it (Day and
+ * time, Place, Focus, Who's coming), each a button. No status line: Saved or Draft lives in the bar's caption (`saveCaption`).
  *
  * Props:
  *  - `variant`: `phone` (a stack of rows) or `desk` (two columns: Day and time with Place, then Focus with Who's coming).
  *  - `title`, `onTitle(next)`: the plan's name. Tap it (phone and desk alike) to edit in place; Return or leaving the field commits it, Escape
  *    drops the edit. A name of 1 to 80 characters is kept (trimmed); an empty one reverts and says "Name the plan in 1 to 80 characters."
  *  - `titleId`: the heading's id, for the page's `aria-labelledby`. `titleAs`: `p` when the phone bar already holds the page's h1.
- *  - `status`: the words under the title, from `statusLine()` ("Draft", "Published", "Draft · Publishes Fri 9 AM").
  *  - `dayWord`, `start`, `end`, `zone`: Day and time. `end` null shows the start alone. The words are worked out in `zone`.
  *  - `place`, `focus`: the plan's own text; empty reads "Add a place" and "Add a focus for the day".
- *  - `players`, `groups`: counts, for "11 players · 3 groups", "11 players" or "Add players".
+ *  - `players`, `coaches`, `groupNames`: for "9 players, 2 coaches, groups A, B and C", "9 players" or "Add players". `groups` is the
+ *    count, said as "3 groups" when the names are not given.
  *  - `noGroup`: from `noGroupNote()`, the "a player is in no group" warning that sits under the Who's coming row.
  *  - `onOpen(row)`: a row was pressed. The phone opens that row's sheet; the desk focuses the row's field in the inspector.
  *
  * The row words are pure (`headerWords`), so what the page says is tested apart from how it draws. Words that must not break carry no-break
- * spaces: between a number and its unit, before AM or PM and before each middle dot.
+ * spaces: between a number and its unit, and before AM or PM.
  */
 export type HeaderRowId = 'when' | 'place' | 'focus' | 'who';
 
@@ -39,6 +41,9 @@ export interface HeaderInput {
   focus: string;
   players: number;
   groups: number;
+  /** The groups' letters, in order ("A", "B", "C"). */
+  groupNames?: readonly string[];
+  coaches?: number;
 }
 export interface RowWords {
   text: string;
@@ -63,16 +68,34 @@ const joined = (s: string): string => s.replace(' ', NB);
 /** "2:00 PM" with the space before AM or PM held. */
 const holdMeridiem = (s: string): string => s.replace(/ ([AP]M)$/, `${NB}$1`);
 
-/** "Thursday · 2:00–5:00 PM", or "Thursday · 2:00 PM" with no end. The start drops its AM or PM when the end carries the same one. */
+/**
+ * "Thursday, Nov 5, 2:00 to 5:00 PM", or "Thursday, Nov 5, 2:00 PM" with no end (A_p_loaded). The start drops its AM or PM when the end
+ * carries the same one. The day is the start's, in the practice's zone; an empty `dayWord` (no day to name) leaves the range alone.
+ */
 export function whenWords(dayWord: string, start: HeaderInput['start'], end: HeaderInput['end'], zone: string): string {
   const from = clockWithMeridiem(new Date(start), zone);
   let range = holdMeridiem(from);
   if (end != null) {
     const to = clockWithMeridiem(new Date(end), zone);
     const sameHalf = from.slice(-2) === to.slice(-2);
-    range = `${sameHalf ? from.replace(/ [AP]M$/, '') : holdMeridiem(from)}–${holdMeridiem(to)}`;
+    range = `${sameHalf ? from.replace(/ [AP]M$/, '') : holdMeridiem(from)} to ${holdMeridiem(to)}`;
   }
-  return dayWord ? `${dayWord}${NB}· ${range}` : range;
+  if (!dayWord) return range;
+  const day = formatWith(new Date(start), { weekday: 'long', month: 'short', day: 'numeric', timeZone: zone }).replace(/ (\d+)$/, `${NB}$1`);
+  return `${day}, ${range}`;
+}
+
+/** "A, B and C". */
+const andList = (items: readonly string[]): string => (items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
+
+/** "9 players, 2 coaches, groups A, B and C": the people, then how they are split. */
+function whoWords(input: HeaderInput): string {
+  const names = (input.groupNames ?? []).filter(Boolean);
+  const parts = [joined(plural(input.players, 'player'))];
+  if (input.coaches) parts.push(joined(plural(input.coaches, 'coach', 'coaches')));
+  if (names.length > 0) parts.push(`${names.length === 1 ? 'group' : 'groups'} ${andList(names)}`);
+  else if (input.groups > 0) parts.push(joined(plural(input.groups, 'group')));
+  return parts.join(', ');
 }
 
 /** The four rows' words (SessionHeader row text). */
@@ -82,7 +105,7 @@ export function headerWords(input: HeaderInput): HeaderWords {
   const who: RowWords =
     input.players <= 0
       ? { text: 'Add players', empty: true }
-      : { text: input.groups > 0 ? `${joined(plural(input.players, 'player'))}${NB}· ${joined(plural(input.groups, 'group'))}` : joined(plural(input.players, 'player')), empty: false };
+      : { text: whoWords(input), empty: false };
   return {
     when: { text: whenWords(input.dayWord, input.start, input.end, input.zone), empty: false },
     place: place ? { text: place, empty: false } : { text: 'Add a place', empty: true },
@@ -91,10 +114,14 @@ export function headerWords(input: HeaderInput): HeaderWords {
   };
 }
 
-/** The status under the title: "Draft", "Published", or "Draft · Publishes {publishAtLine}" for a plan with a send time. */
-export function statusLine(status: 'draft' | 'published', publishAtLine?: string | null): string {
-  if (status === 'published') return 'Published';
-  return publishAtLine ? `Draft${NB}· Publishes ${publishAtLine}` : 'Draft';
+/**
+ * The bar's caption, the page's only save state (A_p_loaded "Saved", A_p_empty "Draft", A_p_error "Not saved", A_p_offline "Offline"). A plan
+ * with nothing in it yet has nothing saved to speak of, so it says Draft. `publishesAt` ("Fri 9 AM") joins it where the bar has room (the
+ * desk); the phone shows the send time on the More menu's Publish later instead.
+ */
+export function saveCaption(status: SaveStatus, opts: { empty?: boolean; publishesAt?: string | null } = {}): string {
+  const word = status === 'saving' ? 'Saving' : status === 'offline' ? 'Offline' : status === 'failed' || status === 'stale' ? 'Not saved' : opts.empty ? 'Draft' : 'Saved';
+  return opts.publishesAt ? `${word}${NB}· Publishes ${opts.publishesAt}` : word;
 }
 
 /** The warning under Who's coming, from the plan's problems that belong to no block: validatePlan's own "Eli isn't in a group." (CH-17105). */
@@ -119,12 +146,11 @@ export interface SessionHeaderProps extends HeaderInput {
   onTitle: (next: string) => void;
   titleId?: string;
   titleAs?: 'h1' | 'p';
-  status: string;
   noGroup?: NoGroupNote | null;
   onOpen: (row: HeaderRowId) => void;
 }
 
-export function SessionHeader({ variant, title, onTitle, titleId, titleAs = 'h1', status, noGroup, onOpen, ...input }: SessionHeaderProps) {
+export function SessionHeader({ variant, title, onTitle, titleId, titleAs = 'h1', noGroup, onOpen, ...input }: SessionHeaderProps) {
   const words = headerWords(input);
   const warnId = useId();
   const errId = useId();
@@ -200,7 +226,6 @@ export function SessionHeader({ variant, title, onTitle, titleId, titleAs = 'h1'
           {TITLE_RULE}
         </p>
       )}
-      <p className="ch-prb-hd-status">{status}</p>
       <div className="ch-prb-hd-rows">
         {ROWS.map((r) => {
           const w = words[r.id];

@@ -20348,7 +20348,7 @@
     "name": "PRACTICE_THE_TIME_RIBBON_CHANGES",
     "chCode": "CH-13896",
     "meaning": "Practice: the time ribbon changes",
-    "status": "reserved",
+    "status": "implemented",
     "catalog": "docs/clubhouse/catalog/coachhelm.md"
   },
   {

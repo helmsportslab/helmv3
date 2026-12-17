@@ -171,6 +171,32 @@ export function stepLength(b: PlanBlock, by: -5 | 5): PlanBlock {
   return { ...b, len: Math.min(MAX_MIN, Math.max(5, b.len + by)) };
 }
 
+/**
+ * A Stations block's length, set by the coach (RD-001 call sheet: the Length chips). The length decides the turns: as many turns of the block's
+ * turn minutes (and its move between them) as fit in it, at least one. The length is then exactly those turns, so it always matches them
+ * (CH-17109) and a length the turns can't fill comes back shorter; `turnsGap` says so. A coach's own grid stays while the turns don't change.
+ */
+export function setStationsLen(b: StationsBlock, len: number): StationsBlock {
+  const turns = Math.max(1, Math.floor((Math.max(5, len) + b.moveMin) / (b.turnMin + b.moveMin)));
+  const next: StationsBlock = { ...b, turns, grid: turns === b.turns ? b.grid : null };
+  return { ...next, len: stationsLen(next) };
+}
+
+/** A new turn length keeps the block's length: the turns that fit in it follow (3 turns of 20 min fill the hour; 30 min turns make it 2). */
+export const setTurnMin = (b: StationsBlock, turnMin: number): StationsBlock => setStationsLen({ ...b, turnMin: Math.max(5, turnMin) }, b.len);
+
+/** "3 turns fill the hour", "2 turns fill 45 min": what the length holds, at the right of Turns. */
+export function turnsWords(b: Pick<StationsBlock, 'turns' | 'len'>): string {
+  const what = b.len === 60 ? 'the hour' : fmtMinutes(b.len);
+  return `${b.turns} ${b.turns === 1 ? 'turn fills' : 'turns fill'} ${what}`;
+}
+
+/** A length the coach picked that the turns can't fill: "20 min turns don't fill 45 min. 2 turns make 40 min." Null when it fits. */
+export function turnsGap(b: Pick<StationsBlock, 'turns' | 'turnMin' | 'len'>, asked: number | null): string | null {
+  if (asked === null || asked === b.len) return null;
+  return `${fmtMinutes(b.turnMin)} turns don’t fill ${fmtMinutes(asked)}. ${b.turns} ${b.turns === 1 ? 'turn makes' : 'turns make'} ${fmtMinutes(b.len)}.`;
+}
+
 export function setStationCount(b: StationsBlock, n: number, body: PlanBodyV2): StationsBlock {
   const count = Math.min(8, Math.max(1, n));
   const stations = [...b.stations];
@@ -332,13 +358,13 @@ export function takeAskPicks(planId: string): AskPicks | null {
   }
 }
 
-/** The ribbon's words (S-PRC.bld-ribbon): "2 h 45 of 3 h" and "15 min open", "On time" or "15 min over". */
+/** The ribbon's words (S-PRC.bld-ribbon): "2 h 45 of 3 h" and "15 min left", "On time" or "15 min over"; nothing planned yet is "3 h open" (RD-001 Fit wording). */
 export function ribbon(total: number, window: number | null): { used: string; rest: string; over: boolean } {
   if (window == null) return { used: fmtMinutes(total), rest: '', over: false };
   const used = total === 0 ? `0 of ${fmtMinutes(window)}` : `${fmtMinutes(total)} of ${fmtMinutes(window)}`;
   if (total > window) return { used, rest: `${fmtMinutes(total - window)} over`, over: true };
   if (total === window) return { used, rest: 'On time', over: false };
-  return { used, rest: `${fmtMinutes(window - total)} open`, over: false };
+  return { used, rest: total === 0 ? `${fmtMinutes(window)} open` : `${fmtMinutes(window - total)} left`, over: false };
 }
 
 /** The clock at each block, from the practice's start. Times are never stored: reordering moves them. */

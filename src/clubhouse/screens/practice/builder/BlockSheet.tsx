@@ -32,7 +32,7 @@ export interface BlockDone {
  * What the sheet draws the editor with. All of it is optional, so a caller that passes only `draft`, `body` and the three callbacks still works
  * (no Drill row, no Coach choices, the groups row opens nothing); see BlockEditor for each one.
  */
-export interface BlockSheetProps extends Pick<BlockEditorProps, 'clockRange' | 'clock' | 'coaches' | 'drills' | 'bankNote' | 'onNewDrill' | 'problems'> {
+export interface BlockSheetProps extends Pick<BlockEditorProps, 'clockRange' | 'clock' | 'coaches' | 'drills' | 'bankNote' | 'onNewDrill' | 'problems' | 'playerNames'> {
   draft: BlockDraft;
   /** The plan as it is now; the sheet draws against it with the sheet's own changes applied. */
   body: PlanBodyV2;

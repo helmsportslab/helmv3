@@ -7,13 +7,12 @@ import type { ChBuilderData } from '../../../data/practice-home-shape';
 import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
 import { chReport } from '../../../lib/track';
-import { CH_TOAST_ACTION_MS, useToast } from '../../../ui/Toast';
-import type { NoticeInput } from './call-sheet-model';
+import { useToast } from '../../../ui/Toast';
+import { PUBLISH_HOLD_MS, type NoticeInput } from './call-sheet-model';
 import { blocksOf } from './builder-model';
 import type { SaveStatus, useAutosave } from './useAutosave';
 
-/** A publish waits this long with an Undo before anything is written or sent: the ten seconds every Undo window gives (NP-06). */
-export const PUBLISH_HOLD_MS = CH_TOAST_ACTION_MS;
+export { PUBLISH_HOLD_MS } from './call-sheet-model';
 
 /**
  * Why Publish is held by the save, in one line; null when the save doesn't hold it. A save still running doesn't hold it: Publish
@@ -57,7 +56,7 @@ export interface PublishState {
 }
 
 /**
- * Publish (RD-001, D-2): one tap, then a ten second hold with Undo and the Sending notice; nothing is written or sent until it runs out, so
+ * Publish (RD-001, D-2): one tap, then a five second hold with Undo and the Sending notice; nothing is written or sent until it runs out, so
  * Undo, or closing the page, leaves the draft as it was. The coach stays on the call sheet, which then reads Published.
  */
 export function usePublish({ data, body, title, save, previewing, tell, startHeld }: Input): PublishState {

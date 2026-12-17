@@ -133,6 +133,14 @@
   display: grid;
   min-width: 0;
 }
+/* A_p_loaded: 24 from the last row to the card on a phone (the page's own 12 and this 12). */
+.ch-prb-hd-root:not(.is-desk) {
+  padding-block-end: var(--ch-space-3);
+}
+/* A_d_loaded: 24 on a desk too (the column's own 16 and this 8). */
+.ch-prb-hd-root.is-desk {
+  padding-block-end: var(--ch-space-2);
+}
 /* The title: the phone's large title (ui/LargeTitle) at the spec's 28 strong; on a desk it keeps the shell's own page-title role. */
 .ch-prb-hd-root:not(.is-desk) .ch-prb-hd-title {
   --ch-track-hd-title: var(--ch-track-28);
@@ -140,7 +148,11 @@
   letter-spacing: var(--ch-track-28);
 }
 .ch-prb-hd-root.is-desk .ch-prb-hd-title {
-  --ch-track-hd-title: var(--ch-track-large-title);
+  /* A_d_loaded draws the name at 34 strong, not the shell's 40 heavy page title. */
+  --ch-track-hd-title: var(--ch-track-28);
+  margin: 0;
+  font: var(--ch-type-display-xl);
+  letter-spacing: var(--ch-track-28);
 }
 .ch-prb-hd-title {
   min-width: 0;
@@ -187,54 +199,54 @@
   font-variation-settings: var(--ch-wdth-dense);
 }
 .ch-prb-hd-root.is-desk .ch-prb-hd-title .ch-prb-hd-input.ch-prb-title {
-  font: var(--ch-type-large-title);
-  letter-spacing: var(--ch-track-large-title);
+  font: var(--ch-type-display-xl);
+  letter-spacing: var(--ch-track-28);
 }
 .ch-prb-hd-error {
   margin: var(--ch-space-1) 0 0;
   color: var(--ch-danger-600);
   font: var(--ch-type-footnote);
 }
-/* "Draft" or "Published": the one quiet line under the name. */
-.ch-prb-hd-status {
-  margin: 0;
-  color: var(--ch-text-secondary);
-  font: var(--ch-type-callout);
-}
+/* The rows as A_p_loaded draws them: 12 under the title, then a 34pt pitch for a one-line row (20 of text, 14 between); a second line adds
+   its 20. The save state is not here: it is the bar's caption. */
 .ch-prb-hd-rows {
   display: grid;
-  gap: var(--ch-space-2);
+  gap: calc(var(--ch-space-3) + var(--ch-space-1) / 2);
   min-width: 0;
   margin-block-start: var(--ch-space-3);
 }
 /* Desk: Day and time with Place on the first line, Focus with Who's coming on the second. */
 .ch-prb-hd-root.is-desk .ch-prb-hd-rows {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* A_d_loaded: a 32pt pitch between the two lines of rows. */
+  row-gap: var(--ch-space-3);
   column-gap: var(--ch-space-8);
 }
 .ch-prb-hd-row {
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: var(--ch-space-3);
+  /* 16 icon, 10 gap: the words start at 42 on a 16 inset, as drawn. */
+  gap: calc(var(--ch-space-2) + var(--ch-space-1) / 2);
   min-width: 0;
-  min-height: 28px;
+  min-height: 20px;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: var(--ch-radius-sm);
   background: none;
-  color: var(--ch-text-secondary);
+  /* The primary ink, words and icon alike (Nick, 17 Dec: the secondary ink read washed out on linen). */
+  color: var(--ch-text-primary);
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-500);
   text-align: start;
   cursor: pointer;
 }
-/* A 28px row with a 44pt hit area: the target grows past the row, into the gaps (a pointer needs 32 and gets it from the row's own height). */
+/* A 20px row with a 44pt hit area: the target grows 12 past each edge, into the 14 between rows (a 2pt overlap the later row wins). */
 .ch-prb-hd-row::after {
   content: '';
   position: absolute;
-  inset: calc(-1 * var(--ch-space-2)) 0;
+  inset: calc(-1 * var(--ch-space-3)) 0;
 }
 .ch-prb-hd-row[data-ch-pressed] {
   background: var(--ch-sel);
@@ -247,6 +259,7 @@
 }
 .ch-prb-hd-ico {
   flex: none;
+  color: currentColor;
   /* On the first line's centre: the row's text is 20 tall and the icon 16, so 2px down. */
   margin-block-start: calc(var(--ch-space-1) / 2);
 }

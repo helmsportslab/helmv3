@@ -353,6 +353,7 @@ export function WhereChips({ label = 'Where', value, onChange, used = [] }: { la
   return (
     <div className="ch-prb-ed-chips">
       <PillGroup
+        solid
         label={label}
         value={other ? OTHER : chips.includes(value) ? value : ''}
         options={[...chips.map((c) => ({ value: c, label: c })), { value: OTHER, label: 'Other' }]}
@@ -388,7 +389,7 @@ export function MinutesChips({ label, value, chips, onChange, other, segmented =
   };
   return (
     <div className="ch-prb-ed-chips">
-      {segmented ? <Segmented label={label} value={shown} options={options} onChange={pick} block /> : <PillGroup label={label} value={shown} options={options} onChange={pick} />}
+      {segmented ? <Segmented label={label} value={shown} options={options} onChange={pick} block /> : <PillGroup label={label} value={shown} options={options} onChange={pick} solid />}
       {open && other && <MinutesField label={label} value={value} {...other} onChange={onChange} />}
     </div>
   );

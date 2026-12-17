@@ -89,6 +89,45 @@
   margin-block-start: 1px;
 }
 
+/* "Move the calendar event too" (A_d_loaded): a grouped row, the words left and the switch right; the off line under it. */
+.ch-prb-time-move-wrap {
+  display: grid;
+  gap: var(--ch-space-2);
+}
+.ch-prb-time-move {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-width: 0;
+  min-block-size: 44px;
+  padding: var(--ch-space-3) var(--ch-space-4);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card);
+}
+.ch-prb-time-move.is-desk {
+  padding: var(--ch-space-3);
+  border: var(--ch-hairline-w) solid var(--ch-separator);
+  border-radius: var(--ch-radius-md);
+  box-shadow: none;
+}
+.ch-prb-time-move__txt {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ch-prb-time-move__name {
+  margin: 0;
+  color: var(--ch-text-primary);
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
+}
+.ch-prb-time-move__sub {
+  margin: 0;
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+  text-wrap: pretty;
+}
+
 /* ---------------------------------------------------------------- the desk popover */
 /* Placed by the page's box: it opens 8px under the host's lower edge, so it never covers the fields above it (d_time). */
 .ch-prb-pop-host {
@@ -222,6 +261,7 @@ html[data-fw-theme='dark'] .ch-prb-pv-row__dot[data-tone='random'] {
 /* Forced colours drop shadows, so the two grouped cards keep an edge. */
 @media (forced-colors: active) {
   .ch-prb-time-rows,
+  .ch-prb-time-move,
   .ch-prb-pv-rows {
     border: 1px solid CanvasText;
   }

@@ -16,15 +16,15 @@ import { clockWithMeridiem } from './call-sheet-model';
 import { GroupsPanel } from './GroupsPanel';
 import { RainPlanSwitch, type RainPlanSwitchProps } from './RainPlan';
 import { TimePopover, TIME_POPOVER_HOST } from './TimePopover';
-import type { TimeDraftConfig } from './TimeSheet';
+import { calendarLine, MoveEventRow, type TimeDraftConfig } from './TimeSheet';
 import '../../../styles/practice-builder-frame.css';
 
-/** "2:00–5:00 PM": the meridiem once when both ends share it. */
+/** "2:00 to 5:00 PM": the meridiem once when both ends share it. */
 export function rangeText(start: Date, end: Date | null, zone: string): string {
   const s = clockWithMeridiem(start, zone);
   if (!end) return s;
   const e = clockWithMeridiem(end, zone);
-  return s.slice(-2) === e.slice(-2) ? `${s.slice(0, -3)}–${e}` : `${s}–${e}`;
+  return s.slice(-2) === e.slice(-2) ? `${s.slice(0, -3)} to ${e}` : `${s} to ${e}`;
 }
 
 interface DetailsProps {
@@ -49,6 +49,8 @@ export function PlanDetails({ data, body, setBody, time, rain, onChangeWithHelm,
   const dateRef = useRef<HTMLButtonElement | null>(null);
   const timeRef = useRef<HTMLButtonElement | null>(null);
   const [pop, setPop] = useState<'date' | 'time' | null>(null);
+  // "Move the calendar event too" sits here on a desk (A_d_loaded), so both popovers read the one switch. On is the only way a time changes today.
+  const [moveEvent, setMoveEvent] = useState(true);
   const start = new Date(data.start);
   const end = data.end ? new Date(data.end) : null;
   const dateWords = formatWith(start, { weekday: 'short', month: 'short', day: 'numeric', timeZone: data.zone });
@@ -77,12 +79,10 @@ export function PlanDetails({ data, body, setBody, time, rain, onChangeWithHelm,
             <Icon icon={Clock} size={16} />
             {rangeText(start, end, data.zone)}
           </button>
-          <TimePopover {...time} mode="date" open={pop === 'date'} onClose={closePop} anchorRef={dateRef} />
-          <TimePopover {...time} mode="time" open={pop === 'time'} onClose={closePop} anchorRef={timeRef} />
+          <TimePopover {...time} moveEvent={moveEvent} mode="date" open={pop === 'date'} onClose={closePop} anchorRef={dateRef} />
+          <TimePopover {...time} moveEvent={moveEvent} mode="time" open={pop === 'time'} onClose={closePop} anchorRef={timeRef} />
         </div>
-        <p className="ch-prb-pd__note">
-          Saving moves this practice on the team calendar. Players see the new time once you publish.{data.inSeries ? ' Only this practice moves, not the rest of the series.' : ''}
-        </p>
+        <MoveEventRow desk on={moveEvent} onChange={setMoveEvent} seriesLine={calendarLine(!!data.inSeries)} />
       </Field>
       <Field label="Where" htmlFor="ch-prb-where">
         <Input kind="text" id="ch-prb-where" className="ch-input" maxLength={80} value={body.place} onChange={(e) => { const place = e.target.value; setBody((b) => ({ ...b, place })); }} />
@@ -93,7 +93,7 @@ export function PlanDetails({ data, body, setBody, time, rain, onChangeWithHelm,
       <section className="ch-prb-pd__who" aria-label="Who’s coming">
         <div className="ch-prb-pd__whohead">
           <h3>Who’s coming</h3>
-          <span className="ch-num">{plural(body.players.length, 'player')}</span>
+          <span className="ch-num">{plural(body.players.length, 'player')}{data.coaches.length ? `, ${plural(data.coaches.length, 'coach', 'coaches')}` : ''}</span>
         </div>
         <WhoPanel body={body} roster={data.roster} setBody={setBody} />
       </section>

@@ -15,7 +15,7 @@ vi.mock('../../../../lib/use-phone', () => ({ useChPhone: () => true }));
 vi.mock('../../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn() }));
 vi.mock('@/hooks/golf/use-appearance-preferences', () => ({ useAppearancePreferences: () => ({ showAnimations: true, updatePreferences: vi.fn() }) }));
 
-import { CH_TOAST_ACTION_MS } from '../../../../ui/Toast';
+import { PUBLISH_HOLD_MS } from '../call-sheet-model';
 import { BuilderNotice, splitLead, type BuilderNoticeProps } from '../BuilderNotice';
 import { pickNotice, type Notice, type NoticeInput } from '../call-sheet-model';
 
@@ -145,14 +145,15 @@ describe('the Sending notice (the publish hold)', () => {
     const ring = document.querySelector('[data-ch-ring]')!;
     expect(ring).not.toBeNull();
     expect(ring.getAttribute('aria-hidden')).toBe('true');
-    expect(ring.textContent).toBe('8');
+    expect(ring.textContent).toBe('3');
     const drain = runs[runs.length - 1]!;
     expect(drain.options.easing).toBe('linear');
-    expect(drain.options.duration).toBe(CH_TOAST_ACTION_MS - 2000);
+    expect(PUBLISH_HOLD_MS).toBe(5_000);
+    expect(drain.options.duration).toBe(PUBLISH_HOLD_MS - 2000);
     expect(drain.keyframes[1]).toMatchObject({ strokeDashoffset: '100' });
     expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
-    act(() => void vi.advanceTimersByTime(3000));
-    expect(ring.textContent).toBe('5');
+    act(() => void vi.advanceTimersByTime(2000));
+    expect(ring.textContent).toBe('1');
   });
 
   it('starts the ring full when the hold has just begun, and a re-render does not restart it', () => {
@@ -166,16 +167,16 @@ describe('the Sending notice (the publish hold)', () => {
     expect(runs.length).toBe(before);
   });
 
-  it('under Reduce Motion there is no ring: the key reads "Undo (10)" and counts down each second', () => {
+  it('under Reduce Motion there is no ring: the key reads "Undo (5)" and counts down each second', () => {
     vi.useFakeTimers();
     motion.reduced = true;
     show({ notice: sending, holdStartedAt: Date.now() });
     expect(document.querySelector('[data-ch-ring]')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Undo (10)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Undo (5)' })).toBeInTheDocument();
     act(() => void vi.advanceTimersByTime(1000));
-    expect(screen.getByRole('button', { name: 'Undo (9)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Undo (4)' })).toBeInTheDocument();
     act(() => void vi.advanceTimersByTime(3000));
-    expect(screen.getByRole('button', { name: 'Undo (6)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Undo (1)' })).toBeInTheDocument();
   });
 
   it('Undo reports itself, and the count never goes below zero', () => {

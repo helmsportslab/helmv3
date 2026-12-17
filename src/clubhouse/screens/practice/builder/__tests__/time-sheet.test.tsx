@@ -96,18 +96,58 @@ describe('the pure lines', () => {
 });
 
 describe('Day and time', () => {
-  it('opens on the practice as the calendar has it, with the fits line and the long calendar line', () => {
+  it('opens on the practice as the calendar has it, with the fits line, Move the calendar event too on, and the series line', () => {
     render(<Harness saveEvent={ok} inSeries />);
     expect(field('Starts', '2:00 PM')).toBeTruthy();
     expect(field('Ends', '5:00 PM')).toBeTruthy();
     expect(win(sheet())).toContain('Your plan takes 3 h, so 5:00 PM fits.');
-    expect(win(sheet())).toContain('Saving moves this practice on the team calendar. Players see the new time once you publish. Only this practice moves, not the rest of the series.');
+    const move = within(sheet()).getByRole('switch', { name: 'Move the calendar event too', hidden: true });
+    expect(move).toBeChecked();
+    expect(win(sheet())).toContain('Players see the new time on their calendar.');
+    expect(win(sheet())).toContain('Only this practice moves, not the rest of the series.');
+    // The old sentence is gone: the switch row says what Save does.
+    expect(win(sheet())).not.toContain('Saving moves this practice');
+    expect(win(sheet())).not.toContain('can only change with the calendar');
   });
 
   it('leaves the series sentence out of a practice that is on its own', () => {
     render(<Harness saveEvent={ok} inSeries={false} />);
-    expect(win(sheet())).toContain('Players see the new time once you publish.');
+    expect(win(sheet())).toContain('Players see the new time on their calendar.');
     expect(win(sheet())).not.toContain('not the rest of the series');
+  });
+
+  it('with Move the calendar event too off, a new time cannot be saved: Save is off and one line says why; on again, it saves', async () => {
+    const saveEvent = vi.fn<SaveEvent>(ok);
+    render(<Harness saveEvent={saveEvent} />);
+    pickTime('Ends', '5:00 PM', '18:00');
+    expect(bar('Save').disabled).toBe(false);
+    fireEvent.click(within(sheet()).getByRole('switch', { name: 'Move the calendar event too', hidden: true }));
+    expect(bar('Save').disabled).toBe(true);
+    expect(win(sheet())).toContain('For now the time can only change with the calendar event. Turn this on to save a new time.');
+    await act(async () => {
+      fireEvent.click(bar('Save'));
+    });
+    expect(saveEvent).not.toHaveBeenCalled();
+    fireEvent.click(within(sheet()).getByRole('switch', { name: 'Move the calendar event too', hidden: true }));
+    expect(bar('Save').disabled).toBe(false);
+    expect(win(sheet())).not.toContain('can only change with the calendar');
+    await act(async () => {
+      fireEvent.click(bar('Save'));
+    });
+    expect(saveEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it('with the switch off, the arrival time alone still saves (it is the plan’s own)', async () => {
+    const saveEvent = vi.fn<SaveEvent>(ok);
+    render(<Harness saveEvent={saveEvent} />);
+    fireEvent.click(within(sheet()).getByRole('switch', { name: 'Move the calendar event too', hidden: true }));
+    fireEvent.click(chip(/^10\s+min$/));
+    expect(bar('Save').disabled).toBe(false);
+    await act(async () => {
+      fireEvent.click(bar('Save'));
+    });
+    expect(screen.getByTestId('arrive').textContent).toBe('10');
+    expect(saveEvent).not.toHaveBeenCalled();
   });
 
   it('says how far the plan runs past the end when it does not fit', () => {

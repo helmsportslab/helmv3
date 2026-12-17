@@ -2,22 +2,29 @@
 
 - The builder is one page with no steps. Under the title and the plan's
   facts (day and time, place, focus, who's coming) sits one card: the
-  session bar ("On time", "15 min left" or "5 min over", with Ends), then a
+  session bar ("On time", "15 min left" or "20 min over", with Ends; an empty plan "3 h open"), then a
   row for each block with its start time, length, tone dot, name and lines,
   then Add a block.
 - One block opens one editor. On a phone that is a sheet (name, length chips,
-  where, drill, coach, note, and for stations the turns, stations and groups).
+  where, drill, coach, note, and for stations Length chips that decide the turns
+  ("3 turns fill the hour"), Turns 15, 20 or 30 min, the stations, the groups
+  switch with the split written out, and a turn by turn grid).
   On a desk it is the inspector on the right, and Plan details shows when
   nothing is selected.
-- Publish is one tap. It starts a 10 second hold with Undo, and the coach
+- Publish is one tap. It starts a 5 second hold with Undo, and the coach
   stays on the builder afterwards. A published plan with edits shows
   "Edited since you published" with Tell players what changed.
 - One notice at a time (`pickNotice`): didn't save, offline, stale, fix N
   things (with Show), sending, edited since publish.
-- The phone bar holds Back ("Practice"), the save caption, More and Publish.
+- The phone bar holds Back ("Practice"), the save caption ("Saved", "Draft"), More and Publish.
+  The header has no status line: the title, then day and time, place, focus
+  and who's coming in the primary ink ("9 players, 2 coaches, groups A, B and
+  C"). "Publishes Fri 9 AM" is in the desk caption and the More menu.
+- "Ask CoachHelm to change it" sits under the plan and opens the CoachHelm box.
   The section menu is hidden on the builder only (O-1).
-- Day and time is one sheet on a phone and a popover on a desk. Saving moves
-  the practice on the team calendar, and a line says so (O-2).
+- Day and time is one sheet on a phone and a popover on a desk, with "Move the
+  calendar event too" (on; "Players see the new time on their calendar."). Off,
+  Save waits and one line says the time can only change with the calendar (O-2).
 - Rain plan: the switch copies the dry plan; Dry plan / Rain plan picks which
   one you edit; both are checked before publish.
 - Empty plan: Add a warm-up, Start from last <weekday> when there is one, and

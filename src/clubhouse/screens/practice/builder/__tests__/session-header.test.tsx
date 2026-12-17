@@ -10,7 +10,7 @@ vi.mock('../../../../lib/use-phone', () => ({ useChPhone: () => true }));
 vi.mock('../../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn() }));
 vi.mock('@/hooks/golf/use-appearance-preferences', () => ({ useAppearancePreferences: () => ({ showAnimations: true, updatePreferences: vi.fn() }) }));
 
-import { SessionHeader, headerWords, noGroupNote, statusLine, whenWords, TITLE_RULE, type HeaderInput, type SessionHeaderProps } from '../SessionHeader';
+import { SessionHeader, headerWords, noGroupNote, saveCaption, whenWords, TITLE_RULE, type HeaderInput, type SessionHeaderProps } from '../SessionHeader';
 
 afterEach(cleanup);
 
@@ -19,36 +19,41 @@ const ZONE = 'America/New_York';
 // 2:00 PM to 5:00 PM on Thursday 5 Nov 2026 in New York (EST, UTC-5).
 const START = '2026-11-05T19:00:00Z';
 const END = '2026-11-05T22:00:00Z';
-const input = (over: Partial<HeaderInput> = {}): HeaderInput => ({ dayWord: 'Thursday', start: START, end: END, zone: ZONE, place: 'Lakeside Golf Club', focus: 'Putts inside 6 feet', players: 11, groups: 3, ...over });
+const input = (over: Partial<HeaderInput> = {}): HeaderInput => ({ dayWord: 'Thursday', start: START, end: END, zone: ZONE, place: 'Lakeside Golf Club', focus: 'Putts inside 6 feet', players: 9, coaches: 2, groups: 3, groupNames: ['A', 'B', 'C'], ...over });
 
 describe('whenWords', () => {
-  it('reads the day, then the range with one AM or PM, in the practice’s own zone', () => {
-    expect(whenWords('Thursday', START, END, ZONE)).toBe(`Thursday${NB}· 2:00–5:00${NB}PM`);
+  it('reads the day and date, then the range with one AM or PM, in the practice’s own zone (A_p_loaded)', () => {
+    expect(whenWords('Thursday', START, END, ZONE)).toBe(`Thursday, Nov${NB}5, 2:00 to 5:00${NB}PM`);
   });
   it('shows the start alone when the calendar gives no end', () => {
-    expect(whenWords('Thursday', START, null, ZONE)).toBe(`Thursday${NB}· 2:00${NB}PM`);
+    expect(whenWords('Thursday', START, null, ZONE)).toBe(`Thursday, Nov${NB}5, 2:00${NB}PM`);
   });
   it('keeps both AM or PM when the practice crosses noon', () => {
-    expect(whenWords('Saturday', '2026-11-07T16:00:00Z', '2026-11-07T18:00:00Z', ZONE)).toBe(`Saturday${NB}· 11:00${NB}AM–1:00${NB}PM`);
+    expect(whenWords('Saturday', '2026-11-07T16:00:00Z', '2026-11-07T18:00:00Z', ZONE)).toBe(`Saturday, Nov${NB}7, 11:00${NB}AM to 1:00${NB}PM`);
   });
-  it('follows the zone, not the machine', () => {
-    expect(whenWords('Thursday', START, END, 'America/Los_Angeles')).toBe(`Thursday${NB}· 11:00${NB}AM–2:00${NB}PM`);
+  it('follows the zone, not the machine, for the day as well as the clock', () => {
+    expect(whenWords('Thursday', START, END, 'America/Los_Angeles')).toBe(`Thursday, Nov${NB}5, 11:00${NB}AM to 2:00${NB}PM`);
+    // 11:30 PM on the 5th in Los Angeles is already the 6th in UTC.
+    expect(whenWords('Thursday', '2026-11-06T07:30:00Z', null, 'America/Los_Angeles')).toBe(`Thursday, Nov${NB}5, 11:30${NB}PM`);
   });
-  it('holds a no-break space before the middle dot and before AM or PM, so neither starts a line', () => {
+  it('holds a no-break space inside the date and before AM or PM, so neither splits across lines', () => {
     const words = whenWords('Thursday', START, END, ZONE);
-    expect(words).toContain(`${NB}·`);
+    expect(words).toContain(`Nov${NB}5`);
     expect(words).toContain(`${NB}PM`);
     expect(words).not.toMatch(/ [AP]M/);
+  });
+  it('says the range alone with no day word', () => {
+    expect(whenWords('', START, END, ZONE)).toBe(`2:00 to 5:00${NB}PM`);
   });
 });
 
 describe('headerWords', () => {
   it('says each row in the spec’s words', () => {
     expect(headerWords(input())).toEqual({
-      when: { text: `Thursday${NB}· 2:00–5:00${NB}PM`, empty: false },
+      when: { text: `Thursday, Nov${NB}5, 2:00 to 5:00${NB}PM`, empty: false },
       place: { text: 'Lakeside Golf Club', empty: false },
       focus: { text: 'Putts inside 6 feet', empty: false },
-      who: { text: `11${NB}players${NB}· 3${NB}groups`, empty: false },
+      who: { text: `9${NB}players, 2${NB}coaches, groups A, B and C`, empty: false },
     });
   });
   it('invites the coach to add what is empty, and treats blanks as empty', () => {
@@ -58,9 +63,13 @@ describe('headerWords', () => {
     expect(w.who).toEqual({ text: 'Add players', empty: true });
     expect(w.when.empty).toBe(false);
   });
-  it('drops the groups part when there are no groups, and counts one player as one', () => {
-    expect(headerWords(input({ groups: 0 })).who.text).toBe(`11${NB}players`);
-    expect(headerWords(input({ players: 1, groups: 1 })).who.text).toBe(`1${NB}player${NB}· 1${NB}group`);
+  it('drops the groups part when there are no groups, and counts one player, one coach and one group as one', () => {
+    expect(headerWords(input({ groups: 0, groupNames: [] })).who.text).toBe(`9${NB}players, 2${NB}coaches`);
+    expect(headerWords(input({ players: 1, coaches: 1, groups: 1, groupNames: ['A'] })).who.text).toBe(`1${NB}player, 1${NB}coach, group A`);
+    expect(headerWords(input({ coaches: 0, groupNames: ['A', 'B'] })).who.text).toBe(`9${NB}players, groups A and B`);
+  });
+  it('counts the groups when their letters are not given', () => {
+    expect(headerWords(input({ coaches: undefined, groupNames: undefined })).who.text).toBe(`9${NB}players, 3${NB}groups`);
   });
   it('never shortens long text: the row wraps instead', () => {
     const long = 'Lakeside Golf Club, North Course short game and practice facility with the pitching green behind the clubhouse';
@@ -68,12 +77,15 @@ describe('headerWords', () => {
   });
 });
 
-describe('statusLine and noGroupNote', () => {
-  it('reads Draft, Published, or Draft with its send time', () => {
-    expect(statusLine('draft')).toBe('Draft');
-    expect(statusLine('published')).toBe('Published');
-    expect(statusLine('draft', null)).toBe('Draft');
-    expect(statusLine('draft', 'Fri 9 AM')).toBe(`Draft${NB}· Publishes Fri 9 AM`);
+describe('saveCaption and noGroupNote', () => {
+  it('says the save state as the bar draws it: Saved, Draft for a plan with nothing in it, and the trouble words', () => {
+    expect(saveCaption('saved')).toBe('Saved');
+    expect(saveCaption('saved', { empty: true })).toBe('Draft');
+    expect(saveCaption('saving')).toBe('Saving');
+    expect(saveCaption('offline')).toBe('Offline');
+    expect(saveCaption('failed', { empty: true })).toBe('Not saved');
+    expect(saveCaption('stale')).toBe('Not saved');
+    expect(saveCaption('saved', { publishesAt: 'Fri 9 AM' })).toBe(`Saved${NB}· Publishes Fri 9 AM`);
   });
   it('takes the first player’s own message and counts the rest', () => {
     const p = (message: string) => ({ code: 'CH-17105', message });
@@ -84,18 +96,19 @@ describe('statusLine and noGroupNote', () => {
   });
 });
 
-const draw = (over: Partial<SessionHeaderProps> = {}) => render(<SessionHeader variant="phone" title="Thursday practice" onTitle={vi.fn()} status="Draft" onOpen={vi.fn()} {...input()} {...over} />);
+const draw = (over: Partial<SessionHeaderProps> = {}) => render(<SessionHeader variant="phone" title="Thursday practice" onTitle={vi.fn()} onOpen={vi.fn()} {...input()} {...over} />);
 
 describe('the header on the page', () => {
-  it('draws the title as the heading, the status line, and the four rows with their names', () => {
+  it('draws the title as the heading and the four rows with their names, and no status line under the title (A_p_loaded)', () => {
     draw({ titleId: 'ch-prb-title' });
     const h = screen.getByRole('heading', { level: 1, name: 'Thursday practice' });
     expect(h).toHaveAttribute('id', 'ch-prb-title');
-    expect(screen.getByText('Draft')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Day and time: Thursday · 2:00–5:00 PM' })).toBeInTheDocument();
+    expect(screen.queryByText('Draft')).toBeNull();
+    expect(document.querySelector('.ch-prb-hd-status')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Day and time: Thursday, Nov 5, 2:00 to 5:00 PM' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Place: Lakeside Golf Club' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Focus: Putts inside 6 feet' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Who’s coming: 11 players · 3 groups' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Who’s coming: 9 players, 2 coaches, groups A, B and C' })).toBeInTheDocument();
   });
 
   it('each row reports itself to onOpen', () => {

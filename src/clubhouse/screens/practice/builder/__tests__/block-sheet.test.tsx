@@ -146,18 +146,20 @@ describe('the block sheet on a phone', () => {
   it('R7: a Stations block in a plan with no groups offers the split, and it lands with Add', () => {
     show();
     addKind('Stations');
-    // The split is one row while the plan has no groups; once made it is the "3 groups" row.
-    fireEvent.click(within(sheet()).getByRole('button', { name: 'Split 3 players into 3 groups', hidden: true }));
-    expect(within(sheet()).getByText('3 groups')).toBeTruthy();
-    expect(within(sheet()).queryByRole('button', { name: /^Split 3 players/, hidden: true })).toBeNull();
+    // The split is a switch, off while the plan has no groups (A_p_edit); once made it is on, with the split written out.
+    fireEvent.click(within(sheet()).getByRole('switch', { name: 'Split into groups', hidden: true }));
+    expect((within(sheet()).getByRole('switch', { name: 'Split into groups', hidden: true }) as HTMLInputElement).checked).toBe(true);
+    expect(within(sheet()).getByText(/^A: .+\. B: .+\. C: .+\.$/)).toBeTruthy();
     fireEvent.click(bar('Add'));
-    expect(cards()[1]!.textContent).toMatch(/3\sgroups/);
+    // The row says stations and turns (A_p_loaded); the groups the split made are named on Who's coming.
+    expect(cards()).toHaveLength(2);
+    expect(screen.getByRole('button', { name: /^Who’s coming: .*groups A, B and C$/ })).toBeTruthy();
   });
 
   it('a Stations split that is cancelled leaves the plan with no groups', () => {
     show();
     addKind('Stations');
-    fireEvent.click(within(sheet()).getByRole('button', { name: 'Split 3 players into 3 groups', hidden: true }));
+    fireEvent.click(within(sheet()).getByRole('switch', { name: 'Split into groups', hidden: true }));
     fireEvent.click(bar('Cancel'));
     fireEvent.click(screen.getByRole('button', { name: 'Discard changes', hidden: true }));
     expect(cards()).toHaveLength(1);

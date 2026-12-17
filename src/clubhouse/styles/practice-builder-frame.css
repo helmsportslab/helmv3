@@ -21,30 +21,10 @@
 /* ---------------------------------------------------------------- phone bar */
 
 .ch-prb-bar__s {
-  /* The caption sits by More, not by Back (A_p_loaded): the end of the lead slot, a step clear of the More well. */
-  margin-inline-start: auto;
-  padding-inline-end: var(--ch-space-2);
+  /* Centred in the room between Back and More (A_p_loaded), and so it stays once the title scrolls away (A_p_many). */
+  margin-inline: auto;
   font: var(--ch-type-footnote);
   color: var(--ch-on-green-ink-soft);
-  white-space: nowrap;
-}
-.ch-prb-bar__t {
-  display: grid;
-  min-width: 0;
-}
-.ch-prb-bar__t b {
-  overflow: hidden;
-  font: var(--ch-type-headline);
-  color: var(--ch-on-green-ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ch-prb-bar__t span {
-  overflow: hidden;
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-on-green-ink-soft);
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 /* The caption never truncates: past what the bar can hold at a large Text Size it goes (A_p_big). */
@@ -88,8 +68,34 @@
 .ch-prb-notice {
   min-width: 0;
 }
+/* An empty slot takes no row on a desk, so the name sits 24 under the bar as drawn (A_d_loaded); the phone's spacing already counts it. */
+.ch-prb-desk__main > .ch-prb-notice:empty {
+  display: none;
+}
 .ch-prb-rain {
   min-width: 0;
+}
+/* Ask CoachHelm to change it, under the plan (option D): a quiet line in the accent ink, a full 44 pt target. */
+.ch-prb-ask {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  align-self: start;
+  gap: var(--ch-space-2);
+  min-height: var(--ch-target-min);
+  padding-inline: var(--ch-space-1);
+  border: 0;
+  background: none;
+  color: var(--ch-accent-ink);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+  letter-spacing: var(--ch-track-15);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .ch-prb-ask:hover {
+    text-decoration: underline;
+  }
 }
 
 /* ------------------------------------------------------------------- desk */
@@ -259,12 +265,9 @@ html[data-fw-theme='dark'] .ch-prb-page.is-desk {
   white-space: nowrap;
   cursor: pointer;
 }
-.ch-prb-pd__note {
-  margin: var(--ch-space-2) 0 0;
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-text-secondary);
-  text-wrap: pretty;
+/* The move switch sits 8 under the day and time fields (A_d_loaded). */
+.ch-prb-pd .ch-prb-time-move-wrap {
+  margin-block-start: var(--ch-space-2);
 }
 .ch-prb-pd__who {
   display: grid;

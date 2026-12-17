@@ -24,7 +24,7 @@ import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
 import { Spinner } from '../../../ui/Spinner';
 import { dayStripLabel, type DaySeg } from '../DayStrip';
 import { AddBlock } from './AddBlock';
-import { blockSub, type DayKind, type Ghost } from './builder-model';
+import type { DayKind, Ghost } from './builder-model';
 import {
   barState,
   blockTone,
@@ -32,6 +32,7 @@ import {
   hourTicks,
   lateLines,
   minutesWords,
+  rowSub,
   rowTimes,
   type BarState,
   type LateLine,
@@ -327,8 +328,7 @@ export function CallRow({
   }, [flash]);
 
   const title = block.title.trim() || 'Block';
-  const sub = blockSub(block);
-  const teamDrill = block.kind === 'team' ? drillName(block.drill) : null;
+  const sub = rowSub(block, drillName);
   const total = problems.length + (late ? 1 : 0);
   const length = minutesWords(block.len);
   const lifted = reorder.draggingId === block.id;
@@ -380,11 +380,6 @@ export function CallRow({
           {sub && (
             <>
               <span className="ch-prb-card-sub">{sub}</span>{' '}
-            </>
-          )}
-          {teamDrill && (
-            <>
-              <span className="ch-prb-card-sub">{teamDrill}</span>{' '}
             </>
           )}
           {block.kind === 'stations' && (
@@ -473,7 +468,7 @@ function GhostRow({
 }) {
   const b = ghost.block;
   const title = b.title.trim() || 'Suggestion';
-  const sub = blockSub(b);
+  const sub = rowSub(b, drillName);
   return (
     <PresenceRow as="li" className="ch-prb-card-row ch-prb-card-ghost" data-ghost-id={ghost.id} data-kind={b.kind}>
       <div className="ch-prb-card-row__main" role="group" aria-label={`${title}, suggested`}>

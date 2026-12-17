@@ -36,6 +36,14 @@ export function copyDryToRain(main: PlanLayout): PlanLayout {
   };
 }
 
+/* ---------------------------------------------------------------- publish */
+
+/**
+ * A publish waits this long with an Undo before anything is written or sent (RD-001 "What every option shares": "A 5 second ring with Undo,
+ * then Published"). Its own number, not the toasts' ten second Undo window: the Sending notice's ring and its timer read this one.
+ */
+export const PUBLISH_HOLD_MS = 5_000;
+
 /* ------------------------------------------------------------------ times */
 
 const clock12 = (at: number, zone: string): string => formatWith(new Date(at), { hour: 'numeric', minute: '2-digit', timeZone: zone }).replace(/\u202f/g, ' ');
@@ -62,6 +70,19 @@ export function minutesWords(min: number): string {
   return m ? `${h}\u00a0h ${m}\u00a0min` : `${h}\u00a0h`;
 }
 
+/**
+ * The line under a row's name, as the pictures write it (A_p_loaded): a Team block's drill and place ("Make 7 from 5 feet, Putting green"),
+ * a rotation's stations and turns ("3 stations, 20 min turns"), a Course block's note for the players ("Putt everything out", or its holes
+ * when it has none), and a break's or own work's place.
+ */
+export function rowSub(b: PlanBlock, drillName: (d: DrillRef | null | undefined) => string | null = () => null): string {
+  if (b.kind === 'team') return [drillName(b.drill), b.place.trim()].filter(Boolean).join(', ');
+  if (b.kind === 'stations') return `${plural(b.stations.length, 'station')}, ${minutesWords(b.turnMin)} turns`;
+  if (b.kind === 'course') return b.note.trim() || `Holes ${b.holeFrom} to ${b.holeTo}`;
+  if (b.kind === 'own') return b.place.trim() || 'Each player’s own list';
+  return b.place.trim();
+}
+
 /* -------------------------------------------------------------- the bar */
 
 export interface BarState {
@@ -74,7 +95,7 @@ export interface BarState {
   openMin: number;
   /** The practice's length in minutes; null when the calendar gives no end. */
   windowMin: number | null;
-  /** "On time", "15 min open" or "15 min over"; with no end, what is planned. */
+  /** "On time", "15 min left" or "20 min over" (an empty plan: "3 h open"); with no end, what is planned. */
   status: string;
   tone: 'ok' | 'over';
   endsLabel: string | null;
@@ -103,7 +124,8 @@ export function barState(layout: PlanLayout, eventStart: Date, eventEnd: Date | 
     ...ghosts.map((b): DaySeg => ({ id: b.id, min: b.len, tone: 'ghost' })),
     ...(windowMin != null && windowMin - plannedMin - ghostMin > 0 ? [{ id: 'open', min: windowMin - plannedMin - ghostMin, tone: 'open' as const }] : []),
   ];
-  const status = windowMin == null ? `${minutesWords(plannedMin)} planned` : overMin > 0 ? `${minutesWords(overMin)} over` : openMin === 0 ? 'On time' : `${minutesWords(openMin)} open`;
+  // RD-001 Fit wording: "On time", "15 min left", "20 min over". A plan with nothing in it yet has the whole window open (A_p_empty: "3 h open").
+  const status = windowMin == null ? `${minutesWords(plannedMin)} planned` : overMin > 0 ? `${minutesWords(overMin)} over` : openMin === 0 ? 'On time' : plannedMin === 0 ? `${minutesWords(openMin)} open` : `${minutesWords(openMin)} left`;
   return { segs, overMin, plannedMin, openMin, windowMin, status, tone: overMin > 0 ? 'over' : 'ok', endsLabel: eventEnd ? `Ends ${clockWithMeridiem(eventEnd, zone)}` : null };
 }
 
@@ -189,6 +211,8 @@ export interface NoticeInput {
   drillsFailed?: boolean;
   /** driftLine's words, when published drills changed in the bank. */
   drift?: string | null;
+  /** Which device the coach is on, for where unsaved edits wait ("on this phone", A_p_error, A_p_offline). A computer when absent. */
+  device?: 'phone' | 'computer';
 }
 
 const sentence = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`);
@@ -218,10 +242,10 @@ export function pickNotice(input: NoticeInput): Notice | null {
     const who = input.staleBy ? `${input.staleBy} saved changes.` : 'Another coach saved changes.';
     return { kind: 'stale', tone: 'warning', role: 'alert', text: `${who} Yours are kept so you can add them back.`, actions: [{ id: 'loadLatest', label: 'Load latest' }] };
   }
-  if (input.status === 'failed') return { kind: 'failed', tone: 'danger', role: 'alert', text: `Didn’t save. Your changes are kept here. Publish waits until they save.`, actions: [{ id: 'tryAgain', label: 'Try again' }] };
+  if (input.status === 'failed') return { kind: 'failed', tone: 'danger', role: 'alert', text: `Didn’t save. Your changes are on this ${input.device ?? 'computer'}. Publish waits until they save.`, actions: [{ id: 'tryAgain', label: 'Try again' }] };
   if (input.keptMine) return { kind: 'keptMine', tone: 'neutral', role: 'status', text: 'Your changes from before the other coach’s save are kept.', actions: [{ id: 'reapply', label: 'Re-apply my changes' }, { id: 'discard', label: 'Discard them' }] };
   if (input.restored) return { kind: 'restored', tone: 'neutral', role: 'status', text: 'Restored your changes', actions: [] };
-  if (input.status === 'offline') return { kind: 'offline', tone: 'neutral', role: 'status', text: `You’re offline. Edits are kept here and save when you’re back. Publish needs a connection.`, actions: [] };
+  if (input.status === 'offline') return { kind: 'offline', tone: 'neutral', role: 'status', text: `You’re offline. Edits save on this ${input.device ?? 'computer'} and sync when you’re back. Publish needs a connection.`, actions: [] };
   if (input.fix && input.fix.count > 0) return { kind: 'fix', tone: 'danger', role: 'alert', text: fixText(input.fix), actions: input.fix.first?.problem.blockId ? [{ id: 'show', label: 'Show' }] : [] };
   if (input.edited) {
     const e = input.edited;
@@ -237,15 +261,14 @@ export function pickNotice(input: NoticeInput): Notice | null {
 
 /* ---------------------------------------------------------- length chips */
 
-/** The lengths a block offers as chips; a Stations block has none (its length is its turns). */
+/** The lengths a block offers as chips. A Stations block's length decides its turns (setStationsLen). */
 export function lengthChipsFor(kind: BlockKind): number[] {
-  if (kind === 'stations') return [];
   if (kind === 'break') return [5, 10, 15];
-  if (kind === 'course') return [30, 45, 60, 75, 90];
+  if (kind === 'course' || kind === 'stations') return [30, 45, 60, 75, 90];
   return [10, 15, 20, 30, 45, 60];
 }
 
-/** The chips for one block: its kind's, plus its own length when that is not among them, in order. A Stations block has none. */
+/** The chips for one block: its kind's, plus its own length when that is not among them, in order. */
 export function chipsForBlock(b: PlanBlock): number[] {
   const base = lengthChipsFor(b.kind);
   if (base.length === 0 || base.includes(b.len)) return base;

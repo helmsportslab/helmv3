@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parsePlanBody, stationsLen, validatePlan, type PlanBodyV2, type PlanDraft, type StationsBlock } from '@/lib/coachhelm/v3/practice-plan/model';
-import { addBlock, addGroup, blocksOf, copyBody, drillSlots, emptyBody, fmtMinutes, ghostsFrom, keepGhost, makeBlock, moveBlock, movePlayer, removeBlock, removeGroup, restoreGroup, ribbon, setSlotDrill, splitGroups, stepLength, totalOf } from '../builder-model';
+import { addBlock, addGroup, blocksOf, copyBody, drillSlots, emptyBody, fmtMinutes, ghostsFrom, keepGhost, makeBlock, moveBlock, movePlayer, removeBlock, removeGroup, restoreGroup, ribbon, setSlotDrill, setStationsLen, setTurnMin, splitGroups, stepLength, totalOf, turnsGap, turnsWords } from '../builder-model';
 
 const ROSTER = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'];
 const body = (): PlanBodyV2 => emptyBody('Lakeside', ROSTER, false);
@@ -28,6 +28,33 @@ describe('the builder’s plan edits', () => {
     expect(b.turnMin).toBe(25);
     expect(b.len).toBe(stationsLen(b));
     expect(b.len % 5).toBe(0);
+  });
+
+  it('a Stations length decides its turns: as many as fit, and the length always matches them (CH-17109)', () => {
+    const b = { ...(makeBlock('stations', body()) as StationsBlock), turnMin: 20, moveMin: 0 };
+    const hour = setStationsLen(b, 60);
+    expect(hour).toMatchObject({ turns: 3, len: 60 });
+    expect(turnsWords(hour)).toBe('3 turns fill the hour');
+    const ninety = setStationsLen(b, 90);
+    expect(ninety).toMatchObject({ turns: 4, len: 80 });
+    expect(ninety.len).toBe(stationsLen(ninety));
+    expect(turnsGap(ninety, 90)).toBe('20 min turns don’t fill 1 h 30. 4 turns make 1 h 20.');
+    expect(turnsGap(hour, 60)).toBeNull();
+    expect(setStationsLen(b, 5)).toMatchObject({ turns: 1, len: 20 });
+    const moving = setStationsLen({ ...b, moveMin: 5 }, 70);
+    expect(moving).toMatchObject({ turns: 3, len: 70 });
+  });
+
+  it('a new turn length keeps the block’s length and the turns follow; a coach’s grid stays only while the turns do', () => {
+    const b = setStationsLen({ ...(makeBlock('stations', body()) as StationsBlock), turnMin: 20, moveMin: 0 }, 60);
+    const thirty = setTurnMin(b, 30);
+    expect(thirty).toMatchObject({ turnMin: 30, turns: 2, len: 60 });
+    expect(turnsWords(thirty)).toBe('2 turns fill the hour');
+    expect(turnsWords(setTurnMin(b, 15))).toBe('4 turns fill the hour');
+    const own = { ...b, grid: [['A'], ['B'], ['C']] };
+    expect(setStationsLen(own, 60).grid).toEqual(own.grid);
+    expect(setStationsLen(own, 45).grid).toBeNull();
+    expect(turnsWords(setStationsLen(b, 20))).toBe('1 turn fills 20 min');
   });
 
   it('length stops at 5 and 360', () => {
@@ -119,8 +146,9 @@ describe('the builder’s plan edits', () => {
 
   it('the ribbon says what’s planned against the practice', () => {
     expect(ribbon(0, 180)).toEqual({ used: '0 of 3 h', rest: '3 h open', over: false });
-    expect(ribbon(165, 180)).toEqual({ used: '2 h 45 of 3 h', rest: '15 min open', over: false });
+    expect(ribbon(165, 180)).toEqual({ used: '2 h 45 of 3 h', rest: '15 min left', over: false });
     expect(ribbon(180, 180).rest).toBe('On time');
+    expect(ribbon(150, 180).rest).toBe('30 min left');
     expect(ribbon(195, 180)).toEqual({ used: '3 h 15 of 3 h', rest: '15 min over', over: true });
     expect(fmtMinutes(45)).toBe('45 min');
   });

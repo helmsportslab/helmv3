@@ -6,11 +6,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
 import { Switch } from '../../../ui/Switch';
-import { CH_TOAST_ACTION_MS, chCountdownAt } from '../../../ui/Toast';
+import { chCountdownAt } from '../../../ui/Toast';
 import { haptic } from '../../../lib/haptics';
 import { chTween } from '../../../lib/motion';
 import { useChReducedMotion } from '../../../lib/reduced-motion';
-import type { Notice, NoticeAction, NoticeKind } from './call-sheet-model';
+import { PUBLISH_HOLD_MS, type Notice, type NoticeAction, type NoticeKind } from './call-sheet-model';
 import '../../../styles/practice-builder-head.css';
 
 /**
@@ -24,7 +24,7 @@ import '../../../styles/practice-builder-head.css';
  *    work (Load latest reloads the page's data, Undo cancels the held publish, Show opens the block with the first problem, and so on).
  *  - `holdStartedAt`: `Date.now()` at the moment Publish was tapped, for the Sending notice. The ring drains from there, so a re-render, or
  *    the notice swapping under it, never restarts it. Omitted, the hold is taken to start when the notice first draws.
- *  - `holdMs`: how long the hold runs; `CH_TOAST_ACTION_MS` (10 s, the same Undo window as every toast) by default. It must be the length of the
+ *  - `holdMs`: how long the hold runs; `PUBLISH_HOLD_MS` (5 s, the publish hold's own length) by default. It must be the length of the
  *    caller's own timer: this only draws the time, it never commits or cancels anything.
  *  - `tell` and `onTellChange`: the "Tell players what changed" switch of the Edited-since-you-published notice, on by default. Controlled when
  *    `tell` is given, else it keeps its own state (starting on) and still reports each change. Not shown when the notice has no `tellSwitch`.
@@ -191,7 +191,7 @@ function NoticeCard({
   );
 }
 
-export function BuilderNotice({ notice, onAction, holdStartedAt, holdMs = CH_TOAST_ACTION_MS, tell, onTellChange, className }: BuilderNoticeProps) {
+export function BuilderNotice({ notice, onAction, holdStartedAt, holdMs = PUBLISH_HOLD_MS, tell, onTellChange, className }: BuilderNoticeProps) {
   const reduced = useChReducedMotion();
   // The hold's start when the caller gave none: the first draw of the Sending notice.
   const fallbackStart = useRef<number | null>(null);

@@ -509,24 +509,6 @@ button.ch-prb-ed-row[data-ch-pressed] {
   }
 }
 
-/* A picked chip in the builder's editors and Day and time is a filled plate (RD-001 Tokens, "selected chip fill"; d_team, p_time), not the
-   house's pale selected pill: the one choice in a row reads at a glance. The plate is the house's solid selected token (CONS-22); its ink
-   stays ivory at night (--ch-on-fill-50). */
-.ch-prb-ed .ch-pill[aria-pressed='true'],
-.ch-prb-time-arrive .ch-pill[aria-pressed='true'] {
-  background: var(--ch-selected-strong);
-  box-shadow: none;
-  color: var(--ch-on-fill-50);
-}
-@media (hover: hover) {
-  .ch-prb-ed .ch-pill[aria-pressed='true']:hover,
-  .ch-prb-time-arrive .ch-pill[aria-pressed='true']:hover {
-    background: var(--ch-selected-strong);
-    box-shadow: none;
-    color: var(--ch-on-fill-50);
-  }
-}
-
 /* Chips (RD-001 Sizes: 36 tall on a phone and 32 on a desk, 14 side padding, 8 apart, wrapping). The house pill is a footnote
    in the secondary ink; here they hold the sheet's choices, so they read at the subhead in the primary ink (p_team, p_time). */
 .ch-prb-ed .ch-pills,
@@ -538,13 +520,10 @@ button.ch-prb-ed-row[data-ch-pressed] {
   padding-inline: calc(var(--ch-space-3) + var(--ch-space-px) * 2);
   color: var(--ch-text-primary);
   font: var(--ch-type-subhead);
-  font-variant-numeric: tabular-nums;
 }
 .ch-prb-ed--inspector .ch-pill,
 .ch-prb-pop .ch-pill {
   height: var(--ch-space-8);
-  font: var(--ch-type-detail);
-  font-variant-numeric: tabular-nums;
 }
 
 /* The phone's block and Day and time sheets (RD-001 Tokens: the block sheet is ivory, p_team, p_time): the sheet takes the surface,
@@ -555,4 +534,43 @@ button.ch-prb-ed-row[data-ch-pressed] {
 }
 .ch-fsheet .ch-prb-ed__page {
   background: var(--ch-bg-surface);
+}
+
+/* Who goes where, a cell: the station's letter and place, compact (A_p_edit; option C's turn by turn grid). */
+.ch-prb-ed-grid__c {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  max-width: 100%;
+  font: var(--ch-type-footnote);
+  letter-spacing: var(--ch-track-13);
+  text-align: start;
+}
+.ch-prb-ed-grid__c > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Groups on a Stations block: the split written out, and its switch (A_p_edit, A_d_edit). */
+.ch-prb-ed-split {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  padding-inline-end: var(--ch-space-3);
+}
+.ch-prb-ed-split__w {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--ch-target-min);
+  padding: var(--ch-space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+}
+@media (hover: hover) {
+  button.ch-prb-ed-split__w:hover {
+    background: var(--ch-sel);
+  }
 }

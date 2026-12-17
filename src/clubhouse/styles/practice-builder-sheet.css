@@ -12,8 +12,9 @@
 }
 
 .ch-prb-card {
-  /* The time column: 64pt at the default Text Size, and as wide as the numbers need as the text grows (lengths never wrap). */
-  --ch-prb-time: calc(64px * var(--ch-type-scale, 1));
+  /* The time column: 52pt at the default Text Size, as drawn (A_p_loaded: "2:00" ends at 84 on a 32 start), and as wide as the numbers
+     need as the text grows (lengths never wrap). */
+  --ch-prb-time: calc(52px * var(--ch-type-scale, 1));
   min-width: 0;
   border-radius: var(--ch-radius-lg);
   background: var(--ch-bg-elevated);
@@ -166,7 +167,8 @@
   width: 100%;
   min-height: 56px;
   margin: 0;
-  padding: var(--ch-space-4);
+  /* 12 above and below, 16 at the sides: the rows' pitch in A_p_loaded. */
+  padding: var(--ch-space-3) var(--ch-space-4);
   border: 0;
   background: none;
   color: inherit;

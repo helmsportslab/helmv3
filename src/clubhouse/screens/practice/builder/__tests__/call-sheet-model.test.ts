@@ -128,9 +128,9 @@ describe('barState', () => {
     expect(s.segs.some((x) => x.tone === 'open')).toBe(false);
     expect(s.endsLabel).toBe('Ends 5:00 PM');
   });
-  it('says what is open when the plan is short, and draws it as an open stretch', () => {
+  it('says what is left when the plan is short, and draws it as an open stretch', () => {
     const s = barState(layoutOfLens(60, 30), START, END, ZONE);
-    expect(s.status).toBe('1\u00a0h 30\u00a0min open');
+    expect(s.status).toBe('1\u00a0h 30\u00a0min left');
     expect(s.openMin).toBe(90);
     expect(s.segs.at(-1)).toEqual({ id: 'open', min: 90, tone: 'open' });
   });
@@ -143,7 +143,7 @@ describe('barState', () => {
   it('shows suggestions as ghost stretches that take open time but are not counted in the status', () => {
     const ghost = layoutOfLens(40).blocks;
     const s = barState(layoutOfLens(60, 30), START, END, ZONE, undefined, ghost);
-    expect(s.status).toBe('1\u00a0h 30\u00a0min open');
+    expect(s.status).toBe('1\u00a0h 30\u00a0min left');
     expect(s.segs.filter((x) => x.tone === 'ghost')).toHaveLength(1);
     expect(s.segs.at(-1)).toEqual({ id: 'open', min: 50, tone: 'open' });
   });
@@ -152,6 +152,14 @@ describe('barState', () => {
     const withDrill = patchBlock(body, 'b1', (b) => ({ ...b, drill: { src: 'lib', id: 'd1' } }) as PlanBlock);
     const s = barState(withDrill.variants.main, START, END, ZONE, (d) => (d ? 'pressure' : 'plain'));
     expect(s.segs.map((x) => x.tone).slice(0, 5)).toEqual(['pressure', 'skill', 'random', 'plain', 'plain']);
+  });
+  it('Fit wording (RD-001): 15 min left, On time, 20 min over; a plan with nothing in it still says the window is open', () => {
+    expect(barState(layoutOfLens(60, 60, 45), START, END, ZONE).status).toBe('15\u00a0min left');
+    expect(barState(layoutOfLens(60, 60, 60), START, END, ZONE).status).toBe('On time');
+    expect(barState(layoutOfLens(60, 60, 80), START, END, ZONE).status).toBe('20\u00a0min over');
+    expect(barState({ blocks: [] }, START, END, ZONE).status).toBe('3\u00a0h open');
+    // Suggestions alone are not a plan: the window is still open.
+    expect(barState({ blocks: [] }, START, END, ZONE, undefined, layoutOfLens(40).blocks).status).toBe('3\u00a0h open');
   });
   it('with no end on the calendar, says what is planned and draws no open stretch', () => {
     const s = barState(layoutOfLens(60, 30), START, null, ZONE);
@@ -252,7 +260,9 @@ describe('pickNotice: ten notices, first match wins', () => {
   });
 
   it('didn\'t save says where the changes are kept, and offers Try again', () => {
-    expect(pickNotice({ status: 'failed' })!.text).toBe('Didn’t save. Your changes are kept here. Publish waits until they save.');
+    expect(pickNotice({ status: 'failed' })!.text).toBe('Didn’t save. Your changes are on this computer. Publish waits until they save.');
+    // A_p_error: the phone says where the changes wait.
+    expect(pickNotice({ status: 'failed', device: 'phone' })!.text).toBe('Didn’t save. Your changes are on this phone. Publish waits until they save.');
     expect(pickNotice({ status: 'failed' })!.actions.map((a) => a.label)).toEqual(['Try again']);
   });
 
@@ -264,7 +274,9 @@ describe('pickNotice: ten notices, first match wins', () => {
 
   it('offline has no button and says edits are kept', () => {
     const n = pickNotice({ status: 'offline' })!;
-    expect(n.text).toBe('You’re offline. Edits are kept here and save when you’re back. Publish needs a connection.');
+    expect(n.text).toBe('You’re offline. Edits save on this computer and sync when you’re back. Publish needs a connection.');
+    // A_p_offline.
+    expect(pickNotice({ status: 'offline', device: 'phone' })!.text).toBe('You’re offline. Edits save on this phone and sync when you’re back. Publish needs a connection.');
     expect(n.actions).toEqual([]);
   });
 
@@ -316,7 +328,7 @@ describe('length chips', () => {
     expect(lengthChipsFor('own')).toEqual([10, 15, 20, 30, 45, 60]);
     expect(lengthChipsFor('break')).toEqual([5, 10, 15]);
     expect(lengthChipsFor('course')).toEqual([30, 45, 60, 75, 90]);
-    expect(lengthChipsFor('stations')).toEqual([]);
+    expect(lengthChipsFor('stations')).toEqual([30, 45, 60, 75, 90]);
   });
 
   it('a block\'s own odd length joins its chips, in order', () => {
@@ -325,7 +337,7 @@ describe('length chips', () => {
     expect(chipsForBlock({ ...team!, len: 35 })).toEqual([10, 15, 20, 30, 35, 45, 60]);
     expect(chipsForBlock({ ...team!, len: 20 })).toEqual([10, 15, 20, 30, 45, 60]);
     expect(chipsForBlock({ ...brk!, len: 25 })).toEqual([5, 10, 15, 25]);
-    expect(chipsForBlock(stations!)).toEqual([]);
+    expect(chipsForBlock(stations!)).toEqual([30, 45, 60, 75, 90]);
   });
 });
 

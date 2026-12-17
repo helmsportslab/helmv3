@@ -14,7 +14,7 @@ vi.mock('@/hooks/golf/use-appearance-preferences', () => ({ useAppearancePrefere
 
 import '../../../../__tests__/dialog-polyfill';
 import { addBlock, emptyBody, makeBlock } from '../builder-model';
-import { copyDryToRain } from '../call-sheet-model';
+import { copyDryToRain, withLayout } from '../call-sheet-model';
 import { PlanVariantControl, RAIN_COPIED_LINE, RainPlanSwitch, rainMatchesDry } from '../RainPlan';
 
 afterEach(cleanup);
@@ -132,6 +132,29 @@ describe('RainPlanSwitch', () => {
     render(<RainPlanSwitch on={false} activeVariant="main" desk {...props()} />);
     expect(document.querySelector('.ch-prb-rain-row')).toHaveClass('is-desk');
     expect(screen.getByText(/^Off\. Turn on to copy this plan/)).toBeInTheDocument();
+  });
+});
+
+describe('turning the rain plan on (the decision, Dec 16: a rain plan starts as a copy of the dry plan)', () => {
+  it('copies the dry plan as the coach has edited it, with new ids, and says so on the phone row while off', () => {
+    const p = { onTurnOn: vi.fn(), onTurnOff: vi.fn() };
+    render(<RainPlanSwitch on={false} activeVariant="main" {...p} />);
+    expect(screen.getByText('Off. Turn on to copy this plan and change it for bad weather.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('switch', { name: 'Rain plan' }));
+    expect(p.onTurnOn).toHaveBeenCalledTimes(1);
+    // What Builder's onTurnOn does with the plan as it is now: the edited dry plan, copied.
+    let body = emptyBody('Lakeside', [], false);
+    body = addBlock(body, makeBlock('team', body, 't1'));
+    body = addBlock(body, makeBlock('stations', body, 's1'));
+    const edited = withLayout(body, 'main', withBlock(body.variants.main, 0, { title: 'Lag ladder', len: 25 }));
+    const on = withLayout(edited, 'rain', copyDryToRain(edited.variants.main));
+    const rain = on.variants.rain!;
+    expect(rain.blocks.map((b) => [b.title, b.len])).toEqual(edited.variants.main.blocks.map((b) => [b.title, b.len]));
+    expect(rain.blocks[0]).toMatchObject({ title: 'Lag ladder', len: 25 });
+    expect(rain.blocks.map((b) => b.id).some((id) => edited.variants.main.blocks.some((b) => b.id === id))).toBe(false);
+    expect(rainMatchesDry(edited.variants.main, rain)).toBe(true);
+    // The dry plan is left as it was.
+    expect(on.variants.main).toEqual(edited.variants.main);
   });
 });
 

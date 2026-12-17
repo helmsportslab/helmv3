@@ -270,7 +270,8 @@ describe('the builder', () => {
     editTitle('Short game day');
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1), { timeout: 2000 });
     expect(save.mock.calls[0]![0]).toMatchObject({ planId: 'plan-1', expectedVersion: 4, title: 'Short game day' });
-    await waitFor(() => expect(saveWords()).toContain('Saved'));
+    // An empty draft's caption reads Draft once saved (A_p_empty); a failed save would read Not saved, offline Offline.
+    await waitFor(() => expect(saveWords()).toBe('Draft'));
     editTitle('Wedges', 'Short game day');
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2), { timeout: 2000 });
     expect(save.mock.calls[1]![0]).toMatchObject({ expectedVersion: 5, title: 'Wedges' });
@@ -378,7 +379,7 @@ describe('the builder', () => {
     expect(key.disabled).toBe(true);
   });
 
-  it('CH-13081 one tap on Publish holds ten seconds with Undo, then publishes the saved version and stays on the page', async () => {
+  it('CH-13081 one tap on Publish holds five seconds with Undo, then publishes the saved version and stays on the page', async () => {
     publish.mockResolvedValue({ success: true, version: 5, recipients: 2, documentId: null, firstPublish: true });
     const base = emptyBody('Lakeside', ROSTER.map((r) => r.id), false);
     show(data({ body: addBlock(base, makeBlock('team', base, 't')) }));
@@ -388,8 +389,8 @@ describe('the builder', () => {
       // R11: only players are told, so the notice counts players, never the coaches (audit 1 Dec 2026).
       await screen.findByText(/Sending to 2 players/);
       expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
-      // Nothing is written or sent until the hold runs out: ten seconds, as every Undo window (NP-06).
-      await act(() => vi.advanceTimersByTimeAsync(9000));
+      // Nothing is written or sent until the hold runs out: five seconds, the publish hold's own (RD-001), not the toasts' ten.
+      await act(() => vi.advanceTimersByTimeAsync(4000));
       expect(publish).not.toHaveBeenCalled();
       await act(() => vi.advanceTimersByTimeAsync(1500));
       await waitFor(() => expect(publish).toHaveBeenCalledWith({ planId: 'plan-1', expectedVersion: 4, notify: 'now' }));

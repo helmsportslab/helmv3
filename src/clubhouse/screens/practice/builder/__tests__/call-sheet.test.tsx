@@ -159,7 +159,7 @@ describe('rows and times', () => {
     expect(lines.map((l) => l.querySelector('b')!.textContent)).toEqual(['Short putts', 'Lag green', 'Chipping area']);
     expect(lines[1]!.textContent).toContain('Lag green, Lag ladder 20 to 40 ft');
     expect(lines[0]!.textContent).not.toContain(',');
-    expect(row('r1').textContent).toContain('3 stations · 3 groups · 20 min turns');
+    expect(row('r1').textContent).toContain('3 stations, 20\u00a0min turns');
   });
 
   it('opens the block that was tapped', () => {
@@ -190,9 +190,9 @@ describe('rows and times', () => {
 });
 
 describe('the session bar', () => {
-  it('says what is open against the window, when practice ends, and draws the hours under the bar', () => {
+  it('says what is left of the window, when practice ends, and draws the hours under the bar', () => {
     show();
-    expect(document.querySelector('.ch-prb-card-bar__status')!.textContent).toBe('20\u00a0min open');
+    expect(document.querySelector('.ch-prb-card-bar__status')!.textContent).toBe('20\u00a0min left');
     expect(document.querySelector('.ch-prb-card-bar__ends')!.textContent).toBe('Ends 5:00 PM');
     expect([...document.querySelectorAll('.ch-prb-card-ticks span')].map((t) => t.textContent!.replace(/\u00a0/g, ' '))).toEqual(['2:00', '3:00', '4:00', '5:00 PM']);
     expect(screen.getByRole('img', { name: /4 blocks, 2 h 40/ })).toBeTruthy();
@@ -700,8 +700,8 @@ describe('CoachHelm suggestions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove all' }));
     expect(p.onKeepAll).toHaveBeenCalledTimes(1);
     expect(p.onRemoveAll).toHaveBeenCalledTimes(1);
-    // 90 min planned of 180: "1 h 30 min open", the three stretches outlined and not counted.
-    expect(document.querySelector('.ch-prb-card-bar__status')!.textContent).toBe('1\u00a0h 30\u00a0min open');
+    // 90 min planned of 180: "1 h 30 min left", the three stretches outlined and not counted.
+    expect(document.querySelector('.ch-prb-card-bar__status')!.textContent).toBe('1\u00a0h 30\u00a0min left');
     expect([...document.querySelectorAll('.ch-prb-card-track i[data-tone="ghost"]')]).toHaveLength(3);
     expect(document.querySelector('.ch-prb-card-bar__end')).toBeNull();
   });

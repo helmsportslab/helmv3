@@ -28,12 +28,12 @@ import { applyBlockDone, BlockSheet, type BlockDone, type BlockDraft } from './B
 import { BlockEditor } from './BlockEditor';
 import { BuilderNotice } from './BuilderNotice';
 import { CallSheet } from './CallSheet';
-import { clockWithMeridiem, copyDryToRain, fixSummary, layoutOf, pickNotice, problemsByBlock, SESSION_KEY, validateBoth, withLayout, type LayoutKey, type NoticeAction } from './call-sheet-model';
+import { clockWithMeridiem, copyDryToRain, fixSummary, layoutOf, pickNotice, problemsByBlock, PUBLISH_HOLD_MS, SESSION_KEY, validateBoth, withLayout, type LayoutKey, type NoticeAction } from './call-sheet-model';
 import { CoachHelmPanel } from './CoachHelmPanel';
 import { HeaderSheets, PlanDetails, WhoPanel, type HeaderSheetId } from './PlanDetails';
 import { PlayerPreview } from './PlayerPreview';
 import { PlanVariantControl, RainPlanSwitch } from './RainPlan';
-import { noGroupNote, SessionHeader, statusLine, type HeaderRowId } from './SessionHeader';
+import { noGroupNote, saveCaption, SessionHeader, type HeaderRowId } from './SessionHeader';
 import { kindLabel, NewDrillSheet } from './Sheets';
 import { TimeSheet, zonedClock, type TimeDraftConfig } from './TimeSheet';
 import { dropMine, keptMine, restoredDraft, useAutosave } from './useAutosave';
@@ -67,7 +67,7 @@ const WARMUP: Partial<PlanBlock> = { title: 'Warm-up', len: 30, place: 'Range' }
 /**
  * The practice builder, as a call sheet (RD-001, option A): the whole practice as one document with a session bar on top, one row per block
  * and Add a block at the end, saved as it changes. A phone edits a block in a sheet; a desk edits in an inspector (Plan details, the block, or
- * CoachHelm). Publish is one tap and a ten second hold with Undo; the coach stays on the page. Coach only: the route never hands this to a player.
+ * CoachHelm). Publish is one tap and a five second hold with Undo; the coach stays on the page. Coach only: the route never hands this to a player.
  */
 export function Builder({ data, autoFill = false, preview, drift = [], focusPublish = false }: { data: ChBuilderData; autoFill?: boolean; preview?: BuilderPreview; /** RULES R12: frozen drills the bank changed since publish. */ drift?: DrillDrift[]; /** The plan page's "Review and publish": focus lands on Publish. */ focusPublish?: boolean }) {
   const router = useRouter();
@@ -106,7 +106,6 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const [fixShown, setFixShown] = useState(!!preview?.fix);
   const [flash, setFlash] = useState<string | null>(null);
   const [repeating, setRepeating] = useState(false);
-  const [titleGone, setTitleGone] = useState(false);
 
   const snapshot = useMemo(() => ({ title, step: 'blocks' as const, body, why }), [title, body, why]);
   const save = useAutosave({ planId: data.planId, version: data.version, snapshot, folder: data.folder ?? undefined, preview: previewing, dirty: !!data.repaired });
@@ -282,6 +281,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   /* The notice slot: one at a time, first match wins. */
   const notice = pickNotice({
     status,
+    device: phone ? 'phone' : 'computer',
     staleBy: save.staleBy,
     keptMine: !!mine,
     restored,
@@ -349,8 +349,9 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const printIt = () => void printPlan(sheetModel).then((ok) => { if (!ok) toast(pdfFailedToast(true)); });
 
   /* Pieces. */
-  const saveWords = status === 'saving' ? 'Saving' : status === 'offline' ? 'Offline' : status === 'failed' || status === 'stale' ? 'Not saved' : 'Saved';
   const draftStatus = publish.republish ? 'published' : 'draft';
+  const publishesAt = data.publishAt && draftStatus === 'draft' ? publishAtLine(data.publishAt, data.zone) : null;
+  const saveWords = saveCaption(status, { empty: draftStatus === 'draft' && body.variants.main.blocks.length === 0 });
   const publishKey = (
     <span ref={pubWrap} className="ch-prb-pub">
       <Button data-ctl="CTL-P017-096" variant="primary" size="sm" disabled={publish.disabled} busy={false} aria={{ label: publish.empty ? 'Publish, add a block first' : publish.label }} onClick={() => void onPublish()}>
@@ -403,10 +404,17 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
       />
     </>
   );
+  // "Ask CoachHelm to change it" under the plan (from option D): the same CoachHelm box the More menu and Plan details open.
+  const askHelm = phone ? () => setSheet('helm') : () => { setTab('coachhelm'); setAskFocus((n) => n + 1); };
+  const askLine = data.helperOn && blocks.length > 0 ? (
+    <button data-ctl="CTL-P017-259" type="button" className="ch-prb-ask" onClick={askHelm}>
+      <Icon icon={Sparkles} size={16} />
+      <span>Ask CoachHelm to change it</span>
+    </button>
+  ) : null;
   const headerProps = {
     title,
     onTitle: setTitle,
-    status: statusLine(draftStatus, data.publishAt && draftStatus === 'draft' ? publishAtLine(data.publishAt, data.zone) : null),
     noGroup: noGroupNote(problems.get(SESSION_KEY)),
     onOpen: openHeaderRow,
     dayWord: data.dayWord,
@@ -416,9 +424,11 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
     place: body.place,
     focus: body.focus,
     players: body.players.length,
+    coaches: data.coaches.length,
     groups: body.groups.length,
+    groupNames: body.groups.map((g) => g.name),
   };
-  const noticeEl = <BuilderNotice className="ch-prb-notice" notice={notice} onAction={onNotice} holdStartedAt={publish.hold?.startedAt} tell={tell} onTellChange={setTell} />;
+  const noticeEl = <BuilderNotice className="ch-prb-notice" notice={notice} onAction={onNotice} holdStartedAt={publish.hold?.startedAt} holdMs={PUBLISH_HOLD_MS} tell={tell} onTellChange={setTell} />;
   const active = blocks.find((b) => b.id === selected) ?? null;
   const blockEditor = (b: PlanBlock, mode: 'sheet' | 'inspector', isNew = false) => ({
     clockRange: rangeOf(startOf(b, isNew), b.len),
@@ -428,6 +438,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
     bankNote: data.drillsFailed ? <p className="ch-prc-note">Some drills didn’t load. Drills you’ve used still show.</p> : undefined,
     onNewDrill: (use: (d: ChBankDrill) => void) => { useDrill.current = use; setNewDrill(true); },
     problems: problems.get(b.id),
+    playerNames: names,
     mode,
   });
   const helperText = helper.helper;
@@ -435,21 +446,13 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const moreItems: MenuItem[] = [
     { label: 'Preview as a player', icon: Eye, onSelect: () => setAsPlayer(true) },
     { label: 'Print or share', icon: Printer, onSelect: printIt },
-    ...(data.publishAt !== undefined ? [{ label: 'Publish later', icon: Clock, onSelect: () => setLater(true) } as MenuItem] : []),
+    ...(data.publishAt !== undefined ? [{ label: publishesAt ? `Publishes ${publishesAt}` : 'Publish later', icon: Clock, onSelect: () => setLater(true) } as MenuItem] : []),
     ...(data.helperOn ? [{ label: 'Change with CoachHelm', icon: Sparkles, onSelect: () => setSheet('helm') } as MenuItem] : []),
     ...(!publish.republish ? ([{ kind: 'separator' }, { label: 'Delete draft', icon: Trash2, danger: true, feel: 'warning', onSelect: () => setAskDelete(true) }] as MenuItem[]) : []),
   ];
 
-  /* The phone's bar: Back, the save caption (the title once the large one scrolls away), More and Publish. */
+  /* The phone's bar: Back, the save caption, More and Publish. It stays so when the title scrolls away (A_p_many): no title in the bar. */
   usePageCrumbs(phone ? null : ['Practice', title.trim() || 'Untitled plan']);
-  useEffect(() => {
-    if (!phone) return;
-    const el = document.getElementById('ch-prb-title');
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([e]) => setTitleGone(!!e && !e.isIntersecting && e.boundingClientRect.top < 0), { threshold: 0 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [phone]);
 
   const sheets = (
     <>
@@ -512,8 +515,8 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
       <main className="ch-page ch-prb-page is-phone" data-ch="practice-builder" aria-labelledby="ch-prb-title">
         <PhoneTop
           lead
-          back={{ label: titleGone ? undefined : 'Practice', ariaLabel: 'Back to Practice', onBack: () => void goBack() }}
-          title={titleGone ? <span className="ch-prb-bar__t"><b>{title}</b><span>{saveWords}</span></span> : <span className="ch-prb-bar__s">{saveWords}</span>}
+          back={{ label: 'Practice', ariaLabel: 'Back to Practice', onBack: () => void goBack() }}
+          title={<span className="ch-prb-bar__s">{saveWords}</span>}
           action={
             <>
               <Menu label="More" open={moreOpen} onOpenChange={setMoreOpen} items={moreItems} trigger={(p) => <button data-ctl="CTL-P017-192" type="button" {...p} className="ch-pbar__icon ch-prb-more" aria-label="More"><Icon icon={Ellipsis} size={20} /></button>} />
@@ -524,6 +527,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
         {noticeEl}
         <SessionHeader variant="phone" titleId="ch-prb-title" {...headerProps} />
         {callSheet}
+        {askLine}
         <div className="ch-prb-rain"><RainPlanSwitch {...rain} /></div>
         {sheets}
       </main>
@@ -533,7 +537,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   return (
     <main className="ch-prb-page is-desk" data-ch="practice-builder" aria-labelledby="ch-prb-title">
       <DeskTop>
-        <span className="ch-prb-desk__save ch-num" role="status">{status === 'saving' ? 'Saving…' : saveWords}</span>
+        <span className="ch-prb-desk__save ch-num" role="status">{status === 'saving' ? 'Saving…' : saveCaption(status, { empty: draftStatus === 'draft' && body.variants.main.blocks.length === 0, publishesAt })}</span>
         <button data-ctl="CTL-P017-093" type="button" className="ch-prb-desk__icon" aria-label="Print" onClick={printIt}><Icon icon={Printer} size={18} /></button>
         <Button data-ctl="CTL-P017-095" size="sm" onClick={() => setAsPlayer(true)}>Preview as a player</Button>
         {publishKey}
@@ -543,6 +547,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
           {noticeEl}
           <SessionHeader variant="desk" titleId="ch-prb-title" {...headerProps} />
           {callSheet}
+          {askLine}
         </div>
         <aside className="ch-prb-panel" aria-label="Inspector">
           {data.helperOn && <Segmented block label="Inspector" value={tab} options={[{ value: 'inspector', label: 'Inspector' }, { value: 'coachhelm', label: 'CoachHelm' }]} onChange={setTab} />}

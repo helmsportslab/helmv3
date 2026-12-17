@@ -48,12 +48,15 @@ dark mode at 390; they travel in the PR beside the package pictures. Tier W only
 | A-4 | Focus and Place rows open their sheets and save through autosave | `session-header.test.tsx` |
 | A-5 | No step control; every save sends `step: 'blocks'` | `builder-model.test.ts`, `useAutosave-audit.test.tsx` |
 | A-6 | Phone bar right: More, then Publish, the only filled button; Print is in More | `publish-bar.test.tsx`; WebKit 390 `state=more` |
-| A-7 | One tap starts the 10 s hold with Undo; no confirm; Undo sends nothing | `publish-bar.test.tsx`, `practice-screens.test.tsx` (CH-13081) |
+| A-7 | One tap starts the 5 s hold (`PUBLISH_HOLD_MS`) with Undo; no confirm; Undo sends nothing | `publish-bar.test.tsx`, `practice-screens.test.tsx` (CH-13081) |
 | A-8 | After the hold the coach stays; Published, then Republish after an edit | `publish-bar.test.tsx`; WebKit `state=sent` at 390 and 1440 |
 | A-9 | Republish notice lists the changes with Tell players what changed; wording-only says so | `builder-notice.test.tsx`, `builder-republish.test.ts`; WebKit `state=republish` |
 | A-10 | Save state is one caption; at 390×844 `state=loaded` the call sheet card's top is 296 and its first block row's top is 389 | Measured 17 Dec 2026 in WebKit and Chromium (same numbers): card 296 (limit 300), first row 389 |
 | A-11 | One block opens one editor: sheet on a phone, inspector on a desk | `block-editor.test.tsx`, `block-sheet.test.tsx` |
-| A-12 | Stations with no groups: a plain row "Split 9 players into 3 groups" | `block-editor.test.tsx` |
+| A-12 | Stations groups are one switch row, the split written out under it ("Split from saved groups", A_p_edit); with no groups it is off and turning it on splits 9 players into 3 groups | `block-editor.test.tsx`, `block-sheet.test.tsx` |
+| A-12b | Stations Length chips (30 min to 1 h 30 min, Other) set the length and the turns that fit follow ("3 turns fill the hour"); a length the turns can't fill comes back shorter and says so; Turns are 15, 20, 30 min; Who goes where is a row a turn, a column a group | `block-editor.test.tsx`, `builder-model.test.ts` |
+| A-12c | Day and time: "Move the calendar event too" switch, on by default; off disables Save with one line | `time-sheet.test.tsx` |
+| A-12d | "Ask CoachHelm to change it" under the plan opens the CoachHelm box (phone sheet, desk tab) | WebKit 390 and 1440 `state=loaded` |
 | A-13 | A drill picked from a block's Drill row lands on that block; CH-13180 can't appear | `block-sheet.test.tsx`, `practice-screens.test.tsx` |
 | A-14 | Problems on their rows (icon and words); "Fix N things before publishing" with Show | `call-sheet.test.tsx`, `builder-notice.test.tsx`; WebKit `state=errors` at 390 and 1440 |
 | A-15 | The rain layout is checked too and counts in the notice | `call-sheet-model.test.ts` (validateBoth), `rain-plan-control.test.tsx` |

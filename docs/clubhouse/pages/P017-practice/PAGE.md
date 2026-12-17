@@ -152,7 +152,7 @@ and player screens are retired, so this is the whole of that gate now).
 | Published | the same | "Published"; "Players have this plan." | `status = 'published'`, `edited_after_publish = false` |
 | Published, with edits players do not have | the same | "Updated" on the week and row with "Edits not published"; on the plan page "Players still have the plan as you last published it." | `edited_after_publish = true` |
 | Ended | home rows, week | "Ended" | the practice's end is past |
-| Saving, saved, offline, failed, stale | builder | One caption in the bar ("Saving", "Saved", "Offline", "Not saved") and one notice at a time (`pickNotice`): "Didn't save. Your changes are kept here. Publish waits until they save." with Try again; "You're offline. Edits are kept here and save when you're back. Publish needs a connection."; "Coach Lin saved changes. Yours are kept so you can add them back." (or "Another coach saved changes.") with Load latest (RULES R14) | `useAutosave` |
+| Saving, saved, offline, failed, stale | builder | One caption in the bar ("Saving", "Saved", "Offline", "Not saved") and one notice at a time (`pickNotice`): "Didn't save. Your changes are on this phone. Publish waits until they save." with Try again; "You're offline. Edits save on this phone and sync when you're back. Publish needs a connection." ("this computer" on a desk); "Coach Lin saved changes. Yours are kept so you can add them back." (or "Another coach saved changes.") with Load latest (RULES R14) | `useAutosave` |
 | Insights: no published practice in the weeks | insights | "No published practice in these weeks" and Go to Practice | no live version on a practice in the window |
 | Insights: a read failed | insights | "Insights didn't load" with Try again; never zero minutes | the practices, plans, drills or roster read failed |
 | Insights: strokes gained | insights | the figure and its change; "No rounds in this window"; "N rounds in this window; strokes gained needs 3 from a player"; "Strokes gained didn't load" | `sgOver` in `data/practice-insights.ts` |
@@ -189,7 +189,7 @@ publish function clears (`editedAfterPublish` in `data/practice-plan.ts`).
   a phone, the inspector on a desk, where Plan details shows when nothing is
   selected. Problems show on their rows; Publish with problems shows "Fix N
   things before publishing" with Show.
-- **Publish**. One tap starts a 10 second hold with Undo before anything is
+- **Publish**. One tap starts a 5 second hold (`PUBLISH_HOLD_MS`; the ring drains over it, "Undo (5)" under Reduce Motion) with Undo before anything is
   written or sent; the coach stays on the builder, and the bar reads Published,
   then Republish after an edit. No confirm.
 - **Run** (`PlanRun`). From 15 minutes before the start until the end, on a

@@ -93,9 +93,9 @@ describe('sections by kind, in order', () => {
     expect(screen.getByText('4:40 to 4:55 PM')).toBeTruthy();
   });
 
-  it('Stations: Length, Turns, Move between turns, Stations, Groups, Who goes where', () => {
+  it('Stations: Length, Turns, Stations, Groups, Who goes where, Move between turns', () => {
     show(stations(), { drills: DRILLS });
-    expect(labels()).toEqual(['Length', 'Turns', 'Move between turns', 'Stations', 'Groups', 'Who goes where']);
+    expect(labels()).toEqual(['Length', 'Turns', 'Stations', 'Groups', 'Who goes where', 'Move between turns']);
   });
 
   it('On the course: Length, Holes, Format, Groups on the course, Note for players', () => {
@@ -169,30 +169,38 @@ describe('Length chips', () => {
 });
 
 describe('the Stations sheet', () => {
-  it('shows its length read-only, with no Length chips: 1 h · 3 turns of 20 min', () => {
-    show(stations());
-    expect(screen.getByText(/1\sh\s· 3\sturns of 20\smin/)).toBeTruthy();
-    expect(screen.queryByRole('group', { name: 'Length' })).toBeNull();
+  it('Length chips set its length and the turns that fit follow: 3 turns fill the hour (A_p_edit)', () => {
+    const { latest } = show(stations(), { clockRange: '2:30 to 3:30 PM' });
+    expect(screen.getByText('2:30 to 3:30 PM')).toBeTruthy();
+    expect(screen.getByText('3 turns fill the hour')).toBeTruthy();
+    expect(within(screen.getByRole('group', { name: 'Length' })).getAllByRole('button').map((b) => b.textContent?.replace(/\u00a0/g, ' '))).toEqual(['30 min', '45 min', '1 h', '1 h 15 min', '1 h 30 min', 'Other']);
+    fireEvent.click(screen.getByRole('radio', { name: min(15) }));
+    expect(screen.getByText('4 turns fill the hour')).toBeTruthy();
+    fireEvent.click(inRow('Length', /^1\sh\s30\smin$/));
+    expect(latest.block).toMatchObject({ len: 90, turns: 6 });
+    expect(screen.getByText('6 turns fill 1 h 30')).toBeTruthy();
+    // A length the turns can't fill comes back shorter, and says so; it never keeps a gap.
+    fireEvent.click(screen.getByRole('radio', { name: min(20) }));
+    fireEvent.click(inRow('Length', min(45)));
+    expect(latest.block).toMatchObject({ len: 40, turns: 2 });
+    expect(screen.getByRole('status').textContent).toBe('20 min turns don’t fill 45 min. 2 turns make 40 min.');
   });
 
-  it('Turns chips 15, 20, 30 and Other set the turn, and the length follows its turns', () => {
+  it('Turns 15, 20 and 30 min set the turn; the length stays and the turns that fit follow', () => {
     const { latest } = show(stations());
-    expect(screen.getAllByRole('radio').map((r) => r.textContent?.replace(/\u00a0/g, ' '))).toEqual(expect.arrayContaining(['15 min', '20 min', '30 min', 'Other']));
+    expect(within(screen.getByRole('radiogroup', { name: 'Turns' })).getAllByRole('radio').map((r) => r.textContent?.replace(/\u00a0/g, ' '))).toEqual(['15 min', '20 min', '30 min']);
     fireEvent.click(screen.getByRole('radio', { name: min(30) }));
     const b = latest.block as StationsBlock;
     expect(b.turnMin).toBe(30);
-    expect(b.len).toBe(90);
-    expect(screen.getByText(/1\sh\s30\smin\s· 3\sturns of 30\smin/)).toBeTruthy();
+    expect(b.len).toBe(60);
+    expect(b.turns).toBe(2);
+    expect(screen.getByText('2 turns fill the hour')).toBeTruthy();
   });
 
-  it('Turns Other is a minutes field of 5 to 120', () => {
-    const { latest } = show(stations());
-    fireEvent.click(screen.getByRole('radio', { name: 'Other' }));
-    const field = screen.getByRole('textbox', { name: 'Turns, minutes' });
-    fireEvent.change(field, { target: { value: '45' } });
-    expect((latest.block as StationsBlock).turnMin).toBe(45);
-    fireEvent.change(field, { target: { value: '500' } });
-    expect((latest.block as StationsBlock).turnMin).toBe(120);
+  it('Turns has no Other (A_p_edit): a turn of another length, from a draft, shows as its own choice', () => {
+    show({ ...stations(), turnMin: 25, len: 75 });
+    expect(within(screen.getByRole('radiogroup', { name: 'Turns' })).getAllByRole('radio').map((r) => r.textContent?.replace(/\u00a0/g, ' '))).toEqual(['15 min', '20 min', '25 min', '30 min']);
+    expect(screen.queryByRole('textbox', { name: 'Turns, minutes' })).toBeNull();
   });
 
   it('Move chips 0, 2 and 5 min set the move between turns and the length', () => {
@@ -248,17 +256,17 @@ describe('the Stations sheet', () => {
     expect(screen.getByRole('textbox', { name: 'Name' })).toBeTruthy();
   });
 
-  it('Add station sits under the list and stops at 8', () => {
+  it('Add a station sits under the list and stops at 8', () => {
     const { latest } = show(stations());
-    fireEvent.click(screen.getByRole('button', { name: 'Add station' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a station' }));
     expect((latest.block as StationsBlock).stations).toHaveLength(4);
     cleanup();
     const eight = setStationCount(stations(), 8, grouped);
     show(eight);
-    expect((screen.getByRole('button', { name: 'Add station' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Add a station' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('Who goes where is read-only: a row a turn with its clock, a column a station', () => {
+  it('Who goes where is read-only: a row a turn with its clock, a column a group, each cell its station', () => {
     show(stations(), { clock: (m) => `2:${String(30 + m).padStart(2, '0')}` });
     const table = screen.getByRole('table');
     expect(within(table).getAllByRole('row')).toHaveLength(4);
@@ -266,24 +274,30 @@ describe('the Stations sheet', () => {
     expect(within(table).getByText('2:50')).toBeTruthy();
     expect(within(table).queryAllByRole('button')).toHaveLength(0);
     expect(within(table).getAllByText('Group A').length).toBeGreaterThan(0);
+    // Turn 2: group A has moved on to station B.
+    expect(within(table).getAllByRole('cell', { name: /^Group A: station B,/ })).toHaveLength(1);
     expect(screen.getByText('Each group sees every station once.')).toBeTruthy();
   });
 });
 
 describe('groups in the Stations sheet', () => {
-  it('a plan with no groups has a Split row, not a switch, and it calls the split with the station count', () => {
+  it('a plan with no groups has the split switch off (A_p_edit), and turning it on calls the split with the station count', () => {
     const onSplit = vi.fn();
     show(stations(empty), { onSplit }, empty);
-    expect(screen.queryByRole('switch')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Split 9 players into 3 groups' }));
+    expect(screen.getByText('9 players into 3 groups.')).toBeTruthy();
+    const sw = screen.getByRole('switch', { name: 'Split into groups' }) as HTMLInputElement;
+    expect(sw.checked).toBe(false);
+    fireEvent.click(sw);
     expect(onSplit).toHaveBeenCalledWith(3);
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('a plan with groups has one “3 groups” row that opens Who’s coming as a page here, and Back returns', () => {
-    show(stations(), { renderGroups: () => <p>Groups panel</p> });
-    expect(screen.queryByRole('button', { name: /^Split/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^3 groups/ }));
+  it('a plan with groups has the switch on with the split written out; the words open Who’s coming as a page here, and Back returns', () => {
+    const names = new Map(grouped.players.map((p, i) => [p, `Player${i + 1} Last`]));
+    show(stations(), { renderGroups: () => <p>Groups panel</p>, playerNames: names });
+    expect((screen.getByRole('switch', { name: 'Split into groups' }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByText(/^A: Player1, Player\d, Player\d\. B: /)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Split into groups/ }));
     expect(screen.getByRole('heading', { name: 'Who’s coming' })).toBeTruthy();
     expect(screen.getByText('Groups panel')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Putting rotation' }));
@@ -304,7 +318,7 @@ describe('pages and their motion', () => {
     const animate = vi.fn(() => ({}) as Animation);
     HTMLElement.prototype.animate = animate as unknown as HTMLElement['animate'];
     show(stations(), { renderGroups: () => <p>Groups panel</p> });
-    fireEvent.click(screen.getByRole('button', { name: /^3 groups/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Split into groups/ }));
     expect(animate).toHaveBeenCalledOnce();
     const [frames, opts] = animate.mock.calls[0] as unknown as [Keyframe[], KeyframeAnimationOptions];
     expect(frames[0]).toEqual({ transform: 'translateX(100%)' });
@@ -328,7 +342,7 @@ describe('pages and their motion', () => {
     const animate = vi.fn(() => ({}) as Animation);
     HTMLElement.prototype.animate = animate as unknown as HTMLElement['animate'];
     show(stations(), { renderGroups: () => <p>Groups panel</p> });
-    fireEvent.click(screen.getByRole('button', { name: /^3 groups/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Split into groups/ }));
     const [frames, opts] = animate.mock.calls[0] as unknown as [Keyframe[], KeyframeAnimationOptions];
     expect(frames).toEqual([{ opacity: 0 }, { opacity: 1 }]);
     expect(opts.duration).toBe(180);
@@ -336,7 +350,7 @@ describe('pages and their motion', () => {
 
   it('Escape in a page goes back one page, not out of the editor', () => {
     show(stations(), { renderGroups: () => <p>Groups panel</p> });
-    fireEvent.click(screen.getByRole('button', { name: /^3 groups/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Split into groups/ }));
     fireEvent.keyDown(screen.getByText('Groups panel'), { key: 'Escape' });
     expect(screen.queryByText('Groups panel')).toBeNull();
   });
@@ -609,7 +623,7 @@ describe('the block sheet around it', () => {
       </button>
     );
     const { onDone, onCancel } = open(draft, { ...body, groups: body.groups.slice(0, 2) }, { renderGroups: panel });
-    fireEvent.click(within(sheet()).getByRole('button', { name: /^2 groups/, hidden: true }));
+    fireEvent.click(within(sheet()).getByRole('button', { name: /^Split into groups/, hidden: true }));
     fireEvent.click(within(sheet()).getByRole('button', { name: 'Add group (2)', hidden: true }));
     // The panel draws the plan with the sheet's change in it.
     expect(within(sheet()).getByRole('button', { name: 'Add group (3)', hidden: true })).toBeTruthy();
