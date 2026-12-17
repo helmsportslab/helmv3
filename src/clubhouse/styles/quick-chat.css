@@ -325,3 +325,12 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 .ch-qcs .qc .qc-start__q { grid-column: 1; grid-row: 1; }
 .ch-qcs .qc .qc-start__d { grid-column: 1; grid-row: 2; white-space: normal; font: var(--ch-type-qc-note); letter-spacing: normal; }
 .ch-qcs .qc .qc-start__go { grid-column: 2; grid-row: 1 / 3; width: 20px; height: 20px; }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   RD-006 PR 4: the composer (I-6, I-10). A 56 high field on option A's body type, which scales with Text Size and is never
+   under 16 px; its plus is a plain 44 x 44 key; it grows to five lines (composer-grow.ts) and the sixth scrolls inside it.
+   --------------------------------------------------------------------------------------------------------------- */
+.ch-qcs .qc .cmp { min-height: 56px; gap: 0; padding: var(--ch-space-1_5) var(--ch-space-2) var(--ch-space-1_5) var(--ch-space-1_5); border-radius: var(--ch-radius-full); }
+.ch-qcs .qc .cmp__t { min-height: 0; padding: var(--ch-space-2) var(--ch-space-1); overflow-y: hidden; }
+.ch-qcs .qc .cmp__plus { width: 44px; height: 44px; background: none; color: var(--ch-qc-ink); }
+.ch-qcs .qc .cmp__plus svg { width: 22px; height: 22px; stroke-width: 2; }

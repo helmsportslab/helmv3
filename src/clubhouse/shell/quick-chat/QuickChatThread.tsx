@@ -14,6 +14,7 @@ import type { ChMotionMode } from '../../lib/reduced-motion';
 import { AskEvidencePanel } from '../../screens/coachhelm/chat/EvidencePanel';
 import { AskLook } from '../../screens/coachhelm/chat/look';
 import { askLinkHref } from '../../data/coachhelm-chat-links';
+import { growField } from './composer-grow';
 import { noteSendSource } from '../../screens/coachhelm/chat/send-source';
 import { AskThread } from '../../screens/coachhelm/chat/Thread';
 import { Badge } from '../../ui/Badge';
@@ -305,6 +306,12 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   }, [open]);
   const late = open && performance.now() - openedAt.current > RESTORE_GRACE_MS;
 
+  // RD-006 I-10: the field takes the height its words need (to five lines) on the keyboard's beat, whoever changed them: typing,
+  // dictation, a start, or the send that empties it.
+  useLayoutEffect(() => {
+    if (field.current) growField(field.current, reduced);
+  }, [text, reduced, field]);
+
   // RD-006 C-5: a fresh sheet opens on a greeting (the app's one, time-of-day.ts) and the coach's first name. With no name it drops the name.
   const [hour, setHour] = useState<number | null>(seam?.hour ?? null);
   useLayoutEffect(() => {
@@ -470,13 +477,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
               onFocus={() => {
                 fieldFocusAt.current = performance.now();
               }}
-              onChange={(e) => {
-                setText(e.target.value);
-                // Grows with the words, up to four lines, in one frame (QC-8).
-                const el = e.target;
-                el.style.height = 'auto';
-                el.style.height = `${Math.min(el.scrollHeight, 4 * parseFloat(getComputedStyle(el).lineHeight || '22'))}px`;
-              }}
+              onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
                 // A phone's blue send key sends, as Messages' does.
                 if (e.key === 'Enter' && !e.shiftKey) {
