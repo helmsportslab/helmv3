@@ -60,9 +60,7 @@ describe('a section switch swaps at once, with no view transition (mot-03; produ
     document.body.innerHTML = '';
   });
 
-  it('a tab bar or sidebar item never crossfades; any other desktop link does', () => {
-    tap('section', '/golf/dashboard/calendar');
-    expect(chNavCrossfades()).toBe(false);
+  it('a sidebar item never crossfades; any other desktop link does', () => {
     tap('ch-nav', '/golf/dashboard/stats');
     expect(chNavCrossfades()).toBe(false);
     // jsdom has no phone media query: this is the desktop, where a drill-in crossfades.
@@ -72,14 +70,14 @@ describe('a section switch swaps at once, with no view transition (mot-03; produ
 
   // MOTION-AND-VISUAL 3.3 and 3.11: on a phone with motion on a section switch swaps at once; under Reduce Motion it
   // becomes the 180 ms crossfade, like a push and a pop.
-  it('on a phone a section switch swaps at once, and under Reduce Motion crossfades like any other page change', () => {
+  it('on a phone a section switch crossfades (the old page held until the new is drawn), a push and a pop do not', () => {
     let reduce = false;
     vi.mocked(window.matchMedia).mockImplementation(
       (query: string) =>
         ({ matches: query === '(prefers-reduced-motion: reduce)' ? reduce : query.includes('max-width: 820px'), media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }) as unknown as MediaQueryList,
     );
     tap('section', '/golf/dashboard/calendar');
-    expect(chNavCrossfades()).toBe(false);
+    expect(chNavCrossfades()).toBe(true);
     tap('ch-page-links', '/golf/dashboard/roster');
     expect(chNavCrossfades()).toBe(false);
     reduce = true;
@@ -162,5 +160,15 @@ describe('the tab prefetch', () => {
     expect(prefetchAllowed({ onLine: false } as Navigator)).toBe(false);
     expect(prefetchAllowed({ onLine: true, connection: { saveData: true } } as unknown as Navigator)).toBe(false);
     expect(prefetchAllowed(undefined)).toBe(false);
+  });
+});
+
+describe('a sideways switch inside a page (Practice tabs)', () => {
+  it('crossfades at any width with motion on, holding the old page; Animations off swaps at once', async () => {
+    const { chSwitchTo } = await import('../lib/nav-motion');
+    const go = vi.fn();
+    chSwitchTo(go);
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(chNavCrossfades()).toBe(true);
   });
 });
