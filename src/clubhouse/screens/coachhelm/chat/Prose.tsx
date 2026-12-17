@@ -31,8 +31,9 @@ const ProseBlockView = memo(function ProseBlockView({ sig, lead, streaming, tail
   // with no fade: a burst fading in as one group was decoration, not arrival (MOTION-AND-VISUAL 3.5).
   const wrap = streaming && revealMode() === 'smooth';
   const words = (t: string): ReactNode => (wrap ? t.split(/(\s+)/).map((w, k) => (/\S/.test(w) ? <span key={k} className="w">{w}</span> : w)) : t);
-  const plainInline = (s: string) =>
-    splitInline(s, names).map((seg, i) => {
+  const plainInline = (s: string) => {
+    const segs = splitInline(s, names);
+    return segs.map((seg, i) => {
       const id = seg.mention ? playersByName[seg.mention] : undefined;
       const href = id ? playerStatsHref(id) : null;
       const body = href ? (
@@ -42,8 +43,15 @@ const ProseBlockView = memo(function ProseBlockView({ sig, lead, streaming, tail
       ) : (
         words(seg.text)
       );
-      return seg.bold ? <strong key={i}>{body}</strong> : <Fragment key={i}>{body}</Fragment>;
+      return seg.bold ? (
+        <strong key={i} data-ch-tone={toneOfBold(seg.text, segs.slice(i + 1).map((x) => x.text).join(''))}>
+          {body}
+        </strong>
+      ) : (
+        <Fragment key={i}>{body}</Fragment>
+      );
     });
+  };
   const inline = (s: string): ReactNode => {
     if (!chip) return plainInline(s);
     const segs = splitReadMarkers(s, chip.known);
@@ -136,6 +144,19 @@ const ProseBlockView = memo(function ProseBlockView({ sig, lead, streaming, tail
   );
 });
 
+/** Words that make a bolded figure a loss: a minus sign before a number, or a word of falling, losing, missing or costing. */
+const LOSS_WORDS = /(?:^|\s)[-−]\s?\d|\b(?:lose|loses|lost|losing|loss|losses|fell|falls|falling|drop|drops|dropped|down|worse|worst|miss|misses|missed|missing|behind|below|short|cost|costs|costing|hurt|hurts|hurting)\b/i;
+
+/**
+ * The tone of a **bold** phrase: `loss` when its own words, or the rest of its clause, say so; else `gain`. Ask option A colours the phrase its tone in the
+ * headline (SPEC "Conversation": one number or phrase in green or the loss colour); the other looks set it plain bold.
+ */
+export function toneOfBold(text: string, after = ''): 'gain' | 'loss' {
+  // The phrase, and the rest of its clause ("**approach** is still costing him"): up to the next comma or stop.
+  const clause = after.split(/[,;:.!?]/)[0] ?? '';
+  return LOSS_WORDS.test(text) || LOSS_WORDS.test(clause) ? 'loss' : 'gain';
+}
+
 /** A stop that ends a short word, not a sentence ("vs. Jackson", "St. Andrews"). */
 const NOT_AN_END = /(?:^|\s)(?:vs|St|Mt|Dr|Mr|Ms|Mrs|No|approx|e\.g|i\.e)$/i;
 
@@ -144,12 +165,17 @@ const NOT_AN_END = /(?:^|\s)(?:vs|St|Mt|Dr|Mr|Ms|Mrs|No|approx|e\.g|i\.e)$/i;
  * has no space after it, so it is never an end. Null while the paragraph has two sentences or fewer.
  */
 export function afterSecondSentence(text: string): number | null {
+  return afterSentence(text, 2);
+}
+
+/** Where a paragraph's `count`th sentence ends (the same rule as afterSecondSentence); null while it has `count` or fewer. */
+export function afterSentence(text: string, count: number): number | null {
   const ends = /[.!?]["”’)]?\s+(?=["“(]?[A-Z0-9])/g;
   let n = 0;
   for (let m = ends.exec(text); m; m = ends.exec(text)) {
     if (NOT_AN_END.test(text.slice(0, m.index))) continue;
     n += 1;
-    if (n === 2) return m.index + m[0].length;
+    if (n === count) return m.index + m[0].length;
   }
   return null;
 }
@@ -160,10 +186,10 @@ export function afterSecondSentence(text: string): number | null {
  * whole answer was set at the lead's size (owner's preview, 11 Nov 2026). The cut is made as the words arrive: the third
  * sentence's first word opens the body paragraph, so no word already drawn changes size.
  */
-export function splitLead(blocks: ProseBlock[]): ProseBlock[] {
+export function splitLead(blocks: ProseBlock[], sentences: 1 | 2 = 2): ProseBlock[] {
   const first = blocks[0];
   if (!first || first.kind !== 'paragraph') return blocks;
-  const at = afterSecondSentence(first.text);
+  const at = afterSentence(first.text, sentences);
   if (at === null) return blocks;
   return [{ kind: 'paragraph', text: first.text.slice(0, at).trimEnd() }, { kind: 'paragraph', text: first.text.slice(at) }, ...blocks.slice(1)];
 }
@@ -176,11 +202,11 @@ export function splitLead(blocks: ProseBlock[]): ProseBlock[] {
  * in once and never moves (burst mode paints its flushes without a fade), only the block being written re-renders, and when nothing has arrived for a moment the live dot sits after the last
  * word (`pending`). A finished or reloaded answer draws still, as plain text.
  */
-export function AskProse({ text, lead = false, playersByName, streaming = false, pending = false, chip }: { /** Ask v2: draws `[e2]` as a read chip. */ chip?: Chip; text: string; lead?: boolean; playersByName: Record<string, string>; streaming?: boolean; /** The turn is live and no words have arrived for a moment. */ pending?: boolean }) {
+export function AskProse({ text, lead = false, leadSentences = 2, playersByName, streaming = false, pending = false, chip }: { /** Ask v2: draws `[e2]` as a read chip. */ chip?: Chip; text: string; lead?: boolean; /** How many sentences the lead holds: Ask option A sets one, its headline (SPEC "Conversation"). */ leadSentences?: 1 | 2; playersByName: Record<string, string>; streaming?: boolean; /** The turn is live and no words have arrived for a moment. */ pending?: boolean }) {
   const shown = streaming ? settledText(text) : text;
   // The answer's opening text (`lead`) gives its first two sentences a paragraph of their own, which a leaf sets larger. The
   // paragraph's class never changes: its size comes from its place, and the cut is made as the words arrive (splitLead).
-  const sigs = useMemo(() => (lead ? splitLead(parseProse(shown)) : parseProse(shown)).map((b) => JSON.stringify(b)), [shown, lead]);
+  const sigs = useMemo(() => (lead ? splitLead(parseProse(shown), leadSentences) : parseProse(shown)).map((b) => JSON.stringify(b)), [shown, lead, leadSentences]);
   return (
     <div className="ch-th-prose" data-streaming={streaming ? '' : undefined}>
       {sigs.map((sig, i) => (

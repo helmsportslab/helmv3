@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1918 controls in 424 files; 17 forward their caller's id.
+1919 controls in 425 files; 17 forward their caller's id.
 
 ## P001 Shell
 
@@ -1923,7 +1923,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P013 CoachHelm
 
-301 controls.
+302 controls.
 
 ### `src/clubhouse/screens/coachhelm/CoachHelmOffNotice.tsx`
 
@@ -2011,7 +2011,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Prose.tsx`
 
-- CTL-P013-035 39 `Link` "{words}" (link, href)
+- CTL-P013-035 40 `Link` "{words}" (link, href)
 
 ### `src/clubhouse/screens/coachhelm/chat/States.tsx`
 
@@ -2070,7 +2070,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/AnswerCard.tsx`
 
-- CTL-P013-061 277 `button` "Copy" (button, onClick)
+- CTL-P013-061 280 `button` "Copy" (button, onClick)
+
+### `src/clubhouse/screens/coachhelm/chat/parts/AnswerFootA.tsx`
+
+- CTL-P013-319 23 `button` "{name}" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/Artifact.tsx`
 

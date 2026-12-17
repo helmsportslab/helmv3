@@ -548,3 +548,249 @@
   font: var(--ch-type-ask-fact-label);
   color: var(--ch-ask-a-ink3);
 }
+
+/* ───────── Step 4: the answer (SPEC "Conversation" and "Blocks") ─────────
+   Option A has no leaf. The answer is a headline sentence with its one figure in green (or the loss colour), a sentence or
+   two of body, then each figure as a white card of its own; the foot is one source line and the answer's round keys; the
+   follow-ups are stacked chips with a green arrow. Inside the scope the chart roles point at option A's greens and loss,
+   so every studio kind takes the colour at once, light and dark. */
+.ch-ask.ch-ask-a {
+  --ch-chart-paper: var(--ch-ask-a-sf);
+  --ch-chart-gain: var(--ch-ask-a-gr);
+  --ch-chart-loss: var(--ch-ask-a-loss);
+  --ch-chart-gain-fill: var(--ch-ask-a-grf);
+  --ch-chart-loss-fill: var(--ch-ask-a-loss);
+  --ch-gain: var(--ch-ask-a-gr);
+  --ch-loss: var(--ch-ask-a-loss);
+}
+
+/* Words on the page: body 17/1.45, the headline 21/1.3 semibold with its bold phrase in its tone. */
+.ch-ask.ch-ask-a .ch-ak-say {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-4);
+  min-width: 0;
+}
+.ch-ask.ch-ask-a .ch-ak-say .ch-th-p {
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-ask-body);
+}
+.ch-ask.ch-ask-a .ch-ak-say .ch-th-p strong {
+  color: var(--ch-ask-a-ink);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ask.ch-ask-a .ch-aka-lead .ch-th-prose > .ch-th-p:first-child {
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-ask-headline);
+  letter-spacing: var(--ch-ask-a-track-headline);
+  text-wrap: pretty;
+}
+.ch-ask.ch-ask-a .ch-aka-lead .ch-th-prose > .ch-th-p:first-child strong {
+  color: var(--ch-ask-a-gr);
+  font-weight: inherit;
+}
+.ch-ask.ch-ask-a .ch-aka-lead .ch-th-prose > .ch-th-p:first-child strong[data-ch-tone='loss'] {
+  color: var(--ch-ask-a-loss);
+}
+.ch-ask.ch-ask-a .ch-aka-lead .ch-th-prose > .ch-th-p + .ch-th-p {
+  margin-top: var(--ch-space-3);
+}
+
+/* A block: a white card, radius 22, a line ring and the card shadow. Its own sections keep their rules inside it. */
+.ch-ask.ch-ask-a .ch-aka-blk {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--ch-space-5) var(--ch-space-5) var(--ch-space-4);
+  border-radius: var(--ch-radius-askblock);
+  background: var(--ch-ask-a-sf);
+  box-shadow: var(--ch-card-shadow);
+}
+.ch-ask.ch-ask-a .ch-aka-blk .ch-aks-title > span {
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-ask-block-title);
+}
+.ch-ask.ch-ask-a .ch-aka-blk .ch-aks-title > small {
+  color: var(--ch-ask-a-ink3);
+  font: var(--ch-type-ask-fact-label);
+}
+.ch-ask.ch-ask-a .ch-aka-blk .ch-aks-src {
+  color: var(--ch-ask-a-ink3);
+}
+
+/* Bars run on a soft track, rounded, in the green; the row the answer is about is a green-tinted band. */
+.ch-ask.ch-ask-a .ch-aks-bar {
+  height: var(--ch-space-2);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-sf2);
+}
+.ch-ask.ch-ask-a .ch-aks-bar__fill {
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-grf);
+}
+.ch-ask.ch-ask-a .ch-aks-bar[data-on] > .ch-aks-bar__fill {
+  background: var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-aks-bar[data-tone='loss'] > .ch-aks-bar__fill {
+  background: var(--ch-ask-a-loss);
+}
+.ch-ask.ch-ask-a .ch-aks-bar[data-hollow] > .ch-aks-bar__fill {
+  border-color: var(--ch-ask-a-grf);
+  background: none;
+}
+.ch-ask.ch-ask-a .ch-aks-rows > li[data-on] {
+  margin-inline: calc(-1 * var(--ch-space-2));
+  padding-inline: var(--ch-space-2);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-ask-a-grt);
+}
+.ch-ask.ch-ask-a .ch-aks-rows > li[data-on] + li {
+  border-top-color: transparent;
+}
+
+/* Trend: the line and its rounds in green, the reference it names a gold dashed rule. */
+.ch-ask.ch-ask-a .ch-aks-ruled__path {
+  stroke: var(--ch-ask-a-grf);
+  stroke-width: 2.5;
+}
+.ch-ask.ch-ask-a .ch-aks-ruled__pt {
+  fill: var(--ch-ask-a-sf);
+  stroke: var(--ch-ask-a-grf);
+  stroke-width: 2;
+}
+.ch-ask.ch-ask-a .ch-aks-ruled__pt.is-last {
+  fill: var(--ch-ask-a-grf);
+  stroke: var(--ch-ask-a-sf);
+}
+.ch-ask.ch-ask-a .ch-aks-ruled.is-loss .ch-aks-ruled__pt.is-last {
+  fill: var(--ch-ask-a-loss);
+}
+.ch-ask.ch-ask-a .ch-aks-ruled__mean {
+  stroke: var(--ch-ask-a-brf);
+  stroke-width: 1.5;
+}
+.ch-ask.ch-ask-a .ch-aks-ruled__rule {
+  stroke: var(--ch-ask-a-line);
+}
+
+/* The one big figure: 44 semibold, green unless it is a loss. */
+.ch-ask.ch-ask-a .ch-aks-fig[data-one] .ch-aks-fig__value {
+  color: var(--ch-ask-a-gr);
+  font: var(--ch-type-ask-figure);
+  letter-spacing: var(--ch-ask-a-track-figure);
+}
+.ch-ask.ch-ask-a .ch-aks-fig[data-one] .ch-aks-fig__value[data-tone='loss'] {
+  color: var(--ch-ask-a-loss);
+}
+
+/* The foot: one source line, the names green and each opening its read; then thumbs and copy as round 44 pt keys. */
+.ch-ask.ch-ask-a .ch-aka-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-1);
+}
+.ch-ask.ch-ask-a .ch-aka-src {
+  margin: 0;
+  color: var(--ch-ask-a-ink3);
+  font: var(--ch-type-footnote);
+}
+.ch-ask.ch-ask-a .ch-aka-src__open {
+  display: inline;
+  margin: 0;
+  padding: var(--ch-space-2) 0;
+  border: 0;
+  background: none;
+  color: var(--ch-ask-a-gr);
+  font: inherit;
+  font-weight: var(--ch-fw-600);
+  cursor: pointer;
+}
+.ch-ask.ch-ask-a .ch-aka-src__open.is-on {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ch-ask.ch-ask-a .ch-aka-src__item > b {
+  color: var(--ch-ask-a-ink2);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ask.ch-ask-a .ch-aka-acts {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-0_5);
+  margin-inline-start: calc(-1 * var(--ch-space-3));
+}
+.ch-ask.ch-ask-a .ch-aka-acts .ch-ak-rate {
+  display: flex;
+  gap: var(--ch-space-0_5);
+  margin: 0;
+}
+.ch-ask.ch-ask-a .ch-aka-acts .sb {
+  display: grid;
+  place-items: center;
+  width: calc(var(--ch-space-8) + var(--ch-space-3));
+  height: calc(var(--ch-space-8) + var(--ch-space-3));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ch-radius-full);
+  background: none;
+  color: var(--ch-ask-a-ink3);
+  cursor: pointer;
+}
+.ch-ask.ch-ask-a .ch-aka-acts .sb.is-on {
+  background: var(--ch-ask-a-grt);
+  color: var(--ch-ask-a-gr);
+}
+
+/* Follow-ups: stacked white chips, sized to their words, a green arrow before each. */
+.ch-ask.ch-ask-a .ch-ak-turn > .chips {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ch-space-2);
+  margin: var(--ch-space-4) 0 0;
+}
+.ch-ask.ch-ask-a .ch-ak-turn > .chips li + li {
+  border-top: 0;
+}
+.ch-ask.ch-ask-a .ch-ak-turn > .chips .chip {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--ch-space-2);
+  width: auto;
+  min-height: 44px;
+  padding: var(--ch-space-2) var(--ch-space-4);
+  border: var(--ch-hairline-w) solid var(--ch-ask-a-line);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-sf);
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-ask-chip);
+}
+.ch-ask.ch-ask-a .ch-ak-turn > .chips .chip svg {
+  order: -1;
+  color: var(--ch-ask-a-gr);
+}
+
+/* A visual's own head sits inside its card: the block title, its lede in the supporting ink. */
+.ch-ask.ch-ask-a .ch-aka-blk .ch-aks-cv__title {
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-ask-block-title);
+  letter-spacing: 0;
+}
+.ch-ask.ch-ask-a .ch-aka-blk .ch-aks-cv__lede {
+  color: var(--ch-ask-a-ink2);
+  font: var(--ch-type-ask-fact-label);
+}
+/* A verified answer's tag, on its first card: green on the green tint. */
+.ch-ask.ch-ask-a .ch-aka-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  margin-bottom: var(--ch-space-3);
+  padding: var(--ch-space-0_5) var(--ch-space-2) var(--ch-space-0_5) var(--ch-space-1_5);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-grt);
+  color: var(--ch-ask-a-gr);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
+  white-space: nowrap;
+}
