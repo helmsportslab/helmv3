@@ -631,7 +631,7 @@
   background: var(--ch-ask-a-gr);
 }
 .ch-ask.ch-ask-a .ch-aks-bar[data-tone='loss'] > .ch-aks-bar__fill {
-  background: var(--ch-ask-a-loss);
+  background: var(--ch-chart-loss-fill);
 }
 .ch-ask.ch-ask-a .ch-aks-bar[data-hollow] > .ch-aks-bar__fill {
   border-color: var(--ch-ask-a-grf);
@@ -662,7 +662,7 @@
   stroke: var(--ch-ask-a-sf);
 }
 .ch-ask.ch-ask-a .ch-aks-ruled.is-loss .ch-aks-ruled__pt.is-last {
-  fill: var(--ch-ask-a-loss);
+  fill: var(--ch-chart-loss);
 }
 .ch-ask.ch-ask-a .ch-aks-ruled__mean {
   stroke: var(--ch-ask-a-brf);
@@ -679,7 +679,7 @@
   letter-spacing: var(--ch-ask-a-track-figure);
 }
 .ch-ask.ch-ask-a .ch-aks-fig[data-one] .ch-aks-fig__value[data-tone='loss'] {
-  color: var(--ch-ask-a-loss);
+  color: var(--ch-chart-loss);
 }
 
 /* The foot: one source line, the names green and each opening its read; then thumbs and copy as round 44 pt keys. */
