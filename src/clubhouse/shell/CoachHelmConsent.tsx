@@ -6,6 +6,7 @@ import { CoachHelmConsentContext, type CoachHelmConsentGate } from '@/hooks/coac
 import { aiConsentPatch, type AiConsentStatus } from '@/lib/coachhelm/ai-consent';
 import { createClient } from '@/lib/supabase/client';
 import { haptic } from '../lib/haptics';
+import { openInAppBrowser } from '../lib/in-app-browser';
 import { chTrail } from '../lib/track';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
@@ -80,7 +81,7 @@ export function CoachHelmConsentSheet({ open, viewer, saving, failed, onAllow, o
       </ul>
       <p className="ch-consent__note">{CONSENT_WHEN[viewer]}</p>
       <p className="ch-consent__note">
-        <a data-ctl="CTL-P001-086" className="ch-consent__link" href="/privacy#ai" target="_blank" rel="noreferrer">
+        <a data-ctl="CTL-P001-086" className="ch-consent__link" href="/privacy#ai" target="_blank" rel="noreferrer" onClick={openInAppBrowser}>
           Read the privacy policy
         </a>
       </p>

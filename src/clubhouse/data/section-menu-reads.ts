@@ -3,7 +3,7 @@ import type { createClient } from '@/lib/supabase/server';
 import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
 import { categorizeNotificationRow, insightIdOfReceipt, type RawNotificationRow } from '@/app/golf/actions/unified-notifications-model';
 import { chLogServer } from '../lib/track-server';
-import { formatClock, isoDay } from '../lib/dates';
+import { formatClock, isoDay, zoneDayStart } from '../lib/dates';
 import { pluralWord } from '../lib/plural';
 import { rebuiltHref } from '../shell/nav';
 import type { MenuExtra, MenuNextEvent, MenuWait } from '../shell/menu-data';
@@ -56,20 +56,29 @@ const KIND: Record<ChHomeEvent['type'], string> = {
 
 /** An hour, as Calendar draws an event with no saved end (event-links.ts `eventEnd`). */
 const HOUR_MS = 3_600_000;
+const DAY_MS = 86_400_000;
 
-/** Home's Up next as the menu's card. A trip's departure, when saved, is its first leg (SPEC 3.1 meta line 2). */
+/**
+ * Home's Up next as the menu's card. A trip's departure, when saved, is its first leg (SPEC 3.1 meta line 2). An all-day
+ * event or a trip is stored at UTC midnights that are calendar days, not instants, so it carries its team-local days and
+ * label instead, and its start and end become the real bounds of those days in the team's zone.
+ */
 export function menuNextEventOf(e: ChHomeEvent, tz: string): MenuNextEvent {
   const rsvp = e.mine === 'going' ? 'accepted' : e.mine === 'needed' ? 'pending' : null;
+  const first = e.date;
+  const last = e.trip?.back ?? e.lastDate ?? e.date;
+  const dayAfterLast = isoDay(Date.parse(`${last}T12:00:00Z`) + DAY_MS, 'UTC');
   return {
     id: e.id,
     href: eventHref(e),
     kind: KIND[e.type] ?? 'Event',
     title: e.title,
-    startsAt: e.startIso,
-    endsAt: e.endIso ?? new Date(Date.parse(e.startIso) + HOUR_MS).toISOString(),
+    startsAt: e.allDay ? new Date(zoneDayStart(first, tz)).toISOString() : e.startIso,
+    endsAt: e.allDay ? new Date(zoneDayStart(dayAfterLast, tz)).toISOString() : (e.endIso ?? new Date(Date.parse(e.startIso) + HOUR_MS).toISOString()),
     place: e.location,
     ...(e.trip?.leaves ? { tripFirstLeg: `Leaves ${formatClock(e.trip.leaves, tz)}` } : {}),
     ...(rsvp ? { rsvp } : {}),
+    ...(e.allDay ? { days: { first, last, label: e.rangeLabel, leaves: e.trip?.leaves ?? null } } : {}),
   };
 }
 
@@ -207,7 +216,7 @@ async function readHubAuthor(supabase: Client, teamId: string, playerId: string)
   const post = postRes.data?.[0];
   const seen = stateRes.data?.last_announcements_seen_at ?? null;
   if (!post?.created_by || !post.published_at || (seen && post.published_at <= seen)) return null;
-  const coach = await supabase.from('golf_coaches').select('full_name').eq('user_id', post.created_by).limit(1).maybeSingle();
+  const coach = await supabase.from('golf_coaches').select('full_name').eq('id', post.created_by).limit(1).maybeSingle();
   if (coach.error) return failed('hubAuthor', coach.error, 'teams');
   return coach.data?.full_name?.trim() || null;
 }

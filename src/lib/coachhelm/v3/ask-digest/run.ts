@@ -42,6 +42,7 @@ import {
   updateDigest,
   type DigestRow,
   type NewDigest,
+  settleWithoutModel,
 } from './store';
 import { DIGEST_LOOKBACK_HOURS, DIGEST_MIN_LINES, type DigestEventFigures, type DigestEventKind, type DigestLine } from './types';
 import { batchCostUsd, digestBatchRequest, DIGEST_RESERVE_USD, mergeWording, parseWording, type LineRefusal } from './wording';
@@ -83,6 +84,14 @@ export interface DigestRunDeps {
   push(userId: string, message: DigestPushMessage): Promise<void>;
   /** The most the day's wording may cost, in dollars. */
   dailyCapUsd: number;
+  /**
+   * Who has said yes to CoachHelm sending their data to Anthropic (App Store Guideline 5.1.2(i)): `golf_coaches.id` and
+   * `golf_players.id` → a current grant. The route binds `readCoachesAiConsent` / `readPlayersAiConsent`.
+   */
+  consent: {
+    coaches(ids: readonly string[]): Promise<Map<string, boolean>>;
+    players(ids: readonly string[]): Promise<Map<string, boolean>>;
+  };
   /** Logs a fault with a code, never content. */
   fault(step: string, code: string | null): Promise<void>;
 }
@@ -98,6 +107,11 @@ export interface DigestRunSummary {
   lines_model: number;
   lines_refused: Partial<Record<LineRefusal, number>>;
   sent_to_model: number;
+  /**
+   * Digests settled on the template this tick because the coach, or a player a line names, has not allowed CoachHelm to use
+   * Anthropic. Each digest is counted once: it is settled, never read again.
+   */
+  no_consent: number;
   over_cap: number;
   pushed: number;
   errors: number;
@@ -119,7 +133,7 @@ class StepError extends Error {
 }
 
 function emptySummary(): DigestRunSummary {
-  return { set_up: true, teams: 0, events_finished: 0, digests_written: 0, skipped_thin: 0, figures_failed: 0, batches_collected: 0, lines_model: 0, lines_refused: {}, sent_to_model: 0, over_cap: 0, pushed: 0, errors: 0 };
+  return { set_up: true, teams: 0, events_finished: 0, digests_written: 0, skipped_thin: 0, figures_failed: 0, batches_collected: 0, lines_model: 0, lines_refused: {}, sent_to_model: 0, no_consent: 0, over_cap: 0, pushed: 0, errors: 0 };
 }
 
 /** The default day's ceiling for the model's wording, in dollars. */
@@ -284,6 +298,40 @@ async function write(d: DigestRunDeps, s: DigestRunSummary, teams: DigestTeam[])
   return true;
 }
 
+/**
+ * The players a digest's lines name: a line about one player carries `playerId`, the qualifier's squad line carries `playerIds`.
+ * Null when a line names players this cannot list (a squad line written before `playerIds` existed): such a digest is not sent.
+ */
+export function namedPlayers(lines: readonly DigestLine[]): string[] | null {
+  const ids = new Set<string>();
+  for (const l of lines) {
+    if (l.playerId) ids.add(l.playerId);
+    if (l.playerIds) for (const id of l.playerIds) ids.add(id);
+    else if (l.kind === 'qualifier') return null;
+  }
+  return [...ids];
+}
+
+/**
+ * The digests the model may word: the coach the digest is for has allowed CoachHelm to use Anthropic, and so has every player
+ * its lines name (the rule `composeSubjectConsented` applies to every other CoachHelm request). The rest keep the template's
+ * words, which never leave Helm. Null when consent could not be read.
+ */
+async function consentedDigests<R extends { coach_id: string; lines: unknown }>(d: DigestRunDeps, rows: readonly R[]): Promise<R[] | null> {
+  const named = new Map(rows.map((r) => [r, namedPlayers((r.lines ?? []) as DigestLine[])] as const));
+  const coachIds = [...new Set(rows.map((r) => r.coach_id))];
+  const playerIds = [...new Set([...named.values()].flatMap((ids) => ids ?? []))];
+  try {
+    const [coaches, players] = await Promise.all([d.consent.coaches(coachIds), playerIds.length > 0 ? d.consent.players(playerIds) : new Map<string, boolean>()]);
+    return rows.filter((r) => {
+      const ids = named.get(r);
+      return ids !== null && ids !== undefined && coaches.get(r.coach_id) === true && ids.every((id) => players.get(id) === true);
+    });
+  } catch {
+    return null;
+  }
+}
+
 async function word(d: DigestRunDeps, s: DigestRunSummary): Promise<void> {
   if (!d.batch) return;
   const since = new Date(d.now.getTime() - 24 * 3600_000).toISOString();
@@ -294,12 +342,28 @@ async function word(d: DigestRunDeps, s: DigestRunSummary): Promise<void> {
     return;
   }
   if (rows.value.length === 0) return;
+  const allowed = await consentedDigests(d, rows.value);
+  if (allowed === null) {
+    // Consent could not be read: nothing goes to the model this tick (fail closed); the digests keep the template for now.
+    s.errors += 1;
+    await d.fault('word.consent', 'consent_read_failed');
+    return;
+  }
+  const allowedIds = new Set(allowed.map((r) => r.id));
+  const heldBack = rows.value.filter((r) => !allowedIds.has(r.id)).map((r) => r.id);
+  // Settled on the template for good, so they are not read again next tick (and cannot crowd out digests that may be worded).
+  const settled = await settleWithoutModel(d.sb, heldBack, d.now.toISOString());
+  if (!settled.ok) {
+    s.errors += 1;
+    await d.fault('word.settle', settled.code);
+  } else s.no_consent += settled.value;
+  if (allowed.length === 0) return;
   // The cap is checked against what the day has spent or reserved, then the rows are claimed. Two runs that overlap can both read the
   // same spend before either claims, so a day can go over its cap by at most one tick's room: bounded, at worst one extra day's reserve
   // (cap / DIGEST_RESERVE_USD rows), and accepted rather than serialising the cron. Neither run can claim a row the other claimed.
   const room = Math.max(0, Math.floor((d.dailyCapUsd - spent.value) / DIGEST_RESERVE_USD));
-  const wanted = rows.value.slice(0, room);
-  s.over_cap += rows.value.length - wanted.length;
+  const wanted = allowed.slice(0, room);
+  s.over_cap += allowed.length - wanted.length;
   if (wanted.length === 0) return;
   const at = d.now.toISOString();
   // Claimed first (pending, reserved), sent second: a digest goes to the model only from the run that claimed it.

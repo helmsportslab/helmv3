@@ -44,7 +44,7 @@ import {
   summariseDataTool,
   writeArtifact,
 } from './readers-direct';
-import { strictInput } from './strict-input';
+import { strictExample, strictInput } from './strict-input';
 import { taskTools } from './tasks';
 import { contextTaskTools } from './tasks/list';
 import { playerTaskTools } from './tasks/player-tasks';
@@ -85,7 +85,9 @@ const registered = new WeakMap<ChatTool, ChatTool>();
 function strict(tool: ChatTool): ChatTool {
   let out = registered.get(tool);
   if (!out) {
-    out = { ...tool, input: strictInput(tool.input), ...(DEFERRED_TOOLS.has(tool.name) ? { deferred: true } : {}) } as ChatTool;
+    // The examples go out in the shape of the schema the model is shown (nulls for absent fields), or the API refuses the request.
+    const examples = tool.examples?.map((example) => strictExample(tool.input, example));
+    out = { ...tool, input: strictInput(tool.input), ...(examples ? { examples } : {}), ...(DEFERRED_TOOLS.has(tool.name) ? { deferred: true } : {}) } as ChatTool;
     registered.set(tool, out);
   }
   return out;

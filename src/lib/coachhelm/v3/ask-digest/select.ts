@@ -105,6 +105,7 @@ function qualifierLines(f: DigestEventFigures): DigestLine[] {
     out.push({
       id: 'qualifier',
       kind: 'qualifier',
+      playerIds: q.inside.map((p) => p.playerId),
       text: `Squad not confirmed: ${list} hold the ${places} ${q.inside.length === 1 ? 'place' : 'places'} on score${picksPart}.`,
       question: q.picks > 0 ? `Who should I pick for the open spots after the ${f.eventName}?` : `Is there anything I should check before I confirm the squad for the ${f.eventName}?`,
       figures: q.picks > 0 ? [places, picks] : [places],

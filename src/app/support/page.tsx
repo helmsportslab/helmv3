@@ -25,11 +25,11 @@ const faqs = [
   },
   {
     q: 'How do I delete my account?',
-    a: 'Open the app, go to Settings, and tap "Delete Account". This permanently removes your profile, stats, and personal data. You can also email admin@helmsportslabs.com and we\'ll process the deletion within 7 days.',
+    a: 'In the app, open Settings, then Account, and tap "Delete account". This permanently removes your profile, stats, and personal data. You can also email admin@helmsportslabs.com and we\'ll process the deletion within 7 days.',
   },
   {
     q: 'Which devices are supported?',
-    a: 'Helm Sports Labs runs on iPhone and iPad with iOS 13 or later. The web version works in any modern browser at helmsportslabs.com.',
+    a: 'The Helm Sports Labs app runs on iPhone with iOS 16 or later. The web version works in any modern browser at helmsportslabs.com.',
   },
   {
     q: 'How is my data protected?',

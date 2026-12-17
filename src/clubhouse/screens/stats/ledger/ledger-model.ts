@@ -161,3 +161,47 @@ export function shortDay(iso: string): string {
   const m = MONTHS[Number(iso.slice(5, 7)) - 1]?.slice(0, 3) ?? '';
   return `${m} ${Number(iso.slice(8, 10))}`;
 }
+
+/** A tournament's name under the trend, placed so it neither runs off the chart nor over the name before it. */
+export interface PinLabel {
+  id: string;
+  text: string;
+  x: number;
+  anchor: 'start' | 'middle' | 'end';
+}
+
+/**
+ * Names for the trend's tournament pins (review-team pass 2026-12-16: two events a week apart printed on top of each other at
+ * phone width, and the first was cut off at the left edge). Left to right, a name is kept only when it clears the one kept before
+ * it by `gap`; a dropped name keeps its pin, and the desk's tip still names it. A name near an edge is anchored to that edge so
+ * it stays inside `[minX, maxX]`. `charW` is a generous width per character for the caption type in the chart's own units.
+ */
+export function placePinLabels(
+  pins: ReadonlyArray<{ id: string; name: string; x: number }>,
+  bounds: { minX: number; maxX: number },
+  charW = 7.5,
+  gap = 8,
+): PinLabel[] {
+  const out: PinLabel[] = [];
+  let lastRight = -Infinity;
+  for (const p of [...pins].sort((a, b) => a.x - b.x)) {
+    const text = p.name.length > 18 ? `${p.name.slice(0, 17)}…` : p.name;
+    const w = text.length * charW;
+    let start = p.x - w / 2;
+    let anchor: PinLabel['anchor'] = 'middle';
+    let x = p.x;
+    if (start < bounds.minX) {
+      start = bounds.minX;
+      anchor = 'start';
+      x = bounds.minX;
+    } else if (start + w > bounds.maxX) {
+      start = bounds.maxX - w;
+      anchor = 'end';
+      x = bounds.maxX;
+    }
+    if (start < lastRight + gap) continue;
+    out.push({ id: p.id, text, x, anchor });
+    lastRight = start + w;
+  }
+  return out;
+}

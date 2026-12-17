@@ -1,4 +1,5 @@
 import { NATIVE_APP_UA_MARKER } from '@/lib/auth/session-idle-shared';
+import { NATIVE_VIEWPORT_BOOT } from '@/lib/native/native-viewport';
 import { SKY_KEYS } from './scene-sky';
 
 /**
@@ -46,9 +47,10 @@ const BOOT_COVER =
 /**
  * The App Store build, stamped before first paint on every hard load (`data-ch-native` on <html>): the front door's links
  * the app leaves out (`data-ch-web-only`) are hidden from the first frame, instead of painted and then removed once React
- * knows (useNativeShell). The shell marks its user agent (capacitor.config.ts, appendUserAgent).
+ * knows (useNativeShell). The shell marks its user agent (capacitor.config.ts, appendUserAgent). The same check locks the
+ * app's pinch-zoom (NATIVE_VIEWPORT_BOOT, lib/native/native-viewport.ts); the web keeps it.
  */
-const NATIVE_STAMP = `try{if(navigator.userAgent.indexOf(${scriptJson(NATIVE_APP_UA_MARKER)})>-1)document.documentElement.setAttribute('data-ch-native','')}catch(e){}`;
+const NATIVE_STAMP = `try{if(navigator.userAgent.indexOf(${scriptJson(NATIVE_APP_UA_MARKER)})>-1){document.documentElement.setAttribute('data-ch-native','');${NATIVE_VIEWPORT_BOOT}}}catch(e){}`;
 
 /** The boot script: the hour's sky, and the cover that keeps the route skeleton hidden until the sign in is read. */
 export function skyBoot(): string {

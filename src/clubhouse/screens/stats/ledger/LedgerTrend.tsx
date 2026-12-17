@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { formatFixed, formatSigned } from '../../../lib/format';
 import { lineTicks, linePath, slotPositions, washOf } from '../../../ui/charts/Line';
 import type { ChLedgerEvent } from '../../../data/stats-ledger';
-import { shortDay } from './ledger-model';
+import { placePinLabels, shortDay } from './ledger-model';
 
 /**
  * The hero's trend (SPEC 3, Hero): the team's strokes gained a round each week against the Tour line at zero, the axis on the
@@ -59,6 +59,8 @@ export function LedgerTrend({
     return i >= 0 ? [{ e, i }] : [];
   });
   const pinOf = (i: number) => pins.find((p) => p.i === i)?.e;
+  // Names that would run off the chart or over the one before are left out; their pins stay (SPEC 3, phone width).
+  const pinLabels = placePinLabels(pins.map(({ e, i }) => ({ id: e.id, name: e.name, x: x(i) })), { minX: 0, maxX: W });
   const onMove = (clientX: number, box: DOMRect) => {
     const px = ((clientX - box.left) / box.width) * W;
     let best = -1;
@@ -100,10 +102,12 @@ export function LedgerTrend({
           <g key={e.id} className="ch-stl-trend__pin" data-ch-ledger-pin="">
             <line x1={x(i)} x2={x(i)} y1={weeks[i] != null ? y(weeks[i]!) : top} y2={H - bottom} />
             <circle cx={x(i)} cy={weeks[i] != null ? y(weeks[i]!) : top} r={5} />
-            <text x={x(i)} y={H - 8} textAnchor="middle">
-              {e.name.length > 18 ? `${e.name.slice(0, 17)}…` : e.name}
-            </text>
           </g>
+        ))}
+        {pinLabels.map((l) => (
+          <text key={l.id} className="ch-stl-trend__pinname" x={l.x} y={H - 8} textAnchor={l.anchor}>
+            {l.text}
+          </text>
         ))}
         {lastIdx >= 0 && (
           <g className="ch-stl-trend__last" data-ch-ledger-end="">
