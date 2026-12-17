@@ -45,6 +45,7 @@ import type { RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 import '../../../styles/coachhelm-ask-a.css';
 
 import { AskLook, type ChAskLook } from './look';
+import { AskOfflineQueue, useOfflineQueue } from './offline-queue';
 export type { ChAskLook } from './look';
 
 /** The chat implementation: the production hook, or a stand-in for the preview and the tests (nothing goes over the network). */
@@ -250,6 +251,8 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     else if (chip !== undefined) chat.send(text, { chip });
     else chat.send(text);
   };
+  // Option A only: a question asked offline waits in the thread and goes out when the connection is back.
+  const queue = useOfflineQueue(send, online, chat.busy);
   /** False when it wasn't sent, so a card that sends through this can stay open. `chip`: a follow-up chip, by its position. */
   const ask = (text: string, options?: { chip?: number }): boolean => {
     // A card that waits does not block the next question: the server sets the card aside first (chat v3, SPEC ST-3.card-waiting).
@@ -475,6 +478,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
         busy={chat.busy}
         error={notice}
         offline={!online}
+        queued={look === 'a' ? queue.queued : undefined}
         phone={phone}
         players={data.players}
         onApprove={chat.approve}
@@ -538,6 +542,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
   return (
     <MissCompassGate.Provider value={compass}>
     <AskLook.Provider value={look}>
+    <AskOfflineQueue.Provider value={look === 'a' ? queue.hold : undefined}>
     <main ref={askRoot} className={'ch-ask ch-ak-root' + (phone ? ' is-phone' : '') + (showHome ? ' is-home' : '') + (look === 'a' ? ' ch-ask-a' : '')} aria-label="Ask CoachHelm" aria-busy={chatSw.pending || undefined} data-switch={chatSw.pending ? 'chat' : undefined} data-ch-busy={chatSw.busy} data-ask-look={look} data-ch-code="CH-13820">
       {phone && (
         <>
@@ -654,6 +659,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
         </>
       )}
     </main>
+    </AskOfflineQueue.Provider>
     </AskLook.Provider>
     </MissCompassGate.Provider>
   );

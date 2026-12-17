@@ -1953,20 +1953,20 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
-- CTL-P013-012 551 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-013 561 `PhoneIconAction` "Chat settings" (onClick) CH-13820
-- CTL-P013-014 562 `PhoneIconAction` "New chat" (onClick) CH-13820
-- CTL-P013-015 599 `button` "Show chats" (button, onClick) CH-13820
-- CTL-P013-016 605 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-012 556 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-013 566 `PhoneIconAction` "Chat settings" (onClick) CH-13820
+- CTL-P013-014 567 `PhoneIconAction` "New chat" (onClick) CH-13820
+- CTL-P013-015 604 `button` "Show chats" (button, onClick) CH-13820
+- CTL-P013-016 610 `button` "New chat" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 
-- CTL-P013-017 395 `button` "Add to your question" (button)
-- CTL-P013-018 407 `button` "{Stop generating|Send}" (button, onClick)
-- CTL-P013-019 469 `button` "Players" (button, onClick) CH-13821
-- CTL-P013-020 483 `button` "{{label}|Any dates}" (button) CH-13821
-- CTL-P013-021 493 `button` "{pickLabel}" (button, onClick) CH-13821
-- CTL-P013-022 513 `button` "{command}…" (button, onClick, role=option) CH-13821
+- CTL-P013-017 400 `button` "Add to your question" (button)
+- CTL-P013-018 412 `button` "{Stop generating|Send}" (button, onClick)
+- CTL-P013-019 474 `button` "Players" (button, onClick) CH-13821
+- CTL-P013-020 488 `button` "{{label}|Any dates}" (button) CH-13821
+- CTL-P013-021 498 `button` "{pickLabel}" (button, onClick) CH-13821
+- CTL-P013-022 518 `button` "{command}…" (button, onClick, role=option) CH-13821
 
 ### `src/clubhouse/screens/coachhelm/chat/DigestCard.tsx`
 
@@ -2021,7 +2021,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Thread.tsx`
 
-- CTL-P013-039 423 `button` "{More below. Jump to t…" (button, onClick) CH-13850
+- CTL-P013-039 441 `button` "{More below. Jump to t…" (button, onClick) CH-13850
 
 ### `src/clubhouse/screens/coachhelm/chat/cards/ApproveAll.tsx`
 

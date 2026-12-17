@@ -3441,6 +3441,16 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/screens/coachhelm/chat/offline-queue.tsx",
+      "group": "screens",
+      "exports": [
+        "AskOfflineQueue"
+      ],
+      "styles": [],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/screens/coachhelm/chat/parts/Allowance.tsx",
       "group": "screens",
       "exports": [
@@ -3828,6 +3838,7 @@
         "TurnNotice"
       ],
       "styles": [
+        "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css"
       ],
       "examples": [],
@@ -18811,6 +18822,7 @@
       "file": "src/clubhouse/styles/coachhelm-ask-a.css",
       "classes": [
         "ch-ak-isl",
+        "ch-ak-notice",
         "ch-ak-rate",
         "ch-ak-say",
         "ch-ak-scope",
@@ -18827,6 +18839,7 @@
         "ch-aka-lead",
         "ch-aka-moved",
         "ch-aka-moved__dots",
+        "ch-aka-queued",
         "ch-aka-reads",
         "ch-aka-setup",
         "ch-aka-setup__go",

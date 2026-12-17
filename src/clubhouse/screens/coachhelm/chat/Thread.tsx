@@ -55,6 +55,8 @@ export interface AskThreadProps {
   /** The failed answer's sentence and what to offer (describeChatError), or null. */
   error: ChatErrorNotice | null;
   offline: boolean;
+  /** Option A: questions asked offline, waiting to send. */
+  queued?: readonly string[];
   phone: boolean;
   players: Array<{ id: string; name: string }>;
   /** Who is asking: a player's next steps are read-only and about their own game. */
@@ -128,7 +130,7 @@ const pendingTurn = (id: string): AskAssistantTurn => ({ role: 'assistant', id, 
  * open and fold, charts land and text streams without the thread scrolling. It follows the newest words only when the coach
  * has scrolled to the live edge; otherwise the Latest key says there is more below.
  */
-export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedRestored = false, onArtifact, messages, busy, error, offline, phone, players, onApprove, onDeny, onSend, rating = null, onRetry, onNewChat, evidenceFocus, onOpenEvidence, density = 'full', jumpHost, onCardPhase, onEditCard, onApproveAll, onOpenReceipt, island }: AskThreadProps) {
+export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedRestored = false, onArtifact, messages, busy, error, offline, queued, phone, players, onApprove, onDeny, onSend, rating = null, onRetry, onNewChat, evidenceFocus, onOpenEvidence, density = 'full', jumpHost, onCardPhase, onEditCard, onApproveAll, onOpenReceipt, island }: AskThreadProps) {
   const toast = useToast();
   const reduced = useChReducedMotion();
   const turns = useMemo(() => buildTurns(messages, { busy }), [messages, busy]);
@@ -289,6 +291,13 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
     }
   }, [turns, toast]);
 
+  // A question that starts waiting is brought into view above the composer, so the coach sees it was kept.
+  const waiting = queued?.length ?? 0;
+  useEffect(() => {
+    if (waiting === 0) return;
+    colRef.current?.querySelector<HTMLElement>('[data-ch-queued]:last-of-type')?.scrollIntoView({ block: 'end', behavior: reduced ? 'auto' : 'smooth' });
+  }, [waiting, reduced]);
+
   const openRead = useCallback((messageId: string) => (ref: string, label: string) => onOpenEvidence({ messageId, key: `read-${messageId}-${ref}`, label, ref }), [onOpenEvidence]);
 
   return (
@@ -417,6 +426,15 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
             </div>
           );
         })}
+      {/* Option A's offline queue: a question that is waiting for the connection, drawn as the coach's own message with one line under it. */}
+      {queued?.map((text, i) => (
+        <div key={`queued-${i}-${text}`} className="ch-th-turn ch-th-user ch-aka-queued" data-ch-queued="">
+          <p>
+            <AskUserText text={text} names={names} />
+          </p>
+          <small>Sends when you’re online</small>
+        </div>
+      ))}
       </div>
       {more &&
         createPortal(

@@ -963,3 +963,68 @@
 .ch-ask.ch-ask-a .ch-akc-all__list {
   border-top-color: var(--ch-ask-a-line2);
 }
+
+/* ── Step 6: errors and offline (BUILD.md 6, STATES.md "When things go wrong") ──────────────────────────────────────── */
+/* A question waiting for the connection: the coach's own bubble, one line under it. */
+.ch-ask.ch-ask-a .ch-ak-th .ch-aka-queued {
+  scroll-margin-block-end: calc(var(--ch-space-8) * 4);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--ch-space-1);
+}
+.ch-ask.ch-ask-a .ch-aka-queued > small {
+  color: var(--ch-ask-a-ink3);
+  font: var(--ch-type-ask-fact-label);
+}
+/* An error is a card in the conversation, never a toast: what stopped, what is still true, and the one way forward. Amber, not red. */
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice {
+  box-sizing: border-box;
+  margin-top: var(--ch-space-4);
+  padding: var(--ch-space-4) var(--ch-space-5) var(--ch-space-5);
+  border-top: 0;
+  border-radius: var(--ch-radius-askblock);
+  background: var(--ch-ask-a-sf);
+  box-shadow: var(--ch-card-shadow);
+  gap: var(--ch-space-3);
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice .mk {
+  width: var(--ch-space-8);
+  height: var(--ch-space-8);
+  margin: 0;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-brt);
+  color: var(--ch-ask-a-br);
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice .t {
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-ask-fact-value);
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice .s {
+  color: var(--ch-ask-a-ink2);
+  font: var(--ch-type-ask-fact-label);
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice > .ch-btn {
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-sf2);
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice {
+  display: grid;
+  grid-template-columns: var(--ch-space-8) minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--ch-space-3);
+  row-gap: var(--ch-space-3);
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice > .tx {
+  grid-column: 2;
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice > .ch-btn {
+  grid-column: 2;
+  justify-self: start;
+  margin-left: 0;
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice.is-stopped > .tx,
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice.is-stopped > .ch-btn {
+  grid-column: 1 / -1;
+}
