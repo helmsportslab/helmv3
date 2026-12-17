@@ -68,6 +68,7 @@ export async function recipientsWhoBlocked(adminClient: unknown, senderId: strin
     if (error) {
       // Fail open (the message still notifies), but say so: a blocker could get one notification they should not.
       if (!isSafetySchemaMissing(error)) await logServerError(`[golf-message-fanout] block read failed: ${error.message ?? 'unknown'}`, { action: 'golf.recipientsWhoBlocked' });
+      // eslint-disable-next-line helm/no-empty-collection-on-error -- deliberate fail open, logged above: the set only withholds notifications from blockers, and on a failed read the fan-out goes out as before (see the doc comment).
       return new Set();
     }
     return new Set(((data ?? []) as { blocker_id: string }[]).map((r) => r.blocker_id));
