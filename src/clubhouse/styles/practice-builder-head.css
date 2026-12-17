@@ -1,0 +1,374 @@
+/* RD-001, the call sheet's head: the one notice slot (`.ch-prb-note-`), the title and four detail rows (`.ch-prb-hd-`) and the rain plan's
+   controls (`.ch-prb-rain-`). Plain CSS on --ch-* tokens: no gloss, no coloured left edge, no amber box, no stagger. */
+
+/* ------------------------------------------------------------------ notice */
+
+/* The slot is one grid cell: a notice that is leaving and the one replacing it share it, so they cross-fade in place and the slot's height
+   is only ever the taller of the two for the 180 ms they overlap, then snaps (no height animates). Empty, it has no height at all. */
+.ch-prb-note-slot {
+  display: grid;
+  position: relative;
+  min-width: 0;
+}
+.ch-prb-note-slot > * {
+  grid-area: 1 / 1;
+}
+/* 8px under the bar, 12px above the title. */
+.ch-prb-note-card {
+  min-width: 0;
+  margin-block: var(--ch-space-2) var(--ch-space-3);
+  padding: var(--ch-space-3);
+  border: var(--ch-hairline-w) solid transparent;
+  border-radius: var(--ch-radius-md);
+  /* The words are the primary ink on every tone; only the lead takes the tone's colour (A_p_error, A_p_offline, A_p_sent). */
+  color: var(--ch-text-primary);
+  font: var(--ch-type-footnote);
+}
+.ch-prb-note-card[data-tone='warning'] {
+  border-color: color-mix(in oklab, var(--ch-warning-600) 22%, transparent);
+  background: var(--ch-warning-100);
+}
+.ch-prb-note-card[data-tone='danger'] {
+  border-color: color-mix(in oklab, var(--ch-danger-600) 22%, transparent);
+  background: var(--ch-danger-100);
+}
+.ch-prb-note-card[data-tone='warning'] .ch-prb-note-lead {
+  color: var(--ch-warning-600);
+}
+.ch-prb-note-card[data-tone='danger'] .ch-prb-note-lead {
+  color: var(--ch-danger-600);
+}
+.ch-prb-note-card[data-tone='neutral'] {
+  border-color: var(--ch-separator);
+}
+.ch-prb-note-card[data-tone='success'] {
+  /* A pale green card with a green hairline (A_p_sent), so the send reads as under way, not as a grey aside. */
+  border-color: color-mix(in oklab, var(--ch-green-600) 28%, transparent);
+  background: var(--ch-green-50);
+}
+.ch-prb-note-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-3);
+}
+.ch-prb-note-icon {
+  flex: none;
+}
+.ch-prb-note-card[data-tone='neutral'] .ch-prb-note-icon {
+  color: var(--ch-text-primary);
+}
+.ch-prb-note-text {
+  flex: 1 1 0;
+  min-width: calc(120 * var(--ch-type-k));
+  margin: 0;
+  text-wrap: wrap;
+}
+.ch-prb-note-lead {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+}
+.ch-prb-note-card[data-tone='neutral'] .ch-prb-note-lead {
+  color: var(--ch-text-primary);
+}
+.ch-prb-note-card[data-tone='success'] .ch-prb-note-lead {
+  color: var(--ch-text-primary);
+}
+.ch-prb-note-acts {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2);
+}
+/* Two keys (Re-apply my changes, Discard them) go under the words rather than squeezing them. */
+.ch-prb-note-card[data-stacked] .ch-prb-note-acts {
+  flex-basis: 100%;
+}
+/* Tell players what changed: its own row inside the card, under a hairline, the words left and the switch right, the whole row the target. */
+.ch-prb-note-tell {
+  margin-block-start: var(--ch-space-2);
+  border-block-start: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-prb-note-tell .ch-switch {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  color: var(--ch-text-primary);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+}
+
+/* The publish hold's ring (the approach of ui/Toast.tsx's `.ch-toast__ring`): a track and an arc that empties by stroke-dashoffset, driven by
+   Web Animations in BuilderNotice, with the seconds left inside it. */
+.ch-prb-note-ring {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--ch-accent-ink);
+}
+.ch-prb-note-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  rotate: -90deg;
+}
+.ch-prb-note-ring circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.ch-prb-note-ring .ch-prb-note-ring-bg {
+  opacity: 0.22;
+}
+.ch-prb-note-ring .ch-prb-note-ring-fg {
+  stroke-dasharray: 100;
+  stroke-linecap: round;
+}
+.ch-prb-note-sec {
+  position: relative;
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
+}
+
+/* ------------------------------------------------------------------ header */
+
+.ch-prb-hd-root {
+  display: grid;
+  min-width: 0;
+}
+/* A_p_loaded: 24 from the last row to the card on a phone (the page's own 12 and this 12). */
+.ch-prb-hd-root:not(.is-desk) {
+  padding-block-end: var(--ch-space-3);
+}
+/* A_d_loaded: 24 on a desk too (the column's own 16 and this 8). */
+.ch-prb-hd-root.is-desk {
+  padding-block-end: var(--ch-space-2);
+}
+/* The skeleton's head (BuilderSkeleton, A_p_loading): stacked bars keep the gaps the lines they stand for have. */
+.ch-prb-hd-root[data-skel] {
+  gap: var(--ch-space-2);
+  padding-block-end: var(--ch-space-4);
+}
+.ch-prb-hd-root[data-skel] > :first-child {
+  margin-block-end: var(--ch-space-2);
+}
+/* The title: the phone's large title (ui/LargeTitle) at the spec's 28 strong; on a desk it keeps the shell's own page-title role. A long
+   name runs greedy on lines 31 apart (A_p_long: two full lines), where the large title's balanced wrap at 34 made three short ones. */
+.ch-prb-hd-root:not(.is-desk) .ch-prb-hd-title {
+  --ch-track-hd-title: var(--ch-track-28);
+  font: var(--ch-type-display);
+  line-height: var(--ch-lead-tight);
+  letter-spacing: var(--ch-track-28);
+  /* The display cut, a shade narrower, so a long name sets in two lines as drawn (A_p_long). */
+  font-variation-settings: var(--ch-wdth-display);
+  text-wrap: wrap;
+}
+.ch-prb-hd-root.is-desk .ch-prb-hd-title {
+  /* A_d_loaded draws the name at 34 strong, not the shell's 40 heavy page title. */
+  --ch-track-hd-title: var(--ch-track-28);
+  margin: 0;
+  font: var(--ch-type-display-xl);
+  letter-spacing: var(--ch-track-28);
+}
+.ch-prb-hd-title {
+  min-width: 0;
+  /* Names, times and the title are the primary ink (RD-001 Tokens), not the house large title's green: the shell's rule reads this. */
+  --ch-title-ink: var(--ch-text-primary);
+  color: var(--ch-title-ink);
+  overflow-wrap: anywhere;
+}
+/* The name as words: a button that looks like the heading, so a tap puts the cursor in it. */
+.ch-prb-hd-edit {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ch-radius-sm);
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: var(--ch-track-hd-title);
+  font-variation-settings: inherit;
+  text-align: start;
+  text-wrap: inherit;
+  overflow-wrap: inherit;
+  cursor: text;
+}
+/* The name as a field. The old `.ch-prb-title` rules in practice.css reach this class too, so this one is a notch more specific. */
+.ch-prb-hd-root .ch-prb-hd-title .ch-prb-hd-input.ch-prb-title {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ch-radius-sm);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ch-title-ink);
+  font: var(--ch-type-display);
+  letter-spacing: var(--ch-track-28);
+  font-variation-settings: var(--ch-wdth-dense);
+}
+.ch-prb-hd-root.is-desk .ch-prb-hd-title .ch-prb-hd-input.ch-prb-title {
+  font: var(--ch-type-display-xl);
+  letter-spacing: var(--ch-track-28);
+}
+.ch-prb-hd-error {
+  margin: var(--ch-space-1) 0 0;
+  color: var(--ch-danger-600);
+  font: var(--ch-type-footnote);
+}
+/* The rows as A_p_loaded draws them: 12 under the title, then a 34pt pitch for a one-line row (20 of text, 14 between); a second line adds
+   its 20. The save state is not here: it is the bar's caption. */
+.ch-prb-hd-rows {
+  display: grid;
+  gap: calc(var(--ch-space-3) + var(--ch-space-1) / 2);
+  min-width: 0;
+  margin-block-start: var(--ch-space-3);
+}
+/* Desk: Day and time with Place on the first line, Focus with Who's coming on the second. */
+.ch-prb-hd-root.is-desk .ch-prb-hd-rows {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* A_d_loaded: a 32pt pitch between the two lines of rows. */
+  row-gap: var(--ch-space-3);
+  column-gap: var(--ch-space-8);
+}
+.ch-prb-hd-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  /* 16 icon, 10 gap: the words start at 42 on a 16 inset, as drawn. */
+  gap: calc(var(--ch-space-2) + var(--ch-space-1) / 2);
+  min-width: 0;
+  min-height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ch-radius-sm);
+  background: none;
+  /* The primary ink, words and icon alike (Nick, 17 Dec: the secondary ink read washed out on linen). */
+  color: var(--ch-text-primary);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+  text-align: start;
+  cursor: pointer;
+}
+/* A 20px row with a 44pt hit area: the target grows 12 past each edge, into the 14 between rows (a 2pt overlap the later row wins). */
+.ch-prb-hd-row::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--ch-space-3)) 0;
+}
+.ch-prb-hd-row[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+@media (hover: hover) {
+  .ch-prb-hd-row:hover,
+  .ch-prb-hd-row:active {
+    background: var(--ch-sel);
+  }
+}
+.ch-prb-hd-ico {
+  flex: none;
+  color: currentColor;
+  /* On the first line's centre: the row's text is 20 tall and the icon 16, so 2px down. */
+  margin-block-start: calc(var(--ch-space-1) / 2);
+}
+.ch-prb-hd-words {
+  display: grid;
+  gap: var(--ch-space-1);
+  min-width: 0;
+  flex: 1 1 0;
+}
+.ch-prb-hd-text {
+  min-width: 0;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+/* An empty row invites: the accent ink, as Focus does in the empty plan. */
+.ch-prb-hd-row[data-empty] {
+  color: var(--ch-accent-ink);
+}
+.ch-prb-hd-row[data-empty] .ch-prb-hd-ico {
+  color: var(--ch-accent-ink);
+}
+/* A player in no group: the warning line under Who's coming, an icon and words (never colour alone). */
+.ch-prb-hd-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ch-space-2);
+  color: var(--ch-warning-600);
+  font: var(--ch-type-footnote);
+  text-wrap: pretty;
+}
+.ch-prb-hd-warn svg {
+  flex: none;
+  margin-block-start: var(--ch-space-1);
+}
+
+/* -------------------------------------------------------------------- rain */
+
+/* The grouped "Rain plan" row (phone, and the end of Plan details on a desk): one inset card, the words left and the switch right. */
+.ch-prb-rain-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--ch-space-3) var(--ch-space-4);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-elevated);
+}
+.ch-prb-rain-row.is-desk {
+  padding: var(--ch-space-3);
+  border: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-prb-rain-ico {
+  flex: none;
+  color: var(--ch-text-secondary);
+}
+.ch-prb-rain-txt {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ch-prb-rain-name {
+  margin: 0;
+  color: var(--ch-text-primary);
+  font: var(--ch-type-headline);
+}
+.ch-prb-rain-row.is-desk .ch-prb-rain-name {
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
+}
+.ch-prb-rain-foot {
+  margin: 0;
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+  text-wrap: pretty;
+}
+/* Dry plan / Rain plan: full width on the phone, as wide as its words on a desk. */
+.ch-prb-rain-seg {
+  display: grid;
+  gap: var(--ch-space-2);
+  min-width: 0;
+}
+.ch-prb-rain-seg.is-desk {
+  justify-items: start;
+}
+.ch-prb-rain-copied {
+  margin: 0;
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+  text-wrap: pretty;
+}

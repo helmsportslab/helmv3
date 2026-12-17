@@ -12430,7 +12430,7 @@ export type Database = {
       }
       golf_coachhelm_action_runs: {
         Row: {
-          coach_id: string
+          coach_id: string | null
           completed_at: string | null
           conversation_id: string | null
           decided_at: string | null
@@ -12439,6 +12439,7 @@ export type Database = {
           idempotency_key: string
           message_id: string | null
           partial_failures: Json | null
+          player_id: string | null
           proposed_at: string
           proposed_input: NonNullable<Json>
           result: Json | null
@@ -12449,7 +12450,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          coach_id: string
+          coach_id?: string | null
           completed_at?: string | null
           conversation_id?: string | null
           decided_at?: string | null
@@ -12458,6 +12459,7 @@ export type Database = {
           idempotency_key: string
           message_id?: string | null
           partial_failures?: Json | null
+          player_id?: string | null
           proposed_at?: string
           proposed_input: NonNullable<Json>
           result?: Json | null
@@ -12467,7 +12469,7 @@ export type Database = {
           tool_name: string
         }
         Update: {
-          coach_id?: string
+          coach_id?: string | null
           completed_at?: string | null
           conversation_id?: string | null
           decided_at?: string | null
@@ -12476,6 +12478,7 @@ export type Database = {
           idempotency_key?: string
           message_id?: string | null
           partial_failures?: Json | null
+          player_id?: string | null
           proposed_at?: string
           proposed_input?: NonNullable<Json>
           result?: Json | null
@@ -12507,7 +12510,87 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "golf_coachhelm_action_runs_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "golf_players"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "golf_coachhelm_action_runs_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "golf_teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      golf_coachhelm_ask_digests: {
+        Row: {
+          coach_id: string
+          cost_usd: number
+          created_at: string
+          event_id: string
+          event_kind: string
+          event_name: string
+          figures: NonNullable<Json>
+          finished_at: string
+          id: string
+          lines: NonNullable<Json>
+          push_sent_at: string | null
+          team_id: string
+          wording: string
+          wording_batch_id: string | null
+          wording_requested_at: string | null
+          wording_settled_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          coach_id: string
+          cost_usd?: number
+          created_at?: string
+          event_id: string
+          event_kind: string
+          event_name: string
+          figures?: NonNullable<Json>
+          finished_at: string
+          id?: string
+          lines: NonNullable<Json>
+          push_sent_at?: string | null
+          team_id: string
+          wording?: string
+          wording_batch_id?: string | null
+          wording_requested_at?: string | null
+          wording_settled_at?: string | null
+        }
+        Update: {
+          coach_id?: string
+          cost_usd?: number
+          created_at?: string
+          event_id?: string
+          event_kind?: string
+          event_name?: string
+          figures?: NonNullable<Json>
+          finished_at?: string
+          id?: string
+          lines?: NonNullable<Json>
+          push_sent_at?: string | null
+          team_id?: string
+          wording?: string
+          wording_batch_id?: string | null
+          wording_requested_at?: string | null
+          wording_settled_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "golf_coachhelm_ask_digests_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "golf_coaches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "golf_coachhelm_ask_digests_team_id_fkey"
             columns: ["team_id"]
             isOneToOne: false
             referencedRelation: "golf_teams"
@@ -12563,6 +12646,68 @@ export type Database = {
           },
           {
             foreignKeyName: "golf_coachhelm_chat_conversations_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "golf_players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      golf_coachhelm_chat_feedback: {
+        Row: {
+          coach_id: string | null
+          conversation_id: string | null
+          created_at: string
+          id: string
+          message_id: string
+          player_id: string | null
+          rater_user_id: string
+          rating: string
+          reason: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          coach_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          message_id: string
+          player_id?: string | null
+          rater_user_id?: string
+          rating: string
+          reason?: string | null
+          updated_at?: string
+        }
+        Update: {
+          coach_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          message_id?: string
+          player_id?: string | null
+          rater_user_id?: string
+          rating?: string
+          reason?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "golf_coachhelm_chat_feedback_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "golf_coaches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "golf_coachhelm_chat_feedback_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "golf_coachhelm_chat_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "golf_coachhelm_chat_feedback_player_id_fkey"
             columns: ["player_id"]
             isOneToOne: false
             referencedRelation: "golf_players"
@@ -12819,48 +12964,63 @@ export type Database = {
       }
       golf_coachhelm_llm_calls: {
         Row: {
+          cache_read_tokens: number | null
+          cache_write_tokens: number | null
           citations: Json | null
           coach_id: string | null
           completion_tokens: number
           cost_usd: number
           created_at: string
           fallback_to_template: boolean
+          first_text_ms: number | null
           id: string
           model_id: string
           player_id: string | null
           prompt_hash: string
           prompt_tokens: number
+          stop_reason: string | null
+          surface: string | null
           task: string
           verified: boolean
         }
         ComputedFields: never
         Insert: {
+          cache_read_tokens?: number | null
+          cache_write_tokens?: number | null
           citations?: Json | null
           coach_id?: string | null
           completion_tokens: number
           cost_usd: number
           created_at?: string
           fallback_to_template?: boolean
+          first_text_ms?: number | null
           id?: string
           model_id: string
           player_id?: string | null
           prompt_hash: string
           prompt_tokens: number
+          stop_reason?: string | null
+          surface?: string | null
           task: string
           verified: boolean
         }
         Update: {
+          cache_read_tokens?: number | null
+          cache_write_tokens?: number | null
           citations?: Json | null
           coach_id?: string | null
           completion_tokens?: number
           cost_usd?: number
           created_at?: string
           fallback_to_template?: boolean
+          first_text_ms?: number | null
           id?: string
           model_id?: string
           player_id?: string | null
           prompt_hash?: string
           prompt_tokens?: number
+          stop_reason?: string | null
+          surface?: string | null
           task?: string
           verified?: boolean
         }

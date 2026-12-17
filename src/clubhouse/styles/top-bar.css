@@ -290,3 +290,31 @@ button.ch-teamswitch {
     display: none;
   }
 }
+
+/* RD-001's call sheet on a desk (practice-builder-frame.css has the rest of its bar): the bar holds Saved, Print, Preview and Publish beside the
+   field, so while the builder is up the field joins the row after the crumbs and gives up width first. Other pages keep the centred field. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__find {
+    position: static;
+    flex: 0 1 calc(var(--ch-space-12) * 7);
+    min-width: 0;
+    margin-inline-start: var(--ch-space-4);
+    transform: none;
+  }
+  /* The field gives up its key hint before its words (the shortcut still works and is announced: aria-keyshortcuts), and never its icon. */
+  @media (max-width: 1399px) {
+    .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__find .ch-cmd-keys {
+      display: none;
+    }
+  }
+  /* Wide enough, the field sits centred over the bar again, 340 across with its key hint, as drawn (A_d_loaded). */
+  @media (min-width: 1400px) {
+    .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__find {
+      position: absolute;
+      flex: none;
+      width: calc(var(--ch-space-12) * 7 + var(--ch-space-1));
+      margin-inline-start: 0;
+      transform: translate(-50%, -50%);
+    }
+  }
+}

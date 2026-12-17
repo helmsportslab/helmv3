@@ -1,10 +1,12 @@
 import 'server-only';
 import { Lock, SearchX } from 'lucide-react';
+import { cookies } from 'next/headers';
 import { getGolfSessionProfile } from '@/lib/auth/session';
 import { isUuid } from '@/lib/utils/uuid';
 import { loadQualifierDetail, loadQualifierForm, loadQualifierList, loadQualifierSelection } from '../data/qualifiers';
 import { loadLiveRounds } from '../data/live-rounds';
 import { isOwnRoundOn, qualifierLiveLines } from '../screens/qualifiers/on-course';
+import { seenCookie } from '../screens/qualifiers/board-v2/seen-hint';
 import type { QualifiersList } from '../screens/qualifiers/QualifiersList';
 import type { QualifierDetail } from '../screens/qualifiers/QualifierDetail';
 import type { QualifierForm } from '../screens/qualifiers/QualifierForm';
@@ -95,7 +97,11 @@ export async function ClubhouseQualifiersRoute({ view, id, screens }: { view: Ch
   const { secondary, ...core } = detail;
   const onCourse = { snapshot: liveNow, teamId: team.teamId, heldBack: team.role === 'player' && isOwnRoundOn(liveNow.lanes, playerId, id) };
   const Detail = screen(screens, 'detail');
-  return <Detail data={core} secondary={secondary} onCourse={onCourse} />;
+  // Zones + Race (docs/clubhouse/qualifier-leaderboard) is the coach's phone board. A player's page is still today's (the design is the coach's).
+  const boardV2 = team.role === 'coach';
+  // What this device last saw of it (last-seen.ts): a returning coach's reload holds the replay's parts back until hydration.
+  const seenHint = boardV2 ? ((await cookies()).get(seenCookie(id))?.value ?? null) : null;
+  return <Detail data={core} secondary={secondary} onCourse={onCourse} boardV2={boardV2} seenHint={seenHint} />;
 }
 
 function Frame({ children }: { children: React.ReactNode }) {

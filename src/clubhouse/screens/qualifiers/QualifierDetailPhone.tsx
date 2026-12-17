@@ -2,7 +2,7 @@
 
 import { ChartColumn, Ellipsis, Flag, Lock, LockOpen, MessageSquare, Pencil, Users } from 'lucide-react';
 import { ENTRY_OUT_LABEL } from '@/lib/golf/qualifier-adjustments';
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { ChQDetailCore, ChQDetailSecondary } from '../../data/qualifiers';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/States';
@@ -23,8 +23,9 @@ import { PrintHead } from './PrintHead';
 import { MixedRounds, Pos, qualifierPeek, StateBadge, StatusPill, ThruDots, ToParPlate, ViewerLineCard, viewerStandingShare } from './parts';
 import { PlayerPeek } from '../../ui/PlayerPeek';
 import type { LiveFeedView } from './live';
+import type { LiveLane } from '../../live/model';
 import { CrossWash, RankChip } from './RankChip';
-import { lineCrossing, useRankMovers, useRankSlide } from './rank-slide';
+import { lineCrossing, RANK_CHIP_MS, useRankMovers, useRankSlide } from './rank-slide';
 import { RankSlot, useRankSlideArmed } from './RankSlot';
 import { Courses, LiveChip, Pairings, Selections, StaleStandings } from './QualifierSections';
 import { NinesSkeleton, Streamed } from './streamed';
@@ -35,6 +36,17 @@ import type { ChQOnCourse } from './on-course';
 import { RulesText } from './RulesText';
 import { ExportStandings } from './ExportStandings';
 import { useChangedWash } from '../tournaments/use-changed-wash';
+import { BoardV2Head } from './board-v2/BoardV2Head';
+import { BoardV2Zones } from './board-v2/BoardV2Zones';
+import { BoardV2Insights, BoardV2Widgets } from './board-v2/BoardV2Insights';
+import { BoardV2Race } from './board-v2/BoardV2Race';
+import { useNow } from '../../lib/use-now';
+import { useOnline } from '../../lib/use-online';
+import { BoardV2Empty, BoardV2NewBanner, BoardV2OfflineBanner, BoardV2OfflineLabel, useReadAtLabel } from './board-v2/BoardV2States';
+import { firstRoundPlayer } from './board-v2/derive';
+import { playSeenReplay, useBoardReplay } from './board-v2/motion';
+import { replayPending, useLastSeen } from './board-v2/last-seen';
+import { useClubhouseUserId } from '../../shell/context';
 
 const LIST = '/golf/dashboard/qualifiers';
 
@@ -61,6 +73,8 @@ export function QualifierDetailPhone({
   onReopen,
   reopenPending,
   onCourse,
+  boardV2 = false,
+  seenHint = null,
 }: {
   data: ChQDetailCore;
   /** The standings are the last good ones, because the latest read of them failed. */
@@ -77,6 +91,10 @@ export function QualifierDetailPhone({
   onReopen: () => Promise<{ success: boolean }>;
   reopenPending: boolean;
   onCourse?: ChQOnCourse;
+  /** The coach's Zones + Race board: the forest band replaces the head, the closed note and the facts (coach only; the route already gates it). */
+  boardV2?: boolean;
+  /** The device's last-seen hint, as the route read it (last-seen.ts, replayPending). */
+  seenHint?: string | null;
 }) {
   const coach = data.role === 'coach';
   // The squad is the coach's to manage until it is confirmed.
@@ -88,7 +106,24 @@ export function QualifierDetailPhone({
   const closeDue = status !== 'completed' && !!feed.ended;
   const [actions, setActions] = useState(false);
   const [peek, setPeek] = useState<string | null>(null);
+  // STATES.md, offline (Open decision 5, defaulted to the browser's own word beside the feed's): the v2 board says so in
+  // its pill, its head and a banner, and freezes; when the browser is back it re-reads the page and reopens the feed.
+  const online = useOnline();
+  const offline = boardV2 && !online;
+  const refreshFeed = useRef(feed.refresh);
+  refreshFeed.current = feed.refresh;
+  const wentOffline = useRef(false);
+  useEffect(() => {
+    if (offline) {
+      wentOffline.current = true;
+      return;
+    }
+    if (!wentOffline.current) return;
+    wentOffline.current = false;
+    refreshFeed.current();
+  }, [offline]);
   const b = data.board;
+  const page = useRef<HTMLElement | null>(null);
   const topScore = Math.max(0, data.squad - data.picks);
   const peeked = peek && b ? (b.rows.find((r) => r.playerId === peek) ?? null) : null;
 
@@ -120,29 +155,8 @@ export function QualifierDetailPhone({
     ],
   ];
 
-  return (
-    <main className="ch-qfm" aria-label={data.name}>
-      <PrintHead data={data} />
-      <PhoneTop
-        heading={false}
-        title="Qualifier"
-        back={{
-          label: 'Qualifiers',
-          onBack,
-        }}
-        action={coach ? <PhoneIconAction data-ctl="CTL-P009-018" icon={Ellipsis} label="Qualifier actions" onClick={() => setActions(true)} /> : undefined}
-      />
-      <header className="ch-qfm-head">
-        <span className="ch-qfm-head__k">
-          <StatusPill status={status} ended={feed.ended} viewer={coach ? 'coach' : 'player'} />
-          <span className="ch-num">{shortRange(data.startDate, data.endDate)}</span>
-        </span>
-        <h1>
-          <SerifText text={data.name} />
-        </h1>
-        <p>{[data.entriesError ? null : plural(data.entrants, 'entrant'), data.course].filter(Boolean).join(' · ')}</p>
-      </header>
-
+  const below = (
+    <>
       {/* The page's own keys are the jobs of the day. Edit is said once, in the bar's sheet with the other actions: on the
           page it was a second door to that sheet, whose first row said Edit again. */}
       {coach && (manage || closeDue) && (
@@ -161,7 +175,7 @@ export function QualifierDetailPhone({
         </div>
       )}
 
-      {status === 'completed' && (
+      {!boardV2 && status === 'completed' && (
         <div className="ch-qf-note" data-ch-code="CH-09901">
           <Icon icon={Lock} size={16} />
           <p>
@@ -171,27 +185,29 @@ export function QualifierDetailPhone({
         </div>
       )}
 
-      <dl className="ch-qfm-facts">
-        {facts.map(([k, v, viz]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd className="ch-num">
-              {k === 'Rounds in' ? (
-                <span className="ch-qf-wash" data-changed={submittedWashed || undefined}>
-                  {v}
-                </span>
-              ) : (
-                v
-              )}
-            </dd>
-            <dd className="ch-qfm-facts__viz" aria-hidden="true">
-              {viz}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {!boardV2 && (
+        <dl className="ch-qfm-facts">
+          {facts.map(([k, v, viz]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd className="ch-num">
+                {k === 'Rounds in' ? (
+                  <span className="ch-qf-wash" data-changed={submittedWashed || undefined}>
+                    {v}
+                  </span>
+                ) : (
+                  v
+                )}
+              </dd>
+              <dd className="ch-qfm-facts__viz" aria-hidden="true">
+                {viz}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
-      {data.selectionState === 'selected' && (
+      {!boardV2 && data.selectionState === 'selected' && (
         <SectionBoundary surface="qualifiers.selections" label="Squad" code="CH-09214">
           <Selections data={data} status={status} topScore={topScore} />
         </SectionBoundary>
@@ -204,25 +220,29 @@ export function QualifierDetailPhone({
         </SectionBoundary>
       )}
 
-      <SectionBoundary surface="qualifiers.live" label="Players on the course" code="CH-16620">
-        <LiveOnCourse onCourse={onCourse} qualifierId={data.id} day={data.today ?? null} coach={coach} active={status === 'in_progress'} phone />
-      </SectionBoundary>
+      {!boardV2 && (
+        <SectionBoundary surface="qualifiers.live" label="Players on the course" code="CH-16620">
+          <LiveOnCourse onCourse={onCourse} qualifierId={data.id} day={data.today ?? null} coach={coach} active={status === 'in_progress'} phone />
+        </SectionBoundary>
+      )}
 
       <SectionBoundary surface="qualifiers.leaderboard" label="The leaderboard" code="CH-09212">
-        <Board data={data} status={status} stale={stale} feed={feed} onPeek={setPeek} sheetOpen={!!peeked || actions} />
+        <Board data={data} status={status} stale={stale} feed={feed} onPeek={setPeek} sheetOpen={!!peeked || actions} v2={boardV2} offline={offline} lanes={onCourse?.snapshot.lanes ?? []} seenHint={seenHint} />
       </SectionBoundary>
 
-      {coach && data.board && (
+      {!boardV2 && coach && data.board && (
         <SectionBoundary surface="qualifiers.pairings" label="Next round groups" code="CH-09283">
           <Pairings board={data.board} numRounds={data.numRounds} status={status} />
         </SectionBoundary>
       )}
 
-      <SectionBoundary surface="qualifiers.courses" label="Course per round" code="CH-09215">
-        <Courses data={data} />
-      </SectionBoundary>
+      {!boardV2 && (
+        <SectionBoundary surface="qualifiers.courses" label="Course per round" code="CH-09215">
+          <Courses data={data} />
+        </SectionBoundary>
+      )}
 
-      {data.rules && (
+      {!boardV2 && data.rules && (
         <section className="ch-qf-side" aria-labelledby="ch-qfm-rules">
           <div className="ch-qf-panel__head">
             <div>
@@ -232,6 +252,41 @@ export function QualifierDetailPhone({
           <RulesText text={data.rules} />
         </section>
       )}
+    </>
+  );
+
+  return (
+    <main ref={page} className="ch-qfm" aria-label={data.name}>
+      <PrintHead data={data} />
+      <PhoneTop
+        heading={false}
+        title="Qualifier"
+        back={{
+          label: 'Qualifiers',
+          onBack,
+        }}
+        action={coach ? <PhoneIconAction data-ctl="CTL-P009-018" icon={Ellipsis} label="Qualifier actions" onClick={() => setActions(true)} /> : undefined}
+      />
+      {boardV2 ? (
+        <BoardV2Head data={data} status={status} ended={!!feed.ended} offline={offline} onReopen={onReopen} reopenPending={reopenPending} />
+      ) : (
+        <header className="ch-qfm-head">
+          <span className="ch-qfm-head__k">
+            <StatusPill status={status} ended={feed.ended} viewer={coach ? 'coach' : 'player'} />
+            <span className="ch-num">{shortRange(data.startDate, data.endDate)}</span>
+          </span>
+          <h1>
+            <SerifText text={data.name} />
+          </h1>
+          <p>{[data.entriesError ? null : plural(data.entrants, 'entrant'), data.course].filter(Boolean).join(' · ')}</p>
+        </header>
+      )}
+
+      {/* Zones + Race (design option 5): the ivory sheet starts under the band, overlapping it by 12px with a 22px top radius, and
+          holds everything below it, so the band runs edge to edge from the top bar. Its order is the design's: Manage selections,
+          Leaderboard, widgets, race plot, Insights, zones. Players on the course, the squad, Pairings, Course per round and
+          Scoring rules are today's page and stay off while the flag is on. Flag off: no wrapper, nothing changes. */}
+      {boardV2 ? <div className="ch-qv2-sheet">{below}</div> : below}
 
       <Modal
         open={actions}
@@ -292,6 +347,10 @@ function Board({
   feed,
   onPeek,
   sheetOpen,
+  v2,
+  offline = false,
+  lanes,
+  seenHint = null,
 }: {
   data: ChQDetailCore;
   status: ChQStatus;
@@ -299,8 +358,17 @@ function Board({
   feed: LiveFeedView;
   onPeek: (id: string) => void;
   sheetOpen: boolean;
+  /** The coach's board: the field drawn in zones (docs/clubhouse/qualifier-leaderboard). */
+  v2: boolean;
+  /** The coach's board only: the browser is offline (STATES.md), so the board is frozen at the last read. */
+  offline?: boolean;
+  /** The live lanes: who is on the course, for the card's live line. */
+  lanes: readonly LiveLane[];
+  /** The device's last-seen hint (last-seen.ts): with something new on the board, its parts wait for hydration (data-qv2-pending). */
+  seenHint?: string | null;
 }) {
   const { refresh, refreshing } = useRefresh();
+  const clock = useNow(30_000);
   const coach = data.role === 'coach';
   const b = data.board;
   const [announce, setAnnounce] = useState('');
@@ -320,24 +388,72 @@ function Board({
   const moved = useRankMovers(order);
   // pa-mot-02: the rows' boundaries mount after the board lands, so a push into the qualifier starts no view transition.
   const armed = useRankSlideArmed();
+  // MOTION.md, new round (v2): the cards FLIP from where they were drawn, on useRankSlide's word, and new rounds pop.
+  const boardRef = useRef<HTMLElement | null>(null);
+  useBoardReplay(boardRef, (b?.rows ?? []).map((r) => `${r.playerId}:${r.played}`).join('|'), v2 && slide, moved);
+  // SPEC §7: each move this visit, so a card keeps a quiet chip once its loud one has gone.
+  const [visitMoves, setVisitMoves] = useState<ReadonlyMap<string, number>>(() => new Map());
+  useEffect(() => {
+    if (moved.size) setVisitMoves((was) => new Map([...was, ...moved]));
+  }, [moved]);
+  // STATES.md and MOTION.md, new since last seen (last-seen.ts): the coach's own mark for this qualifier, on this device.
+  const userId = useClubhouseUserId();
+  const seen = useLastSeen({ on: v2 && coach, userId, qualifierId: data.id, board: data.entriesError || data.roundsError ? null : b });
+  // A reload draws the board on the server in today's order, which the replay then rewinds to the one the coach last saw.
+  // Held back instead, from the server's first paint until hydration (a layout effect, so before the next paint), so the
+  // first thing on screen is the old order: no final-order frame, no 150 px drop for the banner. Not on a push into the page.
+  const [pending, setPending] = useState(() => v2 && coach && replayPending(seenHint, userId, data.entriesError || data.roundsError ? null : b));
+  useLayoutEffect(() => {
+    if (pending) setPending(false);
+    // Once, when the page hydrates.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [seenMoved, setSeenMoved] = useState<ReadonlyMap<string, number>>(() => new Map());
+  useLayoutEffect(() => {
+    if (!seen.before || !boardRef.current) return;
+    // The board is drawn in today's order; it replays from the one the coach last saw, and the movers keep their chips.
+    const by = playSeenReplay(boardRef.current, seen.before, seen.rounds);
+    if (!by.size) return;
+    setSeenMoved(by);
+    setVisitMoves((was) => new Map([...was, ...by]));
+    const t = window.setTimeout(() => setSeenMoved(new Map()), RANK_CHIP_MS);
+    return () => window.clearTimeout(t);
+    // Once, when the mark is read: both are set together, once.
+  }, [seen.before, seen.rounds]);
+  // STATES.md, offline: "from {t}" is when the board on screen was read, and the clock stops when the browser went offline.
+  const readAt = useReadAtLabel(feed);
+  const [offlineAt, setOfflineAt] = useState<number | null>(null);
+  useEffect(() => setOfflineAt(offline ? Date.now() : null), [offline]);
+  const now = offline && offlineAt != null ? offlineAt : (clock?.getTime() ?? null);
 
   const head = (
     <div className="ch-qf-panel__head">
       <div>
         <h2 id="ch-qfm-lb">Leaderboard</h2>
       </div>
-      {status === 'in_progress' && b && <LiveChip view={feed} />}
+      {v2 && offline && b ? <BoardV2OfflineLabel at={readAt} /> : status === 'in_progress' && b && <LiveChip view={feed} />}
     </div>
   );
   if (data.entriesError || data.roundsError || !b) {
     return (
-      <section className="ch-qf-panel" aria-labelledby="ch-qfm-lb">
+      <section className={'ch-qf-panel' + (v2 ? ' ch-qv2-board' : '')} aria-labelledby="ch-qfm-lb">
         {head}
         {data.entriesError ? (
           <InlineNotice code="CH-09203" title="The field didn’t load" body="Standings wait until the entrants load, so nobody reads a wrong order." onRetry={refresh} retrying={refreshing} />
         ) : (
           <InlineNotice code="CH-09204" title="Scores didn’t load" body="The field isn’t shown without its scores, so nobody reads a wrong order." onRetry={refresh} retrying={refreshing} />
         )}
+      </section>
+    );
+  }
+  if (v2 && !b.rows.some((r) => r.played > 0)) {
+    // STATES.md, empty: the card, then every entrant under Entered.
+    return (
+      <section className="ch-qf-panel ch-qv2-board" aria-labelledby="ch-qfm-lb" data-board-state="empty">
+        {head}
+        {offline && <BoardV2OfflineBanner at={readAt} />}
+        {stale && <StaleStandings />}
+        <BoardV2Empty entrants={data.entrants} rows={[...b.rows, ...b.unscored]} />
       </section>
     );
   }
@@ -351,6 +467,25 @@ function Board({
     );
   }
   const canOpen = (r: ChQRow) => coach || r.playerId === data.viewerPlayerId;
+  if (v2) {
+    return (
+      <section ref={boardRef} className="ch-qf-panel ch-qf-board ch-qv2-board" aria-labelledby="ch-qfm-lb" data-board-state={firstRoundPlayer(b, status) ? 'first' : status === 'completed' ? 'concluded' : 'live'} data-offline={offline || undefined} data-qv2-pending={pending || undefined}>
+        {head}
+        {offline && <BoardV2OfflineBanner at={readAt} />}
+        {seen.banner.length > 0 && <BoardV2NewBanner segments={seen.banner} onDismiss={seen.dismiss} />}
+        {stale && <StaleStandings />}
+        <p className="ch-sr-only" aria-live="polite" data-ch-code="CH-09803">
+          {announce}
+        </p>
+        {coach && b.mixed && <MixedRounds mixed={b.mixed} />}
+        <BoardV2Widgets board={b} status={status} lanes={lanes} qualifierId={data.id} now={now} />
+        <BoardV2Race board={b} status={status} lanes={lanes} qualifierId={data.id} now={now} />
+        <BoardV2Insights board={b} status={status} numRounds={data.numRounds} lanes={lanes} qualifierId={data.id} now={now} />
+        <BoardV2Zones data={data} board={b} status={status} lanes={lanes} now={now} moved={seenMoved.size ? new Map([...seenMoved, ...moved]) : moved} onPeek={onPeek} offline={offline} openFirst={firstRoundPlayer(b, status)} quiet={visitMoves} fresh={seen.fresh} />
+        <p className="ch-qf-cap">{boardCaption(b, data.picks, data.numRounds, status, coach)}</p>
+      </section>
+    );
+  }
   return (
     <section className="ch-qf-panel ch-qf-board" aria-labelledby="ch-qfm-lb">
       {head}

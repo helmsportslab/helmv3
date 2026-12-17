@@ -1,5 +1,6 @@
 'use client';
 
+import { useSampleSaid } from './sample-said';
 import { ChevronRight } from 'lucide-react';
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import { changeTone, toParWords } from '../../../../lib/format';
@@ -114,10 +115,11 @@ export function RankingList(p: StudioProps<'ranking'>) {
   const rate = rows.length > 0 && p.data.rate === true;
   const axis = barAxis(values, rate ? 100 : null);
   const dot = dotAxis(values, { signed: p.data.signed, rate });
+  const said = useSampleSaid();
   const shared = sharedSample(rows.map((r) => r.of));
   return (
     <div className="ch-aks ch-aks-rank" data-size={p.size} data-bars="">
-      <Head title={label} aside={shared ? `${shared} each` : undefined} />
+      <Head title={label} aside={shared && shared !== said ? `${shared} each` : undefined} />
       <ol className="ch-aks-rows" aria-label={label}>
         {rows.map((r) => {
           const { from, to } = axis.span(r.value);

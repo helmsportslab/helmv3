@@ -9,7 +9,7 @@ const STEPS: readonly OnboardStep[] = ['intro', 'code', 'name', 'grad', 'account
  * server call faked (there is one database, and it is production). 404 in production.
  *
  *   /clubhouse-preview/onboard ?step=intro|code|name|grad|account|game|photo|done|staffdone|rwho|rdetails|sent|cprogram|cprofile|cdone
- *     &who=invite (intro from an invite link) | matched (code already matched) | staff (the assistant's path) | joinfail (done, join failed)
+ *     &who=invite (intro from an invite link) | matched (code already matched) | staff (the assistant's path) | joinfail (done, join failed) | nocode (done, no team code)
  *     &sim=network | exists | breached | joinfail | upload   (the call that fails, and how; refused for the coach's program)
  *     a new coach (/golf/coach): step=cprogram|cprofile|cdone, &who=filled (answers in) | nocode (done, no code issued)
  *     &hour=6.4 | 12.5 | 18.6 | 22   (a fixed time of day for the course; otherwise the viewer's clock)

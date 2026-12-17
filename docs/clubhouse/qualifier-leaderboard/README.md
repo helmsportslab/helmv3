@@ -25,8 +25,8 @@ Prototype: `prototype/index.html` (open with `?o=5`). The live page is the "Zone
 | `OPEN-DECISIONS.md` | Calls for Nick before build |
 | `BUILD.md` | Suggested PR stack behind one flag, off |
 | `prototype/` | The single-file prototype |
-| `renders/` | WebKit renders at 390 x 844, light and dark |
+| `renders/` | `CONTRAST.md` (computed contrast of the design colors). PNG renders are not committed (see the note below). |
 
 Not checked on a real iPhone or in Safari. Rendered in Ubuntu WebKit only.
 
-> **Pending (16 Dec 2026):** `prototype/` and `renders/` are not in this PR yet. The prototype is a 180 KB single HTML file with embedded fonts, held in Nick's claude.ai artifact "Qualifier leaderboard, 4 iPhone options" (open the Zones + Race tab, `?o=5`). Add the file as `prototype/index.html` and the eleven renders to `renders/` in a follow-up commit from a machine that can download the artifact and run WebKit.
+> **17 Dec 2026:** `prototype/index.html` is a transcription of the artifact's HTML (see `prototype/README.md`: the embedded font is left out). `SPEC.md` was corrected against the picture. `renders/CONTRAST.md` holds the computed contrast. The WebKitGTK renders at 402 pt (prototype, and design beside app, light and dark) were made but are **not committed**: the repo's `.gitignore` excludes every `*.png`, and adding an exemption is Nick's call. They exist in the session that made them only.
