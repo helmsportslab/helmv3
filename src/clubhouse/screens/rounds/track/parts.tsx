@@ -181,7 +181,7 @@ export function TrackStrip({ holes, current, onJump, startHole = 1 }: { holes: R
       })}
       <div className="ch-rt-strip__tot">
         <em>Thru {soFar.thru}</em>
-        <b>{soFar.toPar == null ? 'E' : formatToPar(soFar.toPar)}</b>
+        <b className={soFar.toPar != null && soFar.toPar < 0 ? 'is-under' : undefined}>{soFar.toPar == null ? 'E' : formatToPar(soFar.toPar)}</b>
       </div>
     </div>
   );

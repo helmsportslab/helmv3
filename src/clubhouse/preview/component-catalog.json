@@ -26053,6 +26053,166 @@
           "name": "--ch-arrive-t",
           "value": "scale(1.06)",
           "scope": ".ch-rtcv__map.is-play"
+        },
+        {
+          "name": "--ch-rt-paint-sky",
+          "value": "none",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-top",
+          "value": "color-mix(in oklab, var(--ch-on-green-ink) 6%, var(--ch-green-900))",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-mid",
+          "value": "color-mix(in oklab, var(--ch-on-green-ink) 9%, var(--ch-green-900))",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-base",
+          "value": "color-mix(in oklab, var(--ch-on-green-ink) 12.5%, var(--ch-green-900))",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-y1",
+          "value": "calc(env(safe-area-inset-top) + 60px)",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-y2",
+          "value": "calc(env(safe-area-inset-top) + 104px)",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-frame",
+          "value": "linear-gradient(\n      180deg,\n      var(--ch-rt-paint-top) 0,\n      var(--ch-rt-paint-mid) var(--ch-rt-paint-y1),\n      var(--ch-rt-paint-base) var(--ch-rt-paint-y2)\n    )",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-strip",
+          "value": "linear-gradient(180deg, var(--ch-rt-paint-mid), var(--ch-rt-paint-base))",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-glass",
+          "value": "rgb(255 255 255 / 0.09)",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-glass-press",
+          "value": "rgb(255 255 255 / 0.18)",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-ring",
+          "value": "rgb(255 255 255 / 0.14)",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-chip",
+          "value": "rgb(255 255 255 / 0.07)",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-go-off",
+          "value": "var(--ch-rt-paint-glass)",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-go-off-ink",
+          "value": "var(--ch-on-green-ink)",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-go-blocked-ink",
+          "value": "var(--ch-on-green-ink)",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-ground",
+          "value": "color-mix(in oklab, var(--ch-on-green-ink) 1.5%, var(--ch-rt-paint-base))",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-tree",
+          "value": "color-mix(in oklab, var(--ch-green-900) 62%, var(--ch-rt-paint-base))",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-label",
+          "value": "color-mix(in oklab, var(--ch-on-green-ink) 45%, var(--ch-champagne-300))",
+          "scope": "@container chrt (max-width: 640px) → .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-sky",
+          "value": "var(--ch-light-bar)",
+          "scope": "@container chrt (max-width: 640px) → :root[data-fw-theme='dark'] .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-top",
+          "value": "var(--ch-green-900)",
+          "scope": "@container chrt (max-width: 640px) → :root[data-fw-theme='dark'] .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-mid",
+          "value": "var(--ch-green-900)",
+          "scope": "@container chrt (max-width: 640px) → :root[data-fw-theme='dark'] .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-base",
+          "value": "var(--ch-green-900)",
+          "scope": "@container chrt (max-width: 640px) → :root[data-fw-theme='dark'] .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-glass",
+          "value": "rgb(244 238 221 / 0.08)",
+          "scope": "@container chrt (max-width: 640px) → :root[data-fw-theme='dark'] .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-glass-press",
+          "value": "rgb(244 238 221 / 0.2)",
+          "scope": "@container chrt (max-width: 640px) → :root[data-fw-theme='dark'] .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-ring",
+          "value": "var(--ch-stage-rule)",
+          "scope": "@container chrt (max-width: 640px) → :root[data-fw-theme='dark'] .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-chip",
+          "value": "rgb(244 238 221 / 0.1)",
+          "scope": "@container chrt (max-width: 640px) → :root[data-fw-theme='dark'] .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-go-off",
+          "value": "rgb(244 238 221 / 0.16)",
+          "scope": "@container chrt (max-width: 640px) → :root[data-fw-theme='dark'] .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-go-off-ink",
+          "value": "var(--ch-on-green-ink-muted)",
+          "scope": "@container chrt (max-width: 640px) → :root[data-fw-theme='dark'] .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-go-blocked-ink",
+          "value": "var(--ch-on-green-ink-soft)",
+          "scope": "@container chrt (max-width: 640px) → :root[data-fw-theme='dark'] .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-ground",
+          "value": "rgb(12 53 35)",
+          "scope": "@container chrt (max-width: 640px) → :root[data-fw-theme='dark'] .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-tree",
+          "value": "rgb(6 33 15)",
+          "scope": "@container chrt (max-width: 640px) → :root[data-fw-theme='dark'] .ch-rt"
+        },
+        {
+          "name": "--ch-rt-paint-label",
+          "value": "var(--ch-champagne-300)",
+          "scope": "@container chrt (max-width: 640px) → :root[data-fw-theme='dark'] .ch-rt"
         }
       ]
     },
