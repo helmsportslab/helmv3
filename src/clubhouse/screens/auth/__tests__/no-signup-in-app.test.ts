@@ -36,7 +36,7 @@ describe('no sign-up from inside the app', () => {
     expect(text.slice(Math.max(0, at - 300), at)).toMatch(/\{!native && \(\s*<Link\s*$/);
   });
 
-  it.each(['CTL-P015-080', 'CTL-P015-082'])("onboarding's Enter a team code (%s) is web only, and left out of the app render", (ctl) => {
+  it.each(['CTL-P015-080', 'CTL-P015-082'])("onboarding’s Enter a team code (%s) is web only, and left out of the app render", (ctl) => {
     const text = readFileSync(join(process.cwd(), 'src/clubhouse/screens/onboard/Steps.tsx'), 'utf8');
     const at = text.indexOf(`data-ctl="${ctl}"`);
     expect(at).toBeGreaterThan(-1);
