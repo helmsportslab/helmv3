@@ -31,6 +31,15 @@ describe('the stat block', () => {
     expect(tones).toEqual(['gain', 'loss', 'gain']);
   });
 
+  it('opens the Team Stats page from a verified answer, and from no other', () => {
+    const shape = statShapeOf(ASK_EV_VERIFIED)!;
+    const on = render(<StatBlock shape={shape} envelope={ASK_EV_VERIFIED} verified="team_putting" />);
+    expect(on.container.querySelector('a.ch-aka-stat__open')?.textContent).toBe('Open');
+    cleanup();
+    const off = render(<StatBlock shape={shape} envelope={ASK_EV_VERIFIED} verified={null} />);
+    expect(off.container.querySelector('a.ch-aka-stat__open')).toBeNull();
+  });
+
   it('is green for a gain and not otherwise, by the metric\u2019s direction', () => {
     const lost = { ...ASK_EV_VERIFIED, measurements: [{ ...ASK_EV_VERIFIED.measurements[0]!, value: -0.4 }] };
     const { container } = render(<StatBlock shape={statShapeOf(lost)!} envelope={lost} verified={null} />);

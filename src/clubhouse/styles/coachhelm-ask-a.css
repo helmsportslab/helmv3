@@ -1939,6 +1939,15 @@
   font: var(--ch-type-13);
 }
 
+.ch-ask.ch-ask-a .ch-aka-stat__open {
+  display: inline-block;
+  margin-block-start: var(--ch-space-2);
+  color: var(--ch-ask-a-gr);
+  font: var(--ch-type-13);
+  font-weight: var(--ch-fw-650);
+  text-decoration: none;
+}
+
 /* Failed: the warm band says what happened, then a large Try again and a quiet Not now underneath. */
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.is-band {
   flex-wrap: wrap;

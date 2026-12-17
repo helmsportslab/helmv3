@@ -316,7 +316,7 @@ export const ASK_MSGS_REJECTED: UIMessage[] = [
 export const ASK_MSGS_READFAIL: UIMessage[] = [user('u1', 'How is the team putting?'), assistant('a1', [step(1, 'Reading the last 38 recorded rounds', 'get_recent_rounds'), ev('fail', ASK_EV_FAILED, 'get_recent_rounds'), text('I could not read your rounds just now, so I have no putting numbers to give you.')])];
 
 /** A partial read: the note stays on the figure. */
-export const ASK_MSGS_VERIFIED: UIMessage[] = [user('u1', 'How is the team putting?'), assistant('a1', [step(1, 'Reading the verified answer', 'get_verified_answer'), text('The team **gains 0.31 strokes** a round on the greens.\n\nShort putts are the soft spot: 3 to 6 feet fell to 71% since Monday.'), ev('verified', ASK_EV_VERIFIED, 'get_verified_answer')])];
+export const ASK_MSGS_VERIFIED: UIMessage[] = [user('u1', 'How is the team putting?'), assistant('a1', [step(1, 'Reading the verified answer', 'get_verified_answer'), text('The team **gains 0.31 strokes** a round on the greens.\n\nShort putts are the soft spot: 3 to 6 feet fell to 71% since Monday.'), ev('verified', ASK_EV_VERIFIED, 'get_verified_answer'), { type: 'data-suggestions', id: 'suggest-verified', data: { items: [{ label: 'Who putts best inside 6 ft?', prompt: 'Who putts best inside 6 feet?' }, { label: 'Build a putting practice', prompt: 'Build a putting practice for this week' }] } } as never])];
 
 export const ASK_MSGS_PARTIAL: UIMessage[] = [user('u1', 'How many putts per round are we taking?'), assistant('a1', [step(1, 'Reading recorded statistics', 'get_player_metrics'), text('The team averages **31.4 putts per round**.'), ev('partial', ASK_EV_PARTIAL)])];
 

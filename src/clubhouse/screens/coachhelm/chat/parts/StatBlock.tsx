@@ -1,8 +1,10 @@
 'use client';
 
 import { BadgeCheck } from 'lucide-react';
+import Link from 'next/link';
 import type { Measurement, MeasurementSeries, ToolEnvelope } from '@/lib/coachhelm/v3/chat/provenance';
 import { evidenceBlocks } from '../../../../data/coachhelm-chat-thread';
+import { rebuiltHref } from '../../../../shell/nav';
 import { useLightPlace } from '../../../../shell/light';
 import { Icon } from '../../../../ui/Icon';
 
@@ -55,6 +57,8 @@ export function StatBlock({ shape, envelope, verified, grow = false }: { shape: 
   const tag = movedTag(rows);
   const source =
     evidenceBlocks(envelope, zone).flatMap((b) => ('source' in b && typeof b.source === 'string' && b.source ? [b.source] : []))[0] ?? null;
+  // A verified answer is the Team Stats page's own figure: the page opens from the card (null where Stats isn't rebuilt).
+  const openHref = verified ? rebuiltHref('/golf/dashboard/stats') : null;
   const tone = good(head.value ?? 0, head.direction) ? 'gain' : 'loss';
   const unit = head.unit === 'strokes' ? ['strokes', 'a round'] : [head.metric_label.toLowerCase()];
   const figure = figureOf(head);
@@ -105,6 +109,11 @@ export function StatBlock({ shape, envelope, verified, grow = false }: { shape: 
         </p>
       )}
       {source && <p className="ch-aka-stat__src ch-num">{source}</p>}
+      {openHref && (
+        <Link data-ctl="CTL-P013-332" className="ch-aka-stat__open" prefetch={false} href={openHref}>
+          Open
+        </Link>
+      )}
     </section>
   );
 }
