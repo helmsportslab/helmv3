@@ -157,33 +157,8 @@ export function QualifierDetailPhone({
     ],
   ];
 
-  return (
-    <main ref={page} className="ch-qfm" aria-label={data.name}>
-      <PrintHead data={data} />
-      <PhoneTop
-        heading={false}
-        title="Qualifier"
-        back={{
-          label: 'Qualifiers',
-          onBack,
-        }}
-        action={coach ? <PhoneIconAction data-ctl="CTL-P009-018" icon={Ellipsis} label="Qualifier actions" onClick={() => setActions(true)} /> : undefined}
-      />
-      {boardV2 ? (
-        <BoardV2Head data={data} status={status} ended={!!feed.ended} offline={offline} onReopen={onReopen} reopenPending={reopenPending} />
-      ) : (
-        <header className="ch-qfm-head">
-          <span className="ch-qfm-head__k">
-            <StatusPill status={status} ended={feed.ended} viewer={coach ? 'coach' : 'player'} />
-            <span className="ch-num">{shortRange(data.startDate, data.endDate)}</span>
-          </span>
-          <h1>
-            <SerifText text={data.name} />
-          </h1>
-          <p>{[data.entriesError ? null : plural(data.entrants, 'entrant'), data.course].filter(Boolean).join(' · ')}</p>
-        </header>
-      )}
-
+  const below = (
+    <>
       {/* The page's own keys are the jobs of the day. Edit is said once, in the bar's sheet with the other actions: on the
           page it was a second door to that sheet, whose first row said Edit again. */}
       {coach && (manage || closeDue) && (
@@ -234,7 +209,7 @@ export function QualifierDetailPhone({
         </dl>
       )}
 
-      {data.selectionState === 'selected' && (
+      {!boardV2 && data.selectionState === 'selected' && (
         <SectionBoundary surface="qualifiers.selections" label="Squad" code="CH-09214">
           <Selections data={data} status={status} topScore={topScore} />
         </SectionBoundary>
@@ -247,25 +222,29 @@ export function QualifierDetailPhone({
         </SectionBoundary>
       )}
 
-      <SectionBoundary surface="qualifiers.live" label="Players on the course" code="CH-16620">
-        <LiveOnCourse onCourse={onCourse} qualifierId={data.id} day={data.today ?? null} coach={coach} active={status === 'in_progress'} phone />
-      </SectionBoundary>
+      {!boardV2 && (
+        <SectionBoundary surface="qualifiers.live" label="Players on the course" code="CH-16620">
+          <LiveOnCourse onCourse={onCourse} qualifierId={data.id} day={data.today ?? null} coach={coach} active={status === 'in_progress'} phone />
+        </SectionBoundary>
+      )}
 
       <SectionBoundary surface="qualifiers.leaderboard" label="The leaderboard" code="CH-09212">
         <Board data={data} status={status} stale={stale} feed={feed} onPeek={setPeek} sheetOpen={!!peeked || actions} v2={boardV2} offline={offline} lanes={onCourse?.snapshot.lanes ?? []} seenHint={seenHint} />
       </SectionBoundary>
 
-      {coach && data.board && (
+      {!boardV2 && coach && data.board && (
         <SectionBoundary surface="qualifiers.pairings" label="Next round groups" code="CH-09283">
           <Pairings board={data.board} numRounds={data.numRounds} status={status} />
         </SectionBoundary>
       )}
 
-      <SectionBoundary surface="qualifiers.courses" label="Course per round" code="CH-09215">
-        <Courses data={data} />
-      </SectionBoundary>
+      {!boardV2 && (
+        <SectionBoundary surface="qualifiers.courses" label="Course per round" code="CH-09215">
+          <Courses data={data} />
+        </SectionBoundary>
+      )}
 
-      {data.rules && (
+      {!boardV2 && data.rules && (
         <section className="ch-qf-side" aria-labelledby="ch-qfm-rules">
           <div className="ch-qf-panel__head">
             <div>
@@ -275,6 +254,41 @@ export function QualifierDetailPhone({
           <RulesText text={data.rules} />
         </section>
       )}
+    </>
+  );
+
+  return (
+    <main ref={page} className="ch-qfm" aria-label={data.name}>
+      <PrintHead data={data} />
+      <PhoneTop
+        heading={false}
+        title="Qualifier"
+        back={{
+          label: 'Qualifiers',
+          onBack,
+        }}
+        action={coach ? <PhoneIconAction data-ctl="CTL-P009-018" icon={Ellipsis} label="Qualifier actions" onClick={() => setActions(true)} /> : undefined}
+      />
+      {boardV2 ? (
+        <BoardV2Head data={data} status={status} ended={!!feed.ended} offline={offline} onReopen={onReopen} reopenPending={reopenPending} />
+      ) : (
+        <header className="ch-qfm-head">
+          <span className="ch-qfm-head__k">
+            <StatusPill status={status} ended={feed.ended} viewer={coach ? 'coach' : 'player'} />
+            <span className="ch-num">{shortRange(data.startDate, data.endDate)}</span>
+          </span>
+          <h1>
+            <SerifText text={data.name} />
+          </h1>
+          <p>{[data.entriesError ? null : plural(data.entrants, 'entrant'), data.course].filter(Boolean).join(' · ')}</p>
+        </header>
+      )}
+
+      {/* Zones + Race (design option 5): the ivory sheet starts under the band, overlapping it by 12px with a 22px top radius, and
+          holds everything below it, so the band runs edge to edge from the top bar. Its order is the design's: Manage selections,
+          Leaderboard, widgets, race plot, Insights, zones. Players on the course, the squad, Pairings, Course per round and
+          Scoring rules are today's page and stay off while the flag is on. Flag off: no wrapper, nothing changes. */}
+      {boardV2 ? <div className="ch-qv2-sheet">{below}</div> : below}
 
       <Modal
         open={actions}

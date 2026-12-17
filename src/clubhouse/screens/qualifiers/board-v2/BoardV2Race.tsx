@@ -57,7 +57,7 @@ export function BoardV2Race({ board, status, lanes, qualifierId, now }: { board:
         {cut != null && race.scoreLine != null && <span className="ch-qv2-race__shade" style={{ left: `${pct(cut)}%` }} />}
         {race.scoreLine != null && <span className="ch-qv2-race__line" style={{ left: `${pct(race.scoreLine)}%` }} />}
         {race.dots.map((d) => (
-          <span key={d.playerId} className="ch-qv2-race__dot" data-player-id={d.playerId} data-zone={d.zone} data-live={d.live || undefined} style={{ left: `${pct(d.x)}%`, top: `calc(${lane.get(d.playerId)!} * var(--ch-qv2-lane))` }}>
+          <span key={d.playerId} className="ch-qv2-race__dot" data-player-id={d.playerId} data-zone={d.zone} data-live={d.live || undefined} style={{ left: `${pct(d.x)}%`, bottom: `calc(4px + ${lane.get(d.playerId)!} * var(--ch-qv2-lane))` }}>
             {d.initials}
           </span>
         ))}

@@ -1,6 +1,6 @@
 'use client';
 
-import { Flag, Lock, Repeat, Star, Trophy, Users, WifiOff, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Lock, Star, Trophy, Users, WifiOff, type LucideIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Avatar } from '../../../ui/Avatar';
 import { Button } from '../../../ui/Button';
@@ -60,16 +60,16 @@ export function BoardV2Head({
   const margin = b ? wonBy(b) : null;
   const made = done && b ? b.rows.filter((r) => r.state === 'qualified' || r.state === 'selected' || r.state === 'pick') : [];
   const entriesOk = !data.entriesError;
-  // The progress ring: r 11 on a 26 pt tile, stroke 3.
-  const C = 2 * Math.PI * 11;
+  // The progress ring (design option 5): r 13 on a 32 viewBox drawn at 26 pt, stroke 4.
+  const C = 2 * Math.PI * 13;
   const ring = useRef<SVGCircleElement | null>(null);
   // MOTION.md: a new round fills the ring from the share it showed (useRingTween); its first paint draws it (motion.ts).
   useRingTween(ring, C * (1 - share));
 
   const tiles: Array<{ key: string; label: string; value: string; unit?: string; tone: string; icon?: LucideIcon; ring?: boolean }> = [
     { key: 'entrants', label: 'Entrants', value: entriesOk ? String(data.entrants) : '—', tone: 'mint', icon: Users },
-    { key: 'rounds', label: 'Rounds each', value: String(data.numRounds), tone: 'sky', icon: Repeat },
-    { key: 'spots', label: 'Spots', value: String(data.squad), unit: data.picks ? `+${data.picks}` : undefined, tone: 'brass', icon: Flag },
+    { key: 'rounds', label: 'Rounds each', value: String(data.numRounds), tone: 'sky', icon: CalendarDays },
+    { key: 'spots', label: 'Spots', value: String(data.squad), unit: data.picks ? `+${data.picks}` : undefined, tone: 'brass', icon: Star },
     { key: 'in', label: 'Rounds in', value: b ? String(submitted) : '—', unit: b && due > 0 ? `/${due}` : undefined, tone: 'mint', ring: true },
   ];
 
@@ -78,8 +78,8 @@ export function BoardV2Head({
       <div className="ch-qv2-head__k">
         <span className="ch-qv2-pill" data-tone={pill.tone}>
           {pill.tone === 'live' && <i className="ch-qv2-dot ch-pulse" aria-hidden="true" />}
-          {pill.tone === 'final' && <Icon icon={Star} size={12} />}
-          {pill.tone === 'offline' && <Icon icon={WifiOff} size={12} />}
+          {pill.tone === 'final' && <Icon icon={Star} size={14} />}
+          {pill.tone === 'offline' && <Icon icon={WifiOff} size={14} />}
           {pill.label}
         </span>
         <span className="ch-qv2-when ch-num">{[shortRange(data.startDate, data.endDate), data.course].filter(Boolean).join(' · ')}</span>
@@ -88,17 +88,44 @@ export function BoardV2Head({
         <SerifText text={data.name} />
       </h1>
 
+      {done && winner && (
+        <div className="ch-qv2-winner" data-ch-code="CH-09910">
+          <span className="ch-qv2-winner__cup" aria-hidden="true">
+            <Icon icon={Trophy} size={22} />
+          </span>
+          <span className="ch-qv2-winner__t">
+            <small>Winner</small>
+            <b>{winner.name}</b>
+            <span className="ch-num">{[formatToPar(winner.toPar), winner.total, margin ? `by ${plural(margin.shots, 'shot')}` : null].filter((x) => x != null).join(' · ')}</span>
+          </span>
+        </div>
+      )}
+      {done && made.length > 0 && (
+        <div className="ch-qv2-made" data-ch-code="CH-09911">
+          <span>Made the team</span>
+          <span className="ch-qv2-made__av">
+            {made.slice(0, 6).map((r, i) => (
+              <span key={r.playerId} data-lead={i === 0 || undefined}>
+                <Avatar name={r.name} id={r.playerId} size={32} />
+              </span>
+            ))}
+          </span>
+          <b className="ch-num">
+            {made.length} of {data.entrants}
+          </b>
+        </div>
+      )}
       <dl className="ch-qv2-tiles">
         {tiles.map((t) => (
           <div key={t.key} data-tile={t.key}>
             <dd className={'ch-qv2-tiles__icon' + (t.ring ? ' is-ring' : '')} data-tone={t.tone} aria-hidden="true">
               {t.ring ? (
-                <svg viewBox="0 0 26 26" width="26" height="26">
-                  <circle cx="13" cy="13" r="11" className="ch-qv2-ring__track" />
-                  <circle ref={ring} data-qv2-ring="" cx="13" cy="13" r="11" className="ch-qv2-ring__bar" strokeDasharray={C} strokeDashoffset={C * (1 - share)} transform="rotate(-90 13 13)" />
+                <svg viewBox="0 0 32 32" width="26" height="26">
+                  <circle cx="16" cy="16" r="13" className="ch-qv2-ring__track" />
+                  <circle ref={ring} data-qv2-ring="" cx="16" cy="16" r="13" className="ch-qv2-ring__bar" strokeDasharray={C} strokeDashoffset={C * (1 - share)} transform="rotate(-90 16 16)" />
                 </svg>
               ) : t.icon ? (
-                <Icon icon={t.icon} size={16} />
+                <Icon icon={t.icon} size={15} />
               ) : null}
             </dd>
             <dd className="ch-qv2-tiles__v ch-num">
@@ -117,36 +144,9 @@ export function BoardV2Head({
         {b ? `, ${submitted} of ${due} rounds in` : ''}.
       </p>
 
-      {done && winner && (
-        <div className="ch-qv2-winner" data-ch-code="CH-09910">
-          <span className="ch-qv2-winner__cup" aria-hidden="true">
-            <Icon icon={Trophy} size={22} />
-          </span>
-          <span className="ch-qv2-winner__t">
-            <small>Winner</small>
-            <b>{winner.name}</b>
-            <span className="ch-num">{[formatToPar(winner.toPar), winner.total, margin ? `by ${plural(margin.shots, 'shot')}` : null].filter((x) => x != null).join(' · ')}</span>
-          </span>
-        </div>
-      )}
-      {done && made.length > 0 && (
-        <div className="ch-qv2-made" data-ch-code="CH-09911">
-          <span className="ch-qv2-made__av">
-            {made.slice(0, 6).map((r, i) => (
-              <span key={r.playerId} data-lead={i === 0 || undefined}>
-                <Avatar name={r.name} id={r.playerId} size={30} />
-              </span>
-            ))}
-          </span>
-          <span>Made the team</span>
-          <b className="ch-num">
-            {made.length} of {data.squad}
-          </b>
-        </div>
-      )}
       {done && (
         <div className="ch-qv2-lock" data-ch-code="CH-09901">
-          <Icon icon={Lock} size={16} />
+          <Icon icon={Lock} size={17} />
           <p>
             <b>{coach ? 'Closed to new rounds.' : 'This qualifier is closed.'}</b> {coach ? 'Players can’t submit until you reopen it.' : 'These are the final standings.'}
           </p>

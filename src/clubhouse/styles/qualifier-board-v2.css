@@ -1,97 +1,125 @@
-/* Zones + Race, the coach's phone board (docs/clubhouse/qualifier-leaderboard/SPEC.md §1), behind clubhouse_qualifier_board_v2.
-   The forest band: status row, name, four fact tiles and, once the qualifier is closed, the winner, the team and the lock row.
-   Tokens only: the band is forest in both themes, so its fill is the surface greens (--ch-green-800/900, deep at night) and its ink the on-green set.
-   Not --ch-forest-800/900: those are ink on the page and go pale mint at night (tokens.css), which painted the band pale with ivory type on it. */
+/* Zones + Race, the coach's phone board, behind clubhouse_qualifier_board_v2. The picture is the design Nick picked (option 5 of
+   "Qualifier leaderboard, 4 iPhone options", docs/clubhouse/qualifier-leaderboard/prototype/index.html); where it and SPEC.md
+   differed, SPEC.md was corrected to it.
+   The band: the top bar's green flows into an edge-to-edge forest band, #0b3a25 to #0d4229 in both themes, and the ivory sheet
+   (.ch-qv2-sheet) rides up over it by 12px with a 22px top radius. There is no rounded card under the bar and no lip: the bar's
+   two corner pieces (shell.css .ch-pbar::after) are off while a band is on the page, and the bar takes the band's first colour.
+   The band's own colours are the design's literals, scoped here: they are the same in dark, so the themed green tokens
+   (--ch-green-800/900 go deep at night, --ch-forest-800/900 go pale) are not used for them. */
 .ch-qv2-head {
+  --qv2-band-a: #0b3a25;
+  --qv2-band-b: #0d4229;
+  --qv2-mint: #7fd6a3;
+  --qv2-mint-ink: #06281a;
+  --qv2-brass: #d9b66e;
+  --qv2-brass-ink: #2a1f05;
+  --qv2-ivory: #fbf8f0;
+  --qv2-ink-soft: #d9e6dc;
+  --qv2-sheet-overlap: 12px;
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--ch-space-3);
-  padding: var(--ch-space-4);
-  border-radius: var(--ch-radius-xl);
-  background: linear-gradient(180deg, var(--ch-green-900), var(--ch-green-800));
-  color: var(--ch-on-green-ink);
+  margin: calc(-1 * var(--ch-page-top-phone)) calc(-1 * var(--ch-page-x-phone)) 0;
+  padding: 4px var(--ch-page-x-phone) calc(22px + var(--qv2-sheet-overlap));
+  background: linear-gradient(180deg, var(--qv2-band-a) 0%, var(--qv2-band-b) 100%);
+  color: var(--qv2-ivory);
+}
+/* The bar above the band: the band's first colour, no lip. :has() scopes it to the page that draws a band. */
+[data-ui='clubhouse']:has(.ch-qv2-head) {
+  --ch-phone-bar-bg: #0b3a25;
+}
+[data-ui='clubhouse']:has(.ch-qv2-head) .ch-pbar::after {
+  display: none;
 }
 .ch-qv2-head__k {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--ch-space-2);
+  gap: 10px;
 }
 .ch-qv2-pill {
   display: inline-flex;
   align-items: center;
-  gap: var(--ch-space-1);
-  min-height: 24px;
-  padding: 0 var(--ch-space-3);
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
   border-radius: var(--ch-radius-full);
-  font: var(--ch-type-12-strong);
-  background: color-mix(in oklab, var(--ch-on-green-ink) 14%, transparent);
-  color: var(--ch-on-green-ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+  color: var(--qv2-ivory);
 }
+/* Live: solid mint, ink on it. Final: solid brass. Offline: the quiet white one above. */
 .ch-qv2-pill[data-tone='live'] {
-  background: color-mix(in oklab, var(--ch-hero-mint) 16%, transparent);
-  color: var(--ch-hero-mint);
+  background: var(--qv2-mint);
+  box-shadow: none;
+  color: var(--qv2-mint-ink);
 }
 .ch-qv2-pill[data-tone='final'] {
-  background: var(--ch-brass-glyph);
-  color: var(--ch-green-900);
+  background: var(--qv2-brass);
+  box-shadow: none;
+  color: var(--qv2-brass-ink);
 }
 .ch-qv2-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--ch-hero-mint);
+  background: var(--qv2-mint-ink);
 }
 .ch-qv2-when {
-  font: var(--ch-type-12-medium);
-  color: var(--ch-on-green-ink-soft);
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--qv2-ink-soft);
 }
 .ch-qv2-head h1 {
-  margin: 0;
-  font: var(--ch-type-28-strong);
-  line-height: var(--ch-lead-tight);
-  letter-spacing: var(--ch-track-28);
-  color: var(--ch-on-green-ink);
+  margin: 12px 0 0;
+  font-size: 31px;
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  color: var(--qv2-ivory);
   overflow-wrap: anywhere;
 }
 .ch-qv2-tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--ch-space-2);
-  margin: 0;
+  gap: 6px;
+  margin: 16px 0 0;
 }
 .ch-qv2-tiles > div {
   display: flex;
   flex-direction: column;
-  gap: var(--ch-space-1);
   min-width: 0;
-  padding: var(--ch-space-3) var(--ch-space-2);
-  border-radius: var(--ch-radius-md);
-  background: color-mix(in oklab, var(--ch-on-green-ink) 7%, transparent);
-  outline: 1px solid color-mix(in oklab, var(--ch-on-green-ink) 10%, transparent);
-  outline-offset: -1px;
+  min-height: 94px;
+  padding: 10px 9px 9px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.075);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.13);
 }
 .ch-qv2-tiles dd {
   margin: 0;
 }
+.ch-qv2-tiles dd.ch-qv2-tiles__v {
+  margin-top: auto;
+}
 .ch-qv2-tiles__icon {
-  width: 26px;
-  height: 26px;
-  border-radius: var(--ch-radius-sm);
-  background: var(--ch-hero-mint);
-  color: var(--ch-green-900);
   display: grid;
   place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--qv2-mint);
+  color: var(--qv2-mint-ink);
 }
 .ch-qv2-tiles__icon[data-tone='sky'] {
-  background: var(--ch-info-100);
-}
-/* --ch-info-100 is a night-blue tint after dark; the tile stays a light sky under its deep ink, so it takes the lifted blue. */
-html[data-fw-theme='dark'] .ch-qv2-tiles__icon[data-tone='sky'] {
-  background: var(--ch-info-600);
+  background: #a9d2f2;
+  color: #0b2a40;
 }
 .ch-qv2-tiles__icon[data-tone='brass'] {
-  background: var(--ch-brass-glyph);
+  background: var(--qv2-brass);
+  color: var(--qv2-brass-ink);
 }
 .ch-qv2-tiles__icon.is-ring {
   background: none;
@@ -99,93 +127,129 @@ html[data-fw-theme='dark'] .ch-qv2-tiles__icon[data-tone='sky'] {
 .ch-qv2-ring__track,
 .ch-qv2-ring__bar {
   fill: none;
-  stroke-width: 3;
+  stroke-width: 4;
 }
 .ch-qv2-ring__track {
-  stroke: color-mix(in oklab, var(--ch-on-green-ink) 18%, transparent);
+  stroke: rgb(255 255 255 / 0.16);
 }
 .ch-qv2-ring__bar {
-  stroke: var(--ch-hero-mint);
+  stroke: var(--qv2-mint);
   stroke-linecap: round;
 }
 .ch-qv2-tiles__v {
-  font: var(--ch-type-title);
-  line-height: var(--ch-lead-tight);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--ch-on-green-ink);
+  color: #fff;
 }
 .ch-qv2-tiles__v small {
-  margin-left: var(--ch-space-px);
-  font: var(--ch-type-12-medium);
-  color: var(--ch-on-green-ink-soft);
+  margin-left: 1px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #cfe0d4;
 }
 .ch-qv2-tiles dt {
-  font: var(--ch-type-11-strong);
-  color: var(--ch-on-green-ink-soft);
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #d2e2d7;
+  white-space: nowrap;
 }
 .ch-qv2-winner {
   display: flex;
   align-items: center;
-  gap: var(--ch-space-3);
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgb(217 182 110 / 0.24), rgb(217 182 110 / 0.08));
+  box-shadow: inset 0 0 0 1px rgb(217 182 110 / 0.42);
 }
 .ch-qv2-winner__cup {
   display: grid;
+  flex: none;
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-brass-glyph);
-  color: var(--ch-green-900);
+  border-radius: 13px;
+  background: var(--qv2-brass);
+  color: var(--qv2-brass-ink);
 }
 .ch-qv2-winner__t {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  color: var(--ch-brass-glyph);
 }
 .ch-qv2-winner__t small {
-  font: var(--ch-type-11-strong);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ecd59f;
 }
 .ch-qv2-winner__t b {
-  font: var(--ch-type-20-strong);
-  color: var(--ch-on-green-ink);
+  margin-top: 2px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--qv2-ivory);
+}
+.ch-qv2-winner__t > span {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f1dfae;
 }
 .ch-qv2-made {
   display: flex;
   align-items: center;
-  gap: var(--ch-space-3);
-  font: var(--ch-type-14);
-  color: var(--ch-on-green-ink-soft);
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--qv2-ink-soft);
 }
 .ch-qv2-made b {
   margin-left: auto;
-  color: var(--ch-on-green-ink);
+  font-weight: 600;
+  color: var(--qv2-ink-soft);
 }
 .ch-qv2-made__av {
   display: inline-flex;
+  padding-left: 6px;
 }
-/* Doubled class and [data-tone]: the avatar's own night tones (ui.css, html[data-fw-theme='dark'] .ch-avatar[data-tone]) outrank a single class. */
+/* Doubled class and [data-tone]: the avatar's own night tones (ui.css, html[data-fw-theme='dark'] .ch-avatar[data-tone]) outrank a single class.
+   The band is green in both themes, so its coins are the design's: mid green with white initials, the winner's brass. */
 .ch-qv2-made__av .ch-avatar.ch-avatar[data-tone] {
-  /* The band is deep green in both themes, so its coins are pale on it in both: the neutral coin goes dark at night and
-     would sink into the band. */
-  --ch-av-bg: color-mix(in oklab, var(--ch-hero-mint) 25%, var(--ch-on-fill-100));
-  --ch-av-fg: var(--ch-green-800);
-  outline: 2px solid var(--ch-green-800);
+  --ch-av-bg: #1d6a46;
+  --ch-av-fg: #fff;
+  outline: 2px solid var(--qv2-band-b);
 }
 .ch-qv2-made__av > span + span {
-  margin-left: calc(-1 * var(--ch-space-1));
+  margin-left: -7px;
 }
 .ch-qv2-made__av > span[data-lead] .ch-avatar.ch-avatar[data-tone] {
-  outline: 2px solid var(--ch-brass-glyph);
+  --ch-av-bg: var(--qv2-brass);
+  --ch-av-fg: var(--qv2-brass-ink);
 }
 .ch-qv2-lock {
   display: flex;
   align-items: center;
-  gap: var(--ch-space-3);
-  padding-top: var(--ch-space-3);
-  border-top: 1px solid color-mix(in oklab, var(--ch-on-green-ink) 14%, transparent);
-  font: var(--ch-type-14);
-  color: var(--ch-on-green-ink-soft);
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.2);
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--qv2-ink-soft);
+}
+.ch-qv2-lock > svg {
+  flex: none;
+  color: #ecd59f;
 }
 .ch-qv2-lock p {
   flex: 1;
@@ -193,29 +257,65 @@ html[data-fw-theme='dark'] .ch-qv2-tiles__icon[data-tone='sky'] {
   margin: 0;
 }
 .ch-qv2-lock b {
-  color: var(--ch-on-green-ink);
+  font-weight: 600;
+  color: #fff;
 }
 .ch-qv2-reopen {
   position: relative;
   flex: none;
-  min-height: 36px;
-  padding: 0 var(--ch-space-4);
+  height: 34px;
+  padding: 0 13px;
   border: 0;
   border-radius: var(--ch-radius-full);
-  font: var(--ch-type-14-strong);
-  background: var(--ch-on-fill-50);
-  color: var(--ch-green-900);
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--qv2-ivory);
+  color: var(--qv2-band-a);
 }
-/* 36 drawn, 44 to the finger. */
+/* 34 drawn, 44 to the finger. */
 .ch-qv2-reopen::before {
   position: absolute;
-  inset: calc(-1 * var(--ch-space-1)) 0;
+  inset: -5px 0;
   content: '';
 }
 .ch-qv2-confirm {
   margin: 0;
   font: var(--ch-type-14);
   color: var(--ch-text-secondary);
+}
+
+/* The sheet: ivory, riding up over the band by 12px, 22px top radius, edge to edge. Its first child is Manage selections. */
+.ch-qv2-sheet {
+  --qv2-warn-fill: #8a4d00;
+  --qv2-warn-on: #fff;
+  --qv2-sheet-a: #faf7ef;
+  --qv2-sheet-b: #f1ede2;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-gap-section-phone-snug);
+  margin: calc(-1 * var(--qv2-sheet-overlap, 12px) - var(--ch-gap-section-phone-snug)) calc(-1 * var(--ch-page-x-phone)) 0;
+  padding: 16px var(--ch-page-x-phone) 0;
+  border-radius: 22px 22px 0 0;
+  background: linear-gradient(180deg, var(--qv2-sheet-a), var(--qv2-sheet-b) 520px, var(--qv2-sheet-b));
+}
+html[data-fw-theme='dark'] .ch-qv2-sheet {
+  --qv2-warn-fill: #e7ae57;
+  --qv2-warn-on: #1c1300;
+  --qv2-sheet-a: #1b201c;
+  --qv2-sheet-b: #151a16;
+}
+
+/* The section head under Manage selections (design .sec): no ledger rule above it, "Leaderboard" at 22/700, the feed state at the right. */
+.ch-qfm .ch-qv2-board > .ch-qf-panel__head {
+  padding: 4px 0 0;
+  border-top: 0;
+}
+.ch-qfm .ch-qv2-board > .ch-qf-panel__head h2 {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
 }
 
 /* ── Zones, cut lines, player cards, yet-to-post chips (SPEC §6, §7, §9) ─────────────────────────────────────────── */
@@ -246,10 +346,9 @@ html[data-fw-theme='dark'] .ch-qv2-tiles__icon[data-tone='sky'] {
   background: var(--ch-green-800);
   color: var(--ch-on-green-ink);
 }
-.ch-qv2-zpill[data-zone='bubble'],
-.ch-qv2-zpill[data-zone='made'] {
-  background: var(--ch-bell-brass-bg);
-  color: var(--ch-bell-brass-ink);
+.ch-qv2-zpill[data-zone='bubble'] {
+  background: var(--qv2-warn-fill);
+  color: var(--qv2-warn-on);
 }
 .ch-qv2-zpill[data-zone='outside'],
 .ch-qv2-zpill[data-zone='missed'],
@@ -291,11 +390,11 @@ html[data-fw-theme='dark'] .ch-qv2-tiles__icon[data-tone='sky'] {
   position: relative;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto auto;
+  grid-template-columns: 34px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--ch-space-3);
   width: 100%;
-  min-height: 64px;
+  min-height: 72px;
   padding: var(--ch-space-3);
   cursor: pointer;
 }
@@ -312,17 +411,16 @@ html[data-fw-theme='dark'] .ch-qv2-tiles__icon[data-tone='sky'] {
   box-shadow: var(--ch-elevation-cast);
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   font: var(--ch-type-15-strong);
   background: var(--ch-green-800);
   color: var(--ch-on-green-ink);
 }
-.ch-qv2-badge[data-zone='bubble'],
-.ch-qv2-badge[data-zone='made'] {
-  background: var(--ch-bell-brass-bg);
-  color: var(--ch-bell-brass-ink);
+.ch-qv2-badge[data-zone='bubble'] {
+  background: var(--qv2-warn-fill);
+  color: var(--qv2-warn-on);
 }
 .ch-qv2-badge[data-zone='outside'],
 .ch-qv2-badge[data-zone='missed'] {
@@ -349,6 +447,7 @@ html[data-fw-theme='dark'] .ch-qv2-tiles__icon[data-tone='sky'] {
 }
 .ch-qv2-card__n > b {
   font: var(--ch-type-17-strong);
+  font-weight: 600;
   color: var(--ch-text-primary);
   overflow-wrap: anywhere;
 }
@@ -404,7 +503,7 @@ html[data-fw-theme='dark'] .ch-qv2-tiles__icon[data-tone='sky'] {
   color: var(--ch-green-700);
 }
 .ch-qv2-card__g[data-zone='bubble'] {
-  color: var(--ch-bell-brass-ink);
+  color: var(--ch-warn-ink);
 }
 .ch-qv2-cut {
   display: flex;
@@ -417,7 +516,7 @@ html[data-fw-theme='dark'] .ch-qv2-tiles__icon[data-tone='sky'] {
 .ch-qv2-cut::after {
   flex: 1;
   height: 0;
-  border-top: 1px dashed var(--ch-bell-brass-ink);
+  border-top: 1.5px dashed var(--ch-warn-ring);
   content: '';
 }
 .ch-qv2-cut > span {
@@ -613,17 +712,24 @@ html[data-fw-theme='dark'] .ch-qv2-tiles__icon[data-tone='sky'] {
   flex-direction: column;
   gap: var(--ch-space-1);
   min-width: 0;
-  padding: var(--ch-space-3);
+  min-height: 96px;
+  padding: 11px 12px 12px;
   border-radius: var(--ch-radius-lg);
   background: var(--ch-card-bg);
   box-shadow: var(--ch-card-shadow);
 }
 .ch-qv2-widget__k {
-  font: var(--ch-type-13-strong);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
   color: var(--ch-text-secondary);
 }
 .ch-qv2-widget__v {
-  font: var(--ch-type-28-strong);
+  margin-top: auto;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
   color: var(--ch-text-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -737,8 +843,9 @@ button.ch-qv2-ins-card__h:focus-visible {
 }
 .ch-qv2-race__h {
   display: flex;
-  flex-direction: column;
-  gap: var(--ch-space-1);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
 }
 .ch-qv2-race__h > b {
   font: var(--ch-type-15-strong);
@@ -751,8 +858,8 @@ button.ch-qv2-ins-card__h:focus-visible {
 .ch-qv2-race__plot {
   --ch-qv2-lane: var(--ch-space-8);
   position: relative;
-  height: calc(var(--ch-qv2-rows) * var(--ch-qv2-lane) + var(--ch-space-2));
-  margin: var(--ch-space-3) var(--ch-space-4) 0;
+  height: max(122px, calc(var(--ch-qv2-rows) * var(--ch-qv2-lane) + var(--ch-space-2)));
+  margin: var(--ch-space-2) var(--ch-space-4) 0;
 }
 .ch-qv2-race__in,
 .ch-qv2-race__bub {
@@ -796,6 +903,7 @@ button.ch-qv2-ins-card__h:focus-visible {
   background: var(--ch-card-bg);
   color: var(--ch-text-primary);
   font: var(--ch-type-11-strong);
+  font-size: 10.5px;
 }
 .ch-qv2-race__dot[data-zone='inside'] {
   border-color: var(--ch-green-800);
@@ -803,9 +911,9 @@ button.ch-qv2-ins-card__h:focus-visible {
   color: var(--ch-on-green-ink);
 }
 .ch-qv2-race__dot[data-zone='bubble'] {
-  border-color: var(--ch-brass-glyph);
-  background: var(--ch-brass-glyph);
-  color: var(--ch-green-900);
+  border-color: var(--qv2-warn-fill);
+  background: var(--qv2-warn-fill);
+  color: var(--qv2-warn-on);
 }
 .ch-qv2-race__dot[data-live]::after {
   content: '';
