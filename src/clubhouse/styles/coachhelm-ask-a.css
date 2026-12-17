@@ -633,7 +633,11 @@
   color: var(--ch-ask-a-ink);
   font: var(--ch-type-ask-headline);
   letter-spacing: var(--ch-ask-a-track-headline);
-  text-wrap: pretty;
+  text-wrap: wrap;
+}
+/* The design wraps an answer's words plainly (WebKit's "pretty" would end the lines early). */
+.ch-ask.ch-ask-a .ch-ak-say .ch-th-p {
+  text-wrap: wrap;
 }
 .ch-ask.ch-ask-a .ch-aka-lead .ch-th-prose > .ch-th-p:first-child strong {
   color: var(--ch-ask-a-gr);
@@ -1643,4 +1647,154 @@
     --ch-arrive-t: none;
     --ch-rm-animation: var(--ch-dur-crossfade-rm);
   }
+}
+
+/* ── Answer block (design "Stat answer"): the figure and the bands it is made of, one card ─────────────────────────── */
+.ch-ask.ch-ask-a .ch-aka-blk.is-stat {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.ch-ask.ch-ask-a .ch-aka-stat {
+  padding: var(--ch-space-4) var(--ch-space-4) var(--ch-space-4);
+  border-radius: var(--ch-radius-askblock);
+  background: var(--ch-ask-a-sf);
+  box-shadow: var(--ch-card-shadow);
+  outline: var(--ch-space-px) solid var(--ch-ask-a-line);
+  outline-offset: calc(var(--ch-space-px) * -1);
+}
+.ch-ask.ch-ask-a .ch-aka-stat__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
+}
+.ch-ask.ch-ask-a .ch-aka-stat__title {
+  color: var(--ch-ask-a-ink2);
+  font: var(--ch-type-13);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ask.ch-ask-a .ch-aka-stat__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  padding: var(--ch-space-0_5) var(--ch-space-2) var(--ch-space-0_5) var(--ch-space-1_5);
+  border-radius: var(--ch-radius-full);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-650);
+  white-space: nowrap;
+}
+.ch-ask.ch-ask-a .ch-aka-stat__tag.is-verified {
+  margin-bottom: 0;
+  background: var(--ch-ask-a-grt);
+  color: var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-aka-stat__tag.is-loss {
+  align-self: flex-start;
+  margin-inline-start: auto;
+  padding-inline: var(--ch-space-2);
+  background: var(--ch-ask-a-losst);
+  color: var(--ch-ask-a-loss);
+}
+.ch-ask.ch-ask-a .ch-aka-stat__fig {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ch-space-2);
+  margin: var(--ch-space-1) 0 0;
+}
+.ch-ask.ch-ask-a .ch-aka-stat__num {
+  font: var(--ch-type-ask-stat);
+  letter-spacing: var(--ch-ask-a-track-stat);
+  color: var(--ch-ask-a-gr);
+}
+/* Tabular digits, as the design's figure (a proportional 1 sits hard against the point at this size). */
+.ch-ask.ch-ask-a .ch-aka-stat__num {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ch-ask.ch-ask-a .ch-aka-stat__num[data-tone='loss'] {
+  color: var(--ch-ask-a-loss);
+}
+.ch-ask.ch-ask-a .ch-aka-stat__unit {
+  display: grid;
+  padding-block-end: var(--ch-space-1_5);
+  color: var(--ch-ask-a-ink2);
+  font: var(--ch-type-15);
+  font-weight: var(--ch-fw-600);
+  line-height: 1.25;
+}
+.ch-ask.ch-ask-a .ch-aka-stat__bars {
+  display: grid;
+  gap: calc(var(--ch-space-2) + var(--ch-space-0_5));
+  margin: var(--ch-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-ask.ch-ask-a .ch-aka-stat__bars li {
+  display: grid;
+  grid-template-columns: 66px 1fr 44px;
+  align-items: center;
+  gap: calc(var(--ch-space-2) + var(--ch-space-0_5));
+  color: var(--ch-ask-a-ink2);
+  font: var(--ch-type-13);
+}
+.ch-ask.ch-ask-a .ch-aka-stat__track {
+  position: relative;
+  block-size: calc(var(--ch-space-2) + var(--ch-space-0_5));
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-sf2);
+}
+.ch-ask.ch-ask-a .ch-aka-stat__fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--ch-stat-w);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-grf);
+  transform-origin: left center;
+}
+/* A live answer's bars grow from their origin once (transform only); a restored thread shows them drawn. */
+.ch-ask.ch-ask-a .ch-aka-stat.is-grow .ch-aka-stat__fill {
+  animation: ch-arrive var(--ch-ask-dur-land) var(--ch-ease-ios) both;
+  --ch-arrive-o: 0;
+  --ch-arrive-t: scaleX(0);
+  --ch-rm-animation: var(--ch-dur-crossfade-rm);
+}
+.ch-ask.ch-ask-a .ch-aka-stat__bars li[data-tone='loss'] .ch-aka-stat__fill {
+  background: var(--ch-ask-a-loss);
+}
+.ch-ask.ch-ask-a .ch-aka-stat__ref {
+  position: absolute;
+  inset-block: calc(var(--ch-space-0_5) * -1);
+  inset-inline-start: var(--ch-stat-at);
+  inline-size: var(--ch-space-0_5);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-ink);
+  opacity: 0.55;
+}
+.ch-ask.ch-ask-a .ch-aka-stat__val {
+  color: var(--ch-ask-a-ink);
+  font-weight: var(--ch-fw-650);
+  text-align: end;
+}
+.ch-ask.ch-ask-a .ch-aka-stat__bars li[data-tone='loss'] .ch-aka-stat__val {
+  color: var(--ch-ask-a-loss);
+}
+.ch-ask.ch-ask-a .ch-aka-stat__key {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+  margin: var(--ch-space-2) 0 0;
+  color: var(--ch-ask-a-ink3);
+  font: var(--ch-type-caption);
+}
+.ch-ask.ch-ask-a .ch-aka-stat__key i {
+  inline-size: var(--ch-space-0_5);
+  block-size: calc(var(--ch-space-2) + var(--ch-space-0_5));
+  background: var(--ch-ask-a-ink);
+  opacity: 0.55;
+}
+.ch-ask.ch-ask-a .ch-aka-stat__src {
+  margin: var(--ch-space-3) 0 0;
+  color: var(--ch-ask-a-ink3);
+  font: var(--ch-type-13);
 }

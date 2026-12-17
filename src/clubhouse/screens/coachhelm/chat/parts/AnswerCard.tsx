@@ -14,6 +14,7 @@ import { useToast } from '../../../../ui/Toast';
 import { AskEvidenceView } from '../Evidence';
 import { AskProse } from '../Prose';
 import { windowOf } from '../ask-scope-window';
+import { StatBlock, statShapeOf } from './StatBlock';
 import { elapsedWords, islandModel } from '../island/model';
 import { TurnIsland } from '../island/TurnIsland';
 import { sentencesSince, TURN_TIMING } from '../turn-timing';
@@ -291,6 +292,14 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
         </div>
       );
     // Visuals are complete at first paint (owner decision Q-153): no skeleton before them, nothing grows inside them.
+    // Option A draws a figure and the bands it is made of as one block, the Verified mark inside it.
+    const stat = lookA && b.kind === 'evidence' ? statShapeOf(b.envelope) : null;
+    if (stat && b.kind === 'evidence')
+      return (
+        <div key={b.key} className="ch-ak-vis ch-aka-blk is-stat">
+          <StatBlock shape={stat} envelope={b.envelope} verified={verified && b.key === firstFigure ? verified.id : null} grow={live} />
+        </div>
+      );
     const figure = b.kind === 'evidence' ? <AskEvidenceView envelope={b.envelope} roster={players} /> : b.kind === 'visual' ? <CoachVisualArtifact artifact={b.artifact} /> : <CoachComposition composition={b.composition} live={false} />;
     // In a leaf a figure is one more ruled section; among plain words it is a leaf of its own.
     return (

@@ -110,7 +110,21 @@ export const ASK_EV_PARTIAL = envelope({
 export const ASK_EV_VERIFIED: ToolEnvelope = {
   ...envelope({
     summary: 'Strokes gained putting, the team',
-    measurements: [measurement({ metric_id: 'sg_putting', metric_label: 'SG putting', entity: who('team-1', 'Finley University', 'team'), unit: 'strokes', value: 0.31, sample_size: 40, sample_unit: 'rounds', direction: 'higher_better' })],
+    measurements: [measurement({ metric_id: 'sg_putting', metric_label: 'Strokes gained putting', entity: who('team-1', 'Finley University', 'team'), unit: 'strokes', value: 0.31, sample_size: 40, sample_unit: 'rounds', direction: 'higher_better' })],
+    // The design's three bands: each against the team's average before Monday (a tick on its bar).
+    series: [
+      series({
+        metric_id: 'putt_make_rate_by_distance',
+        metric_label: 'Make rate by distance',
+        entity: who('team-1', 'Finley University', 'team'),
+        reference_label: 'Team average before Monday',
+        points: [
+          { at: '2026-12-12', value: 97, bucket: '0-3 ft', sample_size: 212, reference: 96 },
+          { at: '2026-12-12', value: 71, bucket: '3-6 ft', sample_size: 188, reference: 78 },
+          { at: '2026-12-12', value: 44, bucket: '6-10 ft', sample_size: 140, reference: 43 },
+        ],
+      }),
+    ],
   }),
   window_label: 'last 10 rounds',
   verified: { id: 'team_putting', question: 'How is the team putting?', basis: 'Team Stats page', window: 'last 10 rounds' },
@@ -302,7 +316,7 @@ export const ASK_MSGS_REJECTED: UIMessage[] = [
 export const ASK_MSGS_READFAIL: UIMessage[] = [user('u1', 'How is the team putting?'), assistant('a1', [step(1, 'Reading the last 38 recorded rounds', 'get_recent_rounds'), ev('fail', ASK_EV_FAILED, 'get_recent_rounds'), text('I could not read your rounds just now, so I have no putting numbers to give you.')])];
 
 /** A partial read: the note stays on the figure. */
-export const ASK_MSGS_VERIFIED: UIMessage[] = [user('u1', 'How is the team putting?'), assistant('a1', [step(1, 'Reading the verified answer', 'get_verified_answer'), text('The team gains **0.31 strokes a round** putting over the last 10 rounds, from 40 rounds on the Team Stats page.'), ev('verified', ASK_EV_VERIFIED, 'get_verified_answer')])];
+export const ASK_MSGS_VERIFIED: UIMessage[] = [user('u1', 'How is the team putting?'), assistant('a1', [step(1, 'Reading the verified answer', 'get_verified_answer'), text('The team **gains 0.31 strokes** a round on the greens.\n\nShort putts are the soft spot: 3 to 6 feet fell to 71% since Monday.'), ev('verified', ASK_EV_VERIFIED, 'get_verified_answer')])];
 
 export const ASK_MSGS_PARTIAL: UIMessage[] = [user('u1', 'How many putts per round are we taking?'), assistant('a1', [step(1, 'Reading recorded statistics', 'get_player_metrics'), text('The team averages **31.4 putts per round**.'), ev('partial', ASK_EV_PARTIAL)])];
 
