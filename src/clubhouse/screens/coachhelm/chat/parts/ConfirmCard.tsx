@@ -20,6 +20,7 @@ import { plural } from '../../../../lib/plural';
 import { flyDraftHome } from '../ask-flight';
 import { isOutOfDate } from '../cards/truth';
 import { DateTile, GoalDraft, LineupDraft, NoteDraft, TaskDraft, TripDraft, draftDate, LockPreview, QualDraft, WeekDraft } from './DraftVisual';
+import { saysNothingHappened } from './said-nothing';
 
 const KIND: Record<string, { icon: LucideIcon; verb: (n: number) => string; busy: string; chip: string }> = {
   create_recurring_practice: { icon: CalendarPlus, verb: () => 'Add to calendar', busy: 'Adding…', chip: 'Added' },
@@ -566,7 +567,8 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
         <div>
           {/* The server's own sentence says what changed; the bold line is short so the row reads at a glance. */}
           <b>{stale ? 'This card is out of date' : r.summary}</b>
-          <span className="sub">{stale ? r.summary || 'Things changed since this card was made. Ask again and it is prepared from what is true now.' : failedLine}</span>
+          {/* I-12: the summary may already end by saying what was not saved; the line is added only when it does not. */}
+          {(stale || !saysNothingHappened(r.summary)) && <span className="sub">{stale ? r.summary || 'Things changed since this card was made. Ask again and it is prepared from what is true now.' : failedLine}</span>}
         </div>
         {stale
           ? onAskAgain && (

@@ -4,6 +4,7 @@ import { RotateCw } from 'lucide-react';
 import type { ChatErrorNotice } from '../../../../data/coachhelm-chat-error';
 import { Button } from '../../../../ui/Button';
 import { OFFLINE_LINE } from '../../../../ui/Retry';
+import { saysNothingHappened } from './said-nothing';
 
 /** What ended the turn early: the coach's Stop, or a failure with its sentence and the one thing to offer. */
 export type TurnEnd = { kind: 'stopped'; restored?: boolean } | { kind: 'failed'; notice: ChatErrorNotice };
@@ -32,7 +33,7 @@ export function TurnNotice({ end, offline, changed, onRetry, onNewChat }: { end:
       )}
       <div className="tx">
         <p className="t">{offline && failed ? 'You’re offline. What arrived is above.' : message}</p>
-        {changed.changedNothing && !(end.kind === 'stopped' && end.restored) && !/Nothing was changed\.\s*$/.test(message) && <p className="s">{failed ? 'Nothing was changed.' : 'Nothing was saved.'}</p>}
+        {changed.changedNothing && !(end.kind === 'stopped' && end.restored) && !saysNothingHappened(message) && <p className="s">{failed ? 'Nothing was changed.' : 'Nothing was saved.'}</p>}
         {changed.unconfirmedWrite && <p className="s">You confirmed an action in this answer. Check whether it was created before you ask again.</p>}
         {offlineRetry && (
           <p className="s" data-ch-code="CH-1905">
