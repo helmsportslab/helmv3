@@ -1,4 +1,4 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AskProposalView } from '../../../../../data/coachhelm-chat-thread';
 import { QcSeam } from '../../../../../shell/quick-chat/qc-seam';
@@ -46,6 +46,9 @@ afterEach(cleanup);
 describe('the calendar card in option A (BUILD step 8)', () => {
   it('draws the whole week with the day marked, the day’s events in words, and the new one as an open dashed block', () => {
     show('a');
+    // The card waits as four facts; the week sits behind Details.
+    expect(document.querySelector('.ch-ak-wk')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Details/ }));
     expect([...document.querySelectorAll('.ch-ak-wk .wh > span b')].map((b) => b.textContent)).toEqual(['2', '3', '4', '5', '6', '7', '8']);
     expect(document.querySelector('.ch-ak-wk .wh .on b')?.textContent).toBe('5');
     expect([...document.querySelectorAll('.ch-ak-wk .lg li')].map((li) => li.textContent?.replace(/\s+/g, ' '))).toEqual(['Team meeting 7:00 AM', 'Film 5:30 PM', 'Thursday practice 2:00 to 5:00 PM']);

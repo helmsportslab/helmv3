@@ -13,6 +13,7 @@ import { flyDraftHome } from '../ask-flight';
 import { useAskLook } from '../look';
 import { CardBody, cardCopy, drawsSubject, isOutOfDate, isWithdrawn, type CardDensity, type CardPerson, type CardPhase } from '../cards';
 import { landsOf, phaseOfReceipt, Receipt, type ReceiptPhase } from './ConfirmCard';
+import { dayParts } from '../cards/facts';
 
 export interface TaskCardProps {
   view: AskProposalView;
@@ -145,20 +146,30 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
     phase === 'saved' || phase === 'partial' ? copy.badge : phase === 'undone' ? 'Undone' : phase === 'held' ? 'Holding' : phase === 'failed' ? (isOutOfDate(receipt) ? 'Out of date' : 'Failed') : phase === 'cancelled' || phase === 'superseded' ? 'Set aside' : 'Not saved';
   const sends = p.notifications.length > 0 && !p.notifications.every((n) => /^(nobody|nothing)/i.test(n));
   const lands = landsOf(view.tool, p.visual);
+  // An event's tile is its day, as the design draws it; every other task keeps its icon.
+  const dateTile = lookA && view.tool === 'create_event' && p.visual?.kind === 'cal' ? dayParts(p.visual.date) : null;
   return (
     <section ref={cardRef} className={'conf ch-ak-task' + (density === 'compact' ? ' is-compact' : '') + (landing && phase === 'saved' ? ' flash' : '') + (arriving ? ' is-arriving' : '')} aria-label={p.action} data-phase={phase} data-ch-code="CH-13951">
       <div className="hd">
         {/* Option A: the head says what this will become, with its own tile and one quiet line for who it reaches. */}
         {lookA && (
-          <span className="ch-akt-tile" aria-hidden="true">
-            <Icon icon={copy.icon} size={20} />
+          <span className={'ch-akt-tile' + (dateTile ? ' is-date' : '')} aria-hidden="true">
+            {dateTile ? (
+              <>
+                <small>{dateTile.weekday}</small>
+                <b className="ch-num">{dateTile.day}</b>
+              </>
+            ) : (
+              <Icon icon={copy.icon} size={20} />
+            )}
           </span>
         )}
         <span className="tt">
-          <b>{copy.head}</b>
-          {lookA && <span className="ch-akt-sub">{copy.mark}</span>}
+          <b>{dateTile && p.visual?.kind === 'cal' ? p.visual.title : copy.head}</b>
+          {lookA && <span className="ch-akt-sub">{dateTile ? 'New calendar event' : copy.mark}</span>}
         </span>
-        <span className={'dchip' + (landing && phase === 'saved' ? ' is-pop' : '')}>
+        {/* Option A says nothing in the head while the card waits: the card is the question. */}
+        <span className={'dchip' + (landing && phase === 'saved' ? ' is-pop' : '')} hidden={lookA && phase === 'proposed'}>
           <Badge tone={phase === 'saved' ? 'positive' : phase === 'failed' || phase === 'partial' || phase === 'held' ? 'warning' : 'neutral'}>{badge}</Badge>
         </span>
       </div>

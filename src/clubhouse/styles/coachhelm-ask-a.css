@@ -901,7 +901,12 @@
 
 /* The verb button and "Not now": a 48 pt pill in the green, and a quiet one beside it on the paper. */
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns {
+  display: flex;
+  gap: var(--ch-space-2);
   padding: var(--ch-space-4) var(--ch-space-5) var(--ch-space-5);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns .ch-btn {
+  inline-size: 100%;
 }
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns .ch-btn {
   min-height: calc(var(--ch-space-8) + var(--ch-space-4));
@@ -920,6 +925,88 @@
   border-radius: var(--ch-radius-full);
   background: var(--ch-ask-a-grt);
   color: var(--ch-ask-a-gr);
+}
+
+/* An event's tile is its day (design): the weekday in green caps over the date, on white with a hairline. */
+.ch-ask.ch-ask-a .ch-akt-tile.is-date {
+  align-content: center;
+  gap: 0;
+  background: var(--ch-ask-a-sf);
+  box-shadow: none;
+  outline: var(--ch-space-px) solid var(--ch-ask-a-line);
+  outline-offset: calc(var(--ch-space-px) * -1);
+}
+.ch-ask.ch-ask-a .ch-akt-tile.is-date small {
+  color: var(--ch-ask-a-gr);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-650);
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.ch-ask.ch-ask-a .ch-akt-tile.is-date b {
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-ask-block-title);
+  font-size: calc(19 * var(--ch-type-k-read));
+  line-height: 1.1;
+}
+/* The verb first, then "Not now" (design); the DOM keeps Not now first so the tab order and the tests do not move. */
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns .cx {
+  order: 2;
+  flex: 1;
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns > :not(.cx) {
+  order: 1;
+  flex: 2;
+}
+/* The facts a coach checks, as a panel (design "Asks to add an event"): label, value, a green Edit. */
+.ch-ask.ch-ask-a .ch-akc-panel {
+  margin: 0;
+  padding: var(--ch-space-1) var(--ch-space-3);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-ask-a-sf2);
+}
+.ch-ask.ch-ask-a .ch-akc-panel__row {
+  display: grid;
+  grid-template-columns: 74px 1fr auto;
+  align-items: center;
+  gap: var(--ch-space-2);
+  padding: var(--ch-space-3) 0;
+  border-block-end: var(--ch-hairline-w) solid var(--ch-ask-a-line);
+}
+.ch-ask.ch-ask-a .ch-akc-panel__row:last-child {
+  border-block-end: 0;
+}
+.ch-ask.ch-ask-a .ch-akc-panel dt {
+  color: var(--ch-ask-a-ink3);
+  font: var(--ch-type-ask-fact-label);
+}
+.ch-ask.ch-ask-a .ch-akc-panel dd {
+  margin: 0;
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-14-strong);
+  text-wrap: wrap;
+}
+.ch-ask.ch-ask-a .ch-akc-panel__edit {
+  min-block-size: 44px;
+  margin-block: calc(var(--ch-space-3) * -1);
+  padding: 0 var(--ch-space-1);
+  border: 0;
+  background: none;
+  color: var(--ch-ask-a-gr);
+  font: var(--ch-type-ask-fact-value);
+  font-weight: var(--ch-fw-650);
+  cursor: pointer;
+}
+/* While the panel stands for the card, the foot keeps only its Details key (the told line is a panel row), with no rule above it. */
+.ch-ask.ch-ask-a .ch-akc-foot.is-panelled {
+  border-top: 0;
+  box-shadow: none;
+}
+.ch-ask.ch-ask-a .ch-akc-foot.is-panelled > .ch-akc-told,
+.ch-ask.ch-ask-a .ch-akc-foot.is-panelled > .ch-akc-final,
+.ch-ask.ch-ask-a .ch-akc-foot.is-panelled .ch-akc-keys > :not([data-ch-card-more]) {
+  display: none;
 }
 
 /* What happened, as a band under the body: the hold with its ring and Undo, done, undone, and the failure. */

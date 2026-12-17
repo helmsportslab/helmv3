@@ -27,6 +27,44 @@ const SEVERAL: UIMessage[] = [
   assistant('a1', [step(1, 'Drafting the practice', 'create_event'), text('Here are the three. Nothing is saved until you confirm.'), ...waiting('create_event'), ...waiting('create_task'), ...waiting('lock_lineup')]),
 ];
 
+/** The design's "Asks to add an event": one card, the facts the coach checks, before anything is saved. */
+const MEETING: UIMessage[] = (() => {
+  const cap = capTask('create_event')!;
+  const key = 'event:team-meeting:2026-12-17:07:00:07:30';
+  const proposal = {
+    ...cap.proposal,
+    visual: { kind: 'cal', date: '2026-12-17', start: '07:00', end: '07:30', title: 'Team meeting', where: 'Room 114, Athletics Center', who: 'Everyone · 12 players', rsvp: false },
+    summary: 'Team meeting',
+    facts: [
+      { label: 'When', value: '2026-12-17, 07:00 to 07:30' },
+      { label: 'Type', value: 'meeting' },
+      { label: 'Where', value: 'Room 114, Athletics Center' },
+      { label: 'Invited', value: 'Everyone · 12 players' },
+    ],
+    notifications: ['12 players get a bell, email and push once Undo closes.'],
+    delivery: { channels: ['push', 'email'], title: 'Team meeting', body: 'Thu, Dec 17, 7:00 AM · Room 114, Athletics Center' },
+    // What the Edit forms start from: this meeting's own values, not the gallery event's.
+    editable: [
+      { key: 'title', label: 'Title', type: 'text', value: 'Team meeting', required: true, max_length: 200 },
+      { key: 'date', label: 'Day', type: 'date', value: '2026-12-17', required: true },
+      { key: 'start', label: 'Start', type: 'time', value: '07:00', required: false },
+      { key: 'end', label: 'End', type: 'time', value: '07:30', required: false },
+      { key: 'location', label: 'Place', type: 'text', value: 'Room 114, Athletics Center', required: false, max_length: 500 },
+    ],
+    idempotency_key: key,
+    tool: 'create_event',
+  };
+  return [
+    user('u1', 'Add a team meeting Thursday at 7 AM in Room 114'),
+    assistant('a1', [
+      step(1, 'Checking the calendar', 'get_calendar'),
+      text('Here\u2019s the meeting, check it, then add it.'),
+      { type: 'tool-create_event', toolCallId: 'call-create_event', state: 'approval-requested', input: {}, approval: { id: key } },
+      { type: 'data-action-proposal', id: `proposal-${key}`, data: proposal },
+    ]),
+  ];
+})();
+
 /** A confirmed change the server refused because the event had moved on: the card is out of date, and asking again is the way on. */
 function outOfDate(): UIMessage[] {
   const cap = capTask('update_event')!;
@@ -45,5 +83,6 @@ function outOfDate(): UIMessage[] {
 
 export const ASK_CARD_STATES: Record<string, { messages: UIMessage[] }> = {
   several: { messages: SEVERAL },
+  meeting: { messages: MEETING },
   outofdate: { messages: outOfDate() },
 };

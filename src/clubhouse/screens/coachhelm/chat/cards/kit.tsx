@@ -11,7 +11,8 @@ import { Select } from '../../../../ui/Select';
 import type { CardCopy } from './catalog';
 import { useAskLook } from '../look';
 import { EditForm } from './edit';
-import { count, dayParts, dayWords, tellsSomebody } from './facts';
+import { FactsPanelA, type PanelRow } from './FactsPanelA';
+import { clockRange, count, dayParts, dayWords, tellsSomebody } from './facts';
 import { rangeWords, minutesOf } from './time-sheet';
 import { TimeSheetA } from './TimeSheetA';
 import { channelChip, channelWords, editableOf, recipientWords } from './truth';
@@ -459,7 +460,19 @@ export function Body({ label, card, wordless = false, rows = [], children }: { l
   const { final, back } = undoParts(undo?.after);
   const after = !undo ? null : undo.window ? (back ? `After the 8 seconds: ${back}` : 'Undo is there for 8 seconds after you confirm.') : back ? `Afterwards: ${back}` : null;
   const channels = p.delivery?.note ?? null;
-  const hasMore = rest.length > 0 || !!channels || !!after;
+  // Option A's event card while it waits: the four facts a coach checks, as a panel; the week and the notice wait behind Details.
+  const cal = card.proposal.visual?.kind === 'cal' ? card.proposal.visual : null;
+  const panelled = lookA && card.tool === 'create_event' && phase === 'proposed' && !!cal && !open && !timeOpen;
+  const how = p.delivery ? p.delivery.channels.map((c, i) => (i === 0 ? channelChip(c) : channelChip(c).toLowerCase())) : [];
+  const panelRows: PanelRow[] = !panelled || !cal
+    ? []
+    : [
+        { label: 'When', value: (<><span className="ch-num">{[dayWords(cal.date), cal.start ? clockRange(cal.start, cal.end) : 'All day'].join(' \u00b7 ')}</span>{was && was.version !== version && <span className="ch-aka-was">Was {was.text}</span>}</>), onEdit: canTime ? () => openTime(true) : canEdit && fields.some((f) => f.key === 'date') ? () => setOpen(true) : undefined, ctl: 'CTL-P013-327', editLabel: 'Edit when' },
+        ...(cal.where ? [{ label: 'Where', value: cal.where, onEdit: canEdit && fields.some((f) => f.key === 'location') ? () => setOpen(true) : undefined, ctl: 'CTL-P013-328', editLabel: 'Edit where' }] : []),
+        ...(cal.who ? [{ label: 'Who', value: cal.who }] : []),
+        ...(card.copy.reach === 'sends' && how.length ? [{ label: 'Tells them', value: `${how.length > 1 ? `${how.slice(0, -1).join(', ')} and ${how[how.length - 1]}` : how[0]}, right away` }] : []),
+      ];
+  const hasMore = rest.length > 0 || !!channels || !!after || panelled;
   return (
     <div className="ch-akc" role="group" aria-label={reachLine(card.copy, phase, p, label)} data-ch-card-body={card.tool} data-density={density} data-phase={phase} data-reach={card.copy.reach} data-editing={open ? '' : undefined}>
       {p.undo?.window === false && !isSaved(phase) && !isWithdrawn(phase) && (
@@ -469,10 +482,11 @@ export function Body({ label, card, wordless = false, rows = [], children }: { l
       )}
       {/* The card glows once when its time changes: a green ring that fades, keyed to the version so a new one plays again (MOTION, "Card updates after edit"). */}
       {lookA && was && was.version !== version && <span key={version} className="ch-akc-glow" aria-hidden="true" />}
-      <CardWas.Provider value={was && was.version !== version ? was.text : null}>{children}</CardWas.Provider>
+      {panelled && <FactsPanelA rows={panelRows} />}
+      {!panelled && <CardWas.Provider value={was && was.version !== version ? was.text : null}>{children}</CardWas.Provider>}
       <Rows facts={unset} density={density} subject={p.summary} onAsk={asking} />
       {missed.length > 0 && <p className="ch-akc-missed">Did not get it: {missed.map((m) => `${m.name} (${m.reason})`).join(', ')}</p>}
-      <div className="ch-akc-foot">
+      <div className={'ch-akc-foot' + (panelled ? ' is-panelled' : '')}>
         <p className="ch-akc-told" data-withdrawn={isWithdrawn(phase) ? '' : undefined}>
           {told}
           {note && <span> {note}</span>}
@@ -499,6 +513,7 @@ export function Body({ label, card, wordless = false, rows = [], children }: { l
         )}
         {more && hasMore && (
           <div id={moreId} className="ch-akc-more">
+            {panelled && <CardWas.Provider value={null}>{children}</CardWas.Provider>}
             <Rows facts={rest} density={density} subject={p.summary} />
             {channels && <p className="ch-akc-after">{channels}</p>}
             {after && <p className="ch-akc-after">{after}</p>}
