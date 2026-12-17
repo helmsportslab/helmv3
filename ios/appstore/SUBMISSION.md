@@ -12,8 +12,8 @@
 Everything you need to fill in App Store Connect and submit. The native build is
 ready (version bumped, icon, splash, privacy strings, encryption flag, push
 entitlement). What requires *you* is: archive + upload, paste this metadata,
-upload screenshots, answer the privacy questionnaire, attach the demo login,
-and hit Submit.
+upload screenshots, answer the privacy questionnaire, enter the review
+accounts (§8; in App Store Connect only), and hit Submit.
 
 > **This is a big one.** The store last saw this app at v1.7 (PR #298).
 > **942 commits** have landed since. The entire dashboard was rebuilt on the
@@ -126,28 +126,16 @@ A complete rebuild of the app you already use.
 
 ## 7. App Privacy (nutrition labels)
 
-**Does this app collect data?** Yes.
-**Does this app use data to track you?** **No** — no ad networks, no cross-app
-tracking SDKs, and the app does not request App Tracking Transparency.
-
-Declare these data types (all **linked to identity** unless noted, all **not
-used for tracking**):
-
-| Data type | Specifics | Purpose |
-|---|---|---|
-| **Contact Info** | Name, Email address | App Functionality (account/auth) |
-| **User Content** | Photos (profile/message/document uploads), other content (messages, documents, recruit notes, round notes) | App Functionality |
-| **Identifiers** | User ID | App Functionality |
-| **Other Data** | Golf round & performance data (scores, shots, stats) | App Functionality |
-| **Diagnostics** | Crash data, performance data *(Sentry)* | App Functionality, Analytics — **Not linked to identity** |
-| **Usage Data** | Product interaction *(Vercel Analytics, PostHog)* | Analytics — **Not linked to identity** |
-
-Notes:
-- No **Location** data — the app requests no GPS permission.
-- No **Financial Info** — there are no in-app payments.
-- Sentry Session Replay runs with `maskAllText` on. We declare Diagnostics as
-  **not linked**; if you'd rather be conservative, marking it linked is also
-  defensible and will not fail review.
+> **Superseded (2026-12-16).** Do not answer the questionnaire from this
+> section. The source of truth is `RELEASE_CANDIDATE_2.0-11.md` §5 ("App
+> Privacy") together with `ios/App/App/PrivacyInfo.xcprivacy`, which must
+> agree. In short, against what this section used to say: Location (precise,
+> only when a coach sets the team's course) is collected; Diagnostics are
+> **linked** to the user (Sentry sets the user id); Identifiers include the
+> device ID (push token). **Usage Data > Product Interaction is the one type
+> not linked to the user** (`NSPrivacyCollectedDataTypeLinked` is false for it
+> in the manifest), used for Analytics. Nothing is used for tracking, and the
+> app does not request App Tracking Transparency.
 
 ---
 
@@ -155,44 +143,34 @@ Notes:
 
 **Sign-in required:** Yes.
 
-- **Email:** `demo@golfhelmdemo.com`
-- **Password:** `Demo2026`
+**Credentials are not kept in this repository.** The review accounts' email
+addresses and passwords live only in App Store Connect (App Review
+Information › Sign-in information). Never paste a password into this file or
+any other committed file. (An earlier version of this section held the shared
+demo login in plain text; that login is the one prospects use, so treat it as
+already public and never give it to App Review.)
 
-> ⚠️ **Verify this login works before you submit.** It is the single most common
-> cause of an automatic rejection. Sign out on a real device, sign in with the
-> credentials above, and confirm you land on a populated dashboard.
+**Accounts to give App Review** (as `RELEASE_CANDIDATE_2.0-11.md` §5 says,
+which this section follows):
 
-**Review notes (paste this):**
+- Do **not** use the shared demo account. It is the account prospects sign in
+  to, it is read-only, and it cannot be deleted, so a reviewer could not try
+  saving a change or deleting an account with it.
+- Give Apple **dedicated, writable** review accounts on the demo team: one
+  coach account and one player account, plus one **spare account the reviewer
+  may delete**.
+- Put the coach account in the sign-in fields and the player and spare
+  accounts in the review notes, all entered in App Store Connect only.
 
-> Helm Sports Labs is a SaaS product for college golf programs; all features are
-> behind a team login. Please sign in with the demo coach account above — it is a
-> fully populated demo team (roster, rounds, stats, calendar, recruiting).
->
-> Notes:
-> • This is a team/B2B product. There are no sign-ups and no purchases of any
->   kind inside the app; accounts are provisioned by each program. Per
->   Guideline 3.1.1 the iOS app does not display membership, pricing, or
->   marketing surfaces.
-> • Camera/Photo access is used only when a user chooses to attach a photo to a
->   message, their profile, or a document. The microphone is used only while
->   recording a video for a team message. Location is read once, when a coach
->   asks, to set the team's course.
-> • Notifications are used for team announcements, calendar changes, and
->   messages. They are optional and requested only after an in-app explanation.
-> • To see the core value: after login, open **Stats** for a player
->   (strokes-gained dashboard), **Roster**, **Calendar**, and **Recruiting**
->   (all in the section menu).
-> • The demo team is shared by everyone who tries the product, so it is
->   read-only: browsing works everywhere, and saving a change shows a short
->   notice that the demo is read-only instead of saving. Real teams can edit.
-> • Account deletion: Settings › Account › Delete account. The shared demo
->   login refuses deletion ("The demo account can't be deleted.") so the demo
->   stays available. For any other account it deletes the account and its
->   personal data at once, with no support request.
+> ⚠️ **Verify every review account works before you submit.** A login that
+> fails is the single most common cause of an automatic rejection. Sign out on
+> a real device, sign in to each account, confirm you land on a populated
+> dashboard, save a change, and delete the spare account once yourself to
+> check that deletion succeeds (then make a fresh spare).
 
-Why the demo login (owner's choice, 13 Dec 2026): it is the populated team
-reviewers need. Its two limits, read-only and no deletion, are guards that
-keep the shared demo intact, and the notes above say so before review asks.
+**Review notes:** paste the notes block from `RELEASE_CANDIDATE_2.0-11.md` §5
+("App Review information"). It replaces the notes that used to be here, which
+described the shared read-only demo login.
 
 **No sign-up in the app, ever (owner, 14 Dec 2026; App Review refused it
 before).** Accounts are made on the web only. In the app:
@@ -200,9 +178,9 @@ before).** Accounts are made on the web only. In the app:
 - Sign in shows no "Create an account" and no "Have a team code?"; the pending
   coach screen shows no "Sign up with your team code".
 - The proxy sends any app request for a sign-up, team-code join or
-  staff-invite join page to sign in (`src/lib/native/account-creation-routes.ts`),
-  so an invite link that universal links open in the app cannot reach sign-up.
-- The demo's read-only notice does not mention signing up.
+  staff-invite join page, or the demo lead form (`/golf/demo`), to sign in
+  (`src/lib/native/account-creation-routes.ts`), so a link that universal
+  links open in the app cannot reach sign-up or the lead form.
 
 Before submitting, check on the TestFlight build: sign in shows only the
 fields, "Forgot password?", Privacy and Terms.
@@ -319,7 +297,8 @@ accounts, and updated metadata. Tracked separately.
 2. App Store Connect → **+ Version 2.0** → paste §1, §3, §4, §5, §6; set URLs (§2).
 3. **Recapture and upload screenshots** (§10) — do not reuse the 1.7 set.
 4. **App Privacy** → §7. **Age rating** → §9.
-5. **App Review Information** → demo login + notes (§8). **Verify the login first.**
+5. **App Review Information** → the dedicated review accounts (entered in App
+   Store Connect only) + notes (§8). **Verify every login first.**
 6. Select the build (wait for "processing" to finish), set pricing **Free**, then
    **Add for Review → Submit**.
 
