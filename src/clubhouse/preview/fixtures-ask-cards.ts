@@ -133,7 +133,8 @@ const pubTurn = (parts: unknown[]): UIMessage[] => [
 ];
 const PUB: UIMessage[] = pubTurn(pubParts());
 const PUB_HELD = (): UIMessage[] => pubTurn(pubParts(true, pubReceipt({ status: 'held', held_until: new Date(Date.now() + 13_000).toISOString() })));
-const PUB_DONE: UIMessage[] = pubTurn(pubParts(true, pubReceipt({ status: 'completed', created: [{ kind: 'practice_plan', count: 1, href: '/golf/dashboard/practice/plan/plan-thu', label: 'Thursday practice' }], notifications: [{ channel: 'Team chat', recipients: 11, status: 'sent' }] })));
+const PUB_SUGGEST = { type: 'data-suggestions', id: 'suggest-pub', data: { items: [{ label: 'Message Emma separately', prompt: 'Message Emma separately about Thursday practice' }, { label: 'Add a putting test', prompt: 'Add a putting test to Thursday practice' }] } };
+const PUB_DONE: UIMessage[] = pubTurn([...pubParts(true, pubReceipt({ status: 'completed', created: [{ kind: 'practice_plan', count: 1, href: '/golf/dashboard/practice/plan/plan-thu', label: 'Thursday practice' }], notifications: [{ channel: 'Team chat', recipients: 11, status: 'sent' }] })), PUB_SUGGEST]);
 
 /** The design's desktop "Tasks": the meeting and the reminder, two cards side by side with one band to approve both. */
 const PAIR: UIMessage[] = [
