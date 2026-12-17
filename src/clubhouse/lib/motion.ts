@@ -465,7 +465,7 @@ export const CH_STATS_LEDGER = {
 /**
  * Named exception, pending Open decision 4 (docs/clubhouse/qualifier-leaderboard/MOTION.md and OPEN-DECISIONS.md: the owner
  * picked Zones + Race on 2026-12-16, and decision 4 asks him to confirm its motion as he did the Strokes ledger's; flag
- * clubhouse_qualifier_board_v2, off): the coach's phone qualifier board (`screens/qualifiers/board-v2/motion.ts`).
+ * the coach's phone qualifier board (`screens/qualifiers/board-v2/motion.ts`).
  *   No first-paint entrance (owner, 2026-12-17: the board appears all at once).
  *   A new round (a re-read that moved the board, or a round new since the coach last looked): after moveStart, a card that
  *   climbed slides with a lift (scale liftScale at liftAt, the lift shadow fading in and out, lift), the others slide

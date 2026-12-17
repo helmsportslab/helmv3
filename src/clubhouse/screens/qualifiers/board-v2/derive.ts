@@ -6,7 +6,7 @@ import { plural, pluralWord } from '../../../lib/plural';
 import type { ChQBoard, ChQRound, ChQRow, ChQStatus } from '../model';
 
 /**
- * Zones + Race, the coach's phone board (docs/clubhouse/qualifier-leaderboard, behind clubhouse_qualifier_board_v2):
+ * Zones + Race, the coach's phone board (docs/clubhouse/qualifier-leaderboard):
  * everything the board draws that is a number or a sentence, as pure functions of the board the loader already builds
  * (`buildBoard`) and the live lanes. Nothing here reads the network, the clock or storage; the screens call these and draw.
  */

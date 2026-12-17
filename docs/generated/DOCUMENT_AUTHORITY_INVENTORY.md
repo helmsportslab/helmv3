@@ -1176,6 +1176,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-17-qualifier-board-v2-motion.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-qualifier-board-v2-polish.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-qualifier-board-v2-states.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-17-qualifier-board-v2-unflag.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-solid-pill-and-builder-find.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-transition-flashes.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-zone-day-start.md` | current | - | - | - | - |
@@ -2263,6 +2264,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-motion.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-polish.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-states.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-unflagged.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P010-hub/DESIGN.md` | current | - | - | - | - |

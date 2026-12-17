@@ -142,7 +142,7 @@ function SkelMeta() {
 
 /**
  * Route loading for one qualifier: the way back, head, facts, the leaderboard and the side sections. `boardV2`
- * (clubhouse_qualifier_board_v2, read by loading.tsx on the server): a coach's phone waits on the Zones + Race board's
+ * (set by loading.tsx): the phone waits on the Zones + Race board's
  * own shape (STATES.md, loading) instead of today's.
  */
 export function QualifierDetailSkeleton({ boardV2 = false }: { boardV2?: boolean } = {}) {

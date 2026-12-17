@@ -127,7 +127,7 @@ describe('movesOf and newRounds (MOTION.md, new round)', () => {
   });
 });
 
-describe('board v2 first paint (owner, 2026-12-17: the board appears all at once; flag clubhouse_qualifier_board_v2)', () => {
+describe('board v2 first paint (owner, 2026-12-17: the board appears all at once)', () => {
   it('draws whole and final on the first frame: no animation runs on a board the client drew, and again on a second visit', () => {
     const first = wrap(<QualifierDetail data={live()} writes={writes()} live={false} boardV2 />);
     expect(v2Calls()).toHaveLength(0);

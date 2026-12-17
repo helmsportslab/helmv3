@@ -42,7 +42,7 @@ const writes = () => ({ create: vi.fn(), saveEdit: vi.fn(), saveRules: vi.fn(asy
 const live = () => previewDetail(DETAIL_INDEX.live!, 'coach');
 const closed = () => previewDetail(DETAIL_INDEX.completed!, 'coach');
 
-describe('the board v2 head (flag clubhouse_qualifier_board_v2)', () => {
+describe('the board v2 head', () => {
   it('flag off: today’s head and facts, none of the v2 band', () => {
     wrap(<QualifierDetail data={live()} writes={writes()} live={false} />);
     expect(document.querySelector('.ch-qv2-head')).toBeNull();

@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD013 -->
 # Build plan
 
-Behind `clubhouse_qualifier_board_v2` (off) in `config/feature-flags.yml`. No merge, no flag flip, no migration without Nick.
+The coach's phone board, with no feature flag (removed 17 Dec 2026, owner rule: no flags on redesigns). No deploy and no migration without Nick.
 
 Stacked draft PRs:
 
