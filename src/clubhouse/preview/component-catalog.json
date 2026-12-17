@@ -8724,6 +8724,7 @@
         "src/clubhouse/styles/messages-inbox.css",
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/shell.css",
         "src/clubhouse/styles/stats-ledger.css",
@@ -8819,6 +8820,7 @@
         "src/clubhouse/styles/messages-inbox.css",
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/stats-ledger.css",
         "src/clubhouse/styles/stats-redesign.css",
@@ -8847,6 +8849,7 @@
         "src/clubhouse/styles/messages-inbox.css",
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/recruiting.css",
         "src/clubhouse/styles/rounds.css",
@@ -16086,6 +16089,7 @@
         "src/clubhouse/styles/coachhelm-ask.css",
         "src/clubhouse/styles/component-playground.css",
         "src/clubhouse/styles/messages-thread.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
         "src/clubhouse/styles/quick-chat.css",
         "src/clubhouse/styles/rounds-setup.css",
         "src/clubhouse/styles/rounds-track.css",
@@ -24726,6 +24730,9 @@
       "file": "src/clubhouse/styles/qualifier-board-v2.css",
       "classes": [
         "ch-avatar",
+        "ch-pbar",
+        "ch-qf-panel__head",
+        "ch-qfm",
         "ch-qv2-badge",
         "ch-qv2-badge__n",
         "ch-qv2-badge__t",
@@ -24790,6 +24797,7 @@
         "ch-qv2-rounds",
         "ch-qv2-rscore",
         "ch-qv2-scorecard",
+        "ch-qv2-sheet",
         "ch-qv2-skel",
         "ch-qv2-skel__cards",
         "ch-qv2-stats",
@@ -24814,6 +24822,31 @@
         "ch-skel"
       ],
       "tokens": [
+        {
+          "name": "--ch-phone-bar-bg",
+          "value": "#0b3a25",
+          "scope": "[data-ui='clubhouse']:has(.ch-qv2-head)"
+        },
+        {
+          "name": "--ch-av-bg",
+          "value": "#1d6a46",
+          "scope": ".ch-qv2-made__av .ch-avatar.ch-avatar[data-tone]"
+        },
+        {
+          "name": "--ch-av-fg",
+          "value": "#fff",
+          "scope": ".ch-qv2-made__av .ch-avatar.ch-avatar[data-tone]"
+        },
+        {
+          "name": "--ch-av-bg",
+          "value": "var(--qv2-brass)",
+          "scope": ".ch-qv2-made__av > span[data-lead] .ch-avatar.ch-avatar[data-tone]"
+        },
+        {
+          "name": "--ch-av-fg",
+          "value": "var(--qv2-brass-ink)",
+          "scope": ".ch-qv2-made__av > span[data-lead] .ch-avatar.ch-avatar[data-tone]"
+        },
         {
           "name": "--ch-qv2-lane",
           "value": "var(--ch-space-8)",
