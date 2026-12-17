@@ -1,0 +1,320 @@
+'use client';
+
+import { CalendarDays } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useRef, useState, type ReactNode } from 'react';
+import { updateGolfEvent } from '@/app/golf/actions/calendar-events';
+import type { PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
+import { offsetMinutesFor } from '@/lib/golf/timezone';
+import { formatWith, isoDay } from '../../../lib/dates';
+import { haptic } from '../../../lib/haptics';
+import { chReport } from '../../../lib/track';
+import { localToday } from '../../../ui/date-time';
+import { DateField, MonthGrid } from '../../../ui/DateField';
+import { Icon } from '../../../ui/Icon';
+import { PillGroup } from '../../../ui/Segmented';
+import { TimeField } from '../../../ui/TimeField';
+import { PracticeSheet } from '../PracticeSheet';
+import { minutesWords } from './call-sheet-model';
+import '../../../styles/practice-builder-time.css';
+
+/**
+ * Day and time (RD-001, p_time, I-30, D-1): one sheet on the phone, one popover on a desk (TimePopover.tsx), the same draft under both.
+ * Day, Starts and Ends, a line saying whether the plan fits, how early players arrive, and a sentence about what Save does to the
+ * calendar. Nothing is written until Save: Save moves the calendar event once (`updateGolfEvent`, then `router.refresh()`) and puts the
+ * arrival time into the plan, which then saves through autosave like any edit. Cancel throws the draft away.
+ */
+
+/** What the calendar's update takes from this sheet, and what it hands back: the slice of `updateGolfEvent` the builder uses. */
+export interface SaveEventInput {
+  startDate: string;
+  startTime: string;
+  endTime?: string;
+  timezoneOffset?: number;
+}
+export type SaveEvent = (eventId: string, input: SaveEventInput) => Promise<{ success: boolean; error?: string }>;
+
+export type ArriveMin = PlanBodyV2['arrivalBufferMin'];
+
+/** The practice and the plan, as the sheet and the popover read them. */
+export interface TimeDraftConfig {
+  /** The calendar event the practice is. Empty: nothing to move (a preview). */
+  eventId: string;
+  /** The practice's start and end as instants (ChBuilderData.start and .end); `end` is missing when the calendar has none. */
+  start: string;
+  end?: string | null;
+  /** The team's zone: the times are read and written on its wall clock (ChBuilderData.zone). */
+  zone: string;
+  /** The practice belongs to a series: the calendar line then says only this one moves (ChBuilderData.inSeries). */
+  inSeries: boolean;
+  /** Minutes the plan on screen takes, for the line that says whether it fits. */
+  plannedMin: number;
+  /** The plan's stored arrival time; the draft starts from it. */
+  arrivalBufferMin: ArriveMin;
+  /** Ends is already set to this ("HH:mm" on the zone's clock) as an unsaved change: Extend opens the sheet this way and writes nothing. */
+  endPreset?: string;
+  /** Save puts the arrival time into the plan. Called once, only on Save, and only when it changed. */
+  onArrive: (min: ArriveMin) => void;
+  /** The calendar write; `updateGolfEvent` when omitted. A test hands in its own. */
+  saveEvent?: SaveEvent;
+  /** What follows a move; `router.refresh()` when omitted. */
+  refresh?: () => void;
+  /** A preview has no calendar: Save only closes it (and still carries the arrival time into the plan). */
+  previewing?: boolean;
+}
+
+/* ------------------------------------------------------------------ pure parts */
+
+/** The wall clock of an instant in a zone as "HH:mm" (24-hour), the form the calendar's update takes. Copied from Builder's `zonedClock`. */
+export const zonedClock = (iso: string, zone: string): string => formatWith(new Date(iso), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone });
+/** The calendar day of an instant in a zone as "yyyy-mm-dd". Copied from Builder's `zonedDate`. */
+export const zonedDate = (iso: string, zone: string): string => isoDay(iso, zone);
+
+const minutesOf = (hhmm: string): number | null => {
+  const m = /^(\d{2}):(\d{2})$/.exec(hhmm);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+
+/** "5:00 PM" from "17:00", with a no-break space so AM and PM never wrap alone. */
+export function clockWords(hhmm: string): string {
+  const t = minutesOf(hhmm);
+  if (t === null) return '';
+  const h = Math.floor(t / 60);
+  return `${h % 12 || 12}:${String(t % 60).padStart(2, '0')}\u00a0${h < 12 ? 'AM' : 'PM'}`;
+}
+
+/**
+ * Whether the plan fits the window the draft makes: "Your plan takes 3 h, so 5:00 PM fits." or "Your plan takes 3 h 20 min, 20 min past 5:00 PM."
+ * Null with no end (the bar says what is planned) and while Ends is not after Starts (the sheet says that instead).
+ */
+export function fitsLine(plannedMin: number, start: string, end: string): string | null {
+  const s = minutesOf(start);
+  const e = minutesOf(end);
+  if (s === null || e === null || e <= s) return null;
+  const takes = `Your plan takes ${minutesWords(plannedMin)}`;
+  const over = plannedMin - (e - s);
+  return over > 0 ? `${takes}, ${minutesWords(over)} past ${clockWords(end)}.` : `${takes}, so ${clockWords(end)} fits.`;
+}
+
+/** The sentence under the rows: what Save does to the calendar. The last sentence only when this practice is in a series. */
+export const calendarLine = (inSeries: boolean): string =>
+  `Saving moves this practice on the team calendar. Players see the new time once you publish.${inSeries ? ' Only this practice moves, not the rest of the series.' : ''}`;
+
+export const ENDS_AFTER_START = 'Ends must be after it starts.';
+export const MOVE_FAILED = 'Couldn’t move the practice. Try again.';
+
+/** The chips for Players arrive early: On time and 5 to 20 min, plus the stored 25 or 30 when the plan has one (it is then the chosen chip). */
+export const arriveChips = (stored: number): ArriveMin[] => [0, 5, 10, 15, 20, ...(stored === 25 || stored === 30 ? [stored] : [])] as ArriveMin[];
+const arriveLabel = (n: number): string => (n === 0 ? 'On time' : `${n}\u00a0min`);
+
+/* ------------------------------------------------------------------ the draft */
+
+export interface TimeDraft {
+  date: string;
+  start: string;
+  end: string;
+  arrive: ArriveMin;
+  setDate: (v: string) => void;
+  setStart: (v: string) => void;
+  setEnd: (v: string) => void;
+  setArrive: (v: ArriveMin) => void;
+  /** Ends is set and is not after Starts. */
+  endsBeforeStart: boolean;
+  /** Save can run: there is a start and Ends is not before it. */
+  valid: boolean;
+  /** The day, start or end differs from the calendar's: the event is written on Save. */
+  moved: boolean;
+  fits: string | null;
+  calendarLine: string;
+  chips: ArriveMin[];
+  busy: boolean;
+  /** The calendar's own message (or ours) under Save; the sheet stays open. */
+  error: string | null;
+  /** Writes the draft. Resolves true once it is saved and the sheet or popover has been told to close. */
+  save: () => Promise<boolean>;
+}
+
+/**
+ * The draft behind both rooms. It starts over each time `open` turns on, from the practice as the calendar has it (or Extend's preset Ends),
+ * and Save is the only thing that writes. A calendar write that fails leaves everything as it was, the arrival time included.
+ */
+export function useTimeDraft(cfg: TimeDraftConfig, open: boolean, onDone: () => void): TimeDraft {
+  const router = useRouter();
+  const was = {
+    date: zonedDate(cfg.start, cfg.zone),
+    start: zonedClock(cfg.start, cfg.zone),
+    end: cfg.end ? zonedClock(cfg.end, cfg.zone) : '',
+  };
+  const fresh = () => ({ date: was.date, start: was.start, end: cfg.endPreset ?? was.end, arrive: cfg.arrivalBufferMin });
+  const [draft, setDraft] = useState(fresh);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const running = useRef(false);
+  // Each opening starts from the plan as it is now, so a Cancelled change never comes back.
+  const [seenOpen, setSeenOpen] = useState(open);
+  if (open !== seenOpen) {
+    setSeenOpen(open);
+    if (open) {
+      setDraft(fresh());
+      setError(null);
+    }
+  }
+
+  const s = minutesOf(draft.start);
+  const e = minutesOf(draft.end);
+  const endsBeforeStart = s !== null && e !== null && e <= s;
+  const valid = draft.start !== '' && !endsBeforeStart;
+  const moved = draft.date !== was.date || draft.start !== was.start || draft.end !== was.end;
+
+  const save = async (): Promise<boolean> => {
+    if (running.current || !valid) return false;
+    running.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      if (moved && !cfg.previewing && cfg.eventId) {
+        const write = cfg.saveEvent ?? updateGolfEvent;
+        // The offset is the zone's at the chosen day and time, so a move across a clock change still lands on the right hour (as Builder's movePractice).
+        const res = await write(cfg.eventId, { startDate: draft.date, startTime: draft.start, endTime: draft.end || undefined, timezoneOffset: offsetMinutesFor(draft.date, draft.start, cfg.zone) ?? undefined }).catch((err: unknown) => {
+          chReport(err, { surface: 'practice.builder', action: 'practice.moveTime', severity: 'high' });
+          return null;
+        });
+        if (!res?.success) {
+          haptic('error');
+          setError(res?.error || MOVE_FAILED);
+          return false;
+        }
+        haptic('success');
+      }
+      if (draft.arrive !== cfg.arrivalBufferMin) cfg.onArrive(draft.arrive);
+      if (moved && !cfg.previewing && cfg.eventId) (cfg.refresh ?? (() => router.refresh()))();
+      onDone();
+      return true;
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  };
+
+  return {
+    ...draft,
+    setDate: (date) => setDraft((d) => ({ ...d, date })),
+    setStart: (start) => setDraft((d) => ({ ...d, start })),
+    setEnd: (end) => setDraft((d) => ({ ...d, end })),
+    setArrive: (arrive) => setDraft((d) => ({ ...d, arrive })),
+    endsBeforeStart,
+    valid,
+    moved,
+    fits: fitsLine(cfg.plannedMin, draft.start, draft.end),
+    calendarLine: calendarLine(cfg.inSeries),
+    chips: arriveChips(cfg.arrivalBufferMin),
+    busy,
+    error,
+    save,
+  };
+}
+
+/* ------------------------------------------------------------------ the body */
+
+/** Which parts of the draft a room shows: the sheet has Day, time and arrive; the time popover no Day; the date popover only the month. */
+export interface TimeParts {
+  day?: boolean;
+  /** The month itself, in place of the Day row: the date popover. */
+  grid?: boolean;
+  time?: boolean;
+  arrive?: boolean;
+}
+
+/** One row of the grouped card: its name, and the field on the right. The field's own label names it for assistive tech. */
+function Row({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div className="ch-prb-time-row">
+      <span className="ch-prb-time-row__k" aria-hidden="true">
+        {name}
+      </span>
+      <div className="ch-prb-time-row__v">{children}</div>
+    </div>
+  );
+}
+
+/** What the draft says under its rows: the fits line (or why Save is off), Players arrive early, the calendar sentence, and a failed save in red. */
+export function TimeDraftBody({ draft, parts = { day: true, time: true, arrive: true }, idPrefix = 'ch-prb-time' }: { draft: TimeDraft; parts?: TimeParts; idPrefix?: string }) {
+  const fieldHelp = `${idPrefix}-help`;
+  return (
+    <div className="ch-prb-time">
+      {parts.grid && <MonthGrid value={draft.date} today={localToday()} weekStart={0} phone={false} grab onPick={draft.setDate} />}
+      {(parts.day || parts.time) && (
+        <div className="ch-prb-time-rows">
+          {parts.day && (
+            <Row name="Day">
+              <DateField label="Day" value={draft.date} onChange={draft.setDate} />
+            </Row>
+          )}
+          {parts.time && (
+            <>
+              <Row name="Starts">
+                <TimeField label="Starts" value={draft.start} onChange={draft.setStart} />
+              </Row>
+              <Row name="Ends">
+                <TimeField label="Ends" value={draft.end} placeholder="Add an end time" onChange={draft.setEnd} aria-invalid={draft.endsBeforeStart || undefined} aria-describedby={draft.endsBeforeStart ? fieldHelp : undefined} />
+              </Row>
+            </>
+          )}
+        </div>
+      )}
+      {parts.time && draft.endsBeforeStart && (
+        <p id={fieldHelp} className="ch-prb-time-line is-error" role="alert">
+          {ENDS_AFTER_START}
+        </p>
+      )}
+      {parts.time && draft.fits && (
+        <p className="ch-prb-time-line" role="status">
+          {draft.fits}
+        </p>
+      )}
+      {parts.arrive && (
+        <div className="ch-prb-time-arrive">
+          <span className="ch-prb-time-arrive__k" aria-hidden="true">
+            Players arrive early
+          </span>
+          <PillGroup<string>
+            label="Players arrive early"
+            value={String(draft.arrive)}
+            options={draft.chips.map((n) => ({ value: String(n), label: arriveLabel(n) }))}
+            onChange={(v) => draft.setArrive(Number(v) as ArriveMin)}
+          />
+        </div>
+      )}
+      <p className="ch-prb-time-cal">
+        <Icon icon={CalendarDays} size={16} />
+        <span>{draft.calendarLine}</span>
+      </p>
+      {draft.error && (
+        <p className="ch-prb-time-line is-error" role="alert">
+          {draft.error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ the phone sheet */
+
+export interface TimeSheetProps extends TimeDraftConfig {
+  open: boolean;
+  /** Cancel, a swipe down, Esc, the dim, and a saved Save all end here. */
+  onClose: () => void;
+}
+
+/**
+ * The phone's Day and time sheet (and the inspector's twin when a desk shows it as a modal): Cancel, "Day and time", Save. Save is the one
+ * button on both; it is off while Ends is not after Starts.
+ */
+export function TimeSheet({ open, onClose, ...cfg }: TimeSheetProps) {
+  const draft = useTimeDraft(cfg, open, onClose);
+  return (
+    <PracticeSheet open={open} onClose={onClose} title="Day and time" actionLabel="Save" onAction={() => void draft.save()} actionDisabled={!draft.valid} busy={draft.busy}>
+      <TimeDraftBody draft={draft} />
+    </PracticeSheet>
+  );
+}
