@@ -16,7 +16,9 @@ import { loadOwedAcks, type ChOwedAck } from './owed-acks';
 import { chLogServer } from '../lib/track-server';
 import { rsvpOf } from './calendar';
 import { homeClock } from './home-clock';
-import { currentSeasonLabel, fullName, loadSeasonRounds } from './season';
+import { currentSeasonLabel, fullName, loadSeasonRounds, seasonStartDate } from './season';
+import { loadHubRounds } from './hub-rounds';
+import { HUB_ROUNDS_FAILED, type ChHubRounds } from './hub-rounds-shape';
 import { roundsForFigures } from './figure-window';
 import { isoDay } from '../lib/dates';
 import { tripLeaves } from './home-trips';
@@ -244,6 +246,8 @@ export interface ChTeamHub {
   week: { days: ChHubDay[]; error: boolean };
   documents: { folders: Array<{ name: string; files: ChHubFile[] }>; error: boolean };
   updates: { rows: ChHubUpdate[]; error: boolean };
+  /** Recent rounds (RD-003): the newest completed rounds on the board; a coach's are the team's, a player's their own. */
+  rounds: ChHubRounds;
 }
 
 /** The coach's task list and the trip builder's events are capped reads; each section says how many there are in all. */
@@ -363,6 +367,24 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
             return null;
           })
       : null;
+  // Recent rounds needs the clock (the season turns on the team's zone) and the roster, so it starts beside the pulse, not after the second wave.
+  // A failed read is `error: true` on the section, never an empty list, and never fails the page.
+  const roundsRead: Promise<ChHubRounds> = Promise.all([clockRead, rosterRead])
+    .then(([c, r]) =>
+      r.error
+        ? HUB_ROUNDS_FAILED
+        : loadHubRounds(supabase, {
+            teamId: input.teamId,
+            role: input.role,
+            viewerPlayerId: input.role === 'player' ? input.playerId : null,
+            roster: [...rosterNames(r.data)].map(([id, name]) => ({ id, name })),
+            seasonStart: seasonStartDate(now, c.tz),
+          }),
+    )
+    .catch((err: unknown) => {
+      log('rounds', err);
+      return HUB_ROUNDS_FAILED;
+    });
   const [clock, teamRes, rosterRes, docsRes, updatesRes, hidden] = await Promise.all([
     clockRead,
     supabase.from('golf_teams').select('name').eq('id', input.teamId).maybeSingle(),
@@ -459,6 +481,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
       : [];
     return {
       ...base,
+      rounds: await roundsRead,
       tripEvents: { rows: [], error: false },
       rsvps: {
         // Only events that still take a reply: respondToEvent refuses the rest, so they get no Going / Maybe / Can't.
@@ -568,6 +591,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
 
   return {
     ...base,
+    rounds: await roundsRead,
     rsvps: {
       rows: events.map((e) => {
         const rows = attendance.byEvent.get(e.id) ?? [];
