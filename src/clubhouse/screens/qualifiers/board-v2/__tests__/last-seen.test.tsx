@@ -20,7 +20,6 @@ import { freshSince, markOf, readSeen, replayPending, SEEN_AFTER_MS, seenBanner,
 import { roundsSig, seenCookie, seenHintValue } from '../seen-hint';
 import { renderToString } from 'react-dom/server';
 import { ChPhoneHintProvider } from '../../../../lib/use-phone';
-import { resetBoardMotion } from '../motion';
 import { DETAIL_INDEX, previewDetail } from '../../../../preview/fixtures-qualifiers';
 
 const PHONE = '(max-width: 820px), (max-height: 500px) and (pointer: coarse)';
@@ -43,7 +42,6 @@ beforeEach(() => {
   clearCookies();
   window.matchMedia = ((q: string) => ({ ...real(q), matches: q === PHONE || (q === REDUCE && reduce) })) as typeof window.matchMedia;
   calls = [];
-  resetBoardMotion();
   proto.animate = function (this: Element, frames: Keyframe[]) {
     calls.push({ el: this, frames });
     return { cancel: () => {} } as unknown as Animation;

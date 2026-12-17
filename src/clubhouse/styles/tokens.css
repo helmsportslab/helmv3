@@ -2306,9 +2306,6 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-qb-warn-fill: #8a4d00;
   --ch-qb-warn-on: #fff;
   --ch-qb-overlap: var(--ch-space-3);
-  --ch-radius-tile: 14px;
-  --ch-radius-cup: 13px;
-  --ch-radius-sheet: 22px;
   /* The board's own odd lengths (the picture's 5, 7, 9, 10, 11, 13 and 22) that sit between the spacing steps. */
   --ch-qb-px-5: 5px;
   --ch-qb-px-7: 7px;

@@ -36773,21 +36773,6 @@
           "scope": "[data-ui='clubhouse']"
         },
         {
-          "name": "--ch-radius-tile",
-          "value": "14px",
-          "scope": "[data-ui='clubhouse']"
-        },
-        {
-          "name": "--ch-radius-cup",
-          "value": "13px",
-          "scope": "[data-ui='clubhouse']"
-        },
-        {
-          "name": "--ch-radius-sheet",
-          "value": "22px",
-          "scope": "[data-ui='clubhouse']"
-        },
-        {
           "name": "--ch-qb-px-5",
           "value": "5px",
           "scope": "[data-ui='clubhouse']"

@@ -7,20 +7,20 @@
  * on the drawn frame, so nothing depends on an animation to be right. Transform, opacity and stroke-dashoffset only.
  * Reduce Motion and Animations off (chMotionModeNow() other than 'full'): nothing runs; values and order are final.
  *
- * - First paint (useBoardFirstPaint): once per qualifier per session, never over a page the server drew.
+ * - No first-paint entrance: the board is on screen whole on its first frame (src/clubhouse/AGENTS.md: content is visible
+ *   on the first frame, no first-paint stagger). Only a change the coach is watching moves.
  * - A re-read that changed the board (useBoardReplay): this extends useRankSlide. The same gate decides whether the board
  *   may move (not while scrolling, under a sheet or with reduced motion), rankMovers decides who moves, and the cards
  *   FLIP from where they were drawn: climbers with a lift, the others without, a newly scored card from below. A new
  *   round's dot pops and its card's tint flashes once.
  * - The race dots and the Rounds-in ring tween to new values (useTweenX, useRingTween).
  */
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { CH_DUR_MS, CH_EASE_IOS_CSS, CH_EASE_OUT_CSS, CH_QUALIFIER_BOARD as M } from '../../../lib/motion';
 import { chMotionModeNow } from '../../../lib/reduced-motion';
 import { rankMovers } from '../rank-slide';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-const noSubscribe = () => () => {};
 
 type Animatable = Element & { animate?: Element['animate'] };
 
@@ -31,50 +31,6 @@ function run(el: Animatable | null | undefined, keyframes: Keyframe[], duration:
 
 /** True when this moment may move: full motion (not Reduce Motion, not Animations off). */
 export const boardMayMove = (): boolean => chMotionModeNow() === 'full';
-
-// ── First paint ──────────────────────────────────────────────────────────────────────────────────────────────────────
-
-const painted = new Set<string>();
-/** Tests only: forget which boards have had their first paint this session. */
-export function resetBoardMotion(): void {
-  painted.clear();
-}
-
-const rise = (px: number): Keyframe[] => [{ opacity: 0, transform: `translateY(${px}px)` }, { opacity: 1, transform: 'none' }];
-
-/** MOTION.md, first paint: runs on the marked parts under `root` (the phone qualifier's main). Exported for tests. */
-export function playFirstPaint(root: HTMLElement): void {
-  root.querySelectorAll<SVGCircleElement>('[data-qv2-ring]').forEach((el) => {
-    const len = parseFloat(el.getAttribute('stroke-dasharray') ?? '0');
-    const at = parseFloat(el.getAttribute('stroke-dashoffset') ?? '0');
-    if (len > 0) run(el, [{ strokeDashoffset: len }, { strokeDashoffset: at }], M.ringMs, M.ringStartMs);
-  });
-  root.querySelectorAll('.ch-qv2-widget').forEach((el, i) => run(el, rise(M.widgetRisePx), CH_DUR_MS.reveal, i * M.widgetStepMs));
-  root.querySelectorAll<HTMLElement>('.ch-qv2-race__dot').forEach((el) => {
-    // From the axis's left end (−2) to the dot's place.
-    run(el, [{ transform: `translateX(${-(el.offsetLeft + el.offsetWidth / 2)}px)` }, { transform: 'none' }], M.raceMs, M.raceStartMs);
-  });
-  root.querySelectorAll('.ch-qv2-ins').forEach((el, i) => run(el, rise(M.insightRisePx), M.insightMs, M.insightStartMs + i * M.insightStepMs));
-  root.querySelectorAll('.ch-qv2-zhead, .ch-qv2-item, .ch-qv2-cut, .ch-qv2-chip').forEach((el, i) => run(el, rise(M.cardRisePx), M.cardMs, Math.min(i, M.cardMaxSteps - 1) * M.cardStepMs));
-  root.querySelectorAll('.ch-qv2-dots i[data-dot="filled"]').forEach((el, i) => run(el, [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'none' }], CH_DUR_MS.marks, i * M.dotStepMs, CH_EASE_IOS_CSS));
-}
-
-/**
- * The board's first paint, decided once at mount: the first board of this qualifier this session that the client drew
- * itself (a push into it), in full motion. A page the server drew is already on screen, and rewinding it would be motion
- * over content the coach is reading, so a hydrated mount plays nothing (and spends the session's one play).
- */
-export function useBoardFirstPaint(root: RefObject<HTMLElement | null>, id: string | null): void {
-  const hydrating = useSyncExternalStore(noSubscribe, () => false, () => true);
-  const atMount = useRef(hydrating);
-  useIsoLayoutEffect(() => {
-    if (!id || painted.has(id)) return;
-    painted.add(id);
-    if (atMount.current || !boardMayMove() || !root.current) return;
-    playFirstPaint(root.current);
-    // Decided once, at mount.
-  }, []);
-}
 
 // ── A re-read that changed the board ─────────────────────────────────────────────────────────────────────────────────
 

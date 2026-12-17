@@ -44,7 +44,7 @@ import { useNow } from '../../lib/use-now';
 import { useOnline } from '../../lib/use-online';
 import { BoardV2Empty, BoardV2NewBanner, BoardV2OfflineBanner, BoardV2OfflineLabel, useReadAtLabel } from './board-v2/BoardV2States';
 import { firstRoundPlayer } from './board-v2/derive';
-import { playSeenReplay, useBoardFirstPaint, useBoardReplay } from './board-v2/motion';
+import { playSeenReplay, useBoardReplay } from './board-v2/motion';
 import { replayPending, useLastSeen } from './board-v2/last-seen';
 import { useClubhouseUserId } from '../../shell/context';
 
@@ -123,9 +123,7 @@ export function QualifierDetailPhone({
     refreshFeed.current();
   }, [offline]);
   const b = data.board;
-  // MOTION.md, first paint: once per qualifier per session, on the v2 board only.
   const page = useRef<HTMLElement | null>(null);
-  useBoardFirstPaint(page, boardV2 && b ? data.id : null);
   const topScore = Math.max(0, data.squad - data.picks);
   const peeked = peek && b ? (b.rows.find((r) => r.playerId === peek) ?? null) : null;
 
