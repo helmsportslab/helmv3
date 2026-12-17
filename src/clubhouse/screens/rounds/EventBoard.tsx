@@ -51,12 +51,12 @@ export function dateRange(start: string, end: string): string {
   return sm === em ? `${a}–${ed}` : `${a}–${MONTHS[em - 1]} ${ed}`;
 }
 
-/** The lowest round on the board: "Team low −2 · Theo, round 2". Null when no round has a to par. */
+/** The lowest round on the board: "Team low −2 · Theo, round 2" (a tie keeps the later round). Null when no round has a to par. */
 export function teamLow(event: ChTeamEvent): string | null {
   let best: { toPar: number; who: string; n: number } | null = null;
   for (const e of event.board) {
     for (const r of e.rounds) {
-      if (r.toPar != null && (best == null || r.toPar < best.toPar)) best = { toPar: r.toPar, who: e.player, n: r.n };
+      if (r.toPar != null && (best == null || r.toPar <= best.toPar)) best = { toPar: r.toPar, who: e.player, n: r.n };
     }
   }
   return best ? `Team low ${formatToPar(best.toPar)} · ${firstName(best.who)}, round ${best.n}` : null;
@@ -132,7 +132,7 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
       <>
         <span className="ch-trb-pos ch-num">{pos}</span>
         <span className="ch-trb-who">
-          {desk && !flat && <Avatar name={e.player} id={e.playerId} size="sm" />}
+          {desk && <Avatar name={e.player} id={e.playerId} size="sm" />}
           <span className="ch-trb-nm">
             <b>{e.player}</b>
             {e.status === 'wd' && e.wdAfterHole != null && <small data-ch-code="CH-11926">WD after {e.wdAfterHole}</small>}

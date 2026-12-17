@@ -1906,16 +1906,11 @@ a.ch-rd-sc:focus-visible {
     flex-wrap: wrap;
     gap: var(--ch-space-5) var(--ch-space-8);
   }
-  /* On a card (owner, 9 Dec 2026, readable first: text lives on a surface; only the title and its context line stay on
-     the paint). */
+  /* RD-004 pictures: the four figures stand flat beside the title between the kit's two hairlines, no card around them. */
   .ch-rd.ch-trd[data-canopy] .ch-rd-h .ch-fgr {
     flex: none;
     grid-template-columns: repeat(var(--ch-fgr-n, 4), max-content);
-    padding: var(--ch-space-4) var(--ch-space-5);
-    border: 0;
-    border-radius: var(--ch-radius-lg);
-    background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
+    padding: var(--ch-space-3) 0;
   }
   .ch-rd.ch-trd[data-canopy] .ch-rd-h .ch-fgr__c {
     padding: 0 var(--ch-space-6);
@@ -6537,14 +6532,6 @@ button.ch-hip__row:focus-visible,
   }
 }
 
-/* Readable first (9 Dec 2026): the new paper surfaces keep an edge where forced colours drop their shadow. */
-@media (forced-colors: active) {
-  .ch-rd.ch-trd[data-canopy] .ch-rd-h .ch-fgr {
-    outline: 1px solid CanvasText;
-    outline-offset: -1px;
-  }
-}
-
 /* ── Team rounds event boards (RD-004). Every class here is .ch-trb-; no other stylesheet anchors it. ─────────────────────
    One board per tournament or qualifier: Pos | Player | a plate per round | Total, on a card; the latest event's board runs
    flat on the green feature card. Tokens only. A board folds its rows (name over the round plates, wrapped) when the event
@@ -6810,6 +6797,32 @@ button.ch-hip__row:focus-visible,
 .ch-trd:not(.is-phone) .ch-trb-ev .ch-trb-board {
   border-radius: var(--ch-radius-md);
   box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+}
+
+/* Phone: the board section is flat, as the pictures draw it. A rule on top, the event's title row on the canvas, then ONE card
+   for the table. The refreshed phone Section (ui.css) would make the head and body one card, a card inside a card. */
+.ch-rd.ch-trd.is-phone .ch-trb-ev {
+  gap: 12px;
+}
+.ch-rd.ch-trd.is-phone .ch-trb-ev > .ch-sec__head {
+  padding: 12px 0 0;
+  border-top: var(--ch-ledger-rule-double);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.ch-rd.ch-trd.is-phone .ch-trb-ev .ch-trb-t {
+  font: var(--ch-type-title);
+  letter-spacing: var(--ch-track-20);
+  font-variation-settings: 'wdth' 88;
+}
+.ch-rd.ch-trd.is-phone .ch-trb-ev .ch-sec__meta {
+  color: var(--ch-text-tertiary);
+}
+.ch-rd.ch-trd.is-phone .ch-trb-ev > .ch-sec__head ~ * {
+  padding: 0;
+  background: none;
+  border-radius: 0;
 }
 
 /* The latest event: its board flat on the green feature card. */
