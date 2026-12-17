@@ -3127,13 +3127,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/builder/Builder.tsx`
 
-- CTL-P017-096 367 `Button` "{Publish, add a block first|lab…" (button, onClick)
-- CTL-P017-259 420 `button` "Ask CoachHelm to change it" (button, onClick)
-- CTL-P017-092 513 `button` "{name} {kindLabel} · {…" (button, onClick) CH-13895
-- CTL-P017-192 532 `button` "More" (button)
-- CTL-P017-093 554 `button` "Print" (button, onClick)
-- CTL-P017-095 555 `Button` "Preview as a player" (button, onClick)
-- CTL-P017-261 571 `button` "{{trim}|Plan details}" (button, onClick)
+- CTL-P017-096 370 `Button` "{Publish, add a block first|lab…" (button, onClick)
+- CTL-P017-259 423 `button` "Ask CoachHelm to change it" (button, onClick)
+- CTL-P017-092 516 `button` "{name} {kindLabel} · {…" (button, onClick) CH-13895
+- CTL-P017-192 535 `button` "More" (button)
+- CTL-P017-093 557 `button` "Print" (button, onClick)
+- CTL-P017-095 558 `Button` "Preview as a player" (button, onClick)
+- CTL-P017-261 574 `button` "{{trim}|Plan details}" (button, onClick)
 
 ### `src/clubhouse/screens/practice/builder/BuilderNotice.tsx`
 

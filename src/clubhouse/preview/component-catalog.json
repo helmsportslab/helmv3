@@ -9025,6 +9025,7 @@
         "ENDS_AFTER_START",
         "MOVE_EVENT_LABEL",
         "MOVE_EVENT_OFF",
+        "MOVE_EVENT_OFF_PLAN",
         "MOVE_EVENT_SUB",
         "MOVE_FAILED",
         "MoveEventRow",
