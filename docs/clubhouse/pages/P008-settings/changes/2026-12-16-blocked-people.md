@@ -13,6 +13,8 @@ Held items:     20261216120000_golf_ugc_reports_blocks.sql; until it is applied 
 
 ### Changed
 
-- Account has "Blocked people": a card under Privacy on desktop, a row that opens a sheet on the phone. Each person
-  has Unblock. Loading shows skeleton rows, a failed read shows "The people you blocked didn’t load" with Try again
-  (CH-8218), and an empty list says how to block someone (CH-8305). A failed unblock is a toast (CH-8031).
+- Account has "Blocked people": a card under Privacy on desktop, a row that
+  opens a sheet on the phone. Each person has Unblock. Loading shows skeleton
+  rows, a failed read shows "The people you blocked didn’t load" with Try again
+  (CH-8218), and an empty list says how to block someone (CH-8305). A failed
+  unblock is a toast (CH-8031).
