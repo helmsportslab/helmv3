@@ -317,10 +317,16 @@ export function validatePlan(body: PlanBodyV2, ctx: { eventStart?: Date; eventEn
   const groupName = (id: string) => body.groups.find((g) => g.id === id)?.name ?? 'A group';
   let at = ctx.eventStart?.getTime() ?? 0;
   const coachAt = new Map<string, Array<[number, number]>>();
+  // One line per coach per block: a coach on two stations clashes every turn, and three lines for one fix read as three problems.
+  const clashed = new Set<string>();
   const mark = (coach: string | null, s: number, e: number, blockId: string) => {
     if (!coach) return;
     const spans = coachAt.get(coach) ?? [];
-    if (spans.some(([a, b]) => s < b && a < e)) errors.push({ code: 'CH-17102', message: `${ctx.names?.get(coach) ?? 'A coach'} is at two places at ${ctx.eventStart ? clock(new Date(s), zone) : 'that time'}.`, blockId });
+    const key = `${coach}\u0000${blockId}`;
+    if (!clashed.has(key) && spans.some(([a, b]) => s < b && a < e)) {
+      clashed.add(key);
+      errors.push({ code: 'CH-17102', message: `${ctx.names?.get(coach) ?? 'A coach'} is at two places at ${ctx.eventStart ? clock(new Date(s), zone) : 'that time'}.`, blockId });
+    }
     coachAt.set(coach, [...spans, [s, e]]);
   };
   for (const b of blocks) {

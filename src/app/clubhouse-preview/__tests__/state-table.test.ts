@@ -24,7 +24,8 @@ const REQUIRED: Record<string, readonly string[]> = {
   'qualifier-selection': ['failed', 'coachonly', 'loading'],
   'coachhelm-practice-home': ['failed', 'off', 'noteam'],
   'coachhelm-practice-library': ['failed', 'off'],
-  'coachhelm-practice-builder': ['failed'],
+  // RD-001: `failed` is the package's failed save; the route's own didn't-load page is `notloaded`.
+  'coachhelm-practice-builder': ['failed', 'notloaded'],
 };
 
 const SOURCE = readFileSync(join(__dirname, '..', '[screen]', 'page.tsx'), 'utf8');

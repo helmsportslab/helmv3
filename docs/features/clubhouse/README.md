@@ -48,6 +48,16 @@ accessibility audit; `tools/ios/README.md`).
 
 Older plans and audits stay where they are; link them here when they matter.
 
+- 17 Dec 2026, RD-001 practice plan builder, option A "Call sheet", replaces
+  the step builder (Blocks, Groups, Drills, Review) on its route, with no flag
+  (one page per route): the coach edits the same sheet players read, with
+  a 5 second Undo ring on Publish, "Move the calendar event too" on Day and
+  time, a rain plan that starts as a copy of the dry plan, and a desk inspector.
+  Setting that switch Off needs a plan-only time, which needs a migration (O-2);
+  until then Off holds Save with one line.
+  Page docs: `docs/clubhouse/pages/P017-practice/` (side by sides with the
+  design in `evidence/rd-001/`).
+
 - 12 Dec 2026, first signed-in iPhone pass: under Reduce Transparency iOS 26's
   scroll edge effect painted the canvas over the green bar behind the status bar
   (now off in `GolfBridgeViewController`); the skip link's landmark is hidden on

@@ -66,7 +66,7 @@ Rules from `RULES.md` (1 Dec 2026), enforced by `validatePlan`:
   the block" check.
 - CH-17116 is "Add a block to publish" (an empty plan) and stays an error. Time past the end is CH-17106 and was already a warning.
 - R9, Publish needs a clean save: it waits for a pending save, refuses while the last save failed, is offline or stale, and one
-  press starts one 10 second hold (a second press is ignored).
+  press starts one 5 second hold (a second press is ignored).
 - R11, the confirm counts the players told ("Publish to 9 players"). Coaches are not notified, so they are not counted.
 
 | Bridge ID | Code | Name | Meaning |
