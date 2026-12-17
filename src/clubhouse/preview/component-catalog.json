@@ -34963,6 +34963,21 @@
           "scope": "[data-ui='clubhouse'][data-motion='off'],\n[data-motion='off'] [data-ui='clubhouse']"
         },
         {
+          "name": "--ch-ask-step-home",
+          "value": "0ms",
+          "scope": "[data-ui='clubhouse'][data-motion='off'],\n[data-motion='off'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-ask-step-week",
+          "value": "0ms",
+          "scope": "[data-ui='clubhouse'][data-motion='off'],\n[data-motion='off'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-ask-step-chip",
+          "value": "0ms",
+          "scope": "[data-ui='clubhouse'][data-motion='off'],\n[data-motion='off'] [data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-dur-pop-back",
           "value": "0ms",
           "scope": "[data-ui='clubhouse'][data-motion='off'],\n[data-motion='off'] [data-ui='clubhouse']"
@@ -37010,6 +37025,21 @@
         {
           "name": "--ch-ask-dur-glow",
           "value": "1600ms",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-ask-step-home",
+          "value": "50ms",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-ask-step-week",
+          "value": "30ms",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-ask-step-chip",
+          "value": "120ms",
           "scope": "[data-ui='clubhouse']"
         },
         {

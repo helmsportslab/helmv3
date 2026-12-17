@@ -16,7 +16,7 @@ Stacked draft PRs, each checked side by side with `prototype/ask.html` (`calenda
 9. **Time sheet**: strip, wheel, keep length, clash check (backend), one-tap fix, Was line, plan warning, move card for `update_event`.
 10. **Desktop**: chats column, centered column, What I read panel, side by side cards, search anywhere.
 11. **Motion pass and Reduce Motion**: every row of MOTION.md, with the reduced fallbacks.
-12. **Tournament from a qualifier** (own flag suggested, see OPEN-DECISIONS 10): `create_tournament` task, latest finished qualifier with cut and tie, board block with tap to change, tournament card on a week strip, invite check per face, general button questions card (Plan a trip's five fields, with past-trip suggestions), Ask's trip card with Announce it, the no-qualifier, tie, class-clash and invites-failed branches. Check the `target_tournament_id` lookup first.
+12. **Tournament from a qualifier** (own flag suggested, see OPEN-DECISIONS 10): `create_tournament` task, latest finished qualifier with cut and tie, board block with tap to change, tournament card on a week strip, invite check per face, general button questions card (Plan a trip's five fields, with past-trip suggestions), Ask's trip card with Announce it, the no-qualifier, tie, class-clash and invites-failed branches. Check the `target_tournament_id` lookup first. **Not built; the plan, and the lookup finding, are in `TOURNAMENT-BUILD.md`.**
 
 Held for Nick: the `plan_id` migration (PR 8 works without it, with the plan in notes).
 
