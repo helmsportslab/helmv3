@@ -7,8 +7,10 @@ import { haptic } from '../../../../lib/haptics';
 import { useChReducedMotion } from '../../../../lib/reduced-motion';
 import { Badge } from '../../../../ui/Badge';
 import { Button } from '../../../../ui/Button';
+import { Icon } from '../../../../ui/Icon';
 import { announceLanding } from '../../../../shell/quick-chat/landing';
 import { flyDraftHome } from '../ask-flight';
+import { useAskLook } from '../look';
 import { CardBody, cardCopy, drawsSubject, isOutOfDate, isWithdrawn, type CardDensity, type CardPerson, type CardPhase } from '../cards';
 import { landsOf, phaseOfReceipt, Receipt, type ReceiptPhase } from './ConfirmCard';
 
@@ -62,6 +64,7 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
   const copy = cardCopy(view.tool, p);
   const receipt = view.receipt;
   const reduced = useChReducedMotion();
+  const lookA = useAskLook() === 'a';
   const cardRef = useRef<HTMLElement>(null);
   const [pressed, setPressed] = useState<'confirm' | 'cancel' | null>(null);
   const [arriving] = useState(fresh && !receipt && (status === 'live' || status === 'preparing'));
@@ -145,8 +148,15 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
   return (
     <section ref={cardRef} className={'conf ch-ak-task' + (density === 'compact' ? ' is-compact' : '') + (landing && phase === 'saved' ? ' flash' : '') + (arriving ? ' is-arriving' : '')} aria-label={p.action} data-phase={phase} data-ch-code="CH-13951">
       <div className="hd">
+        {/* Option A: the head says what this will become, with its own tile and one quiet line for who it reaches. */}
+        {lookA && (
+          <span className="ch-akt-tile" aria-hidden="true">
+            <Icon icon={copy.icon} size={20} />
+          </span>
+        )}
         <span className="tt">
           <b>{copy.head}</b>
+          {lookA && <span className="ch-akt-sub">{copy.mark}</span>}
         </span>
         <span className={'dchip' + (landing && phase === 'saved' ? ' is-pop' : '')}>
           <Badge tone={phase === 'saved' ? 'positive' : phase === 'failed' || phase === 'partial' || phase === 'held' ? 'warning' : 'neutral'}>{badge}</Badge>

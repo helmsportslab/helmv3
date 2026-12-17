@@ -2159,9 +2159,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/TaskCard.tsx`
 
-- CTL-P013-107 175 `button` "See what this is based…" (button, onClick) CH-13951
-- CTL-P013-108 185 `Button` "{dismiss}" (button, onClick) CH-13951
-- CTL-P013-109 194 `Button` "{primary}" (button, onClick) CH-13951
+- CTL-P013-107 185 `button` "See what this is based…" (button, onClick) CH-13951
+- CTL-P013-108 195 `Button` "{dismiss}" (button, onClick) CH-13951
+- CTL-P013-109 204 `Button` "{primary}" (button, onClick) CH-13951
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/TurnNotice.tsx`
 

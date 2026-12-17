@@ -794,3 +794,172 @@
   font-weight: var(--ch-fw-600);
   white-space: nowrap;
 }
+
+/* ── Step 5: the task card (BUILD.md 5, TASKS.md) ────────────────────────────────────────────────────────────────────
+   One shell for every task: a white card, a head with its own tile, the body the capability draws, one verb button and a quiet
+   "Not now", and under it the hold (a ring and Undo), the done band, the undone line or the failure. Every state is a band on the
+   same card, so the card never changes size under the coach's thumb. */
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task {
+  max-width: none;
+  border-radius: var(--ch-radius-askblock);
+  background: var(--ch-ask-a-sf);
+  box-shadow: var(--ch-card-shadow);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .hd {
+  align-items: flex-start;
+  gap: var(--ch-space-3);
+  margin: 0;
+  padding: var(--ch-space-5) var(--ch-space-5) 0;
+  border-bottom: 0;
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .hd::after {
+  content: none;
+}
+.ch-ask.ch-ask-a .ch-akt-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--ch-space-8) + var(--ch-space-2));
+  height: calc(var(--ch-space-8) + var(--ch-space-2));
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-ask-a-grt);
+  color: var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .tt b {
+  font: var(--ch-type-ask-block-title);
+  font-size: calc(17 * var(--ch-type-k-read));
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .tt .ch-akt-sub {
+  margin-top: var(--ch-space-0_5);
+  color: var(--ch-ask-a-ink3);
+  font: var(--ch-type-ask-fact-label);
+}
+.ch-ask.ch-ask-a .ch-ak-task .dchip {
+  align-self: center;
+  flex: none;
+}
+.ch-ask.ch-ask-a .ch-ak-task__body {
+  padding: var(--ch-space-3) var(--ch-space-5) 0;
+}
+
+/* The verb button and "Not now": a 48 pt pill in the green, and a quiet one beside it on the paper. */
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns {
+  padding: var(--ch-space-4) var(--ch-space-5) var(--ch-space-5);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns .ch-btn {
+  min-height: calc(var(--ch-space-8) + var(--ch-space-4));
+  border-radius: var(--ch-radius-full);
+  font: var(--ch-type-ask-button);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns .ch-btn--primary {
+  background: var(--ch-ask-a-grf);
+  color: var(--ch-ask-a-on-grf);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns .ch-btn--ghost {
+  background: var(--ch-ask-a-sf2);
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns .p.cap {
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-grt);
+  color: var(--ch-ask-a-gr);
+}
+
+/* What happened, as a band under the body: the hold with its ring and Undo, done, undone, and the failure. */
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt {
+  gap: var(--ch-space-3);
+  margin: var(--ch-space-4) var(--ch-space-4) var(--ch-space-4);
+  padding: var(--ch-space-3);
+  border-top: 0;
+  border-radius: var(--ch-radius-xl);
+  background: var(--ch-ask-a-grt);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt b {
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-ask-fact-value);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt .sub {
+  color: var(--ch-ask-a-ink2);
+  font: var(--ch-type-ask-fact-label);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt .ck {
+  width: var(--ch-space-8);
+  height: var(--ch-space-8);
+  background: var(--ch-ask-a-grf);
+  color: var(--ch-ask-a-on-grf);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt .lk {
+  color: var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.undone {
+  background: var(--ch-ask-a-sf2);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.undone b {
+  color: var(--ch-ask-a-ink2);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.is-fail {
+  align-items: flex-start;
+  background: var(--ch-ask-a-losst);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.is-fail .ck.warn {
+  background: var(--ch-ask-a-sf);
+  color: var(--ch-ask-a-loss);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .told {
+  margin: 0 var(--ch-space-5) var(--ch-space-4);
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .cxl {
+  padding: var(--ch-space-3) var(--ch-space-5) var(--ch-space-5);
+  color: var(--ch-ask-a-ink2);
+}
+.ch-ask.ch-ask-a .ch-ak-task__body {
+  padding-top: var(--ch-space-4);
+}
+.ch-ask.ch-ask-a .ch-ak-th[data-v3] .conf.ch-ak-task .receipt .cd,
+.ch-ask.ch-ask-a .ch-ak-th[data-v3] .conf.ch-ak-task .receipt .cd svg {
+  width: calc(var(--ch-space-8) + var(--ch-space-2));
+  height: calc(var(--ch-space-8) + var(--ch-space-2));
+}
+.ch-ask.ch-ask-a .ch-ak-th[data-v3] .conf.ch-ak-task .receipt .cd .trk {
+  stroke: var(--ch-ask-a-line2);
+}
+.ch-ask.ch-ask-a .ch-ak-th[data-v3] .conf.ch-ak-task .receipt .cd .drn {
+  stroke: var(--ch-ask-a-grf);
+}
+.ch-ask.ch-ask-a .ch-ak-th[data-v3] .conf.ch-ak-task .receipt .cd .n {
+  color: var(--ch-ask-a-gr);
+  font: var(--ch-type-ask-fact-value);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt .ch-btn {
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-sf);
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns .ch-btn--primary {
+  box-shadow: none;
+}
+
+/* "Approve both": one band for two cards, one ring and one Undo, in the same green as a single task's hold. */
+.ch-ask.ch-ask-a .ch-akc-all {
+  max-width: none;
+  border-radius: var(--ch-radius-askblock);
+  background: var(--ch-ask-a-grt);
+}
+.ch-ask.ch-ask-a .ch-akc-all__tx > b {
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-ask-fact-value);
+}
+.ch-ask.ch-ask-a .ch-akc-all__tx > span {
+  color: var(--ch-ask-a-ink2);
+  font: var(--ch-type-ask-fact-label);
+}
+.ch-ask.ch-ask-a .ch-akc-all__top > .ch-btn {
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-grf);
+  color: var(--ch-ask-a-on-grf);
+}
+.ch-ask.ch-ask-a .ch-akc-all__list {
+  border-top-color: var(--ch-ask-a-line2);
+}
