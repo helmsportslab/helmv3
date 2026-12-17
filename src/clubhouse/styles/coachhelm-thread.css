@@ -81,7 +81,7 @@
    transform only. CoachMark lets the last turn finish before it stops, so it always comes to rest on a spoke. */
 .ch-th-mark.is-working .ch-th-mk .ch-helm-wheel {
   animation: ch-th-turn var(--ch-dur-typing) var(--ch-ease-typing) infinite;
-  animation-delay: var(--ch-th-delay, 0ms);
+  animation-delay: var(--ch-th-delay); /* unset: invalid at computed time, so the initial 0s */
 }
 @media (prefers-reduced-motion: reduce) {
   .ch-th-mark.is-working .ch-th-mk .ch-helm-wheel {

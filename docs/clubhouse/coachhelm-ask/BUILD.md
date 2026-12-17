@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD013 -->
 # Build plan
 
-Behind `clubhouse_coachhelm_ask_v2` (off) in `config/feature-flags.yml`. No merge, no flag flip, no migration without Nick.
+No feature flag (Nick, 2026-12-17: a redesign replaces its page on the route). The coach's Ask is option A; a player's Ask keeps today's look until it has a design. No deploy and no migration without Nick.
 
 Stacked draft PRs, each checked side by side with `prototype/ask.html` (`calendar-flow.html` for 8 and 9, `tournament.html` for 12) at 390 pt and 1440, light and dark:
 

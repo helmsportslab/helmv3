@@ -572,7 +572,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
                 // menu and the brass wheel, is the shell's own tab-root bar). Chat settings lives in the thread's menu.
                 <span className="ch-aka-pill">
                   {!player && (
-                    <button data-ctl="CTL-P013-012" type="button" className="ch-pbar__icon" aria-label="Chats" onClick={() => setDrawer(true)}>
+                    <button data-ctl="CTL-P013-333" type="button" className="ch-pbar__icon" aria-label="Chats" onClick={() => setDrawer(true)}>
                       <Icon icon={MessagesSquare} size={20} />
                     </button>
                   )}
@@ -583,7 +583,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
               ) : (
                 <>
                   {data.knows && !player && <PhoneIconAction data-ctl="CTL-P013-013" icon={Settings2} label="Chat settings" onClick={() => setSettingsOpen(true)} />}
-                  <PhoneIconAction data-ctl="CTL-P013-014" icon={SquarePen} label="New chat" disabled={chat.busy} onClick={newChat} />
+                  <PhoneIconAction data-ctl="CTL-P013-334" icon={SquarePen} label="New chat" disabled={chat.busy} onClick={newChat} />
                 </>
               )
             }
@@ -641,7 +641,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
             <div className="ch-ak-islhost is-home">
               {look === 'a' && data.knows && !player ? (
                 // Look A: the chip is the way into Chat settings (the design's chevron), since the bar has no sliders key.
-                <button data-ctl="CTL-P013-013" type="button" className="ch-ak-scope is-key" aria-label="Chat settings" onClick={() => setSettingsOpen(true)}>
+                <button data-ctl="CTL-P013-335" type="button" className="ch-ak-scope is-key" aria-label="Chat settings" onClick={() => setSettingsOpen(true)}>
                   Reading <b>{scopeLine}</b>
                   <Icon icon={ChevronDown} size={14} />
                 </button>

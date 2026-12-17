@@ -1,6 +1,6 @@
 # Ask option A: desktop
 
-Behind `clubhouse_coachhelm_ask_v2` (off); the flag off is unchanged. On a
+The coach's Ask. On a
 desk the new chat's home is option A's: the mark and the greeting, the
 composer centered under them, "3 things moved since Monday" as three cards in
 a row (each leads with its figure in its tone, and asks about itself when

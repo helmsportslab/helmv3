@@ -13,7 +13,7 @@ Held items:     OPEN-DECISIONS 1-15 stay with the owner
 
 ### Changed
 
-- With `clubhouse_coachhelm_ask_v2` on, a live turn's work is no longer the
+- In the coach's Ask, a live turn's work is no longer the
   deep green panel. A title line led by a turning ring says what it is doing
   now ("Comparing 3 distance bands"). The steps hang under it on a hairline
   rail: done ones with a green dot and their meta, the running one in ink with
@@ -30,7 +30,7 @@ Held items:     OPEN-DECISIONS 1-15 stay with the owner
 
 ### Why
 
-- BUILD.md step 3 of the owner's option A pick. With the flag off, nothing
+- BUILD.md step 3 of the owner's option A pick. In a player's Ask, nothing
   renders differently.
 
 ### Verification

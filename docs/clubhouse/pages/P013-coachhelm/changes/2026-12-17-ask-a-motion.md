@@ -1,6 +1,6 @@
 # Ask option A: motion and Reduce Motion
 
-Behind `clubhouse_coachhelm_ask_v2` (off). The rows of MOTION.md that this
+The coach's Ask. The rows of MOTION.md that this
 build can draw. The home's mark, greeting, cards or pill, and starters rise
 8 pt and fade in, 50 ms apart. A message you send rises into place; the
 follow-ups rise 6 pt, 120 ms apart, after the answer. The plan's week strip

@@ -2266,8 +2266,8 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
 }
 
 /* CoachHelm Ask, option A (docs/clubhouse/coachhelm-ask/SPEC.md, Color and Type; owner pick 2026-12-16). Light and airy:
-   warm paper, one green. Read only under .ch-ask-a (coachhelm-ask-a.css), which flag
-   clubhouse_coachhelm_ask_v2 sets; nothing else uses them. ink3 is for captions of 13 pt and up only (5.4:1). */
+   warm paper, one green. Read only under .ch-ask-a (coachhelm-ask-a.css), which
+   the coach's Ask sets; nothing else uses them. ink3 is for captions of 13 pt and up only (5.4:1). */
 [data-ui='clubhouse'] {
   --ch-ask-a-bg: #fbf9f4;
   --ch-ask-a-sf: #ffffff;

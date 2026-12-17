@@ -1,6 +1,6 @@
 # Ask option A: the time sheet
 
-Behind `clubhouse_coachhelm_ask_v2` (off). A calendar card with a date, a
+The coach's Ask. A calendar card with a date, a
 start and an end gets a "Change time" key beside Edit. It opens a sheet over
 the dimmed chat with a strip of the day (12 to 8 PM, wider if the time is
 outside it), Date, Starts, Ends and Length. Moving the start moves the end so

@@ -27,7 +27,6 @@ import { loadCoachTrackRecord } from '../data/coachhelm-track-record';
 import { loadCoachMondayBrief } from '../data/coachhelm-monday-brief';
 import { landsOnGame, PLAYER_HELM_DEVELOPMENT_HREF, playerHelmDrill, type ChViewLoad, type ChViewVoice, type CoachPlayerView as CoachPlayerViewName, type PlayerHelmView } from '../data/coachhelm-views-shape';
 import { Ask } from '../screens/coachhelm/chat/Ask';
-import { isFlagEnabled } from '@/lib/flags';
 import { AskSkeleton } from '../screens/coachhelm/chat/AskSkeleton';
 import { CoachHelmSwitchFrame } from '../screens/coachhelm/SwitchFrame';
 import { CoachPlayerFailed, CoachPlayerNotOnTeam } from '../screens/coachhelm/views/CoachPlayerStates';
@@ -89,10 +88,9 @@ async function CoachHelmView({ coachId, teamId, ask, conversationId, initialPlay
   // "did not load" notice, never with a chat that runs against a switch that is off.
   const gate = await loadCoachHelmGate(coachId, teamId);
   if (gate.status === 'off') return <CoachHelmOff off={gate.off} />;
-  // Option A (docs/clubhouse/coachhelm-ask) is the coach's Ask only, behind its flag, off.
-  const look = isFlagEnabled('clubhouse_coachhelm_ask_v2') ? 'a' : undefined;
-  if (gate.status === 'failed') return <Ask look={look} load={{ status: 'failed' }} />;
-  return <Ask look={look} slashFlags={{ plans: true, lineup: true }} load={await loadAskCoachHelm({ conversationId })} />;
+  // Option A (docs/clubhouse/coachhelm-ask) is the coach's Ask. A player's Ask above keeps the look it had: it has no design yet.
+  if (gate.status === 'failed') return <Ask look="a" load={{ status: 'failed' }} />;
+  return <Ask look="a" slashFlags={{ plans: true, lineup: true }} load={await loadAskCoachHelm({ conversationId })} />;
 }
 
 /** One read for a coach: state by state as `CoachPlayerPage` (coachhelm-read 02-PLAN 3.3). */

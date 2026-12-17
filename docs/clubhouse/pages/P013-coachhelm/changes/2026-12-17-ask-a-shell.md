@@ -13,7 +13,7 @@ Held items:     OPEN-DECISIONS 1-15 stay with the owner
 
 ### Changed
 
-- New flag `clubhouse_coachhelm_ask_v2` (off everywhere). With it on, the coach
+- The coach
   route passes `look='a'` to `Ask`, and `Ask` sets `data-ask-look="a"` and the
   class `ch-ask-a` on its `<main>` (home, thread, failed and no-roster). The
   player Ask never takes the look.
@@ -29,13 +29,13 @@ Held items:     OPEN-DECISIONS 1-15 stay with the owner
 
 ### Why
 
-- Owner's pick of option A (16 Dec 2026), BUILD.md step 1. With the flag off,
+- Owner's pick of option A (16 Dec 2026), BUILD.md step 1. In a player's Ask,
   nothing renders differently.
 
 ### Verification
 
-- `coachhelm-ask-a-wiring.test.tsx` (the route passes the look only with the
-  flag on and only to coaches; every option A selector is scoped; the palette
+- `coachhelm-ask-a-wiring.test.tsx` (the route always passes the look to a coach,
+  only to coaches; every option A selector is scoped; the palette
   has a dark value for each colour) and `coachhelm-ask.test.tsx`.
 - Chromium at 390 x 844 and 1440 x 900, light and dark, against today. WebKit is
   not installed in this environment and was not run.

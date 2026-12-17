@@ -1969,13 +1969,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
 - CTL-P013-012 560 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-012 575 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-333 575 `button` "Chats" (button, onClick) CH-13820
 - CTL-P013-014 579 `button` "New chat" (button, onClick) CH-13820
 - CTL-P013-013 585 `PhoneIconAction` "Chat settings" (onClick) CH-13820
-- CTL-P013-014 586 `PhoneIconAction` "New chat" (onClick) CH-13820
+- CTL-P013-334 586 `PhoneIconAction` "New chat" (onClick) CH-13820
 - CTL-P013-015 624 `button` "Show chats" (button, onClick) CH-13820
 - CTL-P013-016 630 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-013 644 `button` "Chat settings" (button, onClick) CH-13820
+- CTL-P013-335 644 `button` "Chat settings" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 
@@ -2209,8 +2209,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P013-110 49 `Button` "Try again" (button, onClick) CH-13251
 - CTL-P013-111 53 `Button` "{Start a new chat|New c…" (button, onClick) CH-13251
-- CTL-P013-110 60 `Button` "Try again" (button, onClick) CH-13251
-- CTL-P013-111 65 `Button` "Start a new chat" (button, onClick) CH-13251
+- CTL-P013-336 60 `Button` "Try again" (button, onClick) CH-13251
+- CTL-P013-337 65 `Button` "Start a new chat" (button, onClick) CH-13251
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/Work.tsx`
 

@@ -5,9 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GolfSessionProfile } from '@/lib/auth/session';
 
 /**
- * CoachHelm Ask option A, step 1 (docs/clubhouse/coachhelm-ask/BUILD.md): flag clubhouse_coachhelm_ask_v2 reaches the coach's
- * Ask as `look="a"`, and only the coach's. With the flag off Ask gets no look, so it draws exactly as before; every option A
- * rule is scoped to .ch-ask-a (the class Ask adds beside data-ask-look='a'), so nothing in the new stylesheet can reach today's page.
+ * CoachHelm Ask option A (docs/clubhouse/coachhelm-ask/BUILD.md): the coach's Ask is always `look="a"` (no flag: a redesign
+ * replaces its page on the route), and only the coach's. A player's Ask gets no look, so it draws exactly as before; every
+ * option A rule is scoped to .ch-ask-a (the class Ask adds beside data-ask-look='a'), so nothing in the new stylesheet can reach it.
  */
 
 vi.mock('server-only', () => ({}));
@@ -23,8 +23,6 @@ vi.mock('../data/coachhelm-chat', () => ({ loadAskCoachHelm: askRead.load, loadA
 vi.mock('../data/coachhelm-dive', () => ({ loadPlayerDeepDive: vi.fn() }));
 vi.mock('../data/coachhelm-profile', () => ({ loadPlayerProfile: vi.fn() }));
 vi.mock('../data/coachhelm-standing', () => ({ loadPlayerStanding: vi.fn() }));
-const flags = vi.hoisted(() => ({ on: new Set<string>() }));
-vi.mock('@/lib/flags', () => ({ isFlagEnabled: (id: string) => flags.on.has(id) }));
 
 import { ClubhouseCoachHelmRoute } from '../routes/coachhelm';
 import { Ask } from '../screens/coachhelm/chat/Ask';
@@ -40,7 +38,6 @@ async function askElement(): Promise<ReactElement<{ look?: string; load: { statu
 }
 
 beforeEach(() => {
-  flags.on.clear();
   session.current = coach;
   team.resolve.mockResolvedValue({ role: 'coach', teamId: 'team-c', coachId: 'coach-1' });
   gate.coach.mockResolvedValue({ status: 'on' });
@@ -48,30 +45,21 @@ beforeEach(() => {
   askRead.load.mockResolvedValue(READY);
 });
 
-describe('the coach’s Ask reads its look from clubhouse_coachhelm_ask_v2', () => {
-  it('flag off: Ask gets no look, today’s page', async () => {
-    const el = await askElement();
-    expect(el.props.look).toBeUndefined();
-    expect(el.props.load).toBe(READY);
-  });
-
-  it('flag on: Ask gets look "a" with the same read', async () => {
-    flags.on.add('clubhouse_coachhelm_ask_v2');
+describe('the coach’s Ask is option A', () => {
+  it('Ask gets look "a" with the read', async () => {
     const el = await askElement();
     expect(el.props.look).toBe('a');
     expect(el.props.load).toBe(READY);
   });
 
-  it('flag on and the gate lookup failed: the did-not-load page wears option A too', async () => {
-    flags.on.add('clubhouse_coachhelm_ask_v2');
+  it('the gate lookup failed: the did-not-load page wears option A too', async () => {
     gate.coach.mockResolvedValue({ status: 'failed' });
     const el = await askElement();
     expect(el.props).toMatchObject({ look: 'a', load: { status: 'failed' } });
     expect(askRead.load).not.toHaveBeenCalled();
   });
 
-  it('a player’s Ask never gets option A, flag on or off', async () => {
-    flags.on.add('clubhouse_coachhelm_ask_v2');
+  it('a player’s Ask never gets option A', async () => {
     session.current = { coach: null, player: { id: 'player-1', onboarding_completed: true } } as unknown as GolfSessionProfile;
     team.resolve.mockResolvedValue({ role: 'player', teamId: 'team-p', playerId: 'player-1' });
     const el = (await resolved(await ClubhouseCoachHelmRoute({ view: 'ask' }))) as ReactElement<{ look?: string }>;

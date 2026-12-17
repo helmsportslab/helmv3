@@ -1,6 +1,6 @@
 /* CoachHelm Ask, option A: the shell (docs/clubhouse/coachhelm-ask, BUILD.md step 1).
-   Everything here is scoped to .ch-ask-a, which only flag clubhouse_coachhelm_ask_v2 sets (routes/
-   coachhelm.tsx), so with the flag off Ask draws exactly as before. Step 1 is the page, the composer and the coach's
+   Everything here is scoped to .ch-ask-a, which only the coach's Ask sets (routes/
+   coachhelm.tsx), so a player's Ask draws exactly as before. Step 1 is the page, the composer and the coach's
    message; later steps restyle home, thinking, blocks and cards on top of the same scope.
    Inside the scope the Clubhouse colour roles point at option A's palette (tokens.css, --ch-ask-a-*), so every surface
    Ask already draws takes the new paper, ink and green at once, light and dark. Elevation stays the Clubhouse card
@@ -134,7 +134,7 @@
     content: '';
   }
   /* The design's bar has no bell and no CoachHelm key: the two capsules and the title. */
-  .ch-root:has(.ch-ask-a) .ch-topbar .ch-topbar__group--trail {
+  .ch-root:has(.ch-ask-a) .ch-topbar [class~='ch-topbar__group--trail'] {
     display: none;
   }
   .ch-root:has(.ch-ask-a) .ch-topbar button,
@@ -947,9 +947,7 @@
   color: var(--ch-ask-a-gr);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-650);
-  letter-spacing: 0.06em;
   line-height: 1;
-  text-transform: uppercase;
 }
 .ch-ask.ch-ask-a .ch-akt-tile.is-date b {
   color: var(--ch-ask-a-ink);
@@ -1833,8 +1831,8 @@
   align-self: flex-start;
   margin-inline-start: auto;
   padding-inline: var(--ch-space-2);
-  background: var(--ch-ask-a-losst);
-  color: var(--ch-ask-a-loss);
+  background: var(--ch-chart-loss-tint);
+  color: var(--ch-chart-loss);
 }
 .ch-ask.ch-ask-a .ch-aka-stat__fig {
   display: flex;

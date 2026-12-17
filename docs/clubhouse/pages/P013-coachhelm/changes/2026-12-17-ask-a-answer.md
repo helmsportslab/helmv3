@@ -13,7 +13,7 @@ Held items:     OPEN-DECISIONS 1-15 stay with the owner
 
 ### Changed
 
-- With `clubhouse_coachhelm_ask_v2` on, an answer has no leaf. Its first
+- In the coach's Ask, an answer has no leaf. Its first
   sentence is the headline (21 semibold), and its **bold** phrase takes its
   tone: green, or the loss colour when the phrase or the rest of its clause
   says it is a loss ("approach is still costing him").
@@ -34,7 +34,7 @@ Held items:     OPEN-DECISIONS 1-15 stay with the owner
 ### Why
 
 - BUILD.md step 4 of the owner's option A pick, and the owner's ask for more
-  colour in the answer cards (17 Dec). With the flag off, nothing renders
+  colour in the answer cards (17 Dec). In a player's Ask, nothing renders
   differently.
 
 ### Verification
