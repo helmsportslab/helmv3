@@ -255,10 +255,9 @@ export interface ChTeamLeg {
 }
 
 /**
- * The team's four parts, on the form's own Last 10 basis. `holeRounds`: how many of those rounds have their holes scored
- * (none: CH-2314). `ranked`: some player is ranked in some part (none: CH-2315). `cacheError`: up-and-down didn't load
- * (CH-2218). `tourError`: the Tour's marks didn't load (CH-2219); an unknown tour (the team's row didn't load) has no
- * marks and no notice.
+ * The team's four parts, on the form's own Last 10 basis. `holeRounds`: how many of those rounds have their holes scored.
+ * `ranked`: some player is ranked in some part. `cacheError`: up-and-down didn't load. `tourError`: the Tour's marks didn't
+ * load; an unknown tour (the team's row didn't load) has no marks and no notice.
  */
 export interface ChTeamLegs {
   rows: ChTeamLeg[];

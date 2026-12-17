@@ -1,23 +1,23 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DeskRounds } from '../HomeDeskCrh';
+import { RoundsTile } from '../RoundsTile';
 import { PREVIEW_HOME } from '../../../preview/fixtures';
 import { FormBars } from '../../../ui/FormLine';
 
 afterEach(cleanup);
 
 describe('coach Home desktop, design parity', () => {
-  it('Latest rounds links to Team stats from the card head', () => {
-    render(<DeskRounds rounds={PREVIEW_HOME.latestRounds.rounds} />);
-    expect(screen.getByRole('link', { name: 'Team stats' }).getAttribute('href')).toMatch(/stats$/);
+  it('Recent rounds links to Team stats from the card head', () => {
+    render(<RoundsTile who="coach" rounds={PREVIEW_HOME.latestRounds.rounds} fail={false} />);
+    expect(screen.getByRole('link', { name: 'Open team stats' }).getAttribute('href')).toMatch(/stats$/);
   });
 
-  it('Latest rounds holds each score and its to-par in a well', () => {
+  it('Recent rounds holds the newest score and its to-par together', () => {
     const [r] = PREVIEW_HOME.latestRounds.rounds;
-    const { container } = render(<DeskRounds rounds={[r!]} />);
-    const well = container.querySelector('.ch-dh-score') as HTMLElement;
-    expect(within(well).getByText(String(r!.score))).toBeTruthy();
-    expect(well.querySelector('em')?.textContent).toBeTruthy();
+    const { container } = render(<RoundsTile who="coach" rounds={[r!]} fail={false} />);
+    const score = container.querySelector('.ch-h-rd.is-newest .ch-h-rd__score') as HTMLElement;
+    expect(within(score).getByText(String(r!.score))).toBeTruthy();
+    expect(score.querySelector('em')?.textContent).toBeTruthy();
   });
 });
 

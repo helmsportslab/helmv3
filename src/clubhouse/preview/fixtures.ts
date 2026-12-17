@@ -288,13 +288,13 @@ export const PREVIEW_HOME_NO_EVENTS: ChCoachHome = {
   phone: { ...PREVIEW_HOME.phone, next: null, today: [], weekNote: null },
 };
 
-/** The four parts with up-and-down missing (CH-2218): its "—" and one notice, strokes gained intact. */
+/** The four parts with up-and-down missing: its "—" and one notice, strokes gained intact. */
 export const PREVIEW_HOME_LEGS_CACHE_FAILED: ChCoachHome = {
   ...PREVIEW_HOME,
   legs: { ...PREVIEW_LEGS, cacheError: true, rows: PREVIEW_LEGS.rows.map((r) => (r.key === 'around' ? { ...r, stat: { ...r.stat, value: null } } : r)) },
 };
 
-/** The Tour's marks missing (CH-2219): each stat without its mark, and one notice. */
+/** The Tour's marks missing: each stat without its mark, and one notice. */
 export const PREVIEW_HOME_LEGS_TOUR_FAILED: ChCoachHome = {
   ...PREVIEW_HOME,
   legs: { ...PREVIEW_LEGS, tourError: true, rows: PREVIEW_LEGS.rows.map((r) => ({ ...r, stat: { ...r.stat, tour: null } })) },
@@ -303,7 +303,7 @@ export const PREVIEW_HOME_LEGS_TOUR_FAILED: ChCoachHome = {
 /** A part of "Waiting on you" didn't load (CH-2220): the rest still counts, and the row says some didn't load. */
 export const PREVIEW_HOME_QUEUE_FAILED: ChCoachHome = { ...PREVIEW_HOME, queue: { ...PREVIEW_QUEUE, unackedPosts: null } };
 
-/** No round in the last ten with hole scores (CH-2314). */
+/** No round in the last ten with hole scores. */
 export const PREVIEW_HOME_LEGS_NO_HOLES: ChCoachHome = { ...PREVIEW_HOME, legs: { ...PREVIEW_LEGS, holeRounds: 0 } };
 
 /** `?state=early`: the season's first week. One event, every player under three rounds, so nobody has a place yet. */
@@ -367,7 +367,7 @@ export const PREVIEW_HOME_ONE_DAY: ChCoachHome = {
   phone: { ...PREVIEW_HOME_TOTALS_ONLY.phone, form: { ...PREVIEW_HOME_TOTALS_ONLY.phone.form!, line: [78.6], roundsThisWeek: 0 } },
 };
 
-/** Rounds with holes but nobody with enough of them to rank (CH-2315). */
+/** Rounds with holes but nobody with enough of them to rank. */
 export const PREVIEW_HOME_LEGS_UNRANKED: ChCoachHome = {
   ...PREVIEW_HOME,
   legs: { ...PREVIEW_LEGS, ranked: false, rows: PREVIEW_LEGS.rows.map((r) => ({ ...r, sg: null, delta: null, se: null, gains: null, loses: null })) },

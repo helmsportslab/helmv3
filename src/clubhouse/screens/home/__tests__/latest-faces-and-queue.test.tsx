@@ -12,13 +12,16 @@ vi.mock('next/link', () => ({
 
 import type { ChLatestRound } from '../../../data/home';
 import { ToastProvider } from '../../../ui/Toast';
-import { CoachLatest } from '../CoachLatest';
-import { CoachQueue, queueParts } from '../CoachQueue';
+import { queueParts } from '../CoachQueue';
+import { QueueTile } from '../QueueTile';
+import { RoundsTile } from '../RoundsTile';
+import { coachQueueTile } from '../board-model';
 import { fullDay, moreThisWeek, roundSaid, toParWords } from '../latest-round-model';
-import { accessibleName, expectLabelInName } from '../../../__tests__/label-in-name';
+import '../../../__tests__/dialog-polyfill';
 
 const round = (id: string, playerName: string, date: string, score: number, toPar: number | null): ChLatestRound => ({
-  id,
+  // A round's recap link is drawn only for a well-formed id (nav.ts rebuiltHref).
+  id: `${id}-1111-4111-8111-111111111111`,
   playerId: id,
   playerName,
   meta: `Oakmont CC · ${date}`,
@@ -31,48 +34,47 @@ const round = (id: string, playerName: string, date: string, score: number, toPa
   putts: null,
   sg: null,
 });
-const ROUNDS = [round('r1', 'Sofia Alvarez', '2026-12-01', 70, -2), round('r2', 'Theo Marchetti', '2026-11-30', 74, 2), round('r3', 'Jonah Okafor', '2026-11-24', 72, 0)];
-const mount = (moreRounds: number | null) =>
+const ROUNDS = [round('11111111', 'Sofia Alvarez', '2026-12-01', 70, -2), round('22222222', 'Theo Marchetti', '2026-11-30', 74, 2), round('33333333', 'Jonah Okafor', '2026-11-24', 72, 0)];
+const mount = (weekTotal: number | null, rounds: ChLatestRound[] = ROUNDS) =>
   render(
     <LazyMotion features={domAnimation}>
       <ToastProvider>
-        <CoachLatest data={{ rounds: ROUNDS, error: false } as never} covered={false} moreRounds={moreRounds} />
+        <RoundsTile who="coach" rounds={rounds} weekTotal={weekTotal} fail={false} />
       </ToastProvider>
     </LazyMotion>,
   );
 afterEach(cleanup);
 
-describe('Latest rounds says whose rounds they are and that more exist (HOME-8)', () => {
-  it('the pager is the players’ faces, 44pt each, the one showing pressed', () => {
+describe('Recent rounds says whose rounds they are and that more exist (HOME-8)', () => {
+  it('the newest round is in full and the next two are compact rows named by their player; there is no pager to choose a round', () => {
     const { container } = mount(null);
-    const group = screen.getByRole('group', { name: 'Choose a round' });
-    const faces = within(group).getAllByRole('button');
-    expect(faces.map((f) => accessibleName(f))).toEqual([
-      'Sofia Alvarez, 70, Tuesday 1 December',
-      'Theo Marchetti, 74, Monday 30 November',
-      'Jonah Okafor, 72, Tuesday 24 November',
-    ]);
-    // WCAG 2.5.3 (axe label-content-name-mismatch, red in CI since 3 Dec): named by hidden text, not an aria-label the
-    // coin's initials would have to sit in; the name opens with the player.
-    faces.forEach((f, i) => expectLabelInName(f, ROUNDS[i]!.playerName));
-    expect(faces.map((f) => f.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
-    fireEvent.click(faces[2]!);
-    expect(container.querySelector('.ch-swap__body:not([inert]) .ch-ph-rd__b b')!.textContent).toBe('Jonah Okafor');
-    expect(faces.map((f) => f.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true']);
-    // The way the card moved, for a sliding pager (MO-15) to read.
-    expect(container.querySelector('.ch-ph-card')!.getAttribute('data-ch-dir')).toBe('1');
-    fireEvent.click(faces[0]!);
-    expect(container.querySelector('.ch-ph-card')!.getAttribute('data-ch-dir')).toBe('-1');
+    expect(screen.queryByRole('group', { name: 'Choose a round' })).toBeNull();
+    expect(container.querySelector('.ch-h-rd.is-newest b')!.textContent).toBe('Sofia Alvarez');
+    const compact = [...container.querySelectorAll('.ch-h-rd__row.is-compact')];
+    expect(compact.map((r) => r.querySelector('.ch-h-rd__name')!.textContent)).toEqual(['Theo', 'Jonah']);
+    expect(compact.map((r) => r.querySelector('.ch-h-rd__n')!.textContent)).toEqual(['74', '72']);
+    // Each row is its own link, named by whose round it is (the coin's initials are not the name).
+    expect(screen.getByRole('link', { name: 'Theo Marchetti, 74, 2 over. Open recap' })).toBeTruthy();
   });
 
-  it('the card ends with the week’s other rounds and Team stats; none more, no line', () => {
-    mount(4);
-    const also = document.querySelector('.ch-ph-card__also')!;
-    expect(also.textContent).toMatch(/^4 more rounds this week/);
-    expect(within(also as HTMLElement).getByRole('link', { name: 'Team stats' }).getAttribute('href')).toBe('/golf/dashboard/stats');
+  it('the title row says how many more rounds the week held, and links to Team stats; none more, no line', () => {
+    const { container } = mount(7);
+    const head = container.querySelector('.ch-h-tile__head') as HTMLElement;
+    expect(head.querySelector('.ch-h-tile__meta')!.textContent).toBe('4 more');
+    expect(within(head).getByRole('link', { name: 'Open team stats' }).getAttribute('href')).toBe('/golf/dashboard/stats');
     cleanup();
-    mount(null);
-    expect(document.querySelector('.ch-ph-card__also')).toBeNull();
+    const none = mount(null);
+    expect(none.container.querySelector('.ch-h-tile__meta')).toBeNull();
+    cleanup();
+    // A week no larger than the three drawn adds nothing.
+    const three = mount(3);
+    expect(three.container.querySelector('.ch-h-tile__meta')).toBeNull();
+  });
+
+  it('rounds the page holds beyond the three drawn count as more too', () => {
+    const many = [...ROUNDS, round('44444444', 'Ana Ruiz', '2026-11-23', 71, -1), round('55555555', 'Li Wei', '2026-11-22', 75, 3)];
+    const { container } = mount(null, many);
+    expect(container.querySelector('.ch-h-tile__meta')!.textContent).toBe('2 more');
   });
 
   it('moreThisWeek takes the card’s own rounds in the week off This week’s count', () => {
@@ -84,8 +86,8 @@ describe('Latest rounds says whose rounds they are and that more exist (HOME-8)'
   });
 });
 
-describe('paging a round tells VoiceOver whose it is (HOME-9)', () => {
-  it('one polite region: name, score, to par in words, course, the day in full, then the position', () => {
+describe('a round says whose it is (HOME-9)', () => {
+  it('the words VoiceOver reads: name, score, to par in words, course, the day in full, then the position', () => {
     expect(roundSaid(ROUNDS[0]!, 0, 3, true)).toBe('Sofia Alvarez, 70, 2 under par, Oakmont CC, Tuesday 1 December. Round 1 of 3.');
     // A player's own card leaves their name out.
     expect(roundSaid(ROUNDS[2]!, 2, 3, false)).toBe('72, even par, Oakmont CC, Tuesday 24 November. Round 3 of 3.');
@@ -93,46 +95,49 @@ describe('paging a round tells VoiceOver whose it is (HOME-9)', () => {
     expect(fullDay('2026-10-12')).toBe('Monday 12 October');
   });
 
-  it('the coach card says it on a page, and is silent on first paint', () => {
-    const { container } = mount(null);
-    // One region on the card (the toast host is the page's own).
-    const live = container.querySelectorAll('[aria-live]:not(.ch-toasts)');
-    expect(live).toHaveLength(1);
-    expect(live[0]!.getAttribute('aria-live')).toBe('polite');
-    expect(live[0]!.textContent).toBe('');
-    fireEvent.click(screen.getAllByRole('button', { name: /^Theo Marchetti, / })[0]!);
-    expect(live[0]!.textContent).toBe('Theo Marchetti, 74, 2 over par, Oakmont CC, Monday 30 November. Round 2 of 3.');
+  it('the newest round’s link names the player, the score, the to-par and the day in full', () => {
+    mount(null);
+    expect(screen.getByRole('link', { name: 'Sofia Alvarez, 70, 2 under, Tuesday 1 December. Open recap' })).toBeTruthy();
   });
 });
 
-describe('the capsule says how many events are not accepted, in words (HOME-10)', () => {
+describe('Waiting on you says how many events are not accepted, in words (HOME-10)', () => {
   const queue = (events: Array<{ id: string; date: string; missing: number; title?: string }>) => ({
     joinRequests: 0,
     replies: { missing: events.reduce((n, e) => n + e.missing, 0), events },
     overdueTasks: 0,
     unackedPosts: 0,
   });
+  const open = (q: ReturnType<typeof queue>) => {
+    render(
+      <ToastProvider>
+        <QueueTile who="coach" model={coachQueueTile(q)} fail={false} />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Waiting on you: \d+\. Open the list/ }));
+  };
 
-  it('several events: the count of them, in the text and the link’s name', () => {
+  it('several events: the tile’s line is the largest kind, and its sheet row says how many events', () => {
     const q = queue([
       { id: 'e1', date: '2026-12-04', missing: 3, title: 'Qualifier' },
       { id: 'e2', date: '2026-12-05', missing: 1, title: 'Practice' },
       { id: 'e3', date: '2026-12-06', missing: 1 },
     ]);
     expect(queueParts(q).parts[0]!.sub).toBe('3 events');
-    render(<CoachQueue queue={q} phone />);
-    const a = screen.getByRole('link', { name: '5 not accepted, 3 events' });
-    // Two words on the phone's capsule (the second on its own line): run together, the drawn text was not in the name
-    // (WCAG 2.5.3, axe label-content-name-mismatch, red in CI since 3 Dec).
-    expect(a.textContent).toBe('5 not accepted 3 events');
-    expectLabelInName(a);
-    expect(a.getAttribute('title')).toBeNull();
+    open(q);
+    expect(document.querySelector('.ch-h-qline')!.textContent).toBe('5 not accepted');
+    const row = document.querySelector('a.ch-h-qsheet__row') as HTMLElement;
+    expect(row.querySelector('.ch-h-qsheet__n')!.textContent).toBe('5');
+    expect(row.querySelector('.ch-h-qsheet__t')!.textContent).toBe('not accepted · 3 events');
+    expect(row.getAttribute('title')).toBe('across 3 events');
+    expect(row.getAttribute('href')).toMatch(/calendar/);
   });
 
-  it('one event: its name; on the desk line after a dot', () => {
-    const q = queue([{ id: 'e1', date: '2026-12-04', missing: 2, title: 'Pinehurst qualifier' }]);
-    render(<CoachQueue queue={q} />);
-    const a = screen.getByRole('link', { name: '2 not accepted, Pinehurst qualifier' });
-    expect(a.textContent).toBe('2 not accepted · Pinehurst qualifier');
+  it('one event: its name, and the row opens that event', () => {
+    open(queue([{ id: 'e1', date: '2026-12-04', missing: 2, title: 'Pinehurst qualifier' }]));
+    const row = document.querySelector('a.ch-h-qsheet__row') as HTMLElement;
+    expect(row.querySelector('.ch-h-qsheet__t')!.textContent).toBe('not accepted · Pinehurst qualifier');
+    expect(row.getAttribute('href')).toContain('event=e1');
+    expect(row.getAttribute('title')).toBeNull();
   });
 });

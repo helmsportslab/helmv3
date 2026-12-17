@@ -127,7 +127,7 @@ const RAW_SHADOW: Record<string, number> = {
   'styles/calendar.css': 26,
   'styles/classes.css': 6,
   'styles/controls.css': 4,
-  'styles/home.css': 8,
+  'styles/home.css': 5,
   'styles/hub.css': 3,
   'styles/messages.css': 7,
   'styles/onboard.css': 17,

@@ -8,6 +8,7 @@ import { loadCoachHome } from '@/clubhouse/data/home';
 import { loadLiveRounds, loadPlayerLive } from '@/clubhouse/data/live-rounds';
 import { CoachHome, CoachHomeNoTeam } from '@/clubhouse/screens/home/CoachHome';
 import { loadPlayerHome } from '@/clubhouse/data/player-home';
+import { loadCoachPracticeHome, loadPlayerPracticeHome } from '@/clubhouse/data/practice-home';
 import { PlayerHome, PlayerHomeNoTeam } from '@/clubhouse/screens/home/PlayerHome';
 import { resolveClubhouseTeam } from '@/clubhouse/routes/team';
 import { marksHint } from '@/clubhouse/lib/phone-hint';
@@ -55,22 +56,27 @@ export default async function GolfDashboardPage({
         if (!teamId) return <CoachHomeNoTeam />;
         // Who is on the course rides beside Home's own reads and never fails them (loadLiveRounds catches its own).
         // The marks hint feeds Home's loader only: the live read starts beside it rather than after it (F-0032).
-        const [home, live] = await Promise.all([
+        // Today's plan reads the loaders Practice already uses (RD-002); a failed or switched-off read is that card's own state.
+        const at = new Date();
+        const [home, live, practice] = await Promise.all([
             marksHint().then((marks) => loadCoachHome({ teamId, coachName: coach.full_name || 'Coach', userId, coachId: coach.id, marks, span, formWindow })),
             loadLiveRounds({ teamId, viewer: { role: 'coach', playerId: null } }),
+            loadCoachPracticeHome(teamId, at),
         ]);
-        return <CoachHome data={home} live={live} />;
+        return <CoachHome data={home} live={live} practice={practice} practiceAt={at.getTime()} />;
     }
 
     // ── Player Home ──
     if (player) {
         const team = await resolveClubhouseTeam(session);
         if (!team || team.role !== 'player') return <PlayerHomeNoTeam />;
-        const [home, live] = await Promise.all([
+        const at = new Date();
+        const [home, live, practice] = await Promise.all([
             marksHint().then((marks) => loadPlayerHome({ teamId: team.teamId, playerId: team.playerId, firstName: player.first_name?.trim() || 'there', marks, span })),
             loadPlayerLive({ teamId: team.teamId, playerId: team.playerId }),
+            loadPlayerPracticeHome(team.teamId, team.playerId, at),
         ]);
-        return <PlayerHome data={home} live={live} playerId={team.playerId} />;
+        return <PlayerHome data={home} live={live} playerId={team.playerId} practice={practice} practiceAt={at.getTime()} />;
     }
 
     // No role found — redirect to onboarding
