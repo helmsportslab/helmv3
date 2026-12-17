@@ -1362,3 +1362,132 @@
 .ch-ask.ch-ask-a .ch-akc-diff > .is-after > b {
   color: var(--ch-ask-a-gr);
 }
+
+/* Step 10, desktop (SPEC "Desktop"): the conversation is a 740 column in the middle of the pane, the "What I read" panel is 340
+   from the right, and the home centers the composer with Since Monday as three cards in a row and the starters under it.
+   The grid widths wait for a wide canvas: the tablet tier above (container 780 and under) keeps its own columns. */
+.ch-ask.ch-ask-a:not(.is-phone) .ch-th-col {
+  max-inline-size: 740px;
+  margin-inline: auto;
+}
+@container (min-width: 781px) {
+  .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-body.has-evidence {
+    grid-template-columns: 0 minmax(0, 1fr) 340px;
+  }
+  .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-body.has-panel.has-evidence {
+    grid-template-columns: 280px minmax(0, 1fr) 340px;
+  }
+  .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-body.is-solo.has-evidence {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+.ch-ask.ch-ask-a:not(.is-phone) .ch-ask-ev {
+  background: var(--ch-ask-a-sf);
+  border-inline-start-color: var(--ch-ask-a-line);
+}
+
+/* The home on a desk: everything on one centered 740 column, the greeting no longer boxed to a phone's width. */
+.ch-ask.ch-ask-a .ch-aka-home.is-desk {
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  max-inline-size: 740px;
+  margin-inline: auto;
+  gap: var(--ch-space-5);
+}
+.ch-ask.ch-ask-a .ch-aka-home.is-desk > * {
+  inline-size: 100%;
+}
+.ch-ask.ch-ask-a .ch-aka-home.is-desk .ch-aka-home__hi {
+  flex: 0 0 auto;
+}
+.ch-ask.ch-ask-a .ch-aka-home.is-desk .ch-aka-home__hi h2 {
+  max-inline-size: none;
+}
+.ch-ask.ch-ask-a .ch-aka-home.is-desk .ch-aka-home__hi p {
+  max-inline-size: none;
+}
+
+/* Since Monday: three cards in a row, each its figure in its tone, the line, and the number behind it. */
+.ch-ask.ch-ask-a .ch-aka-cards {
+  display: grid;
+  gap: var(--ch-space-2);
+}
+.ch-ask.ch-ask-a .ch-aka-cards h3 {
+  margin: 0;
+  font: var(--ch-type-ask-fact-label);
+  color: var(--ch-ask-a-ink2);
+}
+.ch-ask.ch-ask-a .ch-aka-cards ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ch-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-ask.ch-ask-a .ch-aka-cards button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ch-space-2);
+  inline-size: 100%;
+  block-size: 100%;
+  padding: var(--ch-space-4);
+  border: var(--ch-space-px) solid var(--ch-ask-a-line);
+  border-radius: var(--ch-radius-askblock);
+  background: var(--ch-ask-a-sf);
+  box-shadow: var(--ch-card-shadow);
+  text-align: start;
+}
+.ch-ask.ch-ask-a .ch-aka-cards__fig {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ch-space-2);
+  color: var(--ch-ask-a-sky);
+}
+.ch-ask.ch-ask-a .ch-aka-cards__fig[data-tone='gain'] {
+  color: var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-aka-cards__fig[data-tone='loss'] {
+  color: var(--ch-ask-a-loss);
+}
+.ch-ask.ch-ask-a .ch-aka-cards__fig b {
+  font: var(--ch-type-ask-figure);
+  font-variant-numeric: tabular-nums;
+}
+.ch-ask.ch-ask-a .ch-aka-cards__fig i {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: var(--ch-radius-full);
+  background: currentColor;
+}
+.ch-ask.ch-ask-a .ch-aka-cards__fig small {
+  font: var(--ch-type-12-medium);
+  color: var(--ch-ask-a-ink2);
+}
+.ch-ask.ch-ask-a .ch-aka-cards__t {
+  font: var(--ch-type-15-medium);
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-aka-cards button > small {
+  font: var(--ch-type-13);
+  color: var(--ch-ask-a-ink2);
+}
+
+/* Starters on a desk: a wrapped row under the cards, not a strip that scrolls. */
+.ch-ask.ch-ask-a .ch-aka-starters.is-desk {
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+.ch-ask.ch-ask-a .ch-aka-starters.is-desk button {
+  inline-size: auto;
+  min-block-size: 0;
+  padding: var(--ch-space-2) var(--ch-space-4);
+  border-radius: var(--ch-radius-full);
+}
+.ch-ask.ch-ask-a .ch-aka-starters.is-desk small {
+  display: none;
+}

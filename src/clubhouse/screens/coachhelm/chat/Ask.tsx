@@ -459,9 +459,9 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     <AskUnavailable onNew={newChat} phone={phone} />
   ) : data.threadFailed ? (
     <AskThreadFailed onNew={newChat} />
-  ) : showHome && look === 'a' && phone && !player ? (
-    // Option A's phone home (BUILD step 2); the desk keeps today's until step 10.
-    <AskHomeA data={data} onAsk={ask} />
+  ) : showHome && look === 'a' && !player ? (
+    // Option A's home: the phone's (BUILD step 2), and the desk's with the composer in the page (step 10).
+    <AskHomeA data={data} onAsk={ask} heroComposer={phone ? undefined : composer('hero')} />
   ) : showHome ? (
     <AskHomeV2 data={data} phone={phone} heroComposer={composer('hero')} onAsk={ask} focus={data.focus} />
   ) : (
@@ -643,7 +643,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
         </section>
         {artifact && !phone && artifactView}
         {!phone && evidenceOpen && evidence && (
-          <aside className="ch-ask-ev" aria-label="Evidence">
+          <aside className="ch-ask-ev" aria-label={look === 'a' ? 'What I read' : 'Evidence'}>
             <AskEvidencePanel focus={evidence} messages={chat.messages} phone={false} onClose={() => setEvidence(null)} />
           </aside>
         )}

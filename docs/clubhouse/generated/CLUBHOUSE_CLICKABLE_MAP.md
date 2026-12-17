@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1925 controls in 427 files; 17 forward their caller's id.
+1926 controls in 427 files; 17 forward their caller's id.
 
 ## P001 Shell
 
@@ -1923,7 +1923,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P013 CoachHelm
 
-308 controls.
+309 controls.
 
 ### `src/clubhouse/screens/coachhelm/CoachHelmOffNotice.tsx`
 
@@ -1983,7 +1983,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/EvidencePanel.tsx`
 
-- CTL-P013-024 107 `IconButton` "Close evidence" (button, onClick) CH-13851
+- CTL-P013-024 109 `IconButton` "Close evidence" (button, onClick) CH-13851
 
 ### `src/clubhouse/screens/coachhelm/chat/History.tsx`
 
@@ -2010,10 +2010,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/HomeA.tsx`
 
-- CTL-P013-315 54 `button` "{movedLabel}" (button, onClick)
-- CTL-P013-316 103 `Link` "{action}: {title}" (link, href)
-- CTL-P013-317 119 `button` "{text} {tag}" (button, onClick) CH-13721
-- CTL-P013-318 135 `button` "{{figure}|} {category}…" (button, onClick) CH-13721
+- CTL-P013-315 57 `button` "{movedLabel}" (button, onClick)
+- CTL-P013-326 89 `button` "{{figure}|} {category} …" (button, onClick) CH-13721
+- CTL-P013-316 131 `Link` "{action}: {title}" (link, href)
+- CTL-P013-317 147 `button` "{text} {tag}" (button, onClick) CH-13721
+- CTL-P013-318 163 `button` "{{figure}|} {category}…" (button, onClick) CH-13721
 
 ### `src/clubhouse/screens/coachhelm/chat/Prose.tsx`
 

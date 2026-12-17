@@ -2,7 +2,7 @@
 
 import { Check, ChevronDown, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { ChAskData } from '../../../data/coachhelm-chat-shape';
 import { haptic } from '../../../lib/haptics';
 import { ListSheet } from '../../../ui/FormSheet';
@@ -19,9 +19,12 @@ const TAG: Record<ChAskData['suggestions'][number]['id'], string> = { brief: 'Te
  * CoachHelm Ask option A's home on the phone (docs/clubhouse/coachhelm-ask SPEC "Home", STATES `home`, `sheet` and `first`; BUILD step 2).
  * The mark and the greeting sit in the middle of the page; "N things moved since Monday" opens the Since Monday sheet, whose lines each
  * ask about themselves; the starters are a row of cards over the composer the screen pins. A team with players and no round yet gets the
- * first-time card instead: what is set up, what is left, and starters that need no stats.
+ * first-time card instead: what is set up, what is left, and starters that need no stats. On a desk (step 10) the composer is
+ * centered under the greeting, Since Monday is three cards in a row, and the starters sit under them.
  */
-export function AskHomeA({ data, onAsk }: { data: ChAskData; onAsk: (text: string) => void }) {
+export function AskHomeA({ data, onAsk, heroComposer }: { data: ChAskData; onAsk: (text: string) => void; heroComposer?: ReactNode }) {
+  // On a desk the composer sits in the page, and Since Monday is three cards in a row instead of a pill that opens a sheet.
+  const desk = heroComposer !== undefined;
   const [sheet, setSheet] = useState(false);
   const findings = data.noRounds ? [] : (data.pulse?.findings ?? []).slice(0, 3);
   const name = data.firstName ?? 'Coach';
@@ -35,7 +38,7 @@ export function AskHomeA({ data, onAsk }: { data: ChAskData; onAsk: (text: strin
   };
 
   return (
-    <div className="ch-aka-home" data-ch="ask-home">
+    <div className={'ch-aka-home' + (desk ? ' is-desk' : '')} data-ch="ask-home">
       <div className="ch-aka-home__hi">
         <span className="ch-aka-home__mark" aria-hidden="true">
           <CoachMark />
@@ -50,7 +53,7 @@ export function AskHomeA({ data, onAsk }: { data: ChAskData; onAsk: (text: strin
             {greeting}, {name}. What should we look at?
           </h2>
         )}
-        {findings.length > 0 && (
+        {!desk && findings.length > 0 && (
           <button
             data-ctl="CTL-P013-315"
             type="button"
@@ -72,6 +75,31 @@ export function AskHomeA({ data, onAsk }: { data: ChAskData; onAsk: (text: strin
           </button>
         )}
       </div>
+
+      {desk && heroComposer}
+
+      {desk && findings.length > 0 && (
+        <section className="ch-aka-cards" aria-label="Since Monday">
+          <h3>{movedLabel(findings.length)}</h3>
+          <ul>
+            {findings.map((f) => {
+              const figure = findingFigure(f.headline);
+              return (
+                <li key={f.id}>
+                  <button data-ctl="CTL-P013-326" type="button" data-ch-ask-source="" data-ch-code="CH-13721" onClick={() => askFinding(f)}>
+                    <span className="ch-aka-cards__fig" data-tone={findingTone(f.tone)}>
+                      {figure ? <b>{figure}</b> : <i aria-hidden="true" />}
+                      <small>{f.category}</small>
+                    </span>
+                    <span className="ch-aka-cards__t">{f.headline}</span>
+                    {f.evidence && <small>{f.evidence}</small>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {rows.length > 0 && (
         <section className="ch-aka-setup" aria-label="Get CoachHelm ready">
@@ -113,7 +141,7 @@ export function AskHomeA({ data, onAsk }: { data: ChAskData; onAsk: (text: strin
       {data.digest && <AskDigestCard digest={data.digest} />}
 
       {starters.length > 0 && (
-        <ul className="ch-aka-starters" aria-label="Questions to start with">
+        <ul className={'ch-aka-starters' + (desk ? ' is-desk' : '')} aria-label="Questions to start with">
           {starters.map((s) => (
             <li key={s.id}>
               <button data-ctl="CTL-P013-317" type="button" data-ch-ask-source="" data-ch-code="CH-13721" onClick={() => onAsk(s.text)}>

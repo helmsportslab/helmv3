@@ -1123,9 +1123,17 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     expect(document.querySelector('.ch-ak-home')).not.toBeNull();
   });
 
-  it('look a on the desk keeps today’s home until step 10', () => {
+  it('look a on the desk (step 10): the page is option A’s, the composer in it, Since Monday three cards', () => {
     render(homeTree(ready(), fakeChat(), 'a'));
+    expect(document.querySelector('.ch-ak-home')).toBeNull();
+    expect(document.querySelector('.ch-aka-home.is-desk')).not.toBeNull();
+    expect(document.querySelectorAll('.ch-aka-cards li')).toHaveLength(3);
+  });
+
+  it('flag off on the desk: today’s home', () => {
+    render(homeTree(ready(), fakeChat()));
     expect(document.querySelector('.ch-aka-home')).toBeNull();
+    expect(document.querySelector('.ch-ak-home')).not.toBeNull();
   });
 
   it('look a on the phone: the greeting asks the question, the pill counts what moved, the starters are cards', () => {
