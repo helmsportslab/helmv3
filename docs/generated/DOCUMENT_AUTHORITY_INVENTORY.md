@@ -3027,7 +3027,7 @@ them would bury everything above.
 | `ios/appstore/RELEASE_CANDIDATE_2.0-11.md` | current | - | - | - | - |
 | `ios/appstore/RELEASE_CANDIDATE_2.0-9.md` | current | yes | - | - | - |
 | `ios/appstore/REVIEW_NOTES_2.0-9.md` | current | - | - | - | - |
-| `ios/appstore/SUBMISSION.md` | current | - | - | - | 1 |
+| `ios/appstore/SUBMISSION.md` | current | - | - | yes | 1 |
 | `public/courses/CREDITS.md` | current | - | - | - | - |
 | `scripts/ops/MAC_MINI_HEADLESS_RUNBOOK.md` | current | - | - | - | - |
 | `src/app/golf/actions/ACTIONS.md` | current | - | - | - | - |

@@ -68,7 +68,7 @@ the tab bar is drawn by the page.
 
 ### App Privacy (replaces §7)
 
-All linked to the user, none used for tracking:
+Linked to the user except Usage Data, none used for tracking:
 
 | Data type | Specifics | Purpose |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ All linked to the user, none used for tracking:
 | Location | Precise location, only when a coach sets the team's course from the device | App Functionality |
 | Other Data | Golf rounds, shots and stats | App Functionality |
 | Diagnostics | Crash data, performance data (Sentry sets the user id, so these are linked) | App Functionality, Analytics |
-| Usage Data | Product interaction (PostHog, Datadog) | Analytics |
+| Usage Data | Product interaction (PostHog, Datadog), **not linked** to the user | Analytics |
 
 These match `ios/App/App/PrivacyInfo.xcprivacy` as of this build.
 

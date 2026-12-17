@@ -1,4 +1,5 @@
 import { csvCell } from '@/lib/csv/safe-cell';
+import { chInApp, chShareFile } from './in-app-files';
 
 /**
  * Launch readiness F-02: every Clubhouse export is one spreadsheet-safe CSV, built here.
@@ -73,10 +74,12 @@ export type ChCsvSaved = 'downloaded' | 'shared' | 'cancelled';
 /**
  * Hands the file over: on a phone (`share`) through the share sheet when it takes a file, so it can go to Files, Mail or
  * AirDrop; anywhere else as a download. Closing the share sheet is `cancelled`, not a failure. Throws when the browser
- * refuses both.
+ * refuses both. Inside the iOS app a download does nothing (no download delegate), so there the share sheet is the only
+ * way out, on any screen width, and a sheet that will not take the file throws rather than reporting `downloaded`.
  */
 export async function saveCsv(file: ChCsvFile, opts: { share: boolean }): Promise<ChCsvSaved> {
   const blob = new File([chCsv(file.head, file.rows)], file.name, { type: 'text/csv;charset=utf-8' });
+  if (chInApp()) return chShareFile(blob, file.name);
   if (opts.share && typeof navigator.share === 'function' && navigator.canShare?.({ files: [blob] })) {
     try {
       await navigator.share({ files: [blob], title: file.name });
