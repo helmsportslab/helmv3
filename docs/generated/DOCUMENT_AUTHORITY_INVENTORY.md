@@ -558,6 +558,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/clubhouse/live-rounds/README.md` | current | - | - | - | - |
 | `docs/clubhouse/notifications/README.md` | current | - | - | yes | - |
 | `docs/clubhouse/qualifier-leaderboard/README.md` | current | - | - | - | - |
+| `docs/clubhouse/qualifier-leaderboard/prototype/README.md` | current | - | - | - | - |
 | `docs/clubhouse/section-menu/README.md` | current | - | - | - | - |
 | `docs/clubhouse/team-hub/README.md` | current | - | - | yes | - |
 | `docs/clubhouse/team-stats-ledger/README.md` | current | - | - | yes | - |
@@ -2250,6 +2251,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-16-board-v2-insights.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-16-board-v2-race.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-16-board-v2-zones.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-design-match.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-last-seen.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-motion.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-states.md` | current | - | - | - | - |
@@ -2952,6 +2954,7 @@ them would bury everything above.
 | `docs/clubhouse/qualifier-leaderboard/OPEN-DECISIONS.md` | current | - | - | - | - |
 | `docs/clubhouse/qualifier-leaderboard/SPEC.md` | current | - | - | - | - |
 | `docs/clubhouse/qualifier-leaderboard/STATES.md` | current | - | - | - | - |
+| `docs/clubhouse/qualifier-leaderboard/renders/CONTRAST.md` | current | - | - | - | - |
 | `docs/clubhouse/screens/auth.md` | current | - | - | - | - |
 | `docs/clubhouse/screens/calendar.md` | current | - | - | - | - |
 | `docs/clubhouse/screens/classes.md` | current | - | - | - | - |
