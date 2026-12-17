@@ -1177,6 +1177,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-17-qualifier-board-v2-polish.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-qualifier-board-v2-states.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-qualifier-board-v2-unflag.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-17-quick-chat-keyboard-and-starts.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-solid-pill-and-builder-find.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-transition-flashes.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-zone-day-start.md` | current | - | - | - | - |
