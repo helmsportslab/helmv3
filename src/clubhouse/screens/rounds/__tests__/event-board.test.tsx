@@ -1,0 +1,171 @@
+import { LazyMotion, domAnimation } from 'motion/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../../lib/haptics', () => ({ haptic: vi.fn() }));
+vi.mock('../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
+
+import { previewTeamRounds } from '../../../preview/fixtures-team-rounds';
+import type { ChTeamEvent } from '../../../data/team-rounds-shape';
+import { dateRange, EventBoard, plateTone, teamLow, type EventBoardProps } from '../EventBoard';
+import { teamRoundsLinks } from '../TeamRounds';
+
+const events = (state?: string) => previewTeamRounds(state).events;
+const byName = (list: ChTeamEvent[], name: string) => list.find((e) => e.name === name)!;
+const draw = (props: Partial<EventBoardProps> & { event: ChTeamEvent }) =>
+  render(
+    <LazyMotion features={domAnimation}>
+      <div className="ch-root ch-trd" data-ui="clubhouse">
+        <EventBoard rowHref={teamRoundsLinks.review} {...props} />
+      </div>
+    </LazyMotion>,
+  );
+
+afterEach(cleanup);
+
+describe('EventBoard · the board', () => {
+  it('draws one row per player in the order the data ranks them, ties as T2 (A-2, CH-11809)', () => {
+    const e = byName(events(), 'Fall Finale');
+    draw({ event: e });
+    const rows = within(screen.getByRole('list', { name: 'Fall Finale leaderboard, team order' })).getAllByRole('listitem');
+    expect(rows).toHaveLength(e.board.length);
+    const positions = rows.map((r) => r.querySelector('.ch-trb-pos')!.textContent);
+    expect(positions[0]).toBe('1');
+    expect(positions.filter((p) => p === 'T2')).toHaveLength(2);
+    expect(rows[0]!.querySelector('.is-lead')).toBeTruthy();
+  });
+
+  it('opens the latest round the player has in the event, with Back reading Rounds (A-5)', () => {
+    const e = byName(events(), 'Fall Finale');
+    draw({ event: e });
+    const first = e.board[0]!;
+    const latest = first.rounds[first.rounds.length - 1]!;
+    const link = screen.getAllByRole('link').find((a) => a.getAttribute('href')?.includes(latest.roundId))!;
+    expect(link.getAttribute('href')).toBe(`/golf/dashboard/rounds/${latest.roundId}?from=rounds`);
+    // The row itself is the link, and carries the shared figure's mark.
+    expect(link.getAttribute('data-ch-share')).toBe('round-score');
+    expect(link.querySelector('.ch-trb-pos')).toBeTruthy();
+  });
+
+  it('a row is plain, not a link, when its review is not rebuilt', () => {
+    draw({ event: byName(events(), 'Fall Finale'), rowHref: () => null });
+    expect(document.querySelectorAll('.ch-trb-rows a')).toHaveLength(0);
+    expect(document.querySelectorAll('.ch-trb-rows .ch-trb-r')).toHaveLength(5);
+  });
+});
+
+describe('EventBoard · the header', () => {
+  it('links the whole title row to the event, with a chevron, when the coach can open it (A-4)', () => {
+    const e = byName(events(), 'Springfield Invitational');
+    draw({ event: e });
+    const link = screen.getByRole('link', { name: 'Springfield Invitational' });
+    expect(link.getAttribute('href')).toBe(e.href);
+    expect(e.href).toBe(`/golf/dashboard/tournaments/${e.id}`);
+    expect(document.querySelector('.ch-trb-go')).toBeTruthy();
+  });
+
+  it('is plain text with no chevron when the event page is not open to this coach (A-4)', () => {
+    draw({ event: { ...byName(events(), 'Springfield Invitational'), href: null } });
+    expect(screen.queryByRole('link', { name: 'Springfield Invitational' })).toBeNull();
+    expect(screen.getByText('Springfield Invitational')).toBeTruthy();
+    expect(document.querySelector('.ch-trb-go')).toBeNull();
+  });
+
+  it('a qualifier reads Qualifier and opens the qualifier page', () => {
+    const e = byName(events(), 'Pinehurst qualifier');
+    draw({ event: e });
+    expect(screen.getByText('Qualifier')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Pinehurst qualifier' }).getAttribute('href')).toBe(`/golf/dashboard/qualifiers/${e.id}`);
+  });
+});
+
+describe('EventBoard · rows, the picked player and the expand row', () => {
+  it('shows the top rows, then All N players, which opens the rest and turns into Show top N', () => {
+    const e = byName(events(), 'Pinehurst qualifier');
+    draw({ event: e, limit: 5 });
+    expect(screen.getAllByRole('listitem')).toHaveLength(5);
+    fireEvent.click(screen.getByRole('button', { name: /All 8 players/ }));
+    expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(8);
+    expect(screen.getByRole('button', { name: /Show top 5/ })).toBeTruthy();
+  });
+
+  it('keeps the picked player on screen after a gap row when they sit below the cut (A-10)', () => {
+    const e = byName(events(), 'Pinehurst qualifier');
+    const last = e.board[e.board.length - 1]!;
+    draw({ event: e, limit: 3, picked: last.playerId });
+    const items = [...document.querySelectorAll('.ch-trb-rows > li')];
+    expect(items).toHaveLength(5);
+    expect(items[3]!.textContent).toBe('…');
+    expect(items[4]!.querySelector('.ch-trb-r')!.className).toContain('is-me');
+    expect(items[4]!.textContent).toContain(last.player.split(' ')[0]);
+  });
+
+  it('tints the picked row without a gap when they are already in the top rows', () => {
+    const e = byName(events(), 'Fall Finale');
+    draw({ event: e, limit: 5, picked: e.board[0]!.playerId });
+    expect(document.querySelectorAll('.ch-trb-gap')).toHaveLength(0);
+    expect(document.querySelectorAll('.ch-trb-r.is-me')).toHaveLength(1);
+  });
+});
+
+describe('EventBoard · withdrawals (CH-11926)', () => {
+  it('sorts a WD last, says WD after N, and adds the footnote that WD and DQ rounds do not rank', () => {
+    const e = byName(events('wd'), 'Fall Finale');
+    draw({ event: e });
+    const rows = screen.getAllByRole('listitem');
+    const lastRow = rows[rows.length - 1]!;
+    expect(lastRow.querySelector('.ch-trb-pos')!.textContent).toBe('WD');
+    expect(within(lastRow).getByText('WD after 11')).toBeTruthy();
+    expect(screen.getByText('WD and DQ rounds don’t rank.')).toBeTruthy();
+  });
+
+  it('draws no footnote on a board with nobody withdrawn', () => {
+    draw({ event: byName(events(), 'Fall Finale') });
+    expect(screen.queryByText('WD and DQ rounds don’t rank.')).toBeNull();
+  });
+});
+
+describe('EventBoard · the fold', () => {
+  it('folds in JSX for an event of 5 or more rounds, and only then; Text Size folds in CSS by container query', () => {
+    const e = byName(events(), 'Fall Finale');
+    const { unmount } = draw({ event: e, folded: e.roundsPlayed >= 5 });
+    expect(document.querySelector('.ch-trb-board.is-fold')).toBeNull();
+    unmount();
+    draw({ event: { ...e, roundsPlanned: 5 }, folded: true });
+    expect(document.querySelector('.ch-trb-board.is-fold')).toBeTruthy();
+  });
+});
+
+describe('EventBoard · the feature on the green (CH-11927)', () => {
+  it('reads Latest event with the dates, the course and size, the team low and an Open link', () => {
+    const e = byName(events(), 'Fall Finale');
+    draw({ event: e, flat: true, limit: 3 });
+    expect(screen.getByText('Latest event · Nov 9–10')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Fall Finale' })).toBeTruthy();
+    expect(screen.getByText(/5 players · 2 rounds/)).toBeTruthy();
+    expect(screen.getByText(/^Team low −?\d|^Team low E/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Open tournament/ }).getAttribute('href')).toBe(e.href);
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('names the picked player in the kicker and leaves out Open when the event cannot be opened', () => {
+    draw({ event: { ...byName(events(), 'Fall Finale'), href: null }, flat: true, kicker: 'Latest event for Theo' });
+    expect(screen.getByText(/^Latest event for Theo · /)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Open tournament/ })).toBeNull();
+  });
+});
+
+describe('EventBoard · small helpers', () => {
+  it('tints a round by its to par', () => {
+    expect([-3, -2, -1, 0, 1, 2, 3, 8].map(plateTone)).toEqual(['u2', 'u2', 'u1', 'lv', 'o1', 'o1', 'o2', 'o2']);
+    expect(plateTone(null)).toBe('none');
+  });
+  it('writes a date range', () => {
+    expect(dateRange('2026-11-09', '2026-11-10')).toBe('Nov 9–10');
+    expect(dateRange('2026-10-30', '2026-11-02')).toBe('Oct 30–Nov 2');
+    expect(dateRange('2026-11-09', '2026-11-09')).toBe('Nov 9');
+  });
+  it('finds the team low', () => {
+    expect(teamLow(byName(events(), 'Fall Finale'))).toMatch(/^Team low .+ · \w+, round [12]$/);
+  });
+});

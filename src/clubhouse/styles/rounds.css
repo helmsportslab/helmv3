@@ -6544,3 +6544,456 @@ button.ch-hip__row:focus-visible,
     outline-offset: -1px;
   }
 }
+
+/* ── Team rounds event boards (RD-004). Every class here is .ch-trb-; no other stylesheet anchors it. ─────────────────────
+   One board per tournament or qualifier: Pos | Player | a plate per round | Total, on a card; the latest event's board runs
+   flat on the green feature card. Tokens only. A board folds its rows (name over the round plates, wrapped) when the event
+   has 5 or more rounds (EventBoard sets .is-fold) and when the text is large: a container query in em on the board's wrapper,
+   so it follows iPhone Text Size with no script. */
+.ch-trb-boardwrap {
+  --ch-trb-pos: 30px;
+  --ch-trb-cell: 34px;
+  --ch-trb-tot: 44px;
+  --ch-trb-row: 48px;
+  --ch-trb-pad-l: 12px;
+  --ch-trb-pad-r: 16px;
+  container-type: inline-size;
+  /* The em the fold measures in; each part below sets its own role, so this sizes nothing else. */
+  font-size: calc(16 * var(--ch-type-k));
+  min-width: 0;
+}
+.ch-trd:not(.is-phone) .ch-trb-boardwrap {
+  --ch-trb-pos: 36px;
+  --ch-trb-cell: 40px;
+  --ch-trb-tot: 52px;
+  --ch-trb-row: 52px;
+  --ch-trb-pad-l: 16px;
+  --ch-trb-pad-r: 20px;
+}
+.ch-trb-board {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-bg-surface);
+  box-shadow: var(--ch-elevation-card);
+}
+.ch-trb-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-trb-r {
+  display: grid;
+  grid-template-columns: var(--ch-trb-pos) minmax(0, 1fr) auto var(--ch-trb-tot);
+  align-items: center;
+  column-gap: 8px;
+  min-height: var(--ch-trb-row);
+  padding: 0 var(--ch-trb-pad-r) 0 var(--ch-trb-pad-l);
+  box-sizing: border-box;
+  color: inherit;
+  text-decoration: none;
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-trb-rows > .ch-trb-li:first-child > .ch-trb-r {
+  border-top: 0;
+}
+.ch-trb-r.is-head {
+  min-height: 32px;
+  border-top: 0;
+  background: var(--ch-bg-subtle);
+  font: var(--ch-type-caption);
+  color: var(--ch-text-tertiary);
+}
+.ch-trb-cells {
+  display: grid;
+  grid-template-columns: repeat(var(--ch-trb-n, 2), var(--ch-trb-cell));
+  gap: 6px;
+  justify-items: center;
+  align-items: center;
+}
+.ch-trb-r.is-head .ch-trb-cells > span {
+  text-align: center;
+}
+.ch-trb-pos {
+  font: var(--ch-type-callout);
+  color: var(--ch-text-secondary);
+}
+.ch-trb-r.is-head .ch-trb-pos {
+  font: inherit;
+}
+.ch-trb-r.is-lead .ch-trb-pos {
+  color: var(--ch-text-primary);
+  font-weight: var(--ch-fw-600);
+}
+.ch-trb-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ch-trb-nm {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ch-trb-nm b {
+  overflow: hidden;
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ch-text-primary);
+}
+.ch-trb-nm small {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-tertiary);
+}
+.ch-trb-tot {
+  text-align: right;
+  font: var(--ch-type-headline);
+  font-variant-numeric: tabular-nums;
+  color: var(--ch-text-primary);
+}
+.ch-trb-r.is-head .ch-trb-tot {
+  font: inherit;
+  color: inherit;
+}
+.ch-trb-tot.is-under {
+  color: var(--ch-score-under);
+}
+.ch-trb-r.is-me {
+  background: var(--ch-bg-selected);
+}
+.ch-trb-r.is-out .ch-trb-nm b {
+  font-weight: var(--ch-fw-500);
+  color: var(--ch-text-secondary);
+}
+.ch-trb-r.is-out .ch-trb-pos {
+  font: var(--ch-type-caption);
+  color: var(--ch-text-tertiary);
+}
+@media (hover: hover) {
+  .ch-trb-r.is-link:hover {
+    background: var(--ch-bg-hover);
+  }
+  .ch-trb-r.is-link.is-me:hover {
+    background: var(--ch-bg-selected);
+  }
+}
+.ch-trb-r.is-link:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+
+/* A score plate: the hole-map tints on to par; the number is always there, so colour is never the only signal. */
+.ch-trb-p {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--ch-trb-cell);
+  height: 26px;
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-hm-level);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  line-height: 1;
+  color: var(--ch-text-primary);
+}
+.ch-trb-p b {
+  font: inherit;
+}
+.ch-trb-p.is-u2 {
+  background: var(--ch-hm-under-2);
+  color: var(--ch-score-under);
+  box-shadow: inset 0 0 0 1px var(--ch-hm-ring-under);
+}
+.ch-trb-p.is-u1 {
+  background: var(--ch-hm-under-1);
+  color: var(--ch-score-under);
+}
+.ch-trb-p.is-o1 {
+  background: var(--ch-hm-over-1);
+}
+.ch-trb-p.is-o2 {
+  background: var(--ch-hm-over-2);
+  box-shadow: inset 0 0 0 1px var(--ch-hm-ring-over);
+}
+.ch-trb-p.is-none,
+.ch-trb-p.is-out {
+  background: none;
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-tertiary);
+}
+
+/* "All 5 players" / "Show top 3": the board's expand row, 44 tall. */
+.ch-trb-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  background: none;
+  font: var(--ch-type-callout);
+  color: inherit;
+  cursor: pointer;
+}
+.ch-trb-gap {
+  display: grid;
+  place-items: center;
+  min-height: 20px;
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  font: var(--ch-type-footnote);
+  line-height: 1;
+  color: var(--ch-text-tertiary);
+}
+.ch-trb-note {
+  margin: 8px 4px 0;
+  font: var(--ch-type-caption);
+  color: var(--ch-text-tertiary);
+}
+
+/* The event's head on the canvas: the whole title row is one link (a stretched one), with the type pill and a chevron at its end. */
+.ch-trb-ev .ch-sec__head {
+  position: relative;
+  align-items: center;
+}
+.ch-trb-hl {
+  color: inherit;
+  text-decoration: none;
+}
+.ch-trb-hl::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+.ch-trb-hl:focus-visible {
+  outline: none;
+}
+.ch-trb-hl:focus-visible::after {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--ch-radius-md);
+}
+.ch-trb-t {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: var(--ch-type-headline);
+  overflow-wrap: anywhere;
+}
+.ch-trb-go {
+  color: var(--ch-text-tertiary);
+}
+/* Desktop: each event is a card, its board a bordered table inside it. */
+.ch-trd:not(.is-phone) .ch-trb-ev {
+  gap: 0;
+  padding-bottom: 16px;
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-bg-surface);
+  box-shadow: var(--ch-elevation-card);
+}
+.ch-trd:not(.is-phone) .ch-trb-ev .ch-sec__head {
+  padding: 16px 20px 12px;
+  box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-border-hairline);
+}
+.ch-trd:not(.is-phone) .ch-trb-ev .ch-trb-boardwrap {
+  margin: 16px 16px 0;
+}
+.ch-trd:not(.is-phone) .ch-trb-ev .ch-trb-board {
+  border-radius: var(--ch-radius-md);
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+}
+
+/* The latest event: its board flat on the green feature card. */
+.ch-trb-feat {
+  --ch-trb-me-on-green: rgb(255 255 255 / 0.1);
+  gap: 6px;
+}
+.ch-trb-ft {
+  margin: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ch-trb-feat .ch-trb-boardwrap {
+  margin: 8px -16px 0;
+}
+.ch-trd:not(.is-phone) .ch-trb-feat {
+  padding: 20px 20px 16px;
+}
+.ch-trd:not(.is-phone) .ch-trb-feat .ch-trb-boardwrap {
+  margin: 8px -20px 0;
+}
+.ch-trb-board.is-flat {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ch-on-green-ink);
+}
+.ch-trb-board.is-flat .ch-trb-r {
+  padding-inline: 16px;
+  border-color: var(--ch-stage-rule);
+}
+.ch-trd:not(.is-phone) .ch-trb-board.is-flat .ch-trb-r {
+  padding-inline: 20px;
+}
+.ch-trb-board.is-flat .ch-trb-r.is-head {
+  background: rgb(255 255 255 / 0.05);
+  color: var(--ch-on-green-ink-muted);
+}
+.ch-trb-board.is-flat .ch-trb-pos,
+.ch-trb-board.is-flat .ch-trb-r.is-out .ch-trb-pos {
+  color: var(--ch-on-green-ink-muted);
+}
+.ch-trb-board.is-flat .ch-trb-r.is-lead .ch-trb-pos,
+.ch-trb-board.is-flat .ch-trb-nm b,
+.ch-trb-board.is-flat .ch-trb-tot {
+  color: var(--ch-on-green-ink);
+}
+.ch-trb-board.is-flat .ch-trb-nm small,
+.ch-trb-board.is-flat .ch-trb-gap {
+  color: var(--ch-on-green-ink-muted);
+}
+.ch-trb-board.is-flat .ch-trb-tot.is-under {
+  color: var(--ch-score-under-on-green);
+}
+.ch-trb-board.is-flat .ch-trb-r.is-me {
+  background: var(--ch-trb-me-on-green);
+}
+.ch-trb-board.is-flat .ch-trb-p {
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: none;
+  color: var(--ch-on-green-ink);
+}
+.ch-trb-board.is-flat .ch-trb-p.is-u1,
+.ch-trb-board.is-flat .ch-trb-p.is-u2 {
+  background: rgb(255 255 255 / 0.16);
+  color: var(--ch-score-under-on-green);
+}
+.ch-trb-board.is-flat .ch-trb-p.is-none,
+.ch-trb-board.is-flat .ch-trb-p.is-out {
+  background: none;
+  color: var(--ch-on-green-ink-muted);
+}
+.ch-trb-board.is-flat .ch-trb-more {
+  justify-content: center;
+  border-color: var(--ch-stage-rule);
+}
+@media (hover: hover) {
+  .ch-trb-board.is-flat .ch-trb-r.is-link:hover {
+    background: rgb(255 255 255 / 0.06);
+  }
+}
+.ch-trb-foot {
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 0;
+}
+.ch-trb-low {
+  min-width: 0;
+}
+.ch-trb-open {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Folded: the name on its own line, the round plates wrapped under it, position and total at the sides. 2 lines, 48 tall at least. */
+.ch-trb-board.is-fold .ch-trb-r {
+  grid-template-columns: var(--ch-trb-pos) minmax(0, 1fr) auto;
+  align-items: start;
+  row-gap: 8px;
+  padding-block: 12px;
+}
+.ch-trb-board.is-fold .ch-trb-r.is-head {
+  display: none;
+}
+.ch-trb-board.is-fold .ch-trb-pos,
+.ch-trb-board.is-fold .ch-trb-tot {
+  grid-row: 1;
+}
+.ch-trb-board.is-fold .ch-trb-who {
+  grid-column: 2;
+  grid-row: 1;
+}
+.ch-trb-board.is-fold .ch-trb-nm b {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ch-trb-board.is-fold .ch-trb-cells {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  grid-row: 2;
+  gap: 4px;
+  justify-content: flex-start;
+}
+.ch-trb-board.is-fold .ch-trb-tot {
+  grid-column: 3;
+}
+@container (max-width: 20em) {
+  .ch-trb-board .ch-trb-r {
+    grid-template-columns: var(--ch-trb-pos) minmax(0, 1fr) auto;
+    align-items: start;
+    row-gap: 8px;
+    padding-block: 12px;
+  }
+  .ch-trb-board .ch-trb-r.is-head {
+    display: none;
+  }
+  .ch-trb-board .ch-trb-pos,
+  .ch-trb-board .ch-trb-tot {
+    grid-row: 1;
+  }
+  .ch-trb-board .ch-trb-who {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .ch-trb-board .ch-trb-nm b {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .ch-trb-board .ch-trb-cells {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2;
+    grid-row: 2;
+    gap: 4px;
+    justify-content: flex-start;
+  }
+  .ch-trb-board .ch-trb-tot {
+    grid-column: 3;
+  }
+}
+
+/* The season figures fold to two by two when a quarter of the row can't hold a label and its figure: measured in em on
+   the wrapper, so it follows Text Size with no script (22em is 352 px at the default size). */
+.ch-trd.is-phone .ch-trb-figs {
+  container-type: inline-size;
+  font-size: calc(16 * var(--ch-type-k));
+}
+@container (max-width: 22em) {
+  .ch-rd.ch-trd .ch-trb-figs > dl.ch-fgr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 12px;
+  }
+  .ch-rd.ch-trd .ch-trb-figs > dl.ch-fgr .ch-fgr__c:nth-child(odd) {
+    padding-left: 0;
+    box-shadow: none;
+  }
+}

@@ -15622,6 +15622,28 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110720,
+    "page": "P011",
+    "category": 7,
+    "item": 20,
+    "name": "TEAM_ROUNDS_A_WITHDRAWAL_OR_DISQUALIFICATION_ON",
+    "chCode": "CH-11926",
+    "meaning": "Team rounds: a withdrawal or disqualification on an event board",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110721,
+    "page": "P011",
+    "category": 7,
+    "item": 21,
+    "name": "TEAM_ROUNDS_THE_WORDS_AROUND_AN_EVENT",
+    "chCode": "CH-11927",
+    "meaning": "Team rounds: the words around an event board",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110760,
     "page": "P011",
     "category": 7,
@@ -16464,6 +16486,17 @@
       "src/clubhouse/__tests__/round-review.test.tsx",
       "src/clubhouse/__tests__/rounds.test.tsx"
     ]
+  },
+  {
+    "id": 111812,
+    "page": "P011",
+    "category": 18,
+    "item": 12,
+    "name": "TEAM_ROUNDS_A_SCREEN_READER_REACHES_AN",
+    "chCode": "CH-11809",
+    "meaning": "Team rounds: a screen reader reaches an event board",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
     "id": 111901,
