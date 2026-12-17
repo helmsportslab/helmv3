@@ -98,6 +98,8 @@
   color: var(--ch-text-primary);
   font: var(--ch-type-title);
   letter-spacing: var(--ch-track-20);
+  /* A long name ends in an ellipsis at rest rather than a cut word; the whole name is there to edit on focus. */
+  text-overflow: ellipsis;
 }
 @media (hover: hover) {
   .ch-prb-ed-heading:hover {
@@ -504,5 +506,23 @@ button.ch-prb-ed-row[data-ch-pressed] {
   .ch-prb-ed-remove {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
+  }
+}
+
+/* A picked chip in the builder's editors and Day and time is a filled plate (RD-001 Tokens, "selected chip fill"; d_team, p_time), not the
+   house's pale selected pill: the one choice in a row reads at a glance. The plate is the house's solid selected token (CONS-22); its ink
+   stays ivory at night (--ch-on-fill-50). */
+.ch-prb-ed .ch-pill[aria-pressed='true'],
+.ch-prb-time-arrive .ch-pill[aria-pressed='true'] {
+  background: var(--ch-selected-strong);
+  box-shadow: none;
+  color: var(--ch-on-fill-50);
+}
+@media (hover: hover) {
+  .ch-prb-ed .ch-pill[aria-pressed='true']:hover,
+  .ch-prb-time-arrive .ch-pill[aria-pressed='true']:hover {
+    background: var(--ch-selected-strong);
+    box-shadow: none;
+    color: var(--ch-on-fill-50);
   }
 }

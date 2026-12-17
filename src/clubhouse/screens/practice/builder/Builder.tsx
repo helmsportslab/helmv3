@@ -82,29 +82,15 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const [view, setView] = useState<LayoutKey>(preview?.rain || (data.activeVariant === 'rain' && data.body.variants.rain) ? 'rain' : 'main');
   const layout = layoutOf(body, view);
   const blocks = layout.blocks;
-  // A preview opens on a block: the phone's sheet, or the desk's inspector (the same block, two surfaces).
-  const [selected, setSelected] = useState<string | null>(() => {
-    const s = preview?.sheet;
-    if (phone || !(s === 'block' || s === 'team' || s === 'stations' || s === 'course')) return null;
-    return blocksOf(data.body, 'main').find((b) => s === 'block' || b.kind === s)?.id ?? null;
-  });
+  const [selected, setSelected] = useState<string | null>(null);
   const [drills, setDrills] = useState<ChBankDrill[]>(data.drills);
   const [newDrill, setNewDrill] = useState(false);
   const useDrill = useRef<((d: ChBankDrill) => void) | null>(null);
-  const [editing, setEditing] = useState<BlockDraft | null>(() => {
-    const s = preview?.sheet;
-    const list = blocksOf(data.body, view);
-    const first = (k?: BlockKind) => list.find((b) => !k || b.kind === k);
-    if (phone && (s === 'block' || s === 'team' || s === 'stations' || s === 'course')) {
-      const b = first(s === 'block' ? undefined : s);
-      if (b) return { block: b, isNew: false, layout: view };
-    }
-    return null;
-  });
+  const [editing, setEditing] = useState<BlockDraft | null>(null);
   const [tab, setTab] = useState<'inspector' | 'coachhelm'>('inspector');
   const [askFocus, setAskFocus] = useState(0);
   const [sheet, setSheet] = useState<HeaderSheetId | null>(null);
-  const [timeOpen, setTimeOpen] = useState(preview?.sheet === 'time');
+  const [timeOpen, setTimeOpen] = useState(false);
   const [endPreset, setEndPreset] = useState<string | undefined>(undefined);
   const [timeAsk, setTimeAsk] = useState(0);
   const [moreOpen, setMoreOpen] = useState(preview?.sheet === 'more');
@@ -162,6 +148,33 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const viewed = view === 'rain' && check.rain ? check.rain : check.main;
   const problems = useMemo(() => problemsByBlock(viewed), [viewed]);
   const fix = useMemo(() => fixSummary(check, view), [check, view]);
+  // A preview opens on its sheet: the phone's block or Day and time sheet, or the desk's inspector on that block or the time popover (the
+  // same block, two surfaces). It waits for an effect because the first render has only the server's guess at the surface (useChPhone),
+  // and does it again if that guess was wrong. The team preview opens the drill a coach set up (d_team's Pressure finish).
+  const previewOn = useRef<boolean | null>(null);
+  useEffect(() => {
+    const s = preview?.sheet;
+    if (!s || previewOn.current === phone) return;
+    previewOn.current = phone;
+    if (s === 'time') {
+      setTimeOpen(phone);
+      if (!phone) setTimeAsk((n) => n + 1);
+      return;
+    }
+    if (!(s === 'block' || s === 'team' || s === 'stations' || s === 'course')) return;
+    const list = blocksOf(data.body, view).filter((b) => s === 'block' || b.kind === s);
+    const b = list.find((x) => x.kind === 'team' && x.drill) ?? list[0];
+    if (!b) return;
+    setEditing(phone ? { block: b, isNew: false, layout: view } : null);
+    setSelected(phone ? null : b.id);
+  }, [preview?.sheet, phone, data.body, view]);
+  // The desk's Fix preview arrives as after Show: the first problem's block selected in the inspector (d_conflict). Once per surface, as below.
+  const fixPreviewed = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!preview?.fix || fixPreviewed.current === phone) return;
+    fixPreviewed.current = phone;
+    setSelected(phone ? null : (fix.first?.problem.blockId ?? null));
+  }, [preview?.fix, phone, fix.first]);
   useEffect(() => {
     if (fixShown && fix.count === 0) setFixShown(false);
   }, [fixShown, fix.count]);
@@ -174,7 +187,9 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   }, [view, hasRain]);
 
   const helper = usePlanHelper({ data, body, why, setBody, setWhy, preview, autoFill, onStart: () => setTab('coachhelm') });
-  const publish = usePublish({ data, body, title, save, previewing, tell, startHeld: preview?.sending });
+  // A preview's save state (stale, didn't save, offline) is the page's own status, not the autosave's: Publish reads the same one, so it is
+  // off in those previews as it is in use.
+  const publish = usePublish({ data, body, title, save: status === save.status ? save : { ...save, status }, previewing, tell, startHeld: preview?.sending });
 
   /* Blocks. */
   const rangeOf = (at: number, len: number) => `${clockWithMeridiem(+start + at * 60_000, data.zone).replace(/\s?[AP]M$/, '')} to ${clockWithMeridiem(+start + (at + len) * 60_000, data.zone)}`;
@@ -500,7 +515,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
           title={titleGone ? <span className="ch-prb-bar__t"><b>{title}</b><span>{saveWords}</span></span> : <span className="ch-prb-bar__s">{saveWords}</span>}
           action={
             <>
-              <Menu label="More" open={moreOpen} onOpenChange={setMoreOpen} items={moreItems} trigger={(p) => <button data-ctl="CTL-P017-093" type="button" {...p} className="ch-pbar__icon" aria-label="More"><Icon icon={Ellipsis} size={20} /></button>} />
+              <Menu label="More" open={moreOpen} onOpenChange={setMoreOpen} items={moreItems} trigger={(p) => <button data-ctl="CTL-P017-093" type="button" {...p} className="ch-pbar__icon ch-prb-more" aria-label="More"><Icon icon={Ellipsis} size={20} /></button>} />
               {publishKey}
             </>
           }

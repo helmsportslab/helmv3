@@ -144,6 +144,9 @@
 }
 .ch-prb-hd-title {
   min-width: 0;
+  /* Names, times and the title are the primary ink (RD-001 Tokens), not the house large title's green: the shell's rule reads this. */
+  --ch-title-ink: var(--ch-text-primary);
+  color: var(--ch-title-ink);
   overflow-wrap: anywhere;
 }
 /* The name as words: a button that looks like the heading, so a tap puts the cursor in it. */

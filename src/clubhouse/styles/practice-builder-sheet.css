@@ -311,16 +311,17 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   color: var(--ch-warning-600);
 }
 .ch-prb-card-late {
+  position: relative;
   margin-top: 0;
   padding: 0 var(--ch-space-4) var(--ch-space-4);
   padding-left: calc(var(--ch-space-4) + var(--ch-prb-time) + 8px + 2 * var(--ch-space-3));
 }
-.ch-prb-card-late > span {
-  min-width: 0;
-}
+/* The sentence and its Extend run as one line of text beside the icon (A_p_many). The sentence is words; the key that opens Day and time
+   covers the whole line under them (named by the sentence), and Extend sits above it. Extend reaches 44 tall through an ::after outside
+   the layout, so the reach never pushes the words off the icon's line. */
 .ch-prb-card-late button {
   margin: 0;
-  padding: calc(var(--ch-space-3) + var(--ch-space-px)) 0;
+  padding: 0;
   border: 0;
   background: none;
   font-family: inherit;
@@ -331,12 +332,26 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   cursor: pointer;
 }
 .ch-prb-card-late__t {
+  position: absolute;
+  inset: 0;
   color: inherit;
 }
+.ch-prb-card-late > span {
+  position: relative;
+  min-width: 0;
+  pointer-events: none;
+}
 .ch-prb-card-late__x {
-  color: var(--ch-accent);
+  position: relative;
+  color: var(--ch-accent-ink);
   font-weight: var(--ch-fw-600);
   white-space: nowrap;
+  pointer-events: auto;
+}
+.ch-prb-card-late__x::after {
+  position: absolute;
+  inset: calc((var(--ch-space-10) + var(--ch-space-1) - 1lh) / -2) 0;
+  content: '';
 }
 .ch-prb-card-late button:focus-visible {
   outline: 2px solid var(--ch-border-focus);
@@ -488,7 +503,7 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   border: var(--ch-hairline-w) solid var(--ch-separator);
   border-radius: var(--ch-radius-md);
   background: var(--ch-bg-subtle);
-  color: var(--ch-accent);
+  color: var(--ch-accent-ink);
 }
 .ch-prb-card-strip b {
   font: var(--ch-type-subhead);
@@ -513,7 +528,7 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   cursor: pointer;
 }
 .ch-prb-card-textbtn.is-keep {
-  color: var(--ch-accent);
+  color: var(--ch-accent-ink);
   font-weight: var(--ch-fw-600);
 }
 .ch-prb-card-textbtn:focus-visible {
@@ -585,7 +600,7 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   border: 0;
   border-radius: 0 0 var(--ch-radius-lg) var(--ch-radius-lg);
   background: none;
-  color: var(--ch-accent);
+  color: var(--ch-accent-ink);
   font: var(--ch-type-headline);
   font-weight: var(--ch-fw-500);
   cursor: pointer;
@@ -665,6 +680,17 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
 .ch-prb-card-empty__btn {
   width: 100%;
 }
+/* Desktop: Add a warm-up and Start from last {weekday} side by side at their own width (d_empty); the words and the link run full width. */
+.ch-prb-card-root[data-desktop] .ch-prb-card-empty {
+  grid-template-columns: auto auto minmax(0, 1fr);
+  justify-items: start;
+}
+.ch-prb-card-root[data-desktop] .ch-prb-card-empty > :not(.ch-prb-card-empty__btn) {
+  grid-column: 1 / -1;
+}
+.ch-prb-card-root[data-desktop] .ch-prb-card-empty__btn {
+  width: auto;
+}
 .ch-prb-card-link {
   justify-self: start;
   min-height: 44px;
@@ -672,7 +698,7 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ch-accent);
+  color: var(--ch-accent-ink);
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-500);
   cursor: pointer;

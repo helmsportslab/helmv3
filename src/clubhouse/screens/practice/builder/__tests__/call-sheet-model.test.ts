@@ -246,9 +246,9 @@ describe('pickNotice: ten notices, first match wins', () => {
 
   it('stale names who saved first, or says another coach did, and offers Load latest', () => {
     const named = pickNotice({ status: 'stale', staleBy: 'Eli' })!;
-    expect(named.text).toBe('Eli saved changes. Your changes are kept to re-apply.');
+    expect(named.text).toBe('Eli saved changes. Yours are kept so you can add them back.');
     expect(named.actions.map((a) => a.label)).toEqual(['Load latest']);
-    expect(pickNotice({ status: 'stale' })!.text).toBe('Another coach changed this plan. Your changes are kept to re-apply.');
+    expect(pickNotice({ status: 'stale' })!.text).toBe('Another coach saved changes. Yours are kept so you can add them back.');
   });
 
   it('didn\'t save says where the changes are kept, and offers Try again', () => {

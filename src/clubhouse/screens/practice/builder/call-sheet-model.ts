@@ -214,8 +214,9 @@ function fixText(f: FixSummary): string {
 export function pickNotice(input: NoticeInput): Notice | null {
   if (input.sending) return { kind: 'sending', tone: 'success', role: 'status', text: sendingText(input.sending), actions: [{ id: 'undo', label: 'Undo' }], countdown: true };
   if (input.status === 'stale') {
-    const who = input.staleBy ? `${input.staleBy} saved changes.` : 'Another coach changed this plan.';
-    return { kind: 'stale', tone: 'warning', role: 'alert', text: `${who} Your changes are kept to re-apply.`, actions: [{ id: 'loadLatest', label: 'Load latest' }] };
+    // RD-001 States, stale: "Eli saved changes. Yours are kept so you can add them back." Without a name, "Another coach" stands in.
+    const who = input.staleBy ? `${input.staleBy} saved changes.` : 'Another coach saved changes.';
+    return { kind: 'stale', tone: 'warning', role: 'alert', text: `${who} Yours are kept so you can add them back.`, actions: [{ id: 'loadLatest', label: 'Load latest' }] };
   }
   if (input.status === 'failed') return { kind: 'failed', tone: 'danger', role: 'alert', text: `Didn’t save. Your changes are kept here. Publish waits until they save.`, actions: [{ id: 'tryAgain', label: 'Try again' }] };
   if (input.keptMine) return { kind: 'keptMine', tone: 'neutral', role: 'status', text: 'Your changes from before the other coach’s save are kept.', actions: [{ id: 'reapply', label: 'Re-apply my changes' }, { id: 'discard', label: 'Discard them' }] };

@@ -3,11 +3,13 @@
 import { TERMS } from '../lib/glossary';
 import type { PlanPartData } from '../screens/coachhelm/plan/PlanCard';
 import { Builder } from '../screens/practice/builder/Builder';
-import { emptyBody } from '../screens/practice/builder/builder-model';
+import { addBlock, emptyBody, makeBlock } from '../screens/practice/builder/builder-model';
+import type { PlanBlock, PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { PlayerPracticeHome } from '../screens/practice/PlayerPracticeHome';
 import { PracticeHome } from '../screens/practice/PracticeHome';
 import { DrillPage, DrillsPage, GroupsPage, TemplatesPage } from '../screens/practice/LibraryPages';
 import { DrillScoring } from '../screens/practice/ScoreFormatField';
+import { PracticeLoading } from '../screens/practice/PracticeLoading';
 import { PlayerPracticeHomeSkeleton, PracticeHomeSkeleton, PracticeLibrarySkeleton } from '../screens/practice/PracticeSkeletons';
 import { PLAN_STARTERS } from '../screens/practice/starters';
 import type { ChDrillDetail, ChDrillRow } from '../data/practice-library-shape';
@@ -115,21 +117,49 @@ const DRILLS: ChBuilderData['drills'] = [
 ];
 const PLAN: PlanPartData = PT_PLAN;
 
-/** `coachhelm-practice-builder?state=`: the builder, with its save, publish and helper seams closed. */
+/** The plan with a course block whose holes aren't picked: Publish shows the Fix notice (p_conflict, d_conflict). */
+function withError(body: PlanBodyV2): PlanBodyV2 {
+  const blocks = body.variants.main.blocks.map((b): PlanBlock => (b.kind === 'course' ? { ...b, holeFrom: 0, holeTo: 0 } : b));
+  return { ...body, variants: { ...body.variants, main: { blocks } } };
+}
+/** The plan with three more blocks, so it runs past 5:00 (A_p_many, d_many). */
+function withMore(body: PlanBodyV2): PlanBodyV2 {
+  const extra: Array<[string, string, number]> = [['m1', 'Bunker play', 30], ['m2', 'Wedge ladder', 25], ['m3', 'Cool-down putts', 20]];
+  return extra.reduce((b, [id, title, len]) => addBlock(b, { ...makeBlock('team', b, id), title, len, place: 'Short game area' } as PlanBlock), body);
+}
+const LONG_PLACE = 'Lakeside Golf Club, North Course practice grounds and short game area';
+
+/**
+ * `coachhelm-practice-builder?state=`: the builder, with its save, publish and helper seams closed. One state per picture in the RD-001 package:
+ * loaded, empty, loading, failed (a save failed three times), offline, long, many, bigtype, sent, republish, stale, errors, add, team, stations,
+ * course, time, more, rain and ghosts. The old step states (groups, drills, review, publish, blocks, sheet) open as loaded; kept stays.
+ */
 export function PreviewPracticeBuilder({ state }: { state?: string }) {
+  if (state === 'loading') return <PracticeLoading page="builder" />;
   const roster = [...PP_NAMES].map(([id, name]) => ({ id, name }));
-  const empty = state === 'empty' || state === 'ghosts' || state === 'kept' || state === 'stations' || state === undefined;
-  const body = empty && state !== 'kept' ? emptyBody('Lakeside Golf Club', roster.map((r) => r.id), false) : PLAN.draft.body;
+  const plan = PLAN.draft.body;
+  let body: PlanBodyV2 = state === 'empty' ? emptyBody('Lakeside Golf Club', roster.map((r) => r.id), false) : plan;
+  // Suggestions under a plan the coach began (d_ghosts, p_ghosts): two blocks kept, CoachHelm's ideas for the rest of the window.
+  const begun = (blocks: PlanBlock[]): PlanBodyV2 => ({ ...plan, variants: { ...plan.variants, main: { blocks } } });
+  if (state === 'ghosts') body = begun(plan.variants.main.blocks.slice(0, 2));
+  const suggested = state === 'ghosts' ? { ...PLAN, draft: { ...PLAN.draft, body: begun(plan.variants.main.blocks.slice(2)) } } : PLAN;
+  if (state === 'errors') body = withError(plan);
+  if (state === 'many') body = withMore(plan);
+  if (state === 'long') body = { ...plan, place: LONG_PLACE };
+  if (state === 'rain') body = { ...plan, variants: { ...plan.variants, rain: { blocks: plan.variants.main.blocks.map((b) => (b.kind === 'course' ? { ...b, kind: 'team', title: 'Indoor putting, 25 in a row', place: 'Indoor studio', drill: null } as PlanBlock : b)) } } };
+  const published = state === 'republish';
   const data: ChBuilderData = {
     planId: 'preview',
     teamId: 'preview',
     eventId: null,
     version: 1,
-    status: 'draft',
-    edited: false,
-    // Scheduled publish (RULES F6): the confirm's Publish at option shows, as on a database that has the column.
+    status: published ? 'published' : 'draft',
+    edited: published,
+    // Scheduled publish (RULES F6): Publish later shows, as on a database that has the column.
     publishAt: null,
-    title: 'Thursday practice',
+    // What players have: the plan without its last block, so Republish has a change to send.
+    liveBody: published ? { ...plan, variants: { ...plan.variants, main: { blocks: plan.variants.main.blocks.slice(0, -1) } } } : null,
+    title: state === 'long' ? 'Thursday short game, putting and pressure finish before the Hargrove Invitational' : 'Thursday practice',
     meta: 'Thu, Nov 5 · 2:00 to 5:00 PM · Lakeside Golf Club',
     dayWord: 'Thursday',
     start: '2026-11-05T19:00:00Z',
@@ -140,9 +170,9 @@ export function PreviewPracticeBuilder({ state }: { state?: string }) {
     roster,
     body,
     why: state === 'kept' ? PLAN.draft.why : {},
-    step: state === 'groups' ? 'groups' : state === 'drills' ? 'drills' : state === 'review' || state === 'publish' ? 'review' : 'blocks',
+    step: 'blocks',
     activeVariant: 'main',
-    repeatFrom: null,
+    repeatFrom: { id: 'pp-prev', title: 'Short game and pressure', weekday: 'Thursday' },
     drills: DRILLS,
     helperOn: true,
     facts: [
@@ -150,7 +180,22 @@ export function PreviewPracticeBuilder({ state }: { state?: string }) {
       { lead: 'Hargrove Invitational', text: 'starts Monday' },
     ],
   };
-  return <Builder data={data} preview={{ ghosts: state === 'ghosts' || state === 'kept' ? PLAN : undefined, kept: state === 'kept', sending: state === 'sent', sheet: state === 'sheet' ? 'block' : state === 'add' || state === 'stations' ? state : undefined, stale: state === 'stale' }} />;
+  const sheet = state === 'add' || state === 'team' || state === 'stations' || state === 'course' || state === 'time' || state === 'more' ? state : undefined;
+  return (
+    <Builder
+      data={data}
+      preview={{
+        ghosts: state === 'ghosts' || state === 'kept' ? suggested : undefined,
+        kept: state === 'kept',
+        sending: state === 'sent',
+        sheet,
+        stale: state === 'stale',
+        save: state === 'failed' ? 'failed' : state === 'offline' ? 'offline' : undefined,
+        fix: state === 'errors',
+        rain: state === 'rain',
+      }}
+    />
+  );
 }
 
 /** A row with its written fields, as Drills reads them: the desk shows the picked drill beside the list. */

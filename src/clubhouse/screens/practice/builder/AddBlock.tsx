@@ -1,7 +1,7 @@
 'use client';
 
 import { Plus } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { BlockKind } from '@/lib/coachhelm/v3/practice-plan/model';
 import { haptic } from '../../../lib/haptics';
 import { ActionSheet } from '../../../ui/FormSheet';
@@ -41,7 +41,8 @@ export interface AddBlockProps {
  * Opening is silent; picking one is the insert, so its `press` plays then and not before.
  */
 export function AddBlock({ desktop, at, disabled, startOpen = false, onAdd }: AddBlockProps) {
-  const [open, setOpen] = useState(startOpen);
+  const [open, setOpen] = useState(false);
+  const rowRef = useRef<HTMLDivElement>(null);
   const noteId = useId();
   const title = `Add a block at ${at}`;
   const pick = (kind: BlockKind) => {
@@ -49,6 +50,17 @@ export function AddBlock({ desktop, at, disabled, startOpen = false, onAdd }: Ad
     haptic('press');
     onAdd(kind);
   };
+
+  // A preview opens the choices once mounted, never in the server render (the menu's layer exists only on the client), with the row in view
+  // first on desktop so the menu has room by the card's end (d_add); the phone's sheet covers the page where it stands (p_add).
+  useEffect(() => {
+    if (!startOpen) return;
+    const raf = requestAnimationFrame(() => {
+      if (desktop) rowRef.current?.scrollIntoView({ block: 'center' });
+      setOpen(true);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [startOpen, desktop]);
 
   // N opens the same choices from anywhere on the page that is not a field or an open layer.
   useEffect(() => {
@@ -90,7 +102,7 @@ export function AddBlock({ desktop, at, disabled, startOpen = false, onAdd }: Ad
   if (desktop) {
     const items: MenuItem[] = ADD_KINDS.map((k) => ({ label: k.label, caption: k.line, onSelect: () => pick(k.kind) }));
     return (
-      <div className="ch-prb-card-addrow">
+      <div ref={rowRef} className="ch-prb-card-addrow">
         <Menu
           label={title}
           items={items}

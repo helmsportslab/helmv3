@@ -14,12 +14,16 @@
   display: grid;
   align-content: start;
   gap: var(--ch-space-3);
-  padding-bottom: var(--ch-space-8);
+  /* The page edge: 16, and 20 at 414 and wider (--ch-page-x-phone), as every Clubhouse phone page. */
+  padding: var(--ch-space-2) var(--ch-page-x-phone) var(--ch-space-8);
 }
 
 /* ---------------------------------------------------------------- phone bar */
 
 .ch-prb-bar__s {
+  /* The caption sits by More, not by Back (A_p_loaded): the end of the lead slot, a step clear of the More well. */
+  margin-inline-start: auto;
+  padding-inline-end: var(--ch-space-2);
   font: var(--ch-type-footnote);
   color: var(--ch-on-green-ink-soft);
   white-space: nowrap;
@@ -56,12 +60,29 @@
   display: inline-flex;
   flex: none;
 }
-.ch-topbar[data-phone='page'] .ch-prb-pub .ch-btn {
+.ch-topbar[data-phone='page'] .ch-topbar__pslot .ch-prb-pub .ch-btn {
+  min-height: calc(var(--ch-space-8) + var(--ch-space-1));
+  padding-inline: var(--ch-space-4);
+  border-radius: var(--ch-radius-full);
   background: var(--ch-on-fill-50);
   color: var(--ch-green-800);
+  font: var(--ch-type-headline);
 }
-.ch-topbar[data-phone='page'] .ch-prb-pub .ch-btn:disabled {
-  opacity: 0.6;
+/* More: the ellipsis in a round well a shade lighter than the bar, 40 across, as the picture's (A_p_loaded). */
+.ch-topbar[data-phone='page'] .ch-prb-more {
+  inline-size: var(--ch-space-10);
+  block-size: var(--ch-space-10);
+  border-radius: var(--ch-radius-full);
+  background: color-mix(in oklab, var(--ch-on-green-ink) 10%, transparent);
+  color: var(--ch-on-green-ink);
+}
+.ch-topbar[data-phone='page'] .ch-topbar__pslot .ch-prb-pub .ch-btn:disabled {
+  /* Disabled Publish is the More well with the bar's soft ink (A_p_empty), not a faded ivory pill: it reads as off without losing its
+     words (11.0:1 on the well, where a 60% fade of the pill gave dark ink on a grey-green). */
+  background: color-mix(in oklab, var(--ch-on-green-ink) 10%, transparent);
+  color: var(--ch-on-green-ink-muted);
+  box-shadow: none;
+  opacity: 1;
 }
 
 .ch-prb-notice {
@@ -138,6 +159,45 @@ html[data-fw-theme='dark'] .ch-prb-page.is-desk {
 .ch-prb-desk__icon:focus-visible {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: 2px;
+}
+
+/* The desk bar holds Saved, Print, Preview and Publish beside the search field (spec, desktop top bar; d_loaded). The shell centres the field
+   over the bar, where those four would sit under it, so while the builder is up the field joins the row after the crumbs and gives up width
+   first. Other pages keep the centred field. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__find {
+    position: static;
+    flex: 0 1 calc(var(--ch-space-12) * 7);
+    min-width: 0;
+    margin-inline-start: var(--ch-space-4);
+    transform: none;
+  }
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__dslot {
+    flex: 1 0 auto;
+  }
+  /* The page name in the crumbs: one line, at most 220 with an ellipsis (d_long). */
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__crumbs {
+    flex: none;
+    white-space: nowrap;
+  }
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__crumb b {
+    max-width: calc(var(--ch-space-10) * 5 + var(--ch-space-5));
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* The field gives up its key hint before its words (the shortcut still works and is announced: aria-keyshortcuts), and never its icon. */
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__search .ch-cmd-keys {
+    display: none;
+  }
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__search svg {
+    flex: none;
+  }
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__search-t {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* ----------------------------------------------------------- plan details */

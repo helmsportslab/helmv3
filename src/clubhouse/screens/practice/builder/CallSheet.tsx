@@ -411,10 +411,10 @@ export function CallRow({
       {late && (
         <div className="ch-prb-card-prob ch-prb-card-late" data-level="warning" data-ch-code="CH-17106" data-no-drag="">
           <Icon icon={AlertTriangle} size={14} />
+          {/* The line opens Day and time: a key over the whole line, named by the sentence, so the words run on into Extend as text (A_p_many). */}
+          <button type="button" className="ch-prb-card-late__t" aria-label={late.text} onClick={onOpenTime} />
           <span>
-            <button type="button" className="ch-prb-card-late__t" onClick={onOpenTime}>
-              {late.text}
-            </button>
+            <span aria-hidden="true">{late.text}</span>
             {late.extend && (
               <>
                 {' '}
@@ -705,6 +705,7 @@ export function CallSheet(props: CallSheetProps) {
         <SessionBar bar={bar} ticks={ticks} names={names} desktop={desktop} ax={ax} />
         {empty ? (
           <EmptyCard
+            desktop={desktop}
             onAddWarmup={props.onAddWarmup}
             repeatFrom={props.repeatFrom ?? null}
             onRepeat={props.onRepeat}
@@ -792,12 +793,14 @@ export function CallSheet(props: CallSheetProps) {
 }
 
 function EmptyCard({
+  desktop,
   onAddWarmup,
   repeatFrom,
   onRepeat,
   repeating,
   onDraft,
 }: {
+  desktop: boolean;
   onAddWarmup?: () => void;
   repeatFrom: { id: string; title: string; weekday: string } | null;
   onRepeat?: () => void;
@@ -808,11 +811,11 @@ function EmptyCard({
     <div className="ch-prb-card-empty" data-ch="builder-empty">
       <h2 className="ch-prb-card-empty__t">Nothing planned yet</h2>
       <p className="ch-prb-card-empty__p">Start with a warm-up. Times fill in as you add blocks, and the bar shows what’s left.</p>
-      <Button variant="primary" size="lg" feel="press" className="ch-prb-card-empty__btn" onClick={onAddWarmup}>
+      <Button variant="primary" size={desktop ? 'md' : 'lg'} feel="press" className="ch-prb-card-empty__btn" onClick={onAddWarmup}>
         Add a warm-up
       </Button>
       {repeatFrom && (
-        <Button variant="secondary" size="lg" className="ch-prb-card-empty__btn" busy={repeating} onClick={onRepeat}>
+        <Button variant="secondary" size={desktop ? 'md' : 'lg'} className="ch-prb-card-empty__btn" busy={repeating} onClick={onRepeat}>
           Start from last {repeatFrom.weekday}
         </Button>
       )}
