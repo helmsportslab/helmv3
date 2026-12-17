@@ -59,6 +59,8 @@ export const PREVIEW_TEAM_ROUNDS: ChTeamRounds = {
   rosterError: false,
   players: PLAYERS.map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
   season: teamSeasonFrom(list, SEASON_START),
+  events: [],
+  eventsError: false,
 };
 
 /** The list runs back past 1 August: two rounds from last season, so the page marks where this season's figures stop. */

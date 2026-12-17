@@ -109,9 +109,13 @@ export interface ChTeamRounds {
   rounds: { list: ChTeamRound[]; error: boolean; unscored?: number };
   /** The roster read failed: the names (and so the list) are not trusted, and the page says so. */
   rosterError: boolean;
-  /** Active players on the team, A to Z, for the filter. */
-  players: Array<{ id: string; name: string }>;
+  /** Active players on the team, A to Z, for the filter. `graduationYear` is the class ("Class of 2027"); null when not set. */
+  players: Array<{ id: string; name: string; graduationYear?: number | null }>;
   season: ChTeamSeason;
+  /** This season's tournaments and qualifiers with their boards, newest first (RD-004). Empty when `eventsError`. */
+  events: ChTeamEvent[];
+  /** The events read failed: `events` is not "none played", and the Events tab says so and points to All. */
+  eventsError: boolean;
 }
 
 /** Newest first, as the loader reads them; a round whose player is not on the roster read is left out and counted. */

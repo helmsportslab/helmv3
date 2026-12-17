@@ -2,8 +2,11 @@ import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
+import { isTourSchemaMissing } from '@/lib/golf/tournament-refusals';
+import { tourTable } from '@/lib/golf/tournaments/db';
 import { chLogServer } from '../lib/track-server';
 import { fullName, loadTeamZone, seasonStartDate } from './season';
+import { buildSeason, type ChQualifierRow, type ChTourLinkRow } from './team-events';
 import { teamSeasonFrom, toTeamRounds, type ChTeamRoundRow, type ChTeamRounds } from './team-rounds-shape';
 
 export type * from './team-rounds-shape';
@@ -19,7 +22,15 @@ export type * from './team-rounds-shape';
  */
 
 const LIST_COLUMNS =
-  'id, player_id, course_name, tees_played, round_date, round_type, total_score, score_to_par, front_nine, back_nine, holes_played, total_putts, total_gir, total_gir_possible, total_fairways_hit, total_fairways, qualifier_round_number, created_at';
+  'id, player_id, course_name, tees_played, round_date, round_type, total_score, score_to_par, front_nine, back_nine, holes_played, total_putts, total_gir, total_gir_possible, total_fairways_hit, total_fairways, qualifier_id, qualifier_round_number, created_at';
+
+/**
+ * The tournament each season round belongs to (golf_tournament_player_rounds, one row a linked round), with its round and tournament.
+ * `tiebreak` is the tournament's own tie rule. The embedded read is typed loosely: the held-table client doesn't know the joins.
+ */
+const TOUR_LINK_COLUMNS =
+  'round_id, player_id, status, wd_after_hole, entered_total, tround:golf_tournament_rounds(round_number, tournament_id, t:golf_tournaments(id, name, start_date, end_date, rounds_count, event_kind, tiebreak))';
+const QUALIFIER_COLUMNS = 'id, name, status, start_date, end_date, num_rounds, course_name';
 
 const log = (what: string, err: unknown) => chLogServer('rounds.team', what, err, 'teams');
 
@@ -28,7 +39,7 @@ export async function loadTeamRounds(input: { teamId: string }): Promise<ChTeamR
   const now = new Date();
   const [teamRes, membersRes, tz] = await Promise.all([
     supabase.from('golf_teams').select('name').eq('id', input.teamId).maybeSingle(),
-    supabase.from('golf_team_members').select('player:golf_players(id, first_name, last_name)').eq('team_id', input.teamId).eq('status', 'active'),
+    supabase.from('golf_team_members').select('player:golf_players(id, first_name, last_name, graduation_year)').eq('team_id', input.teamId).eq('status', 'active'),
     loadTeamZone(supabase, input.teamId, 'rounds.team'),
   ]);
   // The season turns on 1 August in the team's zone (owner decision 9), as the player's Rounds page does.
@@ -36,11 +47,11 @@ export async function loadTeamRounds(input: { teamId: string }): Promise<ChTeamR
   if (teamRes.error) log('team', teamRes.error);
   if (membersRes.error) log('members', membersRes.error);
 
-  type P = { id: string; first_name: string | null; last_name: string | null };
+  type P = { id: string; first_name: string | null; last_name: string | null; graduation_year: number | null };
   const roster = ((membersRes.data ?? []) as Array<{ player: P | null }>)
     .map((m) => m.player)
     .filter((p): p is P => !!p)
-    .map((p) => ({ id: p.id, name: fullName(p) }))
+    .map((p) => ({ id: p.id, name: fullName(p), graduationYear: p.graduation_year ?? null }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const names = new Map(roster.map((p) => [p.id, p.name]));
 
@@ -71,12 +82,57 @@ export async function loadTeamRounds(input: { teamId: string }): Promise<ChTeamR
   }
 
   const { list, unscored } = failed ? { list: [], unscored: 0 } : toTeamRounds(rows, names);
+
+  // The events: this season's rounds and the tournaments and qualifiers they belong to. A failed events read leaves every round
+  // in the list with no event and flags `eventsError`; the page then points to All, where every round is still listed.
+  let eventsError = false;
+  let events: ChTeamRounds['events'] = [];
+  let linked = list;
+  if (!failed) {
+    // Every season round id, scored or not: a WD or DQ card with no score is a row of its own on the board.
+    const ids = rows.filter((r) => r.round_date.slice(0, 10) >= seasonStart).map((r) => r.id);
+    const [tourRes, qualRes] = await Promise.all([readTourLinks(supabase, ids), readQualifiers(supabase, input.teamId, seasonStart)]);
+    if (tourRes.error || qualRes.error) {
+      eventsError = true;
+      log('events', tourRes.error ?? qualRes.error);
+    } else {
+      const season = buildSeason({ rounds: list, tourLinks: tourRes.data, qualifiers: qualRes.data, seasonStart, players: roster });
+      events = season.events;
+      linked = list.map((r) => ({ ...r, event: season.roundEvents.get(r.id) ?? null }));
+    }
+  }
+
   return {
     teamName: teamRes.error ? null : (teamRes.data?.name ?? null),
     seasonStart,
-    rounds: { list, error: failed, ...(unscored > 0 ? { unscored } : {}) },
+    rounds: { list: linked, error: failed, ...(unscored > 0 ? { unscored } : {}) },
     rosterError: !!membersRes.error,
     players: roster,
     season: teamSeasonFrom(list, seasonStart),
+    events,
+    eventsError,
   };
+}
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+/** Tournament links for these round ids. A tournament schema that isn't there is no tournaments, not a failure. */
+async function readTourLinks(supabase: Supabase, ids: readonly string[]): Promise<{ data: ChTourLinkRow[]; error: unknown }> {
+  const data: ChTourLinkRow[] = [];
+  for (const chunk of chunkIds(ids)) {
+    const res = await tourTable(supabase, 'golf_tournament_player_rounds').select(TOUR_LINK_COLUMNS).in('round_id', chunk);
+    if (res.error) return isTourSchemaMissing(res.error) ? { data: [], error: null } : { data: [], error: res.error };
+    data.push(...((res.data ?? []) as unknown as ChTourLinkRow[]));
+  }
+  return { data, error: null };
+}
+
+/** The team's qualifiers in the season: ended on or after `seasonStart`, or with no end and started on or after it. */
+async function readQualifiers(supabase: Supabase, teamId: string, seasonStart: string): Promise<{ data: ChQualifierRow[]; error: unknown }> {
+  const res = await supabase
+    .from('golf_qualifiers')
+    .select(QUALIFIER_COLUMNS)
+    .eq('team_id', teamId)
+    .or(`end_date.gte.${seasonStart},and(end_date.is.null,start_date.gte.${seasonStart})`);
+  return res.error ? { data: [], error: res.error } : { data: (res.data ?? []) as ChQualifierRow[], error: null };
 }
