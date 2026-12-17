@@ -466,10 +466,7 @@ export const CH_STATS_LEDGER = {
  * Named exception, pending Open decision 4 (docs/clubhouse/qualifier-leaderboard/MOTION.md and OPEN-DECISIONS.md: the owner
  * picked Zones + Race on 2026-12-16, and decision 4 asks him to confirm its motion as he did the Strokes ledger's; flag
  * clubhouse_qualifier_board_v2, off): the coach's phone qualifier board (`screens/qualifiers/board-v2/motion.ts`).
- *   First paint, once per qualifier per session, never over a page the server drew: the Rounds-in ring draws (ringStart,
- *   ring), the widgets rise (widgetRisePx, widgetStep, the reveal beat), the race dots slide in from the axis's left end
- *   (raceStart, race), the insights rise (insightStart + insightStep each, insight), zone heads and cards rise in a cascade
- *   (cardStep each, at most cardMaxSteps steps, card) and the filled round dots pop (dotStep each, the marks beat).
+ *   No first-paint entrance (owner, 2026-12-17: the board appears all at once).
  *   A new round (a re-read that moved the board, or a round new since the coach last looked): after moveStart, a card that
  *   climbed slides with a lift (scale liftScale at liftAt, the lift shadow fading in and out, lift), the others slide
  *   without it (slide, slideLag later), a newly scored card enters from below (enterRisePx past enterOverPx, lift), the
@@ -480,21 +477,6 @@ export const CH_STATS_LEDGER = {
  * transform, opacity and stroke-dashoffset. Reduce Motion and Animations off: nothing moves, values and order are final.
  */
 export const CH_QUALIFIER_BOARD = {
-  ringStartMs: 350,
-  ringMs: 1100,
-  widgetStepMs: 60,
-  widgetRisePx: 8,
-  raceStartMs: 80,
-  raceMs: 900,
-  insightStartMs: 120,
-  insightStepMs: 90,
-  insightMs: 500,
-  insightRisePx: 6,
-  cardStepMs: 45,
-  cardMaxSteps: 12,
-  cardMs: 620,
-  cardRisePx: 10,
-  dotStepMs: 45,
   moveStartMs: 300,
   liftMs: 1100,
   liftScale: 1.035,

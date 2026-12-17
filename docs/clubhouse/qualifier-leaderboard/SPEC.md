@@ -3,6 +3,8 @@
 
 **Corrected against the picked design on 17 Dec 2026** (`prototype/index.html`, `?o=5`). Where this file and the picture disagreed, the picture won; the values below are the picture's. Phone only (390 pt reference, 16 pt page edge). Desktop keeps `StandingsSpread` until a desktop pass. Body text targets 7:1 contrast; nothing under 11 pt; every tap target at least 44 pt.
 
+**Radii (owner, 17 Dec 2026):** the picture's odd corner sizes are rounded to Clubhouse's existing steps, so the board matches every other screen. The picture's 14 (fact tiles, lock row, Manage selections) is `--ch-radius-lg` 16, its 13 (cup tile, tinted fold panel) is `--ch-radius-md` 12, and its 22 (the sheet) is `--ch-radius-xl` 20. Where a radius below says 14, 13 or 22, read the step.
+
 ## 1. Header (forest band)
 
 - Background: edge-to-edge band, linear gradient `#0b3a25` to `#0d4229`, top to bottom, the same in dark mode. It continues the forest top bar with no seam and no lip. There is no rounded card under the bar. The ivory sheet below overlaps it by 12 pt with a 22 pt top radius. Padding 4 / 16 / 34.
@@ -17,7 +19,7 @@
   - Icon tile 26 pt, radius 8, icon 15 pt, solid color: Entrants (users) mint `#7fd6a3`, Rounds each (calendar) sky `#a9d2f2`, Spots (star) brass `#d9b66e`. Rounds in shows a 26 pt ring (viewBox 32, r 13, stroke 4, mint on 16% white).
   - Value 22/700 tabular, -0.02 em, pinned to the bottom of the tile, `#fff`; unit suffix 12/600 `#cfe0d4` ("/24", "+1").
   - Label 11.5/600 `#d2e2d7`, 4 pt under the value.
-  - Counts up from 0 on first paint (see MOTION).
+  - Shows its value on the first frame (no count-up; see MOTION).
 - **Concluded only**:
   - Order in the band: pill row, title, winner block, "Made the team", fact tiles, lock row.
   - Winner block: 16 pt below the title, radius 16, padding 12, brass gradient (24% to 8%) with a 1 px brass ring at 42%. Cup tile 44 pt, radius 13. "WINNER" 12/700 uppercase, 0.06 em, `#ecd59f`; name 20/700; line "−3 · 213 · by 3 shots" 14/600 `#f1dfae`.

@@ -16,7 +16,7 @@ import { ToastProvider } from '../../../../ui/Toast';
 import { QualifierDetail } from '../../QualifierDetail';
 import { RANK_CHIP_MS } from '../../rank-slide';
 import { CH_QUALIFIER_BOARD as M } from '../../../../lib/motion';
-import { movesOf, newRounds, playMoves, resetBoardMotion } from '../motion';
+import { movesOf, newRounds, playMoves } from '../motion';
 import { DETAIL_INDEX, previewDetail } from '../../../../preview/fixtures-qualifiers';
 
 const PHONE = '(max-width: 820px), (max-height: 500px) and (pointer: coarse)';
@@ -36,7 +36,6 @@ beforeEach(() => {
   reduce = false;
   window.matchMedia = ((q: string) => ({ ...real(q), matches: q === PHONE || (q === REDUCE && reduce) })) as typeof window.matchMedia;
   calls = [];
-  resetBoardMotion();
   proto.animate = function (this: Element, frames: Keyframe[], opts: KeyframeAnimationOptions) {
     calls.push({ el: this, frames, opts });
     return { cancel: () => {} } as unknown as Animation;
@@ -128,30 +127,12 @@ describe('movesOf and newRounds (MOTION.md, new round)', () => {
   });
 });
 
-describe('board v2 first paint (MOTION.md; flag clubhouse_qualifier_board_v2)', () => {
-  it('runs once on a board the client drew: ring, widgets, race dots, insights, cards and round dots, all held at their start', () => {
-    wrap(<QualifierDetail data={live()} writes={writes()} live={false} boardV2 />);
-    const of = (sel: string) => v2Calls().filter((c) => c.el.matches(sel));
-    expect(of('[data-qv2-ring]')).toHaveLength(1);
-    expect(of('[data-qv2-ring]')[0]!.opts).toMatchObject({ duration: M.ringMs, delay: M.ringStartMs });
-    expect(of('.ch-qv2-widget').map((c) => c.opts.delay)).toEqual([0, M.widgetStepMs, 2 * M.widgetStepMs]);
-    expect(of('.ch-qv2-race__dot').length).toBe(document.querySelectorAll('.ch-qv2-race__dot').length);
-    expect(of('.ch-qv2-ins').length).toBeGreaterThan(0);
-    const cascade = of('.ch-qv2-zhead, .ch-qv2-item, .ch-qv2-cut, .ch-qv2-chip');
-    expect(cascade.length).toBeGreaterThan(M.cardMaxSteps);
-    expect(Math.max(...cascade.map((c) => Number(c.opts.delay)))).toBe((M.cardMaxSteps - 1) * M.cardStepMs);
-    expect(of('.ch-qv2-dots i[data-dot="filled"]').length).toBe(document.querySelectorAll('.ch-qv2-dots i[data-dot="filled"]').length);
-    // Every animation ends on the drawn frame and is held at its start before it runs.
-    for (const c of v2Calls()) expect(c.opts.fill).toBe('backwards');
-    // Compositor properties only.
-    const props = new Set(v2Calls().flatMap((c) => c.frames.flatMap((f) => Object.keys(f).filter((k) => k !== 'offset'))));
-    expect([...props].every((p) => ['opacity', 'transform', 'strokeDashoffset'].includes(p))).toBe(true);
-  });
-
-  it('once per qualifier per session: a second visit draws the final frame', () => {
+describe('board v2 first paint (owner, 2026-12-17: the board appears all at once; flag clubhouse_qualifier_board_v2)', () => {
+  it('draws whole and final on the first frame: no animation runs on a board the client drew, and again on a second visit', () => {
     const first = wrap(<QualifierDetail data={live()} writes={writes()} live={false} boardV2 />);
+    expect(v2Calls()).toHaveLength(0);
+    expect(document.querySelectorAll('.ch-qv2-card').length).toBe(live().board!.rows.length);
     first.unmount();
-    calls = [];
     wrap(<QualifierDetail data={live()} writes={writes()} live={false} boardV2 />);
     expect(v2Calls()).toHaveLength(0);
   });

@@ -170,9 +170,6 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 | `--ch-radius-bubble` | `18px` |
 | `--ch-radius-tail` | `6px` |
 | `--ch-radius-sample` | `2px` |
-| `--ch-radius-tile` | `14px` |
-| `--ch-radius-cup` | `13px` |
-| `--ch-radius-sheet` | `22px` |
 
 #### Type roles
 

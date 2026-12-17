@@ -80,7 +80,7 @@
   min-width: 0;
   min-height: 94px;
   padding: var(--ch-qb-px-10) var(--ch-qb-px-9) var(--ch-qb-px-9);
-  border-radius: var(--ch-radius-tile);
+  border-radius: var(--ch-radius-lg);
   background: var(--ch-qb-tile-fill);
   box-shadow: var(--ch-qb-ring-tile);
 }
@@ -154,7 +154,7 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: var(--ch-radius-cup);
+  border-radius: var(--ch-radius-md);
   background: var(--ch-qb-brass);
   color: var(--ch-qb-brass-ink);
 }
@@ -215,7 +215,7 @@
   gap: var(--ch-qb-px-10);
   margin-top: var(--ch-space-3);
   padding: var(--ch-qb-px-10) var(--ch-qb-px-10) var(--ch-qb-px-10) var(--ch-space-3);
-  border-radius: var(--ch-radius-tile);
+  border-radius: var(--ch-radius-lg);
   background: var(--ch-qb-lock-fill);
   font: var(--ch-type-qb-lock);
   color: var(--ch-qb-ink-soft);
@@ -264,7 +264,7 @@
   gap: var(--ch-gap-section-phone-snug);
   margin: calc(-1 * var(--ch-qb-overlap) - var(--ch-gap-section-phone-snug)) calc(-1 * var(--ch-page-x-phone)) 0;
   padding: var(--ch-space-4) var(--ch-page-x-phone) 0;
-  border-radius: var(--ch-radius-sheet) var(--ch-radius-sheet) 0 0;
+  border-radius: var(--ch-radius-xl) var(--ch-radius-xl) 0 0;
   background: linear-gradient(180deg, var(--ch-qb-sheet-a), var(--ch-qb-sheet-b) 520px, var(--ch-qb-sheet-b));
 }
 

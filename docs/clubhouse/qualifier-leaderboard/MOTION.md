@@ -5,17 +5,11 @@ Every timing maps to an existing token in `tokens.css` / `lib/motion.ts` where o
 
 Easing tokens: `--ch-ease-ios` cubic-bezier(0.32,0.72,0,1), `--ch-ease-out` (0.22,1,0.36,1), `--ch-ease-io` (0.65,0,0.35,1). Springy overshoot used below is **new**: cubic-bezier(0.34,1.4,0.64,1).
 
-## First paint (once per visit)
+## First paint
 
-| What | Animation | Duration | Delay | Easing |
-| --- | --- | --- | --- | --- |
-| Fact tiles | count up from 0 | 900 ms | tiles 0, 60, 120, 180 ms | ch-ease-out |
-| Rounds-in ring | stroke draws | 1100 ms | 350 ms | ch-ease-out |
-| Widgets | rise 8 pt + fade | 520 ms (reveal) | 0, 60, 120 ms | ch-ease-out |
-| Race plot dots | slide in from −2 along x | 900 ms | 80 ms | ch-ease-out |
-| Insights | rise 6 pt + fade | 500 ms | 120 + 90 ms each | ch-ease-out |
-| Zone heads and cards | rise 10 pt + fade, cascade | 620 ms | 45 ms per card, max 12 cards then all at once | ch-ease-out |
-| Round dots | pop in | 350 ms | 45 ms each | springy (new) |
+None. The board is on screen whole on its first frame, in its final order: no stagger, count-up, ring draw or rise-in
+(owner, 2026-12-17, and `src/clubhouse/AGENTS.md`: content is visible on the first frame). Only a change the coach is
+watching moves, below.
 
 ## New round since last seen
 

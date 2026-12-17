@@ -1330,16 +1330,16 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/qualifiers/QualifierDetailPhone.tsx`
 
-- CTL-P009-019 167 `Button` "Manage selections" (button, href)
-- CTL-P009-020 173 `Button` "Close qualifier" (button, onClick)
-- CTL-P009-018 270 `PhoneIconAction` "Qualifier actions" (onClick)
-- CTL-P009-021 300 `Button` "Edit details" (button, href)
-- CTL-P009-022 306 `Button` "Close qualifier" (button, onClick)
-- CTL-P009-023 317 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
-- CTL-P009-024 561 `button` "{body} . Show {your|their} roun…" (button, onClick)
-- CTL-P009-025 656 `Button` "Message" (button, href)
-- CTL-P009-026 661 `Button` "Stats" (button, href)
-- CTL-P009-027 675 `button` "R{i}{· {formatToPar}|}" (button, onClick)
+- CTL-P009-019 165 `Button` "Manage selections" (button, href)
+- CTL-P009-020 171 `Button` "Close qualifier" (button, onClick)
+- CTL-P009-018 268 `PhoneIconAction` "Qualifier actions" (onClick)
+- CTL-P009-021 298 `Button` "Edit details" (button, href)
+- CTL-P009-022 304 `Button` "Close qualifier" (button, onClick)
+- CTL-P009-023 315 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
+- CTL-P009-024 559 `button` "{body} . Show {your|their} roun…" (button, onClick)
+- CTL-P009-025 654 `Button` "Message" (button, href)
+- CTL-P009-026 659 `Button` "Stats" (button, href)
+- CTL-P009-027 673 `button` "R{i}{· {formatToPar}|}" (button, onClick)
 
 ### `src/clubhouse/screens/qualifiers/QualifierForm.tsx`
 
