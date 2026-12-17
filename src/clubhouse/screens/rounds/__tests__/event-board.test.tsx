@@ -7,7 +7,8 @@ vi.mock('../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTa
 
 import { previewTeamRounds } from '../../../preview/fixtures-team-rounds';
 import type { ChTeamEvent } from '../../../data/team-rounds-shape';
-import { dateRange, EventBoard, plateTone, shortName, teamLow, unrankedNote, type EventBoardProps } from '../EventBoard';
+import { shortName } from '../../../lib/names';
+import { dateRange, EventBoard, plateTone, teamLow, unrankedNote, type EventBoardProps } from '../EventBoard';
 import { teamRoundsLinks } from '../TeamRounds';
 
 const events = (state?: string) => previewTeamRounds(state).events;

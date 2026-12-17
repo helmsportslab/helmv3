@@ -15727,7 +15727,7 @@
     "item": 24,
     "name": "TEAM_ROUNDS_PRACTICE_TAB_THE_WEEKS",
     "chCode": "CH-11929",
-    "meaning": "Team rounds, Practice tab: the weeks",
+    "meaning": "Team rounds, Practice: the days",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
@@ -15738,7 +15738,7 @@
     "item": 25,
     "name": "TEAM_ROUNDS_A_PLAYER_IS_PICKED",
     "chCode": "CH-11930",
-    "meaning": "Team rounds: a player is picked (Select on the phone, the Players rail on desktop, or `?player=<id>`)",
+    "meaning": "Team rounds: a player is picked (Select on the phone, or `?player=<id>`)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
@@ -15749,7 +15749,7 @@
     "item": 26,
     "name": "TEAM_ROUNDS_DESKTOP_THE_PLAYERS_RAIL_BESIDE",
     "chCode": "CH-11931",
-    "meaning": "Team rounds, desktop: the Players rail beside the main column",
+    "meaning": "Team rounds, desktop: the top row",
     "status": "reserved",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },

@@ -14,6 +14,7 @@ import { Icon } from '../../ui/Icon';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { Section } from '../../ui/Section';
 import { TypePill } from './parts';
+import { shortName } from '../../lib/names';
 
 /**
  * One event's leaderboard on Team rounds (RD-004): Pos | Player | one plate per round | Total, ranked by the qualifier
@@ -90,12 +91,6 @@ export interface EventBoardProps {
 /** The round a row opens: the latest the player has in this event. */
 const latestRound = (e: ChEventEntry) => (e.rounds.length ? e.rounds.reduce((a, b) => (b.n >= a.n ? b : a)) : null);
 
-/** "Theo Marchetti" as the phone's green board prints it (the design): "Theo M.". One word stays as it is. */
-export function shortName(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  const last = parts.length > 1 ? parts[parts.length - 1] : null;
-  return last ? `${parts[0]} ${last.charAt(0).toUpperCase()}.` : (parts[0] ?? name);
-}
 
 /** The board's footnote for players who don't rank: "WD: withdrew during round 2, not ranked." (the design's words); null when everyone ranks. */
 export function unrankedNote(event: ChTeamEvent): string | null {

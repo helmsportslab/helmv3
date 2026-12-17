@@ -6970,7 +6970,7 @@ button.ch-hip__row:focus-visible,
   align-items: flex-start;
   gap: 2px;
   min-height: 0;
-  padding: 10px 12px;
+  padding: 8px 12px;
   border: 0;
   border-radius: var(--ch-radius-md);
   background: var(--ch-on-green-wash-6);
@@ -7290,7 +7290,8 @@ button.ch-hip__row:focus-visible,
 
 @media (forced-colors: active) {
   .ch-trb-board,
-  .ch-trd:not(.is-phone) .ch-trb-ev {
+  .ch-trd:not(.is-phone) .ch-trb-ev,
+  .ch-trd:not(.is-phone) .ch-trb-prac {
     outline: 1px solid CanvasText;
   }
 }

@@ -7,6 +7,7 @@ import { ChevronRight, Flag, Search, Trophy, UserPlus, Users, WifiOff, X } from 
 import { countsTowardAverage } from '../../data/rounds-shape';
 import { teamSeasonFrom, type ChTeamEvent, type ChTeamRound, type ChTeamRounds } from '../../data/team-rounds-shape';
 import { formatFixed, formatToPar } from '../../lib/format';
+import { formatClock } from '../../lib/dates';
 import { NoData } from '../../ui/NoData';
 import { useChSessionState } from '../../lib/session-state';
 import { useLastGood } from '../../lib/use-last-good';
@@ -640,7 +641,7 @@ export function TeamRounds({
   );
 
   const roundsFailed = (
-    <InlineNotice code="CH-11221" title="The team’s rounds didn’t load" body="Check your connection, then try again. Nothing you posted is lost." onRetry={refresh} retrying={refreshing} />
+    <InlineNotice code="CH-11221" title="The team’s rounds didn’t load" body="Try again. Nothing you posted is lost." onRetry={refresh} retrying={refreshing} />
   );
 
   /** The Practice section: one row a day the team practised, the newest `days` (all of them, windowed, on the Practice tab). */
@@ -805,7 +806,7 @@ export function TeamRounds({
     </div>
   );
 
-  const loadedTime = loadedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const loadedTime = formatClock(loadedAt);
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
 
   return (
