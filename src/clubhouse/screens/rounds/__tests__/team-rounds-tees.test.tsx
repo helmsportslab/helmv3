@@ -28,7 +28,7 @@ const show = () =>
         <CrumbProvider>
           <PhoneChromeProvider>
             <div className="ch-root" data-ui="clubhouse">
-              <TeamRounds data={{ ...PREVIEW_TEAM_ROUNDS, rounds: { list, error: false } }} teamId="t1" />
+              <TeamRounds data={{ ...PREVIEW_TEAM_ROUNDS, rounds: { list, error: false } }} teamId="t1" initial={{ view: 'all' }} />
             </div>
           </PhoneChromeProvider>
         </CrumbProvider>

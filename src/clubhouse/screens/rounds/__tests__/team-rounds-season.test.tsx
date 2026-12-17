@@ -29,7 +29,7 @@ const show = (data: ChTeamRounds, onPhone = false) => {
         <CrumbProvider>
           <PhoneChromeProvider>
             <div className="ch-root" data-ui="clubhouse">
-              <TeamRounds data={data} teamId="t1" />
+              <TeamRounds data={data} teamId="t1" initial={{ view: 'all' }} />
             </div>
           </PhoneChromeProvider>
         </CrumbProvider>
@@ -104,13 +104,15 @@ describe('Team rounds · where the season ends', () => {
     expect(within(line.previousElementSibling as HTMLElement).getByRole('heading', { name: 'August 2026' })).toBeTruthy();
   });
 
-  it('is not drawn when every listed round is in the season, or when the list is by player', () => {
+  it('is not drawn when every listed round is in the season, or on the Events and Practice tabs (the By player switch is gone)', () => {
     show(PREVIEW_TEAM_ROUNDS);
     expect(screen.queryByText(LINE)).toBeNull();
     cleanup();
     show(PREVIEW_TEAM_ROUNDS_EARLIER);
-    fireEvent.click(screen.getByRole('radio', { name: 'By player' }));
-    expect(screen.getByRole('table', { name: 'Team rounds' }).className).toContain('is-by-player');
+    expect(screen.getByText(LINE)).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Events' }));
+    expect(screen.queryByText(LINE)).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Practice' }));
     expect(screen.queryByText(LINE)).toBeNull();
   });
 });

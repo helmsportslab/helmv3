@@ -6559,7 +6559,8 @@ button.ch-hip__row:focus-visible,
   --ch-trb-pad-r: 16px;
   container-type: inline-size;
   /* The em the fold measures in; each part below sets its own role, so this sizes nothing else. */
-  font-size: calc(16 * var(--ch-type-k));
+  --ch-trb-em: calc(16 * var(--ch-type-k));
+  font-size: var(--ch-trb-em);
   min-width: 0;
 }
 .ch-trd:not(.is-phone) .ch-trb-boardwrap {
@@ -6623,7 +6624,7 @@ button.ch-hip__row:focus-visible,
   color: var(--ch-text-secondary);
 }
 .ch-trb-r.is-head .ch-trb-pos {
-  font: inherit;
+  font: var(--ch-type-caption);
 }
 .ch-trb-r.is-lead .ch-trb-pos {
   color: var(--ch-text-primary);
@@ -6655,11 +6656,10 @@ button.ch-hip__row:focus-visible,
 .ch-trb-tot {
   text-align: right;
   font: var(--ch-type-headline);
-  font-variant-numeric: tabular-nums;
   color: var(--ch-text-primary);
 }
 .ch-trb-r.is-head .ch-trb-tot {
-  font: inherit;
+  font: var(--ch-type-caption);
   color: inherit;
 }
 .ch-trb-tot.is-under {
@@ -6700,11 +6700,11 @@ button.ch-hip__row:focus-visible,
   background: var(--ch-hm-level);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
-  line-height: 1;
+  line-height: var(--ch-lead-tight);
   color: var(--ch-text-primary);
 }
 .ch-trb-p b {
-  font: inherit;
+  font-weight: inherit;
 }
 .ch-trb-p.is-u2 {
   background: var(--ch-hm-under-2);
@@ -6750,7 +6750,7 @@ button.ch-hip__row:focus-visible,
   min-height: 20px;
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
   font: var(--ch-type-footnote);
-  line-height: 1;
+  line-height: var(--ch-lead-tight);
   color: var(--ch-text-tertiary);
 }
 .ch-trb-note {
@@ -6814,10 +6814,12 @@ button.ch-hip__row:focus-visible,
 
 /* The latest event: its board flat on the green feature card. */
 .ch-trb-feat {
-  --ch-trb-me-on-green: rgb(255 255 255 / 0.1);
+  --ch-trb-me-on-green: var(--ch-on-green-wash-10);
   gap: 6px;
 }
-.ch-trb-ft {
+.ch-trb-ft,
+.ch-rd .ch-trb-feat .ch-trb-ft {
+  color: var(--ch-on-green-ink);
   margin: 0;
   display: -webkit-box;
   overflow: hidden;
@@ -6847,7 +6849,7 @@ button.ch-hip__row:focus-visible,
   padding-inline: 20px;
 }
 .ch-trb-board.is-flat .ch-trb-r.is-head {
-  background: rgb(255 255 255 / 0.05);
+  background: var(--ch-on-green-wash-5);
   color: var(--ch-on-green-ink-muted);
 }
 .ch-trb-board.is-flat .ch-trb-pos,
@@ -6870,13 +6872,13 @@ button.ch-hip__row:focus-visible,
   background: var(--ch-trb-me-on-green);
 }
 .ch-trb-board.is-flat .ch-trb-p {
-  background: rgb(255 255 255 / 0.08);
+  background: var(--ch-on-green-wash-8);
   box-shadow: none;
   color: var(--ch-on-green-ink);
 }
 .ch-trb-board.is-flat .ch-trb-p.is-u1,
 .ch-trb-board.is-flat .ch-trb-p.is-u2 {
-  background: rgb(255 255 255 / 0.16);
+  background: var(--ch-on-green-wash-16);
   color: var(--ch-score-under-on-green);
 }
 .ch-trb-board.is-flat .ch-trb-p.is-none,
@@ -6890,7 +6892,7 @@ button.ch-hip__row:focus-visible,
 }
 @media (hover: hover) {
   .ch-trb-board.is-flat .ch-trb-r.is-link:hover {
-    background: rgb(255 255 255 / 0.06);
+    background: var(--ch-on-green-wash-6);
   }
 }
 .ch-trb-foot {
@@ -6982,12 +6984,13 @@ button.ch-hip__row:focus-visible,
 }
 
 /* The season figures fold to two by two when a quarter of the row can't hold a label and its figure: measured in em on
-   the wrapper, so it follows Text Size with no script (22em is 352 px at the default size). */
+   the wrapper, so it follows Text Size with no script (23em is 368 px at the default size: the 390 px phone has 358 px of row). */
 .ch-trd.is-phone .ch-trb-figs {
   container-type: inline-size;
-  font-size: calc(16 * var(--ch-type-k));
+  --ch-trb-em: calc(16 * var(--ch-type-k));
+  font-size: var(--ch-trb-em);
 }
-@container (max-width: 22em) {
+@container (max-width: 23em) {
   .ch-rd.ch-trd .ch-trb-figs > dl.ch-fgr {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 12px;
@@ -6995,5 +6998,141 @@ button.ch-hip__row:focus-visible,
   .ch-rd.ch-trd .ch-trb-figs > dl.ch-fgr .ch-fgr__c:nth-child(odd) {
     padding-left: 0;
     box-shadow: none;
+  }
+}
+
+/* Team rounds page: the tools row, the main column, the board grid. */
+.ch-trd:not(.is-phone) .ch-trb-figs {
+  display: contents;
+}
+.ch-trb-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.ch-trb-tools .ch-search {
+  flex: none;
+  width: 100%;
+}
+.ch-trb-tools.is-phone {
+  container-type: inline-size;
+  --ch-trb-em: calc(16 * var(--ch-type-k));
+  font-size: var(--ch-trb-em);
+}
+.ch-trb-tools.is-phone .ch-search {
+  height: 44px;
+}
+.ch-trb-tools__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: center;
+  gap: 8px;
+}
+.ch-trb-tools__row .ch-seg {
+  width: 100%;
+  margin-left: 0;
+}
+.ch-trb-psel {
+  display: block;
+  min-width: 0;
+  border-radius: var(--ch-radius-md);
+}
+.ch-trb-psel .ch-select,
+.ch-trb-psel select {
+  width: 100%;
+}
+.ch-trb-psel.is-set {
+  box-shadow: inset 0 0 0 1px var(--ch-green-rule);
+}
+.ch-trb-psel.is-set select {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+/* The Text Size where the row can't hold both controls: the player and the tabs stack, each full width. */
+@container (max-width: 20em) {
+  .ch-trb-tools__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ch-trb-tools:not(.is-phone) {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.ch-trb-tools:not(.is-phone) .ch-search {
+  width: 340px;
+}
+.ch-trb-tools:not(.is-phone) .ch-trb-psel {
+  flex: none;
+  width: 220px;
+}
+.ch-trb-tools:not(.is-phone) .ch-seg {
+  margin-left: 0;
+}
+.ch-trb-tools__sp {
+  flex: 1;
+}
+
+/* The page's column: sections 24 apart (28 on desktop). The boards stand one to a row, two to a row when the column is wide
+   enough to hold both without clipping a name (a container query on the column). */
+.ch-trb-split {
+  display: block;
+}
+.ch-trb-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  container-type: inline-size;
+  container-name: chtrbmain;
+}
+.ch-trd:not(.is-phone) .ch-trb-main {
+  gap: 24px;
+}
+.ch-trb-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.ch-trd:not(.is-phone) .ch-trb-grid {
+  gap: 24px;
+}
+@container chtrbmain (min-width: 940px) {
+  .ch-trb-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ch-trb-note.is-block {
+  margin: 0;
+  font: var(--ch-type-footnote);
+}
+.ch-trb-best {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ch-trb-best small {
+  font: var(--ch-type-caption);
+  color: var(--ch-text-tertiary);
+}
+.ch-trb-best em {
+  font: var(--ch-type-footnote);
+  font-style: normal;
+  color: var(--ch-text-tertiary);
+}
+.ch-trb-p {
+  width: var(--ch-trb-cell, 34px);
+}
+.ch-trb-wk {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+@media (forced-colors: active) {
+  .ch-trb-board,
+  .ch-trd:not(.is-phone) .ch-trb-ev {
+    outline: 1px solid CanvasText;
   }
 }

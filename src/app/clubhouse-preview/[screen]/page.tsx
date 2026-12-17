@@ -389,6 +389,7 @@ export default async function ClubhousePreview({
             liveNow={state === 'live' ? PREVIEW_TEAM_LIVE_NOW : undefined}
             stale={state === 'stale'}
             player={previewTeamPlayer(state, (await searchParams as { player?: string }).player)}
+            state={state}
           />
         ),
     },

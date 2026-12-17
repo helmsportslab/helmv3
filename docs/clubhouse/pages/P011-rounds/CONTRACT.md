@@ -150,6 +150,10 @@ was empty (110413). A test covers 110413.
 | 110424 | CH-11330 | `A_COURSE_PAGE_THIS_VIEWER_HAS_NO` | A course page this viewer has no rounds at: a valid key with no rounds, or another player's course |
 | 110425 | CH-11331 | `A_COACHS_COURSE_PAGE_FOR_A_PLAYER` | A coach's course page for a player who isn't on their team |
 | 110426 | CH-11333 | `THE_COURSE_PAGES_HOLE_BY_HOLE_WITH` | The course page's Hole by hole with no round here entered hole by hole (or the holes didn't load) |
+| 110427 | CH-11323 | `TEAM_ROUNDS_EVENTS_TAB_A_PICKED_PLAYER` | Team rounds, Events tab: a picked player has played no event this season |
+| 110428 | CH-11324 | `TEAM_ROUNDS_THE_SEARCH_MATCHES_NO_EVENT` | Team rounds: the search matches no event, round, player or course |
+| 110429 | CH-11325 | `TEAM_ROUNDS_PRACTICE_TAB_NO_PRACTICE_ROUNDS` | Team rounds, Practice tab: no practice rounds |
+| 110430 | CH-11326 | `TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS` | Team rounds, Events tab: the season has no tournament or qualifier round yet |
 | 110490 | CH-11390 | `A_COACH_ON_A_PLAYERS_ROUND_FLOW` | A coach on a player's round flow: /rounds/new, /rounds/recover or /rounds/continue/[id] (GAP-R-12) |
 | 110491 | CH-11391 | `A_COACH_ON_A_COURSE_PAGE_WITH` | A coach on a course page with no player named, or a player id that isn't one (GAP-S-20) |
 
@@ -296,6 +300,9 @@ load, with Try again (CH-11208 to CH-11210).
 | 110719 | CH-11924 | `THE_REVIEW_IS_OPENED_STRAIGHT_FROM_POST` | The review is opened straight from Post round (`?just=submitted`) |
 | 110720 | CH-11926 | `TEAM_ROUNDS_A_WITHDRAWAL_OR_DISQUALIFICATION_ON` | Team rounds: a withdrawal or disqualification on an event board |
 | 110721 | CH-11927 | `TEAM_ROUNDS_THE_WORDS_AROUND_AN_EVENT` | Team rounds: the words around an event board |
+| 110722 | CH-11925 | `TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS_2` | Team rounds, Events tab: the season has one event |
+| 110723 | CH-11928 | `TEAM_ROUNDS_EVENTS_TAB_COUNTED_ROUNDS_THAT` | Team rounds, Events tab: counted rounds that belong to no event |
+| 110724 | CH-11929 | `TEAM_ROUNDS_PRACTICE_TAB_THE_WEEKS` | Team rounds, Practice tab: the weeks |
 | 110760 | CH-11960 | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |
 | 110762 | CH-11962 | `THE_COURSE_NUDGE_THE_ROUND_HAS_NO` | The course nudge (chs-23, Slice 8b): the round has no library course (a course typed by hand) |

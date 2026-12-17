@@ -168,7 +168,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P008 | 2 | 1 | 3 | 6 | 15 | 45 | 3 | 10 | 3 | 3 | 8 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 142 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
 | P010 | 3 | 11 | — | 18 | 10 | 25 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 96 |
-| P011 | 16 | 16 | — | 28 | 11 | 49 | 24 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 225 |
+| P011 | 16 | 16 | — | 32 | 11 | 49 | 27 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 232 |
 | P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
@@ -1509,6 +1509,10 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110424 | CH-11330 | 04 Empty | `A_COURSE_PAGE_THIS_VIEWER_HAS_NO` | implemented | A course page this viewer has no rounds at: a valid key with no rounds, or another player's course |
 | 110425 | CH-11331 | 04 Empty | `A_COACHS_COURSE_PAGE_FOR_A_PLAYER` | implemented | A coach's course page for a player who isn't on their team |
 | 110426 | CH-11333 | 04 Empty | `THE_COURSE_PAGES_HOLE_BY_HOLE_WITH` | implemented | The course page's Hole by hole with no round here entered hole by hole (or the holes didn't load) |
+| 110427 | CH-11323 | 04 Empty | `TEAM_ROUNDS_EVENTS_TAB_A_PICKED_PLAYER` | implemented | Team rounds, Events tab: a picked player has played no event this season |
+| 110428 | CH-11324 | 04 Empty | `TEAM_ROUNDS_THE_SEARCH_MATCHES_NO_EVENT` | implemented | Team rounds: the search matches no event, round, player or course |
+| 110429 | CH-11325 | 04 Empty | `TEAM_ROUNDS_PRACTICE_TAB_NO_PRACTICE_ROUNDS` | implemented | Team rounds, Practice tab: no practice rounds |
+| 110430 | CH-11326 | 04 Empty | `TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS` | implemented | Team rounds, Events tab: the season has no tournament or qualifier round yet |
 | 110490 | CH-11390 | 04 Empty | `A_COACH_ON_A_PLAYERS_ROUND_FLOW` | implemented | A coach on a player's round flow: /rounds/new, /rounds/recover or /rounds/continue/[id] (GAP-R-12) |
 | 110491 | CH-11391 | 04 Empty | `A_COACH_ON_A_COURSE_PAGE_WITH` | implemented | A coach on a course page with no player named, or a player id that isn't one (GAP-S-20) |
 | 110501 | CH-11101 | 05 Validation | `NEXT_SHOT_CANT_BE_RECORDED_YET` | implemented | Next shot can't be recorded yet |
@@ -1592,6 +1596,9 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110719 | CH-11924 | 07 Network / offline | `THE_REVIEW_IS_OPENED_STRAIGHT_FROM_POST` | implemented | The review is opened straight from Post round (`?just=submitted`) |
 | 110720 | CH-11926 | 07 Network / offline | `TEAM_ROUNDS_A_WITHDRAWAL_OR_DISQUALIFICATION_ON` | implemented | Team rounds: a withdrawal or disqualification on an event board |
 | 110721 | CH-11927 | 07 Network / offline | `TEAM_ROUNDS_THE_WORDS_AROUND_AN_EVENT` | implemented | Team rounds: the words around an event board |
+| 110722 | CH-11925 | 07 Network / offline | `TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS_2` | implemented | Team rounds, Events tab: the season has one event |
+| 110723 | CH-11928 | 07 Network / offline | `TEAM_ROUNDS_EVENTS_TAB_COUNTED_ROUNDS_THAT` | implemented | Team rounds, Events tab: counted rounds that belong to no event |
+| 110724 | CH-11929 | 07 Network / offline | `TEAM_ROUNDS_PRACTICE_TAB_THE_WEEKS` | implemented | Team rounds, Practice tab: the weeks |
 | 110760 | CH-11960 | 07 Network / offline | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | implemented | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | 07 Network / offline | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | implemented | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |
 | 110762 | CH-11962 | 07 Network / offline | `THE_COURSE_NUDGE_THE_ROUND_HAS_NO` | implemented | The course nudge (chs-23, Slice 8b): the round has no library course (a course typed by hand) |

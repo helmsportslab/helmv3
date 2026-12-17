@@ -14721,6 +14721,50 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110427,
+    "page": "P011",
+    "category": 4,
+    "item": 27,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_A_PICKED_PLAYER",
+    "chCode": "CH-11323",
+    "meaning": "Team rounds, Events tab: a picked player has played no event this season",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110428,
+    "page": "P011",
+    "category": 4,
+    "item": 28,
+    "name": "TEAM_ROUNDS_THE_SEARCH_MATCHES_NO_EVENT",
+    "chCode": "CH-11324",
+    "meaning": "Team rounds: the search matches no event, round, player or course",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110429,
+    "page": "P011",
+    "category": 4,
+    "item": 29,
+    "name": "TEAM_ROUNDS_PRACTICE_TAB_NO_PRACTICE_ROUNDS",
+    "chCode": "CH-11325",
+    "meaning": "Team rounds, Practice tab: no practice rounds",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110430,
+    "page": "P011",
+    "category": 4,
+    "item": 30,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS",
+    "chCode": "CH-11326",
+    "meaning": "Team rounds, Events tab: the season has no tournament or qualifier round yet",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110490,
     "page": "P011",
     "category": 4,
@@ -15640,6 +15684,39 @@
     "name": "TEAM_ROUNDS_THE_WORDS_AROUND_AN_EVENT",
     "chCode": "CH-11927",
     "meaning": "Team rounds: the words around an event board",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110722,
+    "page": "P011",
+    "category": 7,
+    "item": 22,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS_2",
+    "chCode": "CH-11925",
+    "meaning": "Team rounds, Events tab: the season has one event",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110723,
+    "page": "P011",
+    "category": 7,
+    "item": 23,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_COUNTED_ROUNDS_THAT",
+    "chCode": "CH-11928",
+    "meaning": "Team rounds, Events tab: counted rounds that belong to no event",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110724,
+    "page": "P011",
+    "category": 7,
+    "item": 24,
+    "name": "TEAM_ROUNDS_PRACTICE_TAB_THE_WEEKS",
+    "chCode": "CH-11929",
+    "meaning": "Team rounds, Practice tab: the weeks",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
