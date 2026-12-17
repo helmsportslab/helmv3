@@ -41,6 +41,22 @@ export function zoneWallParts(at: number, timeZone: string): { year: number; mon
   }
 }
 
+/**
+ * The first instant of a calendar day (YYYY-MM-DD) in `timeZone`, as epoch ms: the end of an all-day span when given the day
+ * after it. Midnight UTC back when the zone does not resolve.
+ */
+export function zoneDayStart(day: string, timeZone: string): number {
+  const guess = Date.parse(`${day}T00:00:00Z`);
+  // Two passes: the zone's offset at the guess, then at the first answer (a daylight change between the two moves it).
+  let at = guess;
+  for (let i = 0; i < 2; i++) {
+    const w = zoneWallParts(at, timeZone);
+    if (!w) return guess;
+    at = guess - (Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute) - at);
+  }
+  return at;
+}
+
 /** "CT" for America/Chicago: the generic short zone name (so a daylight change never flips the suffix), else the specific one; null when the zone does not resolve. */
 export function zoneShortName(timeZone: string, at: number): string | null {
   try {
