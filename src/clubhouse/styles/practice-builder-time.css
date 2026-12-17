@@ -266,3 +266,17 @@ html[data-fw-theme='dark'] .ch-prb-pv-row__dot[data-tone='random'] {
     border: 1px solid CanvasText;
   }
 }
+
+/* The arrive chips read as the block sheet's chips (practice-builder-editor.css, .ch-prb-ed .ch-pill): the subhead in the primary ink, 8 apart,
+   and 32 tall in the desk popover. */
+.ch-prb-time-arrive .ch-pills {
+  gap: var(--ch-space-2);
+}
+.ch-prb-time-arrive .ch-pill {
+  padding-inline: calc(var(--ch-space-3) + var(--ch-space-px) * 2);
+  color: var(--ch-text-primary);
+  font: var(--ch-type-subhead);
+}
+.ch-prb-pop .ch-pill {
+  height: var(--ch-space-8);
+}

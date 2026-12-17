@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parsePlanBody, stationsLen, validatePlan, type PlanBodyV2, type PlanDraft, type StationsBlock } from '@/lib/coachhelm/v3/practice-plan/model';
-import { addBlock, addGroup, blocksOf, copyBody, drillSlots, emptyBody, fmtMinutes, ghostsFrom, keepGhost, makeBlock, moveBlock, movePlayer, removeBlock, removeGroup, restoreGroup, ribbon, setSlotDrill, setStationsLen, setTurnMin, splitGroups, stepLength, totalOf, turnsGap, turnsWords } from '../builder-model';
+import { addBlock, addGroup, blocksOf, copyBody, drillSlots, emptyBody, fmtMinutes, ghostsFrom, keepGhost, makeBlock, moveBlock, movePlayer, moveStationTo, removeBlock, removeGroup, restoreGroup, ribbon, setSlotDrill, setStationsLen, setTurnMin, splitGroups, stepLength, totalOf, turnsGap, turnsWords } from '../builder-model';
 
 const ROSTER = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'];
 const body = (): PlanBodyV2 => emptyBody('Lakeside', ROSTER, false);
@@ -175,5 +175,22 @@ describe('suggestions', () => {
     expect(kept.body.groups.map((g) => g.id)).toEqual(['g1']);
     const own = splitGroups(body(), 2);
     expect(keepGhost(own, {}, ghosts[1]!, draftBody).body.groups.map((g) => g.name)).toEqual(['A', 'B']);
+  });
+});
+
+describe('moveStationTo', () => {
+  it('moves a station in the list; a grid the coach set keeps each group at its station, and a place outside the list changes nothing', () => {
+    const grouped = splitGroups(body(), 3);
+    const b = makeBlock('stations', grouped, 's') as StationsBlock;
+    const [a, bb, c] = b.stations.map((s) => s.id);
+    const auto = moveStationTo(b, c!, 0);
+    expect(auto.stations.map((s) => s.id)).toEqual([c, a, bb]);
+    expect(auto.grid).toBeNull();
+    const own = { ...b, grid: [['g1', 'g2', 'g3'], ['g3', 'g1', 'g2']] };
+    const moved = moveStationTo(own, a!, 2);
+    expect(moved.stations.map((s) => s.id)).toEqual([bb, c, a]);
+    expect(moved.grid).toEqual([['g2', 'g3', 'g1'], ['g1', 'g2', 'g3']]);
+    expect(moveStationTo(b, a!, 5)).toBe(b);
+    expect(moveStationTo(b, 'nope', 1)).toBe(b);
   });
 });

@@ -299,17 +299,18 @@ describe('late rows', () => {
   const wrap: PlanBlock = { ...base, id: 'r4', kind: 'break', title: 'Wrap', len: 15, place: 'Clubhouse patio' };
   const late: PlanLayout = { blocks: [warmup, rotation, travel, { ...holes, len: 90 }, wrap] };
 
-  it('says validatePlan’s own line on each late row but the last, and the builder line with the numbers on the last', () => {
+  it('writes one line, on the last late row, with the numbers; the phone has no Extend button (A_p_many)', () => {
     show({ layout: late });
     const lines = (id: string) => row(id).querySelector('.ch-prb-card-late')?.textContent?.replace(/\u00a0/g, ' ') ?? null;
     expect(lines('r2')).toBeNull();
-    expect(lines('r3')).toBe('Scoring holes runs past 5:00 PM.');
-    expect(lines('r4')).toBe('Runs to 5:25, 25 min past the end. Shorten a block or move the end time. Extend to 5:25');
+    expect(lines('r3')).toBeNull();
+    expect(lines('r4')).toBe('Runs to 5:25, 25 min past the end. Shorten a block or move the end time.');
+    expect(screen.queryByRole('button', { name: /^Extend to/ })).toBeNull();
     expect(document.querySelector('.ch-prb-card-bar__status')!.textContent).toBe('25\u00a0min over');
   });
 
-  it('Extend to 5:25 hands the page the new end and writes nothing itself; the line opens Day and time', () => {
-    const { p } = show({ layout: late });
+  it('Extend to 5:25 (desk) hands the page the new end and writes nothing itself; the line opens Day and time', () => {
+    const { p } = show({ layout: late, desktop: true });
     fireEvent.click(screen.getByRole('button', { name: 'Extend to 5:25' }));
     expect(p.onExtend).toHaveBeenCalledTimes(1);
     expect(+(vi.mocked(p.onExtend).mock.calls[0]![0] as Date)).toBe(+END + 25 * 60_000);
@@ -317,11 +318,11 @@ describe('late rows', () => {
     expect(p.onOpenTime).toHaveBeenCalledTimes(1);
   });
 
-  it('counts the late line as a problem on the row and drops validatePlan’s own CH-17106 so it is said once', () => {
+  it('drops validatePlan’s per-row CH-17106 so the overrun is said once, on the last row (A_p_many)', () => {
     const dupe: RowProblem = { code: 'CH-17106', message: 'Scoring holes runs past 5:00 PM.', level: 'warning' };
-    show({ layout: late, problems: new Map([['r3', [dupe]]]) });
-    expect(row('r3').querySelectorAll('.ch-prb-card-prob')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: /^3:40, 1 h 30 min\. Scoring holes .* 1 problem$/ })).toBeTruthy();
+    show({ layout: late, problems: new Map([['r3', [dupe]], ['r4', [{ ...dupe, message: 'Wrap runs past 5:00 PM.' }]]]) });
+    expect(row('r3').querySelectorAll('.ch-prb-card-prob')).toHaveLength(0);
+    expect(row('r4').querySelectorAll('.ch-prb-card-prob')).toHaveLength(1);
   });
 
   it('a plan with no end has no late rows', () => {
@@ -608,8 +609,9 @@ describe('reorder by drag', () => {
   it('the late-row buttons keep their own presses', () => {
     const wrap: PlanBlock = { ...base, id: 'r4', kind: 'break', title: 'Wrap', len: 120, place: '' };
     show({ layout: { blocks: [...LAYOUT.blocks, wrap] } });
-    const extend = screen.getByRole('button', { name: /^Extend to/ });
-    down(extend, 450);
+    // The phone's late line is one button (it opens Day and time; A_p_many has no Extend): a hold on it never lifts the row.
+    const line = screen.getByRole('button', { name: /^Runs to/ });
+    down(line, 450);
     act(() => void vi.advanceTimersByTime(600));
     expect(row('r4').hasAttribute('data-lifted')).toBe(false);
   });

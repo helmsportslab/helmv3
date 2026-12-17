@@ -362,33 +362,13 @@ describe('lateLines', () => {
     expect(+line.extend!.to).toBe(+END + 20 * 60_000);
   });
 
-  it('gives every late row but the last validatePlan\'s own line, word for word, and the last the builder line', () => {
+  it('writes one line for the plan, on its last late row only, as drawn (A_p_many); the rows before it say nothing', () => {
     const layout = layoutOfLens(120, 55, 10, 10, 5);
     const lines = lateLines(layout, START, END, ZONE);
-    expect([...lines.keys()]).toEqual(['r2', 'r3', 'r4']);
-    // 2:00 + 120 + 55 = 4:55; Block C ends 5:05, D ends 5:15, E ends 5:20.
-    expect(norm(lines.get('r2')!.text)).toBe('Block C runs past 5:00 PM.');
-    expect(norm(lines.get('r3')!.text)).toBe('Block D runs past 5:00 PM.');
-    expect(lines.get('r2')!.extend).toBeNull();
-    expect(lines.get('r3')!.extend).toBeNull();
-    expect(norm(lines.get('r4')!.text)).toMatch(/^Runs to 5:20, 20 min past the end\./);
+    // 2:00 + 120 + 55 = 4:55; Block C ends 5:05, D ends 5:15, E ends 5:20: only E, the last, carries the line.
+    expect([...lines.keys()]).toEqual(['r4']);
+    expect(norm(lines.get('r4')!.text)).toBe('Runs to 5:20, 20 min past the end. Shorten a block or move the end time.');
     expect(lines.get('r4')!.extend?.label).toBe('5:20');
-
-    // The same words validatePlan writes for the blocks that are not last.
-    const body = { ...planWith('team'), variants: { main: layout, rain: null } } as PlanBodyV2;
-    const warned = validateBoth(body, { eventStart: START, eventEnd: END, zone: ZONE }).main.warnings.filter((w) => w.blockId);
-    for (const id of ['r2', 'r3']) expect(norm(lines.get(id)!.text)).toBe(norm(warned.find((w) => w.blockId === id)!.message));
-  });
-
-  it('keeps a no-break space before PM so the line never starts a row with "PM"', () => {
-    const text = lateLines(layoutOfLens(190, 10, 5), START, END, ZONE).get('r1')!.text;
-    expect(text).toContain('5:00\u00a0PM.');
-  });
-
-  it('names an unnamed block rather than starting the line with "runs"', () => {
-    const layout = layoutOfLens(190, 10, 5);
-    layout.blocks[0] = { ...layout.blocks[0]!, title: '  ' };
-    expect(norm(lateLines(layout, START, END, ZONE).get('r0')!.text)).toBe('This block runs past 5:00 PM.');
   });
 
   it('counts a late block that runs a minute over, in minutes to the whole minute', () => {

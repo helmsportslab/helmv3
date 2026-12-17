@@ -92,13 +92,13 @@ describe('what each notice looks like', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('shows the glyph the picture shows: a wifi-off for offline, a triangle for stale, a circle for didn’t save', () => {
+  it('shows the glyph the picture shows: a wifi-off for offline, a triangle for stale and for didn’t save (A_p_error)', () => {
     const { rerender } = show({ notice: notice({ status: 'offline' }) });
     expect(document.querySelector('.lucide-wifi-off')).not.toBeNull();
     rerender(draw({ notice: notice({ status: 'stale' }) }));
     expect(document.querySelector('.lucide-triangle-alert')).not.toBeNull();
     rerender(draw({ notice: notice({ status: 'failed' }) }));
-    expect(document.querySelector('.lucide-circle-alert')).not.toBeNull();
+    expect(document.querySelector('.lucide-triangle-alert')).not.toBeNull();
   });
 });
 

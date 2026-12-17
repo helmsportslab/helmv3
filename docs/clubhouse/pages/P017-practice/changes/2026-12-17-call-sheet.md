@@ -10,7 +10,12 @@
   ("3 turns fill the hour"), Turns 15, 20 or 30 min, the stations, the groups
   switch with the split written out, and a turn by turn grid).
   On a desk it is the inspector on the right, and Plan details shows when
-  nothing is selected.
+  nothing is selected. The desk matches A_d_loaded and A_d_edit: no
+  Inspector/CoachHelm toggle, Who's coming and a block's stations are compact
+  lists whose rows open a page (groups; a station's place, drill, coach and
+  note), stations reorder by their grips, and CoachHelm opens in the
+  inspector's place from "Ask CoachHelm to change it". The top bar drops the
+  shell's CoachHelm key, bell and gear on this page only.
 - Publish is one tap. It starts a 5 second hold with Undo, and the coach
   stays on the builder afterwards. A published plan with edits shows
   "Edited since you published" with Tell players what changed.

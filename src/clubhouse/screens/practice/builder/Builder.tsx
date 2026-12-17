@@ -1,6 +1,6 @@
 'use client';
 
-import { Clock, Ellipsis, Eye, Printer, Sparkles, Trash2 } from 'lucide-react';
+import { ChevronLeft, Clock, Ellipsis, Eye, Printer, Sparkles, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { copyPlanBody, deletePracticePlan } from '@/app/golf/actions/practice-plans';
@@ -10,13 +10,13 @@ import { publishAtLine } from '@/lib/golf/practice-schedule-time';
 import type { ChBankDrill, ChBuilderData } from '../../../data/practice-home-shape';
 import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
+import { readTypeK } from '../../../lib/type-k';
 import { useChPhone } from '../../../lib/use-phone';
 import { DeskTop, PhoneTop } from '../../../shell/phone-chrome';
 import { usePageCrumbs } from '../../../shell/crumbs';
 import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
 import { Menu, type MenuItem } from '../../../ui/Menu';
-import { Segmented } from '../../../ui/Segmented';
 import { useToast } from '../../../ui/Toast';
 import type { PlanPartData } from '../../coachhelm/plan/PlanCard';
 import { pdfFailedToast, printPlan } from '../../coachhelm/plan/PrintPlan';
@@ -89,11 +89,14 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const [editing, setEditing] = useState<BlockDraft | null>(null);
   const [tab, setTab] = useState<'inspector' | 'coachhelm'>('inspector');
   const [askFocus, setAskFocus] = useState(0);
+  // Plan details' groups page (its Who's coming rows open it); here so it closes when a block is picked and opens from the header's row.
+  const [whoPage, setWhoPage] = useState(false);
   const [sheet, setSheet] = useState<HeaderSheetId | null>(null);
   const [timeOpen, setTimeOpen] = useState(false);
   const [endPreset, setEndPreset] = useState<string | undefined>(undefined);
   const [timeAsk, setTimeAsk] = useState(0);
   const [moreOpen, setMoreOpen] = useState(preview?.sheet === 'more');
+  const largeText = useLargeText();
   const [later, setLater] = useState(false);
   const [asPlayer, setAsPlayer] = useState(false);
   const [changesOpen, setChangesOpen] = useState(false);
@@ -202,6 +205,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const openBlock = (b: PlanBlock) => {
     if (phone) return setEditing({ block: b, isNew: false, layout: view });
     setTab('inspector');
+    setWhoPage(false);
     setSelected((s) => (s === b.id ? null : b.id));
   };
   const doneBlock = (draft: BlockDraft, done: BlockDone) => {
@@ -234,6 +238,11 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
     setTimeAsk((n) => n + 1);
   };
   const scrollTo = (selector: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.scrollIntoView({ block: 'center' }));
+  /* The groups open as a page in Plan details (A_d_loaded's Who's coming rows). */
+  const openWho = () => {
+    toDetails();
+    setWhoPage(true);
+  };
   const toDetails = (selector?: string) => {
     setSelected(null);
     setTab('inspector');
@@ -254,7 +263,8 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const openHeaderRow = (row: HeaderRowId) => {
     if (phone) return row === 'when' ? askTime() : setSheet(row);
     if (row === 'when') return askTime();
-    toDetails(row === 'who' ? '[aria-label="Who’s coming"]' : row === 'place' ? '#ch-prb-where' : '#ch-prb-focus');
+    if (row === 'who') return openWho();
+    toDetails(row === 'place' ? '#ch-prb-where' : '#ch-prb-focus');
   };
 
   /* Fix before publishing: Show opens the first error's block, on its own plan. */
@@ -353,7 +363,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const publishesAt = data.publishAt && draftStatus === 'draft' ? publishAtLine(data.publishAt, data.zone) : null;
   const saveWords = saveCaption(status, { empty: draftStatus === 'draft' && body.variants.main.blocks.length === 0 });
   const publishKey = (
-    <span ref={pubWrap} className="ch-prb-pub">
+    <span ref={pubWrap} className="ch-prb-pub" data-published={publish.label === 'Published' ? '' : undefined}>
       <Button data-ctl="CTL-P017-096" variant="primary" size="sm" disabled={publish.disabled} busy={false} aria={{ label: publish.empty ? 'Publish, add a block first' : publish.label }} onClick={() => void onPublish()}>
         {publish.label}
       </Button>
@@ -399,7 +409,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
         repeatFrom={data.repeatFrom}
         onRepeat={() => void repeat()}
         repeating={repeating}
-        onDraft={data.helperOn ? () => helper.startFill() : undefined}
+        onDraft={data.helperOn ? (phone ? () => helper.startFill() : () => setTab('coachhelm')) : undefined}
         above={variantControl}
       />
     </>
@@ -516,7 +526,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
         <PhoneTop
           lead
           back={{ label: 'Practice', ariaLabel: 'Back to Practice', onBack: () => void goBack() }}
-          title={<span className="ch-prb-bar__s">{saveWords}</span>}
+          title={largeText || publish.hold ? undefined : <span className="ch-prb-bar__s">{saveWords}</span>}
           action={
             <>
               <Menu label="More" open={moreOpen} onOpenChange={setMoreOpen} items={moreItems} trigger={(p) => <button data-ctl="CTL-P017-192" type="button" {...p} className="ch-pbar__icon ch-prb-more" aria-label="More"><Icon icon={Ellipsis} size={20} /></button>} />
@@ -527,18 +537,20 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
         {noticeEl}
         <SessionHeader variant="phone" titleId="ch-prb-title" {...headerProps} />
         {callSheet}
-        {askLine}
-        {/* An empty plan has nothing to copy for rain: the design's empty page ends at the card (A_p_empty). */}
+        {/* An empty plan has nothing to copy for rain: the design's empty page ends at the card (A_p_empty). Rain plan follows the card
+            straight away (A_p_many); the CoachHelm line closes the page. */}
         {body.variants.main.blocks.length > 0 && <div className="ch-prb-rain"><RainPlanSwitch {...rain} /></div>}
+        {askLine}
         {sheets}
       </main>
     );
   }
 
+  const deskSave = status === 'saving' ? 'Saving…' : saveCaption(status, { empty: draftStatus === 'draft' && body.variants.main.blocks.length === 0, publishesAt });
   return (
     <main className="ch-prb-page is-desk" data-ch="practice-builder" aria-labelledby="ch-prb-title">
       <DeskTop>
-        <span className="ch-prb-desk__save ch-num" role="status">{status === 'saving' ? 'Saving…' : saveCaption(status, { empty: draftStatus === 'draft' && body.variants.main.blocks.length === 0, publishesAt })}</span>
+        <span className="ch-prb-desk__save ch-num" role="status">{deskSave}</span>
         <button data-ctl="CTL-P017-093" type="button" className="ch-prb-desk__icon" aria-label="Print" onClick={printIt}><Icon icon={Printer} size={18} /></button>
         <Button data-ctl="CTL-P017-095" size="sm" onClick={() => setAsPlayer(true)}>Preview as a player</Button>
         {publishKey}
@@ -551,17 +563,42 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
           {askLine}
         </div>
         <aside className="ch-prb-panel" aria-label="Inspector">
-          {data.helperOn && <Segmented block label="Inspector" value={tab} options={[{ value: 'inspector', label: 'Inspector' }, { value: 'coachhelm', label: 'CoachHelm' }]} onChange={setTab} />}
+          {/* No Inspector | CoachHelm toggle (A_d_loaded): CoachHelm takes the inspector's place from "Ask CoachHelm to change it" under the
+              plan (or a fill), with Back to what the inspector showed. */}
           {tab === 'coachhelm' && data.helperOn ? (
-            <CoachHelmPanel data={data} helper={helperText} onFill={helper.startFill} focusAsk={askFocus} />
+            // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape from any control in the panel goes back.
+            <div className="ch-prb-panel__helm" onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); setTab('inspector'); } }}>
+              <button data-ctl="CTL-P017-261" type="button" className="ch-prb-panel__back" onClick={() => setTab('inspector')}>
+                <Icon icon={ChevronLeft} size={18} />
+                <span>{active ? active.title.trim() || 'Block' : 'Plan details'}</span>
+              </button>
+              <CoachHelmPanel data={data} helper={helperText} onFill={helper.startFill} focusAsk={askFocus} />
+            </div>
           ) : active ? (
-            <BlockEditor key={active.id} block={active} body={body} layout={view} onChange={(n) => editBlock(active.id, n)} onSplit={(n) => setBody((b) => splitGroups(b, n))} onOpenGroups={() => toDetails('[aria-label="Who’s coming"]')} onDuplicate={() => duplicate(active)} onDelete={() => deleteBlock(active.id)} {...blockEditor(active, 'inspector')} />
+            <BlockEditor key={active.id} block={active} body={body} layout={view} onChange={(n) => editBlock(active.id, n)} onSplit={(n) => setBody((b) => splitGroups(b, n))} onOpenGroups={openWho} onDuplicate={() => duplicate(active)} onDelete={() => deleteBlock(active.id)} {...blockEditor(active, 'inspector')} />
           ) : (
-            <PlanDetails data={data} body={body} setBody={setBody} time={timeCfg} rain={rain} openTime={timeAsk} onChangeWithHelm={data.helperOn ? () => { setTab('coachhelm'); setAskFocus((n) => n + 1); } : undefined} onPublishLater={data.publishAt !== undefined ? () => setLater(true) : undefined} onDelete={!publish.republish ? () => setAskDelete(true) : undefined} />
+            <PlanDetails data={data} body={body} setBody={setBody} time={timeCfg} rain={rain} openTime={timeAsk} who={whoPage} onWho={setWhoPage} saveWords={deskSave} onPublishLater={data.publishAt !== undefined ? () => setLater(true) : undefined} onDelete={!publish.republish ? () => setAskDelete(true) : undefined} />
           )}
         </aside>
       </div>
       {sheets}
     </main>
   );
+}
+
+/** XXL Text Size and up: the phone bar has no room left for its caption between Back, More and Publish (A_p_big). */
+function useLargeText(): boolean {
+  const [large, setLarge] = useState(false);
+  useEffect(() => {
+    const read = () => setLarge(readTypeK(document.documentElement) >= 1.2);
+    read();
+    // iOS fires a resize when Text Size changes, as lib/dynamic-type.ts reads it.
+    window.addEventListener('resize', read);
+    document.addEventListener('visibilitychange', read);
+    return () => {
+      window.removeEventListener('resize', read);
+      document.removeEventListener('visibilitychange', read);
+    };
+  }, []);
+  return large;
 }

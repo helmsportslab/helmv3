@@ -97,8 +97,8 @@ describe('the builder · What you want', () => {
     await act(async () => {
       render(<ChromeHost><Builder data={data} /></ChromeHost>);
     });
-    // The ask lives in the desk inspector's CoachHelm tab (RD-001).
-    await u.click(screen.getByRole('radio', { name: 'CoachHelm' }));
+    // The ask lives in the desk inspector's CoachHelm panel; an empty plan's "Or let CoachHelm draft it." opens it there (RD-001, A_d_loaded).
+    await u.click(screen.getByRole('button', { name: 'Or let CoachHelm draft it.' }));
     await u.click(screen.getAllByRole('button', { name: 'Or tell it what you want' })[0]!);
     const ask = screen.getByRole('textbox', { name: 'What you want' }) as HTMLInputElement;
     const form = ask.form!;
@@ -122,8 +122,8 @@ describe('the builder · What you want', () => {
     await act(async () => {
       render(<ChromeHost><Builder data={data} /></ChromeHost>);
     });
-    // The ask lives in the desk inspector's CoachHelm tab (RD-001).
-    await u.click(screen.getByRole('radio', { name: 'CoachHelm' }));
+    // The ask lives in the desk inspector's CoachHelm panel; an empty plan's "Or let CoachHelm draft it." opens it there (RD-001, A_d_loaded).
+    await u.click(screen.getByRole('button', { name: 'Or let CoachHelm draft it.' }));
     await u.click(screen.getAllByRole('button', { name: 'Or tell it what you want' })[0]!);
     const ask = screen.getByRole('textbox', { name: 'What you want' }) as HTMLInputElement;
     const submits = vi.fn();

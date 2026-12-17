@@ -68,7 +68,7 @@
   color: var(--ch-text-secondary);
   text-wrap: pretty;
 }
-.ch-prb-ed-err {
+.ch-prb-ed-error {
   display: flex;
   align-items: flex-start;
   gap: var(--ch-space-2);
@@ -79,36 +79,36 @@
   color: var(--ch-danger-600);
   text-wrap: pretty;
 }
-.ch-prb-ed-err > svg {
+.ch-prb-ed-error > svg {
   flex: none;
   margin-block-start: var(--ch-space-px);
 }
 
-/* The desk's heading: the block's name, edited where it is read. */
-.ch-prb-ed-heading {
-  width: 100%;
-  min-height: var(--ch-space-10);
-  margin-inline: calc(var(--ch-space-2) * -1);
-  padding-inline: var(--ch-space-2);
-  box-sizing: content-box;
-  max-width: 100%;
-  border: 0;
-  border-radius: var(--ch-radius-sm);
-  background: transparent;
+/* The desk's heading (A_d_edit): the block's name at the headline, its clock at the right; the Name field follows under it. */
+.ch-prb-ed-ihead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  min-width: 0;
+}
+.ch-prb-ed-ihead h2 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font: var(--ch-type-headline);
+  font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);
-  font: var(--ch-type-title);
-  letter-spacing: var(--ch-track-20);
-  /* A long name ends in an ellipsis at rest rather than a cut word; the whole name is there to edit on focus. */
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
-@media (hover: hover) {
-  .ch-prb-ed-heading:hover {
-    background: var(--ch-bg-hover);
-  }
+.ch-prb-ed-ihead span {
+  flex: none;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
 }
-.ch-prb-ed-heading:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  background: var(--ch-card-bg);
+.ch-prb-ed--inspector .ch-prb-ed-name {
+  margin-block-start: calc(var(--ch-space-2) * -1);
 }
 
 /* Minutes: the field and its Stepper beside it. */
@@ -281,27 +281,55 @@ button.ch-prb-ed-row[data-ch-pressed] {
   }
 }
 
-/* The desk: a station is a card with its own fields under it. */
-.ch-prb-ed-station {
-  gap: 0;
-}
-.ch-prb-ed-station__h {
+/* The desk's stations (A_d_edit): one list, a grip, the letter, the place over its drill; a row opens the station's page. Dragging a grip moves
+   the row by the individual translate property, as the call sheet's rows do (useRowReorder). */
+.ch-prb-ed-strow {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: var(--ch-space-2);
-  padding: var(--ch-space-3);
-  font: var(--ch-type-callout);
-  font-weight: var(--ch-fw-600);
-  letter-spacing: var(--ch-track-14);
+  align-items: stretch;
+  min-width: 0;
+  background: var(--ch-card-bg);
+  translate: 0 var(--ch-prb-shift, 0px);
+  transition: translate var(--ch-dur-quick) var(--ch-ease-out);
 }
-.ch-prb-ed-station__h b {
+.ch-prb-ed-strow + .ch-prb-ed-strow,
+.ch-prb-ed-strow + .ch-prb-ed-add {
+  border-block-start: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-prb-ed-strow[data-lifted] {
+  z-index: 1;
+  box-shadow: var(--ch-elevation-card);
+  transition: none;
+}
+.ch-prb-ed-stlist[data-dragging] .ch-prb-ed-strow > .ch-prb-ed-row {
+  pointer-events: none;
+}
+.ch-prb-ed-grip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--ch-space-6);
+  margin-inline-end: calc(var(--ch-space-1) * -1);
+  padding-inline-start: var(--ch-space-3);
+  color: var(--ch-text-secondary);
+  cursor: grab;
+  touch-action: none;
+}
+.ch-prb-ed-strow[data-lifted] .ch-prb-ed-grip {
+  cursor: grabbing;
+}
+.ch-prb-ed-strow > .ch-prb-ed-row {
   flex: 1 1 auto;
-  font: var(--ch-type-callout);
-  font-weight: var(--ch-fw-600);
-  letter-spacing: var(--ch-track-14);
+  min-width: 0;
 }
-.ch-prb-ed-station > .ch-prb-ed-fields {
-  padding: var(--ch-space-3);
+/* As drawn, the rows carry no chevron: the whole row is the key. */
+.ch-prb-ed-strow .ch-prb-ed-row__c {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-prb-ed-strow {
+    transition: none;
+  }
 }
 
 /* Who goes where: read, not set. */
@@ -367,16 +395,28 @@ button.ch-prb-ed-row[data-ch-pressed] {
   letter-spacing: var(--ch-track-16);
 }
 
-/* Duplicate and Delete: two bordered buttons on the phone, two quiet text buttons in a line on the desk. */
+/* Duplicate and Delete: two bordered buttons on the phone; on the desk, text rows with their icons at the end (A_d_edit's Delete block). */
 .ch-prb-ed-ends {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ch-space-3);
 }
 .ch-prb-ed-ends.is-quiet {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ch-space-5);
+  display: grid;
+  grid-template-columns: none;
+  justify-items: start;
+  gap: 0;
+}
+.ch-prb-ed-ends.is-quiet .ch-prb-ed-quiet {
+  gap: var(--ch-space-2);
+  min-height: var(--ch-space-10);
+  color: var(--ch-text-primary);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+}
+/* The inspector's Delete block is a dark text row like the others (A_d_edit): it asks before it deletes, so it needs no red to warn. */
+.ch-prb-ed-ends.is-quiet .ch-prb-ed-quiet > svg {
+  color: currentColor;
 }
 .ch-btn.ch-prb-ed-danger {
   color: var(--ch-danger-600);
@@ -407,7 +447,7 @@ button.ch-prb-ed-row[data-ch-pressed] {
     min-height: calc(var(--ch-space-10) + var(--ch-space-1));
   }
 }
-.ch-prb-ed-remove {
+.ch-prb-ed-destructive {
   display: flex;
   align-items: center;
   gap: var(--ch-space-3);
@@ -424,7 +464,7 @@ button.ch-prb-ed-row[data-ch-pressed] {
   letter-spacing: var(--ch-track-16);
   cursor: pointer;
 }
-.ch-prb-ed-remove:disabled {
+.ch-prb-ed-destructive:disabled {
   color: var(--ch-text-disabled);
   cursor: default;
 }
@@ -463,22 +503,23 @@ button.ch-prb-ed-row[data-ch-pressed] {
   letter-spacing: var(--ch-track-17);
 }
 
-/* The inspector is narrower and denser than the sheet. */
+/* The inspector (A_d_edit): labels the footnote in the secondary ink; a row's name the subhead at 600 over the footnote; cards ringed by a
+   hairline on the panel's ivory rather than lifted. */
+.ch-prb-ed--inspector .ch-prb-ed-card,
+.ch-prb-ed--inspector .ch-prb-ed-sec > .ch-prb-ed-row {
+  border: var(--ch-hairline-w) solid var(--ch-separator-strong);
+  box-shadow: none;
+}
+.ch-prb-ed--inspector .ch-prb-ed-card.is-error {
+  border-color: var(--ch-danger-600);
+  box-shadow: 0 0 0 var(--ch-space-px) var(--ch-danger-600);
+}
 .ch-prb-ed--inspector .ch-prb-ed-row {
-  min-height: var(--ch-space-10);
-  font: var(--ch-type-callout);
+  min-height: calc(var(--ch-space-12) + var(--ch-space-1));
+  padding-block: var(--ch-space-2);
+  font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-400);
-  letter-spacing: var(--ch-track-14);
-}
-.ch-prb-ed--inspector .ch-prb-ed-row__t b,
-.ch-prb-ed--inspector .ch-prb-ed-row--pick .ch-prb-ed-row__t b {
-  font: var(--ch-type-callout);
-  letter-spacing: var(--ch-track-14);
-}
-.ch-prb-ed--inspector .ch-prb-ed-row__t > span {
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-400);
-  letter-spacing: var(--ch-track-12);
+  letter-spacing: var(--ch-track-15);
 }
 .ch-prb-ed--inspector .ch-prb-ed-row__d {
   font: var(--ch-type-footnote);
@@ -487,9 +528,9 @@ button.ch-prb-ed-row[data-ch-pressed] {
 }
 .ch-prb-ed--inspector .ch-prb-ed-label,
 .ch-prb-ed--inspector .ch-prb-ed-aside {
-  font: var(--ch-type-caption);
+  font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
-  letter-spacing: var(--ch-track-12);
+  letter-spacing: var(--ch-track-13);
 }
 .ch-prb-ed--inspector .ch-prb-ed-grid table {
   font: var(--ch-type-footnote);
@@ -497,9 +538,32 @@ button.ch-prb-ed-row[data-ch-pressed] {
   letter-spacing: var(--ch-track-13);
 }
 .ch-prb-ed--inspector .ch-prb-ed-add {
-  min-height: var(--ch-space-10);
-  font: var(--ch-type-callout);
-  letter-spacing: var(--ch-track-14);
+  min-height: calc(var(--ch-space-10) + var(--ch-space-1));
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+  letter-spacing: var(--ch-track-15);
+}
+/* The split, one group a line under the switch's name (A_d_edit), the card 8 over and under it as drawn. */
+.ch-prb-ed-lines {
+  display: grid;
+}
+.ch-prb-ed--inspector .ch-prb-ed-split__w {
+  padding-block: var(--ch-space-2);
+}
+/* Move between turns on the desk: the label and its chips on one line. */
+.ch-prb-ed--inspector .ch-prb-ed-sec.is-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+}
+.ch-prb-ed--inspector .ch-prb-ed-sec.is-inline > .ch-prb-ed-head {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ch-prb-ed--inspector .ch-prb-ed-sec.is-inline > :not(.ch-prb-ed-head) {
+  flex: none;
+  width: auto;
 }
 
 /* Forced colours drop shadows, so each card, row and key drawn on one keeps an edge. */
@@ -507,7 +571,7 @@ button.ch-prb-ed-row[data-ch-pressed] {
   .ch-prb-ed-card,
   .ch-prb-ed-sec > .ch-prb-ed-row,
   .ch-prb-ed-step,
-  .ch-prb-ed-remove {
+  .ch-prb-ed-destructive {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
@@ -515,26 +579,29 @@ button.ch-prb-ed-row[data-ch-pressed] {
 
 /* Chips (RD-001 Sizes: 36 tall on a phone and 32 on a desk, 14 side padding, 8 apart, wrapping). The house pill is a footnote
    in the secondary ink; here they hold the sheet's choices, so they read at the subhead in the primary ink (p_team, p_time). */
-.ch-prb-ed .ch-pills,
-.ch-prb-time-arrive .ch-pills {
+.ch-prb-ed .ch-pills {
   gap: var(--ch-space-2);
 }
-.ch-prb-ed .ch-pill,
-.ch-prb-time-arrive .ch-pill {
+.ch-prb-ed .ch-pill {
   padding-inline: calc(var(--ch-space-3) + var(--ch-space-px) * 2);
   color: var(--ch-text-primary);
   font: var(--ch-type-subhead);
 }
-.ch-prb-ed--inspector .ch-pill,
-.ch-prb-pop .ch-pill {
+.ch-prb-ed--inspector .ch-pill {
   height: var(--ch-space-8);
 }
+/* The arrive chips in Day and time are the same chips: practice-builder-time.css has them (it owns .ch-prb-time-). */
 
 /* The phone's block and Day and time sheets (RD-001 Tokens: the block sheet is ivory, p_team, p_time): the sheet takes the surface,
    and its grouped rows, fields and chips sit a step up on the elevated ivory, light and dark alike. */
-.ch-fsheet:has(.ch-prb-ed, .ch-prb-time) {
+.ch-fsheet:has(.ch-prb-ed),
+.ch-fsheet:has(.ch-prb-time) {
   --ch-card-bg: var(--ch-bg-elevated);
   background: var(--ch-bg-surface);
+}
+/* In the inspector a page is the panel's own surface, so a station's page does not sit on a darker box. */
+.ch-prb-ed--inspector .ch-prb-ed__page {
+  background: var(--ch-card-bg);
 }
 .ch-fsheet .ch-prb-ed__page {
   background: var(--ch-bg-surface);
@@ -584,13 +651,13 @@ button.ch-prb-ed-row[data-ch-pressed] {
 .ch-prb-ed {
   --ch-seg-on-bg: var(--ch-bg-elevated);
   --ch-seg-on-ink: var(--ch-text-primary);
-  --ch-seg-on-shadow: var(--ch-shadow-sm);
+  --ch-seg-on-shadow: var(--ch-elevation-card);
 }
 
-/* The empty card's two buttons are capsules 44 tall with the subhead at 600, as drawn (A_p_empty). */
-.ch-prb-card-empty__btn.ch-btn {
-  min-block-size: calc(var(--ch-space-10) + var(--ch-space-1));
-  border-radius: var(--ch-radius-full);
-  font: var(--ch-type-subhead);
-  font-weight: var(--ch-fw-600);
+@media (forced-colors: active) {
+  .ch-prb-ed-strow[data-lifted],
+  .ch-prb-ed {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
 }

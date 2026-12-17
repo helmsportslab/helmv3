@@ -128,10 +128,10 @@ describe('RainPlanSwitch', () => {
     expect(p.onTurnOff).not.toHaveBeenCalled();
   });
 
-  it('the desk row says the same words', () => {
+  it('the desk row says Off, as drawn (A_d_loaded)', () => {
     render(<RainPlanSwitch on={false} activeVariant="main" desk {...props()} />);
     expect(document.querySelector('.ch-prb-rain-row')).toHaveClass('is-desk');
-    expect(screen.getByText(/^Off\. Turn on to copy this plan/)).toBeInTheDocument();
+    expect(screen.getByText('Off')).toBeInTheDocument();
   });
 });
 

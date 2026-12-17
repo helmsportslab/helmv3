@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1977 controls in 438 files; 17 forward their caller's id.
+1979 controls in 438 files; 17 forward their caller's id.
 
 ## P001 Shell
 
@@ -2916,7 +2916,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P017 Practice
 
-207 controls.
+209 controls.
 
 ### `src/clubhouse/routes/practice.tsx`
 
@@ -3087,30 +3087,31 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/builder/BlockEditor.tsx`
 
-- CTL-P017-178 161 `button` "{label}" (button, onClick)
-- CTL-P017-179 231 `Row` "Drill, {title}" (onClick)
-- CTL-P017-180 462 `button` "Add a station" (button, onClick)
-- CTL-P017-181 477 `button` "Remove station" (button, onClick)
-- CTL-P017-182 491 `Row` "Station {letterOf}, {place}" (onClick)
-- CTL-P017-258 530 `button` "{words}" (button, onClick)
-- CTL-P017-183 553 `Row` "{words}" (onClick)
-- CTL-P017-184 564 `Row` "{{plural}, who’s coming|Add groups, who’s …" (onClick)
-- CTL-P017-185 753 `button` "Duplicate block" (button, onClick)
-- CTL-P017-186 758 `button` "Delete block" (button, onClick)
-- CTL-P017-187 766 `Button` "Duplicate block" (button, onClick)
-- CTL-P017-188 771 `Button` "Delete block" (button, onClick)
-- CTL-P017-189 783 `button` "{backTo}" (button, onClick)
-- CTL-P017-190 809 `button` "No drill" (button, onClick)
-- CTL-P017-191 845 `button` "Remove station" (button, onClick)
+- CTL-P017-178 163 `button` "{label}" (button, onClick)
+- CTL-P017-179 233 `Row` "Drill, {title}" (onClick)
+- CTL-P017-180 470 `button` "Add a station" (button, onClick)
+- CTL-P017-260 501 `Row` "Station {letterOf}, {place}" (onClick)
+- CTL-P017-182 520 `Row` "Station {letterOf}, {place}" (onClick)
+- CTL-P017-258 568 `button` "{words}" (button, onClick)
+- CTL-P017-183 591 `Row` "{words}" (onClick)
+- CTL-P017-184 602 `Row` "{{plural}, who’s coming|Add groups, who’s …" (onClick)
+- CTL-P017-185 793 `button` "Duplicate block" (button, onClick)
+- CTL-P017-186 798 `button` "Delete block" (button, onClick)
+- CTL-P017-187 806 `Button` "Duplicate block" (button, onClick)
+- CTL-P017-188 811 `Button` "Delete block" (button, onClick)
+- CTL-P017-189 823 `button` "{backTo}" (button, onClick)
+- CTL-P017-190 849 `button` "No drill" (button, onClick)
+- CTL-P017-191 885 `button` "Remove station" (button, onClick)
 
 ### `src/clubhouse/screens/practice/builder/Builder.tsx`
 
-- CTL-P017-096 357 `Button` "{Publish, add a block first|lab…" (button, onClick)
-- CTL-P017-259 410 `button` "Ask CoachHelm to change it" (button, onClick)
-- CTL-P017-092 503 `button` "{name} {kindLabel} · {…" (button, onClick) CH-13895
-- CTL-P017-192 522 `button` "More" (button)
-- CTL-P017-093 541 `button` "Print" (button, onClick)
-- CTL-P017-095 542 `Button` "Preview as a player" (button, onClick)
+- CTL-P017-096 367 `Button` "{Publish, add a block first|lab…" (button, onClick)
+- CTL-P017-259 420 `button` "Ask CoachHelm to change it" (button, onClick)
+- CTL-P017-092 513 `button` "{name} {kindLabel} · {…" (button, onClick) CH-13895
+- CTL-P017-192 532 `button` "More" (button)
+- CTL-P017-093 554 `button` "Print" (button, onClick)
+- CTL-P017-095 555 `Button` "Preview as a player" (button, onClick)
+- CTL-P017-261 571 `button` "{{trim}|Plan details}" (button, onClick)
 
 ### `src/clubhouse/screens/practice/builder/BuilderNotice.tsx`
 
@@ -3120,24 +3121,24 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P017-194 363 `button` "{start}, {plain}. {title} {{sub…" (button, onClick)
 - CTL-P017-195 410 `button` "{text}" (button, onClick) CH-17106
-- CTL-P017-196 416 `button` "Extend to {label}" (button, onClick) CH-17106
-- CTL-P017-197 425 `button` "Move {title} up" (button, onClick)
-- CTL-P017-198 435 `button` "Move {title} down" (button, onClick)
-- CTL-P017-199 490 `button` "Keep {title}" (button, onClick)
-- CTL-P017-200 494 `button` "Swap {title}" (button, onClick)
-- CTL-P017-201 498 `button` "Skip {title}" (button, onClick)
-- CTL-P017-202 684 `button` "Keep all" (button, onClick)
-- CTL-P017-203 687 `button` "Remove all" (button, onClick)
-- CTL-P017-204 774 `button` "Try again" (button, onClick)
-- CTL-P017-205 809 `Button` "Add a warm-up" (button, onClick)
-- CTL-P017-206 813 `Button` "Start from last {weekday}" (button, onClick)
-- CTL-P017-207 818 `button` "Or let CoachHelm draft it." (button, onClick)
+- CTL-P017-196 417 `button` "Extend to {label}" (button, onClick) CH-17106
+- CTL-P017-197 426 `button` "Move {title} up" (button, onClick)
+- CTL-P017-198 436 `button` "Move {title} down" (button, onClick)
+- CTL-P017-199 491 `button` "Keep {title}" (button, onClick)
+- CTL-P017-200 495 `button` "Swap {title}" (button, onClick)
+- CTL-P017-201 499 `button` "Skip {title}" (button, onClick)
+- CTL-P017-202 685 `button` "Keep all" (button, onClick)
+- CTL-P017-203 688 `button` "Remove all" (button, onClick)
+- CTL-P017-204 775 `button` "Try again" (button, onClick)
+- CTL-P017-205 810 `Button` "Add a warm-up" (button, onClick)
+- CTL-P017-206 814 `Button` "Start from last {weekday}" (button, onClick)
+- CTL-P017-207 820 `button` "Or let CoachHelm draft it." (button, onClick)
 
 ### `src/clubhouse/screens/practice/builder/CoachHelmPanel.tsx`
 
-- CTL-P017-068 43 `Button` "Fill this plan" (button, onClick)
-- CTL-P017-066 55 `Button` "Send" (button)
-- CTL-P017-067 60 `button` "Or tell it what you want" (button, onClick)
+- CTL-P017-068 45 `Button` "Fill this plan" (button, onClick)
+- CTL-P017-066 57 `Button` "Send" (button)
+- CTL-P017-067 62 `button` "Or tell it what you want" (button, onClick)
 
 ### `src/clubhouse/screens/practice/builder/GroupsPanel.tsx`
 
@@ -3191,11 +3192,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/builder/PlanDetails.tsx`
 
-- CTL-P017-208 66 `button` "Change with CoachHelm" (button, onClick)
-- CTL-P017-209 74 `button` "{dateWords}" (button, onClick)
-- CTL-P017-210 78 `button` "{rangeText}" (button, onClick)
-- CTL-P017-211 104 `button` "Publish later" (button, onClick)
-- CTL-P017-212 109 `button` "Delete draft" (button, onClick)
+- CTL-P017-262 84 `button` "Plan details" (button, onClick)
+- CTL-P017-209 109 `button` "{dateWords}" (button, onClick)
+- CTL-P017-210 112 `button` "{rangeText}" (button, onClick)
+- CTL-P017-211 137 `button` "Publish later" (button, onClick)
+- CTL-P017-212 142 `button` "Delete draft" (button, onClick)
+- CTL-P017-263 164 `button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/practice/builder/PlayerPreview.tsx`
 

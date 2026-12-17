@@ -7,8 +7,9 @@ import { Input } from '../../../ui/Input';
 import type { HelperState } from './usePlanHelper';
 
 /**
- * The desk inspector's CoachHelm tab (D-9): what it reads, Fill this plan, and the quiet "Or tell it what you want". "Change with
- * CoachHelm" at the top of Plan details switches here and puts focus in the ask field (`focusAsk` counts up each time).
+ * The desk inspector's CoachHelm panel (D-9): what it reads, Fill this plan, and the quiet "Or tell it what you want". It takes the
+ * inspector's place from "Ask CoachHelm to change it" under the plan, which puts focus in the ask field (`focusAsk` counts up each time),
+ * or from an empty plan's "Or let CoachHelm draft it."; Back returns to the inspector.
  */
 export function CoachHelmPanel({ data, helper, onFill, focusAsk }: { data: ChBuilderData; helper: HelperState; onFill: (words?: string) => void; focusAsk: number }) {
   const [asking, setAsking] = useState(false);
@@ -18,7 +19,8 @@ export function CoachHelmPanel({ data, helper, onFill, focusAsk }: { data: ChBui
     if (focusAsk > 0) setAsking(true);
   }, [focusAsk]);
   useEffect(() => {
-    if (asking) field.current?.focus();
+    // No scroll: the desk's panel is sticky, and scrolling the canvas to the field would put the panel's Back under the top bar.
+    if (asking) field.current?.focus({ preventScroll: true });
   }, [asking, focusAsk]);
   if (helper.k === 'running') return <p className="ch-prc-note">CoachHelm is building suggestions in the plan.</p>;
   if (helper.k === 'kept') return <p className="ch-prc-note">Kept. Check the groups next: split the players or use your own.</p>;

@@ -206,6 +206,19 @@ export function setStationCount(b: StationsBlock, n: number, body: PlanBodyV2): 
   return { ...next, len: stationsLen(next) };
 }
 
+/**
+ * A station to another place in the rotation's list (the inspector's drag). Each group keeps the station it is at in every turn: a grid the
+ * coach set moves its columns with the stations; the automatic grid (null) is drawn again from the new order. Outside the list: no change.
+ */
+export function moveStationTo(b: StationsBlock, id: string, to: number): StationsBlock {
+  const at = b.stations.findIndex((s) => s.id === id);
+  if (at < 0 || to < 0 || to >= b.stations.length || to === at) return b;
+  const order = b.stations.map((_, i) => i);
+  order.splice(to, 0, order.splice(at, 1)[0]!);
+  const grid = b.grid ? b.grid.map((row) => order.map((i) => row[i] ?? '')) : null;
+  return { ...b, stations: order.map((i) => b.stations[i]!), grid };
+}
+
 export function setHoles(b: CourseBlock, from: number, to: number): CourseBlock {
   return { ...b, holeFrom: Math.min(18, Math.max(1, from)), holeTo: Math.min(18, Math.max(1, to)) };
 }

@@ -41,7 +41,7 @@ export interface PublishState {
   /** The hold is running: what it sends and when it began (the notice's ring). */
   hold: { startedAt: number; sending: NonNullable<NoticeInput['sending']> } | null;
   /** What the top bar's key says. */
-  label: 'Publish' | 'Publishing' | 'Republish' | 'Republishing' | 'Published';
+  label: 'Publish' | 'Republish' | 'Published';
   /** The plan has been published (before this page or on it). */
   republish: boolean;
   /** The body players have, for "edited since you published". */
@@ -149,7 +149,8 @@ export function usePublish({ data, body, title, save, previewing, tell, startHel
   };
 
   const unchanged = !!sent && sent.body === body && sent.title === title;
-  const label: PublishState['label'] = hold ? (republish ? 'Republishing' : 'Publishing') : unchanged ? 'Published' : republish ? 'Republish' : 'Publish';
+  // The key reads Published from the tap: the ring and Undo in the notice say it can still be taken back (A_p_sent).
+  const label: PublishState['label'] = hold || unchanged ? 'Published' : republish ? 'Republish' : 'Publish';
   const empty = blocksOf(body).length === 0;
   const disabled = empty || !!hold || unchanged || save.status === 'stale' || save.status === 'failed' || save.status === 'offline';
   return { hold, label, republish, liveBody, edited, disabled, empty, press, undo };

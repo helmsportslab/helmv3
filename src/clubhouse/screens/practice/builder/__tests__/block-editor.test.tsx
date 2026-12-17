@@ -545,20 +545,35 @@ describe('errors', () => {
 });
 
 describe('the desk’s inspector', () => {
-  it('the name is the heading, stations show Place, Drill, Coach and Note inline with no page, and Duplicate and Delete are quiet text buttons', () => {
+  it('the block’s name and clock head it, Name is a field, the stations are one list whose rows open their own fields, and Duplicate and Delete are quiet text rows (A_d_edit)', () => {
     room.phone = false;
     const onDelete = vi.fn();
-    show(stations(), { mode: 'inspector', drills: DRILLS, coaches: ['Maya Reyes'], onDuplicate: vi.fn(), onDelete });
+    show(stations(), { mode: 'inspector', drills: DRILLS, coaches: ['Maya Reyes'], clockRange: '2:30 to 3:30 PM', onDuplicate: vi.fn(), onDelete });
+    expect(screen.getByRole('heading', { name: 'Putting rotation' })).toBeTruthy();
+    expect(screen.getByText('2:30 to 3:30 PM')).toBeTruthy();
     const name = screen.getByRole('textbox', { name: 'Name' });
-    expect(name.className).toContain('ch-prb-ed-heading');
-    // Each station, with its fields, in the open.
-    expect(screen.getByText('Station A')).toBeTruthy();
-    expect(screen.getAllByRole('combobox', { name: /^Where, station/ })).toHaveLength(3);
-    expect(screen.getAllByRole('combobox', { name: 'Coach' })).toHaveLength(3);
-    expect(screen.getAllByRole('textbox', { name: /^Note for players, station/ })).toHaveLength(3);
-    expect(screen.queryByRole('button', { name: /^Station A/ })).toBeNull();
+    expect(name.className).toContain('ch-input');
+    // One row a station, no fields until a row is opened.
+    expect(screen.getAllByRole('button', { name: /^Station [ABC],/ })).toHaveLength(3);
+    expect(screen.queryAllByRole('combobox', { name: /^Where, station/ })).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: /^Station B,/ }));
+    expect(screen.getByRole('heading', { name: 'Station B' })).toBeTruthy();
+    expect(screen.getAllByRole('combobox', { name: /^Where, station/ })).toHaveLength(1);
+    expect(screen.getByRole('combobox', { name: 'Coach' })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Note for players, station B' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Putting rotation' }));
     expect(screen.getByRole('button', { name: 'Duplicate block' }).className).toContain('ch-prb-ed-quiet');
     expect(screen.getByRole('button', { name: 'Delete block' }).className).toContain('ch-prb-ed-quiet');
+    // The desk's picture has no Who goes where grid; the split under the switch is written one group a line.
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('Alt and an arrow on a station row moves it in the list', () => {
+    room.phone = false;
+    const b = stations();
+    const { latest } = show(b, { mode: 'inspector' });
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Station A,/ }), { key: 'ArrowDown', altKey: true });
+    expect((latest.block as StationsBlock).stations.map((s) => s.id)).toEqual([b.stations[1]!.id, b.stations[0]!.id, b.stations[2]!.id]);
   });
 
   it('changes go to onChange as they happen, and the footnote does not mention Done', () => {

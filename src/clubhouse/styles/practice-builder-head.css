@@ -20,22 +20,31 @@
   padding: var(--ch-space-3);
   border: var(--ch-hairline-w) solid transparent;
   border-radius: var(--ch-radius-md);
-  color: var(--ch-text-secondary);
+  /* The words are the primary ink on every tone; only the lead takes the tone's colour (A_p_error, A_p_offline, A_p_sent). */
+  color: var(--ch-text-primary);
   font: var(--ch-type-footnote);
 }
 .ch-prb-note-card[data-tone='warning'] {
+  border-color: color-mix(in oklab, var(--ch-warning-600) 22%, transparent);
   background: var(--ch-warning-100);
-  color: var(--ch-warning-600);
 }
 .ch-prb-note-card[data-tone='danger'] {
+  border-color: color-mix(in oklab, var(--ch-danger-600) 22%, transparent);
   background: var(--ch-danger-100);
+}
+.ch-prb-note-card[data-tone='warning'] .ch-prb-note-lead {
+  color: var(--ch-warning-600);
+}
+.ch-prb-note-card[data-tone='danger'] .ch-prb-note-lead {
   color: var(--ch-danger-600);
 }
 .ch-prb-note-card[data-tone='neutral'] {
   border-color: var(--ch-separator);
 }
 .ch-prb-note-card[data-tone='success'] {
-  background: var(--ch-accent-tint);
+  /* A pale green card with a green hairline (A_p_sent), so the send reads as under way, not as a grey aside. */
+  border-color: color-mix(in oklab, var(--ch-green-600) 28%, transparent);
+  background: var(--ch-green-50);
 }
 .ch-prb-note-main {
   display: flex;
@@ -47,13 +56,13 @@
   flex: none;
 }
 .ch-prb-note-card[data-tone='neutral'] .ch-prb-note-icon {
-  color: var(--ch-text-secondary);
+  color: var(--ch-text-primary);
 }
 .ch-prb-note-text {
   flex: 1 1 0;
   min-width: calc(120 * var(--ch-type-k));
   margin: 0;
-  text-wrap: pretty;
+  text-wrap: wrap;
 }
 .ch-prb-note-lead {
   font: var(--ch-type-footnote);
@@ -63,7 +72,7 @@
   color: var(--ch-text-primary);
 }
 .ch-prb-note-card[data-tone='success'] .ch-prb-note-lead {
-  color: var(--ch-accent-ink);
+  color: var(--ch-text-primary);
 }
 .ch-prb-note-acts {
   display: flex;
@@ -141,6 +150,14 @@
 .ch-prb-hd-root.is-desk {
   padding-block-end: var(--ch-space-2);
 }
+/* The skeleton's head (BuilderSkeleton, A_p_loading): stacked bars keep the gaps the lines they stand for have. */
+.ch-prb-hd-root[data-skel] {
+  gap: var(--ch-space-2);
+  padding-block-end: var(--ch-space-4);
+}
+.ch-prb-hd-root[data-skel] > :first-child {
+  margin-block-end: var(--ch-space-2);
+}
 /* The title: the phone's large title (ui/LargeTitle) at the spec's 28 strong; on a desk it keeps the shell's own page-title role. */
 .ch-prb-hd-root:not(.is-desk) .ch-prb-hd-title {
   --ch-track-hd-title: var(--ch-track-28);
@@ -160,6 +177,8 @@
   --ch-title-ink: var(--ch-text-primary);
   color: var(--ch-title-ink);
   overflow-wrap: anywhere;
+  /* Greedy, as drawn (A_p_long: two full lines); the large title's balanced wrap made three short ones. */
+  text-wrap: wrap;
 }
 /* The name as words: a button that looks like the heading, so a tap puts the cursor in it. */
 .ch-prb-hd-edit {

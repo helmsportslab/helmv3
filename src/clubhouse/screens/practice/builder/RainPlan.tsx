@@ -69,7 +69,8 @@ export interface RainPlanSwitchProps {
 export function RainPlanSwitch({ on, activeVariant, onTurnOn, onTurnOff, desk = false }: RainPlanSwitchProps) {
   const [asking, setAsking] = useState(false);
   const locked = on && activeVariant === 'rain';
-  const foot = locked ? FOOT.locked : on ? FOOT.on : FOOT.off;
+  // Off, the desk's card says only that (A_d_loaded); the phone's row also says what turning it on does.
+  const foot = locked ? FOOT.locked : on ? FOOT.on : desk ? 'Off' : FOOT.off;
   return (
     <>
       <div className={'ch-prb-rain-row' + (desk ? ' is-desk' : '')} data-ch="rain-plan-switch" data-on={on || undefined}>

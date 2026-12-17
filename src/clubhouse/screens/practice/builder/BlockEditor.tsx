@@ -1,7 +1,7 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, Copy, Plus, Target, Trash2, TriangleAlert, User, Users } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, Copy, GripVertical, Plus, Target, Trash2, TriangleAlert, User, Users } from 'lucide-react';
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { autoGrid, stationsLen, type CourseBlock, type DrillRef, type OwnBlock, type PlanBlock, type PlanBodyV2, type PlanStation, type StationsBlock } from '@/lib/coachhelm/v3/practice-plan/model';
 import type { ChBankDrill } from '../../../data/practice-home-shape';
 import { haptic } from '../../../lib/haptics';
@@ -15,10 +15,11 @@ import { Input, Textarea } from '../../../ui/Input';
 import { PillGroup } from '../../../ui/Segmented';
 import { Stepper } from '../../../ui/Stepper';
 import { Switch } from '../../../ui/Switch';
-import { holesTitle, KIND_TITLE, keyOfDrill, refOf, setHoles, setStationCount, setStationsLen, setTurnMin, turnsGap, turnsWords } from './builder-model';
+import { holesTitle, KIND_TITLE, keyOfDrill, moveStationTo, refOf, setHoles, setStationCount, setStationsLen, setTurnMin, turnsGap, turnsWords } from './builder-model';
 import type { LayoutKey } from './builder-model';
 import { chipsForBlock, layoutOf } from './call-sheet-model';
 import { BankList, kindLabel, MinutesChips, NAME_HINT, WHERE_CHIPS, WhereChips } from './Sheets';
+import { useRowReorder } from './useRowReorder';
 import '../../../styles/practice-builder-editor.css';
 
 /**
@@ -39,8 +40,9 @@ import '../../../styles/practice-builder-editor.css';
  * the rest, so on the phone it is part of the sheet's draft.
  *
  * Props:
- *   mode          'sheet': the phone's sheet (and the desk's Modal for a new block). 'inspector': the desk's panel, the name an editable
- *                 heading, a station's Place, Drill, Coach and Note inline under it with no page.
+ *   mode          'sheet': the phone's sheet (and the desk's Modal for a new block). 'inspector': the desk's panel (A_d_edit): the block's
+ *                 name and its clock as the heading, then the Name field; the stations as one compact list (drag a grip to reorder, a row
+ *                 opens that station's Place, Drill, Coach and Note as a page); the split one group a line; Delete block a text row.
  *   block, body   the block as it is now, and the plan it belongs to (groups, players, the places used). In a sheet both are the draft's.
  *   layout        which layout the block is in, for "places already used"; the dry plan by default.
  *   onChange      every edit, the whole block. The caller decides whether that is a draft or the plan.
@@ -170,9 +172,9 @@ const tile = (i: number) => (
   </span>
 );
 
-function Section({ label, aside, children, id }: { label?: string; aside?: ReactNode; children: ReactNode; id?: string }) {
+function Section({ label, aside, children, id, className = '' }: { label?: string; aside?: ReactNode; children: ReactNode; id?: string; className?: string }) {
   return (
-    <section className="ch-prb-ed-sec" aria-labelledby={label ? id : undefined}>
+    <section className={'ch-prb-ed-sec ' + className} aria-labelledby={label ? id : undefined}>
       {label && (
         <div className="ch-prb-ed-head">
           <span id={id} className="ch-prb-ed-label">
@@ -188,7 +190,7 @@ function Section({ label, aside, children, id }: { label?: string; aside?: React
 
 function ErrorLine({ code, message }: { code?: string; message: string }) {
   return (
-    <p className="ch-prb-ed-err" data-ch-code={code}>
+    <p className="ch-prb-ed-error" data-ch-code={code}>
       <Icon icon={TriangleAlert} size={14} />
       <span>{message}</span>
     </p>
@@ -283,6 +285,12 @@ export function BlockEditor(props: BlockEditorProps) {
   const opener = useRef<HTMLElement | null>(null);
   const scrolled = useRef(0);
   const seen = useRef(0);
+  // The inspector's stations reorder by their grips (as the call sheet's rows do), or Alt+Arrow on a row.
+  const stationList = useRef<HTMLDivElement>(null);
+  const moveStation = (sid: string, to: number) => {
+    if (block.kind === 'stations') onChange(moveStationTo(block, sid, to));
+  };
+  const stationReorder = useRowReorder({ listRef: stationList, onMove: moveStation });
   const push = (p: Page) => {
     if (leaving) return;
     if (pages.length === 0) {
@@ -347,7 +355,7 @@ export function BlockEditor(props: BlockEditorProps) {
     <div className="ch-prb-ed-name">
       <Input
         kind="text"
-        className={inspector ? 'ch-prb-ed-heading' : 'ch-input'}
+        className="ch-input"
         aria-label="Name"
         maxLength={80}
         value={block.title}
@@ -371,7 +379,7 @@ export function BlockEditor(props: BlockEditorProps) {
       <span id={`${id}-len`} className="ch-prb-ed-label">
         Length
       </span>
-      {clockRange && <span className="ch-prb-ed-aside ch-num">{clockRange}</span>}
+      {clockRange && !inspector && <span className="ch-prb-ed-aside ch-num">{clockRange}</span>}
     </div>
   );
   // A Stations length the turns can't fill comes back shorter; the length the coach asked for is kept here to say so.
@@ -468,21 +476,42 @@ export function BlockEditor(props: BlockEditorProps) {
     return (
       <Section label={inspector ? 'Stations and drills' : 'Stations'} id={`${id}-st`}>
         {inspector ? (
-          <>
-            {b.stations.map((s, i) => (
-              <div key={s.id} className={'ch-prb-ed-card ch-prb-ed-station' + (bad ? ' is-error' : '')}>
-                <div className="ch-prb-ed-station__h">
-                  {tile(i)}
-                  <b>Station {letterOf(i)}</b>
-                  <button data-ctl="CTL-P017-181" type="button" className="ch-prb-ed-quiet" disabled={b.stations.length <= 1} onClick={() => removeStation(b, s.id)}>
-                    Remove station
-                  </button>
+          // As drawn (A_d_edit): one compact list, a grip, the letter, the place over its drill; a row opens the station's own fields.
+          <div ref={stationList} className={'ch-prb-ed-card ch-prb-ed-stlist' + (bad ? ' is-error' : '')} data-dragging={stationReorder.draggingId ? '' : undefined}>
+            {b.stations.map((s, i) => {
+              const sub = s.drill ? drillWords(s.drill, bank).title : '';
+              const onKeyDown = (e: ReactKeyboardEvent<HTMLElement>) => {
+                if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+                e.preventDefault();
+                moveStation(s.id, i + (e.key === 'ArrowUp' ? -1 : 1));
+              };
+              return (
+                // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Alt+Arrow from the row's own button bubbles here.
+                <div
+                  key={s.id}
+                  className="ch-prb-ed-strow"
+                  data-row-id={s.id}
+                  data-lifted={stationReorder.draggingId === s.id ? '' : undefined}
+                  style={{ '--ch-prb-shift': `${stationReorder.shiftOf(s.id)}px` } as CSSProperties}
+                  onKeyDown={onKeyDown}
+                >
+                  <span className="ch-prb-ed-grip" aria-hidden="true" {...stationReorder.bind(s.id, i, 'grip')}>
+                    <Icon icon={GripVertical} size={16} />
+                  </span>
+                  <Row data-ctl="CTL-P017-260"
+                    lead={tile(i)}
+                    title={s.place || `Station ${letterOf(i)}`}
+                    sub={sub || undefined}
+                    label={`Station ${letterOf(i)}, ${s.place}`}
+                    onClick={() => {
+                      if (!stationReorder.justDragged()) push({ k: 'station', id: s.id });
+                    }}
+                  />
                 </div>
-                {stationFields(b, s, i)}
-              </div>
-            ))}
-            <div className="ch-prb-ed-card">{add}</div>
-          </>
+              );
+            })}
+            {add}
+          </div>
         ) : (
           <div className={'ch-prb-ed-card' + (bad ? ' is-error' : '')}>
             {b.stations.map((s, i) => {
@@ -517,10 +546,19 @@ export function BlockEditor(props: BlockEditorProps) {
       if (!groups.length) return onSplit?.(splitN);
       onChange({ ...b, groupIds: groups.map((g) => g.id).slice(0, b.stations.length), grid: null });
     };
+    // The desk writes the split one group a line (A_d_edit); the phone runs it on as one sentence (A_p_edit).
     const words = (
       <span className="ch-prb-ed-row__t">
         <b>{title}</b>
-        <span>{sub}</span>
+        {inspector && groups.length ? (
+          <span className="ch-prb-ed-lines">
+            {groups.map((g) => (
+              <span key={g.id}>{`${g.name}: ${g.players.length ? g.players.map(first).join(', ') : 'nobody yet'}`}</span>
+            ))}
+          </span>
+        ) : (
+          <span>{sub}</span>
+        )}
       </span>
     );
     return (
@@ -679,8 +717,10 @@ export function BlockEditor(props: BlockEditorProps) {
         </Section>
         {stationsSection(block)}
         {splitSwitch(block)}
-        {gridSection(block)}
-        <Section label="Move between turns" id={`${id}-m`}>
+        {/* The desk's picture has no grid: the split under the switch says who starts where, and the call sheet's lines say the rest. */}
+        {!inspector && gridSection(block)}
+        {/* Not in the desk's picture; kept as one line there (its label, then the chips) so the setting stays at hand without a section. */}
+        <Section label="Move between turns" id={`${id}-m`} className={inspector ? 'is-inline' : ''}>
           <MinutesChips label="Move between turns" value={block.moveMin} chips={moves} onChange={(moveMin) => onChange(withLen({ ...block, moveMin }))} />
         </Section>
       </>
@@ -751,12 +791,12 @@ export function BlockEditor(props: BlockEditorProps) {
           <>
             {onDuplicate && (
               <button data-ctl="CTL-P017-185" type="button" className="ch-prb-ed-quiet" onClick={onDuplicate}>
-                <Icon icon={Copy} size={14} /> Duplicate block
+                <Icon icon={Copy} size={16} /> Duplicate block
               </button>
             )}
             {onDelete && (
               <button data-ctl="CTL-P017-186" type="button" className="ch-prb-ed-quiet is-danger" onClick={() => setAsking(true)}>
-                <Icon icon={Trash2} size={14} /> Delete block
+                <Icon icon={Trash2} size={16} /> Delete block
               </button>
             )}
           </>
@@ -844,7 +884,7 @@ export function BlockEditor(props: BlockEditorProps) {
         {stationFields(block, s, i)}
         <button data-ctl="CTL-P017-191"
           type="button"
-          className="ch-prb-ed-remove"
+          className="ch-prb-ed-destructive"
           disabled={block.stations.length <= 1}
           onClick={() => {
             removeStation(block, s.id);
@@ -882,6 +922,12 @@ export function BlockEditor(props: BlockEditorProps) {
           inert={top > 0}
         >
           <div className="ch-prb-ed__main">
+            {inspector && (
+              <div className="ch-prb-ed-ihead">
+                <h2>{titleOf(block)}</h2>
+                {clockRange && <span className="ch-num">{clockRange}</span>}
+              </div>
+            )}
             {name}
             {sections}
             {rest.map((p, i) => (

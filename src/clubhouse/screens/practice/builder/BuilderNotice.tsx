@@ -53,7 +53,7 @@ export interface BuilderNoticeProps {
 
 const ICON: Partial<Record<NoticeKind, LucideIcon>> = {
   stale: TriangleAlert,
-  failed: CircleAlert,
+  failed: TriangleAlert,
   fix: CircleAlert,
   offline: WifiOff,
   keptMine: Info,

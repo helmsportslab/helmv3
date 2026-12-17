@@ -247,14 +247,14 @@ describe('the builder', () => {
     expect(screen.getByText(/Start with a warm-up/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Add a warm-up' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Or let CoachHelm draft it.' })).toBeNull();
-    expect(screen.queryByRole('radio', { name: 'CoachHelm' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ask CoachHelm to change it' })).toBeNull();
   });
 
   it('flag on: the helper leads with what was read, and nothing saves until something changes', async () => {
     show(data());
-    // The desk keeps the helper in the inspector's CoachHelm tab (RD-001 D-9); the blank plan also links it.
+    // The desk keeps the helper in the inspector's CoachHelm panel (RD-001 D-9); the blank plan's link opens it there.
     expect(screen.getByRole('button', { name: 'Or let CoachHelm draft it.' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('radio', { name: 'CoachHelm' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Or let CoachHelm draft it.' }));
     expect(screen.getByRole('button', { name: 'Fill this plan' })).toBeTruthy();
     expect(screen.getByText('loses 0.9 a round', { exact: false })).toBeTruthy();
     await act(async () => {
@@ -352,6 +352,8 @@ describe('the builder', () => {
 
   it('CH-13582 Split evenly deals every player into lettered groups', () => {
     show(data({ step: 'groups' }), {});
+    // On a desk the groups open from Who's coming in Plan details (A_d_loaded).
+    fireEvent.click(screen.getByRole('button', { name: /^No groups yet/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Split evenly' }));
     fireEvent.click(screen.getByRole('button', { name: 'Split', hidden: true }));
     expect(screen.getByLabelText('Group A')).toBeTruthy();
@@ -360,6 +362,7 @@ describe('the builder', () => {
 
   it('CH-13583 removing a group asks nothing and has Undo, which brings it back with its players', async () => {
     show(data({ step: 'groups' }), {});
+    fireEvent.click(screen.getByRole('button', { name: /^No groups yet/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Split evenly' }));
     fireEvent.click(screen.getByRole('button', { name: 'Split', hidden: true }));
     const groups = () => screen.getAllByRole('region', { name: /^Group / });

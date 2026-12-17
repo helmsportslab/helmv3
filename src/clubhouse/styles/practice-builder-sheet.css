@@ -683,6 +683,13 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
 .ch-prb-card-empty__btn {
   width: 100%;
 }
+/* The two buttons are capsules 44 tall with the subhead at 600, as drawn (A_p_empty). */
+.ch-prb-card-empty__btn.ch-btn {
+  min-block-size: calc(var(--ch-space-10) + var(--ch-space-1));
+  border-radius: var(--ch-radius-full);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+}
 /* Desktop: Add a warm-up and Start from last {weekday} side by side at their own width (d_empty); the words and the link run full width. */
 .ch-prb-card-root[data-desktop] .ch-prb-card-empty {
   grid-template-columns: auto auto minmax(0, 1fr);
@@ -725,14 +732,8 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   }
 }
 
-/* The skeleton's stubs (BuilderSkeleton, A_p_loading): stacked bars keep the gaps the lines they stand for have. */
-.ch-prb-hd-root[data-skel] {
-  gap: var(--ch-space-2);
-  padding-block-end: var(--ch-space-4);
-}
-.ch-prb-hd-root[data-skel] > :first-child {
-  margin-block-end: var(--ch-space-2);
-}
+/* The skeleton's stubs (BuilderSkeleton, A_p_loading): stacked bars keep the gaps the lines they stand for have. The head's stubs are
+   practice-builder-head.css's. */
 .ch-prb-card[data-skel] .ch-prb-card-bar {
   display: grid;
   gap: var(--ch-space-3);

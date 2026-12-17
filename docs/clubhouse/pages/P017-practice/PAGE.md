@@ -188,7 +188,15 @@ publish function clears (`editedAfterPublish` in `data/practice-plan.ts`).
   block, then Add a block. A block opens one editor (`BlockEditor`): a sheet on
   a phone, the inspector on a desk, where Plan details shows when nothing is
   selected. Problems show on their rows; Publish with problems shows "Fix N
-  things before publishing" with Show.
+  things before publishing" with Show. The desk inspector (A_d_loaded,
+  A_d_edit) has no Inspector/CoachHelm toggle: Plan details is two plain day
+  and time fields, the move switch, Where, Focus, Who's coming as one row a
+  group (a row opens the groups as a page, with Back), and the Rain plan
+  switch. A block shows its name and clock as the heading, a Name field, and
+  its stations as one list (drag a grip or Alt+Arrow to reorder; a row opens
+  that station's fields as a page). CoachHelm takes the inspector's place from
+  "Ask CoachHelm to change it" (or an empty plan's draft link), with Back. The
+  shell's CoachHelm key, bell and gear are hidden on the desk builder.
 - **Publish**. One tap starts a 5 second hold (`PUBLISH_HOLD_MS`; the ring drains over it, "Undo (5)" under Reduce Motion) with Undo before anything is
   written or sent; the coach stays on the builder, and the bar reads Published,
   then Republish after an edit. No confirm.

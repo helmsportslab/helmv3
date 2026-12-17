@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '../../../ui/Icon';
 import { Input } from '../../../ui/Input';
 import { LargeTitle } from '../../../ui/LargeTitle';
-import { plural } from '../../../lib/plural';
+import { plural, pluralWord } from '../../../lib/plural';
 import { formatWith } from '../../../lib/dates';
 import { clockWithMeridiem } from './call-sheet-model';
 import type { SaveStatus } from './useAutosave';
@@ -93,7 +93,7 @@ function whoWords(input: HeaderInput): string {
   const names = (input.groupNames ?? []).filter(Boolean);
   const parts = [joined(plural(input.players, 'player'))];
   if (input.coaches) parts.push(joined(plural(input.coaches, 'coach', 'coaches')));
-  if (names.length > 0) parts.push(`${names.length === 1 ? 'group' : 'groups'} ${andList(names)}`);
+  if (names.length > 0) parts.push(`${pluralWord(names.length, 'group')} ${andList(names)}`);
   else if (input.groups > 0) parts.push(joined(plural(input.groups, 'group')));
   return parts.join(', ');
 }

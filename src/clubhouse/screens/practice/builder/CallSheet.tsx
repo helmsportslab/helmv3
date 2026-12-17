@@ -410,7 +410,8 @@ export function CallRow({
           <button data-ctl="CTL-P017-195" type="button" className="ch-prb-card-late__t" aria-label={late.text} onClick={onOpenTime} />
           <span>
             <span aria-hidden="true">{late.text}</span>
-            {late.extend && (
+            {/* The phone's line is the design's words alone (A_p_many); the desk adds the one-tap Extend. */}
+            {late.extend && desktop && (
               <>
                 {' '}
                 <button data-ctl="CTL-P017-196" type="button" className="ch-prb-card-late__x" onClick={() => onExtend(late.extend!.to)}>
@@ -728,7 +729,7 @@ export function CallSheet(props: CallSheetProps) {
                       start={times[i]?.start ?? ''}
                       tone={blockTone(b, kindOf)}
                       drillName={drillName}
-                      problems={(problems.get(b.id) ?? []).filter((p) => p.code !== 'CH-17106' || !late.has(b.id))}
+                      problems={(problems.get(b.id) ?? []).filter((p) => p.code !== 'CH-17106')}
                       late={late.get(b.id) ?? null}
                       selected={selectedId === b.id}
                       flash={flashId === b.id}

@@ -288,9 +288,8 @@ export interface LateLine {
 }
 
 /**
- * The words under each row that runs past the practice's end (third cold read, "Late lines, one per row at most"). Every late row says
- * validatePlan's own line, "{title} runs past 5:00 PM.", except the last one, which says the builder's line with the numbers
- * ("Runs to 5:20, 20 min past the end. Shorten a block or move the end time.") and carries the Extend button. The whole-plan CH-17106
+ * The words under the last row that runs past the practice's end (A_p_many): the builder's line with the numbers ("Runs to 5:20,
+ * 20 min past the end. Shorten a block or move the end time."), and the Extend button's clock (the desk draws the button). The whole-plan CH-17106
  * warning gets no line of its own. With no end on the calendar nothing is late.
  */
 export function lateLines(layout: PlanLayout, eventStart: Date, eventEnd: Date | null, zone: string): Map<string, LateLine> {
@@ -303,11 +302,9 @@ export function lateLines(layout: PlanLayout, eventStart: Date, eventEnd: Date |
     at += block.len * 60_000;
     if (at > limit) late.push({ block, end: at });
   }
+  // One line for the plan, on its last row, as drawn (A_p_many): the rows before it say nothing, the bar already shows the overrun.
   late.forEach(({ block, end }, i) => {
-    if (i < late.length - 1) {
-      lines.set(block.id, { text: `${block.title.trim() || 'This block'} runs past ${clockNoBreak(limit, zone)}.`, extend: null });
-      return;
-    }
+    if (i < late.length - 1) return;
     const to = dropMeridiem(clock12(end, zone));
     const over = Math.round((end - limit) / 60_000);
     lines.set(block.id, { text: `Runs to ${to}, ${minutesWords(over)} past the end. Shorten a block or move the end time.`, extend: { label: to, to: new Date(end) } });

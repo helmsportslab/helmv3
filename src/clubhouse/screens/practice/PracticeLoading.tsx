@@ -6,7 +6,7 @@ import { useClubhouseRole, useInClubhouse } from '../../shell/context';
 import { DeskTop, PhoneTop } from '../../shell/phone-chrome';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
-import { Plus } from 'lucide-react';
+import { Ellipsis, Plus } from 'lucide-react';
 import { SkelRows } from '../../ui/States';
 import { LIBRARY_HEAD, BuilderSkeleton, PlayerPracticeHomeSkeleton, PlayerPracticePlanSkeleton, PracticeDrillSkeleton, PracticeHomeSkeleton, PracticeLibrarySkeleton, PracticePlanSkeleton, PrintStudioSkeleton } from './PracticeSkeletons';
 import { LegacyBuilderSkeleton } from './LegacyBuilderSkeleton';
@@ -45,7 +45,24 @@ export function PracticeLoading({ page }: { page: 'home' | 'drills' | 'groups' |
     );
     return (
       <>
-        {phone ? <PhoneTop lead back={{ label: 'Practice', ariaLabel: 'Back to Practice', onBack: () => router.push('/golf/dashboard/practice') }} title={null} action={publish} /> : <DeskTop>{publish}</DeskTop>}
+        {phone ? (
+          <PhoneTop
+            lead
+            back={{ label: 'Practice', ariaLabel: 'Back to Practice', onBack: () => router.push('/golf/dashboard/practice') }}
+            title={null}
+            action={
+              <>
+                {/* More stands in its well through the wait, as the loaded bar has it (A_p_loading); it opens nothing yet. */}
+                <span className="ch-pbar__icon ch-prb-more" aria-hidden="true">
+                  <Icon icon={Ellipsis} size={20} />
+                </span>
+                {publish}
+              </>
+            }
+          />
+        ) : (
+          <DeskTop>{publish}</DeskTop>
+        )}
         <BuilderSkeleton phone={phone} />
       </>
     );
