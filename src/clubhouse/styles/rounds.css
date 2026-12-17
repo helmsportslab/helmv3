@@ -6894,6 +6894,18 @@ button.ch-hip__row:focus-visible,
   background: var(--ch-on-green-wash-16);
   color: var(--ch-score-under-on-green);
 }
+/* On the picked player's tinted row the under-par plates stack a second wash; the row's own tint is enough (4.5:1 on the numerals). */
+.ch-trb-board.is-flat .ch-trb-r.is-me .ch-trb-p.is-u1,
+.ch-trb-board.is-flat .ch-trb-r.is-me .ch-trb-p.is-u2,
+[data-fw-theme='dark'] .ch-trb-board.is-flat .ch-trb-r.is-me .ch-trb-p.is-u1,
+[data-fw-theme='dark'] .ch-trb-board.is-flat .ch-trb-r.is-me .ch-trb-p.is-u2 {
+  background: none;
+}
+/* Dark: the lighter wash drops the green numerals under 4.5:1, so under-par plates take the ordinary wash there. */
+[data-fw-theme='dark'] .ch-trb-board.is-flat .ch-trb-p.is-u1,
+[data-fw-theme='dark'] .ch-trb-board.is-flat .ch-trb-p.is-u2 {
+  background: var(--ch-on-green-wash-8);
+}
 .ch-trb-board.is-flat .ch-trb-p.is-none,
 .ch-trb-board.is-flat .ch-trb-p.is-out {
   background: none;
@@ -7116,6 +7128,11 @@ button.ch-hip__row:focus-visible,
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* On the green feature board the tertiary text role is too dim: the notes take the on-green muted ink and the card's side padding. */
+.ch-trb-feat .ch-trb-note {
+  margin: 8px var(--ch-trb-pad-l) 0;
+  color: var(--ch-on-green-ink-muted);
+}
 .ch-trb-note.is-block {
   margin: 0;
   font: var(--ch-type-footnote);
@@ -7141,6 +7158,12 @@ button.ch-hip__row:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
+}
+.ch-trb-wk > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (forced-colors: active) {
@@ -7398,5 +7421,52 @@ button.ch-hip__row:focus-visible,
   .ch-trb-form,
   .ch-trb-rail {
     outline: 1px solid CanvasText;
+  }
+}
+
+/* Team rounds loading (RD-004), the page's footprints: figures 64, search and tools 44 (36 on desktop), the feature board
+   236, a section title 18, a board 200, and on desktop the 340 wide rail of six 56 rows. Static; the wait is the Skeleton's. */
+.ch-trb-sk-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ch-trb-sk-bar {
+  display: block;
+  height: 44px;
+  border-radius: var(--ch-radius-md);
+}
+.ch-trb-sk-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ch-trb-sk-rail {
+  display: none;
+}
+@media (min-width: 821px) {
+  .ch-trb-sk-tools {
+    flex-direction: row;
+  }
+  .ch-trb-sk-bar {
+    height: 36px;
+  }
+  .ch-trb-sk-bar:first-child {
+    width: 260px;
+  }
+  .ch-trb-sk-bar:last-child {
+    width: 190px;
+  }
+  .ch-trd .ch-trb-split:has(.ch-trb-sk-rail) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+    gap: var(--ch-trb-gap-28);
+  }
+  .ch-trb-sk-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 336px;
   }
 }

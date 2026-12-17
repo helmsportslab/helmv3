@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ChevronRight, Flag, Trophy, UserPlus, Users, X } from 'lucide-react';
+import { ChevronRight, Flag, Search, Trophy, UserPlus, Users, X } from 'lucide-react';
 import { countsTowardAverage } from '../../data/rounds-shape';
 import { teamSeasonFrom, type ChTeamEvent, type ChTeamRound, type ChTeamRounds } from '../../data/team-rounds-shape';
 import { formatFixed, formatToPar } from '../../lib/format';
@@ -625,7 +625,7 @@ export function TeamRounds({
       compact
       code="CH-11324"
       kind="filtered"
-      icon={Trophy}
+      icon={Search}
       title={`No events or rounds for “${q.trim()}”`}
       body="Check the spelling, or search part of a name, an event or a course."
       action={

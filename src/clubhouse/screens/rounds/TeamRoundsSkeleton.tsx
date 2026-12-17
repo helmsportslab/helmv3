@@ -1,82 +1,12 @@
-import { Skeleton, SkelLine } from '../../ui/States';
+import { Skeleton } from '../../ui/States';
 import '../../styles/rounds.css';
 import { LargeTitleSkeleton } from '../../ui/LargeTitle';
 
-/** The table's label row as TeamRounds draws it by month: Date, Player, Course, Tees, Type, Score, To par and the chevron's column. */
-const HEAD: ReadonlyArray<{ w: number; cls?: string }> = [
-  { w: 30 },
-  { w: 40 },
-  { w: 44 },
-  { w: 30, cls: 'ch-trd-td--tee' },
-  { w: 30 },
-  { w: 34, cls: 'r' },
-  { w: 38, cls: 'r' },
-];
-
 /**
- * The desktop book in waiting, in the loaded table's own classes and columns (`.ch-trd-tbl`, TeamRounds): the label
- * row, then a band and its rounds for each of the first two months, a 56px row a round, so the rows land where they load.
- */
-function TableSkeleton() {
-  return (
-    <div className="ch-trd-tbl" aria-hidden="true">
-      <div>
-        <div className="ch-trd-tr ch-trd-tr--head">
-          {HEAD.map((h, i) => (
-            <span key={i} className={h.cls}>
-              <Skeleton width={h.w} height={10} />
-            </span>
-          ))}
-          <span />
-        </div>
-      </div>
-      {[4, 3].map((rows, g) => (
-        <div key={g}>
-          <div className="ch-trd-grp">
-            <div className="ch-trd-grp__c">
-              <Skeleton width={g ? 96 : 120} height={14} />
-              <span className="ch-trd-grp__m">
-                <Skeleton width={150} height={11} />
-              </span>
-            </div>
-          </div>
-          {Array.from({ length: rows }, (_, i) => (
-            <div key={i} className="ch-trd-tr">
-              <span className="ch-trd-td--date">
-                <Skeleton width={40} height={13} />
-              </span>
-              <span className="ch-trd-td--who">
-                <Skeleton width={28} height={28} radius={14} />
-                <Skeleton width={i % 2 ? '52%' : '64%'} height={13} />
-              </span>
-              <span className="ch-trd-td--course">
-                <Skeleton width={i % 2 ? '58%' : '72%'} height={13} />
-              </span>
-              <span className="ch-trd-td--tee">
-                <Skeleton width={64} height={20} radius={10} />
-              </span>
-              <span className="ch-trd-td--type">
-                <Skeleton width={60} height={20} radius={10} />
-              </span>
-              <span className="r ch-trd-td--score">
-                <Skeleton width={22} height={14} />
-              </span>
-              <span className="r ch-trd-td--par">
-                <Skeleton width={22} height={14} />
-              </span>
-              <span className="ch-trd-td--go" />
-            </div>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/**
- * Route loading for Team rounds: the head (with the season's four figures beside the title on desktop, under it on the
- * phone), the tools, then the book: the table's label row and its rows on desktop, the first month's section and its
- * rows on the phone, in place.
+ * Route loading for Team rounds (RD-004), in the footprints of the page it becomes: the head and the season's four figures
+ * (64 on the phone), the search (44) and the tools (44; 36 on desktop), the feature board (236), a section title (18) and a
+ * board (200); on desktop the 340 wide Players rail of six 56 rows beside the main column. Static: no shimmer. The 150 ms wait
+ * and the 300 ms hold are the Skeleton's own (use-busy.ts, shell.css), the 180 ms fade the page's.
  */
 export function TeamRoundsSkeleton() {
   return (
@@ -94,30 +24,24 @@ export function TeamRoundsSkeleton() {
           <Skeleton width={372} height={66} radius={12} />
         </span>
       </header>
-      <span className="ch-rd-sk-phone">
-        <Skeleton width="100%" height={76} radius={12} />
+      <span className="ch-rd-sk-phone ch-trb-sk-figs">
+        <Skeleton width="100%" height={64} radius={12} shape="solid" />
       </span>
-      <div className="ch-rd-tools">
-        <Skeleton width={260} height={38} radius={10} />
-        <Skeleton width={160} height={38} radius={10} />
-        <Skeleton width={190} height={34} radius={11} />
+      <div className="ch-trb-sk-tools" aria-hidden="true">
+        <span className="ch-skel ch-trb-sk-bar" />
+        <span className="ch-skel ch-trb-sk-bar" />
       </div>
-      <div className="ch-rd-sk-desk">
-        <TableSkeleton />
-      </div>
-      {/* The phone's book is a section a month, its rows on the Ledger's seams (the date, the player and course, the score). */}
-      <div className="ch-rd-sk-phone">
-        <div className="ch-rd-sk-sec ch-rd-sk-grp" aria-hidden="true">
-          <SkelLine line={25} bar={17} width={132} />
-          {[0, 1, 2, 3].map((i) => (
-            <span key={i} className="ch-rd-sk-row">
-              <Skeleton width={44} height={39} radius={6} />
-              <span>
-                <SkelLine line={20.8} bar={14} width="54%" />
-                <SkelLine line={20} bar={11} width="38%" />
-              </span>
-              <Skeleton width={28} height={22} radius={6} />
-            </span>
+      <div className="ch-trb-split" aria-hidden="true">
+        <div className="ch-trb-main">
+          <Skeleton width="100%" height={236} radius={16} shape="solid" />
+          <div className="ch-trb-sk-sec">
+            <Skeleton width={160} height={18} radius={6} />
+            <Skeleton width="100%" height={200} radius={16} shape="solid" />
+          </div>
+        </div>
+        <div className="ch-trb-sk-rail ch-rd-sk-desk">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Skeleton key={i} width="100%" height={56} radius={10} shape="solid" />
           ))}
         </div>
       </div>
