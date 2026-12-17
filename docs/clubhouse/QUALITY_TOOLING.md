@@ -90,6 +90,8 @@ tests passed. This validates installation and tool discovery; a connected
 browser audit requires the client reload and a subsequent profiling session.
 On 2026-12-09, 1.15.0 with `--devtoolsComments` reported 52 tools, including the
 four DevTools comment tools the `ux-check` skill uses.
+On 2026-12-16, 1.16.0 reported the same 52 tools with no flag: the comment tools
+are on by default, so `--devtoolsComments` left `.mcp.json` and the Codex template.
 
 React DevTools is pinned with its Electron desktop runtime. The profile
 command launches the standalone application; a browser/app connection is a

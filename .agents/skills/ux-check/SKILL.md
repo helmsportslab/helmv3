@@ -1,6 +1,6 @@
 ---
 name: ux-check
-description: Four UI/UX workflows that use the newest parts of next-devtools, Chrome DevTools MCP 1.15 and Playwright together — while building a screen, reviewing it with Nick through DevTools comments, an accessibility pass and a speed pass. Use for "check the UI", "review this screen", "is it accessible", "why is it slow", or before opening a PR that changes what users see.
+description: Four UI/UX workflows that use the newest parts of next-devtools, Chrome DevTools MCP 1.16 and Playwright together — while building a screen, reviewing it with Nick through DevTools comments, an accessibility pass and a speed pass. Use for "check the UI", "review this screen", "is it accessible", "why is it slow", or before opening a PR that changes what users see.
 ---
 
 # UX check
@@ -62,11 +62,13 @@ tools, and every Next call below is `nextjs_call` with that port.
 
 ## 2. Review with Nick in DevTools (comments)
 
-**Experimental.** Chrome DevTools MCP carries DevTools comments: Nick clicks an
-element in DevTools, writes what is wrong, and the agent reads, fixes and
-replies in the same thread. The four tools sit behind `--devtoolsComments`, a
-hidden flag the package marks "Internal WIP feature" (on in `.mcp.json` since
-2026-12-09; it can change or disappear in any chrome-devtools-mcp release).
+Chrome DevTools MCP carries DevTools comments: Nick clicks an element in
+DevTools, writes what is wrong, and the agent reads, fixes and replies in the
+same thread. The four tools (`open_devtools`, `reveal_in_devtools`,
+`get_devtools_comments`, `resolve_devtools_comment`) are on by default since
+chrome-devtools-mcp 1.16.0; `--no-devtools-comments` turns them off. On 1.15
+they sat behind the hidden `--devtoolsComments` flag, which is no longer in
+`.mcp.json` or the Codex template.
 Needs Chrome 159+; the server runs Canary for this (`--channel canary`; stable
 is 158). Headed only. If a tool is missing or fails, say so and fall back to
 screenshots.

@@ -42,7 +42,6 @@
         "--isolated",
         "--channel",
         "canary",
-        "--devtoolsComments",
         "--no-usage-statistics",
         "--no-performance-crux",
         "--categoryNetworkMocks",
