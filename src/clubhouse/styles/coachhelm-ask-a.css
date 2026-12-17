@@ -101,6 +101,41 @@
     background: var(--ch-ask-a-bg);
     color: var(--ch-ask-a-ink);
     border-bottom: var(--ch-space-px) solid var(--ch-ask-a-line);
+    /* The two capsules are the design's: a warm fill and a hairline between slices, on paper (the shell's are white-on-green). */
+    --ch-topbar-group-fill: var(--ch-ask-a-sf2);
+    --ch-topbar-group-edge: none;
+    --ch-topbar-group-divider: var(--ch-ask-a-line);
+    --ch-topbar-group-press: var(--ch-ask-a-line);
+  }
+  /* The right capsule: Chats and New chat as two 44px slices of one pill, as the shell's own trail group. */
+  .ch-root:has(.ch-ask-a) .ch-topbar .ch-aka-pill {
+    display: flex;
+    align-items: center;
+    block-size: 44px;
+    border-radius: var(--ch-radius-full);
+    background: var(--ch-ask-a-sf2);
+  }
+  .ch-root:has(.ch-ask-a) .ch-topbar .ch-aka-pill > .ch-pbar__icon {
+    position: relative;
+    border: 0;
+    background: transparent;
+    color: var(--ch-ask-a-ink);
+    display: grid;
+    place-items: center;
+    min-inline-size: 44px;
+    block-size: 44px;
+  }
+  .ch-root:has(.ch-ask-a) .ch-topbar .ch-aka-pill > * + *::before {
+    position: absolute;
+    inset-block: var(--ch-space-3);
+    inset-inline-start: 0;
+    inline-size: var(--ch-hairline-w);
+    background: var(--ch-ask-a-line);
+    content: '';
+  }
+  /* The design's bar has no bell and no CoachHelm key: the two capsules and the title. */
+  .ch-root:has(.ch-ask-a) .ch-topbar .ch-topbar__group--trail {
+    display: none;
   }
   .ch-root:has(.ch-ask-a) .ch-topbar button,
   .ch-root:has(.ch-ask-a) .ch-topbar a {
@@ -120,6 +155,14 @@
   color: var(--ch-ask-a-ink2);
   font: var(--ch-type-13);
   inline-size: fit-content;
+}
+/* In Chat settings' way in: the chip is a key with the design's chevron. */
+.ch-ask.ch-ask-a .ch-ak-scope.is-key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+  border: 0;
+  cursor: pointer;
 }
 .ch-ask.ch-ask-a .ch-ak-scope b {
   color: var(--ch-ask-a-ink);
@@ -148,15 +191,20 @@
   place-items: center;
   inline-size: 46px;
   block-size: 46px;
-  color: var(--ch-ask-a-br);
+  color: var(--ch-ask-a-brf);
+}
+/* The wheel is the brass Glyph at the design's brass (#c9a45c); no disc (owner 2026-12-17). */
+.ch-ask.ch-ask-a .ch-th-mark {
+  color: var(--ch-ask-a-brf);
 }
 .ch-ask.ch-ask-a .ch-aka-home__hi h2 {
   margin: 0;
-  max-inline-size: 320px;
+  max-inline-size: 310px;
   font: var(--ch-type-ask-greeting);
   letter-spacing: var(--ch-ask-a-track-greeting);
   color: var(--ch-ask-a-ink);
-  text-wrap: balance;
+  /* The design wraps the line plainly at 310px ("...Maya. / What should we look / at?"); the global h2 balance would not. */
+  text-wrap: wrap;
 }
 .ch-ask.ch-ask-a .ch-aka-home__hi p {
   margin: 0;
@@ -177,6 +225,8 @@
   border-radius: var(--ch-radius-full);
   background: var(--ch-ask-a-sf);
   box-shadow: var(--ch-card-shadow);
+  inline-size: fit-content;
+  white-space: nowrap;
   color: var(--ch-ask-a-ink);
   font: var(--ch-type-15-medium);
 }

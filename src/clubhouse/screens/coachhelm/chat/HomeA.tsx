@@ -41,7 +41,7 @@ export function AskHomeA({ data, onAsk, heroComposer }: { data: ChAskData; onAsk
     <div className={'ch-aka-home' + (desk ? ' is-desk' : '')} data-ch="ask-home">
       <div className="ch-aka-home__hi">
         <span className="ch-aka-home__mark" aria-hidden="true">
-          <CoachMark />
+          <CoachMark size={46} />
         </span>
         {data.noRounds ? (
           <>

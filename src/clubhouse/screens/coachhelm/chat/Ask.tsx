@@ -8,7 +8,7 @@ import { AllowanceMeter, PlayerOut } from './parts/Allowance';
 import { ArtifactBody, ArtifactView } from './parts/Artifact';
 import { askSlashCommands } from '../../../data/coachhelm-slash';
 import type { AskArtifact } from './parts/artifacts';
-import { MessagesSquare, PanelLeftOpen, Settings2, SquarePen } from 'lucide-react';
+import { ChevronDown, MessagesSquare, PanelLeftOpen, Settings2, SquarePen } from 'lucide-react';
 import { Modal } from '../../../ui/Modal';
 import { useSafariKeyboardFit } from '../../../shell/PhoneScreen';
 import { useRouter } from 'next/navigation';
@@ -548,25 +548,44 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
       {phone && (
         <>
           <PhoneTop
-            lead
+            {...(look === 'a' ? { start: true } : { lead: true })}
             title={
-              <>
-                {/* A player's Ask keeps no history until HM3 (02 §AK10a), so there is no Chats list to open, as on desktop. */}
-                {!player && (
-                  <Tooltip>
+              look === 'a' ? (
+                <span className="ch-ask-ph__title">{showHome && !gone ? 'CoachHelm' : heading}</span>
+              ) : (
+                <>
+                  {/* A player's Ask keeps no history until HM3 (02 §AK10a), so there is no Chats list to open, as on desktop. */}
+                  {!player && (
+                    <Tooltip>
+                      <button data-ctl="CTL-P013-012" type="button" className="ch-pbar__icon" aria-label="Chats" onClick={() => setDrawer(true)}>
+                        <Icon icon={MessagesSquare} size={20} />
+                      </button>
+                    </Tooltip>
+                  )}
+                  <span className="ch-ask-ph__title">{showHome && !gone ? 'CoachHelm' : heading}</span>
+                </>
+              )
+            }
+            action={
+              look === 'a' ? (
+                // Look A: the design's right capsule, Chats and New chat as two slices of one pill (the left capsule, the
+                // menu and the brass wheel, is the shell's own tab-root bar). Chat settings lives in the thread's menu.
+                <span className="ch-aka-pill">
+                  {!player && (
                     <button data-ctl="CTL-P013-012" type="button" className="ch-pbar__icon" aria-label="Chats" onClick={() => setDrawer(true)}>
                       <Icon icon={MessagesSquare} size={20} />
                     </button>
-                  </Tooltip>
-                )}
-                <span className="ch-ask-ph__title">{showHome && !gone ? 'CoachHelm' : heading}</span>
-              </>
-            }
-            action={
-              <>
-                {data.knows && !player && <PhoneIconAction data-ctl="CTL-P013-013" icon={Settings2} label="Chat settings" onClick={() => setSettingsOpen(true)} />}
-                <PhoneIconAction data-ctl="CTL-P013-014" icon={SquarePen} label="New chat" disabled={chat.busy} onClick={newChat} />
-              </>
+                  )}
+                  <button data-ctl="CTL-P013-014" type="button" className="ch-pbar__icon" aria-label="New chat" aria-disabled={chat.busy || undefined} onClick={() => !chat.busy && newChat()}>
+                    <Icon icon={SquarePen} size={20} />
+                  </button>
+                </span>
+              ) : (
+                <>
+                  {data.knows && !player && <PhoneIconAction data-ctl="CTL-P013-013" icon={Settings2} label="Chat settings" onClick={() => setSettingsOpen(true)} />}
+                  <PhoneIconAction data-ctl="CTL-P013-014" icon={SquarePen} label="New chat" disabled={chat.busy} onClick={newChat} />
+                </>
+              )
             }
           />
           <h1 className="ch-sr-only">Ask CoachHelm</h1>
@@ -620,9 +639,17 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
           {phone && showHome && !gone && (
             // The new chat says what the first answer will read. In a thread every answer names its own subject on its leaf.
             <div className="ch-ak-islhost is-home">
-              <p className="ch-ak-scope">
-                Reading <b>{scopeLine}</b>
-              </p>
+              {look === 'a' && data.knows && !player ? (
+                // Look A: the chip is the way into Chat settings (the design's chevron), since the bar has no sliders key.
+                <button data-ctl="CTL-P013-013" type="button" className="ch-ak-scope is-key" aria-label="Chat settings" onClick={() => setSettingsOpen(true)}>
+                  Reading <b>{scopeLine}</b>
+                  <Icon icon={ChevronDown} size={14} />
+                </button>
+              ) : (
+                <p className="ch-ak-scope">
+                  Reading <b>{scopeLine}</b>
+                </p>
+              )}
             </div>
           )}
           <div className={'ch-ask-scroll' + (showHome ? ' is-home' : !gone && !data.threadFailed ? ' is-thread' : '')}>
