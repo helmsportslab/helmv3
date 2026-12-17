@@ -87,8 +87,9 @@ export async function notifyGolfMessageRecipients(
 
     // App Store 1.2: someone who blocked the sender hears nothing from them (no email, push or bell); the thread hides
     // the message too. Read with the service role (a block is private to its blocker), only for these recipients.
+    // `null` is a read that failed (logged in the helper): notify as before rather than drop a message's notifications.
     const blockedBy = await recipientsWhoBlocked(adminClient, senderId, unmutedUserIds);
-    const recipientUserIds = unmutedUserIds.filter((id) => !blockedBy.has(id));
+    const recipientUserIds = blockedBy ? unmutedUserIds.filter((id) => !blockedBy.has(id)) : unmutedUserIds;
     if (recipientUserIds.length === 0) return;
 
     // Batch every lookup into ONE round-trip of parallel queries: sender name

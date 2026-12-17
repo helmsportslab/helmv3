@@ -55,9 +55,9 @@ export async function golfBlockedBetween(adminClient: unknown, a: string, b: str
 /**
  * Of `recipientUserIds`, the ones who blocked `senderId`: they get no email, push or bell for the sender's messages.
  * Read with the service role (a block is private to its blocker), only for recipients the sender's own RLS-scoped read
- * already proved share the conversation. Missing table or any failure: nobody (the fan-out goes out as before); a failure other than the missing table is logged.
+ * already proved share the conversation. Missing table or any failure: `null` (unknown), logged unless the table is missing; the caller decides, and the fan-out goes out as before.
  */
-export async function recipientsWhoBlocked(adminClient: unknown, senderId: string, recipientUserIds: string[]): Promise<Set<string>> {
+export async function recipientsWhoBlocked(adminClient: unknown, senderId: string, recipientUserIds: string[]): Promise<Set<string> | null> {
   if (recipientUserIds.length === 0) return new Set();
   try {
     const { data, error } = await loose(adminClient)
@@ -68,12 +68,11 @@ export async function recipientsWhoBlocked(adminClient: unknown, senderId: strin
     if (error) {
       // Fail open (the message still notifies), but say so: a blocker could get one notification they should not.
       if (!isSafetySchemaMissing(error)) await logServerError(`[golf-message-fanout] block read failed: ${error.message ?? 'unknown'}`, { action: 'golf.recipientsWhoBlocked' });
-      // eslint-disable-next-line helm/no-empty-collection-on-error -- deliberate fail open, logged above: the set only withholds notifications from blockers, and on a failed read the fan-out goes out as before (see the doc comment).
-      return new Set();
+      return null;
     }
     return new Set(((data ?? []) as { blocker_id: string }[]).map((r) => r.blocker_id));
   } catch (thrown) {
     await logServerError(`[golf-message-fanout] block read threw: ${thrown instanceof Error ? thrown.message : String(thrown)}`, { action: 'golf.recipientsWhoBlocked' });
-    return new Set();
+    return null;
   }
 }
