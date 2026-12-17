@@ -366,7 +366,7 @@ const UNDO_WINDOW_MAX_MS = 60_000;
 function scheduledWords(until: string): string | null {
   const at = Date.parse(until);
   if (!Number.isFinite(at) || at - Date.now() > 14 * 86_400_000) return null;
-  return new Date(at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  return formatWith(at, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 }
 
 /** The whole seconds left until `until`, ticking. A clock: the number changes at once each second (no count-up, no count-down animation). */
