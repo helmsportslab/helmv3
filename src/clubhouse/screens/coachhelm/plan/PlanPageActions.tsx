@@ -12,7 +12,8 @@ import { BackLink } from '../../../ui/Section';
 import { recordPracticePlanOpen } from '@/app/golf/actions/practice-plans';
 import { useToast } from '../../../ui/Toast';
 import { wholeFacts } from '../../practice/facts';
-import { printPlan, sharePlanPdf } from './PrintPlan';
+import { pdfFailedToast, printPlan, sharePlanPdf } from './PrintPlan';
+import { useChInApp } from '../../../lib/in-app-files';
 import type { PlanSheetModel } from './sheet/plan-sheet-model';
 
 const cap = (word: string) => (word ? word[0]! + word.slice(1).toLowerCase() : '');
@@ -36,17 +37,19 @@ export function PlanPageActions({ plan, playerPlanId, editHref = null, coachBar 
   const phone = useChPhone();
   const router = useRouter();
   const toast = useToast();
+  const inApp = useChInApp();
   const [sharing, setSharing] = useState(false);
   const sharePdf = async () => {
     setSharing(true);
     const ok = await sharePlanPdf(plan);
     setSharing(false);
-    if (!ok) toast({ tone: 'error', title: 'Couldn’t make the PDF', body: 'Print can still save one.' });
+    if (!ok) toast(pdfFailedToast(inApp));
   };
   const from = useSearchParams().get('from');
   const back = () => (from === 'coachhelm' ? router.push('/golf/dashboard/coachhelm/chat') : router.back());
   // A coach prints from the studio, where the pieces are chosen; a player prints the sheet they are reading.
-  const print = () => (printHref ? router.push(printHref) : void printPlan(plan));
+  // In the app, printPlan hands a PDF to the share sheet; if nothing came of it, the player is told.
+  const print = () => (printHref ? router.push(printHref) : void printPlan(plan).then((ok) => { if (!ok) toast(pdfFailedToast(inApp)); }));
   const when = planWhenLine(plan);
   if (inPage) {
     return (

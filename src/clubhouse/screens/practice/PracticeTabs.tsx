@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useChPhone } from '../../lib/use-phone';
+import { chSwitchTo } from '../../lib/nav-motion';
 import { Segmented } from '../../ui/Segmented';
 
 export type PracticeTab = 'plans' | 'drills' | 'groups' | 'templates';
@@ -66,7 +67,7 @@ export function PracticeTabs({ active, held = false, layout }: { active: Practic
           { value: 'groups', label: 'Groups' },
           { value: 'templates', label: 'Templates' },
         ]}
-        onChange={(v) => router.push(HREF[v])}
+        onChange={(v) => chSwitchTo(() => router.push(HREF[v]))}
       />
     </div>
   );

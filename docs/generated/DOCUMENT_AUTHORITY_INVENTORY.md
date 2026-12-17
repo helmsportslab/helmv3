@@ -557,6 +557,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/clubhouse/history/README.md` | current | - | - | - | 1 |
 | `docs/clubhouse/live-rounds/README.md` | current | - | - | - | - |
 | `docs/clubhouse/notifications/README.md` | current | - | - | yes | - |
+| `docs/clubhouse/qualifier-leaderboard/README.md` | current | - | - | - | - |
 | `docs/clubhouse/section-menu/README.md` | current | - | - | - | - |
 | `docs/clubhouse/team-hub/README.md` | current | - | - | yes | - |
 | `docs/clubhouse/team-stats-ledger/README.md` | current | - | - | yes | - |
@@ -1156,6 +1157,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-14-strokes-ledger-motion.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-15-class-day-realtime-auth.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-15-menu-average-fallback.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-16-in-app-files.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-premium-continuity.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-premium-gestures-2.md` | current | - | - | - | - |
@@ -1164,6 +1166,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-roster-face-card-edge.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-16-sheet-title-flight.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-17-transition-flashes.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/CAPABILITIES.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/LOOK.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/MOTION.md` | current | - | - | - | - |
@@ -1408,6 +1411,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-16-share-stay.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-17-transition-flashes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P002-home/DESIGN.md` | current | - | - | - | - |
@@ -1612,6 +1616,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-16-coin-rides-push.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P003-roster/changes/2026-12-16-in-app-export.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-16-native-share.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-16-one-desk-layout.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
@@ -1735,6 +1740,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-14-strokes-ledger-flag.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-14-strokes-ledger-loading.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-14-strokes-ledger-motion.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P004-stats-team/changes/2026-12-16-in-app-best-card.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-16-premium-stats.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
@@ -1852,6 +1858,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-13-section-strip-retired.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-14-strokes-ledger-flag.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-14-strokes-ledger-ui.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P005-stats-player/changes/2026-12-16-in-app-best-card.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-16-premium-stats.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
@@ -1975,6 +1982,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-13-haptics-v2.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-14-today-still-running.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P006-calendar/changes/2026-12-16-no-print-in-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-16-title-flight.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/CHANGELOG.md` | current | - | - | yes | 1 |
@@ -2433,6 +2441,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-course-rides-push.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-hole-swipe.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-in-app-card.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-premium-stats.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-16-shot-panel-detents.md` | current | - | - | - | - |
@@ -2650,6 +2659,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-13-coachhelm-consent.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-16-in-app-print.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CONTRACT.md` | current | - | - | yes | - |
@@ -2877,7 +2887,9 @@ them would bury everything above.
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-12-section-glyphs.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P017-practice/changes/2026-12-16-in-app-print.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P017-practice/changes/2026-12-17-tab-switch-steady.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/auth.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/calendar.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/classes.md` | current | - | - | - | - |
@@ -2909,6 +2921,12 @@ them would bury everything above.
 | `docs/clubhouse/phone/stats-team.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/team-hub.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/tournaments.md` | current | - | - | - | - |
+| `docs/clubhouse/qualifier-leaderboard/BUILD.md` | current | - | - | - | - |
+| `docs/clubhouse/qualifier-leaderboard/DATA-CONTRACT.md` | current | - | - | - | - |
+| `docs/clubhouse/qualifier-leaderboard/MOTION.md` | current | - | - | - | - |
+| `docs/clubhouse/qualifier-leaderboard/OPEN-DECISIONS.md` | current | - | - | - | - |
+| `docs/clubhouse/qualifier-leaderboard/SPEC.md` | current | - | - | - | - |
+| `docs/clubhouse/qualifier-leaderboard/STATES.md` | current | - | - | - | - |
 | `docs/clubhouse/screens/auth.md` | current | - | - | - | - |
 | `docs/clubhouse/screens/calendar.md` | current | - | - | - | - |
 | `docs/clubhouse/screens/classes.md` | current | - | - | - | - |
@@ -3027,7 +3045,7 @@ them would bury everything above.
 | `ios/appstore/RELEASE_CANDIDATE_2.0-11.md` | current | - | - | - | - |
 | `ios/appstore/RELEASE_CANDIDATE_2.0-9.md` | current | yes | - | - | - |
 | `ios/appstore/REVIEW_NOTES_2.0-9.md` | current | - | - | - | - |
-| `ios/appstore/SUBMISSION.md` | current | - | - | - | 1 |
+| `ios/appstore/SUBMISSION.md` | current | - | - | yes | 1 |
 | `public/courses/CREDITS.md` | current | - | - | - | - |
 | `scripts/ops/MAC_MINI_HEADLESS_RUNBOOK.md` | current | - | - | - | - |
 | `src/app/golf/actions/ACTIONS.md` | current | - | - | - | - |

@@ -46,6 +46,7 @@ import { CalendarLiveProvider } from './live-events';
 import type { LiveSnapshot } from '../../live/model';
 import { Modal } from '../../ui/Modal';
 import { useChPhone } from '../../lib/use-phone';
+import { useChInApp } from '../../lib/in-app-files';
 import { useChClock } from '../../lib/use-clock';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { chMenuMotion } from '../../lib/menu-motion';
@@ -659,6 +660,7 @@ function CalendarBody({
     if (returnFocus) jumpBtn.current?.focus();
   }, []);
   const phone = useChPhone();
+  const inApp = useChInApp();
   const clockPref = useChClock();
   const clock = useNow();
   const now = useMemo<ChNow>(() => (clock && !frozen ? zonedNow(data.timezone, clock) : { date: data.today, hour: data.nowHour }), [clock, frozen, data.timezone, data.today, data.nowHour]);
@@ -1100,7 +1102,8 @@ function CalendarBody({
     hoursItem,
     { label: 'Add to calendar app', icon: CalendarSync, onSelect: () => setSubs(true) },
     // The board's Print week: the browser's print of what is on screen; the print rules (calendar.css, shell.css) drop the chrome.
-    { label: `Print ${view}`, icon: Printer, onSelect: () => window.print() },
+    // Not in the iOS app, whose web view has no print (window.print() does nothing there): a key that does nothing is not offered.
+    ...(inApp ? [] : [{ label: `Print ${view}`, icon: Printer, onSelect: () => window.print() }]),
     ...(coach ? [{ label: 'Add busy time', icon: Lock, onSelect: () => setBusyOpen(true) }] : []),
     ...(coach ? [{ label: 'Copy a week', icon: CopyPlus, onSelect: () => setCopyOpen(true) }] : []),
     ...(coach && overlaps.length ? [{ label: `Overlaps · ${overlaps.length}`, icon: TriangleAlert, onSelect: () => setInsp({ kind: 'overlap' as const, id: overlaps[0]!.id }) }] : []),
