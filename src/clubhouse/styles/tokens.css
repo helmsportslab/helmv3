@@ -277,6 +277,12 @@
   /* Type on green (hero band, scoreboard): a warm ivory, never white, set with a soft engraved shadow so it sits in
      the surface with depth (owner, 2026-10-06: "more ivory and text depth in the green"). */
   --ch-on-green-ink: #f4eedd;
+  /* Washes on the green feature board (Team rounds): header, own row, press, hover, select. */
+  --ch-on-green-wash-5: rgb(255 255 255 / 0.05);
+  --ch-on-green-wash-6: rgb(255 255 255 / 0.06);
+  --ch-on-green-wash-8: rgb(255 255 255 / 0.08);
+  --ch-on-green-wash-10: rgb(255 255 255 / 0.1);
+  --ch-on-green-wash-16: rgb(255 255 255 / 0.16);
   /* Practice groups D to F. A to C live with the printed sheet; the sheet stays light in dark mode, so these don't change there. */
   --ch-plan-group-b: #2f5b7e;
   --ch-plan-group-c: #654a7e;
@@ -714,6 +720,14 @@
   --ch-ring-ink: inset 0 0 0 1.5px var(--ch-ink-500);
   --ch-ring-gain: inset 0 0 0 1.5px var(--ch-chart-gain);
   --ch-ring-on-green: inset 0 0 0 var(--ch-hairline-w) var(--ch-on-green-ring);
+  /* Team rounds event boards (RD-004): the under/over par rings on a score mark, the picked-player select, the board's hairline
+     frame and head rule, and the live dot's halo. */
+  --ch-ring-hm-under: inset 0 0 0 1px var(--ch-hm-ring-under);
+  --ch-ring-hm-over: inset 0 0 0 1px var(--ch-hm-ring-over);
+  --ch-ring-green-rule: inset 0 0 0 1px var(--ch-green-rule);
+  --ch-ring-board-rule: inset 0 0 0 var(--ch-hairline-w) color-mix(in srgb, var(--ch-border-strong) 55%, transparent);
+  --ch-rule-board-head: inset 0 calc(-1 * var(--ch-hairline-w)) 0 color-mix(in srgb, var(--ch-border-strong) 55%, transparent);
+  --ch-ring-live-dot: 0 0 0 3px color-mix(in srgb, var(--ch-champagne-300) 22%, transparent);
   --ch-key-raised-ringed: var(--ch-key-raised-shadow), 0 0 0 var(--ch-hairline-w) var(--ch-border-subtle);
   --ch-ring-ledger-offset: 0 0 0 3px var(--ch-workspace), 0 0 0 4px var(--ch-ledger-rule);
 

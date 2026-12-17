@@ -131,6 +131,31 @@ to be continued, as on the legacy page.
   The hero stacks, the score sits beside its to par, and the figures wrap to
   three columns. The card scrolls sideways inside its own frame, never the page.
 
+## Team rounds on the phone (coach; no owner board)
+
+No owner phone board exists for the coach's Team rounds. The layout is the
+RD-004 design page's, drawn at 390 and 1440 from the preview harness. Top to
+bottom, 16px page edge (20px from 428px), sections 24px apart:
+
+- Header: kicker "`<team>` · Since August 1 · N counted rounds", the large title
+  "Team rounds".
+- The four season figures as a 2 x 2 card (Rounds, Average, Under par, Low
+  round), with their notes ("9 players · 26 practice", "of 91", "Theo · Oct
+  21").
+- Tools, stacked and each full width: the search field, the player Select, then
+  the Events | Practice | All Segmented (all 44px, 8px apart).
+- A picked player's form card: face, name, "Jr · last 6 counted", a 44pt "Show
+  all players" clear button, six plates and one trend line.
+- The latest event as the green feature board (kicker, type pill, name, "course
+  · N players · N rounds", the top 3 rows with short names, then "Team low" and
+  "All N players ›"), or the live card while a round is on the course ("Live ·
+  Round 1 of 2", "course · team +1 counting four", a row per player with "thru
+  14" and to par, "Updates as each hole is posted").
+- The other events as boards (Pos | Player | a plate per round | Total, rows
+  48px), then Practice (after "Other counted rounds"). Events with five or more
+  rounds fold each row. Practice comes last, its meta under the title; there is
+  no Players rail, the Select is the picker.
+
 ## Tracking: board to engine
 
 The board is `rounds-track.jsx` / `rounds-track.css`. The screen is Clubhouse's

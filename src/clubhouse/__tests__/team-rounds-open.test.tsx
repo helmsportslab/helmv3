@@ -29,7 +29,7 @@ function ui() {
         <CrumbProvider>
           <PhoneChromeProvider>
             <div className="ch-root" data-ui="clubhouse">
-              <TeamRounds data={PREVIEW_TEAM_ROUNDS} teamId="t1" />
+              <TeamRounds data={PREVIEW_TEAM_ROUNDS} teamId="t1" initial={{ view: 'all' }} />
             </div>
           </PhoneChromeProvider>
         </CrumbProvider>

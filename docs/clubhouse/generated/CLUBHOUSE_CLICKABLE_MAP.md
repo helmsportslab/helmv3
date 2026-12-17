@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1961 controls in 443 files; 18 forward their caller's id.
+1974 controls in 446 files; 18 forward their caller's id.
 
 ## P001 Shell
 
@@ -1508,7 +1508,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P011 Rounds
 
-176 controls.
+189 controls.
 
 ### `src/clubhouse/live/FreshnessChip.tsx`
 
@@ -1566,6 +1566,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P011-022 193 `Link` "{line}" (link, href)
 - CTL-P011-023 213 `button` "{Show less|Show all}" (button, onClick)
 
+### `src/clubhouse/screens/rounds/EventBoard.tsx`
+
+- CTL-P011-178 176 `Link` "{body}" (link, onClick, href)
+- CTL-P011-179 207 `button` "{Show top {limit}|All …" (button, onClick) CH-11927
+- CTL-P011-180 249 `Link` "All {length} players" (link, href) CH-11927
+- CTL-P011-191 254 `button` "{Show top {limit}|All …" (button, onClick) CH-11927
+- CTL-P011-181 265 `Link` "{name}" (link, href)
+
 ### `src/clubhouse/screens/rounds/ExportRounds.tsx`
 
 - CTL-P011-024 47 `ExportButton` "Export (ledger)" (button) CH-11080
@@ -1583,6 +1591,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/rounds/HowItPlays.tsx`
 
 - CTL-P011-032 21 `button` "{label} {value}" (button, onClick)
+
+### `src/clubhouse/screens/rounds/LiveEventCard.tsx`
+
+- CTL-P011-190 114 `Link` "{seeAll}" (link, href) CH-16606
+
+### `src/clubhouse/screens/rounds/PlayerForm.tsx`
+
+- CTL-P011-187 80 `button` "Show all players" (button, onClick) CH-11930
 
 ### `src/clubhouse/screens/rounds/RoundReview.tsx`
 
@@ -1627,10 +1643,16 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/TeamRounds.tsx`
 
-- CTL-P011-058 140 `LedgerRow` "{player|…}" (onClick, href)
-- CTL-P011-059 211 `Link` "{label}" (link, onClick, href)
-- CTL-P011-060 436 `Button` "Invite players" (button, href) CH-11317
-- CTL-P011-061 451 `Button` "Open roster" (button, href) CH-11320
+- CTL-P011-058 157 `LedgerRow` "{player|…}" (onClick, href)
+- CTL-P011-059 228 `Link` "{label}" (link, onClick, href)
+- CTL-P011-182 369 `LedgerRow` "{course}" (onClick, href)
+- CTL-P011-060 635 `Button` "Clear all filters" (button, onClick) CH-11324
+- CTL-P011-061 737 `Button` "Show all players" (button, onClick) CH-11323
+- CTL-P011-186 755 `Button` "Show all {length}" (button, onClick)
+- CTL-P011-192 851 `Button` "{Refreshing…|Refresh}" (button, onClick) CH-11219
+- CTL-P011-183 880 `Button` "Invite players" (button, href) CH-11317
+- CTL-P011-184 897 `Button` "Open roster" (button, href) CH-11320
+- CTL-P011-193 902 `Button` "Invite players" (button, href) CH-11320
 
 ### `src/clubhouse/screens/rounds/card/RoundCard.tsx`
 
