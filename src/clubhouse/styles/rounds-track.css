@@ -2493,9 +2493,44 @@ path.ch-rt-map__shot {
 @container chrt (max-width: 640px) {
   /* P011-A1: the course's own sky over the track field (the shell's light), above the drawn hole, never on it. */
   .ch-rt {
+    /* Lit forest (owner, 2026-12-16, the target shot screen): a lighter, softer green than the deep field, as the
+       ivory of --ch-on-green-ink mixed into --ch-green-900 (6, 9 and 12.5 percent). It is one surface: the frame
+       lightens from the status bar down to the foot of the hole strip, then holds, so the hero, the drawn hole's
+       ground, the dock's fade and the strip's pinned total (which have to cover what is under them) all meet the same
+       flat colour. The two y stops are where the strip's top and bottom sit (safe area + 8 + 44 + 2 + 6, and 44 more). */
+    /* The shell's sun glow over the field stays at night; by day the lit green is the light, and a glow would show as a
+       seam where the strip's pinned total (a flat cover of the frame) meets it. */
+    --ch-rt-paint-sky: none;
+    --ch-rt-paint-top: color-mix(in oklab, var(--ch-on-green-ink) 6%, var(--ch-green-900));
+    --ch-rt-paint-mid: color-mix(in oklab, var(--ch-on-green-ink) 9%, var(--ch-green-900));
+    --ch-rt-paint-base: color-mix(in oklab, var(--ch-on-green-ink) 12.5%, var(--ch-green-900));
+    --ch-rt-paint-y1: calc(env(safe-area-inset-top) + 60px);
+    --ch-rt-paint-y2: calc(env(safe-area-inset-top) + 104px);
+    --ch-rt-paint-frame: linear-gradient(
+      180deg,
+      var(--ch-rt-paint-top) 0,
+      var(--ch-rt-paint-mid) var(--ch-rt-paint-y1),
+      var(--ch-rt-paint-base) var(--ch-rt-paint-y2)
+    );
+    /* The strip's pinned total covers the frame behind it with the frame's own run between the strip's edges. */
+    --ch-rt-paint-strip: linear-gradient(180deg, var(--ch-rt-paint-mid), var(--ch-rt-paint-base));
+    /* Glass: Exit, Card, Undo and Penalty are translucent white on the green with a hairline ring; the hole chips take
+       a lighter wash of the same glass. Pressed deepens it. */
+    --ch-rt-paint-glass: rgb(255 255 255 / 0.09);
+    --ch-rt-paint-glass-press: rgb(255 255 255 / 0.18);
+    --ch-rt-paint-ring: rgb(255 255 255 / 0.14);
+    --ch-rt-paint-chip: rgb(255 255 255 / 0.07);
+    --ch-rt-paint-go-off: var(--ch-rt-paint-glass);
+    --ch-rt-paint-go-off-ink: var(--ch-on-green-ink);
+    --ch-rt-paint-go-blocked-ink: var(--ch-on-green-ink);
+    /* The drawn hole's ground and trees, softened with the frame so the hole sits in the lit green and not in a dark pit. */
+    --ch-rt-paint-ground: color-mix(in oklab, var(--ch-on-green-ink) 1.5%, var(--ch-rt-paint-base));
+    --ch-rt-paint-tree: color-mix(in oklab, var(--ch-green-900) 62%, var(--ch-rt-paint-base));
+    /* The small labels on the lit green that were champagne (Hole, Shot 1 - Tee shot), paler so they hold 7:1 on it. */
+    --ch-rt-paint-label: color-mix(in oklab, var(--ch-on-green-ink) 45%, var(--ch-champagne-300));
     min-height: 100dvh;
     padding: calc(env(safe-area-inset-top) + 8px) 12px 0;
-    background: var(--ch-light-bar) no-repeat top / 100% 320px, var(--ch-green-900);
+    background: var(--ch-rt-paint-sky) no-repeat top / 100% 320px, var(--ch-rt-paint-frame), var(--ch-rt-paint-base);
     color: var(--ch-on-green-ink);
   }
   .ch-rt-top {
@@ -2509,8 +2544,8 @@ path.ch-rt-map__shot {
     font: var(--ch-type-14-strong);
     line-height: var(--ch-lead-tight);
     color: var(--ch-on-green-ink);
-    background: rgb(244 238 221 / 0.08);
-    box-shadow: inset 0 0 0 1px rgb(244 238 221 / 0.14);
+    background: var(--ch-rt-paint-glass);
+    box-shadow: inset 0 0 0 1px var(--ch-rt-paint-ring);
     transition: background-color var(--ch-dur-press) var(--ch-ease-out);
   }
   .ch-rt-pill--card .ch-rt-pill__l {
@@ -2590,7 +2625,7 @@ path.ch-rt-map__shot {
   .ch-rt-sync.is-saving,
   .ch-rt-sync.is-error {
     background: none;
-    color: var(--ch-champagne-300);
+    color: var(--ch-rt-paint-label);
   }
 
   /* The hole strip (board 3): one row of compact chips. Every chip shows its hole number; a played hole carries its
@@ -2641,7 +2676,7 @@ path.ch-rt-map__shot {
     inset: 2px 4px;
     border-radius: var(--ch-radius-md);
     background: transparent;
-    box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-stage-rule);
+    box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-rt-paint-ring);
     transition:
       background-color var(--ch-dur-quick) var(--ch-ease-out),
       box-shadow var(--ch-dur-quick) var(--ch-ease-out);
@@ -2660,7 +2695,7 @@ path.ch-rt-map__shot {
     display: none;
   }
   .ch-rt-strip__h.is-done::before {
-    background: rgb(244 238 221 / 0.1);
+    background: var(--ch-rt-paint-chip);
     box-shadow: none;
   }
   /* A played hole: its number steps down a size and stands over its mark. */
@@ -2766,11 +2801,20 @@ path.ch-rt-map__shot {
     min-height: 44px;
     margin-left: 4px;
     padding: 0 6px 0 12px;
-    border-left: var(--ch-hairline-w) solid var(--ch-stage-rule);
-    background: var(--ch-green-900);
-    /* Covers the strip's own 8px right padding too, where a chip would otherwise show past it. */
-    box-shadow: 8px 0 0 var(--ch-green-900);
+    border-left: var(--ch-hairline-w) solid var(--ch-rt-paint-ring);
+    background: var(--ch-rt-paint-strip);
     white-space: nowrap;
+  }
+  /* Covers the strip's own 8px right padding too, where a chip would otherwise show past it. */
+  .ch-rt-strip__tot::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    width: 8px;
+    background: var(--ch-rt-paint-strip);
+    pointer-events: none;
   }
   .ch-rt-strip__tot::before {
     content: '';
@@ -2779,7 +2823,7 @@ path.ch-rt-map__shot {
     bottom: 0;
     right: calc(100% + 1px);
     width: 20px;
-    background: linear-gradient(90deg, rgb(8 43 28 / 0), var(--ch-green-900));
+    background: linear-gradient(90deg, color-mix(in srgb, var(--ch-rt-paint-mid) 0%, transparent), var(--ch-rt-paint-mid));
     pointer-events: none;
   }
   .ch-rt-strip__tot em {
@@ -2790,6 +2834,10 @@ path.ch-rt-map__shot {
     align-self: center;
     font-size: calc(15 * var(--ch-type-k));
     color: var(--ch-on-green-ink);
+  }
+  /* Under par reads in the gain mint, as the target's "-3". */
+  .ch-rt-strip__tot b.is-under {
+    color: var(--ch-hero-mint);
   }
 
   /* The hero: the drawn hole full bleed, the hole and the shot set on it. */
@@ -2815,7 +2863,7 @@ path.ch-rt-map__shot {
     margin: 0 -12px;
     padding: 0;
     border-radius: 0;
-    background: var(--ch-green-900);
+    background: var(--ch-rt-paint-base);
     box-shadow: none;
   }
   .ch-rt-hero__stage {
@@ -2843,7 +2891,13 @@ path.ch-rt-map__shot {
     position: absolute;
     inset: 0;
     /* Dissolve the drawing's top and bottom into the field green, so the centred hole has no visible edge. */
-    background: linear-gradient(180deg, var(--ch-green-900), transparent 26%, transparent 66%, var(--ch-green-900));
+    background: linear-gradient(
+      180deg,
+      var(--ch-rt-paint-base),
+      color-mix(in srgb, var(--ch-rt-paint-base) 0%, transparent) 26%,
+      color-mix(in srgb, var(--ch-rt-paint-base) 0%, transparent) 66%,
+      var(--ch-rt-paint-base)
+    );
     pointer-events: none;
     content: '';
   }
@@ -2857,6 +2911,12 @@ path.ch-rt-map__shot {
   }
   .ch-rt-hero__map .ch-rt-map--tall {
     display: none;
+  }
+  .ch-rt-hero__map .ch-rt-map__bg {
+    fill: var(--ch-rt-paint-ground);
+  }
+  .ch-rt-hero__map .ch-rt-map__tree {
+    fill: var(--ch-rt-paint-tree);
   }
   .ch-rt-hero__main {
     position: relative;
@@ -2895,7 +2955,7 @@ path.ch-rt-map__shot {
     margin-bottom: 2px;
     font: var(--ch-type-13);
     letter-spacing: 0;
-    color: var(--ch-champagne-300);
+    color: var(--ch-rt-paint-label);
   }
   .ch-rt-hmeta {
     flex-wrap: nowrap;
@@ -2931,7 +2991,7 @@ path.ch-rt-map__shot {
     gap: 0;
     font: var(--ch-type-13);
     font-variant-numeric: tabular-nums;
-    color: var(--ch-champagne-300);
+    color: var(--ch-rt-paint-label);
   }
   .ch-rt-hero__shot em {
     font: inherit;
@@ -3062,7 +3122,7 @@ path.ch-rt-map__shot {
   .ch-rt-log__t b {
     flex: none;
     font: var(--ch-type-14-strong);
-    color: var(--ch-champagne-300);
+    color: var(--ch-rt-paint-label);
   }
   .ch-rt-log__t em {
     font: var(--ch-type-14);
@@ -3451,7 +3511,7 @@ path.ch-rt-map__shot {
     margin: auto -12px 0;
     padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
     border-radius: 0;
-    background: linear-gradient(180deg, rgb(8 43 28 / 0), var(--ch-green-900) 22px);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--ch-rt-paint-base) 0%, transparent), var(--ch-rt-paint-base) 22px);
     box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -3481,8 +3541,8 @@ path.ch-rt-map__shot {
     font: var(--ch-type-12-strong);
     line-height: var(--ch-lead-tight);
     color: var(--ch-on-green-ink);
-    background: rgb(244 238 221 / 0.08);
-    box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-stage-rule);
+    background: var(--ch-rt-paint-glass);
+    box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-rt-paint-ring);
   }
   .ch-rt-bar__row > .ch-btn.ch-rt-bar__go {
     height: 56px;
@@ -3499,10 +3559,16 @@ path.ch-rt-map__shot {
     color: var(--ch-on-green-ink-muted);
     box-shadow: none;
   }
+  /* On the lit green the same disabled key is the glass (a 0.16 ivory wash over it left its label at 6:1), its words
+     the full ivory; at night these are the values just above. */
+  .ch-rt-bar__row > .ch-btn.ch-rt-bar__go:disabled {
+    background: var(--ch-rt-paint-go-off);
+    color: var(--ch-rt-paint-go-off-ink);
+  }
   .ch-rt-bar__row > .ch-btn.ch-rt-bar__go.is-blocked {
     font: var(--ch-type-15-medium);
     letter-spacing: var(--ch-track-15);
-    color: var(--ch-on-green-ink-soft);
+    color: var(--ch-rt-paint-go-blocked-ink);
   }
 
   /* A holed hole: its shots in the same ivory card, on the card's own inset, the rules between them running edge to
@@ -3525,20 +3591,20 @@ path.ch-rt-map__shot {
   }
   .ch-rt-pill[data-ch-pressed],
   .ch-rt-bar__i[data-ch-pressed]:not(:disabled) {
-    background: rgb(244 238 221 / 0.2);
+    background: var(--ch-rt-paint-glass-press);
   }
   @media (hover: hover) {
     .ch-rt-pill:active,
     .ch-rt-bar__i:active:not(:disabled) {
-      background: rgb(244 238 221 / 0.2);
+      background: var(--ch-rt-paint-glass-press);
     }
   }
   .ch-rt-strip button.ch-rt-strip__h[data-ch-pressed]::before {
-    background: rgb(244 238 221 / 0.2);
+    background: var(--ch-rt-paint-glass-press);
   }
   @media (hover: hover) {
     .ch-rt-strip button.ch-rt-strip__h:active::before {
-      background: rgb(244 238 221 / 0.2);
+      background: var(--ch-rt-paint-glass-press);
     }
   }
   .ch-rt-hero__map::before {
@@ -3572,6 +3638,23 @@ path.ch-rt-map__shot {
     .ch-rt-log__h:active {
       background: rgb(244 238 221 / 0.1);
     }
+  }
+  /* At night the screen keeps its deep field: the paint above resolves to the values the screen had before the lit green. */
+  :root[data-fw-theme='dark'] .ch-rt {
+    --ch-rt-paint-sky: var(--ch-light-bar);
+    --ch-rt-paint-top: var(--ch-green-900);
+    --ch-rt-paint-mid: var(--ch-green-900);
+    --ch-rt-paint-base: var(--ch-green-900);
+    --ch-rt-paint-glass: rgb(244 238 221 / 0.08);
+    --ch-rt-paint-glass-press: rgb(244 238 221 / 0.2);
+    --ch-rt-paint-ring: var(--ch-stage-rule);
+    --ch-rt-paint-chip: rgb(244 238 221 / 0.1);
+    --ch-rt-paint-go-off: rgb(244 238 221 / 0.16);
+    --ch-rt-paint-go-off-ink: var(--ch-on-green-ink-muted);
+    --ch-rt-paint-go-blocked-ink: var(--ch-on-green-ink-soft);
+    --ch-rt-paint-ground: rgb(12 53 35);
+    --ch-rt-paint-tree: rgb(6 33 15);
+    --ch-rt-paint-label: var(--ch-champagne-300);
   }
 }
 /* At night the card is the night surface, so its stamped lip goes. */
