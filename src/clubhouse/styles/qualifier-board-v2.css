@@ -801,7 +801,7 @@ button.ch-qv2-ins-card__h:focus-visible {
 .ch-qv2-race__dot[data-zone='bubble'] {
   border-color: var(--ch-brass-glyph);
   background: var(--ch-brass-glyph);
-  color: var(--ch-forest-900);
+  color: var(--ch-green-900);
 }
 .ch-qv2-race__dot[data-live]::after {
   content: '';
