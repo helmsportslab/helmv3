@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { RefreshCw } from 'lucide-react';
+import { RotateCw } from 'lucide-react';
 import { LIVE_COPY, LIVE_ROUTE } from '../../live/copy';
 import { feedProblem } from '../../live/FreshnessChip';
 import { sortLanes, thruText, toParText, type LiveLane, type LiveSnapshot } from '../../live/model';
@@ -105,7 +105,7 @@ export function LiveEventCard({
         </Link>
       )}
       <div className="ch-feat__foot ch-trb-livefoot" role="status" data-ch-code={problem ? problem.code : 'CH-11934'}>
-        <Icon icon={RefreshCw} size={14} />
+        <Icon icon={RotateCw} size={14} />
         <span>{problem ? problem.text : 'Updates as each hole is posted'}</span>
       </div>
     </section>
