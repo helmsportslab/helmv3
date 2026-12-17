@@ -291,6 +291,8 @@ function Panel({
                 scroll={false}
                 data-ch-section=""
                 className="ch-smenu-tile ch-smenu-step"
+                // A tile that opens a section presses in as a key does (owner, 16 Dec 2026): scale and well.
+                data-ch-press-scale=".97"
                 style={step(i + 1)}
                 aria-label={t.name}
                 onClick={(e) => onGo(e, items[t.id])}
@@ -307,6 +309,7 @@ function Panel({
                 <span className="ch-smenu-tile__line" data-hot={t.hot} aria-hidden="true">
                   {t.line}
                 </span>
+                <span className="ch-press-well" aria-hidden="true" />
               </Link>
             ))}
           </div>
@@ -441,6 +444,8 @@ function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathname: stri
           {next.waits.length > 2 && <span className="ch-smenu-next__chip ch-smenu-next__chip--more">+{next.waits.length - 2}</span>}
         </span>
       )}
+      {/* A full-width card presses in without scaling (CH-1606): the well alone. */}
+      <span className="ch-press-well is-deep" aria-hidden="true" />
     </Link>
   );
 }

@@ -26,7 +26,8 @@ import { PracticePlanSheet } from './sheet/PracticePlanSheet';
 // The card brings its own sheet, so it is styled wherever it is drawn: quick chat on Home had none (coach audit, 13 Nov 2026).
 import '../../../styles/coachhelm-plan.css';
 import { useToast } from '../../../ui/Toast';
-import { printPlan, sharePlanPdf } from './PrintPlan';
+import { pdfFailedToast, printPlan, sharePlanPdf } from './PrintPlan';
+import { useChInApp } from '../../../lib/in-app-files';
 import { toSheetModel } from './sheet/plan-sheet-model';
 import { useUndoWindow } from './useUndoWindow';
 import { Input } from '../../../ui/Input';
@@ -150,6 +151,7 @@ export function AskIn({ label, value, onChange, onSend }: { label: string; value
 
 export function PlanCard({ plan, onSend, fresh = false }: { plan: PlanPartData; onSend: (text: string) => void; fresh?: boolean }) {
   const toast = useToast();
+  const inApp = useChInApp();
   const preview = useContext(PlanPreview);
   const router = useRouter();
   const reduced = useChReducedMotion();
@@ -366,7 +368,11 @@ export function PlanCard({ plan, onSend, fresh = false }: { plan: PlanPartData; 
           <Menu
             label="More for this plan"
             align="end"
-            items={[{ label: 'Print', icon: Printer, onSelect: () => void printPlan(sheetModel) }, { label: 'Share PDF', icon: Share, onSelect: () => void sharePlanPdf(sheetModel).then((ok) => { if (!ok) toast({ tone: 'error', title: 'Couldn’t make the PDF', body: 'Print can still save one.' }); }) }]}
+            items={[
+              // The app has no print: there Share PDF is the one key, and its sheet prints.
+              ...(inApp ? [] : [{ label: 'Print', icon: Printer, onSelect: () => void printPlan(sheetModel) }]),
+              { label: 'Share PDF', icon: Share, onSelect: () => void sharePlanPdf(sheetModel).then((ok) => { if (!ok) toast(pdfFailedToast(inApp)); }) },
+            ]}
             trigger={(p) => (
               <button data-ctl="CTL-P013-173" type="button" className="fmore__b" aria-label="More for this plan" {...p}>
                 <Icon icon={Ellipsis} size={20} />

@@ -219,7 +219,7 @@ export function ProspectForm({
           <Button data-ctl="CTL-P014-015" variant="ghost" disabled={saving} onClick={close}>
             Cancel
           </Button>
-          <Button data-ctl="CTL-P014-016" variant="primary" busy={saving} feel="press" onClick={submit}>
+          <Button data-ctl="CTL-P014-016" variant="primary" busy={saving} onClick={submit}>
             {saving ? <span data-ch-code="CH-14403">Saving…</span> : adding ? 'Add' : 'Save changes'}
           </Button>
         </>

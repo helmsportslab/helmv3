@@ -54,13 +54,15 @@ describe('F-0005 a roster strokes gained figure names its window', () => {
     expect(sg.textContent).toContain('Last 8 · Jun–Jul');
   });
 
-  it("the desktop card names it under the strokes gained bar", () => {
+  // #2955 retired the desk cards, which named each player's window under their bar: the desk table's SG/rd header names
+  // the window for the column, and the panel beside it (above) names the player's own.
+  it('the desktop table names it in the SG/rd header', () => {
     vi.mocked(window.matchMedia).mockImplementation((query: string) => ({ matches: query.includes('hover: hover'), media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }) as unknown as MediaQueryList);
-    // The card layout (the desk default is the table since premium plan 3.8).
-    localStorage.setItem('ch-roster-view', 'faces');
     const { container } = render(wrap(<Roster data={{ ...PREVIEW_ROSTER, players: [cole, ...PREVIEW_ROSTER.players.slice(1)] }} />));
-    const fig = [...container.querySelectorAll('.ch-rs-fig')].find((f) => f.querySelector('.ch-rs-fig__k')?.textContent === 'Strokes gained' && f.textContent?.includes('6.1'))!;
-    expect(fig.querySelector('.ch-rs-fig__m')?.textContent).toBe('Last 8 · Jun–Jul');
+    expect(container.querySelector('.ch-rs-fig, .ch-rs-face')).toBeNull();
+    const head = container.querySelector('[title^="Strokes gained per round"]')!;
+    expect(head.textContent).toBe('SG/rd');
+    expect(head.getAttribute('title')).toContain('last 10 counted rounds');
   });
 
   it('a player with no strokes gained draws no window', () => {

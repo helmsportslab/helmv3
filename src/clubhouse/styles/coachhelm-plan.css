@@ -11,7 +11,7 @@
 .ch-cp-sheet .g-E { --ch-pl-g: var(--ch-plan-group-e); --ch-pl-gt: #ECEBEB; }
 .ch-cp-sheet .g-F { --ch-pl-g: var(--ch-print-soft); --ch-pl-gt: #E9E8E8; }
 .ch-cp-sheet .gd { display: inline-grid; place-items: center; width: 19px; height: 19px; border-radius: var(--ch-radius-sm); background: var(--ch-pl-g); color: var(--ch-pl-g-on); font: var(--ch-type-caption); font-weight: var(--ch-fw-600);  flex: none; font-style: normal; letter-spacing: var(--ch-track-11); }
-.ch-cp-sheet {--ch-pl-ink:#1C1B18;--ch-pl-ink-2:#47443D;--ch-pl-ink-3:#5F5C55;--ch-pl-rule:#E6E1D5;--ch-pl-rule-2:#CFC8B8;--ch-pl-accent:#155A39;--ch-pl-loss:#9A5700;--ch-pl-gain:#14613D;--ch-pl-gain-tint:#E8EEE8; --ch-pl-gA:#1F6B45;--ch-pl-gB:var(--ch-yr-so);--ch-pl-gC:var(--ch-plan-group-d);--ch-pl-g-on:#FFFFFF;--ch-pl-gA-t:#E4EEE7;--ch-pl-gB-t:#F0EDE6;--ch-pl-gC-t:#E9EBED; color-scheme:light;background:#FFFEFB;color:var(--ch-pl-ink);border-radius: var(--ch-radius-sm);padding:20px 20px 12px;display:grid;gap:16px;font-family:var(--ch-font-sans); box-shadow:var(--ch-plan-shadow-1);}
+.ch-cp-sheet {--ch-pl-ink:#1C1B18;--ch-pl-ink-2:#47443D;--ch-pl-ink-3:#5F5C55;--ch-pl-rule:#E6E1D5;--ch-pl-rule-2:#CFC8B8;--ch-pl-accent:#155A39;--ch-pl-loss:#9A5700;--ch-pl-gain:#14613D;--ch-pl-gain-tint:#E8EEE8; --ch-pl-gA:#1F6B45;--ch-pl-gB:var(--ch-yr-so);--ch-pl-gC:var(--ch-plan-group-d);--ch-pl-g-on:#FFFFFF;--ch-pl-gA-t:#E4EEE7;--ch-pl-gB-t:#F0EDE6;--ch-pl-gC-t:#E9EBED; color-scheme:light;background:#FFFEFB;color:var(--ch-pl-ink);border-radius: var(--ch-radius-sm);padding:20px 20px 12px;display:grid;gap:16px;font-family:var(--ch-font-sans); box-shadow:var(--ch-elevation-card);}
 .ch-cp-sheet section {display:grid;gap:0;}
 .ch-cp-sheet .pp-top {display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:8px;align-items:center;padding-bottom:12px;border-bottom:2px solid var(--ch-pl-ink);}
 .ch-cp-sheet .pp-mark {width:36px;height:36px;border-radius: var(--ch-radius-sm);background:#0B3A25;color:#F4EEDD;display:grid;place-items:center;font: var(--ch-type-footnote);font-weight: var(--ch-fw-600); letter-spacing: 0.01em;}
@@ -95,9 +95,6 @@
   .ch-cp-sheet .drow, .ch-cp-sheet .pp-rot { break-inside: avoid; }
 }
 /* The sheet's paper size is set by printPlan for the length of its print: a page rule here would apply to every page that loads this file. */
-.ch-cp-sheet {
-  --ch-plan-shadow-1: 0 0 0 var(--ch-hairline-w) rgb(28 27 24 / .08),0 1px 2px rgb(28 25 18 / .06),0 18px 38px -20px rgb(28 25 18 / .38);
-}
 .ch-cp-sheet, .ch-cp-card {
   --ch-plan-x1: -1px 0 0 var(--ch-pl-rule);
 }
@@ -2084,7 +2081,8 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
 
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {
-  .ch-cpv .art {
+  .ch-cpv .art,
+  .ch-cp-sheet {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }

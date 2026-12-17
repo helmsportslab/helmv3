@@ -30,6 +30,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
+import { IconSwap } from '../../ui/IconSwap';
 import { NoData } from '../../ui/NoData';
 import { Spinner } from '../../ui/Spinner';
 import { Tooltip } from '../../ui/Tooltip';
@@ -647,7 +648,7 @@ export function Account({ d, hist, up, next, path, back, dir, phone, now, signIn
               />
               <Tooltip>
                 <button data-ctl="CTL-P015-069" type="button" className="ch-ox-eye" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(!show)}>
-                  <Icon icon={show ? EyeOff : Eye} size={16} />
+                  <IconSwap on={show} off={Eye} onIcon={EyeOff} size={16} />
                 </button>
               </Tooltip>
             </div>

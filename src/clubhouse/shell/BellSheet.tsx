@@ -3,6 +3,7 @@
 import { m } from 'motion/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isUnread, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
+import { haptic } from '../lib/haptics';
 import { CH_DUR, CH_EASE_IOS, chFade } from '../lib/motion';
 import { useChMotionMode } from '../lib/reduced-motion';
 import { useToast } from '../ui/Toast';
@@ -104,6 +105,8 @@ export function BellSheet({
         writeKept(next);
         return next;
       });
+      // A snooze the coach asked for, kept on this device at once: it landed, so the success (Article XX).
+      haptic('success');
       toast({ title: 'Kept until tomorrow' });
     },
     [toast],

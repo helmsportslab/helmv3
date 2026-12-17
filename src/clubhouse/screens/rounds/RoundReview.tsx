@@ -190,10 +190,13 @@ function ReviewNine({ label, holes, sel, onPick }: { label: 'Out' | 'In'; holes:
         <tr className="is-score">
           <th scope="row">Score</th>
           {holes.map((h) => (
-            // The board makes the score the target too: a tap on it selects the hole. Pointer only; the hole number
-            // above is the same choice as a button for the keyboard and a screen reader.
-            <td data-ctl="CTL-P011-034" key={h.n} data-hole={h.n} className={h.n === sel ? 'is-sel' : undefined} onClick={pick(h.n)}>
-              <ScoreMark score={h.score} par={h.par} size="sm" />
+            // The board makes the score the target too: a tap on it selects the hole. A real button filling the cell, so it
+            // takes the shared press and has a role; out of the tab order, since the hole number above is the same choice
+            // as a button for the keyboard, one stop per hole.
+            <td key={h.n} data-hole={h.n} className={h.n === sel ? 'is-sel' : undefined}>
+              <button data-ctl="CTL-P011-034" type="button" className="ch-rv-nine__hit" tabIndex={-1} aria-pressed={h.n === sel} aria-label={`Hole ${h.n}, ${h.score ?? 'not played'}`} onClick={pick(h.n)}>
+                <ScoreMark score={h.score} par={h.par} size="sm" hidden />
+              </button>
             </td>
           ))}
           <td>
@@ -629,7 +632,10 @@ export function RoundReview({
         <div className="ch-rv-hero__l">
           <span className="ch-rv-hero__k">{kicker}</span>
           {/* D11: one h1 per screen, the course; the phone bar's "Round" is plain text (heading={false}). */}
-          <h1 id="ch-rv-title">{r.course}</h1>
+          {/* Where a row's course lands over the push (lib/share-morph.ts), scaled by its type: a long name wraps here. */}
+          <h1 id="ch-rv-title" data-ch-share="round-course" data-ch-share-fit="type">
+            {r.course}
+          </h1>
           <RecordChips marks={r.history?.records ?? []} pending={historyPending} earned={justSubmitted} />
           {insight && <p className="ch-rv-hero__h">{insight}</p>}
           {(r.tee || r.teeFacts) && (

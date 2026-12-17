@@ -188,7 +188,6 @@ function PhoneThreadContent({
           scroller={scroller}
           className="ch-msp-scroll ch-ms-scroll"
           items={items}
-          onStarter={(text) => setSeed({ text, nonce: Date.now() })}
           renderBubble={(it) => (
           <Bubble
             key={it.key}

@@ -11,11 +11,13 @@ type Day = { label: string; score: number | null; date?: string };
  * day marked. A day with no rounds is a gap in the line, not a bridge. A finger on the plot reads a round day in a tip.
  * The page writes the summary it is named by (StatsTeamPhone). The value axis is drawn, so the strokes between days read off
  * the plot (row 69). `tone`: the line takes the gain or loss ink only when the summary's noise-tested change says the team got
- * better or worse; no clear change is the neutral ink, never a standing green. Nothing animates.
+ * better or worse; no clear change is the neutral ink, never a standing green. It draws in on the screen's first view in a
+ * session (owner 2026-12-16, CH_LINE_DRAW).
  */
 export default function TeamTrendChart({ days, mean, label, tone = '' }: { days: Day[]; mean: number; label: string; tone?: '' | 'is-gain' | 'is-loss' }) {
   return (
     <Line
+      firstView="stats-team"
       className={'ch-stm-line' + (tone ? ' ' + tone : '')}
       label={label}
       // Round days spaced by their dates (row 119): a quiet fortnight shows as a gap, not as the next day.

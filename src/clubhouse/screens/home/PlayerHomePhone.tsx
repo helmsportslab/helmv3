@@ -261,7 +261,10 @@ function Latest({ data, covered, nines }: { data: ChPlayerHome['latest']; covere
                 <Icon icon={Flag} size={16} />
               </span>
               <span className="ch-ph-rd__b">
-                <b>{course}</b>
+                {/* The course rides the push into the review's title with the score (continuity pass, 2026-12-16). */}
+                <b data-ch-share="round-course" data-ch-share-fit="type">
+                  {course}
+                </b>
                 <span>{rest.join(' · ')}</span>
               </span>
               <span className={'ch-hm-score ch-num' + (r.toPar != null && r.toPar < 0 ? ' is-under' : '')}>

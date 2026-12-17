@@ -12,6 +12,7 @@ import { Modal } from '../../ui/Modal';
 import { InlineNotice } from '../../ui/Notices';
 import { Select } from '../../ui/Select';
 import { useToast } from '../../ui/Toast';
+import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
 import { PracticeSheet } from './PracticeSheet';
 import '../../styles/practice-followup.css';
@@ -42,7 +43,11 @@ export function PlanFollowUp({ data, preview = false, open: openAt = null }: { d
       return { success: false as const, error: 'Couldn’t create the make-up. Nothing was sent.' };
     });
     setBusy(false);
-    if (!r.success) return setNote(r.error ?? 'Couldn’t create the make-up. Nothing was sent.');
+    if (!r.success) {
+      haptic('error');
+      return setNote(r.error ?? 'Couldn’t create the make-up. Nothing was sent.');
+    }
+    haptic('success');
     setSheet(false);
     setDue('');
     toast({ title: `Make-up sent to ${data.players.find((p) => p.id === player)?.name.split(' ')[0] ?? 'the player'}` });

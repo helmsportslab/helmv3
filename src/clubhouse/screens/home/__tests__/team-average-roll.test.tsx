@@ -12,6 +12,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 
 import { PREVIEW_HOME } from '../../../preview/fixtures';
 import { TeamScoring } from '../TeamScoring';
+import { seenFirstViews } from '../../../__tests__/first-views-seen';
 
 const animate = vi.fn((..._args: unknown[]) => ({ cancel: vi.fn() }) as unknown as Animation);
 const form = PREVIEW_HOME.phone.form!;
@@ -25,6 +26,10 @@ afterEach(() => {
   delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
 });
 const avgFigure = (c: HTMLElement) => c.querySelector('.ch-ph-figs > div dd')!;
+
+// This is the roll on a later change. A first view's count, and a change cutting it short (which shows at once), are
+// covered in ui/__tests__/HeroCount.test.tsx; here the session has already seen Home.
+seenFirstViews(['home']);
 
 describe('Home: the team scoring average rolls its changed digits', () => {
   it('first paint is still; a new average rolls only the changed digits, 280 ms on the iOS curve', () => {

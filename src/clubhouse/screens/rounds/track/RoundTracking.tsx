@@ -8,6 +8,9 @@ import type { ShotRecord } from '@/lib/types/golf';
 import type { DataGapAsk } from '@/lib/coachhelm/data-gap/asks';
 import { isRoundStartMoment } from '@/lib/golf/data-prompts/recovery';
 import { frontierIndex } from '@/lib/golf/round-session/play-order';
+import { useChPhone } from '../../../lib/use-phone';
+import { useChReducedMotion } from '../../../lib/reduced-motion';
+import { useTabSwipe } from '../../../lib/tab-swipe';
 import { calculateHoleStats } from '@/lib/utils/shot-helpers';
 import type { ChRoundType, ChTeeColor } from '../../../data/rounds-shape';
 import { haptic } from '../../../lib/haptics';
@@ -21,6 +24,7 @@ import { TeeSwatch, TYPE_LABEL } from '../parts';
 import { CourseView } from './CourseView';
 import { AskHeld, PuttMissPrompt, RecoveryPrompt } from './DataPrompts';
 import { HoleReview } from './HoleReview';
+import { holeSwipeTargets, holeSwipeTurnTo } from './hole-swipe';
 import { heroDistance, scoreName, shotKind } from './labels';
 import { HoleMap, ShotLog, TrackStrip } from './parts';
 import { EditShotSheet, PenaltySheet, UnsavedSheet } from './sheets';
@@ -174,6 +178,49 @@ export function RoundTracking(props: RoundTrackingProps) {
     return () => window.clearTimeout(id);
   }, [savedNote]);
 
+  const jump = onNavigateToHole
+    ? (index: number) => {
+        // The player's own move to another hole says nothing about the save, even when the move lands a render later
+        // (the unsaved-shots sheet asks first).
+        setLeftHole(viewIndex);
+        setSavingHole(null);
+        setSavedNote(null);
+        t.handleNavigateToHole(index);
+      }
+    : undefined;
+  // Swipe sideways on the hole to turn to the one played before or after it (owner, 16 Dec 2026; lib/tab-swipe.ts): the
+  // hole follows the finger, and past 40% of the width or flicked it turns with the selection tick through `jump`, the
+  // strip's own handler, so what saves and the unsaved-shots question are exactly a tap's. A turn the question holds
+  // back springs home. Only the hole turns: on a phone its drawing is the whole header (a picture whose tap opens the
+  // course view; a swipe on it swallows that tap), while the course view's pannable map and shot panel are a separate
+  // sheet the swipe never reaches. The shot log keeps its own touches (`data-ch-no-pager`), the strip and the entry card
+  // stay put, the left edge stays Back's, and the strip is the way by tap and VoiceOver.
+  const phone = useChPhone();
+  const reducedMotion = useChReducedMotion();
+  const turnArea = useRef<HTMLElement | null>(null);
+  const bodyEl = useCallback((el: HTMLDivElement | null) => {
+    turnArea.current = el?.querySelector<HTMLElement>(':scope > .ch-rt-turn') ?? null;
+  }, []);
+  // One predicate for the swipe and for its `touch-action: pan-y` (`data-ch-hole-swipe` on the body, rounds-track.css),
+  // so the swipe is never live without the browser handing it the sideways finger.
+  const holeSwipeOn = phone && !!hole && !!jump;
+  const swipeTo = holeSwipeTargets(viewIndex, holes.map((h) => h.score), startHole);
+  useTabSwipe(turnArea, {
+    pageKey: String(hole?.number ?? ''),
+    canPrev: swipeTo.prev != null,
+    canNext: swipeTo.next != null,
+    onTurn: (dir) => {
+      // Not while a holed hole saves (the Back to hole action is off then too): it springs home.
+      const to = holeSwipeTurnTo(dir, swipeTo, { saving: t.holeCheckpointStatus === 'saving' });
+      if (to == null || !jump) return false;
+      jump(to);
+      // Unsaved input asks first (UnsavedSheet): the hole has not turned, so it goes home.
+      return !t.resultOfShot;
+    },
+    reduced: reducedMotion,
+    enabled: holeSwipeOn,
+  });
+
   if (!hole) {
     return (
       <div className="ch-rt ch-rt--empty" role="alert" data-ch-code="CH-11207">
@@ -196,16 +243,6 @@ export function RoundTracking(props: RoundTrackingProps) {
     setSavingHole(null);
     setSavedNote({ index: viewIndex, words: savingHole.words });
   }
-  const jump = onNavigateToHole
-    ? (index: number) => {
-        // The player's own move to another hole says nothing about the save, even when the move lands a render later
-        // (the unsaved-shots sheet asks first).
-        setLeftHole(viewIndex);
-        setSavingHole(null);
-        setSavedNote(null);
-        t.handleNavigateToHole(index);
-      }
-    : undefined;
   const far = heroDistance(t.distanceToHole, t.distanceUnit, distancePref);
   const liveState = t.autoSaveStatus !== 'idle' ? t.autoSaveStatus : t.autoSaveHeldOnDevice ? 'device' : t.autoSaveSyncing ? 'syncing' : 'idle';
   const heldSaved = liveState === 'idle' && acked?.hole === hole.number && acked.shots === t.shotHistory ? 'saved' : liveState;
@@ -306,7 +343,7 @@ export function RoundTracking(props: RoundTrackingProps) {
         {statusSlot}
         <TrackStrip holes={holes} current={viewIndex} startHole={startHole} onJump={jump} />
 
-        <div className="ch-rt-body">
+        <div className="ch-rt-body" ref={bodyEl} data-ch-hole-swipe={holeSwipeOn ? '' : undefined}>
           {/* A hole change turns the page (owner, 2026-10-31): the hole and its map slide in from the side the round is
               moving to (Swap `slide`, the D-64 settle spring), and the card's words turn with them inside the card. The
               strip above, the card and the bar under it stay where they are (owner, 2026-11-11: nothing moves under the

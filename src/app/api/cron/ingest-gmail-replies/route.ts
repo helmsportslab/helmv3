@@ -19,6 +19,12 @@ import {
 } from '@/lib/crm/gmail-read';
 import type { Json } from '@/lib/types';
 import { describeError } from '@/lib/utils/describe-error';
+import {
+  escapeLikePattern,
+  resolveCoachIdsCaseInsensitive,
+  writeInBatches,
+  type CoachLookupClient,
+} from '@/lib/crm/ingest-batching';
 
 // ============================================================================
 // CRON: mirror inbound mail from the admin@ Gmail inbox into the CRM.
@@ -239,36 +245,45 @@ export async function GET(request: Request) {
       );
       const coachByEmail = await resolveCoachIdsByEmail(supabase, senders);
 
-      let matched = 0;
-      let inserted = 0;
-      let unmatchedCaptured = 0;
-      for (let offset = 0; offset < human.length; offset += DATABASE_CONCURRENCY) {
-        const batch = human.slice(offset, offset + DATABASE_CONCURRENCY);
-        const outcomes = await Promise.all(
-          batch.map(async (message) => {
-            // fromAddress is non-null for everything in `human` (filtered
-            // above), but narrow explicitly so the row types stay honest.
-            const fromAddress = message.fromAddress;
-            if (!fromAddress) return { matched: 0, inserted: 0, unmatchedCaptured: 0 };
-            const coachId = coachByEmail.get(fromAddress);
-
-            if (coachId) {
-              const wrote = await insertReply(supabase, message, fromAddress, coachId);
-              return { matched: 1, inserted: wrote ? 1 : 0, unmatchedCaptured: 0 };
-            }
-
-            // THE FIX: an unknown sender is a cold inbound prospect, not
-            // garbage. It used to hit `continue` here and disappear.
-            const wrote = await insertUnmatched(supabase, message, fromAddress, days);
-            return { matched: 0, inserted: 0, unmatchedCaptured: wrote ? 1 : 0 };
-          }),
-        );
-        for (const outcome of outcomes) {
-          matched += outcome.matched;
-          inserted += outcome.inserted;
-          unmatchedCaptured += outcome.unmatchedCaptured;
-        }
+      const replies: Array<{ message: InboundGmailMessage; fromAddress: string; coachId: string }> = [];
+      const unmatched: Array<{ message: InboundGmailMessage; fromAddress: string }> = [];
+      for (const message of human) {
+        // fromAddress is non-null for everything in `human` (filtered
+        // above), but narrow explicitly so the row types stay honest.
+        const fromAddress = message.fromAddress;
+        if (!fromAddress) continue;
+        const coachId = coachByEmail.get(fromAddress);
+        if (coachId) replies.push({ message, fromAddress, coachId });
+        // THE FIX: an unknown sender is a cold inbound prospect, not
+        // garbage. It used to hit `continue` here and disappear.
+        else unmatched.push({ message, fromAddress });
       }
+      const matched = replies.length;
+
+      // Bulk upserts, a batch per request instead of a request per message
+      // (Sentry N+1 JAVASCRIPT-NEXTJS-TG). A failed batch is retried row by
+      // row through the single-row writers, which log their own failures, so
+      // the counts and the error logging are what they were.
+      const [inserted, unmatchedCaptured] = await Promise.all([
+        writeInBatches(replies, {
+          writeMany: (batch) =>
+            supabase
+              .from('crm_replies')
+              .upsert(
+                batch.map((r) => replyRow(r.message, r.fromAddress, r.coachId)),
+                { onConflict: 'message_id', ignoreDuplicates: true },
+              ),
+          writeOne: (r) => insertReply(supabase, r.message, r.fromAddress, r.coachId),
+        }),
+        writeInBatches(unmatched, {
+          writeMany: (batch) =>
+            fromUntyped(supabase, 'crm_unmatched_inbound').upsert(
+              batch.map((r) => unmatchedRow(r.message, r.fromAddress, days)),
+              { onConflict: 'message_id', ignoreDuplicates: true },
+            ) as PromiseLike<{ error: { message: string } | null }>,
+          writeOne: (r) => insertUnmatched(supabase, r.message, r.fromAddress, days),
+        }),
+      ]);
 
       let bounceSuppressed = 0;
       let bounceCoachesMarked = 0;
@@ -352,15 +367,17 @@ function resolveLookback(request: Request): { days: number; maxMessages: number 
  *   pass 1  one indexed `.in()` over the lowercased senders. Covers rows
  *           already stored lowercase (the overwhelming majority) in a single
  *           round trip.
- *   pass 2  only for senders pass 1 missed: one `.ilike()` each. A standalone
- *           `.ilike()` sends the value as its own query parameter, so there is
- *           no comma-delimited filter list to escape out of, and every hit is
- *           re-verified with an exact lowercase `===` compare. That last step
- *           is the real guarantee: a stray LIKE wildcard can widen the fetch
- *           but can never produce a wrong match.
+ *   pass 2  only for senders pass 1 missed: one `ilike(any)` request per 50
+ *           senders (resolveCoachIdsCaseInsensitive, lib/crm/ingest-batching.ts;
+ *           it was one `.ilike()` request per sender — Sentry N+1
+ *           JAVASCRIPT-NEXTJS-TG). Each pattern is its own double-quoted,
+ *           escaped list element, so a From header cannot end the list or add
+ *           a filter, and every hit is re-verified with an exact lowercase
+ *           `===` compare. That last step is the real guarantee: a stray LIKE
+ *           wildcard can widen the fetch but can never produce a wrong match.
  *
- * Pass 2 is capped so a burst of cold inbound cannot turn one run into
- * hundreds of queries.
+ * Pass 2 is capped so a burst of cold inbound cannot make one run's lookup
+ * unbounded.
  */
 async function resolveCoachIdsByEmail(
   supabase: ReturnType<typeof createAdminClient>,
@@ -380,41 +397,28 @@ async function resolveCoachIdsByEmail(
   const stillMissing = senders
     .filter((sender) => !byEmail.has(sender))
     .slice(0, MAX_CASE_INSENSITIVE_LOOKUPS);
-  for (let offset = 0; offset < stillMissing.length; offset += DATABASE_CONCURRENCY) {
-    const batch = stillMissing.slice(offset, offset + DATABASE_CONCURRENCY);
-    const results = await Promise.all(
-      batch.map(async (sender) => {
-        const { data: fuzzyRows } = await supabase
-          .from('crm_coaches')
-          .select('id, email')
-          .ilike('email', escapeLikePattern(sender))
-          .limit(5);
-        const verified = ((fuzzyRows ?? []) as CoachEmailRow[]).find(
-          (row) => row.email?.toLowerCase() === sender,
-        );
-        return verified ? { sender, coachId: verified.id } : null;
-      }),
-    );
-    for (const result of results) {
-      if (result) {
-        byEmail.set(result.sender, result.coachId);
-      }
-    }
-  }
+  const fuzzy = await resolveCoachIdsCaseInsensitive(supabase as unknown as CoachLookupClient, stillMissing);
+  for (const [sender, coachId] of fuzzy) byEmail.set(sender, coachId);
 
   return byEmail;
 }
 
-/**
- * Neutralise LIKE metacharacters so an address is matched literally.
- * `_` is legal and common in email local-parts (`john_smith@x.edu`) and would
- * otherwise act as a single-character wildcard. Correctness does not depend on
- * this — resolveCoachIdsByEmail re-verifies every hit by exact compare — but
- * without it a lookup can pull unrelated rows and lose the real one behind the
- * row limit.
- */
-function escapeLikePattern(value: string): string {
-  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
+/** The crm_replies row for a coach reply (the bulk upsert and the single-row writer share it). */
+function replyRow(message: InboundGmailMessage, fromAddress: string, coachId: string) {
+  return {
+    coach_id: coachId,
+    thread_id: message.threadId,
+    message_id: messageKey(message),
+    in_reply_to: message.inReplyTo,
+    from_address: fromAddress,
+    to_addresses: message.toAddresses,
+    subject: message.subject,
+    body_text: message.bodyText,
+    body_html: message.bodyHtml,
+    received_at: message.receivedAt,
+    raw_payload: { source: 'gmail_poll', gmail_id: message.gmailId },
+    is_read: false,
+  };
 }
 
 /** Upsert a coach reply. Returns true when a row was written. */
@@ -426,20 +430,7 @@ async function insertReply(
 ): Promise<boolean> {
   // message_id is UNIQUE — ignore duplicates so overlapping lookbacks are free.
   const { error } = await supabase.from('crm_replies').upsert(
-    {
-      coach_id: coachId,
-      thread_id: message.threadId,
-      message_id: messageKey(message),
-      in_reply_to: message.inReplyTo,
-      from_address: fromAddress,
-      to_addresses: message.toAddresses,
-      subject: message.subject,
-      body_text: message.bodyText,
-      body_html: message.bodyHtml,
-      received_at: message.receivedAt,
-      raw_payload: { source: 'gmail_poll', gmail_id: message.gmailId },
-      is_read: false,
-    },
+    replyRow(message, fromAddress, coachId),
     { onConflict: 'message_id', ignoreDuplicates: true },
   );
   if (error) {
@@ -467,27 +458,7 @@ async function insertUnmatched(
   fromAddress: string,
   days: number,
 ): Promise<boolean> {
-  const row: UnmatchedInboundInsert = {
-    message_id: messageKey(message),
-    thread_id: message.threadId,
-    // Stored with the sender's ORIGINAL casing on purpose (the migration's
-    // COMMENT says so): the case-sensitivity bug above is far easier to
-    // recognise in a review queue when the raw casing survives.
-    from_address: message.fromAddressRaw ?? fromAddress,
-    to_addresses: message.toAddresses,
-    subject: message.subject,
-    body_text: message.bodyText,
-    body_html: message.bodyHtml,
-    received_at: message.receivedAt,
-    raw_payload: {
-      source: 'gmail_poll',
-      gmail_id: message.gmailId,
-      normalized_from: fromAddress,
-      lookback_days: days,
-      gmail_message: message.rawPayload,
-    },
-    reviewed: false,
-  };
+  const row = unmatchedRow(message, fromAddress, days);
 
   // fromUntyped is the repo's centralized escape hatch for tables not yet in
   // the generated Database types (src/lib/supabase/untyped.ts); its `string`
@@ -509,6 +480,31 @@ async function insertUnmatched(
     return false;
   }
   return true;
+}
+
+/** The crm_unmatched_inbound row for a message from an unknown sender (the bulk upsert and the single-row writer share it). */
+function unmatchedRow(message: InboundGmailMessage, fromAddress: string, days: number): UnmatchedInboundInsert {
+  return {
+    message_id: messageKey(message),
+    thread_id: message.threadId,
+    // Stored with the sender's ORIGINAL casing on purpose (the migration's
+    // COMMENT says so): the case-sensitivity bug above is far easier to
+    // recognise in a review queue when the raw casing survives.
+    from_address: message.fromAddressRaw ?? fromAddress,
+    to_addresses: message.toAddresses,
+    subject: message.subject,
+    body_text: message.bodyText,
+    body_html: message.bodyHtml,
+    received_at: message.receivedAt,
+    raw_payload: {
+      source: 'gmail_poll',
+      gmail_id: message.gmailId,
+      normalized_from: fromAddress,
+      lookback_days: days,
+      gmail_message: message.rawPayload,
+    },
+    reviewed: false,
+  };
 }
 
 /**
@@ -684,37 +680,48 @@ async function syncSentMail(
   const existingKeys = await existingGmailContactLogKeys(supabase, candidateIds);
 
   let matched = 0;
-  let inserted = 0;
-  for (let offset = 0; offset < sent.length; offset += DATABASE_CONCURRENCY) {
-    const batch = sent.slice(offset, offset + DATABASE_CONCURRENCY);
-    const outcomes = await Promise.all(
-      batch.map(async (message) => {
-        // EVERY matching recipient gets a row, not just the first. One
-        // message addressed to three coaches is three sends; logging only
-        // coach A leaves B and C with no send record, and because the dedupe
-        // key includes the gmail id, later runs would skip the message
-        // entirely and never repair them. Their replies would then have
-        // nothing to attribute against — precisely the failure this sync
-        // exists to close.
-        const coachIds = Array.from(
-          new Set(
-            message.toAddresses
-              .map((a) => coachByEmail.get(a))
-              .filter((id): id is string => Boolean(id)),
-          ),
-        );
-        if (coachIds.length === 0) return { matched: 0, inserted: 0 };
-
-        let wrote = 0;
-        for (const coachId of coachIds) {
-          if (existingKeys.has(`${message.gmailId}::${coachId}`)) continue;
-          if (await insertSentContactLog(supabase, message, coachId)) wrote += 1;
-        }
-        return { matched: coachIds.length, inserted: wrote };
-      }),
+  const toLog: Array<{ message: SentGmailMessage; coachId: string }> = [];
+  for (const message of sent) {
+    // EVERY matching recipient gets a row, not just the first. One
+    // message addressed to three coaches is three sends; logging only
+    // coach A leaves B and C with no send record, and because the dedupe
+    // key includes the gmail id, later runs would skip the message
+    // entirely and never repair them. Their replies would then have
+    // nothing to attribute against — precisely the failure this sync
+    // exists to close.
+    const coachIds = Array.from(
+      new Set(
+        message.toAddresses
+          .map((a) => coachByEmail.get(a))
+          .filter((id): id is string => Boolean(id)),
+      ),
     );
-    for (const o of outcomes) { matched += o.matched; inserted += o.inserted; }
+    matched += coachIds.length;
+    for (const coachId of coachIds) {
+      if (existingKeys.has(`${message.gmailId}::${coachId}`)) continue;
+      toLog.push({ message, coachId });
+    }
   }
+
+  // One insert per batch instead of one per row (Sentry N+1
+  // JAVASCRIPT-NEXTJS-TG). A multi-row insert is one statement, but a failed
+  // answer may still have committed (the reply lost on the way back), and
+  // crm_contact_log has no unique key to catch a second copy. So before the
+  // row-by-row retry the batch's keys are read again and only the rows still
+  // missing are written; if that read fails the batch waits for the next run.
+  const inserted = await writeInBatches(toLog, {
+    writeMany: (batch) =>
+      supabase.from('crm_contact_log').insert(batch.map((r) => sentContactLogRow(r.message, r.coachId))),
+    writeOne: (r) => insertSentContactLog(supabase, r.message, r.coachId),
+    unwritten: async (batch) => {
+      const landed = await existingGmailContactLogKeys(supabase, Array.from(new Set(batch.map((r) => r.message.gmailId))));
+      return batch.filter((r) => !landed.has(`${r.message.gmailId}::${r.coachId}`));
+    },
+    onSkipped: (batch, err) =>
+      logServerError(`ingest-gmail-replies sent-mail retry skipped (${batch.length} rows): ${describeError(err)}`, {
+        action: 'cron.ingest_gmail_replies', featureArea: 'crm', source: 'cron',
+      }),
+  });
   return { scanned: sent.length, matched, inserted };
 }
 
@@ -765,6 +772,18 @@ async function existingGmailContactLogKeys(
   return out;
 }
 
+/** The crm_contact_log row for one coach on one sent message (the bulk insert and the single-row writer share it). */
+function sentContactLogRow(message: SentGmailMessage, coachId: string) {
+  return {
+    coach_id: coachId,
+    contact_type: 'email' as const,
+    subject: message.subject,
+    notes: 'Synced from Gmail Sent (ingest-gmail-replies)',
+    contact_date: message.sentAt,
+    metadata: { channel: 'gmail_api', gmail_message_id: message.gmailId, source: 'gmail_sent_sync' },
+  };
+}
+
 /** Insert one sent-mail contact-log row. created_by intentionally omitted
  *  (nullable FK — this write has no human actor, unlike recordGmailTouch's
  *  app-triggered send). contact_date is the ACTUAL send time so a wide
@@ -774,14 +793,7 @@ async function insertSentContactLog(
   message: SentGmailMessage,
   coachId: string,
 ): Promise<boolean> {
-  const { error } = await supabase.from('crm_contact_log').insert({
-    coach_id: coachId,
-    contact_type: 'email',
-    subject: message.subject,
-    notes: 'Synced from Gmail Sent (ingest-gmail-replies)',
-    contact_date: message.sentAt,
-    metadata: { channel: 'gmail_api', gmail_message_id: message.gmailId, source: 'gmail_sent_sync' },
-  });
+  const { error } = await supabase.from('crm_contact_log').insert(sentContactLogRow(message, coachId));
   if (error) {
     await logServerError(`ingest-gmail-replies sent-mail contact-log insert failed: ${error.message}`, {
       action: 'cron.ingest_gmail_replies', featureArea: 'crm', source: 'cron',

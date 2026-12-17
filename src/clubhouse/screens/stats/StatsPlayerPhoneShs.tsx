@@ -1,6 +1,7 @@
 'use client';
 
 import { DigitRoll } from '../../ui/DigitRoll';
+import { HeroCount } from '../../ui/HeroCount';
 import { roundSplit } from '../../lib/shares';
 import { Flag, MessageSquare, Plus, Share } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
@@ -506,7 +507,7 @@ function ScoringCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => vo
     >
       <div className="ch-shs-figs">
         <div className="ch-shs-figline">
-          <span className="ch-shs-fig">{round ? round.score : formatFixed(data.win.avg)}</span>
+          <span className="ch-shs-fig">{round ? round.score : <HeroCount value={formatFixed(data.win.avg)} screen="stats-player" />}</span>
           <span className="ch-shs-fig-sub">
             {round ? (
               <>
@@ -662,7 +663,7 @@ function SgCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void })
         <div>
           <span className={`ch-shs-bigv${tone === 'flat' ? '' : ` ch-shs-${tone}`}${ready ? '' : ' ch-shs-none'}`}>
             {/* W12: a player's SG total, a named hero figure, rolls its changed digits on a new window (ui/DigitRoll); another player is a new figure, keyed so it shows still. */}
-            {ready ? <DigitRoll key={data.id} value={formatSigned(data.win.sgPerRound)} /> : <NoData />}
+            {ready ? <DigitRoll key={data.id} value={formatSigned(data.win.sgPerRound)} countIn="stats-player" /> : <NoData />}
             {est && <small>est.</small>}
           </span>
           {/* The card's one caption also says why a college player's figure sits below zero (Q1, owner 12 Nov 2026). */}
@@ -965,7 +966,7 @@ function GameAreaDetail({ id, data, reads, onRetry }: { id: 'scoring' | 'tee' | 
     const reading = scoreTrendReading(data);
     before = x.series.score.length > 0 && (
       <ShsCard title="Score by round" meta={par == null ? undefined : 'Par dashed'}>
-        <Ribbon points={x.series.score} lowerIsBetter reference={par == null ? null : { value: par, label: 'Par' }} />
+        <Ribbon firstView="stats-player-scoring" points={x.series.score} lowerIsBetter reference={par == null ? null : { value: par, label: 'Par' }} />
         {reading && <p className="ch-shs-mini-cap">{reading}</p>}
       </ShsCard>
     );
@@ -1184,7 +1185,7 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
       </ShsCard>
       {sgRounds.some((r) => r.value != null) && (
         <ShsCard title="Strokes gained by round" meta="Per 18 holes">
-          <RoundTrend rounds={sgRounds} kind="sg" tour={data.tour} openHref={(rid) => rebuiltHref(`/golf/dashboard/rounds/${rid}`, role)} label={`Strokes gained in each round of the window, against ${baseline.noun}.`} />
+          <RoundTrend firstView="stats-player-sg" rounds={sgRounds} kind="sg" tour={data.tour} openHref={(rid) => rebuiltHref(`/golf/dashboard/rounds/${rid}`, role)} label={`Strokes gained in each round of the window, against ${baseline.noun}.`} />
         </ShsCard>
       )}
       {how}

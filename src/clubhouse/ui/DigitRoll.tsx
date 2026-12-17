@@ -1,9 +1,11 @@
 'use client';
 
 import { useLayoutEffect, useRef } from 'react';
-import { useChangedValue } from '../lib/changed-value';
+import { chSeenDiffers, useChangedValue } from '../lib/changed-value';
+import { useHeroCount } from '../lib/hero-count';
 import { CH_DUR_MS, CH_EASE_IOS_CSS } from '../lib/motion';
 import { useChReducedMotion } from '../lib/reduced-motion';
+import { CountFace } from './HeroCount';
 import { withPointSpan } from './point-span';
 
 /**
@@ -37,6 +39,11 @@ export interface DigitRollProps {
   delay?: number;
   /** Set the first decimal point in `.ch-num__pt`, as withPointSpan does for a hero figure. */
   point?: boolean;
+  /**
+   * The screen whose first view in a session counts this figure up (owner 2026-12-16, CH_HERO_COUNT; lib/hero-count.ts).
+   * While it counts, a change since the last view (`persistKey`) does not also roll; after it, changes roll as before.
+   */
+  countIn?: string;
 }
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
@@ -44,20 +51,35 @@ const isDigit = (c: string | undefined): c is string => c != null && c >= '0' &&
 /** A column of ten digits stands at digit d when shifted up by d tenths of its height. */
 const at = (d: number) => `translateY(${-d * 10}%)`;
 
-export function DigitRoll({ value, still = false, className, persistKey, delay = 0, point = false }: DigitRollProps) {
+export function DigitRoll({ value, still = false, className, persistKey, delay = 0, point = false, countIn }: DigitRollProps) {
   const text = String(value);
+  // A change since the last view (MO-3) is the figure's own story: it rolls from the old figure, and the first view's count
+  // stands aside. Read once, before useChangedValue records the new value.
+  const rollWaits = useRef<boolean | null>(null);
+  if (rollWaits.current == null) rollWaits.current = !!persistKey && chSeenDiffers(persistKey, text);
   const { from, seq } = useChangedValue(text, persistKey ? { persistKey } : undefined);
+  const frame = useHeroCount(text, rollWaits.current ? undefined : countIn);
   const reduced = useChReducedMotion();
   const root = useRef<HTMLSpanElement>(null);
   /** The last change this has rolled or skipped, so a scrub ending never replays an old one. */
   const done = useRef(0);
   const columns = seq > 0 && !reduced;
+  /**
+   * The figure a count was heading to and never reached (a new value cut it short): that change shows at once, never
+   * rolls from a figure the count never showed. Cleared when a count ends on its figure, or once the cut change is skipped.
+   */
+  const cutCount = useRef<string | null>(null);
 
   useLayoutEffect(() => {
     const el = root.current;
     if (!el || seq === done.current) return;
     done.current = seq;
-    if (reduced || still) return;
+    // The first view's count carries the figure to its value: nothing rolls over it.
+    if (cutCount.current != null) {
+      cutCount.current = null;
+      return;
+    }
+    if (reduced || still || frame != null) return;
     for (const col of el.querySelectorAll<HTMLElement>('[data-ch-roll-from]')) {
       if (typeof col.animate !== 'function') continue;
       const to = Number(col.dataset.chRollTo);
@@ -75,10 +97,15 @@ export function DigitRoll({ value, still = false, className, persistKey, delay =
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a roll is per change; `delay` is read when it happens
   }, [seq, reduced, still]);
+  useLayoutEffect(() => {
+    if (frame != null) cutCount.current = text;
+    else if (cutCount.current === text) cutCount.current = null;
+  });
 
   // Tabular figures from the shared primitive (CONS-39), so every column is the same width.
   const cls = className ? `ch-digitroll ch-num ${className}` : 'ch-digitroll ch-num';
   const pointAt = point ? text.indexOf('.') : -1;
+  if (frame != null) return <CountFace text={text} frame={frame} point={point} className={cls.replace(/(^| )ch-num(?= |$)/, '')} />;
   if (!columns) {
     return (
       <span ref={root} className={cls}>

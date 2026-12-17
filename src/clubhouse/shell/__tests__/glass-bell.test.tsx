@@ -123,27 +123,41 @@ describe('the glass Bell', () => {
   });
 });
 
+/**
+ * The card's keys work only while focus is in the panel (BellFocus), and focus goes in a frame after the card shows, so
+ * a key pressed before that lands outside and does nothing. Wait for the headline to hold focus before pressing.
+ */
+async function atFirstCard(p: HTMLElement) {
+  await within(p).findByText('1 of 3');
+  await waitFor(() => expect(document.activeElement?.classList.contains('ch-bf-card__hl')).toBe(true));
+}
+/**
+ * ← and → fly the card out on real timers (CH_DUR_MS press + release, 390ms) before the run moves on, and a loaded CI
+ * runner can stretch that past the default 1000ms wait. Wait for the counter well past it.
+ */
+const PAST_THE_EXIT = { timeout: 3000 };
+
 describe('the keyboard map', () => {
   it('← clears the card: it is marked read and the run moves on', async () => {
     const { u, api, p } = await openGlass();
-    await within(p).findByText('1 of 3');
+    await atFirstCard(p);
     await u.keyboard('{ArrowLeft}');
-    await within(p).findByText('2 of 3');
+    await within(p).findByText('2 of 3', {}, PAST_THE_EXIT);
     await waitFor(() => expect(api.markRead).toHaveBeenCalledWith(expect.objectContaining({ id: 'n3' })), { timeout: 3000 });
   });
 
   it('→ keeps it until tomorrow on this device, without marking it read', async () => {
     const { u, api, p } = await openGlass();
-    await within(p).findByText('1 of 3');
+    await atFirstCard(p);
     await u.keyboard('{ArrowRight}');
-    await within(p).findByText('2 of 3');
+    await within(p).findByText('2 of 3', {}, PAST_THE_EXIT);
     expect(Object.keys(JSON.parse(localStorage.getItem(KEPT_STORAGE_KEY) ?? '{}'))).toEqual(['notifications:n3']);
     expect(api.markRead).not.toHaveBeenCalled();
   });
 
   it('Space opens More, and its Esc closes More only', async () => {
     const { u, p } = await openGlass();
-    await within(p).findByText('1 of 3');
+    await atFirstCard(p);
     await u.keyboard(' ');
     await waitFor(() => expect(document.querySelector('.ch-bf-x')).toBeTruthy());
     await u.keyboard('{Escape}');
@@ -153,7 +167,7 @@ describe('the keyboard map', () => {
 
   it('Enter opens the item and closes the panel', async () => {
     const { u, p } = await openGlass();
-    await within(p).findByText('1 of 3');
+    await atFirstCard(p);
     await u.keyboard('{Enter}');
     await waitFor(() => expect(routerSpy.push).toHaveBeenCalledWith('/golf/dashboard/messages?n=n3'));
     await waitFor(() => expect(panel()).toBeNull());
@@ -228,7 +242,7 @@ const bellCss = CSS.slice(CSS.indexOf('.ch-gl-bellroot'));
 describe('the CSS', () => {
   it('with More open, Tab cycles inside More only: never to the hidden card or the view switch behind it', async () => {
     const { u, p } = await openGlass();
-    await within(p).findByText('1 of 3');
+    await atFirstCard(p);
     await u.keyboard(' ');
     await waitFor(() => expect(document.querySelector('.ch-bf-x__panel')).toBeTruthy());
     const more = document.querySelector<HTMLElement>('.ch-bf-x__panel')!;

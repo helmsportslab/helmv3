@@ -6,6 +6,7 @@ import { formatFixed, formatToPar } from '../../lib/format';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { chMotionModeNow, useChReducedMotion } from '../../lib/reduced-motion';
 import { CH_EASE_IOS, CH_MARKS_MS, chBezier } from '../../lib/motion';
+import { useFirstViewDraw, useFirstViewGrow } from '../../lib/motion-glide';
 import { hapticScrub } from '../../lib/haptics';
 import { meanSeries, parLine, type TrendRound } from './round-trend';
 import { dateShares } from '../../lib/chart';
@@ -98,6 +99,8 @@ export function ScoringFeatureChart({ rounds, tone, onRead }: { rounds: readonly
   const areaEl = useRef<SVGPathElement>(null);
   const lineEl = useRef<SVGPathElement>(null);
   const dotsEl = useRef<SVGGElement>(null);
+  // The player scoring trend draws in on the screen's first view in a session (owner 2026-12-16, CH_LINE_DRAW).
+  const drawRef = useFirstViewDraw<SVGSVGElement>('stats-player');
   const shape = useRef<{ dots: readonly Pt[]; avg: readonly Pt[] } | null>(null);
   const roundsKey = shown.map((r) => r.id).join();
   const dotPts: Pt[] = shown.map((r, i) => [x(i), y(r.value)]);
@@ -179,6 +182,8 @@ export function ScoringFeatureChart({ rounds, tone, onRead }: { rounds: readonly
       className="ch-shs-chart"
       data-ch="stats-hero-chart"
       data-ch-no-open=""
+      // A press here scrubs the chart: the card under it never presses (its 0.98 scale, owner 2026-12-16) or washes.
+      data-ch-nopress=""
       role={interactive ? 'slider' : 'img'}
       tabIndex={interactive ? 0 : undefined}
       aria-label={`Scores for ${n} ${pluralWord(n, 'round', 'rounds')}, from ${Math.round(first.value)} on ${first.label} to ${Math.round(last.value)} on ${last.label}. Use the arrow keys to read each round.`}
@@ -245,7 +250,7 @@ export function ScoringFeatureChart({ rounds, tone, onRead }: { rounds: readonly
         }
       }}
     >
-      <svg viewBox={`0 0 ${width} ${H}`} height={H} aria-hidden="true">
+      <svg ref={drawRef} viewBox={`0 0 ${width} ${H}`} height={H} aria-hidden="true">
         <defs>
           <linearGradient id="ch-shs-hg" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor={colour} stopOpacity=".28" />
@@ -261,11 +266,11 @@ export function ScoringFeatureChart({ rounds, tone, onRead }: { rounds: readonly
           </g>
         ))}
         {par != null && <line className="ch-shs-parline" x1={PAD.l} x2={width - PAD.r + 4} y1={y(par)} y2={y(par)} />}
-        {area && <path ref={areaEl} d={area} fill="url(#ch-shs-hg)" />}
-        {line && <path ref={lineEl} className="ch-shs-avgline" d={line} stroke={colour} />}
+        {area && <path ref={areaEl} d={area} fill="url(#ch-shs-hg)" data-ch-draw-fade="" />}
+        {line && <path ref={lineEl} className="ch-shs-avgline" d={line} stroke={colour} pathLength={1} data-ch-draw="" />}
         <g ref={dotsEl}>
         {shown.map((r, i) => (
-          <circle key={r.id} className={'ch-shs-rdot' + (r.toPar != null && r.toPar < 0 ? ' is-under' : '')} cx={x(i)} cy={y(r.value)} r={read === i ? 6 : i === n - 1 ? 5 : 3.6} />
+          <circle key={r.id} className={'ch-shs-rdot' + (r.toPar != null && r.toPar < 0 ? ' is-under' : '')} cx={x(i)} cy={y(r.value)} r={read === i ? 6 : i === n - 1 ? 5 : 3.6} data-ch-draw-at={n <= 1 ? 1 : share[i]} />
         ))}
         </g>
         {read != null && (
@@ -356,6 +361,8 @@ export function TeamFeatureChart({ days }: { days: ReadonlyArray<TeamDay> }) {
  */
 function TeamParBars({ days }: { days: ReadonlyArray<TeamDay & { score: number }> }) {
   const { box, width, k } = useTeamChartBox();
+  // A bar chart's first view grows its bars from par (MOTION-AND-VISUAL 3.7, useFirstViewGrow).
+  const grow = useFirstViewGrow<SVGSVGElement>('stats-team-bars');
   const n = days.length;
   const v = days.map((d) => d.toPar!);
   const fs = 13 * k;
@@ -389,12 +396,12 @@ function TeamParBars({ days }: { days: ReadonlyArray<TeamDay & { score: number }
   return (
     <div className="ch-shs-tbars">
       <div ref={box} className="ch-shs-chart" role="img" aria-label={label}>
-        <svg viewBox={`0 0 ${width} ${H}`} height={H} aria-hidden="true">
+        <svg ref={grow} viewBox={`0 0 ${width} ${H}`} height={H} aria-hidden="true">
           {v.map((q, i) => {
             const len = Math.max(3, Math.abs(q) * unit);
             const under = q < 0;
             const cls = 'ch-shs-tbar' + (under ? ' is-under' : '') + (i === n - 1 ? ' is-last' : '') + (one.has(i) ? ' is-one' : '');
-            return <path key={i} className={cls} d={parBarPath(cx(i) - bw / 2, bw, par, under ? par - len : par + len)} />;
+            return <path key={i} className={cls} d={parBarPath(cx(i) - bw / 2, bw, par, under ? par - len : par + len)} data-ch-grow={`0 ${par}px`} />;
           })}
           <line className="ch-shs-tbars__par" x1={G} x2={width} y1={par} y2={par} />
           <text className="ch-shs-ax" x={0} y={par} dy="0.35em">
@@ -423,6 +430,8 @@ function TeamParBars({ days }: { days: ReadonlyArray<TeamDay & { score: number }
  */
 function TeamTrendLine({ days: known }: { days: ReadonlyArray<TeamDay & { score: number }> }) {
   const { box, width, k } = useTeamChartBox();
+  // The team trend draws in on the screen's first view in a session (owner 2026-12-16, CH_LINE_DRAW).
+  const drawRef = useFirstViewDraw<SVGSVGElement>('stats-team');
   const n = known.length;
   const v = known.map((d) => d.score);
   // Dates in the footnote role, centred under the end dots: room for half of each, and for the newest dot's ring.
@@ -453,10 +462,10 @@ function TeamTrendLine({ days: known }: { days: ReadonlyArray<TeamDay & { score:
   return (
     <>
     <div ref={box} className="ch-shs-chart" role="img" aria-label={`Team scoring average by round day, from ${formatFixed(v[0]!, 1)} to ${formatFixed(v[n - 1]!, 1)}. Lower scores sit higher.${joined.one.size ? ` ${joined.one.size} ${pluralWord(joined.one.size, 'day', 'days')} with one round ${joined.one.size === 1 ? 'is' : 'are'} marked as hollow points.` : ''}`}>
-      <svg viewBox={`0 0 ${width} ${H}`} height={H} aria-hidden="true">
-        {line && <path className="ch-shs-avgline" d={line} stroke="var(--ch-shs-s-gain-fill)" />}
+      <svg ref={drawRef} viewBox={`0 0 ${width} ${H}`} height={H} aria-hidden="true">
+        {line && <path className="ch-shs-avgline" d={line} stroke="var(--ch-shs-s-gain-fill)" pathLength={1} data-ch-draw="" />}
         {pts.map((p, i) => (
-          <circle key={i} className={'ch-shs-rdot' + (joined.one.has(i) ? ' is-one' : '')} cx={p[0]} cy={p[1]} r={i === n - 1 ? 5 : 3.4} />
+          <circle key={i} className={'ch-shs-rdot' + (joined.one.has(i) ? ' is-one' : '')} cx={p[0]} cy={p[1]} r={i === n - 1 ? 5 : 3.4} data-ch-draw-at={n <= 1 ? 1 : share[i]} />
         ))}
         <text className="ch-shs-ax" x={x0} y={H - 5} textAnchor="middle">
           {known[0]!.label}

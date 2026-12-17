@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { pingWarmPage } from '../warm-pages';
+import { PRODUCTION_WARM_ORIGIN, pingWarmPage, warmOrigin } from '../warm-pages';
 
 describe('pingWarmPage', () => {
   it('asks the same origin for /warm, uncached, and reports the status', async () => {
@@ -30,5 +30,21 @@ describe('pingWarmPage', () => {
   it('counts a redirect as not warm: the page function was never reached', async () => {
     const fetchImpl = vi.fn(async () => new Response(null, { status: 307, headers: { location: '/golf/login' } }));
     expect(await pingWarmPage('https://helm.example', fetchImpl as unknown as typeof fetch)).toMatchObject({ ok: false, status: 307 });
+  });
+});
+
+describe('warmOrigin', () => {
+  it('on production pings the apex domain, not the protected deployment address the cron was called on', () => {
+    // 2026-12-16: every ping to https://helmv3-<hash>-….vercel.app/warm got Deployment Protection's 302 to SSO.
+    expect(warmOrigin('https://helmv3-ou3dzkgsy-nick-rinis-projects.vercel.app', { VERCEL_ENV: 'production' })).toBe('https://helmsportslabs.com');
+  });
+
+  it('ignores VERCEL_PROJECT_PRODUCTION_URL, which can name a domain that redirects', () => {
+    expect(warmOrigin('https://x.vercel.app', { VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'www.helmsportslabs.com' })).toBe(PRODUCTION_WARM_ORIGIN);
+  });
+
+  it('keeps the request origin off production', () => {
+    expect(warmOrigin('https://preview.vercel.app', { VERCEL_ENV: 'preview' })).toBe('https://preview.vercel.app');
+    expect(warmOrigin('http://localhost:3000', {})).toBe('http://localhost:3000');
   });
 });

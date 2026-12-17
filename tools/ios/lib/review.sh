@@ -15,13 +15,14 @@ plist_has() { grep -q "<key>$1</key>" "$PLIST"; }
 if [ -f "$IOS_APP/PrivacyInfo.xcprivacy" ]; then record privacy-manifest ok "PrivacyInfo.xcprivacy present"
 else record privacy-manifest fail "missing PrivacyInfo.xcprivacy in $IOS_APP"; fi
 
-# 2. Usage strings for every permission the code or plugins can trigger.
-need=()
+# 2. Usage strings for every permission the code or plugins can trigger. The share sheet's Save Image (navigator.share
+# with an image file, BestCard and the round card) writes to Photos, so the add string is always needed.
+need=(NSPhotoLibraryAddUsageDescription)
 grep -rqE 'camera|Camera' "$HELM_REPO/package.json" "$HELM_REPO/capacitor.config.ts" 2>/dev/null && need+=(NSCameraUsageDescription)
 for k in "${need[@]+"${need[@]}"}"; do
   plist_has "$k" && record "usage:$k" ok "present" || record "usage:$k" fail "missing in Info.plist"
 done
-for k in NSCameraUsageDescription NSPhotoLibraryUsageDescription NSLocationWhenInUseUsageDescription; do
+for k in NSCameraUsageDescription NSPhotoLibraryUsageDescription NSPhotoLibraryAddUsageDescription NSLocationWhenInUseUsageDescription; do
   if plist_has "$k"; then
     v="$(pb "$k")"; [ "${#v}" -ge 20 ] && record "usage-text:$k" ok "${#v} chars" \
       || record "usage-text:$k" warn "too terse to pass review: say what it is for"

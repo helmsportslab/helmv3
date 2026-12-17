@@ -9,6 +9,7 @@ import { addToPlan, driftLine, trimToFit, type DrillDrift, type Overrun } from '
 import type { PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { offsetMinutesFor } from '@/lib/golf/timezone';
 import { formatWith, isoDay } from '../../lib/dates';
+import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -96,7 +97,11 @@ export function PlanAlerts({ data }: { data: PlanAlertsData }) {
       chReport(err, { surface: 'practice.plan', action, severity: 'high' });
       return { success: false as const, error: 'That didn’t save. The plan is as it was.' };
     });
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'That didn’t save. The plan is as it was.' });
+    if (!r.success) {
+      haptic('error');
+      return toast({ tone: 'error', title: r.error ?? 'That didn’t save. The plan is as it was.' });
+    }
+    haptic('success');
     toast({ title: done });
     router.refresh();
   };
@@ -119,7 +124,11 @@ export function PlanAlerts({ data }: { data: PlanAlertsData }) {
       return null;
     });
     setBusy(null);
-    if (!res?.success) return toast({ tone: 'error', title: 'Couldn’t extend the practice', body: 'It still ends at the old time.' });
+    if (!res?.success) {
+      haptic('error');
+      return toast({ tone: 'error', title: 'Couldn’t extend the practice', body: 'It still ends at the old time.' });
+    }
+    haptic('success');
     toast({ title: `The practice now ends at ${clock(extendTo)}` });
     router.refresh();
   };

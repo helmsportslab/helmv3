@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { deleteCoachFact } from '@/app/golf/actions/coachhelm-ask';
+import { haptic } from '../../../../lib/haptics';
 import { useToast } from '../../../../ui/Toast';
 import { CoachNoteChip, type CoachNote } from './answers';
 
@@ -14,14 +15,20 @@ export function NoteChip({ note }: { note: CoachNote }) {
   const [op, setOp] = useState(note.op);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
+  // The coach's Undo is a write: the success once the server removed it, the error beside the toast when it didn't (Article XX).
+  const failed = () => {
+    haptic('error');
+    toast({ title: 'That note wasn’t removed', body: 'It is still saved. Try Undo again in a moment.', tone: 'error', code: 'CH-13940' });
+  };
   const undo = (id: string) => {
     setBusy(true);
     void deleteCoachFact(id)
       .then((r) => {
-        if (r.success) setOp('removed');
-        else toast({ title: 'That note wasn’t removed', body: 'It is still saved. Try Undo again in a moment.', tone: 'error', code: 'CH-13940' });
+        if (!r.success) return failed();
+        haptic('success');
+        setOp('removed');
       })
-      .catch(() => toast({ title: 'That note wasn’t removed', body: 'It is still saved. Try Undo again in a moment.', tone: 'error', code: 'CH-13940' }))
+      .catch(failed)
       .finally(() => setBusy(false));
   };
   return <CoachNoteChip note={{ ...note, op }} onRemove={op === 'saved' ? undo : undefined} busy={busy} />;
