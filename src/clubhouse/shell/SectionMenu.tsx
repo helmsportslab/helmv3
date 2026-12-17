@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { Bus, CalendarDays, Check, ChevronRight, CircleUserRound, Clock, GraduationCap, MapPin, Medal, Target, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { DigitRoll } from '../ui/DigitRoll';
@@ -17,6 +17,9 @@ import { CH_PHONE_TABS, type ChNavItem } from './nav';
 import { SECTION_MENU_ID, useSectionMenu } from './section-menu-state';
 import { useSectionSwitch } from './section-switch';
 import { useIdleRowsAhead, usePrefetchTabs } from './use-prefetch-tabs';
+
+/** How long a chosen section may take to arrive before the menu closes over the page it left. */
+const SWITCH_GIVE_UP_MS = 5000;
 
 /**
  * The phone's section menu (docs/clubhouse/section-menu), the phone's one section switcher (owner, 13 Dec 2026: no flag,
@@ -36,6 +39,9 @@ export function SectionMenu() {
   const mode = useChMotionMode();
   const { setOpen, pathname, role } = menu;
   const close = useCallback(() => setOpen(false), [setOpen]);
+  const giveUp = useRef(0);
+  useEffect(() => () => window.clearTimeout(giveUp.current), []);
+  useEffect(() => window.clearTimeout(giveUp.current), [pathname]);
 
   // The first sections are fetched whole ahead of the tap (P0-2), as the tab bar's and then the strip's were, and so are
   // the last two others visited, for the way back; the rest by an idle sweep. At every width (the frame mounts the menu at
@@ -76,10 +82,16 @@ export function SectionMenu() {
         window.scrollTo({ top: 0, behavior: mode === 'full' ? 'smooth' : 'instant' });
         return;
       }
+      // The page is asked for on the tap and the menu stays up over the old one until the new address commits (the
+      // provider shuts it on the route change, and the Panel hands the drawn-back page to the new one), so the old page
+      // never slides back in between. If the address never moves, the menu gives up and closes (SWITCH_GIVE_UP_MS).
       e.preventDefault();
       sw.choose(item);
-      close();
-      requestAnimationFrame(() => window.setTimeout(() => router.push(item.href, { scroll: false }), 0));
+      router.push(item.href, { scroll: false });
+      window.clearTimeout(giveUp.current);
+      giveUp.current = window.setTimeout(() => {
+        if ((window.location.pathname.replace(/\/$/, '') || '/') !== item.href) close();
+      }, SWITCH_GIVE_UP_MS);
     },
     [sw, close, pathname, mode, router],
   );
@@ -160,6 +172,20 @@ function Panel({
       document.querySelector<HTMLElement>('.ch-menubtn')?.focus({ preventScroll: true });
     };
   }, [open, onClose]);
+
+  // A route change while the menu is up swaps #ch-content for the new page's (RouteFrame keys it by route). The new one is
+  // marked open before it paints, so it arrives already drawn back under the menu and grows into place as the menu goes,
+  // instead of the old page returning and the new one snapping in.
+  const openRef = useRef(open);
+  openRef.current = open;
+  useLayoutEffect(() => {
+    if (!openRef.current) return;
+    const page = document.getElementById('ch-content');
+    if (page && page.dataset.smenu !== 'open') {
+      page.dataset.smenuMotion = mode;
+      page.dataset.smenu = 'open';
+    }
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps -- once per address
 
   // The page behind draws back (the PhoneUnderlay idea, mirrored): the route's frame carries data-smenu while the menu is
   // open and while it closes, so the top bar stays where it is.

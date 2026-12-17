@@ -126,7 +126,10 @@ export function chNavCrossfades(): boolean {
   if (poppedByUA()) return false;
   const mode = chMotionModeNow();
   if (phoneNow() && mode === 'fade') return true;
-  if (navTab) return false;
+  // A phone section switch crossfades too (owner, 17 Dec 2026, from his iPhone recordings: the old page came back and the
+  // new one snapped in). The crossfade holds the old page until the new one, or its skeleton, is drawn, then fades them
+  // together. A desktop sidebar item still swaps at once.
+  if (navTab) return phoneNow();
   return !(phoneNow() && mode === 'full');
 }
 
