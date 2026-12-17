@@ -141,7 +141,9 @@
   box-shadow: var(--ch-elevation-card);
 }
 .ch-prb-ed-card.is-error {
-  box-shadow: 0 0 0 calc(var(--ch-space-px) * 2) var(--ch-danger-600);
+  /* An outline, not a ring shadow: the card keeps its lift, and the card is never focused, so no focus ring is lost. */
+  outline: var(--ch-space-0_5) solid var(--ch-danger-600);
+  outline-offset: 0;
 }
 .ch-prb-ed-row {
   position: relative;
@@ -512,7 +514,8 @@ button.ch-prb-ed-row[data-ch-pressed] {
 }
 .ch-prb-ed--inspector .ch-prb-ed-card.is-error {
   border-color: var(--ch-danger-600);
-  box-shadow: 0 0 0 var(--ch-space-px) var(--ch-danger-600);
+  outline: var(--ch-space-px) solid var(--ch-danger-600);
+  outline-offset: 0;
 }
 .ch-prb-ed--inspector .ch-prb-ed-row {
   min-height: calc(var(--ch-space-12) + var(--ch-space-1));

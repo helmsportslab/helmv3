@@ -1,4 +1,4 @@
-# Shared pieces — 2026-12-17 — a solid selected chip, and the search field beside the practice builder's desk bar
+# Shared pieces — 2026-12-17 — solid chip, builder search field
 
 - `styles/controls.css` and `ui/Segmented.tsx`: `PillGroup` takes an opt-in
   `solid` prop. A pressed chip in a solid group is filled with

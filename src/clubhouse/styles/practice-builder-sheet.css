@@ -53,7 +53,7 @@
 /* The strip's own track (.ch-prc-day__bar) sets the tones; this is its size here: 6px tall, 2px between stretches, round ends. */
 .ch-prb-card-track.ch-prc-day__bar {
   height: 6px;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   border-radius: var(--ch-radius-full);
 }
 .ch-prb-card-track[data-empty] {
@@ -65,7 +65,7 @@
   top: -4px;
   width: 2px;
   height: 14px;
-  margin-left: -1px;
+  margin-left: calc(-1 * var(--ch-space-px));
   border-radius: var(--ch-radius-full);
   background: var(--ch-text-primary);
 }
@@ -80,7 +80,7 @@
 .ch-prb-card-ticks {
   position: relative;
   height: calc(18 * var(--ch-type-k));
-  margin-top: 6px;
+  margin-top: var(--ch-space-1_5);
 }
 .ch-prb-card-ticks span {
   position: absolute;
@@ -99,7 +99,7 @@
 .ch-prb-card-names {
   position: relative;
   height: calc(16 * var(--ch-type-k));
-  margin-top: 2px;
+  margin-top: var(--ch-space-0_5);
 }
 .ch-prb-card-names span {
   position: absolute;
@@ -184,7 +184,7 @@
 }
 /* A late row's line sits under the body column, close under what it says. */
 .ch-prb-card-row__main:has(+ .ch-prb-card-late) {
-  padding-bottom: 6px;
+  padding-bottom: var(--ch-space-1_5);
 }
 .ch-prb-card-row__main:focus-visible {
   outline: 2px solid var(--ch-border-focus);
@@ -214,7 +214,7 @@
   grid-column: 2;
   width: 8px;
   height: 8px;
-  margin-top: calc((22 * var(--ch-type-k-read) - 8px) / 2);
+  margin-top: calc((22 * var(--ch-type-k-read) - var(--ch-space-2)) / 2);
   border-radius: var(--ch-radius-full);
   /* The strip's tones (practice.css): a plain block keeps 3:1 against the card in both themes. */
   background: color-mix(in srgb, var(--ch-text-tertiary) 60%, var(--ch-card-bg));
@@ -236,13 +236,13 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
 }
 .ch-prb-card-dot[data-tone='ghost'] {
   background: none;
-  box-shadow: inset 0 0 0 1.5px var(--ch-accent-ink);
+  box-shadow: var(--ch-ring-accent-inset);
 }
 
 .ch-prb-card-body {
   display: grid;
   grid-column: 3;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   min-width: 0;
 }
 .ch-prb-card-name {
@@ -264,8 +264,8 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
 
 .ch-prb-card-stations {
   display: grid;
-  gap: 6px;
-  margin-top: 6px;
+  gap: var(--ch-space-1_5);
+  margin-top: var(--ch-space-1_5);
 }
 .ch-prb-card-station {
   display: flex;
@@ -298,8 +298,8 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
 .ch-prb-card-prob {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
-  margin-top: 6px;
+  gap: var(--ch-space-1_5);
+  margin-top: var(--ch-space-1_5);
   font: var(--ch-type-footnote);
   text-wrap: pretty;
 }
@@ -317,7 +317,7 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   position: relative;
   margin-top: 0;
   padding: 0 var(--ch-space-4) var(--ch-space-4);
-  padding-left: calc(var(--ch-space-4) + var(--ch-prb-time) + 8px + 2 * var(--ch-space-3));
+  padding-left: calc(var(--ch-space-4) + var(--ch-prb-time) + var(--ch-space-2) + 2 * var(--ch-space-3));
 }
 /* The sentence and its Extend run as one line of text beside the icon (A_p_many). The sentence is words; the key that opens Day and time
    covers the whole line under them (named by the sentence), and Extend sits above it. Extend reaches 44 tall through an ::after outside
@@ -383,7 +383,7 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   grid-column: 2;
 }
 .ch-prb-card[data-stacked] .ch-prb-card-late {
-  padding-left: calc(var(--ch-space-4) + 8px + var(--ch-space-3));
+  padding-left: calc(var(--ch-space-4) + var(--ch-space-2) + var(--ch-space-3));
 }
 
 /* Reorder: the desktop grip, the buttons that stand in for it, and the row in the air. */
@@ -450,8 +450,8 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   left: var(--ch-space-1);
   z-index: 4;
   display: grid;
-  gap: 2px;
-  padding: 2px;
+  gap: var(--ch-space-0_5);
+  padding: var(--ch-space-0_5);
   border-radius: var(--ch-radius-sm);
   background: var(--ch-bg-elevated);
   box-shadow: var(--ch-elevation-card);

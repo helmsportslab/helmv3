@@ -43,7 +43,7 @@
   color: var(--ch-text-secondary);
 }
 .ch-prb-time-row .ch-df .ch-df__in {
-  padding-inline-end: calc(40px + var(--ch-space-1));
+  padding-inline-end: calc(var(--ch-space-10) + var(--ch-space-1));
 }
 .ch-prb-time-row .ch-df .ch-df__btn {
   justify-content: flex-end;
@@ -86,7 +86,7 @@
 }
 .ch-prb-time-cal svg {
   flex: none;
-  margin-block-start: 1px;
+  margin-block-start: var(--ch-space-px);
 }
 
 /* "Move the calendar event too" (A_d_loaded): a grouped row, the words left and the switch right; the off line under it. */
@@ -148,7 +148,7 @@
   inline-size: min(100%, 20rem);
 }
 .ch-prb-pop .ch-prb-time-rows {
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+  box-shadow: var(--ch-ring-field);
   background: transparent;
 }
 .ch-prb-pop .ch-prb-time-row {

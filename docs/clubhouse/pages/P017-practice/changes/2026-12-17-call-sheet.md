@@ -2,7 +2,8 @@
 
 - The builder is one page with no steps. Under the title and the plan's
   facts (day and time, place, focus, who's coming) sits one card: the
-  session bar ("On time", "15 min left" or "20 min over", with Ends; an empty plan "3 h open"), then a
+  session bar ("On time", "15 min left" or "20 min over", with Ends; an empty
+  plan "3 h open"), then a
   row for each block with its start time, length, tone dot, name and lines,
   then Add a block.
 - One block opens one editor. On a phone that is a sheet (name, length chips,
@@ -21,7 +22,8 @@
   "Edited since you published" with Tell players what changed.
 - One notice at a time (`pickNotice`): didn't save, offline, stale, fix N
   things (with Show), sending, edited since publish.
-- The phone bar holds Back ("Practice"), the save caption ("Saved", "Draft"), More and Publish.
+- The phone bar holds Back ("Practice"), the save caption ("Saved", "Draft"),
+  More and Publish.
   The header has no status line: the title, then day and time, place, focus
   and who's coming in the primary ink ("9 players, 2 coaches, groups A, B and
   C"). "Publishes Fri 9 AM" is in the desk caption and the More menu.
@@ -32,7 +34,7 @@
   Save waits and one line says the time can only change with the calendar (O-2).
 - Rain plan: the switch copies the dry plan; Dry plan / Rain plan picks which
   one you edit; both are checked before publish.
-- Empty plan: Add a warm-up, Start from last <weekday> when there is one, and
+- Empty plan: Add a warm-up, Start from last `<weekday>` when there is one, and
   the CoachHelm draft link.
 - Block sheets and Day and time take the ivory surface, with rows and chips a
   step up. Chips are 36 tall on a phone and 32 on a desk, 8 apart, in the

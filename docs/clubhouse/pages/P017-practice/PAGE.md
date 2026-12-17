@@ -57,7 +57,8 @@ file's block (CH-13080 and up), so their Bridge IDs are minted under P013
 they are and this page's CONTRACT.md names them from there.
 
 The server actions and shared libraries use a second numbering, the practice
-design's own `CH-17xxx` codes (`design/refresh/prerequisites/N-00-practice-plan-builder.md`,
+design's own `CH-17xxx` codes
+(`design/refresh/prerequisites/N-00-practice-plan-builder.md`,
 its copy table). They are error and log codes (`code: 'CH-17001'`,
 `errorCode: 'CH-17001'`), never a `data-ch-code` on an element. 25 distinct
 codes sit in `src/app/golf/actions/practice-*.ts`,
@@ -197,7 +198,8 @@ publish function clears (`editedAfterPublish` in `data/practice-plan.ts`).
   that station's fields as a page). CoachHelm takes the inspector's place from
   "Ask CoachHelm to change it" (or an empty plan's draft link), with Back. The
   shell's CoachHelm key, bell and gear are hidden on the desk builder.
-- **Publish**. One tap starts a 5 second hold (`PUBLISH_HOLD_MS`; the ring drains over it, "Undo (5)" under Reduce Motion) with Undo before anything is
+- **Publish**. One tap starts a 5 second hold (`PUBLISH_HOLD_MS`; the ring
+  drains over it, "Undo (5)" under Reduce Motion) with Undo before anything is
   written or sent; the coach stays on the builder, and the bar reads Published,
   then Republish after an edit. No confirm.
 - **Run** (`PlanRun`). From 15 minutes before the start until the end, on a
@@ -298,7 +300,8 @@ midnight stays on the day and week it starts ("(next day)" on its end).
 
 - a Team block: its drill's area, else an area written on the block, else
   Unassigned. A drill's area is the one frozen into the version at publish
-  (`drills`, migration 010600), else the team drill's (archived ones keep theirs)
+  (`drills`, migration 010600), else the team drill's (archived ones keep
+  theirs)
   or the GolfHelm library category through `LIBRARY_DRILL_KINDS`. Never guessed
   from a title.
 - a Stations block: its minutes split evenly over its stations (whole minutes
@@ -321,7 +324,8 @@ part, so a dash; the Total row reads the team's total. No rounds, too few
 rounds and a failed read are three different lines above the table, never a
 zero.
 
-**Planned hours.** Each week: day, start, end, minutes and own-work minutes of every
+**Planned hours.** Each week: day, start, end, minutes and own-work minutes of
+every
 published practice, a planned one marked Planned, and the total against 20 h.
 Labelled "Draft for compliance, not a certified record". Export CSV
 (`ExportButton`, `hoursCsv`: one row a practice, figures as numbers, titles
@@ -335,12 +339,16 @@ that name.
 `/clubhouse-preview/coachhelm-practice-home` (`empty`, `firstrun`, `new`,
 `player`, `player-empty`), `-builder`
 (`loaded`, `empty`, `loading`, `failed`, `notloaded`, `offline`, `long`, `many`,
-`bigtype`, `sent`, `republish`, `stale`, `errors`, `add`, `team`, `stations`, `course`,
-`time`, `more`, `rain`, `ghosts`, `kept`; one a picture in the RD-001 package), `-run` (`draft`,
+`bigtype`, `sent`, `republish`, `stale`, `errors`, `add`, `team`, `stations`,
+`course`,
+`time`, `more`, `rain`, `ghosts`, `kept`; one a picture in the RD-001 package),
+`-run` (`draft`,
 `edited`), `-library` (`tab=drills|drill|groups|templates`,
 `state=empty|library`), `-print` (`norotation`, `nodrills`,
-`draft`, `unread`, `long`, `cards`, `tall`), `-insights` (`default`, `empty`, `error`,
-`hours`, `hours-empty`, `weeks2`, `weeks6`, `sgfailed`, `loading`). Nothing in a preview reaches a server.
+`draft`, `unread`, `long`, `cards`, `tall`), `-insights` (`default`, `empty`,
+`error`,
+`hours`, `hours-empty`, `weeks2`, `weeks6`, `sgfailed`, `loading`). Nothing in a
+preview reaches a server.
 
 ## Rows the catalog does not have yet
 

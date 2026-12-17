@@ -36,9 +36,12 @@ Phase is before, after, baseline or evidence.
 
 ## RD-001 call sheet: acceptance checks
 
-Branch `claude/rd-001-practice-plan`, 17 Dec 2026. Screenshots are WebKit (Playwright 1.63) from
-`/clubhouse-preview/coachhelm-practice-builder?state=`, at 390×844 and 1440×900, one pass at 402×874, and
-dark mode at 390; they travel in the PR beside the package pictures. Tier W only: no real Safari or iPhone pass.
+Branch `claude/rd-001-practice-plan`, 17 Dec 2026. Screenshots are WebKit
+(Playwright 1.63) from
+`/clubhouse-preview/coachhelm-practice-builder?state=`, at 390×844 and 1440×900,
+one pass at 402×874, and
+dark mode at 390; they travel in the PR beside the package pictures. Tier W
+only: no real Safari or iPhone pass.
 
 | Id | Check | Proved by |
 | --- | --- | --- |
@@ -68,7 +71,7 @@ dark mode at 390; they travel in the PR beside the package pictures. Tier W only
 | A-21 | Day and time: one sheet; Save moves the calendar event once, with the line | `time-sheet.test.tsx`, `time-popover.test.tsx` |
 | A-22 | Session bar: On time, N min left, N min over, with Ends; tone segments; over draws past the marker | `call-sheet-model.test.ts` (barState), `call-sheet.test.tsx`; WebKit `state=many` |
 | A-23 | One notice at a time, by priority | `call-sheet-model.test.ts` (pickNotice), `practice-states.test.tsx` |
-| A-24 | Empty plan: Add a warm-up, Start from last <weekday>, CoachHelm link | `call-sheet.test.tsx`; WebKit `state=empty` at 390 and 1440 |
+| A-24 | Empty plan: Add a warm-up, Start from last `<weekday>`, CoachHelm link | `call-sheet.test.tsx`; WebKit `state=empty` at 390 and 1440 |
 | A-25 | Desk: one frame (rail, call sheet, inspector), Plan details when nothing is selected | `call-sheet.test.tsx`, `chrome.tsx` harness; WebKit 1440 every state |
 | A-26 | Desk header: large editable title; Publish the one filled button; Preview as a player opens the player view | `publish-bar.test.tsx`, `player-preview.test.tsx`; WebKit 1440 `state=loaded` |
 | A-27 | Dark mode and Increase Contrast on tokens; text 4.5:1, controls 3:1 | `npm run clubhouse:raw-values`, `npm run clubhouse:token-refs`; contrast pass in the PR; WebKit 390 dark |
@@ -82,9 +85,12 @@ dark mode at 390; they travel in the PR beside the package pictures. Tier W only
 
 ## Open verification gaps
 
-- 1 Dec 2026 home and library pass: before and after captures (Playwright WebKit, 390 and 1440, preview fixtures)
-  are in `~/helm-audit-runs/2026-12-01-practice-home-library/` and travel in the PR; they were not filed with
-  `clubhouse:shots`, so they have no rows above. Not done: real Safari, the iPhone, a signed-in staging pass.
+- 1 Dec 2026 home and library pass: before and after captures (Playwright
+  WebKit, 390 and 1440, preview fixtures)
+  are in `~/helm-audit-runs/2026-12-01-practice-home-library/` and travel in the
+  PR; they were not filed with
+  `clubhouse:shots`, so they have no rows above. Not done: real Safari, the
+  iPhone, a signed-in staging pass.
 
 - The 10 to 11 Nov captures (GAP.md) were never filed with `clubhouse:shots`, so
   this log has no rows; none are invented.

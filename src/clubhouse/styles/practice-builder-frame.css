@@ -50,7 +50,7 @@
   padding-inline: var(--ch-space-3) calc(var(--ch-space-4) + var(--ch-space-px) * 2);
   border-radius: var(--ch-radius-full);
   background: color-mix(in oklab, var(--ch-on-green-ink) 10%, transparent);
-  box-shadow: inset 0 0 0 var(--ch-space-px) color-mix(in oklab, var(--ch-on-green-ink) 16%, transparent);
+  box-shadow: var(--ch-ring-on-green);
   color: var(--ch-on-green-ink);
 }
 /* More: the ellipsis in a round well a shade lighter than the bar, 40 across, as the picture's (A_p_loaded). */
