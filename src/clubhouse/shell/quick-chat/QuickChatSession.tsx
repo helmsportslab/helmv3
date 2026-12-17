@@ -144,7 +144,9 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
         // It is measured where it rests, not where the sheet ends: the phone's grab handle and the footer's padding sit below it.
         const composer = el.querySelector<HTMLElement>('.qc__foot .cmp');
         const rest = composer ? layoutBottom(composer) : el.offsetTop + el.offsetHeight;
-        measured = Math.max(0, Math.round(rest - (document.documentElement.clientHeight - native - KEYBOARD_GAP_PX)));
+        // On the web the published height is `clientHeight - vv.height`, so the keys' top is `vv.offsetTop + vv.height` once Safari pans the view.
+        const keysTop = document.documentElement.clientHeight - native + (vv?.offsetTop ?? 0);
+        measured = Math.max(0, Math.round(rest - (keysTop - KEYBOARD_GAP_PX)));
       } else if (phone && vv) {
         measured = Math.max(0, Math.round(el.offsetTop + el.offsetHeight - (vv.offsetTop + vv.height) + KEYBOARD_GAP_PX));
       }

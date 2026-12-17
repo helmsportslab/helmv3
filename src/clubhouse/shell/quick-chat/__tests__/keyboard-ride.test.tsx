@@ -138,6 +138,16 @@ describe('the sheet rides the app keyboard (I-1, I-4)', () => {
     expect(COMPOSER_BOTTOM - Number.parseFloat(lift())).toBe(SCREEN - 336 - 8);
   });
 
+  it('on the web, a panned visual viewport moves the keys’ top down by its offset (Safari)', async () => {
+    const vv = stubViewport();
+    vv.offsetTop = 40;
+    root.style.setProperty('--keyboard-height', '296px');
+    show();
+    await tick();
+    // The web publishes clientHeight - vv.height = 296. The keys' top is 844 - 296 + 40 = 588, so 811 - (588 - 8) = 231.
+    expect(lift()).toBe('231px');
+  });
+
   it('follows the property as the keyboard comes and goes, and the visual viewport never has to move', async () => {
     show();
     await tick();

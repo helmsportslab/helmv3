@@ -83,8 +83,7 @@ nothing (the ring).
 | send | `--ch-ease-spring-send` | 700 ms | the thread making room |
 | launch | `--ch-ease-spring-launch` | 812 ms, one soft overshoot | the question rising |
 | pour | `--ch-ease-spring-pour` | 742 ms | unused since 2026-11-15: quick chat opens from .96 over 260 ms on `--ch-ease-ios` (MOT-09) |
-| sheet | `--ch-ease-sheet` + `--ch-dur-keyboard` | 480 ms | the sheet's own moves (not the keyboard ride) |
-| keyboard ride | `--ch-ease-keyboard` (the iOS curve) + `--ch-dur-keyboard-ios` | 250 ms | Quick chat's composer and the floor under the thread, together (RD-006) |
+| sheet | `--ch-ease-sheet` + `--ch-dur-keyboard` | 480 ms | the sheet's own moves; Quick chat's keyboard ride is 250 ms (`--ch-dur-keyboard-ios`) |
 | shimmer | `--ch-dur-shimmer` | 1.9 s loop | one turn of the mark; no label shimmers in Ask since 2026-11-15 (MOT-14) |
 | breath | `--ch-dur-reveal`, alternate | 520 ms each way | retired 2026-11-15 (MOT-14): the live dot is still |
 | live | `--ch-dur-live` | 2.8 s | the mark on a row that just landed |
