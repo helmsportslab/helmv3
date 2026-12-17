@@ -334,3 +334,14 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 .ch-qcs .qc .cmp__t { min-height: 0; padding: var(--ch-space-2) var(--ch-space-1); overflow-y: hidden; }
 .ch-qcs .qc .cmp__plus { width: 44px; height: 44px; background: none; color: var(--ch-qc-ink); }
 .ch-qcs .qc .cmp__plus svg { width: 22px; height: 22px; stroke-width: 2; }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   RD-006 PR 5: the desk (C-7, I-14). 520 wide, radius 24 (above). While the sheet is fresh it is only as tall as its content;
+   on the first send it takes the desk height rule and eases there (QuickChatSession, easeHeight). The starts are a 2 by 2 grid.
+   --------------------------------------------------------------------------------------------------------------- */
+.ch-qcs.is-desk .qc { width: min(520px, calc(100vw - 28px)); }
+.ch-qcs.is-desk .qc[data-fresh] { height: auto; min-height: 0; max-height: min(640px, calc(100dvh - var(--ch-qc-top, 62px) - 22px)); }
+.ch-qcs .qc .qc-starts.is-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ch-space-3); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.ch-qcs .qc .qc-starts.is-grid li { display: grid; border: var(--ch-hairline-w) solid var(--ch-qc-line); border-radius: var(--ch-radius-xl); background: var(--ch-qc-sf); box-shadow: var(--ch-shadow-qc-card); }
+.ch-qcs .qc .qc-starts.is-grid .qc-start { align-content: start; min-height: 104px; padding: calc(var(--ch-space-3) + var(--ch-space-0_5)) var(--ch-space-4); }
+.ch-qcs .qc .qc-starts.is-grid .qc-start__go { grid-row: 2; align-self: end; }

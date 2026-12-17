@@ -43,8 +43,8 @@ already has keeps its `MO-` id; a row that is new here is `MQ-<moment>-<n>`.
 | | Phone (the shell's phone layout) | Desktop |
 | --- | --- | --- |
 | Shape | A sheet hung from the bar: 8px from each side, top 6px under the bar, foot 8px above the home indicator. Radius `--ch-radius-xl`. | A panel anchored to the key: 432px wide, right edge 14px from the window's, top 6px under the bar, height `min(640px, window height - bar - 28px)`. |
-| At 1440x900 | n/a | 432 x 640. It does not widen with the window: a chat column reads best at about 52 characters, and the page beside it is the point. |
-| Narrow or short window | Below the shell's phone breakpoint the sheet is used. | Width `min(432px, window - 28px)`; height follows the window down to 360px. |
+| At 1440x900 | n/a | 520 wide, radius 24 (RD-006 PR 5, was 432). While fresh it is only as tall as its greeting and starts; from the first send it is 640 high. It does not widen with the window, and the page beside it is the point. |
+| Narrow or short window | Below the shell's phone breakpoint the sheet is used. | Width `min(520px, window - 28px)`; height follows the window down to 360px. |
 | Scrim | The whole page under the bar, `--ch-scrim` at 24% (`CH_UNDERLAY_SHIFT`), no blur. | The same, over the canvas and the sidebar. The bar is not veiled: the key lives there. |
 | Keyboard | The sheet's frame never changes. The composer is the part that rides: it sits where the keyboard will leave it. | n/a |
 | Where it comes from | `transform-origin` = the key's centre in the panel's own box (`pourOrigin`, offsets, never a rect read mid-scale). | same |

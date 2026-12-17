@@ -108,11 +108,18 @@ const askQual = brief('Two things before I set it', '“Top 5 travel” doesn’
   ['tees', 'Tees', ['White', 'Blue', 'Black']],
 ]);
 
+/** Five lines at the phone's width: A-11 types it and watches the field grow to its limit. */
+const LONG_QUESTION = 'Before the conference tournament I want to know which four players have the steadiest rounds since September, who is trending down on approach play, and whether the two freshmen are ready to travel.\nThen draft a practice plan for Thursday that works on whatever that shows.';
+
 /** What a signed-in read would have given the panel, per `?qc=`. */
 export function seamFor(state: string): QcSeamValue {
   // The greeting's name and hour are fixed, so a capture reads the same at any time of day.
   const hello = { firstName: 'Maya', hour: 18 };
   if (state === 'hello-kb') return { planOn: true, keyboard: 336, ...hello };
+  // Typing with the keyboard up; offline with words in the field (they stay until the phone is back); a five-line question.
+  if (state === 'typing-kb') return { planOn: true, keyboard: 336, text: 'Which of my players has improved the most since September?', ...hello };
+  if (state === 'offline') return { planOn: true, offline: true, text: 'Who is slipping this month?', ...hello };
+  if (state === 'long-question') return { planOn: true, text: LONG_QUESTION, ...hello };
   if (state === 'today') return { planOn: true, today: true, ...hello };
   return { planOn: true, ...hello };
 }
@@ -166,6 +173,9 @@ export const QC_FIXTURES: Record<string, QcFixture> = {
   hello: { messages: [] },
   // The empty start with the phone's keyboard up (the capture browser has none: a block stands where it would be).
   'hello-kb': { messages: [] },
+  'typing-kb': { messages: [] },
+  offline: { messages: [] },
+  'long-question': { messages: [] },
   // `ST-9.qc.today`: reopened later the same day.
   today: { messages: TODAY },
   // Moment 8: a task through Confirm, the hold and the save, with the page behind as the proof. `-fast` holds 1.6 s.

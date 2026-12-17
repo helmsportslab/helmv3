@@ -151,19 +151,19 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/quick-chat/QuickChatSession.tsx`
 
-- CTL-P001-045 348 `div` "Quick chat backdrop (ledger)" (onClick)
-- CTL-P001-046 358 `IconButton` "New chat" (button, onClick)
-- CTL-P001-047 371 `Button` "Open in Ask" (button, onClick)
-- CTL-P001-048 374 `IconButton` "Close" (button, onClick)
+- CTL-P001-045 370 `div` "Quick chat backdrop (ledger)" (onClick)
+- CTL-P001-046 380 `IconButton` "New chat" (button, onClick)
+- CTL-P001-047 393 `Button` "Open in Ask" (button, onClick)
+- CTL-P001-048 396 `IconButton` "Close" (button, onClick)
 
 ### `src/clubhouse/shell/quick-chat/QuickChatThread.tsx`
 
-- CTL-P001-049 343 `button` "{ask} {does}" (button, onClick)
-- CTL-P001-050 442 `button` "Remove" (button, onClick)
-- CTL-P001-051 463 `button` "Add to your question" (button)
-- CTL-P001-052 495 `button` "{Stop dictating|Dictate}" (button, onClick)
-- CTL-P001-053 500 `button` "Stop" (button, onClick)
-- CTL-P001-054 504 `button` "Send" (button, onClick)
+- CTL-P001-049 347 `button` "{ask} {does}" (button, onClick)
+- CTL-P001-050 446 `button` "Remove" (button, onClick)
+- CTL-P001-051 467 `button` "Add to your question" (button)
+- CTL-P001-052 499 `button` "{Stop dictating|Dictate}" (button, onClick)
+- CTL-P001-053 504 `button` "Stop" (button, onClick)
+- CTL-P001-054 508 `button` "Send" (button, onClick)
 
 ## P002 Home
 
