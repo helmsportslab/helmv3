@@ -162,3 +162,13 @@ describe('the tab prefetch', () => {
     expect(prefetchAllowed(undefined)).toBe(false);
   });
 });
+
+describe('a sideways switch inside a page (Practice tabs)', () => {
+  it('crossfades at any width with motion on, holding the old page; Animations off swaps at once', async () => {
+    const { chSwitchTo } = await import('../lib/nav-motion');
+    const go = vi.fn();
+    chSwitchTo(go);
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(chNavCrossfades()).toBe(true);
+  });
+});

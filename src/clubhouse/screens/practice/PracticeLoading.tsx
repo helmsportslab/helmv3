@@ -4,8 +4,10 @@ import { useRouter } from 'next/navigation';
 import { useChPhone } from '../../lib/use-phone';
 import { useClubhouseRole, useInClubhouse } from '../../shell/context';
 import { PhoneTop } from '../../shell/phone-chrome';
+import { PhoneIconAction } from '../../ui/PhoneBar';
+import { Plus } from 'lucide-react';
 import { SkelRows } from '../../ui/States';
-import { BuilderSkeleton, PlayerPracticeHomeSkeleton, PlayerPracticePlanSkeleton, PracticeDrillSkeleton, PracticeHomeSkeleton, PracticeLibrarySkeleton, PracticePlanSkeleton, PrintStudioSkeleton } from './PracticeSkeletons';
+import { LIBRARY_HEAD, BuilderSkeleton, PlayerPracticeHomeSkeleton, PlayerPracticePlanSkeleton, PracticeDrillSkeleton, PracticeHomeSkeleton, PracticeLibrarySkeleton, PracticePlanSkeleton, PrintStudioSkeleton } from './PracticeSkeletons';
 
 /**
  * A Practice route in waiting, as the page that is coming is shaped: the coach's or the player's (the shell's role is read from
@@ -33,5 +35,12 @@ export function PracticeLoading({ page }: { page: 'home' | 'drills' | 'groups' |
   if (page === 'print') return <PrintStudioSkeleton />;
   if (page === 'home') return player ? <PlayerPracticeHomeSkeleton /> : <PracticeHomeSkeleton />;
   if (page === 'plan') return player ? <PlayerPracticePlanSkeleton /> : <PracticePlanSkeleton />;
-  return <PracticeLibrarySkeleton tab={page} />;
+  // The library tabs keep their bar: the title and the tab's key stand through a switch (LibraryHead draws the same).
+  const head = LIBRARY_HEAD[page];
+  return (
+    <>
+      {phone && <PhoneTop start heading={false} title={head.title} action={head.action ? <PhoneIconAction icon={Plus} label={head.action} onClick={() => {}} disabled /> : undefined} />}
+      <PracticeLibrarySkeleton tab={page} />
+    </>
+  );
 }

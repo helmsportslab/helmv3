@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { LargeTitleSkeleton } from '../../ui/LargeTitle';
+import { Plus } from 'lucide-react';
+import { Button } from '../../ui/Button';
+import { LargeTitle, LargeTitleSkeleton } from '../../ui/LargeTitle';
 import { SkelLine, Skeleton } from '../../ui/States';
 import { PlanSheetSkeleton } from '../coachhelm/plan/sheet/PlanSheetSkeleton';
 import { PAPER } from './paper';
@@ -39,6 +41,26 @@ function Head({ title, line, keys }: { title: { phone: number; desk: number }; l
           {keys.map((w, i) => (
             <Skeleton key={i} width={w} height={36} radius={12} />
           ))}
+        </div>
+      )}
+    </header>
+  );
+}
+
+/** The library tabs' own head, as the loaded page draws it (LibraryHead): the title's words and the tab's key are known before the data, so they stand through a switch instead of leaving and coming back. */
+export const LIBRARY_HEAD = { drills: { title: 'Drills', action: 'New drill' }, groups: { title: 'Groups', action: 'New group' }, templates: { title: 'Templates', action: undefined } } as const;
+function LibraryHeadHeld({ tab }: { tab: 'drills' | 'groups' | 'templates' }) {
+  const h = LIBRARY_HEAD[tab];
+  return (
+    <header className="ch-prc-h" aria-hidden="true">
+      <LargeTitle as="p" hidden>
+        {h.title}
+      </LargeTitle>
+      {h.action && (
+        <div className="ch-prc-h__a ch-prc-sk-desk" inert>
+          <Button variant="primary" leftIcon={Plus}>
+            {h.action}
+          </Button>
         </div>
       )}
     </header>
@@ -252,9 +274,7 @@ export function PlayerPracticeHomeSkeleton() {
   );
 }
 
-const TITLE = { drills: { phone: 64, desk: 83 }, groups: { phone: 94, desk: 122 }, templates: { phone: 134, desk: 172 } } as const;
 /** The head's one key on a Mac (New drill, New group); Templates has none. */
-const KEY = { drills: [111], groups: [126], templates: undefined } as const;
 
 /**
  * A drill in waiting: its name, then its facts. On a Mac it is a card on the shelf, three across, and a team's card holds a
@@ -416,7 +436,7 @@ export function PracticeLibrarySkeleton({ tab }: { tab: 'drills' | 'groups' | 't
   }
   return (
     <main className="ch-page ch-prc" data-ch="practice" aria-busy="true" aria-label={`Loading ${tab}`}>
-      <Head title={TITLE[tab]} keys={KEY[tab] ? [...KEY[tab]] : undefined} />
+      <LibraryHeadHeld tab={tab} />
       <Tabs active={tab} />
       {body}
     </main>
