@@ -1,3 +1,4 @@
+import { planTimeOf, readPlanWindows } from '@/lib/golf/practice-plan-time';
 import { formatFixed } from '../lib/format';
 import 'server-only';
 import { TERMS } from '../lib/glossary';
@@ -231,8 +232,17 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
     }
     for (const e of older.flatMap((r) => r.data ?? [])) (isCancelled(e) ? calledOff : known).set(e.id, e);
   }
+  // O-2: a plan with its own time shows it on its row and in Up next; the week strip and open practices keep the calendar's.
+  // A failed read shows the calendar's time and is reported.
+  const ownTimes = await readPlanWindows(sb, plans.flatMap((p) => (p.event_id ? [p.event_id] : [])));
+  if (ownTimes.error) chLogServer('practice.home', 'plan times', ownTimes.error, 'practice_plans');
+  const timed = (e: EventRow): EventRow => {
+    const own = ownTimes.byEvent.get(e.id);
+    return own ? { ...e, start_time: own.start, end_time: own.end } : e;
+  };
   type Row = ChPracticeRow & { at: string; ended: boolean; weekday: number; minutes: number; plainTitle: string };
-  const rowOf = (p: PlanRow, e: EventRow): Row => {
+  const rowOf = (p: PlanRow, event: EventRow): Row => {
+    const e = timed(event);
     const start = new Date(e.start_time);
     const ended = isOver(e, now, zone);
     const body = parsePlanBody(p.body);
@@ -281,13 +291,14 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
   if (nextEvent) {
     const p = byEvent.get(nextEvent.id);
     const body = p ? parsePlanBody(p.body) : null;
-    const start = new Date(nextEvent.start_time);
+    const planned = p ? timed(nextEvent) : nextEvent;
+    const start = new Date(planned.start_time);
     upNext = {
       title: p?.title || nextEvent.title,
       // The strip's two ends: the practice's start and where the plan's last block ends (the strip draws the plan, not the calendar's window).
       from: clock(start, zone),
       to: body ? clock(new Date(start.getTime() + body.variants.main.blocks.reduce((n, b) => n + b.len, 0) * 60_000), zone) : undefined,
-      when: [dayShort(start, zone), span(nextEvent, zone), nextEvent.location].filter(Boolean).join(' · '),
+      when: [dayShort(start, zone), span(planned, zone), nextEvent.location].filter(Boolean).join(' · '),
       rows: body ? scheduleRows(body, start, zone) : [],
       day: body ? await daySegs(sb, teamId, body) : undefined,
       state: p ? stateOf(p, false) : undefined,
@@ -370,7 +381,17 @@ export async function loadPlayerPracticeHome(teamId: string, playerId: string, n
   const eventsRes = { data: [...soonEvents, ...older.flatMap((r) => (r.data ?? []) as EventRow[])] };
   // A practice the coach called off is no practice to a player (DF-P-09): its live plan stays until the coach takes it down, so the
   // read drops it here, as Home and Calendar do, and as the plan page reads it as gone.
-  const eventOf = new Map<string, EventRow>(eventsRes.data.filter((e) => !isCancelled(e)).map((e) => [e.id, e]));
+  // O-2: a published plan with its own time shows it (the windows read answers players once a plan is published).
+  const windows = await readPlanWindows(sb, live.flatMap((v) => (v.event_id ? [v.event_id] : [])));
+  if (windows.error) chLogServer('practice.home', 'plan times', windows.error, 'practice_plans');
+  const eventOf = new Map<string, EventRow>(
+    eventsRes.data
+      .filter((e) => !isCancelled(e))
+      .map((e) => {
+        const own = windows.byEvent.get(e.id);
+        return [e.id, own ? { ...e, start_time: own.start, end_time: own.end } : e];
+      }),
+  );
   const rows = live.flatMap((v) => {
     const e = v.event_id ? eventOf.get(v.event_id) : undefined;
     if (!e) return [];
@@ -561,7 +582,11 @@ export async function loadPlanForBuilder(planId: string): Promise<{ status: 'rea
   // Against the members list, not the roster: a member with no profile row is still on the team.
   const kept = keepActivePlayers(body, members);
   const lifted = liftHelperNotes(kept.body, (row.coach_why ?? {}) as Record<string, PlanWhy>);
-  const start = new Date(event.start_time);
+  // O-2: the plan's own time when it has one (the row carries the columns once 20261217200000 is applied), else its event's.
+  const ownRow = row as PlanRow & { starts_at?: string | null; ends_at?: string | null };
+  const planTimeReady = 'starts_at' in ownRow;
+  const timed = { ...event, ...planTimeOf(event, ownRow.starts_at ? { start: ownRow.starts_at, end: ownRow.ends_at ?? null } : undefined) };
+  const start = new Date(timed.start_time);
   const helper = await helperGate(sb, row.team_id);
   const helperOn = helper.on;
   const [bank, facts, coaches, filed, repeatFrom] = await Promise.all([
@@ -589,10 +614,12 @@ export async function loadPlanForBuilder(planId: string): Promise<{ status: 'rea
       // Scheduled publish (RULES F6): the key is on the row only once 20261201100000 is applied; before that Publish at is hidden.
       publishAt: 'publish_at' in row ? (row.publish_at ?? null) : undefined,
       title: row.title ?? event.title,
-      meta: [dayShort(start, team.zone), span(event, team.zone), event.location].filter(Boolean).join(' · '),
+      meta: [dayShort(start, team.zone), span(timed, team.zone), event.location].filter(Boolean).join(' · '),
       dayWord: formatWith(start, { weekday: 'long', timeZone: team.zone }),
-      start: event.start_time,
-      end: event.end_time,
+      start: timed.start_time,
+      end: timed.end_time,
+      ownTime: timed.own,
+      planTimeReady,
       zone: team.zone,
       team: team.name,
       coaches: (coaches.error ? [] : (coaches.data ?? [])).map((c) => c.full_name).filter((n): n is string => !!n),

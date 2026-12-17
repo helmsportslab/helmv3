@@ -116,7 +116,7 @@ export function PlanDetails({ data, body, setBody, time, rain, saveWords, onPubl
           <TimePopover {...time} moveEvent={moveEvent} mode="date" open={pop === 'date'} onClose={closePop} anchorRef={dateRef} />
           <TimePopover {...time} moveEvent={moveEvent} mode="time" open={pop === 'time'} onClose={closePop} anchorRef={timeRef} />
         </div>
-        <MoveEventRow desk on={moveEvent} onChange={setMoveEvent} seriesLine={calendarLine(!!data.inSeries)} />
+        <MoveEventRow desk on={moveEvent} onChange={setMoveEvent} seriesLine={calendarLine(!!data.inSeries)} planTime={!!(data.planTimeReady && data.planId)} />
       </Field>
       <Field label="Where" htmlFor="ch-prb-where">
         <Input kind="text" id="ch-prb-where" className="ch-input" maxLength={80} value={body.place} onChange={(e) => { const place = e.target.value; setBody((b) => ({ ...b, place })); }} />

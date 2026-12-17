@@ -29,7 +29,8 @@ function from(table: string) {
 }
 const rpc = vi.fn();
 
-vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ from, rpc: (...a: unknown[]) => rpc(...a), auth: { getUser: async () => ({ data: { user: { id: 'u1' } }, error: null }) } }) }));
+// The plan's own time (O-2) is read through golf_practice_plan_windows; none here, so the event's time stands.
+vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ from, rpc: (...a: unknown[]) => (a[0] === 'golf_practice_plan_windows' ? Promise.resolve({ data: [], error: null }) : rpc(...a)), auth: { getUser: async () => ({ data: { user: { id: 'u1' } }, error: null }) } }) }));
 vi.mock('@/lib/admin/observed-action', () => ({ withAdminObserved: (_n: string, _o: unknown, fn: unknown) => fn }));
 vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(), logServerEvent: vi.fn() }));
 vi.mock('@/lib/coachhelm/v3/practice-plan/flag', () => ({ isPracticeTabEnabled: () => true, isPracticePlansEnabled: () => true }));
