@@ -286,12 +286,17 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
     .sort((a, b) => a.start_time.localeCompare(b.start_time))
     .map((e) => ({ id: e.id, label: dayWords(e, zone, dayLong), detail: [span(e, zone), e.location].filter(Boolean).join(' · '), title: e.title, place: e.location ?? '', allDay: !!e.all_day, minutes: minutesOf(e), date: eventDay(e, zone), clock: e.all_day ? undefined : formatWith(new Date(e.start_time), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone }) }));
 
-  const nextEvent = events.filter((e) => !isOver(e, now, zone) && !e.all_day).sort((a, b) => a.start_time.localeCompare(b.start_time))[0];
+  // Up next is chosen by the time each practice actually runs: a plan's own time (O-2) when it has one, the event's
+  // otherwise. The calendar strip above keeps the event's own times.
+  const next = events
+    .map((event) => ({ event, planned: byEvent.has(event.id) ? timed(event) : event }))
+    .filter(({ planned }) => !isOver(planned, now, zone) && !planned.all_day)
+    .sort((a, b) => a.planned.start_time.localeCompare(b.planned.start_time))[0];
   let upNext: ChPracticeUpNext | null = null;
-  if (nextEvent) {
+  if (next) {
+    const { event: nextEvent, planned } = next;
     const p = byEvent.get(nextEvent.id);
     const body = p ? parsePlanBody(p.body) : null;
-    const planned = p ? timed(nextEvent) : nextEvent;
     const start = new Date(planned.start_time);
     upNext = {
       title: p?.title || nextEvent.title,

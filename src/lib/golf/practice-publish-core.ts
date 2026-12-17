@@ -1,4 +1,4 @@
-import { planTimeOf, readPlanWindows } from './practice-plan-time';
+import { planTimeOf } from './practice-plan-time';
 import 'server-only';
 import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
@@ -84,8 +84,12 @@ export async function runPracticePublish(sb: Sb, input: PublishInput, rpc: Publi
   const body = parsePlanBody(plan.body);
   if (!body) return { success: false, error: 'This plan was saved in a newer form.', code: 'CH-17201', invalid: true };
   const { data: eventRow, error: eventError } = plan.event_id ? await sb.from('golf_events').select('start_time, end_time, team_id').eq('id', plan.event_id).maybeSingle() : { data: null, error: null };
-  // O-2: the plan's own time when it has one, for the time check, the What changed lines and the notices' time.
-  const own = eventRow && plan.event_id ? (await readPlanWindows(sb, [plan.event_id])).byEvent.get(plan.event_id) : undefined;
+  // O-2: the plan's own time when it has one, for the time check, the What changed lines and the notices' time. Read
+  // from the plan row: the scheduled publish runs on the service role, which golf_practice_plan_windows answers nothing
+  // for (it has no auth.uid()). A database without the columns (before 20261217200000) has no own time.
+  const { data: ownRow, error: ownError } = await db.from('golf_practice_plans').select('starts_at, ends_at').eq('id', plan.id).maybeSingle();
+  if (ownError && !isPracticeMissing(ownError.code)) return { success: false, error: 'Couldn’t publish the plan. Nothing was sent.', code: 'CH-17002' };
+  const own = !ownError && ownRow?.starts_at ? { start: ownRow.starts_at, end: ownRow.ends_at ?? null } : undefined;
   const event = eventRow ? { ...eventRow, ...planTimeOf(eventRow, own) } : null;
   // Without the practice there is no start to time the notices and the What changed lines from: nothing is published on a guess.
   if (eventError) return { success: false, error: 'Couldn’t publish the plan. Nothing was sent.', code: 'CH-17002' };

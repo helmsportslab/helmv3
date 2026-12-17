@@ -18041,9 +18041,9 @@ ALTER FUNCTION "public"."golf_practice_plan_versions_own_time"() OWNER TO "postg
 
 CREATE OR REPLACE FUNCTION "public"."golf_practice_plan_cards"(p_plan_ids uuid[])
 RETURNS TABLE (
-  plan_id uuid, state text, title text, live_version integer,
-      published_at timestamptz,
-  event_start timestamptz, event_end timestamptz, event_location text
+    plan_id uuid, state text, title text, live_version integer,
+    published_at timestamptz,
+    event_start timestamptz, event_end timestamptz, event_location text
 )
 LANGUAGE sql
 STABLE
