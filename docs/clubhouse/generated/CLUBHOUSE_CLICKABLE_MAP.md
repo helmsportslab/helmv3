@@ -2061,9 +2061,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P013-049 143 `button` "{inner} {. Hide the list|. Show…" (button, onClick)
 - CTL-P013-050 191 `Button` "{Show less|Show the whole {what…" (button, onClick)
 - CTL-P013-051 272 `Button` "Set it" (button, onClick)
-- CTL-P013-052 482 `Button` "Edit" (button, onClick)
-- CTL-P013-325 487 `Button` "Change time" (button, onClick)
-- CTL-P013-053 492 `Button` "{Details · {count} assumed|Deta…" (button, onClick)
+- CTL-P013-052 484 `Button` "Edit" (button, onClick)
+- CTL-P013-325 489 `Button` "Change time" (button, onClick)
+- CTL-P013-053 494 `Button` "{Details · {count} assumed|Deta…" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/island/ActivityIsland.tsx`
 

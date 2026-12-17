@@ -1694,6 +1694,12 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-dur-base: 0ms;
   --ch-dur-release: 0ms;
   --ch-dur-reveal: 0ms;
+  --ch-ask-dur-land: 0ms;
+  --ch-ask-dur-panel: 0ms;
+  --ch-ask-dur-glow: 0ms;
+  --ch-ask-step-home: 0ms;
+  --ch-ask-step-week: 0ms;
+  --ch-ask-step-chip: 0ms;
   --ch-dur-pop-back: 0ms;
   --ch-dur-palette: 0ms;
   --ch-dur-spring-smooth: 0ms;
@@ -2306,6 +2312,13 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-radius-askcomposer: 26px;
   --ch-radius-askblock: 22px;
   --ch-radius-askbubble: 22px;
+  /* The beats option A adds to today's scale (MOTION.md, "new"). Read only by coachhelm-ask-a.css. */
+  --ch-ask-dur-land: 560ms;
+  --ch-ask-dur-panel: 420ms;
+  --ch-ask-dur-glow: 1600ms;
+  --ch-ask-step-home: 50ms;
+  --ch-ask-step-week: 30ms;
+  --ch-ask-step-chip: 120ms;
 }
 html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-a-bg: #101411;

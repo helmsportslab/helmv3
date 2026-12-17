@@ -107,7 +107,7 @@ export function WeekDraft({ visual, state }: { visual: Cal; state: 'draft' | 'la
       <div className="wh" aria-hidden="true">
         <i />
         {days.map((d) => (
-          <span key={d} className={d === visual.date ? 'on' : undefined}>
+          <span key={d} className={d === visual.date ? 'on' + (state === 'landing' ? ' is-pulse' : '') : undefined}>
             <small>{dayWord(d, { weekday: 'short' })}</small>
             <b className="ch-num">{Number(d.slice(8))}</b>
             <em className={d === visual.date && state !== 'gone' && state !== 'draft' ? 'is-new' : dot(d)} />

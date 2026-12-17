@@ -3283,6 +3283,7 @@
         "src/clubhouse/styles/base.css",
         "src/clubhouse/styles/calendar.css",
         "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-cards.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/home.css",
@@ -18871,6 +18872,7 @@
         "ch-ak-isl",
         "ch-ak-jump",
         "ch-ak-notice",
+        "ch-ak-page",
         "ch-ak-rate",
         "ch-ak-say",
         "ch-ak-scope",
@@ -18920,11 +18922,13 @@
         "ch-aka-ts__rows",
         "ch-aka-verified",
         "ch-aka-was",
+        "ch-akc",
         "ch-akc-all",
         "ch-akc-all__list",
         "ch-akc-all__top",
         "ch-akc-all__tx",
         "ch-akc-diff",
+        "ch-akc-glow",
         "ch-aks-bar",
         "ch-aks-bar__fill",
         "ch-aks-cv__lede",
@@ -19069,6 +19073,101 @@
           "name": "--ch-arrive-t",
           "value": "translateY(calc(var(--ch-space-1_5) * -1))",
           "scope": ".ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing"
+        },
+        {
+          "name": "--ch-arrive-t",
+          "value": "translateY(var(--ch-space-2))",
+          "scope": ".ch-ask.ch-ask-a .ch-aka-home__hi > *,\n.ch-ask.ch-ask-a .ch-aka-cards li,\n.ch-ask.ch-ask-a .ch-aka-starters li"
+        },
+        {
+          "name": "--ch-arrive-t",
+          "value": "translateY(var(--ch-space-2))",
+          "scope": ".ch-ask.ch-ask-a .ch-ak-page.is-last .ch-th-user"
+        },
+        {
+          "name": "--ch-arrive-t",
+          "value": "translateY(var(--ch-space-1_5))",
+          "scope": ".ch-ask.ch-ask-a .ch-ak-page.is-last .chips > *"
+        },
+        {
+          "name": "--ch-arrive-o",
+          "value": "1",
+          "scope": ".ch-ask.ch-ask-a .ch-akc-glow"
+        },
+        {
+          "name": "--ch-arrive-t",
+          "value": "none",
+          "scope": ".ch-ask.ch-ask-a .ch-akc-glow"
+        },
+        {
+          "name": "--ch-rm-animation",
+          "value": "var(--ch-dur-crossfade-rm)",
+          "scope": ".ch-ask.ch-ask-a .ch-akc-glow"
+        },
+        {
+          "name": "--ch-arrive-t",
+          "value": "none",
+          "scope": ".ch-ask.ch-ask-a .ch-ak-wk .wh > span"
+        },
+        {
+          "name": "--ch-rm-animation",
+          "value": "var(--ch-dur-crossfade-rm)",
+          "scope": ".ch-ask.ch-ask-a .ch-ak-wk .wh > span"
+        },
+        {
+          "name": "--ch-arrive-t",
+          "value": "none",
+          "scope": ".ch-ask.ch-ask-a .ch-ak-wk .slot.is-open"
+        },
+        {
+          "name": "--ch-rm-animation",
+          "value": "var(--ch-dur-crossfade-rm)",
+          "scope": ".ch-ask.ch-ask-a .ch-ak-wk .slot.is-open"
+        },
+        {
+          "name": "--ch-arrive-o",
+          "value": "1",
+          "scope": ".ch-ask.ch-ask-a .ch-ak-wk .wh .on.is-pulse b"
+        },
+        {
+          "name": "--ch-arrive-t",
+          "value": "scale(1.25)",
+          "scope": ".ch-ask.ch-ask-a .ch-ak-wk .wh .on.is-pulse b"
+        },
+        {
+          "name": "--ch-arrive-o",
+          "value": "1",
+          "scope": ".ch-ask.ch-ask-a:not(.is-phone) .ch-ask-ev"
+        },
+        {
+          "name": "--ch-arrive-t",
+          "value": "translateX(var(--ch-space-6))",
+          "scope": ".ch-ask.ch-ask-a:not(.is-phone) .ch-ask-ev"
+        },
+        {
+          "name": "--ch-arrive-t",
+          "value": "none",
+          "scope": "@media (prefers-reduced-motion: reduce) → .ch-ask.ch-ask-a .ch-aka-home__hi > *,\n  .ch-ask.ch-ask-a .ch-aka-cards li,\n  .ch-ask.ch-ask-a .ch-aka-starters li,\n  .ch-ask.ch-ask-a .ch-ak-page.is-last .ch-th-user,\n  .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > *,\n  .ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing"
+        },
+        {
+          "name": "--ch-rm-animation",
+          "value": "var(--ch-dur-crossfade-rm)",
+          "scope": "@media (prefers-reduced-motion: reduce) → .ch-ask.ch-ask-a .ch-aka-home__hi > *,\n  .ch-ask.ch-ask-a .ch-aka-cards li,\n  .ch-ask.ch-ask-a .ch-aka-starters li,\n  .ch-ask.ch-ask-a .ch-ak-page.is-last .ch-th-user,\n  .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > *,\n  .ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing"
+        },
+        {
+          "name": "--ch-arrive-o",
+          "value": "0",
+          "scope": "@media (prefers-reduced-motion: reduce) → .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-ev"
+        },
+        {
+          "name": "--ch-arrive-t",
+          "value": "none",
+          "scope": "@media (prefers-reduced-motion: reduce) → .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-ev"
+        },
+        {
+          "name": "--ch-rm-animation",
+          "value": "var(--ch-dur-crossfade-rm)",
+          "scope": "@media (prefers-reduced-motion: reduce) → .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-ev"
         }
       ]
     },
@@ -34849,6 +34948,21 @@
           "scope": "[data-ui='clubhouse'][data-motion='off'],\n[data-motion='off'] [data-ui='clubhouse']"
         },
         {
+          "name": "--ch-ask-dur-land",
+          "value": "0ms",
+          "scope": "[data-ui='clubhouse'][data-motion='off'],\n[data-motion='off'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-ask-dur-panel",
+          "value": "0ms",
+          "scope": "[data-ui='clubhouse'][data-motion='off'],\n[data-motion='off'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-ask-dur-glow",
+          "value": "0ms",
+          "scope": "[data-ui='clubhouse'][data-motion='off'],\n[data-motion='off'] [data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-dur-pop-back",
           "value": "0ms",
           "scope": "[data-ui='clubhouse'][data-motion='off'],\n[data-motion='off'] [data-ui='clubhouse']"
@@ -36881,6 +36995,21 @@
         {
           "name": "--ch-radius-askbubble",
           "value": "22px",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-ask-dur-land",
+          "value": "560ms",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-ask-dur-panel",
+          "value": "420ms",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-ask-dur-glow",
+          "value": "1600ms",
           "scope": "[data-ui='clubhouse']"
         },
         {

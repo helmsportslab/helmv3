@@ -1225,15 +1225,9 @@
 .ch-ask.ch-ask-a .ch-ak-wk .lg li span {
   font-weight: var(--ch-fw-400);
 }
-/* The block fills and drops onto the day the moment the hold starts (the existing arrive keyframe; the longer "land" beat is step 11's). */
+/* The block fills and drops onto the day the moment the hold starts (its 560 ms beat is the step 11 block at the foot of this file). */
 .ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing {
   --ch-arrive-t: translateY(calc(var(--ch-space-1_5) * -1));
-  animation: ch-arrive var(--ch-dur-reveal) var(--ch-ease-out) both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing {
-    animation: none;
-  }
 }
 .ch-ask.ch-ask-a .ch-ak-wk .lg li.is-new.is-set {
   border-style: solid;
@@ -1490,4 +1484,113 @@
 }
 .ch-ask.ch-ask-a .ch-aka-starters.is-desk small {
   display: none;
+}
+
+/* Step 11, motion (MOTION.md). Everything below rides the existing ch-arrive keyframe (motion.css): it plays from the value
+   a rule names in --ch-arrive-o / --ch-arrive-t to the element's own, so no new keyframes are added. Transform and opacity only.
+   Reduce Motion is base.css's one rule (a 180 ms opacity fade, nothing travels); a rule here that is only a fade opts in to
+   --ch-rm-animation so its fade stays, and the last block drops the travel from each. */
+
+/* Home: the mark and greeting, the pill or the cards, the starters rise 8 pt and fade in, 50 ms apart. */
+.ch-ask.ch-ask-a .ch-aka-home__hi > *,
+.ch-ask.ch-ask-a .ch-aka-cards li,
+.ch-ask.ch-ask-a .ch-aka-starters li {
+  --ch-arrive-t: translateY(var(--ch-space-2));
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-ios) backwards;
+}
+.ch-ask.ch-ask-a .ch-aka-home__hi > :nth-child(2) { animation-delay: calc(var(--ch-ask-step-home) * 1); }
+.ch-ask.ch-ask-a .ch-aka-home__hi > :nth-child(3) { animation-delay: calc(var(--ch-ask-step-home) * 2); }
+.ch-ask.ch-ask-a .ch-aka-cards li:nth-child(1),
+.ch-ask.ch-ask-a .ch-aka-starters li:nth-child(1) { animation-delay: calc(var(--ch-ask-step-home) * 3); }
+.ch-ask.ch-ask-a .ch-aka-cards li:nth-child(2),
+.ch-ask.ch-ask-a .ch-aka-starters li:nth-child(2) { animation-delay: calc(var(--ch-ask-step-home) * 4); }
+.ch-ask.ch-ask-a .ch-aka-cards li:nth-child(3),
+.ch-ask.ch-ask-a .ch-aka-starters li:nth-child(3) { animation-delay: calc(var(--ch-ask-step-home) * 5); }
+.ch-ask.ch-ask-a .ch-aka-starters li:nth-child(4) { animation-delay: calc(var(--ch-ask-step-home) * 6); }
+
+/* Asking: your message rises into place; the follow-ups rise 6 pt, 120 ms apart, once the answer is there. Only the newest turn. */
+.ch-ask.ch-ask-a .ch-ak-page.is-last .ch-th-user {
+  --ch-arrive-t: translateY(var(--ch-space-2));
+  animation: ch-arrive var(--ch-dur-quick) var(--ch-ease-ios) backwards;
+}
+.ch-ask.ch-ask-a .ch-ak-page.is-last .chips > * {
+  --ch-arrive-t: translateY(var(--ch-space-1_5));
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-ios) backwards;
+  animation-delay: var(--ch-dur-reveal);
+}
+.ch-ask.ch-ask-a .ch-ak-page.is-last .chips > :nth-child(2) { animation-delay: calc(var(--ch-dur-reveal) + var(--ch-ask-step-chip)); }
+.ch-ask.ch-ask-a .ch-ak-page.is-last .chips > :nth-child(3) { animation-delay: calc(var(--ch-dur-reveal) + var(--ch-ask-step-chip) * 2); }
+
+/* A card whose time changed glows once: a green ring that fades over 1.6 s (not the card's own box). */
+.ch-ask.ch-ask-a .ch-akc {
+  position: relative;
+}
+.ch-ask.ch-ask-a .ch-akc-glow {
+  position: absolute;
+  inset: calc(var(--ch-space-2) * -1);
+  border-radius: var(--ch-radius-askblock);
+  outline: var(--ch-space-0_5) solid var(--ch-ask-a-grf);
+  opacity: 0;
+  pointer-events: none;
+  --ch-arrive-o: 1;
+  --ch-arrive-t: none;
+  --ch-rm-animation: var(--ch-dur-crossfade-rm);
+  animation: ch-arrive var(--ch-ask-dur-glow) var(--ch-ease-out);
+}
+
+/* Practice plan to the calendar: the week's days fade in left to right, 30 ms apart; the dashed block comes after them. */
+.ch-ask.ch-ask-a .ch-ak-wk .wh > span {
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-ios) backwards;
+  --ch-arrive-t: none;
+  --ch-rm-animation: var(--ch-dur-crossfade-rm);
+}
+.ch-ask.ch-ask-a .ch-ak-wk .wh > span:nth-child(3) { animation-delay: calc(var(--ch-ask-step-week) * 1); }
+.ch-ask.ch-ask-a .ch-ak-wk .wh > span:nth-child(4) { animation-delay: calc(var(--ch-ask-step-week) * 2); }
+.ch-ask.ch-ask-a .ch-ak-wk .wh > span:nth-child(5) { animation-delay: calc(var(--ch-ask-step-week) * 3); }
+.ch-ask.ch-ask-a .ch-ak-wk .wh > span:nth-child(6) { animation-delay: calc(var(--ch-ask-step-week) * 4); }
+.ch-ask.ch-ask-a .ch-ak-wk .wh > span:nth-child(7) { animation-delay: calc(var(--ch-ask-step-week) * 5); }
+.ch-ask.ch-ask-a .ch-ak-wk .wh > span:nth-child(8) { animation-delay: calc(var(--ch-ask-step-week) * 6); }
+.ch-ask.ch-ask-a .ch-ak-wk .slot.is-open {
+  --ch-arrive-t: none;
+  --ch-rm-animation: var(--ch-dur-crossfade-rm);
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) calc(var(--ch-ask-step-week) * 7) backwards;
+}
+/* Land: the block fills green and drops 6 pt onto the day over 560 ms; the day's date pulses once. */
+.ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing {
+  animation: ch-arrive var(--ch-ask-dur-land) var(--ch-ease-ios) both;
+}
+.ch-ask.ch-ask-a .ch-ak-wk .wh .on.is-pulse b {
+  --ch-arrive-o: 1;
+  --ch-arrive-t: scale(1.25);
+  display: inline-block;
+  animation: ch-arrive var(--ch-ask-dur-land) var(--ch-ease-ios);
+}
+
+/* Desktop: the What I read panel slides in from the right over 420 ms. */
+.ch-ask.ch-ask-a:not(.is-phone) .ch-ask-ev {
+  --ch-arrive-o: 1;
+  --ch-arrive-t: translateX(var(--ch-space-6));
+  animation: ch-arrive var(--ch-ask-dur-panel) var(--ch-ease-ios) backwards;
+}
+
+/* Reduce Motion: a plain fade, nothing travels. The fades above that only fade keep their 180 ms (--ch-rm-animation); the rest
+   lose the rise, drop, scale and slide, and the card, block and panel simply appear. */
+@media (prefers-reduced-motion: reduce) {
+  .ch-ask.ch-ask-a .ch-aka-home__hi > *,
+  .ch-ask.ch-ask-a .ch-aka-cards li,
+  .ch-ask.ch-ask-a .ch-aka-starters li,
+  .ch-ask.ch-ask-a .ch-ak-page.is-last .ch-th-user,
+  .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > *,
+  .ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing {
+    --ch-arrive-t: none;
+    --ch-rm-animation: var(--ch-dur-crossfade-rm);
+  }
+  .ch-ask.ch-ask-a .ch-ak-wk .wh .on.is-pulse b {
+    animation: none;
+  }
+  .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-ev {
+    --ch-arrive-o: 0;
+    --ch-arrive-t: none;
+    --ch-rm-animation: var(--ch-dur-crossfade-rm);
+  }
 }

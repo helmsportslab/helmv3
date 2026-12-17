@@ -56,13 +56,17 @@ describe('changing the time on the card in option A (BUILD step 9)', () => {
     expect(onEdit).toHaveBeenCalledWith('a1', { start: '15:00', end: '18:00' });
     // Until the server answers, the card is as it was.
     expect(document.querySelector('.ch-aka-was')).toBeNull();
+    expect(document.querySelector('.ch-akc-glow')).toBeNull();
     rerender(tree('a', view('15:00', '18:00', 1), onEdit));
     expect(document.querySelector('.ch-aka-was')?.textContent).toBe('Was 2 to 5 PM');
+    // The card glows once (step 11): a ring, hidden from the accessibility tree, only after the re-plan.
+    expect(document.querySelector('.ch-akc-glow')?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('offers no time key with the flag off', () => {
     render(tree(undefined, view('14:00', '17:00', 0)));
     expect(screen.queryByRole('button', { name: 'Change time' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
+    expect(document.querySelector('.ch-akc-glow')).toBeNull();
   });
 });

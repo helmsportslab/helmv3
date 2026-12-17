@@ -467,6 +467,8 @@ export function Body({ label, card, wordless = false, rows = [], children }: { l
           <b>This happens the moment you press.</b> There is no Undo.
         </Warning>
       )}
+      {/* The card glows once when its time changes: a green ring that fades, keyed to the version so a new one plays again (MOTION, "Card updates after edit"). */}
+      {lookA && was && was.version !== version && <span key={version} className="ch-akc-glow" aria-hidden="true" />}
       <CardWas.Provider value={was && was.version !== version ? was.text : null}>{children}</CardWas.Provider>
       <Rows facts={unset} density={density} subject={p.summary} onAsk={asking} />
       {missed.length > 0 && <p className="ch-akc-missed">Did not get it: {missed.map((m) => `${m.name} (${m.reason})`).join(', ')}</p>}
