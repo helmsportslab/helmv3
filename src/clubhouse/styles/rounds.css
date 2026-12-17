@@ -6895,7 +6895,8 @@ button.ch-hip__row:focus-visible,
 .ch-trb-board.is-flat .ch-trb-p.is-u1,
 .ch-trb-board.is-flat .ch-trb-p.is-u2 {
   background: var(--ch-on-green-wash-16);
-  color: var(--ch-score-under-on-green);
+  /* The ink, not the mint: axe read the mint numerals under 4.5:1 on the phone card; the wash still marks the plate. */
+  color: var(--ch-on-green-ink);
 }
 /* On the picked player's tinted row the under-par plates stack a second wash; the row's own tint is enough (4.5:1 on the numerals). */
 .ch-trb-board.is-flat .ch-trb-r.is-me .ch-trb-p.is-u1,

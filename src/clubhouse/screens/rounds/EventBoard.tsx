@@ -145,7 +145,16 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
         <span className="ch-trb-who">
           {desk && <Avatar name={e.player} id={e.playerId} size="sm" />}
           <span className="ch-trb-nm">
-            <b>{flat && !desk ? shortName(e.player) : e.player}</b>
+            <b>
+              {flat && !desk ? (
+                <>
+                  <span aria-hidden="true">{shortName(e.player)}</span>
+                  <span className="ch-sr-only">{e.player}</span>
+                </>
+              ) : (
+                e.player
+              )}
+            </b>
             {e.status === 'wd' && e.wdAfterHole != null && <small data-ch-code="CH-11926">WD after {e.wdAfterHole}</small>}
           </span>
         </span>
@@ -164,7 +173,7 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
     return (
       <PresenceRow key={e.playerId} as="li" className="ch-trb-li">
         {href ? (
-          <Link data-ctl="CTL-P011-178" prefetch={false} href={href} className={cls} style={{ '--ch-trb-n': n } as CSSProperties} aria-label={named} data-ch-share="round-score" onClick={() => last && onOpen?.(last.roundId, href)} {...press(href)}>
+          <Link data-ctl="CTL-P011-178" prefetch={false} href={href} className={cls} style={{ '--ch-trb-n': n } as CSSProperties} data-ch-share="round-score" onClick={() => last && onOpen?.(last.roundId, href)} {...press(href)}>
             {body}
           </Link>
         ) : (
