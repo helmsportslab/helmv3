@@ -4,8 +4,9 @@
  * Accounts are made on the web; the app only signs in.
  *
  * Universal links (public/.well-known/apple-app-site-association) send every
- * /golf/* and /baseball/* address into the app, so an emailed invite or
- * team-code link would otherwise open sign-up inside it. The proxy and
+ * /golf/* address into the app (not /baseball/*: the app is GolfHelm and sent
+ * those to golf sign-in), so an emailed invite or team-code link would
+ * otherwise open sign-up inside it. The proxy and
  * updateSession send the app's requests for these paths to sign in instead.
  * Covers sign-up, team-code join and staff-invite join for every sport the
  * web view can reach.
@@ -26,5 +27,21 @@ export const NATIVE_ACCOUNT_CREATION_PREFIXES = [
 export function isAccountCreationRoute(pathname: string): boolean {
   return NATIVE_ACCOUNT_CREATION_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+/**
+ * Lead forms (App Review risk check, 16 Dec 2026): the demo request page asks
+ * a visitor for their name, school and email, which is a marketing surface,
+ * and the app reaches it without meaning to (an expired shared-demo session is
+ * sent there). The app goes to sign in instead, as for the pages above.
+ */
+export const NATIVE_LEAD_FORM_PREFIXES = ['/golf/demo', '/baseball/demo'] as const;
+
+/** Pages the app never shows: sign-up and join (above) and the demo lead form. */
+export function isNativeWebOnlyRoute(pathname: string): boolean {
+  return (
+    isAccountCreationRoute(pathname) ||
+    NATIVE_LEAD_FORM_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
   );
 }

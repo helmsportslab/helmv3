@@ -5,8 +5,7 @@
       {
         "appIDs": ["MK49MSX29G.com.helmsportslabs.golfhelm"],
         "components": [
-          { "/": "/golf/*" },
-          { "/": "/baseball/*" }
+          { "/": "/golf/*" }
         ]
       }
     ]

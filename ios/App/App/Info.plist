@@ -32,6 +32,8 @@
     <string>Helm Sports Labs uses your location once, when you ask, to set your team’s course for the Clubhouse light.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>Helm Sports Labs uses your microphone only while you record a video to share in team messages.</string>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>Helm Sports Labs saves images you choose to share, such as a score card, to your photo library.</string>
     <key>NSPhotoLibraryUsageDescription</key>
     <string>Helm Sports Labs needs access to your photo library so you can upload images to your profile, team messages, and documents.</string>
     <key>UIApplicationSceneManifest</key>

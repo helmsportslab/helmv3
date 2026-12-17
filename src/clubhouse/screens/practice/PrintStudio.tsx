@@ -7,7 +7,9 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { PracticePlanSheet } from '../coachhelm/plan/sheet/PracticePlanSheet';
 import type { PlanSheetModel, SheetRow } from '../coachhelm/plan/sheet/plan-sheet-model';
 import { LETTER_CONTENT, pageCuts } from '../coachhelm/plan/page-cuts';
-import { mountPrintRoot, printNode } from '../coachhelm/plan/PrintPlan';
+import { mountPrintRoot, pdfFailedToast, printNode } from '../coachhelm/plan/PrintPlan';
+import { useChInApp } from '../../lib/in-app-files';
+import { useToast } from '../../ui/Toast';
 import { plural } from '../../lib/plural';
 import { useChPhone } from '../../lib/use-phone';
 import { PhoneTop } from '../../shell/phone-chrome';
@@ -442,6 +444,8 @@ export function printSource(input: { draft: boolean; edited: boolean; printingEd
 /** Print studio (N-00 4.14): pick the pieces, see them as paper, print. Save as PDF is the print dialog's. */
 export function PrintStudio({ plan: livePlan, drills: liveDrills, planHref, draft: draftOnly = false, drillsUnread = false, startWith, edits = null, publishedLine = null }: { /** A preview's switches, in place of taps. */ startWith?: Partial<Record<PartKey, boolean>>; plan: PlanSheetModel; drills: PrintDrill[]; planHref: string; draft?: boolean; /** The drills read failed: the appendix and the coach copy's drill list are missing, which is not the same as a plan with no drills. */ drillsUnread?: boolean; /** A published plan's unpublished edits, which the coach may print instead (as Draft). */ edits?: { plan: PlanSheetModel; drills: PrintDrill[] } | null; /** R19's "Published by Coach Lin, Tue, Dec 1, 4:12 PM". */ publishedLine?: string | null }) {
   const phone = useChPhone();
+  const inApp = useChInApp();
+  const toast = useToast();
   const router = useRouter();
   const [which, setWhich] = useState<'live' | 'edits'>('live');
   const printingEdits = !!edits && which === 'edits';
@@ -461,7 +465,12 @@ export function PrintStudio({ plan: livePlan, drills: liveDrills, planHref, draf
   const onSpan = useCallback((key: string, sheets: number) => setSpans((prev) => (prev[key] === sheets ? prev : { ...prev, [key]: sheets })), []);
   const numbers = useMemo(() => sheetNumbers(pages.map((p) => spans[p.key] ?? 1)), [pages, spans]);
   const counted = pages.map((p) => ({ part: p.part, sheets: spans[p.key] ?? 1 }));
-  const print = () => void printNode(<PrintPages pages={pages} qr={qr} numbers={numbers} />);
+  // In the app (no print there) the picked sheets go to the share sheet as one PDF, a page per sheet; if nothing came of it, the coach is told.
+  const pdfJob = { name: `${plan.title.replace(/[^\w ]+/g, '').trim() || 'Practice plan'}.pdf`, title: plan.title, keepWhole: KEEP_WHOLE, sheets: '.ch-prt-page' };
+  const print = async () => {
+    const ok = await printNode(<PrintPages pages={pages} qr={qr} numbers={numbers} />, pdfJob);
+    if (ok === false) toast(pdfFailedToast(true));
+  };
   // The browser's own Print (Cmd+P, the menu) prints the picked sheets too, not the studio's controls (GAP-R-16): on
   // `beforeprint` the same print root the Print button uses goes on the page, and it comes off on `afterprint`. The
   // Print button's root is already there when its own `window.print()` fires `beforeprint`, so it is left alone.
@@ -492,12 +501,12 @@ export function PrintStudio({ plan: livePlan, drills: liveDrills, planHref, draf
   const spilled = counted.filter((p) => p.sheets > 1).map((p) => p.part).filter((part, i, all) => all.indexOf(part) === i);
   return (
     <main className={'ch-page ch-prc ch-prt' + (phone ? ' is-phone' : '')} data-ch="practice" aria-labelledby="ch-prc-title">
-      {phone && <PhoneTop title="Print" back={{ label: 'Plan', onBack: () => router.push(planHref) }} action={pages.length > 0 ? <PhoneIconAction data-ctl="CTL-P017-060" icon={Printer} label="Print" onClick={print} /> : undefined} />}
+      {phone && <PhoneTop title="Print" back={{ label: 'Plan', onBack: () => router.push(planHref) }} action={pages.length > 0 ? <PhoneIconAction data-ctl="CTL-P017-060" icon={Printer} label="Print" onClick={() => void print()} /> : undefined} />}
       <header className="ch-prc-h">
         <LargeTitle id="ch-prc-title">Print</LargeTitle>
         {!phone && (
           <div className="ch-prc-h__a">
-            <Button data-ctl="CTL-P017-061" variant="primary" disabled={pages.length === 0} onClick={print}>
+            <Button data-ctl="CTL-P017-061" variant="primary" disabled={pages.length === 0} onClick={() => void print()}>
               Print
             </Button>
           </div>
@@ -549,7 +558,7 @@ export function PrintStudio({ plan: livePlan, drills: liveDrills, planHref, draf
             {appendix > 2 && <span>The drills appendix alone is {appendix} sheets.</span>}
             {draft && <span>Every sheet says Draft.</span>}
           </p>
-          <p className="ch-prt-note">Choose Save as PDF in the print dialog to keep a copy.</p>
+          <p className="ch-prt-note">{inApp ? 'Print makes a PDF of these sheets for the share sheet, where you can print it or save it to Files.' : 'Choose Save as PDF in the print dialog to keep a copy.'}</p>
         </aside>
         <div className="ch-prt-pages">
           {pages.length === 0 ? (
