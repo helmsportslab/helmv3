@@ -45,7 +45,7 @@ const closed = () => previewDetail(DETAIL_INDEX.completed!, 'coach');
 
 const text = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
 
-describe('the board v2 widgets and Insights card (flag clubhouse_qualifier_board_v2)', () => {
+describe('the board v2 widgets and Insights card', () => {
   it('flag off: neither is drawn', () => {
     wrap(<QualifierDetail data={live()} writes={writes()} live={false} />);
     expect(document.querySelector('.ch-qv2-widgets')).toBeNull();

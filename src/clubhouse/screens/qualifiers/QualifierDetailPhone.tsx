@@ -91,7 +91,7 @@ export function QualifierDetailPhone({
   onReopen: () => Promise<{ success: boolean }>;
   reopenPending: boolean;
   onCourse?: ChQOnCourse;
-  /** clubhouse_qualifier_board_v2: the forest band replaces the head, the closed note and the facts (coach only; the route already gates it). */
+  /** The coach's Zones + Race board: the forest band replaces the head, the closed note and the facts (coach only; the route already gates it). */
   boardV2?: boolean;
   /** The device's last-seen hint, as the route read it (last-seen.ts, replayPending). */
   seenHint?: string | null;
@@ -358,9 +358,9 @@ function Board({
   feed: LiveFeedView;
   onPeek: (id: string) => void;
   sheetOpen: boolean;
-  /** clubhouse_qualifier_board_v2: the field drawn in zones (docs/clubhouse/qualifier-leaderboard). */
+  /** The coach's board: the field drawn in zones (docs/clubhouse/qualifier-leaderboard). */
   v2: boolean;
-  /** clubhouse_qualifier_board_v2 only: the browser is offline (STATES.md), so the board is frozen at the last read. */
+  /** The coach's board only: the browser is offline (STATES.md), so the board is frozen at the last read. */
   offline?: boolean;
   /** The live lanes: who is on the course, for the card's live line. */
   lanes: readonly LiveLane[];

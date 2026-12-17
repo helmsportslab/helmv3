@@ -206,7 +206,7 @@
   visibility: hidden;
 }
 
-/* Zones + Race (qualifier-board-v2.css, flag clubhouse_qualifier_board_v2). The one kept keyframe the board has lives here. */
+/* Zones + Race (qualifier-board-v2.css). The one kept keyframe the board has lives here. */
 /* A reload with something new: the server draws the board in today's order, and the replay (last-seen.ts) rewinds it to the
    one the coach last saw. QualifierDetailPhone sets data-qv2-pending on the board for that visit (replayPending: the device
    left a hint and the rounds on the board are not the rounds it saw), so its parts wait, transparent and still taking their

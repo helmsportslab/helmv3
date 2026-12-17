@@ -27,7 +27,7 @@ export function pillOf(status: ChQStatus, offline: boolean, ended: boolean): Pil
 /**
  * Zones + Race, SPEC §1: the forest band (status, dates and course, the name, four fact tiles) and, once the qualifier is
  * closed, the winner, who made the team, and the lock row with Reopen. Drawn by QualifierDetailPhone in place of the head,
- * the closed note and the facts when clubhouse_qualifier_board_v2 is on; every figure is the loader's (`data`), and Reopen
+ * the closed note and the facts; every figure is the loader's (`data`), and Reopen
  * is the page's own reopen write, behind a confirm sheet.
  */
 export function BoardV2Head({

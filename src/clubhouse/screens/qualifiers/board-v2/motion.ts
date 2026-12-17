@@ -2,7 +2,7 @@
 
 /**
  * Zones + Race motion (docs/clubhouse/qualifier-leaderboard/MOTION.md; CH_QUALIFIER_BOARD in lib/motion.ts, a named
- * exception pending Open decision 4; flag clubhouse_qualifier_board_v2). The board is drawn whole and final on every
+ * exception pending Open decision 4). The board is drawn whole and final on every
  * render; these functions only run Web Animations over it, each held at its start with fill "backwards" and finishing
  * on the drawn frame, so nothing depends on an animation to be right. Transform, opacity and stroke-dashoffset only.
  * Reduce Motion and Animations off (chMotionModeNow() other than 'full'): nothing runs; values and order are final.

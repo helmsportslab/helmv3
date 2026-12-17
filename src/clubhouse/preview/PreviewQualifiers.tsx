@@ -35,7 +35,7 @@ const PREVIEW_READ_AT = new Date('2026-09-28T16:12:00').getTime();
  * A qualifier with fake writes and a stand-in feed (it draws without a realtime channel). `paused` shows the feed
  * dropped (P009-B2); `ended` holds it against Oct 8, a week after its last day (D3); `reorder` refreshes to the
  * standings after three more signed rounds two seconds in, inside a transition like router.refresh, so the rows that
- * changed rank slide (B1). `v2` and every `v2-…` state draw the coach's Zones + Race board (clubhouse_qualifier_board_v2); `v2-reorder` is `reorder` on it.
+ * changed rank slide (B1). `v2` and every `v2-…` state draw the coach's Zones + Race board; `v2-reorder` is `reorder` on it.
  * `v2-seen` draws the board after those three rounds over a last-seen mark of the board before them, written for the
  * preview coach before the board mounts, so the banner, New tags and replay show.
  */

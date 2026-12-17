@@ -2,7 +2,7 @@
 
 /**
  * "New since you last looked" (docs/clubhouse/qualifier-leaderboard: STATES.md new round banner, SPEC §7 the New tag,
- * MOTION.md new round since last seen; flag clubhouse_qualifier_board_v2). Open decision 1 asks where last seen lives;
+ * MOTION.md new round since last seen). Open decision 1 asks where last seen lives;
  * the table it proposes (`golf_qualifier_view_marks`) is held, so this keeps the mark the fallback way DATA-CONTRACT.md
  * names: per signed-in coach and qualifier, in localStorage, on this device. A coach on two devices sees a banner on each.
  *

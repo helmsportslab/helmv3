@@ -44,7 +44,7 @@ const closed = () => previewDetail(DETAIL_INDEX.completed!, 'coach');
 
 const text = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
 
-describe('the board v2 zones (flag clubhouse_qualifier_board_v2)', () => {
+describe('the board v2 zones', () => {
   it('flag off: today’s list, none of the zones', () => {
     wrap(<QualifierDetail data={live()} writes={writes()} live={false} />);
     expect(document.querySelector('.ch-qfm-lb')).not.toBeNull();

@@ -78,7 +78,7 @@ describe('boardStateOf and the state helpers (STATES.md)', () => {
   });
 });
 
-describe('the board v2 states on the coach’s phone (flag clubhouse_qualifier_board_v2)', () => {
+describe('the board v2 states on the coach’s phone', () => {
   it('empty: the waiting card, then every entrant as a chip under Entered', () => {
     const data = previewDetail(DETAIL_INDEX.live!, 'coach', 'jonah', false, 'empty');
     wrap(<QualifierDetail data={data} writes={writes()} live={false} feed={feed} boardV2 />);

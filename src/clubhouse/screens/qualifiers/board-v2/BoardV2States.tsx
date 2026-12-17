@@ -174,7 +174,7 @@ export function BoardV2Skeleton() {
 }
 
 /**
- * The phone's part of the qualifier's route skeleton when clubhouse_qualifier_board_v2 is on (loading.tsx reads the flag
+ * The phone's part of the qualifier's route skeleton (loading.tsx reads the flag
  * on the server). The board is the coach's, so a player's shell keeps today's phone skeleton (`classic`).
  */
 export function BoardV2PhoneSkeleton({ classic }: { classic: ReactNode }) {

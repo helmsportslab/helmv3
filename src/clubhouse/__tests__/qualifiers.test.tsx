@@ -32,6 +32,8 @@ const realtime = vi.hoisted(() => ({ channel: vi.fn(), removeChannel: vi.fn() })
 vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({ channel: realtime.channel, removeChannel: realtime.removeChannel }) }));
 // The route: who is signed in, which team they work in, and whether the Clubhouse is on for them.
 vi.mock('@/lib/auth/session', () => ({ getGolfSessionProfile: vi.fn() }));
+// The coach's route reads this device's last-seen cookie (board v2); there is none here.
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock('../routes/team', () => ({ resolveClubhouseTeam: vi.fn() }));
 const gate = vi.hoisted(() => ({ on: true }));
 vi.mock('@/clubhouse/gate', () => ({ isClubhouseFor: (role: string | null) => gate.on && (role === 'coach' || role === 'player') }));

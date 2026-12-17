@@ -1291,7 +1291,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/routes/qualifiers.tsx`
 
-- CTL-P009-001 159 `Button` "{Back to the qualifier|Se…" (button, href) CH-09311
+- CTL-P009-001 158 `Button` "{Back to the qualifier|Se…" (button, href) CH-09311
 
 ### `src/clubhouse/screens/qualifiers/AdjustSheet.tsx`
 

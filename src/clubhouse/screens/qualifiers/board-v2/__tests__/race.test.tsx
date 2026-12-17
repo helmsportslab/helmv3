@@ -44,7 +44,7 @@ const live = () => previewDetail(DETAIL_INDEX.live!, 'coach');
 
 const text = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
 
-describe('the board v2 race plot, "Pace to the line" (flag clubhouse_qualifier_board_v2)', () => {
+describe('the board v2 race plot, "Pace to the line"', () => {
   it('flag off: not drawn', () => {
     wrap(<QualifierDetail data={live()} writes={writes()} live={false} />);
     expect(document.querySelector('.ch-qv2-race')).toBeNull();
