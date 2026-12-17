@@ -61,6 +61,7 @@ export function TurnIsland({ model, summary, meta, words, open, onToggle, onOpen
   // A live turn with no step yet says only what is known: nothing for the first beat (the ball alone, thinking), then the wait's own words.
   // Option A: once every step is finished and the words are coming, the line already says what the work came to ("✓ Read 40
   // rounds"), as it will when the turn ends; while a step runs it titles the list with what it is doing now, never a generic heading.
+  const pendingRead = lookA && model.live ? (model.steps.find((s) => s.state === 'active')?.label ?? null) : null;
   const workDone = lookA && model.live && hasSteps && model.steps.every((s) => s.state === 'done' || s.state === 'failed');
   const title = workDone ? summary : model.live ? (hasSteps ? (shown && !lookA ? 'Working on your question' : model.head) : (words ?? '')) : model.stopped ? 'Stopped' : summary;
   const line = (
@@ -102,7 +103,7 @@ export function TurnIsland({ model, summary, meta, words, open, onToggle, onOpen
           ))}
         </ol>
       )}
-      {lookA && shown && reads.length > 0 && (
+      {lookA && shown && (reads.length > 0 || pendingRead) && (
         <ul className="ch-aka-reads" aria-label="What CoachHelm read">
           {reads.map((r) => {
             const { name, detail } = readChipParts(r);
@@ -113,6 +114,12 @@ export function TurnIsland({ model, summary, meta, words, open, onToggle, onOpen
               </li>
             );
           })}
+          {/* What it is reading now: a grey chip, until the read lands and takes its place as a white one with its dot. */}
+          {pendingRead && (
+            <li key="pending" className="is-pending" aria-hidden="true">
+              <b>{pendingRead}</b>
+            </li>
+          )}
         </ul>
       )}
       <span className="ch-sr-only" role="status" aria-live="polite">

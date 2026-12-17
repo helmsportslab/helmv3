@@ -591,6 +591,13 @@
   border-radius: var(--ch-radius-full);
   background: var(--ch-ask-a-gr);
 }
+.ch-ask.ch-ask-a .ch-aka-reads li.is-pending {
+  background: var(--ch-ask-a-sf2);
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a .ch-aka-reads li.is-pending::before {
+  background: var(--ch-ask-a-ink3);
+}
 .ch-ask.ch-ask-a .ch-aka-reads b {
   font: var(--ch-type-ask-fact-value);
 }

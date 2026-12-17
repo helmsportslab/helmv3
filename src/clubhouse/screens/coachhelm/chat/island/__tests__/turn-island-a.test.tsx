@@ -45,7 +45,12 @@ describe('Ask option A, step 3: asking (STATES `thinking` and `stream`)', () => 
     expect(rows).toEqual(['done', 'done', 'active', 'waiting']);
     expect(container.querySelector('.steps')?.textContent).toContain('Oct 2 to Dec 12');
     const chips = screen.getByRole('list', { name: 'What CoachHelm read' });
-    expect([...chips.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Team statsOct 2 to Dec 12', 'Putt distances']);
+    expect([...chips.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Team statsOct 2 to Dec 12', 'Putt distances', 'Comparing 3 distance bands']);
+    // The step still running is a grey chip after the reads it has finished, and it is not read out twice.
+    const pending = chips.querySelector('li.is-pending');
+    expect(pending?.textContent).toBe('Comparing 3 distance bands');
+    expect(pending?.getAttribute('aria-hidden')).toBe('true');
+    expect(chips.querySelectorAll('li.is-pending')).toHaveLength(1);
   });
 
   it('streaming: once every step is done the line already says what the work came to, its ring closed, before the turn ends', () => {

@@ -51,7 +51,9 @@ describe('Ask option A, step 3: a live turn in the real thread', () => {
     show('a');
     expect(screen.getByRole('button', { name: /Comparing 3 distance bands/ }).getAttribute('aria-expanded')).toBe('true');
     const chips = screen.getByRole('list', { name: 'What CoachHelm read' });
-    expect(chips.querySelectorAll('li').length).toBe(2);
+    // Two finished reads in white with their windows, and the step still running as a grey chip after them.
+    expect(chips.querySelectorAll('li:not(.is-pending)').length).toBe(2);
+    expect(chips.querySelectorAll('li.is-pending').length).toBe(1);
     expect(chips.querySelectorAll('small').length).toBe(2);
     expect(document.body.textContent).not.toContain('Working on your question');
   });
