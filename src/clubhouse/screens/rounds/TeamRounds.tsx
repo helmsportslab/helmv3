@@ -43,6 +43,9 @@ import { EventBoard, Plate, type BoardFilter } from './EventBoard';
 import { PlayerForm } from './PlayerForm';
 import { PlayersRail } from './PlayersRail';
 import { RovingRows } from '../../ui/RovingRows';
+import { Swap } from '../../ui/Swap';
+import { HeroCount } from '../../ui/HeroCount';
+import { useTeamCascade } from './team-motion';
 
 type Group = 'month' | 'player';
 
@@ -460,6 +463,9 @@ export function TeamRounds({
   initial?: { player?: string | null; view?: TeamView; q?: string };
 }) {
   const phone = useChPhone();
+  // RD-004's deliberate exception (DESIGN_RULES, the ninth): the page's first view cascades in once per session (team-motion.ts).
+  const page = useRef<HTMLElement | null>(null);
+  const cascade = useTeamCascade(page);
   const { refresh, refreshing } = useRefresh();
   // A refresh that fails keeps the list the coach was reading and says it may be out of date; a first load that fails is the error as it came.
   const { value: data, stale } = useLastGood(teamId, fresh, landed);
@@ -552,23 +558,26 @@ export function TeamRounds({
   const figures = book && (
     <SectionBoundary surface="rounds.team.season" label="This season" code="CH-11203">
       <div className="ch-trb-figs">
+        {/* A player picked or cleared: the figures settle with the form and the boards (one swap key, below). */}
+        <Swap swapKey={playerId}>
         <FigureRow
           label="The team this season"
           code="CH-11319"
           items={[
             // Practice is listed and counted, and left out of the three figures beside it, as Stats leaves it out; the captions say so.
             // A quarter of a phone holds one short caption a figure (the four share 358px on one line), so there the average alone says it.
-            { label: 'Rounds', value: s.rounds ? s.rounds : <NoData />, note: s.players ? note(`${plural(s.players, 'player')}${s.practice && !phone ? ` · ${s.practice} practice` : ''}`) : undefined },
-            { label: 'Average', value: s.avg == null ? <NoData /> : formatFixed(s.avg, 1), note: s.avg == null ? undefined : note(!s.practice ? '18 holes' : phone ? 'no practice' : '18 holes, no practice') },
-            { label: 'Under par', value: s.scored ? s.underPar : <NoData />, tone: s.underPar ? ('under' as const) : undefined, note: s.scored ? note(`of ${s.scored}`) : undefined },
+            { label: 'Rounds', value: s.rounds ? <HeroCount value={String(s.rounds)} screen="team-rounds" /> : <NoData />, note: s.players ? note(`${plural(s.players, 'player')}${s.practice && !phone ? ` · ${s.practice} practice` : ''}`) : undefined },
+            { label: 'Average', value: s.avg == null ? <NoData /> : <HeroCount value={formatFixed(s.avg, 1)} point screen="team-rounds" />, note: s.avg == null ? undefined : note(!s.practice ? '18 holes' : phone ? 'no practice' : '18 holes, no practice') },
+            { label: 'Under par', value: s.scored ? <HeroCount value={String(s.underPar)} screen="team-rounds" /> : <NoData />, tone: s.underPar ? ('under' as const) : undefined, note: s.scored ? note(`of ${s.scored}`) : undefined },
             // W30: the low round leaves practice out, as the average does, and says so where there is practice to leave out
             // ("Low round 70, Cole −2" sat over a 68 practice round). The phone's quarter holds the name and score only; its
             // average caption already reads "no practice".
-            { label: 'Low round', value: best ? best.score : <NoData />, note: best ? note(`${best.player.split(' ')[0]} · ${best.toPar == null ? shortDay(best.date) : formatToPar(best.toPar)}${s.practice && !phone ? ' · no practice' : ''}`) : undefined },
+            { label: 'Low round', value: best ? <HeroCount value={String(best.score)} screen="team-rounds" /> : <NoData />, note: best ? note(`${best.player.split(' ')[0]} · ${best.toPar == null ? shortDay(best.date) : formatToPar(best.toPar)}${s.practice && !phone ? ' · no practice' : ''}`) : undefined },
             // Nick, 20 Nov 2026, on the phone's four figures: "Get rid of these words, the page is way too busy". The phone shows
             // the label and the figure alone; desktop keeps its captions.
           ].map((f) => (phone ? { ...f, note: undefined } : f))}
         />
+        </Swap>
       </div>
     </SectionBoundary>
   );
@@ -765,7 +774,7 @@ export function TeamRounds({
   );
 
   return (
-    <main className={'ch-rd ch-trd' + (phone ? ' is-phone' : '')} aria-labelledby="ch-trd-title" aria-busy={refreshing || undefined} data-canopy={phone ? undefined : ''}>
+    <main ref={page} className={'ch-rd ch-trd' + (phone ? ' is-phone' : '')} aria-labelledby="ch-trd-title" aria-busy={refreshing || undefined} data-canopy={phone ? undefined : ''} data-ch-cascade={cascade ?? undefined}>
       {phone && <PhoneTop start heading={false} title="Rounds" />}
       <header className="ch-rd-h" data-canopy-head={phone ? undefined : 'tight'}>
         <div>
@@ -839,8 +848,11 @@ export function TeamRounds({
             )}
             <div className="ch-trb-split">
               <div className="ch-trb-main">
-                {formBlock}
-                {view === 'events' ? eventsTab() : view === 'practice' ? practiceTab() : allTab()}
+                {/* A player picked or cleared: the form and the boards settle together, keyed on the player (not the tools, so focus stays in the Select or the rail row); a tab change settles what is below the tools. */}
+                <Swap swapKey={playerId}>
+                  {formBlock}
+                  <Swap swapKey={view}>{view === 'events' ? eventsTab() : view === 'practice' ? practiceTab() : allTab()}</Swap>
+                </Swap>
               </div>
               {!phone && <PlayersRail rows={rail} picked={picked} onPick={pick} />}
             </div>

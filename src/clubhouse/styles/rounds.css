@@ -7470,3 +7470,32 @@ button.ch-hip__row:focus-visible,
     min-height: 336px;
   }
 }
+
+/* RD-004 motion. Hover washes at once and fades out (a press wash is the page's useChPress, never a scale). */
+@media (hover: hover) {
+  .ch-trb-pl:hover,
+  .ch-trb-r.is-link:hover {
+    transition-duration: 0s;
+  }
+}
+/* The swaps keep the main column's rhythm: the form and the boards sit 24 apart inside the swap frames as they did in the column. */
+.ch-trb-main > .ch-swap > .ch-swap__item > .ch-swap__body,
+.ch-trb-main > .ch-swap > .ch-swap__item > .ch-swap__body > .ch-swap > .ch-swap__item > .ch-swap__body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+/* RD-004's deliberate exception (owner, Nick, 17 Dec 2026; DESIGN_RULES, the ninth; screens/rounds/team-motion.ts): on the
+   page's first view in a session each block rises 8px and fades in over the marks beat on ease-out, delays set inline per block
+   (40ms apart, capped at 200ms). It reuses motion.css's ch-arrive (rise) and ch-in (fade); this sheet holds no keyframe.
+   Reduce Motion: one 180ms opacity fade, no transform, no delay. Animations off: the tokens are 0 and nothing plays. */
+.ch-trd[data-ch-cascade='rise'] [data-ch-blk] {
+  --ch-arrive-t: translateY(8px);
+  animation: ch-arrive var(--ch-dur-marks) var(--ch-ease-out) both;
+}
+.ch-trd[data-ch-cascade='fade'] [data-ch-blk] {
+  animation: ch-in var(--ch-dur-quick) linear both;
+  /* base.css cuts a keyframe animation to 1ms under Reduce Motion unless its rule names the beat it keeps. */
+  --ch-rm-animation: var(--ch-dur-quick);
+}

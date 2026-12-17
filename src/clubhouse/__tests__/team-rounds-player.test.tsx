@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** Team rounds, RD-004 step 6: the picked player's form card and panel, the Players rail, ?player=, the live region (A-8 to A-13). */
@@ -201,7 +201,7 @@ describe('A-13 · the rail by keyboard', () => {
 });
 
 describe('the picked player with no event', () => {
-  it('shows empty slots, "No counted rounds yet" and the Show all players button', () => {
+  it('shows empty slots, "No counted rounds yet" and the Show all players button', async () => {
     nav.phone = true;
     nav.search = 'player=sam';
     show(previewTeamRounds('pnone'));
@@ -209,6 +209,7 @@ describe('the picked player with no event', () => {
     expect(plates()).toHaveLength(6);
     expect(screen.getByText('Sam hasn’t played an event this season')).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: 'Show all players' }).at(-1)!);
-    expect(form()).toBeNull();
+    // The picked player's swap lets the old form fade where it stood before it goes.
+    await waitFor(() => expect(form()).toBeNull());
   });
 });

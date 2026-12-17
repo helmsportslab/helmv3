@@ -3,6 +3,7 @@
 import { Minus, TrendingDown, TrendingUp, X } from 'lucide-react';
 import type { ChPlayerForm } from '../../data/team-events';
 import { formatFixed } from '../../lib/format';
+import { haptic } from '../../lib/haptics';
 import { Avatar } from '../../ui/Avatar';
 import { pluralWord } from '../../lib/plural';
 import { Icon } from '../../ui/Icon';
@@ -62,7 +63,11 @@ export function PlayerForm({
           <b>{name}</b>
           <small>{formSubline(graduationYear, slots)}</small>
         </span>
-        <button data-ctl="CTL-P011-187" type="button" className="ch-trb-form__x" aria-label="Show all players" onClick={onClear}>
+        <button data-ctl="CTL-P011-187" type="button" className="ch-trb-form__x" aria-label="Show all players" onClick={() => {
+            // Clearing is a selection: the one tick, the page's only haptic call for it (the Select and the rail fire their own).
+            haptic('select');
+            onClear();
+          }}>
           <Icon icon={X} size={20} />
         </button>
       </div>

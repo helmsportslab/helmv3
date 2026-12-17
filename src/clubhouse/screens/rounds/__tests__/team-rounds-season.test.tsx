@@ -1,6 +1,6 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Team rounds' season figures leave practice out, as Stats does (owner, 11 Nov 2026), and say so; the list runs back past
@@ -18,8 +18,15 @@ import { CrumbProvider } from '../../../shell/crumbs';
 import { PhoneChromeProvider } from '../../../shell/phone-chrome';
 import { ToastProvider } from '../../../ui/Toast';
 import { TeamRounds } from '../TeamRounds';
+import { firstViewKey, resetFirstViews } from '../../../lib/motion-glide';
 import type { ChTeamRounds } from '../../../data/team-rounds-shape';
 import { expectLabelInName } from '../../../__tests__/label-in-name';
+
+// The figures count up on a session's first client view (RD-004); these tests read their final text, so the session has seen the page.
+beforeEach(() => {
+  resetFirstViews();
+  sessionStorage.setItem(firstViewKey('count:team-rounds'), '1');
+});
 
 const show = (data: ChTeamRounds, onPhone = false) => {
   phone.on = onPhone;
@@ -104,16 +111,17 @@ describe('Team rounds · where the season ends', () => {
     expect(within(line.previousElementSibling as HTMLElement).getByRole('heading', { name: 'August 2026' })).toBeTruthy();
   });
 
-  it('is not drawn when every listed round is in the season, or on the Events and Practice tabs (the By player switch is gone)', () => {
+  it('is not drawn when every listed round is in the season, or on the Events and Practice tabs (the By player switch is gone)', async () => {
     show(PREVIEW_TEAM_ROUNDS);
     expect(screen.queryByText(LINE)).toBeNull();
     cleanup();
     show(PREVIEW_TEAM_ROUNDS_EARLIER);
     expect(screen.getByText(LINE)).toBeTruthy();
+    // A tab change is a swap: the old tab fades out where it stood (aria-hidden, inert), then goes.
     fireEvent.click(screen.getByRole('radio', { name: 'Events' }));
-    expect(screen.queryByText(LINE)).toBeNull();
+    await waitFor(() => expect(screen.queryByText(LINE)).toBeNull());
     fireEvent.click(screen.getByRole('radio', { name: 'Practice' }));
-    expect(screen.queryByText(LINE)).toBeNull();
+    await waitFor(() => expect(screen.queryByText(LINE)).toBeNull());
   });
 });
 

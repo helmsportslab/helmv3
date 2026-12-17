@@ -1,12 +1,12 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** Team rounds, RD-004: the Events, Practice and All tabs. */
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
 vi.mock('../lib/use-phone', () => ({ useChPhone: () => false }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/rounds' }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/rounds' }));
 
 import './dialog-polyfill';
 import type { ChTeamRounds } from '../data/team-rounds-shape';
@@ -46,13 +46,14 @@ describe('Team rounds · the Events tab', () => {
     expect(document.querySelector('[role="table"]')).toBeNull();
   });
 
-  it('switches to Practice and All, and All is the ledger', () => {
+  it('switches to Practice and All, and All is the ledger', async () => {
     show(previewTeamRounds('loaded'));
     tab('All');
     expect(screen.getByRole('table', { name: 'Team rounds' })).toBeTruthy();
-    expect(boards().length).toBe(0);
+    // A swap's leaving copy fades where it stood (aria-hidden, inert) before it goes, so wait for it.
+    await waitFor(() => expect(boards().length).toBe(0));
     tab('Practice');
-    expect(screen.queryByRole('table', { name: 'Team rounds' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('table', { name: 'Team rounds' })).toBeNull());
     expect(screen.getByRole('heading', { name: 'Practice' })).toBeTruthy();
   });
 
@@ -90,13 +91,13 @@ describe('Team rounds · the Events tab', () => {
     expect(document.querySelector('[data-ch-code="CH-11326"]')).not.toBeNull();
   });
 
-  it('CH-11323 names a picked player with no event, and Show all players clears the pick', () => {
+  it('CH-11323 names a picked player with no event, and Show all players clears the pick', async () => {
     show(previewTeamRounds('pnone'), { player: 'sam' });
     expect(screen.getByText(/hasn’t played an event this season/)).toBeTruthy();
     // The form card's clear button and the empty state's button both say it; the empty state's is the one under test.
     const empty = screen.getByText(/hasn’t played an event this season/).closest('.ch-es, .ch-empty') as HTMLElement;
     fireEvent.click(within(empty).getByRole('button', { name: 'Show all players' }));
-    expect(screen.queryByText(/hasn’t played an event this season/)).toBeNull();
+    await waitFor(() => expect(screen.queryByText(/hasn’t played an event this season/)).toBeNull());
   });
 });
 

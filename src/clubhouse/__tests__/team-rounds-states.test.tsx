@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** Team rounds, RD-004 step 7: the preview states that need their own read (A-18 events failure, nomatch, one, long, WD). */
@@ -38,15 +38,16 @@ beforeEach(() => sessionStorage.clear());
 afterEach(cleanup);
 
 describe('A-18 · the events read fails', () => {
-  it('shows CH-11221 with a retry on Events, and Practice and All still work', () => {
+  it('shows CH-11221 with a retry on Events, and Practice and All still work', async () => {
     show(previewTeamRounds('eventserror'));
     expect(document.querySelector('[data-ch-code="CH-11221"]')).not.toBeNull();
     expect(screen.getByRole('button', { name: /try again/i })).toBeTruthy();
     tab('Practice');
     expect(document.querySelector('[data-ch-code="CH-11929"]')).not.toBeNull();
-    expect(screen.queryByText('The team’s rounds didn’t load')).toBeNull();
+    // A tab change is a swap: the old tab fades where it stood (aria-hidden, inert) before it goes.
+    await waitFor(() => expect(screen.queryByText('The team’s rounds didn’t load')).toBeNull());
     tab('All');
-    expect(screen.queryByText('The team’s rounds didn’t load')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('The team’s rounds didn’t load')).toBeNull());
     expect(screen.getByRole('radio', { name: 'Events' })).toBeTruthy();
     tab('Events');
     expect(document.querySelector('[data-ch-code="CH-11221"]')).not.toBeNull();

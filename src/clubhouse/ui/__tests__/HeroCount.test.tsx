@@ -246,11 +246,13 @@ describe('who may count and draw in', () => {
       .sort();
 
   // A new counting figure is a new named figure: add it to the rules and here together, or not at all.
-  it('only the named hero figures count: Home, the Stats team and player heroes, and the Rounds season figures', () => {
+  it('only the named hero figures count: Home, the Stats team and player heroes, the Rounds season figures and the Team rounds figures (RD-004)', () => {
     expect(using(/<HeroCount\b|countIn="/)).toEqual([
       'src/clubhouse/screens/home/PlayerGame.tsx',
       'src/clubhouse/screens/home/TeamScoring.tsx',
       'src/clubhouse/screens/rounds/RoundsLibrary.tsx',
+      // RD-004's deliberate exception (owner, Nick, 2026-12-17; DESIGN_RULES, the ninth): the Team rounds season figures count once per session.
+      'src/clubhouse/screens/rounds/TeamRounds.tsx',
       'src/clubhouse/screens/rounds/parts.tsx',
       'src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx',
       'src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx',
