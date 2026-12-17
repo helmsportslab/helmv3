@@ -9074,6 +9074,35 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/screens/qualifiers/board-v2/BoardV2Insights.tsx",
+      "group": "screens",
+      "exports": [
+        "BoardV2Insights",
+        "BoardV2Widgets"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/goals.css",
+        "src/clubhouse/styles/home.css",
+        "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/messages-details.css",
+        "src/clubhouse/styles/messages-inbox.css",
+        "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/stats-ledger.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-desk.css",
+        "src/clubhouse/styles/ui.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/screens/qualifiers/board-v2/BoardV2Zones.tsx",
       "group": "screens",
       "exports": [
@@ -24644,6 +24673,14 @@
         "ch-qv2-fold__in",
         "ch-qv2-head",
         "ch-qv2-head__k",
+        "ch-qv2-ins",
+        "ch-qv2-ins-card",
+        "ch-qv2-ins-card__h",
+        "ch-qv2-ins-card__m",
+        "ch-qv2-ins-card__n",
+        "ch-qv2-ins-list",
+        "ch-qv2-ins__i",
+        "ch-qv2-ins__t",
         "ch-qv2-item",
         "ch-qv2-list",
         "ch-qv2-lock",
@@ -24665,6 +24702,11 @@
         "ch-qv2-tiles__icon",
         "ch-qv2-tiles__v",
         "ch-qv2-when",
+        "ch-qv2-widget",
+        "ch-qv2-widget__k",
+        "ch-qv2-widget__s",
+        "ch-qv2-widget__v",
+        "ch-qv2-widgets",
         "ch-qv2-winner",
         "ch-qv2-winner__cup",
         "ch-qv2-winner__t",

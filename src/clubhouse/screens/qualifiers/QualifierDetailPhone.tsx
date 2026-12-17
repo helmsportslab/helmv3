@@ -38,6 +38,7 @@ import { ExportStandings } from './ExportStandings';
 import { useChangedWash } from '../tournaments/use-changed-wash';
 import { BoardV2Head } from './board-v2/BoardV2Head';
 import { BoardV2Zones } from './board-v2/BoardV2Zones';
+import { BoardV2Insights, BoardV2Widgets } from './board-v2/BoardV2Insights';
 import { useNow } from '../../lib/use-now';
 
 const LIST = '/golf/dashboard/qualifiers';
@@ -380,6 +381,8 @@ function Board({
           {announce}
         </p>
         {coach && b.mixed && <MixedRounds mixed={b.mixed} />}
+        <BoardV2Widgets board={b} status={status} lanes={lanes} qualifierId={data.id} now={clock?.getTime() ?? null} />
+        <BoardV2Insights board={b} status={status} numRounds={data.numRounds} lanes={lanes} qualifierId={data.id} now={clock?.getTime() ?? null} />
         <BoardV2Zones data={data} board={b} status={status} lanes={lanes} now={clock?.getTime() ?? null} moved={moved} slide={slide} armed={armed} onPeek={onPeek} />
         <p className="ch-qf-cap">{boardCaption(b, data.picks, data.numRounds, status, coach)}</p>
       </section>

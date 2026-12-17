@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1919 controls in 425 files; 17 forward their caller's id.
+1920 controls in 426 files; 17 forward their caller's id.
 
 ## P001 Shell
 
@@ -1287,7 +1287,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P009 Qualifiers
 
-78 controls.
+79 controls.
 
 ### `src/clubhouse/routes/qualifiers.tsx`
 
@@ -1330,16 +1330,16 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/qualifiers/QualifierDetailPhone.tsx`
 
-- CTL-P009-018 140 `PhoneIconAction` "Qualifier actions" (onClick)
-- CTL-P009-019 162 `Button` "Manage selections" (button, href)
-- CTL-P009-020 168 `Button` "Close qualifier" (button, onClick)
-- CTL-P009-021 256 `Button` "Edit details" (button, href)
-- CTL-P009-022 262 `Button` "Close qualifier" (button, onClick)
-- CTL-P009-023 273 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
-- CTL-P009-024 458 `button` "{body} . Show {your|their} roun…" (button, onClick)
-- CTL-P009-025 553 `Button` "Message" (button, href)
-- CTL-P009-026 558 `Button` "Stats" (button, href)
-- CTL-P009-027 572 `button` "R{i}{· {formatToPar}|}" (button, onClick)
+- CTL-P009-018 141 `PhoneIconAction` "Qualifier actions" (onClick)
+- CTL-P009-019 163 `Button` "Manage selections" (button, href)
+- CTL-P009-020 169 `Button` "Close qualifier" (button, onClick)
+- CTL-P009-021 257 `Button` "Edit details" (button, href)
+- CTL-P009-022 263 `Button` "Close qualifier" (button, onClick)
+- CTL-P009-023 274 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
+- CTL-P009-024 461 `button` "{body} . Show {your|their} roun…" (button, onClick)
+- CTL-P009-025 556 `Button` "Message" (button, href)
+- CTL-P009-026 561 `Button` "Stats" (button, href)
+- CTL-P009-027 575 `button` "R{i}{· {formatToPar}|}" (button, onClick)
 
 ### `src/clubhouse/screens/qualifiers/QualifierForm.tsx`
 
@@ -1406,6 +1406,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P009-075 150 `button` "Reopen" (button, onClick) CH-09901
 - CTL-P009-076 165 `Button` "Cancel" (button, onClick)
 - CTL-P009-077 168 `Button` "Reopen qualifier" (button, onClick)
+
+### `src/clubhouse/screens/qualifiers/board-v2/BoardV2Insights.tsx`
+
+- CTL-P009-080 75 `button` "{head}" (button, onClick)
 
 ### `src/clubhouse/screens/qualifiers/board-v2/BoardV2Zones.tsx`
 
