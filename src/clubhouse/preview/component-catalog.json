@@ -9103,6 +9103,21 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/screens/qualifiers/board-v2/BoardV2Race.tsx",
+      "group": "screens",
+      "exports": [
+        "BoardV2Race"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifier-board-v2.css",
+        "src/clubhouse/styles/shell.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/screens/qualifiers/board-v2/BoardV2Zones.tsx",
       "group": "screens",
       "exports": [
@@ -24689,6 +24704,13 @@
         "ch-qv2-panel",
         "ch-qv2-panel__k",
         "ch-qv2-pill",
+        "ch-qv2-race",
+        "ch-qv2-race__axis",
+        "ch-qv2-race__dot",
+        "ch-qv2-race__h",
+        "ch-qv2-race__line",
+        "ch-qv2-race__plot",
+        "ch-qv2-race__shade",
         "ch-qv2-rchip",
         "ch-qv2-reopen",
         "ch-qv2-rinfo",
@@ -24716,7 +24738,13 @@
         "ch-qv2-zones",
         "ch-qv2-zpill"
       ],
-      "tokens": []
+      "tokens": [
+        {
+          "name": "--ch-qv2-lane",
+          "value": "var(--ch-space-8)",
+          "scope": ".ch-qv2-race__plot"
+        }
+      ]
     },
     {
       "file": "src/clubhouse/styles/qualifiers.css",

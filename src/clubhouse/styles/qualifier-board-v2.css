@@ -274,7 +274,7 @@
   overflow: hidden;
   border-radius: var(--ch-radius-lg);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-ring-field);
+  box-shadow: var(--ch-card-shadow);
 }
 .ch-qv2-card__btn {
   all: unset;
@@ -295,9 +295,11 @@
   border-radius: var(--ch-radius-lg);
 }
 .ch-qv2-card.is-lead {
-  background: color-mix(in oklab, var(--ch-brass-glyph) 10%, var(--ch-card-bg));
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ch-brass-glyph) 16%, var(--ch-card-bg)), color-mix(in oklab, var(--ch-brass-glyph) 6%, var(--ch-card-bg)));
+  box-shadow: var(--ch-elevation-raised);
 }
 .ch-qv2-badge {
+  box-shadow: var(--ch-elevation-cast);
   display: grid;
   place-items: center;
   width: 36px;
@@ -600,7 +602,7 @@
   padding: var(--ch-space-3);
   border-radius: var(--ch-radius-lg);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-ring-field);
+  box-shadow: var(--ch-card-shadow);
 }
 .ch-qv2-widget__k {
   font: var(--ch-type-13-strong);
@@ -620,7 +622,7 @@
   margin-top: var(--ch-space-3);
   border-radius: var(--ch-radius-lg);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-ring-field);
+  box-shadow: var(--ch-card-shadow);
   overflow: hidden;
 }
 .ch-qv2-ins-card__h {
@@ -709,4 +711,109 @@ button.ch-qv2-ins-card__h:focus-visible {
 }
 .ch-qv2-ins__t b {
   font: var(--ch-type-15-strong);
+}
+
+/* ── Pace to the line (SPEC §4) ──────────────────────────────────────────────────────────────────────────────────── */
+.ch-qv2-race {
+  margin-top: var(--ch-space-3);
+  padding: var(--ch-space-3);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-card-shadow);
+}
+.ch-qv2-race__h {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-1);
+}
+.ch-qv2-race__h > b {
+  font: var(--ch-type-15-strong);
+  color: var(--ch-text-primary);
+}
+.ch-qv2-race__h > span {
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
+.ch-qv2-race__plot {
+  --ch-qv2-lane: var(--ch-space-8);
+  position: relative;
+  height: calc(var(--ch-qv2-rows) * var(--ch-qv2-lane) + var(--ch-space-2));
+  margin: var(--ch-space-3) var(--ch-space-4) 0;
+}
+.ch-qv2-race__in,
+.ch-qv2-race__bub {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.ch-qv2-race__in {
+  left: calc(var(--ch-space-4) * -1);
+  border-radius: var(--ch-radius-md) 0 0 var(--ch-radius-md);
+  background: var(--ch-green-50);
+  border: var(--ch-space-px) solid var(--ch-green-100);
+  box-sizing: border-box;
+}
+.ch-qv2-race__bub {
+  background: var(--ch-warn-bg);
+}
+.ch-qv2-race__line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px dashed var(--ch-brass-glyph);
+}
+.ch-qv2-race__shade {
+  position: absolute;
+  top: 0;
+  right: calc(var(--ch-space-4) * -1);
+  bottom: 0;
+  background: var(--ch-bg-inset);
+  opacity: 0.7;
+}
+.ch-qv2-race__dot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: calc(var(--ch-space-px) * -14);
+  border-radius: 50%;
+  border: 2px solid var(--ch-border-strong);
+  background: var(--ch-card-bg);
+  color: var(--ch-text-primary);
+  font: var(--ch-type-11-strong);
+}
+.ch-qv2-race__dot[data-zone='inside'] {
+  border-color: var(--ch-green-800);
+  background: var(--ch-green-800);
+  color: var(--ch-on-green-ink);
+}
+.ch-qv2-race__dot[data-zone='bubble'] {
+  border-color: var(--ch-brass-glyph);
+  background: var(--ch-brass-glyph);
+  color: var(--ch-forest-900);
+}
+.ch-qv2-race__dot[data-live]::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ch-hero-mint);
+  border: 2px solid var(--ch-card-bg);
+}
+.ch-qv2-race__axis {
+  position: relative;
+  height: 18px;
+  margin: var(--ch-space-1) var(--ch-space-4) 0;
+  border-top: var(--ch-space-px) solid var(--ch-border-subtle);
+}
+.ch-qv2-race__axis > span {
+  position: absolute;
+  top: var(--ch-space-1);
+  transform: translateX(-50%);
+  font: var(--ch-type-11-strong);
+  color: var(--ch-text-secondary);
 }
