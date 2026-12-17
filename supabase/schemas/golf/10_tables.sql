@@ -808,6 +808,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_events" (
     "rsvp_deadline" timestamp with time zone,
     "max_attendees" integer,
     "is_test" boolean DEFAULT false NOT NULL,
+    "plan_id" "uuid",
     CONSTRAINT "golf_events_end_after_start" CHECK ((("end_time" IS NULL) OR ("start_time" IS NULL) OR ("end_time" >= "start_time")))
 );
 
