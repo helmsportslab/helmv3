@@ -90,12 +90,71 @@ describe('the board v2 zones (flag clubhouse_qualifier_board_v2)', () => {
     expect(document.querySelectorAll('.ch-qv2-cut')).toHaveLength(1);
   });
 
-  it('tapping a card opens that player’s rounds sheet, as a row does today', async () => {
+  it('tapping a card folds it open and shut, and never opens the sheet by itself', async () => {
+    const data = live();
+    wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
+    const card = document.querySelector<HTMLElement>('.ch-qv2-card')!;
+    const toggle = card.querySelector<HTMLElement>('.ch-qv2-card__btn')!;
+    const fold = card.querySelector<HTMLElement>('.ch-qv2-fold')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(fold.hasAttribute('inert')).toBe(true);
+    expect(card.querySelector('.ch-qv2-panel')).toBeNull();
+    await userEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(fold.hasAttribute('inert')).toBe(false);
+    expect(card.querySelector('.ch-qv2-panel')).not.toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await userEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(fold.hasAttribute('inert')).toBe(true);
+  });
+
+  it('the open fold lists every round of the qualifier, played or still open, then Total, Average and Pace', async () => {
+    const data = live();
+    const row = data.board!.rows.find((r) => r.played >= 1 && r.played < data.numRounds)!;
+    wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
+    const card = [...document.querySelectorAll<HTMLElement>('.ch-qv2-card')].find((c) => c.querySelector('.ch-qv2-card__n b')!.textContent === row.name)!;
+    await userEvent.click(card.querySelector<HTMLElement>('.ch-qv2-card__btn')!);
+    const items = [...card.querySelectorAll<HTMLElement>('.ch-qv2-rounds > li')];
+    expect(items).toHaveLength(data.numRounds);
+    expect(items.map((i) => i.getAttribute('data-state'))).toContain('played');
+    expect(items.map((i) => i.getAttribute('data-state'))).toContain('open');
+    const open = items.find((i) => i.getAttribute('data-state') === 'open')!;
+    expect(text(open)).toMatch(/Not played yet.*Round \d is still open/);
+    const played = items.find((i) => i.getAttribute('data-state') === 'played')!;
+    const first = row.rounds.find((r) => r.total != null)!;
+    expect(within(played).getByText(String(first.total))).toBeTruthy();
+    expect([...card.querySelectorAll('.ch-qv2-stats dt')].map(text)).toEqual(['Total', 'Average', 'Pace']);
+    expect(text(card.querySelector('.ch-qv2-stats div dd')!)).toBe(String(row.total));
+  });
+
+  it('a round the coach corrected says so, with what it was', async () => {
+    const data = live();
+    const row = data.board!.rows.find((r) => r.rounds.some((x) => x.total != null))!;
+    row.rounds = row.rounds.map((r, i) => (i === 0 ? { ...r, corrected: { from: 79 } } : r));
+    wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
+    const card = [...document.querySelectorAll<HTMLElement>('.ch-qv2-card')].find((c) => c.querySelector('.ch-qv2-card__n b')!.textContent === row.name)!;
+    await userEvent.click(card.querySelector<HTMLElement>('.ch-qv2-card__btn')!);
+    expect(text(card.querySelector('.ch-qv2-corrected')!)).toBe('Corrected, was 79');
+  });
+
+  it('a lane on the course shows "On course" and how far through, in that round’s row', async () => {
+    const data = live();
+    const row = data.board!.rows.find((r) => r.played >= 1 && r.played < data.numRounds)!;
+    const lane = { roundId: 'x', playerId: row.playerId, name: row.name, initials: 'AB', roundType: 'qualifier', qualifierId: data.id, qualifierRound: row.played + 1, courseId: null, courseName: null, roundDate: '2026-12-16', holesPlanned: 18, startPosition: 1, currentHole: 12, share: 'coach', phase: 'on_course', thru: 12, toPar: -1, strokes: null, holes: [], lastHoleAt: null, heardAt: new Date().toISOString(), startedAt: null, endedAt: null, seq: 1, source: 'tracking' };
+    wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 onCourse={{ snapshot: { lanes: [lane] } as never, teamId: 't1', heldBack: false }} />);
+    const card = [...document.querySelectorAll<HTMLElement>('.ch-qv2-card')].find((c) => c.querySelector('.ch-qv2-card__n b')!.textContent === row.name)!;
+    await userEvent.click(card.querySelector<HTMLElement>('.ch-qv2-card__btn')!);
+    expect(text(card.querySelector('.ch-qv2-rounds > li[data-state="live"]')!)).toMatch(/On course at .* · thru 12/);
+  });
+
+  it('Scorecards, inside the fold, opens that player’s rounds sheet as a row does today', async () => {
     const data = live();
     wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
     const first = document.querySelector<HTMLElement>('.ch-qv2-card')!;
     const name = first.querySelector('.ch-qv2-card__n b')!.textContent!;
-    await userEvent.click(first);
+    await userEvent.click(first.querySelector<HTMLElement>('.ch-qv2-card__btn')!);
+    await userEvent.click(within(first).getByRole('button', { name: 'Scorecards' }));
     expect(await screen.findByRole('dialog', { name })).toBeTruthy();
   });
 

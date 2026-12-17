@@ -268,24 +268,31 @@
   position: relative;
 }
 .ch-qv2-card {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-ring-field);
+}
+.ch-qv2-card__btn {
   all: unset;
   position: relative;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-columns: 36px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--ch-space-3);
   width: 100%;
   min-height: 64px;
   padding: var(--ch-space-3);
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-ring-field);
   cursor: pointer;
 }
-.ch-qv2-card:focus-visible {
+.ch-qv2-card__btn:focus-visible {
   outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
+  outline-offset: -2px;
+  border-radius: var(--ch-radius-lg);
 }
 .ch-qv2-card.is-lead {
   background: color-mix(in oklab, var(--ch-brass-glyph) 10%, var(--ch-card-bg));
@@ -429,4 +436,149 @@
 .ch-qv2-chip small {
   font: var(--ch-type-12);
   color: var(--ch-text-secondary);
+}
+
+/* SPEC §8: the fold. The repo bans animating layout, so the height snaps and the panel fades and slides in with opacity and transform. */
+.ch-qv2-chev {
+  display: grid;
+  place-items: center;
+  color: var(--ch-text-secondary);
+  transition: transform var(--ch-dur-base) var(--ch-ease-out);
+}
+.ch-qv2-chev[data-open] {
+  transform: rotate(180deg);
+}
+.ch-qv2-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+.ch-qv2-fold[data-open] {
+  grid-template-rows: 1fr;
+}
+.ch-qv2-fold__in {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(calc(var(--ch-space-1) * -1));
+  transition:
+    opacity var(--ch-dur-base) var(--ch-ease-out),
+    transform var(--ch-dur-base) var(--ch-ease-out);
+}
+.ch-qv2-fold[data-open] > .ch-qv2-fold__in {
+  opacity: 1;
+  transform: none;
+}
+.ch-qv2-panel {
+  display: grid;
+  gap: var(--ch-space-3);
+  padding: var(--ch-space-1) var(--ch-space-3) var(--ch-space-3);
+  border-top: var(--ch-space-px) solid var(--ch-border-subtle);
+}
+.ch-qv2-panel__k {
+  margin: var(--ch-space-3) 0 0;
+  font: var(--ch-type-13-strong);
+  color: var(--ch-text-secondary);
+}
+.ch-qv2-rounds {
+  display: grid;
+  gap: var(--ch-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-qv2-rounds > li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ch-space-3);
+  padding: var(--ch-space-2) var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-inset);
+}
+.ch-qv2-rounds > li[data-state='open'] {
+  background: transparent;
+  border: var(--ch-space-px) dashed var(--ch-border-subtle);
+}
+.ch-qv2-rchip {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-green-800);
+  color: var(--ch-on-green-ink);
+  font: var(--ch-type-13-strong);
+}
+.ch-qv2-rinfo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ch-qv2-rinfo > b {
+  font: var(--ch-type-15-strong);
+  color: var(--ch-text-primary);
+}
+.ch-qv2-rinfo > small {
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
+.ch-qv2-corrected {
+  color: var(--ch-text-primary);
+}
+.ch-qv2-rscore {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ch-space-2);
+}
+.ch-qv2-rscore > b {
+  font: var(--ch-type-17-strong);
+  color: var(--ch-text-primary);
+}
+.ch-qv2-rscore > i {
+  font: var(--ch-type-13-strong);
+  font-style: normal;
+  color: var(--ch-text-secondary);
+}
+.ch-qv2-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ch-space-2);
+  margin: 0;
+}
+.ch-qv2-stats > div {
+  display: grid;
+  gap: var(--ch-space-1);
+  padding: var(--ch-space-2) var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-inset);
+}
+.ch-qv2-stats dt {
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
+.ch-qv2-stats dd {
+  margin: 0;
+  font: var(--ch-type-17-strong);
+  color: var(--ch-text-primary);
+}
+.ch-qv2-scorecard {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: var(--ch-radius-md);
+  border: var(--ch-space-px) solid var(--ch-border-strong);
+  font: var(--ch-type-15-strong);
+  color: var(--ch-text-primary);
+  cursor: pointer;
+}
+.ch-qv2-scorecard:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-qv2-fold__in,
+  .ch-qv2-chev {
+    transition: none;
+  }
 }
