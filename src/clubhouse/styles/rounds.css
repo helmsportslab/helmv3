@@ -7444,7 +7444,7 @@ button.ch-hip__row:focus-visible,
 .ch-trb-sk-rail {
   display: none;
 }
-@media (min-width: 821px) {
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-trb-sk-tools {
     flex-direction: row;
   }
