@@ -1,7 +1,7 @@
 'use client';
 
-import { ChevronDown, Pencil, TriangleAlert } from 'lucide-react';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ChevronDown, Clock, Pencil, TriangleAlert } from 'lucide-react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { ActionProposal, ProposalFact } from '@/lib/coachhelm/v3/chat/action-types';
 import { Avatar } from '../../../../ui/Avatar';
 import { Button } from '../../../../ui/Button';
@@ -9,8 +9,11 @@ import { Icon } from '../../../../ui/Icon';
 import { Segmented } from '../../../../ui/Segmented';
 import { Select } from '../../../../ui/Select';
 import type { CardCopy } from './catalog';
+import { useAskLook } from '../look';
 import { EditForm } from './edit';
 import { count, dayParts, dayWords, tellsSomebody } from './facts';
+import { rangeWords, minutesOf } from './time-sheet';
+import { TimeSheetA } from './TimeSheetA';
 import { channelChip, channelWords, editableOf, recipientWords } from './truth';
 import { isSaved, isWithdrawn, type CardBodyProps, type CardDensity, type CardPerson, type CardPhase } from './types';
 
@@ -21,6 +24,14 @@ import { isSaved, isWithdrawn, type CardBodyProps, type CardDensity, type CardPe
  * chip or a table of fields (owner, 11 Nov). Nothing here moves: a body is drawn whole, and a disclosure changes its
  * height in one frame on the coach's own tap.
  */
+
+/** What the card said before the time sheet changed it ("2 to 5 PM"), for the body to set under the new time. Null: nothing was changed. */
+export const CardWas = createContext<string | null>(null);
+/** "Was 2 to 5 PM", set under a time the coach has just changed. Drawn inside a body, where the card gives it. */
+export function WasLine() {
+  const was = useContext(CardWas);
+  return was ? <p className="ch-aka-was">Was {was}</p> : null;
+}
 
 /** The words for a state: what will happen, what did, or that it did not. */
 export function tense(phase: CardPhase, words: { will: string; did?: string; not?: string }): string {
@@ -422,6 +433,20 @@ export function Body({ label, card, wordless = false, rows = [], children }: { l
     setOpenFor(null);
     tellShell.current?.(false);
   }, [stale]);
+  // Option A's time sheet for a card with a date, a start and an end (BUILD step 9). It is opened by its own key beside Edit.
+  const lookA = useAskLook() === 'a';
+  const valueOf = (key: string) => {
+    const v = fields.find((f) => f.key === key)?.value;
+    return typeof v === 'string' && v ? v : null;
+  };
+  const when = card.tool === 'create_event' && valueOf('date') && valueOf('start') && valueOf('end') ? { date: valueOf('date')!, start: valueOf('start')!, end: valueOf('end')! } : null;
+  const [timeOpen, setTimeOpen] = useState(false);
+  const [was, setWas] = useState<{ version: string; text: string } | null>(null);
+  const canTime = lookA && !!when && canEdit && !open;
+  const openTime = (next: boolean) => {
+    setTimeOpen(next);
+    card.onEditOpen?.(next);
+  };
   const [more, setMore] = useState(false);
   const moreId = useId();
   const missed = receipt?.missed ?? [];
@@ -442,7 +467,7 @@ export function Body({ label, card, wordless = false, rows = [], children }: { l
           <b>This happens the moment you press.</b> There is no Undo.
         </Warning>
       )}
-      {children}
+      <CardWas.Provider value={was && was.version !== version ? was.text : null}>{children}</CardWas.Provider>
       <Rows facts={unset} density={density} subject={p.summary} onAsk={asking} />
       {missed.length > 0 && <p className="ch-akc-missed">Did not get it: {missed.map((m) => `${m.name} (${m.reason})`).join(', ')}</p>}
       <div className="ch-akc-foot">
@@ -451,11 +476,16 @@ export function Body({ label, card, wordless = false, rows = [], children }: { l
           {note && <span> {note}</span>}
         </p>
         {final && <p className="ch-akc-final">{final}</p>}
-        {((canEdit && !open) || hasMore) && (
+        {((canEdit && !open) || canTime || hasMore) && (
           <div className="ch-akc-keys">
             {canEdit && !open && (
               <Button data-ctl="CTL-P013-052" variant="ghost" size="sm" leftIcon={Pencil} onClick={() => setOpen(true)} data={{ 'data-ch-card-edit': '' }}>
                 Edit
+              </Button>
+            )}
+            {canTime && (
+              <Button data-ctl="CTL-P013-325" variant="ghost" size="sm" leftIcon={Clock} onClick={() => openTime(true)} data={{ 'data-ch-card-time': '' }}>
+                Change time
               </Button>
             )}
             {hasMore && (
@@ -473,6 +503,21 @@ export function Body({ label, card, wordless = false, rows = [], children }: { l
           </div>
         )}
       </div>
+      {lookA && when && timeOpen && (
+        <TimeSheetA
+          open
+          initial={when}
+          name={p.summary}
+          busy={!!card.editing}
+          error={card.editError ?? null}
+          onClose={() => openTime(false)}
+          onDone={(patch) => {
+            setWas({ version, text: rangeWords(minutesOf(when.start), minutesOf(when.end)) });
+            setTimeOpen(false);
+            card.onEdit?.(patch);
+          }}
+        />
+      )}
       {open && <EditForm fields={fields} busy={!!card.editing} error={card.editError ?? null} onSubmit={(patch) => card.onEdit?.(patch)} onClose={() => setOpen(false)} />}
     </div>
   );

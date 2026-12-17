@@ -67,7 +67,7 @@ export function askFlowMessages(scene: string, stage: string): { messages: UIMes
   }
   const reads = [step(1, 'Read what it needs')];
   if (stage === 'reads' || stage === 'steps' || stage === 'typing') return { messages: [q, { id: 'a1', role: 'assistant', parts: [step(1, 'Reading', true)] } as unknown as UIMessage], busy: true };
-  const proposal: ActionProposal & { tool: string } = { ...(f.publish ? { publish: f.publish } : {}), tool: f.tool, action: f.action, summary: f.title, ...(f.visual ? { visual: f.visual } : {}), facts: f.facts.map(([label, value]) => ({ label, value, ...(f.sources?.[label] ? { source: f.sources[label] } : {}) })), affects: [{ kind: 'team', id: 't', label: 'Varsity' }], notifications: [f.on], missing: [], idempotency_key: `key-${scene}` };
+  const proposal: ActionProposal & { tool: string } = { ...(f.publish ? { publish: f.publish } : {}), tool: f.tool, action: f.action, summary: f.title, ...(f.visual ? { visual: f.visual } : {}), facts: f.facts.map(([label, value]) => ({ label, value, ...(f.sources?.[label] ? { source: f.sources[label] } : {}) })), affects: [{ kind: 'team', id: 't', label: 'Varsity' }], notifications: [f.on], missing: [], idempotency_key: `key-${scene}`, ...(f.visual?.kind === 'cal' && f.visual.start && f.visual.end ? { editable: [{ key: 'date', label: 'When', type: 'date', value: f.visual.date, required: true }, { key: 'start', label: 'Starts', type: 'time', value: f.visual.start, required: true }, { key: 'end', label: 'Ends', type: 'time', value: f.visual.end, required: false }] } : {}) };
   const phase = stage === 'draft' || stage === 'confirm' || stage === 'fill' ? 'requested' : stage === 'cancelled' ? 'denied' : 'approved';
   const parts: unknown[] = [...reads, { type: 'text', text: `Here’s a draft: ${f.title}. Change anything.`, state: 'done' }, { type: `tool-${f.tool}`, toolCallId: 'c1', input: {}, state: phase === 'requested' ? 'approval-requested' : 'approval-responded', approval: phase === 'requested' ? { id: 'approval-1' } : { id: 'approval-1', approved: phase === 'approved' } }, { type: 'data-action-proposal', id: `proposal-key-${scene}`, data: proposal }];
   if (stage === 'receipt' || stage === 'told' || stage === 'failed' || stage === 'partial') parts.push({ type: 'data-action-receipt', id: `receipt-key-${scene}`, data: { status: stage === 'told' ? 'completed' : stage === 'failed' ? 'failed' : stage === 'partial' ? 'partial' : 'held', ...(stage === 'told' ? {} : { held_until: new Date(Date.now() + 8000).toISOString() }), action: f.action, summary: f.done, created: [], partial_failures: stage === 'partial' ? ['The invite didn’t go out.'] : [], notifications: stage === 'told' ? [{ channel: 'push', recipients: ASK_ROSTER_COUNT, status: 'sent', summary: 'Told the team' }] : [], idempotency_key: `key-${scene}` } as unknown as ActionReceipt });
@@ -115,6 +115,8 @@ export function askIdRoute(id?: string): AskIdRoute | null {
     if (s === 'undone') return { flow: askFlowMessages('plan_event', 'receipt'), press: ['Undo'] };
     return { flow: askFlowMessages('plan_event', STAGE[s] ?? s) };
   }
+  // The time sheet (BUILD step 9): the calendar draft with "Change time" pressed.
+  if (id === 'S-ASK.moment.cal.time') return { flow: askFlowMessages('m_cal', 'draft'), press: ['Change time'] };
   m = id.match(/^S-ASK\.publish(?:\.(commit|receipt|told|undone|cancelled))?$/);
   if (m) {
     const s = m[1];

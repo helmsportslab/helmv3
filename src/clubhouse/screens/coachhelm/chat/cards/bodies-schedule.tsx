@@ -8,7 +8,7 @@ import { Button } from '../../../../ui/Button';
 import { pluralWord } from '../../../../lib/plural';
 import type { CardCopy } from './catalog';
 import { clockRange, countedFact, dayWords, daysBetween, factOf, namesIn, peopleOf, plural, restOf, stampWords, valueOf } from './facts';
-import { Body, Change, Delivery, Notice, People, Thing, Warning, Who, tense } from './kit';
+import { Body, Change, Delivery, Notice, People, Thing, WasLine, Warning, Who, tense } from './kit';
 import { isSaved, type CardBodyProps, type CardPerson } from './types';
 import { WeekDraft } from '../parts/DraftVisual';
 import { useAskLook } from '../look';
@@ -54,6 +54,7 @@ export function EventBody(props: BodyProps) {
         lines={cal ? [<span className="ch-num">{[dayWords(cal.date, true), allDay ? 'All day' : clockRange(cal.start, cal.end)].join(' · ')}</span>, cal.where ?? <span data-unset="">No place set</span>] : []}
         meta={[valueOf(p, 'Type') && titleCase(valueOf(p, 'Type')!), replies && 'Replies asked']}
       />
+      {lookA && <WasLine />}
       {/* Option A: the week the event lands in, the day's other events beside it, the new one a dashed block until it is saved. */}
       {lookA && cal && !allDay && <WeekDraft visual={cal} state={phase === 'undone' || phase === 'cancelled' || phase === 'superseded' || phase === 'failed' ? 'gone' : isSaved(phase) ? 'landed' : phase === 'held' ? 'landing' : 'draft'} />}
       <Delivery proposal={p} phase={phase} density={density} />

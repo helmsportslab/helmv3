@@ -3106,6 +3106,34 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/screens/coachhelm/chat/cards/TimeSheetA.tsx",
+      "group": "screens",
+      "exports": [
+        "TimeSheetA"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/coachhelm-ask-a.css",
+        "src/clubhouse/styles/goals.css",
+        "src/clubhouse/styles/home.css",
+        "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/messages-details.css",
+        "src/clubhouse/styles/messages-inbox.css",
+        "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/stats-ledger.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-desk.css",
+        "src/clubhouse/styles/ui.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/screens/coachhelm/chat/cards/answers.tsx",
       "group": "screens",
       "exports": [
@@ -3344,6 +3372,7 @@
       "exports": [
         "Body",
         "Bubble",
+        "CardWas",
         "Change",
         "Clamp",
         "DateTile",
@@ -3356,12 +3385,14 @@
         "Rows",
         "Thing",
         "Warning",
+        "WasLine",
         "Who"
       ],
       "styles": [
         "src/clubhouse/styles/base.css",
         "src/clubhouse/styles/calendar.css",
         "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-cards.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/home.css",
@@ -18875,15 +18906,22 @@
         "ch-aka-src__item",
         "ch-aka-src__open",
         "ch-aka-starters",
+        "ch-aka-strip",
         "ch-aka-swipe",
         "ch-aka-swipe__act",
         "ch-aka-swipe__acts",
         "ch-aka-swipe__face",
+        "ch-aka-ts",
+        "ch-aka-ts__len",
+        "ch-aka-ts__note",
+        "ch-aka-ts__rows",
         "ch-aka-verified",
+        "ch-aka-was",
         "ch-akc-all",
         "ch-akc-all__list",
         "ch-akc-all__top",
         "ch-akc-all__tx",
+        "ch-akc-diff",
         "ch-aks-bar",
         "ch-aks-bar__fill",
         "ch-aks-cv__lede",

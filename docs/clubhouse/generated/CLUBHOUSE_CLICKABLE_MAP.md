@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1922 controls in 426 files; 17 forward their caller's id.
+1925 controls in 427 files; 17 forward their caller's id.
 
 ## P001 Shell
 
@@ -1923,7 +1923,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P013 CoachHelm
 
-305 controls.
+308 controls.
 
 ### `src/clubhouse/screens/coachhelm/CoachHelmOffNotice.tsx`
 
@@ -2034,6 +2034,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P013-040 144 `Button` "{Approving…|{Approve all {n}|Ap…" (button, onClick)
 - CTL-P013-041 149 `Button` "Undo all {n}" (button, onClick)
 
+### `src/clubhouse/screens/coachhelm/chat/cards/TimeSheetA.tsx`
+
+- CTL-P013-323 125 `Button` "End at {clockWords}" (button, onClick)
+- CTL-P013-324 129 `Button` "Keep {rangeWords}" (button, onClick)
+
 ### `src/clubhouse/screens/coachhelm/chat/cards/answers.tsx`
 
 - CTL-P013-042 25 `a` "{label} {{purpose}|}" (link, href)
@@ -2041,7 +2046,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/cards/bodies-schedule.tsx`
 
-- CTL-P013-044 105 `Button` "Show all {length}" (button, onClick)
+- CTL-P013-044 106 `Button` "Show all {length}" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/cards/edit.tsx`
 
@@ -2052,11 +2057,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/cards/kit.tsx`
 
-- CTL-P013-049 132 `button` "{inner} {. Hide the list|. Show…" (button, onClick)
-- CTL-P013-050 180 `Button` "{Show less|Show the whole {what…" (button, onClick)
-- CTL-P013-051 261 `Button` "Set it" (button, onClick)
-- CTL-P013-052 457 `Button` "Edit" (button, onClick)
-- CTL-P013-053 462 `Button` "{Details · {count} assumed|Deta…" (button, onClick)
+- CTL-P013-049 143 `button` "{inner} {. Hide the list|. Show…" (button, onClick)
+- CTL-P013-050 191 `Button` "{Show less|Show the whole {what…" (button, onClick)
+- CTL-P013-051 272 `Button` "Set it" (button, onClick)
+- CTL-P013-052 482 `Button` "Edit" (button, onClick)
+- CTL-P013-325 487 `Button` "Change time" (button, onClick)
+- CTL-P013-053 492 `Button` "{Details · {count} assumed|Deta…" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/island/ActivityIsland.tsx`
 

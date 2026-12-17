@@ -1238,3 +1238,127 @@
 .ch-ask.ch-ask-a .ch-ak-wk .lg li.is-new.is-set {
   border-style: solid;
 }
+
+/* ── Step 9: The time sheet (BUILD.md 9) ─────────────────────────────────────────────────────────────────────────────
+   Over the dimmed chat: a strip of the day, Date, Starts, Ends, Length; a clash is hatched and named with one tap to fix it. */
+.ch-ask.ch-ask-a .ch-aka-was,
+.ch-ask.ch-ask-a .ch-aka-ts {
+  color: var(--ch-ask-a-ink2);
+  font: var(--ch-type-ask-fact-label);
+}
+.ch-ask.ch-ask-a .ch-aka-was {
+  margin: var(--ch-space-1) 0 0;
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a .ch-aka-ts {
+  display: grid;
+  gap: var(--ch-space-4);
+  padding: var(--ch-space-4);
+}
+.ch-ask.ch-ask-a .ch-aka-strip {
+  display: grid;
+  gap: var(--ch-space-1);
+}
+.ch-ask.ch-ask-a .ch-aka-strip .trk {
+  position: relative;
+  height: var(--ch-space-8);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-ask-a-sf2);
+  overflow: hidden;
+}
+.ch-ask.ch-ask-a .ch-aka-strip .trk > i,
+.ch-ask.ch-ask-a .ch-aka-strip .trk > b {
+  position: absolute;
+  inset-block: var(--ch-space-1);
+  border-radius: var(--ch-radius-sm);
+}
+.ch-ask.ch-ask-a .ch-aka-strip .trk > i {
+  display: grid;
+  align-items: center;
+  padding-inline: var(--ch-space-1);
+  background: var(--ch-ask-a-brt);
+  color: var(--ch-ask-a-br);
+  font: var(--ch-type-ask-fact-label);
+  font-weight: var(--ch-fw-600);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ch-ask.ch-ask-a .ch-aka-strip .trk > b {
+  background: var(--ch-ask-a-grf);
+  opacity: 0.9;
+}
+.ch-ask.ch-ask-a .ch-aka-strip .trk > b.is-clash {
+  background: repeating-linear-gradient(135deg, var(--ch-ask-a-loss) 0 var(--ch-space-1), var(--ch-ask-a-losst) var(--ch-space-1) var(--ch-space-2));
+  opacity: 1;
+}
+.ch-ask.ch-ask-a .ch-aka-strip .hrs {
+  position: relative;
+  height: var(--ch-space-5);
+  color: var(--ch-ask-a-ink3);
+  font: var(--ch-type-ask-fact-label);
+}
+.ch-ask.ch-ask-a .ch-aka-strip .hrs span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.ch-ask.ch-ask-a .ch-aka-strip .hrs span[data-edge='first'] {
+  transform: none;
+}
+.ch-ask.ch-ask-a .ch-aka-strip .hrs span[data-edge='last'] {
+  transform: translateX(-100%);
+}
+.ch-ask.ch-ask-a .ch-aka-ts .row {
+  display: grid;
+  gap: var(--ch-space-1);
+}
+.ch-ask.ch-ask-a .ch-aka-ts .row > small {
+  color: var(--ch-ask-a-ink3);
+  font: var(--ch-type-ask-fact-label);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ask.ch-ask-a .ch-aka-ts__rows {
+  display: grid;
+  gap: var(--ch-space-3);
+}
+.ch-ask.ch-ask-a .ch-aka-ts__len {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ch-space-3);
+  margin: 0;
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-aka-ts__len small {
+  margin-inline-start: auto;
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a .ch-aka-ts__note {
+  display: grid;
+  gap: var(--ch-space-2);
+  margin: 0;
+  padding: var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-ask-a-sf2);
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-ask-body);
+}
+.ch-ask.ch-ask-a .ch-aka-ts__note p {
+  margin: 0;
+}
+.ch-ask.ch-ask-a .ch-aka-ts__note.is-warn {
+  background: var(--ch-ask-a-losst);
+  color: var(--ch-ask-a-loss);
+}
+.ch-ask.ch-ask-a .ch-aka-ts__note.is-ok {
+  background: var(--ch-ask-a-grt);
+  color: var(--ch-ask-a-gr);
+}
+.ch-ask.ch-ask-a .ch-aka-ts__note .keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2);
+}
+/* A move: the old time struck through, the new one in green. */
+.ch-ask.ch-ask-a .ch-akc-diff > .is-after > b {
+  color: var(--ch-ask-a-gr);
+}

@@ -44,18 +44,16 @@ function fiveDays(date: string): string[] {
 const SPAN = 4.4;
 
 /**
- * E-WK: the real week the draft will land in. The draft's day shows that day's own events as busy blocks, and every day says by its dot whether it
- * has one, from the same read the quick chat's card uses. The open slot breathes until the write lands, then the event takes it.
+ * The week a date is in, as the quick chat's read returns it (the day's own events, and a dot for each day that has one). Under a preview
+ * seam it is handed in. A failed read gives null, and every caller draws without the day's other events.
  */
-export function WeekDraft({ visual, state }: { visual: Cal; state: 'draft' | 'landing' | 'landed' | 'gone' }) {
+export function useDayWeek(date: string): QuickChatWeek | null {
   const seam = useQcSeam();
-  // Option A draws the whole Monday-to-Sunday week and says what is on the day in words (BUILD step 8); today's look keeps five days.
-  const wide = useAskLook() === 'a';
   const [week, setWeek] = useState<QuickChatWeek | null>(seam?.week ?? null);
   useEffect(() => {
     if (seam) return;
     let live = true;
-    void readQuickChatWeek(visual.date)
+    void readQuickChatWeek(date)
       .then((w) => {
         if (live) setWeek(w);
       })
@@ -66,8 +64,18 @@ export function WeekDraft({ visual, state }: { visual: Cal; state: 'draft' | 'la
     return () => {
       live = false;
     };
-  }, [visual.date, seam]);
+  }, [date, seam]);
+  return week;
+}
 
+/**
+ * E-WK: the real week the draft will land in. The draft's day shows that day's own events as busy blocks, and every day says by its dot whether it
+ * has one, from the same read the quick chat's card uses. The open slot breathes until the write lands, then the event takes it.
+ */
+export function WeekDraft({ visual, state }: { visual: Cal; state: 'draft' | 'landing' | 'landed' | 'gone' }) {
+  // Option A draws the whole Monday-to-Sunday week and says what is on the day in words (BUILD step 8); today's look keeps five days.
+  const wide = useAskLook() === 'a';
+  const week = useDayWeek(visual.date);
   const start = visual.start ? hoursOf(visual.start) : null;
   const end = visual.end ? hoursOf(visual.end) : null;
   const first = start == null ? 8 : Math.max(0, Math.floor(start) - 1);
