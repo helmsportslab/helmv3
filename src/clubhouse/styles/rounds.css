@@ -7149,3 +7149,254 @@ button.ch-hip__row:focus-visible,
     outline: 1px solid CanvasText;
   }
 }
+
+/* ── Team rounds player filter (RD-004 step 6): the form card and panel, the Players rail, the split. ──────────────────── */
+/* The form card (phone: 6 plates) and panel (desktop: 12). */
+.ch-trb-form {
+  --ch-trb-em: calc(16 * var(--ch-type-k));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-bg-surface);
+  box-shadow: var(--ch-elevation-card);
+  min-width: 0;
+}
+.ch-trb-form.is-desk {
+  padding: 16px 20px;
+}
+.ch-trb-form__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ch-trb-form__who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.ch-trb-form__who b {
+  overflow: hidden;
+  font: var(--ch-type-headline);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-trb-form__who small {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-tertiary);
+}
+.ch-trb-form__x {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -12px -8px 0;
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: var(--ch-text-secondary);
+  cursor: pointer;
+}
+.ch-trb-form__x:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .ch-trb-form__x:hover {
+    background: var(--ch-bg-hover);
+  }
+}
+.ch-trb-form__plates {
+  display: grid;
+  grid-template-columns: repeat(var(--ch-trb-fn, 6), minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-trb-form.is-desk .ch-trb-form__plates {
+  gap: 8px;
+  max-width: calc(var(--ch-trb-fn) * 52px);
+}
+.ch-trb-form__plates li {
+  display: flex;
+  min-width: 0;
+}
+.ch-trb-fp {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  box-sizing: border-box;
+  width: auto;
+  height: 36px;
+  border-radius: var(--ch-radius-sm);
+  font: var(--ch-type-figure);
+}
+.ch-trb-form.is-desk .ch-trb-fp {
+  height: 44px;
+}
+.ch-trb-fp.is-none {
+  background: none;
+  color: var(--ch-text-tertiary);
+  font-weight: var(--ch-fw-400);
+}
+.ch-trb-form__trend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-500);
+  color: var(--ch-text-secondary);
+}
+.ch-trb-form__trend.is-under {
+  color: var(--ch-score-under);
+}
+.ch-trb-form__trend.is-quiet {
+  color: var(--ch-text-tertiary);
+}
+
+/* The faces on the feature's green card: a calm wash, not the paper coin. */
+.ch-trb-feat .ch-avatar {
+  --ch-av-bg: var(--ch-on-green-wash-16);
+  --ch-av-fg: var(--ch-on-green-ink);
+  --ch-av-ring: transparent;
+}
+
+/* Desktop: the split, main column and the 340px rail, 28px apart. */
+.ch-trd:not(.is-phone) {
+  /* 28: the spacing scale has no step between 24 and 32. */
+  --ch-trb-gap-28: calc(var(--ch-space-6) + var(--ch-space-1));
+}
+.ch-trd:not(.is-phone) .ch-trb-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: var(--ch-trb-gap-28);
+}
+.ch-trd:not(.is-phone) .ch-trb-main {
+  gap: var(--ch-trb-gap-28);
+}
+.ch-trd:not(.is-phone) .ch-trb-grid {
+  column-gap: var(--ch-space-6);
+  row-gap: var(--ch-trb-gap-28);
+}
+.ch-trb-rail {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-bg-surface);
+  box-shadow: var(--ch-elevation-card);
+}
+.ch-trb-rail__head {
+  padding: 16px 20px 12px;
+  box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-border-hairline);
+}
+.ch-trb-rail__head h2 {
+  margin: 0;
+  font: var(--ch-type-headline);
+}
+.ch-trb-rail__head p {
+  margin: 2px 0 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-tertiary);
+}
+.ch-trb-rail__list {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  margin: 12px 12px 12px;
+  border-radius: var(--ch-radius-md);
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+}
+.ch-trb-pl {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-trb-pl:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .ch-trb-pl:hover {
+    background: var(--ch-bg-hover);
+  }
+  .ch-trb-pl.is-me:hover {
+    background: var(--ch-bg-selected);
+  }
+}
+.ch-trb-pl.is-me {
+  background: var(--ch-bg-selected);
+}
+.ch-trb-pl__face {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ch-avatar-neutral-bg);
+  color: var(--ch-avatar-neutral-fg);
+}
+.ch-trb-pl__nm {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ch-trb-pl__nm b {
+  overflow: hidden;
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-500);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-trb-pl__nm small {
+  font: var(--ch-type-caption);
+  color: var(--ch-text-tertiary);
+}
+.ch-trb-pl__plates {
+  display: flex;
+  gap: 4px;
+}
+.ch-trb-mp {
+  width: auto;
+  min-width: 26px;
+  height: 20px;
+  padding: 0 2px;
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
+}
+.ch-trb-pl__avg {
+  font: var(--ch-type-figure);
+}
+.ch-trb-pl__avg.is-under {
+  color: var(--ch-score-under);
+}
+.ch-trb-pl__ok {
+  color: var(--ch-green-600);
+}
+@media (forced-colors: active) {
+  .ch-trb-form,
+  .ch-trb-rail {
+    outline: 1px solid CanvasText;
+  }
+}

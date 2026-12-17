@@ -1,7 +1,8 @@
 'use client';
 
-import { Fragment, useMemo, useState, type MouseEvent } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChevronRight, Flag, Trophy, UserPlus, Users, X } from 'lucide-react';
 import { countsTowardAverage } from '../../data/rounds-shape';
 import { teamSeasonFrom, type ChTeamEvent, type ChTeamRound, type ChTeamRounds } from '../../data/team-rounds-shape';
@@ -37,7 +38,10 @@ import { LargeTitle } from '../../ui/LargeTitle';
 import { LiveNowCard } from '../home/LiveNowCard';
 import type { LiveSnapshot } from '../../live/model';
 import { ExportRounds, LIVE_READ_ROUND_HOLES, type ChReadRoundHoles } from './ExportRounds';
+import { playerForm, railOrder } from '../../data/team-events';
 import { EventBoard, Plate, type BoardFilter } from './EventBoard';
+import { PlayerForm } from './PlayerForm';
+import { PlayersRail } from './PlayersRail';
 import { RovingRows } from '../../ui/RovingRows';
 
 type Group = 'month' | 'player';
@@ -466,11 +470,35 @@ export function TeamRounds({
   const [group] = useChSessionState<Group>('group', 'month');
   const [weeks, setWeeks] = useChSessionState<number>('weeks', PRACTICE_WEEKS);
   const [otherAll, setOtherAll] = useState(false);
+  // The pick is kept in the address too (?player=<id>, replaced, never pushed) so a link opens on the same player.
+  const router = useRouter();
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const [announce, setAnnounce] = useState('');
 
   const list = data.rounds.list;
   // A kept filter for a player who has left the team shows everyone rather than an empty list with no way to see why.
   const playerId = data.players.some((p) => p.id === player) ? player : ALL_PLAYERS;
   const picked = playerId === ALL_PLAYERS ? null : playerId;
+  // On load a player named in the address wins over the one kept for the tab; an id that is not on the roster is ignored.
+  const urlRead = useRef(false);
+  useEffect(() => {
+    if (urlRead.current) return;
+    urlRead.current = true;
+    const fromUrl = search?.get('player');
+    if (fromUrl && data.players.some((p) => p.id === fromUrl)) setPlayer(fromUrl);
+  }, [search, data.players, setPlayer]);
+  /** Pick a player (null: everyone): the session value, the address (replace) and the polite announcement. */
+  const pick = (id: string | null) => {
+    setPlayer(id ?? ALL_PLAYERS);
+    const next = new URLSearchParams(search?.toString() ?? '');
+    if (id) next.set('player', id);
+    else next.delete('player');
+    const qs = next.toString();
+    router.replace(`${pathname}${qs ? `?${qs}` : ''}`, { scroll: false });
+    const who = id ? data.players.find((p) => p.id === id) : null;
+    setAnnounce(who ? `Showing ${who.name}: ${plural(data.events.filter((e) => e.board.some((b) => b.playerId === id)).length, 'event')}.` : 'Showing all players.');
+  };
   const pickedName = picked ? (data.players.find((p) => p.id === picked)?.name ?? null) : null;
   const needle = foldText(q.trim());
   const groups = useMemo(() => groupTeamRounds(list, group, q, playerId), [list, group, q, playerId]);
@@ -546,7 +574,7 @@ export function TeamRounds({
   );
 
   const clearSearch = () => setQ('');
-  const showAll = () => setPlayer(ALL_PLAYERS);
+  const showAll = () => pick(null);
   /** What Export takes: the rounds on the shown tab, search and player applied (Events: the boards' rows plus Other counted rounds, no practice). */
   const exported = view === 'events' ? [...eventRounds, ...other] : view === 'practice' ? practice : ledgerShown;
   const tab = (
@@ -568,7 +596,7 @@ export function TeamRounds({
       <Select<string>
         label="Show rounds for"
         value={playerId}
-        onChange={setPlayer}
+        onChange={(v) => pick(v === ALL_PLAYERS ? null : v)}
         options={[{ value: ALL_PLAYERS, label: 'All players' }, ...data.players.map((p) => ({ value: p.id, label: p.name }))]}
       />
     </span>
@@ -583,6 +611,14 @@ export function TeamRounds({
     carryTo(href, carriedTeamRound(r));
   };
   const hasEvents = data.events.length > 0;
+  const pickedPlayer = picked ? data.players.find((p) => p.id === picked) : undefined;
+  const formWindow = phone ? 6 : 12;
+  const form = useMemo(() => (picked ? playerForm(list, picked, formWindow, data.seasonStart) : null), [list, picked, formWindow, data.seasonStart]);
+  const rail = useMemo(() => (phone ? [] : railOrder(data.players, list, data.seasonStart)), [phone, data.players, list, data.seasonStart]);
+  /** The picked player's form: a card under the tools on the phone, a panel heading the main column on desktop. Not on the ledger (All). */
+  const formBlock = pickedPlayer && form && view !== 'all' && (
+    <PlayerForm id={pickedPlayer.id} name={pickedPlayer.name} graduationYear={pickedPlayer.graduationYear} form={form} desk={!phone} onClear={() => pick(null)} />
+  );
   const otherShown = otherAll ? other : other.slice(0, OTHER_ROWS);
   const nothingMatches = (
     <EmptyState
@@ -721,7 +757,6 @@ export function TeamRounds({
       ) : (
         <>
           {tab}
-          {pickPlayer}
           <span className="ch-trb-tools__sp" />
           {exported.length > 0 && <ExportRounds rounds={exported} team name={[data.teamName, pickedName, 'rounds']} read={readHoles} />}
         </>
@@ -804,9 +839,15 @@ export function TeamRounds({
             )}
             <div className="ch-trb-split">
               <div className="ch-trb-main">
+                {formBlock}
                 {view === 'events' ? eventsTab() : view === 'practice' ? practiceTab() : allTab()}
               </div>
+              {!phone && <PlayersRail rows={rail} picked={picked} onPick={pick} />}
             </div>
+            {/* After a pick, focus stays where it was (the select or the rail row); this says what the page now shows. */}
+            <p className="ch-sr-only" role="status" aria-live="polite" data-ch-code="CH-11414">
+              {announce}
+            </p>
             <RovingRows selector=".ch-trb-r.is-link, .ch-trb-hl" within=".ch-trd" />
           </SectionBoundary>
         </>

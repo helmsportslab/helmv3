@@ -14422,6 +14422,17 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110216,
+    "page": "P011",
+    "category": 2,
+    "item": 16,
+    "name": "TEAM_ROUNDS_A_PLAYER_IS_PICKED_OR",
+    "chCode": "CH-11414",
+    "meaning": "Team rounds: a player is picked or cleared",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110280,
     "page": "P011",
     "category": 2,
@@ -15717,6 +15728,28 @@
     "name": "TEAM_ROUNDS_PRACTICE_TAB_THE_WEEKS",
     "chCode": "CH-11929",
     "meaning": "Team rounds, Practice tab: the weeks",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110725,
+    "page": "P011",
+    "category": 7,
+    "item": 25,
+    "name": "TEAM_ROUNDS_A_PLAYER_IS_PICKED",
+    "chCode": "CH-11930",
+    "meaning": "Team rounds: a player is picked (Select on the phone, the Players rail on desktop, or `?player=<id>`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110726,
+    "page": "P011",
+    "category": 7,
+    "item": 26,
+    "name": "TEAM_ROUNDS_DESKTOP_THE_PLAYERS_RAIL_BESIDE",
+    "chCode": "CH-11931",
+    "meaning": "Team rounds, desktop: the Players rail beside the main column",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },

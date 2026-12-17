@@ -96,6 +96,7 @@ a course's tees (CH-11404), the scorecard (CH-11405), and a hole saving
 | 110213 | CH-11412 | `TEAM_ROUNDS_IS_REFRESHING_WITH_THE_PAGE` | Team rounds is refreshing (a Try again is running) with the page on screen |
 | 110214 | CH-11413 | `TEAM_ROUNDS_IS_LOADING` | Team rounds is loading |
 | 110215 | CH-11421 | `THE_COURSE_PAGE_DIDNT_LOAD` | The course page didn't load (P-7) |
+| 110216 | CH-11414 | `TEAM_ROUNDS_A_PLAYER_IS_PICKED_OR` | Team rounds: a player is picked or cleared |
 | 110280 | CH-11480 | `EXPORT_IS_READING_THE_HOLES_OF_THE` | Export is reading the holes of the rounds it holds (F-02) |
 
 ## 03 — Background loading / refresh
@@ -303,6 +304,8 @@ load, with Try again (CH-11208 to CH-11210).
 | 110722 | CH-11925 | `TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS_2` | Team rounds, Events tab: the season has one event |
 | 110723 | CH-11928 | `TEAM_ROUNDS_EVENTS_TAB_COUNTED_ROUNDS_THAT` | Team rounds, Events tab: counted rounds that belong to no event |
 | 110724 | CH-11929 | `TEAM_ROUNDS_PRACTICE_TAB_THE_WEEKS` | Team rounds, Practice tab: the weeks |
+| 110725 | CH-11930 | `TEAM_ROUNDS_A_PLAYER_IS_PICKED` | Team rounds: a player is picked (Select on the phone, the Players rail on desktop, or `?player=<id>`) |
+| 110726 | CH-11931 | `TEAM_ROUNDS_DESKTOP_THE_PLAYERS_RAIL_BESIDE` | Team rounds, desktop: the Players rail beside the main column |
 | 110760 | CH-11960 | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |
 | 110762 | CH-11962 | `THE_COURSE_NUDGE_THE_ROUND_HAS_NO` | The course nudge (chs-23, Slice 8b): the round has no library course (a course typed by hand) |

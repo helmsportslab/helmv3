@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** Team rounds, RD-004: the Events, Practice and All tabs. */
@@ -93,7 +93,9 @@ describe('Team rounds · the Events tab', () => {
   it('CH-11323 names a picked player with no event, and Show all players clears the pick', () => {
     show(previewTeamRounds('pnone'), { player: 'sam' });
     expect(screen.getByText(/hasn’t played an event this season/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Show all players' }));
+    // The form card's clear button and the empty state's button both say it; the empty state's is the one under test.
+    const empty = screen.getByText(/hasn’t played an event this season/).closest('.ch-es, .ch-empty') as HTMLElement;
+    fireEvent.click(within(empty).getByRole('button', { name: 'Show all players' }));
     expect(screen.queryByText(/hasn’t played an event this season/)).toBeNull();
   });
 });
