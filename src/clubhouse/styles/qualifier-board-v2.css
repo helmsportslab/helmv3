@@ -707,11 +707,11 @@ button.ch-qv2-ins-card__h:focus-visible {
 }
 .ch-qv2-ins[data-kind='live'] .ch-qv2-ins__i {
   background: var(--ch-hero-mint);
-  color: var(--ch-forest-900);
+  color: var(--ch-green-900);
 }
 .ch-qv2-ins[data-kind='done'] .ch-qv2-ins__i {
   background: var(--ch-brass-glyph);
-  color: var(--ch-forest-900);
+  color: var(--ch-green-900);
 }
 .ch-qv2-ins__t {
   font: var(--ch-type-15);
