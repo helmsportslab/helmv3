@@ -17554,11 +17554,6 @@
           "scope": ".ch-au-photo > .ch-au-poster,\n.ch-au-photo > .ch-au-scene"
         },
         {
-          "name": "--ch-au-fibre",
-          "value": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E\")",
-          "scope": ".ch-au-panel"
-        },
-        {
           "name": "--ch-au-inl",
           "value": "0px",
           "scope": ".ch-au[data-phase='opening'] .ch-au-photo > .ch-au-scene"
@@ -29123,17 +29118,17 @@
         },
         {
           "name": "--ch-ivory-0",
-          "value": "#faf7ef",
+          "value": "#fefdf9",
           "scope": "[data-ui='clubhouse']"
         },
         {
           "name": "--ch-ivory-25",
-          "value": "#f8f5ec",
+          "value": "#fbf9f4",
           "scope": "[data-ui='clubhouse']"
         },
         {
           "name": "--ch-ivory-50",
-          "value": "#f6f2e8",
+          "value": "#f8f5ed",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -29398,7 +29393,7 @@
         },
         {
           "name": "--ch-workspace",
-          "value": "#e8e3d5",
+          "value": "#fbf9f4",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -29673,22 +29668,22 @@
         },
         {
           "name": "--ch-bg-page",
-          "value": "#e8e3d5",
+          "value": "#fbf9f4",
           "scope": "[data-ui='clubhouse']"
         },
         {
           "name": "--ch-bg-surface",
-          "value": "#faf7ef",
+          "value": "#fefdf9",
           "scope": "[data-ui='clubhouse']"
         },
         {
           "name": "--ch-bg-elevated",
-          "value": "#fcfaf5",
+          "value": "#fffefb",
           "scope": "[data-ui='clubhouse']"
         },
         {
           "name": "--ch-overlay-bg",
-          "value": "#faf8f2",
+          "value": "#fffefb",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -30948,7 +30943,7 @@
         },
         {
           "name": "--ch-light-canvas",
-          "value": "radial-gradient(\n    140% 1100px at calc(var(--ch-sun-x, 0.5) * 100%) 0%,\n    color-mix(in oklab, var(--ch-light-ivory) calc(45% + var(--ch-sun-intensity, 1) * 10% + var(--ch-sun-warmth, 0) * 5%), transparent),\n    color-mix(in oklab, var(--ch-light-ivory) 30%, transparent) 60%,\n    color-mix(in oklab, var(--ch-light-ivory) 18%, transparent) 100%\n  )",
+          "value": "linear-gradient(transparent, transparent)",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -30958,7 +30953,7 @@
         },
         {
           "name": "--ch-light-paper-tint",
-          "value": "color-mix(in oklab, #e8b46a calc(var(--ch-sun-warmth, 0) * 7%), transparent)",
+          "value": "transparent",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -31013,7 +31008,7 @@
         },
         {
           "name": "--ch-topbar-paper",
-          "value": "#f7f2e6",
+          "value": "#fbf9f4",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -33588,7 +33583,7 @@
         },
         {
           "name": "--ch-workspace",
-          "value": "#131814",
+          "value": "#101411",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
@@ -33783,7 +33778,7 @@
         },
         {
           "name": "--ch-bg-page",
-          "value": "#111512",
+          "value": "#101411",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
@@ -34053,7 +34048,7 @@
         },
         {
           "name": "--ch-light-canvas",
-          "value": "radial-gradient(\n    70% 420px at calc(var(--ch-sun-x, 0.5) * 100%) 0%,\n    color-mix(in oklab, var(--ch-light-key) calc(2.5% + var(--ch-sun-intensity, 1) * 1.5% + var(--ch-sun-warmth, 0) * 2%), transparent),\n    transparent 80%\n  )",
+          "value": "linear-gradient(transparent, transparent)",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
