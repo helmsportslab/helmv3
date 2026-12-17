@@ -57,6 +57,8 @@ export function QualifierDetail({
   live = true,
   feed: forcedFeed,
   onCourse,
+  boardV2 = false,
+  seenHint = null,
 }: {
   data: ChQDetailView;
   /** The courses and the scorecards, streaming in behind the standings. A fixture or a test may give them inside `data` instead. */
@@ -67,6 +69,10 @@ export function QualifierDetail({
   feed?: { feed: ChLiveFeed; updatedAt: number };
   /** The live rounds of this qualifier (P-6): the coach's "On the course" section, and the held-back standings of a player mid-round. */
   onCourse?: ChQOnCourse;
+  /** clubhouse_qualifier_board_v2, read by the route (server side): the coach's phone draws Zones + Race. Off is today's page. */
+  boardV2?: boolean;
+  /** The server's read of the device's `ch_qv2_<qualifier>` cookie (last-seen.ts): whether a reload has a replay to hold back for. */
+  seenHint?: string | null;
 }) {
   const router = useRouter();
   // Back is a step back in history when the list opened this qualifier (the list returns with its filter, search and place), and the
@@ -190,6 +196,8 @@ export function QualifierDetail({
           onReopen={reopenNow}
           reopenPending={reopen.pending}
           onCourse={onCourse}
+          boardV2={boardV2}
+          seenHint={seenHint}
         />
         {closeConfirm}
       </SecondaryProvider>

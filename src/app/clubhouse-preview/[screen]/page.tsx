@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { retiredPreviewHref } from '@/clubhouse/preview/retired';
 import { longNames, rewriteDeep } from '@/clubhouse/preview/stress';
@@ -92,6 +93,7 @@ import { QualifiersList } from '@/clubhouse/screens/qualifiers/QualifiersList';
 import { HubSkeleton } from '@/clubhouse/screens/hub/HubSkeleton';
 import { QualifierDetailSkeleton, QualifierFormSkeleton, QualifierSelectionSkeleton, QualifiersSkeleton } from '@/clubhouse/screens/qualifiers/QualifiersSkeleton';
 import { PreviewQualifierDetail, PreviewQualifierForm, PreviewQualifierSelection } from '@/clubhouse/preview/PreviewQualifiers';
+import { seenCookie } from '@/clubhouse/screens/qualifiers/board-v2/seen-hint';
 import { DETAIL_INDEX, previewCreateForm, previewDetail, previewEditForm, previewList, previewSelection } from '@/clubhouse/preview/fixtures-qualifiers';
 import { SettingsSkeleton } from '@/clubhouse/screens/settings/SettingsSkeleton';
 import { MessagesSkeleton } from '@/clubhouse/screens/messages/MessagesSkeleton';
@@ -201,7 +203,7 @@ import { ChClockProvider } from '@/clubhouse/lib/use-clock';
  *   /clubhouse-preview/messages ?state=empty | rail | failed | noteam | thread-failed | loading | loading-route | files-failed | add-failed | ann-failed | empty-ann-failed   (empty-ann-failed: no conversations and the announcements read failed; the inbox stays with its notice, GAP-S-01)
  *   /clubhouse-preview/settings ?state=player | noteam | failed | partial | assistant | failwrites | loading, &section=
  *   /clubhouse-preview/qualifiers ?state=empty | failed | partial | loading | notfound  (notfound: CH-09310; and qualifiers-player; my-qualifiers is retired and opens qualifiers-player)
- *   /clubhouse-preview/qualifier ?q=live | upcoming | selected | completed | spring, &state=failed | scores | partial | failwrites | loading
+ *   /clubhouse-preview/qualifier ?q=live | upcoming | selected | completed | spring, &state=failed | scores | partial | failwrites | loading | v2 | v2-empty | v2-first | v2-loading | v2-scores | v2-field | v2-reorder | v2-seen   (v2-seen: the board after three more rounds, over a last-seen mark of the board before them; v2: the coach's Zones + Race board, flag clubhouse_qualifier_board_v2; offline is the browser's own, so set the browser offline)
  *   /clubhouse-preview/qualifier-player ?q=…
  *   /clubhouse-preview/qualifier-new, qualifier-edit ?state=failed | noroster | courses | failwrites | loading | coachonly   (coachonly: a player's link to New, CH-09311; qualifier-new only)
  *   /clubhouse-preview/qualifier-selection ?q=standings | picking | picked | selected, &state=failwrites | failed | coachonly | loading   (failed: CH-09218; coachonly: a player's link, CH-09311)
@@ -249,12 +251,14 @@ export default async function ClubhousePreview({
   // The header lab (/clubhouse-preview/header-lab) renders a page with one of the hero tones.
   const heroTone = heroToneFrom(tone);
   const qDetail = (role: 'coach' | 'player') => {
-    const d = previewDetail(DETAIL_INDEX[q ?? 'live'] ?? 0, role);
-    if (state === 'failed') return { ...d, entriesError: true, board: null, entrants: 0 };
-    if (state === 'scores') return { ...d, roundsError: true, board: null };
+    const d = previewDetail(DETAIL_INDEX[q ?? 'live'] ?? 0, role, 'jonah', state === 'v2-seen', state === 'v2-empty' ? 'empty' : state === 'v2-first' ? 'first' : undefined);
+    if (state === 'failed' || state === 'v2-field') return { ...d, entriesError: true, board: null, entrants: 0 };
+    if (state === 'scores' || state === 'v2-scores') return { ...d, roundsError: true, board: null };
     if (state === 'partial') return { ...d, holesError: true, coursesError: true, par: null, selectionsError: true, selections: null };
     return d;
   };
+  // The device's last-seen hint (board-v2/last-seen.ts), read as the real route reads it, so a reload of a v2 state shows what the server draws.
+  const qSeenHint = state?.startsWith('v2') ? ((await cookies()).get(seenCookie(qDetail('coach').id))?.value ?? null) : null;
   const qList = (role: 'coach' | 'player') => {
     const l = previewList(role);
     if (state === 'empty') return { ...l, items: [] };
@@ -556,7 +560,7 @@ export default async function ClubhousePreview({
     },
     qualifier: {
       path: '/golf/dashboard/qualifiers/00000000-0000-4000-8000-0000000000a1',
-      node: state === 'loading' ? <QualifierDetailSkeleton /> : <PreviewQualifierDetail data={qDetail('coach')} state={state} />,
+      node: state === 'loading' || state === 'v2-loading' ? <QualifierDetailSkeleton boardV2={state === 'v2-loading'} /> : <PreviewQualifierDetail data={qDetail('coach')} state={state} seenHint={qSeenHint} />,
     },
     'qualifier-player': {
       path: '/golf/dashboard/qualifiers/00000000-0000-4000-8000-0000000000a1',

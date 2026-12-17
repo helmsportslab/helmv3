@@ -2263,3 +2263,100 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-leg-short: #b375c0;
   --ch-leg-putting: #3fa96e;
 }
+
+
+/* Zones + Race, the coach's phone Qualifier board (clubhouse_qualifier_board_v2; docs/clubhouse/qualifier-leaderboard/SPEC.md).
+   The picture Nick picked is the source of every value here, so the board's own type roles, shapes and band colours are tokens
+   (2026-12-17: Nick signed off the extra type sizes 10.5, 11.5, 12.5, 13.5, 14.5, 26 and 31 in the session that built it;
+   look-feel-pass-css.test.ts lists them next to the steps). The band is the same forest in both themes, so these literals do
+   not follow the theme the way --ch-green-* and --ch-forest-* do. */
+[data-ui='clubhouse'] {
+  --ch-qb-band-a: #0b3a25;
+  --ch-qb-band-b: #0d4229;
+  --ch-qb-mint: #7fd6a3;
+  --ch-qb-mint-ink: #06281a;
+  --ch-qb-brass: #d9b66e;
+  --ch-qb-brass-ink: #2a1f05;
+  --ch-qb-ivory: #fbf8f0;
+  --ch-qb-ink-soft: #d9e6dc;
+  --ch-qb-sky: #a9d2f2;
+  --ch-qb-sky-ink: #0b2a40;
+  --ch-qb-white: #fff;
+  --ch-qb-tile-u: #cfe0d4;
+  --ch-qb-tile-k: #d2e2d7;
+  --ch-qb-gold-k: #ecd59f;
+  --ch-qb-gold-d: #f1dfae;
+  --ch-qb-coin: #1d6a46;
+  --ch-qb-pill-fill: rgb(255 255 255 / 0.14);
+  --ch-qb-pill-line: rgb(255 255 255 / 0.2);
+  --ch-qb-tile-fill: rgb(255 255 255 / 0.075);
+  --ch-qb-tile-line: rgb(255 255 255 / 0.13);
+  --ch-qb-ring-track: rgb(255 255 255 / 0.16);
+  --ch-qb-winner-a: rgb(217 182 110 / 0.24);
+  --ch-qb-winner-b: rgb(217 182 110 / 0.08);
+  --ch-qb-winner-line: rgb(217 182 110 / 0.42);
+  --ch-qb-lock-fill: rgb(0 0 0 / 0.2);
+  --ch-qb-ring-pill: inset 0 0 0 1px var(--ch-qb-pill-line);
+  --ch-qb-ring-tile: inset 0 0 0 1px var(--ch-qb-tile-line);
+  --ch-qb-ring-winner: inset 0 0 0 1px var(--ch-qb-winner-line);
+  /* The ivory sheet that rides up over the band, and the amber of the bubble zone (white ink on it is 6.7:1; at night the
+     amber lightens and its ink goes dark). */
+  --ch-qb-sheet-a: #faf7ef;
+  --ch-qb-sheet-b: #f1ede2;
+  --ch-qb-warn-fill: #8a4d00;
+  --ch-qb-warn-on: #fff;
+  --ch-qb-overlap: var(--ch-space-3);
+  --ch-radius-tile: 14px;
+  --ch-radius-cup: 13px;
+  --ch-radius-sheet: 22px;
+  /* The board's own odd lengths (the picture's 5, 7, 9, 10, 11, 13 and 22) that sit between the spacing steps. */
+  --ch-qb-px-5: 5px;
+  --ch-qb-px-7: 7px;
+  --ch-qb-px-9: 9px;
+  --ch-qb-px-10: 10px;
+  --ch-qb-px-11: 11px;
+  --ch-qb-px-13: 13px;
+  --ch-qb-px-22: 22px;
+  /* How long a reload that has something new holds the board back before showing it as it is (motion.css). */
+  --ch-dur-qb-wait: 1s;
+  --ch-type-qb-pill: 700 calc(14 * var(--ch-type-k))/1 var(--ch-font-sans);
+  --ch-type-qb-when: 500 calc(14.5 * var(--ch-type-k))/calc(19 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-qb-title: 700 calc(31 * var(--ch-type-k))/1.06 var(--ch-font-sans);
+  --ch-track-qb-title: -0.025em;
+  --ch-type-qb-tile-v: 700 calc(22 * var(--ch-type-k))/1 var(--ch-font-sans);
+  --ch-track-qb-tile-v: -0.02em;
+  --ch-type-qb-tile-u: 600 calc(12 * var(--ch-type-k))/1.2 var(--ch-font-sans);
+  --ch-type-qb-tile-k: 600 calc(11.5 * var(--ch-type-k))/1.2 var(--ch-font-sans);
+  --ch-type-qb-win-k: 700 calc(12 * var(--ch-type-k))/1.2 var(--ch-font-sans);
+  --ch-type-qb-win-n: 700 calc(20 * var(--ch-type-k))/1.2 var(--ch-font-sans);
+  --ch-track-qb-win-n: -0.015em;
+  --ch-type-qb-win-d: 600 calc(14 * var(--ch-type-k))/1.3 var(--ch-font-sans);
+  --ch-type-qb-made: 600 calc(13 * var(--ch-type-k))/1.3 var(--ch-font-sans);
+  --ch-type-qb-lock: 500 calc(13.5 * var(--ch-type-k))/1.35 var(--ch-font-sans);
+  --ch-type-qb-lock-b: 600 calc(13.5 * var(--ch-type-k))/1.35 var(--ch-font-sans);
+  --ch-type-qb-sec: 700 calc(22 * var(--ch-type-k))/1.15 var(--ch-font-sans);
+  --ch-track-qb-sec: -0.015em;
+  --ch-type-qb-widget-k: 600 calc(12.5 * var(--ch-type-k))/1.25 var(--ch-font-sans);
+  --ch-type-qb-widget-v: 700 calc(26 * var(--ch-type-k))/1 var(--ch-font-sans);
+  --ch-track-qb-widget-v: -0.03em;
+  --ch-type-qb-dot: 600 calc(10.5 * var(--ch-type-k))/1.2 var(--ch-font-sans);
+  --ch-type-qb-11-s: 600 calc(11 * var(--ch-type-k))/calc(13 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-qb-12: 400 calc(12 * var(--ch-type-k))/calc(16 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-qb-12-m: 500 calc(12 * var(--ch-type-k))/calc(16 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-qb-12-s: 600 calc(12 * var(--ch-type-k))/calc(16 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-qb-13: 400 calc(13 * var(--ch-type-k))/calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-qb-13-m: 500 calc(13 * var(--ch-type-k))/calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-qb-13-s: 600 calc(13 * var(--ch-type-k))/calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-qb-14: 400 calc(14 * var(--ch-type-k))/calc(19 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-qb-15: 400 calc(15 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-qb-15-s: 600 calc(15 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-qb-17-s: 600 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-qb-22-s: 600 calc(22 * var(--ch-type-k))/calc(28 * var(--ch-type-k)) var(--ch-font-sans);
+}
+
+html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+  --ch-qb-sheet-a: #1b201c;
+  --ch-qb-sheet-b: #151a16;
+  --ch-qb-warn-fill: #e7ae57;
+  --ch-qb-warn-on: #1c1300;
+}

@@ -10,3 +10,15 @@
 7. **Flag name.** `clubhouse_qualifier_board_v2`, off.
 8. **Insights open state.** Remember per coach across sessions, or reset each visit (spec says reset).
 9. **Desktop.** Phone only for now; desktop keeps StandingsSpread.
+
+## Calls made 17 Dec 2026 (decided by the picked design; Nick to confirm in the PR)
+
+1. **Last seen:** device-local (localStorage plus a `ch_qv2_<id>` cookie hint for first paint). The design notes say "since you last looked" needs a new field; the `golf_qualifier_view_marks` migration stays held and is not applied. Cost: the banner and lift do not follow a coach across devices.
+2. **Close date:** keep `end_date`. The design notes say only `updated_at` exists; no `closed_at` column is added.
+3. **Notify on round posted:** not built.
+4. **Motion:** built as designed (count-up, cascade, lift) and swapped for plain changes under reduced motion.
+5. **Offline:** `navigator.onLine` plus the feed state.
+6. **Reopen confirm copy:** its own copy, "Reopen this qualifier?".
+7. **Flag name:** `clubhouse_qualifier_board_v2`, off.
+8. **Insights:** folded on every visit (reset, not remembered).
+9. **Desktop:** phone only; desktop keeps `StandingsSpread` (checked: the desktop `<main>` HTML is identical with the flag on and off).
