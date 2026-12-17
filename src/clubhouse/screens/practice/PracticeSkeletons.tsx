@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Plus } from 'lucide-react';
-import { Button } from '../../ui/Button';
+import { Icon } from '../../ui/Icon';
 import { LargeTitle, LargeTitleSkeleton } from '../../ui/LargeTitle';
 import { SkelLine, Skeleton } from '../../ui/States';
 import { PlanSheetSkeleton } from '../coachhelm/plan/sheet/PlanSheetSkeleton';
@@ -58,9 +58,12 @@ function LibraryHeadHeld({ tab }: { tab: 'drills' | 'groups' | 'templates' }) {
       </LargeTitle>
       {h.action && (
         <div className="ch-prc-h__a ch-prc-sk-desk" inert>
-          <Button variant="primary" leftIcon={Plus}>
+          {/* The key's own classes on a plain span: held still, it is a picture of the key, not a control (no data-ctl). */}
+          <span className="ch-btn ch-btn--primary">
+            <span className="ch-btn__layer" aria-hidden="true" />
+            <Icon icon={Plus} size={16} />
             {h.action}
-          </Button>
+          </span>
         </div>
       )}
     </header>

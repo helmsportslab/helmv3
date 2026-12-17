@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useChPhone } from '../../lib/use-phone';
 import { useClubhouseRole, useInClubhouse } from '../../shell/context';
 import { PhoneTop } from '../../shell/phone-chrome';
-import { PhoneIconAction } from '../../ui/PhoneBar';
+import { Icon } from '../../ui/Icon';
 import { Plus } from 'lucide-react';
 import { SkelRows } from '../../ui/States';
 import { LIBRARY_HEAD, BuilderSkeleton, PlayerPracticeHomeSkeleton, PlayerPracticePlanSkeleton, PracticeDrillSkeleton, PracticeHomeSkeleton, PracticeLibrarySkeleton, PracticePlanSkeleton, PrintStudioSkeleton } from './PracticeSkeletons';
@@ -39,7 +39,9 @@ export function PracticeLoading({ page }: { page: 'home' | 'drills' | 'groups' |
   const head = LIBRARY_HEAD[page];
   return (
     <>
-      {phone && <PhoneTop start heading={false} title={head.title} action={head.action ? <PhoneIconAction icon={Plus} label={head.action} onClick={() => {}} disabled /> : undefined} />}
+      {phone && <PhoneTop start heading={false} title={head.title} action={head.action ? <span className="ch-pbar__icon" aria-hidden="true">
+              <Icon icon={Plus} size={20} />
+            </span> : undefined} />}
       <PracticeLibrarySkeleton tab={page} />
     </>
   );

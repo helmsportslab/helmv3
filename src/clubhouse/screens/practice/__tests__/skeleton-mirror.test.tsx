@@ -99,7 +99,7 @@ describe('Practice in waiting mirrors the loaded pages', () => {
     expect(drills.querySelectorAll('.ch-prc-list.is-drills').length).toBe(2);
     // The head's words and key are the page's own, held still (inert), so they stand through a tab switch.
     expect(drills.querySelector('.ch-prc-h .ch-large-title')!.textContent).toBe('Drills');
-    expect(drills.querySelectorAll('.ch-prc-h__a[inert] > button').length).toBe(1);
+    expect(drills.querySelectorAll('.ch-prc-h__a[inert] > .ch-btn').length).toBe(1);
     cleanup();
 
     const groups = render(<PracticeLibrarySkeleton tab="groups" />).container;
