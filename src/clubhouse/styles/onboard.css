@@ -279,7 +279,7 @@
   border-radius: var(--ch-radius-xl);
   /* Opaque paper (P015 D1): the course never shows through the fields and the password rules; glass stays on the step
      pill and the mark only. */
-  background: var(--ch-ox-grain), var(--ch-au-paper);
+  background: var(--ch-au-paper);
   box-shadow: var(--ch-elevation-overlay);
   animation: chOxPane var(--ch-ox-t-pane) var(--ch-ox-ease) both;
 }
@@ -1472,7 +1472,7 @@
   padding: 24px 24px 0;
   border-radius: var(--ch-radius-md);
   color: var(--ch-ox-felt);
-  background: var(--ch-ox-grain), radial-gradient(120% 90% at 30% 20%, #fbf7ec, #f2ebd8 70%, #eae1ca);
+  background: radial-gradient(120% 90% at 30% 20%, #fbf7ec, #f2ebd8 70%, #eae1ca);
   /* A card lifted off the green: the Frame's gilt edge and contact shadow, over the overlay's soft fall. */
   box-shadow: var(--ch-elevation-card), var(--ch-elevation-overlay);
 }
@@ -1852,7 +1852,7 @@
     border-radius: var(--ch-radius-xl);
     /* The same opaque ivory paper as the desktop pane (P015 D1). The near-white stops were the handoff's glass tint;
        made opaque they read as white on a phone (owner, 2026-11-15). */
-    background: var(--ch-ox-grain), var(--ch-au-paper);
+    background: var(--ch-au-paper);
     box-shadow: var(--ch-elevation-overlay);
   }
   .ch-ox-stage::before,
