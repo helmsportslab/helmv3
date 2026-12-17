@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
-import { isAccountCreationRoute } from '@/lib/native/account-creation-routes';
+import { isNativeWebOnlyRoute } from '@/lib/native/account-creation-routes';
 import { updateSession } from '@/lib/supabase/middleware';
 
 /**
@@ -92,10 +92,10 @@ export async function proxy(request: NextRequest) {
 
   // App Store Guideline 3.1.1: block marketing routes for native iOS requests.
   // Account creation (sign-up, team-code and staff-invite join) is web only:
-  // the app only signs in (owner, 2026-12-14).
+  // the app only signs in (owner, 2026-12-14). So is the demo lead form.
   if (
     isNativeUserAgent(request) &&
-    (isMarketingRoute(request.nextUrl.pathname) || isAccountCreationRoute(request.nextUrl.pathname))
+    (isMarketingRoute(request.nextUrl.pathname) || isNativeWebOnlyRoute(request.nextUrl.pathname))
   ) {
     return NextResponse.redirect(new URL('/golf/login', request.url));
   }

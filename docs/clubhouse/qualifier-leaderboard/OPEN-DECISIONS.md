@@ -1,0 +1,12 @@
+<!-- markdownlint-disable MD013 -->
+# Open decisions for Nick
+
+1. **Where last seen lives.** New table `golf_qualifier_view_marks` (works across devices, needs a migration) or localStorage (no migration, per device). I suggest the table.
+2. **Close date.** Show end_date as today, or add `closed_at` to `golf_qualifiers` so the concluded header can say "Closed Oct 2".
+3. **Notify on round posted.** Push or bell item when a qualifier round is submitted, linking to the board so the coach lands on the lift. Not built today.
+4. **Motion sign-off.** Count-up, cascade, the springy overshoot and the 1.8 s card flash go past the repo's current motion rules (you said restore and push for the ledger). Confirm the same here.
+5. **Offline detection.** Add `navigator.onLine` plus the feed state, or keep only "Paused".
+6. **Reopen confirm copy.** Today's copy is written for closing; reopening needs its own line.
+7. **Flag name.** `clubhouse_qualifier_board_v2`, off.
+8. **Insights open state.** Remember per coach across sessions, or reset each visit (spec says reset).
+9. **Desktop.** Phone only for now; desktop keeps StandingsSpread.

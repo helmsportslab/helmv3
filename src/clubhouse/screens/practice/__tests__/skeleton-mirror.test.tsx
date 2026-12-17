@@ -55,9 +55,9 @@ describe('Practice in waiting mirrors the loaded pages', () => {
     }
     // Nothing to press or read in a skeleton, except the tabs, which are the real control held still (inert, hidden from assistive
     // tech): the one a tap just used stays itself while the next page loads, instead of turning into a bar and back.
-    for (const el of container.querySelectorAll('h1, h2, h3, a, button, input')) expect(el.closest('.ch-prc-tabs[inert][aria-hidden="true"]')).not.toBeNull();
-    // Every bar is the shared one.
-    expect(container.querySelectorAll('.ch-skel').length).toBeGreaterThan(8);
+    for (const el of container.querySelectorAll('h1, h2, h3, a, button, input')) expect(el.closest('.ch-prc-tabs[inert][aria-hidden="true"], .ch-prc-h__a[inert]')).not.toBeNull();
+    // Every bar is the shared one. (The library tabs' head draws its words and key as the page does, so those pages have fewer bars.)
+    expect(container.querySelectorAll('.ch-skel').length).toBeGreaterThan(5);
   });
 
   it('the coach’s tab: the head and its two keys, the tabs, the week, Up next beside the plans, and Plan format last on a phone', () => {
@@ -97,7 +97,9 @@ describe('Practice in waiting mirrors the loaded pages', () => {
     expect(drills.querySelectorAll('.ch-prc-areas > .ch-prc-sk-desk').length).toBe(9);
     expect(drills.querySelectorAll('.ch-prc-areas > .ch-prc-sk-phone').length).toBe(9);
     expect(drills.querySelectorAll('.ch-prc-list.is-drills').length).toBe(2);
-    expect(drills.querySelectorAll('.ch-prc-h__a > .ch-skel').length).toBe(1);
+    // The head's words and key are the page's own, held still (inert), so they stand through a tab switch.
+    expect(drills.querySelector('.ch-prc-h .ch-large-title')!.textContent).toBe('Drills');
+    expect(drills.querySelectorAll('.ch-prc-h__a[inert] > .ch-btn').length).toBe(1);
     cleanup();
 
     const groups = render(<PracticeLibrarySkeleton tab="groups" />).container;
