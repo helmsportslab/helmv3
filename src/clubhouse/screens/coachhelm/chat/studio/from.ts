@@ -18,10 +18,10 @@ import {
 } from '../../../../data/coachhelm-chat-thread';
 import { chartLayout } from './chart-layout';
 import { formatClock, isoDay } from '../../../../lib/dates';
-import { changeTone, formatToPar } from '../../../../lib/format';
+import { changeTone, formatFixed, formatToPar } from '../../../../lib/format';
 import { plural } from '../../../../lib/plural';
 import { rebuiltHref } from '../../../../shell/nav';
-import type { StudioBoardRow, StudioDay, StudioEvent, StudioFigure, StudioHole, StudioLeg, StudioPart, StudioTone } from './types';
+import type { StudioMatrixCell, StudioBoardRow, StudioDay, StudioEvent, StudioFigure, StudioHole, StudioLeg, StudioPart, StudioTone } from './types';
 
 /** A player's Stats, once that screen is rebuilt: the address the answer's own words link a roster name to (Prose.tsx, a client module this one cannot read a value from). */
 const playerStatsHref = (id: string) => rebuiltHref(`/golf/dashboard/stats?player=${id}`);
@@ -278,31 +278,30 @@ const overUnder = (n: number): string => (n === 0 ? 'level par' : n > 0 ? `${n} 
  * par, score }] }`), as its scorecard. A round posted as a total has no holes to draw, so it stays the read's own figures.
  */
 /**
- * `get_distance_report`: the Stats page's strokes-to-hole-out table, drawn as the table it is (a table is the answer here, and the
- * one drawing that cannot fail): a row per starting distance, a column per lie and one for the feet left on green hits, every cell
- * the page's average with the shots behind it in brackets, "–" where nothing was logged. The limits sit under it.
+ * `get_distance_report`: the Stats page's strokes-to-hole-out table, drawn as a matrix (a table is the answer here, and the one
+ * drawing that cannot fail): a row per starting distance, a column per lie and one for the finish on green hits, every cell the
+ * page's average with the shots behind it, "–" where nothing was logged. The limits sit under it.
  */
 function distanceOf(d: Rec | null, envelope: ToolEnvelope): StudioPart | null {
   if (!d || d.kind !== 'distance_report') return null;
-  type Lies = Record<'fairway' | 'rough' | 'sand', { value: number | null; n: number | null }>;
-  const report = d.report as { rows?: Array<{ band: string; strokes: Lies; proximity_green_hit: { value: number | null; n: number | null } }>; short_game?: Array<{ band: string; strokes: Lies }>; limitations?: string[] } | undefined;
+  type Cell = { value: number | null; n: number | null };
+  type Lies = Record<'fairway' | 'rough' | 'sand', Cell>;
+  const report = d.report as { rows?: Array<{ band: string; strokes: Lies; proximity_green_hit: Cell }>; short_game?: Array<{ band: string; strokes: Lies }>; limitations?: string[] } | undefined;
   if (!report?.rows?.length) return null;
-  const cell = (c: { value: number | null; n: number | null }, digits: number, unit = '') => (c.value == null ? '–' : `${c.value.toFixed(digits)}${unit}${c.n == null ? '' : ` (${c.n})`}`);
-  const rows = report.rows.map((r) => [`${r.band} yd`, cell(r.strokes.fairway, 2), cell(r.strokes.rough, 2), cell(r.strokes.sand, 2), cell(r.proximity_green_hit, 1, ' ft')]);
-  // Around the green, only the buckets with a logged shot: a row of dashes says nothing the Stats page does not.
-  for (const r of report.short_game ?? []) {
-    if (Object.values(r.strokes).every((c) => c.value == null)) continue;
-    rows.push([`${r.band} yd, around the green`, cell(r.strokes.fairway, 2), cell(r.strokes.rough, 2), cell(r.strokes.sand, 2), '–']);
-  }
-  const window = envelope.window_label ? `, ${envelope.window_label}` : '';
+  const sample = (c: Cell, one: string, other?: string) => (c.n == null ? '' : c.n === 0 ? `No ${other ?? `${one}s`}` : plural(c.n, one, other));
+  const cell = (c: Cell, digits: number, unit = '', one = 'shot', other?: string): StudioMatrixCell => ({ value: c.value == null ? null : `${formatFixed(c.value, digits)}${unit}`, sample: sample(c, one, other) });
+  const lies = (s: Lies): [StudioMatrixCell, StudioMatrixCell, StudioMatrixCell] => [cell(s.fairway, 2), cell(s.rough, 2), cell(s.sand, 2)];
+  const words = envelope.window_label ? `, ${envelope.window_label}` : '';
   return {
-    kind: 'table',
+    kind: 'distance_profile',
     data: {
-      title: 'Strokes to finish by distance and lie',
-      table: {
-        caption: `Strokes to finish${window} · shots behind each average in brackets · lower is better · feet are on green hits only${report.limitations?.length ? ` · ${report.limitations.join(' ')}` : ''}`,
-        columns: ['Start', 'Fairway', 'Rough', 'Sand', 'Green-hit finish'],
-        rows,
+      form: 'matrix',
+      matrix: {
+        title: 'Strokes to finish by distance and lie',
+        aside: `Fewer is better${words}`,
+        rows: report.rows.map((r) => ({ id: r.band, label: r.band, lies: lies(r.strokes), finish: cell(r.proximity_green_hit, 1, ' ft', 'finish', 'finishes') })),
+        short: (report.short_game ?? []).filter((r) => Object.values(r.strokes).some((c) => c.value != null)).map((r) => ({ id: `short ${r.band}`, label: r.band, lies: lies(r.strokes) })),
+        notes: report.limitations ?? [],
       },
     },
   };

@@ -16,7 +16,7 @@ import { Icon } from '../../../../ui/Icon';
 import { HoleStrip, MissPattern, SeasonCompare } from '../visual/blocks';
 import { AskKey, OpenKey, type AskTarget } from './ask';
 import { HolePlan, RuledTrend, ValueBar, barAxis, dotAxis, onTheHole, trendReference } from './drawings';
-import type { StudioEvent, StudioHole, StudioLeg, StudioProps } from './types';
+import type { StudioEvent, StudioHole, StudioLeg, StudioMatrix, StudioMatrixCell, StudioProps } from './types';
 import type { MissPatternBlock } from '@/lib/coachhelm/v3/chat/visuals/composition';
 import { useMissCompassGate } from './compass-gate';
 import { MissCompass } from './MissCompass';
@@ -419,6 +419,87 @@ function Misses({ block, size }: { block: MissPatternBlock; size: StudioProps['s
   );
 }
 
+const LIES = ['Fairway', 'Rough', 'Sand'] as const;
+
+/** A table cell of the matrix: the figure large, its shots under it in words. Never toned: a handful of shots is not graded. */
+function MatrixCell({ cell, empty }: { cell: StudioMatrixCell; empty: string }) {
+  return (
+    <td className="ch-aks-mx__cell">
+      <b className="ch-num">{cell.value ?? <NoData label={empty} />}</b>
+      {cell.sample ? <small className="ch-num">{cell.sample}</small> : null}
+    </td>
+  );
+}
+
+/**
+ * The Stats page's strokes-to-hole-out table as the semantic table it is: the start distance is each row's header, the lies and
+ * the finish on green hits are its column headers, and every cell carries its shots in words. Under it, what it counts.
+ */
+function DistanceMatrix({ matrix, size }: { matrix: StudioMatrix; size: StudioProps['size'] }) {
+  const head = (finish: boolean) => (
+    <tr>
+      <th scope="col">Start</th>
+      {LIES.map((l) => (
+        <th key={l} scope="col">{l}</th>
+      ))}
+      {finish ? <th scope="col">Finish on green hits</th> : null}
+    </tr>
+  );
+  return (
+    <div className="ch-aks ch-aks-dist ch-aks-mx" data-size={size}>
+      <Head title={matrix.title} aside={matrix.aside} />
+      <ScrollRegion label={matrix.title}>
+        <table className="ch-aks-mx__table ch-num">
+          <caption className="ch-sr-only">{matrix.title}. {matrix.aside}.</caption>
+          <thead>{head(true)}</thead>
+          <tbody>
+            {matrix.rows.map((r) => (
+              <tr key={r.id}>
+                <th scope="row" className="ch-aks-mx__row">
+                  <span>{r.label}</span>
+                  <small>yards</small>
+                </th>
+                {r.lies.map((c, i) => (
+                  <MatrixCell key={LIES[i]} cell={c} empty="No shots" />
+                ))}
+                {r.finish ? <MatrixCell cell={r.finish} empty="No finishes" /> : <td />}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollRegion>
+      {matrix.short.length > 0 && (
+        <ScrollRegion label="Around the green">
+          <table className="ch-aks-mx__table ch-num" data-short="">
+            <caption className="ch-sr-only">Around the green, strokes to finish from a chip or pitch.</caption>
+            <thead>{head(false)}</thead>
+            <tbody>
+              {matrix.short.map((r) => (
+                <tr key={r.id}>
+                  <th scope="row" className="ch-aks-mx__row">
+                    <span>{r.label}</span>
+                    <small>yards</small>
+                  </th>
+                  {r.lies.map((c, i) => (
+                    <MatrixCell key={LIES[i]} cell={c} empty="No shots" />
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
+      )}
+      {matrix.notes.length > 0 && (
+        <ul className="ch-aks-mx__notes">
+          {matrix.notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /** Make rate or feet left by distance band, as ruled rows: the band, its attempts, the figure in its tone, and under it what it is set against, in words. Putts and misses keep their own drawings. Each band and each direction asks. */
 export function DistanceProfile(p: StudioProps<'distance_profile'>) {
   const t = targetOf('distance_profile', p);
@@ -454,6 +535,7 @@ export function DistanceProfile(p: StudioProps<'distance_profile'>) {
     );
   }
   if (p.data.form === 'misses') return <Misses block={p.data.misses} size={p.size} />;
+  if (p.data.form === 'matrix') return <DistanceMatrix matrix={p.data.matrix} size={p.size} />;
   const { bands } = p.data;
   // Bars only where no row carries references: a band read against the level, the team and the Tour says them in words
   // under its figure instead (no tick to decode on a track), so it stays the ruled row it was.

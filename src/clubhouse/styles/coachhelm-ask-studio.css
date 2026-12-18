@@ -2097,3 +2097,71 @@
 [data-motion='off'] .ch-aks-cv[data-live] :is(.ch-aks-gc__bar, .ch-aks-gc__plot[data-draw] .ch-aks-gc__path) {
   animation: none;
 }
+
+
+/* The strokes-to-hole-out matrix (studio/components.tsx DistanceMatrix): the Stats page's table as a real table. Ruled rows, no
+   boxes; the figure is type and its shots sit under it. A phone at its largest type scrolls the table sideways inside its own
+   region rather than squeezing a figure. */
+.ch-aks-mx {
+  min-width: 0;
+}
+.ch-aks-mx__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ch-aks-mx__table :is(th, td) {
+  padding: var(--ch-space-3) var(--ch-space-1);
+  vertical-align: top;
+  text-align: right;
+}
+.ch-aks-mx__table thead th {
+  padding-block: var(--ch-space-1) var(--ch-space-2);
+  color: var(--ch-text-tertiary);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-500);
+  letter-spacing: var(--ch-track-15);
+  text-transform: uppercase;
+}
+.ch-aks-mx__table :is(th, td):first-child {
+  padding-inline-start: 0;
+  text-align: left;
+}
+.ch-aks-mx__table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+.ch-aks-mx__table tbody tr + tr :is(th, td) {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-aks-mx__row {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+  white-space: nowrap;
+}
+.ch-aks-mx__row > small,
+.ch-aks-mx__cell > small {
+  display: block;
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
+}
+.ch-aks-mx__cell > b {
+  display: block;
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-aks-mx__table[data-short] {
+  margin-top: var(--ch-space-3);
+}
+.ch-aks-mx__notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-1);
+  margin: var(--ch-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+}
