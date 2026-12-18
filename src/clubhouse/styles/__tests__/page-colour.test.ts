@@ -16,6 +16,8 @@ import { describe, expect, it } from 'vitest';
  * slightly whiter cream #fefdf9 ("a slightly whiter card like this cream you see the difference"), never #ffffff, and
  * nothing grainy ("make it so it's not grainy"), so the ivory light no longer paints a soft gradient that bands. The
  * night page is option A's #101411. The paint keeps its layers; the light layers are flat.
+ * Nick, 18 Dec 2026: "Make it stronger". The page is a deeper warm ivory #e4ddcc lit from the top by #ebe6d8, and the
+ * card #fefdf9 sits at 1.33:1 on the base and 1.23:1 under the light.
  */
 const read = (f: string) => readFileSync(join(process.cwd(), 'src/clubhouse/styles', f), 'utf8');
 const tokens = postcss.parse(read('tokens.css'));
@@ -72,16 +74,16 @@ const PHONE = /max-width: 820px/;
 const DESKTOP = /min-width: 821px/;
 
 describe('the page: ivory light over a deeper linen', () => {
-  it('--ch-workspace is the light ivory base, #f2eee3 by day and #101411 at night (Nick, 18 Dec 2026)', () => {
+  it('--ch-workspace is the deeper warm ivory base, #e4ddcc by day and #101411 at night (Nick, 18 Dec 2026)', () => {
     expect(values('--ch-workspace')).toEqual([
-      { value: '#f2eee3', dark: false },
+      { value: '#e4ddcc', dark: false },
       { value: '#101411', dark: true },
     ]);
   });
 
   it('--ch-bg-page is the same ivory by day and the same #101411 at night', () => {
     expect(values('--ch-bg-page')).toEqual([
-      { value: '#f2eee3', dark: false },
+      { value: '#e4ddcc', dark: false },
       { value: '#101411', dark: true },
     ]);
   });
@@ -99,10 +101,10 @@ describe('the page: ivory light over a deeper linen', () => {
     });
   });
 
-  it('by day the ivory light falls from the top as a gradient again, Ask\'s #fbf9f4, and the paper tint stays flat (18 Dec 2026)', () => {
+  it('by day the ivory light falls from the top as a gradient again, #ebe6d8, and the paper tint stays flat (18 Dec 2026)', () => {
     const [day, night] = values('--ch-light-canvas').map((v) => v.value);
     expect(day!.startsWith('radial-gradient('), day).toBe(true);
-    expect(lightValue('--ch-light-ivory')).toBe('#fbf9f4');
+    expect(lightValue('--ch-light-ivory')).toBe('#ebe6d8');
     expect(night).toBe('linear-gradient(transparent, transparent)');
     expect(values('--ch-light-paper-tint').map((v) => v.value)).toEqual(['transparent', 'transparent']);
   });
@@ -158,11 +160,12 @@ describe('the page: ivory light over a deeper linen', () => {
 });
 
 describe('cream cards on the ivory page, never white', () => {
-  it('the card is a whiter cream #fefdf9 that reads on the page by day, at least iOS\'s 1.11:1 (Nick, 18 Dec 2026)', () => {
+  it('the card is a whiter cream #fefdf9 that reads on the page by day, at least 1.3:1 on the base and 1.2:1 under the light (Nick, 18 Dec 2026)', () => {
     expect(resolve('--ch-card-bg', false)).toBe('#fefdf9');
     expect(resolve('--ch-bg-surface', false)).toBe('#fefdf9');
     // The flat #fbf9f4 page of 17 Dec put the card at 1.03:1 and cards vanished on production.
-    expect(ratio(resolve('--ch-card-bg', false), resolve('--ch-workspace', false))).toBeGreaterThanOrEqual(1.11);
+    expect(ratio(resolve('--ch-card-bg', false), resolve('--ch-workspace', false))).toBeGreaterThanOrEqual(1.3);
+    expect(ratio(resolve('--ch-card-bg', false), lightValue('--ch-light-ivory')!)).toBeGreaterThanOrEqual(1.2); // "Make it stronger", 18 Dec
   });
 
   it('tiles and wells inside a card are #f1ede2', () => {

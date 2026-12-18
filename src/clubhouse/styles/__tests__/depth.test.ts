@@ -43,8 +43,8 @@ describe('the one card', () => {
     // and no third ambient layer (the 5-layer recipe from depth.css's sheet read as a floating panel on every card).
     // 27 Nov ("more depth, more modern premium look"): the same two layers, set to read.
     const [day, night] = decls('--ch-elevation-card');
-    expect(day).toBe('0 0 0 1px var(--ch-card-ring), 0 1px 2px rgb(28 25 18 / 0.07), 0 6px 16px -6px rgb(28 25 18 / 0.14)');
-    expect(drops(day!)).toEqual(['1px 2px 0.07', '6px 16px -6px 0.14']);
+    expect(day).toBe('0 0 0 1px var(--ch-card-ring), 0 1px 2px rgb(28 25 18 / 0.08), 0 8px 22px -8px rgb(28 25 18 / 0.2)');
+    expect(drops(day!)).toEqual(['1px 2px 0.08', '8px 22px -8px 0.2']); // a clearer lift on the deeper page (Nick, 18 Dec 2026: "Make it stronger")
     expect(day).not.toMatch(/inset|--ch-light-(rim|drift)/);
     // At night the card is lighter than its page and casts as well, so the step reads by tone and by shadow.
     expect(night).toBe('0 0 0 1px var(--ch-card-ring), 0 1px 2px rgb(0 0 0 / 0.28), 0 6px 16px -6px rgb(0 0 0 / 0.44)');

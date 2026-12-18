@@ -103,9 +103,9 @@
   --ch-shell: var(--ch-frame);
   /* The base of the canvas under the ivory light (DESIGN_LANGUAGE law 2, Nick 15 Nov 2026: "Ivory cards, deeper page").
      The canvas paints var(--ch-light-canvas), var(--ch-light-paper) and this linen, so the gradient is back over a page
-     deep enough for the ivory card to read (1.20:1). The same value as --ch-grouped-bg and --ch-bg-page, so a sticky bar
+     deep enough for the ivory card to read (1.33:1 on the base, 18 Dec 2026). The same value as --ch-grouped-bg and --ch-bg-page, so a sticky bar
      or a ring that paints "the page" matches the page it sits on. styles/__tests__/page-colour.test.ts holds them. */
-  --ch-workspace: #f2eee3;
+  --ch-workspace: #e4ddcc;
   /* The one Clubhouse green for large fields and the selected nav row: the canopy and the sidebar selection share it. */
   --ch-field-green: var(--ch-green-800);
   /* Champagne: hairline detail only */
@@ -169,7 +169,7 @@
   /* S2.5: gain and loss text, 8.9:1 and 7.5:1 on the card. Only 1.18:1 apart, so a gain or loss always carries its sign. */
   --ch-chart-gain: #0f5233;
   /* 4.5:1 on the page tone (#ebe7dc, 5.1) and a soft well; #9a6512 fell to 4.0 once the page darkened (a11y 2026-10-07). */
-  --ch-chart-loss: #7a4500;
+  --ch-chart-loss: #6e3d00; /* Lc 70.6 on the deeper #e4ddcc page (18 Dec 2026; was #7a4500, Lc 67) */
   /* The loss amber on a tinted cell: darker so it holds 4.5:1 on the heat fills. */
   --ch-chart-loss-on-tint: #744a06;
   /* CONS-20: the rest of the gain and loss family, so a tone paints only with it (check.mjs). A bar or a mark takes the
@@ -195,10 +195,11 @@
   /* Semantic */
   /* The page under the cards: a light ivory (Nick, 17 Dec 2026, replacing the 15 Nov linen #e8e3d5), lit from the top
      by --ch-light-canvas so the top of the page reads as Ask's #fbf9f4. The flat #fbf9f4 page shipped on 17 Dec put the
-     card at 1.03:1, so cards vanished (Nick, 18 Dec 2026: "Are you sure the gradient and card contrast worked?"). This
-     base holds the card at 1.14:1, a hair over iOS's white cell on its grouped grey (1.12:1). The same value as
+     card at 1.03:1, so cards vanished (Nick, 18 Dec 2026: "Are you sure the gradient and card contrast worked?"). The 1.14:1
+     #f2eee3 that followed still read flat (Nick, 18 Dec 2026: "Make it stronger"), so the base is a deeper warm ivory
+     that holds the card at 1.33:1, and 1.23:1 under the brightest light. The same value as
      --ch-grouped-bg and --ch-workspace. Never a card fill. */
-  --ch-bg-page: #f2eee3;
+  --ch-bg-page: #e4ddcc;
   /* A green light falls across the top of the page and a champagne one from the right, so the canvas reads as a
      lit green-and-ivory room rather than flat paper. Scrolls away with the content. */
   /* No wash: large soft gradients band on 8-bit displays (owner, 2026-10-06: the ivory looked grainy). */
@@ -265,7 +266,7 @@
   --ch-border-subtle: rgb(28 25 18 / 0.13);
   /* An input, a search field or a chip's edge (S1.8): opaque, 3:1 at the darkest point of the canvas (3.04:1) and 3.7:1 on
      the card, so a control's boundary is seen (WCAG 1.4.11). Also the stroke for an icon that must be seen. */
-  --ch-border-control: #7d7972; /* 3.38:1 on the page and 4.0:1 on the card (was #85817a, 3.02:1 on the page) */
+  --ch-border-control: #77736c; /* 3.48:1 on the #e4ddcc page and 4.6:1 on the card (18 Dec 2026; was #7d7972, 3.20:1 on the deeper page) */
   --ch-border-strong: rgb(28 25 18 / 0.24);
   /* A seam between sections of one surface: an ink line with a lit line beside it, so it reads as an engraved join,
      not a faint hairline (owner, 2026-10-06: "add more borders in between the cards"). */
@@ -645,15 +646,15 @@
      ivory that is always there and fills the page, brightest at the top under the sun: 45% at night, up to 60% under a
      high sun or at golden hour. Never the moon's blue on the light page; the sun only moves it and warms it. Its peak
      (#f5f0e4 or so) stays under the ivory card (#faf7ef), so cards still lift off it. */
-  --ch-light-ivory: #fbf9f4;
-  /* The ivory gradient is back (Nick, 15 Nov 2026: "I want the ivory gradient to come back"), with no grain: Ask's
-     #fbf9f4 falling from the top of the page to the #f2eee3 base. The whole fall is under ten 8-bit steps across 1100px,
-     so each step is over 100px wide and no band or dither shows; the grain texture stays off (17 Dec). Its peak (about
-     #f8f5ee) stays under the card (#fefdf9), so a card still lifts off the top of the page. */
+  --ch-light-ivory: #ebe6d8;
+  /* The ivory gradient is back (Nick, 15 Nov 2026: "I want the ivory gradient to come back"), with no grain: a light
+     ivory #ebe6d8 falling from the top of the page to the deeper #e4ddcc base. The whole fall is under ten 8-bit steps
+     across 1100px, so each step is over 100px wide and no band or dither shows; the grain texture stays off (17 Dec).
+     Its peak stays well under the card (#fefdf9, 1.23:1), so a card lifts off the top of the page at a glance. */
   --ch-light-canvas: radial-gradient(
     140% 1100px at calc(var(--ch-sun-x, 0.5) * 100%) 0%,
-    color-mix(in oklab, var(--ch-light-ivory) 62%, transparent),
-    color-mix(in oklab, var(--ch-light-ivory) 30%, transparent) 60%,
+    var(--ch-light-ivory),
+    color-mix(in oklab, var(--ch-light-ivory) 50%, transparent) 55%,
     transparent 100%
   );
   /* The light across a reading surface (the Calendar's week): the key falling from the sun's side over its whole height,
@@ -757,7 +758,7 @@
      contact shadow (0.07) and an ambient fall that drops further (6px, 16px blur, -6px spread, 0.14) so the card lifts
      off the linen below its edge and never hazes the page beside it (layered key and ambient shadows: Josh Comeau,
      "Designing beautiful shadows"; Fluent 2 elevation; Stripe's two-layer tinted shadow). */
-  --ch-elevation-card: 0 0 0 1px var(--ch-card-ring), 0 1px 2px rgb(28 25 18 / 0.07), 0 6px 16px -6px rgb(28 25 18 / 0.14);
+  --ch-elevation-card: 0 0 0 1px var(--ch-card-ring), 0 1px 2px rgb(28 25 18 / 0.08), 0 8px 22px -8px rgb(28 25 18 / 0.2);
   --ch-glass-bg: color-mix(in oklab, var(--ch-workspace) 78%, transparent);
   /* Glass is for the floating navigation only (top bar, tab bar); 20px reads as frosted without the muddy edge. */
   --ch-glass-blur: 20px;
@@ -786,7 +787,7 @@
   --ch-elevation-lifted: var(--ch-elevation-card);
   /* The card's three drops alone, for dark and branded surfaces where a white top edge or ink hairline would draw a
      line (the green hero, the green Up next card). */
-  --ch-elevation-cast: 0 1px 2px rgb(28 25 18 / 0.07), 0 6px 16px -6px rgb(28 25 18 / 0.14);
+  --ch-elevation-cast: 0 1px 2px rgb(28 25 18 / 0.08), 0 8px 22px -8px rgb(28 25 18 / 0.2);
   /* A card that opens something, under the pointer: the same card with its ring a step darker, not a new elevation. */
   --ch-elevation-reading-hover: var(--ch-elevation-card);
   --ch-elevation-reading-accent: var(--ch-elevation-card);
@@ -855,8 +856,8 @@
   --ch-card-bg: var(--ch-bg-surface);
   --ch-well-bg-flat: var(--ch-bg-subtle);
   --ch-separator: rgb(28 27 24 / 0.1);
-  /* S1.4: the card's edge, 1.28:1 against the card on the canvas. */
-  --ch-card-ring: rgb(28 25 18 / 0.08);
+  /* S1.4: the card's edge, a crisp hairline that reads against the card and the deeper page (18 Dec 2026). */
+  --ch-card-ring: rgb(28 25 18 / 0.12);
   /* A tinted icon well's edge (the shell's More list and team switcher): the card's own ring, inset, so a well that is
      1.07:1 on the card reads as an object. A ring, not an elevation and not a lit rim. */
   --ch-icon-well-edge: inset 0 0 0 1px var(--ch-card-ring);
@@ -1804,7 +1805,7 @@ html:has([data-ui='clubhouse']) body {
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   html:has([data-ui='clubhouse']),
   html:has([data-ui='clubhouse']) body {
-    background: #f2eee3;
+    background: #e4ddcc;
   }
   html:has(:is(.ch-au, .ch-ox)),
   html:has(:is(.ch-au, .ch-ox)) body {
