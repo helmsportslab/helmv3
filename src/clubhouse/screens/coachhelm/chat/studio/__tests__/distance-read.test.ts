@@ -6,6 +6,10 @@ import type { ToolEnvelope } from '@/lib/coachhelm/v3/chat/provenance';
 import { fromRead } from '..';
 
 const report = {
+  short_game: [
+    { band: '0–10', strokes: { fairway: { value: 2.1, n: 8 }, rough: { value: null, n: 0 }, sand: { value: null, n: 0 } } },
+    { band: '10–20', strokes: { fairway: { value: null, n: 0 }, rough: { value: null, n: 0 }, sand: { value: null, n: 0 } } },
+  ],
   rows: [
     { band: '50–75', strokes: { fairway: { value: 3.5, n: 2 }, rough: { value: 3.5, n: 4 }, sand: { value: 3, n: 1 } }, proximity_green_hit: { value: 24.6, n: 5 } },
     { band: '>100–125', strokes: { fairway: { value: 3.09, n: 22 }, rough: { value: null, n: 0 }, sand: { value: 3, n: 1 } }, proximity_green_hit: { value: 20.9, n: 20 } },
@@ -23,6 +27,7 @@ describe('get_distance_report is drawn as its table', () => {
     expect(t.rows).toEqual([
       ['50–75 yd', '3.50 (2)', '3.50 (4)', '3.00 (1)', '24.6 ft (5)'],
       ['>100–125 yd', '3.09 (22)', '–', '3.00 (1)', '20.9 ft (20)'],
+      ['0–10 yd, around the green', '2.10 (8)', '–', '–', '–'],
     ]);
     expect(t.caption).toContain('last 10 rounds');
     expect(t.caption).toContain('Proximity is on green hits only.');

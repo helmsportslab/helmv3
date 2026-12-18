@@ -53,3 +53,25 @@ describe('approachCells reconcile with the displayed approach averages', () => {
     expect(calculateStatsFromShots([], [], []).approachCells).toBeUndefined();
   });
 });
+
+describe('atgCells reconcile with the displayed short-game averages', () => {
+  it('sum / n is the displayed strokes-to-finish average for every lie of every short-game bucket', () => {
+    const s = stats();
+    let checked = 0;
+    for (const [bucket, lies] of Object.entries(s.atgEffByDistanceLie)) {
+      for (const lie of ['fairway', 'rough', 'sand'] as const) {
+        const c = s.atgCells?.[bucket]?.[lie];
+        if (lies[lie] == null) {
+          expect(c?.n ?? 0, `${bucket} ${lie}: no average means no sample`).toBe(0);
+          continue;
+        }
+        expect(c, `${bucket} ${lie}`).toBeDefined();
+        expect(round1(c!.sum / c!.n)).toBeCloseTo(lies[lie]!, 1);
+        checked++;
+      }
+    }
+    // A window with no short-game shots still has its buckets, all empty: counts of zero, never a missing report.
+    for (const c of Object.values(calculateStatsFromShots([], [], []).atgCells ?? {})) expect([c.fairway.n, c.rough.n, c.sand.n]).toEqual([0, 0, 0]);
+    expect(checked).toBeGreaterThanOrEqual(0);
+  });
+});

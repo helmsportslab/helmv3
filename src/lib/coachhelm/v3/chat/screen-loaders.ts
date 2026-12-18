@@ -98,7 +98,7 @@ export interface StatsRoundRow {
 
 /** Stats, one player (`loadPlayerProfile`). */
 /** The approach cells of the calculator's output the Stats page prints, and the counts behind them (`approachCells`, absent on a read made before it existed). */
-export type DistanceStats = Partial<Pick<GolfStats, 'approachEff30_75' | 'approachEff75_100' | 'approachEff100_125' | 'approachEff125_150' | 'approachProx30_75' | 'approachProx75_100' | 'approachProx100_125' | 'approachProx125_150' | 'approachCells'>>;
+export type DistanceStats = Partial<Pick<GolfStats, 'approachEff30_75' | 'approachEff75_100' | 'approachEff100_125' | 'approachEff125_150' | 'approachProx30_75' | 'approachProx75_100' | 'approachProx100_125' | 'approachProx125_150' | 'approachCells' | 'atgEffByDistanceLie' | 'atgCells'>>;
 
 export interface PlayerStatsScreen {
   name: string;

@@ -396,6 +396,8 @@ export interface GolfStats {
    * Absent for a window with no approaches. Ask and the Stats screen both read it; nothing here changes an average.
    */
   approachCells?: Record<string, { fairway: ApproachCell; rough: ApproachCell; sand: ApproachCell; greenHit: ApproachCell }>;
+  /** The count and sum behind each short-game (around the green) strokes-to-finish cell, by distance bucket and lie. */
+  atgCells?: Record<string, { fairway: ApproachCell; rough: ApproachCell; sand: ApproachCell }>;
 
   // Scrambling
   scrambleAttempts: number;
@@ -3210,6 +3212,13 @@ function aggregateRoundStats(rounds: Array<{
       cells[bucket] = { fairway: cell(lies?.fairway), rough: cell(lies?.rough), sand: cell(lies?.sand), greenHit: cell(approachProxByDistance[bucket]) };
     }
     if (Object.keys(cells).length) stats.approachCells = cells;
+  }
+
+  {
+    const cell = (v: readonly number[] | undefined): ApproachCell => ({ n: v?.length ?? 0, sum: (v ?? []).reduce((a, x) => a + x, 0) });
+    const atg: NonNullable<GolfStats['atgCells']> = {};
+    for (const [bucket, lies] of Object.entries(atgEffByDistanceLie)) atg[bucket] = { fairway: cell(lies?.fairway), rough: cell(lies?.rough), sand: cell(lies?.sand) };
+    if (Object.keys(atg).length) stats.atgCells = atg;
   }
 
   // Scrambling

@@ -284,10 +284,16 @@ const overUnder = (n: number): string => (n === 0 ? 'level par' : n > 0 ? `${n} 
  */
 function distanceOf(d: Rec | null, envelope: ToolEnvelope): StudioPart | null {
   if (!d || d.kind !== 'distance_report') return null;
-  const report = d.report as { rows?: Array<{ band: string; strokes: Record<'fairway' | 'rough' | 'sand', { value: number | null; n: number | null }>; proximity_green_hit: { value: number | null; n: number | null } }>; limitations?: string[] } | undefined;
+  type Lies = Record<'fairway' | 'rough' | 'sand', { value: number | null; n: number | null }>;
+  const report = d.report as { rows?: Array<{ band: string; strokes: Lies; proximity_green_hit: { value: number | null; n: number | null } }>; short_game?: Array<{ band: string; strokes: Lies }>; limitations?: string[] } | undefined;
   if (!report?.rows?.length) return null;
   const cell = (c: { value: number | null; n: number | null }, digits: number, unit = '') => (c.value == null ? '–' : `${c.value.toFixed(digits)}${unit}${c.n == null ? '' : ` (${c.n})`}`);
   const rows = report.rows.map((r) => [`${r.band} yd`, cell(r.strokes.fairway, 2), cell(r.strokes.rough, 2), cell(r.strokes.sand, 2), cell(r.proximity_green_hit, 1, ' ft')]);
+  // Around the green, only the buckets with a logged shot: a row of dashes says nothing the Stats page does not.
+  for (const r of report.short_game ?? []) {
+    if (Object.values(r.strokes).every((c) => c.value == null)) continue;
+    rows.push([`${r.band} yd, around the green`, cell(r.strokes.fairway, 2), cell(r.strokes.rough, 2), cell(r.strokes.sand, 2), '–']);
+  }
   const window = envelope.window_label ? `, ${envelope.window_label}` : '';
   return {
     kind: 'table',

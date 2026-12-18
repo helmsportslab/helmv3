@@ -38,8 +38,9 @@ describe('get_distance_report reads the Stats page, nothing else', () => {
   });
 
   it('a stats read from before counts existed shows no sample it cannot stand behind', async () => {
-    const { approachCells: _drop, ...noCounts } = golden();
-    void _drop;
+    const { approachCells: _a, atgCells: _b, ...noCounts } = golden();
+    void _a;
+    void _b;
     const out = (await getDistanceReport.run(ctx('coach', async () => page(noCounts)), { player_id: ME, window: 'last10' })) as { measurements: unknown[]; coverage: string; coverage_note: string | null };
     expect(out.measurements).toEqual([]);
     expect(out.coverage).toBe('partial');
