@@ -24,7 +24,7 @@ export type * from './hub-rounds-shape';
  * the holes. Any read failing is `error: true` with no rows, never an empty list (a team that posted nothing is `error: false`).
  */
 
-const COLUMNS = 'id, player_id, course_name, tees_played, round_date, holes_played, total_score, score_to_par, total_putts, total_gir, total_gir_possible, strokes_gained_total';
+const COLUMNS = 'id, player_id, course_name, tees_played, round_date, holes_played, total_score, score_to_par, front_nine, back_nine, total_putts, total_gir, total_gir_possible, strokes_gained_total';
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 

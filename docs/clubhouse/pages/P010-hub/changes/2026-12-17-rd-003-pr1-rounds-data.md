@@ -22,7 +22,9 @@ Held items: none
   own); one `player_id` column since the season start (its length is the head
   line's total, grouped it is each slip's Posted); `golf_holes`
   `(round_id, hole_number, gir)` for those rounds, which draw the greens strip.
-  A round with no hole rows is posted as a total (strip null). Any failed read
+  The strip is placed by hole number (a hole with no row keeps its own place). A stored
+  total that has drifted from the nines is corrected with `withCanonicalRoundTotal`, as
+  on the Rounds page. A round with no hole rows is posted as a total (strip null). Any failed read
   is `rounds.error`, never an empty list.
 - `data/hub-rounds-shape.ts`: `ChHubRounds`, `ChHubRound` and the pure steps.
 - `data/hub.ts`: `ChTeamHub.rounds`, started beside the pulse read.

@@ -1,5 +1,6 @@
 import { courseName, teeColorFor, teeLabel, type ChTeeColor } from './rounds-shape';
 import { recordedPutts } from './round-scope';
+import { withCanonicalRoundTotal } from '@/lib/golf/round-total';
 
 /*
  * Team Hub's Recent rounds (RD-003): the shapes the tile and the workspace draw, and the pure steps that build them from the
@@ -60,6 +61,9 @@ export type ChHubRoundRow = {
   holes_played: number | null;
   total_score: number | null;
   score_to_par: number | null;
+  /** The nines, written with the total: a total that has drifted from them is corrected here, as on the Rounds page. */
+  front_nine: number | null;
+  back_nine: number | null;
   total_putts: number | null;
   total_gir: number | null;
   total_gir_possible: number | null;
@@ -77,13 +81,19 @@ export function newestHubRound(a: Pick<ChHubRoundRow, 'id' | 'round_date'>, b: P
 }
 
 /**
- * The strip for one round: its holes in order, a segment each. A round with no hole rows was posted as a total (null). A round
- * played for `holesPlayed` holes with fewer rows keeps one segment per hole played, the unrecorded ones as no-GIR outlines.
+ * The strip for one round: a segment a hole, placed by hole number, so a hole with no row sits in its own place as a no-GIR
+ * outline and never shifts the holes after it. A round with no hole rows was posted as a total (null). A nine played from the
+ * back (holes 10 to 18, nine holes played) is drawn as nine segments. A round played for `holesPlayed` holes keeps that many
+ * segments even where the last holes have no row.
  */
 export function greensStripFor(holes: ReadonlyArray<Pick<ChHubHoleRow, 'hole_number' | 'gir'>>, holesPlayed: number | null): ChGreensStrip | null {
-  if (!holes.length) return null;
-  const strip: ChGreensStrip = [...holes].sort((a, b) => a.hole_number - b.hole_number).map((h) => h.gir ?? null);
-  while (holesPlayed != null && strip.length < holesPlayed) strip.push(null);
+  const rows = holes.filter((h) => h.hole_number >= 1);
+  if (!rows.length) return null;
+  const backNine = holesPlayed != null && holesPlayed <= 9 && Math.min(...rows.map((h) => h.hole_number)) > 9;
+  const offset = backNine ? 9 : 0;
+  const length = Math.max(holesPlayed ?? 0, ...rows.map((h) => h.hole_number - offset));
+  const strip: ChGreensStrip = Array.from({ length }, () => null);
+  for (const h of rows) strip[h.hole_number - offset - 1] = h.gir ?? null;
   return strip;
 }
 
@@ -102,7 +112,10 @@ export function toHubRounds(
   return [...rows]
     .sort(newestHubRound)
     .slice(0, HUB_ROUNDS_LIMIT)
-    .map((r) => ({
+    .map((raw) => {
+      // The stored total can sit a stroke off the card (lib/golf/round-total.ts): the nines are the ground truth, as on Rounds.
+      const r = withCanonicalRoundTotal(raw);
+      return {
       id: r.id,
       playerId: r.player_id,
       player: names.get(r.player_id) ?? 'Player',
@@ -118,5 +131,6 @@ export function toHubRounds(
       putts: recordedPutts(r.total_putts),
       sg: r.strokes_gained_total,
       posted: Math.max(1, postedBy.get(r.player_id) ?? 0),
-    }));
+      };
+    });
 }

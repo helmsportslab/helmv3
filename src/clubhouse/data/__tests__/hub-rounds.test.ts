@@ -24,6 +24,8 @@ const row = (id: string, player: string, date: string, over: Partial<ChHubRoundR
   holes_played: 18,
   total_score: 74,
   score_to_par: 2,
+  front_nine: 37,
+  back_nine: 37,
   total_putts: 31,
   total_gir: 13,
   total_gir_possible: 18,
@@ -42,6 +44,13 @@ describe('greensStripFor', () => {
       { hole_number: 2, gir: null },
     ];
     expect(greensStripFor(holes, 3)).toEqual([true, null, false]);
+  });
+  it('places each hole by its number: a hole with no row stays in its own place', () => {
+    expect(greensStripFor([{ hole_number: 1, gir: true }, { hole_number: 3, gir: false }], 3)).toEqual([true, null, false]);
+  });
+  it('draws a nine played from the back as nine segments', () => {
+    const back = Array.from({ length: 9 }, (_, i) => ({ hole_number: 10 + i, gir: i % 2 === 0 }));
+    expect(greensStripFor(back, 9)).toEqual(back.map((h) => h.gir));
   });
   it('keeps one segment a hole played when fewer holes were entered', () => {
     expect(greensStripFor([{ hole_number: 1, gir: true }], 9)).toHaveLength(9);
@@ -73,8 +82,13 @@ describe('toHubRounds', () => {
     expect(out.find((r) => r.id === 'r2')!.greensStrip).toBeNull();
   });
 
+  it('corrects a stored total that has drifted from the nines, as the Rounds page does', () => {
+    const [r] = toHubRounds([row('r1', 'a', '2026-10-13', { total_score: 75, score_to_par: 3, front_nine: 37, back_nine: 37 })], [], names, new Map());
+    expect(r).toMatchObject({ score: 74, toPar: 2 });
+  });
+
   it('leaves out what was not recorded: putts of 0, no greens possible, no score', () => {
-    const [r] = toHubRounds([row('r1', 'a', '2026-10-13', { total_putts: 0, total_gir_possible: null, total_gir: null, total_score: null, score_to_par: 3, strokes_gained_total: null })], [], names, new Map());
+    const [r] = toHubRounds([row('r1', 'a', '2026-10-13', { total_putts: 0, total_gir_possible: null, total_gir: null, total_score: null, score_to_par: 3, front_nine: null, back_nine: null, strokes_gained_total: null })], [], names, new Map());
     expect(r).toMatchObject({ putts: null, greens: null, score: null, toPar: null, sg: null });
   });
 
