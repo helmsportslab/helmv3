@@ -54,6 +54,7 @@
     "ios:dev": "bash scripts/ios-dev.sh",
     "gates:review": "node scripts/review-gate-local.mjs",
     "golf:demo:refresh": "tsx scripts/seed/golf-demo-refresh.ts",
+    "golf:review:seed": "tsx scripts/seed/golf-review-team.ts",
     "golf:demo:verify": "tsx scripts/seed/verify-golf-demo-coverage.ts",
     "docs:check": "npm run docs:inventory-check && npm run docs:schema-drift && npm run docs:path-drift && npm run enforcement:check && npm run tool-authority:check && npm run docs:rules-current && npm run knowledge:check && npm run knowledge:world-model:check && npm run knowledge:entry-points:check && npm run knowledge:npm-scripts:check && npm run check:tooling-drift && npm run knowledge:front-door-check && npm run db:retention-table:check",
     "docs:inventory-check": "node scripts/regen-docs.mjs --check",
