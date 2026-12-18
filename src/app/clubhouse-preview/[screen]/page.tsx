@@ -34,7 +34,22 @@ import { ClassesNoTeam } from '@/clubhouse/screens/classes/ClassesNoTeam';
 import { ClassesSkeleton } from '@/clubhouse/screens/classes/ClassesSkeleton';
 import { PREVIEW_CLASSES, PREVIEW_CLASSES_CLEAR, PREVIEW_CLASSES_EMPTY, PREVIEW_CLASSES_FAILED, PREVIEW_CLASSES_MIXED, PREVIEW_CLASSES_PARTIAL, PREVIEW_CLASSES_LONG } from '@/clubhouse/preview/fixtures-classes';
 import '@/clubhouse/styles/classes.css';
-import { PREVIEW_HUB_COACH, PREVIEW_HUB_COACH_EMPTY, PREVIEW_HUB_COACH_FAILED, PREVIEW_HUB_COACH_PARTIAL, PREVIEW_HUB_PLAYER, PREVIEW_HUB_PLAYER_EMPTY, PREVIEW_HUB_PLAYER_FAILED } from '@/clubhouse/preview/fixtures-hub';
+import {
+  PREVIEW_HUB_COACH,
+  PREVIEW_HUB_COACH_EMPTY,
+  PREVIEW_HUB_COACH_FAILED,
+  PREVIEW_HUB_COACH_LONG,
+  PREVIEW_HUB_COACH_ONE,
+  PREVIEW_HUB_COACH_PARTIAL,
+  PREVIEW_HUB_COACH_ROUNDSFAIL,
+  PREVIEW_HUB_PLAYER,
+  PREVIEW_HUB_PLAYER_EMPTY,
+  PREVIEW_HUB_PLAYER_FAILED,
+  PREVIEW_HUB_PLAYER_LONG,
+  PREVIEW_HUB_PLAYER_ONE,
+  PREVIEW_HUB_PLAYER_PARTIAL,
+  PREVIEW_HUB_PLAYER_ROUNDSFAIL,
+} from '@/clubhouse/preview/fixtures-hub';
 import { PREVIEW_PLAYER_HOME, PREVIEW_PLAYER_HOME_EMPTY, PREVIEW_PLAYER_HOME_FAILED, PREVIEW_PLAYER_HOME_NO_EVENTS, PREVIEW_PLAYER_HOME_NO_ROUNDS } from '@/clubhouse/preview/fixtures-player-home';
 import { HomeSkeleton } from '@/clubhouse/screens/home/HomeSkeleton';
 import { PreviewError } from '@/clubhouse/preview/PreviewError';
@@ -190,7 +205,7 @@ import { ChClockProvider } from '@/clubhouse/lib/use-clock';
  *   /clubhouse-preview/home-player ?state=empty | eventsonly | norounds | noevents | failed | loading | noteam | stress | offline   (Theo; empty is every card in its empty state, with the first-run greeting; &plan= as for home)
  *   /clubhouse-preview/home-player &live=practice | qualifier | stale | none   (the player's own live card; P-6)
  *   /clubhouse-preview/home-parts ?state=plan | loading | quiet | tiles | strip | strip-empty &plan=none | open | draft | published | updated | done | failed | unavailable &viewer=player   (RD-002: the new Home parts alone; Today's plan, the tile shell, the 18-hole strip)
- *   /clubhouse-preview/hub, hub-player ?state=empty | failed | partial | noteam | loading | failwrites, &tab=home | ann | travel | docs | tasks   (loading draws the tab's own skeleton; partial: Announcements and Tasks didn't load)
+ *   /clubhouse-preview/hub, hub-player ?state=empty | failed | partial | one | roundsfail | long | noteam | loading | failwrites, &tab=home | ann | travel | docs | tasks   (loading draws the tab's own skeleton; partial: Announcements and Tasks didn't load)
  *   /clubhouse-preview/rounds ?state=idle | many | empty | noseason | failed | unfinished-failed | failwrites   (Jonah)
  *   /clubhouse-preview/team-rounds ?state=loaded (default) | player | pnone | live | wd | one | practice | nomatch | stale | long | loading | error | empty | earlier | unscored | eventserror | rosterfailed | noroster, &player=<fixture id>   (the coach's Team rounds over the demo season; player opens Theo and pnone Sam, both overridable with &player=; earlier: rounds from before this season; failed is error's old name)
  *   /clubhouse-preview/round ?state=coach | noshots | noholes | total | holebyhole | nosg | failed | notfound | loading, &from=rounds   (a round's review; from=rounds: opened from Team rounds, so a coach's; failed: CH-11206, notfound: CH-11307)
@@ -327,11 +342,11 @@ export default async function ClubhousePreview({
     },
     hub: {
       path: '/golf/dashboard/team-hub',
-      node: state === 'loading' ? <HubSkeleton tab={parseHubTab(tab, 'coach')} /> : state === 'noteam' ? <HubNoTeam coach /> : <PreviewHub data={state === 'empty' ? PREVIEW_HUB_COACH_EMPTY : state === 'failed' ? PREVIEW_HUB_COACH_FAILED : state === 'partial' ? PREVIEW_HUB_COACH_PARTIAL : PREVIEW_HUB_COACH} state={state} tab={tab} />,
+      node: state === 'loading' ? <HubSkeleton tab={parseHubTab(tab, 'coach')} /> : state === 'noteam' ? <HubNoTeam coach /> : <PreviewHub data={state === 'empty' ? PREVIEW_HUB_COACH_EMPTY : state === 'failed' ? PREVIEW_HUB_COACH_FAILED : state === 'partial' ? PREVIEW_HUB_COACH_PARTIAL : state === 'one' ? PREVIEW_HUB_COACH_ONE : state === 'roundsfail' ? PREVIEW_HUB_COACH_ROUNDSFAIL : state === 'long' ? PREVIEW_HUB_COACH_LONG : PREVIEW_HUB_COACH} state={state} tab={tab} />,
     },
     'hub-player': {
       path: '/golf/dashboard/team-hub',
-      node: state === 'loading' ? <HubSkeleton tab={parseHubTab(tab, 'player')} /> : state === 'noteam' ? <HubNoTeam coach={false} /> : <PreviewHub data={state === 'empty' ? PREVIEW_HUB_PLAYER_EMPTY : state === 'failed' ? PREVIEW_HUB_PLAYER_FAILED : PREVIEW_HUB_PLAYER} state={state} tab={tab} />,
+      node: state === 'loading' ? <HubSkeleton tab={parseHubTab(tab, 'player')} /> : state === 'noteam' ? <HubNoTeam coach={false} /> : <PreviewHub data={state === 'empty' ? PREVIEW_HUB_PLAYER_EMPTY : state === 'failed' ? PREVIEW_HUB_PLAYER_FAILED : state === 'partial' ? PREVIEW_HUB_PLAYER_PARTIAL : state === 'one' ? PREVIEW_HUB_PLAYER_ONE : state === 'roundsfail' ? PREVIEW_HUB_PLAYER_ROUNDSFAIL : state === 'long' ? PREVIEW_HUB_PLAYER_LONG : PREVIEW_HUB_PLAYER} state={state} tab={tab} />,
     },
     rounds: {
       path: '/golf/dashboard/rounds',
