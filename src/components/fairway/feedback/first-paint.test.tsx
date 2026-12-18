@@ -13,6 +13,7 @@ describe('feedback before hydration', () => {
     root.innerHTML = markup;
     const status = root.querySelector<HTMLElement>('[role="status"]')!;
     expect(status.textContent).toBeTruthy();
-    expect(status.style.opacity).not.toBe('0');
+    // Motion 15 server-renders a fade that starts hidden as 0.001, not 0: just as transparent until the page hydrates.
+    expect(['0', '0.001']).not.toContain(status.style.opacity);
   });
 });

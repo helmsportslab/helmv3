@@ -197,7 +197,8 @@ describe('Team Hub "Next up"', () => {
         </ToastProvider>
       </LazyMotion>,
     );
-    const hidden = () => [...document.querySelectorAll<HTMLElement>('.ch-hn *')].filter((el) => el.style.opacity === '0');
+    // A rise starts hidden: Motion 15 mounts `opacity: 0` as 0.001 (painted, not yet seen); Motion 14 wrote 0.
+    const hidden = () => [...document.querySelectorAll<HTMLElement>('.ch-hn *')].filter((el) => el.style.opacity === '0' || el.style.opacity === '0.001');
     expect(hidden()).toHaveLength(0);
     await user.click(tab(/^Tasks \d+$/));
     await screen.findByRole('heading', { name: /Tasks|Player assignments|To do/ });
