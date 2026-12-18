@@ -54,4 +54,6 @@
 
 set local lock_timeout = '3s';
 
+-- A transaction cannot DROP INDEX CONCURRENTLY; the lock is brief and bounded by lock_timeout (see the note above).
+-- squawk-ignore require-concurrent-index-deletion
 drop index if exists public.idx_admin_events_severity;
