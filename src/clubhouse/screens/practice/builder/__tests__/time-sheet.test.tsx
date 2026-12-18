@@ -9,13 +9,14 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
  */
 const room = vi.hoisted(() => ({ phone: true }));
 vi.mock('@/app/golf/actions/calendar-events', () => ({ updateGolfEvent: vi.fn() }));
+vi.mock('@/app/golf/actions/practice-schedule', () => ({ setPracticePlanTime: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), back: vi.fn() }) }));
 const haptic = vi.hoisted(() => vi.fn());
 vi.mock('../../../../lib/haptics', () => ({ haptic }));
 vi.mock('../../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
 vi.mock('../../../../lib/use-phone', () => ({ useChPhone: () => room.phone, CH_PHONE_QUERY: '(max-width: 820px)' }));
 
-import { clockWords, fitsLine, TimeSheet, type ArriveMin, type SaveEvent, type TimeSheetProps } from '../TimeSheet';
+import { clockWords, fitsLine, TimeSheet, type ArriveMin, type SaveEvent, type SavePlanTime, type TimeSheetProps } from '../TimeSheet';
 
 // 2:00 to 5:00 PM on Thu 5 Nov 2026 in New York (UTC-5 once the clocks went back on 1 Nov).
 const START = '2026-11-05T19:00:00Z';
@@ -116,7 +117,7 @@ describe('Day and time', () => {
     expect(win(sheet())).not.toContain('not the rest of the series');
   });
 
-  it('with Move the calendar event too off, a new time cannot be saved: Save is off and one line says why; on again, it saves', async () => {
+  it('before the database can hold a plan’s own time, Move the calendar event too off holds Save and one line says why; on again, it saves', async () => {
     const saveEvent = vi.fn<SaveEvent>(ok);
     render(<Harness saveEvent={saveEvent} />);
     pickTime('Ends', '5:00 PM', '18:00');
@@ -135,6 +136,73 @@ describe('Day and time', () => {
       fireEvent.click(bar('Save'));
     });
     expect(saveEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it('with the switch off, Save gives the plan its own time and leaves the calendar event (O-2)', async () => {
+    const saveEvent = vi.fn<SaveEvent>(ok);
+    const savePlanTime = vi.fn<SavePlanTime>(async () => ({ success: true }));
+    const refresh = vi.fn();
+    const onClose = vi.fn();
+    render(<Harness saveEvent={saveEvent} savePlanTime={savePlanTime} planId="plan-1" planTimeReady refresh={refresh} onClose={onClose} />);
+    pickTime('Ends', '5:00 PM', '18:00');
+    fireEvent.click(within(sheet()).getByRole('switch', { name: 'Move the calendar event too', hidden: true }));
+    expect(bar('Save').disabled).toBe(false);
+    expect(win(sheet())).not.toContain('can only change with the calendar');
+    expect(win(sheet())).toContain('The calendar event keeps its time. Players see the new time on the plan.');
+    await act(async () => {
+      fireEvent.click(bar('Save'));
+    });
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(savePlanTime).toHaveBeenCalledWith({ planId: 'plan-1', date: '2026-11-05', start: '14:00', end: '18:00' });
+    expect(saveEvent).not.toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('with the switch off, a plan-time write that fails keeps the sheet open under its message', async () => {
+    const savePlanTime = vi.fn<SavePlanTime>(async () => ({ success: false, error: 'Couldn’t save the plan’s time. Nothing changed.' }));
+    const onClose = vi.fn();
+    render(<Harness saveEvent={ok} savePlanTime={savePlanTime} planId="plan-1" planTimeReady onClose={onClose} />);
+    pickTime('Ends', '5:00 PM', '18:00');
+    fireEvent.click(within(sheet()).getByRole('switch', { name: 'Move the calendar event too', hidden: true }));
+    await act(async () => {
+      fireEvent.click(bar('Save'));
+    });
+    expect(win(sheet())).toContain('Couldn’t save the plan’s time. Nothing changed.');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(haptic).toHaveBeenCalledWith('error');
+  });
+
+  it('with the switch on, a plan that had its own time moves the event and then follows it again', async () => {
+    const calls: string[] = [];
+    const saveEvent = vi.fn<SaveEvent>(async () => {
+      calls.push('event');
+      return { success: true };
+    });
+    const savePlanTime = vi.fn<SavePlanTime>(async () => {
+      calls.push('plan');
+      return { success: true };
+    });
+    const onClose = vi.fn();
+    render(<Harness saveEvent={saveEvent} savePlanTime={savePlanTime} planId="plan-1" planTimeReady ownTime onClose={onClose} />);
+    pickTime('Ends', '5:00 PM', '18:00');
+    await act(async () => {
+      fireEvent.click(bar('Save'));
+    });
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(calls).toEqual(['event', 'plan']);
+    expect(savePlanTime).toHaveBeenCalledWith({ planId: 'plan-1', clear: true });
+  });
+
+  it('with the switch on, a plan that follows its event writes only the event', async () => {
+    const saveEvent = vi.fn<SaveEvent>(ok);
+    const savePlanTime = vi.fn<SavePlanTime>(async () => ({ success: true }));
+    render(<Harness saveEvent={saveEvent} savePlanTime={savePlanTime} planId="plan-1" planTimeReady />);
+    pickTime('Ends', '5:00 PM', '18:00');
+    await act(async () => {
+      fireEvent.click(bar('Save'));
+    });
+    expect(saveEvent).toHaveBeenCalledTimes(1);
+    expect(savePlanTime).not.toHaveBeenCalled();
   });
 
   it('with the switch off, the arrival time alone still saves (it is the plan’s own)', async () => {

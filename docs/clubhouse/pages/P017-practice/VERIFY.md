@@ -58,7 +58,7 @@ only: no real Safari or iPhone pass.
 | A-11 | One block opens one editor: sheet on a phone, inspector on a desk | `block-editor.test.tsx`, `block-sheet.test.tsx` |
 | A-12 | Stations groups are one switch row, the split written out under it ("Split from saved groups", A_p_edit); with no groups it is off and turning it on splits 9 players into 3 groups | `block-editor.test.tsx`, `block-sheet.test.tsx` |
 | A-12b | Stations Length chips (30 min to 1 h 30 min, Other) set the length and the turns that fit follow ("3 turns fill the hour"); a length the turns can't fill comes back shorter and says so; Turns are 15, 20, 30 min; Who goes where is a row a turn, a column a group | `block-editor.test.tsx`, `builder-model.test.ts` |
-| A-12c | Day and time: "Move the calendar event too" switch, on by default; off disables Save with one line | `time-sheet.test.tsx` |
+| A-12c | Day and time: "Move the calendar event too" switch, on by default; off saves the plan's own time and leaves the calendar event (O-2); before 20261217200000 is applied, off holds Save with one line | `time-sheet.test.tsx`, `golf_practice_plan_own_time.sql` |
 | A-12d | "Ask CoachHelm to change it" under the plan opens the CoachHelm box (phone sheet, desk tab) | WebKit 390 and 1440 `state=loaded` |
 | A-13 | A drill picked from a block's Drill row lands on that block; CH-13180 can't appear | `block-sheet.test.tsx`, `practice-screens.test.tsx` |
 | A-14 | Problems on their rows (icon and words); "Fix N things before publishing" with Show | `call-sheet.test.tsx`, `builder-notice.test.tsx`; WebKit `state=errors` at 390 and 1440 |
