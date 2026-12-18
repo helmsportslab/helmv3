@@ -30,6 +30,7 @@ type AdminHref =
   | '/admin/work'
   | '/admin/users'
   | '/admin/utilization'
+  | '/admin/reports'
   | '/admin/jobs'
   | '/admin/deploys'
   | '/admin/releases'
