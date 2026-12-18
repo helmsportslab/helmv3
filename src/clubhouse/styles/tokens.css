@@ -105,7 +105,7 @@
      The canvas paints var(--ch-light-canvas), var(--ch-light-paper) and this linen, so the gradient is back over a page
      deep enough for the ivory card to read (1.20:1). The same value as --ch-grouped-bg and --ch-bg-page, so a sticky bar
      or a ring that paints "the page" matches the page it sits on. styles/__tests__/page-colour.test.ts holds them. */
-  --ch-workspace: #fbf9f4;
+  --ch-workspace: #f2eee3;
   /* The one Clubhouse green for large fields and the selected nav row: the canopy and the sidebar selection share it. */
   --ch-field-green: var(--ch-green-800);
   /* Champagne: hairline detail only */
@@ -193,9 +193,12 @@
   --ch-chart-s4: #b8402f;
 
   /* Semantic */
-  /* The page under the cards: the flat light ivory (Nick, 17 Dec 2026, replacing the 15 Nov linen #e8e3d5).
-     The same value as --ch-grouped-bg and --ch-workspace. Never a card fill. */
-  --ch-bg-page: #fbf9f4;
+  /* The page under the cards: a light ivory (Nick, 17 Dec 2026, replacing the 15 Nov linen #e8e3d5), lit from the top
+     by --ch-light-canvas so the top of the page reads as Ask's #fbf9f4. The flat #fbf9f4 page shipped on 17 Dec put the
+     card at 1.03:1, so cards vanished (Nick, 18 Dec 2026: "Are you sure the gradient and card contrast worked?"). This
+     base holds the card at 1.14:1, a hair over iOS's white cell on its grouped grey (1.12:1). The same value as
+     --ch-grouped-bg and --ch-workspace. Never a card fill. */
+  --ch-bg-page: #f2eee3;
   /* A green light falls across the top of the page and a champagne one from the right, so the canvas reads as a
      lit green-and-ivory room rather than flat paper. Scrolls away with the content. */
   /* No wash: large soft gradients band on 8-bit displays (owner, 2026-10-06: the ivory looked grainy). */
@@ -642,10 +645,17 @@
      ivory that is always there and fills the page, brightest at the top under the sun: 45% at night, up to 60% under a
      high sun or at golden hour. Never the moon's blue on the light page; the sun only moves it and warms it. Its peak
      (#f5f0e4 or so) stays under the ivory card (#faf7ef), so cards still lift off it. */
-  --ch-light-ivory: #fffaf0;
-  /* Flat since 17 Dec 2026 (Nick: the light ivory page, "make it so it's not grainy"): the page is one flat ivory, so
-     no soft gradient bands or dithers on an 8-bit screen. The layer stays so the canvas keeps its stack. */
-  --ch-light-canvas: linear-gradient(transparent, transparent);
+  --ch-light-ivory: #fbf9f4;
+  /* The ivory gradient is back (Nick, 15 Nov 2026: "I want the ivory gradient to come back"), with no grain: Ask's
+     #fbf9f4 falling from the top of the page to the #f2eee3 base. The whole fall is under ten 8-bit steps across 1100px,
+     so each step is over 100px wide and no band or dither shows; the grain texture stays off (17 Dec). Its peak (about
+     #f8f5ee) stays under the card (#fefdf9), so a card still lifts off the top of the page. */
+  --ch-light-canvas: radial-gradient(
+    140% 1100px at calc(var(--ch-sun-x, 0.5) * 100%) 0%,
+    color-mix(in oklab, var(--ch-light-ivory) 62%, transparent),
+    color-mix(in oklab, var(--ch-light-ivory) 30%, transparent) 60%,
+    transparent 100%
+  );
   /* The light across a reading surface (the Calendar's week): the key falling from the sun's side over its whole height,
      strongest along the top edge, so the grid sits in the same daylight as the canvas around it. */
   --ch-light-surface: radial-gradient(
@@ -1794,7 +1804,7 @@ html:has([data-ui='clubhouse']) body {
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   html:has([data-ui='clubhouse']),
   html:has([data-ui='clubhouse']) body {
-    background: #fbf9f4;
+    background: #f2eee3;
   }
   html:has(:is(.ch-au, .ch-ox)),
   html:has(:is(.ch-au, .ch-ox)) body {

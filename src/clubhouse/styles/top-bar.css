@@ -318,3 +318,27 @@ button.ch-teamswitch {
     }
   }
 }
+
+/* A page that puts its own controls in the bar's desk slot (CoachHelm's Team and Ask switch and its scope line): the
+   centred field would sit on top of them (production, 17 Dec 2026: the switch, the field and Ask stacked over the team
+   name). While the slot holds anything, the field leaves the centre and follows the slot in the row, before the bar's
+   keys, and gives up width first. The call sheet keeps its own rules (above). */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-root:not(:has(.ch-prb-page.is-desk)) .ch-topbar:has(.ch-topbar__dslot:not(:empty)) .ch-topbar__find {
+    position: static;
+    order: 1;
+    flex: 0 1 calc(var(--ch-space-12) * 7);
+    min-width: calc(var(--ch-space-12) * 3);
+    margin-inline-start: var(--ch-space-4);
+    transform: none;
+  }
+  .ch-root:not(:has(.ch-prb-page.is-desk)) .ch-topbar:has(.ch-topbar__dslot:not(:empty)) .ch-topbar__actions {
+    order: 2;
+    margin-inline-start: var(--ch-space-2);
+  }
+  @media (max-width: 1399px) {
+    .ch-root:not(:has(.ch-prb-page.is-desk)) .ch-topbar:has(.ch-topbar__dslot:not(:empty)) .ch-topbar__find .ch-cmd-keys {
+      display: none;
+    }
+  }
+}

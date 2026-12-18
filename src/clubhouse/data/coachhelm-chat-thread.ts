@@ -278,6 +278,32 @@ interface ToolPart extends Part {
   approval?: { id?: string; approved?: boolean };
 }
 
+/** What a run of retries of one tool reads as: "One drawing was retried" once, "A drawing was retried 6 times" for six. */
+export function retriedLine(tool: string, times: number): string {
+  const noun = tool === 'summarise_data' ? 'calculation' : tool === 'show_visual' ? 'drawing' : 'read';
+  return times > 1 ? `A ${noun} was retried ${times} times` : `One ${noun} was retried`;
+}
+
+/**
+ * Folds each run of back-to-back retries of the same tool into one step that says how many times it was retried, so the
+ * run list never shows the same "One drawing was retried" line again and again. `retryOf` maps a step's index to its tool.
+ */
+export function collapseRetries(steps: AskStep[], retryOf: ReadonlyMap<number, string>): AskStep[] {
+  const out: AskStep[] = [];
+  let run: { tool: string; at: number; times: number } | null = null;
+  steps.forEach((step, i) => {
+    const tool = retryOf.get(i);
+    if (tool && run && run.tool === tool) {
+      run.times += 1;
+      out[run.at] = { ...out[run.at]!, done: retriedLine(tool, run.times) };
+      return;
+    }
+    run = tool ? { tool, at: out.length, times: 1 } : null;
+    out.push(tool ? { ...step, done: retriedLine(tool, 1) } : step);
+  });
+  return out;
+}
+
 const toolNameOf = (p: Part): string | null => (p.type.startsWith('tool-') ? p.type.slice('tool-'.length) : null);
 
 /** A tool part still waiting on the coach: `approval-requested` with an approval id (the SDK moves it to `approval-responded` once answered). */
@@ -719,7 +745,7 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
       shadowed.add((a.score > b.score ? b : a).ev.i);
     }
   }
-  const retriedWords = (tool: string) => (tool === 'summarise_data' ? 'One calculation was retried' : tool === 'show_visual' ? 'One drawing was retried' : 'One read was retried');
+  const retriedWords = (tool: string) => retriedLine(tool, 1);
   const progress = parts.filter((p) => p.type === 'data-progress');
   // A step of the same tool after a miss is the model trying again (coach audit 13 Nov 2026, §3c: "Couldn't build the visual"
   // twice before the visual came). The miss reads as a retry whether that try is still running or done; only a miss with
@@ -729,7 +755,10 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
     const missed = stepPlayers(dataOf<{ subjects?: Array<{ kind?: string; id?: string }> }>(progress[i]!));
     return progress.slice(i + 1).some((later) => toolOf(later) === tool && coversPlayers(missed, stepPlayers(dataOf<{ subjects?: Array<{ kind?: string; id?: string }> }>(later))));
   };
-  const steps: AskStep[] = progress
+  // Which built steps are a retry, and of which tool, so a run of the same retry reads as one line (Nick, 17 Dec 2026: six
+  // "One drawing was retried" rows in a row).
+  const retryOf = new Map<number, string>();
+  const built: AskStep[] = progress
     .map((p, i) => {
       const d = dataOf<{ label?: string; tool?: string; state?: AskStep['state'] | 'waiting'; done?: string; done_label?: string; detail?: string; picture?: ReadPictureData; kind?: AskStep['kind']; parent_id?: string; subjects?: AskStepSubject[]; count?: AskStep['count']; covers?: AskStep['covers']; evidence_ref?: string; started_at?: string; ended_at?: string }>(p);
       // The island's fields (chat v3), passed through as sent. A step the server knows is coming and has not started is `waiting`.
@@ -746,11 +775,13 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
       const left = d?.tool ? (retriedTools.get(d.tool) ?? 0) : 0;
       if (d?.state === 'failed' && d.tool && (left > 0 || triedAgain(i, d.tool))) {
         if (left > 0) retriedTools.set(d.tool, left - 1);
+        retryOf.set(i, d.tool);
         return { id: String(p.id ?? `step-${i}`), label: stepLabel(d.label), state: 'done' as const, done: retriedWords(d.tool) };
       }
       const state = d?.state === 'waiting' ? ('next' as const) : d?.state;
       return { id: String(p.id ?? `step-${i}`), label: stepLabel(d?.label), ...(state ? { state } : {}), ...(d?.done_label ? { done: stepLabel(d.done_label) } : d?.done ? { done: stepLabel(d.done) } : {}), ...(d?.picture ? { picture: d.picture } : {}), ...(d?.detail ? { detail: d.detail } : {}), ...island };
     });
+  const steps = collapseRetries(built, retryOf);
   const envelopes = parts
     .filter((p) => p.type === 'data-evidence')
     .map((p) => dataOf<{ envelope?: ToolEnvelope }>(p)?.envelope)
