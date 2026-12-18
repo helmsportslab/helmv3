@@ -158,12 +158,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/quick-chat/QuickChatThread.tsx`
 
-- CTL-P001-049 336 `button` "{ask} {does}" (button, onClick)
-- CTL-P001-050 435 `button` "Remove" (button, onClick)
-- CTL-P001-051 456 `button` "Add to your question" (button)
-- CTL-P001-052 494 `button` "{Stop dictating|Dictate}" (button, onClick)
-- CTL-P001-053 499 `button` "Stop" (button, onClick)
-- CTL-P001-054 503 `button` "Send" (button, onClick)
+- CTL-P001-049 343 `button` "{ask} {does}" (button, onClick)
+- CTL-P001-050 442 `button` "Remove" (button, onClick)
+- CTL-P001-051 463 `button` "Add to your question" (button)
+- CTL-P001-052 495 `button` "{Stop dictating|Dictate}" (button, onClick)
+- CTL-P001-053 500 `button` "Stop" (button, onClick)
+- CTL-P001-054 504 `button` "Send" (button, onClick)
 
 ## P002 Home
 

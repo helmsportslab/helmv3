@@ -1,0 +1,33 @@
+/**
+ * RD-006 I-10: the quick chat's field grows with the words up to five lines, then scrolls inside itself. The growth is eased on the
+ * keyboard's own beat (`--ch-dur-keyboard-ios`, `--ch-ease-keyboard`), so it moves as one with the composer that rides the keys.
+ * The ease is a Web Animation, not a CSS transition: `clubhouse:css` forbids a new layout transition, and the one thing animated
+ * here is the field's own height. Reduce Motion, and Animations off (a 0 ms token), jump to the new height.
+ */
+export const COMPOSER_MAX_LINES = 5;
+
+const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/** The height the field should have for its words, in the units its `height` is set in (its box model decides). */
+export function fieldHeight(el: HTMLTextAreaElement): number {
+  const cs = getComputedStyle(el);
+  const line = parseFloat(cs.lineHeight) || 22;
+  const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+  const border = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+  const box = cs.boxSizing === 'border-box' ? pad + border : 0;
+  // scrollHeight is the content plus padding; the cap is five lines of content plus the same padding.
+  const content = Math.min(el.scrollHeight - pad, COMPOSER_MAX_LINES * line);
+  return Math.max(content, line) + box;
+}
+
+export function growField(el: HTMLTextAreaElement, reduced: boolean): void {
+  const was = el.style.height ? parseFloat(el.style.height) : NaN;
+  el.style.height = 'auto';
+  const now = fieldHeight(el);
+  el.style.height = `${now}px`;
+  el.style.overflowY = el.scrollHeight - 1 > el.clientHeight ? 'auto' : 'hidden';
+  if (reduced || Number.isNaN(was) || Math.abs(was - now) < 1 || typeof el.animate !== 'function') return;
+  const ms = parseFloat(token('--ch-dur-keyboard-ios')) || 0;
+  if (ms <= 0) return;
+  el.animate([{ height: `${was}px` }, { height: `${now}px` }], { duration: ms, easing: token('--ch-ease-keyboard') || 'ease-out' });
+}

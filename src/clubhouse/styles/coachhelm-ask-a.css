@@ -42,6 +42,10 @@
   font: var(--ch-type-ask-greeting);
   letter-spacing: var(--ch-track-ask-greeting);
 }
+.ch-ask.ch-ask-a.qc .cmp__t {
+  font: var(--ch-type-ask-body);
+  letter-spacing: normal;
+}
 
 .ch-ask.ch-ask-a .ch-ask-dock {
   background: var(--ch-ask-a-bg);
