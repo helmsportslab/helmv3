@@ -424,7 +424,7 @@ const LIES = ['Fairway', 'Rough', 'Sand'] as const;
 /** A table cell of the matrix: the figure large, its shots under it in words. Never toned: a handful of shots is not graded. */
 function MatrixCell({ cell, empty, lie }: { cell: StudioMatrixCell; empty: string; lie: string }) {
   return (
-    <td className="ch-aks-mx__cell" data-lie={lie} data-few={cell.few ? '' : undefined}>
+    <td className="ch-aks-mx__cell" data-lie={lie} data-few={cell.few || cell.value == null ? '' : undefined}>
       <b className="ch-num">{cell.value ?? <NoData label={empty} />}</b>
       {cell.sample ? <small className="ch-num">{cell.sample}</small> : null}
       {cell.bar != null ? <ValueBar from={0} to={Math.max(4, Math.round(cell.bar * 100))} /> : null}

@@ -2226,9 +2226,20 @@
   border-inline-start: var(--ch-mx-divider);
   border-inline-start-color: color-mix(in srgb, var(--ch-mx-lie) 40%, transparent);
 }
+/* The one table in the Studio that is filled (owner, 2026-12-18: "more color", "more differentiation"): a solid header in each
+   column's hue, set in the card's own colour so it reads in both themes, and a tint of the same hue down the column. */
 .ch-aks-mx__table thead th[data-lie] {
-  color: var(--ch-mx-lie);
-  border-bottom: calc(var(--ch-hairline-w) * 6) solid var(--ch-mx-lie);
+  color: var(--ch-card-bg);
+  background: var(--ch-mx-lie);
+  border-inline-start-color: var(--ch-card-bg);
+  border-bottom: 0;
+  padding-block: var(--ch-space-2);
+}
+.ch-aks-mx__table tbody td[data-lie] {
+  background: color-mix(in srgb, var(--ch-mx-lie) 10%, transparent);
+}
+.ch-aks-mx__table tbody td[data-lie][data-few] {
+  background: color-mix(in srgb, var(--ch-mx-lie) 4%, transparent);
 }
 .ch-aks-mx__cell[data-lie] > b {
   color: var(--ch-mx-lie);
@@ -2238,7 +2249,9 @@
   font-weight: var(--ch-fw-500);
 }
 .ch-aks-mx__table .ch-aks-mx__group th {
-  color: var(--ch-ask-accent);
+  color: var(--ch-card-bg);
+  background: var(--ch-ask-accent);
+  padding-inline: var(--ch-space-2);
   border-top-color: var(--ch-ask-accent);
   border-bottom-color: var(--ch-ask-accent);
 }
@@ -2252,4 +2265,8 @@
 }
 .ch-aks-mx__cell[data-lie] > .ch-aks-bar {
   margin-inline: auto;
+}
+/* A column cell with nothing in it (the finish column of a short-game row) is paper, not a tint. */
+.ch-aks-mx__table tbody td[data-lie]:empty {
+  background: none;
 }
