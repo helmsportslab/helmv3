@@ -11,6 +11,7 @@ import { CoachHome, CoachHomeNoTeam } from '@/clubhouse/screens/home/CoachHome';
 import { LiveView } from '@/clubhouse/screens/live/LiveView';
 import { PREVIEW_LIVE_NOW, previewLive, previewOwn } from '@/clubhouse/preview/fixtures-live';
 import { PlayerHome, PlayerHomeNoTeam } from '@/clubhouse/screens/home/PlayerHome';
+import { HOME_PLAN_NOW, previewHomePractice, previewPlayerHomePractice } from '@/clubhouse/preview/fixtures-home-practice';
 import { PreviewHomeParts } from '@/clubhouse/preview/PreviewHomeParts';
 import { PreviewHub } from '@/clubhouse/preview/PreviewHub';
 import { PreviewRounds, PreviewTeamRounds } from '@/clubhouse/preview/PreviewRounds';
@@ -182,11 +183,11 @@ import { ChClockProvider } from '@/clubhouse/lib/use-clock';
  * handoff's sample data, with no auth and no database, for comparison with
  * design/handoff/screenshots. 404 in production.
  *
- *   /clubhouse-preview/home   ?state=early | empty | eventsonly | norounds | noevents | failed | loading | noteam | error | error-offline | cachefailed | tourfailed | queuefailed | noholes | unranked | totalsonly | oneday | realshape   (empty and eventsonly are the first-run page; error-offline is the route error's offline page, CH-1290)
+ *   /clubhouse-preview/home   ?state=early | empty | eventsonly | norounds | noevents | failed | loading | noteam | error | error-offline | cachefailed | tourfailed | queuefailed | noholes | unranked | totalsonly | oneday | realshape | stress | offline   (empty: every card in its own empty state; eventsonly: events with no rounds; offline: the banner over loaded cards; error-offline is the route error's offline page, CH-1290; &plan=none | open | draft | published | updated | done | failed | unavailable sets Today's plan, RD-002)
  *   any screen &at=HH:MM holds the global light; &round=1 adds a round in progress (the Resume accessory)
  *   /clubhouse-preview/home &live=busy | one | many | finished | event | failed   (the Live now card; P-6)
  *   /clubhouse-preview/live ?state=busy | one | many | finished | starts | event | longnames | empty | failed | denied   (the coach's live view; P-6)
- *   /clubhouse-preview/home-player ?state=empty | norounds | noevents | failed | loading | noteam   (Theo; empty is the first-run page)
+ *   /clubhouse-preview/home-player ?state=empty | eventsonly | norounds | noevents | failed | loading | noteam | stress | offline   (Theo; empty is every card in its empty state, with the first-run greeting; &plan= as for home)
  *   /clubhouse-preview/home-player &live=practice | qualifier | stale | none   (the player's own live card; P-6)
  *   /clubhouse-preview/home-parts ?state=plan | loading | quiet | tiles | strip | strip-empty &plan=none | open | draft | published | updated | done | failed | unavailable &viewer=player   (RD-002: the new Home parts alone; Today's plan, the tile shell, the 18-hole strip)
  *   /clubhouse-preview/hub, hub-player ?state=empty | failed | partial | noteam | loading | failwrites, &tab=home | ann | travel | docs | tasks   (loading draws the tab's own skeleton; partial: Announcements and Tasks didn't load)
@@ -290,6 +291,11 @@ export default async function ClubhousePreview({
           <CoachHome
             data={state === 'stress' ? rewriteDeep(PREVIEW_HOME, longNames) : state === 'empty' ? PREVIEW_HOME_EMPTY : state === 'failed' ? PREVIEW_HOME_FAILED : state === 'noevents' ? PREVIEW_HOME_NO_EVENTS : state === 'eventsonly' ? PREVIEW_HOME_EVENTS_ONLY : state === 'norounds' ? PREVIEW_HOME_NO_ROUNDS : state === 'cachefailed' ? PREVIEW_HOME_LEGS_CACHE_FAILED : state === 'tourfailed' ? PREVIEW_HOME_LEGS_TOUR_FAILED : state === 'queuefailed' ? PREVIEW_HOME_QUEUE_FAILED : state === 'noholes' ? PREVIEW_HOME_LEGS_NO_HOLES : state === 'unranked' ? PREVIEW_HOME_LEGS_UNRANKED : state === 'totalsonly' ? PREVIEW_HOME_TOTALS_ONLY : state === 'oneday' ? PREVIEW_HOME_ONE_DAY : state === 'realshape' ? PREVIEW_HOME_REAL_SHAPE : state === 'early' ? PREVIEW_HOME_EARLY : PREVIEW_HOME}
             now={PREVIEW_HOME_NOW}
+            // &plan=none | open | draft | published | updated | done | failed | unavailable: Today's plan (RD-002). A new team has no
+            // practice today and a failed page fails the plan too, unless &plan= says otherwise.
+            practice={previewHomePractice(plan ?? (state === 'empty' || state === 'noevents' ? 'none' : state === 'failed' ? 'failed' : undefined))}
+            practiceAt={HOME_PLAN_NOW}
+            offline={state === 'offline'}
             // &live=busy | one | many | finished | event | failed: the Live now card (P-6), off unless asked for.
             live={live ? previewLive(live) : undefined}
           />
@@ -304,8 +310,11 @@ export default async function ClubhousePreview({
           <PlayerHomeNoTeam />
         ) : (
           <PlayerHome
-            data={(previewShsHome(state)) ?? (state === 'empty' ? PREVIEW_PLAYER_HOME_EMPTY : state === 'failed' ? PREVIEW_PLAYER_HOME_FAILED : state === 'noevents' ? PREVIEW_PLAYER_HOME_NO_EVENTS : state === 'norounds' ? PREVIEW_PLAYER_HOME_NO_ROUNDS : PREVIEW_PLAYER_HOME)}
+            data={(previewShsHome(state)) ?? (state === 'stress' ? rewriteDeep(PREVIEW_PLAYER_HOME, longNames) : state === 'empty' ? PREVIEW_PLAYER_HOME_EMPTY : state === 'failed' ? PREVIEW_PLAYER_HOME_FAILED : state === 'noevents' ? PREVIEW_PLAYER_HOME_NO_EVENTS : state === 'norounds' || state === 'eventsonly' ? PREVIEW_PLAYER_HOME_NO_ROUNDS : PREVIEW_PLAYER_HOME)}
             now={PREVIEW_HOME_NOW}
+            practice={previewPlayerHomePractice(plan ?? (state === 'empty' || state === 'noevents' ? 'none' : state === 'failed' ? 'failed' : undefined))}
+            practiceAt={HOME_PLAN_NOW}
+            offline={state === 'offline'}
             // &live=practice | qualifier | stale | none: the player's own live card (P-6), off unless asked for.
             live={previewOwn(live)?.live}
             playerId={previewOwn(live)?.playerId}

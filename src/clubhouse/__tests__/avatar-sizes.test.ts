@@ -26,7 +26,6 @@ const ALLOW_NUMERIC: Record<string, number> = {
   'screens/calendar/class-group.tsx': 1,
   'screens/calendar/editor.tsx': 1,
   'screens/calendar/inspector.tsx': 3,
-  'screens/home/LatestRound.tsx': 1,
   'screens/hub/sheets.tsx': 1,
   'screens/messages/NewMessagePane.tsx': 1,
   'screens/messages/details-v2.tsx': 1,

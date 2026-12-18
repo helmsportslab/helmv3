@@ -1435,9 +1435,9 @@
     "category": 1,
     "item": 3,
     "name": "LINKS_OPEN_WHAT_THEY_NAME",
-    "meaning": "Every link out of Home opens the thing it names: Message team the team chat (?conversation=) or Messages when the chat did not load, Up next and a Today row that event in Calendar (?date=&event=), or a trip with no event of its own that trip on Team Hub's Travel (/golf/dashboard/team-hub?tab=travel&trip=), and Up next's \"Nothing else this week\" card the next event or trip it names, a week day Calendar's day view (?view=day&date=), New event, Plan, Add event and the quick event types the editor (?new=1, with &type=), a leaderboard row and a latest round's stats link that player's stats (?player=), My stats the player's own stats, Message coach the coach's thread (?user=), the first run's Invite players Roster with its invite sheet open (/golf/dashboard/roster?invite=1), each part of the coach's \"Waiting on you\" the screen that holds it (join requests Roster, events not accepted that event in Calendar when one event holds them and Calendar when more do, the capsule naming that event or how many (HOME-10), overdue tasks Team Hub's Tasks ?tab=tasks, posts awaiting acknowledgement its Announcements ?tab=ann), a name in the team's four parts that player's Game tab on Stats on the same Last 10 (?player=&tab=game) and Team stats Stats, the coach's Next row Nudge and the phone's Up next Nudge (HOME-2) Messages prefilled for who hasn't accepted (never sent), a name in the coach's brief that player's peek (HOME-7) with Message, Player stats and CoachHelm, the coach's Latest rounds \"Team stats\" (HOME-8) Stats, a player's ask on Home (HOME-6) that task on Team Hub's Tasks (?tab=tasks&task=) and \"See all in Team Hub\" Team Hub, and CoachHelm in the player peek and the phone's round sheet that player's deep dive (/golf/dashboard/coachhelm?view=deep-dive&player=); a link to a screen not yet rebuilt for the viewer's role is not drawn.",
+    "meaning": "Every link out of Home opens the thing it names: Message team the team chat (?conversation=) or Messages when the chat did not load, Up next and a Today row that event in Calendar (?date=&event=), or a trip with no event of its own that trip on Team Hub's Travel (/golf/dashboard/team-hub?tab=travel&trip=), and Up next's \"Nothing else this week\" card the next event or trip it names, a week day Calendar's day view (?view=day&date=), New event, Plan, Add event and the quick event types the editor (?new=1, with &type=), a leaderboard row and a latest round's card its player's stats (?player=), My stats the player's own stats, Message coach the coach's thread (?user=), the first run's Invite players Roster with its invite sheet open (/golf/dashboard/roster?invite=1), each part of the coach's \"Waiting on you\" the screen that holds it (join requests Roster, events not accepted that event in Calendar when one event holds them and Calendar when more do, the capsule naming that event or how many (HOME-10), overdue tasks Team Hub's Tasks ?tab=tasks, posts awaiting acknowledgement its Announcements ?tab=ann), and the Team scoring tile Team stats on Stats, the coach's Next row Nudge and the phone's Up next Nudge (HOME-2) Messages prefilled for who hasn't accepted (never sent), a name in the coach's brief that player's peek (HOME-7) with Message, Player stats and CoachHelm, the coach's Latest rounds \"Team stats\" (HOME-8) Stats, a player's ask on Home (HOME-6) that task on Team Hub's Tasks (?tab=tasks&task=) and \"See all in Team Hub\" Team Hub, and CoachHelm in the player peek and the phone's round sheet that player's deep dive (/golf/dashboard/coachhelm?view=deep-dive&player=); a link to a screen not yet rebuilt for the viewer's role is not drawn.",
     "status": "implemented",
-    "where": "src/clubhouse/screens/home/HomeActions.tsx#HomeActions; src/clubhouse/screens/home/HomePhone.tsx#UpNext, Today, WeekStrip, NoEvents, RoundSheet; src/clubhouse/screens/home/Leaderboard.tsx#Row; src/clubhouse/screens/home/LatestRound.tsx#LatestRound; src/clubhouse/screens/home/player-links.ts; src/clubhouse/screens/home/CoachQueue.tsx#queueParts; src/clubhouse/screens/home/TeamLegs.tsx#legPlayerHref; src/clubhouse/screens/home/Week.tsx#nextReplies; src/clubhouse/ui/PlayerPeek.tsx#coachHelmPlayerHref",
+    "where": "src/clubhouse/screens/home/HomeActions.tsx#HomeActions; src/clubhouse/screens/home/HomeBoard.tsx#emptyActions, NewEventButton, InvitePlayersButton; src/clubhouse/screens/home/UpNext.tsx#UpNext; src/clubhouse/screens/home/UpNextSlot.tsx#UpNextSlot; src/clubhouse/screens/home/WeekTile.tsx#WeekTile; src/clubhouse/screens/home/RoundsTile.tsx#RoundsTile; src/clubhouse/screens/home/RoundSheet.tsx#RoundSheet; src/clubhouse/screens/home/QueueTile.tsx#QueueTile; src/clubhouse/screens/home/ScoringTile.tsx#TeamScoringTile; src/clubhouse/screens/home/Leaderboard.tsx#Row; src/clubhouse/screens/home/player-links.ts; src/clubhouse/screens/home/CoachQueue.tsx#queueParts; src/clubhouse/screens/home/Week.tsx#nextReplies; src/clubhouse/ui/PlayerPeek.tsx#coachHelmPlayerHref",
     "tests": [
       "src/clubhouse/__tests__/home.test.tsx",
       "src/clubhouse/__tests__/player-home.test.tsx",
@@ -1466,10 +1466,10 @@
     "page": "P002",
     "category": 1,
     "item": 5,
-    "name": "TEAM_PARTS_ON_THE_FORMS_LAST_10",
-    "meaning": "Coach Home's four parts (The team's game; under the team's form on desktop, after Team scoring on the phone) read the form's own Last 10 rounds of the active roster, hole-level only (Q-123): strokes gained per round in each part is Team Stats' own team figure (teamStrokesGained): the rounds of the players who have 3 rounds with strokes gained in that window, so a player's first round or two moves it neither here nor on Stats (no player at that floor: none), its change against the same players' previous ten (Q-112) coloured only when it clears its standard error, the part's plain stat (Fairways, Greens, Up and down, Putts) with the Tour's mark from the team's tour, and who gains and loses most from Team Stats' ranking (ties share a place and are named together; one ranked player, or everyone in one place, loses nothing). No other player's round reaches the figures.",
+    "name": "TEAM_SCORING_ON_THE_FORMS_LAST_10",
+    "meaning": "Coach Home's Team scoring tile reads the form's own rounds of the active roster, hole-level only (Q-123), for the window the span switch names (each player's newest ten, this season, or all): the average is Team Stats' own team figure, its change against the same players' previous ten (Q-112) is printed only when it clears its standard error, and the line is the team's average on each of its round days. Fewer than two round days draws the designed empty card. No other player's round reaches the figures.",
     "status": "implemented",
-    "where": "src/clubhouse/data/home.ts#teamLegs, legPeople, teamWindows; src/clubhouse/data/leg-rows.ts#legRows; src/clubhouse/data/stats-team.ts#teamGrid; src/clubhouse/screens/home/TeamLegs.tsx#TeamLegs, TeamLegsPhone",
+    "where": "src/clubhouse/data/home.ts#teamWindows, teamFormWindows; src/clubhouse/data/stats-team.ts#teamGrid; src/clubhouse/screens/home/ScoringTile.tsx#TeamScoringTile",
     "tests": [
       "src/clubhouse/__tests__/home.test.tsx",
       "src/clubhouse/__tests__/home-data-completeness.test.ts",
@@ -1505,9 +1505,9 @@
     "category": 3,
     "item": 1,
     "name": "CLOCK_KEEPS_TIME",
-    "meaning": "The phone's Up next line (In 50 min, Happening now) is recomputed from the device clock every minute, so it needs no reload; when the event in Up next ends, the card moves on to the next timed event today from the page's own list, and with none left the page reads itself again once (HOME-3).",
+    "meaning": "The Up next card's line (In 50 min, Happening now) is recomputed from the device clock every minute, so it needs no reload; when the event in Up next ends, the card moves on to the next timed event today from the page's own list, and with none left the page reads itself again once (HOME-3).",
     "status": "implemented",
-    "where": "src/clubhouse/lib/use-now.ts#useNow; src/clubhouse/screens/home/HomePhone.tsx#whenLabel",
+    "where": "src/clubhouse/lib/use-now.ts#useNow; src/clubhouse/screens/home/UpNext.tsx#upNextLine",
     "tests": [
       "src/clubhouse/__tests__/home.test.tsx"
     ]
@@ -1530,8 +1530,8 @@
     "item": 2,
     "name": "NO_ROUNDS_THIS_SEASON",
     "chCode": "CH-2302",
-    "meaning": "No rounds this season",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) No rounds this season",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1596,8 +1596,8 @@
     "item": 8,
     "name": "A_TEAM_WITH_NOTHING_YET_NO_PLAYERS",
     "chCode": "CH-2308",
-    "meaning": "A team with nobody on it yet: no players, no rounds, and every read answered (events or not: it rests on the people, not the calendar)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) A team with nobody on it yet: no players, no rounds, and every read answered (events or not: it rests on the people, not the calendar)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1618,8 +1618,8 @@
     "item": 10,
     "name": "FEWER_THAN_TWO_18_HOLE_ROUNDS",
     "chCode": "CH-2310",
-    "meaning": "Fewer than two 18-hole rounds (player Home Scoring)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) Fewer than two 18-hole rounds (player Home Scoring)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1629,8 +1629,8 @@
     "item": 11,
     "name": "NO_FAIRWAYS_GREENS_SCRAMBLING_OR_PUTTS_LOGGED",
     "chCode": "CH-2311",
-    "meaning": "No fairways, greens, scrambling or putts logged (player Home)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) No fairways, greens, scrambling or putts logged (player Home)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1662,8 +1662,8 @@
     "item": 14,
     "name": "NO_ROUND_IN_THE_TEAMS_LAST_10",
     "chCode": "CH-2314",
-    "meaning": "No round in the team's last 10 has hole scores (coach Home, the team's four parts)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) No round in the team's last 10 has hole scores (coach Home, the team's four parts)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1673,8 +1673,8 @@
     "item": 15,
     "name": "ROUNDS_WITH_HOLE_SCORES_BUT_NO_PLAYER",
     "chCode": "CH-2315",
-    "meaning": "Rounds with hole scores, but no player with 3 of them (coach Home, the team's four parts)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) Rounds with hole scores, but no player with 3 of them (coach Home, the team's four parts)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1695,8 +1695,8 @@
     "item": 17,
     "name": "NOTHING_LEFT_THIS_WEEK_BUT_AN_EVENT",
     "chCode": "CH-2316",
-    "meaning": "Nothing left this week, but an event or a trip after it (F-0006; a player is not told of a meeting past the loaded week)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) Nothing left this week, but an event or a trip after it (F-0006; a player is not told of a meeting past the loaded week)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1816,8 +1816,8 @@
     "item": 2,
     "name": "SEASON_ROUNDS_DONT_LOAD",
     "chCode": "CH-2202",
-    "meaning": "Season rounds (or the roster behind them) don't load",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) Season rounds (or the roster behind them) don't load",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1915,8 +1915,8 @@
     "item": 11,
     "name": "THE_TEAMS_FORM_DOESNT_LOAD",
     "chCode": "CH-2211",
-    "meaning": "The team's form doesn't load (phone)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) The team's form doesn't load (phone)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1959,8 +1959,8 @@
     "item": 15,
     "name": "A_PLAYERS_OWN_ROUNDS_DONT_LOAD",
     "chCode": "CH-2215",
-    "meaning": "A player's own rounds don't load (player Home)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) A player's own rounds don't load (player Home)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1970,8 +1970,8 @@
     "item": 16,
     "name": "SCRAMBLING_AND_THREE_PUTTS_DONT_LOAD",
     "chCode": "CH-2216",
-    "meaning": "Scrambling and three-putts don't load (player Home)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) Scrambling and three-putts don't load (player Home)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1981,8 +1981,8 @@
     "item": 17,
     "name": "THE_PLAYERS_SCORING_OR_PARTS_OF_THE",
     "chCode": "CH-2217",
-    "meaning": "The player's scoring or parts of the game crash while drawing",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) The player's scoring or parts of the game crash while drawing",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -2005,8 +2005,8 @@
     "item": 19,
     "name": "UP_AND_DOWN_FIGURES_DONT_LOAD",
     "chCode": "CH-2218",
-    "meaning": "Up-and-down figures don't load (coach Home, the team's four parts)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) Up-and-down figures don't load (coach Home, the team's four parts)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -2016,8 +2016,8 @@
     "item": 20,
     "name": "THE_TOURS_MARKS_DONT_LOAD",
     "chCode": "CH-2219",
-    "meaning": "The Tour's marks don't load (coach Home, the team's four parts)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) The Tour's marks don't load (coach Home, the team's four parts)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -2038,8 +2038,8 @@
     "item": 22,
     "name": "THE_TEAMS_FOUR_PARTS_CRASH_WHILE_DRAWING",
     "chCode": "CH-2221",
-    "meaning": "The team's four parts crash while drawing (coach Home, desktop and phone)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) The team's four parts crash while drawing (coach Home, desktop and phone)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -2225,7 +2225,7 @@
     "name": "CONTROLS_STAY_WITH_THEIR_ROLE",
     "meaning": "Home draws its own role's controls only: Player Home has no Message team, New event or N shortcut, no Plan, Add event or quick event types, no leaderboard and no link to another player's stats or thread, and Coach Home has no Message coach, New round or countdown; the \"not accepted\" line and Nudge on Up next are the coach's (HOME-2).",
     "status": "implemented",
-    "where": "src/clubhouse/screens/home/PlayerHome.tsx#PlayerHome; src/clubhouse/screens/home/PlayerHomePhone.tsx#PlayerHomePhone; src/clubhouse/screens/home/CoachHome.tsx#CoachHome",
+    "where": "src/clubhouse/screens/home/PlayerHome.tsx#PlayerHome; src/clubhouse/screens/home/CoachHome.tsx#CoachHome",
     "tests": [
       "src/clubhouse/__tests__/home.test.tsx",
       "src/clubhouse/__tests__/player-home.test.tsx"
@@ -2274,7 +2274,7 @@
     "name": "PAGING_THE_LATEST_ROUND",
     "chCode": "CH-2601",
     "meaning": "Paging the latest round",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -2338,9 +2338,9 @@
     "category": 17,
     "item": 3,
     "name": "TAPS_FOLLOW_THE_GRAMMAR",
-    "meaning": "Home's taps follow the haptic grammar: a selection tick for paging the latest round, opening a round's card, choosing a quick event type and choosing the Scoring window, the light tap for New event (button or N), Add event and, on the phone, Message coach, and nothing for Message team; Home makes no change, so none of its own controls fires a success or error haptic.",
+    "meaning": "Home's taps follow the haptic grammar: a selection tick for opening a round's card and choosing the Scoring window, the light tap for New event (button or N), Add event and, on the phone, Message coach, and nothing for Message team; Home makes no change, so none of its own controls fires a success or error haptic.",
     "status": "implemented",
-    "where": "src/clubhouse/screens/home/HomeActions.tsx; src/clubhouse/screens/home/HomePhone.tsx; src/clubhouse/screens/home/PlayerHomePhone.tsx; src/clubhouse/screens/home/LatestRound.tsx; src/clubhouse/screens/home/PlayerGame.tsx",
+    "where": "src/clubhouse/screens/home/HomeActions.tsx; src/clubhouse/screens/home/HomeBoard.tsx; src/clubhouse/screens/home/RoundsTile.tsx; src/clubhouse/screens/home/RoundSheet.tsx; src/clubhouse/screens/home/HomeSpanSwitch.tsx",
     "tests": [
       "src/clubhouse/__tests__/home.test.tsx",
       "src/clubhouse/__tests__/player-home.test.tsx"
@@ -2438,9 +2438,9 @@
     "category": 19,
     "item": 1,
     "name": "PHONE_HOME",
-    "meaning": "At 820px and below both roles get the phone Home, never the desktop page shrunk: a hero with Up next, then for a coach Today, the team's scoring form, This week and Latest rounds, and for a player This week, Today, Your latest round, Scoring and the parts of the game; wider canvases get the desktop Home.",
+    "meaning": "At 820px and below both roles get the phone board, never the desktop page shrunk: one column of tiles in the order Up next, Today's plan, Scoring, Week, Queue (coach) or Latest rounds (player); wider canvases get the twelve-column desktop board.",
     "status": "implemented",
-    "where": "src/clubhouse/screens/home/HomePhone.tsx#HomePhone; src/clubhouse/screens/home/PlayerHomePhone.tsx#PlayerHomePhone; src/clubhouse/lib/use-phone.ts#useChPhone",
+    "where": "src/clubhouse/screens/home/HomeBoard.tsx#BoardPage; src/clubhouse/screens/home/CoachHome.tsx#CoachHome; src/clubhouse/screens/home/PlayerHome.tsx#PlayerHome; src/clubhouse/lib/use-phone.ts#useChPhone",
     "tests": [
       "src/clubhouse/__tests__/home.test.tsx",
       "src/clubhouse/__tests__/player-home.test.tsx"
@@ -2466,9 +2466,9 @@
     "category": 23,
     "item": 1,
     "name": "FAILURES_REPORTED",
-    "meaning": "A section that crashes while drawing is reported through chReport with surface home.<section> (week, latestRound, leaderboard, upNext, today, form, game, legs) at high severity, a failed server read is logged through chLogServer('home', {read}), and the N shortcut and opening Up next or a round leave chTrail breadcrumbs (home new event (keyboard), home open next event, home open round).",
+    "meaning": "A tile that crashes while drawing is reported through chReport with surface home.<section> (live, upNext, today, form, latestRound, week, queue) at high severity, a failed server read is logged through chLogServer('home', {read}), and the N shortcut and opening Up next or a round leave chTrail breadcrumbs (home new event (keyboard), home open next event, home open round).",
     "status": "implemented",
-    "where": "src/clubhouse/ui/SectionBoundary.tsx; src/clubhouse/data/home.ts; src/clubhouse/data/player-home.ts; src/clubhouse/screens/home/HomeActions.tsx; src/clubhouse/screens/home/HomePhone.tsx",
+    "where": "src/clubhouse/ui/SectionBoundary.tsx; src/clubhouse/data/home.ts; src/clubhouse/data/player-home.ts; src/clubhouse/screens/home/HomeActions.tsx; src/clubhouse/screens/home/CoachHome.tsx; src/clubhouse/screens/home/PlayerHome.tsx",
     "tests": [
       "src/clubhouse/__tests__/home.test.tsx",
       "src/clubhouse/__tests__/player-home.test.tsx"

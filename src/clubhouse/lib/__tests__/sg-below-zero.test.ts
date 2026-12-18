@@ -31,7 +31,6 @@ describe('the sentence', () => {
 const PAGES: Array<[string, string, number]> = [
   ['Team stats, desk (the leg cards’ note)', 'screens/stats/StatsTeamIslands.tsx', 1],
   ['Team stats, phone (Strokes gained by leg)', 'screens/stats/StatsTeamPhoneShs.tsx', 1],
-  ['Home, The team’s game (desk head, phone footer)', 'screens/home/TeamLegs.tsx', 2],
   ['Roster, the page head', 'screens/roster/Roster.tsx', 1],
   ['CoachHelm Team, under the hole', 'screens/coachhelm/team/TeamBoard.tsx', 1],
   ['My stats, phone (the Strokes gained card)', 'screens/stats/StatsPlayerPhoneShs.tsx', 1],

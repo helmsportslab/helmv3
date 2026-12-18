@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { legBarWidth } from '../TeamLegs';
 
 /** Coach Home behind clubhouse_classes_roster_home_v1 (classes-roster-home 08 PR 10). */
 const css = (f: string) => readFileSync(join(process.cwd(), 'src/clubhouse/styles', f), 'utf8');
@@ -18,13 +17,5 @@ describe('the coach phone block', () => {
   it('gives a capsule a 44 target on its 34', () => {
     expect(lane).toContain('min-height: 34px;');
     expect(lane).toContain('inset: -5px 0;');
-  });
-});
-
-describe('legBarWidth', () => {
-  it('is |sg| / 3.5 of the half, capped at the half', () => {
-    expect(legBarWidth(1.75)).toBe(25);
-    expect(legBarWidth(-9)).toBe(50);
-    expect(legBarWidth(null)).toBe(0);
   });
 });

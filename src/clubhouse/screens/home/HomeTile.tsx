@@ -36,6 +36,8 @@ export type HomeTileProps = HomeTileBody & {
   chip?: string;
   /** The page this card opens. Only a ready card links. */
   href?: string | null;
+  /** Instead of a page: the card opens a sheet (Waiting on you). The chevron is a button; the card is pressable the same way. */
+  onOpen?: () => void;
   /** The link's name when the title alone isn't enough ("Open today’s plan"). */
   linkLabel?: string;
   /** The Bridge control id of the link. */
@@ -67,9 +69,9 @@ function TileRetry() {
 }
 
 export function HomeTile(props: HomeTileProps) {
-  const { title, meta, chip, href, linkLabel, ctl, tile, className, style } = props;
+  const { title, meta, chip, href, onOpen, linkLabel, ctl, tile, className, style } = props;
   const mode = props.mode ?? 'ready';
-  const pressable = mode === 'ready' && !!href;
+  const pressable = mode === 'ready' && (!!href || !!onOpen);
   const cls = ['ch-h-tile', `is-${mode}`, pressable && 'is-pressable', className].filter(Boolean).join(' ');
   const titleId = `ch-h-tile-${tile}`;
   return (
@@ -88,8 +90,13 @@ export function HomeTile(props: HomeTileProps) {
         </h2>
         {chip && <span className="ch-h-tile__chip">{chip}</span>}
         {meta != null && mode === 'ready' && <span className="ch-h-tile__meta ch-num">{meta}</span>}
-        {pressable && (
-          <Link href={href!} className="ch-h-tile__go" data-ctl={ctl} aria-label={linkLabel ?? `Open ${title.toLowerCase()}`}>
+        {pressable && onOpen && !href && (
+          <button type="button" className="ch-h-tile__go" data-ctl={ctl} aria-label={linkLabel ?? `Open ${title.toLowerCase()}`} onClick={onOpen}>
+            <Icon icon={ChevronRight} size={20} />
+          </button>
+        )}
+        {pressable && href && (
+          <Link href={href} className="ch-h-tile__go" data-ctl={ctl} aria-label={linkLabel ?? `Open ${title.toLowerCase()}`}>
             <Icon icon={ChevronRight} size={20} />
           </Link>
         )}

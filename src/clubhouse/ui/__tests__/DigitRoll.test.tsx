@@ -136,7 +136,7 @@ describe('DigitRoll', () => {
       .sort();
     expect(importers).toEqual([
       'src/clubhouse/screens/calendar/hours/WeekFigure.tsx', // practice hours
-      'src/clubhouse/screens/home/TeamScoring.tsx', // the team scoring average (Home)
+      'src/clubhouse/screens/home/ScoringTile.tsx', // the scoring average on Home's Scoring tile, the team's and the player's (RD-002; was TeamScoring)
       'src/clubhouse/screens/practice/RunTime.tsx', // Run's changed times (PRAC-9)
       'src/clubhouse/screens/qualifiers/parts.tsx', // a standing
       'src/clubhouse/screens/rounds/RoundsLibrary.tsx', // the counted rounds (MO-3)

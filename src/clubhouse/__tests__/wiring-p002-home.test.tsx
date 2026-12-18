@@ -88,7 +88,7 @@ describe('P002 · 20104 20105 coach parity wiring (spec B): the manifest names w
   });
 
   it('the new actions are in the manifest, each with its Bridge links', () => {
-    for (const id of ['ACT-P002-OPEN-COACHHELM-PLAYER', 'ACT-P002-QUEUE-JOINS', 'ACT-P002-QUEUE-REPLIES', 'ACT-P002-QUEUE-TASKS', 'ACT-P002-QUEUE-POSTS', 'ACT-P002-NUDGE-NEXT', 'ACT-P002-OPEN-LEG-PLAYER']) {
+    for (const id of ['ACT-P002-OPEN-COACHHELM-PLAYER', 'ACT-P002-QUEUE-JOINS', 'ACT-P002-QUEUE-REPLIES', 'ACT-P002-QUEUE-TASKS', 'ACT-P002-QUEUE-POSTS', 'ACT-P002-NUDGE-NEXT']) {
       expect(action(id)?.bridge.links, id).toBe(20103);
     }
   });

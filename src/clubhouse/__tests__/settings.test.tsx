@@ -43,8 +43,7 @@ import { SettingsView } from '../screens/settings/SettingsView';
 import { SettingsSkeleton } from '../screens/settings/SettingsSkeleton';
 import { parseSection, PRIORITY_LABEL, SECTIONS, type ChCoachHelmSettings, type ChDevice, type ChGolfDetails, type ChResult, type ChSettingsData, type ChSettingsSection, type ChSettingsWrites, type ChStaffWrites } from '../screens/settings/model';
 import { coachData, failedRead, playerData, PREVIEW_STAFF } from '../preview/fixtures-settings';
-import { PREVIEW_PLAYER_HOME } from '../preview/fixtures-player-home';
-import { PlayerGame } from '../screens/home/PlayerGame';
+import { formatHcp } from '../lib/format';
 import './dialog-polyfill';
 import { seenFirstViews } from './first-views-seen';
 
@@ -1155,25 +1154,13 @@ describe('Settings · saving', () => {
   });
 });
 
-describe('Settings · Golf profile shows one handicap, "Handicap index", the number Home shows', () => {
+// RD-002: Home no longer draws a Handicap figure (PlayerGame is gone), so the field is held to `formatHcp`, the one formatter Stats' Index, the roster
+// and the peek say a handicap with.
+describe('Settings · Golf profile shows one handicap, "Handicap index", the number the app\'s handicap formatter says', () => {
   /** A player's golf details as data/settings.ts reads them (str of each column). */
   const withHcp = (handicap: string, handicapIndex: string) => withGolf({ handicap, handicapIndex });
-  /** The Handicap figure on Home, for the value data/player-home.ts derives (handicap_index ?? handicap). */
-  function homeHandicap(handicap: number | null) {
-    const view = render(
-      <LazyMotion features={domAnimation}>
-        <ToastProvider>
-          <div className="ch-root" data-ui="clubhouse">
-            <PlayerGame data={{ ...PREVIEW_PLAYER_HOME, handicap }} />
-          </div>
-        </ToastProvider>
-      </LazyMotion>,
-    );
-    const fig = [...document.querySelectorAll('.ch-ph-figs > div')].find((d) => d.querySelector('dt')?.textContent === 'Handicap');
-    const text = fig?.querySelector('dd')?.textContent ?? null;
-    view.unmount();
-    return text;
-  }
+  /** The handicap as the app says it everywhere else (data/player-home.ts derives handicap_index ?? handicap, formatHcp prints it). */
+  const sayHcp = (handicap: number | null) => formatHcp(handicap);
 
   it('the desktop Golf details card has one handicap field, labelled Handicap index', () => {
     setup({ data: playerData(true), section: 'golf' });
@@ -1184,18 +1171,18 @@ describe('Settings · Golf profile shows one handicap, "Handicap index", the num
   });
 
   it.each([
-    ['index set: the index wins, as on Home', '2.4', '2.1', 2.1],
-    ['no index: the handicap, as on Home', '2.4', '', 2.4],
-    ['a plus handicap reads +1.2, as on Home', '', '-1.2', -1.2],
-    ['a whole number reads 5.0, as on Home', '', '5', 5],
+    ['index set: the index wins', '2.4', '2.1', 2.1],
+    ['no index: the handicap', '2.4', '', 2.4],
+    ['a plus handicap reads +1.2', '', '-1.2', -1.2],
+    ['a whole number reads 5.0', '', '5', 5],
   ])('%s', (_name, handicap, handicapIndex, home) => {
-    const shownOnHome = homeHandicap(home);
+    const said = sayHcp(home);
     setup({ data: withHcp(handicap, handicapIndex), section: 'golf' });
-    expect(screen.getByLabelText('Handicap index')).toHaveValue(shownOnHome);
+    expect(screen.getByLabelText('Handicap index')).toHaveValue(said);
   });
 
-  it('with no handicap at all the field is empty and Home shows no number', () => {
-    expect(homeHandicap(null)).toBe('—');
+  it('with no handicap at all the field is empty and the formatter shows no number', () => {
+    expect(sayHcp(null)).toBe('—');
     setup({ data: withHcp('', ''), section: 'golf' });
     expect(screen.getByLabelText('Handicap index')).toHaveValue('');
   });
@@ -1221,7 +1208,7 @@ describe('Settings · Golf profile shows one handicap, "Handicap index", the num
     expect(f).toHaveValue('+1.2');
   });
 
-  it('clearing the one field clears both columns, so Home shows no handicap either', async () => {
+  it('clearing the one field clears both columns, so no handicap is left to show', async () => {
     const { user, writes } = setup({ data: withHcp('2.4', '2.1'), section: 'golf' });
     await user.clear(screen.getByLabelText('Handicap index'));
     await user.click(within(card('Golf details')).getByRole('button', { name: 'Save changes' }));

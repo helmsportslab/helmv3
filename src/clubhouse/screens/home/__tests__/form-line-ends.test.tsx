@@ -1,65 +1,50 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => '/golf/dashboard', useSearchParams: () => new URLSearchParams() }));
 
 import { PREVIEW_HOME } from '../../../preview/fixtures';
-import { ScoreChart } from '../PlayerGame';
-import { TeamScoring, teamDays } from '../TeamScoring';
+import { TeamScoringTile } from '../ScoringTile';
+
+afterEach(cleanup);
 
 /**
  * W3 (owner's preview, 11 Nov 2026): Team scoring was "a green area with a V in it": no dates, nothing marked, and its boldest
- * figure was a change the card itself called "No clear change". Since lay-01 (owner, 15 Nov 2026) it is drawn on the player's
- * scoring line (SYS-04): dated axis, score labels, the team average dashed, the best day pinned.
+ * figure was a change the card itself called "No clear change". On the Tile board (RD-002) it is the shared scoring line: the
+ * first and last day under it, the end value labelled beside the last dot, one verdict line over it that is signed only when the
+ * change clears its standard error. (The best and toughest day pins and the "dodge" of a value under its dot were the old
+ * chart's; the board's line has neither.)
  */
 describe('Team scoring line', () => {
   const form = PREVIEW_HOME.phone.form!;
+  const tile = (f = form, phone = true) => render(<TeamScoringTile form={f} win="last10" fail={false} phone={phone} />);
 
-  it('dates its axis, labels the scores and names its best and toughest days', () => {
-    const { container } = render(<TeamScoring form={form} phone={false} />);
-    const ax = [...container.querySelectorAll('.ch-ph-chart__ax')].map((t) => t.textContent);
-    expect(ax).toContain('Oct 13');
-    expect(ax.some((t) => /^\d+$/.test(t ?? ''))).toBe(true);
-    expect(container.querySelector('.ch-ph-chart__mean')).not.toBeNull();
-    expect(screen.getByText(/Best day 73\.4 on Oct 13, toughest 74\.6 on Sep 2/)).toBeTruthy();
-    expect(container.querySelector('.ch-ph-pinflag')?.textContent).toContain('Best day · 73.4');
+  it('dates its ends and labels the last score, with nothing drawn between them', () => {
+    const { container } = tile();
+    const ax = [...container.querySelectorAll('.ch-h-line__axis span')].map((t) => t.textContent);
+    expect(ax).toEqual(['Sep 2', 'Oct 13']);
+    expect(container.querySelector('.ch-h-line__end')!.textContent).toBe('73.4');
+    expect(container.querySelectorAll('.ch-h-line__dot')).toHaveLength(form.line.length);
+    expect(container.querySelector('.ch-h-line')!.getAttribute('aria-label')).toBe(`Team scoring, the team’s average on each of its last ${form.line.length} round days, from 74.6 to 73.4.`);
   });
 
-  it('never names a one-round day as the team’s best or toughest (HOME-P-13)', () => {
-    const counts = form.lineCounts!.map((n, i) => (i === 0 ? 1 : n));
-    expect(teamDays({ ...form, lineCounts: counts })?.worst).not.toBe(0);
-    render(<TeamScoring form={{ ...form, lineCounts: counts }} phone={false} />);
-    expect(screen.queryByText(/toughest 74\.6 on Sep 2/)).toBeNull();
+  it('never invents a best or toughest day', () => {
+    const { container } = tile();
+    expect(container.textContent).not.toMatch(/Best day|toughest/);
   });
 
-  it('a change under its standard error is words only; a clear one is signed and toned (HOME-P-09)', () => {
-    const { container, rerender } = render(<TeamScoring form={form} phone />);
-    const avg = () => container.querySelector('.ch-ph-figs > div')!;
-    expect(avg().textContent).toContain('No clear change vs previous 10');
-    expect(avg().querySelector('dd.is-gain, dd.is-loss')).toBeNull();
-    rerender(<TeamScoring form={{ ...form, deltaSe: 0.3 }} phone />);
-    expect(avg().querySelector('dd.is-gain')).not.toBeNull();
-    expect(avg().textContent).toMatch(/−\d\.\d · Better than previous 10/);
+  it('a change under its standard error is words only; a clear one is signed (HOME-P-09)', () => {
+    const { container, rerender } = tile();
+    const verdict = () => container.querySelector('.ch-h-verdict')!.textContent;
+    expect(verdict()).toContain('No clear change vs previous 10');
+    expect(verdict()).not.toMatch(/^[+−]/);
+    rerender(<TeamScoringTile form={{ ...form, deltaSe: 0.3 }} win="last10" fail={false} phone />);
+    expect(verdict()).toMatch(/^−\d\.\d · Better than previous 10/);
   });
 
-  it('draws no dates and marks no days without the days (an older fixture)', () => {
-    const { container } = render(<TeamScoring form={{ ...form, lineDays: undefined }} phone={false} />);
-    expect(container.querySelector('.ch-ph-pinflag')).toBeNull();
-    expect(container.querySelector('.ch-ph-note')).toBeNull();
-  });
-
-  // Staging, 16 Nov 2026: on the real team the 79.0 and 80.0 days sat on the line that came down into them.
-  it('moves a value under its dot where the line comes down into it, and only when asked', () => {
-    const scores = [77.5, 74, 79, 79, 74.1];
-    const points = scores.map((score, i) => ({ id: `p${i}`, label: `Jul ${i + 1}`, score, par: null }));
-    const valueYs = (dodge: boolean) => {
-      const { container, unmount } = render(<ScoreChart points={points} phone={false} format={(v) => v.toFixed(1)} dodge={dodge} />);
-      const dots = [...container.querySelectorAll('.ch-ph-chart__dot')].map((c) => Number(c.getAttribute('cy')));
-      const vals = [...container.querySelectorAll('.ch-ph-chart__val')].map((t) => Number(t.getAttribute('y')));
-      unmount();
-      return vals.map((v, i) => (v > dots[i]! ? 'below' : 'above'));
-    };
-    expect(valueYs(true)).toEqual(['below', 'above', 'below', 'below', 'above']);
-    expect(valueYs(false)).toEqual(['above', 'above', 'above', 'above', 'above']);
+  it('draws no dates without the days (an older fixture)', () => {
+    const { container } = tile({ ...form, lineDays: undefined });
+    expect([...container.querySelectorAll('.ch-h-line__axis span')].map((t) => t.textContent)).toEqual(['', '']);
+    expect(container.querySelector('.ch-h-line__end')!.textContent).toBe('73.4');
   });
 });

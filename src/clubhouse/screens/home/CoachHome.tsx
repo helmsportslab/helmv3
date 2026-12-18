@@ -1,41 +1,50 @@
 'use client';
 
-import { CalendarPlus, ChevronRight, Flag, UserPlus } from 'lucide-react';
-import Link from 'next/link';
-import type { ReactNode } from 'react';
-import type { ChCoachHome } from '../../data/home';
-import { Icon } from '../../ui/Icon';
+import { useState } from 'react';
+import type { ChCoachHome, ChLatestRound } from '../../data/home';
+import type { ChPracticeHome, ChPracticeLoad } from '../../data/practice-home-shape';
+import type { LiveSnapshot } from '../../live/model';
+import { ChangeMarksProvider } from '../../lib/use-change-marks';
 import { useChPhone } from '../../lib/use-phone';
-import { rebuiltHref } from '../../shell/nav';
+import { NoTeam } from '../../ui/NoTeam';
 import { PageRefreshNotice } from '../../ui/RefreshNotice';
 import { SectionBoundary } from '../../ui/SectionBoundary';
-import { LatestRound } from './LatestRound';
-import { HomePhone, WeekStrip } from './HomePhone';
-import { coachFailedParts } from './model';
-import { CoachQueue, CoachQueueCards } from './CoachQueue';
-import { ClassHomeLine } from './ClassHomeLine';
-import { LiveNowCard } from './LiveNowCard';
-import type { LiveSnapshot } from '../../live/model';
-import { HomeActions } from './HomeActions';
-import { DeskNext } from './PlayerHome';
-import { DeskNextBeyond } from './NextBeyond';
-import { TeamGame } from './TeamGame';
-import { TeamScoring, TeamScoringFailed } from './TeamScoring';
-import { Week } from './Week';
 import { Brief } from './Brief';
-import { HOME_STALE_AFTER_MS, useHomeDayRollover } from './use-day-rollover';
-import { ChangeMarksProvider } from '../../lib/use-change-marks';
-import { NoTeam } from '../../ui/NoTeam';
-import '../../styles/home.css';
+import { BoardPage, InvitePlayersButton, NewEventButton, emptyActions, useBoardNow } from './HomeBoard';
+import { ClassHomeLine } from './ClassHomeLine';
+import { SinceYouLooked } from './DayCard';
+import { HomeActions } from './HomeActions';
+import { LiveNowCard } from './LiveNowCard';
+import { QueueTile } from './QueueTile';
+import { RoundSheet } from './RoundSheet';
+import { RoundsTile } from './RoundsTile';
+import { TeamScoringTile } from './ScoringTile';
+import { TodaysPlan } from './TodaysPlan';
+import { UpNextSlot } from './UpNextSlot';
+import { upNextUnaccepted } from './UpNextUnaccepted';
+import { WeekTile } from './WeekTile';
+import { TILE_FAILED, coachQueueTile } from './board-model';
+import { failMode } from './board-fail';
+import { liveNext } from './event-links';
+import { HOME_STALE_AFTER_MS, useHomeDayRollover, useHomeNextEnded } from './use-day-rollover';
 
 /**
- * Coach Home, drawn as Player Home (lay-01, owner 15 Nov 2026: "I want the coach home page matching the players. Both
- * mobile and desktop."): the framed head on the canopy with Message team and New event, what is waiting on the coach,
- * then one continuous surface (the week beside the latest round, Up next leading it; Team scoring on the shared scoring
- * line under a hairline) and the team's game below it, as the player's own Home lays out the player's. The coach's
- * content stays the coach's: the team's events with their replies, the team's rounds, the team's figures.
+ * Coach Home on the Tile board (RD-002, option A): Up next (the one green card), Today's plan, Team scoring, Recent rounds, then
+ * This week and Waiting on you as half tiles on the phone; on a desk the same six tiles in three rows of a 12-column grid
+ * (5+7, 8+4, 4+8). Every card draws through HomeTile in one of four modes (ready, loading, failed, empty), so each state is the
+ * same shape everywhere. What stays above Up next stays as it was: Live now, the class line, Since you looked and the page's
+ * refresh notice. `practice`: the Practice loader's answer for Today's plan; `practiceAt`: when the page read it (ms).
  */
-export function CoachHome(props: { data: ChCoachHome; /** Preview and tests: a frozen clock (ISO) for the phone's countdown. */ now?: string; live?: LiveSnapshot }) {
+export function CoachHome(props: {
+  data: ChCoachHome;
+  /** Preview and tests: a frozen clock (ISO) for the countdown. */
+  now?: string;
+  live?: LiveSnapshot;
+  practice?: ChPracticeLoad<ChPracticeHome>;
+  practiceAt?: number;
+  /** Preview: the offline banner on loaded data. */
+  offline?: boolean;
+}) {
   return (
     <ChangeMarksProvider marks={props.data.marks ?? []}>
       <CoachHomeBody {...props} />
@@ -43,181 +52,115 @@ export function CoachHome(props: { data: ChCoachHome; /** Preview and tests: a f
   );
 }
 
-function CoachHomeBody({ data, now, live }: { data: ChCoachHome; now?: string; live?: LiveSnapshot }) {
+function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline }: { data: ChCoachHome; now?: string; live?: LiveSnapshot; practice?: ChPracticeLoad<ChPracticeHome>; practiceAt?: number; offline?: boolean }) {
   const phone = useChPhone();
-  // A page left open past the team's midnight reads itself again, so "today" is today (desktop and phone); so does one back
-  // in view after ten minutes or more out of it (HOME-4).
-  useHomeDayRollover(data.clock, now !== undefined, { staleAfterMs: HOME_STALE_AFTER_MS });
-  if (isFirstRun(data)) return <HomeFirstRun data={data} phone={phone} now={now} />;
-  if (phone) return <HomePhone data={data} now={now} live={live} />;
-  // Two or more failed reads are told once under the head, with one Try again; each part keeps its title (CH-1209).
-  const failed = coachFailedParts(data, true);
-  const covered = failed.length > 1;
-  const next = data.phone.next;
-  // Up next leads the latest round, as on Player Home; with nothing left this week, what comes after it (CH-2316, F-0006).
-  const lead = next ? <DeskNext e={next} frozen={now} /> : data.phone.after ? <DeskNextBeyond e={data.phone.after} /> : null;
-  return (
-    <main className="ch-h-main ch-h-main--desk ch-h-main--dash" data-canopy="">
-      {/* The class line is the head card's last row (owner, 9 Dec 2026, readable first: one paper head, not a stack). */}
-      <DeskHead
-        data={data}
-        foot={data.teamId && data.clock ? <ClassHomeLine teamId={data.teamId} today={data.clock.day} teamTimeZone={data.clock.tz} variant="desktop" /> : null}
-      />
-      <PageRefreshNotice parts={failed} />
+  const now = useBoardNow(frozen);
+  const [open, setOpen] = useState<ChLatestRound | null>(null);
+  // A page left open past the team's midnight reads itself again, so "today" is today; so does one back in view after ten
+  // minutes or more out of it (HOME-4).
+  useHomeDayRollover(data.clock, frozen !== undefined, { staleAfterMs: HOME_STALE_AFTER_MS });
+  const { phone: ph } = data;
+  // HOME-3: once the event in Up next ends, the card moves on to the next timed one today; with none, the page asks once.
+  const { e: next, ask } = liveNext(ph.next, ph.today, now);
+  useHomeNextEnded(ask ? (next?.id ?? null) : null, frozen !== undefined);
+  // Nothing left this week but something after it (F-0006): Up next is that event, never "no events".
+  const upE = next ?? ph.after ?? null;
+  const today = data.clock?.day ?? data.week.days.find((d) => d.isToday)?.date ?? null;
+  const unaccepted = upE ? upNextUnaccepted(upE, today) : null;
+
+  const rounds = data.latestRounds.error ? [] : data.latestRounds.rounds;
+  const form = ph.form;
+  const queue = coachQueueTile(data.queue);
+  const planFailed = practice?.status === 'failed';
+  const upFailed = data.week.error || (!upE && !!ph.afterError);
+  const scoringFailed = !form && data.latestRounds.error;
+  const roundsFailed = data.latestRounds.error;
+  // One failed read is that card's own error; two or more are one banner and a quiet line on each card (I-4). This week and Up
+  // next read the same schedule, so they count once.
+  const parts = [
+    planFailed && TILE_FAILED.plan.part,
+    scoringFailed && TILE_FAILED.scoring.part,
+    roundsFailed && TILE_FAILED.rounds.part,
+    data.week.error && TILE_FAILED.week.part,
+    !data.week.error && !upE && ph.afterError && 'what’s up next',
+    queue.failed && TILE_FAILED.waiting.part,
+    data.changesError && 'recent schedule changes',
+  ].filter((p): p is string => !!p);
+  const reads = [planFailed, scoringFailed, roundsFailed, upFailed, queue.failed].filter(Boolean).length;
+  const count = Math.max(reads, parts.length);
+  const fail = (failed: boolean) => failMode(failed, count);
+
+  const rosterEmpty = !data.leaderboard.error && data.leaderboard.rosterSize === 0;
+  const acts = emptyActions({ who: 'coach', phone, upNextEmpty: !upFailed && !upE, scoringEmpty: !scoringFailed && (!form || form.line.length < 2), rosterEmpty });
+  const win = form?.window ?? 'last10';
+  const serverNow = practiceAt ?? (frozen ? Date.parse(frozen) : 0);
+  const practiceOn = practice !== undefined && practice.status !== 'unavailable';
+  const above = (
+    <>
+      {phone && data.teamId && data.clock && <ClassHomeLine teamId={data.teamId} today={data.clock.day} teamTimeZone={data.clock.tz} variant="phone" />}
       {live && (
         <SectionBoundary surface="home.live" label="Live now">
-          <div className="ch-lv-deskwrap">
-            <LiveNowCard initial={live} phone={false} frozen={now !== undefined} now={now !== undefined ? Date.parse(now) : undefined} />
+          <div className={phone ? undefined : 'ch-lv-deskwrap'}>
+            <LiveNowCard initial={live} phone={phone} frozen={frozen !== undefined} now={frozen !== undefined ? Date.parse(frozen) : undefined} />
           </div>
         </SectionBoundary>
       )}
-      {/* One dashboard grid (premium plan §3.1, Stripe's): what waits on the coach as count cards beside Up next, the one
-          feature card; the week and today beside the latest round; then Team scoring and the team's game, each a card with
-          its title inside it (law 1 on a desk, G1b). */}
-      <div className="ch-h-dash">
-        <div className="ch-h-dash__col">
-          <CoachQueueCards queue={data.queue} covered={covered} />
-          <div className="ch-h-dash__card">
-            <SectionBoundary surface="home.week" label="This week" code="CH-2205">
-              {/* The team's events today carry their replies, for the Next row's reply line and Nudge. */}
-              <Week week={data.week} events={data.phone.today} covered={covered} />
-            </SectionBoundary>
-          </div>
-        </div>
-        <div className="ch-h-dash__col">
-          {lead}
-          <div className="ch-h-dash__card">
-            <SectionBoundary surface="home.latestRound" label="The latest round" code="CH-2206">
-              <LatestRound data={data.latestRounds} covered={covered} />
-            </SectionBoundary>
-          </div>
-        </div>
-        {data.phone.form ? (
-          <div className="ch-h-dash__card ch-h-dash__wide">
-            <SectionBoundary surface="home.form" label="Team scoring" code="CH-2212">
-              <TeamScoring form={data.phone.form} phone={false} />
-            </SectionBoundary>
-          </div>
-        ) : data.latestRounds.error ? (
-          <div className="ch-h-dash__card ch-h-dash__wide">
-            <TeamScoringFailed phone={false} covered={covered} />
-          </div>
-        ) : null}
-        {data.phone.form && data.legs && (
-          <div className="ch-h-dash__card ch-h-dash__wide">
-            <SectionBoundary surface="home.legs" label="The team’s game" code="CH-2221">
-              <TeamGame legs={data.legs} phone={false} covered={covered} />
-            </SectionBoundary>
-          </div>
-        )}
-      </div>
-    </main>
-  );
-}
-
-/** The framed head, as Player Home's: the day, the greeting, who needs a look, Message team and New event. */
-function DeskHead({ data, title, foot }: { data: ChCoachHome; title?: string; foot?: ReactNode }) {
-  return (
-    // On paper: the date, the greeting, the brief and the actions are one card (owner, 9 Dec 2026, readable first).
-    <header className="ch-h-head ch-h-head--card" data-canopy-head="tight">
-      <span className="ch-h-head__date">{data.todayLabel}</span>
-      <h1 className="ch-display">{title ?? data.greeting}</h1>
-      {/* A count from the rounds, not AI output: no glyph (HOME-P-02). */}
-      {/* HOME-7: each player it names opens their peek. */}
-      {!title && data.subline && <Brief text={data.subline} parts={data.brief} data={data} className="ch-h-head__sub" />}
-      <HomeActions teamChatId={data.teamChatId} />
-      {foot}
-    </header>
-  );
-}
-
-/**
- * A team with nobody on it yet: no players, no rounds, and every read answered (a failed read is never taken for
- * "nothing yet"). It rests on the people, not the calendar, so adding the first event keeps Invite players in view.
- */
-export function isFirstRun(data: ChCoachHome): boolean {
-  return (
-    !data.week.error &&
-    !data.latestRounds.error &&
-    !data.leaderboard.error &&
-    data.leaderboard.rosterSize === 0 &&
-    data.latestRounds.rounds.length === 0
-  );
-}
-
-/** The three first steps, as the phone board and the desk's card both list them (06 11.2). */
-function SetupRows({ roster }: { roster: string | null }) {
-  return (
-    <>
-      {[
-        { icon: UserPlus, title: 'Invite players', sub: 'They join with a link', href: roster ?? '/golf/dashboard/roster' },
-        { icon: CalendarPlus, title: 'Add your season', sub: 'Practices, qualifiers and tournaments', href: '/golf/dashboard/calendar?new=1' },
-        { icon: Flag, title: 'Post the first round', sub: 'Stats fill in from there', href: '/golf/dashboard/rounds' },
-      ].map((r) => (
-        <Link data-ctl="CTL-P002-003" key={r.title} href={r.href} className="ch-hm-setup__r" data-ch-press="">
-          <span className="ch-hm-setup__ic">
-            <Icon icon={r.icon} size={18} />
-          </span>
-          <span>
-            <b>{r.title}</b>
-            <span>{r.sub}</span>
-          </span>
-          <Icon icon={ChevronRight} size={16} />
-        </Link>
-      ))}
+      {phone && (
+        // P-14: what changed since this device last looked: schedule changes, and today's rounds once the rounds loaded.
+        <SinceYouLooked rounds={rounds} event={null} changes={data.changes ?? []} roundsError={data.latestRounds.error} changesError={!!data.changesError} covered={count > 1} onOpenRound={setOpen} />
+      )}
     </>
   );
-}
-
-/**
- * The first run (gh-states.jsx, EMPTY.home.coach; D-71): the three first steps under the loaded page's own head, so a new
- * team's Home is the same page with less on it, drawn as Player Home is (lay-01). Once the calendar has something this
- * week it shows as it does on the loaded page: the week, and Up next leading it on a desk.
- */
-function HomeFirstRun({ data, phone, now }: { data: ChCoachHome; phone: boolean; /** Preview and tests: the frozen clock (ISO). */ now?: string }) {
-  // Opens Roster's invite sheet, not only the page (Roster reads `?invite=1` once).
-  const roster = rebuiltHref('/golf/dashboard/roster?invite=1');
-  const events = data.week.days.some((d) => d.eventCount > 0);
-  const brief = events ? 'Add your players and this week fills in with who’s accepted.' : 'Set up your team and your first week shows here.';
-  const setup = (
-    <section className="ch-hm-setup" aria-labelledby="ch-hm-setup-t" data-ch-code="CH-2308">
-      <h2 id="ch-hm-setup-t">Get your team set up</h2>
-      <SetupRows roster={roster} />
-    </section>
-  );
-  if (phone)
-    return (
-      <main className="ch-hm ch-hm--coach" aria-label="Home">
-        <header className="ch-hm-hero">
-          <span className="ch-hm-hero__date">{data.todayLabel}</span>
-          <h1>Welcome to Clubhouse</h1>
-          <p className="ch-hm-hero__brief">{brief}</p>
-          <CoachQueue queue={data.queue} phone />
-        </header>
-        <div className="ch-hm-body">
-          {events && <WeekStrip calendar days={data.week.days} note={data.phone.weekNote} />}
-          {setup}
-        </div>
-      </main>
-    );
   return (
-    <main className="ch-h-main ch-h-main--desk ch-h-main--setup" data-canopy="">
-      <header className="ch-h-head ch-h-head--card" data-canopy-head="tight">
-        <span className="ch-h-head__date">{data.todayLabel}</span>
-        <h1 className="ch-display">Welcome to Clubhouse</h1>
-        <p className="ch-h-head__sub">{brief}</p>
-      </header>
-      {/* What is waiting on the coach (join requests above all) shows on the first run too. */}
-      <CoachQueue queue={data.queue} />
-      {events && (
-        <div className="ch-h-sheet ch-sheet is-solo">
-          <SectionBoundary surface="home.week" label="This week" code="CH-2205">
-            <Week week={data.week} between={data.phone.next ? <DeskNext e={data.phone.next} frozen={now} /> : null} events={data.phone.today} />
-          </SectionBoundary>
-        </div>
-      )}
-      {setup}
-    </main>
+    <>
+      <BoardPage
+        who="coach"
+        phone={phone}
+        date={data.todayLabel}
+        greeting={data.greeting}
+        brief={data.subline ? <Brief text={data.subline} parts={data.brief} data={data} className={phone ? 'ch-h-bhead__brief' : 'ch-h-head__sub'} /> : null}
+        pills={phone ? null : <HomeActions teamChatId={data.teamChatId} />}
+        headFoot={!phone && data.teamId && data.clock ? <ClassHomeLine teamId={data.teamId} today={data.clock.day} teamTimeZone={data.clock.tz} variant="desktop" /> : null}
+        banners={<PageRefreshNotice parts={parts} />}
+        above={above}
+        noPlan={!practiceOn}
+        forceOffline={offline}
+        board={
+          <>
+            {/* A card that crashes is contained to its own slot and reported under its own surface; the rest of Home stays. */}
+            <SectionBoundary surface="home.upNext" label="Up next" code="CH-2213">
+              <UpNextSlot who="coach" e={upE} now={now} frozen={frozen} unaccepted={unaccepted} fail={fail(upFailed)} action={acts.upNext ? <NewEventButton data-ctl="CTL-P002-093" /> : undefined} />
+            </SectionBoundary>
+            {practiceOn && (
+              <SectionBoundary surface="home.today" label="Today’s plan" code="CH-2214">
+                <TodaysPlan who="coach" practice={practice} serverNow={serverNow} quiet={count > 1} />
+              </SectionBoundary>
+            )}
+            <SectionBoundary surface="home.form" label="Team scoring" code="CH-2212">
+              <TeamScoringTile form={form} win={win} fail={fail(scoringFailed)} phone={phone} action={acts.scoring ? <InvitePlayersButton data-ctl="CTL-P002-094" /> : undefined} />
+            </SectionBoundary>
+            <SectionBoundary surface="home.latestRound" label="Recent rounds" code="CH-2206">
+              <RoundsTile
+                who="coach"
+                rounds={rounds}
+                weekTotal={ph.form?.roundsThisWeek ?? null}
+                fail={fail(roundsFailed)}
+                holesError={data.latestRounds.holesError}
+                years={data.yearById}
+                action={acts.rounds ? <InvitePlayersButton data-ctl="CTL-P002-095" /> : undefined}
+              />
+            </SectionBoundary>
+            <SectionBoundary surface="home.week" label="This week" code="CH-2205">
+              <WeekTile days={data.week.days} note={ph.weekNote} agenda={data.week.agenda} fail={fail(data.week.error)} desk={!phone} action={acts.week ? <NewEventButton data-ctl="CTL-P002-096" /> : undefined} />
+            </SectionBoundary>
+            <SectionBoundary surface="home.queue" label="Waiting on you">
+              <QueueTile who="coach" model={queue} fail={fail(queue.failed)} />
+            </SectionBoundary>
+          </>
+        }
+      />
+      <RoundSheet round={open} holesError={data.latestRounds.holesError} onClose={() => setOpen(null)} />
+    </>
   );
 }
 

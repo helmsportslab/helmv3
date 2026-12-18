@@ -96,9 +96,9 @@ function PlanStrip({ blocks, ends, outline = false }: { blocks: readonly PlanBlo
 const OUTLINE_BLOCKS: PlanBlock[] = [1, 1, 1, 1, 0.4].map((min, i) => ({ key: `o${i}`, min, name: null, state: 'later' }));
 
 /** The card, from its model. Exported so the board's skeleton and the preview can draw a state without the loaders. */
-export function TodaysPlanCard({ view, who, withAction = true }: { view: TodaysPlanView; who: Who; /** False when an earlier card on the page already carries this action: each action shows once a page. */ withAction?: boolean }) {
+export function TodaysPlanCard({ view, who, withAction = true, quiet = false }: { view: TodaysPlanView; who: Who; /** Two or more cards failed: this one keeps its title and says "Didn’t load" (C-7). */ quiet?: boolean; /** False when an earlier card on the page already carries this action: each action shows once a page. */ withAction?: boolean }) {
   if (view.kind === 'hidden') return null;
-  if (view.kind === 'failed') return <HomeTile tile="plan" title="Today’s plan" mode="failed" what="Today’s plan" reassure={PLAN_REASSURE} />;
+  if (view.kind === 'failed') return <HomeTile tile="plan" title="Today’s plan" mode="failed" what="Today’s plan" reassure={PLAN_REASSURE} quiet={quiet} />;
   if (view.kind === 'none') {
     return (
       <HomeTile
@@ -140,7 +140,7 @@ export function TodaysPlanCard({ view, who, withAction = true }: { view: TodaysP
         sentence="Players see the blocks here once you publish it."
         action={
           withAction ? (
-            <Button data-ctl="CTL-P002-091" variant="primary" size="md" href={view.newHref}>
+            <Button data-ctl="CTL-P002-102" variant="primary" size="md" href={view.newHref}>
               New plan
             </Button>
           ) : undefined
@@ -174,7 +174,7 @@ export function TodaysPlanCard({ view, who, withAction = true }: { view: TodaysP
   }
   const detail = [view.place, view.minutes ? `${view.minutes} min` : ''].filter(Boolean).join(' · ');
   return (
-    <HomeTile data-ctl="CTL-P002-092" tile="plan" title="Today’s plan" chip={view.chip ?? undefined} href={view.href} linkLabel="Open today’s plan" ctl="CTL-P002-110">
+    <HomeTile data-ctl="CTL-P002-103" tile="plan" title="Today’s plan" chip={view.chip ?? undefined} href={view.href} linkLabel="Open today’s plan" ctl="CTL-P002-110">
       <div className="ch-h-plan__head">
         <TimeFigure time={view.time} />
         <span className="ch-h-plan__what">
@@ -209,8 +209,8 @@ export function TodaysPlanSkeleton() {
 }
 
 /** The widget on the board: the loader's answer, drawn for the viewer's role. `serverNow` is when the page was read. */
-export function TodaysPlan(props: ({ who: 'coach'; practice: ChPracticeLoad<ChPracticeHome> } | { who: 'player'; practice: ChPracticeLoad<ChPlayerPracticeHome> }) & { serverNow: number; withAction?: boolean }) {
+export function TodaysPlan(props: ({ who: 'coach'; practice: ChPracticeLoad<ChPracticeHome> } | { who: 'player'; practice: ChPracticeLoad<ChPlayerPracticeHome> }) & { serverNow: number; withAction?: boolean; quiet?: boolean }) {
   const now = useMinuteClock(props.serverNow);
   const view = props.who === 'coach' ? coachTodaysPlan(props.practice, now) : playerTodaysPlan(props.practice, now);
-  return <TodaysPlanCard view={view} who={props.who} withAction={props.withAction} />;
+  return <TodaysPlanCard view={view} who={props.who} withAction={props.withAction} quiet={props.quiet} />;
 }

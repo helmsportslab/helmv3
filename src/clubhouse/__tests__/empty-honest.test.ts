@@ -46,8 +46,6 @@ const ALLOW_LEGACY: Record<string, number> = {
   'screens/classes/ImportSchedule.tsx': 2,
   'screens/coachhelm/views/DeepDive.tsx': 4,
   'screens/coachhelm/views/TrackRecord.tsx': 1,
-  'screens/home/PlayerGame.tsx': 2,
-  'screens/home/TeamLegs.tsx': 1,
   'screens/home/Week.tsx': 1,
   'screens/messages/MessagesView.tsx': 3,
   'screens/qualifiers/CoursePicker.tsx': 1,
@@ -70,12 +68,10 @@ const ALLOW_LEGACY: Record<string, number> = {
 };
 
 const ALLOW_HAND_ROLLED: Record<string, number> = {
-  'screens/home/HomePhone.tsx': 1,
   'screens/qualifiers/QualifiersList.tsx': 2,
   'screens/recruiting/parts.tsx': 1,
   'screens/rounds/track/RoundTracking.tsx': 1,
   // 11: player Home was reverted to its 2026-10-28 version by the owner (2026-11-07), with that day's empty classes.
-  'styles/home.css': 11,
   'styles/qualifiers.css': 2,
   'styles/recruiting.css': 10,
   'styles/rounds-track.css': 1,

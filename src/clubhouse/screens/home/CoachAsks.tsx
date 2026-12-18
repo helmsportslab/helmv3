@@ -13,22 +13,13 @@ import { Icon } from '../../ui/Icon';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { rebuiltHref } from '../../shell/nav';
 import { LinkPending } from '../../shell/LinkPending';
-import { plural } from '../../lib/plural';
 import { useChClockText } from '../../lib/use-clock';
 import { weekdayMonthDay } from '../../lib/dates';
 import { normalise, useAction, type ActionCopy, type ActionResult, type ServerResult } from '../../lib/use-action';
 import { RefreshNotice } from '../../ui/RefreshNotice';
+import { asksParts } from './asks-parts';
 import { AcceptEvent, type ChAcceptWrite } from './UpNextAccept';
 
-/** "2 to accept · 1 to acknowledge · 1 task due": only the parts that aren't zero (owner: accept or acknowledge, never "reply"). */
-export function asksParts(asks: ChPlayerAsks | null | undefined): string[] {
-  if (!asks) return [];
-  return [
-    asks.rsvps ? `${asks.rsvps} to accept` : null,
-    asks.acks ? `${asks.acks} to acknowledge` : null,
-    asks.tasksDue ? `${plural(asks.tasksDue, 'task')} due` : null,
-  ].filter((p): p is string => !!p);
-}
 
 /**
  * The player's "From your coach" row under Home's hero: what the coach is waiting on, as Team Hub lists it, and the way

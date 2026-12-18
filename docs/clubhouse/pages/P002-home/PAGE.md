@@ -45,23 +45,22 @@ Implementation Root: src/clubhouse/screens/home
 Manifest:           config/clubhouse/pages/P002-home.json
 ```
 
-The coach page is `CoachHome` (with `HomePhone`), read by `loadCoachHome` in
-`src/clubhouse/data/home.ts`. The player page is `PlayerHome` (with
-`PlayerHomePhone`), read by `loadPlayerHome` in
-`src/clubhouse/data/player-home.ts`. The manifest names one loader and one phone
-spec; the second of each is `player-home.ts` and
+The coach page is `CoachHome`, read by `loadCoachHome` in
+`src/clubhouse/data/home.ts`. The player page is `PlayerHome`, read by
+`loadPlayerHome` in `src/clubhouse/data/player-home.ts`. The manifest names one
+loader and one phone spec; the second of each is `player-home.ts` and
 `docs/clubhouse/phone/home-player.md`. The week, the clock and the latest rounds
 are shared (`loadHomeWeek`, `homeClock`, `latestWithHoles`, in `home.ts`).
 
-Since 2026-11-15 the coach's Home is drawn as Player Home's page, phone and
-desktop, with the coach's own content (owner; change
-`changes/2026-11-15-coach-matches-player.md`): the framed head with Up next,
-Message team and New event, Waiting on you, the week with today inside it beside
-the latest round (`CoachLatest`), Team scoring on the player's chart
-(`TeamScoring`, with the Last 10, Season and All time switch, `?range=`) and the
-team's game as four cards (`TeamGame`). The coach-only green hero, its cards
-grid and the desktop leaderboard left Home. Player Home is the 28 Oct version,
-permanent (`src/clubhouse/AGENTS.md`).
+Since 2026-12-17 both roles draw the RD-002 tile board (option A; change
+`changes/2026-12-17-rd002-home-board.md`), one page on phone and desktop, in
+`BoardPage` (`HomeBoard.tsx`): a head with the greeting and a one-line brief,
+then Up next (`UpNextSlot`), Today's plan, Scoring (`TeamScoringTile`,
+`PlayerScoringTile`), This week (`WeekTile`), Latest rounds (`RoundsTile`, with
+`RoundSheet`) and, for the coach, Waiting on you (`QueueTile`). Every tile has a
+loading, a failed and a designed empty card; one failure reads as a quiet card
+and two or more add one banner. The earlier phone and desktop pages, the
+four-part team game and the coach-only cards were deleted with it.
 
 ## Purpose
 
