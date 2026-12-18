@@ -2246,3 +2246,10 @@
 .ch-aks-mx .ch-aks-title > span {
   color: var(--ch-ask-accent);
 }
+/* The lie and finish columns are centred under their headers; the start distance stays at the left. */
+.ch-aks-mx__table :is(th, td)[data-lie] {
+  text-align: center;
+}
+.ch-aks-mx__cell[data-lie] > .ch-aks-bar {
+  margin-inline: auto;
+}
