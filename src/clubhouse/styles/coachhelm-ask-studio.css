@@ -2151,8 +2151,21 @@
   font-weight: var(--ch-fw-600);
   letter-spacing: var(--ch-track-15);
 }
-.ch-aks-mx__table[data-short] {
-  margin-top: var(--ch-space-3);
+.ch-aks-mx__cell > small {
+  white-space: nowrap;
+}
+.ch-aks-mx__table .ch-aks-mx__group th {
+  padding-block: var(--ch-space-4) var(--ch-space-1);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+  color: var(--ch-text-tertiary);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-500);
+  letter-spacing: var(--ch-track-15);
+  text-align: left;
+  text-transform: uppercase;
+}
+.ch-aks-mx__table .ch-aks-mx__group + tr :is(th, td) {
+  border-top: 0;
 }
 .ch-aks-mx__notes {
   display: flex;

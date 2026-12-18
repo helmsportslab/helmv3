@@ -466,14 +466,11 @@ function DistanceMatrix({ matrix, size }: { matrix: StudioMatrix; size: StudioPr
               </tr>
             ))}
           </tbody>
-        </table>
-      </ScrollRegion>
-      {matrix.short.length > 0 && (
-        <ScrollRegion label="Around the green">
-          <table className="ch-aks-mx__table ch-num" data-short="">
-            <caption className="ch-sr-only">Around the green, strokes to finish from a chip or pitch.</caption>
-            <thead>{head(false)}</thead>
+          {matrix.short.length > 0 && (
             <tbody>
+              <tr className="ch-aks-mx__group">
+                <th scope="colgroup" colSpan={5}>Around the green, from a chip or pitch</th>
+              </tr>
               {matrix.short.map((r) => (
                 <tr key={r.id}>
                   <th scope="row" className="ch-aks-mx__row">
@@ -483,12 +480,13 @@ function DistanceMatrix({ matrix, size }: { matrix: StudioMatrix; size: StudioPr
                   {r.lies.map((c, i) => (
                     <MatrixCell key={LIES[i]} cell={c} empty="No shots" />
                   ))}
+                  <td />
                 </tr>
               ))}
             </tbody>
-          </table>
-        </ScrollRegion>
-      )}
+          )}
+        </table>
+      </ScrollRegion>
       {matrix.notes.length > 0 && (
         <ul className="ch-aks-mx__notes">
           {matrix.notes.map((n) => (

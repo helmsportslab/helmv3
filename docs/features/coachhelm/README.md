@@ -194,3 +194,18 @@ Older plans and audits stay where they are; link them here when they matter.
   applied a rating is `unavailable` (kept on screen) and the ledger row is
   written without the columns. Weekly report, SELECT-only:
   `node scripts/coachhelm/ask-usage-report.mjs`.
+- 2026-12-18: Ask quotes the Stats page's strokes-to-hole-out table (branch
+  `agent/coachhelm-ask-accuracy`). `get_distance_report` (coach and the
+  player's own) returns the page's own cells for the window the page uses,
+  last 10 rounds by default: strokes to finish by start distance and lie
+  through 150 yards and around the green, and feet left on green hits, each
+  with its shots (`approachCells` and `atgCells` on the calculator output,
+  from the same arrays as the displayed averages). It is drawn as a real table
+  (`distance_profile`, form `matrix`). `get_shots` bands are the separately
+  named all-attempts view (misses included) and take `last_rounds`; a band owns
+  its top yardage and a standalone penalty row is not a swing. A title may
+  state the read's own limit ("150 yards", "10 rounds") and is reset if it
+  names a block that was not drawn; after two refused drawings in a turn
+  `show_visual` is not run again; recovered retries fold into one line.
+  Not done: tap-to-ask on the matrix, a header search/tab overlap fix (no
+  reproduction yet), the sections/influence/trial work of the plan.

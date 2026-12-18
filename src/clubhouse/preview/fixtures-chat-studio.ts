@@ -147,6 +147,22 @@ export const STUDIO_SPECIMENS: readonly StudioSpecimen[] = [
   { id: 'strokes_gained', kind: 'strokes_gained', title: 'Strokes gained by part of the game', read: 'r6', part: fromRead(ASK_EV_JONAH_SG, 'legs') },
   { id: 'distance_profile', kind: 'distance_profile', title: 'Make rate by distance band', read: 'r7', part: fromRead(ASK_EV_SLOPE, 'bars') },
   make('distance_putts', 'distance_profile', 'Putts by distance, against the season', 'r7', { form: 'putts', putts: { type: 'putt_profile', buckets: [{ id: 'a', label: 'Inside 4 feet', attempts: 41, made: 39, rate: 95, season_rate: 96 }, { id: 'b', label: '4 to 8 feet', attempts: 34, made: 16, rate: 47, season_rate: 58 }, { id: 'c', label: '8 to 15 feet', attempts: 28, made: 6, rate: 21, season_rate: 24 }, { id: 'd', label: 'Outside 15 feet', attempts: 37, made: 2, rate: 5, season_rate: 6 }] } }),
+  // Synthetic figures only: the shape of the Stats page's strokes-to-hole-out table, with one empty cell, one-shot cells and a short-game row.
+  make('distance_matrix', 'distance_profile', 'Strokes to finish by distance and lie, with the shots behind each', 'r7', {
+    form: 'matrix',
+    matrix: {
+      title: 'Strokes to finish by distance and lie',
+      aside: 'Fewer is better, last 10 rounds',
+      rows: [
+        { id: 'a', label: '50–75', lies: [{ value: '3.40', sample: '5 shots' }, { value: '3.60', sample: '3 shots' }, { value: '3.00', sample: '1 shot' }], finish: { value: '22.0 ft', sample: '7 finishes' } },
+        { id: 'b', label: '>75–100', lies: [{ value: '3.10', sample: '20 shots' }, { value: '3.25', sample: '4 shots' }, { value: null, sample: 'No shots' }], finish: { value: '16.4 ft', sample: '21 finishes' } },
+        { id: 'c', label: '>100–125', lies: [{ value: '3.05', sample: '24 shots' }, { value: '3.80', sample: '8 shots' }, { value: '4.00', sample: '1 shot' }], finish: { value: '21.7 ft', sample: '22 finishes' } },
+        { id: 'd', label: '>125–150', lies: [{ value: '3.20', sample: '19 shots' }, { value: '3.90', sample: '10 shots' }, { value: '4.00', sample: '1 shot' }], finish: { value: '25.1 ft', sample: '18 finishes' } },
+      ],
+      short: [{ id: 's1', label: '0–10', lies: [{ value: '2.10', sample: '12 shots' }, { value: '2.40', sample: '6 shots' }, { value: '2.50', sample: '2 shots' }] }],
+      notes: ['Strokes to finish count every stroke from the approach to the hole, penalties included.', 'Proximity is on green hits only. A miss is not in it, and a holed shot is zero feet.'],
+    },
+  }),
   make('schedule', 'schedule', 'Three days with their events', 'r8', {
     title: 'Thursday to Saturday',
     href: '#calendar',
