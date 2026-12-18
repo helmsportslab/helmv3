@@ -1,14 +1,13 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Player Home on the phone against the board (design/handoff/Player - Home - Mobile.html, m-player-home.jsx):
- * Scoring and the parts of the game sit under their own titles, the window picker is the card's first row,
- * Today is a label inside This week, a row that has passed never looks disabled, and the chart's dates and ticks
- * stay readable. The pure helpers are tested on their own.
+ * Player Home on the phone, on the Tile board (RD-002): Scoring is one card with its window said once as the title row's meta (the
+ * phone has no picker), the head's margins beat the base reset, and the change on the average is toned by which way it moved.
+ * The pure helpers are tested on their own.
  */
 
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn() }));
@@ -18,7 +17,6 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 import type { ChPlayerHome } from '../data/player-home';
 import { PlayerHome } from '../screens/home/PlayerHome';
 import { changeTone } from '../lib/format';
-import { axisLabelIndexes, scoreTicks } from '../screens/home/PlayerGame';
 import { PhoneChromeProvider } from '../shell/phone-chrome';
 import { ToastProvider } from '../ui/Toast';
 import './dialog-polyfill';
@@ -50,30 +48,6 @@ function show(over: Partial<ChPlayerHome> = {}, now = PREVIEW_HOME_NOW) {
 }
 const points = (rows: Array<[string, number, number | null]>) => rows.map(([label, score, par], i) => ({ id: `p${i}`, label, score, par }));
 
-describe('the chart axis', () => {
-  it('labels a run of one date once, where it starts, and never repeats a date', () => {
-    const labels = ['Aug 2', 'Aug 2', 'Aug 2', 'Sep 25', 'Sep 26'];
-    expect(axisLabelIndexes(labels, 1)).toEqual([0, 3, 4]);
-    expect(axisLabelIndexes(['Aug 2', 'Aug 2', 'Aug 2'], 1)).toEqual([0]);
-  });
-
-  it('counts the step back from the newest round, and skips a date the previous label already says', () => {
-    const labels = Array.from({ length: 10 }, (_, i) => `D${i}`);
-    expect(axisLabelIndexes(labels, 3)).toEqual([0, 3, 6, 9]);
-    expect(axisLabelIndexes(['A', 'A', 'B', 'B', 'B', 'C', 'C'], 2)).toEqual([0, 2, 6]);
-    expect(axisLabelIndexes([], 3)).toEqual([]);
-  });
-
-  it('keeps the score ticks to a handful of whole strokes', () => {
-    expect(scoreTicks(68, 73, 6)).toEqual([68, 69, 70, 71, 72, 73]);
-    // Nineteen strokes of range do not become nineteen labels in 150px.
-    const wide = scoreTicks(68, 86, 6);
-    expect(wide.length).toBeLessThanOrEqual(6);
-    expect(wide).toEqual([70, 75, 80, 85]);
-    expect(scoreTicks(60, 90, 8).every((v) => Number.isInteger(v))).toBe(true);
-  });
-});
-
 describe('the scoring average change', () => {
   it('is green when it moved the good way, amber when the other, and plain when it rounds to zero as shown', () => {
     expect(changeTone(-0.8, true)).toBe('is-gain');
@@ -91,30 +65,35 @@ describe('the scoring average change', () => {
   });
 });
 
-describe('Scoring and the parts of the game, on the phone', () => {
+describe('Scoring, on the phone', () => {
+  it('gives the scoring card no picker, only its window as the title row’s meta', () => {
+    show();
+    expect(screen.queryByRole('radiogroup', { name: 'Rounds shown' })).toBeNull();
+    expect(document.querySelector('[data-tile="scoring"] .ch-h-tile__meta')!.textContent).toBe('Last 10');
+  });
 
   it('gives the scoring card no picker while there is nothing to draw', () => {
     show({ scoring: { error: false, points: points([['Jul 2', 73, 72]]) } });
     expect(screen.queryByRole('radiogroup', { name: 'Rounds shown' })).toBeNull();
+    expect(document.querySelector('[data-tile="scoring"]')!.getAttribute('data-ch-mode')).toBe('empty');
+    cleanup();
     show({ scoring: { error: true, points: [] } });
     expect(screen.queryAllByRole('radiogroup', { name: 'Rounds shown' })).toHaveLength(0);
+    expect(document.querySelector('[data-tile="scoring"]')!.getAttribute('data-ch-mode')).toBe('failed');
   });
 });
 
 describe('spacing the base reset can’t take away', () => {
-  it('sets the hero’s brief, greeting and Up next margins above base.css’s `.ch-root p, h1, h2 { margin: 0 }`', () => {
-    // One class (0,1,0) loses to the reset, and two selectors tie it, so load order decided: the brief hugged Up next and the greeting hugged the date.
-    expect(css).toMatch(/\.ch-hm-hero > \.ch-hm-hero__brief\s*{[^}]*margin: 0 0 16px;/); // the 4pt scale (row 33)
-    expect(css).toMatch(/\.ch-hm > \.ch-hm-hero > h1\s*{\s*margin: 8px 0 8px;/);
-    expect(css).toMatch(/\.ch-hm-hero \.ch-hm-next h2\s*{\s*margin-top: 6px;/);
-    expect(css).toMatch(/\.ch-ph-leg > \.ch-ph-leg__n\s*{\s*margin: 4px 0 0;/);
-    expect(css).toMatch(/\.ch-ph-game__h > div > h2\s*{\s*margin: 0 0 6px;/);
-    expect(css).not.toMatch(/\n\s*\.ch-hm-hero h1\s*{/);
-    expect(css).not.toMatch(/\n\s*\.ch-hm-hero__brief\s*{/);
+  // base.css's `.ch-root p, h1, h2 { margin: 0 }` is two selectors deep: one class loses to it and two tie it, so load order decided.
+  it('sets the head’s greeting and Up next’s title above the reset, with the card’s own ink three deep', () => {
+    expect(css).toMatch(/\.ch-hm > \.ch-h-bhead > h1\s*{\s*margin: 0;/);
+    expect(css).toMatch(/\.ch-h-bhead > \.ch-brief,\s*\.ch-h-bhead > p\s*{[^}]*margin: var\(--ch-space-1\) 0 0;/);
+    // The green card's title ink: three deep so main[data-canopy] h2's section ink can't put dark ink on the green.
+    expect(css).toMatch(/\[data-ui='clubhouse'\] main\[data-canopy\] \.ch-h-up \.ch-h-up__t,\s*\.ch-h-up \.ch-h-up__t\s*{\s*color: var\(--ch-on-green-ink\);/);
+    expect(css).not.toMatch(/\n\s*\.ch-h-bhead h1\s*{/);
   });
 
-  it('keeps the window picker’s own labels out of the caption rule', () => {
-    expect(css).toMatch(/\.ch-ph-game__h > div > span\s*{/);
-    expect(css).not.toMatch(/\.ch-ph-game__h span\s*{/);
+  it('keeps the card title’s own margin at zero so the 44 pt title row sets the spacing', () => {
+    expect(css).toMatch(/\.ch-h-tile__title\s*{\s*margin: 0;/);
   });
 });

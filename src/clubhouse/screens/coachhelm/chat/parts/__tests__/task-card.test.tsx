@@ -75,6 +75,31 @@ describe('the task card shell (chat v3, SPEC Moment 7)', () => {
     expect(hapticSpy).not.toHaveBeenCalledWith('success');
   });
 
+  it('a write scheduled for a time (held_until far past the undo window) draws no ring and no seconds, and its timers never wrap', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-02T15:00:00Z'));
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    // Thursday 2:00 PM, three days out: a day and a time, not 259,200 seconds.
+    const when = new Date('2026-11-05T19:00:00Z');
+    show(view({ status: 'confirmed', receipt: receipt({ status: 'held', held_until: when.toISOString(), summary: 'Published · Thu, Nov 5, 2:00 PM' }) }));
+    const row = card().querySelector('.receipt.is-hold')!;
+    expect(row.querySelector('.cd')).toBeNull();
+    expect(row.textContent).not.toMatch(/\d{4,}|seconds/);
+    expect(row.textContent).toMatch(/Not saved yet\. Publishes (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2}:\d{2} [AP]M\./);
+    // A 99-year hold (the preview's "held for good") would wrap setTimeout to 0 and poll the server at once.
+    act(() => void vi.advanceTimersByTime(5000));
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('a hold further off than two weeks says only that it is not saved, never a made-up time', () => {
+    show(view({ status: 'confirmed', receipt: receipt({ status: 'held', held_until: '2099-01-01T00:00:00Z', summary: 'Published · Thu, Nov 5, 2:00 PM' }) }));
+    const row = card().querySelector('.receipt.is-hold')!;
+    expect(row.querySelector('.cd')).toBeNull();
+    expect(row.textContent).toContain('Not saved yet.');
+    expect(row.textContent).not.toMatch(/Publishes|\d{5,}/);
+  });
+
   it('the final receipt arrives on the stream when the hold ends: the ring\'s place takes the check, one success haptic, no poll needed', () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);

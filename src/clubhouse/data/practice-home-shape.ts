@@ -164,6 +164,10 @@ export interface ChBuilderData {
   dayWord: string;
   start: string;
   end: string | null;
+  /** O-2: `start`/`end` are the plan's own time, not its calendar event's. */
+  ownTime?: boolean;
+  /** O-2: the plan can hold its own time (20261217200000 is applied). Until then "Move the calendar event too" Off holds Save. */
+  planTimeReady?: boolean;
   zone: string;
   team: string;
   coaches: string[];
@@ -171,6 +175,10 @@ export interface ChBuilderData {
   body: PlanBodyV2;
   why: Record<string, PlanWhy>;
   step: 'blocks' | 'groups' | 'drills' | 'review';
+  /** The layout players follow on the day (the coach's own switch, not this builder's): the builder opens on it. */
+  activeVariant: 'main' | 'rain';
+  /** The newest earlier published plan on this practice's weekday, for "Start from last {weekday}"; null when there is none. */
+  repeatFrom: { id: string; title: string; weekday: string } | null;
   drills: ChBankDrill[];
   /** Part of the drill bank didn't read (GAP-S-28): the builder says so above the bank. */
   drillsFailed?: boolean;

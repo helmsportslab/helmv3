@@ -27,6 +27,26 @@ const ASK_HOME = '/golf/dashboard/coachhelm?view=ask';
 let knownKeyboard = 0;
 
 /**
+ * The keyboard's height as the app publishes it (RD-006 I-1): CapacitorProvider writes `--keyboard-height` from the native
+ * `keyboardWillShow`. The app keeps the web view at full height (Keyboard resize `ionic`), so `visualViewport` never moves there;
+ * on a web page with no keyboard the property is absent or 0.
+ */
+export function publishedKeyboard(): number {
+  const px = parseFloat(document.documentElement.style.getPropertyValue('--keyboard-height'));
+  return Number.isFinite(px) && px > 0 ? px : 0;
+}
+
+/** How far the composer's drawn bottom stands above the keyboard's top edge. */
+const KEYBOARD_GAP_PX = 8;
+
+/** An element's bottom edge in viewport coordinates from layout alone: a transform in flight (the composer riding) does not move it. */
+function layoutBottom(node: HTMLElement): number {
+  let y = 0;
+  for (let n: HTMLElement | null = node; n; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
+  return y + node.offsetHeight;
+}
+
+/**
  * "Inert others": every sibling of each kept element's ancestors, up to the body, stops taking pointer, key and
  * VoiceOver focus. The page behind stays drawn and alive; only the chat and its key can be reached.
  */
@@ -81,7 +101,6 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
   // `ST-9.qc.today.restored`: today's thread, read once when the key is first warmed. The live hook holds it from then on.
   const live = chat === useCoachHelmChat && !seam;
   const [restored, setRestored] = useState<{ id: string; messages: ChatUIMessage[] } | null>(null);
-  const [restoring, setRestoring] = useState(live);
   // Only this team's thread is picked up again (coach audit, 13 Nov 2026); New chat starts over without leaving the panel.
   const teamId = useGolfUserOptional()?.teamId ?? null;
   const [fresh, setFresh] = useState(0);
@@ -94,7 +113,6 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
       if (!alive) return;
       // A question asked before the read answered starts its own conversation; the earlier one stays in Ask.
       if (thread && !sessionAt.current?.messages.length && !sessionAt.current?.busy) setRestored(thread);
-      setRestoring(false);
     });
     return () => {
       alive = false;
@@ -113,14 +131,27 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
   }, [keyRef, phone]);
 
   // MO-1-3: the sheet's frame never changes; the composer rides the keyboard on a transform (the CSS transition on --ch-qc-kb).
+  // I-1: the app's own height (`--keyboard-height`) comes first; the visual viewport is the web's signal, and the preview seam stands in for either.
   const ride = useCallback(
     (predicted?: number) => {
       const el = panel.current;
       if (!el) return;
+      const native = publishedKeyboard();
       const vv = window.visualViewport;
-      const measured = phone && vv ? Math.max(0, Math.round(el.offsetTop + el.offsetHeight - (vv.offsetTop + vv.height) + 8)) : 0;
-      const cover = seam?.keyboard ?? predicted ?? (measured > 120 ? measured : 0);
-      if (predicted === undefined && measured > 120) knownKeyboard = measured;
+      let measured = 0;
+      if (native > 0) {
+        // The keyboard covers the screen's bottom `native` pt. The composer is lifted until its drawn bottom stands 8 pt above the keys.
+        // It is measured where it rests, not where the sheet ends: the phone's grab handle and the footer's padding sit below it.
+        const composer = el.querySelector<HTMLElement>('.qc__foot .cmp');
+        const rest = composer ? layoutBottom(composer) : el.offsetTop + el.offsetHeight;
+        // On the web the published height is `clientHeight - vv.height`, so the keys' top is `vv.offsetTop + vv.height` once Safari pans the view.
+        const keysTop = document.documentElement.clientHeight - native + (vv?.offsetTop ?? 0);
+        measured = Math.max(0, Math.round(rest - (keysTop - KEYBOARD_GAP_PX)));
+      } else if (phone && vv) {
+        measured = Math.max(0, Math.round(el.offsetTop + el.offsetHeight - (vv.offsetTop + vv.height) + KEYBOARD_GAP_PX));
+      }
+      const cover = seam?.keyboard ?? (native > 0 ? measured : (predicted ?? (measured > 120 ? measured : 0)));
+      if ((native > 0 || predicted === undefined) && measured > 120) knownKeyboard = measured;
       el.style.setProperty('--ch-qc-kb', `${cover}px`);
     },
     [phone, seam?.keyboard],
@@ -174,11 +205,17 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
   }, [open, phone]);
   useEffect(() => () => releaseInert.current?.(), []);
 
+  // The sheet's top is set when it opens and never again while it is open (I-4): the keyboard moves the composer, not the frame.
+  // Only a change of width (a turned phone, a resized window) places it anew.
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv || !open) return;
+    let width = vv.width;
     const fit = () => {
-      place();
+      if (vv.width !== width) {
+        width = vv.width;
+        place();
+      }
       ride();
     };
     vv.addEventListener('resize', fit);
@@ -188,6 +225,20 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
       vv.removeEventListener('scroll', fit);
     };
   }, [open, place, ride]);
+
+  // I-1: in the app nothing resizes, so the keyboard's arrival is the property CapacitorProvider writes on the root.
+  useEffect(() => {
+    if (!open) return;
+    let last = publishedKeyboard();
+    const watch = new MutationObserver(() => {
+      const now = publishedKeyboard();
+      if (now === last) return;
+      last = now;
+      ride();
+    });
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    return () => watch.disconnect();
+  }, [open, ride]);
 
   useEffect(() => {
     if (!open) return;
@@ -297,7 +348,7 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
     <div className={'ch-qcs' + (phone ? ' is-phone' : ' is-desk') + (mode !== 'full' ? ' is-reduce' : '')}>
       <div data-ctl="CTL-P001-045" ref={scrim} className="scrim" hidden={!shown} onClick={onClose} aria-hidden="true" />
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the dialog keeps Tab inside itself (AC-QC-PNL-08) */}
-      <section id="ch-qc-panel" ref={panel} className="qc" role="dialog" aria-modal="true" aria-label="CoachHelm" tabIndex={-1} hidden={!shown} data-ch-qc-panel="" onKeyDown={onPanelKey}>
+      <section id="ch-qc-panel" data-fw-keyboard-aware="" ref={panel} className="qc" role="dialog" aria-modal="true" aria-label="CoachHelm" tabIndex={-1} hidden={!shown} data-ch-qc-panel="" onKeyDown={onPanelKey}>
         <header className="qc__h" data-qc-drag="" {...handle}>
           {/* The chat's mark, at rest and still. While CoachHelm works the island's line carries the ball, thinking, and this one steps back with the name. */}
           <span className="qc__mark">
@@ -332,7 +383,6 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
             conversationId={restored?.id ?? null}
             initialMessages={restored?.messages}
             restored={!!restored}
-            restoring={restoring}
             open={open}
             onClose={onClose}
             leaveTo={leaveTo}

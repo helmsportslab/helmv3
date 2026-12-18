@@ -33,7 +33,7 @@ export function HelmGlyph({ size = 30, label, className }: { size?: number; labe
       aria-hidden={label ? undefined : true}
       focusable="false"
     >
-      <g fill="none" stroke="currentColor">
+      <g className="ch-helm-wheel" fill="none" stroke="currentColor">
         <circle cx="150" cy="150" r="94" strokeWidth="26" />
         {SPOKES.map((deg) => (
           <line key={deg} x1="150" y1="46" x2="150" y2="17" strokeWidth="30" strokeLinecap="round" transform={`rotate(${deg} 150 150)`} />

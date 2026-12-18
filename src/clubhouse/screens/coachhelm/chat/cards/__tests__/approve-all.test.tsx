@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { capTask } from '../../../../../preview/fixtures-chat-capabilities';
+import { AskLook } from '../../look';
 import { ApproveAll, batchPlan, type WaitingCard } from '..';
 
 afterEach(cleanup);
@@ -66,5 +67,38 @@ describe('approve all · the bar', () => {
     expect(screen.getByText(/Stopped at “Team announcement”/)).toBeTruthy();
     expect(screen.getByText(/nothing after it was tried\. 1 card is waiting for you again\./)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('approve all in option A (the design’s "Approve both")', () => {
+  const two = [card('create_event'), card('create_team_announcement')];
+  const draw = (look: 'a' | undefined, cards: WaitingCard[], onApproveAll = vi.fn()) =>
+    render(
+      <AskLook.Provider value={look}>
+        <ApproveAll cards={cards} onApproveAll={onApproveAll} />
+      </AskLook.Provider>,
+    );
+
+  it('says "Approve both", one Undo for 8 seconds, and offers reading them one by one', () => {
+    const onApproveAll = vi.fn();
+    const { container } = draw('a', two, onApproveAll);
+    expect(screen.getByText('One Undo covers both for 8 seconds')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Review one by one' })).toBeTruthy();
+    expect(container.querySelector('.ch-akc-all__list')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve both' }));
+    expect(onApproveAll).toHaveBeenCalledWith(['create_event', 'create_team_announcement']);
+  });
+
+  it('still lists what is left out, and keeps the long copy, when one card goes alone', () => {
+    const { container } = draw('a', [...two, card('lock_lineup')]);
+    expect(screen.queryByRole('button', { name: 'Review one by one' })).toBeNull();
+    expect(container.querySelector('.ch-akc-all__list')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Approve these 2' })).toBeTruthy();
+  });
+
+  it('today’s look keeps its own words', () => {
+    draw(undefined, two);
+    expect(screen.getByRole('button', { name: 'Approve all 2' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Review one by one' })).toBeNull();
   });
 });

@@ -142,6 +142,8 @@ export interface ChHomeEvent {
   type: 'practice' | 'qualifier' | 'tournament' | 'meeting' | 'travel' | 'other';
   /** Team-local date, YYYY-MM-DD. */
   date: string;
+  /** Team-local last day, YYYY-MM-DD: `date` for a one-day event, the last day for an all-day span or a trip. Optional for fixtures. */
+  lastDate?: string;
   /** Team clock for relative day labels. Server reads always set it; old fixtures use the product default. */
   timezone?: string;
   startIso: string;
@@ -253,10 +255,9 @@ export interface ChTeamLeg {
 }
 
 /**
- * The team's four parts, on the form's own Last 10 basis. `holeRounds`: how many of those rounds have their holes scored
- * (none: CH-2314). `ranked`: some player is ranked in some part (none: CH-2315). `cacheError`: up-and-down didn't load
- * (CH-2218). `tourError`: the Tour's marks didn't load (CH-2219); an unknown tour (the team's row didn't load) has no
- * marks and no notice.
+ * The team's four parts, on the form's own Last 10 basis. `holeRounds`: how many of those rounds have their holes scored.
+ * `ranked`: some player is ranked in some part. `cacheError`: up-and-down didn't load. `tourError`: the Tour's marks didn't
+ * load; an unknown tour (the team's row didn't load) has no marks and no notice.
  */
 export interface ChTeamLegs {
   rows: ChTeamLeg[];
@@ -998,6 +999,7 @@ export async function loadHomeWeek(
     title: e.title,
     type: HOME_TYPES.has(e.event_type) ? (e.event_type as ChHomeEvent['type']) : ('other' as const),
     date: e.localDate,
+    lastDate: e.lastDate,
     timezone: tz,
     startIso: e.start_time,
     endIso: e.end_time,

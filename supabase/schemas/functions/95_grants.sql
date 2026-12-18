@@ -1918,6 +1918,20 @@ REVOKE ALL ON FUNCTION "public"."golf_practice_plans_publish_at_clear"() FROM PU
 REVOKE ALL ON FUNCTION "public"."golf_practice_plan_set_publish_at"(uuid, timestamptz) FROM PUBLIC, "anon";
 GRANT EXECUTE ON FUNCTION "public"."golf_practice_plan_set_publish_at"(uuid, timestamptz) TO "authenticated", "service_role";
 
+-- Practice (HELD 20261217200000): a plan's own time (O-2).
+REVOKE ALL ON FUNCTION "public"."golf_practice_plan_set_time"(uuid, timestamptz, timestamptz) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_practice_plan_set_time"(uuid, timestamptz, timestamptz) TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_practice_plan_windows"(uuid[]) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_practice_plan_windows"(uuid[]) TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_events_shift_practice_plan_time"() FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "public"."golf_practice_plan_versions_own_time"() FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "public"."golf_practice_plan_cards"(uuid[]) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_practice_plan_cards"(uuid[]) TO "authenticated", "service_role";
+
 REVOKE ALL ON FUNCTION "public"."golf_practice_plan_publish_scheduled"(uuid, integer, jsonb, boolean) FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."golf_practice_plan_publish_scheduled"(uuid, integer, jsonb, boolean) TO "service_role";
 
@@ -1932,3 +1946,5 @@ GRANT EXECUTE ON FUNCTION "public"."golf_practice_plan_scored_drills"(uuid) TO "
 
 REVOKE ALL ON FUNCTION "public"."golf_practice_drill_result_record"(uuid, text, uuid, uuid, integer) FROM PUBLIC, "anon";
 GRANT EXECUTE ON FUNCTION "public"."golf_practice_drill_result_record"(uuid, text, uuid, uuid, integer) TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_events_plan_same_team"() FROM PUBLIC;

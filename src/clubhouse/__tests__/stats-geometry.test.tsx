@@ -163,15 +163,15 @@ describe('Skeletons draw the loaded page\'s lines', () => {
     expect(head.querySelector('.ch-h-head__actions')!.children).toHaveLength(2);
   });
 
-  it('Home: a coach\'s head is followed by the dashboard grid the loaded desk page draws (CoachHome), never the retired sheet, form band or leaderboard, and its Up next card has invitees and an action; a player\'s has neither, nor the brief (review 2026-10-18)', () => {
+  it('Home: a coach\'s head is followed by the tile board the loaded desk page draws (CoachHome, RD-002), never the retired sheet, form band or leaderboard, and its Up next card has its coin row and Nudge pill; a player\'s has neither, nor the brief (review 2026-10-18)', () => {
     const coach = render(<HomeSkeleton />);
     const main = coach.container.querySelector('main')!;
     const order = [...main.children].map((c) => c.className.split(' ')[0]);
-    expect(order.slice(order.indexOf('ch-h-head'))).toEqual(['ch-h-head', 'ch-h-dash']);
+    expect(order.slice(order.indexOf('ch-h-head'))).toEqual(['ch-h-head', 'ch-h-board']);
     expect(main.querySelector('.ch-h-sheet, .ch-h-form, .ch-h-legs, .ch-h-lb')).toBeNull();
-    expect(main.querySelectorAll('.ch-h-dash .ch-h-dash__card')).toHaveLength(4);
+    expect(main.querySelectorAll(':scope > .ch-h-board > *')).toHaveLength(6);
     expect(main.querySelector('.ch-h-head')!.children).toHaveLength(4);
-    expect(main.querySelector('.ch-hm-skel__act')).not.toBeNull();
+    expect(main.querySelector(':scope > .ch-h-board .ch-h-up__f')).not.toBeNull();
     coach.unmount();
     // The shell's role prop (a variable, as classes.test passes it: jsx-a11y reads a literal as an ARIA role).
     const shellRole = 'player' as const;
@@ -182,10 +182,10 @@ describe('Skeletons draw the loaded page\'s lines', () => {
     );
     // The player's desk Home (PlayerHome) is the same grid.
     expect(player.container.querySelector('.ch-h-form, .ch-h-legs, .ch-h-lb')).toBeNull();
-    expect(player.container.querySelectorAll('.ch-h-dash .ch-h-dash__card')).toHaveLength(4);
+    expect(player.container.querySelectorAll('main > .ch-h-board > *')).toHaveLength(6);
     expect(player.container.querySelector('.ch-h-head')!.children).toHaveLength(3);
     expect(player.container.querySelector('.ch-h-head .ch-h-head__actions')!.children).toHaveLength(2);
-    expect(player.container.querySelector('.ch-hm-skel__act')).toBeNull();
+    expect(player.container.querySelector('main > .ch-h-board .ch-h-up__f')).toBeNull();
   });
 
   it('a profile skeleton takes the wide canvas\'s layout too, so its tabs land where they load at 1280 (review 2026-10-18)', () => {

@@ -79,7 +79,7 @@ const SKEL_FILL_OK = /^(var\(--ch-skel-base\)|none|transparent)|--ch-feature-(in
 const ALLOW_SKEL_FILL: Record<string, number> = {
   'classes.css': 1, // a literal on-green ink on the term card
   'coachhelm-ask-v2.css': 1, // `.ch-ak-th .sk i` on --ch-ak-ak-track (#2871 owns this sheet)
-  'home.css': 4, // literal on-green inks on the hero's bars
+  'home.css': 2, // literal on-green inks on the hero's bars
   'shell.css': 1, // the Bell's stacks
   'stats-redesign.css': 1, // the filter chip's face, on the well
 };

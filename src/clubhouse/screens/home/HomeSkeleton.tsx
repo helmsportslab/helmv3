@@ -1,128 +1,97 @@
-import { Skeleton, SkelLine } from '../../ui/States';
+'use client';
+
+import { useClubhouseRole } from '../../shell/context';
+import { Skeleton } from '../../ui/States';
+import { HomeTile } from './HomeTile';
 import { SkeletonDeskHead } from './SkeletonDeskHead';
-import { SkeletonHeroBar } from './SkeletonHeroBar';
-import { SkeletonPhoneHero } from './SkeletonPhoneHero';
 import '../../styles/home.css';
 
-/** A card's title in waiting, in the card's own head (`.ch-h-pane__head`, 28px), so its body starts where it loads. */
-function CardHead({ width }: { width: number }) {
-  return (
-    <div className="ch-h-pane__head">
-      <Skeleton width={width} height={16} />
-    </div>
-  );
+/** A grey block where a value goes: the card's own title stays, its numbers wait (HomeTile mode "loading"). */
+function Block({ w, h, round = false }: { w: number | string; h: number; round?: boolean }) {
+  return <Skeleton width={w} height={h} radius={round ? 999 : 8} />;
 }
 
-/** A wide card's head (`.ch-ph-game__h`): the title's line and the caption's line under it. */
-function WideHead({ width }: { width: number }) {
+/** Up next in waiting: the green card with its blocks at white 12%, as tall as the loaded card. */
+function UpNextSkel({ phone, player }: { phone: boolean; player: boolean }) {
   return (
-    <div className="ch-ph-game__h">
-      <div>
-        <SkelLine line={28} bar={16} width={width} />
-        <SkelLine line={18} bar={11} width={220} />
-      </div>
-    </div>
-  );
-}
-
-/**
- * Desktop Home's dashboard in waiting, in the loaded grid's own classes (CoachHome and PlayerHome on a desk, `.ch-h-dash`):
- * the week's card on the left; Up next, the one feature card, and the latest round on the right; then the scoring card and
- * the game's card across both columns. Coach and player draw the same grid. The coach's Waiting on you cards are left out:
- * the page draws them only when something waits.
- */
-function DeskDash() {
-  return (
-    <div className="ch-h-dash" aria-hidden="true">
-      <div className="ch-h-dash__col">
-        <div className="ch-h-dash__card">
-          <div className="ch-h-pane">
-            <CardHead width={90} />
-            <div className="ch-h-days ch-well">
-              {Array.from({ length: 7 }, (_, i) => (
-                <span key={i} className="ch-h-day">
-                  <SkelLine line={13.2} bar={9} width={24} />
-                  <SkelLine line={17.6} bar={14} width={18} />
-                  <span className="ch-h-day__m" />
-                </span>
-              ))}
-            </div>
-            <div className="ch-h-agenda">
-              <div className="ch-h-agenda__label">
-                <SkelLine line={17} bar={10} width={40} />
-              </div>
-              {[0, 1, 2].map((k) => (
-                <div key={k} className="ch-h-agenda__row">
-                  <Skeleton width={40} height={11} />
-                  <span className="ch-h-agenda__txt">
-                    <SkelLine line={19} bar={13} width={k === 1 ? '48%' : '64%'} />
-                    <SkelLine line={20} bar={10} width={k === 2 ? '30%' : '42%'} />
-                  </span>
-                </div>
-              ))}
-            </div>
+    <div className="ch-h-slot" data-slot="upnext">
+      <div className="ch-h-up is-skeleton" data-tile="upnext">
+        <p className="ch-h-up__k">Up next</p>
+        <span className="ch-h-sk is-kicker" />
+        <span className="ch-h-sk is-count" />
+        <span className="ch-h-sk is-title" />
+        <span className="ch-h-sk is-when" />
+        {phone && !player && <span className="ch-h-sk is-chip" />}
+        {!player && (
+          <div className="ch-h-up__f">
+            <span className="ch-h-sk is-foot" />
+            <span className="ch-h-sk is-pill" />
           </div>
-        </div>
-      </div>
-      <div className="ch-h-dash__col">
-        <Skeleton width="100%" height={128} radius={20} shape="feature" />
-        <div className="ch-h-dash__card">
-          <div className="ch-h-pane">
-            <CardHead width={130} />
-            <span className="ch-h-round__top">
-              <span>
-                <SkelLine line={20} bar={14} width={150} />
-                <SkelLine line={18} bar={11} width={200} />
-              </span>
-              <Skeleton width={44} height={28} radius={8} />
-            </span>
-            <Skeleton width="100%" height={176} radius={12} shape="solid" />
-          </div>
-        </div>
-      </div>
-      <div className="ch-h-dash__card ch-h-dash__wide">
-        <WideHead width={130} />
-        <div style={{ height: 16 }} />
-        <Skeleton width="100%" height={220} radius={12} shape="solid" />
-      </div>
-      <div className="ch-h-dash__card ch-h-dash__wide">
-        <WideHead width={120} />
-        {[0, 1, 2, 3].map((k) => (
-          <SkelLine key={k} line={52} bar={13} width={k % 2 ? '52%' : '66%'} />
-        ))}
+        )}
       </div>
     </div>
   );
 }
 
-/** Route loading for Home: the same frame as the page, so nothing shifts when data lands. */
+/** The board in waiting: the same grid and the same cards as the loaded page, a title each, grey blocks for what loads. */
+function BoardSkel({ phone }: { phone: boolean }) {
+  const player = useClubhouseRole() === 'player';
+  return (
+    <div className={'ch-h-board' + (phone ? ' is-phone' : '')} aria-hidden="true">
+      <UpNextSkel phone={phone} player={player} />
+      <HomeTile tile="plan" title="Today’s plan" mode="loading">
+        <Block w="100%" h={phone ? 52 : 44} />
+        <Block w="100%" h={phone ? 80 : 120} />
+        <Block w="100%" h={phone ? 24 : 18} />
+      </HomeTile>
+      <HomeTile tile="scoring" title={player ? 'Scoring' : 'Team scoring'} mode="loading">
+        <Block w={120} h={44} />
+        <Block w="70%" h={18} />
+        <Block w="100%" h={phone ? 150 : 190} />
+      </HomeTile>
+      <HomeTile tile="rounds" title={player ? 'Your rounds' : 'Recent rounds'} mode="loading">
+        <Block w="100%" h={48} />
+        <Block w="100%" h={phone ? (player ? 104 : 130) : 84} />
+        <Block w="100%" h={44} />
+        <Block w="100%" h={44} />
+      </HomeTile>
+      <HomeTile tile="week" title="This week" mode="loading">
+        <Block w="100%" h={phone ? 80 : 60} />
+        <Block w="70%" h={phone ? (player ? 46 : 30) : 18} />
+      </HomeTile>
+      <HomeTile tile="queue" title={player ? 'From your coach' : 'Waiting on you'} mode="loading">
+        <Block w={48} h={phone ? 64 : 44} />
+        <Block w="80%" h={phone ? 20 : 12} round />
+        <Block w="60%" h={phone ? 30 : 18} />
+      </HomeTile>
+    </div>
+  );
+}
+
+/** Route loading for Home: the same frame as the page, so nothing shifts when data lands. Phone and desktop are both drawn; the stylesheet shows the one that fits. */
 export function HomeSkeleton() {
+  const player = useClubhouseRole() === 'player';
   return (
-    // Desktop draws the loading page with the framed head and the loaded dashboard's measure (`ch-h-main--dash`), as the
-    // loaded page is, so nothing moves when the data lands. Not `--desk`: the phone hides that class, and this page
-    // carries the phone's shape too.
-    <main className="ch-h-main ch-h-main--dash" aria-busy="true" aria-label="Loading Home" data-ch-code="CH-2401" data-canopy="">
-      <SkeletonHeroBar />
-      {/* Phone: the page's own shape in the Mobile clubhouse pass (the date under its double rule, the greeting, the
-          coach's brief or the player's keys around the green Up next card, then the first section under its rule and
-          its rows), so the hand-off changes nothing but the words (F-37). */}
-      <div className="ch-hm-skel" aria-hidden="true">
-        <SkeletonPhoneHero />
-        <div className="ch-hm-skel__body">
-          <span className="ch-hm-skel__sec">
-            <Skeleton width={96} height={17} />
-          </span>
-          {[0, 1, 2].map((k) => (
-            <span key={k} className="ch-hm-skel__row">
-              <Skeleton width={34} height={13} />
-              <Skeleton width={k === 1 ? '46%' : '58%'} height={14} />
-            </span>
-          ))}
+    <main className="ch-h-main ch-h-main--dash ch-h-main--board" aria-busy="true" aria-label="Loading Home" data-ch-code="CH-2401" data-canopy="">
+      <div className="ch-hm-skel ch-h-bskel" aria-hidden="true">
+        <div className="ch-h-bhead">
+          <Skeleton width={150} height={15} />
+          <Skeleton width={260} height={34} radius={8} />
+          {player ? (
+            <Skeleton width="100%" height={44} radius={12} />
+          ) : (
+            <>
+              <Skeleton width="90%" height={17} />
+              <Skeleton width="60%" height={17} />
+            </>
+          )}
+        </div>
+        <div className="ch-hm-body ch-h-bbody">
+          <BoardSkel phone />
         </div>
       </div>
-      {/* Desktop head in the reader's shape: the coach's brief, or the player's plain head. */}
       <SkeletonDeskHead />
-      <DeskDash />
+      <BoardSkel phone={false} />
     </main>
   );
 }

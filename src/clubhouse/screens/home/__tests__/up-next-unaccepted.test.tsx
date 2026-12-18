@@ -64,9 +64,11 @@ describe('Up next says who hasn’t accepted (HOME-2)', () => {
     expect(upNextUnaccepted(ev({ awaiting: null }), today)).toBeNull();
   });
 
-  it('draws the words and a Nudge that opens Messages prefilled, with no breakdown and no reply wording', () => {
+  it('draws the going count, the waiting coins and a Nudge that opens Messages prefilled, with no breakdown and no reply wording', () => {
     const { container } = mount(ev());
-    expect(container.querySelector('.ch-hm-next__counts')!.textContent).toBe('3 not accepted');
+    // The card says it as "3 of 6 going" with the three who haven't answered drawn as outlined coins (RD-002).
+    expect(container.querySelector('.ch-h-up__going')!.textContent).toBe('3 of 6 going');
+    expect(container.querySelectorAll('.ch-h-up__coin.is-waiting')).toHaveLength(3);
     expect(container.querySelector('.ch-hm-next__bar')).toBeNull();
     const nudge = screen.getByRole('link', { name: 'Nudge 3 players about Pinehurst qualifier' });
     expect(nudge.textContent).toBe('Nudge 3');
@@ -76,21 +78,25 @@ describe('Up next says who hasn’t accepted (HOME-2)', () => {
 
   it('the card is the box with a stretched title link, and the Nudge is never inside a link; no Accept on a coach’s card', () => {
     const { container } = mount(ev());
-    expect(container.querySelector('.ch-hm-next')!.tagName).toBe('DIV');
-    expect(container.querySelector('h2 > a.ch-hm-next__open')!.textContent).toContain('Pinehurst qualifier');
+    expect(container.querySelector('.ch-h-up')!.tagName).toBe('DIV');
+    expect(container.querySelector('h2 > a.ch-h-up__open')!.textContent).toContain('Pinehurst qualifier');
     expect(container.querySelector('a a')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Accept/ })).toBeNull();
   });
 
   it('one player: named, two Sams told apart (HOME-12)', () => {
-    const { container } = mount(ev({ awaiting: [{ id: 'p5', name: 'Sam Moore', label: 'Sam M.' }], going: 5 }));
-    expect(container.querySelector('.ch-hm-next__counts')!.textContent).toBe('Sam M. hasn’t accepted');
+    const one = ev({ awaiting: [{ id: 'p5', name: 'Sam Moore', label: 'Sam M.' }], going: 5 });
+    expect(upNextUnaccepted(one, today)?.words).toBe('Sam M. hasn’t accepted');
+    const { container } = mount(one);
+    expect(container.querySelector('.ch-h-up__going')!.textContent).toBe('5 of 6 going');
+    expect(container.querySelectorAll('.ch-h-up__coin.is-waiting')).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Nudge Sam M. about Pinehurst qualifier' }).textContent).toBe('Nudge Sam M.');
   });
 
   it('with nothing to say the card is the plain link it was (a player’s card, an event that asks nothing)', () => {
     const { container } = mount(ev({ replyOpen: false }));
-    expect(container.querySelector('.ch-hm-next')!.tagName).toBe('A');
-    expect(container.querySelector('.ch-hm-next__tf')).toBeNull();
+    expect(container.querySelector('.ch-h-up')!.tagName).toBe('A');
+    expect(container.querySelector('.ch-h-up__pill')).toBeNull();
+    expect(container.querySelectorAll('.ch-h-up__coin.is-waiting')).toHaveLength(3);
   });
 });

@@ -904,8 +904,9 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
     answerText: texts.join('\n\n'),
     work: describeWork(steps, envelopes),
     ...(() => {
-      if (hasAction) return { followUps: [] };
       const fromServer = suggestionsOf(parts);
+      // A turn with a card has no steps of the app's own making; only the server's own suggestions (after the card is done) show.
+      if (hasAction && !fromServer) return { followUps: [] };
       return fromServer ? { followUps: fromServer.map((s) => s.label), followUpPrompts: fromServer.map((s) => s.prompt) } : { followUps: followUpsFor(envelopes) };
     })(),
     active,

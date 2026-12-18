@@ -89,6 +89,19 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
 ## Gaps and history
 Older plans and audits stay where they are; link them here when they matter.
 
+- 2026-12-17: the coach's Ask is option A (light and airy, one green), on iPhone
+  and desktop, with no feature flag: it replaces the old page on the route
+  (`src/clubhouse/routes/coachhelm.tsx` passes `look="a"`). A player's Ask keeps
+  its old look until it has a design. Build notes and shots:
+  `docs/clubhouse/coachhelm-ask/BUILD.md`.
+- 2026-12-16: Ask on the phone. A write held for a scheduled time (`held_until`
+  more than a minute out) shows a clock and "Not saved yet." (with
+  "Publishes Thu 2:00 PM" when it is within two weeks), never a seconds ring.
+  An answer card says its sample once, in the provenance line under the figures.
+  Ask's page paints `--ch-page-paint` like every other screen (it painted flat
+  linen). Dev builds draw the Next.js indicator and, on previews, the Vercel
+  Toolbar over the composer; neither is Ask UI.
+
 - 2026-12-13: CoachHelm chat asks for consent before sending to Anthropic
   (section above), and the same grant gates round recaps, review paragraphs and
   the two file readers. Session replay is off in the iOS app (Sentry, Datadog,

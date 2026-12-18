@@ -372,6 +372,8 @@ CREATE INDEX "idx_golf_events_created_by" ON "public"."golf_events" USING "btree
 
 CREATE INDEX "idx_golf_events_parent_event_id" ON "public"."golf_events" USING "btree" ("parent_event_id") WHERE ("parent_event_id" IS NOT NULL);
 
+CREATE INDEX "idx_golf_events_plan_id" ON "public"."golf_events" USING "btree" ("plan_id") WHERE ("plan_id" IS NOT NULL);
+
 CREATE INDEX "idx_golf_events_start_time" ON "public"."golf_events" USING "btree" ("start_time");
 
 CREATE INDEX "idx_golf_events_status" ON "public"."golf_events" USING "btree" ("status");

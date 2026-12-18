@@ -21,6 +21,7 @@ export function previewViewer(screen: string, state: string | undefined, params:
   if (THEO.has(screen)) return 'theo';
   if (JONAH.has(screen)) return 'jonah';
   // G1 (preview grade, 12 Nov): these draw the player's own view from their query, and drew it in the coach's shell.
+  if (screen === 'home-parts' && params.viewer === 'player') return 'theo';
   if (screen === 'coachhelm-practice-home' && state?.startsWith('player')) return 'jonah';
   if (screen === 'coachhelm-practice-plan' && params.copy === 'player') return 'jonah';
   if ((screen === 'coachhelm-player-file' || screen === 'coachhelm-read' || screen === 'coachhelm-ask-v2') && params.viewer === 'player') return 'jonah';

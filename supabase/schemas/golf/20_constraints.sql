@@ -747,6 +747,9 @@ ALTER TABLE ONLY "public"."golf_events"
     ADD CONSTRAINT "golf_events_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."golf_coaches"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."golf_events"
+    ADD CONSTRAINT "golf_events_plan_id_fkey" FOREIGN KEY ("plan_id") REFERENCES "public"."golf_practice_plans"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_events"
     ADD CONSTRAINT "golf_events_parent_event_id_fkey" FOREIGN KEY ("parent_event_id") REFERENCES "public"."golf_events"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_events"
@@ -1523,6 +1526,10 @@ ALTER TABLE ONLY "public"."golf_tournament_score_notes"
 -- Practice (HELD 20261201100000, 20261201100500, 20261201140000).
 ALTER TABLE ONLY "public"."golf_practice_plans"
     ADD CONSTRAINT "golf_practice_plans_publish_at_shape" CHECK ((("publish_at" IS NULL) = ("publish_at_set_by" IS NULL)));
+
+-- Practice (HELD 20261217200000).
+ALTER TABLE ONLY "public"."golf_practice_plans"
+    ADD CONSTRAINT "golf_practice_plans_own_time_shape" CHECK ((("ends_at" IS NULL) OR (("starts_at" IS NOT NULL) AND ("ends_at" > "starts_at"))));
 
 ALTER TABLE ONLY "public"."golf_team_drills"
     ADD CONSTRAINT "golf_team_drills_score_format_shape" CHECK ((("score_format" IS NULL) OR

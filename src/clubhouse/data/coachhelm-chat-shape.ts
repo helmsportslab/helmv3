@@ -202,6 +202,9 @@ export interface ChAskData {
   pulse: ChAskPulse | null;
   /** Players on the roster, and none of them has a recorded round. */
   noRounds: boolean;
+  /** What the first-time card checks (option A's home): players on the roster, and whether the team has an event in the next seven
+   *  days (null when the events read failed or the pulse did not load). Absent for a player. */
+  setup?: { rosterCount: number; scheduledThisWeek: boolean | null };
   conversations: { list: ChAskConversation[]; error: boolean };
   /** The conversation `?c=` opened. */
   thread: ChAskThread | null;

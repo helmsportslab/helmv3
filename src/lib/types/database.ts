@@ -17244,6 +17244,7 @@ export type Database = {
           created_by: string
           due_on: string | null
           edited_after_publish: boolean
+          ends_at: string | null
           event_id: string | null
           first_published_at: string | null
           for_player_id: string | null
@@ -17254,6 +17255,7 @@ export type Database = {
           published_at: string | null
           published_version: number | null
           source_plan_id: string | null
+          starts_at: string | null
           status: string
           step: string
           taken_down_at: string | null
@@ -17274,6 +17276,7 @@ export type Database = {
           created_by: string
           due_on?: string | null
           edited_after_publish?: boolean
+          ends_at?: string | null
           event_id?: string | null
           first_published_at?: string | null
           for_player_id?: string | null
@@ -17284,6 +17287,7 @@ export type Database = {
           published_at?: string | null
           published_version?: number | null
           source_plan_id?: string | null
+          starts_at?: string | null
           status?: string
           step?: string
           taken_down_at?: string | null
@@ -17303,6 +17307,7 @@ export type Database = {
           created_by?: string
           due_on?: string | null
           edited_after_publish?: boolean
+          ends_at?: string | null
           event_id?: string | null
           first_published_at?: string | null
           for_player_id?: string | null
@@ -17313,6 +17318,7 @@ export type Database = {
           published_at?: string | null
           published_version?: number | null
           source_plan_id?: string | null
+          starts_at?: string | null
           status?: string
           step?: string
           taken_down_at?: string | null
@@ -25834,6 +25840,10 @@ export type Database = {
         Args: { p_plan_id: string; p_publish_at: string }
         Returns: string
       }
+      golf_practice_plan_set_time: {
+        Args: { p_ends_at: string; p_plan_id: string; p_starts_at: string }
+        Returns: undefined
+      }
       golf_practice_plan_set_variant: {
         Args: {
           p_expected_version: number
@@ -25852,6 +25862,14 @@ export type Database = {
       golf_practice_plan_version_is_live: {
         Args: { p_plan_id: string; p_version: number }
         Returns: boolean
+      }
+      golf_practice_plan_windows: {
+        Args: { p_event_ids: string[] }
+        Returns: {
+          ends_at: string
+          event_id: string
+          starts_at: string
+        }[]
       }
       golf_practice_players_on_team: {
         Args: { p_players: string[]; p_team: string }

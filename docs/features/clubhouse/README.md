@@ -10,7 +10,7 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 | Page | Behavior, design, wiring | Every state (errors, empty, loading, toasts) | Every button and action |
 | --- | --- | --- | --- |
 | P001 — Shell | [page docs](../../../docs/clubhouse/pages/P001-shell/PAGE.md) | [catalog](../../../docs/clubhouse/catalog/shell.md) | [manifest](../../../config/clubhouse/pages/P001-shell.json) (8 actions) |
-| P002 — Home | [page docs](../../../docs/clubhouse/pages/P002-home/PAGE.md) | [catalog](../../../docs/clubhouse/catalog/home.md) | [manifest](../../../config/clubhouse/pages/P002-home.json) (22 actions) |
+| P002 — Home | [page docs](../../../docs/clubhouse/pages/P002-home/PAGE.md) | [catalog](../../../docs/clubhouse/catalog/home.md) | [manifest](../../../config/clubhouse/pages/P002-home.json) (20 actions) |
 | P003 — Roster | [page docs](../../../docs/clubhouse/pages/P003-roster/PAGE.md) | [catalog](../../../docs/clubhouse/catalog/roster.md) | [manifest](../../../config/clubhouse/pages/P003-roster.json) (18 actions) |
 | P004 — Stats (team) | [page docs](../../../docs/clubhouse/pages/P004-stats-team/PAGE.md) | [catalog](../../../docs/clubhouse/catalog/stats-team.md) | [manifest](../../../config/clubhouse/pages/P004-stats-team.json) (5 actions) |
 | P005 — Stats (player) | [page docs](../../../docs/clubhouse/pages/P005-stats-player/PAGE.md) | [catalog](../../../docs/clubhouse/catalog/stats-player.md) | [manifest](../../../config/clubhouse/pages/P005-stats-player.json) (9 actions) |
@@ -47,6 +47,19 @@ accessibility audit; `tools/ios/README.md`).
 ## Gaps and history
 
 Older plans and audits stay where they are; link them here when they matter.
+
+- 17 Dec 2026, RD-001 practice plan builder, option A "Call sheet", replaces
+  the step builder (Blocks, Groups, Drills, Review) on its route, with no flag
+  (one page per route): the coach edits the same sheet players read, with
+  a 5 second Undo ring on Publish, "Move the calendar event too" on Day and
+  time, a rain plan that starts as a copy of the dry plan, and a desk inspector.
+  Off gives the plan its own time and leaves the calendar event (O-2,
+  migration `20261217200000`, held until applied; until then Off holds Save
+  with one line). Plan pages, Practice home, the chat card and CoachHelm show
+  the plan's time; the calendar keeps the event's. Moving the event carries
+  the plan's time with it.
+  Page docs: `docs/clubhouse/pages/P017-practice/` (side by sides with the
+  design in `evidence/rd-001/`).
 
 - 12 Dec 2026, first signed-in iPhone pass: under Reduce Transparency iOS 26's
   scroll edge effect painted the canvas over the green bar behind the status bar

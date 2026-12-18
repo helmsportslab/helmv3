@@ -808,6 +808,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_events" (
     "rsvp_deadline" timestamp with time zone,
     "max_attendees" integer,
     "is_test" boolean DEFAULT false NOT NULL,
+    "plan_id" "uuid",
     CONSTRAINT "golf_events_end_after_start" CHECK ((("end_time" IS NULL) OR ("start_time" IS NULL) OR ("end_time" >= "start_time")))
 );
 
@@ -2795,6 +2796,11 @@ ALTER TABLE "public"."golf_division_cohort" OWNER TO "postgres";
 ALTER TABLE ONLY "public"."golf_practice_plans"
     ADD COLUMN IF NOT EXISTS "publish_at" timestamp with time zone,
     ADD COLUMN IF NOT EXISTS "publish_at_set_by" "uuid";
+
+-- Practice (HELD 20261217200000): a plan's own time (O-2).
+ALTER TABLE ONLY "public"."golf_practice_plans"
+    ADD COLUMN IF NOT EXISTS "starts_at" timestamp with time zone,
+    ADD COLUMN IF NOT EXISTS "ends_at" timestamp with time zone;
 
 ALTER TABLE ONLY "public"."golf_team_drills"
     ADD COLUMN IF NOT EXISTS "score_format" "jsonb";

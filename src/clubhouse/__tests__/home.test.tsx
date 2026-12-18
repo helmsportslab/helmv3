@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LazyMotion, domAnimation } from 'motion/react';
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,6 +25,8 @@ const redirectSpy = vi.hoisted(() =>
 vi.mock('next/navigation', () => ({ useRouter: () => router, redirect: redirectSpy, usePathname: () => '/golf/dashboard' }));
 const logServer = vi.hoisted(() => vi.fn());
 vi.mock('../lib/track-server', () => ({ chLogServer: logServer }));
+// Home mounts the class-day line; these tests are about the board, so the live class-day channel is not opened.
+vi.mock('../lib/use-class-day', () => ({ useTeamClassDay: () => ({ day: null, status: 'idle', now: Date.now(), refetch: async () => {} }), refetchTeamClassDay: async () => {} }));
 vi.mock('../lib/phone-hint', () => ({ marksHint: () => Promise.resolve([]) }));
 // Home's Add event reads the editor's inputs on a press (MAC-03); here they never come, so a click goes to Calendar as before.
 vi.mock('../data/event-editor-inputs', () => ({ getEventEditorInputs: async () => null }));
@@ -65,12 +67,12 @@ import { groupByPlayer, seasonStartDate, type ChRound } from '../data/season';
 import { previousInFilter, roundsInFilter } from '../data/stats-common';
 import { filterFor } from '../data/stats-filter';
 import { weightedMean } from '../data/stats-weight';
-import { formSpan } from '../screens/home/HomePhone';
-import { CoachHome, CoachHomeNoTeam, isFirstRun } from '../screens/home/CoachHome';
+import { CoachHome, CoachHomeNoTeam } from '../screens/home/CoachHome';
 import { HomeSkeleton } from '../screens/home/HomeSkeleton';
-import { LatestRound } from '../screens/home/LatestRound';
+import { RoundSheet, roundPeek } from '../screens/home/RoundSheet';
+import { RoundsTile } from '../screens/home/RoundsTile';
+import { WeekTile } from '../screens/home/WeekTile';
 import { Leaderboard } from '../screens/home/Leaderboard';
-import { Week, dayLabel } from '../screens/home/Week';
 import { PlayerHome, PlayerHomeNoTeam } from '../screens/home/PlayerHome';
 import { chReport, chTrail } from '../lib/track';
 import { ToastProvider } from '../ui/Toast';
@@ -81,17 +83,16 @@ const teamFormOf = (full: ChRound[], week: number) => teamForm(full, statsRowsOf
 import {
   PREVIEW_HOME,
   PREVIEW_HOME_EMPTY,
-  PREVIEW_HOME_LEGS_CACHE_FAILED,
-  PREVIEW_HOME_LEGS_TOUR_FAILED,
-  PREVIEW_HOME_LEGS_NO_HOLES,
   PREVIEW_HOME_NOW,
-  PREVIEW_HOME_EVENTS_ONLY,
   PREVIEW_HOME_NO_EVENTS,
   PREVIEW_HOME_QUEUE_FAILED,
 } from '../preview/fixtures';
 import { crashReported } from './_crash-report';
 
 const code = (c: string) => document.querySelector(`[data-ch-code="${c}"]`);
+/** A board card by its `data-tile` (RD-002), and Up next's slot, whose mode says what is on it (the green card has none of its own). */
+const tile = (name: string) => document.querySelector(`[data-tile="${name}"]`) as HTMLElement;
+const slotMode = () => document.querySelector('[data-slot="upnext"]')!.getAttribute('data-ch-mode');
 async function expectCode(c: string, text?: RegExp) {
   await waitFor(() => expect(code(c)).not.toBeNull());
   if (text) expect(code(c)!.textContent).toMatch(text);
@@ -130,38 +131,48 @@ beforeEach(() => {
 // Tests here read the drawn hero figures: the session has already seen their screens.
 seenFirstViews();
 describe('Home · reads that fail', () => {
-  it('CH-2201 21402 the week does not load: a notice with Try again, never an empty week', async () => {
+  it('CH-2201 21402 the week does not load: the page says so once and each card quietly, never an empty week', async () => {
     tables.current = { golf_events: { error: { message: 'boom' } } };
     const data = await load();
     expect(data.week.error).toBe(true);
     logged('events');
-    wrap(<Week week={data.week} />);
-    await expectCode('CH-2201', /schedule didn’t load/);
-    expect(code('CH-2301')).toBeNull();
+    wrap(<CoachHome data={data} now={PREVIEW_HOME_NOW} />);
+    // The same read fails the schedule changes too, so it is two parts: one notice for the page, a quiet line on each card.
+    expect(code('CH-1209')).not.toBeNull();
+    const week = tile('week');
+    expect(week.getAttribute('data-ch-mode')).toBe('failed');
+    expect(week.textContent).toContain('Didn’t load');
+    expect(slotMode()).toBe('failed');
+    expect(screen.queryByText('No events this week')).toBeNull();
+    expect(within(week).queryByRole('button', { name: 'Try again' })).toBeNull();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
     expect(router.refresh).toHaveBeenCalled();
   });
 
-  it('CH-2202 CH-2204 the roster does not load: rounds and the leaderboard both say so', async () => {
+  it('CH-2202 CH-2204 the roster does not load: rounds and scoring both say so, once for the page and quietly on each card', async () => {
     tables.current = { golf_team_members: { error: { message: 'boom' } } };
     const data = await load();
     expect(data.latestRounds.error).toBe(true);
     expect(data.leaderboard.error).toBe(true);
     logged('roster');
-    wrap(
-      <>
-        <LatestRound data={data.latestRounds} />
-        <Leaderboard data={data.leaderboard} />
-      </>,
-    );
-    await expectCode('CH-2202', /Recent rounds didn’t load/);
-    await expectCode('CH-2204', /leaderboard didn’t load/);
+    wrap(<CoachHome data={data} now={PREVIEW_HOME_NOW} />);
+    // Two cards read the roster: the page's one notice carries Try again, and each card keeps its title with a quiet line.
+    await expectCode('CH-1209', /recent rounds/i);
+    for (const name of ['scoring', 'rounds']) {
+      expect(tile(name).getAttribute('data-ch-mode')).toBe('failed');
+      expect(tile(name).textContent).toContain('Didn’t load');
+      expect(within(tile(name)).queryByRole('button', { name: 'Try again' })).toBeNull();
+    }
+    // A roster that failed is never taken for an empty one.
+    expect(screen.queryByRole('link', { name: 'Invite players' })).toBeNull();
+    expect(screen.queryByText('No rounds posted yet this season')).toBeNull();
   });
 
   it('CH-2203 hole-by-hole does not load: the total stays, and the card says why', () => {
     const r = { ...PREVIEW_HOME.latestRounds.rounds[0]!, holes: null };
-    wrap(<LatestRound data={{ rounds: [r], error: false, holesError: true }} />);
-    expect(code('CH-2203')!.textContent).toMatch(/didn’t load for this round\. The total above is correct/);
+    wrap(<RoundsTile who="coach" rounds={[r]} fail={false} holesError />);
+    expect(code('CH-2203')!.textContent).toMatch(/Hole-by-hole scores didn’t load for this round\. The total is right/);
+    expect(tile('rounds').querySelector('.ch-h-rd__score b')!.textContent).toBe(String(r.score));
   });
 
   it('CH-2209 replies do not load: the agenda drops who is invited instead of saying 0 players', async () => {
@@ -232,19 +243,34 @@ describe('Home · reads that fail', () => {
 });
 
 describe('Home · empty', () => {
-  it('CH-2301 nothing today', () => {
-    wrap(<Week week={{ ...PREVIEW_HOME.week, agenda: [] }} />);
-    expect(code('CH-2301')!.textContent).toMatch(/No events today/);
+  it('CH-2301 nothing is on the calendar this week: the card is its outline, not a strip of empty days', () => {
+    wrap(<CoachHome data={PREVIEW_HOME_NO_EVENTS} now={PREVIEW_HOME_NOW} />);
+    const week = tile('week');
+    expect(week.getAttribute('data-ch-mode')).toBe('empty');
+    expect(week.textContent).toContain('No events this week');
+    expect(week.textContent).toContain('Events you add show as a dot on their day.');
+    expect(week.querySelector('a')).toBeNull();
+    expect(week.querySelector('.ch-h-wk:not(.is-outline)')).toBeNull();
   });
 
   it('CH-2302 no rounds posted yet', () => {
-    wrap(<LatestRound data={{ rounds: [], error: false, holesError: false }} />);
-    expect(code('CH-2302')!.textContent).toMatch(/No rounds posted yet this season/);
+    wrap(<RoundsTile who="coach" rounds={[]} fail={false} />);
+    const rounds = tile('rounds');
+    expect(rounds.getAttribute('data-ch-mode')).toBe('empty');
+    expect(rounds.textContent).toContain('No rounds posted yet this season');
+    expect(rounds.textContent).toContain('The newest 18-hole round appears here, hole by hole, as soon as a player posts it.');
+    expect(rounds.querySelector('a')).toBeNull();
   });
 
-  it('CH-2303 a round posted as a total', () => {
-    const r = { ...PREVIEW_HOME.latestRounds.rounds[0]!, holes: null };
-    wrap(<LatestRound data={{ rounds: [r], error: false, holesError: false }} />);
+  it('CH-2303 a round posted as a total says so where its card would be', () => {
+    const r = { ...PREVIEW_HOME.latestRounds.rounds[0]!, holes: null, holesRecorded: 0 };
+    // On Home the total stands with no strip, and nothing about its holes is made up.
+    wrap(<RoundsTile who="coach" rounds={[r]} fail={false} />);
+    expect(tile('rounds').querySelector('.ch-h-rd__score b')!.textContent).toBe(String(r.score));
+    expect(tile('rounds').querySelector('.ch-h-strip__row')).toBeNull();
+    cleanup();
+    // The round's own sheet says why there is no card.
+    wrap(<RoundSheet round={r} holesError={false} onClose={() => {}} />);
     expect(code('CH-2303')!.textContent).toMatch(/Posted as a total/);
   });
 
@@ -290,44 +316,40 @@ describe('Home · empty', () => {
 describe('Home · loading, motion, haptics, accessibility', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('CH-2401 the route skeleton is busy and shaped like the page: the dashboard grid, not the retired form band and leaderboard', () => {
+  it('CH-2401 the route skeleton is busy and shaped like the page: the same board of tiles, each with its title and grey blocks', () => {
     wrap(<HomeSkeleton />);
     const main = code('CH-2401')!;
     expect(main.getAttribute('aria-busy')).toBe('true');
-    // The loaded desk page's grid (CoachHome and PlayerHome): the week's card, Up next and the latest round, then two wide cards.
-    expect(main.querySelectorAll('.ch-h-dash')).toHaveLength(1);
-    expect(main.querySelectorAll('.ch-h-dash > .ch-h-dash__col')).toHaveLength(2);
-    expect(main.querySelectorAll('.ch-h-dash .ch-h-dash__card')).toHaveLength(4);
-    expect(main.querySelectorAll('.ch-h-dash > .ch-h-dash__wide')).toHaveLength(2);
-    expect(main.querySelectorAll('.ch-h-dash .ch-h-day')).toHaveLength(7);
-    expect(main.querySelector('.ch-h-lb, .ch-h-lb__row, .ch-h-form, .ch-h-legs')).toBeNull();
-  });
-
-  it('CH-2701 paging the latest round ticks and announces the position', async () => {
-    const user = userEvent.setup();
-    const { container } = wrap(<LatestRound data={PREVIEW_HOME.latestRounds} />);
-    // HOME-9: the visible counter is quiet; one polite live region says whose round it is, then the position.
-    expect(screen.getByText('1 of 3').getAttribute('aria-live')).toBeNull();
-    const live = container.querySelector('.ch-sr-only[aria-live="polite"]')!;
-    expect(live.textContent).toBe('');
-    await user.click(screen.getByRole('button', { name: 'Next round' }));
-    expect(hapticSpy).toHaveBeenCalledWith('select');
-    expect(screen.getByText('2 of 3')).toBeTruthy();
-    expect(live.textContent).toMatch(/Round 2 of 3\.$/);
+    // The phone's board and the desk's are both drawn; the stylesheet shows the one that fits.
+    const boards = [...main.querySelectorAll('.ch-h-board')];
+    expect(boards).toHaveLength(2);
+    for (const board of boards) {
+      expect([...board.querySelectorAll('[data-tile]')].map((t) => t.getAttribute('data-tile'))).toEqual(['upnext', 'plan', 'scoring', 'rounds', 'week', 'queue']);
+      expect([...board.querySelectorAll('.ch-h-tile.is-loading .ch-h-tile__title')].map((h) => h.textContent)).toEqual(['Today’s plan', 'Team scoring', 'Recent rounds', 'This week', 'Waiting on you']);
+    }
+    expect(main.querySelector('.ch-h-lb, .ch-h-lb__row, .ch-h-form, .ch-h-legs, .ch-h-dash')).toBeNull();
   });
 
   it('CH-2802 each day says how many events it has, in words', () => {
-    expect(dayLabel(0, false)).toBe('no events');
-    expect(dayLabel(1, false)).toBe('1 event');
-    expect(dayLabel(2, true)).toBe('competition, 2 events');
-    wrap(<Week week={PREVIEW_HOME.week} />);
-    expect(screen.getByRole('list', { name: 'Days this week' }).querySelector('[aria-current="date"]')!.textContent).toMatch(/4 events/);
+    wrap(<WeekTile days={PREVIEW_HOME.week.days} note={null} fail={false} />);
+    const days = [...document.querySelectorAll('.ch-h-wk > li')];
+    expect(days).toHaveLength(7);
+    // The letters are the only visible day names; the words are for a screen reader.
+    expect(days.map((d) => d.firstElementChild!.textContent)).toEqual(PREVIEW_HOME.week.days.map((d) => d.weekday.slice(0, 1).toUpperCase()));
+    const said = (d: Element) => d.querySelector('.ch-sr-only')!.textContent!;
+    expect(said(document.querySelector('.ch-h-wk [aria-current="date"]')!)).toMatch(/^Wednesday, today: 4 events/);
+    for (const [i, d] of PREVIEW_HOME.week.days.entries()) {
+      const n = d.eventCount;
+      expect(said(days[i]!)).toContain(n === 0 ? 'no events' : n === 1 ? '1 event' : `${n} events`);
+      expect(said(days[i]!).includes('a competition or trip')).toBe(d.hasCompetition || !!d.trip);
+    }
   });
 
   it('CH-2803 the leaderboard and scorecard are tables: every cell sits in a row with headers', () => {
+    const [first] = PREVIEW_HOME.latestRounds.rounds;
     wrap(
       <>
-        <LatestRound data={PREVIEW_HOME.latestRounds} />
+        <RoundSheet round={first!} holesError={false} onClose={() => {}} />
         <Leaderboard data={PREVIEW_HOME.leaderboard} />
       </>,
     );
@@ -335,8 +357,21 @@ describe('Home · loading, motion, haptics, accessibility', () => {
     expect(rows.length).toBeGreaterThan(6);
     for (const row of rows) for (const child of row.children) expect(['cell', 'columnheader', 'rowheader']).toContain(child.getAttribute('role'));
     expect(screen.getByRole('table', { name: 'Leaderboard' })).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'Front nine' })).toBeTruthy();
   });
 });
+
+/** Home data that makes five of the board's cards throw while they draw (each inside its own boundary, not in the page's own sums). */
+function crashing(): ChCoachHome {
+  const p = PREVIEW_HOME.phone;
+  const days = PREVIEW_HOME.week.days;
+  return {
+    ...PREVIEW_HOME,
+    phone: { ...p, next: { ...p.next!, awaiting: 5 as never }, form: { ...p.form!, basis: null as never } },
+    week: { ...PREVIEW_HOME.week, days: [{ ...days[0]!, weekday: null as never }, ...days.slice(1)] },
+    latestRounds: { ...PREVIEW_HOME.latestRounds, rounds: [{ ...PREVIEW_HOME.latestRounds.rounds[0]!, holes: 5 as never }] },
+  };
+}
 
 describe('Home · phone (v2, Coach - Home - Mobile.html)', () => {
   const real = window.matchMedia;
@@ -347,63 +382,43 @@ describe('Home · phone (v2, Coach - Home - Mobile.html)', () => {
     window.matchMedia = real;
   });
 
-  it('the team form: a change green or amber only when it clears its standard error (Q4, D-42), and a text equivalent for the line', () => {
-    // The preview's changes are inside their standard errors: the numbers stay, in plain ink, and the average says so.
+  it('the team form: a change is signed only when it clears its standard error (Q4, D-42), and a text equivalent for the line', () => {
+    // The preview's changes are inside their standard errors: the average stands in plain words, and says so.
     wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
-    // Team scoring is Player Home's Scoring card (lay-01): four figures, each with its caption under it.
-    let form = document.querySelector('.ch-ph-tm .ch-ph-figs')!;
-    let avg = form.querySelector(':scope > div')!;
-    expect(avg.querySelector('dd.ch-num')!.textContent).toBe('73.4');
-    expect(avg.querySelector('.ch-ph-figs__m')!.textContent).toBe('No clear change vs previous 10');
-    expect(form.querySelectorAll('dd.is-gain, dd.is-loss')).toHaveLength(0);
+    const scoring = tile('scoring');
+    // The figure is DigitRoll's: its words are the sr-only text when it draws columns, else the plain text.
+    const fig = scoring.querySelector('.ch-h-avg b')!;
+    expect((fig.querySelector('.ch-sr-only') ?? fig).textContent).toBe('73.4');
+    expect(scoring.querySelector('.ch-h-verdict')!.textContent).toBe('No clear change vs previous 10');
     // No signed figure while the change sits inside its standard error (HOME-P-09).
-    expect(form.textContent).not.toMatch(/[+−]\d/);
+    expect(scoring.textContent).not.toMatch(/[+−]\d/);
     expect(screen.getByRole('img', { name: /Team scoring, the team’s average on each of its last \d+ round days/ })).toBeTruthy();
     cleanup();
-    // Measured tighter, the same changes clear two errors (stats and charts audit, CH-05): the average down 0.9 is better, putts up
-    // 0.3 is worse.
+    // Measured tighter, the same change clears two errors (stats and charts audit, CH-05): the average down 0.9 is better.
     const f = PREVIEW_HOME.phone.form!;
-    const sharp = { ...PREVIEW_HOME, phone: { ...PREVIEW_HOME.phone, form: { ...f, deltaSe: 0.4, gir: { ...f.gir, se: 4 }, putts: { ...f.putts, se: 0.12 } } } };
+    const sharp = { ...PREVIEW_HOME, phone: { ...PREVIEW_HOME.phone, form: { ...f, deltaSe: 0.4 } } };
     wrap(<CoachHome data={sharp} now={PREVIEW_HOME_NOW} />);
-    form = document.querySelector('.ch-ph-tm .ch-ph-figs')!;
-    avg = form.querySelector(':scope > div')!;
-    expect(avg.querySelector('dd.ch-num')!.className).toMatch(/is-gain/);
-    expect(avg.querySelector('.ch-ph-figs__m')!.textContent).toBe('−0.9 · Better than previous 10');
-    expect([...form.querySelectorAll('dd.is-loss')].map((d) => d.textContent)).toEqual(['30.4']);
-    expect(form.querySelectorAll('dd.is-gain')).toHaveLength(1);
-    expect(form.textContent).toMatch(/\+0\.3 · Worse than previous 10/);
+    expect(tile('scoring').querySelector('.ch-h-verdict')!.textContent).toBe('−0.9 · Better than previous 10');
   });
 
-  it('lay-01 the latest round is Player Home’s card: the player, the round, the score, paged through the newest rounds', async () => {
-    // Coach Home matches Player Home (owner, 15 Nov 2026): one round at a time with its scorecard, not a list of rows.
-    const user = userEvent.setup();
+  it('lay-01 Recent rounds is Player Home’s card: the newest round in full with two compact rows under it, never a pager', () => {
+    // Coach Home matches Player Home (owner, 15 Nov 2026): the newest round with its scorecard, then a short list, no coins to page.
     wrap(<CoachHome data={{ ...PREVIEW_HOME, leaderboard: { ...PREVIEW_HOME.leaderboard, error: true } }} now={PREVIEW_HOME_NOW} />);
-    const sec = screen.getByRole('heading', { name: 'Latest rounds' }).closest('section') as HTMLElement;
-    const first = PREVIEW_HOME.latestRounds.rounds[0]!;
+    const sec = screen.getByRole('heading', { name: 'Recent rounds' }).closest('section') as HTMLElement;
+    const [first, second, third] = PREVIEW_HOME.latestRounds.rounds;
     // The leaderboard failing takes nothing from the card: it reads the rounds alone.
-    expect(sec.querySelector('.ch-ph-rd__b b')!.textContent).toBe(first.playerName);
-    expect(sec.querySelector('.ch-ph-rd__b > span')!.textContent).toBe(first.meta);
-    expect(sec.querySelector('.ch-hm-score b')!.textContent).toBe(String(first.score));
-    // HOME-8: the pager is the players' faces, the one showing pressed.
-    const faces = within(within(sec).getByRole('group', { name: 'Choose a round' })).getAllByRole('button');
-    expect(faces).toHaveLength(PREVIEW_HOME.latestRounds.rounds.length);
-    expect(faces.map((f) => f.getAttribute('aria-pressed'))).toEqual(faces.map((_, i) => String(i === 0)));
-    await user.click(faces[1]!);
-    // MO-15: the round slides inside the card (ui/Swap), its leaving copy inert until it has gone; the round on show is the other.
-    expect(sec.querySelector('.ch-swap__body:not([inert]) .ch-ph-rd__b b')!.textContent).toBe(PREVIEW_HOME.latestRounds.rounds[1]!.playerName);
-    expect(hapticSpy).toHaveBeenCalledWith('select');
+    expect(sec.querySelector('.ch-h-rd.is-newest .ch-h-rd__b b')!.textContent).toBe(first!.playerName);
+    expect(sec.querySelector('.ch-h-rd.is-newest .ch-h-rd__b > span')!.textContent).toBe(first!.meta);
+    expect(sec.querySelector('.ch-h-rd.is-newest .ch-h-rd__score b')!.textContent).toBe(String(first!.score));
+    expect(sec.querySelector('.ch-h-rd.is-newest .ch-h-strip__row')).not.toBeNull();
+    const compact = [...sec.querySelectorAll('.ch-h-rd__row.is-compact')];
+    expect(compact.map((r) => r.querySelector('.ch-h-rd__name')!.textContent)).toEqual([second!.playerName.split(' ')[0], third!.playerName.split(' ')[0]]);
+    expect(compact.map((r) => r.querySelector('.ch-h-rd__n')!.textContent)).toEqual([String(second!.score), String(third!.score)]);
+    expect(within(sec).queryByRole('group', { name: 'Choose a round' })).toBeNull();
+    expect(within(sec).queryByRole('button', { name: 'Next round' })).toBeNull();
   });
 
-  it('CH-2303 a round posted as a total says so on its card', async () => {
-    const user = userEvent.setup();
-    wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
-    const sec = screen.getByRole('heading', { name: 'Latest rounds' }).closest('section') as HTMLElement;
-    await user.click(within(sec).getByRole('button', { name: /^Jonah Okafor, / }));
-    expect(sec.querySelector('.ch-swap__body:not([inert]) .ch-ph-rd__b b')!.textContent).toBe('Jonah Okafor');
-    await expectCode('CH-2303', /Posted as a total/);
-  });
-
-  it('CH-2309 20103 nothing ahead: Up next says so, and the page’s New event is the one way to add (finding 24)', () => {
+  it('CH-2309 20103 nothing ahead: Up next says so, and the one New event is on that card (finding 24)', () => {
     const base = PREVIEW_HOME;
     wrap(
       <CoachHome
@@ -411,121 +426,104 @@ describe('Home · phone (v2, Coach - Home - Mobile.html)', () => {
         now={PREVIEW_HOME_NOW}
       />,
     );
-    expect(code('CH-2309')!.textContent).toMatch(/No events coming up/);
-    // Finding 24 (audit 10 Dec 2026): no typed adds on the card; one New event, the page's, which opens the editor.
+    expect(slotMode()).toBe('empty');
+    expect(tile('upnext').textContent).toMatch(/No events coming up/);
+    // Finding 24 (audit 10 Dec 2026): no typed adds on the card; one New event, which opens the editor (L-005, one primary a screen).
     expect(screen.queryByRole('link', { name: 'Qualifier' })).toBeNull();
-    expect(within(code('CH-2309') as HTMLElement).queryAllByRole('link')).toHaveLength(0);
-    expect(screen.getAllByRole('link', { name: /^New event/ })).toHaveLength(1);
-    // L-005 (one primary per screen): the card has no Add event of its own; the page's New event is the one.
     expect(screen.queryByRole('link', { name: 'Add event' })).toBeNull();
-    // With nothing ahead, the week strip steps aside.
-    expect(screen.queryByRole('heading', { name: 'This week' })).toBeNull();
+    expect(screen.getAllByRole('link', { name: /^New event/ })).toHaveLength(1);
+    expect(within(tile('upnext')).getByRole('link', { name: 'New event' }).getAttribute('href')).toBe('/golf/dashboard/calendar?new=1');
+    // With nothing ahead, the week strip steps aside for its own empty card, which carries no second button.
+    expect(tile('week').getAttribute('data-ch-mode')).toBe('empty');
+    expect(within(tile('week')).queryByRole('link')).toBeNull();
   });
 
-  it('CH-2212 CH-2213 CH-2214 a phone section that crashes is contained; the hero stays', () => {
+  it('CH-2212 CH-2213 CH-2214 CH-2205 CH-2206 a card that crashes is contained to its own slot; the greeting and the other cards stay', () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const p = PREVIEW_HOME.phone;
-    wrap(
-      <CoachHome
-        data={{ ...PREVIEW_HOME, phone: { ...p, next: { ...p.next!, type: "nope" as never }, today: null as never, form: { ...p.form!, line: null as never } } }}
-        now={PREVIEW_HOME_NOW}
-      />,
-    );
-    expect(code('CH-2213')).not.toBeNull();
-    expect(code('CH-2214')).not.toBeNull();
-    expect(code('CH-2212')).not.toBeNull();
+    wrap(<CoachHome data={crashing()} practice={{ status: 'ready', data: null } as never} now={PREVIEW_HOME_NOW} />);
+    expect(code('CH-2213')!.textContent).toMatch(/Up next couldn’t be shown/);
+    expect(code('CH-2214')!.textContent).toMatch(/Today’s plan couldn’t be shown/);
+    expect(code('CH-2212')!.textContent).toMatch(/Team scoring couldn’t be shown/);
+    expect(code('CH-2206')!.textContent).toMatch(/Recent rounds couldn’t be shown/);
+    expect(code('CH-2205')!.textContent).toMatch(/This week couldn’t be shown/);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(PREVIEW_HOME.greeting);
+    expect(tile('queue').getAttribute('data-ch-mode')).toBe('ready');
     quiet.mockRestore();
   });
 
-  it('CH-2201 the week alone failing keeps its own Try again on the sheet, outside the green card', () => {
+  it('CH-2201 the week alone failing keeps its own Try again on its card, outside the green card', () => {
     wrap(<CoachHome data={{ ...PREVIEW_HOME, week: { ...PREVIEW_HOME.week, error: true }, phone: { ...PREVIEW_HOME.phone, next: null, today: [] } }} now={PREVIEW_HOME_NOW} />);
+    // Up next and the week read the same schedule, so they count as one failure: no page notice, each card its own body.
     expect(code('CH-1209')).toBeNull();
-    expect(code('CH-2201')!.closest('.ch-hm-next')).toBeNull();
-    expect(within(code('CH-2201') as HTMLElement).getByRole('button', { name: 'Try again' })).toBeTruthy();
+    const week = tile('week');
+    expect(week.getAttribute('data-ch-mode')).toBe('failed');
+    expect(week.closest('.ch-h-up')).toBeNull();
+    expect(within(week).getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 });
 
-describe('Home · first run (v2 page empty state, D-71)', () => {
-  it('CH-2308 a team with nothing yet gets the first steps; the header’s actions step aside', () => {
-    const empty: ChCoachHome = {
-      ...PREVIEW_HOME,
-      week: { ...PREVIEW_HOME.week, agenda: [], days: PREVIEW_HOME.week.days.map((d) => ({ ...d, eventCount: 0, hasCompetition: false })) },
-      latestRounds: { rounds: [], error: false, holesError: false },
-      leaderboard: { rows: [], scorecards: 0, rosterSize: 0, error: false },
-      phone: { next: null, today: [], form: null, weekNote: null },
-    };
-    wrap(<CoachHome data={empty} />);
-    // The first steps are the desk's own card, the three the phone lists, each a link to where it is done.
-    const setup = code('CH-2308') as HTMLElement;
-    expect(setup.tagName).toBe('SECTION');
-    expect(setup.parentElement!.tagName).toBe('MAIN');
-    expect(within(setup).getByRole('heading', { name: 'Get your team set up' })).toBeTruthy();
-    expect(within(setup).getByRole('link', { name: /^Invite players/ }).getAttribute('href')).toBe('/golf/dashboard/roster?invite=1');
-    expect(within(setup).getByRole('link', { name: /^Add your season/ }).getAttribute('href')).toBe('/golf/dashboard/calendar?new=1');
-    expect(within(setup).getByRole('link', { name: /^Post the first round/ }).getAttribute('href')).toBe('/golf/dashboard/rounds');
-    // Add your season is the way to the calendar here; the head's own actions (with its N key) step aside.
-    expect(screen.queryByRole('link', { name: /New event/ })).toBeNull();
-    const head = setup.closest('main')!.querySelector(':scope > header') as HTMLElement;
-    expect(head.querySelector('.ch-h-head__actions')).toBeNull();
-    expect(within(head).queryByRole('button')).toBeNull();
-    // What the head links to is only what is waiting on the coach.
-    for (const link of within(head).queryAllByRole('link')) expect(link.closest('.ch-hm-queue')).not.toBeNull();
+describe('Home · a team with nothing yet (D-71; RD-002: no first-run page, every card is its own empty state)', () => {
+  const real = window.matchMedia;
+  const PHONE = '(max-width: 820px), (max-height: 500px) and (pointer: coarse)';
+  const asPhone = (on: boolean) => {
+    window.matchMedia = ((q: string) => ({ ...real(q), matches: on && q === PHONE })) as typeof window.matchMedia;
+  };
+  afterEach(() => {
+    window.matchMedia = real;
+  });
+  const zeros = { joinRequests: 0, replies: { missing: 0, events: [] }, overdueTasks: 0, unackedPosts: 0 };
+  const nothing: ChCoachHome = { ...PREVIEW_HOME_EMPTY, queue: zeros };
+
+  it('CH-2308 a team with nothing yet keeps its board: every card says what it is waiting for, with Invite players once', () => {
+    asPhone(false);
+    wrap(<CoachHome data={nothing} now={PREVIEW_HOME_NOW} />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nothing.greeting);
+    expect(screen.queryByRole('heading', { name: 'Get your team set up' })).toBeNull();
+    expect(slotMode()).toBe('empty');
+    for (const name of ['scoring', 'rounds', 'week', 'queue']) {
+      expect(tile(name).getAttribute('data-ch-mode'), name).toBe('empty');
+      // An empty card is an outline, not a link: no chevron.
+      expect(tile(name).querySelector('a.ch-h-tile__go'), name).toBeNull();
+    }
+    // Invite players sits once, on the first card that needs it; the desk's New event is the head's, never a card's.
+    const invite = screen.getAllByRole('link', { name: 'Invite players' });
+    expect(invite).toHaveLength(1);
+    expect(invite[0]!.getAttribute('href')).toBe('/golf/dashboard/roster?invite=1');
+    expect(tile('scoring').contains(invite[0]!)).toBe(true);
+    const adds = screen.getAllByRole('link', { name: /^New event/ });
+    expect(adds).toHaveLength(1);
+    expect(adds[0]!.closest('header')).not.toBeNull();
   });
 
-  it('CH-2308 the first run opens under the same framed head as the loaded page', () => {
-    const empty: ChCoachHome = {
-      ...PREVIEW_HOME,
-      week: { ...PREVIEW_HOME.week, agenda: [], days: PREVIEW_HOME.week.days.map((d) => ({ ...d, eventCount: 0, hasCompetition: false })) },
-      latestRounds: { rounds: [], error: false, holesError: false },
-      leaderboard: { rows: [], scorecards: 0, rosterSize: 0, error: false },
-      phone: { next: null, today: [], form: null, weekNote: null },
-    };
-    // The loaded page's head is the framed head on the canopy (lay-01, 15 Nov 2026), on one paper card for the coach (owner,
-    // 9 Dec 2026, readable first), so the first run's is too.
-    const loaded = wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
-    const loadedMain = loaded.container.querySelector('main')!;
-    const loadedHead = loadedMain.querySelector(':scope > header')!;
-    expect(loadedHead.className).toBe('ch-h-head ch-h-head--card');
-    expect(loadedMain.hasAttribute('data-canopy')).toBe(true);
-    loaded.unmount();
-    wrap(<CoachHome data={empty} />);
-    const main = code('CH-2308')!.closest('main')!;
-    expect(main.classList.contains('ch-h-main--desk')).toBe(true);
-    expect(main.hasAttribute('data-canopy')).toBe(true);
-    expect(main.hasAttribute('data-ch-crh')).toBe(false);
-    const head = main.querySelector(':scope > header')!;
-    expect(head.className).toBe(loadedHead.className);
-    expect(within(head as HTMLElement).getByRole('heading', { level: 1, name: 'Welcome to Clubhouse' })).toBeTruthy();
+  it('CH-2308 on the phone the one New event sits on Up next, and Invite players on Team scoring', () => {
+    asPhone(true);
+    wrap(<CoachHome data={nothing} now={PREVIEW_HOME_NOW} />);
+    const adds = screen.getAllByRole('link', { name: /^New event/ });
+    expect(adds).toHaveLength(1);
+    expect(tile('upnext').contains(adds[0]!)).toBe(true);
+    expect(adds[0]!.getAttribute('href')).toBe('/golf/dashboard/calendar?new=1');
+    expect(tile('scoring').contains(screen.getByRole('link', { name: 'Invite players' }))).toBe(true);
   });
 
-  it('CH-2308 with something this week the first run keeps the week, with Up next inside it as on the loaded page', () => {
-    const { container } = wrap(<CoachHome data={PREVIEW_HOME_EVENTS_ONLY} now={PREVIEW_HOME_NOW} />);
-    const next = PREVIEW_HOME_EVENTS_ONLY.phone.next!;
-    // Player Home's Up next (lay-01): the week's sheet carries it, with its countdown.
-    const up = container.querySelector('.ch-h-sheet .ch-ph-next')!;
-    expect(up.textContent).toContain(next.title);
-    expect(screen.getByRole('list', { name: 'Days this week' })).toBeTruthy();
-    expect(code('CH-2308')).not.toBeNull();
-    expect(screen.queryByText('No events today')).toBeNull();
-    expect(screen.getByText('Add your players and this week fills in with who’s accepted.')).toBeTruthy();
-  });
-
-  it('a failed read is never taken for a first run', () => {
-    const nothing: ChCoachHome = {
-      ...PREVIEW_HOME,
-      week: { ...PREVIEW_HOME.week, agenda: [], days: PREVIEW_HOME.week.days.map((d) => ({ ...d, eventCount: 0, hasCompetition: false })) },
-      latestRounds: { rounds: [], error: false, holesError: false },
-      leaderboard: { rows: [], scorecards: 0, rosterSize: 0, error: false },
-      phone: { next: null, today: [], form: null, weekNote: null },
-    };
-    expect(isFirstRun(nothing)).toBe(true);
-    expect(isFirstRun({ ...nothing, leaderboard: { ...nothing.leaderboard, error: true } })).toBe(false);
-    expect(isFirstRun({ ...nothing, latestRounds: { ...nothing.latestRounds, error: true } })).toBe(false);
-    expect(isFirstRun({ ...nothing, week: { ...nothing.week, error: true } })).toBe(false);
-    // A player on the roster, or a posted round, ends the first run.
-    expect(isFirstRun({ ...nothing, leaderboard: { ...nothing.leaderboard, rosterSize: 1 } })).toBe(false);
-    expect(isFirstRun({ ...nothing, latestRounds: PREVIEW_HOME.latestRounds })).toBe(false);
+  it('a failed read is never taken for an empty card', () => {
+    asPhone(false);
+    wrap(<CoachHome data={{ ...nothing, week: { ...nothing.week, error: true } }} now={PREVIEW_HOME_NOW} />);
+    expect(slotMode()).toBe('failed');
+    expect(tile('week').getAttribute('data-ch-mode')).toBe('failed');
+    expect(screen.queryByText('No events this week')).toBeNull();
+    cleanup();
+    wrap(<CoachHome data={{ ...nothing, latestRounds: { ...nothing.latestRounds, error: true } }} now={PREVIEW_HOME_NOW} />);
+    expect(tile('rounds').getAttribute('data-ch-mode')).toBe('failed');
+    expect(screen.queryByText('No rounds posted yet this season')).toBeNull();
+    cleanup();
+    // A roster that didn't load is not an empty roster: no Invite players.
+    wrap(<CoachHome data={{ ...nothing, leaderboard: { ...nothing.leaderboard, error: true } }} now={PREVIEW_HOME_NOW} />);
+    expect(screen.queryByRole('link', { name: 'Invite players' })).toBeNull();
+    cleanup();
+    // The queue that didn't load is not a queue with nothing in it.
+    wrap(<CoachHome data={{ ...nothing, queue: { joinRequests: null, replies: null, overdueTasks: null, unackedPosts: null } }} now={PREVIEW_HOME_NOW} />);
+    expect(tile('queue').getAttribute('data-ch-mode')).toBe('failed');
+    expect(screen.queryByText('Nothing waiting on you')).toBeNull();
   });
 });
 
@@ -630,10 +628,13 @@ describe('Home · the team’s form (teamForm)', () => {
   });
   it('colours a change that rounds to zero as shown plain: "0.0" is neither a gain nor a loss (F-54)', () => {
     const p = PREVIEW_HOME.phone;
-    wrap(<CoachHome data={{ ...PREVIEW_HOME, phone: { ...p, form: { ...p.form!, delta: 0.03, gir: { pct: 61, delta: 0.4 }, putts: { avg: 30.4, delta: -0.04 } } } }} now={PREVIEW_HOME_NOW} />);
-    const form = document.querySelector('.ch-ph-tm .ch-ph-figs')!;
-    expect(form.querySelectorAll('dd.is-gain, dd.is-loss, .is-now.is-gain, .is-now.is-loss')).toHaveLength(0);
+    // Even measured tightly, a change that rounds to 0.0 is no signed figure and no verdict.
+    wrap(<CoachHome data={{ ...PREVIEW_HOME, phone: { ...p, form: { ...p.form!, delta: 0.03, deltaSe: 0.001 } } }} now={PREVIEW_HOME_NOW} />);
+    const verdict = tile('scoring').querySelector('.ch-h-verdict')!.textContent!;
+    expect(verdict).not.toMatch(/[+−]\d/);
+    expect(verdict).not.toMatch(/Better|Worse/);
   });
+
   it('makes no comparison with fewer than three rounds before (the Stats rule), and nothing with no rounds', () => {
     expect(teamFormOf(newestFirst(12, (i) => r(73, 10, 30, { back: i })), 0)!.delta).toBeNull();
     expect(teamFormOf(newestFirst(13, (i) => r(73, 10, 30, { back: i })), 0)!.delta).toBe(0);
@@ -671,24 +672,17 @@ describe('Home · the team’s form (teamForm)', () => {
     expect(f.gir.pct).toBe(100);
     expect(f.putts.avg).toBe(38);
     expect(f.basis).toEqual({ rounds: 3, from: day(0), to: day(0), girRounds: 3, puttsRounds: 3 });
-    expect(formSpan(f.basis, 'last10')).toMatch(/^Each player’s last 10 · [A-Z][a-z]{2} \d{1,2}$/);
+    // Three rounds on one day make no line (a team needs two round days), so the card says so rather than draw one point.
     wrap(<CoachHome data={{ ...PREVIEW_HOME, phone: { ...PREVIEW_HOME.phone, form: f } }} now={PREVIEW_HOME_NOW} />);
-    // The window is said once, in the section's line; the Rounds figure counts in that window (HOME-P-11, HOME-P-14).
-    const form = document.querySelector('.ch-ph-tm .ch-ph-figs')!;
-    expect(document.querySelector('#ch-ph-tm-scoring + .ch-hm-meta')!.textContent).toBe(formSpan(f.basis, 'last10'));
-    const rounds = [...form.querySelectorAll(':scope > div')][3]!;
-    expect(rounds.querySelector('dt')!.textContent).toBe('Rounds');
-    expect(rounds.querySelector('dd.ch-num')!.textContent).toBe('3');
-    expect(rounds.querySelector('.ch-ph-figs__m')!.textContent).toBe('last 10 each');
-    expect(form.textContent).not.toMatch(/vs previous 10/);
-  });
-
-  it('the greens change is in percentage points: "+3 pts", never a bare "+3" beside "61%"', () => {
-    // A change that clears its standard error prints signed (HOME-P-09).
-    const f = { ...PREVIEW_HOME.phone.form!, gir: { pct: 61, delta: 3, se: 1 } };
-    wrap(<CoachHome data={{ ...PREVIEW_HOME, phone: { ...PREVIEW_HOME.phone, form: f } }} now={PREVIEW_HOME_NOW} />);
-    const gir = [...document.querySelectorAll('.ch-ph-tm .ch-ph-figs > div')][1]!;
-    expect([...gir.querySelectorAll('dd')].map((d) => d.textContent)).toEqual(['61%', '+3 pts · Better than previous 10']);
+    expect(tile('scoring').getAttribute('data-ch-mode')).toBe('empty');
+    cleanup();
+    // The same three rounds over two days draw it, and the card says how few rounds it rests on, never "Last 10" (HOME-P-11, HOME-P-14).
+    const two = teamFormOf([r(69, 18, 37, { player: 'a', date: day(0) }), r(70, 18, 38, { player: 'b', date: day(0) }), r(71, 18, 39, { player: 'c', date: day(1) })], 0)!;
+    wrap(<CoachHome data={{ ...PREVIEW_HOME, phone: { ...PREVIEW_HOME.phone, form: two } }} now={PREVIEW_HOME_NOW} />);
+    const scoring = tile('scoring');
+    expect(scoring.querySelector('.ch-h-tile__meta')!.textContent).toBe('Last 3');
+    expect(scoring.querySelector('.ch-h-verdict')!.textContent).toBe('Team average, each player’s last rounds');
+    expect(scoring.textContent).not.toMatch(/vs previous 10/);
   });
 
   it('§10-1 a figure resting on fewer rounds than the average says how many', () => {
@@ -697,19 +691,11 @@ describe('Home · the team’s form (teamForm)', () => {
     // Greens pool the holes of the two rounds that have them; putts average the two that do.
     expect(f.gir.pct).toBeCloseTo((22 / 36) * 100, 10);
     expect(f.putts.avg).toBe(30.5);
-    wrap(<CoachHome data={{ ...PREVIEW_HOME, phone: { ...PREVIEW_HOME.phone, form: f } }} now={PREVIEW_HOME_NOW} />);
-    const figs = [...document.querySelectorAll('.ch-ph-tm .ch-ph-figs > div')].map((d) => d.textContent);
-    expect(figs[1]).toMatch(/2 of 4 rounds/);
-    expect(figs[2]).toMatch(/2 of 4 rounds/);
   });
 
   it('A7 the team’s greens from one round are not a share: they say what they need', () => {
     const f = teamFormOf([r(72, 12, 30, { back: 0 }), r(74, null, null, { back: 1 })], 0)!;
     expect(f.gir).toMatchObject({ pct: null, needs: 'Needs 2 rounds', delta: null });
-    wrap(<CoachHome data={{ ...PREVIEW_HOME, phone: { ...PREVIEW_HOME.phone, form: f } }} now={PREVIEW_HOME_NOW} />);
-    const figs = [...document.querySelectorAll('.ch-ph-tm .ch-ph-figs > div')].map((d) => d.textContent);
-    expect(figs[1]).toMatch(/Needs 2 rounds/);
-    expect(figs[1]).not.toMatch(/67%/);
   });
 });
 
@@ -848,12 +834,13 @@ describe('Home · Coach Home’s own contracts', () => {
     vi.restoreAllMocks();
   });
 
-  it('20806 Coach Home draws no player control: no Message coach, no Post a round, no countdown', () => {
+  it('20806 Coach Home draws no player control: no Message coach, no New round, no player Scoring card', () => {
     wrap(<CoachHome data={PREVIEW_HOME} />);
     expect(screen.queryByRole('link', { name: 'Message coach' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Post a round' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Scoring' })).toBeNull();
-    expect(document.querySelector('.ch-cd')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'New round' })).toBeNull();
+    for (const name of ['Scoring', 'Your rounds', 'From your coach']) expect(screen.queryByRole('heading', { name })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Team scoring' })).toBeTruthy();
   });
 });
 
@@ -911,107 +898,85 @@ describe('Home · after this week, and trips (audit 2026-11-13)', () => {
     window.matchMedia = real;
   });
 
-  it('CH-2316 F-0006 nothing left this week: Up next says so and names the next event after it, which it opens; never "No events coming up"', () => {
-    phone();
+  it.each([
+    ['phone', true],
+    ['desk', false],
+  ])('CH-2316 F-0006 on the %s, nothing left this week: Up next is the next event after it, an ordinary green card that opens it; never "No events coming up"', (_n, onPhone) => {
+    if (onPhone) phone();
     wrap(<CoachHome data={emptyWeek({ after: AFTER })} now={PREVIEW_HOME_NOW} />);
-    expect(code('CH-2309')).toBeNull();
-    const card = code('CH-2316') as HTMLElement;
-    expect(within(card).getByRole('heading', { name: 'No events left this week' })).toBeTruthy();
-    expect(card.textContent).toContain('Next: Confirm live check, Tue 17 Nov, 2:00 PM');
-    expect(card.closest('a')!.getAttribute('href')).toBe('/golf/dashboard/calendar?date=2026-11-17&event=confirm');
-    // Nothing is on this week, so the week strip still steps aside.
-    expect(screen.queryByRole('heading', { name: 'This week' })).toBeNull();
+    expect(slotMode()).toBe('ready');
+    const card = tile('upnext');
+    expect(card.getAttribute('href')).toBe('/golf/dashboard/calendar?date=2026-11-17&event=confirm');
+    expect(card.querySelector('.ch-h-up__t')!.textContent).toBe('Confirm live check');
+    expect(card.querySelector('.ch-h-up__when')!.textContent).toMatch(/Tue · 2:00 PM/);
+    expect(card.textContent).not.toMatch(/No events coming up/);
+    // Nothing is on this week, so the week card is its outline.
+    expect(tile('week').getAttribute('data-ch-mode')).toBe('empty');
   });
 
-  it('CH-2316 F-0006 on the desk, Up next inside the week names it (Player Home’s Up next card, lay-01)', () => {
-    wrap(<CoachHome data={emptyWeek({ after: AFTER })} now={PREVIEW_HOME_NOW} />);
-    const hero = code('CH-2316') as HTMLElement;
-    expect(hero.className).toBe('ch-ph-next');
-    // Premium plan §3.1: Up next leads the dashboard's right column, above the latest round.
-    expect(hero.parentElement!.className).toBe('ch-h-dash__col');
-    expect(hero.parentElement!.firstElementChild).toBe(hero);
-    expect(hero.getAttribute('href')).toBe('/golf/dashboard/calendar?date=2026-11-17&event=confirm');
-    expect(hero.textContent).toContain('No events left this week');
-    expect(hero.textContent).toContain('Tue 17 Nov · 2:00 PM');
-    expect(hero.textContent).toContain('Confirm live check');
-  });
-
-  it('F-0001 on the desk, with no frozen clock (as in production), the hero says the team is away once the page is up, never "Leaves"', async () => {
+  it('F-0001 on the desk, with no frozen clock (as in production), the card says the team is away once the page is up, never "Leaves"', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(PREVIEW_HOME_NOW));
     try {
       wrap(<CoachHome data={emptyWeek({ next: TRIP, today: [TRIP] })} />);
-      const hero = document.querySelector('.ch-h-dash__col > .ch-ph-next') as HTMLElement;
-      await waitFor(() => expect(hero.textContent).toContain('On the road · back tomorrow'));
-      expect(hero.textContent).not.toMatch(/Leaves/);
-      expect(hero.getAttribute('href')).toBe('/golf/dashboard/team-hub?tab=travel&trip=t1');
+      const card = tile('upnext');
+      await waitFor(() => expect(card.textContent).toContain('On the road · back tomorrow'));
+      expect(card.textContent).not.toMatch(/Leaves/);
+      expect(card.getAttribute('href')).toBe('/golf/dashboard/team-hub?tab=travel&trip=t1');
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('CH-2309 with nothing after it either, Up next still says "No events coming up"', () => {
+  it('CH-2309 with nothing after it either, Up next is its outline: "No events coming up"', () => {
     phone();
     wrap(<CoachHome data={emptyWeek({ after: null })} now={PREVIEW_HOME_NOW} />);
-    expect(code('CH-2316')).toBeNull();
-    expect(code('CH-2309')!.textContent).toMatch(/No events coming up/);
+    expect(slotMode()).toBe('empty');
+    expect(tile('upnext').textContent).toContain('No events coming up');
   });
 
   it('CH-2223 nothing left this week and the trips or later events didn’t load: Up next says so, never "No events coming up"', () => {
     phone();
     wrap(<CoachHome data={emptyWeek({ after: null, afterError: true })} now={PREVIEW_HOME_NOW} />);
-    expect(code('CH-2309')).toBeNull();
-    expect(code('CH-2316')).toBeNull();
-    const notice = code('CH-2223') as HTMLElement;
-    expect(notice.getAttribute('role')).toBe('alert');
-    expect(notice.textContent).toContain('Up next didn’t load');
-    expect(within(notice).getByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(slotMode()).toBe('failed');
+    const card = tile('upnext');
+    expect(card.textContent).toContain('Up next didn’t load');
+    expect(card.textContent).not.toMatch(/No events coming up/);
+    expect(within(card).getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 
   it('CH-2223 and CH-2224 on the coach phone are told once under the greeting when both fail (CH-1209)', () => {
     phone();
     wrap(<CoachHome data={{ ...emptyWeek({ after: null, afterError: true }), changesError: true }} now={PREVIEW_HOME_NOW} />);
     expect(code('CH-1209')!.textContent).toContain('What’s up next and recent schedule changes didn’t load');
-    // Each part keeps only its title under the page's one Try again.
-    expect(within(code('CH-2223') as HTMLElement).queryByRole('button', { name: 'Try again' })).toBeNull();
-    expect((code('CH-2224') as HTMLElement).textContent).toContain('Recent schedule changes didn’t load');
+    // Up next keeps only its title under the page's one Try again.
+    expect(within(tile('upnext')).queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(tile('upnext').textContent).toContain('Didn’t load');
     expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
   });
 
-  it('CH-2309 nothing ahead at all says so once: no "No events today" Today under it (Nick, 20 Nov 2026)', () => {
+  it('CH-2309 nothing ahead at all says so once: no "No events today" under it (Nick, 20 Nov 2026)', () => {
     phone();
     wrap(<CoachHome data={emptyWeek({ after: null })} now={PREVIEW_HOME_NOW} />);
-    expect(code('CH-2309')!.textContent).toMatch(/No events coming up/);
-    expect(code('CH-2301')).toBeNull();
+    expect(tile('upnext').textContent).toContain('No events coming up');
     expect(screen.queryByText('No events today')).toBeNull();
   });
 
-  it('CH-2316 with something after this week, Today still says today is clear', () => {
-    phone();
-    wrap(<CoachHome data={emptyWeek({ after: AFTER })} now={PREVIEW_HOME_NOW} />);
-    expect(code('CH-2301')).toBeTruthy();
-  });
-
-  it('F-0001 a trip with no event is the day card while the team is away: "On the road", its dates, and it opens on Team Hub', () => {
+  it('F-0001 a trip with no event is Up next while the team is away: "On the road", its dates, and it opens on Team Hub; the week rings its days', () => {
     phone();
     const days = emptyWeek().week.days.map((d) => ({ ...d, trip: d.date >= '2026-10-13' && d.date <= '2026-10-15' ? 'Fall Invitational' : null }));
     wrap(<CoachHome data={{ ...emptyWeek({ next: TRIP, today: [TRIP] }), week: { ...PREVIEW_HOME.week, agenda: [], days } }} now={PREVIEW_HOME_NOW} />);
-    expect(code('CH-2309')).toBeNull();
-    // Up next in the hero, as Player Home's phone draws it (lay-01).
-    const card = document.querySelector('.ch-hm-hero .ch-hm-next') as HTMLElement;
-    expect(card.querySelector('.ch-hm-next__type')!.textContent).toBe('Up next · Travel');
-    expect(card.querySelector('.ch-hm-next__when')!.textContent).toBe('On the road · back tomorrow');
-    expect(card.textContent).toContain('Tue 13 – Thu 15 Oct · Pinehurst');
+    expect(slotMode()).toBe('ready');
+    const card = tile('upnext');
+    expect(card.querySelector('.ch-h-up__when')!.textContent).toBe('On the road · back tomorrow');
+    expect(card.textContent).toContain('Fall Invitational');
+    expect(card.textContent).toContain('Pinehurst');
     expect(card.getAttribute('href')).toBe('/golf/dashboard/team-hub?tab=travel&trip=t1');
-    expect(within(card).getByRole('heading', { name: 'Fall Invitational' })).toBeTruthy();
-    // The week strip marks the trip's days, in words too, as Team Hub's does.
-    const strip = screen.getByRole('heading', { name: 'This week' }).closest('section')!;
-    expect(strip.querySelectorAll('span.is-trip')).toHaveLength(3);
-    expect([...strip.querySelectorAll('.ch-sr-only')].map((n) => n.textContent).filter((t) => t!.includes('on the road'))).toEqual([
-      'T 13, Tue 13, 0 events, on the road (Fall Invitational)',
-      'W 14, Wed 14, today, 0 events, on the road (Fall Invitational)',
-      'T 15, Thu 15, 0 events, on the road (Fall Invitational)',
-    ]);
+    // The week card rings the trip's days, in words too.
+    const week = tile('week');
+    expect(week.getAttribute('data-ch-mode')).toBe('ready');
+    expect(week.querySelectorAll('.ch-h-wk__dot.is-ring')).toHaveLength(3);
+    expect([...week.querySelectorAll('.ch-sr-only')].map((n) => n.textContent).filter((t) => t!.includes('a competition or trip'))).toHaveLength(3);
   });
 });
 
@@ -1028,92 +993,65 @@ describe('Home · the phone, the page’s own contracts', () => {
     vi.restoreAllMocks();
   });
 
-  it('20103 links out of the phone Home open what they name', async () => {
-    const user = userEvent.setup();
+  it('20103 links out of the phone Home open what they name', () => {
     wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
-    // A week day opens Calendar's day view.
-    const day = document.querySelector('.ch-hm-week li.is-today a')!;
-    expect(day.getAttribute('href')).toBe('/golf/dashboard/calendar?view=day&date=2026-10-14');
-    // The latest round's card links to the player's stats while its review isn't rebuilt (CH-2701, lay-01).
-    const latest = screen.getByRole('heading', { name: 'Latest rounds' }).closest('section') as HTMLElement;
-    expect(within(latest).getByRole('link', { name: 'Theo’s stats' }).getAttribute('href')).toBe('/golf/dashboard/stats?player=theo');
-    await user.click(within(latest).getByRole('button', { name: /^Sofia Alvarez, / }));
-    expect(within(latest).getByRole('link', { name: 'Sofia’s stats' }).getAttribute('href')).toBe('/golf/dashboard/stats?player=sofia');
+    // The week card opens Calendar; the scoring and rounds cards open Team stats (the board's All, Q-79).
+    expect(within(tile('week')).getByRole('link', { name: 'Open the calendar' }).getAttribute('href')).toBe('/golf/dashboard/calendar');
+    expect(within(tile('scoring')).getByRole('link', { name: 'Open team stats' }).getAttribute('href')).toBe('/golf/dashboard/stats');
+    expect(within(tile('rounds')).getByRole('link', { name: 'Open team stats' }).getAttribute('href')).toBe('/golf/dashboard/stats');
   });
 
-  it("20103 on the phone the Latest rounds header opens Team stats (the board's All, Q-79), and only when there are rounds", () => {
-    // lay-01: Team stats sits under Team scoring, where Player Home's card keeps its way on; the rounds card has none.
+  it('20103 on the phone the Recent rounds card opens Team stats only when there are rounds: an empty card is an outline, not a link', () => {
     const { unmount } = wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
-    const scoring = document.getElementById('ch-ph-tm-scoring')!.closest('section')!;
-    expect(within(scoring).getByRole('link', { name: 'Team stats' }).getAttribute('href')).toBe('/golf/dashboard/stats');
+    expect(within(tile('rounds')).getByRole('link', { name: 'Open team stats' })).toBeTruthy();
     unmount();
     wrap(<CoachHome data={{ ...PREVIEW_HOME, latestRounds: { ...PREVIEW_HOME.latestRounds, rounds: [] } }} now={PREVIEW_HOME_NOW} />);
-    const latest = document.getElementById('ch-ph-tm-latest')!.closest('section')!;
-    expect(code('CH-2302')).not.toBeNull();
-    expect(within(latest).queryByRole('link')).toBeNull();
+    expect(tile('rounds').getAttribute('data-ch-mode')).toBe('empty');
+    expect(within(tile('rounds')).queryByRole('link')).toBeNull();
   });
 
   it('20103 on the phone a round with a real id opens its review from the card (Open recap)', () => {
     const [first, ...others] = PREVIEW_HOME.latestRounds.rounds;
     wrap(<CoachHome data={{ ...PREVIEW_HOME, latestRounds: { ...PREVIEW_HOME.latestRounds, rounds: [{ ...first!, id: '5b0c6a1e-2f4d-4c8e-9a7b-1d2e3f4a5b6c' }, ...others] } }} now={PREVIEW_HOME_NOW} />);
-    const latest = screen.getByRole('heading', { name: 'Latest rounds' }).closest('section') as HTMLElement;
-    expect(within(latest).getByRole('link', { name: 'Open recap' }).getAttribute('href')).toBe('/golf/dashboard/rounds/5b0c6a1e-2f4d-4c8e-9a7b-1d2e3f4a5b6c?from=home');
-    expect(within(latest).queryByRole('link', { name: /’s stats/ })).toBeNull();
+    const recap = within(tile('rounds')).getAllByRole('link', { name: /Open recap$/ })[0]!;
+    expect(recap.getAttribute('href')).toBe('/golf/dashboard/rounds/5b0c6a1e-2f4d-4c8e-9a7b-1d2e3f4a5b6c?from=home');
   });
 
-  it('20103 an empty day offers Plan, which opens the editor', () => {
-    const quietDay = { ...PREVIEW_HOME, phone: { ...PREVIEW_HOME.phone, today: [] } };
-    wrap(<CoachHome data={quietDay} now={PREVIEW_HOME_NOW} />);
-    expect(screen.getByRole('link', { name: 'Plan' }).getAttribute('href')).toBe('/golf/dashboard/calendar?new=1');
-  });
-
-  it('20301 the phone’s Up next line keeps time without a reload', () => {
+  it('20301 the phone’s Up next countdown keeps time without a reload', () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
     vi.setSystemTime(new Date(PREVIEW_HOME_NOW));
     wrap(<CoachHome data={PREVIEW_HOME} />);
-    const when = () => document.querySelector('.ch-hm-hero .ch-hm-next__when')!.textContent;
-    expect(when()).toBe('In 50 min');
+    const timer = () => tile('upnext').querySelector('.ch-h-cd')?.getAttribute('aria-label') ?? null;
+    expect(timer()).toBe('Starts in 50 minutes');
     act(() => {
       vi.advanceTimersByTime(60_000);
     });
-    expect(when()).toBe('In 49 min');
-    // The tee time (3:30 PM) arrives.
+    expect(timer()).toBe('Starts in 49 minutes');
+    // The tee time (3:30 PM) arrives: the countdown has nothing left to count.
     act(() => {
       vi.advanceTimersByTime(49 * 60_000);
     });
-    expect(when()).toBe('Happening now');
+    expect(timer()).toBeNull();
   });
 
-  it('21703 on the phone the empty week’s links are silent (Article XX), and paging rounds ticks', async () => {
+  it('21703 on the phone the empty Up next card’s New event is the page’s one way in, and a link taps once (no haptic)', async () => {
     const user = userEvent.setup();
-    const none = wrap(<CoachHome data={PREVIEW_HOME_NO_EVENTS} now={PREVIEW_HOME_NOW} />);
-    // Finding 24 (10 Dec 2026): the typed adds (silent links) are gone; the page's New event, its primary, is the empty
-    // week's one way in, and a primary taps once (HomeActions).
-    await user.click(screen.getByRole('link', { name: /^New event/ }));
+    wrap(<CoachHome data={PREVIEW_HOME_NO_EVENTS} now={PREVIEW_HOME_NOW} />);
+    // Finding 24 (10 Dec 2026): the typed adds (silent links) are gone; New event on Up next is the empty week's one way in.
+    await user.click(within(tile('upnext')).getByRole('link', { name: /^New event/ }));
     expect(hapticSpy.mock.calls).toEqual([]);
-    hapticSpy.mockClear();
-    await user.click(screen.getByRole('link', { name: 'Message team' }));
-    expect(hapticSpy.mock.calls).toEqual([]);
-    none.unmount();
-    hapticSpy.mockClear();
-    wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
-    // Paging the latest rounds is a selection (D-70): a face (HOME-8).
-    const latest = screen.getByRole('heading', { name: 'Latest rounds' }).closest('section') as HTMLElement;
-    await user.click(within(within(latest).getByRole('group', { name: 'Choose a round' })).getAllByRole('button')[1]!);
-    expect(hapticSpy.mock.calls).toEqual([['select']]);
   });
 
-  it('22301 a phone section that crashes is reported under its own surface; opening Up next leaves a breadcrumb', async () => {
+  it('22301 opening Up next leaves a breadcrumb; a card that crashes is reported under its own surface', async () => {
     const user = userEvent.setup();
     const view = wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
-    await user.click(document.querySelector('.ch-hm-hero a.ch-hm-next, .ch-hm-hero a.ch-hm-next__open')!);
+    await user.click(document.querySelector('a.ch-h-up, a.ch-h-up__open')!);
     expect(chTrail).toHaveBeenCalledWith('home open next event');
     view.unmount();
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const p = PREVIEW_HOME.phone;
-    wrap(<CoachHome data={{ ...PREVIEW_HOME, phone: { ...p, next: { ...p.next!, type: 'nope' as never }, today: null as never, form: { ...p.form!, line: null as never } } }} now={PREVIEW_HOME_NOW} />);
+    wrap(<CoachHome data={crashing()} practice={{ status: 'ready', data: null } as never} now={PREVIEW_HOME_NOW} />);
     await crashReported();
-    for (const surface of ['home.upNext', 'home.today', 'home.form']) {
+    for (const surface of ['home.upNext', 'home.today', 'home.form', 'home.latestRound', 'home.week']) {
       expect(chReport).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ surface, severity: 'high' }));
     }
   });
@@ -1157,7 +1095,6 @@ describe('Home · leaderboard places (P002 D4)', () => {
 
 describe('Home · phone round rows peek (P003-C1)', () => {
   it('a latest round peeks from the board’s row when the player has one, else from the round itself', async () => {
-    const { roundPeek } = await import('../screens/home/HomePhone');
     const rows = PREVIEW_HOME.leaderboard.rows;
     const rounds = PREVIEW_HOME.latestRounds.rounds;
     const r = rounds[0]!;
@@ -1170,7 +1107,7 @@ describe('Home · phone round rows peek (P003-C1)', () => {
   });
 });
 
-describe('Home · the team’s game and what’s waiting on the coach (spec B)', () => {
+describe('Home · what’s waiting on the coach (spec B)', () => {
   const real = window.matchMedia;
   const phoneMedia = () => {
     window.matchMedia = ((q: string) => ({ ...real(q), matches: q === '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' })) as typeof window.matchMedia;
@@ -1178,29 +1115,26 @@ describe('Home · the team’s game and what’s waiting on the coach (spec B)',
   afterEach(() => {
     window.matchMedia = real;
   });
+  /** Opens Waiting on you's sheet; its rows are the links the old count cards were. */
+  const openQueue = () => {
+    fireEvent.click(within(tile('queue')).getByRole('button', { name: /^Waiting on you: \d+\. Open the list/ }));
+    return [...document.querySelectorAll('a.ch-h-qsheet__row')] as HTMLElement[];
+  };
 
-  it('20104 Waiting on you sits under the head: each part counted as its screen counts it, and opening that screen', () => {
+  it('20104 Waiting on you is a card on the board: the total, each part counted as its screen counts it, and a sheet that opens that screen', () => {
     wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
-    const nav = screen.getByRole('navigation', { name: 'Waiting on you' });
-    // Premium plan §3.1: the count cards open the dashboard, first in its left column, right under the head.
-    expect(nav.parentElement!.className).toBe('ch-h-dash__col');
-    expect(nav.parentElement!.firstElementChild).toBe(nav);
-    expect(nav.closest('.ch-h-dash')!.previousElementSibling?.className).toMatch(/ch-h-head/);
-    const links = within(nav).getAllByRole('link');
-    // Each card's count is its figure; the link is named with the count, its words and its verb.
-    expect(links.map((a) => [a.querySelector('.ch-h-qc__n')!.textContent, a.getAttribute('href')])).toEqual([
-      ['1', '/golf/dashboard/roster?tab=requests'],
+    expect(tile('queue').getAttribute('data-ch-mode')).toBe('ready');
+    expect(tile('queue').querySelector('.ch-h-total')!.textContent).toBe('7');
+    expect(tile('queue').querySelector('.ch-h-qline')!.textContent).toBe('3 not accepted');
+    const rows = openQueue();
+    // The largest kind first, each row named with its count and opening the screen that counts it.
+    expect(rows.map((a) => [a.querySelector('.ch-h-qsheet__n')!.textContent, a.getAttribute('href')])).toEqual([
       ['3', '/golf/dashboard/calendar'],
       ['2', '/golf/dashboard/team-hub?tab=tasks'],
+      ['1', '/golf/dashboard/roster?tab=requests'],
       ['1', '/golf/dashboard/team-hub?tab=ann'],
     ]);
-    expect(links.map((a) => [a.getAttribute('aria-label'), a.getAttribute('href')])).toEqual([
-      ['1 join request, Review', '/golf/dashboard/roster?tab=requests'],
-      ['3 not accepted, See who', '/golf/dashboard/calendar'],
-      ['2 tasks overdue, Review', '/golf/dashboard/team-hub?tab=tasks'],
-      ['1 post awaiting acknowledgement, See who', '/golf/dashboard/team-hub?tab=ann'],
-    ]);
-    expect(links[1]!.getAttribute('title')).toBe('across 2 events');
+    expect(rows[0]!.getAttribute('title')).toBe('across 2 events');
   });
 
   it('20104 the loader counts what is waiting, each part on its own: one that fails is null and logged, never 0', async () => {
@@ -1210,48 +1144,40 @@ describe('Home · the team’s game and what’s waiting on the coach (spec B)',
     logged('queue tasks');
   });
 
-  it('CH-2220 a part of Waiting on you that didn’t load is left out, and the row says some items didn’t load', async () => {
+  it('CH-2220 a part of Waiting on you that didn’t load is left out, and the card says some items didn’t load', async () => {
     wrap(<CoachHome data={PREVIEW_HOME_QUEUE_FAILED} now={PREVIEW_HOME_NOW} />);
     await expectCode('CH-2220', /some items didn’t load/i);
-    const nav = screen.getByRole('navigation', { name: 'Waiting on you' });
-    expect(within(nav).queryByText(/post/)).toBeNull();
-    expect(within(nav).getAllByRole('link')).toHaveLength(3);
+    expect(tile('queue').getAttribute('data-ch-mode')).toBe('ready');
+    const rows = openQueue();
+    expect(rows).toHaveLength(3);
+    expect(rows.some((a) => /post/.test(a.textContent ?? ''))).toBe(false);
   });
 
-  it('CH-2220 CH-2308 the first run shows what is waiting too (join requests above all), on desktop and the phone', () => {
+  it('CH-2220 CH-2308 a team with nothing yet shows what is waiting too (join requests above all), on desktop and the phone', () => {
     wrap(<CoachHome data={PREVIEW_HOME_EMPTY} now={PREVIEW_HOME_NOW} />);
-    expect(isFirstRun(PREVIEW_HOME_EMPTY)).toBe(true);
-    expect(within(screen.getByRole('navigation', { name: 'Waiting on you' })).getByRole('link', { name: '2 join requests' }).getAttribute('href')).toBe('/golf/dashboard/roster?tab=requests');
+    const rowsOf = () => openQueue().map((a) => [a.textContent, a.getAttribute('href')]);
+    expect(tile('queue').getAttribute('data-ch-mode')).toBe('ready');
+    expect(rowsOf()).toEqual([['2join requests', '/golf/dashboard/roster?tab=requests']]);
     cleanup();
     phoneMedia();
     wrap(<CoachHome data={PREVIEW_HOME_EMPTY} now={PREVIEW_HOME_NOW} />);
-    expect(document.querySelector('.ch-hm-queue')).not.toBeNull();
+    expect(document.querySelector('.ch-h-board.is-phone')).not.toBeNull();
+    expect(tile('queue').getAttribute('data-ch-mode')).toBe('ready');
+    expect(rowsOf()).toEqual([['2join requests', '/golf/dashboard/roster?tab=requests']]);
   });
 
-  it('CH-2314 no hole-by-hole round in the last 10: the parts say so in place of the ledger', () => {
-    wrap(<CoachHome data={PREVIEW_HOME_LEGS_NO_HOLES} now={PREVIEW_HOME_NOW} />);
-    expect(code('CH-2314')!.textContent).toMatch(/No hole-by-hole rounds in the last 10 yet/);
-    expect(screen.queryByRole('table', { name: 'The team’s game' })).toBeNull();
-  });
-
-  it('21901 20105 20104 on the phone: Waiting on you in the hero, the four parts after Team scoring as rows, names linking to the Game tab', () => {
+  it('21901 20105 20104 on the phone: Waiting on you is the last half tile, and the team’s game is gone from Home', () => {
     phoneMedia();
     wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
-    expect(document.querySelector('.ch-hm-queue')).not.toBeNull();
-    // The four parts are Player Home's game cards (lay-01), each naming who gains and who loses most.
-    const sec = screen.getByRole('heading', { name: 'The team’s game' }).closest('section') as HTMLElement;
-    const cards = [...sec.querySelectorAll('article.ch-ph-leg')] as HTMLElement[];
-    expect(cards).toHaveLength(4);
-    expect(cards[0]!.textContent).toMatch(/Theo M\. gains most/);
-    expect(cards[0]!.textContent).toMatch(/Eli B\. loses most/);
-    expect(cards[2]!.textContent).toMatch(/Ava L\. and Sofia A\. gain most/);
-    expect(within(cards[0]!).getAllByRole('link', { name: 'Theo M.' })[0]!.getAttribute('href')).toBe('/golf/dashboard/stats?player=theo&tab=game');
+    const order = [...document.querySelectorAll('.ch-h-board [data-tile]')].map((n) => n.getAttribute('data-tile'));
+    expect(order.filter((t, i) => order.indexOf(t) === i)).toEqual(['upnext', 'scoring', 'rounds', 'week', 'queue']);
+    expect(screen.queryByRole('heading', { name: 'The team’s game' })).toBeNull();
     expect(screen.queryByRole('table', { name: 'The team’s game' })).toBeNull();
   });
 });
 
-/** The redesign is the only Home: its sections each contain their own crash, and a failed read is told where it landed. */
-describe('Home · a section that crashes, and a form that does not load', () => {
+/** The redesign is the only Home: its cards each contain their own crash, and a failed read is told where it landed. */
+describe('Home · a card that crashes, and a form that does not load', () => {
   const real = window.matchMedia;
   const PHONE = '(max-width: 820px), (max-height: 500px) and (pointer: coarse)';
   const asPhone = (on: boolean) => {
@@ -1261,62 +1187,54 @@ describe('Home · a section that crashes, and a form that does not load', () => 
     window.matchMedia = real;
   });
 
-  it('CH-2205 CH-2206 CH-2221 on the phone, a week, a latest round or the team’s game that crashes is contained; the rest of Home stays', () => {
+  it('CH-2205 CH-2206 on the phone, a week or a recent rounds card that crashes is contained; the rest of Home stays', () => {
     asPhone(true);
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
     const days = PREVIEW_HOME.week.days;
     const broken = {
       ...PREVIEW_HOME,
       week: { ...PREVIEW_HOME.week, days: [{ ...days[0]!, weekday: null as never }, ...days.slice(1)] },
-      latestRounds: { ...PREVIEW_HOME.latestRounds, rounds: null as never },
-      legs: { ...PREVIEW_HOME.legs!, rows: null as never },
+      latestRounds: { ...PREVIEW_HOME.latestRounds, rounds: [{ ...PREVIEW_HOME.latestRounds.rounds[0]!, holes: 5 as never }] },
     };
     wrap(<CoachHome data={broken} now={PREVIEW_HOME_NOW} />);
-    expect(code('CH-2206')!.textContent).toMatch(/couldn’t be shown/);
-    expect(code('CH-2221')!.textContent).toMatch(/The team’s game couldn’t be shown/);
+    expect(code('CH-2206')!.textContent).toMatch(/Recent rounds couldn’t be shown/);
     expect(code('CH-2205')!.textContent).toMatch(/This week couldn’t be shown/);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(PREVIEW_HOME.greeting);
+    expect(slotMode()).toBe('ready');
     quiet.mockRestore();
   });
 
-  it('CH-2206 CH-2221 22301 on the desktop, a latest round or the team’s game that crashes is contained, reported high under its own surface', async () => {
+  it('CH-2205 CH-2206 22301 on the desktop, a week or recent rounds card that crashes is contained, reported high under its own surface', async () => {
     asPhone(false);
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const broken = { ...PREVIEW_HOME, latestRounds: { ...PREVIEW_HOME.latestRounds, rounds: null as never }, legs: { ...PREVIEW_HOME.legs!, rows: null as never } };
+    const days = PREVIEW_HOME.week.days;
+    const broken = {
+      ...PREVIEW_HOME,
+      week: { ...PREVIEW_HOME.week, days: [{ ...days[0]!, weekday: null as never }, ...days.slice(1)] },
+      latestRounds: { ...PREVIEW_HOME.latestRounds, rounds: null as never },
+    };
     wrap(<CoachHome data={broken} now={PREVIEW_HOME_NOW} />);
-    expect(code('CH-2206')!.textContent).toMatch(/The latest round couldn’t be shown/);
-    expect(code('CH-2221')!.textContent).toMatch(/The team’s game couldn’t be shown/);
+    expect(code('CH-2206')!.textContent).toMatch(/Recent rounds couldn’t be shown/);
+    expect(code('CH-2205')!.textContent).toMatch(/This week couldn’t be shown/);
     await crashReported();
-    for (const surface of ['home.latestRound', 'home.legs']) {
+    for (const surface of ['home.latestRound', 'home.week']) {
       expect(chReport).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ surface, severity: 'high' }));
     }
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(PREVIEW_HOME.greeting);
     quiet.mockRestore();
   });
 
-  it('CH-2211 the team’s form does not load: the card says so with Try again, never an empty form', () => {
+  it('CH-2211 the team’s form and the rounds both do not load: one notice for the page, a quiet line on each card, never an empty form', () => {
     asPhone(true);
     const failed = { ...PREVIEW_HOME, phone: { ...PREVIEW_HOME.phone, form: null }, latestRounds: { ...PREVIEW_HOME.latestRounds, rounds: [], error: true } };
     wrap(<CoachHome data={failed} now={PREVIEW_HOME_NOW} />);
-    expect(code('CH-2211')!.textContent).toMatch(/Scoring didn’t load|Team scoring didn’t load/);
-    expect(document.querySelector('.ch-hm-form')).toBeNull();
-  });
-});
-
-describe('Home · the team’s four parts that did not load, and a team nobody is ranked on', () => {
-  it('CH-2218 up-and-down figures that didn’t load: one notice above the parts, strokes gained stays', () => {
-    wrap(<CoachHome data={PREVIEW_HOME_LEGS_CACHE_FAILED} now={PREVIEW_HOME_NOW} />);
-    expect(code('CH-2218')!.textContent).toMatch(/Up-and-down figures didn’t load.*Strokes gained is right/);
-    expect(code('CH-2219')).toBeNull();
-  });
-  it('CH-2219 Tour marks that didn’t load: one notice, and the stats stand without their marks', () => {
-    wrap(<CoachHome data={PREVIEW_HOME_LEGS_TOUR_FAILED} now={PREVIEW_HOME_NOW} />);
-    expect(code('CH-2219')!.textContent).toMatch(/Tour marks didn’t load/);
-    expect(document.body.textContent).not.toMatch(/· Tour/);
-  });
-  it('CH-2315 nobody with 3 rounds with hole scores: the parts stay, and the line says no one is ranked', () => {
-    wrap(<CoachHome data={{ ...PREVIEW_HOME, legs: { ...PREVIEW_HOME.legs!, ranked: false } }} now={PREVIEW_HOME_NOW} />);
-    expect(code('CH-2315')!.textContent).toMatch(/No player has 3 rounds with hole scores yet, so no one is ranked\./);
+    expect(code('CH-1209')).not.toBeNull();
+    for (const name of ['scoring', 'rounds']) {
+      expect(tile(name).getAttribute('data-ch-mode')).toBe('failed');
+      expect(tile(name).textContent).toContain('Didn’t load');
+      expect(within(tile(name)).queryByRole('button', { name: 'Try again' })).toBeNull();
+    }
+    expect(document.querySelector('.ch-h-line')).toBeNull();
   });
 });
 
@@ -1333,8 +1251,9 @@ describe('Home · the page’s contracts on the redesign', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(PREVIEW_HOME.greeting);
     expect(document.body.textContent).toContain(PREVIEW_HOME.todayLabel);
     expect(document.querySelector('.ch-h-main--desk')).not.toBeNull();
-    expect(document.querySelector('.ch-ph-tm .ch-ph-chart')).not.toBeNull();
-    expect(document.querySelector('.ch-h-dash__col > .ch-ph-next')).not.toBeNull();
+    expect(slotMode()).toBe('ready');
+    expect(tile('scoring').querySelector('.ch-h-line')).not.toBeNull();
+    expect(tile('rounds').querySelector('.ch-h-rd.is-newest')).not.toBeNull();
     // The leaderboard left Home: it lives on Roster and Stats.
     expect(screen.queryByRole('table', { name: 'Leaderboard' })).toBeNull();
   });
@@ -1343,9 +1262,10 @@ describe('Home · the page’s contracts on the redesign', () => {
     window.matchMedia = ((q: string) => ({ ...real(q), matches: q === PHONE })) as typeof window.matchMedia;
     wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
     expect(document.querySelector('.ch-h-main--desk')).toBeNull();
+    expect(document.querySelector('.ch-h-board.is-phone')).not.toBeNull();
     const heads = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    // Player Home's phone order (lay-01): Up next in the hero, what changed since you looked, the week with today in it, the latest round, scoring, the game.
-    expect(heads).toEqual(['Short-game block', 'Since you last looked', 'This week', 'Today', 'Latest rounds', 'Team scoring', 'The team’s game']);
+    // The Tile board's one column: what changed since you looked, Up next (its title), Team scoring, Recent rounds, then the two half tiles.
+    expect(heads).toEqual(['Since you last looked', 'Short-game block', 'Team scoring', 'Recent rounds', 'This week', 'Waiting on you']);
   });
 
   it('22101 a failed read never throws: the page still loads, each section says it failed, and every read is logged', async () => {

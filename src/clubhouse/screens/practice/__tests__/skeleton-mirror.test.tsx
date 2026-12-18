@@ -131,26 +131,27 @@ describe('Practice in waiting mirrors the loaded pages', () => {
     expect(main.querySelectorAll('.sched > .drow').length).toBeGreaterThan(2);
   });
 
-  it('the plan builder on a Mac: the green head, then Drills, the board of blocks and the Inspector side by side', () => {
+  it('the plan builder on a Mac: the title and lines with the session card in the middle, five field stubs in the inspector', () => {
     const { container } = render(<BuilderSkeleton phone={false} />);
-    const main = container.querySelector('main.ch-prc.ch-prb.is-desk')!;
+    const main = container.querySelector('main.ch-prb-page.is-desk')!;
     expect(main.getAttribute('data-ch')).toBe('practice-builder');
-    expect(classes(main.children)).toEqual(['ch-prb-head ch-prb-sk-green', 'ch-prb-body has-rail']);
-    // The way back, the name with when and where, the steps, the day's strip, then Preview and Publish.
-    expect(classes(main.querySelector('.ch-prb-head')!.children)).toEqual(['ch-backlink ch-prc-sk-still', 'ch-prb-head__t', 'ch-prb-head__steps', 'ch-prc-ribbon', 'ch-skel', 'ch-skel']);
-    expect(classes(main.querySelector('.ch-prb-body')!.children)).toEqual(['ch-prb-rail', 'ch-prb-board', 'ch-prb-insp']);
-    expect(main.querySelectorAll('.ch-prb-board > .ch-prc-blocks > li > .ch-prc-block').length).toBe(4);
-    expect(main.querySelectorAll('.ch-prb-insp > .ch-field').length).toBe(2);
-    // Not the eight plain rows it was.
-    expect(main.querySelector('.ch-skel-rows')).toBeNull();
+    expect(classes(main.children)).toEqual(['ch-prb-desk']);
+    expect(classes(main.querySelector('.ch-prb-desk')!.children)).toEqual(['ch-prb-desk__main', 'ch-prb-panel']);
+    // The title bar 60% wide and three lines, then the card with its bar line and five rows.
+    expect(classes(main.querySelector('.ch-prb-desk__main')!.children)).toEqual(['ch-prb-hd-root', 'ch-prb-card']);
+    expect(main.querySelectorAll('.ch-prb-hd-root > .ch-skel').length).toBe(4);
+    expect(main.querySelectorAll('.ch-prb-card-rows > li').length).toBe(5);
+    expect(main.querySelectorAll('.ch-prb-panel > .ch-field').length).toBe(5);
+    // Not the eight plain rows it was, and none of the old step head.
+    expect(main.querySelector('.ch-skel-rows, .ch-prb-head, .ch-prb-rail, .ch-prb-insp, .ch-prb-sk-green')).toBeNull();
   });
 
-  it('the plan builder on a phone: the steps, the card with when and where, then the blocks, with no Mac head', () => {
+  it('the plan builder on a phone: the title and lines, then the card with its bar and five rows, with no inspector', () => {
     const { container } = render(<BuilderSkeleton phone />);
-    const main = container.querySelector('main.ch-page.ch-prc.ch-prb.is-phone')!;
-    expect(classes(main.children)).toEqual(['ch-prb-sticky', 'ch-prb-sub', 'ch-prb-col']);
-    expect(main.querySelectorAll('.ch-prb-col > .ch-prc-blocks > li').length).toBe(4);
-    expect(main.querySelector('.ch-prb-head, .ch-prb-rail, .ch-prb-insp, .ch-prb-sk-green')).toBeNull();
+    const main = container.querySelector('main.ch-page.ch-prb-page.is-phone')!;
+    expect(classes(main.children)).toEqual(['ch-prb-hd-root', 'ch-prb-card']);
+    expect(main.querySelectorAll('.ch-prb-card-rows > li').length).toBe(5);
+    expect(main.querySelector('.ch-prb-panel, .ch-prb-head, .ch-prb-rail, .ch-prb-insp, .ch-prb-sk-green')).toBeNull();
   });
 
   it('the print studio: the head with its key, then the options beside the paper at its own proportion', () => {
@@ -192,7 +193,7 @@ describe('a Practice route in waiting picks the page that is coming', () => {
   });
 
   it('the builder and the print studio: their own pages, for the coach whose pages they are', () => {
-    expect(render(<PracticeLoading page="builder" />).container.querySelector('main.ch-prb.is-desk .ch-prb-board')).not.toBeNull();
+    expect(render(<PracticeLoading page="builder" />).container.querySelector('main.ch-prb-page.is-desk .ch-prb-card')).not.toBeNull();
     cleanup();
     expect(render(<PracticeLoading page="print" />).container.querySelector('main.ch-prt .ch-prt-layout')).not.toBeNull();
   });
@@ -252,7 +253,7 @@ describe('the sheets a Practice skeleton stands on', () => {
    * (seen in WebKit, 11 Nov 2026). So the skeletons import none, and each route's loading file imports the two on the
    * server, in the order the pages do (routes/practice.tsx).
    */
-  it('the skeletons import no stylesheet; each loading file imports the plan sheet, then Practice', () => {
+  it('the skeletons import no stylesheet; each loading file imports the plan sheet, then Practice (the builder’s, then its call sheet partials)', () => {
     for (const file of ['PracticeSkeletons.tsx', 'PracticeLoading.tsx']) {
       expect(read(`src/clubhouse/screens/practice/${file}`)).not.toMatch(/import\s+['"][^'"]+\.css['"]/);
     }
@@ -261,7 +262,8 @@ describe('the sheets a Practice skeleton stands on', () => {
       const src = read(`${dir}/${file}`);
       expect(src).not.toContain("'use client'");
       const sheets = [...src.matchAll(/import\s+'@\/clubhouse\/styles\/([a-z-]+)\.css'/g)].map((m) => m[1]);
-      expect(sheets).toEqual(['coachhelm-plan', 'practice']);
+      // The call sheet's skeleton is drawn from the call sheet's own partials, which the loaded page imports from its components (RD-001).
+      expect(sheets).toEqual(file === 'plan/[planId]/edit/loading.tsx' ? ['coachhelm-plan', 'practice', 'practice-builder-head', 'practice-builder-sheet', 'practice-builder-frame'] : ['coachhelm-plan', 'practice']);
       expect(src).toMatch(/<PracticeLoading page="(home|drills|groups|templates|plan|drill|builder|print)" \/>/);
     }
   });

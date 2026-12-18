@@ -250,8 +250,8 @@ export async function PracticePrintRoute({ planId }: { planId: string }) {
   );
 }
 
-/** The builder, a coach's. A player on this address gets their own plan page's address; nothing of a draft reaches them. */
-export async function PracticeBuilderRoute({ planId, fill, step }: { planId: string; fill?: boolean; /** `review`: the plan page's "Review and publish" opens on the builder's Review step. */ step?: string }) {
+/** The builder, a coach's: the call sheet (RD-001). A player on this address gets their own plan page's address; nothing of a draft reaches them. */
+export async function PracticeBuilderRoute({ planId, fill, step }: { planId: string; fill?: boolean; /** `review`: the plan page's "Review and publish" puts focus on Publish. */ step?: string }) {
   const session = await getGolfSessionProfile();
   if (!session) redirect('/golf/dashboard/calendar');
   idOrNotFound(planId);
@@ -265,8 +265,7 @@ export async function PracticeBuilderRoute({ planId, fill, step }: { planId: str
   if (load.status !== 'ready') notFound();
   // Another team's plan, by its address, is not found here: a coach edits in their active team (audit 1 Dec 2026, P1).
   if (load.data.teamId !== team.teamId) notFound();
-  const data = step === 'review' ? { ...load.data, step: 'review' as const } : load.data;
-  return <Builder key={`${planId}:${load.data.version}`} data={data} autoFill={!!fill} drift={drift} />;
+  return <Builder key={`${planId}:${load.data.version}`} data={load.data} autoFill={!!fill} drift={drift} focusPublish={step === 'review'} />;
 }
 
 export async function PracticePlanRoute({ planId }: { planId: string }) {

@@ -37,7 +37,7 @@ describe('Ask working motion is smooth and respects motion settings', () => {
 
   it('the wheel is the one loop, on the working beat (3.1)', () => {
     const loops = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter((m) => /\binfinite\b/.test(m[2]!));
-    expect(loops.map((m) => m[1]!.trim())).toEqual(['.ch-th-mark.is-working .ch-th-mk']);
+    expect(loops.map((m) => m[1]!.trim())).toEqual(['.ch-th-mark.is-working .ch-th-mk .ch-helm-wheel']);
     expect(loops[0]![2]).toMatch(/animation: ch-th-turn var\(--ch-dur-typing\) var\(--ch-ease-typing\) infinite;/);
     expect(css).not.toMatch(/animation:[^;]*\bch-th-(?:dot|step|rise|in)\b/);
   });

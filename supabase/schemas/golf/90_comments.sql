@@ -342,6 +342,8 @@ COMMENT ON COLUMN "public"."golf_messages"."is_test" IS 'QA row: hidden from tea
 
 COMMENT ON COLUMN "public"."golf_events"."is_test" IS 'QA row: hidden from team reads once the reads filter on it (DD-13).';
 
+COMMENT ON COLUMN "public"."golf_events"."plan_id" IS 'Practice plan this event runs, if any; same team as the event.';
+
 COMMENT ON COLUMN "public"."golf_team_drills"."score_format" IS 'Practice F5: NULL = unscored; {"type":"makes","attempts":N} (N 1..100) or {"type":"points"}, each with an optional "best" note. Practice only: never round stats or strokes gained.';
 
 -- CoachHelm Ask measure (HELD 20261211120000).

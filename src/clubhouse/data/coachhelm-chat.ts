@@ -10,6 +10,7 @@ import type { Database, Json } from '@/lib/types/database';
 import { getCoachChatContext, getCoachProgramPulse } from '@/lib/coachhelm/v3/chat/request-cache';
 import { coverageLine, generalOpeners } from '@/lib/coachhelm/v3/chat/program-pulse';
 import { restoreUIMessages } from '@/lib/coachhelm/v3/chat/restore';
+import { stampCreated } from './coachhelm-chat-days';
 import { feedbackTableMissing, isFeedbackRating, isFeedbackReason, type AnswerRatingValue } from '@/lib/coachhelm/v3/chat/feedback';
 import type { ChatMessage, ChatMessageStatus, ChatRole, ToolCallRecord, ToolResultRecord } from '@/lib/coachhelm/v3/chat/types';
 import { chLogServer } from '../lib/track-server';
@@ -153,7 +154,7 @@ async function readThread(sb: Supabase, id: string): Promise<ThreadRead> {
     thread: {
       id: conv.data.id,
       title: conversationTitle(conv.data.title),
-      messages: restoreUIMessages(rows, { steps: true }),
+      messages: stampCreated(restoreUIMessages(rows, { steps: true }), rows),
       earlier: hasEarlier && oldest ? { before: oldest.created_at } : null,
       // A failed ratings read draws the thumbs empty (display only, logged in readRatings).
       ratings: ratings ?? {},
@@ -219,6 +220,7 @@ export async function loadAskCoachHelm({ conversationId }: { conversationId?: st
       : buildAskSuggestions({ openers: [], recentCovered: 0, rosterCount: ctx.roster.length }),
     pulse: pulseData,
     noRounds: noRoundsFrom(pulse),
+    setup: { rosterCount: ctx.roster.length, scheduledThisWeek: pulse && pulse.upcoming_week_events !== undefined ? pulse.upcoming_week_events > 0 : null },
     conversations,
     thread: thread?.kind === 'found' ? thread.thread : null,
     notFound: (!!asked && !wanted) || thread?.kind === 'missing',

@@ -1,3 +1,4 @@
+import { readPlanWindows } from '@/lib/golf/practice-plan-time';
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
@@ -93,6 +94,8 @@ export async function getPractice(sb: Sb, ctx: CoachChatContext, input: { since_
   const held = (events.data ?? []).filter((e) => e.status !== 'cancelled');
   const planRows = plansMissing ? [] : ((plans.data ?? []) as Array<{ id: string; event_id: string | null; title: string | null; status: string; step: string; version: number; published_version: number | null; updated_at: string }>);
   const planFor = new Map(planRows.filter((p) => p.event_id).map((p) => [p.event_id as string, p]));
+  // O-2: a plan with its own time starts then, not when the calendar event does. A failed read leaves the calendar's time.
+  const own = plansMissing ? new Map() : (await readPlanWindows(sb, held.map((e) => e.id))).byEvent;
   const names = new Map(ctx.roster.map((p) => [p.id, p.name]));
   const logged = new Map<string, number>();
   for (const s of sessions.data ?? []) logged.set(s.player_id, (logged.get(s.player_id) ?? 0) + 1);
@@ -100,7 +103,8 @@ export async function getPractice(sb: Sb, ctx: CoachChatContext, input: { since_
     window_days: days,
     practices: held.map((e) => {
       const plan = planFor.get(e.id);
-      return { event_id: e.id, title: e.title, starts_at: e.start_time, plan: plan ? { title: plan.title, status: plan.status, published: plan.published_version != null } : null };
+      const time = own.get(e.id);
+      return { event_id: e.id, title: e.title, starts_at: e.start_time, plan: plan ? { title: plan.title, status: plan.status, published: plan.published_version != null, ...(time ? { starts_at: time.start, ends_at: time.end } : {}) } : null };
     }),
     plans: planRows.map((p) => ({ plan_id: p.id, title: p.title, status: p.status, published: p.published_version != null, updated_at: p.updated_at })),
     sessions_logged: { total: (sessions.data ?? []).length, by_player: [...logged].map(([id, n]) => ({ player: names.get(id) ?? 'A player', sessions: n })).sort((a, b) => b.sessions - a.sessions) },

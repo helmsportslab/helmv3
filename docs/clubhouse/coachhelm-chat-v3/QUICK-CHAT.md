@@ -64,7 +64,7 @@ keyboard; nothing is lost, because the composer is the last thing in it.
 | `ST-1.closed` | The key. Nothing else. |
 | `ST-1.opening` | Panel between the key and its frame; scrim rising. The page is still live: it becomes inert only when the pour has ended. |
 | `ST-1.open.empty` | Header ("CoachHelm", "Open in Ask" disabled until a conversation exists, Close). Starts for this screen. Context chip. Composer, focused. On the phone the keyboard is rising or up. |
-| `ST-1.open.restoring` | Opened before today's thread has been read (first open after a reload): header and composer are there and usable; the body is empty. It becomes `open.thread` or `open.empty` when the read answers. Never shown if the read answers within the content rise (120 ms). |
+| `ST-1.open.restoring` | Opened before today's thread has been read (first open after a reload): header and composer are there and usable; the starts for this screen are drawn at once, so there is something to tap before the read answers (RD-006). It becomes `open.thread` or `open.empty` when the read answers. Never shown if the read answers within the content rise (120 ms). |
 | `ST-1.open.thread` | Header; today's thread at the bottom of its last page; chip; composer. Desktop: composer focused. Phone: composer not focused, keyboard down (they came to read; the keyboard would cover half of it). |
 | `ST-1.open.live` | Reopened while a turn or a hold runs: the live turn at its current state, drawn at rest (no replayed arrivals). Phone: keyboard down. |
 | `ST-1.dragging` | Phone: the sheet is under the finger (header or grab bar). Scrim follows the travel. |

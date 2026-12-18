@@ -24,11 +24,18 @@ export const REVEAL_CLEAR_MS = 200;
 /** Never slower than this many characters a second, so the last few words of a pause are not rationed. */
 export const REVEAL_FLOOR_CPS = 40;
 
-/** Where the release point is after `dt` ms: it closes on the end at a rate that follows the backlog. Pure. */
-export function advance(pos: number, length: number, dt: number): number {
+/**
+ * Option A's ceiling (docs/clubhouse/coachhelm-ask/MOTION.md, Words: at most 40 words a second), in characters at the
+ * English average of six to a word with its space. Today's look has no ceiling.
+ */
+export const REVEAL_CEIL_CPS_A = 40 * 6;
+
+/** Where the release point is after `dt` ms: it closes on the end at a rate that follows the backlog, never above `ceilCps` when given. Pure. */
+export function advance(pos: number, length: number, dt: number, ceilCps: number | null = null): number {
   const backlog = length - pos;
   if (backlog <= 0) return length;
-  const perMs = Math.max(REVEAL_FLOOR_CPS / 1000, backlog / REVEAL_CLEAR_MS);
+  const follow = Math.max(REVEAL_FLOOR_CPS / 1000, backlog / REVEAL_CLEAR_MS);
+  const perMs = ceilCps === null ? follow : Math.min(follow, ceilCps / 1000);
   return Math.min(length, pos + perMs * Math.max(0, dt));
 }
 
@@ -41,11 +48,13 @@ export function wordEdge(text: string, pos: number): number {
 }
 
 /** The part of `text` to draw now. With `on` false (burst mode, or a turn that is not live) it is all of it. */
-export function useReveal(text: string, on: boolean, /** The block being written: a new one starts from its first word. */ id: string | null = null): string {
+export function useReveal(text: string, on: boolean, /** The block being written: a new one starts from its first word. */ id: string | null = null, /** Characters a second at most (option A); null for none. */ ceilCps: number | null = null): string {
   const [shown, setShown] = useState(on ? 0 : text.length);
   const pos = useRef(on ? 0 : text.length);
   const target = useRef(text);
   target.current = text;
+  const ceil = useRef(ceilCps);
+  ceil.current = ceilCps;
   const block = useRef(id);
   if (block.current !== id) {
     block.current = id;
@@ -59,7 +68,7 @@ export function useReveal(text: string, on: boolean, /** The block being written
       const t = target.current;
       // Words taken back (a discard) are gone at once.
       if (pos.current > t.length) pos.current = t.length;
-      pos.current = advance(pos.current, t.length, now - last);
+      pos.current = advance(pos.current, t.length, now - last, ceil.current);
       last = now;
       const edge = wordEdge(t, pos.current);
       setShown((s) => (s === edge ? s : edge));

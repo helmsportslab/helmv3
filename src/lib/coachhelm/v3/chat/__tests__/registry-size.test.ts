@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { CoachChatContext } from '../context';
 import type { ChatSurface, ChatTool, PlayerChatContext } from '../engine/tool';
 import { policyBlock, rulesBlock } from '../instructions';
+import { modelToolsFor } from '../engine/model';
 import { toolsFor } from '../registry';
 
 vi.mock('server-only', () => ({}));
@@ -89,6 +90,23 @@ describe('the cached prefix: tool definitions and policy', () => {
       }
     }
     expect(toolsFor('ask', coach).find((t) => t.name === 'show_visual')?.examples?.length).toBe(3);
+  });
+
+  // The API checks each example against the JSON Schema it is SENT, not against the tool's own zod schema, and refuses the whole
+  // request when one does not match (16 Dec 2026, production: "tools.14.custom: Example at index 0 is invalid", every coach's Ask
+  // turn). The sent schema is the strict shape, where a field that may be absent is required and nullable, so the zod parse above
+  // (which writes the missing nulls itself) passed while the API refused. This reads the sent definitions back as the API does.
+  it('every worked example passes the JSON Schema the API is sent for that tool, on every surface', () => {
+    for (const [surface, who] of [['ask', coach], ['practice_helper', coach], ['quick_chat', coach], ['player', player]] as const) {
+      for (const sent of modelToolsFor(toolsFor(surface, who))) {
+        const examples = (sent as { input_examples?: unknown[] }).input_examples ?? [];
+        if (!examples.length) continue;
+        const schema = z.fromJSONSchema(sent.input_schema as Parameters<typeof z.fromJSONSchema>[0]);
+        examples.forEach((example, i) => expect(schema.safeParse(example).success, `${surface} ${sent.name} example ${i}: ${JSON.stringify(example)}`).toBe(true));
+      }
+    }
+    const visual = modelToolsFor(toolsFor('ask', coach)).find((t) => t.name === 'show_visual') as { input_examples?: unknown[] } | undefined;
+    expect(visual?.input_examples?.length).toBe(3);
   });
 
   it('the Ask tab and the practice helper send the same definitions, so they share one cache entry', () => {

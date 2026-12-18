@@ -146,6 +146,7 @@ function bare(schema: z.ZodType): Bare {
 }
 
 const built = new WeakMap<z.ZodType, z.ZodType>();
+const bares = new WeakMap<z.ZodType, Bare>();
 
 /**
  * The strict-valid form of a tool's input schema. Parsing with it takes what the model sent (nulls for absent fields)
@@ -155,6 +156,7 @@ export function strictInput<I>(schema: z.ZodType<I>): z.ZodType<I> {
   const cached = built.get(schema);
   if (cached) return cached as z.ZodType<I>;
   const b = bare(schema);
+  bares.set(schema, b);
   // The API fills every field when the request sets `strict`. A request without it may leave an optional field out, so the bare shape's
   // parse writes the missing nulls first. This wraps zod's own entry point for the one schema built here (its JSON Schema is read from its
   // definition and is untouched); `__tests__/strict-input.test.ts` pins that an input with fields left out still parses.
@@ -167,6 +169,17 @@ export function strictInput<I>(schema: z.ZodType<I>): z.ZodType<I> {
   const strict = b.schema.transform((value) => b.clean(value)).pipe(schema) as unknown as z.ZodType<I>;
   built.set(schema, strict);
   return strict;
+}
+
+/**
+ * A worked example (`input_examples`) in the shape `strictInput(schema)` is shown as: every field it leaves out that may be
+ * absent written as `null`. The API checks each example against the JSON Schema it is sent, where every property is
+ * required, so an example written against the tool's own schema is refused (400, "Example at index 0 is invalid") and
+ * the whole request with it. Production, 16 Dec 2026: show_visual's examples took every coach's Ask turn down.
+ */
+export function strictExample<I>(schema: z.ZodType<I>, example: unknown): unknown {
+  strictInput(schema);
+  return bares.get(schema)!.fill(example);
 }
 
 /** Every way a JSON Schema breaks the strict rules, as paths. Empty means the API will take it with `strict: true`. */

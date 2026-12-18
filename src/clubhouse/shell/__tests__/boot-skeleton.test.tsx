@@ -31,12 +31,12 @@ describe('BootSkeleton', () => {
     expect(container.querySelector('.ch-skel, .ch-skel-rows, .ch-boot-page__card')).toBeNull();
   });
 
-  it('Home: Home’s own skeleton (CH-2401), the dashboard grid', () => {
+  it('Home: Home’s own skeleton (CH-2401), the tile board', () => {
     path.current = '/golf/dashboard';
     const { container } = render(<BootSkeleton />);
     const main = container.querySelector('[data-ch-code="CH-2401"]')!;
     expect(main.getAttribute('aria-busy')).toBe('true');
-    expect(main.querySelector('.ch-h-dash')).not.toBeNull();
+    expect(main.querySelector('.ch-h-board')).not.toBeNull();
     expect(container.querySelector('.ch-boot-page')).toBeNull();
   });
 });
