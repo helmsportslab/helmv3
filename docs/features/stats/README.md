@@ -15,9 +15,11 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 ## Implementation pointers
 - UI: `src/clubhouse/screens/stats/`, route `src/clubhouse/routes/stats.tsx`, page `src/app/golf/(dashboard)/dashboard/stats/`.
 - Formulas: `src/lib/golf/stat-formulas.ts`, `strokes-gained.ts`, `sg-benchmarks.ts`, `countable-round-stats.ts`.
-- Shot reads: `src/clubhouse/data/stats-common.ts` (`loadMeasuredRounds`, `loadPutts`) call `golf_round_tracked_holes` and
-  `golf_round_putts` (migration `20261216153200`), one call per chunk of rounds; while either function is missing (PGRST202/42883)
-  they fall back to the paged `golf_shots` reads, which `stats-shot-rpcs-parity.test.ts` holds them to.
+- Shot reads: `src/clubhouse/data/stats-common.ts` (`loadMeasuredRounds`,
+  `loadPutts`) call `golf_round_tracked_holes` and `golf_round_putts`
+  (migration `20261216153200`), one call per chunk of rounds; while either
+  function is missing (PGRST202/42883) they fall back to the paged
+  `golf_shots` reads, which `stats-shot-rpcs-parity.test.ts` holds them to.
 
 ## Shared references
 - `docs/clubhouse/pages/P004-stats-team/`, `P005-stats-player/`.

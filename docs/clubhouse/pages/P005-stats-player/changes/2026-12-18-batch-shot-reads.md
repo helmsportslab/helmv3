@@ -1,6 +1,6 @@
 # P005 — Changelog
 
-## 2026-12-18 — Putt and measured-round reads batch into one call (no visible change)
+## 2026-12-18 — Stats: putt and round reads batch into one call
 
 The two shared stats loaders read a round's shots page by page. They now ask
 the database once per chunk of rounds. Nothing on the player screen moves.

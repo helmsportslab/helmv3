@@ -99,7 +99,7 @@ grant execute on function public.admin_auto_resolve_error_fingerprints(
 ) to service_role;
 
 -- VERIFY: select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
--- VERIFY:  where n.nspname = 'public' and p.proname = 'admin_auto_resolve_error_fingerprints'
--- VERIFY:    and p.prosecdef and not has_function_privilege('authenticated', p.oid, 'EXECUTE')
+-- VERIFY:  where n.nspname = 'public' and p.proname = 'admin_auto_resolve_error_fingerprints' -- noqa: LT05
+-- VERIFY:    and p.prosecdef and not has_function_privilege('authenticated', p.oid, 'EXECUTE') -- noqa: LT05
 -- VERIFY:    and not has_function_privilege('anon', p.oid, 'EXECUTE')
 -- VERIFY:    and has_function_privilege('service_role', p.oid, 'EXECUTE');

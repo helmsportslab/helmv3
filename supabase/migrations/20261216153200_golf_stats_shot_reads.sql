@@ -42,7 +42,7 @@
 -- (the app falls back to the paged table reads when either is missing).
 
 create or replace function public.golf_round_tracked_holes(
-    p_round_ids uuid []
+    p_round_ids uuid[]
 )
 returns jsonb
 language sql
@@ -76,12 +76,13 @@ as $$
   ) t;
 $$;
 
-comment on function public.golf_round_tracked_holes(uuid []) is
+comment on function public.golf_round_tracked_holes(uuid[]) is
 'Per round: distinct holes with a usable first shot and with any usable shot '
-'(the Clubhouse measured-rounds read). SECURITY INVOKER: golf_shots RLS applies.';
+'(the Clubhouse measured-rounds read). '
+'SECURITY INVOKER: golf_shots RLS applies.';
 
 create or replace function public.golf_round_putts(
-    p_round_ids uuid []
+    p_round_ids uuid[]
 )
 returns jsonb
 language sql
@@ -103,26 +104,26 @@ as $$
     and s.putt_distance_feet <= 120;
 $$;
 
-comment on function public.golf_round_putts(uuid []) is
+comment on function public.golf_round_putts(uuid[]) is
 'Every putt with a 0-120 ft distance and a result on the given rounds, as '
 '[round_id, feet, made] ordered by shot id (the Clubhouse putt-band read). '
 'SECURITY INVOKER: golf_shots RLS applies.';
 
-revoke execute on function public.golf_round_tracked_holes(uuid []) from public;
-revoke execute on function public.golf_round_tracked_holes(uuid []) from anon;
+revoke execute on function public.golf_round_tracked_holes(uuid[]) from public;
+revoke execute on function public.golf_round_tracked_holes(uuid[]) from anon;
 grant execute on function public.golf_round_tracked_holes(
-    uuid []
+    uuid[]
 ) to authenticated;
 
-revoke execute on function public.golf_round_putts(uuid []) from public;
-revoke execute on function public.golf_round_putts(uuid []) from anon;
-grant execute on function public.golf_round_putts(uuid []) to authenticated;
+revoke execute on function public.golf_round_putts(uuid[]) from public;
+revoke execute on function public.golf_round_putts(uuid[]) from anon;
+grant execute on function public.golf_round_putts(uuid[]) to authenticated;
 
 -- VERIFY: select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
--- VERIFY:  where n.nspname = 'public' and p.proname = 'golf_round_tracked_holes'
--- VERIFY:    and not p.prosecdef and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+-- VERIFY:  where n.nspname = 'public' and p.proname = 'golf_round_tracked_holes' -- noqa: LT05
+-- VERIFY:    and not p.prosecdef and has_function_privilege('authenticated', p.oid, 'EXECUTE') -- noqa: LT05
 -- VERIFY:    and not has_function_privilege('anon', p.oid, 'EXECUTE');
 -- VERIFY: select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 -- VERIFY:  where n.nspname = 'public' and p.proname = 'golf_round_putts'
--- VERIFY:    and not p.prosecdef and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+-- VERIFY:    and not p.prosecdef and has_function_privilege('authenticated', p.oid, 'EXECUTE') -- noqa: LT05
 -- VERIFY:    and not has_function_privilege('anon', p.oid, 'EXECUTE');
