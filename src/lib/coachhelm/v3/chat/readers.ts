@@ -358,8 +358,7 @@ async function runDistanceReport(ctx: ToolContext, input: DistanceReportInput): 
 }
 
 const DISTANCE_DESCRIPTION =
-  'The Stats page\'s "Strokes to hole out" table for one player: strokes to finish by starting distance (50 to 150 yards) and lie, and the feet left on green hits, each with the number of shots behind it, for the window the page uses (last10 unless another is named). Use it for efficiency, scoring from distance and proximity inside 150 yards. It is not strokes gained and not a calendar lookback.';
-
+  'The Stats page\'s "Strokes to hole out" table: strokes to finish by start distance (50 to 150 yards, and around the green) and lie, plus feet left on green hits, each with its shots, for the page\'s window (last10 unless named). For efficiency and proximity inside 150 yards. Not strokes gained.';
 export const getDistanceReport: ReadTool<DistanceReportInput> = {
   kind: 'read',
   name: 'get_distance_report',

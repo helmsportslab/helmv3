@@ -143,7 +143,7 @@ type ShotsInput = { player_id?: string; club_type?: string; from_yards?: number;
 export const getShots: ReadTool<ShotsInput> = {
   kind: 'read',
   name: 'get_shots',
-  description: 'Approach shots as logged, for one player or the team over the last N days (or, with last_rounds, over the newest N completed rounds: use it whenever the coach names a number of rounds, so every read of the question covers the same rounds): where misses go, distance left and lies, optionally for one club or yardage range; with bands, the average distance left in each band you give. Putting by distance and the Stats page\'s own approach bands are on get_player_stats and get_team_stats.',
+  description: 'Approach shots as logged, for one player or the team over the last N days (or, with last_rounds, over the newest N completed rounds: use it whenever the coach names a number of rounds, so every read of the question covers the same rounds): where misses go, distance left and lies, optionally for one club or yardage range; with bands, the average distance left in each band you give, over all attempts with a logged finish, misses included (not the Stats page\'s green-hit figure: that is get_distance_report). Putting by distance is on get_player_stats and get_team_stats.',
   input: z.object({ player_id: PlayerId.optional(), club_type: z.string().max(40).optional(), from_yards: z.number().optional(), to_yards: z.number().optional(), bands: z.array(z.tuple([z.number(), z.number()])).min(1).max(8).optional(), since_days: z.number().int().min(1).max(365).default(60), last_rounds: z.number().int().min(1).max(30).optional() }),
   progress: () => 'Reading the logged shots',
   run: async (ctx, input) => {
