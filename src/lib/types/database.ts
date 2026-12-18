@@ -25841,7 +25841,7 @@ export type Database = {
         Returns: string
       }
       golf_practice_plan_set_time: {
-        Args: { p_ends_at: string | null; p_plan_id: string; p_starts_at: string | null }
+        Args: { p_ends_at: string; p_plan_id: string; p_starts_at: string }
         Returns: undefined
       }
       golf_practice_plan_set_variant: {
@@ -25866,7 +25866,7 @@ export type Database = {
       golf_practice_plan_windows: {
         Args: { p_event_ids: string[] }
         Returns: {
-          ends_at: string | null
+          ends_at: string
           event_id: string
           starts_at: string
         }[]
