@@ -277,6 +277,31 @@ const overUnder = (n: number): string => (n === 0 ? 'level par' : n > 0 ? `${n} 
  * `get_round` (readers-direct.ts: `{ kind: 'hole_strip', round: { href?, date, course, total, to_par }, holes: [{ hole_number,
  * par, score }] }`), as its scorecard. A round posted as a total has no holes to draw, so it stays the read's own figures.
  */
+/**
+ * `get_distance_report`: the Stats page's strokes-to-hole-out table, drawn as the table it is (a table is the answer here, and the
+ * one drawing that cannot fail): a row per starting distance, a column per lie and one for the feet left on green hits, every cell
+ * the page's average with the shots behind it in brackets, "–" where nothing was logged. The limits sit under it.
+ */
+function distanceOf(d: Rec | null, envelope: ToolEnvelope): StudioPart | null {
+  if (!d || d.kind !== 'distance_report') return null;
+  const report = d.report as { rows?: Array<{ band: string; strokes: Record<'fairway' | 'rough' | 'sand', { value: number | null; n: number | null }>; proximity_green_hit: { value: number | null; n: number | null } }>; limitations?: string[] } | undefined;
+  if (!report?.rows?.length) return null;
+  const cell = (c: { value: number | null; n: number | null }, digits: number, unit = '') => (c.value == null ? '–' : `${c.value.toFixed(digits)}${unit}${c.n == null ? '' : ` (${c.n})`}`);
+  const rows = report.rows.map((r) => [`${r.band} yd`, cell(r.strokes.fairway, 2), cell(r.strokes.rough, 2), cell(r.strokes.sand, 2), cell(r.proximity_green_hit, 1, ' ft')]);
+  const window = envelope.window_label ? `, ${envelope.window_label}` : '';
+  return {
+    kind: 'table',
+    data: {
+      title: 'Strokes to finish by distance and lie',
+      table: {
+        caption: `Strokes to finish${window} · shots behind each average in brackets · lower is better · feet are on green hits only${report.limitations?.length ? ` · ${report.limitations.join(' ')}` : ''}`,
+        columns: ['Start', 'Fairway', 'Rough', 'Sand', 'Green-hit finish'],
+        rows,
+      },
+    },
+  };
+}
+
 function roundOf(d: Rec | null, envelope: ToolEnvelope): StudioPart | null {
   const round = recOf(d?.round);
   if (!d || !round || !Array.isArray(d.holes)) return null;
@@ -304,7 +329,7 @@ export function fromRead(envelope: ToolEnvelope): StudioPart | null {
   if (envelope.coverage === 'unavailable' || envelope.coverage === 'empty') return null;
   const d = recOf(envelope.detail);
   if (!d) return null;
-  return scheduleOf(d) ?? scheduleOf(recOf(d.events)) ?? boardOf(d) ?? roundOf(d, envelope);
+  return scheduleOf(d) ?? scheduleOf(recOf(d.events)) ?? boardOf(d) ?? roundOf(d, envelope) ?? distanceOf(d, envelope);
 }
 
 const isTable = (v: unknown): v is AskTable => !!v && typeof v === 'object' && Array.isArray((v as AskTable).columns) && Array.isArray((v as AskTable).rows) && typeof (v as AskTable).caption === 'string';
