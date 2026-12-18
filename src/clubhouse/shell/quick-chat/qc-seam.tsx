@@ -18,6 +18,10 @@ export interface QcSeamValue {
   firstName?: string;
   /** The hour of the day the greeting is for, so a capture says the same words at any time. */
   hour?: number;
+  /** Words already in the composer (a capture of typing, a long question). */
+  text?: string;
+  /** The phone is offline: the line above the composer, Send off. */
+  offline?: boolean;
 }
 
 export const QcSeam = createContext<QcSeamValue | null>(null);

@@ -16,6 +16,7 @@ import { Button, IconButton } from '../../ui/Button';
 import type { ChAskSheetChat } from '../AskSheet';
 import { useQcCtx } from './qc-context';
 import { useQcSeam } from './qc-seam';
+import { easeHeight } from './composer-grow';
 import { DRAG_CLOSE_SHARE, DRAG_FLING, DRAG_REST_MS, DRAG_SLOP_PX } from './qc-timing';
 import { QuickChatThread } from './QuickChatThread';
 import { readTodayThread } from './earlier-today';
@@ -80,10 +81,31 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
   const seam = useQcSeam();
   const { keyRef, session, seed } = useQcCtx();
   const panel = useRef<HTMLElement>(null);
+  // RD-006 C-7: on a desk the frame is as tall as the fresh start while it is fresh, and takes its full height from the first send.
+  const [isFresh, setIsFresh] = useState(true);
+  const panelH = useRef(0);
+  const wasFresh = useRef(true);
+  useLayoutEffect(() => {
+    const el = panel.current;
+    const changed = wasFresh.current !== isFresh;
+    wasFresh.current = isFresh;
+    // Only a sheet that is on screen has a height to ease from (a closed one reads 0).
+    if (!el || !changed || phone || panelH.current < 1) return;
+    easeHeight(el, panelH.current, el.getBoundingClientRect().height, mode !== 'full');
+  }, [isFresh, phone, mode]);
+  useEffect(() => {
+    const el = panel.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      panelH.current = el.getBoundingClientRect().height;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const scrim = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const [shown, setShown] = useState(open);
-  const [text, setText] = useState(seed?.text ?? initialText);
+  const [text, setText] = useState(seed?.text ?? seam?.text ?? initialText);
   // Words handed over by the search palette's Ask CoachHelm row land in the field, ready to send or change.
   const seededAt = useRef(seed?.at ?? 0);
   useEffect(() => {
@@ -347,7 +369,7 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
     <div className={'ch-qcs' + (phone ? ' is-phone' : ' is-desk') + (mode !== 'full' ? ' is-reduce' : '')}>
       <div data-ctl="CTL-P001-045" ref={scrim} className="scrim" hidden={!shown} onClick={onClose} aria-hidden="true" />
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the dialog keeps Tab inside itself (AC-QC-PNL-08) */}
-      <section id="ch-qc-panel" data-fw-keyboard-aware="" ref={panel} className="qc ch-ask ch-ask-a" role="dialog" aria-modal="true" aria-label="CoachHelm" tabIndex={-1} hidden={!shown} data-ch-qc-panel="" onKeyDown={onPanelKey}>
+      <section id="ch-qc-panel" data-fw-keyboard-aware="" data-fresh={isFresh ? '' : undefined} ref={panel} className="qc ch-ask ch-ask-a" role="dialog" aria-modal="true" aria-label="CoachHelm" tabIndex={-1} hidden={!shown} data-ch-qc-panel="" onKeyDown={onPanelKey}>
         <header className="qc__h" data-qc-drag="" {...handle}>
           {/* RD-006 C-1, C-2: the brass wheel, the name, New chat, the way into Ask and Close. The row never changes while a turn runs: the steps draw in the thread, as Ask draws them. */}
           <span className="qc__mark">
@@ -391,6 +413,7 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
             text={text}
             setText={setText}
             field={field}
+            onFresh={setIsFresh}
           />
           {phone && <i className="ch-grab ch-grab--hit" aria-hidden="true" data-qc-drag="" {...handle} />}
         </div>

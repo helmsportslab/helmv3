@@ -69,6 +69,8 @@ export interface QuickChatThreadProps {
   text: string;
   setText: (next: string | ((was: string) => string)) => void;
   field: RefObject<HTMLTextAreaElement | null>;
+  /** Whether the sheet is on its fresh start (a greeting and the starts), so the frame can be as tall as that on a desk. */
+  onFresh?: (fresh: boolean) => void;
 }
 
 /**
@@ -77,10 +79,10 @@ export interface QuickChatThreadProps {
  * the task card and its receipt, the turn notice, the Latest key, Rule P) is the Ask lane's `AskThread` at compact
  * density, and the activity island is its `ActivityIsland`, both used whole and never restyled here.
  */
-export function QuickChatThread({ chat: useChatImpl, conversationId, initialMessages, restored, open, onClose, leaveTo, looking, pathname, planOn, phone, mode, text, setText, field }: QuickChatThreadProps) {
+export function QuickChatThread({ chat: useChatImpl, conversationId, initialMessages, restored, open, onClose, leaveTo, looking, pathname, planOn, phone, mode, text, setText, field, onFresh }: QuickChatThreadProps) {
   const reduced = mode !== 'full';
   const seam = useQcSeam();
-  const online = useOnline();
+  const online = useOnline() && !seam?.offline;
   const { setRun, setFlag, setSession } = useQcCtx();
 
   // The context chip: what the chat was opened on, and so what goes with the question.
@@ -306,6 +308,8 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   }, [open]);
   const late = open && performance.now() - openedAt.current > RESTORE_GRACE_MS;
 
+  useLayoutEffect(() => onFresh?.(fresh), [fresh, onFresh]);
+
   // RD-006 I-10: the field takes the height its words need (to five lines) on the keyboard's beat, whoever changed them: typing,
   // dictation, a start, or the send that empties it.
   useLayoutEffect(() => {
@@ -337,7 +341,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
                 <span className="qc-hi__a">{hello}</span> <span className="qc-hi__q">What should we look at?</span>
               </h2>
             )}
-            <ul className="qc-starts" aria-label="Starts for this screen">
+            <ul className={'qc-starts' + (phone ? '' : ' is-grid')} aria-label="Starts for this screen">
               {starts.map((s) => (
                 <li key={s.id}>
                   <button data-ctl="CTL-P001-049"

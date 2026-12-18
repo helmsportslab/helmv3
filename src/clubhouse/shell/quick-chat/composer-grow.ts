@@ -20,14 +20,19 @@ export function fieldHeight(el: HTMLTextAreaElement): number {
   return Math.max(content, line) + box;
 }
 
+/** Ease an element from one height to another on the keyboard's beat. Reduce Motion, Animations off and no Web Animations: no ease. */
+export function easeHeight(el: HTMLElement, from: number, to: number, reduced: boolean): void {
+  if (reduced || Math.abs(from - to) < 1 || typeof el.animate !== 'function') return;
+  const ms = parseFloat(token('--ch-dur-keyboard-ios')) || 0;
+  if (ms <= 0) return;
+  el.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: ms, easing: token('--ch-ease-keyboard') || 'ease-out' });
+}
+
 export function growField(el: HTMLTextAreaElement, reduced: boolean): void {
   const was = el.style.height ? parseFloat(el.style.height) : NaN;
   el.style.height = 'auto';
   const now = fieldHeight(el);
   el.style.height = `${now}px`;
   el.style.overflowY = el.scrollHeight - 1 > el.clientHeight ? 'auto' : 'hidden';
-  if (reduced || Number.isNaN(was) || Math.abs(was - now) < 1 || typeof el.animate !== 'function') return;
-  const ms = parseFloat(token('--ch-dur-keyboard-ios')) || 0;
-  if (ms <= 0) return;
-  el.animate([{ height: `${was}px` }, { height: `${now}px` }], { duration: ms, easing: token('--ch-ease-keyboard') || 'ease-out' });
+  if (!Number.isNaN(was)) easeHeight(el, was, now, reduced);
 }
