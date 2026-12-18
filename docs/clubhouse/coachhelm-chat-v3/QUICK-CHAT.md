@@ -215,9 +215,10 @@ arrow. A start sends at once.
   that read rounds are replaced by ones that make things. Until then the rows
   above are offered and the answer says
   what is missing.
-- Above the starts: nothing. No greeting, no headline: the composer is focused
-  and the keyboard is up; the starts are
-  a shortcut, not a welcome.
+- Above the starts: the greeting (time of day, then the coach's first name:
+  "Good afternoon, Maya.") and, in the second tone, "What should we look at?"
+  Without a first name the greeting drops it. (RD-006 PR 3, 2026-12-17; the
+  sheet used to open on the starts alone.)
 - Below them, when a thread exists from an earlier day: nothing (it is in Ask's
   history; the header's Open in Ask is
   always "Open in Ask": it opens this conversation once there is one, and

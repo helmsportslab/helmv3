@@ -110,9 +110,11 @@ const askQual = brief('Two things before I set it', '“Top 5 travel” doesn’
 
 /** What a signed-in read would have given the panel, per `?qc=`. */
 export function seamFor(state: string): QcSeamValue {
-  if (state === 'hello-kb') return { planOn: true, keyboard: 336 };
-  if (state === 'today') return { planOn: true, today: true };
-  return { planOn: true };
+  // The greeting's name and hour are fixed, so a capture reads the same at any time of day.
+  const hello = { firstName: 'Maya', hour: 18 };
+  if (state === 'hello-kb') return { planOn: true, keyboard: 336, ...hello };
+  if (state === 'today') return { planOn: true, today: true, ...hello };
+  return { planOn: true, ...hello };
 }
 
 /** A task for one player: a flow with no picture of its own, whose home is the Team Hub's tasks (QUICK-CHAT.md, Moment 8). */
