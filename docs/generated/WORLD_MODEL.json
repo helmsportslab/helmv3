@@ -4382,7 +4382,7 @@
       },
       {
         "id": "golf_coachhelm_shown_reads",
-        "definedIn": "supabase/migrations/20261115141500_golf_coachhelm_shown_reads_seen_only.sql"
+        "definedIn": "supabase/migrations/20261216090100_golf_coachhelm_shown_reads_aggregate_first.sql"
       },
       {
         "id": "golf_conversation_created_by_me",
@@ -4954,7 +4954,7 @@
       },
       {
         "id": "helm_debug_db_table_snapshot",
-        "definedIn": "supabase/migrations/20260903191100_helm_debug_db_table_samples.sql"
+        "definedIn": "supabase/migrations/20261216090300_helm_debug_db_table_snapshot_latest_prior.sql"
       },
       {
         "id": "helm_debug_finalize_trace",
@@ -4982,7 +4982,7 @@
       },
       {
         "id": "helm_debug_prune_observability",
-        "definedIn": "supabase/migrations/20260906120200_helm_debug_observability_retention_v3.sql"
+        "definedIn": "supabase/migrations/20261216090200_helm_debug_prune_index_bounded_cutoff.sql"
       },
       {
         "id": "helm_debug_read_db_analysis_samples",

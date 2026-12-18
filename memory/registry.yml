@@ -221,6 +221,8 @@ features:
         - supabase/migrations/*helm_debug_db_table_samples*.sql
         - supabase/migrations/*helm_debug_stat_*.sql
         - supabase/migrations/*helm_debug_jobs_health*.sql
+        - supabase/migrations/*helm_debug_prune_*.sql
+        - supabase/migrations/*helm_debug_db_table_snapshot*.sql
       tests:
         - src/lib/observability/supabase/__tests__/**
         - src/lib/admin/database/__tests__/**

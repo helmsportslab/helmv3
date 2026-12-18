@@ -6475,14 +6475,22 @@ begin
     limit 40
   ) t;
 
+  -- The newest stored sample for each of those relations: one index probe
+  -- per name, not a sort of every sample (20261216090300).
   select coalesce(jsonb_object_agg(p.relation_name, to_jsonb(p) - 'relation_name' - 'sampled_at'), '{}'::jsonb)
   into v_prior
   from (
-    select distinct on (relation_name)
-      relation_name, sampled_at, n_dead_tup, seq_scan, idx_scan, n_tup_ins, n_tup_upd, n_tup_del
-    from helm_debug.db_table_samples
-    where relation_name in (select jsonb_array_elements(v_current) ->> 'relation_name')
-    order by relation_name, sampled_at desc
+    select l.relation_name, l.sampled_at, l.n_dead_tup, l.seq_scan, l.idx_scan, l.n_tup_ins, l.n_tup_upd, l.n_tup_del
+    from (
+      select distinct jsonb_array_elements(v_current) ->> 'relation_name' as relation_name
+    ) as c
+    cross join lateral (
+      select ts.relation_name, ts.sampled_at, ts.n_dead_tup, ts.seq_scan, ts.idx_scan, ts.n_tup_ins, ts.n_tup_upd, ts.n_tup_del
+      from helm_debug.db_table_samples as ts
+      where ts.relation_name = c.relation_name
+      order by ts.sampled_at desc
+      limit 1
+    ) as l
   ) p;
 
   return jsonb_build_object('current', v_current, 'prior', v_prior);
@@ -6647,76 +6655,110 @@ CREATE OR REPLACE FUNCTION "public"."helm_debug_prune_observability"("p_error_ev
     SET "search_path" TO 'pg_catalog', 'helm_debug'
     AS $$
 declare
+  -- Read once: clock_timestamp() inside a WHERE clause is volatile and turns
+  -- every DELETE below into a full index walk (20261216090200).
+  v_now timestamptz := clock_timestamp();
   v_error_events_days integer := greatest(1, least(coalesce(p_error_events_retention_days, 30), 3650));
   v_health_days integer := greatest(1, least(coalesce(p_health_samples_retention_days, 30), 3650));
   v_stat_days integer := greatest(1, least(coalesce(p_stat_deltas_retention_days, 14), 3650));
   v_prior_days integer := greatest(1, least(coalesce(p_prior_state_retention_days, 14), 3650));
-  -- Fixed internal constants (brief §44: locks 30d, table samples 30d) —
-  -- NOT new parameters. See file header for why.
   v_lock_incidents_days constant integer := 30;
   v_table_samples_days constant integer := 30;
+  -- Fixed internal constants for the two Database Tab (D5) tables — NOT new
+  -- parameters, same reasoning as v2's two constants above.
+  v_statement_samples_days constant integer := 30;
+  v_analysis_samples_days constant integer := 30;
   v_deleted_error_events bigint := 0;
   v_deleted_health_samples bigint := 0;
   v_deleted_stat_deltas bigint := 0;
   v_deleted_prior_state bigint := 0;
   v_deleted_lock_incidents bigint := 0;
   v_deleted_table_samples bigint := 0;
+  v_deleted_statement_samples bigint := 0;
+  v_deleted_statement_alert_state bigint := 0;
+  v_deleted_analysis_samples bigint := 0;
 begin
   with deleted as (
     delete from helm_debug.db_error_events
-    where occurred_at < clock_timestamp() - make_interval(days => v_error_events_days)
+    where occurred_at < v_now - make_interval(days => v_error_events_days)
     returning 1
   )
   select count(*) into v_deleted_error_events from deleted;
 
   with deleted as (
     delete from helm_debug.db_health_samples
-    where sampled_at < clock_timestamp() - make_interval(days => v_health_days)
+    where sampled_at < v_now - make_interval(days => v_health_days)
     returning 1
   )
   select count(*) into v_deleted_health_samples from deleted;
 
   with deleted as (
     delete from helm_debug.db_stat_deltas
-    where sampled_at < clock_timestamp() - make_interval(days => v_stat_days)
+    where sampled_at < v_now - make_interval(days => v_stat_days)
     returning 1
   )
   select count(*) into v_deleted_stat_deltas from deleted;
 
   with deleted as (
     delete from helm_debug.db_stat_prior_state
-    where last_seen_at < clock_timestamp() - make_interval(days => v_prior_days)
+    where last_seen_at < v_now - make_interval(days => v_prior_days)
     returning 1
   )
   select count(*) into v_deleted_prior_state from deleted;
 
   with deleted as (
     delete from helm_debug.db_lock_incidents
-    where detected_at < clock_timestamp() - make_interval(days => v_lock_incidents_days)
+    where detected_at < v_now - make_interval(days => v_lock_incidents_days)
     returning 1
   )
   select count(*) into v_deleted_lock_incidents from deleted;
 
   with deleted as (
     delete from helm_debug.db_table_samples
-    where sampled_at < clock_timestamp() - make_interval(days => v_table_samples_days)
+    where sampled_at < v_now - make_interval(days => v_table_samples_days)
     returning 1
   )
   select count(*) into v_deleted_table_samples from deleted;
 
+  with deleted as (
+    delete from helm_debug.db_statement_samples
+    where sampled_at < v_now - make_interval(days => v_statement_samples_days)
+    returning 1
+  )
+  select count(*) into v_deleted_statement_samples from deleted;
+
+  with deleted as (
+    delete from helm_debug.db_statement_alert_state
+    where last_paged_at < v_now - make_interval(days => v_statement_samples_days)
+    returning 1
+  )
+  select count(*) into v_deleted_statement_alert_state from deleted;
+
+  with deleted as (
+    delete from helm_debug.db_analysis_samples
+    where sampled_at < v_now - make_interval(days => v_analysis_samples_days)
+    returning 1
+  )
+  select count(*) into v_deleted_analysis_samples from deleted;
+
   return jsonb_build_object(
-    'cutoff_error_events', clock_timestamp() - make_interval(days => v_error_events_days),
-    'cutoff_health_samples', clock_timestamp() - make_interval(days => v_health_days),
-    'cutoff_stat_deltas', clock_timestamp() - make_interval(days => v_stat_days),
-    'cutoff_prior_state', clock_timestamp() - make_interval(days => v_prior_days),
-    'cutoff_lock_incidents', clock_timestamp() - make_interval(days => v_lock_incidents_days),
-    'cutoff_table_samples', clock_timestamp() - make_interval(days => v_table_samples_days),
+    'cutoff_error_events', v_now - make_interval(days => v_error_events_days),
+    'cutoff_health_samples', v_now - make_interval(days => v_health_days),
+    'cutoff_stat_deltas', v_now - make_interval(days => v_stat_days),
+    'cutoff_prior_state', v_now - make_interval(days => v_prior_days),
+    'cutoff_lock_incidents', v_now - make_interval(days => v_lock_incidents_days),
+    'cutoff_table_samples', v_now - make_interval(days => v_table_samples_days),
+    'cutoff_statement_samples', v_now - make_interval(days => v_statement_samples_days),
+    'cutoff_analysis_samples', v_now - make_interval(days => v_analysis_samples_days),
     'deleted_db_error_events', v_deleted_error_events,
     'deleted_db_health_samples', v_deleted_health_samples,
     'deleted_db_stat_deltas', v_deleted_stat_deltas,
     'deleted_db_stat_prior_state', v_deleted_prior_state,
     'deleted_db_lock_incidents', v_deleted_lock_incidents,
-    'deleted_db_table_samples', v_deleted_table_samples
+    'deleted_db_table_samples', v_deleted_table_samples,
+    'deleted_db_statement_samples', v_deleted_statement_samples,
+    'deleted_db_statement_alert_state', v_deleted_statement_alert_state,
+    'deleted_db_analysis_samples', v_deleted_analysis_samples
   );
 end;
 $$;
@@ -18393,3 +18435,42 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE OR REPLACE FUNCTION "public"."golf_coachhelm_shown_reads"("p_team_id" "uuid", "p_since" timestamp with time zone) RETURNS TABLE("insight_id" "uuid", "last_shown_at" timestamp with time zone, "shown_ladder" "text")
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  with latest as (
+    select e.insight_id, max(e.shown_at) as last_shown_at
+    from public.golf_insight_exposure as e
+    join public.golf_team_members as gtm
+      on gtm.player_id = e.player_id
+     and gtm.team_id = p_team_id
+     and gtm.status = 'active'::public.team_member_status
+    where public.is_golf_team_coach(p_team_id)
+      and e.shown_at >= p_since
+      and e.insight_id is not null
+      and (e.surface is null or e.surface not in ('hub_signal'))
+    group by e.insight_id
+  )
+  select
+    l.insight_id,
+    l.last_shown_at,
+    (
+      select x.rank_factors ->> 'ladder'
+      from public.golf_insight_exposure as x
+      join public.golf_team_members as g
+        on g.player_id = x.player_id
+       and g.team_id = p_team_id
+       and g.status = 'active'::public.team_member_status
+      where x.insight_id = l.insight_id
+        and x.shown_at = l.last_shown_at
+        and (x.surface is null or x.surface not in ('hub_signal'))
+      limit 1
+    ) as shown_ladder
+  from latest as l;
+$$;
+
+ALTER FUNCTION "public"."golf_coachhelm_shown_reads"("p_team_id" "uuid", "p_since" timestamp with time zone) OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_coachhelm_shown_reads"("p_team_id" "uuid", "p_since" timestamp with time zone) IS 'CoachHelm Track record (Slice 6b, flag coachhelm_track_record_v1): one row per read shown to the team since p_since, with its newest exposure time and the ladder that exposure recorded. Leaves out hub_signal exposures, which no screen drew (DF-P-04). Coaches of the team only; no rows for anyone else.';
