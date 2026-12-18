@@ -2,13 +2,10 @@
  * Ask's distance-band read, captured against the failure behind "efficiency scores and proximity within 150 yards" (CoachHelm Ask
  * handoff, section 1). Synthetic golfer, synthetic ids: nothing here is a real row.
  *
- * `getProximityByBand` today (a) selects rounds by calendar (`since_days`, 60 by default) so a "last ten rounds" question reads
- * three, (b) keeps a penalty row as if it were a swing, (c) leaves out a shot that starts at exactly the top of a band, and
- * (d) counts rows that have no finish while averaging only those that do.
- *
- * Each `it.fails` below states the INTENDED behaviour and passes only while the read is wrong. When PR 02 or 03 fixes it, vitest
- * reports "expected to fail" and the marker must be deleted: a fix cannot land with its capture still in place.
- * The plain `it` cases pin what already holds, so a fix cannot break it.
+ * These were captured first as `it.fails` (they failed against the old read) and now hold: `getProximityByBand` reads the rounds it
+ * is given (`round_ids`, or the newest `last_rounds`) before any calendar window, drops standalone penalty rows, gives each band its
+ * top yardage (and the bottom only for the first of a run), and reports swings with no finish as `missing_finish` instead of
+ * counting them in the sample behind the mean.
  */
 import { describe, expect, it, vi } from 'vitest';
 
@@ -54,8 +51,12 @@ const penalty = (round: string, fromYd: number, leftFt: number): ShotRow => swin
 function clientFor(shots: ShotRow[]) {
   return fakeSupabase((call: FakeCall) => {
     if (call.table === 'golf_rounds') {
-      const since = call.steps.find(([m]) => m === 'gte')?.[1][1] as string | undefined;
-      return { data: ROUNDS.filter((r) => !since || r.round_date >= since), error: null };
+      const arg = (m: string) => call.steps.find(([x]) => x === m)?.[1];
+      const since = arg('gte')?.[1] as string | undefined;
+      const named = arg('in')?.[1] as string[] | undefined;
+      const limit = arg('limit')?.[0] as number | undefined;
+      const picked = ROUNDS.filter((r) => (!since || r.round_date >= since) && (!named || named.includes(r.id))).sort((a, b) => b.round_date.localeCompare(a.round_date));
+      return { data: limit ? picked.slice(0, limit) : picked, error: null };
     }
     const inIds = (call.steps.find(([m]) => m === 'in')?.[1][1] as string[] | undefined) ?? [];
     const range = call.steps.find(([m]) => m === 'range')?.[1] as [number, number] | undefined;
@@ -78,13 +79,13 @@ describe('a penalty row is not a swing (the October 19 hole)', () => {
   const hole = [swing('syn-r1', 50, 150), penalty('syn-r1', 50, 150), swing('syn-r1', 50, 60)];
   const rest = [swing('syn-r2', 80, 20), swing('syn-r3', 90, 30), swing('syn-r3', 70, null)];
 
-  it.fails('counts the two physical swings from that hole, not three rows', async () => {
+  it('counts the two physical swings from that hole, not three rows', async () => {
     const { rows } = await run([...hole, ...rest], { bands: BAND_50_100 });
     // Physical attempts with a finish: 150, 60, 20, 30 -> 4 shots, mean 65.0 ft. Today the penalty row makes it 6 rows and 82.0 ft.
     expect(rows[0]).toMatchObject({ shots: 4, avg_left_ft: 65 });
   });
 
-  it.fails('metamorphic: adding a standalone penalty row changes nothing about the attempts or the mean', async () => {
+  it('metamorphic: adding a standalone penalty row changes nothing about the attempts or the mean', async () => {
     const without = await run([hole[0]!, hole[2]!, ...rest], { bands: BAND_50_100 });
     const withRow = await run([...hole, ...rest], { bands: BAND_50_100 });
     expect(withRow.rows[0]).toEqual(without.rows[0]);
@@ -94,7 +95,7 @@ describe('a penalty row is not a swing (the October 19 hole)', () => {
 describe('a count is the sample behind its average', () => {
   const shots = [swing('syn-r1', 60, 30), swing('syn-r1', 70, 50), swing('syn-r2', 80, null)];
 
-  it.fails('says how many swings had no finish instead of counting them in the sample', async () => {
+  it('says how many swings had no finish instead of counting them in the sample', async () => {
     const { rows } = await run(shots, { bands: BAND_50_100 });
     // Two finishes are averaged (40.0 ft); the third has none. Today `shots` says 3 while the mean uses 2.
     expect(rows[0]).toMatchObject({ shots: 2, avg_left_ft: 40, missing_finish: 1 });
@@ -104,12 +105,12 @@ describe('a count is the sample behind its average', () => {
 describe('band edges belong to exactly one band, and the top of the range is included', () => {
   const two: Array<[number, number]> = [[50, 100], [100, 150]];
 
-  it.fails('a swing that starts at exactly 150 yards is in the 100–150 band', async () => {
+  it('a swing that starts at exactly 150 yards is in the 100–150 band', async () => {
     const { rows } = await run([swing('syn-r1', 150, 30)], { bands: two });
     expect(rows[1]).toMatchObject({ shots: 1, avg_left_ft: 30 });
   });
 
-  it.fails('a swing at exactly 100 yards is counted once, in the lower band', async () => {
+  it('a swing at exactly 100 yards is counted once, in the lower band', async () => {
     const { rows } = await run([swing('syn-r1', 100, 30)], { bands: two });
     expect([rows[0]?.shots, rows[1]?.shots]).toEqual([1, 0]);
   });
@@ -123,13 +124,26 @@ describe('band edges belong to exactly one band, and the top of the range is inc
 describe('one authorized set of rounds', () => {
   const everyRound = ROUNDS.map((r) => swing(r.id, 80, 25));
 
-  it('today the default window reads three of the ten rounds (the failure, pinned)', async () => {
+  it('without a round scope the calendar window still applies: three of the ten rounds', async () => {
     const { rounds, rows } = await run(everyRound, { bands: BAND_50_100 });
     expect(rounds).toBe(3);
     expect(rows[0]?.shots).toBe(3);
   });
 
-  it.fails('reads exactly the rounds it is given, whatever the calendar says', async () => {
+  it('reads the newest N rounds when asked for the last N, whatever the calendar says', async () => {
+    const { rounds, rows } = await run(everyRound, { bands: BAND_50_100, last_rounds: 10 });
+    expect(rounds).toBe(10);
+    expect(rows[0]?.shots).toBe(10);
+  });
+
+  it('a smaller N takes the newest rounds only', async () => {
+    const newestFirst = [swing('syn-r1', 80, 10), swing('syn-r2', 80, 20), swing('syn-r10', 80, 900)];
+    const { rounds, rows } = await run(newestFirst, { bands: BAND_50_100, last_rounds: 2 });
+    expect(rounds).toBe(2);
+    expect(rows[0]).toMatchObject({ shots: 2, avg_left_ft: 15 });
+  });
+
+  it('reads exactly the rounds it is given, whatever the calendar says', async () => {
     const { rounds, rows } = await run(everyRound, { bands: BAND_50_100, round_ids: ids(10) });
     expect(rounds).toBe(10);
     expect(rows[0]?.shots).toBe(10);
