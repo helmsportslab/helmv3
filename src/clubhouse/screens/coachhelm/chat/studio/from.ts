@@ -289,9 +289,16 @@ function distanceOf(d: Rec | null, envelope: ToolEnvelope): StudioPart | null {
   const report = d.report as { rows?: Array<{ band: string; strokes: Lies; proximity_green_hit: Cell }>; short_game?: Array<{ band: string; strokes: Lies }>; limitations?: string[] } | undefined;
   if (!report?.rows?.length) return null;
   const sample = (c: Cell, one: string, other?: string) => (c.n == null ? '' : c.n === 0 ? `No ${other ?? `${one}s`}` : plural(c.n, one, other));
-  const cell = (c: Cell, digits: number, unit = '', one = 'shot', other?: string): StudioMatrixCell => ({ value: c.value == null ? null : `${formatFixed(c.value, digits)}${unit}`, sample: sample(c, one, other) });
+  // Fewer than this many shots behind a figure and it is set quieter (the same five as a rate's "too few to read", components.tsx).
+  const FEW_SHOTS = 5;
+  const cell = (c: Cell, digits: number, unit = '', one = 'shot', other?: string): StudioMatrixCell => ({
+    value: c.value == null ? null : `${formatFixed(c.value, digits)}${unit}`,
+    sample: sample(c, one, other),
+    ...(c.value != null && c.n != null && c.n < FEW_SHOTS ? { few: true as const } : {}),
+  });
   const lies = (s: Lies): [StudioMatrixCell, StudioMatrixCell, StudioMatrixCell] => [cell(s.fairway, 2), cell(s.rough, 2), cell(s.sand, 2)];
   const words = envelope.window_label ? `, ${envelope.window_label}` : '';
+  const longest = Math.max(0, ...report.rows.map((r) => r.proximity_green_hit.value ?? 0));
   return {
     kind: 'distance_profile',
     data: {
@@ -299,7 +306,7 @@ function distanceOf(d: Rec | null, envelope: ToolEnvelope): StudioPart | null {
       matrix: {
         title: 'Strokes to finish by distance and lie',
         aside: `Fewer is better${words}`,
-        rows: report.rows.map((r) => ({ id: r.band, label: r.band, lies: lies(r.strokes), finish: cell(r.proximity_green_hit, 1, ' ft', 'finish', 'finishes') })),
+        rows: report.rows.map((r) => ({ id: r.band, label: r.band, lies: lies(r.strokes), finish: { ...cell(r.proximity_green_hit, 1, ' ft', 'finish', 'finishes'), bar: r.proximity_green_hit.value == null || longest <= 0 ? null : r.proximity_green_hit.value / longest } })),
         short: (report.short_game ?? []).filter((r) => Object.values(r.strokes).some((c) => c.value != null)).map((r) => ({ id: `short ${r.band}`, label: r.band, lies: lies(r.strokes) })),
         notes: report.limitations ?? [],
       },

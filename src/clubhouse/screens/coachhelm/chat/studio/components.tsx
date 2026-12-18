@@ -422,11 +422,12 @@ function Misses({ block, size }: { block: MissPatternBlock; size: StudioProps['s
 const LIES = ['Fairway', 'Rough', 'Sand'] as const;
 
 /** A table cell of the matrix: the figure large, its shots under it in words. Never toned: a handful of shots is not graded. */
-function MatrixCell({ cell, empty }: { cell: StudioMatrixCell; empty: string }) {
+function MatrixCell({ cell, empty, lie }: { cell: StudioMatrixCell; empty: string; lie: string }) {
   return (
-    <td className="ch-aks-mx__cell">
+    <td className="ch-aks-mx__cell" data-lie={lie} data-few={cell.few ? '' : undefined}>
       <b className="ch-num">{cell.value ?? <NoData label={empty} />}</b>
       {cell.sample ? <small className="ch-num">{cell.sample}</small> : null}
+      {cell.bar != null ? <ValueBar from={0} to={Math.max(4, Math.round(cell.bar * 100))} /> : null}
     </td>
   );
 }
@@ -440,9 +441,9 @@ function DistanceMatrix({ matrix, size }: { matrix: StudioMatrix; size: StudioPr
     <tr>
       <th scope="col">Start</th>
       {LIES.map((l) => (
-        <th key={l} scope="col">{l}</th>
+        <th key={l} scope="col" data-lie={l.toLowerCase()}>{l}</th>
       ))}
-      {finish ? <th scope="col">Finish on green hits</th> : null}
+      {finish ? <th scope="col" data-lie="finish">Finish on green hits</th> : null}
     </tr>
   );
   return (
@@ -460,9 +461,9 @@ function DistanceMatrix({ matrix, size }: { matrix: StudioMatrix; size: StudioPr
                   <small>yards</small>
                 </th>
                 {r.lies.map((c, i) => (
-                  <MatrixCell key={LIES[i]} cell={c} empty="No shots" />
+                  <MatrixCell key={LIES[i]} cell={c} empty="No shots" lie={LIES[i]!.toLowerCase()} />
                 ))}
-                {r.finish ? <MatrixCell cell={r.finish} empty="No finishes" /> : <td />}
+                {r.finish ? <MatrixCell cell={r.finish} empty="No finishes" lie="finish" /> : <td data-lie="finish" />}
               </tr>
             ))}
           </tbody>
@@ -478,9 +479,9 @@ function DistanceMatrix({ matrix, size }: { matrix: StudioMatrix; size: StudioPr
                     <small>yards</small>
                   </th>
                   {r.lies.map((c, i) => (
-                    <MatrixCell key={LIES[i]} cell={c} empty="No shots" />
+                    <MatrixCell key={LIES[i]} cell={c} empty="No shots" lie={LIES[i]!.toLowerCase()} />
                   ))}
-                  <td />
+                  <td data-lie="finish" />
                 </tr>
               ))}
             </tbody>

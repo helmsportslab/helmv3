@@ -233,7 +233,7 @@
   right: calc(100% - var(--ch-bar-to));
   min-width: 2px;
   border-radius: 0;
-  background: var(--ch-ink-400);
+  background: var(--ch-bar-ink, var(--ch-ink-400));
   transform-origin: var(--ch-bar-zero, 0%) 50%;
 }
 .ch-aks-bar[data-ch-grow='left'] > .ch-aks-bar__fill {
@@ -2110,6 +2110,7 @@
    of shots is not graded. */
 .ch-aks-mx {
   --ch-mx-rule: calc(var(--ch-hairline-w) * 2) solid color-mix(in srgb, var(--ch-text-primary) 30%, transparent);
+  --ch-mx-divider: calc(var(--ch-hairline-w) * 2) solid transparent;
   --ch-mx-rule-strong: calc(var(--ch-hairline-w) * 2) solid color-mix(in srgb, var(--ch-text-primary) 55%, transparent);
 }
 .ch-aks-mx__table {
@@ -2194,4 +2195,54 @@
 .ch-aks-mx .ch-aks-title > small {
   color: var(--ch-text-primary);
   font-weight: var(--ch-fw-500);
+}
+
+/* Colour that names, never grades (the plan: no confident red or green on a handful of shots; and this sheet's look: no fill, no
+   track, no pill, so colour is type and rules). Each column has its own hue, on its header, its figures, the heavy rule under its
+   header and a light divider beside it: fairway green, rough steel blue, sand gold, the finish teal; the group heading and the row
+   labels are the accent. The finish bar is the standard value bar in the finish hue (its length is the distance: shorter is
+   closer). A figure with fewer than five shots behind it is set quieter, never louder. Every colour is a token mixed toward the
+   page ink, so each holds its contrast in both themes. */
+.ch-aks-mx {
+  --ch-mx-fairway: var(--ch-green-600);
+  --ch-mx-rough: var(--ch-info-600);
+  --ch-mx-sand: color-mix(in srgb, var(--ch-champagne-500) 72%, var(--ch-text-primary));
+  --ch-mx-finish: color-mix(in srgb, var(--ch-green-600) 50%, var(--ch-info-600));
+  --ch-bar-ink: var(--ch-mx-finish);
+}
+.ch-aks-mx__table :is(th, td)[data-lie='fairway'] {
+  --ch-mx-lie: var(--ch-mx-fairway);
+}
+.ch-aks-mx__table :is(th, td)[data-lie='rough'] {
+  --ch-mx-lie: var(--ch-mx-rough);
+}
+.ch-aks-mx__table :is(th, td)[data-lie='sand'] {
+  --ch-mx-lie: var(--ch-mx-sand);
+}
+.ch-aks-mx__table :is(th, td)[data-lie='finish'] {
+  --ch-mx-lie: var(--ch-mx-finish);
+}
+.ch-aks-mx__table :is(th, td)[data-lie] {
+  border-inline-start: var(--ch-mx-divider);
+  border-inline-start-color: color-mix(in srgb, var(--ch-mx-lie) 40%, transparent);
+}
+.ch-aks-mx__table thead th[data-lie] {
+  color: var(--ch-mx-lie);
+  border-bottom: calc(var(--ch-hairline-w) * 6) solid var(--ch-mx-lie);
+}
+.ch-aks-mx__cell[data-lie] > b {
+  color: var(--ch-mx-lie);
+}
+.ch-aks-mx__cell[data-few] > b {
+  color: color-mix(in srgb, var(--ch-mx-lie) 55%, var(--ch-text-tertiary));
+  font-weight: var(--ch-fw-500);
+}
+.ch-aks-mx__table .ch-aks-mx__group th {
+  color: var(--ch-ask-accent);
+  border-top-color: var(--ch-ask-accent);
+  border-bottom-color: var(--ch-ask-accent);
+}
+.ch-aks-mx__row > span,
+.ch-aks-mx .ch-aks-title > span {
+  color: var(--ch-ask-accent);
 }

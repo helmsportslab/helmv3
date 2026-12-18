@@ -108,6 +108,10 @@ export interface StudioBoardRow {
 export interface StudioMatrixCell {
   value: string | null;
   sample: string;
+  /** Where the figure sits between 0 and the longest in its column, for a bar under it (0 to 1). Absent: no bar. A length, never a verdict. */
+  bar?: number | null;
+  /** True when fewer than five shots stand behind the figure: it is set quieter, and its count is beside it. Absent otherwise. */
+  few?: true;
 }
 
 /** The Stats page's "Strokes to hole out" table: a row per starting distance, a column per lie, and the finish on green hits where the row has one. */
