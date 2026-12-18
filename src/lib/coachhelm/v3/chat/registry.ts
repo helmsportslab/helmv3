@@ -17,7 +17,7 @@
 import { findInApp, findInAppForPlayer } from './context/find-in-app';
 import { noteTools } from './context/notes';
 import { isPlayerContext, type ChatSurface, type ChatTool, type ToolContext, type ToolsFor } from './engine/tool';
-import { getMyStats, getMySeason, getPlayerStats, getQualifiers, getRounds, getSeason, getTeamStats } from './readers';
+import { getDistanceReport, getMyDistanceReport, getMyStats, getMySeason, getPlayerStats, getQualifiers, getRounds, getSeason, getTeamStats } from './readers';
 import { getMyRounds } from './my-rounds';
 import { getMessages } from './message-reads';
 import { getRecruits } from './recruit-reads';
@@ -97,13 +97,14 @@ function strict(tool: ChatTool): ChatTool {
 function playerTools(): ChatTool[] {
   // CONTEXT's reader (`context/find-in-app.ts`), then the player's tasks (11 Dec 2026), last, so everything before them keeps its
   // place in the cached prefix. Loaded, not deferred: the player's profile sends no tool search.
-  return [getMyStats, getMyRounds, getRound, getShots, getMySeason, getMySchedule, getMyCoachHelm, getMyReference, SUMMARISE_PLAYER, showVisual, explainChange, findInAppForPlayer, ...playerTaskTools()];
+  return [getMyStats, getMyDistanceReport, getMyRounds, getRound, getShots, getMySeason, getMySchedule, getMyCoachHelm, getMyReference, SUMMARISE_PLAYER, showVisual, explainChange, findInAppForPlayer, ...playerTaskTools()];
 }
 
 function coachTools(surface: Exclude<ChatSurface, 'player'>, who: ToolContext['who']): ChatTool[] {
   const quickChat = surface === 'quick_chat';
   const reads: ChatTool[] = [
     getPlayerStats,
+    getDistanceReport,
     getTeamStats,
     getRounds,
     getRound,
