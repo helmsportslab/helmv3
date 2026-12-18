@@ -112,6 +112,8 @@ export interface StudioMatrixCell {
   bar?: number | null;
   /** True when fewer than five shots stand behind the figure: it is set quieter, and its count is beside it. Absent otherwise. */
   few?: true;
+  /** Where the figure sits on the table's own scale, 0 (the least) to 1 (the most): the heat behind it. Absent: none. */
+  heat?: number | null;
 }
 
 /** The Stats page's "Strokes to hole out" table: a row per starting distance, a column per lie, and the finish on green hits where the row has one. */

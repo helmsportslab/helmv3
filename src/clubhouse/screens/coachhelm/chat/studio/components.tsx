@@ -3,7 +3,7 @@
 import { useSampleSaid } from './sample-said';
 import { ChevronRight } from 'lucide-react';
 import { useId, type CSSProperties, type ReactNode } from 'react';
-import { changeTone, toParWords } from '../../../../lib/format';
+import { changeTone, formatFixed, toParWords } from '../../../../lib/format';
 import { NoData } from '../../../../ui/NoData';
 import { Nine, type ChNineHole } from '../../../../ui/Nine';
 import { ScrollRegion } from '../../../../ui/ScrollRegion';
@@ -275,9 +275,9 @@ export function Round(p: StudioProps<'round'>) {
   const told = holes.map((h) => ({ h, d: holeDiff(h) })).filter((x): x is { h: StudioHole; d: number } => x.d !== null && x.d !== 0);
   const cost = told.filter((x) => x.d > 0).sort((a, b) => b.d - a.d || a.h.n - b.h.n).slice(0, p.size === 'compact' ? 3 : 4);
   const made = told.filter((x) => x.d < 0).sort((a, b) => a.d - b.d || a.h.n - b.h.n).slice(0, p.size === 'compact' ? 3 : 4);
-  const group = (title: string, list: typeof told) =>
+  const group = (title: string, list: typeof told, tone: 'gain' | 'loss') =>
     list.length > 0 && (
-      <div className="ch-aks-round__group">
+      <div className="ch-aks-round__group" data-tone={tone}>
         <p className="ch-aks-k">{title}</p>
         <ul>
           {list.map(({ h, d }) => (
@@ -298,8 +298,8 @@ export function Round(p: StudioProps<'round'>) {
         <Nine label="Out" holes={nine(1, 9)} caption="Holes 1 to 9: par and score" />
         <Nine label="In" holes={nine(10, 18)} caption="Holes 10 to 18: par and score" />
       </div>
-      {group('Cost the most', cost)}
-      {group('Gained the most', made)}
+      {group('Cost the most', cost, 'loss')}
+      {group('Gained the most', made, 'gain')}
       <OpenLine data-ctl="CTL-P013-123" href={p.data.href} label="Open the round" />
     </div>
   );
@@ -424,7 +424,7 @@ const LIES = ['Fairway', 'Rough', 'Sand'] as const;
 /** A table cell of the matrix: the figure large, its shots under it in words. Never toned: a handful of shots is not graded. */
 function MatrixCell({ cell, empty, lie }: { cell: StudioMatrixCell; empty: string; lie: string }) {
   return (
-    <td className="ch-aks-mx__cell" data-lie={lie} data-few={cell.few || cell.value == null ? '' : undefined}>
+    <td className="ch-aks-mx__cell" data-lie={lie} data-few={cell.few || cell.value == null ? '' : undefined} style={cell.heat != null ? ({ '--ch-mx-heat': `${formatFixed(cell.few ? 2 + cell.heat * 10 : 3 + cell.heat * 40, 1)}%` } as CSSProperties) : undefined}>
       <b className="ch-num">{cell.value ?? <NoData label={empty} />}</b>
       {cell.sample ? <small className="ch-num">{cell.sample}</small> : null}
       {cell.bar != null ? <ValueBar from={0} to={Math.max(4, Math.round(cell.bar * 100))} /> : null}
@@ -667,7 +667,7 @@ export function QualifierBoard(p: StudioProps<'qualifier_board'>) {
                 </span>
               ))}
               <span className="is-num ch-num">{r.total ?? <NoData />}</span>{' '}
-              <b className="is-num ch-num">
+              <b className="is-num ch-num" data-tone={r.toPar == null || r.toPar === 'E' ? undefined : /^[+]/.test(r.toPar) ? 'loss' : 'gain'}>
                 {r.toPar ?? <NoData />}
                 {r.toPar != null && (
                   <>

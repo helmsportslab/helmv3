@@ -296,7 +296,14 @@ function distanceOf(d: Rec | null, envelope: ToolEnvelope): StudioPart | null {
     sample: sample(c, one, other),
     ...(c.value != null && c.n != null && c.n < FEW_SHOTS ? { few: true as const } : {}),
   });
-  const lies = (s: Lies): [StudioMatrixCell, StudioMatrixCell, StudioMatrixCell] => [cell(s.fairway, 2), cell(s.rough, 2), cell(s.sand, 2)];
+  // The heat is one scale for every strokes figure in the table (the shortest to the longest finish), so two cells compare
+  // across rows, lies and the short game; a table of one value has nothing to compare and carries no heat.
+  const everyStroke = [...report.rows.map((r) => r.strokes), ...(report.short_game ?? []).map((r) => r.strokes)].flatMap((s) => [s.fairway, s.rough, s.sand]).flatMap((c) => (c.value == null ? [] : [c.value]));
+  const fewest = Math.min(...everyStroke);
+  const most = Math.max(...everyStroke);
+  const heatOf = (v: number | null) => (v == null || most <= fewest ? null : (v - fewest) / (most - fewest));
+  const lie = (c: Cell): StudioMatrixCell => ({ ...cell(c, 2), heat: heatOf(c.value) });
+  const lies = (s: Lies): [StudioMatrixCell, StudioMatrixCell, StudioMatrixCell] => [lie(s.fairway), lie(s.rough), lie(s.sand)];
   const words = envelope.window_label ? `, ${envelope.window_label}` : '';
   const longest = Math.max(0, ...report.rows.map((r) => r.proximity_green_hit.value ?? 0));
   return {
@@ -306,9 +313,9 @@ function distanceOf(d: Rec | null, envelope: ToolEnvelope): StudioPart | null {
       matrix: {
         title: 'Strokes to finish by distance and lie',
         aside: `Fewer is better${words}`,
-        rows: report.rows.map((r) => ({ id: r.band, label: r.band, lies: lies(r.strokes), finish: { ...cell(r.proximity_green_hit, 1, ' ft', 'finish', 'finishes'), bar: r.proximity_green_hit.value == null || longest <= 0 ? null : r.proximity_green_hit.value / longest } })),
+        rows: report.rows.map((r) => ({ id: r.band, label: r.band, lies: lies(r.strokes), finish: { ...cell(r.proximity_green_hit, 1, ' ft', 'finish', 'finishes'), bar: r.proximity_green_hit.value == null || longest <= 0 ? null : r.proximity_green_hit.value / longest, heat: r.proximity_green_hit.value == null || longest <= 0 ? null : r.proximity_green_hit.value / longest } })),
         short: (report.short_game ?? []).filter((r) => Object.values(r.strokes).some((c) => c.value != null)).map((r) => ({ id: `short ${r.band}`, label: r.band, lies: lies(r.strokes) })),
-        notes: report.limitations ?? [],
+        notes: [...(report.limitations ?? []), 'Warmer cells took more strokes, or finished farther from the hole. Paler cells have fewer than five shots behind them.'],
       },
     },
   };

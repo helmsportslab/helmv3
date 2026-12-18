@@ -63,8 +63,11 @@ describe('CH-13853: what an answer shows is styled', () => {
       // header in each column's hue, a tint of it down the column, and the group heading in the accent. No other drawing is filled.
       '.ch-aks-mx__table thead th[data-lie]',
       '.ch-aks-mx__table tbody td[data-lie]',
-      '.ch-aks-mx__table tbody td[data-lie][data-few]',
       '.ch-aks-mx__table .ch-aks-mx__group th',
+      // Every Ask drawing's colour (owner, 2026-12-18: "all around"): the comparison table's tint behind a good, a poor and its best.
+      ".ch-aks-cmp__table td[data-tone='gain']",
+      ".ch-aks-cmp__table td[data-tone='loss']",
+      '.ch-aks-cmp__table td[data-best]',
     ]);
     expect(rule('.ch-aks-bar')).not.toMatch(/background|border/);
     // A rule is a hairline on one side, between two things; no rule draws a frame. The two outlines that are marks, not

@@ -233,7 +233,7 @@
   right: calc(100% - var(--ch-bar-to));
   min-width: 2px;
   border-radius: 0;
-  background: var(--ch-bar-ink, var(--ch-ink-400));
+  background: var(--ch-bar-ink, var(--ch-green-500));
   transform-origin: var(--ch-bar-zero, 0%) 50%;
 }
 .ch-aks-bar[data-ch-grow='left'] > .ch-aks-bar__fill {
@@ -2235,17 +2235,17 @@
   border-bottom: 0;
   padding-block: var(--ch-space-2);
 }
+/* The heat: one amber, deeper where the figure is larger (more strokes, a longer finish), on the table's own scale. The depth is a
+   percentage the component sets (3 to 43; a cell with fewer than five shots behind it only 2 to 12, so a thin sample never shows
+   as a hot spot): WebKit ignores calc() inside color-mix's percentage. */
 .ch-aks-mx__table tbody td[data-lie] {
-  background: color-mix(in srgb, var(--ch-mx-lie) 10%, transparent);
-}
-.ch-aks-mx__table tbody td[data-lie][data-few] {
-  background: color-mix(in srgb, var(--ch-mx-lie) 4%, transparent);
+  background: color-mix(in srgb, var(--ch-chart-loss-fill) var(--ch-mx-heat, 3%), transparent);
 }
 .ch-aks-mx__cell[data-lie] > b {
-  color: var(--ch-mx-lie);
+  color: var(--ch-text-primary);
 }
 .ch-aks-mx__cell[data-few] > b {
-  color: color-mix(in srgb, var(--ch-mx-lie) 55%, var(--ch-text-tertiary));
+  color: var(--ch-text-secondary);
   font-weight: var(--ch-fw-500);
 }
 .ch-aks-mx__table .ch-aks-mx__group th {
@@ -2269,4 +2269,105 @@
 /* A column cell with nothing in it (the finish column of a short-game row) is paper, not a tint. */
 .ch-aks-mx__table tbody td[data-lie]:empty {
   background: none;
+}
+
+/* ---- Colour for every Ask drawing (owner, 2026-12-18: "make sure it's not just that specific chart, all around") ----
+   The same few levers, so every drawing carries them: the section's name in the accent, its caption in the secondary ink,
+   bars in the brand green (above, with the tone bars still gain and loss), rules a phone can see, a comparison table headed
+   in the accent with a tint behind its good and its best, and the round's costs in amber and its gains in green. */
+.ch-aks-title > span {
+  color: var(--ch-ask-accent);
+  font-weight: var(--ch-fw-700);
+}
+.ch-aks-title > small {
+  color: var(--ch-text-secondary);
+  font-weight: var(--ch-fw-500);
+}
+.ch-aks-k {
+  color: var(--ch-ask-accent);
+  font-weight: var(--ch-fw-700);
+}
+.ch-aks-rows > li + li,
+.ch-aks-round__group,
+.ch-aks-sched__day + .ch-aks-sched__day {
+  border-top-color: color-mix(in srgb, var(--ch-text-primary) 24%, transparent);
+  border-top-width: calc(var(--ch-hairline-w) * 2);
+}
+.ch-aks-cmp__table th,
+.ch-aks-cmp__table td {
+  border-bottom-color: color-mix(in srgb, var(--ch-text-primary) 20%, transparent);
+  border-bottom-width: calc(var(--ch-hairline-w) * 2);
+}
+.ch-aks-cmp__table thead th {
+  color: var(--ch-ask-accent);
+  font-weight: var(--ch-fw-700);
+  border-bottom-color: var(--ch-ask-accent);
+}
+.ch-aks-cmp__table td[data-tone='gain'] {
+  background: var(--ch-chart-gain-tint);
+}
+.ch-aks-cmp__table td[data-tone='loss'] {
+  background: var(--ch-chart-loss-tint);
+}
+.ch-aks-cmp__table td[data-best] {
+  background: color-mix(in srgb, var(--ch-ask-accent) 18%, transparent);
+  font-weight: var(--ch-fw-700);
+}
+.ch-aks-round__group[data-tone] .ch-aks-k,
+.ch-aks-round__group[data-tone] .ch-aks-round__hole,
+.ch-aks-round__group[data-tone] .ch-aks-round__hole > b {
+  color: var(--ch-gain);
+}
+.ch-aks-round__group[data-tone='loss'] .ch-aks-k,
+.ch-aks-round__group[data-tone='loss'] .ch-aks-round__hole,
+.ch-aks-round__group[data-tone='loss'] .ch-aks-round__hole > b {
+  color: var(--ch-loss);
+}
+/* The qualifier board: the head in the accent, the places inside the cut in it too, the cut line in it, and a score to par in the
+   same green and amber a round's costs and gains are (under par is green, over is amber, level is ink). */
+.ch-aks-board__head {
+  color: var(--ch-ask-accent);
+  font-weight: var(--ch-fw-700);
+}
+.ch-aks-board__rows > li[data-in] .ch-aks-rank__n {
+  color: var(--ch-ask-accent);
+  font-weight: var(--ch-fw-700);
+}
+.ch-aks-board__cut {
+  color: var(--ch-ask-accent);
+  font-weight: var(--ch-fw-700);
+}
+.ch-aks-board__cut::before,
+.ch-aks-board__cut::after {
+  border-top-color: var(--ch-ask-accent);
+}
+/* The season range: this season in the accent, last season in the gilt, so the two read apart at a glance. */
+.ch-aks-season__row.is-now :is(.ch-aks-season__range, .ch-aks-season__cap) {
+  stroke: var(--ch-ask-accent);
+  stroke-width: 2;
+}
+.ch-aks-season__row.is-now .ch-aks-season__mean {
+  fill: var(--ch-ask-accent);
+  stroke: var(--ch-ask-accent);
+}
+.ch-aks-season__row:not(.is-now) :is(.ch-aks-season__range, .ch-aks-season__cap, .ch-aks-season__mean) {
+  stroke: var(--ch-chart-gilt);
+  stroke-width: 2;
+}
+.ch-aks-season__row.is-now .ch-aks-season__val {
+  color: var(--ch-ask-accent);
+}
+.ch-aks-season__row:not(.is-now) .ch-aks-season__val {
+  color: var(--ch-chart-gilt);
+}
+/* The hole strip: over par in the amber, as under par is in the green. */
+.ch-aks-strip__hole:is(.is-over, .is-over2) > b {
+  color: var(--ch-chart-loss);
+}
+.ch-aks-strip__hole.is-over > b > span,
+.ch-aks-strip__hole.is-over2 > b > span {
+  border-color: var(--ch-chart-loss);
+}
+.ch-aks-strip__hole.is-over2 > b > span {
+  outline-color: var(--ch-chart-loss);
 }
