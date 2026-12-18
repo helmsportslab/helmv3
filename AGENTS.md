@@ -43,6 +43,14 @@ Clubhouse (`src/clubhouse/**`) is GolfHelm's only coach and player UI. This file
 - `npm run docs:check` after editing docs or agent files. Vercel CLI: `npm run vc -- <cmd>` (read-only unless Nick asks).
 - New tests go in a `__tests__/` folder next to the code. Unit tests run offline.
 
+## Usage
+
+Default model is Sonnet 5.5 at high effort; mechanical work and reviews run
+on Haiku or Sonnet at medium. One session is one job: `/clear` with a 5-line
+handoff when it changes. Run the narrowest check first, never paste whole
+files or logs, and spawn a subagent only for parallel work. Full rules:
+`docs/agents/USAGE.md`.
+
 ## Done
 The change works and the checks that fit it ran with real exit codes; anything not run is named.
 Update the feature hub in `docs/features/` when behavior changes. Commit on a task branch, push,
