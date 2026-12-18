@@ -180,8 +180,6 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 .ch-qcs .qc__h { position: relative; }
 .ch-qcs :is(.qc__ttl, .qc__mark) { transition: opacity var(--ch-dur-quick) var(--ch-ease-out); }
 .ch-qcs .qc__h:has(.ch-isl):not(:has(.ch-isl.is-leaving)) :is(.qc__ttl, .qc__mark) { opacity: 0; }
-/* On the phone the way into Ask is its arrow alone (its name is the button's accessible name): the row's centre is the island's. */
-.ch-qcs.is-phone .qc__full-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ch-qcs .qc__new { flex: none; }
 .ch-qcs .qc__x { flex: none; }
 /* Finding 6 (audit 2026-12-02): New chat, Open Ask and Close draw at 30px but answer a 44pt target. The header's 52px row has
@@ -270,3 +268,44 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 .ch-qcs .qc__body:has(.ch-th) .qc-rule { margin-left: 16px; margin-right: 16px; }
 /* Send and Stop change in the frame of the tap (07 "Never animate": colour). */
 .ch-qcs .cmp__send { transition: none; }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   RD-006 PR 2: the sheet wears Ask's option A (the .ch-ask.ch-ask-a scope its section carries; coachhelm-ask-a.css maps
+   the colour roles). Paper ground, brass wheel, fixed header chrome (C-1 to C-4). The page-level rules in that file are
+   narrowed to :not(.qc), so the sheet never repaints the app behind it.
+   --------------------------------------------------------------------------------------------------------------- */
+.ch-qcs .qc { background: var(--ch-qc-bg); color: var(--ch-qc-ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* .ch-ask is the page's frame (a screen tall, its own ground): the sheet keeps its own size. */
+.ch-qcs.is-phone .qc { height: auto; border-radius: var(--ch-radius-xl); }
+.ch-qcs.is-desk .qc { border-radius: var(--ch-radius-xl); }
+/* The handle: 36 x 5, 8 from the top of the sheet (its tap zone, above, is the 21pt tall one). */
+.ch-qcs.is-phone .qc .ch-grab { position: absolute; top: var(--ch-space-2); left: 50%; width: 36px; height: 5px; margin: 0; border-radius: var(--ch-radius-full); background: var(--ch-qc-line2); transform: translateX(-50%); z-index: 2; }
+/* The header: chrome like an iOS navigation bar, so the title and the pill's label are fixed pixels (C-4). */
+.ch-qcs .qc .qc__h { min-height: 56px; gap: 0; padding: var(--ch-space-1) var(--ch-space-1) var(--ch-space-1) calc(var(--ch-space-4) - var(--ch-space-0_5)); }
+.ch-qcs.is-phone .qc .qc__h { padding-top: var(--ch-space-3); }
+.ch-qcs .qc .qc__ttl { margin-left: var(--ch-space-2); font: var(--ch-type-qc-title); letter-spacing: var(--ch-track-17); color: var(--ch-qc-ink); }
+.ch-qcs .qc .qc__mark { color: var(--ch-qc-brass); }
+.ch-qcs .qc :is(.qc__new, .qc__x) { width: 44px; height: 44px; min-width: 44px; color: var(--ch-qc-ink); }
+.ch-qcs .qc :is(.qc__new, .qc__x) svg { width: 22px; height: 22px; stroke-width: 1.9; }
+/* Fresh sheet: New chat is there, dimmed and not pressable (C-3); it never jumps in and out of the row. */
+.ch-qcs .qc .qc__new:disabled { opacity: 0.35; }
+.ch-qcs .qc :is(.qc__new, .qc__x)::after { display: none; }
+.ch-qcs .qc .qc__full { height: 36px; min-height: 36px; margin: 0 var(--ch-space-0_5) 0 0; padding: 0 calc(var(--ch-space-2) + var(--ch-space-0_5)) 0 var(--ch-space-3); gap: var(--ch-space-1); border: 0; border-radius: var(--ch-radius-full); background: var(--ch-qc-sf2); color: var(--ch-qc-ink); font: var(--ch-type-qc-pill); letter-spacing: normal; }
+.ch-qcs .qc .qc__full svg { color: var(--ch-qc-gr); }
+/* The pill draws 36 tall and answers a 44 tall tap. */
+.ch-qcs .qc .qc__full::after { inset: calc(-1 * var(--ch-space-1)) calc(-1 * var(--ch-space-1_5)); }
+/* The body is the page: paper, no card inside the sheet. */
+.ch-qcs .qc .qc__body { margin: 0; border-radius: 0; background: none; box-shadow: none; padding: var(--ch-space-2) var(--ch-space-1) calc(var(--ch-space-4) + var(--ch-qc-kb, 0px)); }
+.ch-qcs .qc .qc-rule { background: var(--ch-qc-bg); }
+/* The composer: option A's white field on a hairline, the green send. */
+.ch-qcs .qc .qc__comp { padding: var(--ch-space-1_5) calc(var(--ch-space-2) + var(--ch-space-0_5)) calc(var(--ch-space-2) + var(--ch-space-0_5)); }
+.ch-qcs .qc .cmp { background: var(--ch-qc-sf); box-shadow: var(--ch-shadow-qc-composer); }
+.ch-qcs .qc .cmp:focus-within { box-shadow: var(--ch-shadow-qc-focus), var(--ch-shadow-qc-composer); }
+.ch-qcs .qc .cmp__t { color: var(--ch-qc-ink); }
+.ch-qcs .qc .cmp__plus { background: var(--ch-qc-sf2); color: var(--ch-qc-ink2); }
+.ch-qcs .qc .cmp__mic { color: var(--ch-qc-ink3); }
+.ch-qcs .qc .cmp__send { background: var(--ch-qc-gr); color: var(--ch-qc-on-gr); box-shadow: none; }
+.ch-qcs .qc .cmp__send.off { background: var(--ch-qc-sf2); color: var(--ch-qc-ink3); }
+.ch-qcs .qc .cmp__send.stop { background: var(--ch-qc-ink); color: var(--ch-qc-bg); }
+.ch-qcs .qc .qc-offline { padding: 0 var(--ch-space-3) var(--ch-space-2); font: var(--ch-type-qc-note); letter-spacing: normal; color: var(--ch-qc-ink3); }
+.ch-qcs .qc :is(.qc-start__d, .qc-start__go) { color: var(--ch-qc-ink2); }

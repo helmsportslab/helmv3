@@ -2310,6 +2310,14 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-a-bub: #efebe0;
   --ch-ask-a-on-grf: #ffffff;
   --ch-type-ask-greeting: var(--ch-fw-650) calc(30 * var(--ch-type-k-read))/1.12 var(--ch-font-sans);
+  /* The quick CoachHelm sheet (RD-006). Its header is chrome like a navigation bar: quick-chat.css pins the scalable pixel inside
+     the header (`--ch-type-k`, set to a plain pixel there), so the title and pill label stay 17 and 15 at any Text Size (C-4); the thread, starts and
+     composer scale. The package's own corners (28, 24, 26, 22) are outside the five radius steps and are not added (radius-steps.test). */
+  --ch-type-qc-title: 600 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-qc-pill: 500 calc(15 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-qc-note: 400 calc(15 * var(--ch-type-k-read))/20px var(--ch-font-sans);
+  --ch-shadow-qc-composer: 0 0 0 1px var(--ch-ask-a-line), 0 8px 22px -8px rgb(28 25 18 / 0.22), 0 2px 5px rgb(28 25 18 / 0.06);
+  --ch-shadow-qc-focus: 0 0 0 2px var(--ch-ask-a-gr);
   --ch-type-ask-headline: 600 calc(21 * var(--ch-type-k-read))/1.3 var(--ch-font-sans);
   --ch-type-ask-message: 400 calc(17 * var(--ch-type-k-read))/1.4 var(--ch-font-sans);
   --ch-type-ask-body: 400 calc(17 * var(--ch-type-k-read))/1.45 var(--ch-font-sans);
@@ -2356,6 +2364,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-a-sky: #9cc3dc;
   --ch-ask-a-skyt: #172530;
   --ch-ask-a-bub: #262c26;
+  --ch-shadow-qc-composer: 0 0 0 1px var(--ch-ask-a-line), 0 8px 22px -8px rgb(0 0 0 / 0.6);
 }
 
 /* Zones + Race, the coach's phone Qualifier board (docs/clubhouse/qualifier-leaderboard/SPEC.md).
@@ -2459,4 +2468,13 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-h-count-sep: rgb(255 255 255 / 0.45);
   /* The queue tile's dots for the kinds that aren't the largest: ink at 25%, so it follows the ink in dark. */
   --ch-h-dot-muted: color-mix(in srgb, var(--ch-ink-900) 25%, transparent);
+}
+
+/* The quick CoachHelm sheet's header is chrome like a navigation bar (RD-006 C-4): its title (17) and the Open in Ask pill's label
+   (15) stay those sizes at any Text Size. The scalable pixel is set to 1px inside the header and the two roles are read again under
+   it: a custom property is substituted where it is declared, so a changed pixel alone would not reach a role set higher up. */
+.ch-qcs .qc__h {
+  --ch-type-k: calc(1px * 1);
+  --ch-type-qc-title: 600 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-qc-pill: 500 calc(15 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans);
 }

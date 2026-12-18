@@ -63,7 +63,7 @@ keyboard; nothing is lost, because the composer is the last thing in it.
 | --- | --- |
 | `ST-1.closed` | The key. Nothing else. |
 | `ST-1.opening` | Panel between the key and its frame; scrim rising. The page is still live: it becomes inert only when the pour has ended. |
-| `ST-1.open.empty` | Header ("CoachHelm", "Open in Ask" disabled until a conversation exists, Close). Starts for this screen. Context chip. Composer, focused. On the phone the keyboard is rising or up. |
+| `ST-1.open.empty` | Header (the brass wheel, "CoachHelm", New chat dimmed until there is a turn, "Open in Ask", Close; the same row for the whole sitting). Starts for this screen. Context chip. Composer, focused. On the phone the keyboard is rising or up. |
 | `ST-1.open.restoring` | Opened before today's thread has been read (first open after a reload): header and composer are there and usable; the starts for this screen are drawn at once, so there is something to tap before the read answers (RD-006). It becomes `open.thread` or `open.empty` when the read answers. Never shown if the read answers within the content rise (120 ms). |
 | `ST-1.open.thread` | Header; today's thread at the bottom of its last page; chip; composer. Desktop: composer focused. Phone: composer not focused, keyboard down (they came to read; the keyboard would cover half of it). |
 | `ST-1.open.live` | Reopened while a turn or a hold runs: the live turn at its current state, drawn at rest (no replayed arrivals). Phone: keyboard down. |
@@ -220,8 +220,8 @@ arrow. A start sends at once.
   a shortcut, not a welcome.
 - Below them, when a thread exists from an earlier day: nothing (it is in Ask's
   history; the header's Open in Ask is
-  disabled until this conversation exists, and reads "Open Ask" when there is
-  none, going to Ask's home).
+  always "Open in Ask": it opens this conversation once there is one, and
+  Ask's home when there is none; New chat is dimmed until there is a turn).
 
 | ID | Trigger | What moves | Property | From > to | Duration, easing | Delay / stagger | Interrupted by | Reduce Motion | Haptic | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -715,7 +715,10 @@ and are in the open list.
    panel's body, shown until the first
    question of this sitting (the thread is one unit, so the rule cannot sit
    between two of its pages).
-2. **The island has a place.** The header's centre is its slot (`.qc__isl`).
+2. **The island has a place.** (Replaced 2026-12-17, RD-006 PR 2: the header
+   is one fixed row and steps draw in the thread, as Ask draws them.
+   The text below is the earlier decision.) The header's centre is its slot
+   (`.qc__isl`).
    While an island is shown the name steps
    back by opacity; on the phone the way into Ask is its arrow alone, so the
    island has the row's centre.

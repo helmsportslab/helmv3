@@ -33,7 +33,8 @@ function fake(f: QcFixture): ChAskSheetChat {
       status: busy ? 'streaming' : 'ready',
       error: f.failed ? new Error('Lost the connection. Nothing was saved.') : undefined,
       busy,
-      conversationId: 'preview',
+      // As the engine: a conversation exists once there is a turn (New chat is dimmed on a fresh sheet).
+      conversationId: messages.length ? 'preview' : null,
       context: [],
       addContext: () => {},
       removeContext: () => {},

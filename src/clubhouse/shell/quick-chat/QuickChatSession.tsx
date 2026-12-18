@@ -10,7 +10,7 @@ import { useChMotionMode } from '../../lib/reduced-motion';
 import { sheetSettleHaptic } from '../../lib/sheet-drag';
 import { useChPhone } from '../../lib/use-phone';
 import { useOverlayScrollLock } from '../../lib/overlay-scroll';
-import { BallMark } from '../../screens/coachhelm/chat/BallMark';
+import { CoachMark } from '../../screens/coachhelm/chat/CoachMark';
 import { conversationHref } from '../../screens/coachhelm/chat/History';
 import { Button, IconButton } from '../../ui/Button';
 import type { ChAskSheetChat } from '../AskSheet';
@@ -91,7 +91,6 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
     seededAt.current = seed.at;
     setText(seed.text);
   }, [seed]);
-  const [islandSlot, setIslandSlot] = useState<HTMLElement | null>(null);
   /** The speed the sheet was thrown at (px per ms), for the close that follows it; 0 for every other close. */
   const thrown = useRef(0);
   const motion = useQcMotion(mode);
@@ -348,31 +347,29 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
     <div className={'ch-qcs' + (phone ? ' is-phone' : ' is-desk') + (mode !== 'full' ? ' is-reduce' : '')}>
       <div data-ctl="CTL-P001-045" ref={scrim} className="scrim" hidden={!shown} onClick={onClose} aria-hidden="true" />
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the dialog keeps Tab inside itself (AC-QC-PNL-08) */}
-      <section id="ch-qc-panel" data-fw-keyboard-aware="" ref={panel} className="qc" role="dialog" aria-modal="true" aria-label="CoachHelm" tabIndex={-1} hidden={!shown} data-ch-qc-panel="" onKeyDown={onPanelKey}>
+      <section id="ch-qc-panel" data-fw-keyboard-aware="" ref={panel} className="qc ch-ask ch-ask-a" role="dialog" aria-modal="true" aria-label="CoachHelm" tabIndex={-1} hidden={!shown} data-ch-qc-panel="" onKeyDown={onPanelKey}>
         <header className="qc__h" data-qc-drag="" {...handle}>
-          {/* The chat's mark, at rest and still. While CoachHelm works the island's line carries the ball, thinking, and this one steps back with the name. */}
+          {/* RD-006 C-1, C-2: the brass wheel, the name, New chat, the way into Ask and Close. The row never changes while a turn runs: the steps draw in the thread, as Ask draws them. */}
           <span className="qc__mark">
-            <BallMark state="rest" on="paper" />
+            <CoachMark size={28} />
           </span>
           <b className="qc__ttl">CoachHelm</b>
-          {/* The activity island's place: one line here while CoachHelm works, opening over the body; empty otherwise. */}
-          <span className="qc__isl" ref={setIslandSlot} />
-          {conversationId && (
-            <IconButton data-ctl="CTL-P001-046"
-              icon={SquarePen}
-              label="New chat"
-              size="sm"
-              className="qc__new"
-              onClick={() => {
-                setRestored(null);
-                setFresh((n) => n + 1);
-                setText('');
-                requestAnimationFrame(() => field.current?.focus());
-              }}
-            />
-          )}
-          <Button data-ctl="CTL-P001-047" variant="ghost" size="sm" className="qc__full" rightIcon={ArrowUpRight} aria={{ label: conversationId ? 'Open in Ask' : 'Open Ask' }} onClick={toAsk}>
-            <span className="qc__full-l">{conversationId ? 'Open in Ask' : 'Open Ask'}</span>
+          {/* C-3: always in the row; dimmed and not pressable while the sheet is fresh, live once there is a turn. */}
+          <IconButton data-ctl="CTL-P001-046"
+            icon={SquarePen}
+            label="New chat"
+            size="sm"
+            className="qc__new"
+            disabled={!conversationId}
+            onClick={() => {
+              setRestored(null);
+              setFresh((n) => n + 1);
+              setText('');
+              requestAnimationFrame(() => field.current?.focus());
+            }}
+          />
+          <Button data-ctl="CTL-P001-047" variant="ghost" size="sm" className="qc__full" rightIcon={ArrowUpRight} aria={{ label: 'Open in Ask' }} onClick={toAsk}>
+            <span className="qc__full-l">Open in Ask</span>
           </Button>
           <IconButton data-ctl="CTL-P001-048" icon={X} label="Close" size="sm" className="qc__x" onClick={onClose} />
         </header>
@@ -394,7 +391,6 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
             text={text}
             setText={setText}
             field={field}
-            islandSlot={islandSlot}
           />
           {phone && <i className="ch-grab ch-grab--hit" aria-hidden="true" data-qc-drag="" {...handle} />}
         </div>
