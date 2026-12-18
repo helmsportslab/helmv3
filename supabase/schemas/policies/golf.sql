@@ -1493,3 +1493,11 @@ CREATE POLICY "golf_coachhelm_chat_feedback_update" ON "public"."golf_coachhelm_
   WHERE (("m"."id" = "golf_coachhelm_chat_feedback"."message_id") AND ("m"."conversation_id" = "golf_coachhelm_chat_feedback"."conversation_id") AND ("m"."role" = 'assistant'::"text") AND ("c"."coach_id" IS NULL) AND ("c"."player_id" = ( SELECT "public"."current_player_id"() AS "current_player_id"))))))))));
 
 CREATE POLICY "golf_coachhelm_chat_feedback_delete" ON "public"."golf_coachhelm_chat_feedback" FOR DELETE TO "authenticated" USING (("rater_user_id" = ( SELECT "auth"."uid"() AS "uid")));
+
+CREATE POLICY "golf_content_reports_select" ON "public"."golf_content_reports" FOR SELECT TO "authenticated" USING ((("reporter_id" = ( SELECT "auth"."uid"() AS "uid")) OR ( SELECT "public"."is_super_admin"() AS "is_super_admin")));
+
+CREATE POLICY "golf_content_reports_update_admin" ON "public"."golf_content_reports" FOR UPDATE TO "authenticated" USING (( SELECT "public"."is_super_admin"() AS "is_super_admin")) WITH CHECK (( SELECT "public"."is_super_admin"() AS "is_super_admin"));
+
+CREATE POLICY "golf_user_blocks_select_own" ON "public"."golf_user_blocks" FOR SELECT TO "authenticated" USING (("blocker_id" = ( SELECT "auth"."uid"() AS "uid")));
+
+CREATE POLICY "golf_user_blocks_delete_own" ON "public"."golf_user_blocks" FOR DELETE TO "authenticated" USING (("blocker_id" = ( SELECT "auth"."uid"() AS "uid")));

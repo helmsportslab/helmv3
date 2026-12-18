@@ -139,6 +139,7 @@ export const ADMIN_NAV: readonly AdminNavEntry[] = [
   { label: 'Users & Teams', href: '/admin/users', key: '7', section: 'Customers', description: 'Accounts, teams, engagement' },
   { label: 'Activity', href: '/admin/activity', key: '2', section: 'Customers', description: 'User and product event stream' },
   { label: 'Utilization', href: '/admin/utilization', key: 'U', section: 'Customers', description: 'Feature usage and adoption' },
+  { label: 'Reports', href: '/admin/reports', section: 'Customers', description: 'Message reports from players and coaches, to review within 24 hours' },
 
   // PLATFORM
   { label: 'Deploys & Infra', href: '/admin/deploys', key: '9', section: 'Platform', description: 'Vercel releases and web insight' },

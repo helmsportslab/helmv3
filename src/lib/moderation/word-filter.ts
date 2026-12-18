@@ -48,8 +48,10 @@ const termPattern = (term: string) =>
     .map((word) => [...word].map((c) => `${c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}+`).join(''))
     .join('\\s+');
 
+// No lookbehind (iOS < 16.4 cannot parse one): a consumed non-letter or the
+// start of the text stands in for it, which is fine for a boolean .test().
 const PATTERN = new RegExp(
-  `(?<![\\p{L}\\p{N}])(?:${[...WORDS_ROT13.split(' '), ...PHRASES_ROT13].map((t) => termPattern(rot13(t))).join('|')})s?(?![\\p{L}\\p{N}])`,
+  `(?:^|[^\\p{L}\\p{N}])(?:${[...WORDS_ROT13.split(' '), ...PHRASES_ROT13].map((t) => termPattern(rot13(t))).join('|')})s?(?![\\p{L}\\p{N}])`,
   'u',
 );
 

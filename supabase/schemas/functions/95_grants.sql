@@ -1960,3 +1960,21 @@ GRANT EXECUTE ON FUNCTION "public"."golf_round_tracked_holes"("p_round_ids" "uui
 
 REVOKE ALL ON FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) FROM PUBLIC, "anon";
 GRANT EXECUTE ON FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) TO "authenticated";
+
+-- App Store 1.2 reports and blocks (HELD 20261216120000).
+REVOKE ALL ON FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_block_user"("p_blocked" "uuid") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_block_user"("p_blocked" "uuid") TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_blocked_people"() FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_blocked_people"() TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text") TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "uuid") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "uuid") TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_messages_removed_guard"() FROM PUBLIC, "anon", "authenticated";
