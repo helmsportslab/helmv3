@@ -2105,9 +2105,18 @@
 .ch-aks-mx {
   min-width: 0;
 }
+/* Contrast (owner, 18 Dec 2026, from the phone): ink for every label and figure, weight carries the hierarchy, and the rules are
+   ink at 30% and 55%, two device pixels wide, not the 10% separator, which does not show on a phone. Nothing is toned: a handful
+   of shots is not graded. */
+.ch-aks-mx {
+  --ch-mx-rule: calc(var(--ch-hairline-w) * 2) solid color-mix(in srgb, var(--ch-text-primary) 30%, transparent);
+  --ch-mx-rule-strong: calc(var(--ch-hairline-w) * 2) solid color-mix(in srgb, var(--ch-text-primary) 55%, transparent);
+}
 .ch-aks-mx__table {
   width: 100%;
-  border-collapse: collapse;
+  /* Separate, not collapsed: WebKit halves a collapsed border and snaps a hairline under one device pixel to nothing. */
+  border-collapse: separate;
+  border-spacing: 0;
 }
 .ch-aks-mx__table :is(th, td) {
   padding: var(--ch-space-3) var(--ch-space-1);
@@ -2116,9 +2125,10 @@
 }
 .ch-aks-mx__table thead th {
   padding-block: var(--ch-space-1) var(--ch-space-2);
-  color: var(--ch-text-tertiary);
+  border-bottom: var(--ch-mx-rule-strong);
+  color: var(--ch-text-primary);
   font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-500);
+  font-weight: var(--ch-fw-700);
   letter-spacing: var(--ch-track-15);
   text-transform: uppercase;
 }
@@ -2130,11 +2140,12 @@
   padding-inline-end: 0;
 }
 .ch-aks-mx__table tbody tr + tr :is(th, td) {
-  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+  border-top: var(--ch-mx-rule);
 }
 .ch-aks-mx__row {
+  color: var(--ch-text-primary);
   font: var(--ch-type-subhead);
-  font-weight: var(--ch-fw-600);
+  font-weight: var(--ch-fw-700);
   letter-spacing: var(--ch-track-15);
   white-space: nowrap;
 }
@@ -2143,23 +2154,25 @@
   display: block;
   color: var(--ch-text-secondary);
   font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-400);
+  font-weight: var(--ch-fw-500);
 }
 .ch-aks-mx__cell > b {
   display: block;
+  color: var(--ch-text-primary);
   font: var(--ch-type-subhead);
-  font-weight: var(--ch-fw-600);
+  font-weight: var(--ch-fw-700);
   letter-spacing: var(--ch-track-15);
 }
 .ch-aks-mx__cell > small {
   white-space: nowrap;
 }
 .ch-aks-mx__table .ch-aks-mx__group th {
-  padding-block: var(--ch-space-4) var(--ch-space-1);
-  border-top: var(--ch-hairline-w) solid var(--ch-separator);
-  color: var(--ch-text-tertiary);
+  padding-block: var(--ch-space-4) var(--ch-space-2);
+  border-top: var(--ch-mx-rule-strong);
+  border-bottom: var(--ch-mx-rule-strong);
+  color: var(--ch-text-primary);
   font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-500);
+  font-weight: var(--ch-fw-700);
   letter-spacing: var(--ch-track-15);
   text-align: left;
   text-transform: uppercase;
@@ -2174,7 +2187,11 @@
   margin: var(--ch-space-3) 0 0;
   padding: 0;
   list-style: none;
-  color: var(--ch-text-secondary);
+  color: var(--ch-text-primary);
   font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-400);
+  font-weight: var(--ch-fw-500);
+}
+.ch-aks-mx .ch-aks-title > small {
+  color: var(--ch-text-primary);
+  font-weight: var(--ch-fw-500);
 }
