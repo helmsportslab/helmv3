@@ -354,6 +354,28 @@ describe('Round entry: setup over the course library and the engine (ChSetupPort
     expect(teeFrom({ id: 'x', tee_name: 'Championship', tee_color: null, category: null, holes_count: 18, is_draft: false } as never).color).toBeNull();
   });
 
+  it('a tee list lost to a dropped request is asked for once more before it is a failure (Sentry f0f5e4f94b94)', async () => {
+    vi.mocked(chReport).mockClear();
+    const detail = { course: {}, tees: [{ id: 't1', course_id: 'a', tee_name: 'Black', tee_color: 'black', category: 'mens', total_yards: 7100, total_par: 71, course_rating: 74.7, slope_rating: 141, holes_count: 18, is_draft: false }] };
+    mocks.getCourseDetail.mockRejectedValueOnce(new TypeError('Load failed')).mockResolvedValueOnce(detail);
+    const again = await listTeesRead('a');
+    expect(again.ok && again.data.map((t) => t.id)).toEqual(['t1']);
+    expect(mocks.getCourseDetail).toHaveBeenCalledTimes(2);
+    expect(chReport).not.toHaveBeenCalled();
+    // Dropped twice: a failure the picker answers with Try again, recorded once.
+    mocks.getCourseDetail.mockClear();
+    mocks.getCourseDetail.mockRejectedValue(new TypeError('Load failed'));
+    expect((await listTeesRead('a')).ok).toBe(false);
+    expect(mocks.getCourseDetail).toHaveBeenCalledTimes(2);
+    expect(chReport).toHaveBeenCalledTimes(1);
+    // A server error is its answer and is not asked twice.
+    mocks.getCourseDetail.mockClear();
+    mocks.getCourseDetail.mockRejectedValue(new Error('permission denied'));
+    expect((await listTeesRead('a')).ok).toBe(false);
+    expect(mocks.getCourseDetail).toHaveBeenCalledTimes(1);
+    mocks.getCourseDetail.mockReset();
+  });
+
   it('a setup read that throws (a tab left open across a deploy) is recorded even as a stale action, as Fairway’s picker was', async () => {
     mocks.getCourseDetail.mockRejectedValueOnce(new Error('Failed to find Server Action "7f3a". This request might be from an older or newer deployment.'));
     expect((await listTeesRead('a')).ok).toBe(false);
