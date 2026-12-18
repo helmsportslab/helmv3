@@ -102,9 +102,18 @@ function makeFakeAdmin() {
       }
       throw new Error(`unexpected table ${table}`);
     },
-    rpc: (_fn: string, args: Record<string, unknown>) => {
+    rpc: (fn: string, args: Record<string, unknown>) => {
+      // The ledger writes go in one bulk call (admin_auto_resolve_error_fingerprints): one row per item.
+      if (fn === 'admin_auto_resolve_error_fingerprints') {
+        const items = args.p_items as Array<{ fingerprint: string }>;
+        for (const item of items) {
+          callLog.push(`rpc:${fn}:${item.fingerprint}`);
+          rpcCalls.push({ fingerprint: item.fingerprint });
+        }
+        return Promise.resolve({ data: items.map((_, ord) => ({ ord, recorded: true, error_message: null })), error: null });
+      }
       const fp = String(args.p_fingerprint);
-      callLog.push(`rpc:admin_auto_resolve_error_fingerprint:${fp}`);
+      callLog.push(`rpc:${fn}:${fp}`);
       rpcCalls.push({ fingerprint: fp });
       return Promise.resolve({ data: true, error: null });
     },
@@ -354,7 +363,7 @@ describe('GET /api/cron/selfheal-triage', () => {
     // The closeable set was applied REGARDLESS of the later analyzer failure
     // — both writes for the closeable member landed.
     expect(admin.callLog).toContain('update:admin_events:fp-close');
-    expect(admin.callLog).toContain('rpc:admin_auto_resolve_error_fingerprint:fp-close');
+    expect(admin.callLog).toContain('rpc:admin_auto_resolve_error_fingerprints:fp-close');
 
     const hb = await heartbeatOf(admin);
     expect(hb?.status).toBe('failed');
@@ -426,5 +435,8 @@ describe('GET /api/cron/selfheal-triage', () => {
     // happened BEFORE it.
     expect(admin.callLog.indexOf('update:admin_events:fp-close-2')).toBeLessThan(heartbeatIndex);
     expect(admin.callLog.indexOf('update:admin_events:fp-resolve')).toBeLessThan(heartbeatIndex);
+    // The analysis-driven resolve records its ledger row through the bulk call too (one call per group).
+    expect(admin.callLog.indexOf('rpc:admin_auto_resolve_error_fingerprints:fp-resolve')).toBeGreaterThan(-1);
+    expect(admin.callLog.indexOf('rpc:admin_auto_resolve_error_fingerprints:fp-resolve')).toBeLessThan(heartbeatIndex);
   });
 });

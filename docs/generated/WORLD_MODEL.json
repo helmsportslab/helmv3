@@ -4065,6 +4065,10 @@
         "definedIn": "supabase/migrations/20260827031754_admin_error_resolutions.sql"
       },
       {
+        "id": "admin_auto_resolve_error_fingerprints",
+        "definedIn": "supabase/migrations/20261216153100_admin_auto_resolve_error_fingerprints_bulk.sql"
+      },
+      {
         "id": "admin_mark_error_regressed",
         "definedIn": "supabase/migrations/20260827031754_admin_error_resolutions.sql"
       },
@@ -4775,6 +4779,14 @@
       {
         "id": "golf_round_live_set_share",
         "definedIn": "supabase/migrations/20261025050000_golf_round_live.sql"
+      },
+      {
+        "id": "golf_round_putts",
+        "definedIn": "supabase/migrations/20261216153200_golf_stats_shot_reads.sql"
+      },
+      {
+        "id": "golf_round_tracked_holes",
+        "definedIn": "supabase/migrations/20261216153200_golf_stats_shot_reads.sql"
       },
       {
         "id": "golf_safe_time_zone",
@@ -9309,6 +9321,18 @@
           "kind": "rpc_call",
           "path": "src/lib/admin/triage-apply.ts",
           "anchor": "admin_auto_resolve_error_fingerprint"
+        }
+      ]
+    },
+    {
+      "source": "admin_selfheal",
+      "target": "admin_auto_resolve_error_fingerprints",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/lib/admin/triage-apply.ts",
+          "anchor": "admin_auto_resolve_error_fingerprints"
         }
       ]
     },
@@ -14472,6 +14496,30 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/tournaments.ts",
           "anchor": "src/lib/golf/tournament-fanout"
+        }
+      ]
+    },
+    {
+      "source": "clubhouse",
+      "target": "golf_round_putts",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/clubhouse/data/stats-common.ts",
+          "anchor": "golf_round_putts"
+        }
+      ]
+    },
+    {
+      "source": "clubhouse",
+      "target": "golf_round_tracked_holes",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/clubhouse/data/stats-common.ts",
+          "anchor": "golf_round_tracked_holes"
         }
       ]
     },

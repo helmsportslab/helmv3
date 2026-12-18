@@ -661,7 +661,9 @@ describe('Player Home · what the loader reads, on the redesign', () => {
     expect(data.greeting).toMatch(/, Theo$/);
   });
 
-  it('20803 the tables read are exactly the player’s own and the team’s calendar: no roster, and every round id is theirs', async () => {
+  // `trackedHoles`: whether golf_round_tracked_holes (migration 20261216153200) is in the database. With it, which rounds were
+  // shot-tracked is one RPC call; without it (PGRST202, before the migration is applied) the loader reads golf_shots as it did.
+  async function tablesRead(trackedHoles: 'function' | 'missing') {
     const seen: Array<{ table: string; filters: Filters }> = [];
     const answers: Record<string, object> = {
       golf_team_settings: { data: { timezone: 'America/New_York' } },
@@ -674,6 +676,7 @@ describe('Player Home · what the loader reads, on the redesign', () => {
       golf_announcements: { data: [{ id: 'a1', title: 'Waiver', requires_acknowledgement: true, is_test: false }] },
     };
     // Any table not listed still answers (empty) and is written down, so a new read cannot slip by.
+    if (trackedHoles === 'missing') answers['rpc:golf_round_tracked_holes'] = { error: { code: 'PGRST202', message: 'Could not find the function' } };
     tables.current = new Proxy({} as import('./supabase-fake').ChFakeTables, {
       get: (_t, table: string) => (filters: Filters) => {
         seen.push({ table, filters: [...filters] });
@@ -681,12 +684,21 @@ describe('Player Home · what the loader reads, on the redesign', () => {
       },
     });
     await loadPlayerHome(player);
-    const read = [...new Set(seen.map((s) => s.table))].sort();
-    // golf_shots: which of their own rounds were shot-tracked, for the one strokes gained estimate policy (S2, stats audit 2026-12-02).
-    // golf_announcements and golf_announcement_acknowledgements: the Asks count's posts (owed-acks.ts), on Home's own client;
-    // RLS shows a player only the posts addressed to them and only their own acknowledgements.
-    expect(read).toEqual(['golf_announcement_acknowledgements', 'golf_announcements', 'golf_coaches', 'golf_event_attendance', 'golf_events', 'golf_holes', 'golf_pga_standards', 'golf_players', 'golf_rounds', 'golf_shots', 'golf_task_assignments', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries', 'rpc:get_player_hub_events'].sort());
+    return { seen, read: [...new Set(seen.map((s) => s.table))].sort() };
+  }
+  // golf_announcements and golf_announcement_acknowledgements: the Asks count's posts (owed-acks.ts), on Home's own client;
+  // RLS shows a player only the posts addressed to them and only their own acknowledgements.
+  const READ_BUT_SHOTS = ['golf_announcement_acknowledgements', 'golf_announcements', 'golf_coaches', 'golf_event_attendance', 'golf_events', 'golf_holes', 'golf_pga_standards', 'golf_players', 'golf_rounds', 'golf_task_assignments', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries', 'rpc:get_player_hub_events'];
+
+  it('20803 the tables read are exactly the player’s own and the team’s calendar: no roster, and every round id is theirs', async () => {
+    const { seen, read } = await tablesRead('function');
+    // rpc:golf_round_tracked_holes: which of their own rounds were shot-tracked, for the one strokes gained estimate policy
+    // (S2, stats audit 2026-12-02), in one call; golf_shots is not read when the function answers.
+    expect(read).toEqual([...READ_BUT_SHOTS, 'rpc:golf_round_tracked_holes'].sort());
     expect(read).not.toContain('golf_team_members');
+    const asked = seen.filter((s) => s.table === 'rpc:golf_round_tracked_holes').flatMap((s) => s.filters.map(([, [args]]) => (args as { p_round_ids: string[] }).p_round_ids));
+    expect(asked.length).toBeGreaterThan(0);
+    for (const ids of asked) expect(ids.every((id) => id === 'r0' || id === 'r1')).toBe(true);
     const filtersOf = (table: string) => seen.filter((s) => s.table === table).flatMap((s) => s.filters);
     // Their own replies and their own tasks: never a teammate's.
     for (const table of ['golf_event_attendance', 'golf_task_assignments', 'golf_announcement_acknowledgements']) {
@@ -699,6 +711,16 @@ describe('Player Home · what the loader reads, on the redesign', () => {
     // The team's trips (F-0001), as Team Hub shows every member: this team's, never a test trip.
     expect(filtersOf('golf_travel_itineraries')).toContainEqual(['eq', ['team_id', player.teamId]]);
     expect(filtersOf('golf_travel_itineraries')).toContainEqual(['eq', ['is_test', false]]);
+  });
+
+  it('20803 before golf_round_tracked_holes is applied, the same reads with golf_shots for it, and every shot read is of their own rounds', async () => {
+    const { seen, read } = await tablesRead('missing');
+    // golf_shots: which of their own rounds were shot-tracked, read as before the function (its PGRST202 is the fallback's cue).
+    expect(read).toEqual([...READ_BUT_SHOTS, 'golf_shots', 'rpc:golf_round_tracked_holes'].sort());
+    expect(read).not.toContain('golf_team_members');
+    const shotRounds = seen.filter((s) => s.table === 'golf_shots').flatMap((s) => s.filters.filter(([op, [col]]) => op === 'in' && col === 'round_id').map(([, [, ids]]) => ids as string[]));
+    expect(shotRounds.length).toBeGreaterThan(0);
+    for (const ids of shotRounds) expect(ids.every((id) => id === 'r0' || id === 'r1')).toBe(true);
   });
 
   it('22101 a failed read never throws: the page loads, each section says it failed, and every read is logged', async () => {

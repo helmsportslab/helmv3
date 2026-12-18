@@ -24835,6 +24835,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      admin_auto_resolve_error_fingerprints: {
+        Args: { p_items: Json }
+        Returns: {
+          error_message: string
+          ord: number
+          recorded: boolean
+        }[]
+      }
       admin_mark_error_regressed: {
         Args: { p_fingerprint: string }
         Returns: undefined
@@ -26119,6 +26127,11 @@ export type Database = {
       }
       golf_round_live_set_share: {
         Args: { p_remember?: boolean; p_round_id: string; p_share: string }
+        Returns: Json
+      }
+      golf_round_putts: { Args: { p_round_ids: string[] }; Returns: Json }
+      golf_round_tracked_holes: {
+        Args: { p_round_ids: string[] }
         Returns: Json
       }
       golf_safe_time_zone: { Args: { p_zone: string }; Returns: string }
