@@ -865,6 +865,7 @@ them would bury everything above.
 | `docs/HELM_OS.md` | current | - | - | yes | - |
 | `docs/INDEX.md` | current | - | - | - | - |
 | `docs/REPO_MAP.md` | superseded | - | - | yes | 3 |
+| `docs/agents/USAGE.md` | current | - | - | - | - |
 | `docs/ai-system/FEATURE_FLAGS.md` | current | yes | - | yes | - |
 | `docs/ai-system/GOLFHELM_ADVANCED_RELIABILITY_EXTENSION.md` | current | yes | - | yes | 9 |
 | `docs/ai-system/GOLFHELM_SELF_HEALING_ENGINEERING_SYSTEM.md` | current | - | - | yes | 13 |
