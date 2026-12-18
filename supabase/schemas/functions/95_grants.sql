@@ -1951,3 +1951,12 @@ REVOKE ALL ON FUNCTION "public"."golf_events_plan_same_team"() FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION "public"."golf_coachhelm_shown_reads"("p_team_id" "uuid", "p_since" timestamp with time zone) FROM PUBLIC, "anon";
 GRANT EXECUTE ON FUNCTION "public"."golf_coachhelm_shown_reads"("p_team_id" "uuid", "p_since" timestamp with time zone) TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."admin_auto_resolve_error_fingerprints"("p_items" "jsonb") FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."admin_auto_resolve_error_fingerprints"("p_items" "jsonb") TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_round_tracked_holes"("p_round_ids" "uuid"[]) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_round_tracked_holes"("p_round_ids" "uuid"[]) TO "authenticated";
+
+REVOKE ALL ON FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) TO "authenticated";

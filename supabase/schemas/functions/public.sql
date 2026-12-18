@@ -18474,3 +18474,99 @@ $$;
 ALTER FUNCTION "public"."golf_coachhelm_shown_reads"("p_team_id" "uuid", "p_since" timestamp with time zone) OWNER TO "postgres";
 
 COMMENT ON FUNCTION "public"."golf_coachhelm_shown_reads"("p_team_id" "uuid", "p_since" timestamp with time zone) IS 'CoachHelm Track record (Slice 6b, flag coachhelm_track_record_v1): one row per read shown to the team since p_since, with its newest exposure time and the ladder that exposure recorded. Leaves out hub_signal exposures, which no screen drew (DF-P-04). Coaches of the team only; no rows for anyone else.';
+
+CREATE OR REPLACE FUNCTION "public"."admin_auto_resolve_error_fingerprints"("p_items" "jsonb") RETURNS TABLE("ord" integer, "recorded" boolean, "error_message" "text")
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'pg_catalog', 'public'
+    AS $$
+declare
+  v_item jsonb;
+  v_ord bigint;
+begin
+  if p_items is null or jsonb_typeof(p_items) <> 'array' then
+    raise exception 'p_items must be a json array' using errcode = '22023';
+  end if;
+
+  for v_item, v_ord in
+    select e.value, e.idx
+    from jsonb_array_elements(p_items) with ordinality as e(value, idx)
+    order by e.idx
+  loop
+    ord := (v_ord - 1)::integer;
+    recorded := null;
+    error_message := null;
+    begin
+      recorded := public.admin_auto_resolve_error_fingerprint(
+        v_item ->> 'fingerprint',
+        (v_item ->> 'last_seen_at')::timestamptz,
+        v_item ->> 'fixed_in_sha',
+        v_item ->> 'note'
+      );
+    exception when others then
+      recorded := null;
+      error_message := sqlerrm;
+    end;
+    return next;
+  end loop;
+end;
+$$;
+
+ALTER FUNCTION "public"."admin_auto_resolve_error_fingerprints"("p_items" "jsonb") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."admin_auto_resolve_error_fingerprints"("p_items" "jsonb") IS 'Bulk admin_auto_resolve_error_fingerprint: one call for a whole triage close. Calls the single function per item, in order, each in its own subtransaction; returns (ord, recorded, error_message) per item. service_role only.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_round_tracked_holes"("p_round_ids" "uuid"[]) RETURNS "jsonb"
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object('round_id', t.round_id, 'first', t.first_holes, 'any', t.any_holes)
+      order by t.round_id
+    ),
+    '[]'::jsonb
+  )
+  from (
+    select
+      s.round_id,
+      count(distinct s.hole_number) filter (where s.shot_number = 1)::integer as first_holes,
+      count(distinct s.hole_number)::integer as any_holes
+    from public.golf_shots s
+    where s.round_id = any(p_round_ids)
+      and s.shot_type is not null
+      and s.lie_before is not null
+      and s.distance_to_hole_before > 0
+      and (
+        s.distance_to_hole_after is not null
+        or s.putt_made = true
+        or s.result in ('holed', 'hole')
+      )
+    group by s.round_id
+  ) t;
+$$;
+
+ALTER FUNCTION "public"."golf_round_tracked_holes"("p_round_ids" "uuid"[]) OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_round_tracked_holes"("p_round_ids" "uuid"[]) IS 'Per round: distinct holes with a usable first shot and with any usable shot (the Clubhouse measured-rounds read). SECURITY INVOKER: golf_shots RLS applies.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) RETURNS "jsonb"
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_array(s.round_id, s.putt_distance_feet, s.putt_made)
+      order by s.id
+    ),
+    '[]'::jsonb
+  )
+  from public.golf_shots s
+  where s.round_id = any(p_round_ids)
+    and s.putt_made is not null
+    and s.putt_distance_feet >= 0
+    and s.putt_distance_feet <= 120;
+$$;
+
+ALTER FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) IS 'Every putt with a 0-120 ft distance and a result on the given rounds, as [round_id, feet, made] ordered by shot id (the Clubhouse putt-band read). SECURITY INVOKER: golf_shots RLS applies.';
