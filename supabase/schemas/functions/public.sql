@@ -18370,3 +18370,26 @@ END;
 $$;
 
 ALTER FUNCTION "public"."golf_practice_drill_result_record"(uuid, text, uuid, uuid, integer) OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."golf_events_plan_same_team"()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  plan_team uuid;
+BEGIN
+  IF NEW.plan_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+  SELECT p.team_id INTO plan_team
+  FROM public.golf_practice_plans AS p
+  WHERE p.id = NEW.plan_id;
+  IF plan_team IS DISTINCT FROM NEW.team_id THEN
+    RAISE EXCEPTION 'golf_events.plan_id must name a plan of the same team'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;

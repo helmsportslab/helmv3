@@ -747,6 +747,9 @@ ALTER TABLE ONLY "public"."golf_events"
     ADD CONSTRAINT "golf_events_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."golf_coaches"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."golf_events"
+    ADD CONSTRAINT "golf_events_plan_id_fkey" FOREIGN KEY ("plan_id") REFERENCES "public"."golf_practice_plans"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_events"
     ADD CONSTRAINT "golf_events_parent_event_id_fkey" FOREIGN KEY ("parent_event_id") REFERENCES "public"."golf_events"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_events"

@@ -4445,6 +4445,10 @@
         "definedIn": "supabase/migrations/20261025080000_golf_events_change_marks.sql"
       },
       {
+        "id": "golf_events_plan_same_team",
+        "definedIn": "supabase/migrations/20261217220000_golf_events_plan_id.sql"
+      },
+      {
         "id": "golf_events_shift_practice_plan_time",
         "definedIn": "supabase/migrations/20261217200000_golf_practice_plan_own_time.sql"
       },
