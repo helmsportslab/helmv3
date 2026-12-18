@@ -11,5 +11,6 @@ describe('the prompt routes efficiency and proximity questions to the Stats tabl
     expect(text).toMatch(/get_distance_report/);
     expect(text).toMatch(/not strokes gained/);
     expect(text).toMatch(/not a calendar lookback/);
+    expect(text).toMatch(/do not also call show_visual/);
   });
 });
