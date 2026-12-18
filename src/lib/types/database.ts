@@ -14249,6 +14249,7 @@ export type Database = {
           max_attendees: number | null
           metadata: Json | null
           parent_event_id: string | null
+          plan_id: string | null
           recurrence_rule: string | null
           recurring: boolean | null
           requires_rsvp: boolean | null
@@ -14276,6 +14277,7 @@ export type Database = {
           max_attendees?: number | null
           metadata?: Json | null
           parent_event_id?: string | null
+          plan_id?: string | null
           recurrence_rule?: string | null
           recurring?: boolean | null
           requires_rsvp?: boolean | null
@@ -14302,6 +14304,7 @@ export type Database = {
           max_attendees?: number | null
           metadata?: Json | null
           parent_event_id?: string | null
+          plan_id?: string | null
           recurrence_rule?: string | null
           recurring?: boolean | null
           requires_rsvp?: boolean | null
@@ -14332,6 +14335,13 @@ export type Database = {
             columns: ["parent_event_id"]
             isOneToOne: false
             referencedRelation: "golf_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "golf_events_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "golf_practice_plans"
             referencedColumns: ["id"]
           },
           {
