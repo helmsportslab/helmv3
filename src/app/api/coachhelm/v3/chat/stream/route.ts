@@ -61,6 +61,7 @@ import { writeChatLedgerRow } from '@/lib/coachhelm/v3/chat/ledger';
 import { suggestionsModel } from '@/lib/coachhelm/v3/chat/engine/suggestions';
 import { recordAi } from '@/lib/observability/metrics';
 import { logServerError, logServerEvent } from '@/lib/server-error-logger';
+import { costNotesOf, reportUnpriced } from '@/lib/coachhelm/v3/chat/cost-notes';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import type { Database } from '@/lib/types/database';
@@ -568,12 +569,15 @@ async function recordTurn(args: { admin: ReturnType<typeof createAdminClient>; c
   // calls, so cost 0) gives its whole claim back, and the ledger row below failing does not leave the claim standing.
   await settle(cost);
   if (usage.calls.length === 0) return;
+  // A model or an iteration type the rate table has no price for was charged at the dearest card: the ledger row says so, and so does an alert.
+  const notes = costNotesOf(usage);
+  reportUnpriced(notes, { feature: 'coachhelm_chat', action: 'v3.chat.stream.unpriced', conversationId });
   try {
     // The measurement columns (cache tokens, first word, surface, stop) are the held migration 20261211120000's; without it the ledger
     // writes the row without them (`chat/ledger.ts`) and the turn's own stored measure (`data-turn-measure`) still has them.
     await writeChatLedgerRow(
       admin,
-      buildChatLlmCallRow({ coachId: ctx.coach_id, conversationId, modelId: ledgerId, promptTokens: input, completionTokens: usage.output, costUsd: cost, grounded: summary.grounded, unmatchedTokens: summary.unmatched, featuresDropped: summary.featuresDropped, measure: ledgerMeasure(summary, surface), turnEffort: summary.turnEffort, verifiedAnswer }),
+      buildChatLlmCallRow({ coachId: ctx.coach_id, conversationId, modelId: ledgerId, promptTokens: input, completionTokens: usage.output, costUsd: cost, grounded: summary.grounded, unmatchedTokens: summary.unmatched, featuresDropped: summary.featuresDropped, measure: ledgerMeasure(summary, surface), turnEffort: summary.turnEffort, verifiedAnswer, costNotes: notes }),
       'coach_chat',
       null,
     );

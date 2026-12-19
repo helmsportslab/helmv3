@@ -381,7 +381,8 @@ describe('the model a surface runs on', () => {
     expect(ledger()).toHaveLength(3);
     expect(ledger().at(-1)).toMatchObject({ model_id: 'anthropic/claude-sonnet-5-5', prompt_tokens: 21_000, completion_tokens: 200 });
     // 1,000 fresh at $2, 20,000 read at $0.20, 200 out at $10, per million.
-    expect(ledger().at(-1)!.cost_usd).toBeCloseTo((1000 * 2 + 20_000 * 0.2 + 200 * 10) / 1e6, 9);
+    // Sonnet 5.5 reads its cache at $0.10 / MTok (0.05x of input), not the 0.1x of the other models: 20,000 x $0.10.
+    expect(ledger().at(-1)!.cost_usd).toBeCloseTo((1000 * 2 + 20_000 * 0.1 + 200 * 10) / 1e6, 9);
     expect(turnLog()).toMatchObject({ model: 'anthropic/claude-sonnet-5-5', fallbackModel: null });
     // The budget gate reserves a worst-case turn at the same model's rates: 12,000 in at $2 and 2,500 out at $10, per million.
     const reserved = (h.reserveBudget.mock.calls as unknown as Array<[unknown, string, number]>).slice(before).map((call) => call[2]);
@@ -452,7 +453,7 @@ describe('the model a surface runs on', () => {
     // Stored as it will be replayed.
     expect(((assistantRows()[0]!.model_messages as Array<{ content: Array<{ type: string }> }>)[2]!.content).map((b) => b.type)).toEqual(['text', 'fallback', 'thinking', 'text', 'tool_use']);
     // Billed per attempt, each at its own model's rate, and the log says a substitute answered.
-    expect(ledger().at(-1)!.cost_usd).toBeCloseTo((1000 * 2 + 20_000 * 0.2 + 40 * 10 + 900 * 2 + 300 * 10 + 100 * 2 + 20 * 10) / 1e6, 9);
+    expect(ledger().at(-1)!.cost_usd).toBeCloseTo((1000 * 2 + 20_000 * 0.1 + 40 * 10 + 900 * 2 + 300 * 10 + 100 * 2 + 20 * 10) / 1e6, 9);
     expect(turnLog()).toMatchObject({ fallbackModel: 'claude-sonnet-5', status: 'complete' });
   });
 
