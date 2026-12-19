@@ -817,10 +817,12 @@ E21. **What differs on Sonnet 5.5** (source: the `claude-api` skill's model-migr
 
 E22. **Cost** (`CHAT_RATES`, `ratesFor`, `callCostUsd`). Each attempt is priced at the rates of the model that ran
      it: Sonnet 5.5 and Sonnet 5 at $2 in / $10 out per million tokens, one rate card; Haiku 5.5 at $0.10 / $0.50 up to
-     100K prompt tokens and $0.50 / $2.50 above (`onLongCard`). Cache multipliers are the same for both: read 0.1x
-     input, 5-minute write 1.25x, 1-hour write 2x. **That makes a Sonnet 5.5 cache read $0.20 per million, as the
-     migration notes give it; the lead's message said $0.10 (0.05x). One number in `CACHE_MULTIPLIERS`/`CHAT_RATES`
-     if the price page says otherwise.** The ledger row's `model_id` is the profile's (the model asked for); the
+     100K prompt tokens and $0.50 / $2.50 above (`onLongCard`). A cache write is 1.25x (five minutes) or 2x (one hour)
+     of the model's input on every model; a cache READ is per model (`CHAT_RATES[model].cacheRead`): 0.05x on Sonnet 5.5
+     and Opus 5.5 (a Sonnet 5.5 hit is $0.10 per million), 0.025x on Fable 5.2, 0.1x on Sonnet 5 and Haiku 5.5. The
+     price page settled this on 18 Dec 2026 (`RATE_CARD_VERSION`); until then every model was priced at 0.1x, so earlier
+     ledger rows on Sonnet 5.5 are high by their cache-read tokens x $0.10 / MTok. A model or iteration type the table
+     lacks is charged at the dearest card and named in the row (`citations.unpriced`). The ledger row's `model_id` is the profile's (the model asked for); the
      budget gate reserves 12,000 in and 2,500 out at that model's rates (about $0.049 a turn on Sonnet 5.5 against
      $0.0025 on Haiku 5.5), so a coach's daily budget buys about a twentieth of the turns the gate allowed on Haiku.
 

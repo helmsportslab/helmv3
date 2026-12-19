@@ -540,8 +540,14 @@ export function buildModelRequest(args: {
 export interface CallUsage {
   /** The model that ran it: the profile's, or the substitute a refusal fallback ran on. Decides the rate. */
   model: string;
-  /** `fallback_message`: a substitute model produced the answer. `compaction`: the server summarising a long conversation. */
-  kind: 'message' | 'fallback_message' | 'compaction';
+  /**
+   * `fallback_message`: a substitute model produced the answer. `compaction`: the server summarising a long conversation.
+   * `advisor_message`: the advisor model's own sub-inference, billed on its model's card (the executor's top-level figures leave it out).
+   * `unrecognised`: an iteration type this code has no name for. It is still billed (at its model's card, or the dearest) and said aloud.
+   */
+  kind: 'message' | 'fallback_message' | 'compaction' | 'advisor_message' | 'unrecognised';
+  /** The API's own name for an `unrecognised` iteration, cut short. Names a type, never content. */
+  iteration_type?: string;
   input: number;
   output: number;
   cache_read: number;
@@ -564,6 +570,12 @@ export const emptyUsage = (): UsageTotals => ({ input: 0, output: 0, cacheRead: 
 
 type UsageEntry = { type?: string; model?: string | null; input_tokens?: number | null; output_tokens?: number | null; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null; cache_creation?: { ephemeral_1h_input_tokens?: number | null } | null };
 
+const KNOWN_KINDS: ReadonlySet<string> = new Set(['message', 'fallback_message', 'compaction', 'advisor_message']);
+const kindOf = (type: string | undefined): CallUsage['kind'] => (type && KNOWN_KINDS.has(type) ? (type as CallUsage['kind']) : 'unrecognised');
+const tokensOf = (e: UsageEntry): number => (e.input_tokens ?? 0) + (e.output_tokens ?? 0) + (e.cache_read_input_tokens ?? 0) + (e.cache_creation_input_tokens ?? 0);
+/** An iteration with a name this code knows, or with a name it does not know and tokens on it: the second is money that must not vanish. */
+const isBilledIteration = (e: UsageEntry | null | undefined): e is UsageEntry => Boolean(e) && typeof e!.type === 'string' && (KNOWN_KINDS.has(e!.type!) || tokensOf(e!) > 0);
+
 /**
  * Add one response's usage. `usage.iterations` is the per-attempt record when the API sends it: an attempt that
  * declined and the substitute that answered are separate entries on separate models, a compaction is an entry the
@@ -578,14 +590,15 @@ export function addUsage(
   const usage = response.usage;
   if (!usage) return;
   const dropped = (response.input_transformations ?? []).filter((t) => t?.type === 'thinking_dropped').length;
-  const iterations = Array.isArray(usage.iterations) ? usage.iterations.filter((e) => e && (e.type === 'message' || e.type === 'fallback_message' || e.type === 'compaction')) : [];
+  const iterations = Array.isArray(usage.iterations) ? usage.iterations.filter(isBilledIteration) : [];
   const entries: UsageEntry[] = iterations.length > 0 ? iterations : [{ ...usage, type: 'message', model: response.model ?? requested }];
   entries.forEach((entry, index) => {
     const written = entry.cache_creation_input_tokens ?? 0;
     const hour = entry.cache_creation?.ephemeral_1h_input_tokens ?? 0;
     const call: CallUsage = {
       model: entry.model ?? response.model ?? requested,
-      kind: entry.type === 'fallback_message' || entry.type === 'compaction' ? entry.type : 'message',
+      kind: kindOf(entry.type),
+      ...(kindOf(entry.type) === 'unrecognised' ? { iteration_type: String(entry.type).slice(0, 40) } : {}),
       input: entry.input_tokens ?? 0,
       output: entry.output_tokens ?? 0,
       cache_read: entry.cache_read_input_tokens ?? 0,
@@ -614,32 +627,64 @@ export const promptTokens = (usage: UsageTotals): number => usage.calls.reduce((
 /** A Claude Haiku 5.5 prompt above this many tokens is billed on its long-prompt rate card, five times the short one. */
 export const LONG_PROMPT_TOKENS = 100_000;
 
-/** US dollars per million tokens. `long`: a second rate card for a prompt over `over` tokens. */
+/**
+ * US dollars per million tokens. `cacheRead`: what a cache hit costs, as a multiple of this card's `input` (it differs by model: see
+ * CHAT_RATES). `long`: a second rate card for a prompt over `over` tokens; its cache hits use the same multiple.
+ */
 export interface ModelRates {
   input: number;
   output: number;
+  cacheRead: number;
   long?: { over: number; input: number; output: number };
 }
 
-/** On every model here a cache read is a tenth of input, a five-minute write 1.25x and a one-hour write 2x. */
-export const CACHE_MULTIPLIERS = { read: 0.1, write5m: 1.25, write1h: 2 } as const;
+/** A cache write is the same multiple of input on every model here: five minutes 1.25x, one hour 2x. A cache READ is not: it is per model (`ModelRates.cacheRead`). */
+export const CACHE_MULTIPLIERS = { write5m: 1.25, write1h: 2 } as const;
+
+/** Names the rate table below, so a figure in the ledger can be tied to the prices that produced it. A row written before this date used one-tenth for every cache read. */
+export const RATE_CARD_VERSION = '2026-12-18';
 
 /**
- * The rates of each model a chat call can be billed on, from Anthropic's migration guide (10 Nov 2026).
- * `claude-sonnet-5` is the substitute Sonnet 5.5's refusal fallback runs on, at the same prices.
+ * The rates of each model a chat call can be billed on, from Anthropic's published pricing page (read 18 Dec 2026).
+ * Cache hits: Claude Sonnet 5.5 and Claude Opus 5.5 are 0.05x of input, Claude Fable 5.2 is 0.025x, every other model here 0.1x.
+ * `claude-sonnet-5` is the substitute Sonnet 5.5's refusal fallback runs on: the same prices, but its cache hits are still 0.1x.
+ * Opus 5.5 and Fable 5.2 are not on a surface yet: they are here so an advisor consultation or an offline ceiling run is priced when it
+ * happens, rather than as Sonnet.
  */
 export const CHAT_RATES: Record<string, ModelRates> = {
-  'claude-sonnet-5-5': { input: 2, output: 10 },
-  'claude-sonnet-5': { input: 2, output: 10 },
-  'claude-haiku-5-5': { input: 0.1, output: 0.5, long: { over: LONG_PROMPT_TOKENS, input: 0.5, output: 2.5 } },
+  'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.05 },
+  'claude-sonnet-5': { input: 2, output: 10, cacheRead: 0.1 },
+  'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.1, long: { over: LONG_PROMPT_TOKENS, input: 0.5, output: 2.5 } },
+  'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.05 },
+  'claude-fable-5-2': { input: 8, output: 40, cacheRead: 0.025 },
 };
 
-/** A model id as the API names it may carry a date suffix. A model that is not in the table is charged at the dearest card, never as free. */
-export function ratesFor(model: string): ModelRates {
-  const known = Object.keys(CHAT_RATES)
-    .sort((a, b) => b.length - a.length)
-    .find((id) => model === id || model.startsWith(`${id}-`));
-  return CHAT_RATES[known ?? 'claude-sonnet-5-5']!;
+/** What a model that is not in the table is charged: the dearest card, with the dearest cache-hit multiple. Never free, never Sonnet. */
+const UNKNOWN_MODEL_RATES: ModelRates = (() => {
+  const dearest = Object.values(CHAT_RATES).reduce((a, b) => (b.output > a.output ? b : a));
+  return { input: dearest.input, output: dearest.output, cacheRead: 0.1 };
+})();
+
+/** The card of a model in the table, or null. A model id as the API names it may carry a date suffix (`-20261101`); any other suffix is a different model. */
+export function lookupRates(model: string): ModelRates | null {
+  const known = Object.keys(CHAT_RATES).find((id) => model === id || (model.startsWith(`${id}-`) && /^\d{8}$/.test(model.slice(id.length + 1))));
+  return known ? CHAT_RATES[known]! : null;
+}
+
+/** The card a call is billed on. A model the table does not hold is charged at the dearest card (`unpricedOf` names it so it is said aloud). */
+export const ratesFor = (model: string): ModelRates => lookupRates(model) ?? UNKNOWN_MODEL_RATES;
+
+/**
+ * What a turn was billed without a real price for: a model the table lacks (`model:<id>`) or an iteration type this code has no name
+ * for (`iteration:<type>`). Empty on a turn the table fully explains. Names only: never a prompt, an answer or a figure.
+ */
+export function unpricedOf(usage: UsageTotals): string[] {
+  const out = new Set<string>();
+  for (const call of usage.calls) {
+    if (!lookupRates(call.model)) out.add(`model:${call.model.slice(0, 60)}`);
+    if (call.kind === 'unrecognised') out.add(`iteration:${call.iteration_type ?? 'unknown'}`);
+  }
+  return [...out];
 }
 
 /** True when the call was billed on its model's long-prompt card. */
@@ -651,7 +696,7 @@ export const onLongCard = (call: CallUsage): boolean => {
 export function callCostUsd(call: CallUsage): number {
   const rates = ratesFor(call.model);
   const rate = onLongCard(call) ? rates.long! : rates;
-  const inputEquivalent = call.input + call.cache_read * CACHE_MULTIPLIERS.read + call.cache_write_5m * CACHE_MULTIPLIERS.write5m + call.cache_write_1h * CACHE_MULTIPLIERS.write1h;
+  const inputEquivalent = call.input + call.cache_read * rates.cacheRead + call.cache_write_5m * CACHE_MULTIPLIERS.write5m + call.cache_write_1h * CACHE_MULTIPLIERS.write1h;
   return (inputEquivalent * rate.input + call.output * rate.output) / 1_000_000;
 }
 

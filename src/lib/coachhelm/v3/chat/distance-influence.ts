@@ -151,7 +151,7 @@ function rangeOf(a: CellStat, b: CellStat): { low: number; high: number } | null
 function mixOf(cells: Cells, lie: ContrastLie): MixRead | null {
   let nL = 0, sL = 0, nF = 0, sF = 0, wSum = 0, wDiff = 0, bands = 0;
   for (const b of DISTANCE_BANDS) {
-    const c = cells[b.bucket];
+    const c = cells[b.key];
     if (!c) continue;
     nL += c[lie].n; sL += c[lie].sum; nF += c.fairway.n; sF += c.fairway.sum;
     const a = statOf(c[lie]);
@@ -202,7 +202,7 @@ export function distanceInfluenceOf(stats: DistanceStats, prior?: { cells: Cells
   const outliers: OutlierRead[] = [];
 
   for (const b of DISTANCE_BANDS) {
-    const c = cells[b.bucket];
+    const c = cells[b.key];
     if (!c) continue;
     for (const lie of ['fairway', 'rough', 'sand'] as const) {
       const s = statOf(c[lie]);
@@ -218,7 +218,7 @@ export function distanceInfluenceOf(stats: DistanceStats, prior?: { cells: Cells
       }
     }
     const fair = statOf(c.fairway);
-    const pc = priorCells?.[b.bucket];
+    const pc = priorCells?.[b.key];
     for (const lie of ['rough', 'sand'] as const) {
       const a = statOf(c[lie]);
       if (!a || !fair) continue;
@@ -231,7 +231,7 @@ export function distanceInfluenceOf(stats: DistanceStats, prior?: { cells: Cells
       const pf = statOf(pc?.fairway);
       const priorRead = pa && pf && pa.n >= MIN_SHOTS_PER_CELL && pf.n >= MIN_SHOTS_PER_CELL ? { diff: round2(pa.mean - pf.mean), n_lie: pa.n, n_fairway: pf.n } : null;
 
-      const matched = matchedOf(stats.approachCellHoles?.[b.bucket], stats.approachCellRounds, lie);
+      const matched = matchedOf(stats.approachCellHoles?.[b.key], stats.approachCellRounds, lie);
       const lieBefore = statOf(pc?.[lie]);
       const lie_change: LieChange | null = lieBefore
         ? {

@@ -11,7 +11,7 @@ const stats = () => calculateStatsFromShots(g1RawShots(), [...g1HoleInfos({ stor
 
 describe('Ask quotes the Stats screen’s own table', () => {
   it('its four approach bands are the first four rows of the screen’s, on the same keys and with the same labels', () => {
-    expect(DISTANCE_BANDS.map((b) => [b.bucket, b.eff, b.prox])).toEqual(APPROACH_ROWS.slice(0, 4).map(([, key, eff, prox]) => [key, `approach${eff}`, `approach${prox}`]));
+    expect(DISTANCE_BANDS.map((b) => [b.key, b.eff, b.prox])).toEqual(APPROACH_ROWS.slice(0, 4).map(([, key, eff, prox]) => [key, `approach${eff}`, `approach${prox}`]));
     // The screen writes the first as "50–75" and the rest without the ">": Ask's labels add it, and nothing else differs.
     expect(DISTANCE_BANDS.map((b) => b.label.replace('>', ''))).toEqual(APPROACH_ROWS.slice(0, 4).map(([label]) => label));
   });
@@ -26,7 +26,7 @@ describe('Ask quotes the Stats screen’s own table', () => {
       expect(row.proximity_green_hit.value).toBe((s as unknown as Record<string, number | null>)[`approach${prox}`] ?? null);
     }
     for (const row of report.short_game) {
-      const key = SHORT_BANDS.find((b) => b.label === row.band)!.bucket;
+      const key = SHORT_BANDS.find((b) => b.label === row.band)!.key;
       for (const lie of ['fairway', 'rough', 'sand'] as const) expect(row.strokes[lie].value).toBe(s.atgEffByDistanceLie[key]![lie]);
     }
   });

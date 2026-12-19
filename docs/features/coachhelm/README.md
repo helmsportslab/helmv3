@@ -89,28 +89,59 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
 ## Gaps and history
 Older plans and audits stay where they are; link them here when they matter.
 
-- 2026-12-18: Ask accuracy hardening (plan PR 10 and 12). A steady comparison carries an experiment brief
-  (`chat/practice-experiment.ts`: baseline, three measures read separately, a station split in 5-minute steps,
-  the review rule and "Waiting for comparable shots."); a tentative one says what would settle it. The brief is
-  a line in the read, not a tool: the existing `draft_practice_plan` makes the draft and `publish_practice_plan`
-  publishes it behind Confirm and Undo, and a test pins that no new write path was added. Each contrast also
-  carries `lie_change`, the same cell against the rounds before it, which is how a practice is measured afterwards.
-  `ask_metric_scope_v1` is a kill switch for the distance report; `ask_distance_report_v1` is one for the matrix (off:
-  the same table without heat, bars or tap-to-ask, stamped on the read so a thread keeps its form). A tapped cell now
-  reads the holes behind it (`get_distance_report` with `cell`, `chat/distance-cell.ts`): the calculator keeps the round,
-  hole and strokes of every approach it counted (`approachCellHoles`), and the list is shown only if it adds up to the cell.
-  Each comparison is also repeated on the courses where both lies were played (`matched_courses`). Runbook, release ladder, rollback and support
-  notes: `docs/features/coachhelm/ASK_ACCURACY_RELEASE.md`.
-- 2026-12-18: "What would change my mind?" for the strokes-to-hole-out table (Ask accuracy plan, PR 08,
-  flag `ask_influence_v1`, off in production). `get_distance_report` also returns how well each lie-against-
-  fairway comparison holds up (`chat/distance-influence.ts`): its 95% range, the gap without the harder lie's
-  single worst shot, the distance mix held fixed (a mix that reverses the overall gap), and the rounds before the
-  window (the next wider Stats window minus this one, so no new data path). Each comparison is steady, tentative
-  (with its reasons), thin (under 5 shots in a cell) or not supported, and prompt rule 12 makes the answer say so.
-  The calculator's approach cells now also carry sum of squares, smallest and largest value. Flag off: the report is
-  exactly what it was (a test compares them); the flag is resolved once per turn in the route's loader builders.
-  Not done: per-shot replay, and any live evaluation of the wording. Cells already come only from shot-tracked holes,
-  so a measured-only recompute would change nothing.
+- 2026-12-18: the SDK and the cost ledger (Ask accuracy plan, PR 07).
+  `@anthropic-ai/sdk` 1.16.0 to 1.20.0, the newest release past the repo's
+  seven-day cooldown (`.npmrc` `min-release-age`); 1.21 to 1.23 are not
+  adoptable yet. A local-server test
+  (`engine/__tests__/model-client-stall.test.ts`) runs the production client
+  against a stalled, silent and overloaded upstream: it ends as a timeout at the
+  call's own deadline, a disconnect aborts at once, an abort is never retried
+  and one call is at most three HTTP attempts. It passes unchanged on 1.16 and
+  1.20. The ledger now prices a cache hit per model (`CHAT_RATES.cacheRead`):
+  0.05x of input on Sonnet 5.5 and Opus 5.5, 0.025x on Fable 5.2, 0.1x on Sonnet
+  5, Haiku 5.5 and the rest (Anthropic's pricing page, read 18 Dec 2026). Before
+  this a cache hit was 0.1x on every model, so a Sonnet 5.5 turn's recorded
+  `cost_usd` was too high by its cache-read tokens x $0.10 / MTok; rows written
+  before this date keep that figure (the table is `RATE_CARD_VERSION`). An
+  unknown model, or an API iteration type this code has no name for, is billed
+  at the dearest card instead of as Sonnet, and the turn says so:
+  `citations.unpriced` and `citations.rate_card` on the row and a Sentry
+  warning, names only. `advisor_message` iterations are priced on their own
+  model (Opus 5.5 and Fable 5.2 are in the table, on no surface yet). The
+  pre-flight admission estimate (`llm/types.ts`) keeps one-tenth for every model
+  on purpose: it is a ceiling, and no model's real hit rate is above it.
+- 2026-12-18: Ask accuracy hardening (plan PR 10 and 12). A steady comparison
+  carries an experiment brief (`chat/practice-experiment.ts`: baseline, three
+  measures read separately, a station split in 5-minute steps, the review rule
+  and "Waiting for comparable shots."); a tentative one says what would settle
+  it. The brief is a line in the read, not a tool: the existing
+  `draft_practice_plan` makes the draft and `publish_practice_plan` publishes it
+  behind Confirm and Undo, and a test pins that no new write path was added.
+  Each contrast also carries `lie_change`, the same cell against the rounds
+  before it, which is how a practice is measured afterwards.
+  `ask_metric_scope_v1` is a kill switch for the distance report;
+  `ask_distance_report_v1` is one for the matrix (off: the same table without
+  heat, bars or tap-to-ask, stamped on the read so a thread keeps its form). A
+  tapped cell now reads the holes behind it (`get_distance_report` with `cell`,
+  `chat/distance-cell.ts`): the calculator keeps the round, hole and strokes of
+  every approach it counted (`approachCellHoles`), and the list is shown only if
+  it adds up to the cell. Each comparison is also repeated on the courses where
+  both lies were played (`matched_courses`). Runbook, release ladder, rollback
+  and support notes: `docs/features/coachhelm/ASK_ACCURACY_RELEASE.md`.
+- 2026-12-18: "What would change my mind?" for the strokes-to-hole-out table
+  (Ask accuracy plan, PR 08, flag `ask_influence_v1`, off in production).
+  `get_distance_report` also returns how well each lie-against- fairway
+  comparison holds up (`chat/distance-influence.ts`): its 95% range, the gap
+  without the harder lie's single worst shot, the distance mix held fixed (a mix
+  that reverses the overall gap), and the rounds before the window (the next
+  wider Stats window minus this one, so no new data path). Each comparison is
+  steady, tentative (with its reasons), thin (under 5 shots in a cell) or not
+  supported, and prompt rule 12 makes the answer say so. The calculator's
+  approach cells now also carry sum of squares, smallest and largest value. Flag
+  off: the report is exactly what it was (a test compares them); the flag is
+  resolved once per turn in the route's loader builders. Not done: per-shot
+  replay, and any live evaluation of the wording. Cells already come only from
+  shot-tracked holes, so a measured-only recompute would change nothing.
 - 2026-12-17: the coach's Ask is option A (light and airy, one green), on iPhone
   and desktop, with no feature flag: it replaces the old page on the route
   (`src/clubhouse/routes/coachhelm.tsx` passes `look="a"`). A player's Ask keeps
@@ -231,12 +262,17 @@ Older plans and audits stay where they are; link them here when they matter.
   `show_visual` is not run again; recovered retries fold into one line.
   Not done: tap-to-ask on the matrix, a header search/tab overlap fix (no
   reproduction yet), the sections/influence/trial work of the plan.
-- 2026-12-18 (later): the strokes-to-finish table is drawn as a heatmap (one amber, deeper for more strokes or a longer finish, on
-  the table's own scale; a cell with fewer than five shots is damped), and each lie and finish column has its own colour.
-  Every Ask drawing carries more colour (accent titles, green bars, visible rules, tinted comparison cells, amber costs and
-  green gains on a round, coloured qualifier board and season range). The look test names each new fill. A cell with a
-  figure is a button: tapping it puts "Ask about this: the approach shots from 125–150 yards in the rough, 3.90 over
-  10 shots, last 10 rounds. Which shots were they?" in the composer (PR 09, first part). The prompt gains two rules (state
-  the definition applied; name one competing explanation before suggesting practice) and the three tone notes say the
-  facts, window and scope do not change with the tone (PR 06, first part). Not done: the per-cell list of contributing
-  shots (needs a new read), the sections protocol, deeper analysis, the action loop, experiments, the SDK upgrade.
+- 2026-12-18 (later): the strokes-to-finish table is drawn as a heatmap (one
+  amber, deeper for more strokes or a longer finish, on the table's own scale; a
+  cell with fewer than five shots is damped), and each lie and finish column has
+  its own colour. Every Ask drawing carries more colour (accent titles, green
+  bars, visible rules, tinted comparison cells, amber costs and green gains on a
+  round, coloured qualifier board and season range). The look test names each
+  new fill. A cell with a figure is a button: tapping it puts "Ask about this:
+  the approach shots from 125–150 yards in the rough, 3.90 over 10 shots, last
+  10 rounds. Which shots were they?" in the composer (PR 09, first part). The
+  prompt gains two rules (state the definition applied; name one competing
+  explanation before suggesting practice) and the three tone notes say the
+  facts, window and scope do not change with the tone (PR 06, first part). Not
+  done: the per-cell list of contributing shots (needs a new read), the sections
+  protocol, deeper analysis, the action loop, experiments, the SDK upgrade.

@@ -7362,6 +7362,28 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/screens/messages/overlays/safety-sheets.tsx",
+      "group": "screens",
+      "exports": [
+        "BlockSheet",
+        "RemoveMessageModal",
+        "ReportSheet"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/messages-overlays.css",
+        "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/recruiting.css",
+        "src/clubhouse/styles/rounds.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/screens/messages/overlays/sheet-rows.tsx",
       "group": "screens",
       "exports": [
@@ -11631,6 +11653,19 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/screens/settings/BlockedPeople.tsx",
+      "group": "screens",
+      "exports": [
+        "BlockedPeopleCard",
+        "BlockedPeopleGroup"
+      ],
+      "styles": [
+        "src/clubhouse/styles/settings.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/screens/settings/CoachHelm.tsx",
       "group": "screens",
       "exports": [
@@ -12225,6 +12260,7 @@
       "file": "src/clubhouse/screens/stats/GameMore.tsx",
       "group": "screens",
       "exports": [
+        "APPROACH_ROWS",
         "ApproachMore",
         "PuttingMore",
         "ScoringMore",
@@ -20228,6 +20264,13 @@
         "ch-aks-miss__ring",
         "ch-aks-miss__side",
         "ch-aks-miss__wedge",
+        "ch-aks-mx",
+        "ch-aks-mx__ask",
+        "ch-aks-mx__cell",
+        "ch-aks-mx__group",
+        "ch-aks-mx__notes",
+        "ch-aks-mx__row",
+        "ch-aks-mx__table",
         "ch-aks-none",
         "ch-aks-note",
         "ch-aks-open",
@@ -20388,6 +20431,66 @@
           "name": "--ch-arrive-o",
           "value": "1",
           "scope": ".ch-aks-cv[data-live] .ch-aks-gc__bar"
+        },
+        {
+          "name": "--ch-mx-rule",
+          "value": "calc(var(--ch-hairline-w) * 2) solid color-mix(in srgb, var(--ch-text-primary) 30%, transparent)",
+          "scope": ".ch-aks-mx"
+        },
+        {
+          "name": "--ch-mx-divider",
+          "value": "calc(var(--ch-hairline-w) * 2) solid transparent",
+          "scope": ".ch-aks-mx"
+        },
+        {
+          "name": "--ch-mx-rule-strong",
+          "value": "calc(var(--ch-hairline-w) * 2) solid color-mix(in srgb, var(--ch-text-primary) 55%, transparent)",
+          "scope": ".ch-aks-mx"
+        },
+        {
+          "name": "--ch-mx-fairway",
+          "value": "var(--ch-green-600)",
+          "scope": ".ch-aks-mx"
+        },
+        {
+          "name": "--ch-mx-rough",
+          "value": "var(--ch-info-600)",
+          "scope": ".ch-aks-mx"
+        },
+        {
+          "name": "--ch-mx-sand",
+          "value": "color-mix(in srgb, var(--ch-champagne-500) 72%, var(--ch-text-primary))",
+          "scope": ".ch-aks-mx"
+        },
+        {
+          "name": "--ch-mx-finish",
+          "value": "color-mix(in srgb, var(--ch-green-600) 50%, var(--ch-info-600))",
+          "scope": ".ch-aks-mx"
+        },
+        {
+          "name": "--ch-bar-ink",
+          "value": "var(--ch-mx-finish)",
+          "scope": ".ch-aks-mx"
+        },
+        {
+          "name": "--ch-mx-lie",
+          "value": "var(--ch-mx-fairway)",
+          "scope": ".ch-aks-mx__table :is(th, td)[data-lie='fairway']"
+        },
+        {
+          "name": "--ch-mx-lie",
+          "value": "var(--ch-mx-rough)",
+          "scope": ".ch-aks-mx__table :is(th, td)[data-lie='rough']"
+        },
+        {
+          "name": "--ch-mx-lie",
+          "value": "var(--ch-mx-sand)",
+          "scope": ".ch-aks-mx__table :is(th, td)[data-lie='sand']"
+        },
+        {
+          "name": "--ch-mx-lie",
+          "value": "var(--ch-mx-finish)",
+          "scope": ".ch-aks-mx__table :is(th, td)[data-lie='finish']"
         }
       ]
     },
@@ -28460,6 +28563,9 @@
         "ch-select",
         "ch-set",
         "ch-set-acts",
+        "ch-set-blocked",
+        "ch-set-blocked__none",
+        "ch-set-blocked__row",
         "ch-set-body",
         "ch-set-bulk",
         "ch-set-code",

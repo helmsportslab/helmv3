@@ -75,9 +75,11 @@ export function PhoneNewMessage({
   // As you type, the ones that no longer match dim to .35 (MSG-702) instead of leaving; a search still reaches everyone.
   const term = q.trim().toLowerCase();
   const matches = (name: string) => !term || name.toLowerCase().includes(term);
-  const people = api.directory.filter((p) => !direct.has(p.userId) || to.includes(p.userId) || (!!term && matches(p.name)));
-  const players = api.directory.filter((p) => p.role === "player");
-  const coaches = api.directory.filter((p) => p.role === "coach");
+  // App Store 1.2: someone the viewer blocked is not offered for a new conversation.
+  const offered = api.directory.filter((p) => !api.safety?.isBlocked(p.userId));
+  const people = offered.filter((p) => !direct.has(p.userId) || to.includes(p.userId) || (!!term && matches(p.name)));
+  const players = offered.filter((p) => p.role === "player");
+  const coaches = offered.filter((p) => p.role === "coach");
   const seniors = players.filter((p) => p.subtitle === "Senior");
   const toggle = (id: string) => {
     haptic("select");

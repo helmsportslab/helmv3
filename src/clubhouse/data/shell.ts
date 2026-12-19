@@ -8,6 +8,7 @@ import { todayIsoInZone } from '@/lib/golf/timezone';
 import { fullName } from './season';
 import { toParOf } from '../live/model';
 import type { MenuExtra } from '../shell/menu-data';
+import { readTeamTimezone } from './team-timezone';
 
 export interface ChShellData {
   /** Null when the read failed: the badge hides rather than claiming zero. */
@@ -166,7 +167,7 @@ export async function loadClubhouseShell(teamId: string | undefined, playerId?: 
   if (!teamId) return { pendingJoinRequests: null };
   const supabase = await createClient();
   // The team's zone is read once and shared: the coach's overdue count needs today's date in it, and runs beside the rest.
-  const zoneRead = Promise.resolve(supabase.from('golf_team_settings').select('timezone').eq('team_id', teamId).maybeSingle());
+  const zoneRead = readTeamTimezone(supabase, teamId);
   const [joinRes, tzRes, roundRes, askOn, courseRes, staffRes, overdueTasks] = await Promise.all([
     supabase
       .from('golf_team_join_requests')

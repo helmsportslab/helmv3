@@ -184,6 +184,7 @@ const NAV_ICON_BY_HREF = {
   // second measurement glyph would read as a variant of it.
   '/admin/auth': KeyRound,
   '/admin/utilization': Gauge,
+  '/admin/reports': Flag,
   '/admin/golf': Flag,
   '/admin/baseball': CircleDot,
   '/admin/lifting': Dumbbell,

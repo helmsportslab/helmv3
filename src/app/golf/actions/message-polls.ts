@@ -6,6 +6,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { notifyGolfMessageRecipients } from '@/lib/notifications/golf-message-fanout';
+import { anyObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { buildPollPayload, parsePollPayload, pollEndsPhraseServer, pollFallbackText, type PollDraft } from '@/lib/golf/message-polls';
 
 /**
@@ -60,6 +61,8 @@ async function sendGolfPollImpl(conversationId: string, draft: PollDraft, client
     closesAt: typeof draft.closesAt === 'string' ? draft.closesAt : null,
   });
   if (!built.ok) return { success: false, error: PROBLEM_COPY[built.problem] };
+  // App Store 1.2: a poll's question and choices are held to the message filter.
+  if (anyObjectionableLanguage([built.payload.question, ...built.payload.options.map((o) => o.label)])) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
 
   const supabase = await createClient();
   const {

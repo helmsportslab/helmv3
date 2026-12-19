@@ -26,7 +26,7 @@ describe('the holes behind a cell are the cell', () => {
     for (const b of DISTANCE_BANDS) {
       for (const lie of DISTANCE_LIES) {
         const c = ok(cellHolesOf(s, { from_yards: b.from_yards, to_yards: b.to_yards, lie }));
-        const cell = s.approachCells?.[b.bucket]?.[lie];
+        const cell = s.approachCells?.[b.key]?.[lie];
         expect(c.n).toBe(cell?.n ?? 0);
         if (!c.n) continue;
         expect(c.reconciles).toBe(true);

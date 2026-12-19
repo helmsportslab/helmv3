@@ -213,11 +213,13 @@ type BaseballGameRow = {
   baseball_teams: { name: string } | null;
 };
 
+// The join to golf_teams names its foreign key: golf_rounds also reaches golf_teams through junction tables that point at both
+// (golf_round_live, golf_coach_reads, ...), and PostgREST refuses an unnamed embed with PGRST201 (Sentry JAVASCRIPT-NEXTJS-1NS).
 async function fetchRoundSubmitted(ctx: SourceCtx): Promise<ActivityItem[]> {
   let q = ctx.admin
     .from('golf_rounds')
     .select(
-      'id, created_at, total_score, score_to_par, course_name, team_id, golf_players(first_name, last_name), golf_teams(name)',
+      'id, created_at, total_score, score_to_par, course_name, team_id, golf_players(first_name, last_name), golf_teams!golf_rounds_team_id_fkey(name)',
     )
     .eq('status', 'completed')
     .order('created_at', { ascending: false })

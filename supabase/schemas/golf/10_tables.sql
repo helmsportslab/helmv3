@@ -2871,3 +2871,39 @@ CREATE TABLE "public"."golf_coachhelm_chat_feedback" (
 );
 
 ALTER TABLE "public"."golf_coachhelm_chat_feedback" OWNER TO "postgres";
+
+-- App Store 1.2 reports and blocks (HELD 20261216120000).
+CREATE TABLE "public"."golf_content_reports" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "reporter_id" "uuid",
+    "team_id" "uuid",
+    "content_type" "text" DEFAULT 'message'::"text" NOT NULL,
+    "message_id" "uuid",
+    "conversation_id" "uuid",
+    "reported_user_id" "uuid",
+    "reason" "text" NOT NULL,
+    "note" "text",
+    "content_snapshot" "text" DEFAULT ''::"text" NOT NULL,
+    "snapshot_has_attachments" boolean DEFAULT false NOT NULL,
+    "message_created_at" timestamp with time zone,
+    "status" "text" DEFAULT 'open'::"text" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "resolved_at" timestamp with time zone,
+    "resolved_by" "uuid",
+    CONSTRAINT "golf_content_reports_content_snapshot_check" CHECK (("char_length"("content_snapshot") <= 6000)),
+    CONSTRAINT "golf_content_reports_content_type_check" CHECK (("content_type" = 'message'::"text")),
+    CONSTRAINT "golf_content_reports_note_check" CHECK ((("note" IS NULL) OR ("char_length"("note") <= 500))),
+    CONSTRAINT "golf_content_reports_reason_check" CHECK (("reason" = ANY (ARRAY['harassment'::"text", 'hate'::"text", 'sexual'::"text", 'violence'::"text", 'spam'::"text", 'other'::"text"]))),
+    CONSTRAINT "golf_content_reports_status_check" CHECK (("status" = ANY (ARRAY['open'::"text", 'actioned'::"text", 'dismissed'::"text"])))
+);
+
+ALTER TABLE "public"."golf_content_reports" OWNER TO "postgres";
+
+CREATE TABLE "public"."golf_user_blocks" (
+    "blocker_id" "uuid" DEFAULT "auth"."uid"() NOT NULL,
+    "blocked_id" "uuid" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "golf_user_blocks_not_self" CHECK (("blocker_id" <> "blocked_id"))
+);
+
+ALTER TABLE "public"."golf_user_blocks" OWNER TO "postgres";

@@ -2131,7 +2131,6 @@
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-700);
   letter-spacing: var(--ch-track-15);
-  text-transform: uppercase;
 }
 .ch-aks-mx__table :is(th, td):first-child {
   padding-inline-start: 0;
@@ -2176,7 +2175,6 @@
   font-weight: var(--ch-fw-700);
   letter-spacing: var(--ch-track-15);
   text-align: left;
-  text-transform: uppercase;
 }
 .ch-aks-mx__table .ch-aks-mx__group + tr :is(th, td) {
   border-top: 0;

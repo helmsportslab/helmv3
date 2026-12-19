@@ -40,8 +40,8 @@ export function cellHolesOf(stats: DistanceStats, req: CellRequest): CellHoles |
   const band = DISTANCE_BANDS.find((b) => b.from_yards === req.from_yards && b.to_yards === req.to_yards);
   if (!band) return { error: `There is no ${req.from_yards} to ${req.to_yards} yard row; the rows are ${DISTANCE_BANDS.map((b) => `${b.from_yards} to ${b.to_yards}`).join(', ')}.` };
   if (!DISTANCE_LIES.includes(req.lie)) return { error: `There is no ${req.lie} column.` };
-  const cell = stats.approachCells?.[band.bucket]?.[req.lie];
-  const held = stats.approachCellHoles?.[band.bucket]?.[req.lie];
+  const cell = stats.approachCells?.[band.key]?.[req.lie];
+  const held = stats.approachCellHoles?.[band.key]?.[req.lie];
   if (!cell || cell.n === 0) return { band: band.label, from_yards: band.from_yards, to_yards: band.to_yards, lie: req.lie, n: 0, mean: null, holes: [], more: 0, reconciles: true };
   if (!held) return { band: band.label, from_yards: band.from_yards, to_yards: band.to_yards, lie: req.lie, n: cell.n, mean: Math.round((cell.sum / cell.n) * 100) / 100, holes: [], more: cell.n, reconciles: false };
   const rounds = stats.approachCellRounds ?? {};

@@ -3,6 +3,7 @@ import type { ChPins } from '../pinned';
 import type { ChClock } from '../../../lib/clock-cookie';
 import type { ChThreadClassDay } from '../class-thread';
 import type { ChPollsApi } from '../polls';
+import type { ChReportReason } from '../safety';
 
 export interface ChPendingAttachmentSend {
   id: string;
@@ -175,4 +176,21 @@ export interface ChMessagesApi {
   polls?: ChPollsApi;
   /** Seen by (P-1): the open conversation's read map. Absent in a fixture or where receipts aren't drawn. */
   receipts?: ChReceipts;
+  /**
+   * App Store 1.2: report, block and (a coach) remove someone else's message. Absent in a fixture; `available` is false
+   * until the database has the tables, and the menus then offer none of it.
+   */
+  safety?: ChSafetyApi;
+}
+
+export interface ChSafetyApi {
+  available: boolean;
+  /** The viewer is a coach: they may remove a message in their team's conversations (the database checks again). */
+  canRemove: boolean;
+  isBlocked: (userId: string) => boolean;
+  /** Sends the report and hides the message for the viewer at once. */
+  report: (messageId: string, reason: ChReportReason, note: string) => Promise<boolean>;
+  block: (userId: string, name: string) => Promise<boolean>;
+  unblock: (userId: string, name: string) => Promise<boolean>;
+  removeAsCoach: (messageId: string) => Promise<boolean>;
 }

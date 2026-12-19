@@ -1,5 +1,6 @@
 'use server';
 
+import { anyObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { randomInt } from 'crypto';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
@@ -41,6 +42,7 @@ async function createAnnouncementImpl(data: {
   try {
     // Validate input
     const validatedData = announcementSchema.parse(data);
+    if (anyObjectionableLanguage([validatedData.title, validatedData.body])) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
 
     const supabase = await createClient();
 

@@ -21,8 +21,8 @@ export const DIGEST_MAX_TOKENS = 4_000;
 export const LINE_MAX_CHARS = 160;
 
 /**
- * Message Batches price: half the model's standard rate. Claude Opus 5.5 is $4 / $20 per million input / output tokens; cache reads are
- * $0.20 and writes 1.25x input (not used: the prefix is under the model's minimum cacheable length).
+ * Message Batches price: half the model's standard rate. Claude Opus 5.5 is $4 / $20 per million input / output tokens; a cache read is
+ * 0.05x of input on this model ($0.20 standard) and a write 1.25x (neither used: the prefix is under the model's minimum cacheable length).
  */
 export const BATCH_RATE_USD_PER_MTOK = { input: 2.0, output: 10.0 } as const;
 /**
@@ -146,6 +146,6 @@ export function mergeWording(lines: readonly DigestLine[], words: Map<string, st
 
 /** What one batch request cost, at batch rates, from the usage the API reported. */
 export function batchCostUsd(usage: Pick<Anthropic.Messages.Usage, 'input_tokens' | 'output_tokens'> & { cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null }): number {
-  const input = usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) * 1.25 + (usage.cache_read_input_tokens ?? 0) * 0.1;
+  const input = usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) * 1.25 + (usage.cache_read_input_tokens ?? 0) * 0.05;
   return (input / 1_000_000) * BATCH_RATE_USD_PER_MTOK.input + (usage.output_tokens / 1_000_000) * BATCH_RATE_USD_PER_MTOK.output;
 }

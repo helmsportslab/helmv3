@@ -47,6 +47,13 @@ import { formatHcp } from '../lib/format';
 import './dialog-polyfill';
 import { seenFirstViews } from './first-views-seen';
 
+// App Store 1.2: Account's Blocked people reads and writes through server actions; fakes here (by default, nobody blocked).
+const safety = vi.hoisted(() => ({
+  list: vi.fn(async () => ({ success: true, people: [] as { userId: string; name: string; blockedAt: string }[], available: true })),
+  unblock: vi.fn(async () => ({ success: true }) as { success: boolean; error?: string }),
+}));
+vi.mock('@/app/golf/actions/message-safety', () => ({ listBlockedGolfUsers: safety.list, unblockGolfUser: safety.unblock }));
+
 beforeEach(() => {
   hapticSpy.mockClear();
   track.report.mockClear();
@@ -1524,6 +1531,57 @@ describe('Settings · Discard', () => {
     a.remove();
     expect(hapticSpy).toHaveBeenCalledWith('warning');
     expect(assign).toHaveBeenCalledWith('/golf/dashboard/roster');
+  });
+});
+
+describe('Settings · Blocked people (App Store 1.2)', () => {
+  afterEach(() => {
+    safety.list.mockReset();
+    safety.list.mockImplementation(async () => ({ success: true, people: [], available: true }));
+    safety.unblock.mockReset();
+    safety.unblock.mockImplementation(async () => ({ success: true }));
+  });
+
+  it('CH-8305 nobody blocked says how to block someone', async () => {
+    setup();
+    await expectCode('CH-8305', /You haven’t blocked anyone/);
+    expect(within(card('Blocked people')).getByText(/hold one of their messages and choose Block/)).toBeTruthy();
+  });
+
+  it('CH-8218 the list does not load: a notice with Try again, which reads again', async () => {
+    safety.list.mockImplementation(async () => ({ success: false, people: [], available: true }));
+    const { user } = setup();
+    await expectCode('CH-8218', /The people you blocked didn’t load/);
+    safety.list.mockImplementation(async () => ({ success: true, people: [], available: true }));
+    await user.click(within(card('Blocked people')).getByRole('button', { name: /Try again/ }));
+    await expectCode('CH-8305');
+  });
+
+  it('Unblock takes the person off the list', async () => {
+    safety.list.mockImplementation(async () => ({ success: true, people: [{ userId: 'u-eli', name: 'Eli Moss', blockedAt: '2026-12-16T00:00:00Z' }], available: true }));
+    const { user } = setup();
+    const blocked = await waitFor(() => within(card('Blocked people')).getByRole('list', { name: 'Blocked people' }));
+    expect(within(blocked).getByText('Eli Moss')).toBeTruthy();
+    await user.click(within(blocked).getByRole('button', { name: 'Unblock' }));
+    expect(safety.unblock).toHaveBeenCalledWith('u-eli');
+    await expectCode('CH-8305');
+  });
+
+  it('CH-8031 an unblock that fails keeps the row and says so', async () => {
+    safety.list.mockImplementation(async () => ({ success: true, people: [{ userId: 'u-eli', name: 'Eli Moss', blockedAt: '2026-12-16T00:00:00Z' }], available: true }));
+    safety.unblock.mockImplementation(async () => ({ success: false, error: 'Try again.' }));
+    const { user } = setup();
+    const blocked = await waitFor(() => within(card('Blocked people')).getByRole('list', { name: 'Blocked people' }));
+    await user.click(within(blocked).getByRole('button', { name: 'Unblock' }));
+    await expectCode('CH-8031', /Couldn’t unblock Eli/);
+    expect(within(blocked).getByText('Eli Moss')).toBeTruthy();
+  });
+
+  it('is not drawn until the database has the table', async () => {
+    safety.list.mockImplementation(async () => ({ success: true, people: [], available: false }));
+    setup();
+    await waitFor(() => expect(safety.list).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Blocked people' })).toBeNull());
   });
 });
 

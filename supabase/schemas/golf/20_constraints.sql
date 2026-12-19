@@ -1596,3 +1596,37 @@ ALTER TABLE ONLY "public"."golf_coachhelm_chat_feedback"
 
 ALTER TABLE ONLY "public"."golf_coachhelm_chat_feedback"
     ADD CONSTRAINT "golf_coachhelm_chat_feedback_conversation_id_fkey" FOREIGN KEY ("conversation_id") REFERENCES "public"."golf_coachhelm_chat_conversations"("id") ON DELETE CASCADE;
+
+-- App Store 1.2 reports and blocks (HELD 20261216120000).
+ALTER TABLE ONLY "public"."golf_content_reports"
+    ADD CONSTRAINT "golf_content_reports_pkey" PRIMARY KEY ("id");
+
+ALTER TABLE ONLY "public"."golf_content_reports"
+    ADD CONSTRAINT "golf_content_reports_reporter_message_key" UNIQUE ("reporter_id", "message_id");
+
+ALTER TABLE ONLY "public"."golf_content_reports"
+    ADD CONSTRAINT "golf_content_reports_reporter_id_fkey" FOREIGN KEY ("reporter_id") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_content_reports"
+    ADD CONSTRAINT "golf_content_reports_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."golf_teams"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_content_reports"
+    ADD CONSTRAINT "golf_content_reports_message_id_fkey" FOREIGN KEY ("message_id") REFERENCES "public"."golf_messages"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_content_reports"
+    ADD CONSTRAINT "golf_content_reports_conversation_id_fkey" FOREIGN KEY ("conversation_id") REFERENCES "public"."golf_conversations"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_content_reports"
+    ADD CONSTRAINT "golf_content_reports_reported_user_id_fkey" FOREIGN KEY ("reported_user_id") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_content_reports"
+    ADD CONSTRAINT "golf_content_reports_resolved_by_fkey" FOREIGN KEY ("resolved_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_user_blocks"
+    ADD CONSTRAINT "golf_user_blocks_pkey" PRIMARY KEY ("blocker_id", "blocked_id");
+
+ALTER TABLE ONLY "public"."golf_user_blocks"
+    ADD CONSTRAINT "golf_user_blocks_blocker_id_fkey" FOREIGN KEY ("blocker_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_user_blocks"
+    ADD CONSTRAINT "golf_user_blocks_blocked_id_fkey" FOREIGN KEY ("blocked_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;

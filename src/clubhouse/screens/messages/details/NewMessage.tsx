@@ -58,8 +58,9 @@ export function NewMessage({
   }, [open, prefill, api.viewer.role]);
   const coachGroup = mode === "group" && api.viewer.role === "coach";
   // A coach's group can include other coaches (D-45): they're added right after it's created.
+  // App Store 1.2: someone the viewer blocked is not offered for a new conversation.
   const people = api.directory.filter((p) =>
-    p.name.toLowerCase().includes(q.trim().toLowerCase()),
+    !api.safety?.isBlocked(p.userId) && p.name.toLowerCase().includes(q.trim().toLowerCase()),
   );
   const toggle = (id: string) => {
     haptic("select");

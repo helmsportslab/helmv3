@@ -107,7 +107,7 @@ export function sanitizeHtml(input: string): string {
 /**
  * Server action error wrapper
  */
-class ServerActionError extends Error {
+export class ServerActionError extends Error {
   constructor(
     message: string,
     public code: 'VALIDATION' | 'UNAUTHORIZED' | 'NOT_FOUND' | 'RATE_LIMIT' | 'SERVER_ERROR',
