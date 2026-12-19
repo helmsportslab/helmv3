@@ -70,7 +70,7 @@ import { useAction, type ActionCopy } from '../lib/use-action';
 import { noticeToast, useRoundPorts } from '../screens/rounds/entry/ports';
 import { POSTED_INK_DELAY_MS, POSTED_OPEN_MS, REVIEW_STUCK_MS, RoundRuntime, SUBMIT_SLOW_MS } from '../screens/rounds/entry/RoundRuntime';
 import { cardHoles, monthDay, outcomeOf, recoveryFacts, summaryHoles, thrownReason, trackingRound, type ChRoundSession } from '../screens/rounds/entry/session';
-import { listCoursesRead, listTeesRead, placeParts, startRefusal, teeFrom, teeHolesRead, toStartForm } from '../screens/rounds/entry/setup-reads';
+import { libraryCourseWithTees, listCoursesRead, listTeesRead, placeParts, startRefusal, teeFrom, teeHolesRead, toStartForm } from '../screens/rounds/entry/setup-reads';
 import { chReport } from '../lib/track';
 // PMAC-03: the list is read by the route on the server now, with the same rules.
 import { loadSetupQualifiers } from '../data/setup-qualifiers';
@@ -373,6 +373,31 @@ describe('Round entry: setup over the course library and the engine (ChSetupPort
     mocks.getCourseDetail.mockRejectedValue(new Error('permission denied'));
     expect((await listTeesRead('a')).ok).toBe(false);
     expect(mocks.getCourseDetail).toHaveBeenCalledTimes(1);
+    mocks.getCourseDetail.mockReset();
+  });
+
+  it('a hand-typed course the library has, with tees, is named so Start can ask for its tee (Sentry f0f5e4f94b944baf9613f62b3746e18c)', async () => {
+    const typed = (over: Record<string, unknown> = {}) => ({ courseId: null, courseName: 'Pine Needles', place: null, city: null, state: 'NC', teeId: null, teeName: 'Black', teeColor: null, rating: 74.7, slope: 141, yards: null, ...over }) as never;
+    const tees = { course: {}, tees: [{ id: 't1', course_id: 'p', tee_name: 'Black', tee_color: 'black', category: 'mens', total_yards: 7000, total_par: 71, course_rating: 74.7, slope_rating: 141, holes_count: 18, is_draft: false }] };
+    mocks.listCoursesStrict.mockResolvedValue([course('p', 'Pine Needles', 'Southern Pines', 'NC')]);
+    mocks.getCourseDetail.mockReset();
+    mocks.getCourseDetail.mockResolvedValue(tees);
+    expect(await libraryCourseWithTees(typed({ courseName: ' pine  needles ' }))).toEqual({ id: 'p', name: 'Pine Needles' });
+    // Not hand-typed: a library tee, a library course, or a saved course start as they always have.
+    expect(await libraryCourseWithTees(typed({ teeId: 't1' }))).toBeNull();
+    expect(await libraryCourseWithTees(typed({ courseId: 'p' }))).toBeNull();
+    expect(await libraryCourseWithTees(typed({ savedId: 's1' }))).toBeNull();
+    // A different state, a library course with no tees, and a name the library lacks are all a hand-typed course.
+    expect(await libraryCourseWithTees(typed({ state: 'SC' }))).toBeNull();
+    mocks.getCourseDetail.mockResolvedValue({ course: {}, tees: [] });
+    expect(await libraryCourseWithTees(typed())).toBeNull();
+    mocks.listCoursesStrict.mockResolvedValue([course('q', 'Other Club')]);
+    expect(await libraryCourseWithTees(typed())).toBeNull();
+    // A library that cannot be read never stops a round, and says so.
+    vi.mocked(chReport).mockClear();
+    mocks.listCoursesStrict.mockRejectedValue(new Error('boom'));
+    expect(await libraryCourseWithTees(typed())).toBeNull();
+    expect(chReport).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ action: 'rounds.start.teeCheck' }));
     mocks.getCourseDetail.mockReset();
   });
 

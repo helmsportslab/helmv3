@@ -233,6 +233,29 @@ export function listTeesRead(courseId: string): Promise<ChResult<ChSetupTee[]>> 
   });
 }
 
+/**
+ * A course typed in by hand that is, by name (and state, when both have one), a course in the library with tees.
+ * Such a round would start with no `tee_id`, which the tee-based views of the round read later (tee yardage, the 9-hole
+ * tee card, the tee-name fallback), so Start asks for the library's tee instead. Null when the pick is not a hand-typed
+ * course, no library course matches, or the library could not be read: a failed check never stops a round.
+ */
+export async function libraryCourseWithTees(pick: ChSetupForm['pick']): Promise<{ id: string; name: string } | null> {
+  if (!pick || pick.teeId || pick.courseId || pick.savedId) return null;
+  const key = nameKey(pick.courseName);
+  if (!key) return null;
+  try {
+    const found = await listCoursesStrict({ query: pick.courseName.trim(), limit: 20 });
+    const state = nameKey(pick.state ?? '');
+    const match = found.find((c) => nameKey(c.name) === key && (!state || !c.state || nameKey(c.state) === state));
+    if (!match) return null;
+    const detail = await retryOnNetworkDrop(() => getCourseDetail(match.id));
+    return detail && detail.tees.length > 0 ? { id: match.id, name: match.name } : null;
+  } catch (err) {
+    chReport(err, { surface: 'rounds', action: 'rounds.start.teeCheck', severity: 'low' });
+    return null;
+  }
+}
+
 /** A tee's card, in hole order. A hole with no yardage stays blank, and Start names it (CH-11107). */
 export function teeHolesRead(teeId: string): Promise<ChResult<ChSetupHole[]>> {
   return read('holes', async () => {
