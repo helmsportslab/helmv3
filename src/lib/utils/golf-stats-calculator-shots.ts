@@ -114,6 +114,17 @@ export interface ParScoreDistribution {
 export interface ApproachCell {
   n: number;
   sum: number;
+  /** Sum of squares, and the smallest and largest value: with `n` and `sum` they give the spread and what one shot does to the average. Absent on the around-the-green cells. */
+  ss?: number;
+  min?: number;
+  max?: number;
+}
+
+/** One hole behind an approach cell: the round (see `approachCellRounds`), the hole, and the strokes to hole out the cell's average was made from. */
+export interface ApproachCellHole {
+  r: string;
+  h: number;
+  s: number;
 }
 
 export interface GolfStats {
@@ -396,6 +407,10 @@ export interface GolfStats {
    * Absent for a window with no approaches. Ask and the Stats screen both read it; nothing here changes an average.
    */
   approachCells?: Record<string, { fairway: ApproachCell; rough: ApproachCell; sand: ApproachCell; greenHit: ApproachCell }>;
+  /** The holes behind each strokes-to-finish cell (the same values `approachCells` counts), so a cell can be opened to the holes that make it. */
+  approachCellHoles?: Record<string, { fairway: ApproachCellHole[]; rough: ApproachCellHole[]; sand: ApproachCellHole[] }>;
+  /** The rounds those holes are from, by id. */
+  approachCellRounds?: Record<string, { date: string; course: string | null }>;
   /** The count and sum behind each short-game (around the green) strokes-to-finish cell, by distance bucket and lie. */
   atgCells?: Record<string, { fairway: ApproachCell; rough: ApproachCell; sand: ApproachCell }>;
 
@@ -1974,6 +1989,8 @@ function aggregateRoundStats(rounds: Array<{
 
   const approachProxByDistance: Record<string, number[]> = {};
   const approachEffByDistanceLie: Record<string, Record<string, number[]>> = {};
+  const approachCellHoles: Record<string, Record<string, ApproachCellHole[]>> = {};
+  const approachCellRounds: Record<string, { date: string; course: string | null }> = {};
 
   const scrambleFairway = { made: 0, total: 0 };
   const scrambleRough = { made: 0, total: 0 };
@@ -2513,6 +2530,8 @@ function aggregateRoundStats(rounds: Array<{
           const bucketData = approachEffByDistanceLie[bucket];
           if (bucketData && bucketData[approachEffLie]) {
             bucketData[approachEffLie].push(strokesToHoleOut);
+            ((approachCellHoles[bucket] ??= { fairway: [], rough: [], sand: [] })[approachEffLie] ??= []).push({ r: round.roundInfo.id, h: hole.holeNumber, s: strokesToHoleOut });
+            approachCellRounds[round.roundInfo.id] ??= { date: round.roundInfo.round_date, course: round.roundInfo.course_name };
           }
         }
       }
@@ -3205,13 +3224,22 @@ function aggregateRoundStats(rounds: Array<{
 
   // The counts behind those cells (same arrays, so they cannot disagree with the averages).
   {
-    const cell = (v: readonly number[] | undefined): ApproachCell => ({ n: v?.length ?? 0, sum: (v ?? []).reduce((a, x) => a + x, 0) });
+    const cell = (v: readonly number[] | undefined): ApproachCell => {
+      const xs = v ?? [];
+      return xs.length
+        ? { n: xs.length, sum: xs.reduce((a, x) => a + x, 0), ss: xs.reduce((a, x) => a + x * x, 0), min: Math.min(...xs), max: Math.max(...xs) }
+        : { n: 0, sum: 0 };
+    };
     const cells: NonNullable<GolfStats['approachCells']> = {};
     for (const bucket of new Set([...Object.keys(approachEffByDistanceLie), ...Object.keys(approachProxByDistance)])) {
       const lies = approachEffByDistanceLie[bucket];
       cells[bucket] = { fairway: cell(lies?.fairway), rough: cell(lies?.rough), sand: cell(lies?.sand), greenHit: cell(approachProxByDistance[bucket]) };
     }
     if (Object.keys(cells).length) stats.approachCells = cells;
+    if (Object.keys(approachCellHoles).length) {
+      stats.approachCellHoles = approachCellHoles as NonNullable<GolfStats['approachCellHoles']>;
+      stats.approachCellRounds = approachCellRounds;
+    }
   }
 
   {

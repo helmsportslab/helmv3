@@ -58,3 +58,66 @@ flags:
       Owner turned it on everywhere 2026-12-14 ("Strokes ledger needs shipped"). Once it has run on
       production, bake the ledger in (StatsTeam and StatsTeamPhoneShs render it unconditionally),
       delete the cards it replaces, then remove this entry and run npm run flags:generate.
+  - feature_id: ask_influence_v1
+    owner: coachhelm
+    purpose: >-
+      Ask's distance report also says how well each lie-versus-fairway comparison holds up (its range,
+      without its worst shot, with the distance mix held fixed, and in the rounds before the window),
+      so an unstable finding is stated as tentative. Off: the report alone, as before. Ask accuracy
+      plan, PR 08.
+    type: release
+    status: active
+    created_at: 2026-12-18
+    expires_at: 2027-03-18
+    default: false
+    environment:
+      production: false
+      preview: true
+      development: true
+    kill_switch_behavior: null
+    cleanup_plan: >-
+      Owner turns it on for production after a two-coach review of the influence read on real teams
+      (plan section 13, PR 12). Once it has run on production, make it unconditional in
+      `runDistanceReport`, delete the flag read in the route's two loader builders, remove this entry
+      and run npm run flags:generate.
+  - feature_id: ask_metric_scope_v1
+    owner: coachhelm
+    purpose: >-
+      Kill switch for Ask's distance report (get_distance_report and get_my_distance_report): the Stats
+      page's strokes-to-hole-out table as a read. On everywhere since it is the shipped behaviour of the
+      Ask accuracy work (plan section 13, PR 02 to 05).
+    type: operations_kill_switch
+    status: active
+    created_at: 2026-12-18
+    expires_at: null
+    default: true
+    environment:
+      production: true
+      preview: true
+      development: true
+    kill_switch_behavior: >-
+      Off: the distance report returns no figure and says the table is on the Stats page under "Strokes
+      to hole out"; the answer never estimates it. Everything else in Ask, and the Stats page, keep
+      running. The owner turns it off in config/feature-flags.yml and deploys; the change is in git.
+    cleanup_plan: no planned removal; it is a permanent kill switch for this read.
+  - feature_id: ask_distance_report_v1
+    owner: coachhelm
+    purpose: >-
+      Kill switch for the distance report's native matrix in Ask (heat, bars, tap-to-ask on a cell).
+      On everywhere since it is the shipped look of the Ask accuracy work (plan section 13, PR 05, 09).
+    type: operations_kill_switch
+    status: active
+    created_at: 2026-12-18
+    expires_at: null
+    default: true
+    environment:
+      production: true
+      preview: true
+      development: true
+    kill_switch_behavior: >-
+      Off: new distance reports draw the same table with the same cells and counts, with no heat, no
+      bars and no tap-to-ask. The form is stamped on each read when it is made, so a thread keeps the
+      form it started with and an old answer does not change. The figures, the read and every other
+      part of Ask keep running. The owner turns it off in config/feature-flags.yml and deploys; the
+      change is in git.
+    cleanup_plan: no planned removal; it is a permanent kill switch for this drawing.

@@ -138,6 +138,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/business/09-coachhelm-business-context.md` | current | - | - | - | - |
 | `docs/features/SHOT_TRACKING_DATA_FLOW.md` | current | yes | - | - | - |
 | `docs/features/SHOT_TRACKING_VERIFICATION.md` | current | yes | - | - | - |
+| `docs/features/coachhelm/ASK_ACCURACY_RELEASE.md` | current | - | - | - | - |
 | `docs/features/coachhelm/COACHHELM_PRODUCTION_ALIGNMENT_2026-03-11.md` | current | - | - | - | - |
 | `docs/lifting-lab/HELM_LIFTING_LAB_BLUEPRINT.md` | current | yes | - | - | - |
 | `docs/research/coach-outreach-legal-and-best-practices.md` | current | - | - | - | - |
@@ -2754,6 +2755,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-17-quick-chat-option-a-look.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-17-said-once.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-18-ask-distance-matrix.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-18-ask-distance-plain-table.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-18-quick-chat-composer.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-18-quick-chat-fresh-sheet.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CHANGELOG.md` | current | - | - | - | - |

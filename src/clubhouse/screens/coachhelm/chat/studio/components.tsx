@@ -450,7 +450,7 @@ function MatrixCell({ cell, empty, lie, ask }: { cell: StudioMatrixCell; empty: 
  */
 function DistanceMatrix({ matrix, size, target }: { matrix: StudioMatrix; size: StudioProps['size']; target: AskTarget }) {
   // A tapped cell asks about its own shots: the band, the lie, the figure and the window it was read over, in the coach's words, so
-  // the answer starts from the same cell and rounds (PR 09: "Ask this number"). The model reads them with get_shots.
+  // the answer starts from the same cell and rounds (PR 09: "Ask this number"). The model reads them with get_distance_report and `cell`.
   const scope = matrix.scope ? `, ${matrix.scope}` : '';
   const askOf = (id: string, band: string, where: string, c: StudioMatrixCell, around: boolean): { target: AskTarget; id: string; words: string; label: string } => ({
     target,
@@ -468,7 +468,7 @@ function DistanceMatrix({ matrix, size, target }: { matrix: StudioMatrix; size: 
     </tr>
   );
   return (
-    <div className="ch-aks ch-aks-dist ch-aks-mx" data-size={size}>
+    <div className="ch-aks ch-aks-dist ch-aks-mx" data-size={size} data-plain={matrix.plain ? '' : undefined}>
       <Head title={matrix.title} aside={matrix.aside} />
       <ScrollRegion label={matrix.title}>
         <table className="ch-aks-mx__table ch-num">
@@ -482,9 +482,9 @@ function DistanceMatrix({ matrix, size, target }: { matrix: StudioMatrix; size: 
                   <small>yards</small>
                 </th>
                 {r.lies.map((c, i) => (
-                  <MatrixCell key={LIES[i]} cell={c} empty="No shots" lie={LIES[i]!.toLowerCase()} ask={askOf(`cell:${r.id}:${LIES[i]!.toLowerCase()}`, r.label, `in the ${LIES[i]!.toLowerCase()}`, c, false)} />
+                  <MatrixCell key={LIES[i]} cell={c} empty="No shots" lie={LIES[i]!.toLowerCase()} ask={matrix.plain ? undefined : askOf(`cell:${r.id}:${LIES[i]!.toLowerCase()}`, r.label, `in the ${LIES[i]!.toLowerCase()}`, c, false)} />
                 ))}
-                {r.finish ? <MatrixCell cell={r.finish} empty="No finishes" lie="finish" ask={askOf(`cell:${r.id}:finish`, r.label, 'that finished on the green', r.finish, false)} /> : <td data-lie="finish" />}
+                {r.finish ? <MatrixCell cell={r.finish} empty="No finishes" lie="finish" ask={matrix.plain ? undefined : askOf(`cell:${r.id}:finish`, r.label, 'that finished on the green', r.finish, false)} /> : <td data-lie="finish" />}
               </tr>
             ))}
           </tbody>
@@ -500,7 +500,7 @@ function DistanceMatrix({ matrix, size, target }: { matrix: StudioMatrix; size: 
                     <small>yards</small>
                   </th>
                   {r.lies.map((c, i) => (
-                    <MatrixCell key={LIES[i]} cell={c} empty="No shots" lie={LIES[i]!.toLowerCase()} ask={askOf(`cell:${r.id}:${LIES[i]!.toLowerCase()}`, r.label, `from the ${LIES[i]!.toLowerCase()}`, c, true)} />
+                    <MatrixCell key={LIES[i]} cell={c} empty="No shots" lie={LIES[i]!.toLowerCase()} ask={matrix.plain ? undefined : askOf(`cell:${r.id}:${LIES[i]!.toLowerCase()}`, r.label, `from the ${LIES[i]!.toLowerCase()}`, c, true)} />
                   ))}
                   <td data-lie="finish" />
                 </tr>
