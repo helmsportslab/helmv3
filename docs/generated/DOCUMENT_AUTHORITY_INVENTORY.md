@@ -1194,6 +1194,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-17-solid-pill-and-builder-find.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-transition-flashes.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-zone-day-start.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-19-chat-contrast.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/BUILD.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/DATA-CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/MOTION.md` | current | - | - | - | - |
@@ -1578,6 +1579,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P002-home/changes/2026-12-17-rd002-home-board.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-17-rd002-home-parts.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-19-team-zone-once.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P002-home/changes/2026-12-19-up-next-contrast.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P003-roster/DESIGN.md` | current | - | - | - | - |
@@ -2153,6 +2155,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-16-report-block-remove.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-16-send-key-elevation.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-16-swipe-to-reply.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-19-chat-contrast.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P008-settings/DESIGN.md` | current | - | - | - | - |
@@ -2759,6 +2762,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-18-quick-chat-composer.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-18-quick-chat-fresh-sheet.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-19-ask-flags-removed.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-19-chat-contrast.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P014-recruiting/DESIGN.md` | current | - | - | - | - |

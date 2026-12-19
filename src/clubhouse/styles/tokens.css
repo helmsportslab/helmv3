@@ -101,11 +101,9 @@
   /* The app shell around the canvas and the sidebar: the Frame (owner, 2026-10-07, replacing the 2026-10-06 ivory
      sidebar). The frame green around the ivory workspace (the Coach Home handoff). */
   --ch-shell: var(--ch-frame);
-  /* The base of the canvas under the ivory light (DESIGN_LANGUAGE law 2, Nick 15 Nov 2026: "Ivory cards, deeper page").
-     The canvas paints var(--ch-light-canvas), var(--ch-light-paper) and this linen, so the gradient is back over a page
-     deep enough for the ivory card to read (1.20:1). The same value as --ch-grouped-bg and --ch-bg-page, so a sticky bar
-     or a ring that paints "the page" matches the page it sits on. styles/__tests__/page-colour.test.ts holds them. */
-  --ch-workspace: #fbf9f4;
+  /* Flat ivory so there is no gradient banding. Keep the page, native backing and sticky bars in sync.
+     page-colour.test.ts checks the separation from the cream card. */
+  --ch-workspace: #eeebe2;
   /* The one Clubhouse green for large fields and the selected nav row: the canopy and the sidebar selection share it. */
   --ch-field-green: var(--ch-green-800);
   /* Champagne: hairline detail only */
@@ -195,7 +193,7 @@
   /* Semantic */
   /* The page under the cards: the flat light ivory (Nick, 17 Dec 2026, replacing the 15 Nov linen #e8e3d5).
      The same value as --ch-grouped-bg and --ch-workspace. Never a card fill. */
-  --ch-bg-page: #fbf9f4;
+  --ch-bg-page: #eeebe2;
   /* A green light falls across the top of the page and a champagne one from the right, so the canvas reads as a
      lit green-and-ivory room rather than flat paper. Scrolls away with the content. */
   /* No wash: large soft gradients band on 8-bit displays (owner, 2026-10-06: the ivory looked grainy). */
@@ -674,7 +672,7 @@
   --ch-press-well: #ece8de;
   --ch-skel-base: #d8d0bb;
   --ch-skel-sheen: #ebe5d6;
-  --ch-topbar-paper: #fbf9f4;
+  --ch-topbar-paper: #eeebe2;
   /* Radius: five steps (MOTION-AND-VISUAL 4.5). sm 8: menu items, small chips, keycaps, chart pins. md 12: buttons,
      inputs, hole chips, menus. lg 16: cards, toasts, options. xl 20: sheets and the phone lip. full: pills, segmented
      controls, capsule bars, avatars. Circles are 50%. Two shapes sit outside the steps because the corner is the
@@ -844,9 +842,9 @@
   /* The one card (S1.3, Nick 15 Nov 2026: "Ivory cards, deeper page"): the same value as --ch-bg-surface. */
   --ch-card-bg: var(--ch-bg-surface);
   --ch-well-bg-flat: var(--ch-bg-subtle);
-  --ch-separator: rgb(28 27 24 / 0.1);
+  --ch-separator: rgb(28 27 24 / 0.17);
   /* S1.4: the card's edge, 1.28:1 against the card on the canvas. */
-  --ch-card-ring: rgb(28 25 18 / 0.08);
+  --ch-card-ring: rgb(28 25 18 / 0.14);
   /* A tinted icon well's edge (the shell's More list and team switcher): the card's own ring, inset, so a well that is
      1.07:1 on the card reads as an object. A ring, not an elevation and not a lit rim. */
   --ch-icon-well-edge: inset 0 0 0 1px var(--ch-card-ring);
@@ -1099,7 +1097,7 @@
   /* The one tint behind every sheet, dialog and drawer on the native top layer (popup audit 2026-10-13): a solid wash,
      never a blur, which re-blurs the page on every frame of a WebKit open. Read by ::backdrop, which inherits it from
      the dialog; each use keeps the light value as its fallback. */
-  --ch-scrim: rgb(28 25 18 / 0.24); /* the one scrim under sheets and dialogs (MOTION-AND-VISUAL 4.6) */
+  --ch-scrim: rgb(28 25 18 / 0.32); /* the one scrim under sheets and dialogs (MOTION-AND-VISUAL 4.6) */
   --ch-scrim-deep: rgb(28 25 18 / 0.38); /* the heavy case: a centred card, a peek, the track's sheet. Two levels only (L-052) */
   /* Materials on the green hero (the content layer is dark there). Raised: a lighter tonal green with a mint-lit top
      edge and a deep green cast shadow (ink shadows vanish on green). Well: one recess darker than the hero. Control: a
@@ -1362,8 +1360,8 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-grouped-bg: var(--ch-workspace);
   --ch-card-bg: var(--ch-bg-surface);
   --ch-well-bg-flat: var(--ch-bg-subtle);
-  --ch-separator: rgb(241 236 223 / 0.1);
-  --ch-card-ring: rgb(241 236 223 / 0.08);
+  --ch-separator: rgb(241 236 223 / 0.18);
+  --ch-card-ring: rgb(241 236 223 / 0.15);
   --ch-gain: var(--ch-chart-gain);
   --ch-loss: var(--ch-chart-loss);
   --ch-flag: #f28b7d;
@@ -1794,7 +1792,7 @@ html:has([data-ui='clubhouse']) body {
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   html:has([data-ui='clubhouse']),
   html:has([data-ui='clubhouse']) body {
-    background: #fbf9f4;
+    background: #eeebe2;
   }
   html:has(:is(.ch-au, .ch-ox)),
   html:has(:is(.ch-au, .ch-ox)) body {
@@ -2288,7 +2286,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
    warm paper, one green. Read only under .ch-ask-a (coachhelm-ask-a.css), which
    the coach's Ask sets; nothing else uses them. ink3 is for captions of 13 pt and up only (5.4:1). */
 [data-ui='clubhouse'] {
-  --ch-ask-a-bg: #f5f2e9;
+  --ch-ask-a-bg: var(--ch-workspace);
   --ch-ask-a-sf: #ffffff;
   --ch-ask-a-sf2: #f4f1e8;
   --ch-ask-a-sf3: #ece7da;
@@ -2307,7 +2305,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-a-losst: #fbeee3;
   --ch-ask-a-sky: #2d5b7a;
   --ch-ask-a-skyt: #e8f0f5;
-  --ch-ask-a-bub: #e6e1d3;
+  --ch-ask-a-bub: var(--ch-ivory-300);
   --ch-ask-a-on-grf: #ffffff;
   --ch-type-ask-greeting: var(--ch-fw-650) calc(30 * var(--ch-type-k-read))/1.12 var(--ch-font-sans);
   /* The quick CoachHelm sheet (RD-006). Its header is chrome like a navigation bar: quick-chat.css pins the scalable pixel inside

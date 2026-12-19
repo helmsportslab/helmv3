@@ -4761,7 +4761,7 @@ button.ch-h-tile__go {
   gap: var(--ch-space-2);
   padding: var(--ch-space-5);
   border-radius: var(--ch-radius-xl);
-  background: var(--ch-forest-800);
+  background: var(--ch-feature-bg);
   color: var(--ch-on-green-ink);
   text-decoration: none;
 }
@@ -4823,7 +4823,7 @@ button.ch-h-tile__go {
 .ch-h-up__coin {
   display: grid;
   border-radius: var(--ch-radius-full);
-  box-shadow: 0 0 0 2px var(--ch-forest-800);
+  box-shadow: 0 0 0 2px var(--ch-feature-bg);
 }
 .ch-h-up__coin + .ch-h-up__coin {
   margin-inline-start: calc(var(--ch-space-1) * -1);

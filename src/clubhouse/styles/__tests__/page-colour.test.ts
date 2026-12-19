@@ -3,20 +3,7 @@ import { join } from 'node:path';
 import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
 
-/**
- * The page is the ivory light over a deeper linen, and the cards are ivory paper on it (DESIGN_LANGUAGE law 2).
- * Nick, 15 Nov 2026 (production audit WHITE-00 to WHITE-11): "Ivory cards, deeper page". The flat #f2f0e9 page of
- * 11 Nov (#2497) and its near-white #fffefb cards (1.09:1) covered 50 to 73% of a phone screen in white; the call
- * brings back the Oct 21 canvas layers (d0f467a73) over a linen about #e8e3d5, with cards about #faf7ef at 1.20:1 and
- * nothing white. One paint (`--ch-page-paint`) serves the phone page, a pushed screen, a crash screen and the page
- * copies that slide during a push, so one walk through the app crosses one page.
- */
-/*
- * Nick, 17 Dec 2026, replaces the linen: the page is the flat light ivory #fbf9f4 (Ask option A's page), the cards a
- * slightly whiter cream #fefdf9 ("a slightly whiter card like this cream you see the difference"), never #ffffff, and
- * nothing grainy ("make it so it's not grainy"), so the ivory light no longer paints a soft gradient that bands. The
- * night page is option A's #101411. The paint keeps its layers; the light layers are flat.
- */
+/** The 19 Dec contrast pass keeps the flat finish from 17 Dec and deepens the page behind cream cards. */
 const read = (f: string) => readFileSync(join(process.cwd(), 'src/clubhouse/styles', f), 'utf8');
 const tokens = postcss.parse(read('tokens.css'));
 const shell = postcss.parse(read('shell.css'));
@@ -72,16 +59,16 @@ const PHONE = /max-width: 820px/;
 const DESKTOP = /min-width: 821px/;
 
 describe('the page: ivory light over a deeper linen', () => {
-  it('--ch-workspace is the light ivory, #fbf9f4 by day and #101411 at night (Nick, 17 Dec 2026)', () => {
+  it('--ch-workspace is the light ivory, #eeebe2 by day and #101411 at night', () => {
     expect(values('--ch-workspace')).toEqual([
-      { value: '#fbf9f4', dark: false },
+      { value: '#eeebe2', dark: false },
       { value: '#101411', dark: true },
     ]);
   });
 
   it('--ch-bg-page is the same ivory by day and the same #101411 at night', () => {
     expect(values('--ch-bg-page')).toEqual([
-      { value: '#fbf9f4', dark: false },
+      { value: '#eeebe2', dark: false },
       { value: '#101411', dark: true },
     ]);
   });
@@ -150,9 +137,10 @@ describe('the page: ivory light over a deeper linen', () => {
 });
 
 describe('cream cards on the ivory page, never white', () => {
-  it('the card is a slightly whiter cream #fefdf9 than the #fbf9f4 page by day (Nick, 17 Dec 2026)', () => {
+  it('the card is a brighter cream #fefdf9 than the #eeebe2 page by day', () => {
     expect(resolve('--ch-card-bg', false)).toBe('#fefdf9');
     expect(resolve('--ch-bg-surface', false)).toBe('#fefdf9');
+    expect(ratio(resolve('--ch-card-bg', false), resolve('--ch-workspace', false))).toBeGreaterThanOrEqual(1.16);
     expect(luminance(resolve('--ch-card-bg', false))).toBeGreaterThan(luminance(resolve('--ch-workspace', false)));
   });
 

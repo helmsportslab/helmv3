@@ -482,9 +482,11 @@
 .ch-msp {
   --ch-ms-measure: 816px;
 }
-/* Keep the tail and received bubble on the same contrasting paper. */
-.ch-ms-msgs {
+/* Day uses the shared cream card on ivory. At night lift the fill and tail one step. */
+html[data-fw-theme='dark'] .ch-ms-msgs {
   --ch-bubble-theirs-bg: var(--ch-ivory-150);
+}
+.ch-ms-msgs {
   display: flex;
   flex-direction: column;
   max-width: var(--ch-ms-measure);

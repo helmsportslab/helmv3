@@ -19564,6 +19564,7 @@
         "ch-ask-hist__group",
         "ch-ask-hist__item",
         "ch-ask-hist__row",
+        "ch-ask-pick",
         "ch-btn",
         "ch-btn--ghost",
         "ch-btn--primary",
@@ -24452,6 +24453,11 @@
           "name": "--ch-ms-measure",
           "value": "816px",
           "scope": ".ch-ms,\n.ch-msp"
+        },
+        {
+          "name": "--ch-bubble-theirs-bg",
+          "value": "var(--ch-ivory-150)",
+          "scope": "html[data-fw-theme='dark'] .ch-ms-msgs"
         },
         {
           "name": "--ch-ms-comp-ring",
@@ -31208,7 +31214,7 @@
         },
         {
           "name": "--ch-workspace",
-          "value": "#fbf9f4",
+          "value": "#eeebe2",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -31483,7 +31489,7 @@
         },
         {
           "name": "--ch-bg-page",
-          "value": "#fbf9f4",
+          "value": "#eeebe2",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -32853,7 +32859,7 @@
         },
         {
           "name": "--ch-topbar-paper",
-          "value": "#fbf9f4",
+          "value": "#eeebe2",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -33233,12 +33239,12 @@
         },
         {
           "name": "--ch-separator",
-          "value": "rgb(28 27 24 / 0.1)",
+          "value": "rgb(28 27 24 / 0.17)",
           "scope": "[data-ui='clubhouse']"
         },
         {
           "name": "--ch-card-ring",
-          "value": "rgb(28 25 18 / 0.08)",
+          "value": "rgb(28 25 18 / 0.14)",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -34113,7 +34119,7 @@
         },
         {
           "name": "--ch-scrim",
-          "value": "rgb(28 25 18 / 0.24)",
+          "value": "rgb(28 25 18 / 0.32)",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -35023,12 +35029,12 @@
         },
         {
           "name": "--ch-separator",
-          "value": "rgb(241 236 223 / 0.1)",
+          "value": "rgb(241 236 223 / 0.18)",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
           "name": "--ch-card-ring",
-          "value": "rgb(241 236 223 / 0.08)",
+          "value": "rgb(241 236 223 / 0.15)",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
@@ -38243,7 +38249,7 @@
         },
         {
           "name": "--ch-ask-a-bg",
-          "value": "#fbf9f4",
+          "value": "var(--ch-workspace)",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -38263,12 +38269,12 @@
         },
         {
           "name": "--ch-ask-a-line",
-          "value": "#e7e2d5",
+          "value": "#d2ccbd",
           "scope": "[data-ui='clubhouse']"
         },
         {
           "name": "--ch-ask-a-line2",
-          "value": "#d9d2c1",
+          "value": "#bcb5a5",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -38338,7 +38344,7 @@
         },
         {
           "name": "--ch-ask-a-bub",
-          "value": "#efebe0",
+          "value": "var(--ch-ivory-300)",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -38518,12 +38524,12 @@
         },
         {
           "name": "--ch-ask-a-line",
-          "value": "#2c332d",
+          "value": "#414b42",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
           "name": "--ch-ask-a-line2",
-          "value": "#3a433b",
+          "value": "#566257",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
@@ -38593,7 +38599,7 @@
         },
         {
           "name": "--ch-ask-a-bub",
-          "value": "#262c26",
+          "value": "#313b32",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
