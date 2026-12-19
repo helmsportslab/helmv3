@@ -183,6 +183,8 @@ export function estimateCostUsd(model_id: string, prompt_tokens: number, complet
  * Writing a cache entry costs a premium; reading one is nearly free.
  */
 const CACHE_WRITE_MULTIPLIER = 1.25;
+// The ADMISSION figure, deliberately one number for every model: a ceiling no model's real cache-hit rate exceeds (Sonnet 5.5 and Opus 5.5
+// are 0.05x, Fable 5.2 0.025x, the rest 0.1x). What a chat turn really cost is settled per model in chat/engine/model.ts (`CHAT_RATES`).
 const CACHE_READ_MULTIPLIER = 0.1;
 
 /** The cache split of one call's input tokens, as the AI SDK reports it. */

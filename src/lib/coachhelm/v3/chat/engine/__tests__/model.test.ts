@@ -380,7 +380,7 @@ describe('what a turn costs', () => {
     expect(turnCostUsd(usage)).toBeCloseTo(cost(short) + cost(long), 12);
   });
 
-  it('Sonnet 5.5 is $2 in and $10 out at every prompt length, with the same cache multipliers and no second rate card', () => {
+  it('Sonnet 5.5 is $2 in and $10 out at every prompt length, cache hits at 0.05x, and no second rate card', () => {
     const sonnet = (usage: Record<string, unknown>) => {
       const total = emptyUsage();
       addUsage(total, response(usage), 'claude-sonnet-5-5');
@@ -388,15 +388,15 @@ describe('what a turn costs', () => {
     };
     const call = sonnet({ input_tokens: 1000, output_tokens: 500, cache_read_input_tokens: 20_000, cache_creation_input_tokens: 4000, cache_creation: { ephemeral_1h_input_tokens: 3000 } });
     expect(call.model).toBe('claude-sonnet-5-5');
-    // 1,000 fresh; 20,000 read at $0.20; 1,000 written for five minutes at $2.50 and 3,000 for an hour at $4; 500 out at $10.
-    expect(callCostUsd(call)).toBeCloseTo((1000 * 2 + 20_000 * 0.2 + 1000 * 2.5 + 3000 * 4 + 500 * 10) / 1e6, 12);
+    // 1,000 fresh; 20,000 read at $0.10 (0.05x of input: Sonnet 5.5's own hit price); 1,000 written for five minutes at $2.50 and 3,000 for an hour at $4; 500 out at $10.
+    expect(callCostUsd(call)).toBeCloseTo((1000 * 2 + 20_000 * 0.1 + 1000 * 2.5 + 3000 * 4 + 500 * 10) / 1e6, 12);
     const big = sonnet({ input_tokens: 150_000, output_tokens: 0 });
     expect(onLongCard(big)).toBe(false);
     expect(callCostUsd(big)).toBeCloseTo((150_000 * 2) / 1e6, 12);
     // A model id with a date suffix is the same model; one the table does not hold is charged at the dearest card, never as free.
     expect(ratesFor('claude-haiku-5-5-20261101')).toBe(ratesFor('claude-haiku-5-5'));
-    expect(ratesFor('claude-sonnet-5-20260801')).toEqual({ input: 2, output: 10 });
-    expect(ratesFor('some-future-model')).toEqual({ input: 2, output: 10 });
+    expect(ratesFor('claude-sonnet-5-20260801')).toEqual({ input: 2, output: 10, cacheRead: 0.1 });
+    expect(ratesFor('some-future-model')).toEqual({ input: 8, output: 40, cacheRead: 0.1 });
   });
 
   it('a refusal fallback is billed per attempt: the attempt that declined and the substitute that answered, each at its own model’s rate', () => {
@@ -420,7 +420,7 @@ describe('what a turn costs', () => {
     expect(usage.calls.map((c) => [c.model, c.kind, c.dropped_thinking])).toEqual([['claude-sonnet-5-5', 'message', 1], ['claude-sonnet-5', 'fallback_message', 0]]);
     expect(fallbackModelOf(usage)).toBe('claude-sonnet-5');
     expect(usage.output).toBe(340);
-    expect(turnCostUsd(usage)).toBeCloseTo((1000 * 2 + 20_000 * 0.2 + 40 * 10 + 900 * 2 + 21_000 * 2.5 + 300 * 10) / 1e6, 12);
+    expect(turnCostUsd(usage)).toBeCloseTo((1000 * 2 + 20_000 * 0.1 + 40 * 10 + 900 * 2 + 21_000 * 2.5 + 300 * 10) / 1e6, 12);
     // No fallback: nothing to name.
     const plain = emptyUsage();
     addUsage(plain, response({ input_tokens: 1, output_tokens: 1 }), 'claude-sonnet-5-5');

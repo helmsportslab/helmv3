@@ -88,6 +88,13 @@ export interface ChatLlmCallRow {
      * the saved answer first. Absent when nothing matched. An id from the code's own catalogue, never the coach's words.
      */
     verified_answer?: string;
+    /**
+     * What the turn's `cost_usd` was billed without a real price for: `model:<id>` for a model the rate table lacks, `iteration:<type>` for an
+     * iteration type it has no name for. Present only on such a turn, which was charged at the dearest card. Names only, never content.
+     */
+    unpriced?: string[];
+    /** The rate table the cost was computed on (`RATE_CARD_VERSION`). Present with `unpriced`: a row without it was priced on the table of its day. */
+    rate_card?: string;
   } | null;
   verified: boolean;
   /**
@@ -156,11 +163,14 @@ export function buildChatLlmCallRow(args: {
   turnEffort?: string | null;
   /** The verified question the coach's message matched, by id, when one did. */
   verifiedAnswer?: string | null;
+  /** What the cost was billed without a real price for, and the rate table it was computed on (`chat/cost-notes.ts`). Recorded only when something is unpriced. */
+  costNotes?: { unpriced: readonly string[]; rateCard: string };
 }): ChatLlmCallRow {
   const marks = {
     ...(args.featuresDropped && args.featuresDropped.length > 0 ? { features_dropped: [...args.featuresDropped] } : {}),
     ...(args.turnEffort ? { turn_effort: args.turnEffort } : {}),
     ...(args.verifiedAnswer ? { verified_answer: args.verifiedAnswer } : {}),
+    ...(args.costNotes && args.costNotes.unpriced.length > 0 ? { unpriced: [...args.costNotes.unpriced], rate_card: args.costNotes.rateCard } : {}),
   };
   const dropped = Object.keys(marks).length > 0 ? marks : null;
   return {

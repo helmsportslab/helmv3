@@ -63,6 +63,23 @@ describe('onFinished runs exactly once, whichever way the turn ends', () => {
     expect(summaries[0]!.usage.calls).toHaveLength(0);
   });
 
+  it('the coach going away mid-answer: once, stopped, and the claim is given back (no call finished, so no spend)', async () => {
+    const summaries: TurnSummary[] = [];
+    const gone = new AbortController();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const res = chatTurnResponse(deps({ summaries, requestSignal: gone.signal, model: () => fakeModel([{ content: [text('Partial answer')], gate }]) }), { kind: 'message', text: 'Hi' });
+    const reading = readEvents(res);
+    gone.abort();
+    release();
+    await reading;
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0]).toMatchObject({ status: 'stopped', stop: 'aborted' });
+    expect(summaries[0]!.usage.calls).toHaveLength(0);
+  });
+
   it('a crash after a model call: once, as failed, carrying the usage counted so far', async () => {
     const summaries: TurnSummary[] = [];
     const log = newToolLog();
