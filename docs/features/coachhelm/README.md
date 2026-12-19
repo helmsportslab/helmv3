@@ -89,24 +89,27 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
 ## Gaps and history
 Older plans and audits stay where they are; link them here when they matter.
 
-- 2026-12-18: the SDK and the cost ledger (Ask accuracy plan, PR 07). `@anthropic-ai/sdk`
-  1.16.0 to 1.20.0, the newest release past the repo's seven-day cooldown (`.npmrc`
-  `min-release-age`); 1.21 to 1.23 are not adoptable yet. A local-server test
-  (`engine/__tests__/model-client-stall.test.ts`) runs the production client against a
-  stalled, silent and overloaded upstream: it ends as a timeout at the call's own deadline,
-  a disconnect aborts at once, an abort is never retried and one call is at most three
-  HTTP attempts. It passes unchanged on 1.16 and 1.20. The ledger now prices a cache hit
-  per model (`CHAT_RATES.cacheRead`): 0.05x of input on Sonnet 5.5 and Opus 5.5, 0.025x on
-  Fable 5.2, 0.1x on Sonnet 5, Haiku 5.5 and the rest (Anthropic's pricing page, read 18 Dec
-  2026). Before this a cache hit was 0.1x on every model, so a Sonnet 5.5 turn's recorded
-  `cost_usd` was too high by its cache-read tokens x $0.10 / MTok; rows written before this
-  date keep that figure (the table is `RATE_CARD_VERSION`). An unknown model, or an API
-  iteration type this code has no name for, is billed at the dearest card instead of as
-  Sonnet, and the turn says so: `citations.unpriced` and `citations.rate_card` on the row
-  and a Sentry warning, names only. `advisor_message` iterations are priced on their own
-  model (Opus 5.5 and Fable 5.2 are in the table, on no surface yet). The pre-flight
-  admission estimate (`llm/types.ts`) keeps one-tenth for every model on purpose: it is a
-  ceiling, and no model's real hit rate is above it.
+- 2026-12-18: the SDK and the cost ledger (Ask accuracy plan, PR 07).
+  `@anthropic-ai/sdk` 1.16.0 to 1.20.0, the newest release past the repo's
+  seven-day cooldown (`.npmrc` `min-release-age`); 1.21 to 1.23 are not
+  adoptable yet. A local-server test
+  (`engine/__tests__/model-client-stall.test.ts`) runs the production client
+  against a stalled, silent and overloaded upstream: it ends as a timeout at the
+  call's own deadline, a disconnect aborts at once, an abort is never retried
+  and one call is at most three HTTP attempts. It passes unchanged on 1.16 and
+  1.20. The ledger now prices a cache hit per model (`CHAT_RATES.cacheRead`):
+  0.05x of input on Sonnet 5.5 and Opus 5.5, 0.025x on Fable 5.2, 0.1x on Sonnet
+  5, Haiku 5.5 and the rest (Anthropic's pricing page, read 18 Dec 2026). Before
+  this a cache hit was 0.1x on every model, so a Sonnet 5.5 turn's recorded
+  `cost_usd` was too high by its cache-read tokens x $0.10 / MTok; rows written
+  before this date keep that figure (the table is `RATE_CARD_VERSION`). An
+  unknown model, or an API iteration type this code has no name for, is billed
+  at the dearest card instead of as Sonnet, and the turn says so:
+  `citations.unpriced` and `citations.rate_card` on the row and a Sentry
+  warning, names only. `advisor_message` iterations are priced on their own
+  model (Opus 5.5 and Fable 5.2 are in the table, on no surface yet). The
+  pre-flight admission estimate (`llm/types.ts`) keeps one-tenth for every model
+  on purpose: it is a ceiling, and no model's real hit rate is above it.
 - 2026-12-17: the coach's Ask is option A (light and airy, one green), on iPhone
   and desktop, with no feature flag: it replaces the old page on the route
   (`src/clubhouse/routes/coachhelm.tsx` passes `look="a"`). A player's Ask keeps
