@@ -50,6 +50,7 @@ import type {
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
+import { fetchAllRowsTogether } from '@/lib/supabase/fetch-all-rows-together';
 import { readGolfPlayerProfiles } from '@/lib/golf/player-profiles';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { __registerGetDetailedStatsAsAdmin } from '@/lib/golf/detailed-stats-admin-bridge';
@@ -1020,13 +1021,13 @@ async function queryDetailedStatsWithClient(
 
   try {
     const [{ data: holesData, error: holesError }, { data: shotsData, error: shotsError }] = await Promise.all([
-      fetchAllRowsResult((from, to) => supabase
+      fetchAllRowsTogether((from, to) => supabase
         .from('golf_holes')
         .select('id, round_id, hole_number, par, yardage, score, putts, fairway_hit, gir, sand_save, penalty_strokes')
         .in('round_id', roundIds)
         .order('id', { ascending: true })
         .range(from, to), undefined, { table: 'golf_holes', action: 'queryDetailedStats', feature: 'stats_analytics', sport: 'golf' }), // paginate past PostgREST 1000-row cap
-      fetchAllRowsResult((from, to) => supabase
+      fetchAllRowsTogether((from, to) => supabase
         .from('golf_shots')
         .select(`
           id,
