@@ -13,17 +13,17 @@ export const DISTANCE_LIES: readonly DistanceLie[] = ['fairway', 'rough', 'sand'
 
 /** The calculator's approach bands through 150 yards, in the screen's words ('30_75' is the 50 to 75 yard band: legacy key). */
 export const DISTANCE_BANDS = [
-  { bucket: '30_75', label: '50–75', from_yards: 50, to_yards: 75, eff: 'approachEff30_75', prox: 'approachProx30_75' },
-  { bucket: '75_100', label: '>75–100', from_yards: 75, to_yards: 100, eff: 'approachEff75_100', prox: 'approachProx75_100' },
-  { bucket: '100_125', label: '>100–125', from_yards: 100, to_yards: 125, eff: 'approachEff100_125', prox: 'approachProx100_125' },
-  { bucket: '125_150', label: '>125–150', from_yards: 125, to_yards: 150, eff: 'approachEff125_150', prox: 'approachProx125_150' },
+  { key: '30_75', label: '50–75', from_yards: 50, to_yards: 75, eff: 'approachEff30_75', prox: 'approachProx30_75' },
+  { key: '75_100', label: '>75–100', from_yards: 75, to_yards: 100, eff: 'approachEff75_100', prox: 'approachProx75_100' },
+  { key: '100_125', label: '>100–125', from_yards: 100, to_yards: 125, eff: 'approachEff100_125', prox: 'approachProx100_125' },
+  { key: '125_150', label: '>125–150', from_yards: 125, to_yards: 150, eff: 'approachEff125_150', prox: 'approachProx125_150' },
 ] as const;
 
 /** The calculator's short-game (around the green) buckets in the screen's words: its '20_30' key is the 20 to 50 yard row. */
 export const SHORT_BANDS = [
-  { bucket: '0_10', label: '0–10', from_yards: 0, to_yards: 10 },
-  { bucket: '10_20', label: '10–20', from_yards: 10, to_yards: 20 },
-  { bucket: '20_30', label: '20–50', from_yards: 20, to_yards: 50 },
+  { key: '0_10', label: '0–10', from_yards: 0, to_yards: 10 },
+  { key: '10_20', label: '10–20', from_yards: 10, to_yards: 20 },
+  { key: '20_30', label: '20–50', from_yards: 20, to_yards: 50 },
 ] as const;
 
 export interface DistanceCellRead {
@@ -75,7 +75,7 @@ export function distanceReportOf(stats: DistanceStats): DistanceReport {
   const rows = DISTANCE_BANDS.map((b): DistanceRow => {
     const eff = (stats as unknown as Record<string, Record<DistanceLie, number | null> | undefined>)[b.eff];
     const prox = (stats as unknown as Record<string, number | null | undefined>)[b.prox];
-    const c = cells[b.bucket];
+    const c = cells[b.key];
     return {
       band: b.label,
       from_yards: b.from_yards,
@@ -89,13 +89,13 @@ export function distanceReportOf(stats: DistanceStats): DistanceReport {
     };
   });
   const atg = stats.atgEffByDistanceLie ?? {};
-  const atgAny = SHORT_BANDS.some((b) => DISTANCE_LIES.some((l) => atg[b.bucket]?.[l] != null));
+  const atgAny = SHORT_BANDS.some((b) => DISTANCE_LIES.some((l) => atg[b.key]?.[l] != null));
   const atgCounted = stats.atgCells !== undefined || !atgAny;
   const short_game = SHORT_BANDS.map((b): ShortRow => ({
     band: b.label,
     from_yards: b.from_yards,
     to_yards: b.to_yards,
-    strokes: Object.fromEntries(DISTANCE_LIES.map((l) => [l, cellRead(atg[b.bucket]?.[l], stats.atgCells?.[b.bucket]?.[l].n, atgCounted)])) as Record<DistanceLie, DistanceCellRead>,
+    strokes: Object.fromEntries(DISTANCE_LIES.map((l) => [l, cellRead(atg[b.key]?.[l], stats.atgCells?.[b.key]?.[l].n, atgCounted)])) as Record<DistanceLie, DistanceCellRead>,
   }));
   return {
     definition: 'strokes_to_hole_out_by_lie_and_distance',
