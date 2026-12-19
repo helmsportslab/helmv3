@@ -10057,6 +10057,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/supabase/fetch-all-rows-together.ts",
+          "anchor": "src/lib/admin/rls-denial"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/supabase/fetch-all-rows.ts",
           "anchor": "src/lib/admin/rls-denial"
         },
@@ -26813,6 +26818,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/stats-data.ts",
           "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/stats-data.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows-together"
         },
         {
           "kind": "import_graph",
