@@ -1,23 +1,24 @@
 # Ask accuracy: release, rollback and support (2026-12-18)
 
-Hardening notes for the Ask accuracy work (plan section 13, PRs 02 to 10, on
-`agent/coachhelm-ask-accuracy` and `agent/coachhelm-ask-influence`). Nothing
-here is switched on in production by this work: the merge, the deploy and any
-flag change are the owner's. `docs/features/coachhelm/README.md` is the feature
-hub.
+Hardening notes for the Ask accuracy work (plan section 13, PRs 02 to 10;
+merged as #3098, #3102 and #3107). None of it has a feature flag any more: the
+three flags this work registered (`ask_influence_v1`, `ask_metric_scope_v1`,
+`ask_distance_report_v1`) were removed on 19 Dec 2026 at the owner's request, so
+every part is on wherever the code is deployed. Rollback is a deploy rollback.
+`docs/features/coachhelm/README.md` is the feature hub.
 
 ## What shipped, in one table
 
-| Part | Where | Control | Off means |
-| --- | --- | --- | --- |
-| The distance report: the Stats page's strokes-to-hole-out table as a read, with each cell's shots | `chat/distance-report.ts`, `readers.ts` | `ask_metric_scope_v1` (kill switch, on) | No figure; the answer points at Stats, "Strokes to hole out", and never estimates it |
-| How well each lie comparison holds up, and the experiment brief | `chat/distance-influence.ts`, `chat/practice-experiment.ts` | `ask_influence_v1` (off in production, on in preview and development) | The report alone, exactly as before |
-| The matrix (heat, bars, tap-to-ask) | Studio `distance_profile` | `ask_distance_report_v1` (kill switch, on) | The same table, same cells and counts, no heat, bars or tap-to-ask; stamped on each read when made, so an old thread keeps its form |
-| The holes behind one cell (`cell: "125-150 rough"`) | `chat/distance-cell.ts` | none: only when asked | Roll back the deploy |
-| Prompt rules 9 to 13 | `instructions.ts` | none | Roll back the deploy |
-| SDK 1.20 and the per-model ledger | PR 07 (own PR) | none | Roll back the deploy; old ledger rows are unchanged |
+| Part | Where | Control |
+| --- | --- | --- |
+| The distance report: the Stats page's strokes-to-hole-out table as a read, with each cell's shots | `chat/distance-report.ts`, `readers.ts` | none: roll back the deploy |
+| How well each lie comparison holds up, the same-course check and the experiment brief | `chat/distance-influence.ts`, `chat/practice-experiment.ts` | none: roll back the deploy |
+| The matrix (heat, bars, tap-to-ask) | Studio `distance_profile` | none: roll back the deploy |
+| The holes behind one cell (`cell: "125-150 rough"`) | `chat/distance-cell.ts` | only when asked |
+| Prompt rules 9 to 13 | `instructions.ts` | none |
+| SDK 1.20 and the per-model ledger | PR 07 | none; old ledger rows are unchanged |
 
-Plan flags with nothing behind them yet and so **not registered**:
+Plan flags with nothing behind them yet, **not registered**:
 `ask_sections_v1` (the sections protocol is a model output format: it can only
 be built and judged with a live evaluation, which needs the owner's spend
 approval), `ask_json_render_trial`, `ask_advisor_trial`,
@@ -41,26 +42,20 @@ nothing; register each when its code lands.
    from what the project was first made for. Confirmed from the connector's
    project list only; no data was read. The script still refuses an env file
    that does not name that reference.
-3. Preview (reads staging): `ask_influence_v1` is on there already. Read one
-   real-shaped team's distance report with two coaches: do the "steady",
-   "tentative" and "thin" labels match what each would say?
+3. Preview (reads staging): read one real-shaped team's distance report with two
+   coaches: do the "steady", "tentative" and "thin" labels match what each would
+   say? With no flag, this is the only check before production sees it.
 4. Production: deploy with the stamped command in `docs/setup/DEPLOY.md`;
-   confirm `npm run release:status`. `ask_influence_v1` stays off until step 3
-   is signed. To turn it on: set `production: true` for it in
-   `config/feature-flags.yml`, `npm run flags:generate`, merge, deploy. Watch
-   the cost and fallback rates below for a day before widening anything else.
+   confirm `npm run release:status`. Watch the cost and fallback rates below for
+   a day.
 5. Named teams first, not percentages: the customer base is small.
 
 ## Roll back
 
-- **Switch one thing off:** set the flag's production value to `false` in
-  `config/feature-flags.yml`, regenerate, merge, deploy. `ask_influence_v1` off
-  removes the extra section; `ask_metric_scope_v1` off removes the distance
-  report's figures. Threads already holding an answer keep it; a later question
-  in the thread runs the new state.
-- **Roll back the deploy** (`docs/setup/DEPLOY.md`) for anything without a flag.
-  No schema changed in this work, so nothing is undone in the database and no
-  history is deleted.
+- **There is no switch.** Roll back the deploy (`docs/setup/DEPLOY.md`), or
+  revert the merge commit and deploy. No schema changed in this work, so nothing
+  is undone in the database and no history is deleted. Threads already holding
+  an answer keep it; a later question in the thread runs the rolled-back code.
 - Roll back at once on: a figure shown for the wrong player or window, a figure
   marked verified that does not match the Stats page, a practice saved or
   published without a Confirm, or a broken Ask turn. Pause on a sustained rise
@@ -83,8 +78,6 @@ nothing; register each when its code lands.
 
 ## Support notes
 
-- "Ask says it is switched off": `ask_metric_scope_v1` is off. The same table is
-  on the Stats page.
 - "Ask says tentative / thin": the comparison has under 5 shots in a cell, or
   its range includes zero, or one shot carries it, or the mix of distances or
   the earlier rounds disagree. The line names which. It is not an error.

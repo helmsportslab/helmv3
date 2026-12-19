@@ -47,15 +47,6 @@ const DISTANCE_MATRIX: StudioData['distance_profile'] = {
     },
   };
 
-/** The matrix with the switch off: heat and bars removed from every cell, marked plain. */
-function plainMatrix(d: StudioData['distance_profile']): StudioData['distance_profile'] {
-  if (d.form !== 'matrix') return d;
-  const bare = <C extends { heat?: number | null; bar?: number | null }>(c: C): C => { const { heat: _h, bar: _b, ...rest } = c; void _h; void _b; return rest as C; };
-  const lies = <L extends [C, C, C], C extends { heat?: number | null; bar?: number | null }>(l: L): L => [bare(l[0]), bare(l[1]), bare(l[2])] as L;
-  const m = d.matrix;
-  return { form: 'matrix', matrix: { ...m, plain: true, rows: m.rows.map((r) => ({ ...r, lies: lies(r.lies), finish: r.finish ? bare(r.finish) : null })), short: m.short.map((r) => ({ ...r, lies: lies(r.lies) })) } };
-}
-
 /** The first block of a kind a read's evidence gives, through the studio's adapter. */
 function fromRead(envelope: ToolEnvelope, want: AskEvidence['kind']): { kind: string; data: unknown } {
   const block = evidenceBlocks(envelope).find((b) => b.kind === want);
@@ -175,8 +166,6 @@ export const STUDIO_SPECIMENS: readonly StudioSpecimen[] = [
   make('distance_putts', 'distance_profile', 'Putts by distance, against the season', 'r7', { form: 'putts', putts: { type: 'putt_profile', buckets: [{ id: 'a', label: 'Inside 4 feet', attempts: 41, made: 39, rate: 95, season_rate: 96 }, { id: 'b', label: '4 to 8 feet', attempts: 34, made: 16, rate: 47, season_rate: 58 }, { id: 'c', label: '8 to 15 feet', attempts: 28, made: 6, rate: 21, season_rate: 24 }, { id: 'd', label: 'Outside 15 feet', attempts: 37, made: 2, rate: 5, season_rate: 6 }] } }),
   // Synthetic figures only: the shape of the Stats page's strokes-to-hole-out table, with one empty cell, one-shot cells and a short-game row.
   make('distance_matrix', 'distance_profile', 'Strokes to finish by distance and lie, with the shots behind each', 'r7', DISTANCE_MATRIX),
-  // The same table with `ask_distance_report_v1` off: the same cells and counts, no heat, no bars, no tap-to-ask.
-  make('distance_matrix_plain', 'distance_profile', 'The same table, plain (the switch off)', 'r7', plainMatrix(DISTANCE_MATRIX)),
   make('schedule', 'schedule', 'Three days with their events', 'r8', {
     title: 'Thursday to Saturday',
     href: '#calendar',

@@ -128,8 +128,6 @@ export interface StudioMatrix {
   notes: string[];
   /** The window the figures cover, in words ("last 10 rounds"): carried into a tapped cell's question so it asks about the same rounds. */
   scope?: string;
-  /** The plain table (`ask_distance_report_v1` off when the read was made): the same cells and counts, with no heat, no bars and no tap-to-ask. */
-  plain?: true;
 }
 
 /** What each kind draws. One kind, one component; a kind with more than one `form` is still one component. */

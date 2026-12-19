@@ -68,25 +68,3 @@ describe('get_distance_report is drawn as the Stats table', () => {
     expect(fromRead(envelope({ detail: { kind: 'distance_report', report: { rows: [] } } }))).toBeNull();
   });
 });
-
-describe('ask_distance_report_v1 off: the plain table', () => {
-  it('draws the same cells and counts with no heat, no bars and a plain mark; the matrix stays the default', () => {
-    const matrix = matrixOf(envelope());
-    const plain = matrixOf(envelope({ detail: { kind: 'distance_report', render: 'table', report } }));
-    const stripped = (m: typeof matrix) => JSON.stringify([...m.rows.flatMap((r) => [...r.lies, r.finish]), ...m.short.flatMap((r) => r.lies)].map((c) => c && { value: c.value, sample: c.sample, few: c.few }));
-    expect(stripped(plain)).toBe(stripped(matrix));
-    expect(plain.plain).toBe(true);
-    expect(matrix.plain).toBeUndefined();
-    for (const c of [...plain.rows.flatMap((r) => [...r.lies, r.finish]), ...plain.short.flatMap((r) => r.lies)]) {
-      expect(c?.heat).toBeUndefined();
-      expect(c?.bar).toBeUndefined();
-    }
-    expect(plain.notes.join(' ')).not.toMatch(/Warmer cells/);
-    expect(matrix.notes.join(' ')).toMatch(/Warmer cells/);
-    expect(plain.rows.map((r) => r.label)).toEqual(matrix.rows.map((r) => r.label));
-  });
-
-  it('an old read with no stamp is the matrix', () => {
-    expect(matrixOf(envelope({ detail: { kind: 'distance_report', report } })).plain).toBeUndefined();
-  });
-});

@@ -33,8 +33,8 @@ describe('get_distance_report reads the Stats page, nothing else', () => {
   it('a player is only ever given their own table, whatever id is asked for', async () => {
     const load = vi.fn(async (_id: string, _w: string) => page(golden()));
     await getMyDistanceReport.run(ctx('player', load), { window: 'last10' });
-    expect(load).toHaveBeenCalledTimes(1);
-    expect(load.mock.calls[0]![0]).toBe(ME);
+    // The window and the wider one the influence section subtracts from it: both are this player's own page.
+    expect(load.mock.calls.every((c) => c[0] === ME)).toBe(true);
   });
 
   it('a stats read from before counts existed shows no sample it cannot stand behind', async () => {
@@ -60,99 +60,39 @@ describe('get_distance_report reads the Stats page, nothing else', () => {
   });
 });
 
-describe('get_distance_report with ask_influence_v1', () => {
+describe('get_distance_report with the influence section', () => {
   const cell = (v: readonly number[]) => (v.length ? { n: v.length, sum: v.reduce((a, x) => a + x, 0), ss: v.reduce((a, x) => a + x * x, 0), min: Math.min(...v), max: Math.max(...v) } : { n: 0, sum: 0 });
   const bands = (f: readonly number[], r: readonly number[]) => ({ '125_150': { fairway: cell(f), rough: cell(r), sand: cell([]), greenHit: cell([]) } });
   const shown = { approachEff125_150: { fairway: 3, rough: 4, sand: null }, approachProx125_150: null };
   const NOW = { ...shown, approachCells: bands([3, 3.1, 2.9, 3, 3, 3.1, 2.9, 3], [4, 4.1, 3.9, 4, 4, 4.1, 3.9, 4]) };
   const WIDE = { ...shown, approachCells: bands([3, 3.1, 2.9, 3, 3, 3.1, 2.9, 3, 3, 3.1, 2.9, 3, 3, 3.1, 2.9, 3], [4, 4.1, 3.9, 4, 4, 4.1, 3.9, 4, 4, 4.1, 3.9, 4, 4, 4.1, 3.9, 4]) };
-  const withFlag = (on: boolean, playerStats: (id: string, w: string) => Promise<unknown>): ToolContext => {
-    const c = ctx('coach', playerStats) as unknown as { loaders: Record<string, unknown> };
-    c.loaders.askInfluence = on;
-    return c as unknown as ToolContext;
-  };
   type Out = { detail: { report: unknown; influence?: { prior: { compared: boolean; rounds: number | null }; counts: Record<string, number> } }; measurements: Array<{ metric_id: string; value: number; sample_size: number }>; model_text?: string };
 
-  it('off: the report is exactly what it was, there is no influence, and only one page is read', async () => {
+  it('the influence is added beside the original figures, and the earlier rounds are the wider window minus this one', async () => {
     const load = vi.fn(async (_id: string, w: string) => page(w === 'last10' ? NOW : WIDE, { win: { rounds: w === 'last10' ? 10 : 20, lastRoundDate: '2026-02-01' } }));
-    const off = (await getDistanceReport.run(withFlag(false, load), { player_id: ME, window: 'last10' })) as unknown as Out;
-    expect(load).toHaveBeenCalledTimes(1);
-    expect(off.detail.influence).toBeUndefined();
-    expect(off.measurements.some((m) => m.metric_id.startsWith('lie_gap_'))).toBe(false);
-  });
-
-  it('on: the original report and measurements are unchanged, the influence is added beside them, and the earlier rounds are the wider window minus this one', async () => {
-    const load = vi.fn(async (_id: string, w: string) => page(w === 'last10' ? NOW : WIDE, { win: { rounds: w === 'last10' ? 10 : 20, lastRoundDate: '2026-02-01' } }));
-    const off = (await getDistanceReport.run(withFlag(false, load), { player_id: ME, window: 'last10' })) as unknown as Out;
-    load.mockClear();
-    const on = (await getDistanceReport.run(withFlag(true, load), { player_id: ME, window: 'last10' })) as unknown as Out;
+    const on = (await getDistanceReport.run(ctx('coach', load), { player_id: ME, window: 'last10' })) as unknown as Out;
     expect(load.mock.calls.map((c) => c[1])).toEqual(['last10', 'last20']);
-    expect(on.detail.report).toEqual(off.detail.report);
-    // The figures, not the timestamps: each read stamps its own time.
-    const figures = (ms: Out['measurements']) => ms.map((m) => ({ id: m.metric_id, value: m.value, n: m.sample_size }));
-    expect(figures(on.measurements.filter((m) => !m.metric_id.startsWith('lie_gap_')))).toEqual(figures(off.measurements));
+    expect(on.measurements.some((m) => m.metric_id.startsWith('lie_gap_'))).toBe(true);
+    expect(on.measurements.some((m) => !m.metric_id.startsWith('lie_gap_'))).toBe(true);
     expect(on.detail.influence!.prior).toMatchObject({ compared: true, rounds: 10 });
     expect(on.detail.influence!.counts.steady).toBe(1);
     expect((on.detail as unknown as { experiments: Array<{ lie: string; brief: { eligible: boolean } }> }).experiments).toEqual([expect.objectContaining({ lie: 'rough', brief: expect.objectContaining({ eligible: true }) })]);
     expect(on.model_text ?? JSON.stringify(on)).toMatch(/draft_practice_plan/);
-    expect((off.detail as unknown as { experiments?: unknown }).experiments).toBeUndefined();
     expect(on.model_text ?? JSON.stringify(on)).toMatch(/125 to 150 yards rough against fairway: \+1\.00 .*: steady/);
   });
 
-  it('on with a window that has no wider one, or an unreadable wider page: still read, and says the earlier rounds were not compared', async () => {
-    const season = (await getDistanceReport.run(withFlag(true, async () => page(NOW)), { player_id: ME, window: 'season' })) as unknown as Out;
+  it('a window that has no wider one, or an unreadable wider page: still read, and says the earlier rounds were not compared', async () => {
+    const season = (await getDistanceReport.run(ctx('coach', async () => page(NOW)), { player_id: ME, window: 'season' })) as unknown as Out;
     expect(season.detail.influence!.prior.compared).toBe(false);
-    const wideFails = (await getDistanceReport.run(withFlag(true, async (_id, w) => (w === 'last10' ? page(NOW) : Promise.reject(new Error('down')))), { player_id: ME, window: 'last10' })) as unknown as Out;
+    const wideFails = (await getDistanceReport.run(ctx('coach', async (_id, w) => (w === 'last10' ? page(NOW) : Promise.reject(new Error('down')))), { player_id: ME, window: 'last10' })) as unknown as Out;
     expect(wideFails.detail.influence!.prior.compared).toBe(false);
     expect(wideFails.detail.influence!.counts.steady).toBe(1);
   });
 
-  it('on with an empty window: no influence, the empty answer as before', async () => {
-    const out = (await getDistanceReport.run(withFlag(true, async () => page(calculateStatsFromShots([], [], []))), { player_id: ME, window: 'season' })) as unknown as Out & { coverage: string };
+  it('an empty window: no influence, the empty answer as before', async () => {
+    const out = (await getDistanceReport.run(ctx('coach', async () => page(calculateStatsFromShots([], [], []))), { player_id: ME, window: 'season' })) as unknown as Out & { coverage: string };
     expect(out.detail.influence).toBeUndefined();
     expect(out.coverage).toBe('empty');
-  });
-});
-
-describe('ask_metric_scope_v1, the kill switch', () => {
-  const withScope = (value: boolean | undefined, who: 'coach' | 'player', load: (id: string, w: string) => Promise<unknown>): ToolContext => {
-    const c = ctx(who, load) as unknown as { loaders: Record<string, unknown> };
-    if (value !== undefined) c.loaders.askMetricScope = value;
-    return c as unknown as ToolContext;
-  };
-
-  it('off: no figure, no page read, a pointer to the Stats page, for a coach and for a player', async () => {
-    const load = vi.fn(async (_id: string, _w: string) => page(golden()));
-    const coach = (await getDistanceReport.run(withScope(false, 'coach', load), { player_id: ME, window: 'last10' })) as unknown as { measurements: unknown[]; summary: string; coverage: string };
-    const mine = (await getMyDistanceReport.run(withScope(false, 'player', load), { window: 'last10' })) as unknown as { measurements: unknown[]; summary: string };
-    expect(load).not.toHaveBeenCalled();
-    for (const out of [coach, mine]) {
-      expect(out.measurements).toEqual([]);
-      expect(JSON.stringify(out)).toMatch(/switched off/);
-      expect(JSON.stringify(out)).toMatch(/Strokes to hole out/);
-    }
-  });
-
-  it('on, or not set: the report as before', async () => {
-    const load = vi.fn(async (_id: string, _w: string) => page(golden()));
-    for (const v of [true, undefined]) {
-      const out = (await getDistanceReport.run(withScope(v, 'coach', load), { player_id: ME, window: 'last10' })) as unknown as { measurements: unknown[] };
-      expect(out.measurements.length).toBeGreaterThan(0);
-    }
-  });
-});
-
-describe('ask_distance_report_v1 stamps the form on the read', () => {
-  it('table when explicitly off, matrix when on or not set; the figures are the same', async () => {
-    const load = async () => page(golden());
-    const read = async (v: boolean | undefined) => {
-      const c = ctx('coach', load) as unknown as { loaders: Record<string, unknown> };
-      if (v !== undefined) c.loaders.askDistanceReport = v;
-      return (await getDistanceReport.run(c as unknown as ToolContext, { player_id: ME, window: 'last10' })) as unknown as { detail: { render: string; report: unknown } };
-    };
-    const [off, on, unset] = [await read(false), await read(true), await read(undefined)];
-    expect([off.detail.render, on.detail.render, unset.detail.render]).toEqual(['table', 'matrix', 'matrix']);
-    expect(off.detail.report).toEqual(on.detail.report);
   });
 });
 
@@ -163,7 +103,7 @@ describe('get_distance_report with a cell', () => {
     const [from, to] = row.bucket === '125_150' ? [125, 150] : [100, 125];
     const load = vi.fn(async () => page(s));
     const withCell = (await getDistanceReport.run(ctx('coach', load), { player_id: ME, window: 'last10', cell: `${from}-${to} ${row.l}` })) as unknown as { detail: { cell?: { n: number; reconciles: boolean; holes: unknown[] } }; model_text?: string };
-    expect(load).toHaveBeenCalledTimes(1);
+    expect(load.mock.calls.map((c) => c[1])).toEqual(['last10', 'last20']);
     expect(withCell.detail.cell).toMatchObject({ reconciles: true });
     expect(withCell.detail.cell!.holes.length).toBeGreaterThan(0);
     expect(JSON.stringify(withCell)).toMatch(/holes behind/);

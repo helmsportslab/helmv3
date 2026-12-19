@@ -110,6 +110,12 @@ Older plans and audits stay where they are; link them here when they matter.
   model (Opus 5.5 and Fable 5.2 are in the table, on no surface yet). The
   pre-flight admission estimate (`llm/types.ts`) keeps one-tenth for every model
   on purpose: it is a ceiling, and no model's real hit rate is above it.
+- 2026-12-19: the Ask accuracy flags are gone. `ask_influence_v1`,
+  `ask_metric_scope_v1` and `ask_distance_report_v1` were removed from
+  `config/feature-flags.yml`, along with their loader fields in the route, the
+  switched-off read, the plain table and the tests of those off paths. The
+  influence section, the distance report and the matrix are always on. There is
+  no kill switch: rollback is a deploy rollback.
 - 2026-12-18: Ask accuracy hardening (plan PR 10 and 12). A steady comparison
   carries an experiment brief (`chat/practice-experiment.ts`: baseline, three
   measures read separately, a station split in 5-minute steps, the review rule
@@ -119,17 +125,14 @@ Older plans and audits stay where they are; link them here when they matter.
   behind Confirm and Undo, and a test pins that no new write path was added.
   Each contrast also carries `lie_change`, the same cell against the rounds
   before it, which is how a practice is measured afterwards.
-  `ask_metric_scope_v1` is a kill switch for the distance report;
-  `ask_distance_report_v1` is one for the matrix (off: the same table without
-  heat, bars or tap-to-ask, stamped on the read so a thread keeps its form). A
-  tapped cell now reads the holes behind it (`get_distance_report` with `cell`,
+  A tapped cell now reads the holes behind it (`get_distance_report` with `cell`,
   `chat/distance-cell.ts`): the calculator keeps the round, hole and strokes of
   every approach it counted (`approachCellHoles`), and the list is shown only if
   it adds up to the cell. Each comparison is also repeated on the courses where
   both lies were played (`matched_courses`). Runbook, release ladder, rollback
   and support notes: `docs/features/coachhelm/ASK_ACCURACY_RELEASE.md`.
 - 2026-12-18: "What would change my mind?" for the strokes-to-hole-out table
-  (Ask accuracy plan, PR 08, flag `ask_influence_v1`, off in production).
+  (Ask accuracy plan, PR 08).
   `get_distance_report` also returns how well each lie-against- fairway
   comparison holds up (`chat/distance-influence.ts`): its 95% range, the gap
   without the harder lie's single worst shot, the distance mix held fixed (a mix
@@ -137,9 +140,9 @@ Older plans and audits stay where they are; link them here when they matter.
   wider Stats window minus this one, so no new data path). Each comparison is
   steady, tentative (with its reasons), thin (under 5 shots in a cell) or not
   supported, and prompt rule 12 makes the answer say so. The calculator's
-  approach cells now also carry sum of squares, smallest and largest value. Flag
-  off: the report is exactly what it was (a test compares them); the flag is
-  resolved once per turn in the route's loader builders. Not done: per-shot
+  approach cells now also carry sum of squares, smallest and largest value. The
+  flags this work registered were removed on 19 Dec 2026 (owner's request); it
+  is on wherever the code is deployed. Not done: per-shot
   replay, and any live evaluation of the wording. Cells already come only from
   shot-tracked holes, so a measured-only recompute would change nothing.
 - 2026-12-17: the coach's Ask is option A (light and airy, one green), on iPhone
