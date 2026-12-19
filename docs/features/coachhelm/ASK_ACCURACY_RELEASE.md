@@ -24,9 +24,14 @@ code lands.
 ## Release ladder
 
 1. Local synthetic cases: `npx vitest run src/lib/coachhelm src/app/api/coachhelm src/clubhouse/__tests__/stats-approach-cells.test.ts`.
-2. Staging: the live evaluation (`scripts/coachhelm/ask-eval.mjs`) is **not run** and must not be until the staging
-   reference and name discrepancy in plan section 12 is resolved and the owner approves the spend. Run with
-   `--require-features`.
+2. Staging: the live evaluation (`scripts/coachhelm/ask-eval.mjs`) is **not run** and must not be until the owner
+   approves the spend. Run with `--require-features`. The staging reference/name question in plan section 12 is
+   resolved (18 Dec 2026): the script's `STAGING_REF` `ybmwektreyrwjscxlogv` is the Supabase project named
+   **PROSP DATA** (created 4 Oct 2026, us-west-2, healthy, a different project and region from `Helm-Production`
+   `qmnssrrolpinvwjjnufo`). The repo has called it staging under that name since October
+   (`docs/operations/2026-10-28-prod-drift-capture.md`, `scripts/lib/production-site-guard.mjs`, AGENTS.md); the
+   name is a leftover from what the project was first made for. Confirmed from the connector's project list only;
+   no data was read. The script still refuses an env file that does not name that reference.
 3. Preview (reads staging): `ask_influence_v1` is on there already. Read one real-shaped team's distance report
    with two coaches: do the "steady", "tentative" and "thin" labels match what each would say?
 4. Production: deploy with the stamped command in `docs/setup/DEPLOY.md`; confirm `npm run release:status`.
