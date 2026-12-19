@@ -2286,7 +2286,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
    warm paper, one green. Read only under .ch-ask-a (coachhelm-ask-a.css), which
    the coach's Ask sets; nothing else uses them. ink3 is for captions of 13 pt and up only (5.4:1). */
 [data-ui='clubhouse'] {
-  --ch-ask-a-bg: var(--ch-workspace);
+  --ch-ask-a-bg: #eeebe2;
   --ch-ask-a-sf: #ffffff;
   --ch-ask-a-sf2: #f4f1e8;
   --ch-ask-a-sf3: #ece7da;
@@ -2305,7 +2305,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-a-losst: #fbeee3;
   --ch-ask-a-sky: #2d5b7a;
   --ch-ask-a-skyt: #e8f0f5;
-  --ch-ask-a-bub: var(--ch-ivory-300);
+  --ch-ask-a-bub: #dcd6c8;
   --ch-ask-a-on-grf: #ffffff;
   --ch-type-ask-greeting: var(--ch-fw-650) calc(30 * var(--ch-type-k-read))/1.12 var(--ch-font-sans);
   /* The quick CoachHelm sheet (RD-006). Its header is chrome like a navigation bar: quick-chat.css pins the scalable pixel inside

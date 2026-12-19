@@ -38249,7 +38249,7 @@
         },
         {
           "name": "--ch-ask-a-bg",
-          "value": "var(--ch-workspace)",
+          "value": "#eeebe2",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -38344,7 +38344,7 @@
         },
         {
           "name": "--ch-ask-a-bub",
-          "value": "var(--ch-ivory-300)",
+          "value": "#dcd6c8",
           "scope": "[data-ui='clubhouse']"
         },
         {
