@@ -12,6 +12,7 @@ import { focusProblemField, ReadFailed, useSaveAction } from '../parts';
 import { useToast } from '../../../ui/Toast';
 import { ActionSheet, FormSheet, useSheetDraft } from './sheets';
 import { FieldRow, Group, NavRow, Problem } from './ui';
+import { BlockedPeopleGroup } from '../BlockedPeople';
 
 /**
  * Account on the phone: Profile, the sign-in details and Delete account. The edit sheets (Profile, Email, Password) are
@@ -55,6 +56,7 @@ export function AccountPhone({
         <NavRow data-ctl="CTL-P008-055" label="Password" disabled={!data.email} onClick={onPassword} />
       </Group>
       <PrivacyGroup />
+      <BlockedPeopleGroup />
       <Group>
         <NavRow data-ctl="CTL-P008-056"
           label="Delete account"

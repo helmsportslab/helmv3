@@ -1858,3 +1858,25 @@ html[data-fw-theme='dark'] .ch-set-rank__n {
     outline-offset: -1px;
   }
 }
+
+/* Settings › Account › Blocked people (App Store 1.2). */
+.ch-set-blocked {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ch-set-blocked__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-3, 12px);
+  min-height: 44px;
+  padding: var(--ch-space-2, 8px) 0;
+}
+.ch-set-blocked__row + .ch-set-blocked__row {
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+.ch-set-blocked__none {
+  margin: 0;
+  color: var(--ch-text-secondary);
+}

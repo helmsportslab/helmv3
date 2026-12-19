@@ -1,3 +1,4 @@
+import { recipientsWhoBlocked } from '@/lib/golf/user-blocks';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { notifyNewMessage } from '@/lib/notifications';
@@ -61,10 +62,10 @@ export async function notifyGolfMessageRecipients(
     // for it. Unread counts still come from the messages themselves, so the
     // thread stays bold in their inbox.
     const now = Date.now();
-    const recipientUserIds = otherParticipants
+    const unmutedUserIds = otherParticipants
       .filter((p) => !isConversationMuted(p, now))
       .map((p) => p.user_id);
-    if (recipientUserIds.length === 0) return;
+    if (unmutedUserIds.length === 0) return;
 
     // The recipient lookup MUST use the service-role client.
     //
@@ -83,6 +84,13 @@ export async function notifyGolfMessageRecipients(
     // with them. The admin client is used for the narrowest possible read
     // (id + email for that exact id list), never for authorization.
     const adminClient = createAdminClient();
+
+    // App Store 1.2: someone who blocked the sender hears nothing from them (no email, push or bell); the thread hides
+    // the message too. Read with the service role (a block is private to its blocker), only for these recipients.
+    // `null` is a read that failed (logged in the helper): notify as before rather than drop a message's notifications.
+    const blockedBy = await recipientsWhoBlocked(adminClient, senderId, unmutedUserIds);
+    const recipientUserIds = blockedBy ? unmutedUserIds.filter((id) => !blockedBy.has(id)) : unmutedUserIds;
+    if (recipientUserIds.length === 0) return;
 
     // Batch every lookup into ONE round-trip of parallel queries: sender name
     // (coach → player → email fallback) and all recipient emails via a single

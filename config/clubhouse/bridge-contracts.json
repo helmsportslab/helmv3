@@ -8771,6 +8771,39 @@
     "catalog": "docs/clubhouse/catalog/messages.md"
   },
   {
+    "id": 70650,
+    "page": "P007",
+    "category": 6,
+    "item": 50,
+    "name": "SENDING_A_REPORT_FAILS",
+    "chCode": "CH-7032",
+    "meaning": "Sending a report fails (Report message › Send)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70651,
+    "page": "P007",
+    "category": 6,
+    "item": 51,
+    "name": "BLOCKING_OR_UNBLOCKING_SOMEONE_FROM_MESSAGES_FAILS",
+    "chCode": "CH-7033",
+    "meaning": "Blocking or unblocking someone from Messages fails",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70652,
+    "page": "P007",
+    "category": 6,
+    "item": 52,
+    "name": "A_COACHS_REMOVE_MESSAGE_FAILS",
+    "chCode": "CH-7034",
+    "meaning": "A coach's Remove message fails (not a coach of the team, offline, or the server refuses)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
     "id": 70701,
     "page": "P007",
     "category": 7,
@@ -8896,6 +8929,50 @@
     "name": "REMOVE_A_MEMBER",
     "chCode": "CH-7504",
     "meaning": "Remove a member (the group's creator, never their own row)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 71105,
+    "page": "P007",
+    "category": 11,
+    "item": 5,
+    "name": "A_REPORT_WAS_SENT",
+    "chCode": "CH-7505",
+    "meaning": "A report was sent",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 71106,
+    "page": "P007",
+    "category": 11,
+    "item": 6,
+    "name": "REPORT_SOMEONE_ELSES_MESSAGE",
+    "chCode": "CH-7506",
+    "meaning": "Report someone else's message (hold › Report…, or the desktop menu)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 71107,
+    "page": "P007",
+    "category": 11,
+    "item": 7,
+    "name": "BLOCK_SOMEONE",
+    "chCode": "CH-7507",
+    "meaning": "Block someone (hold › Block Eli, or from the report confirmation)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 71108,
+    "page": "P007",
+    "category": 11,
+    "item": 8,
+    "name": "A_COACH_REMOVES_SOMEONES_MESSAGE",
+    "chCode": "CH-7508",
+    "meaning": "A coach removes someone's message (hold › Remove message)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/messages.md"
   },
@@ -9538,6 +9615,17 @@
     "name": "THE_TEAMS_COURSE_LOCATION",
     "chCode": "CH-8320",
     "meaning": "The team's course location (Team; migration 20261008150000, applied 2026-10-11)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 80407,
+    "page": "P008",
+    "category": 4,
+    "item": 7,
+    "name": "BLOCKED_PEOPLE_NOBODY_BLOCKED",
+    "chCode": "CH-8305",
+    "meaning": "Blocked people, nobody blocked (phone sheet and desktop card)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
@@ -10198,6 +10286,28 @@
     "name": "THE_TEAM_COACHHELM_SWITCHS_ACCESS_CHECK_OR",
     "chCode": "CH-8217",
     "meaning": "The team CoachHelm switch's access check or team row read fails (coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 80646,
+    "page": "P008",
+    "category": 6,
+    "item": 46,
+    "name": "UNBLOCKING_SOMEONE_IN_BLOCKED_PEOPLE_FAILS",
+    "chCode": "CH-8031",
+    "meaning": "Unblocking someone in Blocked people fails",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 80647,
+    "page": "P008",
+    "category": 6,
+    "item": 47,
+    "name": "THE_BLOCKED_PEOPLE_LIST_DOESNT_LOAD",
+    "chCode": "CH-8218",
+    "meaning": "The Blocked people list doesn't load",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },

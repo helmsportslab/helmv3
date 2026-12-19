@@ -358,3 +358,7 @@ COMMENT ON COLUMN "public"."golf_coachhelm_llm_calls"."first_text_ms" IS 'Chat t
 COMMENT ON COLUMN "public"."golf_coachhelm_llm_calls"."surface" IS 'Chat turns: ask, quick_chat, practice_helper or player.';
 
 COMMENT ON COLUMN "public"."golf_coachhelm_llm_calls"."stop_reason" IS 'Chat turns: how the turn ended (complete, awaiting_decision, refusal, truncated, aborted, error, none).';
+
+COMMENT ON TABLE "public"."golf_content_reports" IS 'Reports of objectionable team messages (App Store 1.2). Written by golf_report_message() only; the reporter reads their own, a platform admin reads and resolves all.';
+
+COMMENT ON TABLE "public"."golf_user_blocks" IS 'Who a person blocked in GolfHelm messages (App Store 1.2). Private to the blocker; golf_blocked_between() answers either direction.';

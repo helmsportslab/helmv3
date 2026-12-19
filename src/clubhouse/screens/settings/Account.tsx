@@ -1,5 +1,6 @@
 'use client';
 
+import { BlockedPeopleCard } from './BlockedPeople';
 import { Camera, ArrowUpRight, KeyRound, LifeBuoy, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
@@ -25,6 +26,7 @@ export function AccountSection({ data, writes, onDeleted }: { data: ChSettingsDa
       <PasswordCard writes={writes} hasEmail={!!data.email} />
       <HelpCard />
       <PrivacyCard />
+      <BlockedPeopleCard />
       <SessionCard writes={writes} />
       <DangerCard writes={writes} onDeleted={onDeleted} />
     </>

@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1954 controls in 444 files; 20 forward their caller's id.
+1961 controls in 446 files; 20 forward their caller's id.
 
 ## P001 Shell
 
@@ -819,7 +819,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P007 Messages
 
-150 controls.
+155 controls.
 
 ### `src/clubhouse/screens/messages/ComposerPlusV2.tsx`
 
@@ -843,11 +843,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/NewMessagePane.tsx`
 
-- CTL-P007-010 65 `button` "Cancel" (button, onClick)
-- CTL-P007-011 73 `button` "Remove {name}" (button, onClick)
-- CTL-P007-012 90 `button` "{name} {subtitle}" (button, onClick)
-- CTL-P007-013 103 `button` "New group" (button, onClick)
-- CTL-P007-014 111 `button` "Announcement" (button, onClick)
+- CTL-P007-010 66 `button` "Cancel" (button, onClick)
+- CTL-P007-011 74 `button` "Remove {name}" (button, onClick)
+- CTL-P007-012 91 `button` "{name} {subtitle}" (button, onClick)
+- CTL-P007-013 104 `button` "New group" (button, onClick)
+- CTL-P007-014 112 `button` "Announcement" (button, onClick)
 
 ### `src/clubhouse/screens/messages/NotifyAnyway.tsx`
 
@@ -889,12 +889,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/details/NewMessage.tsx`
 
-- CTL-P007-041 122 `Button` "Cancel" (button, onClick)
-- CTL-P007-042 125 `Button` "{{Posting…|Starting…}|{Post ann…" (button, onClick)
-- CTL-P007-043 195 `input` "Urgent" (type=checkbox)
-- CTL-P007-044 207 `input` "Ask players to acknowledge" (type=checkbox)
-- CTL-P007-045 259 `button` "Remove {name}" (button, onClick)
-- CTL-P007-046 289 `button` "{name} {subtitle}" (button, onClick, role=option)
+- CTL-P007-041 123 `Button` "Cancel" (button, onClick)
+- CTL-P007-042 126 `Button` "{{Posting…|Starting…}|{Post ann…" (button, onClick)
+- CTL-P007-043 196 `input` "Urgent" (type=checkbox)
+- CTL-P007-044 208 `input` "Ask players to acknowledge" (type=checkbox)
+- CTL-P007-045 260 `button` "Remove {name}" (button, onClick)
+- CTL-P007-046 290 `button` "{name} {subtitle}" (button, onClick, role=option)
 
 ### `src/clubhouse/screens/messages/details/PhoneAnnouncementForm.tsx`
 
@@ -906,15 +906,15 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/details/PhoneNewMessage.tsx`
 
-- CTL-P007-049 147 `button` "Announcement Everyone on {teamN…" (button, onClick)
-- CTL-P007-050 158 `button` "Whole team {length} {pluralWord…" (button, onClick)
-- CTL-P007-051 176 `button` "Seniors {join}" (button, onClick)
-- CTL-P007-052 199 `PhoneTextAction` "{Starting…|{Create group|Next}}" (onClick)
-- CTL-P007-053 211 `button` "Remove {name}" (button, onClick)
-- CTL-P007-054 278 `button` "{name} {subtitle}" (button, onClick, role=option)
-- CTL-P007-055 303 `div` "Send" (onClick)
-- CTL-P007-056 304 `AttachButton` "Attach a file (ledger)" (button)
-- CTL-P007-057 318 `button` "Send" (button, onClick)
+- CTL-P007-049 149 `button` "Announcement Everyone on {teamN…" (button, onClick)
+- CTL-P007-050 160 `button` "Whole team {length} {pluralWord…" (button, onClick)
+- CTL-P007-051 178 `button` "Seniors {join}" (button, onClick)
+- CTL-P007-052 201 `PhoneTextAction` "{Starting…|{Create group|Next}}" (onClick)
+- CTL-P007-053 213 `button` "Remove {name}" (button, onClick)
+- CTL-P007-054 280 `button` "{name} {subtitle}" (button, onClick, role=option)
+- CTL-P007-055 305 `div` "Send" (onClick)
+- CTL-P007-056 306 `AttachButton` "Attach a file (ledger)" (button)
+- CTL-P007-057 320 `button` "Send" (button, onClick)
 
 ### `src/clubhouse/screens/messages/details/group-modals.tsx`
 
@@ -978,8 +978,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P007-080 108 `button` "{label}, {count}{, including yo…" (button, onClick)
 - CTL-P007-081 156 `button` "{Take back your reaction|React …" (button, onClick)
-- CTL-P007-082 463 `button` "{Remove|React} {…" (button, onClick, role=menuitem)
-- CTL-P007-083 523 `button` "{label}" (button, onClick, role=menuitem)
+- CTL-P007-082 485 `button` "{Remove|React} {…" (button, onClick, role=menuitem)
+- CTL-P007-083 545 `button` "{label}" (button, onClick, role=menuitem)
 
 ### `src/clubhouse/screens/messages/overlays/message-modals.tsx`
 
@@ -987,6 +987,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P007-085 33 `Button` "{Saving…|Save}" (button, onClick)
 - CTL-P007-086 76 `Button` "Keep it" (button, onClick) CH-7501
 - CTL-P007-087 79 `Button` "{Deleting…|Delete messag…" (button, onClick) CH-7501
+
+### `src/clubhouse/screens/messages/overlays/safety-sheets.tsx`
+
+- CTL-P007-160 175 `Button` "Keep it" (button, onClick) CH-7508
+- CTL-P007-161 178 `Button` "{Removing…|Remove messa…" (button, onClick) CH-7508
 
 ### `src/clubhouse/screens/messages/overlays/sheet-rows.tsx`
 
@@ -1035,8 +1040,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/thread/Bubble.tsx`
 
-- CTL-P007-156 138 `button` "{sendStateLabel}. Options" (button, onClick)
-- CTL-P007-118 143 `button` "Message actions" (button, onClick) CH-7804
+- CTL-P007-156 141 `button` "{sendStateLabel}. Options" (button, onClick)
+- CTL-P007-118 146 `button` "Message actions" (button, onClick) CH-7804
 
 ### `src/clubhouse/screens/messages/thread/BubbleHoverBar.tsx`
 
@@ -1060,12 +1065,15 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/thread/PhoneThread.tsx`
 
-- CTL-P007-132 171 `button` "Details for {title|firstName}" (button, onClick)
-- CTL-P007-133 182 `PhoneIconAction` "Details" (onClick)
-- CTL-P007-134 253 `SheetRow` "Reply" (onClick)
-- CTL-P007-135 255 `SheetRow` "{Copy poll|Copy}" (onClick)
-- CTL-P007-136 256 `SheetRow` "Edit" (onClick)
-- CTL-P007-137 259 `SheetRow` "Delete" (onClick)
+- CTL-P007-132 174 `button` "Details for {title|firstName}" (button, onClick)
+- CTL-P007-133 185 `PhoneIconAction` "Details" (onClick)
+- CTL-P007-134 256 `SheetRow` "Reply" (onClick)
+- CTL-P007-135 258 `SheetRow` "{Copy poll|Copy}" (onClick)
+- CTL-P007-136 259 `SheetRow` "Edit" (onClick)
+- CTL-P007-137 262 `SheetRow` "Delete" (onClick)
+- CTL-P007-162 264 `SheetRow` "Report…" (onClick)
+- CTL-P007-163 266 `SheetRow` "Block {senderFirst}" (onClick)
+- CTL-P007-164 269 `SheetRow` "Remove message" (onClick)
 
 ### `src/clubhouse/screens/messages/thread/SendState.tsx`
 
@@ -1073,10 +1081,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/thread/Thread.tsx`
 
-- CTL-P007-143 151 `IconButton` "All conversations" (button, onClick)
-- CTL-P007-144 172 `IconButton` "Search in conversation" (button, onClick)
-- CTL-P007-145 175 `a` "Schedule" (link, href)
-- CTL-P007-146 185 `button` "Details" (button, onClick)
+- CTL-P007-143 155 `IconButton` "All conversations" (button, onClick)
+- CTL-P007-144 176 `IconButton` "Search in conversation" (button, onClick)
+- CTL-P007-145 179 `a` "Schedule" (link, href)
+- CTL-P007-146 189 `button` "Details" (button, onClick)
 
 ### `src/clubhouse/screens/messages/thread/composer-parts.tsx`
 
@@ -1093,21 +1101,26 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P008 Settings
 
-101 controls.
+103 controls.
 
 ### `src/clubhouse/screens/settings/Account.tsx`
 
-- CTL-P008-001 71 `Button` "{Uploading…|{Replace photo|Add p…" (button, onClick)
-- CTL-P008-002 76 `Button` "Remove" (button, onClick)
-- CTL-P008-003 249 `button` "Report a problem Tell us what w…" (button, onClick)
-- CTL-P008-004 256 `a` "Privacy policy" (link, onClick, href)
-- CTL-P008-005 262 `a` "Terms of service" (link, onClick, href)
-- CTL-P008-099 308 `Button` "{Withdrawing…|Withdraw}" (button, onClick)
-- CTL-P008-100 312 `Button` "Allow" (button, onClick)
-- CTL-P008-006 326 `Button` "{Signing out…|Sign out}" (button, onClick)
-- CTL-P008-007 346 `Button` "Delete account" (button, onClick)
-- CTL-P008-008 370 `Button` "Keep my account" (button, onClick) CH-8501
-- CTL-P008-009 373 `Button` "{Deleting…|Delete accou…" (button, onClick) CH-8501
+- CTL-P008-001 73 `Button` "{Uploading…|{Replace photo|Add p…" (button, onClick)
+- CTL-P008-002 78 `Button` "Remove" (button, onClick)
+- CTL-P008-003 251 `button` "Report a problem Tell us what w…" (button, onClick)
+- CTL-P008-004 258 `a` "Privacy policy" (link, onClick, href)
+- CTL-P008-005 264 `a` "Terms of service" (link, onClick, href)
+- CTL-P008-099 310 `Button` "{Withdrawing…|Withdraw}" (button, onClick)
+- CTL-P008-100 314 `Button` "Allow" (button, onClick)
+- CTL-P008-006 328 `Button` "{Signing out…|Sign out}" (button, onClick)
+- CTL-P008-007 348 `Button` "Delete account" (button, onClick)
+- CTL-P008-008 372 `Button` "Keep my account" (button, onClick) CH-8501
+- CTL-P008-009 375 `Button` "{Deleting…|Delete accou…" (button, onClick) CH-8501
+
+### `src/clubhouse/screens/settings/BlockedPeople.tsx`
+
+- CTL-P008-102 69 `Button` "{Unblocking…|Unblock}" (button, onClick)
+- CTL-P008-103 98 `NavRow` "Blocked people" (onClick)
 
 ### `src/clubhouse/screens/settings/CoachHelm.tsx`
 
@@ -1181,14 +1194,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/settings/phone/AccountPhone.tsx`
 
-- CTL-P008-053 50 `NavRow` "Name and photo" (onClick)
-- CTL-P008-054 54 `NavRow` "Email" (onClick)
-- CTL-P008-055 55 `NavRow` "Password" (onClick)
-- CTL-P008-056 59 `NavRow` "Delete account" (onClick)
-- CTL-P008-101 136 `NavRow` "CoachHelm and Anthropic" (onClick)
-- CTL-P008-057 203 `button` "{Uploading…|{Replace photo|Add …" (button, onClick)
-- CTL-P008-058 207 `button` "Remove photo" (button, onClick)
-- CTL-P008-059 251 `button` "{email} Change" (button, onClick)
+- CTL-P008-053 51 `NavRow` "Name and photo" (onClick)
+- CTL-P008-054 55 `NavRow` "Email" (onClick)
+- CTL-P008-055 56 `NavRow` "Password" (onClick)
+- CTL-P008-056 61 `NavRow` "Delete account" (onClick)
+- CTL-P008-101 138 `NavRow` "CoachHelm and Anthropic" (onClick)
+- CTL-P008-057 205 `button` "{Uploading…|{Replace photo|Add …" (button, onClick)
+- CTL-P008-058 209 `button` "Remove photo" (button, onClick)
+- CTL-P008-059 253 `button` "{email} Change" (button, onClick)
 
 ### `src/clubhouse/screens/settings/phone/GolfPhone.tsx`
 

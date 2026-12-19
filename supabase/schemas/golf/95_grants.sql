@@ -821,3 +821,14 @@ GRANT ALL ON TABLE "public"."golf_practice_drill_results" TO "service_role";
 REVOKE ALL ON TABLE "public"."golf_coachhelm_chat_feedback" FROM "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."golf_coachhelm_chat_feedback" TO "authenticated";
 GRANT ALL ON TABLE "public"."golf_coachhelm_chat_feedback" TO "service_role";
+
+REVOKE ALL ON TABLE "public"."golf_content_reports" FROM "anon";
+REVOKE ALL ON TABLE "public"."golf_content_reports" FROM "authenticated";
+GRANT SELECT ON TABLE "public"."golf_content_reports" TO "authenticated";
+GRANT UPDATE("status", "resolved_at", "resolved_by") ON TABLE "public"."golf_content_reports" TO "authenticated";
+GRANT ALL ON TABLE "public"."golf_content_reports" TO "service_role";
+
+REVOKE ALL ON TABLE "public"."golf_user_blocks" FROM "anon";
+REVOKE ALL ON TABLE "public"."golf_user_blocks" FROM "authenticated";
+GRANT SELECT,DELETE ON TABLE "public"."golf_user_blocks" TO "authenticated";
+GRANT ALL ON TABLE "public"."golf_user_blocks" TO "service_role";

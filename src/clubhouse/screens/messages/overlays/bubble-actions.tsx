@@ -19,7 +19,7 @@ import { useToast } from '../../../ui/Toast';
 import { pollCardActions } from '../polls';
 import { HoldSeenRow, useSeenBy } from '../seen-by';
 import type { MenuItem } from '../../../ui/Menu';
-import { BellRing, CheckCheck, Copy, ListChecks, Lock, Pencil, Reply, Share, Trash2 } from 'lucide-react';
+import { Ban, BellRing, CheckCheck, Copy, Flag, ListChecks, Lock, Pencil, Reply, Share, ShieldMinus, Trash2 } from 'lucide-react';
 import { useChReducedMotion } from '../../../lib/reduced-motion';
 import { AnimatePresence, m as M } from 'motion/react';
 import { Tooltip } from '../../../ui/Tooltip';
@@ -255,6 +255,19 @@ export interface BubbleActionArgs {
   onReply?: () => void;
   /** P-1: open the Seen by list for this message (coaches), anchored to the element that asked. */
   onSeenBy?: (m: ChMsg, anchor: HTMLElement | null) => void;
+  /** App Store 1.2: Report, Block and a coach's Remove on someone else's message (safety-sheets.tsx). */
+  safety?: BubbleSafety;
+}
+
+/** The thread's safety sheets as a bubble's menu needs them (useSafetySheets). */
+export interface BubbleSafety {
+  offers: (m: ChMsg) => boolean;
+  canRemove: boolean;
+  isBlocked: (userId: string) => boolean;
+  senderFirst: (m: ChMsg) => string;
+  openReport: (m: ChMsg) => void;
+  openBlock: (userId: string) => void;
+  openRemove: (m: ChMsg) => void;
 }
 
 /**
@@ -262,7 +275,7 @@ export interface BubbleActionArgs {
  * Bubble): the lift, the long press, the menu rows, the reaction bar's keyboard, double-tap Like. Its hooks run in the
  * order they always did; Bubble calls it once, unconditionally, before its deleted early return.
  */
-export function useBubbleActions({ api, m, group, picking, setPicking, onEdit, onDelete, onActions, onReply, onSeenBy }: BubbleActionArgs) {
+export function useBubbleActions({ api, m, group, picking, setPicking, onEdit, onDelete, onActions, onReply, onSeenBy, safety }: BubbleActionArgs) {
   // Redesign, desktop: right click and More open the same lift the phone's hold does (MSG-HOLD, MSG-THREAD-13).
   const [lifted, setLifted] = useState(false);
   const [liftClose, setLiftClose] = useState(0);
@@ -343,7 +356,15 @@ export function useBubbleActions({ api, m, group, picking, setPicking, onEdit, o
   const actionsBtn = useRef<HTMLButtonElement | null>(null);
   const seenInfo = useSeenBy(api, m);
   const seenItem: MenuItem[] = group && onSeenBy && seenInfo?.canOpen ? [{ label: "Seen by", icon: CheckCheck, onSelect: () => onSeenBy(m, actionsBtn.current) }] : [];
-  const menuItems: MenuItem[] = m.poll
+  const safetyItems: MenuItem[] =
+    safety?.offers(m)
+      ? [
+          { label: "Report…", icon: Flag, danger: true, onSelect: () => safety.openReport(m) },
+          ...(safety.isBlocked(m.senderId) ? [] : [{ label: `Block ${safety.senderFirst(m)}`, icon: Ban, danger: true, onSelect: () => safety.openBlock(m.senderId) }]),
+          ...(safety.canRemove ? [{ label: "Remove message", icon: ShieldMinus, danger: true, onSelect: () => safety.openRemove(m) }] : []),
+        ]
+      : [];
+  const baseItems: MenuItem[] = m.poll
     ? [
         ...(pollActs?.seeVotes ? [{ label: "See votes", icon: ListChecks, onSelect: pollActs.seeVotes }] : []),
         ...(pollActs?.remind ? [{ label: `Remind ${pollActs.remind.count}`, icon: BellRing, onSelect: pollActs.remind.run }] : []),
@@ -367,6 +388,7 @@ export function useBubbleActions({ api, m, group, picking, setPicking, onEdit, o
         ? [...seenItem, ...(onReply ? [{ label: "Reply", icon: Reply, onSelect: onReply }] : []), { label: "Copy", icon: Copy, onSelect: () => void copyText() }]
         : // Someone else's photo or file: nothing to copy, but it can be replied to, as your own can.
           [...seenItem, ...(onReply ? [{ label: "Reply", icon: Reply, onSelect: onReply }] : [])];
+  const menuItems: MenuItem[] = [...baseItems, ...safetyItems];
   const reacts = api.reactions.get(m.id) ?? [];
   // Redesign: two taps within 300ms toggle Like, once (MSG-HOLD-06).
   const lastTap = useRef(0);

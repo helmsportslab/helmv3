@@ -18570,3 +18570,261 @@ $$;
 ALTER FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) OWNER TO "postgres";
 
 COMMENT ON FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) IS 'Every putt with a 0-120 ft distance and a result on the given rounds, as [round_id, feet, made] ordered by shot id (the Clubhouse putt-band read). SECURITY INVOKER: golf_shots RLS applies.';
+
+-- App Store 1.2 reports and blocks (HELD 20261216120000).
+CREATE OR REPLACE FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") RETURNS "boolean"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select exists (
+    select 1
+      from public.golf_user_blocks b
+     where (b.blocker_id = p_a and b.blocked_id = p_b)
+        or (b.blocker_id = p_b and b.blocked_id = p_a)
+  );
+$$;
+
+ALTER FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") IS 'True when p_a and p_b have blocked each other in either direction. service_role only: the server refuses a new one-to-one thread with it.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_block_user"("p_blocked" "uuid") RETURNS "boolean"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_uid uuid := (select auth.uid());
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  if p_blocked is null or p_blocked = v_uid then
+    raise exception 'You can''t block yourself' using errcode = '22023';
+  end if;
+  if not exists (
+    select 1
+      from public.golf_conversation_participants mine
+      join public.golf_conversation_participants theirs
+        on theirs.conversation_id = mine.conversation_id
+     where mine.user_id = v_uid
+       and theirs.user_id = p_blocked
+  ) then
+    raise exception 'You can only block someone you share a conversation with'
+      using errcode = 'P0002';
+  end if;
+  insert into public.golf_user_blocks (blocker_id, blocked_id)
+  values (v_uid, p_blocked)
+  on conflict (blocker_id, blocked_id) do nothing;
+  return true;
+end
+$$;
+
+ALTER FUNCTION "public"."golf_block_user"("p_blocked" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_block_user"("p_blocked" "uuid") IS 'The caller blocks someone they share a golf conversation with. Idempotent.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_blocked_people"() RETURNS TABLE("blocked_id" "uuid", "created_at" timestamp with time zone, "shares_conversation" boolean)
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select b.blocked_id,
+         b.created_at,
+         exists (
+           select 1
+             from public.golf_conversation_participants mine
+             join public.golf_conversation_participants theirs
+               on theirs.conversation_id = mine.conversation_id
+            where mine.user_id = b.blocker_id
+              and theirs.user_id = b.blocked_id
+         )
+    from public.golf_user_blocks b
+   where b.blocker_id = (select auth.uid())
+   order by b.created_at desc;
+$$;
+
+ALTER FUNCTION "public"."golf_blocked_people"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_blocked_people"() IS 'The caller''s blocks, newest first, each with whether the two still share a golf conversation (the server names only those who do).';
+
+CREATE OR REPLACE FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text" DEFAULT NULL::"text") RETURNS "uuid"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_msg record;
+  v_note text := nullif(pg_catalog.btrim(coalesce(p_note, '')), '');
+  v_id uuid;
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  if p_reason is null
+     or p_reason not in ('harassment', 'hate', 'sexual', 'violence', 'spam', 'other') then
+    raise exception 'Choose a reason for the report' using errcode = '22023';
+  end if;
+  if v_note is not null and pg_catalog.char_length(v_note) > 500 then
+    raise exception 'The note is too long (500 characters at most)' using errcode = '22023';
+  end if;
+
+  select m.id, m.sender_id, m.content, m.is_deleted, m.has_attachments,
+         m.created_at, m.conversation_id, c.team_id
+    into v_msg
+    from public.golf_messages m
+    join public.golf_conversations c on c.id = m.conversation_id
+   where m.id = p_message_id
+     and exists (
+       select 1
+         from public.golf_conversation_participants p
+        where p.conversation_id = m.conversation_id
+          and p.user_id = v_uid
+     );
+
+  if not found then
+    raise exception 'Message not found' using errcode = 'P0002';
+  end if;
+  if v_msg.sender_id = v_uid then
+    raise exception 'You can''t report your own message' using errcode = '22023';
+  end if;
+  if coalesce(v_msg.is_deleted, false) then
+    raise exception 'This message was already removed' using errcode = '22023';
+  end if;
+  if v_msg.team_id is null then
+    raise exception 'This conversation has no team' using errcode = '22023';
+  end if;
+
+  -- A second report of the same message returns the first (and does not count).
+  select r.id into v_id
+    from public.golf_content_reports r
+   where r.reporter_id = v_uid and r.message_id = v_msg.id;
+  if v_id is not null then
+    return v_id;
+  end if;
+
+  -- At most 20 reports per reporter per hour: each one emails the ops inbox.
+  if (
+    select pg_catalog.count(*)
+      from public.golf_content_reports r
+     where r.reporter_id = v_uid
+       and r.created_at > pg_catalog.now() - interval '1 hour'
+  ) >= 20 then
+    raise exception 'Too many reports in the last hour'
+      using errcode = '54000', hint = 'golf_report_rate_limit';
+  end if;
+
+  insert into public.golf_content_reports (
+    reporter_id, team_id, content_type, message_id, conversation_id,
+    reported_user_id, reason, note, content_snapshot,
+    snapshot_has_attachments, message_created_at
+  ) values (
+    v_uid, v_msg.team_id, 'message', v_msg.id, v_msg.conversation_id,
+    v_msg.sender_id, p_reason, v_note,
+    pg_catalog.left(coalesce(v_msg.content, ''), 6000),
+    coalesce(v_msg.has_attachments, false), v_msg.created_at
+  )
+  on conflict (reporter_id, message_id) do nothing
+  returning id into v_id;
+
+  if v_id is null then
+    select r.id into v_id
+      from public.golf_content_reports r
+     where r.reporter_id = v_uid and r.message_id = v_msg.id;
+  end if;
+  return v_id;
+end
+$$;
+
+ALTER FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text" DEFAULT NULL::"text") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text" DEFAULT NULL::"text") IS 'Report a team message the caller can see and did not send. Copies the text into the report. Idempotent per reporter and message.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "uuid") RETURNS "boolean"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_msg record;
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+
+  select m.id, m.sender_id, m.content, m.kind, m.is_deleted,
+         m.conversation_id, c.team_id
+    into v_msg
+    from public.golf_messages m
+    join public.golf_conversations c on c.id = m.conversation_id
+   where m.id = p_message_id
+     and exists (
+       select 1
+         from public.golf_conversation_participants p
+        where p.conversation_id = m.conversation_id
+          and p.user_id = v_uid
+     );
+
+  if not found then
+    raise exception 'Message not found' using errcode = 'P0002';
+  end if;
+  if v_msg.team_id is null or not public.is_golf_team_coach(v_msg.team_id) then
+    raise exception 'Only a coach of this team can remove messages'
+      using errcode = '42501';
+  end if;
+  if coalesce(v_msg.is_deleted, false) then
+    -- Already removed (by its sender or another coach): still close its reports.
+    update public.golf_content_reports r
+       set status = 'actioned', resolved_at = pg_catalog.now(), resolved_by = v_uid
+     where r.message_id = v_msg.id and r.status = 'open';
+    return true;
+  end if;
+
+  update public.golf_messages m
+     set is_deleted = true,
+         content = '',
+         payload = case when m.kind = 'poll' then null else m.payload end
+   where m.id = v_msg.id;
+
+  update public.golf_content_reports r
+     set status = 'actioned', resolved_at = pg_catalog.now(), resolved_by = v_uid
+   where r.message_id = v_msg.id and r.status = 'open';
+
+  insert into public.audit_log (user_id, action, table_name, record_id, old_data, new_data)
+  values (
+    v_uid, 'golf_message_removed_by_coach', 'golf_messages', v_msg.id,
+    pg_catalog.jsonb_build_object(
+      'content', v_msg.content,
+      'sender_id', v_msg.sender_id,
+      'conversation_id', v_msg.conversation_id,
+      'team_id', v_msg.team_id
+    ),
+    pg_catalog.jsonb_build_object('is_deleted', true)
+  );
+  return true;
+end
+$$;
+
+ALTER FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "uuid") IS 'A coach of the conversation''s team, in the conversation, removes a message (soft delete, as the sender''s own). Closes open reports of it; logs to audit_log.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_messages_removed_guard"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+begin
+  if current_user not in ('authenticated', 'anon') then
+    return new;
+  end if;
+  if new.is_deleted is distinct from old.is_deleted
+     or new.content is distinct from old.content
+     or new.payload is distinct from old.payload then
+    raise exception 'This message was removed and can''t be changed'
+      using errcode = '42501', hint = 'golf_message_removed';
+  end if;
+  return new;
+end
+$$;
+
+ALTER FUNCTION "public"."golf_messages_removed_guard"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_messages_removed_guard"() IS 'Client sessions cannot un-delete or rewrite a removed golf message (App Store 1.2: a coach''s removal sticks).';
