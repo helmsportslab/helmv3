@@ -101,7 +101,7 @@ describe('get_distance_report with a cell', () => {
     const s = golden();
     const row = (s.approachCells ? Object.entries(s.approachCells) : []).flatMap(([bucket, c]) => (['rough', 'fairway', 'sand'] as const).filter((l) => c[l].n > 0).map((l) => ({ bucket, l }))).find((x) => x.bucket === '125_150' || x.bucket === '100_125')!;
     const [from, to] = row.bucket === '125_150' ? [125, 150] : [100, 125];
-    const load = vi.fn(async () => page(s));
+    const load = vi.fn(async (_id: string, _w: string) => page(s));
     const withCell = (await getDistanceReport.run(ctx('coach', load), { player_id: ME, window: 'last10', cell: `${from}-${to} ${row.l}` })) as unknown as { detail: { cell?: { n: number; reconciles: boolean; holes: unknown[] } }; model_text?: string };
     expect(load.mock.calls.map((c) => c[1])).toEqual(['last10', 'last20']);
     expect(withCell.detail.cell).toMatchObject({ reconciles: true });
