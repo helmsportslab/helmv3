@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-19 — Stats: the batched pager moves to a shared module; detailed stats pages shots in batches
+## 2026-12-19 — Stats: shots and holes are read in batches
 
 ```text
 Design package: none (performance fix, Sentry N+1 17K)
