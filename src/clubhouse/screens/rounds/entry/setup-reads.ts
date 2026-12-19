@@ -233,6 +233,32 @@ export function listTeesRead(courseId: string): Promise<ChResult<ChSetupTee[]>> 
   });
 }
 
+/**
+ * A course typed in by hand that is, by name (and state, when both have one), a course the picker lists with a tee to play.
+ * Such a round would start with no `tee_id`, which the tee-based views of the round read later (tee yardage, the 9-hole
+ * tee card, the tee-name fallback), so Start asks for the library's tee instead. Only what the player can then do is asked
+ * for: the course must be one the picker shows (its own list, not the whole library), and have a tee that is not a draft
+ * (the picker disables drafts and sends the player to add the course by hand). Null when the pick is not a hand-typed
+ * course, no such course matches, or the list could not be read: a failed check never stops a round.
+ */
+export async function libraryCourseWithTees(pick: ChSetupForm['pick']): Promise<{ id: string; name: string } | null> {
+  if (!pick || pick.teeId || pick.courseId || pick.savedId) return null;
+  const key = nameKey(pick.courseName);
+  if (!key) return null;
+  try {
+    const listed = await listCoursesRead();
+    if (!listed.ok) return null;
+    const state = nameKey(pick.state ?? '');
+    const match = listed.data.find((c) => !c.saved && nameKey(c.name) === key && (!state || !c.state || nameKey(c.state) === state));
+    if (!match) return null;
+    const detail = await retryOnNetworkDrop(() => getCourseDetail(match.id));
+    return detail && detail.tees.some((t) => !t.is_draft) ? { id: match.id, name: match.name } : null;
+  } catch (err) {
+    chReport(err, { surface: 'rounds', action: 'rounds.start.teeCheck', severity: 'low' });
+    return null;
+  }
+}
+
 /** A tee's card, in hole order. A hole with no yardage stays blank, and Start names it (CH-11107). */
 export function teeHolesRead(teeId: string): Promise<ChResult<ChSetupHole[]>> {
   return read('holes', async () => {
