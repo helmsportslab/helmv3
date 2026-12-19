@@ -1453,6 +1453,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-17-quick-chat-keyboard-and-starts.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-17-quick-chat-option-a-look.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-17-transition-flashes.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-19-team-zone-once.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P002-home/DESIGN.md` | current | - | - | - | - |
@@ -1575,6 +1576,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P002-home/changes/2026-12-17-event-last-day.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-17-rd002-home-board.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-17-rd002-home-parts.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P002-home/changes/2026-12-19-team-zone-once.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P003-roster/DESIGN.md` | current | - | - | - | - |

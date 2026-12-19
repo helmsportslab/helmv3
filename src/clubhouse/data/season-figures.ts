@@ -7,6 +7,7 @@ import { holeRounds } from './round-scope';
 import { seasonStartDate } from './season';
 import { SEASON_FIGURE_SPEC, seasonSgByCategory, type ChSgByCategory } from './season-figures-shape';
 import { loadRoundCache, loadSgRounds } from './stats-common';
+import { readTeamTimezone } from './team-timezone';
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -64,9 +65,9 @@ export async function loadPlayerTeamZone(sb: Supabase, playerId: string, surface
     if (member.error) chLogServer(surface, 'zone', member.error);
     const teamId = (member.data as { team_id: string } | null)?.team_id;
     if (!teamId) return getValidTimezone(null);
-    const settings = await sb.from('golf_team_settings').select('timezone').eq('team_id', teamId).maybeSingle();
+    const settings = await readTeamTimezone(sb, teamId);
     if (settings.error) chLogServer(surface, 'zone', settings.error);
-    return getValidTimezone((settings.data as { timezone: string | null } | null)?.timezone);
+    return getValidTimezone(settings.data?.timezone);
   } catch (err) {
     chLogServer(surface, 'zone', err);
     return getValidTimezone(null);
