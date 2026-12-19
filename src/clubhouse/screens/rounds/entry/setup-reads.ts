@@ -30,6 +30,25 @@ async function read<T>(action: string, run: () => Promise<ChResult<T>>): Promise
   }
 }
 
+/**
+ * A request the phone dropped before the server answered: Safari says "Load failed", Chrome "Failed to fetch". A tee list
+ * lost this way (production 2026-12-18, Sentry f0f5e4f94b94) is worth one more ask before the player sees a failure; any
+ * other error is the server's answer and is not asked twice.
+ */
+export const isNetworkDrop = (err: unknown) => err instanceof TypeError && /load failed|failed to fetch|network connection was lost|networkerror/i.test(err.message);
+
+export const TEE_RETRY_MS = 300;
+
+async function retryOnNetworkDrop<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (err) {
+    if (!isNetworkDrop(err)) throw err;
+    await new Promise((resolve) => setTimeout(resolve, TEE_RETRY_MS));
+    return run();
+  }
+}
+
 const place = (c: Pick<GolfCourse, 'city' | 'state'>) => [c.city?.trim(), c.state?.trim()].filter(Boolean).join(', ') || null;
 
 const course = (c: GolfCourse, group: ChSetupCourse['group']): ChSetupCourse => ({
@@ -208,7 +227,7 @@ export function listTeesRead(courseId: string): Promise<ChResult<ChSetupTee[]>> 
       };
       return { ok: true, data: [tee] };
     }
-    const detail = await getCourseDetail(courseId);
+    const detail = await retryOnNetworkDrop(() => getCourseDetail(courseId));
     if (!detail) return { ok: false, error: 'That course could not be read.' };
     return { ok: true, data: detail.tees.map(teeFrom) };
   });
