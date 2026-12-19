@@ -8,6 +8,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { logServerError } from '@/lib/server-error-logger';
 import { CoachContextError } from './context';
 import { turnContext } from './context/screen-context';
+import { costNotesOf, reportUnpriced } from './cost-notes';
 import { anthropicModelClient, chatFeatures, PLAYER_MAX_STEPS, profileFor, promptTokens, turnCostUsd } from './engine/model';
 import { estimateCostUsd } from '@/lib/coachhelm/v3/llm/types';
 import { CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, type ChatEvent } from './engine/protocol';
@@ -116,6 +117,8 @@ export async function runPlayerTurn(
         // A turn that never reached the model gives its whole claim back.
         await settleOnce(usd);
         if (summary.usage.calls.length === 0) return;
+        const notes = costNotesOf(summary.usage);
+        reportUnpriced(notes, { feature: 'coachhelm_chat', action: 'v3.chat.player.unpriced', conversationId: body.clientTurnId });
         try {
           // The same row a coach's turn writes, with the player in place of the coach. A player's turn has no stored conversation,
           // so the row is keyed by the turn's own id (opaque, minted by the browser).
@@ -130,6 +133,7 @@ export async function runPlayerTurn(
             grounded: summary.grounded,
             unmatchedTokens: summary.unmatched,
             featuresDropped: summary.featuresDropped,
+            costNotes: notes,
             // A player's turn is stored nowhere else, so the ledger row is its only measurement (once the held migration is applied).
             measure: ledgerMeasure(summary, 'player'),
           });

@@ -11,6 +11,7 @@ import { getGolfSessionProfile } from '@/lib/auth/session';
 import { pickGolfDashboardRole } from '@/lib/auth/golf-dashboard-role';
 import { isClubhouseFor } from '@/clubhouse/gate';
 import { CommonSchemas } from '@/lib/validation/server-action-validator';
+import { hasObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 
 /**
  * Attachment data from upload
@@ -126,6 +127,9 @@ async function sendGolfMessageWithAttachmentsImpl(
 
     const reply = await validateGolfReplyTarget(supabase, conversationId, replyToId);
     if (!reply.success) return { success: false, error: reply.error };
+
+    // App Store 1.2: the text with the files goes through the same filter as a plain message, before anything is written.
+    if (hasObjectionableLanguage(content)) return { success: false, sendOutcome: 'refused', error: OBJECTIONABLE_LANGUAGE_MESSAGE };
 
     // Determine if message has attachments
     const hasAttachments = attachments && attachments.length > 0;

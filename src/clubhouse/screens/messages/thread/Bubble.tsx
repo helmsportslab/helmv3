@@ -10,7 +10,7 @@ import { Avatar } from '../../../ui/Avatar';
 import { Icon } from '../../../ui/Icon';
 import { Reply } from 'lucide-react';
 import { classYearKey } from '../../../lib/class-year';
-import { BubbleHoldLift, BubbleReactBar, BubbleReactions, useBubbleActions } from '../overlays/bubble-actions';
+import { BubbleHoldLift, BubbleReactBar, BubbleReactions, useBubbleActions, type BubbleSafety } from '../overlays/bubble-actions';
 import { BubbleBody } from './BubbleBody';
 import { ReplyQuote } from './MessageText';
 import { BubbleHoverBar } from './BubbleHoverBar';
@@ -32,6 +32,7 @@ export function Bubble({
   onReply,
   carrier = false,
   onSeenBy,
+  safety,
 }: {
   api: ChMessagesApi;
   m: ChMsg;
@@ -49,6 +50,8 @@ export function Bubble({
   /** Phone: the message's actions open in a sheet on a long press, in place of the hover tools. */
   onActions?: () => void;
   onReply?: () => void;
+  /** App Store 1.2 (desktop menu): Report, Block and a coach's Remove on someone else's message. */
+  safety?: BubbleSafety;
 }) {
   const who = personOf(api, m.senderId);
   // A message that arrives, yours or theirs, is an insert (3.5): the list's 8 px rise on the iOS curve (ListPresence). A deleted
@@ -56,7 +59,7 @@ export function Bubble({
   // A message waiting for signal (MSG-1) was never sent: it takes none of a sent message's actions (react, reply, edit),
   // only its own menu, so the shared actions treat it as unsent.
   const unsent = !!m.failed || !!m.waiting;
-  const act = useBubbleActions({ api, m: m.waiting ? { ...m, failed: "refused" } : m, group, picking, setPicking, onEdit, onDelete, onActions, onReply, onSeenBy });
+  const act = useBubbleActions({ api, m: m.waiting ? { ...m, failed: "refused" } : m, group, picking, setPicking, onEdit, onDelete, onActions, onReply, onSeenBy, safety });
   // MSG-3: a failed or waiting message opens Try again / Send now and Delete message from its mark or the bubble itself.
   const sendState = useSendStateMenu(api, m);
   if (m.deleted) {

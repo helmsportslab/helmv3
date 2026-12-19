@@ -139,20 +139,20 @@ export const getRound: ReadTool<{ round_id: string }> = {
   },
 };
 
-type ShotsInput = { player_id?: string; club_type?: string; from_yards?: number; to_yards?: number; bands?: Array<[number, number]>; since_days: number };
+type ShotsInput = { player_id?: string; club_type?: string; from_yards?: number; to_yards?: number; bands?: Array<[number, number]>; since_days: number; last_rounds?: number };
 export const getShots: ReadTool<ShotsInput> = {
   kind: 'read',
   name: 'get_shots',
-  description: 'Approach shots as logged, for one player or the team over the last N days: where misses go, distance left and lies, optionally for one club or yardage range; with bands, the average distance left in each band you give. Putting by distance and the Stats page\'s own approach bands are on get_player_stats and get_team_stats.',
-  input: z.object({ player_id: PlayerId.optional(), club_type: z.string().max(40).optional(), from_yards: z.number().optional(), to_yards: z.number().optional(), bands: z.array(z.tuple([z.number(), z.number()])).min(1).max(8).optional(), since_days: z.number().int().min(1).max(365).default(60) }),
+  description: 'Approach shots as logged, for one player or the team over the last N days (or, with last_rounds, over the newest N completed rounds: use it whenever the coach names a number of rounds, so every read of the question covers the same rounds): where misses go, distance left and lies, optionally for one club or yardage range; with bands, the average distance left in each band you give, over all attempts with a logged finish, misses included (not the Stats page\'s green-hit figure: that is get_distance_report). Putting by distance is on get_player_stats and get_team_stats.',
+  input: z.object({ player_id: PlayerId.optional(), club_type: z.string().max(40).optional(), from_yards: z.number().optional(), to_yards: z.number().optional(), bands: z.array(z.tuple([z.number(), z.number()])).min(1).max(8).optional(), since_days: z.number().int().min(1).max(365).default(60), last_rounds: z.number().int().min(1).max(30).optional() }),
   progress: () => 'Reading the logged shots',
   run: async (ctx, input) => {
     const player_id = ownOrOne(ctx, input.player_id);
     const who = teamOf(ctx);
-    if (input.bands?.length) return plain(asOwn(ctx, await getProximityByBand(ctx.sb, who, { player_id, bands: input.bands, since_days: input.since_days })), wordsFor(ctx));
+    if (input.bands?.length) return plain(asOwn(ctx, await getProximityByBand(ctx.sb, who, { player_id, bands: input.bands, since_days: input.since_days, ...(input.last_rounds ? { last_rounds: input.last_rounds } : {}) })), wordsFor(ctx));
     // The Miss Compass (coach only): the shots behind each direction ride on the read for the coach to open.
     const drawer = !playerOf(ctx);
-    return plain(asOwn(ctx, await getShotPattern(ctx.sb, who, { player_id, club_type: input.club_type, from_yards: input.from_yards, to_yards: input.to_yards, since_days: input.since_days, mode: 'approach', ...(drawer ? { drawer } : {}) })), wordsFor(ctx));
+    return plain(asOwn(ctx, await getShotPattern(ctx.sb, who, { player_id, club_type: input.club_type, from_yards: input.from_yards, to_yards: input.to_yards, since_days: input.since_days, mode: 'approach', ...(input.last_rounds ? { last_rounds: input.last_rounds } : {}), ...(drawer ? { drawer } : {}) })), wordsFor(ctx));
   },
 };
 

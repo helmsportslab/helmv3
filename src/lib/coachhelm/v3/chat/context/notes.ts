@@ -73,9 +73,9 @@ export function firstTurnNotes(knows: AskKnows | null): string | null {
 }
 
 const TONE_SENTENCE: Record<AskTone, string> = {
-  straight: 'Tone: straight. Short, plain sentences; lead with the answer.',
-  detailed: 'Tone: detailed. Walk through how you got there, with the reads in order.',
-  team_talk: 'Tone: team talk. Write it so the coach could read it out to the team, without naming anyone unless asked.',
+  straight: 'Tone: straight. Short, plain sentences; lead with the answer, then the one caveat that matters. The facts, window and scope do not change with the tone.',
+  detailed: 'Tone: detailed. Walk through how you got there, with the reads in order, the definition applied and the competing explanation you checked. The facts, window and scope do not change with the tone.',
+  team_talk: 'Tone: team talk. Write it so the coach could read it out to the team, without naming anyone unless asked, and end with one practice cue. Use only facts the team may hear; the window and scope do not change with the tone.',
 };
 
 /** The tone for this turn, to follow the screen line, or null where there is no tone to read (no migration, a player). Reads and figures never change with it. */

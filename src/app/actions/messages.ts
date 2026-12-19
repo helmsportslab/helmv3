@@ -10,7 +10,10 @@ import { revalidatePath } from 'next/cache';
 import {
   formatSafeErrorResponse,
   logSecurityEvent,
+  ServerActionError,
 } from '@/lib/validation/server-action-validator';
+import { hasObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
+import { golfBlockedBetween } from '@/lib/golf/user-blocks';
 import { MessageSchemas } from '@/lib/validation/action-schemas';
 import { notifyGolfMessageRecipients } from '@/lib/notifications/golf-message-fanout';
 import { logServerError } from '@/lib/server-error-logger';
@@ -126,6 +129,12 @@ async function sendMessageCore({
 
     // React's text interpolation auto-escapes on render — store raw user text.
     const sanitizedContent = validatedData.content;
+
+    // App Store 1.2: golf messages go through the objectionable-language filter before anything is written. A refusal is
+    // a sentence for the sender (ServerActionError reaches the client as written); nothing is stored.
+    if (sport === 'golf' && hasObjectionableLanguage(sanitizedContent)) {
+      throw new ServerActionError(OBJECTIONABLE_LANGUAGE_MESSAGE, 'VALIDATION');
+    }
 
     // Verify user is a participant in this conversation
     const participantsTable = sport === 'golf' ? 'golf_conversation_participants' : 'baseball_conversation_participants';
@@ -450,6 +459,20 @@ export async function createConversation({
     // without the golf wrapper's audience check. RLS lets a conversation's
     // creator add any user id, so the check lives here too, before any write.
     await assertGolfConversationAudience(user.id, participantUserIds, teamId);
+    // App Store 1.2: no new one-to-one thread between two people when either blocked the other. An existing thread was
+    // reused above (the blocker no longer sees the other's messages in it); a group is not refused. Answered, not
+    // thrown, so the sentence reaches the screen (startDirect reads `error`).
+    const directWith = [...new Set(participantUserIds.filter(Boolean))].filter((id) => id !== user.id);
+    if (directWith.length === 1 && directWith[0]) {
+      // Service role: golf_blocked_between is not granted to signed-in users. Fail closed once the table exists.
+      const between = await golfBlockedBetween(createAdminClient(), user.id, directWith[0]);
+      if (between.error) {
+        await logServerError(`[createConversation] block check failed: ${between.error.message ?? 'unknown'}`, { action: 'messages.createConversation' });
+        return { error: 'Couldn’t start the conversation. Try again.' } as const;
+      }
+      // Generic on purpose: the person must not learn that they were blocked.
+      if (between.blocked) return { error: 'Couldn’t start the conversation.' } as const;
+    }
     insertData.team_id = teamId;
   }
 
@@ -869,6 +892,8 @@ async function createGolfTeamBroadcastImpl({
   if (everyone ? chosen.length > 0 : chosen.length === 0) {
     return { error: everyone ? 'Choose players or the whole team, not both.' : 'Choose at least one player.' };
   }
+  // App Store 1.2: a group's title is seen by everyone in it, so it passes the same word filter as a message.
+  if (typeof title === 'string' && hasObjectionableLanguage(title)) return { error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
@@ -1255,6 +1280,10 @@ export async function updateMessage({
 
     // React's text interpolation auto-escapes on render — store raw user text.
     const sanitizedContent = content.trim();
+    // An edit is held to the same filter as a send (App Store 1.2).
+    if (sport === 'golf' && hasObjectionableLanguage(sanitizedContent)) {
+      throw new ServerActionError(OBJECTIONABLE_LANGUAGE_MESSAGE, 'VALIDATION');
+    }
 
     const messagesTable = sport === 'golf' ? 'golf_messages' : 'baseball_messages';
 
@@ -1277,6 +1306,14 @@ export async function updateMessage({
         actualSenderId: msg.sender_id,
       });
       throw new Error('You can only edit your own messages');
+    }
+
+    // A removed golf message (its sender's delete or a coach's Remove) stays removed: no edit brings it back. The
+    // database refuses it too (golf_messages_removed_guard, 20261216120000).
+    if (sport === 'golf') {
+      const { data: live, error: liveError } = await supabase.from('golf_messages').select('is_deleted').eq('id', messageId).maybeSingle();
+      if (liveError || !live) throw new Error('Message not found');
+      if (live.is_deleted) throw new ServerActionError('This message was removed and can’t be edited.', 'VALIDATION');
     }
 
     // Log security event
@@ -1463,6 +1500,8 @@ export interface MessageSearchResult {
   messageId: string;
   conversationId: string;
   content: string;
+  /** The sender's user id: the screen leaves out hits from someone the viewer blocked (App Store 1.2). */
+  senderId: string;
   senderName: string;
   senderAvatar: string | null;
   conversationName: string;
@@ -1676,6 +1715,7 @@ async function searchGolfMessagesImpl(
         messageId: msg.id,
         conversationId: msg.conversation_id,
         content: msg.content,
+        senderId: msg.sender_id,
         senderName: msg.sender_id === user.id ? 'You' : (sender?.name || 'Unknown'),
         senderAvatar: sender?.avatar || null,
         conversationName: convNameMap.get(msg.conversation_id) || 'Conversation',

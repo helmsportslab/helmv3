@@ -104,6 +104,32 @@ export interface StudioBoardRow {
   href?: string | null;
 }
 
+/** One printed cell of the strokes-to-finish table: the figure as the Stats page prints it, and its shots in words. Null value: nothing was logged. */
+export interface StudioMatrixCell {
+  value: string | null;
+  sample: string;
+  /** Where the figure sits between 0 and the longest in its column, for a bar under it (0 to 1). Absent: no bar. A length, never a verdict. */
+  bar?: number | null;
+  /** True when fewer than five shots stand behind the figure: it is set quieter, and its count is beside it. Absent otherwise. */
+  few?: true;
+  /** Where the figure sits on the table's own scale, 0 (the least) to 1 (the most): the heat behind it. Absent: none. */
+  heat?: number | null;
+}
+
+/** The Stats page's "Strokes to hole out" table: a row per starting distance, a column per lie, and the finish on green hits where the row has one. */
+export interface StudioMatrix {
+  title: string;
+  /** What the figures are, in the head's aside: "Strokes to finish · fewer is better". */
+  aside: string;
+  rows: Array<{ id: string; label: string; lies: [StudioMatrixCell, StudioMatrixCell, StudioMatrixCell]; finish: StudioMatrixCell | null }>;
+  /** The short-game rows (around the green), only those with a logged shot. */
+  short: Array<{ id: string; label: string; lies: [StudioMatrixCell, StudioMatrixCell, StudioMatrixCell] }>;
+  /** What the table does and does not count, in the answer's own words. */
+  notes: string[];
+  /** The window the figures cover, in words ("last 10 rounds"): carried into a tapped cell's question so it asks about the same rounds. */
+  scope?: string;
+}
+
 /** What each kind draws. One kind, one component; a kind with more than one `form` is still one component. */
 export interface StudioData {
   figure: { title: string | null; figures: StudioFigure[] };
@@ -121,7 +147,7 @@ export interface StudioData {
   trend: { form: 'rounds'; trend: Extract<AskEvidence, { kind: 'trend' }> } | { form: 'seasons'; seasons: SeasonCompareBlock };
   round: { title: string | null; holes: StudioHole[]; href?: string | null } | { title: string | null; strip: HoleStripBlock; href?: string | null };
   strokes_gained: { title: string | null; legs: StudioLeg[]; takeaway: string | null; /** The leg the answer is about (its `key`): its name is set stronger. */ highlight?: string | null };
-  distance_profile: { form: 'bands'; bands: Extract<AskEvidence, { kind: 'bars' }> } | { form: 'putts'; putts: PuttProfileBlock } | { form: 'misses'; misses: MissPatternBlock };
+  distance_profile: { form: 'bands'; bands: Extract<AskEvidence, { kind: 'bars' }> } | { form: 'putts'; putts: PuttProfileBlock } | { form: 'misses'; misses: MissPatternBlock } | { form: 'matrix'; matrix: StudioMatrix };
   schedule: { title: string | null; days: StudioDay[]; href?: string | null };
   qualifier_board: { title: string; rows: StudioBoardRow[]; /** Seats: the cut is drawn under this row. Null when the qualifier has none. */ cut: number | null; roundLabels: string[]; status: string | null; href?: string | null };
   practice_plan: { form: 'plan'; plan: PlanPartData } | { form: 'brief'; brief: AskBriefData };

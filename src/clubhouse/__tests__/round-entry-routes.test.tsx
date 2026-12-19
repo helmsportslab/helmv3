@@ -70,7 +70,7 @@ import { useAction, type ActionCopy } from '../lib/use-action';
 import { noticeToast, useRoundPorts } from '../screens/rounds/entry/ports';
 import { POSTED_INK_DELAY_MS, POSTED_OPEN_MS, REVIEW_STUCK_MS, RoundRuntime, SUBMIT_SLOW_MS } from '../screens/rounds/entry/RoundRuntime';
 import { cardHoles, monthDay, outcomeOf, recoveryFacts, summaryHoles, thrownReason, trackingRound, type ChRoundSession } from '../screens/rounds/entry/session';
-import { listCoursesRead, listTeesRead, placeParts, startRefusal, teeFrom, teeHolesRead, toStartForm } from '../screens/rounds/entry/setup-reads';
+import { libraryCourseWithTees, listCoursesRead, listTeesRead, placeParts, startRefusal, teeFrom, teeHolesRead, toStartForm } from '../screens/rounds/entry/setup-reads';
 import { chReport } from '../lib/track';
 // PMAC-03: the list is read by the route on the server now, with the same rules.
 import { loadSetupQualifiers } from '../data/setup-qualifiers';
@@ -352,6 +352,64 @@ describe('Round entry: setup over the course library and the engine (ChSetupPort
     mocks.getCourseDetail.mockResolvedValueOnce(null);
     expect((await listTeesRead('zzz')).ok).toBe(false);
     expect(teeFrom({ id: 'x', tee_name: 'Championship', tee_color: null, category: null, holes_count: 18, is_draft: false } as never).color).toBeNull();
+  });
+
+  it('a tee list lost to a dropped request is asked for once more before it is a failure (Sentry f0f5e4f94b94)', async () => {
+    vi.mocked(chReport).mockClear();
+    const detail = { course: {}, tees: [{ id: 't1', course_id: 'a', tee_name: 'Black', tee_color: 'black', category: 'mens', total_yards: 7100, total_par: 71, course_rating: 74.7, slope_rating: 141, holes_count: 18, is_draft: false }] };
+    mocks.getCourseDetail.mockRejectedValueOnce(new TypeError('Load failed')).mockResolvedValueOnce(detail);
+    const again = await listTeesRead('a');
+    expect(again.ok && again.data.map((t) => t.id)).toEqual(['t1']);
+    expect(mocks.getCourseDetail).toHaveBeenCalledTimes(2);
+    expect(chReport).not.toHaveBeenCalled();
+    // Dropped twice: a failure the picker answers with Try again, recorded once.
+    mocks.getCourseDetail.mockClear();
+    mocks.getCourseDetail.mockRejectedValue(new TypeError('Load failed'));
+    expect((await listTeesRead('a')).ok).toBe(false);
+    expect(mocks.getCourseDetail).toHaveBeenCalledTimes(2);
+    expect(chReport).toHaveBeenCalledTimes(1);
+    // A server error is its answer and is not asked twice.
+    mocks.getCourseDetail.mockClear();
+    mocks.getCourseDetail.mockRejectedValue(new Error('permission denied'));
+    expect((await listTeesRead('a')).ok).toBe(false);
+    expect(mocks.getCourseDetail).toHaveBeenCalledTimes(1);
+    mocks.getCourseDetail.mockReset();
+  });
+
+  it('a hand-typed course the picker lists, with a tee to play, is named so Start can ask for its tee (Sentry f0f5e4f94b944baf9613f62b3746e18c)', async () => {
+    const typed = (over: Record<string, unknown> = {}) => ({ courseId: null, courseName: 'Pine Needles', place: null, city: null, state: 'NC', teeId: null, teeName: 'Black', teeColor: null, rating: 74.7, slope: 141, yards: null, ...over }) as never;
+    const tee = (over: Record<string, unknown> = {}) => ({ id: 't1', course_id: 'p', tee_name: 'Black', tee_color: 'black', category: 'mens', total_yards: 7000, total_par: 71, course_rating: 74.7, slope_rating: 141, holes_count: 18, is_draft: false, ...over });
+    const listed = (...c: Array<ReturnType<typeof course>>) => {
+      mocks.listCoursesStrict.mockResolvedValue(c);
+      mocks.getRecentlyPlayedCourses.mockResolvedValue([]);
+      mocks.getTeamSavedCourses.mockResolvedValue([]);
+    };
+    listed(course('p', 'Pine Needles', 'Southern Pines', 'NC'));
+    mocks.getCourseDetail.mockReset();
+    mocks.getCourseDetail.mockResolvedValue({ course: {}, tees: [tee()] });
+    expect(await libraryCourseWithTees(typed({ courseName: ' pine  needles ' }))).toEqual({ id: 'p', name: 'Pine Needles' });
+    // Not hand-typed: a library tee, a library course, or a saved course start as they always have.
+    expect(await libraryCourseWithTees(typed({ teeId: 't1' }))).toBeNull();
+    expect(await libraryCourseWithTees(typed({ courseId: 'p' }))).toBeNull();
+    expect(await libraryCourseWithTees(typed({ savedId: 's1' }))).toBeNull();
+    // A different state, and a name the picker does not list, are a hand-typed course.
+    expect(await libraryCourseWithTees(typed({ state: 'SC' }))).toBeNull();
+    listed(course('q', 'Other Club'));
+    expect(await libraryCourseWithTees(typed())).toBeNull();
+    // The picker disables a draft tee and sends the player to add the course by hand: only drafts, or no tees, never block.
+    listed(course('p', 'Pine Needles', 'Southern Pines', 'NC'));
+    mocks.getCourseDetail.mockResolvedValue({ course: {}, tees: [tee({ is_draft: true })] });
+    expect(await libraryCourseWithTees(typed())).toBeNull();
+    mocks.getCourseDetail.mockResolvedValue({ course: {}, tees: [] });
+    expect(await libraryCourseWithTees(typed())).toBeNull();
+    mocks.getCourseDetail.mockResolvedValue({ course: {}, tees: [tee({ is_draft: true }), tee({ id: 't2' })] });
+    expect(await libraryCourseWithTees(typed())).toEqual({ id: 'p', name: 'Pine Needles' });
+    // A list that cannot be read never stops a round, and says so.
+    vi.mocked(chReport).mockClear();
+    mocks.listCoursesStrict.mockRejectedValue(new Error('boom'));
+    expect(await libraryCourseWithTees(typed())).toBeNull();
+    expect(chReport).toHaveBeenCalled();
+    mocks.getCourseDetail.mockReset();
   });
 
   it('a setup read that throws (a tab left open across a deploy) is recorded even as a stale action, as Fairway’s picker was', async () => {

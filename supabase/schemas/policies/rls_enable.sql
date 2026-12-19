@@ -646,3 +646,8 @@ ALTER TABLE "public"."golf_practice_drill_results" ENABLE ROW LEVEL SECURITY;
 
 -- CoachHelm Ask measure (HELD 20261211120000).
 ALTER TABLE "public"."golf_coachhelm_chat_feedback" ENABLE ROW LEVEL SECURITY;
+
+-- App Store 1.2 reports and blocks (HELD 20261216120000).
+ALTER TABLE "public"."golf_content_reports" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."golf_user_blocks" ENABLE ROW LEVEL SECURITY;

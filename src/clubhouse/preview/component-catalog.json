@@ -12225,6 +12225,7 @@
       "file": "src/clubhouse/screens/stats/GameMore.tsx",
       "group": "screens",
       "exports": [
+        "APPROACH_ROWS",
         "ApproachMore",
         "PuttingMore",
         "ScoringMore",
@@ -20228,6 +20229,13 @@
         "ch-aks-miss__ring",
         "ch-aks-miss__side",
         "ch-aks-miss__wedge",
+        "ch-aks-mx",
+        "ch-aks-mx__ask",
+        "ch-aks-mx__cell",
+        "ch-aks-mx__group",
+        "ch-aks-mx__notes",
+        "ch-aks-mx__row",
+        "ch-aks-mx__table",
         "ch-aks-none",
         "ch-aks-note",
         "ch-aks-open",
@@ -20388,6 +20396,66 @@
           "name": "--ch-arrive-o",
           "value": "1",
           "scope": ".ch-aks-cv[data-live] .ch-aks-gc__bar"
+        },
+        {
+          "name": "--ch-mx-rule",
+          "value": "calc(var(--ch-hairline-w) * 2) solid color-mix(in srgb, var(--ch-text-primary) 30%, transparent)",
+          "scope": ".ch-aks-mx"
+        },
+        {
+          "name": "--ch-mx-divider",
+          "value": "calc(var(--ch-hairline-w) * 2) solid transparent",
+          "scope": ".ch-aks-mx"
+        },
+        {
+          "name": "--ch-mx-rule-strong",
+          "value": "calc(var(--ch-hairline-w) * 2) solid color-mix(in srgb, var(--ch-text-primary) 55%, transparent)",
+          "scope": ".ch-aks-mx"
+        },
+        {
+          "name": "--ch-mx-fairway",
+          "value": "var(--ch-green-600)",
+          "scope": ".ch-aks-mx"
+        },
+        {
+          "name": "--ch-mx-rough",
+          "value": "var(--ch-info-600)",
+          "scope": ".ch-aks-mx"
+        },
+        {
+          "name": "--ch-mx-sand",
+          "value": "color-mix(in srgb, var(--ch-champagne-500) 72%, var(--ch-text-primary))",
+          "scope": ".ch-aks-mx"
+        },
+        {
+          "name": "--ch-mx-finish",
+          "value": "color-mix(in srgb, var(--ch-green-600) 50%, var(--ch-info-600))",
+          "scope": ".ch-aks-mx"
+        },
+        {
+          "name": "--ch-bar-ink",
+          "value": "var(--ch-mx-finish)",
+          "scope": ".ch-aks-mx"
+        },
+        {
+          "name": "--ch-mx-lie",
+          "value": "var(--ch-mx-fairway)",
+          "scope": ".ch-aks-mx__table :is(th, td)[data-lie='fairway']"
+        },
+        {
+          "name": "--ch-mx-lie",
+          "value": "var(--ch-mx-rough)",
+          "scope": ".ch-aks-mx__table :is(th, td)[data-lie='rough']"
+        },
+        {
+          "name": "--ch-mx-lie",
+          "value": "var(--ch-mx-sand)",
+          "scope": ".ch-aks-mx__table :is(th, td)[data-lie='sand']"
+        },
+        {
+          "name": "--ch-mx-lie",
+          "value": "var(--ch-mx-finish)",
+          "scope": ".ch-aks-mx__table :is(th, td)[data-lie='finish']"
         }
       ]
     },

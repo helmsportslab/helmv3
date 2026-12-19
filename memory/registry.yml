@@ -1126,6 +1126,12 @@ features:
         # Messages badge's unread count (MSG-6 mute rule).
         - src/lib/golf/message-outbox.ts
         - src/lib/golf/unread-message-count.ts
+        - src/lib/golf/user-blocks.ts
+        - src/lib/moderation/**
+        - src/app/golf/actions/message-safety.ts
+        - src/app/admin/reports/**
+        - src/app/admin/actions/content-reports.ts
+        - src/clubhouse/screens/settings/BlockedPeople.tsx
       db:
         - supabase/migrations/*messag*.sql
         # P-2 polls' held guards (vote guard, payload freeze).
@@ -1148,6 +1154,8 @@ features:
         - supabase/migrations/20261021100000_golf_player_hub_rpcs_staff_gate.sql
         # The bell's rich card data and Keep until tomorrow (docs/clubhouse/notifications; HOLD, see HELD.md).
         - supabase/migrations/20261212150000_golf_bell_card_data_and_keep.sql
+        # App Store 1.2: reports, blocks and a coach's remove (HOLD, see HELD.md).
+        - supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql
         - supabase/migrations/20261105090000_golf_player_hub_events_class_rows.sql
         - supabase/migrations/20261105100000_golf_players_coach_reads_inactive_members.sql
         # Its narrowed body again, for databases that ran the first version (HELD.md).

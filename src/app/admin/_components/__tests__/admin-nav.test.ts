@@ -45,6 +45,7 @@ describe('ADMIN_NAV', () => {
       '/admin/users',
       '/admin/activity',
       '/admin/utilization',
+      '/admin/reports',
       '/admin/deploys',
       '/admin/releases',
       '/admin/auth',
@@ -63,7 +64,7 @@ describe('ADMIN_NAV', () => {
       undefined, undefined, undefined, undefined, undefined, undefined,
       '1', 'H', 'I', 'J', 'C', 'M', 'N', undefined, undefined, undefined, undefined,
       '3', '0', '8', 'X', 'F', 'T',
-      '7', '2', 'U',
+      '7', '2', 'U', undefined,
       '9', 'K', '4', 'W',
       '5', '6', 'L', 'Z', 'B',
     ]);
@@ -109,7 +110,9 @@ describe('ADMIN_NAV', () => {
     const keyless = ADMIN_NAV.filter((e) => e.key === undefined).map((e) => e.href);
     expect(keyless).toEqual([
       '/admin/spaces/today', '/admin/spaces/people', '/admin/spaces/product', '/admin/spaces/reliability', '/admin/spaces/ship', '/admin/spaces/desk',
-      '/admin/clubhouse/experience', '/admin/clubhouse/releases', '/admin/clubhouse/drift', '/admin/clubhouse/duet']);
+      '/admin/clubhouse/experience', '/admin/clubhouse/releases', '/admin/clubhouse/drift', '/admin/clubhouse/duet',
+      // The moderation queue (App Store 1.2): no letter is free either.
+      '/admin/reports']);
     const taken = new Set([...ADMIN_NAV.map((e) => e.key), ...Object.keys(RETIRED_SHORTCUTS)]);
     const free = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter((l) => !taken.has(l));
     expect(free).toEqual([]);

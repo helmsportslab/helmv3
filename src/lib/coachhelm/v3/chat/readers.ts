@@ -15,6 +15,7 @@ import { TEAM_FIGURES_KEY } from './read-tools';
 import { coachWords, empty, failed, nameOf, ownOr, ownOrOne, part, playerOf, round, sampleWords, say, sgAgainst, shotTracked, spoken, teamOf, toParWords, together, withText, wordsFor } from './reader-kit';
 import { screenLoaders, STATS_WINDOWS, type PlayerStatsScreen, type StatsComparisonRow, type StatsWindow, type TeamRoundRow } from './screen-loaders';
 import { eventRoundNumbers, splitParts, trendParts } from './stats-splits';
+import { distanceMeasurements, distanceReportOf } from './distance-report';
 import type { MetricId } from '../metrics/registry';
 
 const PlayerId = z.string().uuid();
@@ -308,6 +309,70 @@ export const getMyStats: ReadTool<PlayerStatsInput> = {
   description: 'Your Stats page over one window: scoring, strokes gained by area, greens, fairways, scrambling, putts, putt makes and penalties, each beside the Tour where Stats shows one. Use it for any question about how you are playing, and for your recent rounds (section rounds).',
   input: z.object({ window: Window, sections: sectionsField }),
   progress: () => 'Reading your statistics',
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Strokes to finish by lie and distance
+// ---------------------------------------------------------------------------------------------------------------------
+
+type DistanceReportInput = { player_id?: string; window: StatsWindow };
+
+/**
+ * "Efficiency scores and proximity inside 150": the Stats page's own "Strokes to hole out" table for one player, from the same
+ * profile load and calculator run the page makes, so the rounds are the page's window and every cell is the page's average with its
+ * count. Never strokes gained, never a calendar lookback.
+ */
+async function runDistanceReport(ctx: ToolContext, input: DistanceReportInput): Promise<ToolResult> {
+  const [id] = ownOr(ctx, input.player_id ? [input.player_id] : undefined);
+  if (!id) return failed('the Stats page', 'No player was named.');
+  const load = screenLoaders(ctx).playerStats;
+  if (!load) return failed('the Stats page', 'The Stats page is not connected to this chat.');
+  const page = await load(id, input.window).catch(() => null);
+  if (!page) return failed(`the Stats page for ${nameOf(ctx, id)}`, 'The Stats page could not be read.');
+  const name = nameOf(ctx, id);
+  const entity = { kind: 'player' as const, id, label: name };
+  const { start, end } = windowDates(page);
+  const words = WINDOW_WORDS[input.window];
+  const stats = page.stats;
+  if (!stats || page.statsError) {
+    return withText({ summary: `${name}: strokes to finish by lie and distance, ${words}.`, measurements: [], series: [], detail: { player_id: id, kind: 'distance_report' }, coverage: 'partial', coverage_note: 'The shot-level Stats could not be loaded, so none of this table is read. A missing figure here is unread, not zero.', as_of: nowIso(), window_label: words }, []);
+  }
+  const report = distanceReportOf(stats);
+  const measurements = distanceMeasurements(report, { entity, window_start: start, window_end: end });
+  const empty = measurements.length === 0;
+  const envelope: ToolEnvelope = {
+    summary: `${name}: strokes to finish by lie and distance through 150 yards, and the finish on green hits, ${words}.`,
+    measurements,
+    series: [],
+    detail: { player_id: id, kind: 'distance_report', report, rounds: page.win.rounds, window_start: start, window_end: end },
+    coverage: empty && report.counts_available ? 'empty' : report.counts_available ? 'complete' : 'partial',
+    coverage_note: empty && report.counts_available ? `No approaches of 50 to 150 yards are logged in ${words}.` : report.counts_available ? null : 'The shot counts behind these averages were not part of this read.',
+    as_of: nowIso(),
+    window_label: words,
+  };
+  return withText(envelope, [
+    `${name}, ${words} (${page.win.rounds} rounds), strokes to finish by starting distance and lie, with the number of shots behind each average:`,
+    ...report.rows.map((r) => `  ${r.band} yd: ${(['fairway', 'rough', 'sand'] as const).map((l) => `${l} ${r.strokes[l].value ?? '–'} (${r.strokes[l].n ?? 'count not read'})`).join('; ')}; feet left on green hits ${r.proximity_green_hit.value ?? '–'} (${r.proximity_green_hit.n ?? 'count not read'})`),
+    ...report.limitations.map((l) => `Note: ${l}`),
+  ]);
+}
+
+const DISTANCE_DESCRIPTION =
+  'The Stats page\'s "Strokes to hole out" table: strokes to finish by start distance (50 to 150 yards, and around the green) and lie, plus feet left on green hits, each with its shots, for the page\'s window (last10 unless named). For efficiency and proximity inside 150 yards. Not strokes gained.';
+export const getDistanceReport: ReadTool<DistanceReportInput> = {
+  kind: 'read',
+  name: 'get_distance_report',
+  description: DISTANCE_DESCRIPTION,
+  input: z.object({ player_id: PlayerId, window: Window }),
+  progress: () => 'Reading strokes to finish by distance',
+  run: runDistanceReport,
+};
+
+/** A player's own table. There is no player id to give: it is always the caller's. */
+export const getMyDistanceReport: ReadTool<DistanceReportInput> = {
+  ...getDistanceReport,
+  description: DISTANCE_DESCRIPTION.replace('for one player', 'for you'),
+  input: z.object({ window: Window }),
 };
 
 // ---------------------------------------------------------------------------------------------------------------------

@@ -374,17 +374,60 @@ function resolveBlock(block: CompositionBlockSpecV2, evidence: ReadonlyMap<strin
   }
 }
 
+/**
+ * The limits the reads in this answer were made with: yardage bounds of a band or table row, and the number of rounds in a window.
+ * A title may state one of these ("inside 150 yards", "last 10 rounds"): it is the question's own filter, not a figure from the data.
+ */
+export function boundNumbersOf(evidence: ReadonlyMap<string, ToolEnvelope>): { yards: Set<number>; rounds: Set<number> } {
+  const yards = new Set<number>();
+  const rounds = new Set<number>();
+  const walk = (v: unknown, depth: number): void => {
+    if (depth > 6 || v === null || typeof v !== 'object') return;
+    if (Array.isArray(v)) return v.slice(0, 200).forEach((x) => walk(x, depth + 1));
+    for (const [k, x] of Object.entries(v)) {
+      if ((k === 'from_yards' || k === 'to_yards') && typeof x === 'number') yards.add(x);
+      else if ((k === 'rounds' || k === 'last_rounds') && typeof x === 'number') rounds.add(x);
+      else walk(x, depth + 1);
+    }
+  };
+  for (const e of evidence.values()) {
+    walk(e.detail, 0);
+    const words = /last (\d+) rounds/.exec(`${(e as { window_label?: string }).window_label ?? ''} ${e.summary ?? ''}`);
+    if (words) rounds.add(Number(words[1]));
+  }
+  return { yards, rounds };
+}
+
+/** True when every number in the text is a bound limit written next to its unit ("150 yards", "10 rounds"); no number at all is true. */
+export function numbersAreBound(text: string, bound: { yards: Set<number>; rounds: Set<number> }): boolean {
+  if (!hasDigit(text)) return true;
+  const stripped = text.replace(/(\d+)\s*(yards?|yds?|rounds?)\b/giu, (whole, n: string, unit: string) => {
+    const set = /^r/i.test(unit) ? bound.rounds : bound.yards;
+    return set.has(Number(n)) ? '' : whole;
+  });
+  return !hasDigit(stripped);
+}
+
+/** What a title may not promise once the block that would have shown it was not drawn. */
+const PROMISES: Array<{ drops: string; promise: RegExp }> = [
+  { drops: 'split', promise: /strokes[- ]gained|\bSG\b/i },
+  { drops: 'putt_profile', promise: /\bputt/i },
+  { drops: 'miss_pattern', promise: /\bmiss/i },
+  { drops: 'bands', promise: /proximity|feet left|distance left/i },
+];
+
 export function compileComposition(
   spec: CompositionSpec | (Omit<CompositionSpec, 'blocks'> & { blocks: CompositionBlockSpecV2[] }),
   evidence: ReadonlyMap<string, ToolEnvelope>,
   now: Date = new Date(),
 ): CompositionResult {
   const dropped: string[] = [];
-  if (hasDigit(spec.title) || (spec.lede && hasDigit(spec.lede))) {
+  const bound = boundNumbersOf(evidence);
+  if (!numbersAreBound(spec.title, bound) || (spec.lede && !numbersAreBound(spec.lede, bound))) {
     return {
       ok: false,
       reason: 'figure_in_text',
-      message: 'The title and lede may not contain a number; every figure comes from the reads. Write them in words.',
+      message: 'The title and lede may not contain a figure; every figure comes from the reads. A number is allowed only as the limit the reads were made with, written next to its unit ("150 yards", "10 rounds"). Write the rest in words.',
       dropped,
     };
   }
@@ -441,7 +484,13 @@ export function compileComposition(
     ),
   ];
 
-  const body = { title: spec.title, lede: spec.lede ?? null, layout: spec.layout, blocks, coverageNotes };
+  // A title that names what a dropped block would have shown, with no drawn block of that kind, would promise a picture that is not there.
+  const asked = new Set<string>(spec.blocks.map((b) => b.type));
+  const promised = PROMISES.find((p) => asked.has(p.drops) && !blocks.some((d) => d.type === p.drops) && (p.promise.test(spec.title) || (spec.lede ? p.promise.test(spec.lede) : false)));
+  const title = promised ? 'What the reads show' : spec.title;
+  const lede = promised ? null : (spec.lede ?? null);
+  if (promised) dropped.push(`title reworded: it named ${promised.drops === 'split' ? 'strokes gained' : promised.drops.replace('_', ' ')}, which could not be drawn`);
+  const body = { title, lede, layout: spec.layout, blocks, coverageNotes };
   const dataHash = createHash('sha256').update(canonical(body)).digest('hex');
   const composition = {
     artifactId: `vc-${dataHash.slice(0, 12)}`,

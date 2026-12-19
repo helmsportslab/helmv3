@@ -15,6 +15,7 @@ import type { useTypingByConversation } from '../use-typing-by-conversation';
 import type { usePrivateTyping } from '../typing-channel';
 import type { ChAnnouncement, ChConv, ChMember, ChMsg, ChMute } from '../model';
 import type { ChAttachmentRecovery, ChMessagesApi } from './types';
+import type { useMessageSafety } from '../safety';
 
 /** A message waiting in New message (prefill.ts): the recipients, the draft and the group's name. */
 export type ChPrefill = { to: string[]; draft: string; title: string };
@@ -109,6 +110,9 @@ export interface MessagesApiCtx {
   setSelectedAnnId: Dispatch<SetStateAction<string | null>>;
   loadAnns: () => Promise<void>;
   announcementDetail: ChMessagesApi['announcementDetail'];
+
+  // Report and block (App Store 1.2).
+  safety: ReturnType<typeof useMessageSafety>;
 
   // Wrappers every write goes through.
   attempt: (surface: string, copy: { failed: string; hint: string; code: string }, fn: () => Promise<boolean | void>) => Promise<boolean>;

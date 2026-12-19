@@ -860,3 +860,18 @@ CREATE INDEX "golf_coachhelm_chat_feedback_coach_idx" ON "public"."golf_coachhel
 CREATE INDEX "golf_coachhelm_chat_feedback_player_idx" ON "public"."golf_coachhelm_chat_feedback" USING "btree" ("player_id") WHERE ("player_id" IS NOT NULL);
 
 CREATE INDEX "golf_coachhelm_chat_feedback_created_idx" ON "public"."golf_coachhelm_chat_feedback" USING "btree" ("created_at");
+
+-- App Store 1.2 reports and blocks (HELD 20261216120000).
+CREATE INDEX "golf_content_reports_open_idx" ON "public"."golf_content_reports" USING "btree" ("created_at") WHERE ("status" = 'open'::"text");
+
+CREATE INDEX "golf_content_reports_message_idx" ON "public"."golf_content_reports" USING "btree" ("message_id");
+
+CREATE INDEX "golf_content_reports_team_idx" ON "public"."golf_content_reports" USING "btree" ("team_id");
+
+CREATE INDEX "golf_content_reports_conversation_idx" ON "public"."golf_content_reports" USING "btree" ("conversation_id");
+
+CREATE INDEX "golf_content_reports_reported_user_idx" ON "public"."golf_content_reports" USING "btree" ("reported_user_id");
+
+CREATE INDEX "golf_content_reports_resolved_by_idx" ON "public"."golf_content_reports" USING "btree" ("resolved_by");
+
+CREATE INDEX "golf_user_blocks_blocked_idx" ON "public"."golf_user_blocks" USING "btree" ("blocked_id");

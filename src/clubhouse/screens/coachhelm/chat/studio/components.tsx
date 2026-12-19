@@ -3,7 +3,7 @@
 import { useSampleSaid } from './sample-said';
 import { ChevronRight } from 'lucide-react';
 import { useId, type CSSProperties, type ReactNode } from 'react';
-import { changeTone, toParWords } from '../../../../lib/format';
+import { changeTone, formatFixed, toParWords } from '../../../../lib/format';
 import { NoData } from '../../../../ui/NoData';
 import { Nine, type ChNineHole } from '../../../../ui/Nine';
 import { ScrollRegion } from '../../../../ui/ScrollRegion';
@@ -16,7 +16,7 @@ import { Icon } from '../../../../ui/Icon';
 import { HoleStrip, MissPattern, SeasonCompare } from '../visual/blocks';
 import { AskKey, OpenKey, type AskTarget } from './ask';
 import { HolePlan, RuledTrend, ValueBar, barAxis, dotAxis, onTheHole, trendReference } from './drawings';
-import type { StudioEvent, StudioHole, StudioLeg, StudioProps } from './types';
+import type { StudioEvent, StudioHole, StudioLeg, StudioMatrix, StudioMatrixCell, StudioProps } from './types';
 import type { MissPatternBlock } from '@/lib/coachhelm/v3/chat/visuals/composition';
 import { useMissCompassGate } from './compass-gate';
 import { MissCompass } from './MissCompass';
@@ -275,9 +275,9 @@ export function Round(p: StudioProps<'round'>) {
   const told = holes.map((h) => ({ h, d: holeDiff(h) })).filter((x): x is { h: StudioHole; d: number } => x.d !== null && x.d !== 0);
   const cost = told.filter((x) => x.d > 0).sort((a, b) => b.d - a.d || a.h.n - b.h.n).slice(0, p.size === 'compact' ? 3 : 4);
   const made = told.filter((x) => x.d < 0).sort((a, b) => a.d - b.d || a.h.n - b.h.n).slice(0, p.size === 'compact' ? 3 : 4);
-  const group = (title: string, list: typeof told) =>
+  const group = (title: string, list: typeof told, tone: 'gain' | 'loss') =>
     list.length > 0 && (
-      <div className="ch-aks-round__group">
+      <div className="ch-aks-round__group" data-tone={tone}>
         <p className="ch-aks-k">{title}</p>
         <ul>
           {list.map(({ h, d }) => (
@@ -298,8 +298,8 @@ export function Round(p: StudioProps<'round'>) {
         <Nine label="Out" holes={nine(1, 9)} caption="Holes 1 to 9: par and score" />
         <Nine label="In" holes={nine(10, 18)} caption="Holes 10 to 18: par and score" />
       </div>
-      {group('Cost the most', cost)}
-      {group('Gained the most', made)}
+      {group('Cost the most', cost, 'loss')}
+      {group('Gained the most', made, 'gain')}
       <OpenLine data-ctl="CTL-P013-123" href={p.data.href} label="Open the round" />
     </div>
   );
@@ -419,6 +419,107 @@ function Misses({ block, size }: { block: MissPatternBlock; size: StudioProps['s
   );
 }
 
+const LIES = ['Fairway', 'Rough', 'Sand'] as const;
+
+/** A table cell of the matrix: the figure large, its shots under it in words. Never toned: a handful of shots is not graded. */
+function MatrixCell({ cell, empty, lie, ask }: { cell: StudioMatrixCell; empty: string; lie: string; ask?: { target: AskTarget; id: string; words: string; label: string } }) {
+  const inside = (
+    <>
+      <b className="ch-num">{cell.value ?? <NoData label={empty} />}</b>
+      {cell.sample ? <small className="ch-num">{cell.sample}</small> : null}
+      {cell.bar != null ? <ValueBar from={0} to={Math.max(4, Math.round(cell.bar * 100))} /> : null}
+    </>
+  );
+  return (
+    <td className="ch-aks-mx__cell" data-lie={lie} data-few={cell.few || cell.value == null ? '' : undefined} style={cell.heat != null ? ({ '--ch-mx-heat': `${formatFixed(cell.few ? 2 + cell.heat * 10 : 3 + cell.heat * 40, 1)}%` } as CSSProperties) : undefined}>
+      {/* A cell with a figure asks about the shots behind it ("Which shots were they?"); a cell with none has nothing to ask. */}
+      {ask && cell.value != null ? (
+        <AskKey target={ask.target} id={ask.id} className="ch-aks-mx__ask" words={ask.words} label={ask.label}>
+          {inside}
+        </AskKey>
+      ) : (
+        inside
+      )}
+    </td>
+  );
+}
+
+/**
+ * The Stats page's strokes-to-hole-out table as the semantic table it is: the start distance is each row's header, the lies and
+ * the finish on green hits are its column headers, and every cell carries its shots in words. Under it, what it counts.
+ */
+function DistanceMatrix({ matrix, size, target }: { matrix: StudioMatrix; size: StudioProps['size']; target: AskTarget }) {
+  // A tapped cell asks about its own shots: the band, the lie, the figure and the window it was read over, in the coach's words, so
+  // the answer starts from the same cell and rounds (PR 09: "Ask this number"). The model reads them with get_shots.
+  const scope = matrix.scope ? `, ${matrix.scope}` : '';
+  const askOf = (id: string, band: string, where: string, c: StudioMatrixCell, around: boolean): { target: AskTarget; id: string; words: string; label: string } => ({
+    target,
+    id,
+    label: `${band} yards ${where}: ${c.value}${c.sample ? `, ${c.sample}` : ''}. Ask which shots.`,
+    words: `Ask about this: ${around ? 'the chips and pitches' : 'the approach shots'} from ${band} yards ${where}, ${c.value}${c.sample ? ` over ${c.sample}` : ''}${scope}. Which shots were they?`,
+  });
+  const head = (finish: boolean) => (
+    <tr>
+      <th scope="col">Start</th>
+      {LIES.map((l) => (
+        <th key={l} scope="col" data-lie={l.toLowerCase()}>{l}</th>
+      ))}
+      {finish ? <th scope="col" data-lie="finish">Finish on green hits</th> : null}
+    </tr>
+  );
+  return (
+    <div className="ch-aks ch-aks-dist ch-aks-mx" data-size={size}>
+      <Head title={matrix.title} aside={matrix.aside} />
+      <ScrollRegion label={matrix.title}>
+        <table className="ch-aks-mx__table ch-num">
+          <caption className="ch-sr-only">{matrix.title}. {matrix.aside}.</caption>
+          <thead>{head(true)}</thead>
+          <tbody>
+            {matrix.rows.map((r) => (
+              <tr key={r.id}>
+                <th scope="row" className="ch-aks-mx__row">
+                  <span>{r.label}</span>
+                  <small>yards</small>
+                </th>
+                {r.lies.map((c, i) => (
+                  <MatrixCell key={LIES[i]} cell={c} empty="No shots" lie={LIES[i]!.toLowerCase()} ask={askOf(`cell:${r.id}:${LIES[i]!.toLowerCase()}`, r.label, `in the ${LIES[i]!.toLowerCase()}`, c, false)} />
+                ))}
+                {r.finish ? <MatrixCell cell={r.finish} empty="No finishes" lie="finish" ask={askOf(`cell:${r.id}:finish`, r.label, 'that finished on the green', r.finish, false)} /> : <td data-lie="finish" />}
+              </tr>
+            ))}
+          </tbody>
+          {matrix.short.length > 0 && (
+            <tbody>
+              <tr className="ch-aks-mx__group">
+                <th scope="colgroup" colSpan={5}>Around the green, from a chip or pitch</th>
+              </tr>
+              {matrix.short.map((r) => (
+                <tr key={r.id}>
+                  <th scope="row" className="ch-aks-mx__row">
+                    <span>{r.label}</span>
+                    <small>yards</small>
+                  </th>
+                  {r.lies.map((c, i) => (
+                    <MatrixCell key={LIES[i]} cell={c} empty="No shots" lie={LIES[i]!.toLowerCase()} ask={askOf(`cell:${r.id}:${LIES[i]!.toLowerCase()}`, r.label, `from the ${LIES[i]!.toLowerCase()}`, c, true)} />
+                  ))}
+                  <td data-lie="finish" />
+                </tr>
+              ))}
+            </tbody>
+          )}
+        </table>
+      </ScrollRegion>
+      {matrix.notes.length > 0 && (
+        <ul className="ch-aks-mx__notes">
+          {matrix.notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /** Make rate or feet left by distance band, as ruled rows: the band, its attempts, the figure in its tone, and under it what it is set against, in words. Putts and misses keep their own drawings. Each band and each direction asks. */
 export function DistanceProfile(p: StudioProps<'distance_profile'>) {
   const t = targetOf('distance_profile', p);
@@ -454,6 +555,7 @@ export function DistanceProfile(p: StudioProps<'distance_profile'>) {
     );
   }
   if (p.data.form === 'misses') return <Misses block={p.data.misses} size={p.size} />;
+  if (p.data.form === 'matrix') return <DistanceMatrix matrix={p.data.matrix} size={p.size} target={t} />;
   const { bands } = p.data;
   // Bars only where no row carries references: a band read against the level, the team and the Tour says them in words
   // under its figure instead (no tick to decode on a track), so it stays the ruled row it was.
@@ -586,7 +688,7 @@ export function QualifierBoard(p: StudioProps<'qualifier_board'>) {
                 </span>
               ))}
               <span className="is-num ch-num">{r.total ?? <NoData />}</span>{' '}
-              <b className="is-num ch-num">
+              <b className="is-num ch-num" data-tone={r.toPar == null || r.toPar === 'E' ? undefined : /^[+]/.test(r.toPar) ? 'loss' : 'gain'}>
                 {r.toPar ?? <NoData />}
                 {r.toPar != null && (
                   <>
