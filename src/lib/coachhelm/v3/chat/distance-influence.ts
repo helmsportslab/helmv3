@@ -63,6 +63,8 @@ export interface ContrastRead {
   without_worst: { diff: number } | null;
   /** The same difference in the rounds before the window; null when they were not read or are too thin to compare. */
   prior: { diff: number; n_lie: number; n_fairway: number } | null;
+  /** The same difference on only the courses where both lies were played, so a hard course is not read as a hard lie. Null without the holes behind the cells, or when no course has both. */
+  matched_courses: { diff: number; courses: number; n_lie: number; n_fairway: number } | null;
   /**
    * The same lie cell over time: this window against the rounds before it. This is how a practice is measured afterwards, with no
    * new data path: ask for the window that began after the practice and read the change here. Null when either window has no shot in the cell.
@@ -164,6 +166,34 @@ function mixOf(cells: Cells, lie: ContrastLie): MixRead | null {
   return { lie, pooled_diff: round2(pooled), adjusted_diff: round2(adjusted), bands_used: bands, changes_sign: pooled > 0 !== adjusted > 0 && Math.abs(pooled) > 0.005 && Math.abs(adjusted) > 0.005 };
 }
 
+type CellHolesByBand = NonNullable<DistanceStats['approachCellHoles']>;
+type RoundsById = NonNullable<DistanceStats['approachCellRounds']>;
+
+/** The lie against the fairway on the courses that have both, each course weighted by the smaller of its two sides (the harmonic weight the distance mix uses). */
+function matchedOf(held: CellHolesByBand[string] | undefined, rounds: RoundsById | undefined, lie: ContrastLie): ContrastRead['matched_courses'] {
+  if (!held || !rounds) return null;
+  const by = (list: ReadonlyArray<{ r: string; s: number }>) => {
+    const m = new Map<string, { n: number; sum: number }>();
+    for (const h of list) {
+      const course = rounds[h.r]?.course?.trim();
+      if (!course) continue;
+      const c = m.get(course) ?? { n: 0, sum: 0 };
+      c.n += 1; c.sum += h.s; m.set(course, c);
+    }
+    return m;
+  };
+  const a = by(held[lie]);
+  const f = by(held.fairway);
+  let wSum = 0, wDiff = 0, courses = 0, nA = 0, nF = 0;
+  for (const [course, ca] of a) {
+    const cf = f.get(course);
+    if (!cf) continue;
+    const w = (2 * ca.n * cf.n) / (ca.n + cf.n);
+    wSum += w; wDiff += w * (ca.sum / ca.n - cf.sum / cf.n); courses += 1; nA += ca.n; nF += cf.n;
+  }
+  return courses ? { diff: round2(wDiff / wSum), courses, n_lie: nA, n_fairway: nF } : null;
+}
+
 export function distanceInfluenceOf(stats: DistanceStats, prior?: { cells: Cells | null; rounds: number | null; whyNot?: string | null } | null): DistanceInfluence | null {
   const cells = stats.approachCells as Cells | undefined;
   if (!cells) return null;
@@ -201,6 +231,7 @@ export function distanceInfluenceOf(stats: DistanceStats, prior?: { cells: Cells
       const pf = statOf(pc?.fairway);
       const priorRead = pa && pf && pa.n >= MIN_SHOTS_PER_CELL && pf.n >= MIN_SHOTS_PER_CELL ? { diff: round2(pa.mean - pf.mean), n_lie: pa.n, n_fairway: pf.n } : null;
 
+      const matched = matchedOf(stats.approachCellHoles?.[b.bucket], stats.approachCellRounds, lie);
       const lieBefore = statOf(pc?.[lie]);
       const lie_change: LieChange | null = lieBefore
         ? {
@@ -222,12 +253,14 @@ export function distanceInfluenceOf(stats: DistanceStats, prior?: { cells: Cells
         if (without && without.diff <= 0) reasons.push('without its single worst shot the gap is gone');
         else if (without && without.diff < diff * (1 - ONE_SHOT_SHARE)) reasons.push('one shot is more than half of the gap');
         if (priorRead && priorRead.diff <= 0) reasons.push('the rounds before show the opposite');
+        if (matched && matched.diff <= 0) reasons.push('on the courses where both lies were played the gap is gone');
+        else if (matched && matched.diff < diff * (1 - ONE_SHOT_SHARE)) reasons.push('most of the gap is the course, not the lie');
         if (reasons.length) verdict = 'tentative';
       }
       contrasts.push({
         band: b.label, from_yards: b.from_yards, to_yards: b.to_yards, lie, versus: 'fairway',
         n_lie: a.n, n_fairway: fair.n, mean_lie: round2(a.mean), mean_fairway: round2(fair.mean), diff: round2(diff),
-        range95, without_worst: without, prior: priorRead, lie_change, verdict, reasons,
+        range95, without_worst: without, prior: priorRead, matched_courses: matched, lie_change, verdict, reasons,
       });
     }
   }
@@ -253,7 +286,9 @@ export function distanceInfluenceOf(stats: DistanceStats, prior?: { cells: Cells
       'Each comparison is a lie against the fairway from the same distance band; a cell holds the Stats page\'s selected approaches, not every swing.',
       'The range treats shots as independent; shots from one hole or one round are not, so a narrow range is not proof.',
       'The rounds before the window are the next wider Stats window minus this one; windows without a wider one are not compared.',
-      'Shots from different courses are not matched: a course effect is not separated from a lie effect.',
+      stats.approachCellHoles
+        ? 'The same-course check uses only courses with shots from both lies; rounds with no course name are left out of it. Every cell here comes from shot-tracked holes, so no hole-only round is in it.'
+        : 'Shots from different courses are not matched: a course effect is not separated from a lie effect. Every cell here comes from shot-tracked holes, so no hole-only round is in it.',
     ],
   };
 }
@@ -266,7 +301,7 @@ export function influenceLines(inf: DistanceInfluence): string[] {
   for (const c of inf.contrasts.filter((x) => x.verdict !== 'thin')) {
     const range = c.range95 ? `, range ${sign(c.range95.low)} to ${sign(c.range95.high)}` : '';
     const wo = c.without_worst ? `, ${sign(c.without_worst.diff)} without its worst shot` : '';
-    const pr = c.prior ? `, earlier rounds ${sign(c.prior.diff)}` : '';
+    const pr = `${c.prior ? `, earlier rounds ${sign(c.prior.diff)}` : ''}${c.matched_courses ? `, same courses ${sign(c.matched_courses.diff)} (${c.matched_courses.courses})` : ''}`;
     const ch = c.lie_change ? `; ${c.lie} itself ${c.lie_change.before.toFixed(2)} before, ${c.lie_change.after.toFixed(2)} now (${c.lie_change.n_before} and ${c.lie_change.n_after} shots)${c.lie_change.comparable ? '' : ': waiting for comparable shots'}` : '';
     lines.push(`  ${c.band} yd ${c.lie} vs fairway: ${sign(c.diff)} (${c.n_lie} vs ${c.n_fairway} shots)${range}${wo}${pr}: ${c.verdict}${c.reasons.length ? ` (${c.reasons.join('; ')})` : ''}${ch}`);
   }

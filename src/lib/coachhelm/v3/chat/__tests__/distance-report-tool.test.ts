@@ -141,3 +141,40 @@ describe('ask_metric_scope_v1, the kill switch', () => {
     }
   });
 });
+
+describe('ask_distance_report_v1 stamps the form on the read', () => {
+  it('table when explicitly off, matrix when on or not set; the figures are the same', async () => {
+    const load = async () => page(golden());
+    const read = async (v: boolean | undefined) => {
+      const c = ctx('coach', load) as unknown as { loaders: Record<string, unknown> };
+      if (v !== undefined) c.loaders.askDistanceReport = v;
+      return (await getDistanceReport.run(c as unknown as ToolContext, { player_id: ME, window: 'last10' })) as unknown as { detail: { render: string; report: unknown } };
+    };
+    const [off, on, unset] = [await read(false), await read(true), await read(undefined)];
+    expect([off.detail.render, on.detail.render, unset.detail.render]).toEqual(['table', 'matrix', 'matrix']);
+    expect(off.detail.report).toEqual(on.detail.report);
+  });
+});
+
+describe('get_distance_report with a cell', () => {
+  it('lists the holes behind that cell from the same read, and nothing extra when no cell is asked', async () => {
+    const s = golden();
+    const row = (s.approachCells ? Object.entries(s.approachCells) : []).flatMap(([bucket, c]) => (['rough', 'fairway', 'sand'] as const).filter((l) => c[l].n > 0).map((l) => ({ bucket, l }))).find((x) => x.bucket === '125_150' || x.bucket === '100_125')!;
+    const [from, to] = row.bucket === '125_150' ? [125, 150] : [100, 125];
+    const load = vi.fn(async () => page(s));
+    const withCell = (await getDistanceReport.run(ctx('coach', load), { player_id: ME, window: 'last10', cell: `${from}-${to} ${row.l}` })) as unknown as { detail: { cell?: { n: number; reconciles: boolean; holes: unknown[] } }; model_text?: string };
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(withCell.detail.cell).toMatchObject({ reconciles: true });
+    expect(withCell.detail.cell!.holes.length).toBeGreaterThan(0);
+    expect(JSON.stringify(withCell)).toMatch(/holes behind/);
+    const without = (await getDistanceReport.run(ctx('coach', load), { player_id: ME, window: 'last10' })) as unknown as { detail: { cell?: unknown } };
+    expect(without.detail.cell).toBeUndefined();
+  });
+
+  it('a cell that is not a cell is said so, and the report is still read', async () => {
+    const out = (await getDistanceReport.run(ctx('coach', async () => page(golden())), { player_id: ME, window: 'last10', cell: 'the rough one' })) as unknown as { detail: { cell?: unknown }; measurements: unknown[]; model_text?: string };
+    expect(out.detail.cell).toBeUndefined();
+    expect(out.measurements.length).toBeGreaterThan(0);
+    expect(JSON.stringify(out)).toMatch(/is not a cell/);
+  });
+});

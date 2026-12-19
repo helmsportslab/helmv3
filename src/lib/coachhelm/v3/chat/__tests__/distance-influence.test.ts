@@ -150,3 +150,47 @@ describe('what it costs the model to read', () => {
     expect(influenceLines(inf).join('\n').length).toBeLessThan(8000);
   });
 });
+
+describe('the same comparison on the same courses', () => {
+  const withHoles = (rough: Array<[string, number]>, fair: Array<[string, number]>): DistanceStats => {
+    const rounds: Record<string, { date: string; course: string | null }> = {};
+    const mk = (xs: Array<[string, number]>, tag: string) => xs.map(([course, s], i) => { const r = `${tag}-${course}-${i}`; rounds[r] = { date: '2026-10-01', course }; return { r, h: 1, s }; });
+    const rh = mk(rough, 'r');
+    const fh = mk(fair, 'f');
+    return {
+      approachCells: { '125_150': { fairway: cell(fh.map((h) => h.s)), rough: cell(rh.map((h) => h.s)), sand: cell([]), greenHit: cell([]) } },
+      approachCellHoles: { '125_150': { fairway: fh, rough: rh, sand: [] } },
+      approachCellRounds: rounds,
+    };
+  };
+
+  it('a gap that is a hard course is not a hard lie: the pooled gap is real, the same-course gap is gone', () => {
+    // Rough was played on Hard GC (4.0) and fairway on Easy GC (3.0); where both were played, they are the same.
+    const s = withHoles(
+      [...repeat(4, 7).map((v): [string, number] => ['Hard GC', v]), ...repeat(3, 1).map((v): [string, number] => ['Easy GC', v])],
+      [...repeat(3, 7).map((v): [string, number] => ['Easy GC', v]), ...repeat(4, 1).map((v): [string, number] => ['Hard GC', v])],
+    );
+    const c = distanceInfluenceOf(s)!.contrasts[0]!;
+    expect(c.diff).toBeCloseTo(0.75, 5);
+    expect(c.matched_courses).toMatchObject({ diff: 0, courses: 2 });
+    expect(c.verdict).toBe('tentative');
+    expect(c.reasons).toContain('on the courses where both lies were played the gap is gone');
+  });
+
+  it('a gap that holds on the same courses stays steady, and is listed in the read', () => {
+    const s = withHoles(
+      [...[4, 4.1, 3.9, 4, 4].map((v): [string, number] => ['A GC', v]), ...[4, 4.1, 3.9, 4, 4].map((v): [string, number] => ['B GC', v])],
+      [...[3, 3.1, 2.9, 3, 3].map((v): [string, number] => ['A GC', v]), ...[3, 3.1, 2.9, 3, 3].map((v): [string, number] => ['B GC', v])],
+    );
+    const inf = distanceInfluenceOf(s)!;
+    expect(inf.contrasts[0]!.verdict).toBe('steady');
+    expect(inf.contrasts[0]!.matched_courses).toMatchObject({ diff: 1, courses: 2 });
+    expect(influenceLines(inf).join('\n')).toMatch(/same courses \+1\.00 \(2\)/);
+    expect(inf.limitations.join(' ')).toMatch(/same-course check/);
+  });
+
+  it('no shared course, no course name or no holes: no same-course figure, and no claim about it', () => {
+    expect(distanceInfluenceOf(withHoles([['A GC', 4], ['A GC', 4], ['A GC', 4], ['A GC', 4], ['A GC', 4]], [['B GC', 3], ['B GC', 3], ['B GC', 3], ['B GC', 3], ['B GC', 3]]))!.contrasts[0]!.matched_courses).toBeNull();
+    expect(distanceInfluenceOf(stats({ '125_150': band(FAIR, ROUGH_STEADY) }))!.contrasts[0]!.matched_courses).toBeNull();
+  });
+});

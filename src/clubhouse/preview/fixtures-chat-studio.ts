@@ -30,6 +30,32 @@ export interface StudioSpecimen {
 
 const make = <K extends StudioKindName>(id: string, kind: K, title: string, read: string, data: StudioData[K], note?: string): StudioSpecimen => ({ id, kind, title, read, part: { kind, data }, note });
 
+/** Synthetic figures only: the shape of the Stats page's strokes-to-hole-out table, with one empty cell, one-shot cells and a short-game row. */
+const DISTANCE_MATRIX: StudioData['distance_profile'] = {
+    form: 'matrix',
+    matrix: {
+      title: 'Strokes to finish by distance and lie',
+      aside: 'Fewer is better, last 10 rounds',
+      rows: [
+        { id: 'a', label: '50–75', lies: [{ value: '3.40', sample: '5 shots', heat: 0.684 }, { value: '3.60', sample: '3 shots', few: true, heat: 0.789 }, { value: '3.00', sample: '1 shot', few: true, heat: 0.474 }], finish: { value: '22.0 ft', sample: '7 finishes', bar: 0.8765, heat: 0.8765 } },
+        { id: 'b', label: '>75–100', lies: [{ value: '3.10', sample: '20 shots', heat: 0.526 }, { value: '3.25', sample: '4 shots', few: true, heat: 0.605 }, { value: null, sample: 'No shots' }], finish: { value: '16.4 ft', sample: '21 finishes', bar: 0.6534, heat: 0.6534 } },
+        { id: 'c', label: '>100–125', lies: [{ value: '3.05', sample: '24 shots', heat: 0.500 }, { value: '3.80', sample: '8 shots', heat: 0.895 }, { value: '4.00', sample: '1 shot', few: true, heat: 1.000 }], finish: { value: '21.7 ft', sample: '22 finishes', bar: 0.8645, heat: 0.8645 } },
+        { id: 'd', label: '>125–150', lies: [{ value: '3.20', sample: '19 shots', heat: 0.579 }, { value: '3.90', sample: '10 shots', heat: 0.947 }, { value: '4.00', sample: '1 shot', few: true, heat: 1.000 }], finish: { value: '25.1 ft', sample: '18 finishes', bar: 1.0000, heat: 1.0000 } },
+      ],
+      short: [{ id: 's1', label: '0–10', lies: [{ value: '2.10', sample: '12 shots', heat: 0.000 }, { value: '2.40', sample: '6 shots', heat: 0.158 }, { value: '2.50', sample: '2 shots', few: true, heat: 0.211 }] }],
+      scope: 'last 10 rounds', notes: ['Strokes to finish count every stroke from the approach to the hole, penalties included.', 'Proximity is on green hits only. A miss is not in it, and a holed shot is zero feet.'],
+    },
+  };
+
+/** The matrix with the switch off: heat and bars removed from every cell, marked plain. */
+function plainMatrix(d: StudioData['distance_profile']): StudioData['distance_profile'] {
+  if (d.form !== 'matrix') return d;
+  const bare = <C extends { heat?: number | null; bar?: number | null }>(c: C): C => { const { heat: _h, bar: _b, ...rest } = c; void _h; void _b; return rest as C; };
+  const lies = <L extends [C, C, C], C extends { heat?: number | null; bar?: number | null }>(l: L): L => [bare(l[0]), bare(l[1]), bare(l[2])] as L;
+  const m = d.matrix;
+  return { form: 'matrix', matrix: { ...m, plain: true, rows: m.rows.map((r) => ({ ...r, lies: lies(r.lies), finish: r.finish ? bare(r.finish) : null })), short: m.short.map((r) => ({ ...r, lies: lies(r.lies) })) } };
+}
+
 /** The first block of a kind a read's evidence gives, through the studio's adapter. */
 function fromRead(envelope: ToolEnvelope, want: AskEvidence['kind']): { kind: string; data: unknown } {
   const block = evidenceBlocks(envelope).find((b) => b.kind === want);
@@ -148,21 +174,9 @@ export const STUDIO_SPECIMENS: readonly StudioSpecimen[] = [
   { id: 'distance_profile', kind: 'distance_profile', title: 'Make rate by distance band', read: 'r7', part: fromRead(ASK_EV_SLOPE, 'bars') },
   make('distance_putts', 'distance_profile', 'Putts by distance, against the season', 'r7', { form: 'putts', putts: { type: 'putt_profile', buckets: [{ id: 'a', label: 'Inside 4 feet', attempts: 41, made: 39, rate: 95, season_rate: 96 }, { id: 'b', label: '4 to 8 feet', attempts: 34, made: 16, rate: 47, season_rate: 58 }, { id: 'c', label: '8 to 15 feet', attempts: 28, made: 6, rate: 21, season_rate: 24 }, { id: 'd', label: 'Outside 15 feet', attempts: 37, made: 2, rate: 5, season_rate: 6 }] } }),
   // Synthetic figures only: the shape of the Stats page's strokes-to-hole-out table, with one empty cell, one-shot cells and a short-game row.
-  make('distance_matrix', 'distance_profile', 'Strokes to finish by distance and lie, with the shots behind each', 'r7', {
-    form: 'matrix',
-    matrix: {
-      title: 'Strokes to finish by distance and lie',
-      aside: 'Fewer is better, last 10 rounds',
-      rows: [
-        { id: 'a', label: '50–75', lies: [{ value: '3.40', sample: '5 shots', heat: 0.684 }, { value: '3.60', sample: '3 shots', few: true, heat: 0.789 }, { value: '3.00', sample: '1 shot', few: true, heat: 0.474 }], finish: { value: '22.0 ft', sample: '7 finishes', bar: 0.8765, heat: 0.8765 } },
-        { id: 'b', label: '>75–100', lies: [{ value: '3.10', sample: '20 shots', heat: 0.526 }, { value: '3.25', sample: '4 shots', few: true, heat: 0.605 }, { value: null, sample: 'No shots' }], finish: { value: '16.4 ft', sample: '21 finishes', bar: 0.6534, heat: 0.6534 } },
-        { id: 'c', label: '>100–125', lies: [{ value: '3.05', sample: '24 shots', heat: 0.500 }, { value: '3.80', sample: '8 shots', heat: 0.895 }, { value: '4.00', sample: '1 shot', few: true, heat: 1.000 }], finish: { value: '21.7 ft', sample: '22 finishes', bar: 0.8645, heat: 0.8645 } },
-        { id: 'd', label: '>125–150', lies: [{ value: '3.20', sample: '19 shots', heat: 0.579 }, { value: '3.90', sample: '10 shots', heat: 0.947 }, { value: '4.00', sample: '1 shot', few: true, heat: 1.000 }], finish: { value: '25.1 ft', sample: '18 finishes', bar: 1.0000, heat: 1.0000 } },
-      ],
-      short: [{ id: 's1', label: '0–10', lies: [{ value: '2.10', sample: '12 shots', heat: 0.000 }, { value: '2.40', sample: '6 shots', heat: 0.158 }, { value: '2.50', sample: '2 shots', few: true, heat: 0.211 }] }],
-      scope: 'last 10 rounds', notes: ['Strokes to finish count every stroke from the approach to the hole, penalties included.', 'Proximity is on green hits only. A miss is not in it, and a holed shot is zero feet.'],
-    },
-  }),
+  make('distance_matrix', 'distance_profile', 'Strokes to finish by distance and lie, with the shots behind each', 'r7', DISTANCE_MATRIX),
+  // The same table with `ask_distance_report_v1` off: the same cells and counts, no heat, no bars, no tap-to-ask.
+  make('distance_matrix_plain', 'distance_profile', 'The same table, plain (the switch off)', 'r7', plainMatrix(DISTANCE_MATRIX)),
   make('schedule', 'schedule', 'Three days with their events', 'r8', {
     title: 'Thursday to Saturday',
     href: '#calendar',

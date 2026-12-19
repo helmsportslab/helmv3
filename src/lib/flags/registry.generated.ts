@@ -13,6 +13,23 @@ import type { FlagDefinition } from './types';
 
 export const FLAG_REGISTRY: readonly FlagDefinition[] = [
   {
+    feature_id: "ask_distance_report_v1",
+    owner: "coachhelm",
+    purpose: "Kill switch for the distance report's native matrix in Ask (heat, bars, tap-to-ask on a cell). On everywhere since it is the shipped look of the Ask accuracy work (plan section 13, PR 05, 09).",
+    type: "operations_kill_switch",
+    status: "active",
+    created_at: "2026-12-18",
+    expires_at: null,
+    default: true,
+    environment: {
+      production: true,
+      preview: true,
+      development: true,
+    },
+    kill_switch_behavior: "Off: new distance reports draw the same table with the same cells and counts, with no heat, no bars and no tap-to-ask. The form is stamped on each read when it is made, so a thread keeps the form it started with and an old answer does not change. The figures, the read and every other part of Ask keep running. The owner turns it off in config/feature-flags.yml and deploys; the change is in git.",
+    cleanup_plan: "no planned removal; it is a permanent kill switch for this drawing.",
+  },
+  {
     feature_id: "ask_influence_v1",
     owner: "coachhelm",
     purpose: "Ask's distance report also says how well each lie-versus-fairway comparison holds up (its range, without its worst shot, with the distance mix held fixed, and in the rounds before the window), so an unstable finding is stated as tentative. Off: the report alone, as before. Ask accuracy plan, PR 08.",

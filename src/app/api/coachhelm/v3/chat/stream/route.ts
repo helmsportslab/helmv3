@@ -92,6 +92,7 @@ function coachScreenLoaders(sb: Sb, who: { team_id: string; coach_id: string; ti
   const timezone = who.timezone;
   return {
     askMetricScope: isFlagEnabled('ask_metric_scope_v1'),
+    askDistanceReport: isFlagEnabled('ask_distance_report_v1'),
     askInfluence: isFlagEnabled('ask_influence_v1'),
     playerFigures: orNull((ids, window) => loadPlayersFigures(sb, { timezone }, ids, window)),
     puttBands: orNull((id, window) => loadPlayerPuttBands(sb, { timezone }, id, window)),
@@ -119,6 +120,7 @@ function playerScreenLoaders(sb: Sb, who: { team_id: string; player_id: string; 
   const own = (id: string) => id === who.player_id;
   return {
     askMetricScope: isFlagEnabled('ask_metric_scope_v1'),
+    askDistanceReport: isFlagEnabled('ask_distance_report_v1'),
     askInfluence: isFlagEnabled('ask_influence_v1'),
     playerFigures: orNull((ids, window) => loadPlayersFigures(sb, { timezone }, ids.filter(own), window)),
     puttBands: orNull(async (id, window) => (own(id) ? loadPlayerPuttBands(sb, { timezone }, id, window) : null)),

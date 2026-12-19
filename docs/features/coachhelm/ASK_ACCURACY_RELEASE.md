@@ -10,11 +10,13 @@ deploy and any flag change are the owner's. `docs/features/coachhelm/README.md` 
 | --- | --- | --- | --- |
 | The distance report: the Stats page's strokes-to-hole-out table as a read, with each cell's shots | `chat/distance-report.ts`, `readers.ts` | `ask_metric_scope_v1` (kill switch, on) | No figure; the answer points at Stats, "Strokes to hole out", and never estimates it |
 | How well each lie comparison holds up, and the experiment brief | `chat/distance-influence.ts`, `chat/practice-experiment.ts` | `ask_influence_v1` (off in production, on in preview and development) | The report alone, exactly as before |
-| Matrix, tap-to-ask, prompt rules 9 to 13 | Studio, `instructions.ts` | none: part of the shipped read | Roll back the deploy |
+| The matrix (heat, bars, tap-to-ask) | Studio `distance_profile` | `ask_distance_report_v1` (kill switch, on) | The same table, same cells and counts, no heat, bars or tap-to-ask; stamped on each read when made, so an old thread keeps its form |
+| The holes behind one cell (`cell: "125-150 rough"`) | `chat/distance-cell.ts` | none: only when asked | Roll back the deploy |
+| Prompt rules 9 to 13 | `instructions.ts` | none | Roll back the deploy |
 | SDK 1.20 and the per-model ledger | PR 07 (own PR) | none | Roll back the deploy; old ledger rows are unchanged |
 
-Plan flags with nothing behind them yet and so **not registered**: `ask_distance_report_v1` (matrix to table: needs
-the Studio to pick a form and a thread to pin it), `ask_sections_v1` (sections protocol: needs a live evaluation),
+Plan flags with nothing behind them yet and so **not registered**: `ask_sections_v1` (the sections protocol is a model
+output format: it can only be built and judged with a live evaluation, which needs the owner's spend approval),
 `ask_json_render_trial`, `ask_advisor_trial`, `ask_hosted_skills_trial`, `ask_player_context_trial` (PR 11, billable
 experiments, not started). A flag with no code behind it is a switch that does nothing; register each when its
 code lands.
@@ -69,5 +71,7 @@ code lands.
 ## Not verified here, said plainly
 
 - Two-coach review, a live evaluation, and the signed-in parity check against real rounds: not run.
-- The matrix was checked in WebKit at phone width in light mode only; dark mode is unverified.
+- The matrix and its plain table were checked in WebKit at phone width (402 wide), light and the app's dark theme
+  (`data-fw-theme='dark'`): no horizontal overflow, figures and sample counts legible. Shots are in
+  `~/helm-audit-runs/mcp/2026-12-18-matrix-shots/`. Real Safari and a real iPhone were not used.
 - Staging, production and the Console are untouched: no flag was flipped, nothing deployed, no migration applied.

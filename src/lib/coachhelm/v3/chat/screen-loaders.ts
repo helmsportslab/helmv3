@@ -98,7 +98,7 @@ export interface StatsRoundRow {
 
 /** Stats, one player (`loadPlayerProfile`). */
 /** The approach cells of the calculator's output the Stats page prints, and the counts behind them (`approachCells`, absent on a read made before it existed). */
-export type DistanceStats = Partial<Pick<GolfStats, 'approachEff30_75' | 'approachEff75_100' | 'approachEff100_125' | 'approachEff125_150' | 'approachProx30_75' | 'approachProx75_100' | 'approachProx100_125' | 'approachProx125_150' | 'approachCells' | 'atgEffByDistanceLie' | 'atgCells'>>;
+export type DistanceStats = Partial<Pick<GolfStats, 'approachEff30_75' | 'approachEff75_100' | 'approachEff100_125' | 'approachEff125_150' | 'approachProx30_75' | 'approachProx75_100' | 'approachProx100_125' | 'approachProx125_150' | 'approachCells' | 'approachCellHoles' | 'approachCellRounds' | 'atgEffByDistanceLie' | 'atgCells'>>;
 
 export interface PlayerStatsScreen {
   name: string;
@@ -324,6 +324,8 @@ export interface ScreenLoaders {
   teamStrokesGained?: TeamSgSource;
   /** `ask_metric_scope_v1`, the kill switch for the distance report: only an explicit `false` switches it off (absent is on, so a context built without it keeps working). */
   askMetricScope?: boolean;
+  /** `ask_distance_report_v1`: the distance report's native matrix. Only an explicit `false` draws the plain table instead (same cells and counts). */
+  askDistanceReport?: boolean;
   /** `ask_influence_v1`, resolved once per turn by the route: the distance report also carries how well each lie comparison holds up. Off (or absent): the report alone. */
   askInfluence?: boolean;
   /** The Stats page of one player for a window. Null: it could not be read, or the player is not on the team. */
