@@ -73,5 +73,5 @@ code lands.
 - Two-coach review, a live evaluation, and the signed-in parity check against real rounds: not run.
 - The matrix and its plain table were checked in WebKit at phone width (402 wide), light and the app's dark theme
   (`data-fw-theme='dark'`): no horizontal overflow, figures and sample counts legible. Shots are in
-  `~/helm-audit-runs/mcp/2026-12-18-matrix-shots/`. Real Safari and a real iPhone were not used.
+  `~/helm-audit-runs/2026-12-18-ask-accuracy-qa/` (on the owner's machine). Real Safari and a real iPhone were not used.
 - Staging, production and the Console are untouched: no flag was flipped, nothing deployed, no migration applied.
