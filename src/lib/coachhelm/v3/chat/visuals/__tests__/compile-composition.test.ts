@@ -120,6 +120,32 @@ describe('compileComposition', () => {
     expect(compileComposition(spec([{ type: 'trend', ref: 'e1' }], { lede: 'She shot 71.' }), reads, NOW)).toMatchObject({ ok: false, reason: 'figure_in_text' });
   });
 
+  it('lets a title state the limit the reads were made with, written beside its unit, and nothing else numeric', () => {
+    const banded = new Map(reads);
+    banded.set('e5', env({ summary: 'Maya: strokes to finish, last 10 rounds.', detail: { kind: 'distance_report', rounds: 10, report: { rows: [{ band: '>125–150', from_yards: 125, to_yards: 150 }] } } }));
+    const ok = compileComposition(spec([{ type: 'trend', ref: 'e1' }], { title: 'Scoring inside 150 yards over the last 10 rounds' }), banded, NOW);
+    expect(ok).toMatchObject({ ok: true });
+    // Not a limit of any read: still a figure the model typed.
+    expect(compileComposition(spec([{ type: 'trend', ref: 'e1' }], { title: 'Scoring inside 175 yards' }), banded, NOW)).toMatchObject({ ok: false, reason: 'figure_in_text' });
+    // A bound number that is not beside its unit is refused too: "150" alone could be a score.
+    expect(compileComposition(spec([{ type: 'trend', ref: 'e1' }], { title: 'Maya shot 150' }), banded, NOW)).toMatchObject({ ok: false, reason: 'figure_in_text' });
+    // And with no read that carries the limit, the old rule stands.
+    expect(compileComposition(spec([{ type: 'trend', ref: 'e1' }], { title: 'Scoring inside 150 yards' }), reads, NOW)).toMatchObject({ ok: false, reason: 'figure_in_text' });
+  });
+
+  it('rewords a title that promises strokes gained when that block could not be drawn', () => {
+    const noSg = new Map<string, ToolEnvelope>([['e1', trendRead], ['e2', env({ measurements: [] })]]);
+    const r = compileComposition(spec([{ type: 'trend', ref: 'e1' }, { type: 'split', refs: ['e2'] }], { title: 'Scoring and strokes gained', lede: 'Where the strokes gained went.' }), noSg, NOW);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.composition.title).toBe('What the reads show');
+    expect(r.composition.lede).toBeNull();
+    expect(r.dropped.join(' ')).toMatch(/title reworded/);
+    // The same title stands when the block was drawn.
+    const drawn = compileComposition(spec([{ type: 'split', refs: ['e2'] }], { title: 'Where the strokes gained went' }), reads, NOW);
+    expect(drawn.ok && drawn.composition.title).toBe('Where the strokes gained went');
+  });
+
   it('drops blocks it cannot draw honestly and says why', () => {
     const short = new Map([...reads, ['e4', env({ series: [series('putts', [31, 30])] })]]);
     const r = compileComposition(

@@ -363,6 +363,31 @@ export function pairProposals(parts: Part[], ctx: { isLast: boolean; busy: boole
 }
 
 /**
+ * Retries that recovered are one line per kind of step, not one per try: six "One drawing was retried" rows pushed the answer off
+ * the screen (Ask, 17 Dec 2026). The first keeps its place; later ones fold into it as "6 drawings were retried". A failure with
+ * nothing after it is not a retry and is never folded.
+ */
+export function collapseRetries(all: AskStep[]): AskStep[] {
+  const seen = new Map<string, { at: number; n: number }>();
+  const out: AskStep[] = [];
+  for (const step of all) {
+    const noun = /^One (drawing|calculation|read) was retried$/.exec(step.done ?? '')?.[1];
+    if (!noun) {
+      out.push(step);
+      continue;
+    }
+    const hit = seen.get(noun);
+    if (hit) hit.n += 1;
+    else {
+      seen.set(noun, { at: out.length, n: 1 });
+      out.push(step);
+    }
+  }
+  for (const [noun, { at, n }] of seen) if (n > 1) out[at] = { ...out[at]!, done: `${n} ${noun}s were retried` };
+  return out;
+}
+
+/**
  * "Read 38 rounds across 8 players": the largest sample per unit, never a sum of overlapping windows. It counts what the answer is
  * about: a figure whose window ends before the newest window begins (last season, beside this one) is a comparison, said after
  * ("…, against 76 earlier"), never the headline. On the preview (12 Nov) a this-season answer read "Read 76 rounds", last
@@ -729,7 +754,7 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
     const missed = stepPlayers(dataOf<{ subjects?: Array<{ kind?: string; id?: string }> }>(progress[i]!));
     return progress.slice(i + 1).some((later) => toolOf(later) === tool && coversPlayers(missed, stepPlayers(dataOf<{ subjects?: Array<{ kind?: string; id?: string }> }>(later))));
   };
-  const steps: AskStep[] = progress
+  const stepsRaw: AskStep[] = progress
     .map((p, i) => {
       const d = dataOf<{ label?: string; tool?: string; state?: AskStep['state'] | 'waiting'; done?: string; done_label?: string; detail?: string; picture?: ReadPictureData; kind?: AskStep['kind']; parent_id?: string; subjects?: AskStepSubject[]; count?: AskStep['count']; covers?: AskStep['covers']; evidence_ref?: string; started_at?: string; ended_at?: string }>(p);
       // The island's fields (chat v3), passed through as sent. A step the server knows is coming and has not started is `waiting`.
@@ -751,6 +776,7 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
       const state = d?.state === 'waiting' ? ('next' as const) : d?.state;
       return { id: String(p.id ?? `step-${i}`), label: stepLabel(d?.label), ...(state ? { state } : {}), ...(d?.done_label ? { done: stepLabel(d.done_label) } : d?.done ? { done: stepLabel(d.done) } : {}), ...(d?.picture ? { picture: d.picture } : {}), ...(d?.detail ? { detail: d.detail } : {}), ...island };
     });
+  const steps = collapseRetries(stepsRaw);
   const envelopes = parts
     .filter((p) => p.type === 'data-evidence')
     .map((p) => dataOf<{ envelope?: ToolEnvelope }>(p)?.envelope)

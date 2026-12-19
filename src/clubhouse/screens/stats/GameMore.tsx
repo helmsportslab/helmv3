@@ -185,8 +185,8 @@ export function TeeMore({ s, x, onRetry }: { s: GolfStats; x: ChProfileExtra; on
   );
 }
 
-/** The approach bands the calculator keeps (each lies, each cell an average; it keeps no count per cell). */
-const APPROACH_ROWS = [
+/** The approach bands the calculator keeps (each lies, each cell an average; the counts behind them are `approachCells`, which the screen does not print). Ask's distance report quotes the first four. */
+export const APPROACH_ROWS = [
   ['50–75', '30_75', 'Eff30_75', 'Prox30_75'],
   ['75–100', '75_100', 'Eff75_100', 'Prox75_100'],
   ['100–125', '100_125', 'Eff100_125', 'Prox100_125'],

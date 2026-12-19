@@ -215,3 +215,32 @@ Older plans and audits stay where they are; link them here when they matter.
   applied a rating is `unavailable` (kept on screen) and the ledger row is
   written without the columns. Weekly report, SELECT-only:
   `node scripts/coachhelm/ask-usage-report.mjs`.
+- 2026-12-18: Ask quotes the Stats page's strokes-to-hole-out table (branch
+  `agent/coachhelm-ask-accuracy`). `get_distance_report` (coach and the
+  player's own) returns the page's own cells for the window the page uses,
+  last 10 rounds by default: strokes to finish by start distance and lie
+  through 150 yards and around the green, and feet left on green hits, each
+  with its shots (`approachCells` and `atgCells` on the calculator output,
+  from the same arrays as the displayed averages). It is drawn as a real table
+  (`distance_profile`, form `matrix`). `get_shots` bands are the separately
+  named all-attempts view (misses included) and take `last_rounds`; a band owns
+  its top yardage and a standalone penalty row is not a swing. A title may
+  state the read's own limit ("150 yards", "10 rounds") and is reset if it
+  names a block that was not drawn; after two refused drawings in a turn
+  `show_visual` is not run again; recovered retries fold into one line.
+  Not done: tap-to-ask on the matrix, a header search/tab overlap fix (no
+  reproduction yet), the sections/influence/trial work of the plan.
+- 2026-12-18 (later): the strokes-to-finish table is drawn as a heatmap (one
+  amber, deeper for more strokes or a longer finish, on the table's own scale; a
+  cell with fewer than five shots is damped), and each lie and finish column has
+  its own colour. Every Ask drawing carries more colour (accent titles, green
+  bars, visible rules, tinted comparison cells, amber costs and green gains on a
+  round, coloured qualifier board and season range). The look test names each
+  new fill. A cell with a figure is a button: tapping it puts "Ask about this:
+  the approach shots from 125–150 yards in the rough, 3.90 over 10 shots, last
+  10 rounds. Which shots were they?" in the composer (PR 09, first part). The
+  prompt gains two rules (state the definition applied; name one competing
+  explanation before suggesting practice) and the three tone notes say the
+  facts, window and scope do not change with the tone (PR 06, first part). Not
+  done: the per-cell list of contributing shots (needs a new read), the sections
+  protocol, deeper analysis, the action loop, experiments, the SDK upgrade.

@@ -110,6 +110,12 @@ export interface ParScoreDistribution {
   avgToPar: number | null; // mean (score - par), null when no holes
 }
 
+/** A count and a sum: the average is `sum / n`, and `n` is the sample the average stands on. */
+export interface ApproachCell {
+  n: number;
+  sum: number;
+}
+
 export interface GolfStats {
   // General
   roundsPlayed: number;
@@ -384,6 +390,14 @@ export interface GolfStats {
   approachEff175_200: { fairway: number | null; rough: number | null; sand: number | null };
   approachEff200_225: { fairway: number | null; rough: number | null; sand: number | null };
   approachEff225Plus: { fairway: number | null; rough: number | null; sand: number | null };
+  /**
+   * The counts and sums behind the approach cells above, by the calculator's own bucket key ('30_75' starts at 50 yards): strokes to
+   * hole out by lie, and the finish on green hits. Read from the same arrays as the averages, so `sum / n` is the displayed average.
+   * Absent for a window with no approaches. Ask and the Stats screen both read it; nothing here changes an average.
+   */
+  approachCells?: Record<string, { fairway: ApproachCell; rough: ApproachCell; sand: ApproachCell; greenHit: ApproachCell }>;
+  /** The count and sum behind each short-game (around the green) strokes-to-finish cell, by distance bucket and lie. */
+  atgCells?: Record<string, { fairway: ApproachCell; rough: ApproachCell; sand: ApproachCell }>;
 
   // Scrambling
   scrambleAttempts: number;
@@ -3187,6 +3201,24 @@ function aggregateRoundStats(rounds: Array<{
         statsRecord[statsKey] = effData;
       }
     }
+  }
+
+  // The counts behind those cells (same arrays, so they cannot disagree with the averages).
+  {
+    const cell = (v: readonly number[] | undefined): ApproachCell => ({ n: v?.length ?? 0, sum: (v ?? []).reduce((a, x) => a + x, 0) });
+    const cells: NonNullable<GolfStats['approachCells']> = {};
+    for (const bucket of new Set([...Object.keys(approachEffByDistanceLie), ...Object.keys(approachProxByDistance)])) {
+      const lies = approachEffByDistanceLie[bucket];
+      cells[bucket] = { fairway: cell(lies?.fairway), rough: cell(lies?.rough), sand: cell(lies?.sand), greenHit: cell(approachProxByDistance[bucket]) };
+    }
+    if (Object.keys(cells).length) stats.approachCells = cells;
+  }
+
+  {
+    const cell = (v: readonly number[] | undefined): ApproachCell => ({ n: v?.length ?? 0, sum: (v ?? []).reduce((a, x) => a + x, 0) });
+    const atg: NonNullable<GolfStats['atgCells']> = {};
+    for (const [bucket, lies] of Object.entries(atgEffByDistanceLie)) atg[bucket] = { fairway: cell(lies?.fairway), rough: cell(lies?.rough), sand: cell(lies?.sand) };
+    if (Object.keys(atg).length) stats.atgCells = atg;
   }
 
   // Scrambling

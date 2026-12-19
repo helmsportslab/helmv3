@@ -185,11 +185,16 @@ export function puttProfileOf(shots: ReadonlyArray<Pick<ShotRow, 'putt_distance_
 const SHOT_COLUMNS = 'id, round_id, hole_id, miss_direction, distance_to_hole_before, distance_unit_before, distance_to_hole_after, distance_unit_after, lie_before, lie_after, club_type, is_penalty, putt_distance_feet, putt_made';
 
 /** Team-scoped, only reads: never a write to `golf_shots`, `golf_rounds` or the round RPCs (SHARED-10). */
-async function shotsOf(sb: Sb, ctx: CoachChatContext, input: { player_id?: string; since_days: number }): Promise<{ shots: ShotRow[]; rounds: number; roundsById: Map<string, { round_date: string | null; course: string | null; player_id: string | null }>; since: string; playerName: string | null; entity: Measurement['entity']; scope: { player_id: string } | { team_scope: true } } | null> {
+async function shotsOf(sb: Sb, ctx: CoachChatContext, input: { player_id?: string; since_days: number; round_ids?: readonly string[]; last_rounds?: number }): Promise<{ shots: ShotRow[]; rounds: number; roundsById: Map<string, { round_date: string | null; course: string | null; player_id: string | null }>; since: string; playerName: string | null; entity: Measurement['entity']; scope: { player_id: string } | { team_scope: true } } | null> {
   const player = input.player_id ? requireRosterPlayer(ctx, input.player_id) : null;
   const since = new Date(Date.now() - input.since_days * 86_400_000).toISOString().slice(0, 10);
-  let q = sb.from('golf_rounds').select('id, round_date, course_name, player_id').eq('team_id', ctx.team_id).eq('status', 'completed').eq('is_test', false).gte('round_date', since);
+  // One scope for every read of a question: the rounds a caller names, else the newest N, else the calendar window. Team, status and
+  // test filters apply to all three, so naming an id that is not this team's completed round reads nothing of it.
+  let q = sb.from('golf_rounds').select('id, round_date, course_name, player_id').eq('team_id', ctx.team_id).eq('status', 'completed').eq('is_test', false);
+  if (input.round_ids?.length) q = q.in('id', [...input.round_ids]);
+  else if (!input.last_rounds) q = q.gte('round_date', since);
   if (player) q = q.eq('player_id', player.id);
+  if (input.last_rounds && !input.round_ids?.length) q = q.order('round_date', { ascending: false }).limit(input.last_rounds);
   const rounds = await q;
   if (rounds.error) return null;
   const ids = (rounds.data ?? []).map((r) => r.id);
@@ -233,7 +238,7 @@ function missRounds(rounds: ReadonlyMap<string, { round_date: string | null; cou
  * the Miss Compass to list and open. They are the app's alone: never in `measurements`, never read out to the model, never a
  * figure an answer is checked against (ui-only.ts). Without it the envelope is exactly what it was.
  */
-export async function getShotPattern(sb: Sb, ctx: CoachChatContext, input: { player_id?: string; club_type?: string; from_yards?: number; to_yards?: number; since_days: number; mode?: 'approach' | 'putting'; drawer?: boolean }): Promise<ToolEnvelope> {
+export async function getShotPattern(sb: Sb, ctx: CoachChatContext, input: { player_id?: string; club_type?: string; from_yards?: number; to_yards?: number; since_days: number; mode?: 'approach' | 'putting'; drawer?: boolean; last_rounds?: number }): Promise<ToolEnvelope> {
   const read = await shotsOf(sb, ctx, input);
   if (!read) return unavailableEnvelope('Could not read those shots.', 'The shots query failed. This is not the same as having none.');
   const who = whose(read.playerName, ctx.team_name);
@@ -261,18 +266,25 @@ export async function getShotPattern(sb: Sb, ctx: CoachChatContext, input: { pla
   return { summary: `${who}: ${pattern.total} shots, last ${input.since_days} days.`, measurements, series: [], detail: { ...read.scope, kind: 'miss_pattern', pattern, rounds: read.rounds, since: read.since, since_days: input.since_days, ...drawer }, coverage: pattern.total ? 'complete' : 'empty', coverage_note: pattern.total ? null : 'No shots logged in this window.', as_of: nowIso() };
 }
 
-/** Average distance left by approach band, from where the approach was played. */
-export async function getProximityByBand(sb: Sb, ctx: CoachChatContext, input: { player_id?: string; bands: Array<[number, number]>; since_days: number }): Promise<ToolEnvelope> {
+/**
+ * Average distance left by approach band, from where the approach was played.
+ * A band owns its top yardage and not its bottom (">75 to 100"), except the first band of a contiguous run, which owns both, so a
+ * swing at exactly 100 yards is counted once and one at exactly 150 is not dropped. A standalone penalty row is not a swing.
+ * `shots` is the sample behind `avg_left_ft`: swings with a logged finish. Swings without one are `missing_finish`, never averaged.
+ */
+export async function getProximityByBand(sb: Sb, ctx: CoachChatContext, input: { player_id?: string; bands: Array<[number, number]>; since_days: number; round_ids?: readonly string[]; last_rounds?: number }): Promise<ToolEnvelope> {
   const read = await shotsOf(sb, ctx, input);
   if (!read) return unavailableEnvelope('Could not read those shots.', 'The shots query failed.');
+  const swings = read.shots.filter((s) => !s.is_penalty && s.putt_distance_feet == null);
   const rows = input.bands.map(([lo, hi]) => {
-    const inBand = read.shots.filter((s) => {
+    const ownsBottom = !input.bands.some(([, otherHi]) => otherHi === lo);
+    const inBand = swings.filter((s) => {
       const from = toFeet(s.distance_to_hole_before, s.distance_unit_before);
-      return s.putt_distance_feet == null && from != null && from >= lo * 3 && from < hi * 3;
+      return from != null && (ownsBottom ? from >= lo * 3 : from > lo * 3) && from <= hi * 3;
     });
     const lefts = inBand.map((s) => toFeet(s.distance_to_hole_after, s.distance_unit_after)).filter((v): v is number => v != null);
-    return { from_yards: lo, to_yards: hi, shots: inBand.length, avg_left_ft: lefts.length ? Math.round((lefts.reduce((a, b) => a + b, 0) / lefts.length) * 10) / 10 : null };
+    return { from_yards: lo, to_yards: hi, shots: lefts.length, missing_finish: inBand.length - lefts.length, avg_left_ft: lefts.length ? Math.round((lefts.reduce((a, b) => a + b, 0) / lefts.length) * 10) / 10 : null };
   });
-  const measurements = rows.flatMap((r) => (r.avg_left_ft == null ? [] : [readFigure({ metric_id: `proximity_${r.from_yards}_${r.to_yards}_yards`, metric_label: `Average left from ${r.from_yards} to ${r.to_yards} yards`, unit: 'feet', value: r.avg_left_ft, entity: read.entity, window_start: read.since, window_end: today(), sample_size: r.shots, sample_unit: 'shots', direction: 'lower_better', source: 'shots', method: 'mean_distance_to_hole_after_by_approach_band' })]));
-  return { summary: `${whose(read.playerName, ctx.team_name)}: proximity by band, last ${input.since_days} days.`, measurements, series: [], detail: { ...read.scope, bands: rows, rounds: read.rounds }, coverage: rows.some((r) => r.shots) ? 'complete' : 'empty', coverage_note: rows.some((r) => r.shots) ? null : 'No approach shots in this window.', as_of: nowIso() };
+  const measurements = rows.flatMap((r) => (r.avg_left_ft == null ? [] : [readFigure({ metric_id: `proximity_${r.from_yards}_${r.to_yards}_yards`, metric_label: `Average left from ${r.from_yards} to ${r.to_yards} yards, all attempts (misses included)`, unit: 'feet', value: r.avg_left_ft, entity: read.entity, window_start: read.since, window_end: today(), sample_size: r.shots, sample_unit: 'shots', direction: 'lower_better', source: 'shots', method: 'mean_distance_to_hole_after_by_approach_band' })]));
+  return { summary: `${whose(read.playerName, ctx.team_name)}: proximity by band, all attempts with a logged finish (misses included; not the Stats page's green-hit figure), ${input.round_ids?.length ? `${read.rounds} chosen rounds` : input.last_rounds ? `last ${read.rounds} rounds` : `last ${input.since_days} days`}.`, measurements, series: [], detail: { ...read.scope, bands: rows, rounds: read.rounds }, coverage: rows.some((r) => r.shots) ? 'complete' : 'empty', coverage_note: rows.some((r) => r.shots) ? null : rows.some((r) => r.missing_finish) ? 'Approach shots were logged, but none has a finish distance.' : 'No approach shots in this window.', as_of: nowIso() };
 }

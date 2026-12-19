@@ -90,6 +90,20 @@ const noteTool = (state: LoopState, tool: string, outcome: ChatToolOutcomeKind):
   (state.toolOutcomes ??= []).push({ tool, outcome });
 };
 
+/** How many drawings a turn may have refused before the next is not tried (Ask, 17 Dec 2026: eight refused drawings in one answer). */
+export const MAX_REFUSED_DRAWINGS = 2;
+
+/**
+ * After this many refused or unavailable `show_visual` calls in one turn, another is not run: the model is told to answer in
+ * words from the reads it holds, and no further step row is drawn for it. Null while the tool may still be tried.
+ */
+export function drawingStopped(outcomes: readonly ChatToolOutcome[] | undefined, tool: string): string | null {
+  if (tool !== 'show_visual') return null;
+  const failed = (outcomes ?? []).filter((o) => o.tool === 'show_visual' && o.outcome !== 'ok').length;
+  if (failed < MAX_REFUSED_DRAWINGS) return null;
+  return 'Not drawn: drawing has been refused twice this turn. Do not call show_visual again. The figures are in the reads you already hold and the coach can open each read as a table: answer in words, name the figures from those reads, and say plainly that the chart could not be drawn.';
+}
+
 export interface LoopDeps {
   model: ModelClient;
   system: SystemPrompt;
@@ -451,6 +465,8 @@ function sampleDetail(envelope: ToolEnvelope): string | null {
 }
 
 async function runRead(deps: LoopDeps, state: LoopState, tool: ReadTool<unknown>, input: unknown, progressId: string, refNumber: number, programmatic: boolean): Promise<{ result: StoredToolResult; endTurn: boolean }> {
+  const stopped = drawingStopped(state.toolOutcomes, tool.name);
+  if (stopped) return { result: { content: stopped }, endTurn: false };
   const label = safeLabel(tool, input);
   const who = deps.toolContext.who;
   // What the step can say before it has run: its kind, when it began, who its input names, and the calculation it is part of.

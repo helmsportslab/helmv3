@@ -2251,11 +2251,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P013-123 303 `OpenLine` "Open the round" (href)
 - CTL-P013-124 315 `a` "{label} {{purpose}|}" (link, href)
 - CTL-P013-125 327 `LinkRow` "{label}" (href)
-- CTL-P013-126 538 `OpenKey` "Open {title} on the Calendar" (href)
-- CTL-P013-127 546 `OpenLine` "Open the Calendar" (href)
-- CTL-P013-128 600 `OpenKey` "Open {name}’s rounds" (href)
-- CTL-P013-129 609 `OpenLine` "Open the board" (href)
-- CTL-P013-130 628 `LinkRow` "{label}" (href)
+- CTL-P013-126 640 `OpenKey` "Open {title} on the Calendar" (href)
+- CTL-P013-127 648 `OpenLine` "Open the Calendar" (href)
+- CTL-P013-128 702 `OpenKey` "Open {name}’s rounds" (href)
+- CTL-P013-129 711 `OpenLine` "Open the board" (href)
+- CTL-P013-130 730 `LinkRow` "{label}" (href)
 
 ### `src/clubhouse/screens/coachhelm/chat/studio/drawings.tsx`
 

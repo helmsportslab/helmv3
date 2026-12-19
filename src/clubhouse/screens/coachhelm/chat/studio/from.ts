@@ -18,10 +18,10 @@ import {
 } from '../../../../data/coachhelm-chat-thread';
 import { chartLayout } from './chart-layout';
 import { formatClock, isoDay } from '../../../../lib/dates';
-import { changeTone, formatToPar } from '../../../../lib/format';
+import { changeTone, formatFixed, formatToPar } from '../../../../lib/format';
 import { plural } from '../../../../lib/plural';
 import { rebuiltHref } from '../../../../shell/nav';
-import type { StudioBoardRow, StudioDay, StudioEvent, StudioFigure, StudioHole, StudioLeg, StudioPart, StudioTone } from './types';
+import type { StudioMatrixCell, StudioBoardRow, StudioDay, StudioEvent, StudioFigure, StudioHole, StudioLeg, StudioPart, StudioTone } from './types';
 
 /** A player's Stats, once that screen is rebuilt: the address the answer's own words link a roster name to (Prose.tsx, a client module this one cannot read a value from). */
 const playerStatsHref = (id: string) => rebuiltHref(`/golf/dashboard/stats?player=${id}`);
@@ -277,6 +277,51 @@ const overUnder = (n: number): string => (n === 0 ? 'level par' : n > 0 ? `${n} 
  * `get_round` (readers-direct.ts: `{ kind: 'hole_strip', round: { href?, date, course, total, to_par }, holes: [{ hole_number,
  * par, score }] }`), as its scorecard. A round posted as a total has no holes to draw, so it stays the read's own figures.
  */
+/**
+ * `get_distance_report`: the Stats page's strokes-to-hole-out table, drawn as a matrix (a table is the answer here, and the one
+ * drawing that cannot fail): a row per starting distance, a column per lie and one for the finish on green hits, every cell the
+ * page's average with the shots behind it, "–" where nothing was logged. The limits sit under it.
+ */
+function distanceOf(d: Rec | null, envelope: ToolEnvelope): StudioPart | null {
+  if (!d || d.kind !== 'distance_report') return null;
+  type Cell = { value: number | null; n: number | null };
+  type Lies = Record<'fairway' | 'rough' | 'sand', Cell>;
+  const report = d.report as { rows?: Array<{ band: string; strokes: Lies; proximity_green_hit: Cell }>; short_game?: Array<{ band: string; strokes: Lies }>; limitations?: string[] } | undefined;
+  if (!report?.rows?.length) return null;
+  const sample = (c: Cell, one: string, other?: string) => (c.n == null ? '' : c.n === 0 ? `No ${other ?? `${one}s`}` : plural(c.n, one, other));
+  // Fewer than this many shots behind a figure and it is set quieter (the same five as a rate's "too few to read", components.tsx).
+  const FEW_SHOTS = 5;
+  const cell = (c: Cell, digits: number, unit = '', one = 'shot', other?: string): StudioMatrixCell => ({
+    value: c.value == null ? null : `${formatFixed(c.value, digits)}${unit}`,
+    sample: sample(c, one, other),
+    ...(c.value != null && c.n != null && c.n < FEW_SHOTS ? { few: true as const } : {}),
+  });
+  // The heat is one scale for every strokes figure in the table (the shortest to the longest finish), so two cells compare
+  // across rows, lies and the short game; a table of one value has nothing to compare and carries no heat.
+  const everyStroke = [...report.rows.map((r) => r.strokes), ...(report.short_game ?? []).map((r) => r.strokes)].flatMap((s) => [s.fairway, s.rough, s.sand]).flatMap((c) => (c.value == null ? [] : [c.value]));
+  const fewest = Math.min(...everyStroke);
+  const most = Math.max(...everyStroke);
+  const heatOf = (v: number | null) => (v == null || most <= fewest ? null : (v - fewest) / (most - fewest));
+  const lie = (c: Cell): StudioMatrixCell => ({ ...cell(c, 2), heat: heatOf(c.value) });
+  const lies = (s: Lies): [StudioMatrixCell, StudioMatrixCell, StudioMatrixCell] => [lie(s.fairway), lie(s.rough), lie(s.sand)];
+  const words = envelope.window_label ? `, ${envelope.window_label}` : '';
+  const longest = Math.max(0, ...report.rows.map((r) => r.proximity_green_hit.value ?? 0));
+  return {
+    kind: 'distance_profile',
+    data: {
+      form: 'matrix',
+      matrix: {
+        title: 'Strokes to finish by distance and lie',
+        aside: `Fewer is better${words}`,
+        rows: report.rows.map((r) => ({ id: r.band, label: r.band, lies: lies(r.strokes), finish: { ...cell(r.proximity_green_hit, 1, ' ft', 'finish', 'finishes'), bar: r.proximity_green_hit.value == null || longest <= 0 ? null : r.proximity_green_hit.value / longest, heat: r.proximity_green_hit.value == null || longest <= 0 ? null : r.proximity_green_hit.value / longest } })),
+        short: (report.short_game ?? []).filter((r) => Object.values(r.strokes).some((c) => c.value != null)).map((r) => ({ id: `short ${r.band}`, label: r.band, lies: lies(r.strokes) })),
+        scope: envelope.window_label ?? '',
+        notes: [...(report.limitations ?? []), 'Warmer cells took more strokes, or finished farther from the hole. Paler cells have fewer than five shots behind them.'],
+      },
+    },
+  };
+}
+
 function roundOf(d: Rec | null, envelope: ToolEnvelope): StudioPart | null {
   const round = recOf(d?.round);
   if (!d || !round || !Array.isArray(d.holes)) return null;
@@ -304,7 +349,7 @@ export function fromRead(envelope: ToolEnvelope): StudioPart | null {
   if (envelope.coverage === 'unavailable' || envelope.coverage === 'empty') return null;
   const d = recOf(envelope.detail);
   if (!d) return null;
-  return scheduleOf(d) ?? scheduleOf(recOf(d.events)) ?? boardOf(d) ?? roundOf(d, envelope);
+  return scheduleOf(d) ?? scheduleOf(recOf(d.events)) ?? boardOf(d) ?? roundOf(d, envelope) ?? distanceOf(d, envelope);
 }
 
 const isTable = (v: unknown): v is AskTable => !!v && typeof v === 'object' && Array.isArray((v as AskTable).columns) && Array.isArray((v as AskTable).rows) && typeof (v as AskTable).caption === 'string';

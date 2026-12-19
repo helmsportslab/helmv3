@@ -34,6 +34,7 @@
  * board is the one a player sees, so the screen's own privacy rule travels with the loader.
  * Every loader is optional: a tool whose loader is missing says the figure could not be read.
  */
+import type { GolfStats } from '@/lib/utils/golf-stats-calculator-shots';
 import type { TeamSgSource } from './practice-reads';
 import type { FigureWindow, PlayerFiguresSource, PuttBandsSource } from './read-tools';
 
@@ -96,6 +97,9 @@ export interface StatsRoundRow {
 }
 
 /** Stats, one player (`loadPlayerProfile`). */
+/** The approach cells of the calculator's output the Stats page prints, and the counts behind them (`approachCells`, absent on a read made before it existed). */
+export type DistanceStats = Partial<Pick<GolfStats, 'approachEff30_75' | 'approachEff75_100' | 'approachEff100_125' | 'approachEff125_150' | 'approachProx30_75' | 'approachProx75_100' | 'approachProx100_125' | 'approachProx125_150' | 'approachCells' | 'atgEffByDistanceLie' | 'atgCells'>>;
+
 export interface PlayerStatsScreen {
   name: string;
   win: {
@@ -149,7 +153,7 @@ export interface PlayerStatsScreen {
     drivingDistanceAvg: number | null;
     drivingDistanceShots?: number;
     puttingByBreak: Record<'left_to_right' | 'right_to_left' | 'straight' | 'multiple', { totalPutts: number; overallMakePct: number | null; makePct3_5: number | null; count3_5: number; makePct5_10: number | null; count5_10: number }>;
-  } | null;
+  } & DistanceStats | null;
   roundsError: boolean;
   statsError: boolean;
   cacheError: boolean;

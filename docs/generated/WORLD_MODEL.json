@@ -22675,6 +22675,16 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/__tests__/distance-report-tool.test.ts",
+          "anchor": "src/clubhouse/__tests__/stats-golden.fixtures"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/__tests__/distance-report.test.ts",
+          "anchor": "src/clubhouse/__tests__/stats-golden.fixtures"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/__tests__/team-strokes-gained-read.test.ts",
           "anchor": "src/clubhouse/data/team-sg"
         },
