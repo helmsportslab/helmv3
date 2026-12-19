@@ -2151,20 +2151,20 @@
   white-space: nowrap;
 }
 .ch-aks-mx__row > small,
-.ch-aks-mx__cell > small {
+.ch-aks-mx__cell small {
   display: block;
   color: var(--ch-text-secondary);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-500);
 }
-.ch-aks-mx__cell > b {
+.ch-aks-mx__cell b {
   display: block;
   color: var(--ch-text-primary);
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-700);
   letter-spacing: var(--ch-track-15);
 }
-.ch-aks-mx__cell > small {
+.ch-aks-mx__cell small {
   white-space: nowrap;
 }
 .ch-aks-mx__table .ch-aks-mx__group th {
@@ -2241,10 +2241,10 @@
 .ch-aks-mx__table tbody td[data-lie] {
   background: color-mix(in srgb, var(--ch-chart-loss-fill) var(--ch-mx-heat, 3%), transparent);
 }
-.ch-aks-mx__cell[data-lie] > b {
+.ch-aks-mx__cell[data-lie] b {
   color: var(--ch-text-primary);
 }
-.ch-aks-mx__cell[data-few] > b {
+.ch-aks-mx__cell[data-few] b {
   color: var(--ch-text-secondary);
   font-weight: var(--ch-fw-500);
 }
@@ -2263,7 +2263,7 @@
 .ch-aks-mx__table :is(th, td)[data-lie] {
   text-align: center;
 }
-.ch-aks-mx__cell[data-lie] > .ch-aks-bar {
+.ch-aks-mx__cell[data-lie] .ch-aks-bar {
   margin-inline: auto;
 }
 /* A column cell with nothing in it (the finish column of a short-game row) is paper, not a tint. */
@@ -2370,4 +2370,11 @@
 }
 .ch-aks-strip__hole.is-over2 > b > span {
   outline-color: var(--ch-chart-loss);
+}
+/* A matrix cell with a figure is a button over the whole cell: the figure, its shots and its bar, centred, 44 points tall at least. */
+.ch-aks-mx__ask {
+  display: block;
+  flex: none;
+  width: 100%;
+  text-align: center;
 }

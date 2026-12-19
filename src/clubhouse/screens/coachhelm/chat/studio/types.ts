@@ -126,6 +126,8 @@ export interface StudioMatrix {
   short: Array<{ id: string; label: string; lies: [StudioMatrixCell, StudioMatrixCell, StudioMatrixCell] }>;
   /** What the table does and does not count, in the answer's own words. */
   notes: string[];
+  /** The window the figures cover, in words ("last 10 rounds"): carried into a tapped cell's question so it asks about the same rounds. */
+  scope?: string;
 }
 
 /** What each kind draws. One kind, one component; a kind with more than one `form` is still one component. */

@@ -315,6 +315,7 @@ function distanceOf(d: Rec | null, envelope: ToolEnvelope): StudioPart | null {
         aside: `Fewer is better${words}`,
         rows: report.rows.map((r) => ({ id: r.band, label: r.band, lies: lies(r.strokes), finish: { ...cell(r.proximity_green_hit, 1, ' ft', 'finish', 'finishes'), bar: r.proximity_green_hit.value == null || longest <= 0 ? null : r.proximity_green_hit.value / longest, heat: r.proximity_green_hit.value == null || longest <= 0 ? null : r.proximity_green_hit.value / longest } })),
         short: (report.short_game ?? []).filter((r) => Object.values(r.strokes).some((c) => c.value != null)).map((r) => ({ id: `short ${r.band}`, label: r.band, lies: lies(r.strokes) })),
+        scope: envelope.window_label ?? '',
         notes: [...(report.limitations ?? []), 'Warmer cells took more strokes, or finished farther from the hole. Paler cells have fewer than five shots behind them.'],
       },
     },

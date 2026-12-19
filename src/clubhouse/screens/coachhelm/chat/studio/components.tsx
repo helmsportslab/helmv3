@@ -422,12 +422,24 @@ function Misses({ block, size }: { block: MissPatternBlock; size: StudioProps['s
 const LIES = ['Fairway', 'Rough', 'Sand'] as const;
 
 /** A table cell of the matrix: the figure large, its shots under it in words. Never toned: a handful of shots is not graded. */
-function MatrixCell({ cell, empty, lie }: { cell: StudioMatrixCell; empty: string; lie: string }) {
-  return (
-    <td className="ch-aks-mx__cell" data-lie={lie} data-few={cell.few || cell.value == null ? '' : undefined} style={cell.heat != null ? ({ '--ch-mx-heat': `${formatFixed(cell.few ? 2 + cell.heat * 10 : 3 + cell.heat * 40, 1)}%` } as CSSProperties) : undefined}>
+function MatrixCell({ cell, empty, lie, ask }: { cell: StudioMatrixCell; empty: string; lie: string; ask?: { target: AskTarget; id: string; words: string; label: string } }) {
+  const inside = (
+    <>
       <b className="ch-num">{cell.value ?? <NoData label={empty} />}</b>
       {cell.sample ? <small className="ch-num">{cell.sample}</small> : null}
       {cell.bar != null ? <ValueBar from={0} to={Math.max(4, Math.round(cell.bar * 100))} /> : null}
+    </>
+  );
+  return (
+    <td className="ch-aks-mx__cell" data-lie={lie} data-few={cell.few || cell.value == null ? '' : undefined} style={cell.heat != null ? ({ '--ch-mx-heat': `${formatFixed(cell.few ? 2 + cell.heat * 10 : 3 + cell.heat * 40, 1)}%` } as CSSProperties) : undefined}>
+      {/* A cell with a figure asks about the shots behind it ("Which shots were they?"); a cell with none has nothing to ask. */}
+      {ask && cell.value != null ? (
+        <AskKey target={ask.target} id={ask.id} className="ch-aks-mx__ask" words={ask.words} label={ask.label}>
+          {inside}
+        </AskKey>
+      ) : (
+        inside
+      )}
     </td>
   );
 }
@@ -436,7 +448,16 @@ function MatrixCell({ cell, empty, lie }: { cell: StudioMatrixCell; empty: strin
  * The Stats page's strokes-to-hole-out table as the semantic table it is: the start distance is each row's header, the lies and
  * the finish on green hits are its column headers, and every cell carries its shots in words. Under it, what it counts.
  */
-function DistanceMatrix({ matrix, size }: { matrix: StudioMatrix; size: StudioProps['size'] }) {
+function DistanceMatrix({ matrix, size, target }: { matrix: StudioMatrix; size: StudioProps['size']; target: AskTarget }) {
+  // A tapped cell asks about its own shots: the band, the lie, the figure and the window it was read over, in the coach's words, so
+  // the answer starts from the same cell and rounds (PR 09: "Ask this number"). The model reads them with get_shots.
+  const scope = matrix.scope ? `, ${matrix.scope}` : '';
+  const askOf = (id: string, band: string, where: string, c: StudioMatrixCell, around: boolean): { target: AskTarget; id: string; words: string; label: string } => ({
+    target,
+    id,
+    label: `${band} yards ${where}: ${c.value}${c.sample ? `, ${c.sample}` : ''}. Ask which shots.`,
+    words: `Ask about this: ${around ? 'the chips and pitches' : 'the approach shots'} from ${band} yards ${where}, ${c.value}${c.sample ? ` over ${c.sample}` : ''}${scope}. Which shots were they?`,
+  });
   const head = (finish: boolean) => (
     <tr>
       <th scope="col">Start</th>
@@ -461,9 +482,9 @@ function DistanceMatrix({ matrix, size }: { matrix: StudioMatrix; size: StudioPr
                   <small>yards</small>
                 </th>
                 {r.lies.map((c, i) => (
-                  <MatrixCell key={LIES[i]} cell={c} empty="No shots" lie={LIES[i]!.toLowerCase()} />
+                  <MatrixCell key={LIES[i]} cell={c} empty="No shots" lie={LIES[i]!.toLowerCase()} ask={askOf(`cell:${r.id}:${LIES[i]!.toLowerCase()}`, r.label, `in the ${LIES[i]!.toLowerCase()}`, c, false)} />
                 ))}
-                {r.finish ? <MatrixCell cell={r.finish} empty="No finishes" lie="finish" /> : <td data-lie="finish" />}
+                {r.finish ? <MatrixCell cell={r.finish} empty="No finishes" lie="finish" ask={askOf(`cell:${r.id}:finish`, r.label, 'that finished on the green', r.finish, false)} /> : <td data-lie="finish" />}
               </tr>
             ))}
           </tbody>
@@ -479,7 +500,7 @@ function DistanceMatrix({ matrix, size }: { matrix: StudioMatrix; size: StudioPr
                     <small>yards</small>
                   </th>
                   {r.lies.map((c, i) => (
-                    <MatrixCell key={LIES[i]} cell={c} empty="No shots" lie={LIES[i]!.toLowerCase()} />
+                    <MatrixCell key={LIES[i]} cell={c} empty="No shots" lie={LIES[i]!.toLowerCase()} ask={askOf(`cell:${r.id}:${LIES[i]!.toLowerCase()}`, r.label, `from the ${LIES[i]!.toLowerCase()}`, c, true)} />
                   ))}
                   <td data-lie="finish" />
                 </tr>
@@ -534,7 +555,7 @@ export function DistanceProfile(p: StudioProps<'distance_profile'>) {
     );
   }
   if (p.data.form === 'misses') return <Misses block={p.data.misses} size={p.size} />;
-  if (p.data.form === 'matrix') return <DistanceMatrix matrix={p.data.matrix} size={p.size} />;
+  if (p.data.form === 'matrix') return <DistanceMatrix matrix={p.data.matrix} size={p.size} target={t} />;
   const { bands } = p.data;
   // Bars only where no row carries references: a band read against the level, the team and the Tour says them in words
   // under its figure instead (no tick to decode on a track), so it stays the ruled row it was.

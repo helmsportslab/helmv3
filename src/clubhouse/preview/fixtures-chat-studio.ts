@@ -160,7 +160,7 @@ export const STUDIO_SPECIMENS: readonly StudioSpecimen[] = [
         { id: 'd', label: '>125–150', lies: [{ value: '3.20', sample: '19 shots', heat: 0.579 }, { value: '3.90', sample: '10 shots', heat: 0.947 }, { value: '4.00', sample: '1 shot', few: true, heat: 1.000 }], finish: { value: '25.1 ft', sample: '18 finishes', bar: 1.0000, heat: 1.0000 } },
       ],
       short: [{ id: 's1', label: '0–10', lies: [{ value: '2.10', sample: '12 shots', heat: 0.000 }, { value: '2.40', sample: '6 shots', heat: 0.158 }, { value: '2.50', sample: '2 shots', few: true, heat: 0.211 }] }],
-      notes: ['Strokes to finish count every stroke from the approach to the hole, penalties included.', 'Proximity is on green hits only. A miss is not in it, and a holed shot is zero feet.'],
+      scope: 'last 10 rounds', notes: ['Strokes to finish count every stroke from the approach to the hole, penalties included.', 'Proximity is on green hits only. A miss is not in it, and a holed shot is zero feet.'],
     },
   }),
   make('schedule', 'schedule', 'Three days with their events', 'r8', {
