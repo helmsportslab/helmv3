@@ -89,6 +89,16 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
 ## Gaps and history
 Older plans and audits stay where they are; link them here when they matter.
 
+- 2026-12-18: "What would change my mind?" for the strokes-to-hole-out table (Ask accuracy plan, PR 08,
+  flag `ask_influence_v1`, off in production). `get_distance_report` also returns how well each lie-against-
+  fairway comparison holds up (`chat/distance-influence.ts`): its 95% range, the gap without the harder lie's
+  single worst shot, the distance mix held fixed (a mix that reverses the overall gap), and the rounds before the
+  window (the next wider Stats window minus this one, so no new data path). Each comparison is steady, tentative
+  (with its reasons), thin (under 5 shots in a cell) or not supported, and prompt rule 12 makes the answer say so.
+  The calculator's approach cells now also carry sum of squares, smallest and largest value. Flag off: the report is
+  exactly what it was (a test compares them); the flag is resolved once per turn in the route's loader builders.
+  Not done: matched-course and measured-only recomputes (the cells carry no course or tracking field), per-shot
+  replay, and any live evaluation of the wording.
 - 2026-12-17: the coach's Ask is option A (light and airy, one green), on iPhone
   and desktop, with no feature flag: it replaces the old page on the route
   (`src/clubhouse/routes/coachhelm.tsx` passes `look="a"`). A player's Ask keeps

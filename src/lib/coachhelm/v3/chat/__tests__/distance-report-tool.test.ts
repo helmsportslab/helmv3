@@ -59,3 +59,52 @@ describe('get_distance_report reads the Stats page, nothing else', () => {
     expect(out.coverage).toBe('empty');
   });
 });
+
+describe('get_distance_report with ask_influence_v1', () => {
+  const cell = (v: readonly number[]) => (v.length ? { n: v.length, sum: v.reduce((a, x) => a + x, 0), ss: v.reduce((a, x) => a + x * x, 0), min: Math.min(...v), max: Math.max(...v) } : { n: 0, sum: 0 });
+  const bands = (f: readonly number[], r: readonly number[]) => ({ '125_150': { fairway: cell(f), rough: cell(r), sand: cell([]), greenHit: cell([]) } });
+  const shown = { approachEff125_150: { fairway: 3, rough: 4, sand: null }, approachProx125_150: null };
+  const NOW = { ...shown, approachCells: bands([3, 3.1, 2.9, 3, 3, 3.1, 2.9, 3], [4, 4.1, 3.9, 4, 4, 4.1, 3.9, 4]) };
+  const WIDE = { ...shown, approachCells: bands([3, 3.1, 2.9, 3, 3, 3.1, 2.9, 3, 3, 3.1, 2.9, 3, 3, 3.1, 2.9, 3], [4, 4.1, 3.9, 4, 4, 4.1, 3.9, 4, 4, 4.1, 3.9, 4, 4, 4.1, 3.9, 4]) };
+  const withFlag = (on: boolean, playerStats: (id: string, w: string) => Promise<unknown>): ToolContext => {
+    const c = ctx('coach', playerStats) as unknown as { loaders: Record<string, unknown> };
+    c.loaders.askInfluence = on;
+    return c as unknown as ToolContext;
+  };
+  type Out = { detail: { report: unknown; influence?: { prior: { compared: boolean; rounds: number | null }; counts: Record<string, number> } }; measurements: Array<{ metric_id: string }>; model_text?: string };
+
+  it('off: the report is exactly what it was, there is no influence, and only one page is read', async () => {
+    const load = vi.fn(async (_id: string, w: string) => page(w === 'last10' ? NOW : WIDE, { win: { rounds: w === 'last10' ? 10 : 20, lastRoundDate: '2026-02-01' } }));
+    const off = (await getDistanceReport.run(withFlag(false, load), { player_id: ME, window: 'last10' })) as unknown as Out;
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(off.detail.influence).toBeUndefined();
+    expect(off.measurements.some((m) => m.metric_id.startsWith('lie_gap_'))).toBe(false);
+  });
+
+  it('on: the original report and measurements are unchanged, the influence is added beside them, and the earlier rounds are the wider window minus this one', async () => {
+    const load = vi.fn(async (_id: string, w: string) => page(w === 'last10' ? NOW : WIDE, { win: { rounds: w === 'last10' ? 10 : 20, lastRoundDate: '2026-02-01' } }));
+    const off = (await getDistanceReport.run(withFlag(false, load), { player_id: ME, window: 'last10' })) as unknown as Out;
+    load.mockClear();
+    const on = (await getDistanceReport.run(withFlag(true, load), { player_id: ME, window: 'last10' })) as unknown as Out;
+    expect(load.mock.calls.map((c) => c[1])).toEqual(['last10', 'last20']);
+    expect(on.detail.report).toEqual(off.detail.report);
+    expect(on.measurements.filter((m) => !m.metric_id.startsWith('lie_gap_'))).toEqual(off.measurements);
+    expect(on.detail.influence!.prior).toMatchObject({ compared: true, rounds: 10 });
+    expect(on.detail.influence!.counts.steady).toBe(1);
+    expect(on.model_text ?? JSON.stringify(on)).toMatch(/125 to 150 yards rough against fairway: \+1\.00 .*: steady/);
+  });
+
+  it('on with a window that has no wider one, or an unreadable wider page: still read, and says the earlier rounds were not compared', async () => {
+    const season = (await getDistanceReport.run(withFlag(true, async () => page(NOW)), { player_id: ME, window: 'season' })) as unknown as Out;
+    expect(season.detail.influence!.prior.compared).toBe(false);
+    const wideFails = (await getDistanceReport.run(withFlag(true, async (_id, w) => (w === 'last10' ? page(NOW) : Promise.reject(new Error('down')))), { player_id: ME, window: 'last10' })) as unknown as Out;
+    expect(wideFails.detail.influence!.prior.compared).toBe(false);
+    expect(wideFails.detail.influence!.counts.steady).toBe(1);
+  });
+
+  it('on with an empty window: no influence, the empty answer as before', async () => {
+    const out = (await getDistanceReport.run(withFlag(true, async () => page(calculateStatsFromShots([], [], []))), { player_id: ME, window: 'season' })) as unknown as Out & { coverage: string };
+    expect(out.detail.influence).toBeUndefined();
+    expect(out.coverage).toBe('empty');
+  });
+});

@@ -13,6 +13,23 @@ import type { FlagDefinition } from './types';
 
 export const FLAG_REGISTRY: readonly FlagDefinition[] = [
   {
+    feature_id: "ask_influence_v1",
+    owner: "coachhelm",
+    purpose: "Ask's distance report also says how well each lie-versus-fairway comparison holds up (its range, without its worst shot, with the distance mix held fixed, and in the rounds before the window), so an unstable finding is stated as tentative. Off: the report alone, as before. Ask accuracy plan, PR 08.",
+    type: "release",
+    status: "active",
+    created_at: "2026-12-18",
+    expires_at: "2027-03-18",
+    default: false,
+    environment: {
+      production: false,
+      preview: true,
+      development: true,
+    },
+    kill_switch_behavior: null,
+    cleanup_plan: "Owner turns it on for production after a two-coach review of the influence read on real teams (plan section 13, PR 12). Once it has run on production, make it unconditional in `runDistanceReport`, delete the flag read in the route's two loader builders, remove this entry and run npm run flags:generate.",
+  },
+  {
     feature_id: "clubhouse_team_stats_ledger",
     owner: "clubhouse",
     purpose: "Team stats' \"Strokes ledger\" body (docs/clubhouse/team-stats-ledger, owner pick 2026-12-13) in place of today's team stats cards, desktop and phone, until it is checked with real team data and on a real iPhone.",

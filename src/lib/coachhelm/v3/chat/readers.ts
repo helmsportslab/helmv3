@@ -16,6 +16,7 @@ import { coachWords, empty, failed, nameOf, ownOr, ownOrOne, part, playerOf, rou
 import { screenLoaders, STATS_WINDOWS, type PlayerStatsScreen, type StatsComparisonRow, type StatsWindow, type TeamRoundRow } from './screen-loaders';
 import { eventRoundNumbers, splitParts, trendParts } from './stats-splits';
 import { distanceMeasurements, distanceReportOf } from './distance-report';
+import { distanceInfluenceOf, influenceLines, influenceMeasurements, priorCellsOf, type DistanceInfluence } from './distance-influence';
 import type { MetricId } from '../metrics/registry';
 
 const PlayerId = z.string().uuid();
@@ -338,13 +339,18 @@ async function runDistanceReport(ctx: ToolContext, input: DistanceReportInput): 
     return withText({ summary: `${name}: strokes to finish by lie and distance, ${words}.`, measurements: [], series: [], detail: { player_id: id, kind: 'distance_report' }, coverage: 'partial', coverage_note: 'The shot-level Stats could not be loaded, so none of this table is read. A missing figure here is unread, not zero.', as_of: nowIso(), window_label: words }, []);
   }
   const report = distanceReportOf(stats);
-  const measurements = distanceMeasurements(report, { entity, window_start: start, window_end: end });
+  const scope = { entity, window_start: start, window_end: end };
+  const measurements = distanceMeasurements(report, scope);
   const empty = measurements.length === 0;
+  // `ask_influence_v1`: how well each lie comparison holds up. Off: the report above, unchanged. The window before this one is the next
+  // wider Stats window minus this one, so it costs one more read of the same page and no new data path.
+  const influence = screenLoaders(ctx).askInfluence && !empty ? await influenceFor(load, id, input.window, stats, page.win.rounds) : null;
+  if (influence) measurements.push(...influenceMeasurements(influence, scope));
   const envelope: ToolEnvelope = {
     summary: `${name}: strokes to finish by lie and distance through 150 yards, and the finish on green hits, ${words}.`,
     measurements,
     series: [],
-    detail: { player_id: id, kind: 'distance_report', report, rounds: page.win.rounds, window_start: start, window_end: end },
+    detail: { player_id: id, kind: 'distance_report', report, ...(influence ? { influence } : {}), rounds: page.win.rounds, window_start: start, window_end: end },
     coverage: empty && report.counts_available ? 'empty' : report.counts_available ? 'complete' : 'partial',
     coverage_note: empty && report.counts_available ? `No approaches of 50 to 150 yards are logged in ${words}.` : report.counts_available ? null : 'The shot counts behind these averages were not part of this read.',
     as_of: nowIso(),
@@ -354,7 +360,25 @@ async function runDistanceReport(ctx: ToolContext, input: DistanceReportInput): 
     `${name}, ${words} (${page.win.rounds} rounds), strokes to finish by starting distance and lie, with the number of shots behind each average:`,
     ...report.rows.map((r) => `  ${r.band} yd: ${(['fairway', 'rough', 'sand'] as const).map((l) => `${l} ${r.strokes[l].value ?? '–'} (${r.strokes[l].n ?? 'count not read'})`).join('; ')}; feet left on green hits ${r.proximity_green_hit.value ?? '–'} (${r.proximity_green_hit.n ?? 'count not read'})`),
     ...report.limitations.map((l) => `Note: ${l}`),
+    ...(influence ? influenceLines(influence) : []),
   ]);
+}
+
+const WIDER_WINDOW: Partial<Record<StatsWindow, StatsWindow>> = { last5: 'last10', last10: 'last20' };
+
+async function influenceFor(
+  load: NonNullable<ReturnType<typeof screenLoaders>['playerStats']>,
+  id: string,
+  window: StatsWindow,
+  stats: NonNullable<PlayerStatsScreen['stats']>,
+  rounds: number,
+): Promise<DistanceInfluence | null> {
+  const wider = WIDER_WINDOW[window];
+  if (!wider) return distanceInfluenceOf(stats, { cells: null, rounds: null, whyNot: 'There is no wider Stats window to take this one from.' });
+  const wide = await load(id, wider).catch(() => null);
+  const before = wide ? wide.win.rounds - rounds : 0;
+  const cells = wide?.stats && before > 0 ? priorCellsOf(wide.stats, stats) : null;
+  return distanceInfluenceOf(stats, { cells, rounds: cells ? before : null, whyNot: wide ? 'The wider window held no earlier rounds.' : 'The wider window could not be read.' });
 }
 
 const DISTANCE_DESCRIPTION =

@@ -1,0 +1,268 @@
+import { satterthwaiteDf, tRange95 } from '../analyst/stats';
+import { readFigure, type Measurement } from './provenance';
+import { DISTANCE_BANDS } from './distance-report';
+import type { DistanceStats } from './screen-loaders';
+
+/**
+ * "What would change my mind?" for the Stats page's strokes-to-hole-out table (Ask accuracy plan, section 8). The table
+ * says what a lie costs; this says how much that statement can bear: the same comparison with its range, without its single
+ * worst shot, with the distance mix held fixed, and in the rounds before the window. It reads the calculator's own cells
+ * (count, sum, sum of squares, smallest and largest value), so it can never disagree with the page, and it never changes
+ * the report: `distanceReportOf` is not touched and this is a second, optional read beside it.
+ *
+ * A finding is "steady" only when every check holds. Anything else is "tentative" (with the reasons), "thin" (too few
+ * shots to say), or "not_supported" (the harder lie did not cost more). Pure: no database, no model.
+ */
+
+export type ContrastLie = 'rough' | 'sand';
+export type Verdict = 'steady' | 'tentative' | 'thin' | 'not_supported';
+
+/** Fewest shots in a cell before a comparison is read as more than noise. The Stats page prints cells of any size; a comparison does not. */
+export const MIN_SHOTS_PER_CELL = 5;
+/** A shot this many spreads above the rest of its cell is called out as an outlier. */
+export const OUTLIER_Z = 3;
+/** Dropping one shot may take at most this share of a difference before the finding is called tentative. */
+export const ONE_SHOT_SHARE = 0.5;
+
+type Cell = { n: number; sum: number; ss?: number; min?: number; max?: number };
+type Cells = Record<string, { fairway: Cell; rough: Cell; sand: Cell; greenHit: Cell }>;
+
+interface CellStat {
+  n: number;
+  mean: number;
+  /** Sample spread; null under two shots or when the read kept no sum of squares. */
+  sd: number | null;
+  max: number | null;
+}
+
+const statOf = (c: Cell | undefined): CellStat | null => {
+  if (!c || c.n <= 0) return null;
+  const mean = c.sum / c.n;
+  const sd = c.n >= 2 && c.ss !== undefined ? Math.sqrt(Math.max(0, (c.ss - c.n * mean * mean) / (c.n - 1))) : null;
+  return { n: c.n, mean, sd, max: c.max ?? null };
+};
+
+const round2 = (v: number): number => Math.round(v * 100) / 100;
+
+export interface ContrastRead {
+  band: string;
+  from_yards: number;
+  to_yards: number;
+  lie: ContrastLie;
+  /** Always the fairway: the comparison is "this lie against the fairway from the same distance". */
+  versus: 'fairway';
+  n_lie: number;
+  n_fairway: number;
+  mean_lie: number;
+  mean_fairway: number;
+  /** Strokes the harder lie costs over the fairway from the same band (positive: costs more). */
+  diff: number;
+  /** Two-sided 95% range of that difference; null when the read kept no spread or a cell has one shot. */
+  range95: { low: number; high: number } | null;
+  /** The same difference with the harder lie's single worst shot left out; null with fewer than two shots there or no recorded maximum. */
+  without_worst: { diff: number } | null;
+  /** The same difference in the rounds before the window; null when they were not read or are too thin to compare. */
+  prior: { diff: number; n_lie: number; n_fairway: number } | null;
+  verdict: Verdict;
+  reasons: string[];
+}
+
+export interface MixRead {
+  lie: ContrastLie;
+  /** All the lie's shots against all the fairway shots, whatever their distance: this is what a distance mix can distort. */
+  pooled_diff: number;
+  /** The band-by-band differences weighted together, so each distance counts the same for both lies. */
+  adjusted_diff: number;
+  bands_used: number;
+  changes_sign: boolean;
+}
+
+export interface OutlierRead {
+  band: string;
+  lie: 'fairway' | ContrastLie;
+  n: number;
+  worst: number;
+  mean: number;
+  mean_without_worst: number;
+}
+
+export interface DistanceInfluence {
+  contrasts: ContrastRead[];
+  mix: MixRead[];
+  outliers: OutlierRead[];
+  /** Whether the rounds before the window were compared, and if not why. */
+  prior: { compared: boolean; rounds: number | null; why_not: string | null };
+  counts: Record<Verdict, number>;
+  limitations: string[];
+}
+
+/** The cells of the rounds that are in `wide` and not in `narrow` (the window before): counts and sums subtract exactly; the spread extremes do not, so they are left out. Null when the windows are not nested. */
+export function priorCellsOf(wide: DistanceStats | null | undefined, narrow: DistanceStats | null | undefined): Cells | null {
+  const w = wide?.approachCells as Cells | undefined;
+  const n = narrow?.approachCells as Cells | undefined;
+  if (!w || !n) return null;
+  const out: Cells = {};
+  for (const [bucket, lies] of Object.entries(w)) {
+    const sub = (a: Cell, b: Cell | undefined): Cell | null => {
+      const cn = a.n - (b?.n ?? 0);
+      const cs = a.sum - (b?.sum ?? 0);
+      if (cn < 0) return null;
+      const ss = a.ss !== undefined && b?.ss !== undefined ? a.ss - b.ss : undefined;
+      return { n: cn, sum: cn === 0 ? 0 : cs, ...(ss !== undefined && cn > 0 ? { ss } : {}) };
+    };
+    const f = sub(lies.fairway, n[bucket]?.fairway);
+    const r = sub(lies.rough, n[bucket]?.rough);
+    const s = sub(lies.sand, n[bucket]?.sand);
+    const g = sub(lies.greenHit, n[bucket]?.greenHit);
+    if (!f || !r || !s || !g) return null;
+    out[bucket] = { fairway: f, rough: r, sand: s, greenHit: g };
+  }
+  return out;
+}
+
+function rangeOf(a: CellStat, b: CellStat): { low: number; high: number } | null {
+  if (a.sd === null || b.sd === null || a.n < 2 || b.n < 2) return null;
+  const seA = a.sd / Math.sqrt(a.n);
+  const seB = b.sd / Math.sqrt(b.n);
+  const se = Math.sqrt(seA * seA + seB * seB);
+  if (!(se > 0)) return { low: a.mean - b.mean, high: a.mean - b.mean };
+  const r = tRange95(a.mean - b.mean, se, satterthwaiteDf(seA, a.n - 1, seB, b.n - 1));
+  return { low: round2(r.low), high: round2(r.high) };
+}
+
+/** A lie's pooled and distance-adjusted gap to the fairway across the approach bands. */
+function mixOf(cells: Cells, lie: ContrastLie): MixRead | null {
+  let nL = 0, sL = 0, nF = 0, sF = 0, wSum = 0, wDiff = 0, bands = 0;
+  for (const b of DISTANCE_BANDS) {
+    const c = cells[b.bucket];
+    if (!c) continue;
+    nL += c[lie].n; sL += c[lie].sum; nF += c.fairway.n; sF += c.fairway.sum;
+    const a = statOf(c[lie]);
+    const f = statOf(c.fairway);
+    if (!a || !f) continue;
+    const w = (2 * a.n * f.n) / (a.n + f.n);
+    wSum += w; wDiff += w * (a.mean - f.mean); bands += 1;
+  }
+  if (nL === 0 || nF === 0 || bands === 0) return null;
+  const pooled = sL / nL - sF / nF;
+  const adjusted = wDiff / wSum;
+  return { lie, pooled_diff: round2(pooled), adjusted_diff: round2(adjusted), bands_used: bands, changes_sign: pooled > 0 !== adjusted > 0 && Math.abs(pooled) > 0.005 && Math.abs(adjusted) > 0.005 };
+}
+
+export function distanceInfluenceOf(stats: DistanceStats, prior?: { cells: Cells | null; rounds: number | null; whyNot?: string | null } | null): DistanceInfluence | null {
+  const cells = stats.approachCells as Cells | undefined;
+  if (!cells) return null;
+  const priorCells = prior?.cells ?? null;
+  const contrasts: ContrastRead[] = [];
+  const outliers: OutlierRead[] = [];
+
+  for (const b of DISTANCE_BANDS) {
+    const c = cells[b.bucket];
+    if (!c) continue;
+    for (const lie of ['fairway', 'rough', 'sand'] as const) {
+      const s = statOf(c[lie]);
+      const cell = c[lie];
+      if (s && s.n >= 4 && cell.ss !== undefined && cell.max !== undefined) {
+        const nRest = s.n - 1;
+        const meanRest = (cell.sum - cell.max) / nRest;
+        const varRest = (cell.ss - cell.max * cell.max - nRest * meanRest * meanRest) / (nRest - 1);
+        const sdRest = Math.sqrt(Math.max(0, varRest));
+        // A cell whose other shots are all alike has no spread to measure against: any single shot that differs is then the whole story.
+        const z = sdRest > 0 ? (cell.max - meanRest) / sdRest : cell.max > meanRest ? Infinity : 0;
+        if (z >= OUTLIER_Z) outliers.push({ band: b.label, lie, n: s.n, worst: round2(cell.max), mean: round2(s.mean), mean_without_worst: round2(meanRest) });
+      }
+    }
+    const fair = statOf(c.fairway);
+    const pc = priorCells?.[b.bucket];
+    for (const lie of ['rough', 'sand'] as const) {
+      const a = statOf(c[lie]);
+      if (!a || !fair) continue;
+      const diff = a.mean - fair.mean;
+      const reasons: string[] = [];
+      const worstMax = c[lie].max;
+      const without = a.n >= 2 && worstMax !== undefined ? { diff: round2((c[lie].sum - worstMax) / (a.n - 1) - fair.mean) } : null;
+      const range95 = rangeOf(a, fair);
+      const pa = statOf(pc?.[lie]);
+      const pf = statOf(pc?.fairway);
+      const priorRead = pa && pf && pa.n >= MIN_SHOTS_PER_CELL && pf.n >= MIN_SHOTS_PER_CELL ? { diff: round2(pa.mean - pf.mean), n_lie: pa.n, n_fairway: pf.n } : null;
+
+      let verdict: Verdict = 'steady';
+      if (a.n < MIN_SHOTS_PER_CELL || fair.n < MIN_SHOTS_PER_CELL) {
+        verdict = 'thin';
+        reasons.push(`fewer than ${MIN_SHOTS_PER_CELL} shots in ${a.n < MIN_SHOTS_PER_CELL ? lie : 'fairway'} (${Math.min(a.n, fair.n)})`);
+      } else if (diff <= 0) {
+        verdict = 'not_supported';
+        reasons.push(`${lie} did not cost more than fairway`);
+      } else {
+        if (range95 && range95.low <= 0) reasons.push('the range includes zero');
+        if (without && without.diff <= 0) reasons.push('without its single worst shot the gap is gone');
+        else if (without && without.diff < diff * (1 - ONE_SHOT_SHARE)) reasons.push('one shot is more than half of the gap');
+        if (priorRead && priorRead.diff <= 0) reasons.push('the rounds before show the opposite');
+        if (reasons.length) verdict = 'tentative';
+      }
+      contrasts.push({
+        band: b.label, from_yards: b.from_yards, to_yards: b.to_yards, lie, versus: 'fairway',
+        n_lie: a.n, n_fairway: fair.n, mean_lie: round2(a.mean), mean_fairway: round2(fair.mean), diff: round2(diff),
+        range95, without_worst: without, prior: priorRead, verdict, reasons,
+      });
+    }
+  }
+
+  const mix = (['rough', 'sand'] as const).map((l) => mixOf(cells, l)).filter((m): m is MixRead => m !== null);
+  // A distance mix that reverses the pooled gap makes every steady finding for that lie tentative.
+  for (const m of mix) {
+    if (!m.changes_sign) continue;
+    for (const c of contrasts) {
+      if (c.lie !== m.lie || c.verdict !== 'steady') continue;
+      c.verdict = 'tentative';
+      c.reasons.push('the mix of distances reverses the overall gap');
+    }
+  }
+  const counts: Record<Verdict, number> = { steady: 0, tentative: 0, thin: 0, not_supported: 0 };
+  for (const c of contrasts) counts[c.verdict] += 1;
+
+  return {
+    contrasts, mix, outliers,
+    prior: priorCells && prior ? { compared: true, rounds: prior.rounds, why_not: null } : { compared: false, rounds: null, why_not: prior?.whyNot ?? 'The rounds before this window were not read.' },
+    counts,
+    limitations: [
+      'Each comparison is a lie against the fairway from the same distance band; a cell holds the Stats page\'s selected approaches, not every swing.',
+      'The range treats shots as independent; shots from one hole or one round are not, so a narrow range is not proof.',
+      'The rounds before the window are the next wider Stats window minus this one; windows without a wider one are not compared.',
+      'Shots from different courses are not matched: a course effect is not separated from a lie effect.',
+    ],
+  };
+}
+
+const sign = (v: number): string => (v >= 0 ? '+' : '−') + Math.abs(round2(v)).toFixed(2);
+
+/** The influence read as lines for the model: each contrast with its verdict and the reasons, the mix and the outliers. Thin cells are counted, not listed one by one. */
+export function influenceLines(inf: DistanceInfluence): string[] {
+  const lines: string[] = ['How well each lie-versus-fairway comparison holds up (strokes; positive = the lie costs more):'];
+  for (const c of inf.contrasts.filter((x) => x.verdict !== 'thin')) {
+    const range = c.range95 ? `, range ${sign(c.range95.low)} to ${sign(c.range95.high)}` : '';
+    const wo = c.without_worst ? `, ${sign(c.without_worst.diff)} without its worst shot` : '';
+    const pr = c.prior ? `, earlier rounds ${sign(c.prior.diff)}` : '';
+    lines.push(`  ${c.band} yd ${c.lie} vs fairway: ${sign(c.diff)} (${c.n_lie} vs ${c.n_fairway} shots)${range}${wo}${pr}: ${c.verdict}${c.reasons.length ? ` (${c.reasons.join('; ')})` : ''}`);
+  }
+  if (inf.counts.thin) lines.push(`  ${inf.counts.thin} comparison${inf.counts.thin === 1 ? '' : 's'} had fewer than ${MIN_SHOTS_PER_CELL} shots in a cell and ${inf.counts.thin === 1 ? 'is' : 'are'} not read.`);
+  for (const m of inf.mix) lines.push(`  ${m.lie} over all bands: ${sign(m.pooled_diff)} pooled, ${sign(m.adjusted_diff)} with distance held fixed${m.changes_sign ? ' (the mix of distances changes the answer)' : ''}.`);
+  for (const o of inf.outliers) lines.push(`  ${o.band} yd ${o.lie}: one shot of ${o.worst} strokes against an average of ${o.mean_without_worst} for the others (${o.n} shots).`);
+  lines.push(inf.prior.compared ? `  The rounds before the window (${inf.prior.rounds ?? '?'}) were compared.` : `  The rounds before the window were not compared: ${inf.prior.why_not}`);
+  for (const l of inf.limitations) lines.push(`Note: ${l}`);
+  return lines;
+}
+
+type Scope = { entity: Measurement['entity']; window_start: string | null; window_end: string | null };
+
+/** The steady and tentative gaps as measurements so a figure in an answer can be checked against exactly that comparison. */
+export function influenceMeasurements(inf: DistanceInfluence, scope: Scope): Measurement[] {
+  return inf.contrasts
+    .filter((c) => c.verdict !== 'thin')
+    .map((c) => readFigure({
+      metric_id: `lie_gap_${c.from_yards}_${c.to_yards}_${c.lie}_vs_fairway`,
+      metric_label: `Extra strokes from ${c.band} yards, ${c.lie} against fairway (${c.verdict})`,
+      unit: 'strokes', value: c.diff, ...scope, sample_size: Math.min(c.n_lie, c.n_fairway), sample_unit: 'attempts',
+      direction: 'lower_better', source: 'shots', method: 'stats_calculator_approach_efficiency',
+    }));
+}

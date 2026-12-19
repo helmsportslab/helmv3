@@ -49,6 +49,27 @@ describe('approachCells reconcile with the displayed approach averages', () => {
     }
   });
 
+  it('carries the spread of every non-empty cell: sum of squares, smallest and largest, consistent with the count and sum', () => {
+    const cells = stats().approachCells!;
+    let checked = 0;
+    for (const lies of Object.values(cells)) {
+      for (const c of Object.values(lies)) {
+        if (c.n === 0) {
+          expect([c.ss, c.min, c.max]).toEqual([undefined, undefined, undefined]);
+          continue;
+        }
+        expect(c.min!).toBeLessThanOrEqual(c.sum / c.n);
+        expect(c.max!).toBeGreaterThanOrEqual(c.sum / c.n);
+        // n values with mean m: the sum of squares is at least n m^2, and at most n max^2.
+        expect(c.ss!).toBeGreaterThanOrEqual((c.sum * c.sum) / c.n - 1e-9);
+        expect(c.ss!).toBeLessThanOrEqual(c.n * c.max! * c.max! + 1e-9);
+        if (c.n === 1) expect([c.min, c.max, c.ss]).toEqual([c.sum, c.sum, c.sum * c.sum]);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
   it('adds no count to a window with no approaches', () => {
     expect(calculateStatsFromShots([], [], []).approachCells).toBeUndefined();
   });

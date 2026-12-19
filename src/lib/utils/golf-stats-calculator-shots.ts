@@ -114,6 +114,10 @@ export interface ParScoreDistribution {
 export interface ApproachCell {
   n: number;
   sum: number;
+  /** Sum of squares, and the smallest and largest value: with `n` and `sum` they give the spread and what one shot does to the average. Absent on the around-the-green cells. */
+  ss?: number;
+  min?: number;
+  max?: number;
 }
 
 export interface GolfStats {
@@ -3205,7 +3209,12 @@ function aggregateRoundStats(rounds: Array<{
 
   // The counts behind those cells (same arrays, so they cannot disagree with the averages).
   {
-    const cell = (v: readonly number[] | undefined): ApproachCell => ({ n: v?.length ?? 0, sum: (v ?? []).reduce((a, x) => a + x, 0) });
+    const cell = (v: readonly number[] | undefined): ApproachCell => {
+      const xs = v ?? [];
+      return xs.length
+        ? { n: xs.length, sum: xs.reduce((a, x) => a + x, 0), ss: xs.reduce((a, x) => a + x * x, 0), min: Math.min(...xs), max: Math.max(...xs) }
+        : { n: 0, sum: 0 };
+    };
     const cells: NonNullable<GolfStats['approachCells']> = {};
     for (const bucket of new Set([...Object.keys(approachEffByDistanceLie), ...Object.keys(approachProxByDistance)])) {
       const lies = approachEffByDistanceLie[bucket];
