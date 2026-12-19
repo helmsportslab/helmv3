@@ -1,7 +1,7 @@
 'use client';
 
 import { Command, useCommandState } from 'cmdk';
-import { ArrowUp, AtSign, CalendarDays, ChartColumn, Plus, Square } from 'lucide-react';
+import { ArrowUp, AtSign, CalendarDays, ChartColumn, ClipboardCheck, Dumbbell, Megaphone, Plus, Square, Target, UserPlus, Users } from 'lucide-react';
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import {
   ASK_RANGES,
@@ -25,6 +25,16 @@ import { useToast } from '../../../ui/Toast';
 import { Tooltip } from '../../../ui/Tooltip';
 import { useAskDraft } from './drafts';
 import { Textarea } from '../../../ui/Input';
+
+const STARTER_ICONS = {
+  'add-player': UserPlus,
+  compare: Users,
+  'date-range': CalendarDays,
+  practice: Dumbbell,
+  focus: Target,
+  task: ClipboardCheck,
+  update: Megaphone,
+};
 
 /** The text box grows with its text and stops here; past it the box scrolls (a taller one hides the answer it is about). */
 const MAX_HEIGHT = 168;
@@ -382,10 +392,12 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
   const plus = (
     <Menu
       label="Add to your question"
+      anchorRef={frame}
       align="start"
       keepFocus
       items={ASK_STARTERS.map((s) => ({
         label: s.label,
+        icon: STARTER_ICONS[s.id],
         onSelect: () => {
           if (s.id === 'add-player') {
             openPlayers();

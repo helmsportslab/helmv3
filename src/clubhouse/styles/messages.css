@@ -482,7 +482,9 @@
 .ch-msp {
   --ch-ms-measure: 816px;
 }
+/* Keep the tail and received bubble on the same contrasting paper. */
 .ch-ms-msgs {
+  --ch-bubble-theirs-bg: var(--ch-ivory-150);
   display: flex;
   flex-direction: column;
   max-width: var(--ch-ms-measure);

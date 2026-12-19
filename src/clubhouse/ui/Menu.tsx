@@ -6,7 +6,7 @@ import { useChPhone } from '../lib/use-phone';
 import { AnimatePresence, m } from 'motion/react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 import { haptic } from '../lib/haptics';
@@ -52,6 +52,7 @@ export function Menu({
   keepFocus = false,
   label,
   width = W,
+  anchorRef,
   open: controlledOpen,
   onOpenChange,
 }: {
@@ -63,6 +64,8 @@ export function Menu({
   label: string;
   /** The list's width in pixels (232 by default). */
   width?: number;
+  /** Position outside a composite control while keeping focus on its trigger. */
+  anchorRef?: RefObject<HTMLElement | null>;
   /** Controlled: the caller opens it (a long press) and hears when it closes. Left out, the trigger's click toggles it. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -94,7 +97,7 @@ export function Menu({
   useLayoutEffect(() => {
     if (!open || !btn.current) return;
     const place = () => {
-      const r = btn.current!.getBoundingClientRect();
+      const r = (anchorRef?.current ?? btn.current!).getBoundingClientRect();
       const keyboard = document.body.classList.contains('keyboard-open')
         ? Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--keyboard-height')) || 0 : 0;
       const viewport = window.visualViewport;
@@ -141,7 +144,7 @@ export function Menu({
       window.removeEventListener('resize', place);
       document.removeEventListener('scroll', onScroll, true);
     };
-  }, [open, align, width, close]);
+  }, [open, align, width, close, anchorRef]);
 
   useEffect(() => {
     if (!open) return;

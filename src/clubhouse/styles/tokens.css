@@ -2288,12 +2288,12 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
    warm paper, one green. Read only under .ch-ask-a (coachhelm-ask-a.css), which
    the coach's Ask sets; nothing else uses them. ink3 is for captions of 13 pt and up only (5.4:1). */
 [data-ui='clubhouse'] {
-  --ch-ask-a-bg: #fbf9f4;
+  --ch-ask-a-bg: #f5f2e9;
   --ch-ask-a-sf: #ffffff;
   --ch-ask-a-sf2: #f4f1e8;
   --ch-ask-a-sf3: #ece7da;
-  --ch-ask-a-line: #e7e2d5;
-  --ch-ask-a-line2: #d9d2c1;
+  --ch-ask-a-line: #d2ccbd;
+  --ch-ask-a-line2: #bcb5a5;
   --ch-ask-a-ink: #1c1b18;
   --ch-ask-a-ink2: #4d4a43;
   --ch-ask-a-ink3: #6a665d;
@@ -2307,7 +2307,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-a-losst: #fbeee3;
   --ch-ask-a-sky: #2d5b7a;
   --ch-ask-a-skyt: #e8f0f5;
-  --ch-ask-a-bub: #efebe0;
+  --ch-ask-a-bub: #e6e1d3;
   --ch-ask-a-on-grf: #ffffff;
   --ch-type-ask-greeting: var(--ch-fw-650) calc(30 * var(--ch-type-k-read))/1.12 var(--ch-font-sans);
   /* The quick CoachHelm sheet (RD-006). Its header is chrome like a navigation bar: quick-chat.css pins the scalable pixel inside
@@ -2349,8 +2349,8 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-a-sf: #1a1f1b;
   --ch-ask-a-sf2: #20261f;
   --ch-ask-a-sf3: #283028;
-  --ch-ask-a-line: #2c332d;
-  --ch-ask-a-line2: #3a433b;
+  --ch-ask-a-line: #414b42;
+  --ch-ask-a-line2: #566257;
   --ch-ask-a-ink: #f1ecdf;
   --ch-ask-a-ink2: #c9c3b5;
   --ch-ask-a-ink3: #a8a296;
@@ -2364,7 +2364,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-a-losst: #2c1e15;
   --ch-ask-a-sky: #9cc3dc;
   --ch-ask-a-skyt: #172530;
-  --ch-ask-a-bub: #262c26;
+  --ch-ask-a-bub: #313b32;
   --ch-shadow-qc-composer: 0 0 0 1px var(--ch-ask-a-line), 0 8px 22px -8px rgb(0 0 0 / 0.6);
   --ch-shadow-qc-card: 0 8px 22px -12px rgb(0 0 0 / 0.55);
 }
