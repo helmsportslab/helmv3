@@ -328,8 +328,6 @@ type DistanceReportInput = { player_id?: string; window: StatsWindow; cell?: str
 async function runDistanceReport(ctx: ToolContext, input: DistanceReportInput): Promise<ToolResult> {
   const [id] = ownOr(ctx, input.player_id ? [input.player_id] : undefined);
   if (!id) return failed('the Stats page', 'No player was named.');
-  // `ask_metric_scope_v1` is a kill switch: off, this read gives no figure and points at the page that has the same table.
-  if (screenLoaders(ctx).askMetricScope === false) return failed('strokes to finish by distance', 'This read is switched off for now. The same table is on the Stats page under "Strokes to hole out"; do not estimate it.');
   const load = screenLoaders(ctx).playerStats;
   if (!load) return failed('the Stats page', 'The Stats page is not connected to this chat.');
   const page = await load(id, input.window).catch(() => null);
@@ -349,9 +347,9 @@ async function runDistanceReport(ctx: ToolContext, input: DistanceReportInput): 
   // "Which shots were they?": the holes behind one cell, from the same calculator run, only when the coach asked about a cell.
   const asked = input.cell ? /^\s*(\d+)\s*(?:-|–|to)\s*(\d+)\s+(fairway|rough|sand)\s*$/i.exec(input.cell) : null;
   const cell = input.cell ? (asked ? cellHolesOf(stats, { from_yards: Number(asked[1]), to_yards: Number(asked[2]), lie: asked[3]!.toLowerCase() as 'fairway' | 'rough' | 'sand' }) : { error: `"${input.cell.slice(0, 30)}" is not a cell: give a row and a lie, like "125-150 rough".` }) : null;
-  // `ask_influence_v1`: how well each lie comparison holds up. Off: the report above, unchanged. The window before this one is the next
+  // How well each lie comparison holds up. The window before this one is the next
   // wider Stats window minus this one, so it costs one more read of the same page and no new data path.
-  const influence = screenLoaders(ctx).askInfluence && !empty ? await influenceFor(load, id, input.window, stats, page.win.rounds) : null;
+  const influence = !empty ? await influenceFor(load, id, input.window, stats, page.win.rounds) : null;
   if (influence) measurements.push(...influenceMeasurements(influence, scope));
   // A steady finding says what a practice experiment would be; a tentative one says what would settle it. No tool, no write: the existing draft and publish path does the rest.
   const experiments = (influence?.contrasts ?? []).filter((c) => c.verdict === 'steady' || c.verdict === 'tentative').map((c) => ({ band: c.band, lie: c.lie, brief: experimentFor(c, words) }));
@@ -359,7 +357,7 @@ async function runDistanceReport(ctx: ToolContext, input: DistanceReportInput): 
     summary: `${name}: strokes to finish by lie and distance through 150 yards, and the finish on green hits, ${words}.`,
     measurements,
     series: [],
-    detail: { player_id: id, kind: 'distance_report', ...(cell && !('error' in cell) ? { cell } : {}), render: screenLoaders(ctx).askDistanceReport === false ? 'table' : 'matrix', report, ...(influence ? { influence, experiments } : {}), rounds: page.win.rounds, window_start: start, window_end: end },
+    detail: { player_id: id, kind: 'distance_report', ...(cell && !('error' in cell) ? { cell } : {}), report, ...(influence ? { influence, experiments } : {}), rounds: page.win.rounds, window_start: start, window_end: end },
     coverage: empty && report.counts_available ? 'empty' : report.counts_available ? 'complete' : 'partial',
     coverage_note: empty && report.counts_available ? `No approaches of 50 to 150 yards are logged in ${words}.` : report.counts_available ? null : 'The shot counts behind these averages were not part of this read.',
     as_of: nowIso(),

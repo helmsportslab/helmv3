@@ -20,7 +20,6 @@ import type { NextRequest } from 'next/server';
 import { after, NextResponse } from 'next/server';
 import { z } from 'zod';
 import * as Sentry from '@sentry/nextjs';
-import { isFlagEnabled } from '@/lib/flags';
 import { filterForFigureWindow, loadPlayerPuttBands, loadPlayersFigures } from '@/clubhouse/data/player-figures';
 import { loadQualifierDetail, loadQualifierList } from '@/clubhouse/data/qualifiers';
 import { loadRoster } from '@/clubhouse/data/roster';
@@ -92,9 +91,6 @@ function coachScreenLoaders(sb: Sb, who: { team_id: string; coach_id: string; ti
   const teamId = who.team_id;
   const timezone = who.timezone;
   return {
-    askMetricScope: isFlagEnabled('ask_metric_scope_v1'),
-    askDistanceReport: isFlagEnabled('ask_distance_report_v1'),
-    askInfluence: isFlagEnabled('ask_influence_v1'),
     playerFigures: orNull((ids, window) => loadPlayersFigures(sb, { timezone }, ids, window)),
     puttBands: orNull((id, window) => loadPlayerPuttBands(sb, { timezone }, id, window)),
     teamStrokesGained: orNull((window) => loadTeamStrokesGained(sb, { timezone, playerIds: who.roster.map((p) => p.id) }, window)),
@@ -120,9 +116,6 @@ function playerScreenLoaders(sb: Sb, who: { team_id: string; player_id: string; 
   const timezone = who.timezone;
   const own = (id: string) => id === who.player_id;
   return {
-    askMetricScope: isFlagEnabled('ask_metric_scope_v1'),
-    askDistanceReport: isFlagEnabled('ask_distance_report_v1'),
-    askInfluence: isFlagEnabled('ask_influence_v1'),
     playerFigures: orNull((ids, window) => loadPlayersFigures(sb, { timezone }, ids.filter(own), window)),
     puttBands: orNull(async (id, window) => (own(id) ? loadPlayerPuttBands(sb, { timezone }, id, window) : null)),
     playerStats: orNull(async (playerId, w) => (own(playerId) ? loadPlayerProfile({ viewer: 'player', teamId, playerId, window: w === 'season' ? 'season' : 'last10', filter: filterForFigureWindow(w) }) : null)),

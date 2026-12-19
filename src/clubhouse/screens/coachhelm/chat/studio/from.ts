@@ -306,24 +306,18 @@ function distanceOf(d: Rec | null, envelope: ToolEnvelope): StudioPart | null {
   const lies = (s: Lies): [StudioMatrixCell, StudioMatrixCell, StudioMatrixCell] => [lie(s.fairway), lie(s.rough), lie(s.sand)];
   const words = envelope.window_label ? `, ${envelope.window_label}` : '';
   const longest = Math.max(0, ...report.rows.map((r) => r.proximity_green_hit.value ?? 0));
-  // The read stamps which form it was made for (`ask_distance_report_v1`), so a thread keeps the form it started with: 'table' is the same cells and counts without heat, bars or tap-to-ask.
-  const plain = d.render === 'table';
-  const bare = (c: StudioMatrixCell): StudioMatrixCell => { const { heat: _h, bar: _b, ...rest } = c; void _h; void _b; return rest; };
-  const bareLies = (l: [StudioMatrixCell, StudioMatrixCell, StudioMatrixCell]): [StudioMatrixCell, StudioMatrixCell, StudioMatrixCell] => [bare(l[0]), bare(l[1]), bare(l[2])];
-  const finish = <T extends { rows: Array<{ lies: [StudioMatrixCell, StudioMatrixCell, StudioMatrixCell]; finish: StudioMatrixCell | null }>; short: Array<{ lies: [StudioMatrixCell, StudioMatrixCell, StudioMatrixCell] }> }>(m: T): T =>
-    plain ? { ...m, rows: m.rows.map((r) => ({ ...r, lies: bareLies(r.lies), finish: r.finish ? bare(r.finish) : null })), short: m.short.map((r) => ({ ...r, lies: bareLies(r.lies) })), plain: true as const } : m;
   return {
     kind: 'distance_profile',
     data: {
       form: 'matrix',
-      matrix: finish({
+      matrix: {
         title: 'Strokes to finish by distance and lie',
         aside: `Fewer is better${words}`,
         rows: report.rows.map((r) => ({ id: r.band, label: r.band, lies: lies(r.strokes), finish: { ...cell(r.proximity_green_hit, 1, ' ft', 'finish', 'finishes'), bar: r.proximity_green_hit.value == null || longest <= 0 ? null : r.proximity_green_hit.value / longest, heat: r.proximity_green_hit.value == null || longest <= 0 ? null : r.proximity_green_hit.value / longest } })),
         short: (report.short_game ?? []).filter((r) => Object.values(r.strokes).some((c) => c.value != null)).map((r) => ({ id: `short ${r.band}`, label: r.band, lies: lies(r.strokes) })),
         scope: envelope.window_label ?? '',
-        notes: [...(report.limitations ?? []), ...(plain ? [] : ['Warmer cells took more strokes, or finished farther from the hole. Paler cells have fewer than five shots behind them.'])],
-      }),
+        notes: [...(report.limitations ?? []), 'Warmer cells took more strokes, or finished farther from the hole. Paler cells have fewer than five shots behind them.'],
+      },
     },
   };
 }
