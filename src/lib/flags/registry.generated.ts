@@ -30,6 +30,23 @@ export const FLAG_REGISTRY: readonly FlagDefinition[] = [
     cleanup_plan: "Owner turns it on for production after a two-coach review of the influence read on real teams (plan section 13, PR 12). Once it has run on production, make it unconditional in `runDistanceReport`, delete the flag read in the route's two loader builders, remove this entry and run npm run flags:generate.",
   },
   {
+    feature_id: "ask_metric_scope_v1",
+    owner: "coachhelm",
+    purpose: "Kill switch for Ask's distance report (get_distance_report and get_my_distance_report): the Stats page's strokes-to-hole-out table as a read. On everywhere since it is the shipped behaviour of the Ask accuracy work (plan section 13, PR 02 to 05).",
+    type: "operations_kill_switch",
+    status: "active",
+    created_at: "2026-12-18",
+    expires_at: null,
+    default: true,
+    environment: {
+      production: true,
+      preview: true,
+      development: true,
+    },
+    kill_switch_behavior: "Off: the distance report returns no figure and says the table is on the Stats page under \"Strokes to hole out\"; the answer never estimates it. Everything else in Ask, and the Stats page, keep running. The owner turns it off in config/feature-flags.yml and deploys; the change is in git.",
+    cleanup_plan: "no planned removal; it is a permanent kill switch for this read.",
+  },
+  {
     feature_id: "clubhouse_team_stats_ledger",
     owner: "clubhouse",
     purpose: "Team stats' \"Strokes ledger\" body (docs/clubhouse/team-stats-ledger, owner pick 2026-12-13) in place of today's team stats cards, desktop and phone, until it is checked with real team data and on a real iPhone.",

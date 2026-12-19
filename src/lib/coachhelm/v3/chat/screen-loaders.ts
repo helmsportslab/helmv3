@@ -322,6 +322,8 @@ export interface ScreenLoaders {
   puttBands?: PuttBandsSource;
   /** Team Stats' strokes gained for a window. */
   teamStrokesGained?: TeamSgSource;
+  /** `ask_metric_scope_v1`, the kill switch for the distance report: only an explicit `false` switches it off (absent is on, so a context built without it keeps working). */
+  askMetricScope?: boolean;
   /** `ask_influence_v1`, resolved once per turn by the route: the distance report also carries how well each lie comparison holds up. Off (or absent): the report alone. */
   askInfluence?: boolean;
   /** The Stats page of one player for a window. Null: it could not be read, or the player is not on the team. */

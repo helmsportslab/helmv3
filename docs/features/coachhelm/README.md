@@ -89,6 +89,14 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
 ## Gaps and history
 Older plans and audits stay where they are; link them here when they matter.
 
+- 2026-12-18: Ask accuracy hardening (plan PR 10 and 12). A steady comparison carries an experiment brief
+  (`chat/practice-experiment.ts`: baseline, three measures read separately, a station split in 5-minute steps,
+  the review rule and "Waiting for comparable shots."); a tentative one says what would settle it. The brief is
+  a line in the read, not a tool: the existing `draft_practice_plan` makes the draft and `publish_practice_plan`
+  publishes it behind Confirm and Undo, and a test pins that no new write path was added. Each contrast also
+  carries `lie_change`, the same cell against the rounds before it, which is how a practice is measured afterwards.
+  `ask_metric_scope_v1` is a kill switch for the distance report. Runbook, release ladder, rollback and support
+  notes: `docs/features/coachhelm/ASK_ACCURACY_RELEASE.md`.
 - 2026-12-18: "What would change my mind?" for the strokes-to-hole-out table (Ask accuracy plan, PR 08,
   flag `ask_influence_v1`, off in production). `get_distance_report` also returns how well each lie-against-
   fairway comparison holds up (`chat/distance-influence.ts`): its 95% range, the gap without the harder lie's

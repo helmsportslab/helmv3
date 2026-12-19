@@ -17,6 +17,7 @@ import { screenLoaders, STATS_WINDOWS, type PlayerStatsScreen, type StatsCompari
 import { eventRoundNumbers, splitParts, trendParts } from './stats-splits';
 import { distanceMeasurements, distanceReportOf } from './distance-report';
 import { distanceInfluenceOf, influenceLines, influenceMeasurements, priorCellsOf, type DistanceInfluence } from './distance-influence';
+import { experimentFor, experimentLine } from './practice-experiment';
 import type { MetricId } from '../metrics/registry';
 
 const PlayerId = z.string().uuid();
@@ -326,6 +327,8 @@ type DistanceReportInput = { player_id?: string; window: StatsWindow };
 async function runDistanceReport(ctx: ToolContext, input: DistanceReportInput): Promise<ToolResult> {
   const [id] = ownOr(ctx, input.player_id ? [input.player_id] : undefined);
   if (!id) return failed('the Stats page', 'No player was named.');
+  // `ask_metric_scope_v1` is a kill switch: off, this read gives no figure and points at the page that has the same table.
+  if (screenLoaders(ctx).askMetricScope === false) return failed('strokes to finish by distance', 'This read is switched off for now. The same table is on the Stats page under "Strokes to hole out"; do not estimate it.');
   const load = screenLoaders(ctx).playerStats;
   if (!load) return failed('the Stats page', 'The Stats page is not connected to this chat.');
   const page = await load(id, input.window).catch(() => null);
@@ -346,11 +349,13 @@ async function runDistanceReport(ctx: ToolContext, input: DistanceReportInput): 
   // wider Stats window minus this one, so it costs one more read of the same page and no new data path.
   const influence = screenLoaders(ctx).askInfluence && !empty ? await influenceFor(load, id, input.window, stats, page.win.rounds) : null;
   if (influence) measurements.push(...influenceMeasurements(influence, scope));
+  // A steady finding says what a practice experiment would be; a tentative one says what would settle it. No tool, no write: the existing draft and publish path does the rest.
+  const experiments = (influence?.contrasts ?? []).filter((c) => c.verdict === 'steady' || c.verdict === 'tentative').map((c) => ({ band: c.band, lie: c.lie, brief: experimentFor(c, words) }));
   const envelope: ToolEnvelope = {
     summary: `${name}: strokes to finish by lie and distance through 150 yards, and the finish on green hits, ${words}.`,
     measurements,
     series: [],
-    detail: { player_id: id, kind: 'distance_report', report, ...(influence ? { influence } : {}), rounds: page.win.rounds, window_start: start, window_end: end },
+    detail: { player_id: id, kind: 'distance_report', report, ...(influence ? { influence, experiments } : {}), rounds: page.win.rounds, window_start: start, window_end: end },
     coverage: empty && report.counts_available ? 'empty' : report.counts_available ? 'complete' : 'partial',
     coverage_note: empty && report.counts_available ? `No approaches of 50 to 150 yards are logged in ${words}.` : report.counts_available ? null : 'The shot counts behind these averages were not part of this read.',
     as_of: nowIso(),
@@ -361,6 +366,7 @@ async function runDistanceReport(ctx: ToolContext, input: DistanceReportInput): 
     ...report.rows.map((r) => `  ${r.band} yd: ${(['fairway', 'rough', 'sand'] as const).map((l) => `${l} ${r.strokes[l].value ?? '–'} (${r.strokes[l].n ?? 'count not read'})`).join('; ')}; feet left on green hits ${r.proximity_green_hit.value ?? '–'} (${r.proximity_green_hit.n ?? 'count not read'})`),
     ...report.limitations.map((l) => `Note: ${l}`),
     ...(influence ? influenceLines(influence) : []),
+    ...(influence ? influence.contrasts.flatMap((c) => { const e = experiments.find((x) => x.band === c.band && x.lie === c.lie); const l = e ? experimentLine(c, e.brief) : null; return l ? [l] : []; }) : []),
   ]);
 }
 

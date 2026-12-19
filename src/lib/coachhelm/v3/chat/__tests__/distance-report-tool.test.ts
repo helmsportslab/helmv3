@@ -71,7 +71,7 @@ describe('get_distance_report with ask_influence_v1', () => {
     c.loaders.askInfluence = on;
     return c as unknown as ToolContext;
   };
-  type Out = { detail: { report: unknown; influence?: { prior: { compared: boolean; rounds: number | null }; counts: Record<string, number> } }; measurements: Array<{ metric_id: string }>; model_text?: string };
+  type Out = { detail: { report: unknown; influence?: { prior: { compared: boolean; rounds: number | null }; counts: Record<string, number> } }; measurements: Array<{ metric_id: string; value: number; sample_size: number }>; model_text?: string };
 
   it('off: the report is exactly what it was, there is no influence, and only one page is read', async () => {
     const load = vi.fn(async (_id: string, w: string) => page(w === 'last10' ? NOW : WIDE, { win: { rounds: w === 'last10' ? 10 : 20, lastRoundDate: '2026-02-01' } }));
@@ -88,9 +88,14 @@ describe('get_distance_report with ask_influence_v1', () => {
     const on = (await getDistanceReport.run(withFlag(true, load), { player_id: ME, window: 'last10' })) as unknown as Out;
     expect(load.mock.calls.map((c) => c[1])).toEqual(['last10', 'last20']);
     expect(on.detail.report).toEqual(off.detail.report);
-    expect(on.measurements.filter((m) => !m.metric_id.startsWith('lie_gap_'))).toEqual(off.measurements);
+    // The figures, not the timestamps: each read stamps its own time.
+    const figures = (ms: Out['measurements']) => ms.map((m) => ({ id: m.metric_id, value: m.value, n: m.sample_size }));
+    expect(figures(on.measurements.filter((m) => !m.metric_id.startsWith('lie_gap_')))).toEqual(figures(off.measurements));
     expect(on.detail.influence!.prior).toMatchObject({ compared: true, rounds: 10 });
     expect(on.detail.influence!.counts.steady).toBe(1);
+    expect((on.detail as unknown as { experiments: Array<{ lie: string; brief: { eligible: boolean } }> }).experiments).toEqual([expect.objectContaining({ lie: 'rough', brief: expect.objectContaining({ eligible: true }) })]);
+    expect(on.model_text ?? JSON.stringify(on)).toMatch(/draft_practice_plan/);
+    expect((off.detail as unknown as { experiments?: unknown }).experiments).toBeUndefined();
     expect(on.model_text ?? JSON.stringify(on)).toMatch(/125 to 150 yards rough against fairway: \+1\.00 .*: steady/);
   });
 
@@ -106,5 +111,33 @@ describe('get_distance_report with ask_influence_v1', () => {
     const out = (await getDistanceReport.run(withFlag(true, async () => page(calculateStatsFromShots([], [], []))), { player_id: ME, window: 'season' })) as unknown as Out & { coverage: string };
     expect(out.detail.influence).toBeUndefined();
     expect(out.coverage).toBe('empty');
+  });
+});
+
+describe('ask_metric_scope_v1, the kill switch', () => {
+  const withScope = (value: boolean | undefined, who: 'coach' | 'player', load: (id: string, w: string) => Promise<unknown>): ToolContext => {
+    const c = ctx(who, load) as unknown as { loaders: Record<string, unknown> };
+    if (value !== undefined) c.loaders.askMetricScope = value;
+    return c as unknown as ToolContext;
+  };
+
+  it('off: no figure, no page read, a pointer to the Stats page, for a coach and for a player', async () => {
+    const load = vi.fn(async (_id: string, _w: string) => page(golden()));
+    const coach = (await getDistanceReport.run(withScope(false, 'coach', load), { player_id: ME, window: 'last10' })) as unknown as { measurements: unknown[]; summary: string; coverage: string };
+    const mine = (await getMyDistanceReport.run(withScope(false, 'player', load), { window: 'last10' })) as unknown as { measurements: unknown[]; summary: string };
+    expect(load).not.toHaveBeenCalled();
+    for (const out of [coach, mine]) {
+      expect(out.measurements).toEqual([]);
+      expect(JSON.stringify(out)).toMatch(/switched off/);
+      expect(JSON.stringify(out)).toMatch(/Strokes to hole out/);
+    }
+  });
+
+  it('on, or not set: the report as before', async () => {
+    const load = vi.fn(async (_id: string, _w: string) => page(golden()));
+    for (const v of [true, undefined]) {
+      const out = (await getDistanceReport.run(withScope(v, 'coach', load), { player_id: ME, window: 'last10' })) as unknown as { measurements: unknown[] };
+      expect(out.measurements.length).toBeGreaterThan(0);
+    }
   });
 });

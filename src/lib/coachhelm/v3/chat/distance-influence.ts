@@ -63,8 +63,23 @@ export interface ContrastRead {
   without_worst: { diff: number } | null;
   /** The same difference in the rounds before the window; null when they were not read or are too thin to compare. */
   prior: { diff: number; n_lie: number; n_fairway: number } | null;
+  /**
+   * The same lie cell over time: this window against the rounds before it. This is how a practice is measured afterwards, with no
+   * new data path: ask for the window that began after the practice and read the change here. Null when either window has no shot in the cell.
+   */
+  lie_change: LieChange | null;
   verdict: Verdict;
   reasons: string[];
+}
+
+export interface LieChange {
+  before: number;
+  after: number;
+  n_before: number;
+  n_after: number;
+  /** Both windows have enough shots to read. False: "Waiting for comparable shots." and no range. */
+  comparable: boolean;
+  range95: { low: number; high: number } | null;
 }
 
 export interface MixRead {
@@ -186,6 +201,15 @@ export function distanceInfluenceOf(stats: DistanceStats, prior?: { cells: Cells
       const pf = statOf(pc?.fairway);
       const priorRead = pa && pf && pa.n >= MIN_SHOTS_PER_CELL && pf.n >= MIN_SHOTS_PER_CELL ? { diff: round2(pa.mean - pf.mean), n_lie: pa.n, n_fairway: pf.n } : null;
 
+      const lieBefore = statOf(pc?.[lie]);
+      const lie_change: LieChange | null = lieBefore
+        ? {
+            before: round2(lieBefore.mean), after: round2(a.mean), n_before: lieBefore.n, n_after: a.n,
+            comparable: lieBefore.n >= MIN_SHOTS_PER_CELL && a.n >= MIN_SHOTS_PER_CELL,
+            range95: lieBefore.n >= MIN_SHOTS_PER_CELL && a.n >= MIN_SHOTS_PER_CELL ? rangeOf(a, lieBefore) : null,
+          }
+        : null;
+
       let verdict: Verdict = 'steady';
       if (a.n < MIN_SHOTS_PER_CELL || fair.n < MIN_SHOTS_PER_CELL) {
         verdict = 'thin';
@@ -203,7 +227,7 @@ export function distanceInfluenceOf(stats: DistanceStats, prior?: { cells: Cells
       contrasts.push({
         band: b.label, from_yards: b.from_yards, to_yards: b.to_yards, lie, versus: 'fairway',
         n_lie: a.n, n_fairway: fair.n, mean_lie: round2(a.mean), mean_fairway: round2(fair.mean), diff: round2(diff),
-        range95, without_worst: without, prior: priorRead, verdict, reasons,
+        range95, without_worst: without, prior: priorRead, lie_change, verdict, reasons,
       });
     }
   }
@@ -243,7 +267,8 @@ export function influenceLines(inf: DistanceInfluence): string[] {
     const range = c.range95 ? `, range ${sign(c.range95.low)} to ${sign(c.range95.high)}` : '';
     const wo = c.without_worst ? `, ${sign(c.without_worst.diff)} without its worst shot` : '';
     const pr = c.prior ? `, earlier rounds ${sign(c.prior.diff)}` : '';
-    lines.push(`  ${c.band} yd ${c.lie} vs fairway: ${sign(c.diff)} (${c.n_lie} vs ${c.n_fairway} shots)${range}${wo}${pr}: ${c.verdict}${c.reasons.length ? ` (${c.reasons.join('; ')})` : ''}`);
+    const ch = c.lie_change ? `; ${c.lie} itself ${c.lie_change.before.toFixed(2)} before, ${c.lie_change.after.toFixed(2)} now (${c.lie_change.n_before} and ${c.lie_change.n_after} shots)${c.lie_change.comparable ? '' : ': waiting for comparable shots'}` : '';
+    lines.push(`  ${c.band} yd ${c.lie} vs fairway: ${sign(c.diff)} (${c.n_lie} vs ${c.n_fairway} shots)${range}${wo}${pr}: ${c.verdict}${c.reasons.length ? ` (${c.reasons.join('; ')})` : ''}${ch}`);
   }
   if (inf.counts.thin) lines.push(`  ${inf.counts.thin} comparison${inf.counts.thin === 1 ? '' : 's'} had fewer than ${MIN_SHOTS_PER_CELL} shots in a cell and ${inf.counts.thin === 1 ? 'is' : 'are'} not read.`);
   for (const m of inf.mix) lines.push(`  ${m.lie} over all bands: ${sign(m.pooled_diff)} pooled, ${sign(m.adjusted_diff)} with distance held fixed${m.changes_sign ? ' (the mix of distances changes the answer)' : ''}.`);

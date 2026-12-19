@@ -136,3 +136,17 @@ describe('what it does not touch', () => {
     expect(lines(stats({ '125_150': band(FAIR, ROUGH_STEADY) }))).toMatch(/Shots from different courses are not matched/);
   });
 });
+
+describe('what it costs the model to read', () => {
+  it('a full report (four bands, both lies, every check) stays under 8,000 characters, about 2,000 tokens', () => {
+    const f = [3, 3.1, 2.9, 3, 3, 3.1, 2.9, 3, 3, 3.1];
+    const r = [4, 4.1, 3.9, 4, 4, 4.1, 3.9, 4, 4, 9];
+    const b = () => ({ fairway: cell(f), rough: cell(r), sand: cell(r), greenHit: cell([]) });
+    const s = stats({ '30_75': b(), '75_100': b(), '100_125': b(), '125_150': b() });
+    const wide = stats({ '30_75': b(), '75_100': b(), '100_125': b(), '125_150': b() });
+    const doubled = Object.fromEntries(Object.entries(wide.approachCells!).map(([k, v]) => [k, { fairway: cell([...f, ...f]), rough: cell([...r, ...r]), sand: cell([...r, ...r]), greenHit: v.greenHit }]));
+    const inf = distanceInfluenceOf(s, { cells: priorCellsOf({ approachCells: doubled }, s), rounds: 10 })!;
+    expect(inf.contrasts).toHaveLength(8);
+    expect(influenceLines(inf).join('\n').length).toBeLessThan(8000);
+  });
+});
