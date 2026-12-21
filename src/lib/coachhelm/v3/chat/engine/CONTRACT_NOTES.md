@@ -1747,3 +1747,37 @@ threads (cannot be combined with compaction); the memory tool (the coach's notes
   filters there took it past. A player's round types are in section `splits`.
 - **Sizes** (characters / 4): Ask's own tools and rules 12,201 to 12,522 of
   12,720.
+
+## 2026-12-21 (WORK OUT): `work_out_stat`, a stat the app does not keep
+
+- **What it is.** One read, last in the coach's list and in the player's. The
+  model brings the golf (which holes or shots are the chances, what counts as
+  done, how to split it); the server reads the rows and counts. The model never
+  sees a row and never does the arithmetic, so rule 3 still holds.
+- **Not a query language.** Fields, comparisons and measures come from closed
+  lists (`work-out/fields.ts`, `compute.ts`). No SQL, no code, no formula. An
+  unknown field is refused with the list, and is not evidence.
+- **One number, one source.** The rounds are the ones Stats counts (completed,
+  not a test, practice left out unless asked for). Totals come from the app's
+  own rule and strokes gained from the app's own function, ported and checked:
+  on staging 150 of 150 rounds agreed with the database function in all four
+  areas (worst difference 0.001), and putts, greens, fairways, penalties and
+  score agreed on 269 of 269. `stats-ask-splits.test.ts` holds bounce-back and
+  birdie conversion to the Stats page's own count. A stat another read has
+  comes from that read: the tool's description and rule 10 say so.
+- **Not logged is not a miss.** A hole or shot without the field is left out
+  and said, with how many. A field a hole cannot have (a fairway on a par 3) is
+  not called a gap.
+- **Access.** `ctx.sb`, the caller's session, so row-level security applies.
+  The coach's list has no player outside the roster; a player's has no player
+  ids and no split by player, and reads their own rounds only.
+- **Limits.** 400 rounds, 60 groups, two splits. Under 10 chances, or 3 rounds
+  for a figure per 18 holes, a figure is called an early read.
+- **The card.** `detail.kind` `worked_stat`, drawn by shape, with the server's
+  sentence on how it was counted under it. Its measures are `worked_<name>`,
+  with `_to_par` when signed against par, and print two decimals.
+- **Speed.** Staging, service key: 300 rounds and 20,176 shots in 2.6 seconds;
+  single questions 0.3 to 2.4. Not measured under a coach's own session.
+- **Sizes** (characters / 4), raised on purpose: Ask's own tools and rules
+  12,720 to 14,600 (measured 14,421); the player's prefix 10,500 to 11,700
+  (measured 11,553). The whole Ask prefix is under its 24,000.

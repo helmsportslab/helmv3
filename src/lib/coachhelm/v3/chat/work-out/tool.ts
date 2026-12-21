@@ -1,0 +1,308 @@
+/**
+ * `work_out_stat`: a stat the app does not keep, worked out from every hole or shot the players logged.
+ *
+ * The model brings the golf: which holes or shots are the chances, what counts as done, how to split it. The server does all the
+ * counting (`compute.ts`) over the rows it reads itself (`load.ts`), for the rounds the Stats page would count, and says how it was
+ * counted in its own words, with the sample behind every figure. No raw row reaches the model or the browser.
+ *
+ * It never replaces a stat the app keeps: the rules send those to the read that owns them, so there is one number for each.
+ */
+import { z } from 'zod';
+import type { ReadTool, ToolContext, ToolResult } from '../engine/tool';
+import { nowIso, readFigure, type CoverageState, type Measurement, type MeasurementSeries } from '../provenance';
+import { dayWords, empty, failed, nameOf, notice, ownOr, playerOf, say, sgAgainst, teamOf, withText, wordsFor } from '../reader-kit';
+import { lastSeasonDays, READ_WINDOWS, readScope, ROUND_TYPES, type ScopeInput } from '../stats-scope';
+import { seasonStartDate } from '../season-rule';
+import { computeStat, definitionOf, FEW, FEW_ROUNDS, fieldsUsed, MEASURES, problemWith, WHERE_OPS, type Computed, type Condition, type Figure, type Group, type StatSpec } from './compute';
+import { fieldList, fieldOf, type Source } from './fields';
+import { loadPlay, loadRounds, loadScale } from './load';
+import { buildRows } from './rows';
+
+export interface WorkOutInput extends ScopeInput {
+  name: string;
+  of: Source;
+  player_ids?: string[];
+  where: Condition[];
+  measure: StatSpec['measure'];
+  field?: string;
+  made: Condition[];
+  per_18: boolean;
+  by: Array<{ field: string; cuts?: number[] }>;
+  better?: 'higher' | 'lower';
+}
+
+const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const Value = z.union([z.string().max(80), z.number(), z.boolean(), z.array(z.union([z.string().max(80), z.number()])).min(1).max(12)]);
+const ConditionInput = z.object({ field: z.string().max(40), op: z.enum(WHERE_OPS).default('eq'), value: Value });
+const inputFields = {
+  name: z.string().trim().min(2).max(60).describe('What a coach calls it.'),
+  of: z.enum(['holes', 'shots']),
+  where: z.array(ConditionInput).max(8).default([]).describe('Which holes or shots are the chances.'),
+  measure: z.enum(MEASURES),
+  field: z.string().max(40).optional().describe('The number to average or total.'),
+  made: z.array(ConditionInput).max(6).default([]).describe('For a rate: what counts as done.'),
+  per_18: z.boolean().default(false).describe('A count or total for every 18 holes.'),
+  by: z.array(z.object({ field: z.string().max(40), cuts: z.array(z.number()).min(1).max(10).optional().describe('Upper edges of number bands.') })).max(2).default([]),
+  better: z.enum(['higher', 'lower']).optional(),
+  window: z.enum(READ_WINDOWS).default('last10').describe('last10 unless the question names another. season when the chances are rare.'),
+  round_type: z.enum(ROUND_TYPES).optional(),
+  from: Day.optional(),
+  to: Day.optional(),
+};
+
+const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+const count = (n: number, one: string): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : `${one}s`}`;
+const NEWEST: Partial<Record<ScopeInput['window'], number>> = { last5: 5, last10: 10, last20: 20 };
+/** Numbers read against par or a yardstick carry their sign. */
+const SIGNED = new Set(['sg', 'to_par', 'hole_to_par', 'previous_to_par', 'next_to_par', 'to_par_before']);
+
+/** How a figure of this question is written and drawn. */
+function unitFor(spec: StatSpec): { unit: Measurement['unit']; digits: number; signed: boolean; after: string } {
+  if (spec.measure === 'rate') return { unit: 'percent', digits: 1, signed: false, after: '' };
+  const field = spec.field ? fieldOf(spec.of, spec.field) : null;
+  const whole = spec.measure === 'lowest' || spec.measure === 'highest' || (spec.measure === 'total' && !spec.per_18);
+  if (spec.measure === 'count' || !field) return { unit: 'count', digits: spec.per_18 ? 2 : 0, signed: false, after: '' };
+  const unit = field.unit ?? 'count';
+  const strokes = field.id === 'sg' || field.id === 'strokes_to_finish';
+  return { unit, digits: field.id === 'sg' ? 2 : unit === 'yards' ? 0 : unit === 'feet' ? 1 : whole && !strokes ? 0 : 2, signed: SIGNED.has(field.id), after: unit === 'yards' ? ' yards' : '' };
+}
+
+interface Voice {
+  say: (v: number | null) => string;
+  /** "12 of 50 holes", "over 214 shots", "over 180 holes". */
+  sample: (f: Figure) => string;
+  few: (f: Figure) => string;
+}
+function voiceFor(spec: StatSpec, against: string | null): Voice {
+  const u = unitFor(spec);
+  const row = spec.per_18 || spec.of === 'holes' ? 'hole' : 'shot';
+  return {
+    say: (v) => `${say(v, u.unit, u.digits, u.signed)}${v === null ? '' : `${u.after}${spec.per_18 ? ' for every 18 holes' : ''}${against ? ` ${against}` : ''}`}`,
+    sample: (f) => (spec.measure === 'rate' ? `${f.made!.toLocaleString('en-US')} of ${count(f.n, row)}` : spec.measure === 'count' && !spec.per_18 ? `in ${count(f.rounds, 'round')}` : `over ${count(f.n, row)}`),
+    few: (f) => (f.few && f.n > 0 ? (spec.per_18 ? `, fewer than ${FEW_ROUNDS} rounds, so an early read` : `, fewer than ${FEW}, so an early read`) : ''),
+  };
+}
+
+/** Best first when the question says which way is good, else highest first; the ones with too few to lean on come after. */
+const ranked = (groups: readonly Group[], better: WorkOutInput['better']): Group[] =>
+  [...groups].sort((a, b) => Number(a.few) - Number(b.few) || (a.value === null ? 1 : 0) - (b.value === null ? 1 : 0) || ((a.value ?? 0) - (b.value ?? 0)) * (better === 'lower' ? 1 : -1));
+
+async function run(ctx: ToolContext, input: WorkOutInput): Promise<ToolResult> {
+  const me = playerOf(ctx);
+  const who = teamOf(ctx);
+  const asked = ownOr(ctx, input.player_ids);
+  const players = (asked.length ? asked : who.roster.map((p) => p.id)).map((id) => ({ id, name: nameOf(ctx, id) }));
+  if (players.length === 0) return empty('There is nobody on the active roster to work this out for.');
+
+  // Players asked about side by side are split, so none is hidden in the figure for all of them.
+  const by = asked.length > 1 && input.by.length < 2 && !input.by.some((b) => b.field === 'player') ? [{ field: 'player' }, ...input.by] : input.by;
+  const spec: StatSpec = { of: input.of, where: input.where, measure: input.measure, made: input.made, per_18: input.per_18, by, ...(input.field && !['rate', 'count'].includes(input.measure) ? { field: input.field } : {}) };
+  if (me && [...spec.by, ...spec.where, ...spec.made].some((x) => x.field === 'player')) return notice('Every figure here is your own, so there is no "player" to split or filter by.', { refused: true });
+  const wrong = problemWith(spec);
+  if (wrong) return notice(wrong, { refused: true });
+
+  const scope = readScope(input, who.timezone);
+  if ('error' in scope) return notice(scope.error, { refused: true });
+  const used = fieldsUsed(spec);
+  const everyKind = !input.round_type && used.some((f) => f.id === 'round_type');
+  const days = input.from || input.to ? { from: scope.scope?.from ?? null, to: scope.scope?.to ?? null } : input.window === 'last_season' ? lastSeasonDays(new Date(), who.timezone) : { from: input.window === 'season' ? seasonStartDate(new Date(), who.timezone) : null, to: null };
+  const newest = input.from || input.to ? null : (NEWEST[input.window] ?? null);
+  const found = await loadRounds(ctx.sb, { players, team_id: me ? null : who.team_id, ...days, newest, round_type: input.round_type ?? null, every_kind: everyKind });
+  if (!found) return failed('the rounds this needs');
+  if (found.rounds.length === 0) return empty(scope.none);
+
+  const needsShots = spec.of === 'shots' || used.some((f) => f.shots);
+  const needsSg = used.some((f) => f.id === 'sg');
+  const playing = [...new Set(found.rounds.map((r) => r.player_id))];
+  const [play, scales] = await Promise.all([loadPlay(ctx.sb, found.rounds, needsShots), needsSg ? Promise.all(playing.map((id) => loadScale(ctx.sb, id))) : null]);
+  if (!play) return failed(needsShots ? 'the shots this needs' : 'the holes this needs');
+  if (scales?.some((s) => s === null)) return failed('the strokes gained yardstick', 'So no strokes gained figure was worked out.');
+  const scaleOf = new Map(playing.map((id, i) => [id, scales?.[i] ?? null] as const));
+  const built = buildRows(found.rounds, play.holes, play.shots, (id) => scaleOf.get(id) ?? null);
+
+  // A question about shots is asked of the rounds that have them; the others are said, not counted as nothing.
+  const counts = needsShots ? found.rounds.filter((r) => built.tracked.has(r.id)) : found.rounds;
+  if (counts.length === 0) return empty(`None of the ${count(found.rounds.length, 'round')} in ${scope.words} has shots logged, and ${input.name} needs them.`);
+  const inScope = new Set(counts.map((r) => r.id));
+  const holes = built.holes.filter((h) => inScope.has(h.round_id));
+  const computed = computeStat(spec, spec.of === 'holes' ? holes : built.shots.filter((s) => inScope.has(s.round_id)), holes);
+  if ('error' in computed) return notice(computed.error, { refused: true });
+
+  return answer(ctx, input, spec, computed, { players, asked, counts, all: found.rounds.length, more: found.more, words: scope.words, newest, everyKind, needsSg, scales });
+}
+
+interface Facts {
+  players: Array<{ id: string; name: string }>;
+  asked: string[];
+  counts: Array<{ id: string; player_id: string; date: string }>;
+  all: number;
+  more: number;
+  words: string;
+  newest: number | null;
+  everyKind: boolean;
+  needsSg: boolean;
+  scales: Array<number | null> | null;
+}
+
+function answer(ctx: ToolContext, input: WorkOutInput, spec: StatSpec, computed: Computed, f: Facts): ToolResult {
+  const who = teamOf(ctx);
+  const me = playerOf(ctx);
+  const one = me || f.players.length === 1 ? f.players[0]! : null;
+  const entity: Measurement['entity'] = one ? { kind: 'player', id: one.id, label: one.name } : { kind: 'team', id: who.team_id, label: f.asked.length ? `${f.players.length} players together` : who.team_name };
+  const against = spec.field === 'sg' ? sgAgainst(ctx, f.scales?.every((s) => s === 1) ? 'pga_tour' : 'womens') : null;
+  const voice = voiceFor(spec, against);
+  const unit = unitFor(spec);
+  const how = definitionOf(spec);
+  const words = wordsFor(ctx);
+  const window = f.everyKind ? `${f.words}, practice rounds included` : f.words;
+  const dates = f.counts.map((r) => r.date).sort();
+  const [start, end] = [dates[0] ?? null, dates[dates.length - 1] ?? null];
+  // A score against par says so in its id, which is how every card knows to print its sign ("+0.6").
+  const id = `worked_${slug(input.name)}${unit.unit === 'score' && unit.signed ? '_to_par' : ''}`;
+  const label = (g: Group, skipPlayer = false): string => g.keys.filter((k) => !(skipPlayer && k.field === 'player')).map((k) => (k.field === 'round' ? k.label.replace(/^\d{4}-\d{2}-\d{2}/, (d) => dayWords(d, words)) : k.label)).join(', ');
+
+  const notes = [
+    f.counts.length < f.all ? `${f.counts.length} of ${f.all} rounds have shots logged; the others are not in this.` : null,
+    f.more > 0 ? `Only the newest ${count(f.all, 'round')} were read; ${f.more} older ones were not.` : null,
+  ].filter((x): x is string => x !== null);
+  const coverage: CoverageState = notes.length ? 'partial' : 'complete';
+
+  if (computed.overall.n === 0 && computed.overall.value === null) {
+    return withText({ ...empty(`${input.name}: no ${spec.of} fit, over ${count(f.counts.length, 'round')} in ${window}.`), coverage_note: notes.join(' ') || null }, [`How it was counted: ${how}`, leftOut(computed, spec)], words);
+  }
+
+  const direction: Measurement['direction'] = input.better === 'higher' ? 'higher_better' : input.better === 'lower' ? 'lower_better' : null;
+  const figure = (g: Figure, e: Measurement['entity'], metric: string, name: string): Measurement => ({
+    ...readFigure({
+      metric_id: metric,
+      metric_label: name,
+      unit: unit.unit,
+      value: g.value,
+      entity: e,
+      window_start: start,
+      window_end: end,
+      sample_size: g.n,
+      sample_unit: spec.per_18 || spec.of === 'holes' ? 'holes' : 'shots',
+      source: spec.of === 'holes' && f.counts.length === f.all ? 'holes logged' : 'shots logged',
+      method: how,
+      denominator: spec.measure === 'rate' ? g.n : null,
+      direction,
+    }),
+    ...(g.few ? { coverage: 'partial' as const, coverage_note: 'Few chances, so an early read.' } : {}),
+  });
+
+  // One split by player is a ranking; everything else reads in its own order (bands, pars, months).
+  const fields = spec.by.map((b) => b.field);
+  const overTime = fields.find((x) => x === 'round' || x === 'month');
+  const groups = fields.length === 1 && fields[0] === 'player' ? ranked(computed.groups, input.better) : computed.groups;
+  const entityOf = (g: Group): Measurement['entity'] => {
+    const at = fields.indexOf('player');
+    const p = at === -1 ? null : f.players.find((x) => x.name === g.keys[at]!.value);
+    return p ? { kind: 'player', id: p.id, label: p.name } : entity;
+  };
+  // Players named to be compared are the figures; the one for them together stays in the words, or the comparison would be titled with it.
+  const compared = f.asked.length > 1 && fields.includes('player');
+  const measurements = [
+    ...(compared ? [] : [figure(computed.overall, entity, id, input.name)]),
+    ...(overTime ? [] : groups.map((g) => {
+      const rest = label(g, true);
+      return figure(g, entityOf(g), rest ? `${id}_${slug(rest)}` : id, rest ? `${input.name}, ${rest}` : input.name);
+    })),
+  ];
+
+  // A line over rounds or months, or bars over bands, for each player or for them all.
+  const across = fields.find((x) => x !== 'player');
+  const lines = new Map<string, MeasurementSeries>();
+  if (across && fields.filter((x) => x !== 'player').length === 1) {
+    for (const g of computed.groups) {
+      if (g.value === null) continue;
+      const e = entityOf(g);
+      const key = g.keys.find((k) => k.field === across)!;
+      const at = across === 'round' ? String(key.value) : across === 'month' ? `${key.value}-01` : (end ?? nowIso().slice(0, 10));
+      let s = lines.get(e.id);
+      if (!s) lines.set(e.id, (s = { metric_id: id, metric_label: input.name, unit: unit.unit, entity: e, points: [], window_start: start, window_end: end, as_of: nowIso(), coverage, coverage_note: notes.join(' ') || null, source: 'holes and shots logged', method: how, benchmark: null, direction }));
+      s.points.push({ at, value: g.value, bucket: overTime ? null : key.label, sample_size: g.n });
+    }
+  }
+
+  const together = f.players.length > 1 ? `${f.asked.length ? 'Together' : 'Whole team, every player\u2019s ' + spec.of + ' together'}: ` : '';
+  const gap = groups.length === 2 && groups.every((g) => g.value !== null) ? Math.abs(groups[0]!.value! - groups[1]!.value!) : null;
+  const text = [
+    `How it was counted: ${how}`,
+    `${together}${voice.say(computed.overall.value)}, ${voice.sample(computed.overall)}${voice.few(computed.overall)}`,
+    ...groups.map((g, i) => `  ${fields.length === 1 && fields[0] === 'player' ? `${i + 1}. ` : ''}${label(g)}: ${voice.say(g.value)}, ${voice.sample(g)}${overTime ? '' : voice.few(g)}`),
+    gap !== null ? `The gap between the two: ${say(gap, unit.unit === 'percent' ? '' : unit.unit, unit.digits)}${unit.unit === 'percent' ? ' percentage points' : unit.after}.` : null,
+    overTime === 'round' ? 'One round holds few chances: read the run of them, not one round.' : null,
+    leftOut(computed, spec),
+    f.newest !== null && f.players.length > 1 ? `The window is each player\u2019s own newest ${f.newest}.` : null,
+    noRounds(f),
+  ];
+  return {
+    ...withText(
+      {
+        summary: `${input.name}, ${one ? one.name : entity.label}, ${window} (${count(f.counts.length, 'round')}).`,
+        measurements,
+        series: [...lines.values()],
+        detail: {
+          kind: 'worked_stat',
+          split_by: fields,
+          name: input.name,
+          how,
+          overall: { value: computed.overall.value, sample: voice.sample(computed.overall), few: computed.overall.few },
+          rows: groups.map((g) => ({ ...Object.fromEntries(g.keys.map((k) => [k.field, k.field === 'round' ? label({ ...g, keys: [k] }) : k.label])), value: g.value, ...(g.made === null ? {} : { made: g.made }), [spec.per_18 || spec.of === 'holes' ? 'holes' : 'shots']: g.n, rounds: g.rounds, few: g.few })),
+          window,
+          rounds: f.counts.length,
+        },
+        coverage,
+        coverage_note: notes.join(' ') || null,
+        as_of: nowIso(),
+        window_label: window,
+      },
+      text,
+      words,
+    ),
+    progress_detail: count(spec.of === 'holes' ? holesOf(computed, spec) : computed.overall.n, spec.of === 'holes' ? 'hole' : 'shot'),
+  };
+}
+
+const holesOf = (c: Computed, spec: StatSpec): number => (spec.measure === 'count' && !spec.per_18 ? (c.overall.value ?? 0) : c.overall.n);
+
+/** What the figures rest on nothing for: said by field, and never taken as a miss. */
+function leftOut(c: Computed, spec: StatSpec): string | null {
+  if (c.left_out.length === 0) return null;
+  const row = spec.of === 'holes' ? 'hole' : 'shot';
+  return `Left out, not counted as misses, because it was not logged: ${c.left_out.map((l) => `${l.label} (${count(l.rows, row)})`).join(', ')}.`;
+}
+function noRounds(f: Facts): string | null {
+  if (f.asked.length === 0) return null;
+  const played = new Set(f.counts.map((r) => r.player_id));
+  const none = f.players.filter((p) => !played.has(p.id)).map((p) => p.name);
+  return none.length ? `No rounds that count for this: ${none.join(', ')}.` : null;
+}
+
+/** The words and the fields, from the calculator's own list. `player`: no teammates, no player to name. */
+const describe = (player: boolean): string =>
+  `${player ? 'A stat of yours' : 'A stat'} no other read gives, worked out from every hole or shot logged. You bring the golf: which holes or shots are the chances (where), what counts as done (made), how to split it (by). The server counts, and says how. For a stat the app keeps, use the read that has it.
+Of holes: three-putts from long range, where first_putt_feet gt 30, made three_putt yes. Scoring on long par 4s, where par 4 and hole_yards gt 440, average to_par. Closing holes, where hole gte 16, average to_par. Of shots: greens hit from the rough, where at_green yes and lie rough, made on_green yes.
+${player ? 'Your bounce-back and birdie conversion are in get_player_stats, under splits.' : 'Bounce-back and birdie conversion for one player are in get_player_stats, under splits. To set the roster side by side count them the same way: where previous_to_par gte 1, made to_par lte -1; where green_hit yes, made to_par lte -1.'}
+Hole fields: ${fieldList('holes', player)}.
+Shot fields, besides the round, hole, par and course: ${fieldList('shots', player)}.
+Numbers split by "cuts": [5,10,20] is 5 or less, over 5 to 10, over 10 to 20, over 20.`;
+
+/** The stat's name inside a sentence. The row is worded before the input is checked, so a missing name is not a throw. */
+const named = (i: Partial<WorkOutInput>): string => (i.name ? i.name.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()) : 'a stat');
+const step = { kind: 'calculate' as const, doneLabel: (i: WorkOutInput) => `Worked out ${named(i)}` };
+const progress = (i: WorkOutInput) => `Working out ${named(i)}`;
+
+export const workOutStat: ReadTool<WorkOutInput> = {
+  kind: 'read',
+  name: 'work_out_stat',
+  description: describe(false),
+  input: z.object({ ...inputFields, player_ids: z.array(z.string().uuid()).min(1).max(12).optional().describe('Left out: the whole active roster.') }),
+  progress,
+  step,
+  run,
+};
+
+/** A player's own. There is no player to give: it is always the caller, and the rounds are read as theirs. */
+export const workOutMyStat: ReadTool<WorkOutInput> = { ...workOutStat, description: describe(true), input: z.object(inputFields) };

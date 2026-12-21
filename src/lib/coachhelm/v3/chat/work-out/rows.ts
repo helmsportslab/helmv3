@@ -235,7 +235,8 @@ export function buildRows(rounds: readonly RoundInfo[], holes: readonly HoleDb[]
           holed,
           left_feet: holed ? 0 : after === null ? null : isPutt ? normalizePuttFeet(after) : tenth(feetOf(after, s.distance_unit_after)),
           shot_yards: isPutt ? null : tenth(num(s.shot_distance)),
-          miss: s.miss_direction,
+          // The app asks for a side only when a shot missed: one that hit the green, was holed, or a drive in the fairway has none. A missed putt with no side was not logged.
+          miss: s.miss_direction ?? (holed || (type !== 'putting' && s.result === 'green') || (type === 'tee' && s.result === 'fairway') ? 'none' : null),
           driver: s.club_type ? s.club_type === 'driver' : null,
           break: isPutt ? s.putt_break : null,
           slope: isPutt ? s.putt_slope : null,

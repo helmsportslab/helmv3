@@ -126,7 +126,10 @@ describe('the whole cached policy', () => {
     // rounds") and a spread ("0.31 between the best and worst") worked out by the model, each a figure in no read.
     expect(rules).toMatch(/State only a number that a read returned or the coach gave you\. Rounding it to one decimal is the only change allowed: never estimate or recall one\./);
     expect(rules).toMatch(/Do no arithmetic yourself: no total, no difference, no spread, no count of lines/);
-    expect(rules).toMatch(/call summarise_data, or leave that number out/);
+    // 21 Dec 2026: a stat no read has is counted by the server (`work_out_stat`), never by the model and never called missing.
+    expect(rules).toMatch(/call summarise_data over the rows a read returned, or work_out_stat over the holes and shots, or leave that number out/);
+    expect(rules).toMatch(/When no read has the measure asked for, work it out with work_out_stat/);
+    expect(rules).toMatch(/A stat a read already has comes from that read, so there is one figure for it/);
     expect(rules.match(/arithmetic/g)).toHaveLength(1);
     expect(rulesBlock('player')).toMatch(/State only a number a read returned or they gave you, rounded to one decimal and otherwise unchanged\. Do no arithmetic yourself, not even a total or a difference/);
     expect(rules).toContain('A task is never called from code: call the task tool directly, so the coach gets the card to confirm.');

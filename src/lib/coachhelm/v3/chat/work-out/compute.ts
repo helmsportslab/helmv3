@@ -142,6 +142,9 @@ interface Key {
   value: Cell;
   label: string;
 }
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** "2026-10" as "October 2026". */
+const monthWords = (m: string): string => (/^\d{4}-\d{2}$/.test(m) && MONTHS[Number(m.slice(5)) - 1] ? `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}` : m);
 const TEXT_ORDER: Record<string, readonly string[]> = { result: RESULTS, hole_result: RESULTS };
 
 function keyOf(row: Row, split: Split, field: Field): Key | null {
@@ -155,9 +158,9 @@ function keyOf(row: Row, split: Split, field: Field): Key | null {
   if (field.id === 'player') return { id: row.player_id, order: lower(v), value: v, label: String(v) };
   if (field.id === 'round') return { id: row.round_id, order: `${v} ${row.round_id}`, value: v, label: `${v}${row.course ? `, ${row.course}` : ''}` };
   if (field.kind === 'number') return { id: String(v), order: Number(v), value: v, label: field.id === 'par' ? `par ${v}s` : field.id === 'hole' ? `hole ${v}` : `${signed(Number(v))}${field.unit ? (UNIT_AFTER[field.unit] ?? '') : ''}` };
-  if (field.kind === 'yes_no') return { id: String(v), order: v ? 0 : 1, value: v, label: `${field.label}: ${v ? 'yes' : 'no'}` };
+  if (field.kind === 'yes_no') return { id: String(v), order: v ? 0 : 1, value: v, label: `${field.label}, ${v ? 'yes' : 'no'}` };
   const order = (TEXT_ORDER[field.id] ?? field.values)?.indexOf(String(v)) ?? -1;
-  return { id: String(v), order: order === -1 ? String(v) : order, value: v, label: field.id === 'nine' ? `${v} nine` : field.id === 'round_type' ? `${v} rounds` : valueWords(String(v)) };
+  return { id: String(v), order: order === -1 ? String(v) : order, value: v, label: field.id === 'month' ? monthWords(String(v)) : field.id === 'nine' ? `${v} nine` : field.id === 'round_type' ? `${v} rounds` : valueWords(String(v)) };
 }
 
 const byOrder = (a: Key['order'], b: Key['order']): number => (typeof a === 'number' && typeof b === 'number' ? a - b : typeof a === 'number' ? -1 : typeof b === 'number' ? 1 : a < b ? -1 : a > b ? 1 : 0);
@@ -248,8 +251,8 @@ const OP_WORDS: Record<WhereOp, string> = { eq: 'is', neq: 'is not', gt: 'is ove
 
 function conditionWords(c: Condition, source: Source): string {
   const f = fieldOf(source, c.field)!;
-  if (f.kind === 'yes_no') return `${f.label}: ${isYes(c.value) === (c.op !== 'neq') ? 'yes' : 'no'}`;
-  const one = (v: string | number | boolean): string => (typeof v === 'number' || f.kind === 'number' ? signed(Number(v)) : valueWords(String(v)));
+  if (f.kind === 'yes_no') return `${f.label} is ${isYes(c.value) === (c.op !== 'neq') ? 'yes' : 'no'}`;
+  const one = (v: string | number | boolean): string => (typeof v === 'number' || f.kind === 'number' ? signed(Number(v)) : f.id === 'month' ? monthWords(String(v)) : valueWords(String(v)));
   const values = (Array.isArray(c.value) ? c.value : [c.value]).map(one);
   const said = values.length > 1 ? `${values.slice(0, -1).join(', ')} or ${values[values.length - 1]}` : values[0]!;
   return `${f.label} ${OP_WORDS[c.op]} ${said}${f.unit ? (UNIT_AFTER[f.unit] ?? '') : ''}`;

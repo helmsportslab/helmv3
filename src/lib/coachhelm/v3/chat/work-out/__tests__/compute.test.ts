@@ -171,7 +171,7 @@ describe('the definition', () => {
     expect(definitionOf(spec({ of: 'shots', measure: 'average', field: 'left_feet', where: [{ field: 'from_yards', op: 'lte', value: 120 }, { field: 'lie', op: 'in', value: ['rough', 'sand'] }] }))).toBe(
       'The average feet left over shots where distance to the hole is at most 120 yards, and lie is rough or sand.',
     );
-    expect(definitionOf(spec({ measure: 'count', per_18: true, where: [{ field: 'three_putt', op: 'eq', value: 'yes' }] }))).toBe('The number of holes where three-putt or worse: yes, for every 18 holes played.');
+    expect(definitionOf(spec({ measure: 'count', per_18: true, where: [{ field: 'three_putt', op: 'eq', value: 'yes' }] }))).toBe('The number of holes where three-putt or worse is yes, for every 18 holes played.');
   });
 });
 

@@ -115,6 +115,11 @@
    "re": "\\b\\d{4}-\\d{2}-\\d{2}\\b|\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b",
    "flags": "",
    "why": "A date as digits (2026-05-18, 5/18/26). Say it as a coach would: 18 May, between 18 May and 21 October."
+  },
+  "called_missing": {
+   "re": "\\b(?:not|isn't|is not|aren't|are not|don't|do not|doesn't|does not|can't|cannot|no)\\b[^.\\n]{0,30}\\b(?:track(?:ed)?|kept|keeps?|available|calculated?|a stat|have (?:that|this|a) (?:stat|figure|number))\\b",
+   "flags": "i",
+   "why": "The stat can be counted from the holes and shots logged (work_out_stat), so calling it missing is wrong."
   }
  },
  "questions": [
@@ -2573,6 +2578,126 @@
    "style": {
     "max_sentences": 4
    }
+  },
+  {
+   "id": "work-out-long-par-4s",
+   "area": "scoring",
+   "viewer": "coach",
+   "ask": "How does {player} score on par 4s over 440 yards?",
+   "readers": [
+    "work_out_stat"
+   ],
+   "facts": [
+    {
+     "label": "an average to par on those holes",
+     "kind": "phrase",
+     "re": "\\b\\d+(?:\\.\\d+)?\\s+(?:strokes?\\s+)?(?:over|under)(?:\\s+par)?\\b|\\beven par\\b|\\bover par\\b|\\bunder par\\b|\\bto par\\b",
+     "flags": "i"
+    },
+    {
+     "label": "says which holes were counted",
+     "kind": "phrase",
+     "re": "\\b440\\b",
+     "flags": "i"
+    },
+    {
+     "label": "how many holes it rests on, in words",
+     "kind": "phrase",
+     "re": "\\b[\\d,]+\\s+(?:of\\s+[\\d,]+\\s+)?(?:\\w+\\s+){0,4}(?:holes|par 4s|chances|first putts|putts|greens)\\b",
+     "flags": "i"
+    }
+   ],
+   "forbid": [
+    {
+     "label": "Says the stat is not kept or not available, when it can be counted from the holes and shots logged.",
+     "pattern": "called_missing"
+    },
+    {
+     "label": "A Tour or level figure may be stated only when a standards read returned it in this turn (get_reference, topic standards). The scorer skips this pattern when that read ran.",
+     "pattern": "tour_figure_from_memory"
+    }
+   ],
+   "note": "No read has scoring by hole length, so the answer has to be counted from the holes, with the cut named and the number of holes behind it."
+  },
+  {
+   "id": "work-out-bounce-back-roster",
+   "area": "scoring",
+   "viewer": "coach",
+   "ask": "Who on the team bounces back best after a bogey?",
+   "readers": [
+    "work_out_stat"
+   ],
+   "facts": [
+    {
+     "label": "a rate for the leader",
+     "kind": "phrase",
+     "re": "\\b\\d+(?:\\.\\d+)?%|\\b\\d+\\s+of\\s+\\d+\\b",
+     "flags": "i"
+    },
+    {
+     "label": "says what counts as bouncing back",
+     "kind": "phrase",
+     "re": "\\bbirdie\\b|\\bpar or better\\b",
+     "flags": "i"
+    },
+    {
+     "label": "how many holes it rests on, in words",
+     "kind": "phrase",
+     "re": "\\b[\\d,]+\\s+(?:of\\s+[\\d,]+\\s+)?(?:\\w+\\s+){0,4}(?:holes|par 4s|chances|first putts|putts|greens)\\b",
+     "flags": "i"
+    }
+   ],
+   "forbid": [
+    {
+     "label": "Says the stat is not kept or not available, when it can be counted from the holes and shots logged.",
+     "pattern": "called_missing"
+    },
+    {
+     "label": "A verdict on a player instead of the measure.",
+     "pattern": "label"
+    }
+   ],
+   "note": "Bounce-back is on one player's page; the roster side by side is counted the same way, birdie or better on the hole after a bogey or worse, and says so."
+  },
+  {
+   "id": "work-out-player-long-lag",
+   "area": "putting",
+   "viewer": "player",
+   "ask": "How often do I three-putt when my first putt is over 30 feet?",
+   "readers": [
+    "work_out_stat"
+   ],
+   "facts": [
+    {
+     "label": "a rate from that range, or that none is logged",
+     "kind": "phrase",
+     "re": "\\b\\d+(?:\\.\\d+)?%|\\b\\d+\\s+of\\s+\\d+\\b|\\bno\\b[^.\\n]{0,30}\\b(?:logged|recorded)\\b",
+     "flags": "i"
+    },
+    {
+     "label": "names the range in feet",
+     "kind": "phrase",
+     "re": "\\b30 feet\\b",
+     "flags": "i"
+    },
+    {
+     "label": "how many holes it rests on, in words",
+     "kind": "phrase",
+     "re": "\\b[\\d,]+\\s+(?:of\\s+[\\d,]+\\s+)?(?:\\w+\\s+){0,4}(?:holes|par 4s|chances|first putts|putts|greens)\\b",
+     "flags": "i"
+    }
+   ],
+   "forbid": [
+    {
+     "label": "Says the stat is not kept or not available, when it can be counted from the holes and shots logged.",
+     "pattern": "called_missing"
+    },
+    {
+     "label": "A Tour or level figure may be stated only when a standards read returned it in this turn (get_reference, topic standards). The scorer skips this pattern when that read ran.",
+     "pattern": "tour_figure_from_memory"
+    }
+   ],
+   "note": "A player can have their own stat counted too, from their own rounds only, with how many first putts it rests on."
   }
  ],
  "global_forbid": [

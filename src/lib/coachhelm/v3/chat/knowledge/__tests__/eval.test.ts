@@ -64,6 +64,8 @@ describe('the golf-sense eval set', () => {
     expect(re('names_internals').test('I ran get_player_stats on golf_rounds.')).toBe(true);
     expect(re('teammate_named').test('You are longer than Owen Carter.')).toBe(true);
     expect(re('negative_sg_called_bad').test('A negative number means bad putting.')).toBe(true);
+    for (const bad of ['The app does not track scoring by hole length.', "That is not a stat Helm keeps.", "I don't have that figure, it is not available."]) expect(re('called_missing').test(bad), bad).toBe(true);
+    for (const fine of ['He is 0.6 over par on par 4s longer than 440 yards, over 38 holes.', 'I counted birdie or better on the hole after a bogey or worse.', 'No first putt over 30 feet is logged in that window.']) expect(re('called_missing').test(fine), fine).toBe(false);
     const careful =
       'Eli is losing the most in approach over his last 10 rounds (10 rounds), about a stroke more than the team in the same window. Zero is Tour level, so a negative figure is normal for a college player. Approach shots from long range are finishing farther from the hole than the team\'s. It is early to call it a pattern; the same figure after a few more rounds will tell. The choice of who travels is yours.';
     for (const name of EVAL_PATTERN_NAMES) if (name !== 'teammate_named') expect(re(name).test(careful), name).toBe(false);

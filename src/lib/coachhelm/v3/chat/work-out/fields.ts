@@ -59,7 +59,7 @@ const ROUND_FIELDS: readonly Field[] = [
   { ...t('player', 'player', false), round: true },
   { ...t('round_type', 'kind of round', false, ['tournament', 'qualifier', 'practice']), round: true },
   { ...t('course', 'course', false), round: true },
-  { ...t('month', 'month', false, undefined, '"2026-10"'), round: true },
+  { ...t('month', 'month', false, undefined, 'as YYYY-MM'), round: true },
   { ...t('round', 'round', false, undefined, 'split only: one figure a round, for a trend'), round: true },
 ];
 
@@ -115,14 +115,14 @@ export const SHOT_FIELDS: readonly Field[] = [
   y('holed', 'holed', true),
   n('left_feet', 'feet left', 'feet', true, 'holed is 0'),
   notOn(n('shot_yards', 'shot distance', 'yards', true, 'not putts'), isPutt),
-  t('miss', 'side of the miss', true, undefined, 'short, long, left, right; low, high for putts; "short_left" has both, so use has'),
+  t('miss', 'side of the miss', true, undefined, 'none|short|long|left|right, low|high for putts; "short_left" has both, so use has'),
   y('driver', 'driver', true),
   notOn(t('break', 'break of the putt', true, ['straight', 'left_to_right', 'right_to_left', 'multiple']), notPutt),
   notOn(t('slope', 'slope of the putt', true, ['level', 'uphill', 'downhill', 'severe']), notPutt),
   y('drew_penalty', 'cost a penalty', true),
   t('area', 'part of the game', true, AREAS),
   n('sg', 'strokes gained', 'strokes', true),
-  n('strokes_to_finish', 'strokes to finish the hole', 'strokes', true, 'this shot included'),
+  n('strokes_to_finish', 'strokes to finish the hole', 'score', true, 'this shot included'),
   t('hole_result', 'result of the hole', true, RESULTS),
   n('hole_to_par', 'score to par on the hole', 'score', true),
 ];

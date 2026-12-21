@@ -19,7 +19,7 @@ describe('the prompt asks for the definition applied, and for one competing expl
   it('states the definition in a clause or asks one question, and never swaps a related measure for a missing one', () => {
     expect(text).toMatch(/definition you applied in one clause/);
     expect(text).toMatch(/Ask one short question instead when two readings differ/);
-    expect(text).toMatch(/Never answer with a related one in its place/);
+    expect(text).toMatch(/Never answer with a related measure in its place/);
   });
 
   it('checks one competing explanation, says it only when it holds up, and keeps the measurement, the reason and the test apart', () => {

@@ -60,17 +60,17 @@ export const THINGS: readonly MapThing[] = [
     id: 'holes',
     name: 'Holes',
     means: 'One per hole of a round scored hole by hole: par, score, putts, fairway hit, green hit, penalty strokes.',
-    readers: ['get_round'],
+    readers: ['get_round', 'work_out_stat'],
     backing: ['golf_holes'],
-    player: { means: 'Each hole of one of your rounds: par, score, putts, fairway, green, penalties.', readers: ['get_round'] },
+    player: { means: 'Each hole of one of your rounds: par, score, putts, fairway, green, penalties.', readers: ['get_round', 'work_out_stat'] },
   },
   {
     id: 'shots',
     name: 'Shots and putts',
     means: 'One per shot the player logged: its type, the lie and distance before and after, the result, where a miss went, and for a putt its length and whether it dropped. Many rounds have no shots logged.',
-    readers: ['get_player_stats', 'get_team_stats', 'get_shots'],
+    readers: ['get_player_stats', 'get_team_stats', 'get_shots', 'work_out_stat'],
     backing: ['golf_shots'],
-    player: { means: 'The shots you logged: lie, distance, result, where misses went, and each putt\'s length and result.', readers: ['get_player_stats', 'get_shots'] },
+    player: { means: 'The shots you logged: lie, distance, result, where misses went, and each putt\'s length and result.', readers: ['get_player_stats', 'get_shots', 'work_out_stat'] },
   },
   {
     id: 'courses',
@@ -166,6 +166,7 @@ export const READER_GUIDE: ReadonlyArray<{ reader: string; use: string; player?:
   { reader: 'get_reference', use: 'by topic: golf knowledge, metric definitions, Tour standards, a course, document titles, team settings, and the column list of query_team_data.', player: 'by topic: golf knowledge, metric definitions, and Tour standards.' },
   { reader: 'get_messages', use: 'your threads; a thread\'s last messages and its polls\' answers and who has not answered; who has acknowledged announcements.' },
   { reader: 'get_recruits', use: 'the recruits list: stage, class, next step, notes.' },
+  { reader: 'work_out_stat', use: 'any stat none of the reads above has, counted from every hole or shot logged: three-putts from long range, scoring on long par 4s, greens hit from the rough, which way putts miss; or the whole roster side by side on one that get_player_stats has for a player, such as bounce-back.', player: 'any stat of yours none of the reads above has, counted from your holes and shots.' },
   { reader: 'query_team_data', use: 'rows from the tables listed below, only when no read above answers. It returns rows, so hand them to summarise_data for any count or average.' },
 ];
 

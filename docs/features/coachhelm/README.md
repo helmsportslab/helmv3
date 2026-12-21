@@ -113,6 +113,14 @@ Older plans and audits stay where they are; link them here when they matter.
   What each wraps and who is told: `tasks/INVENTORY.md`. Also fixed: the squad
   card's "Next" line names the tournament a qualifier picks for (the link is to
   round 1's calendar event, not to the tournament's row).
+- 2026-12-21: Ask can work out a stat the app does not keep
+  (`work_out_stat`, `src/lib/coachhelm/v3/chat/work-out/`), for a coach and for
+  a player's own rounds. Ask decides the golf (which holes or shots count, what
+  counts as done, how to split it) and the server counts it from every hole or
+  shot logged, over the rounds Stats counts, with the sample beside each figure.
+  The answer and its card say how it was counted. What was not logged is left
+  out and said, never counted as a miss. A stat a screen has still comes from
+  that screen's read. Detail: `engine/CONTRACT_NOTES.md`, 2026-12-21 (WORK OUT).
 - 2026-12-21: three questions coaches asked that Ask could not answer.
   On coach surfaces `get_team_stats` and `get_player_stats` take a round
   type (tournaments, qualifiers or practice only), last season, or a day range;

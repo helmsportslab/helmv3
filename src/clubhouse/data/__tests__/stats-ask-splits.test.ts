@@ -7,6 +7,7 @@ vi.mock('@/lib/error-logging', () => ({ logError: vi.fn() }));
 
 import { STANDING_ID_BY_CHAT_ID } from '@/lib/coachhelm/v3/chat/benchmark-reads';
 import { CATALOGUE_ID, metricIdOf, STATS_SLUG_ID } from '@/lib/coachhelm/v3/chat/readers';
+import { computeStat, type StatSpec } from '@/lib/coachhelm/v3/chat/work-out/compute';
 import { METRIC_IDS } from '@/lib/coachhelm/v3/metrics/registry';
 import type { ChRound } from '../season';
 import { holeSplits, splitByType, type ChHoleRow } from '../stats-figures';
@@ -30,6 +31,24 @@ describe('hole conversions over the window', () => {
     expect(got.parOrBetter).toEqual({ made: 3, of: 6 });
     expect(got.bounceBack).toEqual({ made: 1, of: 1 });
     expect(got.rounds).toBe(2);
+  });
+});
+
+describe('a stat Ask counts for the whole roster is the one the Stats page has for a player', () => {
+  // One card, hole by hole, with no gap: what the calculator is handed (`previous_to_par`, `to_par`, `green_hit`) against the same holes here.
+  const scores: Array<[par: number, score: number, gir: boolean]> = [[4, 5, false], [4, 3, true], [3, 3, true], [5, 7, false], [4, 4, true], [4, 6, false], [3, 2, true], [5, 4, true], [4, 5, false]];
+  const rows = scores.map(([par, score, gir], i) => ({ round_id: 'a', player_id: 'p', hole: i + 1, par, to_par: score - par, previous_to_par: i === 0 ? null : scores[i - 1]![1] - scores[i - 1]![0], green_hit: gir }));
+  const page = holeSplits(scores.map(([par, score, gir], i) => hole('a', i + 1, par, score, gir)));
+  const count = (s: Pick<StatSpec, 'where' | 'made'>) => {
+    const got = computeStat({ of: 'holes', measure: 'rate', per_18: false, by: [], ...s }, rows, rows);
+    if ('error' in got) throw new Error(got.error);
+    return { made: got.overall.made, of: got.overall.n };
+  };
+
+  it('bounce-back and birdie conversion, as the tool tells the model to count them', () => {
+    expect(count({ where: [{ field: 'previous_to_par', op: 'gte', value: 1 }], made: [{ field: 'to_par', op: 'lte', value: -1 }] })).toEqual(page.bounceBack);
+    expect(count({ where: [{ field: 'green_hit', op: 'eq', value: true }], made: [{ field: 'to_par', op: 'lte', value: -1 }] })).toEqual(page.birdieConversion);
+    expect(page.bounceBack.of).toBeGreaterThan(0);
   });
 });
 

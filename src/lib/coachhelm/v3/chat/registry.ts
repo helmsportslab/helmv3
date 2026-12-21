@@ -49,6 +49,7 @@ import { taskTools } from './tasks';
 import { contextTaskTools } from './tasks/list';
 import { playerTaskTools } from './tasks/player-tasks';
 import { getVerifiedAnswer } from './verified-answers';
+import { workOutMyStat, workOutStat } from './work-out/tool';
 
 export type { TaskProposal } from './tasks';
 
@@ -98,8 +99,8 @@ function strict(tool: ChatTool): ChatTool {
 /** A player's Ask: reads of their own data, a visual of them, and their own replies (an event, an announcement). */
 function playerTools(): ChatTool[] {
   // CONTEXT's reader (`context/find-in-app.ts`), then the player's tasks (11 Dec 2026), last, so everything before them keeps its
-  // place in the cached prefix. Loaded, not deferred: the player's profile sends no tool search.
-  return [getMyStats, getMyDistanceReport, getMyRounds, getRound, getShots, getMySeason, getMySchedule, getMyCoachHelm, getMyReference, SUMMARISE_PLAYER, showVisual, explainChange, findInAppForPlayer, ...playerTaskTools()];
+  // place in the cached prefix. Loaded, not deferred: the player's profile sends no tool search. `work_out_stat` (21 Dec 2026) is after them for the same reason.
+  return [getMyStats, getMyDistanceReport, getMyRounds, getRound, getShots, getMySeason, getMySchedule, getMyCoachHelm, getMyReference, SUMMARISE_PLAYER, showVisual, explainChange, findInAppForPlayer, ...playerTaskTools(), workOutMyStat];
 }
 
 function coachTools(surface: Exclude<ChatSurface, 'player'>, who: ToolContext['who']): ChatTool[] {
@@ -133,8 +134,8 @@ function coachTools(surface: Exclude<ChatSurface, 'player'>, who: ToolContext['w
   const drafts: ChatTool[] = quickChat ? [askPracticeBrief, draftPracticePlan, draftBoard] : [writeArtifact, askPracticeBrief, draftPracticePlan, draftMessage, draftPoll, draftBoard];
   // CONTEXT's tasks (`tasks/list.ts`, in its own fixed order) come next, so every earlier definition keeps its bytes. The reads
   // added for actions (11 Dec 2026: Messages back, and recruits for update_recruit_stage) are last, for the same reason. Loaded,
-  // like every read. The verified answers (11 Dec 2026) come after them, last, for the same reason.
-  return [...reads, ...drafts, ...taskTools({ quickChat }), ...contextTaskTools(), getMessages, getRecruits, getVerifiedAnswer];
+  // like every read. The verified answers (11 Dec 2026) come after them, and `work_out_stat` (21 Dec 2026) after those, last, for the same reason.
+  return [...reads, ...drafts, ...taskTools({ quickChat }), ...contextTaskTools(), getMessages, getRecruits, getVerifiedAnswer, workOutStat];
 }
 
 export const toolsFor: ToolsFor = (surface: ChatSurface, who: ToolContext['who']): ChatTool[] => {

@@ -157,6 +157,12 @@ stamps `verified` on the envelope for the thread's mark. The route names the
 id in the turn note when the question matches; see
 `engine/CONTRACT_NOTES.md`, "2026-12-11 (DEPTH)".
 
+Added 21 Dec 2026 (working a stat out), last of all: work_out_stat (`work-out/`, every surface; a player's has no player to
+name). For a stat no read has. The model says which holes or shots are the chances (`where`), what counts as done (`made`),
+what to measure and how to split it (`by`); the server reads every hole or shot logged and counts. It takes field names from
+one list (`work-out/fields.ts`), never SQL or a formula, and answers an unknown field with the list. About 1,230 tokens.
+Details: `engine/CONTRACT_NOTES.md`, "2026-12-21 (WORK OUT)".
+
 ### Surfaces
 
 | Surface | Tools |

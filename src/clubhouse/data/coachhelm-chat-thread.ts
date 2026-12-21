@@ -47,7 +47,9 @@ export function isToPar(metric?: { metric_id: string; metric_label: string } | n
  */
 export function formatValue(value: number | null, unit: Measurement['unit'], metric?: { metric_id: string; metric_label: string } | null): string {
   if (value === null || !Number.isFinite(value)) return NO_DATA;
-  if (isToPar(metric)) return formatToPar(value, Number.isInteger(value) ? 0 : 1);
+  // A stat worked out for each hole or shot is a small number: at one decimal +0.14 and +0.11 a hole would read the same.
+  const digits = metric?.metric_id.startsWith('worked_') ? 2 : 1;
+  if (isToPar(metric)) return formatToPar(value, Number.isInteger(value) ? 0 : digits);
   const sign = (v: number) => (v < 0 ? MINUS : '');
   switch (unit) {
     case 'percent':
@@ -58,7 +60,7 @@ export function formatValue(value: number | null, unit: Measurement['unit'], met
     case 'score':
     case 'count':
     case 'ratio':
-      return `${sign(value)}${Number.isInteger(value) ? Math.abs(value) : formatFixed(Math.abs(value), 1)}`;
+      return `${sign(value)}${Number.isInteger(value) ? Math.abs(value) : formatFixed(Math.abs(value), digits)}`;
     case 'yards':
       return `${sign(value)}${Math.abs(Math.round(value))} yds`;
     case 'feet':
@@ -1844,6 +1846,46 @@ function summaryBlocks(envelope: ToolEnvelope, zone?: string | null): AskEvidenc
   return blocks;
 }
 
+/**
+ * A stat Ask worked out itself (`work_out_stat`), drawn by its shape like any other read, with how it was counted under the first
+ * card: no screen defines it, so the card has to. Split two ways at once (each player by distance) it is one table, never a chart a player.
+ */
+function workedBlocks(envelope: ToolEnvelope, zone?: string | null): AskEvidence[] {
+  const d = envelope.detail as { how?: unknown; split_by?: unknown; rows?: unknown };
+  const splits = Array.isArray(d.split_by) ? d.split_by.filter((x): x is string => typeof x === 'string') : [];
+  const rows = Array.isArray(d.rows) ? (d.rows as Array<Record<string, unknown>>) : [];
+  const first = envelope.measurements[0];
+  const unit = first?.sample_unit ?? 'holes';
+  let blocks: AskEvidence[];
+  if (splits.length > 1 && rows.length > 0 && first) {
+    const said = (r: Record<string, unknown>): string => {
+      const n = typeof r[unit] === 'number' ? (r[unit] as number) : 0;
+      return n === 0 ? NO_DATA : typeof r.made === 'number' ? `${r.made} of ${n}` : sampleWords(n, unit);
+    };
+    const name = first.metric_label.split(',')[0] as string;
+    const table: AskTable = {
+      caption: envelope.summary,
+      columns: [...splits.map(headingOf), name, 'Sample'],
+      rows: rows.slice(0, TABLE_ROWS).map((r) => [...splits.map((k) => textOf(r[k]) ?? NO_DATA), formatValue(typeof r.value === 'number' ? r.value : null, first.unit, first), said(r)]),
+    };
+    blocks = [{ kind: 'table', title: envelope.summary, source: null, note: rows.length > TABLE_ROWS ? `Showing the first ${TABLE_ROWS} of ${rows.length} rows.` : partialNote(envelope), bench: null, table }];
+  } else {
+    blocks = evidenceBlocks({ ...envelope, detail: undefined }, zone).map((b) => {
+      const s = b.kind === 'bars' ? envelope.series.find((x) => x.metric_label === b.title && x.points.length === b.rows.length) : undefined;
+      if (b.kind !== 'bars' || !s) return b;
+      // Bars are drawn against the longest one (an average of a hole is well under the 1 the shared scale starts at), and count holes or shots.
+      const top = s.unit === 'percent' ? 100 : Math.max(...b.rows.map((r) => r.pct)) || 100;
+      return {
+        ...b,
+        rows: b.rows.map((r, i) => ({ ...r, pct: (r.pct / top) * 100, of: sampleWords(s.points[i]?.sample_size ?? 0, unit) })),
+        source: sourceLine({ sample_size: s.points.reduce((a, p) => a + p.sample_size, 0), sample_unit: unit, window_start: s.window_start, window_end: s.window_end, as_of: s.as_of }, zone),
+      };
+    });
+  }
+  const how = textOf(d.how);
+  return blocks.map((b, i) => (i === 0 && how && b.kind !== 'empty' && b.kind !== 'unavailable' && 'note' in b ? { ...b, note: [how, b.note].filter(Boolean).join(' ') } : b));
+}
+
 /** One tool's output as the block this screen draws. The choice is made from the SHAPE of the evidence, never from what the model asked for. */
 /** `zone`: the team's, for the day each block was computed on. */
 export function evidenceBlocks(envelope: ToolEnvelope, zone?: string | null): AskEvidence[] {
@@ -1860,6 +1902,7 @@ export function evidenceBlocks(envelope: ToolEnvelope, zone?: string | null): As
     return b ? [b] : [];
   }
   if (envelope.coverage === 'empty') return [{ kind: 'empty', note: emptyNote(envelope) || 'Nothing is recorded for this yet.' }];
+  if (kind === 'worked_stat') return workedBlocks(envelope, zone);
 
   const blocks: AskEvidence[] = [];
   const ms = envelope.measurements;
