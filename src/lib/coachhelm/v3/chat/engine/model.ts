@@ -6,31 +6,34 @@
  *
  * Which model answers is a PROFILE chosen by the surface (`profileFor`): a coach's surfaces (Ask, quick chat, the
  * practice helper: about 45 tools, a 20k prompt, multi-read analysis, code for whole-team work, writes into the app)
- * run on Claude Sonnet 5.5; the player's read-only Ask runs on Claude Haiku 5.5 (lead's call of 10 Nov 2026 on the
- * owner's "change it to sonnet if you think it'll be an issue", to be confirmed by the eval). A profile carries
- * everything that differs between the two; `CHAT_MODEL_OVERRIDE` puts every surface on one model for the eval.
+ * run on Claude Sonnet 5.6 (owner, 21 Dec 2026: "Yeah use 5.6"); the player's read-only Ask runs on Claude Haiku 5.5. A
+ * profile carries everything that differs between the models; `CHAT_MODEL_OVERRIDE` puts every surface on one model for
+ * the eval, and Sonnet 5.5's profile stays here for the before-and-after.
  *
  * What binds both models, from Anthropic's migration guide and checked against the installed SDK's types:
- *   - thinking is adaptive (never `disabled`, which is a 400 on Sonnet 5.5); there is no budget and no sampling
+ *   - thinking is adaptive (never `disabled`, which is a 400 on both Sonnets); there is no budget and no sampling
  *     parameter to send. Depth is `output_config.effort`, sent on every request.
  *   - a thinking block is valid only while `system`, `tools` and every earlier message are unchanged. So nothing that
  *     changes during a conversation's life is in `system` or `tools` (the date, the screen and the coach's notes go in
- *     a `role: 'system'` message after the user's message, stored with the turn), the stored messages are replayed
- *     as returned, and `drop_block` makes the API drop a block it can no longer verify (after a deploy that changed the
- *     prompt or a tool) instead of failing the coach's question.
- *   - a forced `tool_choice` is never sent (a 400 on Sonnet 5.5; skips thinking on Haiku 5.5).
+ *     the user's message, ahead of their words: `turn.ts`), the stored messages are replayed as returned, and
+ *     `drop_block` makes the API drop a block it can no longer verify (after a deploy that changed the prompt or a tool)
+ *     instead of failing the coach's question. On Sonnet 5.6 a mismatch without it is a 400 on every account.
+ *   - a forced `tool_choice` is never sent (a 400 on both Sonnets; skips thinking on Haiku 5.5).
  *   - a refusal is an HTTP 200 with `stop_reason: 'refusal'`.
+ *   - `stop_reason: 'schema_enforcement_failed'` (new with Sonnet 5.6, only where a schema is enforced) is a response to
+ *     throw away: none of its tool calls run, and the call is made again (`loop.ts`).
  * What differs:
- *   - Sonnet 5.5: effort `medium` (its levels are recalibrated; the guide starts multistep tool use there); server-side
- *     refusal fallback (`fallbacks: 'default'`, beta `server-side-fallback-2026-07-01`), which retries a `cyber` or
- *     `frontier_llm` decline on another model inside the same call; the model's own short notes between tool calls
- *     (`thinking.display: 'updates'`); $2 / $10 per million tokens at every prompt length.
+ *   - Sonnet 5.6: effort `medium` (its default, and where the guide says to start); server-side refusal fallback
+ *     (`fallbacks: 'default'`, beta `server-side-fallback-2026-07-01`), which retries a decline whose category has a
+ *     default (`bio` and `cryptanalysis` among them, on Sonnet 5.5) inside the same call; $2 / $10 per million tokens at
+ *     every prompt length. Sonnet 5.5 is the same request; its default effort is `high`, so `medium` is sent on both.
  *   - Haiku 5.5: effort `high` (its default is `medium`); NO server-side fallback (`fallbacks` is never sent: a list
- *     is a 400 and 'default' does nothing); no progress notes (not listed for it); two rate cards, a prompt over 100K
- *     tokens costing five times as much per token.
- * Thinking blocks across the two: Sonnet 5.5 reads Haiku 5.5's blocks, so a conversation begun on Haiku and continued
- * on Sonnet keeps its reasoning; no other model reads Sonnet 5.5's, so the other direction has them dropped by the API
- * (unbilled, counted in `input_transformations`). Blocks are always passed back unchanged, never stripped here.
+ *     is a 400 and 'default' does nothing); no progress notes (not listed for it; it does take thinking titles); two
+ *     rate cards, a prompt over 100K tokens costing five times as much per token.
+ * Thinking blocks across them: Sonnet 5.6 reads the blocks of Sonnet 5.5 and Haiku 5.5, so a conversation that was
+ * running when the model changed keeps its reasoning. Neither of those reads Sonnet 5.6's, so going back has them
+ * dropped by the API (unbilled, counted in `input_transformations`). Blocks are always passed back unchanged, never
+ * stripped here.
  *
  * Every optional feature is one field of a profile's `features`. Turn it off there and the request no longer carries
  * it. The fields form GROUPS (`FEATURE_GROUPS`): if the API rejects a request (a 400), the loop gives up ONE group,
@@ -106,9 +109,13 @@ export interface ChatFeatures {
    */
   strictTools: boolean;
   /**
-   * A read goes back to the model as a `search_result` block with citations on (stable, no beta; this model is listed
-   * in the feature's own docs). The API then says which read each sentence drew on, and the engine turns that into the
-   * read markers the thread already draws. Off: reads go back as text and nothing marks them.
+   * A read goes back to the model as a `search_result` block with citations on (stable, no beta). The API then says which
+   * read each sentence drew on, and the engine turns that into the read markers the thread draws. OFF since 21 Dec 2026,
+   * on every surface, for two reasons. (1) Citations are a request-wide switch and turning them on throws away the cached
+   * system prompt and messages (prompt caching, "What invalidates the cache"): a turn's first call has no read in it and
+   * its second does, so the first answer of every conversation paid for the whole prompt twice ($0.34, nothing read from
+   * cache). (2) In the ledger every answer that used a read arrived in one piece at the end, and every answer without one
+   * streamed. Off, a read goes back as text and the engine places the markers itself, by figure (`marks.ts`).
    */
   citations: boolean;
   /** Server-side compaction at the default trigger (beta `compact-2026-01-12`): a very long conversation never fails for its length. */
@@ -120,10 +127,25 @@ export interface ChatFeatures {
    */
   taskBudgetTokens: number | null;
   /**
+   * `thinking.display: 'titles'` (beta `thinking-display-titles-2026-12-01`): while the model thinks, the API streams short
+   * titles of what it is working on, each ending in a newline. The newest is the one line the coach reads while waiting.
+   * They are titles the API writes for people, never the reasoning. One `display` can be sent, so this one wins over
+   * `progressNotes`, and giving it up brings those back. Off for a player: a title is written from the question, and on
+   * their Ask a teammate's name must not be written at all, even one they typed.
+   */
+  thinkingTitles: boolean;
+  /**
    * `thinking.display: 'updates'` (beta `thinking-display-updates-2026-08-18`): the model's own short notes between
-   * tool calls, shown as progress rows. Off: the reference's availability table does not list Claude Haiku 5.5 for it.
+   * tool calls, shown the same way. Sent only while `thinkingTitles` is off. Off for Haiku: the reference's
+   * availability table does not list Claude Haiku 5.5 for it.
    */
   progressNotes: boolean;
+  /**
+   * `diagnostics` (stable, no beta): each call names the turn's previous response (null on its first, which only opts in),
+   * and when the cached prefix could not be reused the API says why. The reason is a word from a fixed list and goes on the
+   * call's usage; nothing else changes.
+   */
+  cacheDiagnosis: boolean;
   /**
    * Programmatic tool calling: the model writes code that calls the READ tools in Anthropic's sandbox and only the
    * result of the code reaches it, so a question across many players or rounds costs one model call instead of one
@@ -137,8 +159,8 @@ export interface ChatFeatures {
   programmaticReads: boolean;
   /**
    * Server-side refusal fallback: `fallbacks: 'default'` (beta `server-side-fallback-2026-07-01`). When the model
-   * declines for `cyber` or `frontier_llm`, the API runs the same request on its default substitute inside the same
-   * call. Only on a model that supports it (Sonnet 5.5); never sent to Haiku 5.5.
+   * declines for a category that has a default, the API runs the same request on its default substitute inside the same
+   * call. Only on a model that supports it (the Sonnets); never sent to Haiku 5.5.
    */
   refusalFallback: boolean;
   /**
@@ -156,14 +178,14 @@ export interface ChatFeatures {
   /**
    * Deeper thinking for a "why" question (`engine/effort.ts`): the turn carries the profile's `whyEffort` as a per-message
    * effort (beta `mid-conversation-output-config-2026-07-01`) on its system message, and the turn after it a message back to
-   * the profile's own level. A look-up carries nothing. ON for a coach (Sonnet 5.5, `medium` raised to `high`). OFF for a
+   * the profile's own level. A look-up carries nothing. ON for a coach (`medium` raised to `high`). OFF for a
    * player: Claude Haiku 5.5 takes per-message effort (the claude-api skill's availability table lists it, thinking on), but
    * the player's level is already `high` and a profile never goes above `high`, so there is nothing to raise it to.
    */
   turnEffort: boolean;
 }
 
-export type ChatModelId = 'claude-sonnet-5-5' | 'claude-haiku-5-5';
+export type ChatModelId = 'claude-sonnet-5-6' | 'claude-sonnet-5-5' | 'claude-haiku-5-5';
 
 /** Everything that differs between the models the chat can run on. */
 export interface ModelProfile {
@@ -189,28 +211,26 @@ export interface ModelProfile {
  */
 export const STRICT_TOOLS: ReadonlySet<string> = new Set<string>();
 
+const SONNET_FEATURES: ChatFeatures = { dropStaleThinking: true, strictTools: STRICT_TOOLS.size > 0, citations: false, compaction: true, taskBudgetTokens: null, thinkingTitles: true, progressNotes: true, cacheDiagnosis: true, programmaticReads: true, refusalFallback: true, suggestions: true, toolSearch: true, turnEffort: true };
+
 export const MODEL_PROFILES: Record<ChatModelId, ModelProfile> = {
-  'claude-sonnet-5-5': {
-    modelId: 'claude-sonnet-5-5',
-    ledgerId: MODEL_FOR_TASK.coach_chat,
-    effort: 'medium',
-    whyEffort: 'high',
-    features: { dropStaleThinking: true, strictTools: STRICT_TOOLS.size > 0, citations: true, compaction: true, taskBudgetTokens: null, progressNotes: true, programmaticReads: true, refusalFallback: true, suggestions: true, toolSearch: true, turnEffort: true },
-  },
+  'claude-sonnet-5-6': { modelId: 'claude-sonnet-5-6', ledgerId: MODEL_FOR_TASK.coach_chat, effort: 'medium', whyEffort: 'high', features: SONNET_FEATURES },
+  // On no surface: the model Ask ran on until 21 Dec 2026, kept for the eval's before-and-after and as a one-line way back.
+  'claude-sonnet-5-5': { modelId: 'claude-sonnet-5-5', ledgerId: 'anthropic/claude-sonnet-5-5', effort: 'medium', whyEffort: 'high', features: SONNET_FEATURES },
   'claude-haiku-5-5': {
     modelId: 'claude-haiku-5-5',
     ledgerId: PLAYER_CHAT_MODEL,
     effort: 'high',
     whyEffort: 'high',
-    features: { dropStaleThinking: true, strictTools: STRICT_TOOLS.size > 0, citations: true, compaction: true, taskBudgetTokens: null, progressNotes: false, programmaticReads: true, refusalFallback: false, suggestions: true, toolSearch: true, turnEffort: false },
+    features: { dropStaleThinking: true, strictTools: STRICT_TOOLS.size > 0, citations: false, compaction: true, taskBudgetTokens: null, thinkingTitles: true, progressNotes: false, cacheDiagnosis: true, programmaticReads: true, refusalFallback: false, suggestions: true, toolSearch: true, turnEffort: false },
   },
 };
 
 /** Which model each surface runs on. One line per surface. A conversation never changes surface family mid-way (a coach's three surfaces share a model). */
 export const SURFACE_MODEL: Record<ChatSurface, ChatModelId> = {
-  ask: 'claude-sonnet-5-5',
-  quick_chat: 'claude-sonnet-5-5',
-  practice_helper: 'claude-sonnet-5-5',
+  ask: 'claude-sonnet-5-6',
+  quick_chat: 'claude-sonnet-5-6',
+  practice_helper: 'claude-sonnet-5-6',
   player: 'claude-haiku-5-5',
 };
 
@@ -225,8 +245,8 @@ export function profileFor(surface: ChatSurface = 'ask', override: ChatModelId |
   let profile = profiles.get(key);
   if (!profile) {
     const base = MODEL_PROFILES[model];
-    // A player's read-only Ask, on whichever model: the same request without the model's code, no suggestions after it, and nothing deferred to search for.
-    profile = surface === 'player' ? { ...base, features: { ...base.features, programmaticReads: false, suggestions: false, toolSearch: false, turnEffort: false } } : base;
+    // A player's read-only Ask, on whichever model: the same request without the model's code, no suggestions after it, nothing deferred to search for, and no thinking titles.
+    profile = surface === 'player' ? { ...base, features: { ...base.features, programmaticReads: false, suggestions: false, toolSearch: false, turnEffort: false, thinkingTitles: false } } : base;
     profiles.set(key, profile);
   }
   return profile;
@@ -245,7 +265,7 @@ export const chatFeatures = (surface: ChatSurface = 'ask'): ChatFeatures => prof
  * changed is a 400 instead of a dropped block. Without `turn_effort` a why question runs at the profile's own level, as every
  * turn did before; the API names it when it refuses it, and a request that does not carry one never gives it up (`loop.ts`).
  */
-export const FEATURE_GROUPS = ['tool_search', 'progress_notes', 'refusal_fallback', 'turn_effort', 'task_budget', 'strict_tools', 'compaction', 'programmatic_reads', 'thinking_binding'] as const;
+export const FEATURE_GROUPS = ['thinking_titles', 'cache_diagnosis', 'tool_search', 'progress_notes', 'refusal_fallback', 'turn_effort', 'task_budget', 'strict_tools', 'compaction', 'programmatic_reads', 'thinking_binding'] as const;
 export type FeatureGroup = (typeof FEATURE_GROUPS)[number];
 
 const GROUPS: Record<FeatureGroup, { on: (f: ChatFeatures) => boolean; off: Partial<ChatFeatures>; named: RegExp }> = {
@@ -253,8 +273,11 @@ const GROUPS: Record<FeatureGroup, { on: (f: ChatFeatures) => boolean; off: Part
   // (no beta, or Bedrock) and "output_config.effort requires a model that supports per-turn effort" (the model).
   turn_effort: { on: (f) => f.turnEffort, off: { turnEffort: false }, named: /messages\.\d+\.output_config|per-turn effort|mid-conversation-output-config/i },
   // Given up first: without it every tool is simply loaded, which costs tokens, never an answer.
-  tool_search: { on: (f) => f.toolSearch, off: { toolSearch: false }, named: /tool[-_ ]search|defer_loading|tool_reference/i },
-  progress_notes: { on: (f) => f.progressNotes, off: { progressNotes: false }, named: /thinking-display-updates|display/i },
+  tool_search: { on: (f) => f.toolSearch, off: { toolSearch: false }, named: /tool[-_ ]search|defer_loading|tool[-_ ]reference/i },
+  // One `display` is sent at a time, so the notes are a group of the request only once the titles are not in it.
+  thinking_titles: { on: (f) => f.thinkingTitles, off: { thinkingTitles: false }, named: /thinking-display-titles|display/i },
+  progress_notes: { on: (f) => f.progressNotes && !f.thinkingTitles, off: { progressNotes: false }, named: /thinking-display-updates|display/i },
+  cache_diagnosis: { on: (f) => f.cacheDiagnosis, off: { cacheDiagnosis: false }, named: /diagnostics|previous_message_id/i },
   refusal_fallback: { on: (f) => f.refusalFallback, off: { refusalFallback: false }, named: /fallback/i },
   task_budget: { on: (f) => f.taskBudgetTokens !== null, off: { taskBudgetTokens: null }, named: /task[-_]budget/i },
   // `strict` is the only structured-output feature a chat request carries, and structured outputs are what the API documents as
@@ -319,6 +342,10 @@ export function rejectionOf(error: unknown): ModelRejection {
   };
 }
 
+/**
+ * `code_execution_20260521` is the same runtime with one more sentence in its description, about a 90-second limit our reads
+ * never come near. Stored conversations hold calls whose `caller` names this version, so it stays.
+ */
 const CODE_EXECUTION = 'code_execution_20260120' as const;
 /** BM25: the model searches in plain words, as a coach would name the task. */
 const TOOL_SEARCH = 'tool_search_tool_bm25_20251119' as const;
@@ -494,6 +521,8 @@ export function buildModelRequest(args: {
   answerOnly?: boolean;
   /** The code execution container of a programmatic call that is waiting for its results. Required then, by the API. */
   container?: string | null;
+  /** The API's id of this turn's previous response, so a missed cache can be explained. None on a turn's first call. */
+  previousMessageId?: string | null;
   /** Which tools may be sent `strict`. Left out, `STRICT_TOOLS` (none). Named only by a test or a measured experiment. */
   strictAllowed?: ReadonlySet<string> | 'any';
 }): ModelRequest {
@@ -501,7 +530,10 @@ export function buildModelRequest(args: {
   const f = args.features ?? profile.features;
   const betas: string[] = [];
   if (f.dropStaleThinking) betas.push('thinking-binding-controls-2026-08-01');
-  if (f.progressNotes) betas.push('thinking-display-updates-2026-08-18');
+  // One display: the titles while the model thinks, or (once a request had to give those up) its notes between tool calls.
+  const display = f.thinkingTitles ? ('titles' as const) : f.progressNotes ? ('updates' as const) : null;
+  if (display === 'titles') betas.push('thinking-display-titles-2026-12-01');
+  if (display === 'updates') betas.push('thinking-display-updates-2026-08-18');
   if (f.taskBudgetTokens !== null) betas.push('task-budgets-2026-03-13');
   if (f.compaction) betas.push('compact-2026-01-12');
   if (f.refusalFallback) betas.push('server-side-fallback-2026-07-01');
@@ -518,18 +550,19 @@ export function buildModelRequest(args: {
     max_tokens: CHAT_MAX_TOKENS,
     system: systemBlocks(args.system),
     tools,
-    // `auto`, never a forced tool: a forced call is a 400 on Sonnet 5.5 and skips thinking on Haiku 5.5. The prompt says when to use a tool.
+    // `auto`, never a forced tool: a forced call is a 400 on the Sonnets and skips thinking on Haiku 5.5. The prompt says when to use a tool.
     tool_choice: { type: args.answerOnly ? 'none' : 'auto' },
     messages,
     cache_control: { type: 'ephemeral' },
     thinking: {
       type: 'adaptive',
       ...(f.dropStaleThinking ? { block_binding: { prefix_mismatch_behavior: 'drop_block' as const } } : {}),
-      ...(f.progressNotes ? { display: 'updates' as const } : {}),
+      ...(display ? { display } : {}),
     },
     output_config: { effort: profile.effort, ...(f.taskBudgetTokens !== null ? { task_budget: { type: 'tokens' as const, total: f.taskBudgetTokens } } : {}) },
     ...(f.compaction ? { context_management: { edits: [{ type: 'compact_20260112' as const }] } } : {}),
     ...(args.container ? { container: args.container } : {}),
+    ...(f.cacheDiagnosis ? { diagnostics: { previous_message_id: args.previousMessageId ?? null } } : {}),
     // The scalar form with its own header: the array form uses a different header and pairing either with the other is a 400.
     ...(f.refusalFallback ? { fallbacks: 'default' as const } : {}),
     ...(betas.length > 0 ? { betas } : {}),
@@ -555,6 +588,8 @@ export interface CallUsage {
   cache_write_1h: number;
   /** Stored thinking blocks the API dropped on this call because what came before them had changed, or the model cannot read them. */
   dropped_thinking: number;
+  /** Why the cached prefix was missed, in the API's own word (`tools_changed`, `system_changed`, ...). Only when it was asked and it was missed. */
+  cache_miss?: string;
 }
 
 /** A turn's tokens, summed over its model calls. */
@@ -584,12 +619,13 @@ const isBilledIteration = (e: UsageEntry | null | undefined): e is UsageEntry =>
  */
 export function addUsage(
   total: UsageTotals,
-  response: { usage?: (UsageEntry & { iterations?: ReadonlyArray<UsageEntry> | null }) | null; model?: string | null; input_transformations?: ReadonlyArray<{ type?: string }> | null },
+  response: { usage?: (UsageEntry & { iterations?: ReadonlyArray<UsageEntry> | null }) | null; model?: string | null; input_transformations?: ReadonlyArray<{ type?: string }> | null; diagnostics?: { cache_miss_reason?: { type?: string } | null } | null },
   requested: string = 'claude-haiku-5-5',
 ): void {
   const usage = response.usage;
   if (!usage) return;
   const dropped = (response.input_transformations ?? []).filter((t) => t?.type === 'thinking_dropped').length;
+  const missed = response.diagnostics?.cache_miss_reason?.type;
   const iterations = Array.isArray(usage.iterations) ? usage.iterations.filter(isBilledIteration) : [];
   const entries: UsageEntry[] = iterations.length > 0 ? iterations : [{ ...usage, type: 'message', model: response.model ?? requested }];
   entries.forEach((entry, index) => {
@@ -606,6 +642,7 @@ export function addUsage(
       // Whatever was written and is not reported as a one-hour entry is billed as a five-minute one.
       cache_write_5m: Math.max(0, written - hour),
       dropped_thinking: index === 0 ? dropped : 0,
+      ...(index === 0 && typeof missed === 'string' ? { cache_miss: missed.slice(0, 40) } : {}),
     };
     total.input += call.input;
     total.output += call.output;
@@ -642,19 +679,21 @@ export interface ModelRates {
 export const CACHE_MULTIPLIERS = { write5m: 1.25, write1h: 2 } as const;
 
 /** Names the rate table below, so a figure in the ledger can be tied to the prices that produced it. A row written before this date used one-tenth for every cache read. */
-export const RATE_CARD_VERSION = '2026-12-18';
+export const RATE_CARD_VERSION = '2026-12-21';
 
 /**
- * The rates of each model a chat call can be billed on, from Anthropic's published pricing page (read 18 Dec 2026).
- * Cache hits: Claude Sonnet 5.5 and Claude Opus 5.5 are 0.05x of input, Claude Fable 5.2 is 0.025x, every other model here 0.1x.
- * `claude-sonnet-5` is the substitute Sonnet 5.5's refusal fallback runs on: the same prices, but its cache hits are still 0.1x.
- * Opus 5.5 and Fable 5.2 are not on a surface yet: they are here so an advisor consultation or an offline ceiling run is priced when it
- * happens, rather than as Sonnet.
+ * The rates of each model a chat call can be billed on, from Anthropic's published pricing page (read 21 Dec 2026).
+ * Cache hits: the 5.6 and 5.5 Sonnets and Opuses are 0.05x of input, Claude Fable 5.2 is 0.025x, every other model here 0.1x.
+ * A Sonnet 5.6 refusal falls back to Sonnet 5.5 (or Sonnet 5): the same prices, but Sonnet 5's cache hits are still 0.1x.
+ * The Opuses and Fable 5.2 are not on a surface yet: they are here so an advisor consultation or an offline ceiling run is priced when
+ * it happens, rather than as Sonnet.
  */
 export const CHAT_RATES: Record<string, ModelRates> = {
+  'claude-sonnet-5-6': { input: 2, output: 10, cacheRead: 0.05 },
   'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.05 },
   'claude-sonnet-5': { input: 2, output: 10, cacheRead: 0.1 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.1, long: { over: LONG_PROMPT_TOKENS, input: 0.5, output: 2.5 } },
+  'claude-opus-5-6': { input: 4, output: 20, cacheRead: 0.05 },
   'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.05 },
   'claude-fable-5-2': { input: 8, output: 40, cacheRead: 0.025 },
 };

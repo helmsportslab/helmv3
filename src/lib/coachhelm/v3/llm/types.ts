@@ -44,7 +44,7 @@ export type ComposeTask = 'round_review' | 'hero_narrative' | 'coach_chat' | 'ro
 export const MODEL_FOR_TASK: Record<ComposeTask, string> = {
   round_review: 'anthropic/claude-haiku-4-5',
   hero_narrative: 'anthropic/claude-haiku-4-5',
-  coach_chat: 'anthropic/claude-sonnet-5-5',
+  coach_chat: 'anthropic/claude-sonnet-5-6',
   round_review_narrative: 'anthropic/claude-haiku-4-5',
 };
 
@@ -149,6 +149,8 @@ const MODEL_COST_USD_PER_MTOK: Record<string, { input: number; output: number }>
   // Sonnet 5.5 — the AI Gateway's published rate on 2026-10-29
   // (ai-gateway.vercel.sh/v1/models: $2/M in, $10/M out).
   'anthropic/claude-sonnet-5-5':  { input: 2.0,  output: 10.0 },
+  // Sonnet 5.6: the same price on Anthropic's pricing page, read 21 Dec 2026. Chat calls Anthropic directly.
+  'anthropic/claude-sonnet-5-6':  { input: 2.0,  output: 10.0 },
   // The rate card for a prompt of 100K tokens or fewer. Above that the model bills $0.50 / $2.50; the chat engine prices each call
   // itself with both cards and the cache multipliers (src/lib/coachhelm/v3/chat/engine/model.ts), this row is the pre-flight estimate's.
   'anthropic/claude-haiku-5-5':   { input: 0.1,  output: 0.5  },

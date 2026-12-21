@@ -10,9 +10,9 @@
  * or not, with their signatures; text with its citations; tool calls; a compaction block), in order. Nothing earlier is
  * ever edited, reordered or dropped. Reasoning is never sent to the browser.
  *
- * Grounding: a read goes back as a `search_result` block, one fact a line, with citations on. The API then attaches to
- * each sentence the read it drew on, and the loop appends that read's marker (` [e3]`) to the sentence as it streams:
- * the markers the thread already turns into evidence chips, now placed by the API instead of asked of the model.
+ * Grounding: a read goes back as text that begins with its ref, and as the answer streams the loop puts that read's marker
+ * (` [e3]`) after each sentence whose figures it holds (`marks.ts`): the markers the thread turns into evidence chips.
+ * With `citations` on, reads go back as `search_result` blocks instead and the API's own citations place the markers.
  */
 import { logServerError } from '@/lib/server-error-logger';
 import { CoachContextError } from '../context';
@@ -21,6 +21,8 @@ import { addUsage, buildModelRequest, groupToDrop, isModelApiError, isRejectedRe
 import { partialInput } from './draft';
 import { carriesTurnEffort } from './effort';
 import { COMPUTED_PART, eventForPart, type ChatComputed, type ChatEvent, type ChatStep, type ChatStepSubject, type ChatToolOutcome, type ChatToolOutcomeKind } from './protocol';
+import { sentenceMarks, readBehind } from './marks';
+import { titleForScreen, TITLE_ROW_ID } from './titles';
 import { countOfEnvelope, doneLabelOf, playersCovered, stepKindOf, subjectFields, subjectsDeclared, subjectsOfEnvelope, subjectsOfInput, withSubjects } from './steps';
 import { proposeTask, type TaskDeps } from './tasks';
 import type { ChatTool, ReadTool, TaskTool, ToolContext } from './tool';
@@ -83,6 +85,10 @@ export interface LoopState {
   toolOutcomes?: ChatToolOutcome[];
   /** The API's stop reason on the last model call of this request. */
   apiStop?: string | null;
+  /** The API's id of this request's last response, so the next call can ask why a cached prefix was missed. */
+  lastMessageId?: string | null;
+  /** Responses thrown away because they did not match an enforced schema. In memory only. */
+  mismatched?: number;
 }
 
 /** Note how one tool call ended (measurement only). */
@@ -130,6 +136,9 @@ export type LoopStop =
   | { kind: 'error'; error: unknown };
 
 const isToolUse = (block: ModelResponse['content'][number]): block is ToolUseBlock => block.type === 'tool_use';
+
+/** How many times a response that did not match an enforced schema is asked for again before the turn ends as an error. */
+const MAX_SCHEMA_RETRIES = 1;
 
 /** The text of a progress block that stands in for work a cut-off response did not finish: not a note for the coach. */
 const INTERRUPTED_NOTE = 'This part of the response was interrupted before it finished.';
@@ -276,9 +285,16 @@ function endDrafts(deps: LoopDeps, state: LoopState, ok: boolean, keep: Readonly
 
 /** One streamed model call, with the features given. Only an unparseable tool input is retried here (twice). */
 async function streamOnce(deps: LoopDeps, state: LoopState, answerOnly: boolean): Promise<Call> {
-  const request = buildModelRequest({ tools: deps.tools, system: deps.system, messages: state.messages, profile: state.profile, features: state.features, answerOnly, container: state.container });
+  const request = buildModelRequest({ tools: deps.tools, system: deps.system, messages: state.messages, profile: state.profile, features: state.features, answerOnly, container: state.container, previousMessageId: state.lastMessageId });
+  const names = deps.toolContext.who.roster.flatMap((p) => [p.name, p.first_name, p.last_name].filter((n): n is string => Boolean(n && n.trim().length > 1)));
   for (let attempt = 0; ; attempt += 1) {
     let streamedText = false;
+    // Which read stands behind each sentence, placed as the words go out. Null with citations on: the API says it then.
+    const marks = state.features.citations ? null : sentenceMarks((sentence) => readBehind(sentence, state.reads, names));
+    const say = (words: string) => {
+      const delta = marks ? marks.push(words) : words;
+      if (delta) deps.emit({ type: 'text_delta', delta });
+    };
     // Per content block: the reads its sentences cite, and (only with progress notes on) the model's own note.
     const cited = new Map<number, string[]>();
     const notes = new Map<number, string>();
@@ -357,7 +373,7 @@ async function streamOnce(deps: LoopDeps, state: LoopState, answerOnly: boolean)
           // that declined left between (its thinking, a tool call that is never run).
           if ((event.content_block.type as string) === 'fallback') continues = true;
           else if (event.content_block.type === 'text') {
-            if (streamedText && previousBlock !== 'text' && !continues) deps.emit({ type: 'text_delta', delta: '\n\n' });
+            if (streamedText && previousBlock !== 'text' && !continues) say('\n\n');
             continues = false;
           }
           if ((event.content_block.type as string) !== 'fallback') previousBlock = event.content_block.type;
@@ -365,7 +381,7 @@ async function streamOnce(deps: LoopDeps, state: LoopState, answerOnly: boolean)
           const delta = event.delta;
           if (delta.type === 'text_delta' && delta.text) {
             streamedText = true;
-            deps.emit({ type: 'text_delta', delta: delta.text });
+            say(delta.text);
           } else if (delta.type === 'citations_delta') {
             const ref = refOfSource((delta.citation as { source?: unknown }).source);
             if (ref && state.reads.has(ref)) cited.set(event.index, [...new Set([...(cited.get(event.index) ?? []), ref])]);
@@ -374,6 +390,10 @@ async function streamOnce(deps: LoopDeps, state: LoopState, answerOnly: boolean)
           } else if (delta.type === 'input_json_delta' && drafting.has(event.index)) {
             drafting.get(event.index)!.json += delta.partial_json;
             showDraft(event.index, false);
+          } else if (delta.type === 'thinking_delta' && state.features.thinkingTitles) {
+            // With `display: 'titles'` each delta is one whole title, or empty. The newest that may be shown is the line on screen.
+            const title = delta.thinking.trim() === INTERRUPTED_NOTE ? null : titleForScreen(delta.thinking);
+            if (title) deps.emit({ type: 'note', id: TITLE_ROW_ID, text: title });
           } else if (delta.type === 'thinking_delta' && state.features.progressNotes && delta.thinking) {
             // With `display: 'updates'` the only thinking text the API returns is the model's short note on what it is doing.
             notes.set(event.index, `${notes.get(event.index) ?? ''}${delta.thinking}`);
@@ -395,7 +415,10 @@ async function streamOnce(deps: LoopDeps, state: LoopState, answerOnly: boolean)
           if (note?.trim() && note.trim() !== INTERRUPTED_NOTE) deps.emit({ type: 'note', id: `note-${(state.nextProgress += 1)}`, text: note, seq: nextSeq(state) });
         }
       }
-      return { response: await stream.finalMessage(), streamedText };
+      const response = await stream.finalMessage();
+      const last = marks?.end();
+      if (last) deps.emit({ type: 'text_delta', delta: last });
+      return { response, streamedText };
     } catch (err) {
       // Whatever was being drafted in this call never became anything.
       endDrafts(deps, state, false);
@@ -589,7 +612,18 @@ export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<Lo
     state.steps += 1;
     addUsage(state.usage, response, state.profile.modelId);
     state.apiStop = typeof response.stop_reason === 'string' ? response.stop_reason : null;
+    state.lastMessageId = response.id ?? null;
     if (response.container?.id) state.container = response.container.id;
+
+    // The response never matched a schema the request enforces: nothing in it may be used, and asking again can succeed. No tool is
+    // sent `strict` today, so this waits for the day one is.
+    if (response.stop_reason === 'schema_enforcement_failed') {
+      endDrafts(deps, state, false);
+      if (streamedText) deps.emit({ type: 'text_discard' });
+      state.mismatched = (state.mismatched ?? 0) + 1;
+      if (state.mismatched <= MAX_SCHEMA_RETRIES) continue;
+      return { kind: 'error', error: new Error('The model’s response did not match an enforced schema') };
+    }
 
     // A refusal can arrive after words were streamed and can cut a tool call off mid-input: the content is not read.
     if (response.stop_reason === 'refusal') {

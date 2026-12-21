@@ -116,17 +116,18 @@ function matches(raw: string, percent: boolean, pool: readonly number[]): boolea
   return false;
 }
 
-/**
- * Compares the answer's numbers with the reads'. `reads` is this turn's envelopes followed by the conversation's earlier ones;
- * the order does not matter.
- */
-export function checkGrounding(text: string, reads: readonly Read[], question = ''): GroundingResult {
+/** One figure an answer states: its digits as written, whether it is a percentage, and how to show it in a list. */
+export interface WrittenFigure {
+  digits: string;
+  percent: boolean;
+  shown: string;
+}
+
+/** The figures a text states, in order: not its dates, times, hole numbers, windows or small counts. */
+export function figuresIn(text: string): WrittenFigure[] {
   let body = text;
   for (const re of NOT_FIGURES) body = body.replace(re, (m) => ' '.repeat(m.length));
-  const { all, gaps } = supportedNumbers(reads);
-  // A number the coach gave ("who is under 75?") is theirs to hear back.
-  numbersInString(question, all);
-  const unmatched: string[] = [];
+  const out: WrittenFigure[] = [];
   for (const m of body.matchAll(NUMBER)) {
     const raw = m[0];
     const at = m.index ?? 0;
@@ -137,9 +138,26 @@ export function checkGrounding(text: string, reads: readonly Read[], question = 
     if (!Number.isFinite(value)) continue;
     const percent = body[at + raw.length] === '%' || /^\s?percent/.test(body.slice(at + raw.length, at + raw.length + 9));
     if (value === 0 || (!digits.includes('.') && !percent && value <= SMALL_INTEGER_MAX)) continue;
-    if (matches(digits, percent, all) || matches(digits, percent, gaps)) continue;
-    const shown = `${written}${percent && body[at + raw.length] === '%' ? '%' : ''}`;
-    if (!unmatched.includes(shown)) unmatched.push(shown);
+    out.push({ digits, percent, shown: `${written}${percent && body[at + raw.length] === '%' ? '%' : ''}` });
+  }
+  return out;
+}
+
+/** True when a pool of numbers holds the figure, to the precision it was written with. */
+export const holdsFigure = (figure: WrittenFigure, pool: readonly number[]): boolean => matches(figure.digits, figure.percent, pool);
+
+/**
+ * Compares the answer's numbers with the reads'. `reads` is this turn's envelopes followed by the conversation's earlier ones;
+ * the order does not matter.
+ */
+export function checkGrounding(text: string, reads: readonly Read[], question = ''): GroundingResult {
+  const { all, gaps } = supportedNumbers(reads);
+  // A number the coach gave ("who is under 75?") is theirs to hear back.
+  numbersInString(question, all);
+  const unmatched: string[] = [];
+  for (const figure of figuresIn(text)) {
+    if (holdsFigure(figure, all) || holdsFigure(figure, gaps)) continue;
+    if (!unmatched.includes(figure.shown)) unmatched.push(figure.shown);
   }
   return { grounded: unmatched.length === 0, unmatched };
 }

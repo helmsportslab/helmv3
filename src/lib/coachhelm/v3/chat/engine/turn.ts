@@ -26,6 +26,7 @@ import { suggestFor } from './suggestions';
 import { buildHistory, collectReads, findOpenDecision, saveCardState, saveResumeToLedger, saveTurn, type LoadedConversation, type OpenDecision } from './store';
 import { lastRowNumberOf, lastSeqOf, workOf } from './steps';
 import { declineTask, reviseTask, settleAbandonedTask, startConfirm, startConfirmAll, type DecisionOutcome, type TaskDeps } from './tasks';
+import { TITLE_ROW_ID } from './titles';
 import type { ChatTool, TaskTool, ToolContext } from './tool';
 
 /**
@@ -90,10 +91,11 @@ export interface TurnDeps {
   features?: ChatFeatures;
   /**
    * What the app tells the model about THIS turn: today's date, the screen the chat was opened from, and on a
-   * conversation's first turn the coach's standing notes. It is sent as a `role: 'system'` message straight after the
-   * user's message and stored with the turn, because nothing that changes during a conversation's life may sit in the
-   * system prompt (a thinking block is only valid while everything before it is unchanged). Never in the same block as
-   * the user's words.
+   * conversation's first turn the coach's standing notes. It opens the user's message as a block of its own, inside
+   * `<app_note>`, and is stored with the turn, because nothing that changes during a conversation's life may sit in the
+   * system prompt (a thinking block is only valid while everything before it is unchanged). Until 21 Dec 2026 it was a
+   * `role: 'system'` message after the question; Anthropic's guide for Sonnet 5.6 says a system message there can make the
+   * answer to a plain question wrong, and to put such text before the question in the user's message.
    */
   turnNote?: string | null;
   /** The screen the request's `screen` resolved to, echoed on `message_start` for the context chip. Words for people, never an id. */
@@ -125,6 +127,9 @@ const STOPPED_NOTE = 'Stopped before it finished.';
 const CARD_GONE_NOTE = 'This card can no longer be confirmed. Ask CoachHelm to prepare it again.';
 const CARD_RETRY_NOTE = 'That could not be confirmed just now. Try again, or ask CoachHelm to prepare it again.';
 const NOT_SAVED_NOTE = 'That answer could not be saved, so it may be gone after a reload. Please ask again.';
+
+/** The app's note as it opens the user's message. The instructions name the tag (`instructions.ts`). */
+export const appNote = (note: string): string => `<app_note>\n${note}\n</app_note>`;
 
 /** The words of a turn as stored and checked: the read markers are the thread's, not prose (the "3" in `[e3]` is not a figure). */
 const wordsOf = (parts: readonly ChatUIPart[]): string => stripReadMarkers(textOfParts(parts)).trim();
@@ -239,7 +244,8 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
   let ui: ChatUIMessage = { id: crypto.randomUUID(), role: 'assistant', parts: [] };
   const emit = (event: ChatEvent) => {
     if (event.type === 'text_delta' && firstTextMs === null) firstTextMs = Date.now() - started;
-    ui = applyChatEvent(ui, event);
+    // A thinking title is the state of the wait: it goes to the screen and is no part of the turn that is stored.
+    if (event.type !== 'note' || event.id !== TITLE_ROW_ID) ui = applyChatEvent(ui, event);
     send(event);
   };
 
@@ -632,13 +638,16 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
   }
 
   // The coach's words are their own text block, after the result of any card they left: never inside a tool_result.
-  const userMessage: ModelMessage = { role: 'user', content: declined.length > 0 ? [...declined, { type: 'text', text: input.text }] : input.text };
+  const words = { type: 'text' as const, text: input.text };
+  // What a turn that fails leaves behind: the question, without a note that was only true of that moment.
+  const bareQuestion: ModelMessage = { role: 'user', content: declined.length > 0 ? [...declined, words] : input.text };
   const note = [deps.turnNote?.trim(), tapped?.line].filter(Boolean).join('\n');
+  const userMessage: ModelMessage = note ? { role: 'user', content: [...declined, { type: 'text', text: appNote(note) }, words] } : bareQuestion;
   const history = buildHistory(loaded, { withoutTurn: deps.clientTurnId });
-  // A why question runs deeper for this turn only: the effort rides on the turn's system message, and the turn after one carries
+  // A why question runs deeper for this turn only: the effort is an empty system message after the question, and the turn after one carries
   // the profile's own level back. Decided from the coach's words alone; stored with the turn and replayed as sent.
   sentEffort = turnEffortFor({ why: isWhyQuestion(input.text), profile, features: state.features, history });
-  const asked: ModelMessage[] = withTurnEffort(note ? [userMessage, { role: 'system', content: note }] : [userMessage], sentEffort);
+  const asked: ModelMessage[] = withTurnEffort([userMessage], sentEffort);
   state.messages = [...history, ...asked];
   state.appended = [...asked];
 
@@ -659,10 +668,9 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
         status,
         // `kind` lets a restored failed turn pick the same notice the live one showed. A turn the coach stopped has none.
         ui_parts: failed ? [...ui.parts, { type: 'data-turn-incomplete', id: 'turn-verdict', data: { note: note ?? STOPPED_NOTE, ...(kind ? { kind } : {}) } }] : ui.parts,
-        // A failed turn leaves only the question behind: nothing half-finished is ever replayed to the model. Its system message is
-        // left out too: one may only stand last or before an assistant message, and the next thing stored will be another question.
-        // A turn that had to give up its per-message effort stores what its requests carried: the note without it.
-        model_messages: failed ? [userMessage] : appended(),
+        // A failed turn leaves only the question behind: nothing half-finished is ever replayed to the model. An effort message is left
+        // out too: one may only stand last or before an assistant message, and the next thing stored will be another question.
+        model_messages: failed ? [bareQuestion] : appended(),
         pending,
         ...costOf(),
       });

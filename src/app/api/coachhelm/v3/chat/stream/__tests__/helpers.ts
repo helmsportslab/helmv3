@@ -204,9 +204,16 @@ export const cited = (value: string, ref: string): Block =>
 export const codeToolUse = (id: string, name: string, input: unknown, runId = 'srvtoolu_1'): Block => ({ type: 'tool_use', id, name, input, caller: { type: 'code_execution_20260120', tool_id: runId } }) as Block;
 export const serverCode = (id = 'srvtoolu_1', code = 'rows = await get_team_stats({})'): Block => ({ type: 'server_tool_use', id, name: 'code_execution', input: { code } }) as unknown as Block;
 /** The marker the API puts where a model that declined hands over to its substitute (server-side refusal fallback). */
-export const fallbackHop = (to = 'claude-sonnet-5', category = 'cyber'): Block => ({ type: 'fallback', from: { model: 'claude-sonnet-5-5' }, to: { model: to }, trigger: { type: 'refusal', category } }) as unknown as Block;
+export const fallbackHop = (to = 'claude-sonnet-5', category = 'cyber'): Block => ({ type: 'fallback', from: { model: 'claude-sonnet-5-6' }, to: { model: to }, trigger: { type: 'refusal', category } }) as unknown as Block;
 /** A progress note in the model's own words, as `thinking.display: 'updates'` returns it: a thinking block with text. */
 export const progressNote = (words: string, signature = 'sig-note'): Block => ({ type: 'thinking', thinking: words, signature }) as Block;
+/** Titles of what the model is thinking about, as `thinking.display: 'titles'` streams them: one delta each, some of them empty. */
+const titleDeltas = new WeakMap<object, string[]>();
+export const thinkingTitles = (titles: string[], signature = 'sig-titles'): Block => {
+  const block = { type: 'thinking', thinking: titles.join(''), signature } as Block;
+  titleDeltas.set(block, titles);
+  return block;
+};
 /** The API refusing a request as malformed, as the SDK surfaces it. */
 export const rejected = (message = 'thinking.block_binding: Extra inputs are not permitted'): Error =>
   Anthropic.APIError.generate(400, { type: 'error', error: { type: 'invalid_request_error', message } }, message, new Headers());
@@ -272,7 +279,7 @@ export function fakeModel(steps: Array<ScriptedStep | ((request: ModelRequest) =
           if (block.type !== 'text') {
             // Every block opens and closes on the wire, whether or not anything in it is streamed to the coach.
             yield { type: 'content_block_start', index, content_block: block.type === 'thinking' ? { ...block, thinking: '' } : block } as ModelStreamEvent;
-            if (block.type === 'thinking' && block.thinking) yield { type: 'content_block_delta', index, delta: { type: 'thinking_delta', thinking: block.thinking } } as ModelStreamEvent;
+            for (const words of titleDeltas.get(block) ?? (block.type === 'thinking' && block.thinking ? [block.thinking] : [])) yield { type: 'content_block_delta', index, delta: { type: 'thinking_delta', thinking: words } } as ModelStreamEvent;
             yield { type: 'content_block_stop', index } as ModelStreamEvent;
             continue;
           }
