@@ -61,6 +61,15 @@ changes, backfills) on the local Docker stack, apply, then verify.
 9. **Verify** — inspect the executed `-- VERIFY:` results and run any
    additional schema/RLS checks needed by the change. Repeat a query only
    when its outcome is uncertain or the database changed afterward.
+10. **Staging follows by itself.** After a verified apply, `db:apply` sends
+    staging every file production has and staging lacks
+    (`scripts/db/staging.mjs`): one transaction per file, with its `-- VERIFY:`
+    queries inside, so a failed check rolls that file back. Exit 3 means
+    production is applied and only staging failed. By hand:
+    `npm run db:staging` lists, `-- --rehearse` rolls back, `-- --apply` applies.
+    After applying through the MCP, run it yourself.
+11. **`npm run db:status`** — confirm the result. It fails when a HELD.md row
+    still says HOLD for a file production has, or when staging is behind.
 
 ## One-click apply — the `db-apply` GitHub workflow
 

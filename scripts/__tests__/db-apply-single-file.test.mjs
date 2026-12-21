@@ -93,6 +93,7 @@ describe('reading supabase db query JSON', () => {
     expect(args[args.indexOf('--agent') + 1]).toBe('no');
     expect(args[args.indexOf('--output-format') + 1]).toBe('json');
     expect(args.at(-2)).toBe('select 1;');
+    expect(linkedQueryArgs('select 1;', 'abc').at(-1)).toBe('--remote=abc');
   });
 
   it('reads the bare array a non-agent run prints (the CI shape)', () => {
