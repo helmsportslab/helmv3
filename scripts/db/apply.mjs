@@ -31,6 +31,8 @@
  *       queries (continuation lines joined until `;` or the next top-level
  *       `select`/`with`; each query must return >=1 row), and prints a
  *       recorded-vs-applied table.
+ *   (g) Then brings staging up to production (./staging.mjs). Exit 3 means
+ *       production is applied and verified and only staging failed.
  *
  * Every read goes through `./query-json.mjs`: the CLI's JSON output is a bare
  * array outside agent sessions, and reading `.rows` off it is what made every
@@ -470,7 +472,19 @@ async function main() {
   process.stdout.write(`  VERIFY queries passed: ${verifyOk ? 'yes' : 'no'} (${verifyQueries.length} querie(s))\n`);
 
   const finalOk = applyOk && ledgerAfterOk && verifyOk;
-  process.exit(finalOk ? 0 : 1);
+  if (!finalOk) process.exit(1);
+
+  // (g) Staging gets it too. Rehearsals there end in ROLLBACK, so nothing else ever leaves a change on staging, and it
+  // fell 19 migrations behind that way (2026-12-21). Production is finished by now: exit 3 says only staging is not.
+  process.stdout.write('\n--- STAGING ---\n');
+  try {
+    const { syncStaging } = await import('./staging.mjs');
+    if (syncStaging({ mode: 'apply' })) process.exit(0);
+  } catch (err) {
+    step('staging brought up to production', false, String(err?.message ?? err));
+  }
+  process.stderr.write('\ndb:apply: PRODUCTION IS APPLIED AND VERIFIED. Only staging failed: fix it, then npm run db:staging -- --apply\n');
+  process.exit(3);
 }
 
 function checkLedgerPresent(version) {
