@@ -101,6 +101,40 @@ export const PREVIEW_ASK_DIGEST_QUALIFIER: NonNullable<ChAskData['digest']> = {
   ],
 };
 
+/**
+ * The home on the pulse's own sentences (`?state=homepulse`): each line is built the way program-pulse.ts writes it, with this preview's
+ * players, so long headlines, names and the questions worked out from them are the real shapes.
+ */
+export const ASK_PULSE_FINDINGS: ChAskFinding[] = [
+  {
+    id: 'rsvp-ev1',
+    category: 'Schedule',
+    headline: '2 players haven’t replied to Fall Qualifier 2',
+    evidence: 'Tue, Oct 6 at 1:00 PM · 6 of 8 replied',
+    tone: 'attention',
+    ask: 'Send an RSVP reminder for Fall Qualifier 2',
+    link: { label: 'Open calendar', href: '/golf/dashboard/calendar' },
+  },
+  {
+    id: 'movement-decline',
+    category: 'Scoring',
+    headline: '3 players are scoring worse over their last three rounds',
+    evidence: 'Priya Natarajan +2.7 strokes · Ava Lindqvist +1.7 strokes · Eli Osei +1.3 strokes',
+    tone: 'attention',
+    ask: 'Which players have lost the most ground over their last three rounds, and where?',
+    link: null,
+  },
+  {
+    id: 'prep-gap',
+    category: 'Schedule',
+    headline: 'No practice scheduled before Hilltop Intercollegiate',
+    evidence: 'Fri, Oct 9 at 8:00 AM, with nothing on the calendar in between.',
+    tone: 'attention',
+    ask: 'Create a practice before Hilltop Intercollegiate',
+    link: null,
+  },
+];
+
 /** A player's starters, built as the real player loader builds them (coachhelm-chat.ts): no team openers, only the week. */
 export const PREVIEW_ASK_PLAYER_SUGGESTIONS = buildAskSuggestions({ openers: [], recentCovered: 0, rosterCount: 1 });
 

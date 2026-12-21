@@ -10,7 +10,7 @@ import { askScript, installScriptedChat, isAskPace, SCRIPTED_CHAT_ENDPOINT, type
 import type { ChAskData, ChAskLoad } from '../data/coachhelm-chat-shape';
 import { Ask, type ChAskChat, type ChAskInitial } from '../screens/coachhelm/chat/Ask';
 import { AskSkeleton } from '../screens/coachhelm/chat/AskSkeleton';
-import { ASK_RAW_ERRORS, PREVIEW_ASK_DATA, PREVIEW_ASK_DIGEST, PREVIEW_ASK_DIGEST_QUALIFIER, PREVIEW_ASK_NOROUNDS, PREVIEW_ASK_PLAYER_SUGGESTIONS } from './fixtures-ask';
+import { ASK_PULSE_FINDINGS, ASK_RAW_ERRORS, PREVIEW_ASK_DATA, PREVIEW_ASK_DIGEST, PREVIEW_ASK_DIGEST_QUALIFIER, PREVIEW_ASK_NOROUNDS, PREVIEW_ASK_PLAYER_SUGGESTIONS } from './fixtures-ask';
 import { ASK_CARD_STATES } from './fixtures-ask-cards';
 import { ASK_PROPOSAL, ASK_RECEIPT_DONE, ASK_THREAD_STATES } from './fixtures-ask-thread';
 import { ASK_ANSWER_STATES } from './fixtures-ask-answers';
@@ -261,7 +261,7 @@ function PreviewAskPlay({ name, role, look }: { name?: string; role?: 'player'; 
 
 /**
  * Ask CoachHelm in the dev preview. `?state=`: new (default) | digest | digestqualifier (the post-event card) | norounds | noroster | failed | unavailable | loading |
- * pulsefailed | historyempty | historyfailed | threadfailed | history (the phone drawer open) | historyclosed (the desktop
+ * pulsefailed | homepulse (the pulse's own sentences) | homequiet (nothing found) | homegaps (part of it did not load) | historyempty | historyfailed | threadfailed | history (the phone drawer open) | historyclosed (the desktop
  * panel folded) | offline | error (with `&q=rate|budget|gone|fault|dropped`), and any conversation state of
  * fixtures-ask-thread.ts: answer | visual (a strokes gained anatomy) | compose (a model-designed composition) | composelive (the same, arriving live, with
  * its motion) | staging (the 2026-10-29 staging transcript: roster, tasks, tournaments, events, a pipe table, a team ranking and
@@ -298,6 +298,9 @@ function PreviewAskStill({ state, kind, messages, busy, role, look }: { state?: 
     if (state === 'digest') data = { ...base, digest: PREVIEW_ASK_DIGEST };
     else if (state === 'digestqualifier') data = { ...base, digest: PREVIEW_ASK_DIGEST_QUALIFIER };
     else if (state === 'pulsefailed') data = { ...base, pulse: null };
+    else if (state === 'homepulse') data = { ...base, pulse: { ...base.pulse!, findings: ASK_PULSE_FINDINGS } };
+    else if (state === 'homequiet') data = { ...base, pulse: { ...base.pulse!, findings: [] } };
+    else if (state === 'homegaps') data = { ...base, pulse: { ...base.pulse!, findings: ASK_PULSE_FINDINGS.slice(1, 2), missing: ['schedule', 'tasks'] } };
     else if (state === 'historyempty') data = { ...base, conversations: { list: [], error: false } };
     else if (state === 'historyfailed') data = { ...base, conversations: { list: [], error: true } };
     else if (state === 'unavailable') data = { ...base, notFound: true };

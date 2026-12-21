@@ -50,12 +50,13 @@ No text under 11 pt. Inputs are 16 px so iOS doesn't zoom.
 
 **Top bar** (`Ask.tsx`): chats button left, title centered (the chat's name, or CoachHelm on home), new chat right. 44 pt targets.
 
-**Home** (`Home.tsx`, `DigestCard.tsx`):
+**Home** (`HomeA.tsx`, `home-a.ts`, `DigestCard.tsx`; it leads with what changed since 2026-12-21):
 
 - "Reading Finley University · this season" scope pill at the top.
-- CoachHelm mark 46 pt, greeting "Good afternoon, Maya. What should we look at?" left aligned, 24 pt side margins.
-- "3 things moved since Monday" pill: three small figures stacked, opens the Since Monday sheet.
-- Three starters as rows with an icon, a line and a hint.
+- With something to lead with: a 28 pt mark and "Good afternoon, Maya." on one line. With nothing: the 46 pt mark and "Good afternoon, Maya. What should we look at?" in the middle of the page, and one line that says why (nothing stands out, or a read did not load).
+- The newest event's digest: three lines, then "N more".
+- "3 things worth a look", open on the page with the time of the read: each line leads with its figure in its tone and asks its own question. Not "since Monday": the lines cover different spans.
+- "Ask": up to four questions as whole rows, first up to two about this team's own players and events, then the newest chat under a week old.
 - First time: setup card with a progress meter and three rows (roster done, first round, schedule), then three starters that work with no data.
 
 **Composer** (`Composer.tsx`): pinned 22 pt from the bottom, 12 pt sides, white with a line ring, radius 26. Placeholder "Ask about your team" on home, "Ask a follow-up" in a chat. Send is a 36 pt green circle; while working it becomes Stop (square). A 124 pt fade sits behind it so content scrolls under cleanly. Typing shows suggestion chips that finish the question, with the typed part in ink and the rest in ink3.
@@ -87,7 +88,7 @@ No text under 11 pt. Inputs are 16 px so iOS doesn't zoom.
 Not the phone layout. Built on today's desktop shell (sidebar, team switcher atop it, centered search).
 
 - **Chats column** 280 pt on the left inside the Ask pane, with search and day groups. It hides on first time.
-- **Conversation** in a 740 pt centered column. Home centers the composer in the page, with Since Monday as three cards in a row and starters under it.
+- **Conversation** in a 740 pt centered column. Home centers the composer in the page, with what changed as three cards in a row and the questions as chips under it. The chats rail holds the chats, a quiet New chat and one Chat settings key.
 - **What I read** (`EvidencePanel.tsx`): a 340 pt panel slides in from the right; the column moves left to make room (margin 32 → 372).
 - **Two tasks at once** (`cards/ApproveAll.tsx`): cards side by side, one "Approve both" with one shared Undo.
 - **Search anywhere**: the centered search answers first in a glass panel over the blurred app; Enter opens it in Ask. Glass is desktop only.

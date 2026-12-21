@@ -84,7 +84,7 @@ function AskFrame({ team, look, children }: { team?: string; look?: ChAskLook; c
   return (
     <main className={'ch-ask is-plain' + (phone ? ' is-phone' : '') + (look === 'a' ? ' ch-ask-a' : '')} aria-label="Ask CoachHelm" data-ask-look={look} data-ch-code="CH-13820">
       {phone && <PhoneTop start title="CoachHelm" />}
-      {!phone && team && (
+      {!phone && team && look !== 'a' && (
         <DeskTop>
           <TeamLabel name={team} />
         </DeskTop>
@@ -165,6 +165,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
   const [drawer, setDrawer] = useState(initial?.drawer ?? false);
   const [artifact, setArtifact] = useState<AskArtifact | null>(null);
   const [evidence, setEvidence] = useState<EvidenceFocus | null>(initial?.evidence ?? null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   // Below 1440px the chats, the conversation and the evidence do not fit side by side (the thread was about 330px at 1280): opening
   // the evidence moves the chats aside for as long as it is open, without changing the kept choice, and showing the chats closes it.
   const [chatsAside, setChatsAside] = useState(false);
@@ -402,7 +403,16 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
   const player = data.role === 'player';
   const histProps = {
     // Desktop: at the foot of the rail. Phone: the settings sheet (S-ASK.settings.sheet).
-    footer: data.knows && !player && !phone ? <AskKnowsPanel knows={data.knows} conversationId={openId} /> : undefined,
+    // Look A keeps it one key at the foot of the rail, so the rail is the chats; the same sheet opens from the phone's scope chip.
+    footer:
+      !data.knows || player || phone ? undefined : look === 'a' ? (
+        <button data-ctl="CTL-P013-345" type="button" className="ch-aka-setkey" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
+          <Icon icon={Settings2} size={18} />
+          Chat settings
+        </button>
+      ) : (
+        <AskKnowsPanel knows={data.knows} conversationId={openId} />
+      ),
     conversations,
     openId: chatSw.shown === NEW_CHAT ? null : chatSw.shown,
     nowIso: data.nowIso,
@@ -461,7 +471,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     <AskThreadFailed onNew={newChat} />
   ) : showHome && look === 'a' && !player ? (
     // Option A's home: the phone's (BUILD step 2), and the desk's with the composer in the page (step 10).
-    <AskHomeA data={data} onAsk={ask} heroComposer={phone ? undefined : composer('hero')} />
+    <AskHomeA data={data} onAsk={ask} heroComposer={phone ? undefined : composer('hero')} recent={conversations.list} onOpenChat={chatSw.go} />
   ) : showHome ? (
     <AskHomeV2 data={data} phone={phone} heroComposer={composer('hero')} onAsk={ask} focus={data.focus} />
   ) : (
@@ -521,7 +531,6 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     setChatsAside(false);
     if (evidenceOpen && narrowDesktop()) setEvidence(null);
   };
-  const [settingsOpen, setSettingsOpen] = useState(false);
   // ASK-2, ASK-P-01: on Safari the keyboard covers the page without moving it, and --keyboard-height is the app's. The shell's
   // bar and the box follow what's visible together, so the heading stays under the bar and the dock sits on the keys.
   const askRoot = useRef<HTMLElement>(null);
@@ -589,12 +598,12 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
             }
           />
           <h1 className="ch-sr-only">Ask CoachHelm</h1>
-          {data.knows && !player && (
-            <Modal open={settingsOpen} title="Chat settings" detent={0.62} className="ch-ak-settings" onClose={() => setSettingsOpen(false)}>
-              <AskKnowsPanel knows={data.knows} conversationId={openId} />
-            </Modal>
-          )}
         </>
+      )}
+      {data.knows && !player && (phone || look === 'a') && (
+        <Modal open={settingsOpen} title="Chat settings" detent={0.62} className="ch-ak-settings" onClose={() => setSettingsOpen(false)}>
+          <AskKnowsPanel knows={data.knows} conversationId={openId} />
+        </Modal>
       )}
       {/* Desktop keeps the meter beside the switch in a thread, and the team's name after it, in the top bar where the route's
           switch is (SwitchFrame). On the phone the meter sat off screen in the tab row and its height opened an empty band above
@@ -602,7 +611,8 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
       {!phone && (
         <DeskTop>
           {player && data.allowance && !showHome && <AllowanceMeter bucket={data.allowance} />}
-          <TeamLabel name={data.teamName} />
+          {/* Look A leaves the team to the sidebar and the line under the box: in the top bar the label ran into the search field. */}
+          {look !== 'a' && <TeamLabel name={data.teamName} />}
         </DeskTop>
       )}
       {/* A player's Ask keeps no chats list (HM3), so on a desk its body has no chats column (`is-solo`). The coach's first
@@ -610,7 +620,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
       <div className={'ch-ask-body' + (!phone && player ? ' is-solo' : '') + (!phone && !player && chatsShown ? ' has-panel' : '') + (!phone && evidenceOpen ? ' has-evidence' : '')}>
         {!phone && !player && (
           <SectionBoundary surface="coachhelm.ask.history" label="Your chats" code="CH-13225">
-            <HistoryPanel {...histProps} heading="CoachHelm" open={chatsShown} onHide={() => setPanelOpen(false)} />
+            <HistoryPanel {...histProps} heading={look === 'a' ? 'Chats' : 'CoachHelm'} open={chatsShown} onHide={() => setPanelOpen(false)} />
           </SectionBoundary>
         )}
         <section className="ch-ask-main" aria-label="Conversation">
