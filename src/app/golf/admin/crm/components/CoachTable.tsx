@@ -7,7 +7,7 @@ import { STATUS_COLORS, CRM_ASSIGNEES } from '../crm-config';
 import type { Coach, CoachStatus, CrmAssignee } from '../crm-config';
 import { setCoachAssignee } from '@/app/golf/actions/crm-assignee';
 import type { CrmSegment } from '@/app/golf/admin/crm/types/foundations';
-import { EmailStatusBadge, type EmailStatusFields } from './EmailStatusBadge';
+import { EmailStatusBadge } from './EmailStatusBadge';
 import { SegmentBadge } from './segments/SegmentBadge';
 import { EngagementBadge } from './badges/EngagementBadge';
 import { SequenceEnrollmentBadge } from './badges/SequenceEnrollmentBadge';
@@ -201,12 +201,6 @@ function AssigneeSubmenu({
   );
 }
 
-// The Coach type from crm-config.tsx predates Stream 1's migration that added
-// `last_email_event_type` and `last_email_event_at` to crm_coaches. Extend it
-// locally as an additive intersection so both fields are available without
-// modifying the shared type.
-type CoachRow = Coach & EmailStatusFields;
-
 type StatusConfig = Record<CoachStatus, { label: string; color: string; bgColor: string; icon: React.ReactNode; order: number }>;
 type PriorityConfig = Record<number, { label: string; color: string; bgColor: string; icon: React.ReactNode; iconLabel: React.ReactNode }>;
 
@@ -385,6 +379,7 @@ const CoachTableRow = React.memo(
             type="checkbox"
             checked={isSelected}
             onChange={handleCheckbox}
+            aria-label={`Select ${coach.name}`}
             className="w-4 h-4 rounded-fw-sm border-border-strong text-accent-700 focus:ring-border-focus/20 cursor-pointer"
           />
         </td>
@@ -465,12 +460,12 @@ const CoachTableRow = React.memo(
           </div>
         </td>
 
-        {/* Email status — visible at xl+ */}
-        <td className={cn('hidden xl:table-cell', cellPad)}>
+        {/* Email status — visible at 2xl+ */}
+        <td className={cn('hidden 2xl:table-cell', cellPad)}>
           <EmailStatusBadge
-            email_status={(coach as CoachRow).email_status}
-            last_email_event_type={(coach as CoachRow).last_email_event_type}
-            last_email_event_at={(coach as CoachRow).last_email_event_at}
+            email_status={coach.email_status}
+            last_email_event_type={coach.last_email_event_type}
+            last_email_event_at={coach.last_email_event_at}
             compact
           />
         </td>
@@ -494,11 +489,12 @@ const CoachTableRow = React.memo(
         </td>
 
         {/* Last Contact — visible whenever the table shows (md+); right-aligned
-            recency with tabular-nums. "Never" is red so un-touched coaches pop. */}
+            recency with tabular-nums. "Never" is muted: most of the list has never
+            been contacted, so colouring it red marked nearly every row as a problem. */}
         <td className={cn('hidden md:table-cell text-right', cellPad)}>
           <span className={cn(
             'text-xs tabular-nums',
-            !coach.last_contacted_at ? 'text-fw-danger font-medium' : 'text-text-tertiary',
+            coach.last_contacted_at ? 'text-text-secondary' : 'text-text-tertiary',
           )}>
             {formatRelativeDate(coach.last_contacted_at)}
           </span>
@@ -510,9 +506,9 @@ const CoachTableRow = React.memo(
           <NextStepValue coach={coach} />
         </td>
 
-        {/* Segments — visible at xl+. Stream C owns this. Renders one
+        {/* Segments — visible at 2xl+. Stream C owns this. Renders one
             mini chip per saved-segment this coach belongs to. */}
-        <td className={cn('hidden xl:table-cell', cellPad)}>
+        <td className={cn('hidden 2xl:table-cell', cellPad)}>
           {segments && segments.length > 0 ? (
             <div className="flex flex-wrap gap-1 max-w-[180px]">
               {segments.slice(0, 3).map((seg) => (
@@ -973,9 +969,9 @@ const CoachTableCard = React.memo(
 
           {/* Email status */}
           <EmailStatusBadge
-            email_status={(coach as CoachRow).email_status}
-            last_email_event_type={(coach as CoachRow).last_email_event_type}
-            last_email_event_at={(coach as CoachRow).last_email_event_at}
+            email_status={coach.email_status}
+            last_email_event_type={coach.last_email_event_type}
+            last_email_event_at={coach.last_email_event_at}
             compact
           />
 
@@ -992,11 +988,8 @@ const CoachTableCard = React.memo(
         {/* Footer: last contact + next step + segments */}
         <div className="mt-2 flex items-center justify-between gap-2 pl-7">
           <div className="flex items-center gap-3 min-w-0">
-            <span className={cn(
-              'text-xs tabular-nums',
-              !coach.last_contacted_at ? 'text-fw-danger font-medium' : 'text-text-tertiary',
-            )}>
-              {formatRelativeDate(coach.last_contacted_at)}
+            <span className="text-xs tabular-nums text-text-tertiary">
+              {coach.last_contacted_at ? formatRelativeDate(coach.last_contacted_at) : 'Never contacted'}
             </span>
             <span className="flex items-center gap-1 text-xs text-text-tertiary min-w-0">
               Next step: <NextStepValue coach={coach} />
@@ -1348,10 +1341,7 @@ function SchoolGroupView({
                           <td className="px-4 py-2.5">
                             <p className="text-sm font-medium text-text-primary truncate">{coach.name}</p>
                             {coach.email && <p className="text-xs text-text-tertiary truncate">{coach.email}</p>}
-                            <p className={cn(
-                              'text-microlabel tabular-nums',
-                              !coach.last_contacted_at ? 'text-fw-danger font-medium' : 'text-text-tertiary',
-                            )}>
+                            <p className="text-microlabel tabular-nums text-text-tertiary">
                               Last contacted: {formatRelativeDate(coach.last_contacted_at)}
                             </p>
                             {coach.is_primary_contact && (
@@ -1759,19 +1749,19 @@ export function CoachTable({
             {/* Engagement — lg+ */}
             <th className={cn('hidden lg:table-cell text-left text-xs font-medium text-text-tertiary uppercase tracking-wide w-24', DENSITY_CELL_PADDING[density])}>Engagement</th>
             {/* Status — always */}
-            <TH field="status" label="Status" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]}><SortArrow field="status" /></TH>
-            {/* Email — xl+ */}
-            <th className={cn('hidden xl:table-cell text-left text-xs font-medium text-text-tertiary uppercase tracking-wide w-24', DENSITY_CELL_PADDING[density])}>Email</th>
+            <TH field="status" label="Status" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]} className="w-36"><SortArrow field="status" /></TH>
+            {/* Email — 2xl+ */}
+            <th className={cn('hidden 2xl:table-cell text-left text-xs font-medium text-text-tertiary uppercase tracking-wide w-24', DENSITY_CELL_PADDING[density])}>Email</th>
             {/* Priority — xl+ */}
             <TH field="priority" label="Priority" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]} className="hidden xl:table-cell w-20"><SortArrow field="priority" /></TH>
             {/* Conference — xl+ */}
-            <TH field="conference" label="Conference" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]} className="hidden xl:table-cell"><SortArrow field="conference" /></TH>
+            <TH field="conference" label="Conference" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]} className="hidden xl:table-cell w-40"><SortArrow field="conference" /></TH>
             {/* Last Contact — md+ (matches the cell), right-aligned numeric */}
-            <TH field="last_contacted_at" label="Last Contact" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]} className="hidden md:table-cell text-right!"><SortArrow field="last_contacted_at" /></TH>
+            <TH field="last_contacted_at" label="Last Contact" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]} className="hidden md:table-cell text-right! w-28"><SortArrow field="last_contacted_at" /></TH>
             {/* Next step — md+ (next_follow_up_at), right-aligned like Last Contact */}
-            <TH field="next_follow_up_at" label="Next step" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]} className="hidden md:table-cell text-right!"><SortArrow field="next_follow_up_at" /></TH>
-            {/* Segments — xl+. Stream C owns. */}
-            <th className={cn('hidden xl:table-cell text-left text-xs font-medium text-text-tertiary uppercase tracking-wide w-[180px]', DENSITY_CELL_PADDING[density])}>Segments</th>
+            <TH field="next_follow_up_at" label="Next step" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]} className="hidden md:table-cell text-right! w-28"><SortArrow field="next_follow_up_at" /></TH>
+            {/* Segments — 2xl+. Stream C owns. */}
+            <th className={cn('hidden 2xl:table-cell text-left text-xs font-medium text-text-tertiary uppercase tracking-wide w-[180px]', DENSITY_CELL_PADDING[density])}>Segments</th>
             {/* Actions — always */}
             <th className={cn('w-12 px-4', DENSITY_EDGE_PADDING[density])} />
           </tr>

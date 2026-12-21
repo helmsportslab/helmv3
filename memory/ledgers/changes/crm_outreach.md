@@ -1,5 +1,18 @@
 # Change ledger — crm_outreach
 
+## 2026-12-21 — sync gaps closed, Inbox and Today made usable
+
+- Change: `trg_crm_contact_log_touch_coach` makes the contact log the one owner of
+  "contacted", with a backfill (`20261221230000`, `20261221230100`); weekly opens
+  and clicks count CRM email only; Inbox → Other mail shows
+  `crm_unmatched_inbound`; Settings → Sync shows feed health; Google Calendar
+  connects and mirrors events; stalled enrollments no longer hide schools from
+  Today; the fit score counts customers from the coach list.
+- Why: mail sent from Gmail never updated the coach, 239 inbound messages were
+  stored and shown nowhere, the Connect Google button had no handler, and 1,188
+  enrollments that stopped sending in June hid 893 of 936 schools from Today.
+- Verification: see the PR.
+
 ## 2026-09-07 — route `loading.tsx` fallbacks reshaped to the real first paint
 
 - SHA: 6eccdf03d.

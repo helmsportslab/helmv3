@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import type { Database } from '@/lib/types/database';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 
@@ -110,7 +111,7 @@ export async function POST(request: NextRequest) {
     // Get access token
     const accessToken = await getValidAccessToken(supabase, user.id);
     if (!accessToken) {
-      return NextResponse.json({ error: 'Google Calendar not connected' }, { status: 401 });
+      return NextResponse.json({ error: 'Google Calendar not connected' }, { status: 409 });
     }
 
     // Get event details
@@ -127,6 +128,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Event not found' }, { status: 404 });
     }
 
+    // Never on Google: nothing to remove. (This used to fall through and
+    // CREATE the event it was asked to delete.)
+    if (action === 'delete' && !event.google_event_id) {
+      return NextResponse.json({ success: true, action: 'deleted' });
+    }
+
     // Handle delete action
     if (action === 'delete' && event.google_event_id) {
       const deleteResponse = await fetch(
@@ -137,7 +144,8 @@ export async function POST(request: NextRequest) {
         }
       );
 
-      if (deleteResponse.ok || deleteResponse.status === 404) {
+      // 404/410: already gone from Google, which is what was asked for.
+      if (deleteResponse.ok || deleteResponse.status === 404 || deleteResponse.status === 410) {
         await supabase
           .from('crm_events')
           .update({
@@ -149,65 +157,29 @@ export async function POST(request: NextRequest) {
 
         return NextResponse.json({ success: true, action: 'deleted' });
       }
+
+      await logServerError(`Google Calendar delete failed: ${await deleteResponse.text()}`, { action: 'google_calendar_sync.POST' });
+      return NextResponse.json({ error: 'Failed to delete from Google Calendar' }, { status: 502 });
     }
 
-    // Build Google Calendar event
-    const googleEvent: GoogleCalendarEvent = {
-      summary: event.title,
-      description: buildEventDescription(event),
-      location: event.location || undefined,
-      start: event.all_day
-        ? { date: event.start_time.split('T')[0]! }
-        : { dateTime: event.start_time },
-      end: event.all_day
-        ? { date: event.end_time.split('T')[0]! }
-        : { dateTime: event.end_time },
-    };
+    const body = JSON.stringify(toGoogleEvent(event));
+    const send = (method: 'POST' | 'PUT', path = '') =>
+      fetch(`${GOOGLE_CALENDAR_API}/calendars/primary/events${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body,
+      });
 
-    // Add meeting URL as conference data if available
-    if (event.meeting_url) {
-      googleEvent.description = (googleEvent.description || '') + `\n\nMeeting Link: ${event.meeting_url}`;
+    let googleEventId: string | null = event.google_event_id;
+    let response = googleEventId ? await send('PUT', `/${googleEventId}`) : await send('POST');
+    // Deleted by hand on Google: put it back rather than fail every later edit.
+    if (googleEventId && (response.status === 404 || response.status === 410)) {
+      googleEventId = null;
+      response = await send('POST');
     }
-
-    let response;
-    let googleEventId: string;
-
-    if (event.google_event_id) {
-      // Update existing event
-      response = await fetch(
-        `${GOOGLE_CALENDAR_API}/calendars/primary/events/${event.google_event_id}`,
-        {
-          method: 'PUT',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(googleEvent),
-        }
-      );
-      googleEventId = event.google_event_id;
-    } else {
-      // Create new event
-      response = await fetch(
-        `${GOOGLE_CALENDAR_API}/calendars/primary/events`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(googleEvent),
-        }
-      );
-
-      if (response.ok) {
-        const created = await response.json();
-        googleEventId = created.id;
-      } else {
-        const error = await response.text();
-        await logServerError(`Google Calendar API error: ${error}`, { action: 'google_calendar_sync.POST' });
-        return NextResponse.json({ error: 'Failed to create event in Google Calendar' }, { status: 500 });
-      }
+    const outcome = googleEventId ? 'updated' : 'created';
+    if (response.ok && !googleEventId) {
+      googleEventId = ((await response.json()) as { id: string }).id;
     }
 
     if (!response.ok) {
@@ -239,7 +211,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       googleEventId,
-      action: event.google_event_id ? 'updated' : 'created',
+      action: outcome,
     });
 
   } catch (error) {
@@ -249,6 +221,21 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+type CrmEventRow = Database['public']['Tables']['crm_events']['Row'];
+
+function toGoogleEvent(
+  event: CrmEventRow & { coach: { name: string; school: string; email: string | null } | null },
+): GoogleCalendarEvent {
+  const description = buildEventDescription(event);
+  return {
+    summary: event.title,
+    description: event.meeting_url ? `${description}\n\nMeeting Link: ${event.meeting_url}` : description,
+    location: event.location || undefined,
+    start: event.all_day ? { date: event.start_time.split('T')[0]! } : { dateTime: event.start_time },
+    end: event.all_day ? { date: event.end_time.split('T')[0]! } : { dateTime: event.end_time },
+  };
 }
 
 /**
@@ -294,7 +281,7 @@ export async function GET(request: NextRequest) {
     // Get access token
     const accessToken = await getValidAccessToken(supabase, user.id);
     if (!accessToken) {
-      return NextResponse.json({ error: 'Google Calendar not connected' }, { status: 401 });
+      return NextResponse.json({ error: 'Google Calendar not connected' }, { status: 409 });
     }
 
     // Get events that need syncing
@@ -304,7 +291,11 @@ export async function GET(request: NextRequest) {
         *,
         coach:crm_coaches(name, school, email)
       `)
-      .eq('google_sync_status', 'pending')
+      // Upcoming events that are not on Google yet, whatever stopped them.
+      .is('google_event_id', null)
+      .neq('status', 'cancelled')
+      .gte('end_time', new Date().toISOString())
+      .order('start_time', { ascending: true })
       .limit(50);
 
     if (error) {
@@ -329,18 +320,6 @@ export async function GET(request: NextRequest) {
 
     for (const event of events || []) {
       try {
-        const googleEvent: GoogleCalendarEvent = {
-          summary: event.title,
-          description: buildEventDescription(event),
-          location: event.location || undefined,
-          start: event.all_day
-            ? { date: event.start_time.split('T')[0]! }
-            : { dateTime: event.start_time },
-          end: event.all_day
-            ? { date: event.end_time.split('T')[0]! }
-            : { dateTime: event.end_time },
-        };
-
         const response = await fetch(
           `${GOOGLE_CALENDAR_API}/calendars/primary/events`,
           {
@@ -349,7 +328,7 @@ export async function GET(request: NextRequest) {
               Authorization: `Bearer ${accessToken}`,
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify(googleEvent),
+            body: JSON.stringify(toGoogleEvent(event)),
           }
         );
 

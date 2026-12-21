@@ -45,7 +45,7 @@ export const TABS = [
   { id: 'today', label: 'Today', Icon: IconClock3, shortcut: '1', description: 'Signals + ranked call & email worklist', section: 'work' },
   { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard, shortcut: '2', description: 'KPIs, trends & pipeline overview', section: 'work' },
   { id: 'list', label: 'Coaches', Icon: ClipboardList, shortcut: '3', description: 'Every coach — table, board or by conference', section: 'work' },
-  { id: 'inbox', label: 'Inbox', Icon: IconMessageSquare, shortcut: '4', description: 'Replies, demo requests & tasks due', section: 'work' },
+  { id: 'inbox', label: 'Inbox', Icon: IconMessageSquare, shortcut: '4', description: 'Replies, demo requests, tasks & other mail', section: 'work' },
   { id: 'outreach', label: 'Outreach', Icon: IconMail, shortcut: '5', description: 'Email tracking, deliverability & analytics', section: 'work' },
   // 2026-07-29: the CRM had no calendar. CalendarView, the only surface that
   // renders crm_events as a schedule, was never mounted, and the two event modals
@@ -61,7 +61,7 @@ export const TABS = [
   { id: 'sequences', label: 'Sequences', Icon: IconActivity, shortcut: '6', description: 'Drip campaigns & enrollments', section: 'automate' },
   { id: 'templates', label: 'Templates', Icon: IconFileText, shortcut: '7', description: 'Author, preview & test reusable emails', section: 'automate' },
   // ── ADMIN ──
-  { id: 'settings', label: 'Settings', Icon: IconSettings, shortcut: 'S', description: 'Automations & suppressions', section: 'admin' },
+  { id: 'settings', label: 'Settings', Icon: IconSettings, shortcut: 'S', description: 'Sync, automations & suppressions', section: 'admin' },
 ] as const;
 
 export type TabId = (typeof TABS)[number]['id'];
@@ -112,10 +112,12 @@ export type OutreachSubTabId = (typeof OUTREACH_SUBTABS)[number]['id'];
 
 // ── Inbox sections ──
 // Inbox owns everything incoming: coach replies + tasks due (the original
-// feed) and landing-page demo requests (moved from an Outreach sub-tab).
+// feed), landing-page demo requests (moved from an Outreach sub-tab), and mail
+// from addresses that match no coach.
 export const INBOX_SECTIONS = [
   { id: 'replies', label: 'Replies & tasks', Icon: IconMessageSquare },
   { id: 'demos', label: 'Demo requests', Icon: IconMessage },
+  { id: 'other', label: 'Other mail', Icon: IconMail },
 ] as const;
 
 export type InboxSectionId = (typeof INBOX_SECTIONS)[number]['id'];
@@ -145,7 +147,7 @@ export const SEGMENTED_TABLIST_CLASS =
 
 export function segmentedTabClass(isActive: boolean): string {
   return [
-    'flex items-center gap-1.5 min-h-11 px-3 py-1.5 rounded-fw-sm border text-sm font-medium whitespace-nowrap transition-[background-color,color,border-color,box-shadow,transform] duration-200 active:scale-[0.98]',
+    'flex shrink-0 items-center gap-1.5 min-h-11 px-3 py-1.5 rounded-fw-sm border text-sm font-medium whitespace-nowrap transition-[background-color,color,border-color,box-shadow,transform] duration-200 active:scale-[0.98]',
     isActive
       ? 'border-accent-200 bg-accent-50 text-fw-success-ink shadow-flat'
       : 'border-transparent text-text-tertiary hover:bg-elevated hover:text-text-primary',

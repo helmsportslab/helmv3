@@ -141,7 +141,7 @@ async function getHotSignals(): Promise<SignalCoach[]> {
     const { data: engagementData, error: engagementError } = await (admin as any)
       .from('crm_coach_engagement')
       .select('coach_id, score, temperature, last_event_at')
-      .eq('temperature', 'Hot')
+      .eq('temperature', 'hot')
       .order('score', { ascending: false })
       .limit(24);
 

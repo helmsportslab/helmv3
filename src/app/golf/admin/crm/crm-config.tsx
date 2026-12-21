@@ -63,6 +63,9 @@ export interface Coach {
   last_contacted_at: string | null;
   next_follow_up_at: string | null;
   email_status: 'valid' | 'bounced' | 'complained' | 'unknown' | 'unsubscribed';
+  /** Latest Resend event for this address. Absent where the row was not fetched with it. */
+  last_email_event_type?: string | null;
+  last_email_event_at?: string | null;
   source: string | null;
   is_archived: boolean;
   archived_at: string | null;

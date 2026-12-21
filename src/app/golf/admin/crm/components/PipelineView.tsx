@@ -249,7 +249,7 @@ export function PipelineView({
             <div key={i} className="h-11 flex-1 rounded-full bg-surface-sunken/70 skeleton-shimmer" />
           ))}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="min-w-0 flex flex-col gap-2">
               <div className="rounded-card border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] h-14 skeleton-shimmer" />
@@ -305,17 +305,17 @@ export function PipelineView({
           return (
             <div key={stage.id} className="flex items-center flex-1 min-w-0">
               <div className={cn(
-                'flex items-center gap-2 px-3 py-2 rounded-full transition-colors w-full',
+                'flex items-center gap-2 px-3 py-2 rounded-fw-md sm:rounded-full transition-colors w-full',
                 count > 0 ? `${stage.bgColor} ${stage.color}` : 'bg-surface-sunken text-text-tertiary'
               )}>
-                <span className="shrink-0">{stage.icon}</span>
+                <span className="hidden shrink-0 sm:block">{stage.icon}</span>
                 <div className="min-w-0">
                   <div className="text-xs font-medium truncate">{stage.label}</div>
                   <div className="text-base font-bold tabular-nums leading-tight">{count}</div>
                 </div>
               </div>
               {index < pipelineStages.length - 1 && (
-                <IconArrowRight size={14} className="mx-1 text-text-tertiary shrink-0" aria-hidden="true" />
+                <IconArrowRight size={14} className="mx-1 hidden shrink-0 text-text-tertiary sm:block" aria-hidden="true" />
               )}
             </div>
           );
@@ -323,7 +323,7 @@ export function PipelineView({
       </div>
 
       {/* Kanban Columns — CSS grid, no horizontal scroll */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         {pipelineStages.map((stage) => {
           const columnCoaches = coachesByStage[stage.id] || [];
           const isDropping = dropTarget === stage.id;
@@ -620,7 +620,7 @@ function KanbanCard({
         <Button variant="ghost"
           type="button"
           onClick={(e) => { e.stopPropagation(); onToggleStar(coach.id, coach.is_starred); }}
-          className="shrink-0 mt-0.5 rounded focus:outline-hidden focus-visible:ring-2 focus-visible:ring-border-focus/40"
+          className="-mr-1.5 -mt-1.5 h-8 min-h-0 w-8 shrink-0 rounded p-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-border-focus/40"
           tabIndex={-1}
           aria-label={coach.is_starred ? `Unstar ${coach.name}` : `Star ${coach.name}`}
           aria-pressed={coach.is_starred}
@@ -649,7 +649,7 @@ function KanbanCard({
       )}
 
       {/* Bottom row: Division + Priority dot + Last contacted */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div className="flex items-center gap-1.5">
           {/* Division badge */}
           <span className={cn(
@@ -681,18 +681,18 @@ function KanbanCard({
         </div>
 
         {/* Last contacted — relative time */}
-        <span className="text-xs text-text-tertiary tabular-nums">
-          {relativeTime(coach.last_contacted_at)}
+        <span className="whitespace-nowrap text-xs text-text-tertiary tabular-nums">
+          {coach.last_contacted_at ? relativeTime(coach.last_contacted_at) : 'Never contacted'}
         </span>
       </div>
 
       {/* Quick advance button */}
       {nextStatus && (
         <div className="flex justify-end mt-1.5">
-          <IconButton variant="primary"
+          <IconButton variant="ghost"
             type="button"
             onClick={(e) => { e.stopPropagation(); onStatusChange(coach.id, nextStatus); }}
-            className="opacity-0 group-hover:opacity-100 focus:opacity-100 w-6 h-6 rounded-fw-sm flex items-center justify-center hover:bg-accent-50 active:bg-accent-100 text-accent-700 transition"
+            className="opacity-0 group-hover:opacity-100 focus:opacity-100 h-7 min-h-0 w-7 min-w-0 p-0 rounded-fw-sm flex items-center justify-center hover:bg-accent-50 active:bg-accent-100 text-accent-700 transition"
             title="Advance to next stage"
             aria-label={`Advance ${coach.name} to next stage`}
             tabIndex={-1}

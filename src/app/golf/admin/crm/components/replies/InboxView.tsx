@@ -19,6 +19,8 @@ import {
 } from '@/app/golf/admin/crm/page-contracts';
 import { ReplyThread } from './ReplyThread';
 import { InboundLeadsView } from '../InboundLeadsView';
+import { OtherMailView, type LinkableCoach } from './OtherMailView';
+import type { InboxCounts } from '@/app/golf/actions/crm-unmatched';
 import { Button } from '@/components/ui/button';
 
 // ============================================================================
@@ -52,9 +54,16 @@ interface InboxViewProps {
       coachId); if (c) handleCoachClick(c); }}` at the `<InboxView />`
       call site. */
   onCoachClick?: (coachId: string) => void;
+  /** Names the sender of a reply, and lists who other mail can be filed under. */
+  coaches?: LinkableCoach[];
+  counts?: InboxCounts | null;
+  /** Something was read, filed or cleared, so `counts` is stale. */
+  onChanged?: () => void;
 }
 
-export function InboxView({ onCoachClick }: InboxViewProps = {}) {
+const NO_COACHES: LinkableCoach[] = [];
+
+export function InboxView({ onCoachClick, coaches = NO_COACHES, counts = null, onChanged }: InboxViewProps = {}) {
   const [section, setSection] = useState<InboxSectionId>('replies');
   const [replies, setReplies] = useState<CrmReply[]>([]);
   const [dueTasks, setDueTasks] = useState<CrmTask[]>([]);
@@ -90,11 +99,17 @@ export function InboxView({ onCoachClick }: InboxViewProps = {}) {
     refresh();
   }, [refresh]);
 
-  const unreadCount = useMemo(() => replies.filter((r) => !r.is_read).length, [replies]);
+  const coachById = useMemo(() => new Map(coaches.map((c) => [c.id, c] as const)), [coaches]);
+  const sectionCount: Record<InboxSectionId, number> = {
+    replies: replies.filter((r) => !r.is_read).length + dueTasks.length,
+    demos: counts?.demos ?? 0,
+    other: counts?.other ?? 0,
+  };
 
   const handleReplyRead = useCallback((updated: CrmReply) => {
     setReplies((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
-  }, []);
+    onChanged?.();
+  }, [onChanged]);
 
   const handleCompleteTask = async (task: CrmTask) => {
     try {
@@ -127,22 +142,24 @@ export function InboxView({ onCoachClick }: InboxViewProps = {}) {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setSection(s.id)}
-                className={segmentedTabClass(isActive)}
+                className={cn(segmentedTabClass(isActive), 'px-2 sm:px-3')}
               >
-                <SectionIcon size={15} className={segmentedTabIconClass(isActive)} aria-hidden />
+                <SectionIcon size={15} className={cn('hidden sm:block', segmentedTabIconClass(isActive))} aria-hidden />
                 {s.label}
+                {sectionCount[s.id] > 0 && (
+                  <span className="rounded-full bg-accent-650 px-1.5 text-xs font-semibold leading-5 tabular-nums text-text-on-accent">
+                    {sectionCount[s.id]}
+                    <span className="sr-only"> waiting</span>
+                  </span>
+                )}
               </Button>
             );
           })}
         </div>
-        {unreadCount > 0 && section === 'replies' && (
-          <span className="rounded-fw-sm border border-accent-200 bg-accent-50 px-2.5 py-1.5 text-xs font-semibold text-fw-success-ink">
-            {unreadCount} unread
-          </span>
-        )}
       </div>
 
       {section === 'demos' && <InboundLeadsView onOpenCoach={onCoachClick} />}
+      {section === 'other' && <OtherMailView coaches={coaches} onChanged={onChanged} />}
 
       {section === 'replies' && error && (
         <div className="text-xs text-fw-danger-ink bg-fw-danger-bg border border-fw-danger/25 rounded-fw-md px-3 py-2">
@@ -169,9 +186,8 @@ export function InboxView({ onCoachClick }: InboxViewProps = {}) {
             </header>
             {replies.length === 0 ? (
               <p className="px-4 py-8 text-caption text-text-tertiary text-center leading-relaxed">
-                No replies captured yet. Reply capture reads the admin@ Gmail
-                inbox and needs the one-time gmail.readonly scope grant —
-                until then this stays empty.
+                No replies yet. When a coach answers an email, it shows here
+                within the hour.
               </p>
             ) : (
               <ul className="divide-y divide-border-subtle overflow-y-auto flex-1">
@@ -184,13 +200,13 @@ export function InboxView({ onCoachClick }: InboxViewProps = {}) {
                         type="button"
                         onClick={() => setSelection({ kind: 'reply', reply: r })}
                         className={cn(
-                          'w-full text-left px-4 py-3 transition-colors',
+                          'block w-full rounded-none text-left px-4 py-3 transition-colors',
                           active
                             ? 'bg-accent-50/60'
                             : 'hover:bg-surface-sunken/60',
                         )}
                       >
-                        <div className="flex items-center gap-2 mb-0.5">
+                        <div className="flex min-w-0 items-center gap-2 mb-0.5">
                           {!r.is_read && (
                             <span className="w-2 h-2 rounded-full bg-accent-500 shrink-0" />
                           )}
@@ -200,12 +216,12 @@ export function InboxView({ onCoachClick }: InboxViewProps = {}) {
                               r.is_read ? 'text-text-secondary font-medium' : 'font-semibold text-text-primary',
                             )}
                           >
-                            {r.from_address}
+                            {(r.coach_id && coachById.get(r.coach_id)?.name) || r.from_address}
                           </span>
                         </div>
-                        {r.subject && (
-                          <p className="text-xs text-text-secondary truncate">{r.subject}</p>
-                        )}
+                        <p className="truncate text-xs font-normal text-text-secondary">
+                          {[r.coach_id && coachById.get(r.coach_id)?.school, r.subject].filter(Boolean).join(' · ')}
+                        </p>
                         <p className="text-caption text-text-tertiary mt-0.5">
                           {relTime(r.received_at)}
                         </p>
@@ -292,7 +308,7 @@ export function InboxView({ onCoachClick }: InboxViewProps = {}) {
                         type="button"
                         onClick={() => setSelection({ kind: 'task', task: t })}
                         className={cn(
-                          'w-full text-left px-4 py-3 transition-colors',
+                          'block w-full rounded-none text-left px-4 py-3 transition-colors',
                           active ? 'bg-accent-50/60' : 'hover:bg-surface-sunken/60',
                         )}
                       >

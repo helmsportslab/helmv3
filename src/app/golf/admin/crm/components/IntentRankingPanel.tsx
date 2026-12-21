@@ -39,11 +39,16 @@ interface IntentRankingPanelProps {
 
 type LoadState = 'loading' | 'ready' | 'error';
 
+// The list runs to a couple of hundred coaches and sits above the daily
+// worklist, so it opens on the strongest few.
+const COLLAPSED_ROWS = 5;
+
 export function IntentRankingPanel({ onCoachClick }: IntentRankingPanelProps) {
   const [state, setState] = useState<LoadState>('loading');
   const [result, setResult] = useState<IntentRankingResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,11 +119,24 @@ export function IntentRankingPanel({ onCoachClick }: IntentRankingPanelProps) {
       )}
 
       {state === 'ready' && result && result.coaches.length > 0 && (
-        <ul className="space-y-1.5">
-          {result.coaches.map((coach) => (
-            <IntentRow key={coach.coach_id} coach={coach} onCoachClick={onCoachClick} />
-          ))}
-        </ul>
+        <>
+          <ul className="space-y-1.5">
+            {(expanded ? result.coaches : result.coaches.slice(0, COLLAPSED_ROWS)).map((coach) => (
+              <IntentRow key={coach.coach_id} coach={coach} onCoachClick={onCoachClick} />
+            ))}
+          </ul>
+          {result.coaches.length > COLLAPSED_ROWS && (
+            <Button
+              variant="ghost"
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((v) => !v)}
+              className="mt-2 min-h-11 w-full rounded-fw-md text-sm font-medium text-accent-700 hover:bg-surface-tint"
+            >
+              {expanded ? 'Show fewer' : `Show all ${result.coaches.length}`}
+            </Button>
+          )}
+        </>
       )}
     </div>
   );
@@ -161,8 +179,12 @@ function IntentRow({ coach, onCoachClick }: { coach: IntentCoach; onCoachClick: 
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <IntentStat icon={<IconMonitor size={13} aria-hidden />} value={coach.demo_visits} label="demo visit" dominant />
-          <IntentStat icon={<IconMessageSquare size={13} aria-hidden />} value={coach.replies} label="reply" dominant />
+          {coach.demo_visits > 0 && (
+            <IntentStat icon={<IconMonitor size={13} aria-hidden />} value={coach.demo_visits} label="demo visit" dominant />
+          )}
+          {coach.replies > 0 && (
+            <IntentStat icon={<IconMessageSquare size={13} aria-hidden />} value={coach.replies} label="reply" plural="replies" dominant />
+          )}
           {coach.opens > 0 && (
             <IntentStat icon={<IconEye size={13} aria-hidden />} value={coach.opens} label="open" dominant={false} />
           )}
@@ -175,9 +197,9 @@ function IntentRow({ coach, onCoachClick }: { coach: IntentCoach; onCoachClick: 
   );
 }
 
-function IntentStat({ icon, value, label, dominant }: { icon: ReactNode; value: number; label: string; dominant: boolean }) {
+function IntentStat({ icon, value, label, plural, dominant }: { icon: ReactNode; value: number; label: string; plural?: string; dominant: boolean }) {
   const hasValue = value > 0;
-  const pluralLabel = value === 1 ? label : `${label}s`;
+  const pluralLabel = value === 1 ? label : (plural ?? `${label}s`);
   return (
     <span
       className={cn(
