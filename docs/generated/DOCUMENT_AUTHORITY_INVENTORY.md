@@ -65,6 +65,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `.claude/agents/clubhouse-design-reviewer.md` | current | - | - | - | - |
 | `.claude/agents/code-reviewer.md` | current | - | - | - | - |
 | `.claude/agents/db-migration-reviewer.md` | current | - | - | yes | - |
+| `.claude/agents/design-researcher.md` | current | - | - | - | - |
 | `.claude/agents/helm-reader.md` | current | - | - | - | - |
 | `.claude/agents/helm-worker.md` | current | - | - | - | - |
 | `.claude/agents/hig-critic.md` | current | - | - | - | - |
