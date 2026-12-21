@@ -89,6 +89,16 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
 ## Gaps and history
 Older plans and audits stay where they are; link them here when they matter.
 
+- 2026-12-21: Ask can create, change, cancel and restore a tournament
+  (`src/lib/coachhelm/v3/chat/tasks/tournament-tasks.ts`,
+  `tournament-edit-tasks.ts`), each on a card the coach confirms, through the
+  app's own actions. From a finished qualifier its picks become a draft lineup;
+  a tie at the cut is asked, never broken. Nobody is told unless the coach asks
+  for invitations. A name that matches two courses is a question; a day that has
+  passed and a tournament already there are said on the card. Nothing deletes.
+  What each wraps and who is told: `tasks/INVENTORY.md`. Also fixed: the squad
+  card's "Next" line names the tournament a qualifier picks for (the link is to
+  round 1's calendar event, not to the tournament's row).
 - 2026-12-18: the SDK and the cost ledger (Ask accuracy plan, PR 07).
   `@anthropic-ai/sdk` 1.16.0 to 1.20.0, the newest release past the repo's
   seven-day cooldown (`.npmrc` `min-release-age`); 1.21 to 1.23 are not
