@@ -272,6 +272,7 @@ const ASKED: Array<[who: 'coach' | 'player', tool: string, input: unknown]> = [
   ['coach', 'get_coachhelm', { what: ['signals', 'causes', 'patterns', 'focus_areas', 'focus_practice', 'goals', 'tasks'], player_id: ELI }],
   ['coach', 'get_coachhelm', { what: ['signals'] }],
   ['coach', 'get_practice', { what: ['activity', 'drill_bank', 'plan_format'] }],
+  ['coach', 'get_practice', { what: ['plan'] }],
   ['coach', 'get_tournaments', { notes: true }],
   ['coach', 'get_shots', {}],
   ['coach', 'get_shots', { bands: [[100, 150]] }],

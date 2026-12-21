@@ -38,6 +38,7 @@ import { getMetricSpec, statsCacheColumns } from './metrics-catalog';
 import { type Measurement, type ToolEnvelope, coverageFor, nowIso, unavailableEnvelope } from './provenance';
 import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
 import { todayIsoInZone } from '@/lib/golf/timezone';
+import type { StatsScope } from './screen-loaders';
 
 type Sb = SupabaseClient<Database>;
 type StatsRow = Record<string, unknown>;
@@ -150,7 +151,7 @@ export type PlayerFigures = {
  */
 export const TEAM_FIGURES_KEY = '__team__';
 /** Reads these players' figures for a window, one read for the lot; null when the rounds could not be read. Handed in by the route, which may import Clubhouse. */
-export type PlayerFiguresSource = (playerIds: string[], window: FigureWindow) => Promise<Map<string, PlayerFigures> | null>;
+export type PlayerFiguresSource = (playerIds: string[], window: FigureWindow, scope?: StatsScope) => Promise<Map<string, PlayerFigures> | null>;
 
 /** One player's putts counted into the Stats page's six bands for a window (Clubhouse's `loadPlayerPuttBands`). `label` is the band as Stats names it ("3–5 ft"). */
 export type PuttBandsRead = {

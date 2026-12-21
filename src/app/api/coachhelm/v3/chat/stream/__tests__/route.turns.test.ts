@@ -38,6 +38,11 @@ const h = vi.hoisted(() => ({
   settleSpend: vi.fn(async (..._args: unknown[]) => {}),
   loadPlayersFigures: vi.fn(async (..._args: unknown[]) => new Map()),
   loadPlayerProfile: vi.fn(async (..._args: unknown[]) => ({ ok: true })),
+  loadTeamStats: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
+  loadSeasonRounds: vi.fn(async (..._args: unknown[]): Promise<unknown> => ({ rounds: [], error: false })),
+  loadSgRounds: vi.fn(async (..._args: unknown[]): Promise<unknown> => ({ rounds: [], error: false })),
+  loadRoundCache: vi.fn(async (..._args: unknown[]): Promise<unknown> => ({ byRound: new Map(), error: false })),
+  getDetailedStats: vi.fn(async (..._args: unknown[]): Promise<unknown> => ({ roundsPlayed: 1 })),
   loadRoundsLibrary: vi.fn(async (..._args: unknown[]) => ({ rounds: { list: [], error: false }, unfinished: { list: [], error: false } })),
 }));
 
@@ -58,11 +63,15 @@ vi.mock('@/clubhouse/data/round-review', () => ({ loadRoundReview: h.loadRoundRe
 vi.mock('@/clubhouse/data/rounds', () => ({ loadRoundsLibrary: h.loadRoundsLibrary }));
 vi.mock('@/clubhouse/data/tournaments', () => ({ loadTournamentsHome: h.loadTournamentsHome, tourContext: vi.fn(async (team: unknown) => ({ team })) }));
 // The Clubhouse screens' loaders the route binds for the tools. Stand-ins here: what matters is which the route binds for whom, and with what.
-vi.mock('@/clubhouse/data/player-figures', () => ({ loadPlayersFigures: h.loadPlayersFigures, loadPlayerPuttBands: vi.fn(async () => null), filterForFigureWindow: vi.fn(() => ({})) }));
+// The filters and the cuts are the real ones (pure); only what reads the database is a stand-in.
+vi.mock('@/clubhouse/data/player-figures', async (original) => ({ ...(await original<typeof import('@/clubhouse/data/player-figures')>()), loadPlayersFigures: h.loadPlayersFigures, loadPlayerPuttBands: vi.fn(async () => null) }));
+vi.mock('@/clubhouse/data/season', async (original) => ({ ...(await original<typeof import('@/clubhouse/data/season')>()), loadSeasonRounds: h.loadSeasonRounds }));
+vi.mock('@/clubhouse/data/stats-common', async (original) => ({ ...(await original<typeof import('@/clubhouse/data/stats-common')>()), loadSgRounds: h.loadSgRounds, loadRoundCache: h.loadRoundCache }));
+vi.mock('@/app/golf/actions/stats-data', () => ({ getDetailedStats: h.getDetailedStats }));
 vi.mock('@/clubhouse/data/qualifiers', () => ({ loadQualifierList: vi.fn(async () => null), loadQualifierDetail: vi.fn(async () => null) }));
 vi.mock('@/clubhouse/data/roster', () => ({ loadRoster: vi.fn(async () => null) }));
-vi.mock('@/clubhouse/data/stats-player', () => ({ loadPlayerProfile: h.loadPlayerProfile }));
-vi.mock('@/clubhouse/data/stats-team', () => ({ loadTeamStats: vi.fn(async () => null) }));
+vi.mock('@/clubhouse/data/stats-player', () => ({ loadPlayerProfile: h.loadPlayerProfile, DETAIL_MAX_ROUNDS: 100, isRoundLevelFallback: (s: { fallback?: boolean }) => s.fallback === true }));
+vi.mock('@/clubhouse/data/stats-team', () => ({ loadTeamStats: h.loadTeamStats }));
 vi.mock('@/clubhouse/data/team-rounds', () => ({ loadTeamRounds: vi.fn(async () => null) }));
 vi.mock('@/clubhouse/data/team-sg', () => ({ loadTeamStrokesGained: vi.fn(async () => null) }));
 vi.mock('@/lib/coachhelm/v3/chat/registry', () => ({ toolsFor: h.toolsFor }));
@@ -116,6 +125,9 @@ vi.mock('@/lib/coachhelm/v3/chat/undo-hold', async (original) => {
 });
 
 import { POST } from '../route';
+import { filterFor } from '@/clubhouse/data/stats-filter';
+import { TEAM_FIGURES_KEY } from '@/lib/coachhelm/v3/chat/read-tools';
+import type { ScreenLoaders } from '@/lib/coachhelm/v3/chat/screen-loaders';
 import { restoreUIMessages } from '@/lib/coachhelm/v3/chat/restore';
 import { resetPlayerLedgerFault } from '@/lib/coachhelm/v3/chat/player-turn';
 import { resetLedgerMeasureColumns, resetLedgerTasks } from '@/lib/coachhelm/v3/chat/ledger';
@@ -2983,6 +2995,78 @@ describe('the screens the tools read through', () => {
     expect(h.loadTournamentsHome).toHaveBeenLastCalledWith({ team: { role: 'coach', teamId: 'team-1' } });
   });
 
+  // "Strokes gained putting by player, tournaments only": the filter the coach asked for is the Stats sheet's own.
+  it('a kind of round or a stretch of days reaches the Stats pages as their own filter, and leaving it out changes nothing', async () => {
+    script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    await ask('Team?');
+    const loaders = log.reads.at(-1)!.loaders as ScreenLoaders;
+    await loaders.teamStats!('last10');
+    expect(h.loadTeamStats.mock.calls.at(-1)?.[0]).toEqual({ teamId: 'team-1', window: 'last10', filter: filterFor('last10', 10) });
+    await loaders.teamStats!('last20', { round_type: 'tournament' });
+    expect(h.loadTeamStats.mock.calls.at(-1)?.[0]).toEqual({ teamId: 'team-1', window: 'last10', filter: { ...filterFor('last10', 20), types: ['tournament'] } });
+    await loaders.playerStats!('player-a', 'season', { round_type: 'qualifier', from: '2025-08-01', to: '2026-07-31' });
+    expect(h.loadPlayerProfile.mock.calls.at(-1)?.[0]).toEqual({ viewer: 'coach', teamId: 'team-1', playerId: 'player-a', window: 'season', filter: { ...filterFor('season'), types: ['qualifier'], from: '2025-08-01', to: '2026-07-31' } });
+  });
+
+  const roundOn = (id: string, player_id: string, round_type: string, round_date: string, over: object = {}) => ({ id, player_id, round_type, round_date, course_name: 'Pine Hill', tees_played: null, total_score: 74, score_to_par: 2, front_nine: 37, back_nine: 37, holes_played: 18, total_putts: 30, total_gir: null, total_gir_possible: null, total_fairways_hit: null, total_fairways: null, strokes_gained_total: null, strokes_gained_tee: null, strokes_gained_approach: null, strokes_gained_around_green: null, strokes_gained_putting: null, ...over });
+  const today = new Date().toISOString().slice(0, 10);
+
+  it('per-player figures with a filter on are the same calculation over only those rounds', async () => {
+    script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('30.')] });
+    await ask('Putts?');
+    const loaders = log.reads.at(-1)!.loaders as ScreenLoaders;
+    h.loadPlayersFigures.mockClear();
+    h.loadSgRounds.mockResolvedValueOnce({ rounds: [roundOn('r1', 'player-a', 'tournament', today, { total_score: 70 }), roundOn('r2', 'player-a', 'qualifier', today, { total_score: 80 }), roundOn('r3', 'player-b', 'tournament', today, { total_score: 76 })], error: false });
+    const figures = await loaders.playerFigures!(['player-a', 'player-b'], 'last10', { round_type: 'tournament' });
+    expect([figures?.get('player-a')?.scoring_average, figures?.get('player-a')?.rounds, figures?.get(TEAM_FIGURES_KEY)?.rounds]).toEqual([70, 1, 2]);
+    expect(h.loadRoundCache.mock.calls.at(-1)?.[1]).toEqual(['r1', 'r3']);
+    expect(h.loadPlayersFigures).not.toHaveBeenCalled();
+    h.loadSgRounds.mockResolvedValueOnce({ rounds: [], error: true });
+    expect(await loaders.playerFigures!(['player-a', 'player-b'], 'last10', { round_type: 'tournament' })).toBeNull();
+    await loaders.playerFigures!(['player-a'], 'last10');
+    expect(h.loadPlayersFigures).toHaveBeenCalledTimes(1);
+  });
+
+  it('the team’s distance table reads each player’s shots over exactly the rounds Stats would, and tells unread from none', async () => {
+    script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('2.9.')] });
+    await ask('Distance?');
+    const loaders = log.reads.at(-1)!.loaders as ScreenLoaders;
+    // Practice is left out unless asked for, and a round posted as a total only has no shots to read.
+    const rounds = [roundOn('r1', 'player-a', 'tournament', today), roundOn('r2', 'player-a', 'practice', today), roundOn('r3', 'player-a', 'qualifier', today, { total_only: true })];
+    h.loadSeasonRounds.mockResolvedValue({ rounds, error: false });
+    h.getDetailedStats.mockClear();
+    h.getDetailedStats.mockResolvedValue({ roundsPlayed: 1 });
+    expect(await loaders.teamDistance!('last10')).toEqual([
+      { player_id: 'player-a', rounds: 1, window_start: today, window_end: today, stats: { roundsPlayed: 1 } },
+      { player_id: 'player-b', rounds: 0, window_start: null, window_end: null, stats: {} },
+    ]);
+    expect(h.getDetailedStats.mock.calls).toEqual([['player-a', ['r1']]]);
+    expect((await loaders.teamDistance!('last10', { round_type: 'practice' }))?.[0]?.rounds).toBe(1);
+    expect(h.getDetailedStats.mock.calls.at(-1)).toEqual(['player-a', ['r2']]);
+    // The Stats action answers a failure with zeros or round totals; neither is "no shots".
+    for (const bad of [{ roundsPlayed: 0 }, { roundsPlayed: 1, fallback: true }]) {
+      h.getDetailedStats.mockResolvedValueOnce(bad);
+      expect((await loaders.teamDistance!('last10'))?.[0]).toMatchObject({ rounds: 1, stats: null });
+    }
+    h.getDetailedStats.mockRejectedValueOnce(new Error('timeout'));
+    expect((await loaders.teamDistance!('last10'))?.[0]).toMatchObject({ rounds: 1, stats: null });
+    h.loadSeasonRounds.mockResolvedValue({ rounds: [], error: true });
+    expect(await loaders.teamDistance!('last10')).toBeNull();
+    h.loadSeasonRounds.mockResolvedValue({ rounds: [], error: false });
+  });
+
+  it('the plan open on the coach’s screen reaches the tools, as the resolver found it and not as the browser named it', async () => {
+    const { turnContext } = await import('@/lib/coachhelm/v3/chat/context/screen-context');
+    vi.mocked(turnContext).mockResolvedValueOnce({ line: '', screen: { screen: 'practice', place: { name: 'Practice' }, plan: { id: 'plan-1', title: 'Tuesday', due_on: null } } } as never);
+    script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('Five blocks.')] });
+    await ask('What is in this plan?');
+    expect(log.reads.at(-1)!.open).toEqual({ plan_id: 'plan-1' });
+    // Nothing open, or an id the resolver dropped (another team's): no tool is told of a plan.
+    script({ content: [toolUse('tu_2', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    await ask('Team?');
+    expect(log.reads.at(-1)!.open).toBeUndefined();
+  });
+
   it('a player’s Round page is asked for as that player', async () => {
     h.role = 'player';
     script({ content: [toolUse('tu_1', 'get_my_stats', {})] }, { content: [text('73.1.')] });
@@ -3176,10 +3260,16 @@ describe('a player’s turn', () => {
     expect(loaders.roster).toBeUndefined();
     expect(loaders.teamRounds).toBeUndefined();
     expect(loaders.teamStrokesGained).toBeUndefined();
+    expect((loaders as ScreenLoaders).teamDistance).toBeUndefined();
+    // A filter does not widen whose figures are read.
+    h.loadSgRounds.mockClear();
+    await (loaders as ScreenLoaders).playerFigures!(['player-b', 'player-me'], 'last10', { round_type: 'tournament' });
+    expect(h.loadSgRounds.mock.calls.map((c) => c[1])).toEqual([['player-me']]);
     await loaders.playerFigures!(['player-b', 'player-me'], 'last10');
     expect(h.loadPlayersFigures.mock.calls.at(-1)?.[2]).toEqual(['player-me']);
     h.loadPlayerProfile.mockClear();
     expect(await loaders.playerStats!('player-b', 'last10')).toBeNull();
+    expect(await (loaders as ScreenLoaders).playerStats!('player-b', 'season', { from: '2025-08-01' })).toBeNull();
     expect(h.loadPlayerProfile).not.toHaveBeenCalled();
     await loaders.playerStats!('player-me', 'season');
     expect(h.loadPlayerProfile.mock.calls.at(-1)?.[0]).toMatchObject({ viewer: 'player', playerId: 'player-me', teamId: 'team-1', window: 'season' });

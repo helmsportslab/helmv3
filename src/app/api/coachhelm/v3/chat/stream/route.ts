@@ -20,12 +20,17 @@ import type { NextRequest } from 'next/server';
 import { after, NextResponse } from 'next/server';
 import { z } from 'zod';
 import * as Sentry from '@sentry/nextjs';
-import { filterForFigureWindow, loadPlayerPuttBands, loadPlayersFigures } from '@/clubhouse/data/player-figures';
+import { getDetailedStats } from '@/app/golf/actions/stats-data';
+import { filterForFigureWindow, loadPlayerPuttBands, loadPlayersFigures, playerFiguresOver, playerWindow, puttScopeRounds, teamFiguresOver } from '@/clubhouse/data/player-figures';
 import { loadQualifierDetail, loadQualifierList } from '@/clubhouse/data/qualifiers';
 import { loadRoster } from '@/clubhouse/data/roster';
 import { loadRoundReview } from '@/clubhouse/data/round-review';
+import { holeRounds } from '@/clubhouse/data/round-scope';
 import { loadRoundsLibrary } from '@/clubhouse/data/rounds';
-import { loadPlayerProfile } from '@/clubhouse/data/stats-player';
+import { groupByPlayer, loadSeasonRounds, seasonStartDate } from '@/clubhouse/data/season';
+import { loadRoundCache, loadSgRounds, loadSince } from '@/clubhouse/data/stats-common';
+import { withRange, withTypes, type ChFilter } from '@/clubhouse/data/stats-filter';
+import { isRoundLevelFallback, loadPlayerProfile } from '@/clubhouse/data/stats-player';
 import { loadTeamStats } from '@/clubhouse/data/stats-team';
 import { loadTeamRounds } from '@/clubhouse/data/team-rounds';
 import { loadTeamStrokesGained } from '@/clubhouse/data/team-sg';
@@ -50,6 +55,8 @@ import { instructionBlocks } from '@/lib/coachhelm/v3/chat/instructions';
 import { titleFromAnswer, titleFromQuestion } from '@/lib/coachhelm/v3/chat/conversation-title';
 import { claimUserTurn, conversationIdForTurn, createConversation, isUniqueViolation, discardEmptyConversation, getConversation, retitleConversation, touchConversation } from '@/lib/coachhelm/v3/chat/persistence';
 import { runPlayerDecision, runPlayerTurn } from '@/lib/coachhelm/v3/chat/player-turn';
+import { TEAM_FIGURES_KEY, type PlayerFigures } from '@/lib/coachhelm/v3/chat/read-tools';
+import type { StatsScope, StatsWindow, TeamDistancePart } from '@/lib/coachhelm/v3/chat/screen-loaders';
 import { toolsFor } from '@/lib/coachhelm/v3/chat/registry';
 import { describeTurnError } from '@/lib/coachhelm/v3/chat/turn-error';
 import { matchVerified, verifiedHint, type VerifiedMatch } from '@/lib/coachhelm/v3/chat/verified-answers';
@@ -63,6 +70,7 @@ import { recordAi } from '@/lib/observability/metrics';
 import { logServerError, logServerEvent } from '@/lib/server-error-logger';
 import { costNotesOf, reportUnpriced } from '@/lib/coachhelm/v3/chat/cost-notes';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { mapWithConcurrency } from '@/lib/supabase/bounded-query';
 import { createClient } from '@/lib/supabase/server';
 import type { Database } from '@/lib/types/database';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -86,16 +94,66 @@ const orNull = <A extends unknown[], R>(load: (...args: A) => Promise<R>) => asy
   }
 };
 
+/** The Stats page's filter for a window, with the sheet's own filters laid over it when the coach asked for a kind of round or a stretch of days. */
+function statsFilter(window: StatsWindow, scope?: StatsScope): ChFilter {
+  const f = filterForFigureWindow(window);
+  if (!scope) return f;
+  const ranged = scope.from || scope.to ? withRange(f, scope.from ?? null, scope.to ?? null) : f;
+  return scope.round_type ? withTypes(ranged, [scope.round_type]) : ranged;
+}
+
+/** `loadPlayersFigures` with the filter on. That loader takes a window and no filter, so this makes its reads and hands them to its own calculation. */
+async function filteredFigures(sb: Sb, timezone: string, ids: string[], window: StatsWindow, scope: StatsScope): Promise<Map<string, PlayerFigures> | null> {
+  if (ids.length === 0) return new Map();
+  const f = statsFilter(window, scope);
+  const start = seasonStartDate(new Date(), timezone);
+  const loaded = await loadSgRounds(sb, ids, { surface: 'ask.player_figures', since: loadSince(f, start, timezone) });
+  if (loaded.error) return null;
+  const byPlayer = groupByPlayer(loaded.rounds);
+  const cache = await loadRoundCache(sb, ids.flatMap((id) => holeRounds(playerWindow(byPlayer.get(id) ?? [], f, start)).map((r) => r.id)), 'ask.player_figures');
+  if (cache.error) return null;
+  const figures = new Map(ids.map((id) => [id, playerFiguresOver(byPlayer.get(id) ?? [], f, start, cache.byRound)]));
+  if (ids.length >= 2) figures.set(TEAM_FIGURES_KEY, teamFiguresOver(loaded.rounds, ids, f, start, cache.byRound));
+  return figures;
+}
+
+/** How many players' shots are read at once for a team table: a roster side by side would be a dozen seasons of shots in one go. */
+const TEAM_SHOTS_AT_ONCE = 4;
+
+/**
+ * Every active player's strokes-to-hole-out cells: the rounds cut as the Stats page cuts the ones whose shots it reads (`puttScopeRounds`),
+ * then the same `getDetailedStats` run over exactly those rounds. That action checks for itself that the signed-in coach may read each player.
+ */
+async function teamDistance(sb: Sb, who: { timezone: string; roster: ReadonlyArray<{ id: string }> }, window: StatsWindow, scope?: StatsScope): Promise<TeamDistancePart[] | null> {
+  const f = statsFilter(window, scope);
+  const start = seasonStartDate(new Date(), who.timezone);
+  const ids = who.roster.map((p) => p.id);
+  if (ids.length === 0) return [];
+  const loaded = await loadSeasonRounds(sb, ids, { surface: 'ask.team_distance', since: loadSince(f, start, who.timezone) });
+  if (loaded.error) return null;
+  const byPlayer = groupByPlayer(loaded.rounds);
+  return mapWithConcurrency(ids, TEAM_SHOTS_AT_ONCE, async (id): Promise<TeamDistancePart> => {
+    const rounds = puttScopeRounds(byPlayer.get(id) ?? [], f, start);
+    const days = rounds.map((r) => r.round_date.slice(0, 10)).sort();
+    const part = { player_id: id, rounds: rounds.length, window_start: days[0] ?? null, window_end: days[days.length - 1] ?? null };
+    if (rounds.length === 0) return { ...part, stats: {} };
+    const stats = await getDetailedStats(id, rounds.map((r) => r.id)).catch(() => null);
+    // The action answers a failed read with zeroed or round-level Stats, as the Stats page knows: neither is a player with no shots.
+    return { ...part, stats: !stats || stats.roundsPlayed === 0 || isRoundLevelFallback(stats, rounds.length) ? null : stats };
+  });
+}
+
 /** A coach's loaders: every screen of their team. */
 function coachScreenLoaders(sb: Sb, who: { team_id: string; coach_id: string; timezone: string; roster: ReadonlyArray<{ id: string }> }): ScreenLoaders {
   const teamId = who.team_id;
   const timezone = who.timezone;
   return {
-    playerFigures: orNull((ids, window) => loadPlayersFigures(sb, { timezone }, ids, window)),
+    playerFigures: orNull((ids, window, scope) => (scope ? filteredFigures(sb, timezone, ids, window, scope) : loadPlayersFigures(sb, { timezone }, ids, window))),
     puttBands: orNull((id, window) => loadPlayerPuttBands(sb, { timezone }, id, window)),
     teamStrokesGained: orNull((window) => loadTeamStrokesGained(sb, { timezone, playerIds: who.roster.map((p) => p.id) }, window)),
-    playerStats: orNull((playerId, w) => loadPlayerProfile({ viewer: 'coach', teamId, playerId, window: w === 'season' ? 'season' : 'last10', filter: filterForFigureWindow(w) })),
-    teamStats: orNull((w) => loadTeamStats({ teamId, window: w === 'season' ? 'season' : 'last10', filter: filterForFigureWindow(w) })),
+    playerStats: orNull((playerId, w, scope) => loadPlayerProfile({ viewer: 'coach', teamId, playerId, window: w === 'season' ? 'season' : 'last10', filter: statsFilter(w, scope) })),
+    teamStats: orNull((w, scope) => loadTeamStats({ teamId, window: w === 'season' ? 'season' : 'last10', filter: statsFilter(w, scope) })),
+    teamDistance: orNull((w, scope) => teamDistance(sb, who, w, scope)),
     roster: orNull(() => loadRoster({ teamId, coachId: who.coach_id })),
     teamRounds: orNull(() => loadTeamRounds({ teamId })),
     qualifierList: orNull(() => loadQualifierList({ role: 'coach', teamId, playerId: null })),
@@ -116,9 +174,9 @@ function playerScreenLoaders(sb: Sb, who: { team_id: string; player_id: string; 
   const timezone = who.timezone;
   const own = (id: string) => id === who.player_id;
   return {
-    playerFigures: orNull((ids, window) => loadPlayersFigures(sb, { timezone }, ids.filter(own), window)),
+    playerFigures: orNull((ids, window, scope) => (scope ? filteredFigures(sb, timezone, ids.filter(own), window, scope) : loadPlayersFigures(sb, { timezone }, ids.filter(own), window))),
     puttBands: orNull(async (id, window) => (own(id) ? loadPlayerPuttBands(sb, { timezone }, id, window) : null)),
-    playerStats: orNull(async (playerId, w) => (own(playerId) ? loadPlayerProfile({ viewer: 'player', teamId, playerId, window: w === 'season' ? 'season' : 'last10', filter: filterForFigureWindow(w) }) : null)),
+    playerStats: orNull(async (playerId, w, scope) => (own(playerId) ? loadPlayerProfile({ viewer: 'player', teamId, playerId, window: w === 'season' ? 'season' : 'last10', filter: statsFilter(w, scope) }) : null)),
     qualifierList: orNull(() => loadQualifierList({ role: 'player', teamId, playerId: who.player_id })),
     qualifierBoard: orNull((qualifierId) => loadQualifierDetail({ role: 'player', teamId, playerId: who.player_id, qualifierId })),
     myRounds: orNull(() => loadRoundsLibrary({ playerId: who.player_id, teamId })),
@@ -470,11 +528,14 @@ export async function POST(req: NextRequest) {
     // (which answers with Clubhouse addresses) is offered to every team.
     let turnNote: string | null = null;
     let screenEcho: ChatScreenEcho | null = null;
+    // The plan on the coach's screen, once the resolver has found it to be their team's: what "this plan" means to the practice read.
+    let openPlan: string | null = null;
     // One of the questions coaches ask most, matched from the words alone: the turn is told to read the saved answer first.
     let verified: VerifiedMatch | null = null;
     if (input.kind === 'message') {
       // Neither read throws; without the notes migration there are simply no notes and no tone.
       const [where, knows] = await Promise.all([turnContext(supabase, ctx, parsed.data.screen), readStandingNotes(supabase, ctx, isNewConversation ? null : convId)]);
+      openPlan = where.screen?.plan?.id ?? null;
       screenEcho = where.screen?.place ? { screen: where.screen.screen, label: where.screen.place.name } : null;
       // "First" is the first turn that stays in the stored history: a failed first attempt leaves only its question behind, so its retry
       // still carries the notes.
@@ -512,7 +573,7 @@ export async function POST(req: NextRequest) {
         model: anthropicModelClient,
         tools,
         system: { stable: blocks.policy, team: blocks.team },
-        toolContext: { sb: supabase, who: ctx, conversationId: convId, surface, loaders: coachScreenLoaders(supabase, ctx) },
+        toolContext: { sb: supabase, who: ctx, conversationId: convId, surface, loaders: coachScreenLoaders(supabase, ctx), ...(openPlan ? { open: { plan_id: openPlan } } : {}) },
         tasks: { coachId: ctx.coach_id, teamId: ctx.team_id, timezone: ctx.timezone, defer: later },
         maxSteps: CHAT_MAX_STEPS,
         profile,

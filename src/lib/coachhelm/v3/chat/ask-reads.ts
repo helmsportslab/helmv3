@@ -104,7 +104,7 @@ export async function getPractice(sb: Sb, ctx: CoachChatContext, input: { since_
     practices: held.map((e) => {
       const plan = planFor.get(e.id);
       const time = own.get(e.id);
-      return { event_id: e.id, title: e.title, starts_at: e.start_time, plan: plan ? { title: plan.title, status: plan.status, published: plan.published_version != null, ...(time ? { starts_at: time.start, ends_at: time.end } : {}) } : null };
+      return { event_id: e.id, title: e.title, starts_at: e.start_time, plan: plan ? { plan_id: plan.id, title: plan.title, status: plan.status, published: plan.published_version != null, ...(time ? { starts_at: time.start, ends_at: time.end } : {}) } : null };
     }),
     plans: planRows.map((p) => ({ plan_id: p.id, title: p.title, status: p.status, published: p.published_version != null, updated_at: p.updated_at })),
     sessions_logged: { total: (sessions.data ?? []).length, by_player: [...logged].map(([id, n]) => ({ player: names.get(id) ?? 'A player', sessions: n })).sort((a, b) => b.sessions - a.sessions) },
