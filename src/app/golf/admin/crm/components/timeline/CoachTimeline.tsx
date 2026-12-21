@@ -13,6 +13,7 @@ import { getCoachHistory, type CoachHistory } from '@/app/golf/actions/crm-timel
 import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { buildHistory, summarizeHistory } from './build-history';
 import { TimelineItem } from './TimelineItem';
+import { errorText } from '../error-text';
 
 interface CoachTimelineProps {
   coachId?: string;
@@ -37,7 +38,7 @@ export function CoachTimeline({ coachId, coaches, initialRows = 8, refreshKey }:
     setError(null);
     getCoachHistory(ids.split(',').filter(Boolean))
       .then((result) => { if (!cancelled) setHistory(result); })
-      .catch((err) => { if (!cancelled) setError(err instanceof Error ? err.message : 'Please try again.'); });
+      .catch((err) => { if (!cancelled) setError(errorText(err)); });
     return () => { cancelled = true; };
   }, [ids, refreshKey, retry]);
 

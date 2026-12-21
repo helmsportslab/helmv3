@@ -11,12 +11,13 @@ import { IconCheck, IconExternalLink } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
 import { EmptyState, InlineNotice, SkeletonList, StatusPill, Surface } from '@/components/fairway';
-import { addLeadToCrm, getWaiting, markHandled } from '@/app/golf/actions/crm-activity';
+import { addLeadToCrm, getWaiting, markHandled, restoreCoach } from '@/app/golf/actions/crm-activity';
 import { completeCrmTask, listMyDueTasks } from '@/app/golf/actions/crm-foundations';
 import type { WaitingItem, WaitingKind } from '@/lib/crm/activity-model';
 import type { CrmTask } from '@/app/golf/admin/crm/types/foundations';
 import { CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS } from '../../page-contracts';
 import { gmailLink } from './gmail-link';
+import { errorText } from '../error-text';
 
 export interface InboxCoach {
   id: string;
@@ -32,6 +33,8 @@ interface NeedsYouViewProps {
   onChanged?: () => void;
   /** A coach was created here, so the page's coach list is stale. */
   onCoachAdded?: () => void;
+  /** Bump to reload, for example after a call was logged in the coach panel. */
+  refreshKey?: number;
 }
 
 const KIND: Record<WaitingKind, { label: string; tone: 'accent' | 'warning' | 'neutral' }> = {
@@ -42,7 +45,7 @@ const KIND: Record<WaitingKind, { label: string; tone: 'accent' | 'warning' | 'n
 
 const keyOf = (item: WaitingItem) => `${item.kind}-${item.id}`;
 
-export function NeedsYouView({ coaches, onOpenCoach, onChanged, onCoachAdded }: NeedsYouViewProps) {
+export function NeedsYouView({ coaches, onOpenCoach, onChanged, onCoachAdded, refreshKey }: NeedsYouViewProps) {
   const [waiting, setWaiting] = useState<WaitingItem[] | null>(null);
   const [tasks, setTasks] = useState<CrmTask[] | null>(null);
   const [errors, setErrors] = useState<{ waiting?: string; tasks?: string }>({});
@@ -51,10 +54,10 @@ export function NeedsYouView({ coaches, onOpenCoach, onChanged, onCoachAdded }: 
   // Loaded apart, so a failure in one never reads as "nothing waiting".
   const load = useCallback(() => {
     setErrors({});
-    getWaiting().then(setWaiting, (err) => setErrors((e) => ({ ...e, waiting: messageOf(err) })));
-    listMyDueTasks({ byEod: true }).then(setTasks, (err) => setErrors((e) => ({ ...e, tasks: messageOf(err) })));
+    getWaiting().then(setWaiting, (err) => setErrors((e) => ({ ...e, waiting: errorText(err) })));
+    listMyDueTasks({ byEod: true }).then(setTasks, (err) => setErrors((e) => ({ ...e, tasks: errorText(err) })));
   }, []);
-  useEffect(load, [load]);
+  useEffect(load, [load, refreshKey]);
 
   const run = async (key: string, work: () => Promise<void>, done: string) => {
     setBusy(key);
@@ -63,7 +66,7 @@ export function NeedsYouView({ coaches, onOpenCoach, onChanged, onCoachAdded }: 
       toast.success(done);
       onChanged?.();
     } catch (err) {
-      toast.error('That didn’t save', messageOf(err));
+      toast.error('That didn’t save', errorText(err));
     } finally {
       setBusy(null);
     }
@@ -83,6 +86,13 @@ export function NeedsYouView({ coaches, onOpenCoach, onChanged, onCoachAdded }: 
       onCoachAdded?.();
     }, 'Added to the CRM');
 
+  const restore = (item: WaitingItem) =>
+    run(keyOf(item), async () => {
+      await restoreCoach(item.coachId!);
+      setWaiting((prev) => (prev ?? []).map((w) => (keyOf(w) === keyOf(item) ? { ...w, archived: false } : w)));
+      onCoachAdded?.();
+    }, 'Back in the CRM');
+
   const complete = (task: CrmTask) =>
     run(task.id, async () => {
       await completeCrmTask(task.id);
@@ -98,7 +108,7 @@ export function NeedsYouView({ coaches, onOpenCoach, onChanged, onCoachAdded }: 
           <h3 id="waiting-heading" className="text-base font-semibold text-text-primary">Waiting for an answer</h3>
           <p className="mt-1 max-w-prose text-sm text-text-secondary">
             People who got in touch and have no personal email or call from you since. Mass emails don&rsquo;t count.
-            Answer from Gmail and they leave this list within the hour.
+            Answer someone in the CRM from Gmail and they leave this list within the hour.
           </p>
         </div>
         {errors.waiting ? (
@@ -119,6 +129,7 @@ export function NeedsYouView({ coaches, onOpenCoach, onChanged, onCoachAdded }: 
                 busy={busy === keyOf(item)}
                 onOpenCoach={onOpenCoach}
                 onAdd={() => add(item)}
+                onRestore={() => restore(item)}
                 onHandled={(outcome) => handle(item, outcome)}
               />
             ))}
@@ -154,20 +165,17 @@ export function NeedsYouView({ coaches, onOpenCoach, onChanged, onCoachAdded }: 
   );
 }
 
-function messageOf(err: unknown): string {
-  return err instanceof Error ? err.message : 'Please try again.';
-}
-
 function ago(iso: string): string {
   return formatDistanceToNow(new Date(iso), { addSuffix: true });
 }
 
-function WaitingRow({ item, coach, busy, onOpenCoach, onAdd, onHandled }: {
+function WaitingRow({ item, coach, busy, onOpenCoach, onAdd, onRestore, onHandled }: {
   item: WaitingItem;
   coach: InboxCoach | undefined;
   busy: boolean;
   onOpenCoach: (coachId: string) => void;
   onAdd: () => void;
+  onRestore: () => void;
   onHandled: (outcome: 'answered' | 'not_a_lead') => void;
 }) {
   const kind = KIND[item.kind];
@@ -192,7 +200,9 @@ function WaitingRow({ item, coach, busy, onOpenCoach, onAdd, onHandled }: {
             : '. Nothing sent since.'}
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          {item.coachId ? (
+          {item.archived ? (
+            <Button variant="ghost" disabled={busy} onClick={onRestore} className={CRM_SECONDARY_ACTION_CLASS}>Bring back from the archive</Button>
+          ) : item.coachId ? (
             <Button variant="ghost" disabled={busy} onClick={() => onOpenCoach(item.coachId!)} className={CRM_SECONDARY_ACTION_CLASS}>
               Open coach
             </Button>

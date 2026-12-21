@@ -128,7 +128,7 @@ describe('unmatched mail', () => {
   it('does not claim a message that is filed under someone else', async () => {
     mocks.results.crm_unmatched_inbound = [{ data: { message_id: 'm-1' }, error: null }];
     mocks.results.crm_replies = [{ error: { message: 'duplicate', code: '23505' } }, { data: { coach_id: 'someone-else' }, error: null }];
-    await expect(linkUnmatchedToCoach(MAIL, COACH)).rejects.toThrow('already filed under another coach');
+    expect(await linkUnmatchedToCoach(MAIL, COACH)).toEqual({ error: expect.stringContaining('already filed under another coach') });
     expect(args('crm_unmatched_inbound', 'update')).toEqual([]);
   });
 

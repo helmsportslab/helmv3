@@ -8,10 +8,11 @@ const mocks = vi.hoisted(() => ({
   coachError: null as { message: string } | null,
   handLogged: [] as Row[],
   written: [] as Array<{ table: string; rows: Row[] }>,
+  recorded: [] as string[],
 }));
 
 vi.mock('@/lib/cron/auth', () => ({ requireCronAuth: () => null }));
-vi.mock('@/lib/admin/job-log', () => ({ recordJobRun: (_type: string, run: () => Promise<Response>) => run() }));
+vi.mock('@/lib/admin/job-log', () => ({ recordJobRun: (type: string, run: () => Promise<Response>) => { mocks.recorded.push(type); return run(); } }));
 vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(async () => undefined) }));
 vi.mock('@/lib/crm/gmail-read', async (original) => ({
   ...(await original<typeof import('@/lib/crm/gmail-read')>()),
@@ -24,7 +25,7 @@ vi.mock('@/lib/supabase/admin', () => ({
     from: (table: string) => {
       let columns = '';
       const chain: Record<string, unknown> = {};
-      for (const m of ['in', 'eq', 'is', 'not', 'filter', 'limit', 'range']) chain[m] = () => chain;
+      for (const m of ['in', 'eq', 'is', 'not', 'filter', 'limit', 'range', 'update', 'ilike', 'maybeSingle', 'or']) chain[m] = () => chain;
       chain.select = (c: string) => { columns = c; return chain; };
       const write = (rows: Row | Row[]) => { mocks.written.push({ table, rows: [rows].flat() }); return chain; };
       chain.insert = write;
@@ -42,17 +43,20 @@ vi.mock('@/lib/supabase/admin', () => ({
 
 import { GET } from '../route';
 
+const page = (messages: Row[], over: Row = {}) => ({ messages, listed: messages.length, skipped: 0, ...over });
+
 const run = (query = '') => GET(new Request(`http://localhost/api/cron/ingest-gmail-replies${query}`));
 const sentTo = (gmailId: string, subject: string) => ({ gmailId, toAddresses: ['pat@example.edu'], subject, sentAt: '2026-06-17T16:00:00Z' });
 const writtenTo = (table: string) => mocks.written.filter((w) => w.table === table).flatMap((w) => w.rows);
 
 beforeEach(() => {
-  mocks.inbound.mockReset().mockResolvedValue([]);
-  mocks.sent.mockReset().mockResolvedValue([]);
+  mocks.inbound.mockReset().mockResolvedValue(page([]));
+  mocks.sent.mockReset().mockResolvedValue(page([]));
   mocks.coaches = [{ id: 'coach-1', email: 'pat@example.edu' }];
   mocks.coachError = null;
   mocks.handLogged = [];
   mocks.written = [];
+  mocks.recorded = [];
 });
 
 describe('ingest-gmail-replies', () => {
@@ -67,20 +71,50 @@ describe('ingest-gmail-replies', () => {
   });
 
   it('says when a range held more than one run can read', async () => {
-    mocks.sent.mockResolvedValue(Array.from({ length: 500 }, (_, i) => ({ ...sentTo(`g${i}`, 'Hi'), toAddresses: [] })));
-    expect(await (await run('?after=2026-03-01&before=2026-03-08')).json()).toMatchObject({ full: true });
+    // 500 found, one of which could not be fetched: still full, and one missed.
+    mocks.sent.mockResolvedValue(page([], { listed: 500, skipped: 1 }));
+    expect(await (await run('?after=2026-03-01&before=2026-03-08')).json()).toMatchObject({ full: true, missed: 1 });
   });
 
   it('does not log a sent email that was already logged by hand', async () => {
-    mocks.handLogged = [{ coach_id: 'coach-1', subject: 'golf season planning ', contact_date: '2026-06-17T20:00:00Z' }];
-    mocks.sent.mockResolvedValue([sentTo('g1', 'Golf season planning'), sentTo('g2', 'Your question about price')]);
+    mocks.handLogged = [{ coach_id: 'coach-1', contact_type: 'email', notes: null, subject: 'golf season planning ', contact_date: '2026-06-17T20:00:00Z' }];
+    mocks.sent.mockResolvedValue(page([sentTo('g1', 'Golf season planning'), sentTo('g2', 'Your question about price')]));
     await run();
     expect(writtenTo('crm_contact_log').map((r) => r.subject)).toEqual(['Your question about price']);
   });
 
+  it('takes a hand-logged email without a subject as the same one, but not a mass email', async () => {
+    const byHand = { coach_id: 'coach-1', contact_type: 'email', subject: null, contact_date: '2026-06-17T20:00:00Z' };
+    mocks.sent.mockResolvedValue(page([sentTo('g1', 'Golf season planning')]));
+    mocks.handLogged = [{ ...byHand, notes: 'Sent him the price list' }];
+    await run();
+    expect(writtenTo('crm_contact_log')).toEqual([]);
+    mocks.handLogged = [{ ...byHand, notes: 'Sent via Gmail (BCC): "Introducing GolfHelm"' }];
+    await run();
+    expect(writtenTo('crm_contact_log')).toHaveLength(1);
+  });
+
+  it('acts on a bounce from this week, but not on one from an imported range', async () => {
+    const bounce = {
+      gmailId: 'b', fromAddress: 'mailer-daemon@googlemail.com', subject: 'Delivery Status Notification (Failure)', toAddresses: [],
+      bodyText: '', receivedAt: '2026-03-02T00:00:00Z', failedRecipients: 'pat@example.edu', deliveryStatusText: null,
+    };
+    mocks.inbound.mockResolvedValue(page([bounce]));
+    expect(await (await run('?after=2026-03-01&before=2026-03-08')).json()).toMatchObject({ bounces: { detected: 0 } });
+    expect(mocks.written).toEqual([]);
+    expect(await (await run()).json()).toMatchObject({ bounces: { detected: 1 } });
+  });
+
+  it('keeps an import by hand off the cron board', async () => {
+    await run('?after=2026-03-01&before=2026-03-08');
+    expect(mocks.recorded).toEqual([]);
+    await run();
+    expect(mocks.recorded).toEqual(['ingest-gmail-replies']);
+  });
+
   it('writes nothing when coaches could not be looked up, instead of filing their replies as strangers', async () => {
     mocks.coachError = { message: 'down' };
-    mocks.inbound.mockResolvedValue([{ gmailId: 'g', fromAddress: 'pat@example.edu', subject: 'Re: hi', toAddresses: [], bodyText: 'Yes', receivedAt: '2026-06-17T16:00:00Z' }]);
+    mocks.inbound.mockResolvedValue(page([{ gmailId: 'g', fromAddress: 'pat@example.edu', subject: 'Re: hi', toAddresses: [], bodyText: 'Yes', receivedAt: '2026-06-17T16:00:00Z' }]));
     expect((await run()).status).toBe(500);
     expect(mocks.written).toEqual([]);
   });

@@ -29,9 +29,11 @@ interface InboxViewProps {
   /** Something was answered, filed or cleared, so `counts` is stale. */
   onChanged?: () => void;
   onCoachAdded?: () => void;
+  /** Bump to reload the lists, for example after a call was logged in the coach panel. */
+  refreshKey?: number;
 }
 
-export function InboxView({ section, onSectionChange, coaches, counts, onCoachClick, onChanged, onCoachAdded }: InboxViewProps) {
+export function InboxView({ section, onSectionChange, coaches, counts, onCoachClick, onChanged, onCoachAdded, refreshKey }: InboxViewProps) {
   const badge: Record<InboxSectionId, number> = {
     needs: counts ? counts.waiting + counts.tasks : 0,
     activity: 0,
@@ -65,9 +67,9 @@ export function InboxView({ section, onSectionChange, coaches, counts, onCoachCl
         })}
       </div>
       {section === 'needs' && (
-        <NeedsYouView coaches={coaches} onOpenCoach={onCoachClick} onChanged={onChanged} onCoachAdded={onCoachAdded} />
+        <NeedsYouView coaches={coaches} onOpenCoach={onCoachClick} onChanged={onChanged} onCoachAdded={onCoachAdded} refreshKey={refreshKey} />
       )}
-      {section === 'activity' && <ActivityView coaches={coaches} onOpenCoach={onCoachClick} />}
+      {section === 'activity' && <ActivityView coaches={coaches} onOpenCoach={onCoachClick} refreshKey={refreshKey} />}
       {section === 'other' && <OtherMailView coaches={coaches} onChanged={onChanged} />}
     </div>
   );

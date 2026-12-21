@@ -288,6 +288,7 @@ export default function CRMPage() {
   const [eventsVersion, setEventsVersion] = useState(0);
   // What is waiting in the Inbox, for the navigation badge.
   const [inboxCounts, setInboxCounts] = useState<InboxCounts | null>(null);
+  const [inboxVersion, setInboxVersion] = useState(0);
 
   const [supabase] = useState(() => createClient());
   // Starts TRUE. /golf/admin/layout.tsx has already verified the session and
@@ -933,6 +934,12 @@ export default function CRMPage() {
   useEffect(() => {
     if (sessionReady) refreshInboxCounts();
   }, [sessionReady, inboxOpen, refreshInboxCounts]);
+  // A call or email logged in the coach panel answers someone on these lists.
+  const refreshInboxBehindPanel = () => {
+    if (activeTab !== 'inbox' && activeTab !== 'today') return;
+    refreshInboxCounts();
+    setInboxVersion((n) => n + 1);
+  };
 
   useEffect(() => {
     if (!sessionReady || activeTab !== 'calendar') return;
@@ -1972,6 +1979,7 @@ export default function CRMPage() {
               coaches={allCoaches}
               counts={inboxCounts}
               onChanged={refreshInboxCounts}
+              refreshKey={inboxVersion}
               onCoachClick={(coachId) => {
                 const coach = allCoaches.find((c) => c.id === coachId);
                 if (coach) handleCoachClick(coach);
@@ -2214,7 +2222,7 @@ export default function CRMPage() {
       {detailPanelOpen && selectedCoach && (
         <CoachDetailPanel
           coach={selectedCoach}
-          onClose={() => { setDetailPanelOpen(false); setSelectedCoachId(null); }}
+          onClose={() => { setDetailPanelOpen(false); setSelectedCoachId(null); refreshInboxBehindPanel(); }}
           onUpdate={(updates) => updateCoach(selectedCoach.id, updates)}
           statusConfig={STATUS_CONFIG}
           priorityConfig={PRIORITY_CONFIG}
@@ -2236,7 +2244,7 @@ export default function CRMPage() {
       {quickActionsCoach && (
         <QuickActionsPanel
           coach={quickActionsCoach}
-          onClose={() => setQuickActionsCoach(null)}
+          onClose={() => { setQuickActionsCoach(null); refreshInboxBehindPanel(); }}
           onUpdate={(updates) => updateCoach(quickActionsCoach.id, updates)}
           onRefreshEvents={refreshEvents}
           statusConfig={STATUS_CONFIG}

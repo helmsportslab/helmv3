@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildActivity, findWaiting, isAutoReply, isMassEmail, isOwnContact, subjectOf,
+  buildActivity, findWaiting, isAutoReply, isMassEmail, isOwnContact, openFromSamePerson, subjectOf,
   type CoachRef, type LogRow, type ReplyRow, type RequestRow, type VisitRow,
 } from '../activity-model';
 
-const coach = (id: string, over: Partial<CoachRef> = {}): CoachRef => ({ id, name: `Coach ${id}`, email: `${id}@school.edu`, status: 'contacted', ...over });
+const coach = (id: string, over: Partial<CoachRef> = {}): CoachRef => ({ id, name: `Coach ${id}`, email: `${id}@school.edu`, status: 'contacted', is_archived: false, closed_at: null, ...over });
 const log = (coach_id: string, contact_date: string, over: Partial<LogRow> = {}): LogRow => ({
   id: `${coach_id}-${contact_date}`, coach_id, contact_type: 'email', contact_date, subject: 'Hello', notes: 'Synced from Gmail Sent', ...over,
 });
@@ -47,6 +47,23 @@ describe('findWaiting', () => {
     expect(waiting({ requests: [request('x', { email: 'qa@helmsportslabs.com' })] })).toEqual([]);
   });
 
+  it('does not count the same subject sent to five coaches in a day as an answer, but does count four', () => {
+    const trial = { subject: 'Free Semester Trial' };
+    const sentTo = (n: number) => ['a', 'b', 'c', 'd', 'e'].slice(0, n).map((id) => log(id, '2026-11-10T10:00:00Z', trial));
+    expect(waiting({ visits: [visit('a')], logs: sentTo(5) })).toMatchObject([{ coachId: 'a', massEmailSince: '2026-11-10T10:00:00Z' }]);
+    expect(waiting({ visits: [visit('a')], logs: sentTo(4) })).toEqual([]);
+  });
+
+  it('brings back a customer, a lost deal or an archived coach who writes or asks after that date, but not for a visit', () => {
+    const closed_at = '2026-07-01T00:00:00Z';
+    for (const over of [{ status: 'won', closed_at }, { status: 'lost', closed_at }, { is_archived: true, closed_at }]) {
+      const coaches = [coach('a', over)];
+      expect(waiting({ requests: [request('a')], coaches })).toMatchObject([{ coachId: 'a', archived: over.is_archived ?? false }]);
+      expect(waiting({ replies: [reply('a', { received_at: '2026-06-30T00:00:00Z' })], coaches })).toEqual([]);
+      expect(waiting({ visits: [visit('a')], coaches })).toEqual([]);
+    }
+  });
+
   it('matches a coach by email in any case, and keeps someone who is not in the CRM', () => {
     expect(waiting({ requests: [request('A', { email: 'A@School.edu' })] })[0]?.coachId).toBe('a');
     expect(waiting({ visits: [visit('stranger')] })[0]).toMatchObject({ kind: 'visit', coachId: null, name: 'Pat' });
@@ -55,6 +72,24 @@ describe('findWaiting', () => {
   it('shows one entry per person: a later visit does not hide the request', () => {
     const items = waiting({ requests: [request('a')], visits: [visit('a', { entered_at: '2026-07-20T00:00:00Z' })] });
     expect(items.map((i) => i.kind)).toEqual(['request']);
+  });
+});
+
+describe('openFromSamePerson', () => {
+  const input = {
+    requests: [request('a', { id: 'req-old', created_at: '2026-06-01T00:00:00Z' }), request('b'), request('a', { id: 'req-done', status: 'contacted' })],
+    replies: [reply('a'), reply('a', { id: 'rep-later', received_at: '2026-08-01T00:00:00Z' })],
+    visits: [visit('a', { id: 'vis-later', entered_at: '2026-08-02T00:00:00Z' }), visit('a', { id: 'vis-done', handled_at: 'x' })],
+    coaches: [coach('a'), coach('b')],
+  };
+
+  it('takes what the person sent before along, but not what came in after', () => {
+    expect(openFromSamePerson(input, 'reply', 'rep-a')).toEqual({ requests: ['req-old'], replies: ['rep-a'], visits: ['vis-later'] });
+  });
+
+  it('never answers a request or a reply because of a visit', () => {
+    expect(openFromSamePerson(input, 'visit', 'vis-later')).toEqual({ requests: [], replies: [], visits: ['vis-later'] });
+    expect(openFromSamePerson(input, 'visit', 'gone')).toBeNull();
   });
 });
 
@@ -95,7 +130,7 @@ describe('buildActivity', () => {
 
 describe('labels', () => {
   it('recognises every way a mass email was logged', () => {
-    for (const notes of ['Bulk email: "x"', 'Demo invite (CRM blast): "x"', 'Sequence "x" step 1', 'Cold outreach: "x"', 'Sent via Gmail (BCC): "x"']) {
+    for (const notes of ['Bulk email: "x"', 'Demo invite (CRM blast): "x"', 'Sequence "x" step 1', 'Sequence step 2: "x"', 'Manual Gmail send (outside automated batch)', 'Cold outreach: "x"', 'Sent via Gmail (BCC): "x"']) {
       expect(isMassEmail({ contact_type: 'email', notes })).toBe(true);
     }
     for (const notes of ['Sent via Gmail (direct)', 'Synced from Gmail Sent', 'Manual Gmail send', null]) {

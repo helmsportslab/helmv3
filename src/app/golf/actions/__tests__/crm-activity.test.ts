@@ -4,7 +4,6 @@ type Row = Record<string, unknown>;
 const mocks = vi.hoisted(() => ({
   role: 'admin',
   createAdminClient: vi.fn(),
-  ingest: vi.fn(),
   rows: {} as Record<string, Row[]>,
   failing: null as string | null,
   calls: [] as Array<{ table: string; method: string; args: unknown[] }>,
@@ -12,7 +11,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server-error-logger', () => ({ logServerException: vi.fn(async () => {}) }));
-vi.mock('@/app/api/cron/ingest-gmail-replies/route', () => ({ GET: mocks.ingest }));
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: 'admin-1' } } }) },
@@ -21,8 +19,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: mocks.createAdminClient }));
 
-import { addLeadToCrm, getActivity, getWaiting, markHandled } from '../crm-activity';
-import { importMail } from '../crm-mail-import';
+import { addLeadToCrm, getActivity, getWaiting, markHandled, restoreCoach } from '../crm-activity';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 
@@ -52,19 +49,17 @@ beforeEach(() => {
     crm_replies: [{ id: 'r1', coach_id: 'c1', from_address: 'pat@example.edu', subject: 'Re: Hi', body_text: 'Price?', received_at: '2026-04-17T00:00:00Z', message_id: '<m@x>', raw_payload: { gmail_id: 'g' } }],
   };
   mocks.createAdminClient.mockReset().mockReturnValue({ from });
-  mocks.ingest.mockReset();
 });
 
 describe('CRM activity actions', () => {
-  it('never open the service-role client, or the mailbox, for someone who is not an admin', async () => {
+  it('never open the service-role client for someone who is not an admin', async () => {
     mocks.role = 'coach';
     await expect(getWaiting()).rejects.toThrow('Forbidden');
     await expect(getActivity()).rejects.toThrow('Forbidden');
     await expect(markHandled('reply', ID, 'answered')).rejects.toThrow('Forbidden');
     await expect(addLeadToCrm('request', ID)).rejects.toThrow('Forbidden');
-    await expect(importMail('2026-03-01', '2026-03-08')).rejects.toThrow('Forbidden');
+    await expect(restoreCoach(ID)).rejects.toThrow('Forbidden');
     expect(mocks.createAdminClient).not.toHaveBeenCalled();
-    expect(mocks.ingest).not.toHaveBeenCalled();
   });
 
   it('finds an unanswered reply, and drops it once it was marked answered', async () => {
@@ -80,8 +75,47 @@ describe('CRM activity actions', () => {
   });
 
   it('keeps what a reply’s payload already held when marking it answered', async () => {
+    mocks.rows.crm_replies![0]!.id = ID;
     await markHandled('reply', ID, 'answered');
-    expect(written('crm_replies', 'update')[0]).toMatchObject({ raw_payload: { gmail_id: 'g', handled_as: 'answered' } });
+    expect(written('crm_replies', 'update')).toMatchObject([{ raw_payload: { gmail_id: 'g', handled_as: 'answered' } }]);
+  });
+
+  it('clears an older request with the reply, so it does not take its place, and leaves its notes alone', async () => {
+    mocks.rows.crm_replies![0]!.id = ID;
+    mocks.rows.demo_requests = [{ id: 'q1', email: 'Pat@example.edu', status: 'pending', created_at: '2026-04-01T00:00:00Z', crm_coach_id: null }];
+    await markHandled('reply', ID, 'not_a_lead');
+    expect(written('crm_replies', 'update')).toHaveLength(1);
+    expect(written('demo_requests', 'update')).toEqual([{ status: 'declined' }]);
+  });
+
+  it('says so when the entry is gone, and changes nothing', async () => {
+    await expect(markHandled('request', ID, 'answered')).rejects.toThrow('no longer there');
+    expect(mocks.calls.filter((c) => c.method === 'update')).toEqual([]);
+  });
+
+  it('shows a customer’s message only when it came in after they were won', async () => {
+    mocks.rows.crm_coaches![0]!.status = 'won';
+    mocks.rows.crm_stage_transitions = [{ id: 't1', coach_id: 'c1', changed_at: '2026-04-10T00:00:00Z' }];
+    expect(await getWaiting()).toHaveLength(1);
+    mocks.rows.crm_stage_transitions = [{ id: 't1', coach_id: 'c1', changed_at: '2026-04-20T00:00:00Z' }];
+    expect(await getWaiting()).toEqual([]);
+  });
+
+  it('brings an archived coach back', async () => {
+    await restoreCoach(ID);
+    expect(written('crm_coaches', 'update')).toEqual([{ is_archived: false, archived_at: null, archived_by: null }]);
+  });
+
+  it('refuses a kind or an outcome it does not know', async () => {
+    await expect(markHandled('coach' as never, ID, 'answered')).rejects.toThrow('Invalid entry');
+    await expect(markHandled('request', ID, 'won' as never)).rejects.toThrow('Invalid entry');
+    expect(mocks.calls).toEqual([]);
+  });
+
+  it('does not add an address that would add a hidden recipient to a mail link', async () => {
+    mocks.rows.demo_requests = [{ email: 'pat@example.edu?bcc=x%40example.com', name: 'Pat', organization: null, phone: null, message: null }];
+    await expect(addLeadToCrm('request', ID)).rejects.toThrow('not a usable email address');
+    expect(written('crm_coaches', 'insert')).toEqual([]);
   });
 
   it('links a request to the coach who is already in the CRM instead of adding a second', async () => {
@@ -89,22 +123,5 @@ describe('CRM activity actions', () => {
     expect(await addLeadToCrm('request', ID)).toBe('c1');
     expect(written('crm_coaches', 'insert')).toEqual([]);
     expect(written('demo_requests', 'update')).toEqual([{ crm_coach_id: 'c1' }]);
-  });
-});
-
-describe('importMail', () => {
-  const answer = (body: Row, status = 200) => mocks.ingest.mockResolvedValue(Response.json(body, { status }));
-
-  it('reports what one range added', async () => {
-    answer({ ok: true, inserted: 2, count: 5, full: true, sentSync: { inserted: 3, failed: false } });
-    expect(await importMail('2026-03-01', '2026-03-08')).toEqual({ sent: 3, replies: 2, other: 5, full: true });
-  });
-
-  it('fails when Google refused, or when only the sent mail could not be read', async () => {
-    answer({ ok: true, degraded: true, skipped: 'not-armed' });
-    await expect(importMail('2026-03-01', '2026-03-08')).rejects.toThrow('Google is not letting');
-    answer({ ok: true, inserted: 0, count: 0, full: false, sentSync: { inserted: 0, failed: true } });
-    await expect(importMail('2026-03-01', '2026-03-08')).rejects.toThrow('could not be read');
-    await expect(importMail('2026-03-08', '2026-03-01')).rejects.toThrow('Invalid dates');
   });
 });

@@ -7,7 +7,7 @@ const base: DigestData = {
   sentry: { unresolved: 0, regressed: 0 },
   signups24h: [],
   demoRequests: { new24h: 0, pendingTotal: 0 },
-  coachMail: { unread: 0, recent: [] },
+  coachMail: { unanswered: 0, recent: [] },
   activity24h: { golfRounds: 3, baseballGames: 1, liftSessions: 2 },
   reds: [],
   shippedYesterday: [],
@@ -94,7 +94,7 @@ describe('buildDigestEmail — Cup of Helm', () => {
     it('an unreadable CRM inbox is "could not check", never "no replies"', () => {
       const email = buildDigestEmail({ ...base, coachMail: null });
       expect(email.text).toContain('could not check');
-      expect(email.text).not.toContain('No unread coach replies');
+      expect(email.text).not.toContain('No unanswered coach replies');
       expect(email.html).toContain("couldn't check");
     });
 
@@ -149,27 +149,27 @@ describe('buildDigestEmail — Cup of Helm', () => {
     expect(email.html).toContain('USC Aiken');
   });
 
-  it('shows unread coach email with sender, subject and how long it has sat', () => {
+  it('shows unanswered coach email with sender, subject and how long it has sat', () => {
     const email = buildDigestEmail({
       ...base,
       coachMail: {
-        unread: 2,
+        unanswered: 2,
         recent: [{ from: 'coach@guilford.edu', subject: 'Re: demo next week', ageHours: 30 }],
       },
     });
-    expect(email.text).toContain('2 unread coach replies');
+    expect(email.text).toContain('2 unanswered coach replies');
     expect(email.text).toContain('coach@guilford.edu: Re: demo next week (1d ago)');
     expect(email.html).toContain('coach@guilford.edu');
     expect(email.html).toContain('Re: demo next week');
   });
 
-  it('pluralises a single unread reply correctly', () => {
+  it('pluralises a single unanswered reply correctly', () => {
     const email = buildDigestEmail({
       ...base,
-      coachMail: { unread: 1, recent: [{ from: 'a@b.com', subject: 'hi', ageHours: 2 }] },
+      coachMail: { unanswered: 1, recent: [{ from: 'a@b.com', subject: 'hi', ageHours: 2 }] },
     });
-    expect(email.text).toContain('1 unread coach reply');
-    expect(email.text).not.toContain('1 unread coach replies');
+    expect(email.text).toContain('1 unanswered coach reply');
+    expect(email.text).not.toContain('1 unanswered coach replies');
   });
 
   it('lists CRM follow-ups on deck and flags the overdue ones', () => {
@@ -212,7 +212,7 @@ describe('buildDigestEmail — Cup of Helm', () => {
   it('escapes attacker-controlled coach mail subjects', () => {
     const email = buildDigestEmail({
       ...base,
-      coachMail: { unread: 1, recent: [{ from: '<b>evil</b>', subject: '<img src=x onerror=1>', ageHours: 1 }] },
+      coachMail: { unanswered: 1, recent: [{ from: '<b>evil</b>', subject: '<img src=x onerror=1>', ageHours: 1 }] },
     });
     expect(email.html).not.toContain('<img src=x');
     expect(email.html).not.toContain('<b>evil</b>');

@@ -9,31 +9,23 @@
  * Visits marked `automated` (mail filters opening our links) are left out.
  */
 import { createAdminClient } from '@/lib/supabase/admin';
-import { chunkIds } from '@/lib/supabase/chunk-ids';
-import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { logServerException } from '@/lib/server-error-logger';
+import { LEAD_EMAIL } from '@/lib/crm/lead-email';
+import { loadAll, loadContactLog, loadInbound, loadWaiting } from '@/lib/crm/load-activity';
 import { requireCrmAdmin } from '@/lib/crm/require-crm-admin';
 import { addressOf, classifyUnmatched } from '@/lib/crm/unmatched-mail';
 import {
   buildActivity,
-  coachLookup,
-  findWaiting,
+  openFromSamePerson,
   type ActivityRow,
-  type CoachRef,
-  type LogRow,
-  type ReplyRow,
-  type RequestRow,
-  type VisitRow,
   type WaitingItem,
   type WaitingKind,
 } from '@/lib/crm/activity-model';
 import type { Json } from '@/lib/types';
 
 type Admin = ReturnType<typeof createAdminClient>;
-type Page<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const LOG_COLUMNS = 'id, coach_id, contact_type, contact_date, subject, notes';
 
 function fail(error: unknown, action: string): never {
   void logServerException(error, {
@@ -45,72 +37,10 @@ function fail(error: unknown, action: string): never {
   throw error instanceof Error ? error : new Error('The CRM activity request failed');
 }
 
-async function all<T>(what: string, page: (from: number, to: number) => Page<T>): Promise<T[]> {
-  const { data, error } = await fetchAllRowsResult<T>(page);
-  if (error) throw new Error(`Could not load ${what}: ${error.message}`);
-  return data ?? [];
-}
-
-function textAt(json: Json | null, key: string): string | null {
-  if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
-  const value = json[key];
-  return typeof value === 'string' ? value : null;
-}
-
-/** Everything a person sent us or did, plus the coaches to match it against. */
-async function loadInbound(admin: Admin) {
-  const [requests, replies, visits, coaches] = await Promise.all([
-    all<RequestRow>('demo requests', (from, to) =>
-      admin
-        .from('demo_requests')
-        .select('id, email, name, organization, phone, message, status, created_at, crm_coach_id')
-        .order('id', { ascending: true })
-        .range(from, to) as Page<RequestRow>),
-    all<Omit<ReplyRow, 'handled_at'> & { raw_payload: Json | null }>('replies', (from, to) =>
-      admin
-        .from('crm_replies')
-        .select('id, coach_id, from_address, subject, body_text, received_at, message_id, raw_payload')
-        .order('id', { ascending: true })
-        .range(from, to)),
-    all<Omit<VisitRow, 'handled_at'> & { metadata: Json | null }>('demo visits', (from, to) =>
-      admin
-        .from('golf_demo_sessions')
-        .select('id, email, name, school, entered_at, crm_coach_id, metadata')
-        .or('traffic_quality.is.null,traffic_quality.neq.automated')
-        .order('id', { ascending: true })
-        .range(from, to)),
-    all<CoachRef>('coaches', (from, to) =>
-      admin.from('crm_coaches').select('id, name, email, status').order('id', { ascending: true }).range(from, to)),
-  ]);
-  return {
-    requests,
-    replies: replies.map(({ raw_payload, ...r }): ReplyRow => ({
-      ...r, handled_at: textAt(raw_payload, 'handled_at'),
-    })),
-    visits: visits.map(({ metadata, ...v }): VisitRow => ({ ...v, handled_at: textAt(metadata, 'handled_at') })),
-    coaches,
-  };
-}
-
 export async function getWaiting(): Promise<WaitingItem[]> {
   await requireCrmAdmin();
   try {
-    const admin = createAdminClient();
-    const inbound = await loadInbound(admin);
-    const find = coachLookup(inbound.coaches);
-    const involved = new Set(
-      [
-        ...inbound.requests.map((r) => find(r.crm_coach_id, r.email)),
-        ...inbound.replies.map((r) => find(r.coach_id, r.from_address)),
-        ...inbound.visits.map((v) => find(v.crm_coach_id, v.email)),
-      ].flatMap((c) => (c ? [c.id] : [])),
-    );
-    const logs = await Promise.all(
-      chunkIds([...involved]).map((ids) =>
-        all<LogRow>('contact history', (from, to) =>
-          admin.from('crm_contact_log').select(LOG_COLUMNS).in('coach_id', ids).order('id', { ascending: true }).range(from, to))),
-    );
-    return findWaiting({ ...inbound, logs: logs.flat() });
+    return await loadWaiting(createAdminClient());
   } catch (error) {
     fail(error, 'getWaiting');
   }
@@ -122,9 +52,8 @@ export async function getActivity(): Promise<ActivityRow[]> {
     const admin = createAdminClient();
     const [inbound, logs, mail] = await Promise.all([
       loadInbound(admin),
-      all<LogRow>('sent email', (from, to) =>
-        admin.from('crm_contact_log').select(LOG_COLUMNS).order('id', { ascending: true }).range(from, to)),
-      all<{ id: string; from_address: string; subject: string | null; received_at: string }>('other mail', (from, to) =>
+      loadContactLog(admin),
+      loadAll<{ id: string; from_address: string; subject: string | null; received_at: string }>('other mail', (from, to) =>
         admin
           .from('crm_unmatched_inbound')
           .select('id, from_address, subject, received_at')
@@ -145,6 +74,9 @@ export async function getActivity(): Promise<ActivityRow[]> {
   }
 }
 
+const KINDS: readonly WaitingKind[] = ['request', 'reply', 'visit'];
+const OUTCOMES: readonly string[] = ['answered', 'not_a_lead'];
+
 /**
  * Takes someone off the waiting list without logging a contact, because none
  * happened in the CRM: they were answered elsewhere, or they are not a lead.
@@ -152,51 +84,55 @@ export async function getActivity(): Promise<ActivityRow[]> {
 export async function markHandled(kind: WaitingKind, id: string, outcome: 'answered' | 'not_a_lead'): Promise<void> {
   const { userId } = await requireCrmAdmin();
   try {
-    if (!UUID.test(id)) throw new Error('Invalid entry');
+    if (!UUID.test(id) || !KINDS.includes(kind) || !OUTCOMES.includes(outcome)) throw new Error('Invalid entry');
     const admin = createAdminClient();
+    const open = openFromSamePerson(await loadInbound(admin), kind, id);
+    if (!open) throw new Error('That entry is no longer there');
     const now = new Date().toISOString();
-    if (kind === 'request') {
+    const stamp = { handled_at: now, handled_as: outcome };
+
+    for (const requestId of open.requests) {
       const { error } = await admin
         .from('demo_requests')
-        .update(outcome === 'answered'
-          ? { status: 'contacted', contacted_at: now, contacted_by: userId }
-          : { status: 'declined', notes: 'Not a lead' })
-        .eq('id', id);
+        .update(outcome === 'answered' ? { status: 'contacted', contacted_at: now, contacted_by: userId } : { status: 'declined' })
+        .eq('id', requestId);
       if (error) throw new Error(`Could not update the request: ${error.message}`);
-      return;
     }
-
-    const stamp = { handled_at: now, handled_as: outcome };
-    if (kind === 'reply') {
-      const { data, error } = await admin.from('crm_replies').select('raw_payload').eq('id', id).single();
+    for (const replyId of open.replies) {
+      const { data, error } = await admin.from('crm_replies').select('raw_payload').eq('id', replyId).single();
       if (error) throw new Error(`Could not find the reply: ${error.message}`);
       const { error: saveError } = await admin
         .from('crm_replies')
         .update({ is_read: true, raw_payload: { ...asObject(data.raw_payload), ...stamp } })
-        .eq('id', id);
+        .eq('id', replyId);
       if (saveError) throw new Error(`Could not update the reply: ${saveError.message}`);
-      return;
     }
-
-    // Every visit by that person, or the one before it would take its place.
-    const { data: visit, error } = await admin.from('golf_demo_sessions').select('email').eq('id', id).single();
-    if (error) throw new Error(`Could not find the visit: ${error.message}`);
-    const { data: visits, error: listError } = await admin
-      .from('golf_demo_sessions')
-      .select('id, metadata')
-      .eq('email', visit.email)
-      .order('entered_at', { ascending: false })
-      .range(0, 199);
-    if (listError) throw new Error(`Could not load the visits: ${listError.message}`);
-    for (const v of visits) {
+    for (const visitId of open.visits) {
+      const { data, error } = await admin.from('golf_demo_sessions').select('metadata').eq('id', visitId).single();
+      if (error) throw new Error(`Could not find the visit: ${error.message}`);
       const { error: saveError } = await admin
         .from('golf_demo_sessions')
-        .update({ metadata: { ...asObject(v.metadata), ...stamp } })
-        .eq('id', v.id);
+        .update({ metadata: { ...asObject(data.metadata), ...stamp } })
+        .eq('id', visitId);
       if (saveError) throw new Error(`Could not update the visit: ${saveError.message}`);
     }
   } catch (error) {
     fail(error, 'markHandled');
+  }
+}
+
+/** Puts an archived coach who got in touch again back in the CRM's lists. */
+export async function restoreCoach(coachId: string): Promise<void> {
+  await requireCrmAdmin();
+  try {
+    if (!UUID.test(coachId)) throw new Error('Invalid coach');
+    const { error } = await createAdminClient()
+      .from('crm_coaches')
+      .update({ is_archived: false, archived_at: null, archived_by: null })
+      .eq('id', coachId);
+    if (error) throw new Error(`Could not bring the coach back: ${error.message}`);
+  } catch (error) {
+    fail(error, 'restoreCoach');
   }
 }
 
@@ -208,10 +144,11 @@ function asObject(json: Json | null): Record<string, Json | undefined> {
 export async function addLeadToCrm(kind: 'request' | 'visit', id: string): Promise<string> {
   await requireCrmAdmin();
   try {
-    if (!UUID.test(id)) throw new Error('Invalid entry');
+    if (!UUID.test(id) || !KINDS.includes(kind)) throw new Error('Invalid entry');
     const admin = createAdminClient();
     const lead = kind === 'request' ? await requestLead(admin, id) : await visitLead(admin, id);
     const email = lead.email.trim().toLowerCase();
+    if (!LEAD_EMAIL.test(email)) throw new Error('That is not a usable email address');
 
     const { data: known, error: lookupError } = await admin
       .from('crm_coaches')

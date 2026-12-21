@@ -530,6 +530,13 @@ export function resolveDateRange(after: string | null, before: string | null): D
   return length > 0 && length <= MAX_RANGE_MS ? range : null;
 }
 
+/** `listed` counts what Gmail found, `skipped` those that then could not be fetched. */
+export interface MailPage<T> {
+  messages: T[];
+  listed: number;
+  skipped: number;
+}
+
 function whenTerm(lookback: number | DateRange): string {
   if (typeof lookback === 'number') return `newer_than:${lookback}d`;
   return `after:${Math.floor(lookback.after / 1000)} before:${Math.ceil(lookback.before / 1000)}`;
@@ -548,7 +555,7 @@ function whenTerm(lookback: number | DateRange): string {
  * crm_replies.message_id and crm_unmatched_inbound.message_id are both UNIQUE,
  * so overlapping ranges are free.
  */
-export async function listInboundMessages(lookback: number | DateRange = 2, max = 50): Promise<InboundGmailMessage[]> {
+export async function listInboundMessages(lookback: number | DateRange = 2, max = 50): Promise<MailPage<InboundGmailMessage>> {
   if (!isGmailReadConfigured()) throw new Error('Gmail read is not configured (missing service-account env).');
   const token = await getReadToken();
   // No `in:` qualifier searches ALL mail (archived, labelled, filtered —
@@ -604,7 +611,7 @@ export async function listInboundMessages(lookback: number | DateRange = 2, max 
     }
   }
   await reportSkippedMessages('listInboundMessages', skippedInbound, firstInboundError);
-  return out;
+  return { messages: out, listed: refs.length, skipped: skippedInbound };
 }
 
 // ---------------------------------------------------------------------------
@@ -793,7 +800,7 @@ export interface SentGmailMessage {
  * format=metadata + repeated metadataHeaders keeps each fetch small since
  * only the recipient and subject are read — no body decode needed.
  */
-export async function listSentMessages(lookback: number | DateRange = 2, max = 50): Promise<SentGmailMessage[]> {
+export async function listSentMessages(lookback: number | DateRange = 2, max = 50): Promise<MailPage<SentGmailMessage>> {
   if (!isGmailReadConfigured()) throw new Error('Gmail read is not configured (missing service-account env).');
   const token = await getReadToken();
   const q = encodeURIComponent(`in:sent ${whenTerm(lookback)}`);
@@ -828,7 +835,7 @@ export async function listSentMessages(lookback: number | DateRange = 2, max = 5
     }
   }
   await reportSkippedMessages('listSentMessages', skippedSent, firstSentError);
-  return out;
+  return { messages: out, listed: refs.length, skipped: skippedSent };
 }
 
 /**

@@ -42,6 +42,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { escapeLikePattern } from '@/lib/crm/ingest-batching';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { logServerError } from '@/lib/server-error-logger';
 import type { TimelineItem } from '@/app/golf/admin/crm/types/foundations';
@@ -171,7 +172,18 @@ export async function getCoachTimeline(
 ): Promise<TimelineItem[]> {
   if (!coachId) return [];
   const supabase = await requireAdmin();
+  assertCoachIds([coachId]);
   return (await loadHistory(supabase, [coachId], opts)).items;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_COACHES = 200;
+
+/** The ids go into a raw filter below, and eight queries run per call. */
+function assertCoachIds(ids: unknown): asserts ids is string[] {
+  if (!Array.isArray(ids) || ids.length > MAX_COACHES || !ids.every((id) => typeof id === 'string' && UUID.test(id))) {
+    throw new Error('Invalid coach selection');
+  }
 }
 
 /** One coach's or one school's history, with the sources that could not be read. */
@@ -185,8 +197,9 @@ export async function getCoachHistory(
   opts?: { limit?: number; since?: string },
 ): Promise<CoachHistory> {
   const supabase = await requireAdmin();
+  assertCoachIds(coachIds);
   const parts = await Promise.all(
-    chunkIds([...new Set(coachIds.filter(Boolean))]).map((batch) => loadHistory(supabase, batch, opts)),
+    chunkIds([...new Set(coachIds)]).map((batch) => loadHistory(supabase, batch, opts)),
   );
   return {
     items: parts
@@ -209,10 +222,10 @@ const SOURCE_LABELS: Record<string, string> = {
 
 const ALL_TIME = '1970-01-01T00:00:00.000Z';
 
-/** `coachIds` is one chunk (see chunkIds), so it is safe in a filter. */
+/** `idChunk` is one chunk of coach ids, so it is safe in a filter. */
 async function loadHistory(
   supabase: Awaited<ReturnType<typeof requireAdmin>>,
-  coachIds: string[],
+  idChunk: string[],
   opts?: { limit?: number; since?: string },
 ): Promise<CoachHistory> {
   const limit = opts?.limit ?? 500;
@@ -235,7 +248,7 @@ async function loadHistory(
     (supabase as any)
       .from('crm_contact_log')
       .select('id, coach_id, contact_type, contact_date, subject, notes, created_by')
-      .in('coach_id', coachIds)
+      .in('coach_id', idChunk)
       .gte('contact_date', since)
       .order('contact_date', { ascending: false })
       .limit(limit),
@@ -246,7 +259,7 @@ async function loadHistory(
     (supabase as any)
       .from('email_events')
       .select('id, event_type, occurred_at, recipient_email, resend_message_id, contact_log_id, crm_contact_log!inner(coach_id)')
-      .in('crm_contact_log.coach_id', coachIds)
+      .in('crm_contact_log.coach_id', idChunk)
       .gte('occurred_at', since)
       .order('occurred_at', { ascending: false })
       .limit(limit),
@@ -256,7 +269,7 @@ async function loadHistory(
     (supabase as any)
       .from('crm_events')
       .select('id, coach_id, event_type, title, description, start_time, end_time, location, meeting_url, status, outcome, created_by')
-      .in('coach_id', coachIds)
+      .in('coach_id', idChunk)
       .gte('start_time', since)
       .order('start_time', { ascending: false })
       .limit(limit),
@@ -266,7 +279,7 @@ async function loadHistory(
     (supabase as any)
       .from('crm_notes')
       .select('id, coach_id, body, kind, is_pinned, author_id, created_at')
-      .in('coach_id', coachIds)
+      .in('coach_id', idChunk)
       .gte('created_at', since)
       .order('created_at', { ascending: false })
       .limit(limit),
@@ -276,7 +289,7 @@ async function loadHistory(
     (supabase as any)
       .from('crm_tasks')
       .select('id, coach_id, title, description, status, kind, priority, assignee_id, created_by, due_at, completed_at, created_at')
-      .in('coach_id', coachIds)
+      .in('coach_id', idChunk)
       .gte('created_at', since)
       .order('created_at', { ascending: false })
       .limit(limit),
@@ -286,7 +299,7 @@ async function loadHistory(
     (supabase as any)
       .from('crm_replies')
       .select('id, coach_id, from_address, subject, body_text, received_at, is_read, thread_id, message_id, contact_log_id')
-      .in('coach_id', coachIds)
+      .in('coach_id', idChunk)
       .gte('received_at', since)
       .order('received_at', { ascending: false })
       .limit(limit),
@@ -297,7 +310,7 @@ async function loadHistory(
     (supabase as any)
       .from('crm_coaches')
       .select('id, email')
-      .in('id', coachIds),
+      .in('id', idChunk),
   ]);
 
   // 7b. Demo sessions (golf_demo_sessions). This runs outside the Promise.all
@@ -317,14 +330,13 @@ async function loadHistory(
   let demoSessionsRes: { data: DemoSessionTimelineRow[] | null; error: unknown };
   try {
     const admin = createAdminClient();
-    // SANITIZE: `.or()` takes a RAW PostgREST expression — a comma/paren/wildcard
-    // in the interpolated email would inject extra OR-conditions. Same precedent
-    // as course-library.ts's search-query sanitizer. coachId is a trusted UUID
-    // (used unsanitized elsewhere in this file) so only the email needs this.
-    const sanitize = (s: string) => s.replace(/[,()%*\\]/g, ' ').trim();
+    // `.or()` takes a RAW PostgREST expression, so each address is quoted, with
+    // its wildcards escaped. A `*` is a wildcard PostgREST has no escape for.
+    // The ids were checked by assertCoachIds.
+    const pattern = (email: string) => `"${escapeLikePattern(email).replace(/[\\"]/g, (c) => `\\${c}`)}"`;
     const matchClause = [
-      `crm_coach_id.in.(${coachIds.join(',')})`,
-      ...[...coachIdByEmail.keys()].map((email) => `email.ilike.${sanitize(email)}`),
+      `crm_coach_id.in.(${idChunk.join(',')})`,
+      ...[...coachIdByEmail.keys()].filter((email) => !email.includes('*')).map((email) => `email.ilike.${pattern(email)}`),
     ].join(',');
     demoSessionsRes = await (admin as unknown as { from: (t: string) => any }) // eslint-disable-line @typescript-eslint/no-explicit-any
       .from('golf_demo_sessions')
@@ -360,7 +372,7 @@ async function loadHistory(
       failedSources.add(SOURCE_LABELS[name] ?? name);
       await logServerError(
         `[crm-timeline] ${name} query failed: ${(res.error as { message?: string })?.message ?? String(res.error)}`,
-        { action: 'crm_timeline.loadHistory', metadata: { coachIds, source: name } },
+        { action: 'crm_timeline.loadHistory', metadata: { coaches: idChunk.length, source: name } },
       );
     }
   }
@@ -390,7 +402,7 @@ async function loadHistory(
 
   // ---- demo_session ----------------------------------------------------------
   // Most demo visits on record are mail filters opening the link in an invite
-  // (207 of the 212 once marked 'likely_human'). The query above already leaves
+  // (208 of the 213 imported on 2026-07-20). The query above already leaves
   // 'automated' out, so it never reaches this loop in production.
   // The re-check below is defense in depth, not redundant: it is what makes the
   // exclusion independently verifiable at the mapping layer (and in unit tests
@@ -420,7 +432,7 @@ async function loadHistory(
         referrer: r.referrer,
         traffic_quality: r.traffic_quality,
         quality_reason: r.quality_reason,
-        matched_via: r.crm_coach_id && coachIds.includes(r.crm_coach_id) ? 'crm_coach_id' : 'email',
+        matched_via: r.crm_coach_id && idChunk.includes(r.crm_coach_id) ? 'crm_coach_id' : 'email',
       },
     });
   }
@@ -547,14 +559,23 @@ async function loadHistory(
     });
   }
 
-  // Final sort: most-recent first; cap at limit.
+  // Final sort: most-recent first.
   items.sort((a, b) => {
     const at = new Date(a.occurred_at).getTime();
     const bt = new Date(b.occurred_at).getTime();
     return bt - at;
   });
 
-  return { items: items.slice(0, limit), failedSources: [...failedSources] };
+  // Opens and deliveries outnumber everything else, so a long history drops the
+  // oldest of those first, and says so when emails or replies did not all fit.
+  const events = items.filter((i) => i.source === 'email_event');
+  const kept = new Set(events.slice(0, Math.max(0, limit - (items.length - events.length))));
+  if (contactLogRes?.data?.length === limit) failedSources.add('the oldest emails and calls');
+  if (crmRepliesRes?.data?.length === limit) failedSources.add('the oldest replies');
+  return {
+    items: items.filter((i) => i.source !== 'email_event' || kept.has(i)),
+    failedSources: [...failedSources],
+  };
 }
 
 // ---------------------------------------------------------------------------

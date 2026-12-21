@@ -17,6 +17,7 @@ import { getActivity } from '@/app/golf/actions/crm-activity';
 import type { ActivityDirection, ActivityRow } from '@/lib/crm/activity-model';
 import { CRM_CHOICE_GROUP_CLASS, CRM_RADIX_CHOICE_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import type { InboxCoach } from './NeedsYouView';
+import { errorText } from '../error-text';
 
 type Filter = 'all' | ActivityDirection;
 
@@ -43,7 +44,11 @@ function RowIcon({ row }: { row: ActivityRow }) {
   return <Icon size={16} aria-hidden className="mt-0.5 shrink-0 text-text-tertiary" />;
 }
 
-export function ActivityView({ coaches, onOpenCoach }: { coaches: InboxCoach[]; onOpenCoach: (coachId: string) => void }) {
+export function ActivityView({ coaches, onOpenCoach, refreshKey }: {
+  coaches: InboxCoach[];
+  onOpenCoach: (coachId: string) => void;
+  refreshKey?: number;
+}) {
   const [rows, setRows] = useState<ActivityRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
@@ -52,9 +57,9 @@ export function ActivityView({ coaches, onOpenCoach }: { coaches: InboxCoach[]; 
 
   const load = useCallback(() => {
     setError(null);
-    getActivity().then(setRows, (err) => setError(err instanceof Error ? err.message : 'Please try again.'));
+    getActivity().then(setRows, (err) => setError(errorText(err)));
   }, []);
-  useEffect(load, [load]);
+  useEffect(load, [load, refreshKey]);
   useEffect(() => setLimit(PAGE), [filter, query]);
 
   const coachById = useMemo(() => new Map(coaches.map((c) => [c.id, c] as const)), [coaches]);
@@ -141,6 +146,7 @@ function ActivityItem({ row, coachById, onOpenCoach }: {
   const [open, setOpen] = useState(false);
   const many = row.coachIds.length > 1;
   const coach = many ? undefined : coachById.get(row.coachIds[0] ?? '');
+  const hidden = row.coachIds.filter((id) => !coachById.has(id)).length;
   const who = many ? `${row.coachIds.length} coaches` : coach?.name ?? row.from ?? 'a deleted coach';
   const body = (
     <>
@@ -183,6 +189,7 @@ function ActivityItem({ row, coachById, onOpenCoach }: {
               </li>
             );
           })}
+          {hidden > 0 && <li className="px-2 py-3 text-sm text-text-tertiary">{hidden} more, archived since</li>}
         </ul>
       )}
     </li>

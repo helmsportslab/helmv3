@@ -20,6 +20,7 @@ import {
   type UnmatchedMail,
 } from '@/app/golf/actions/crm-unmatched';
 import { CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS } from '../../page-contracts';
+import { errorText } from '../error-text';
 
 export interface LinkableCoach extends SuggestedCoach {
   email: string | null;
@@ -45,7 +46,7 @@ export function OtherMailView({ coaches, onChanged }: OtherMailViewProps) {
       setMail(feed.mail);
       setTotal(feed.total);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load this mail');
+      setError(errorText(err));
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -65,7 +66,7 @@ export function OtherMailView({ coaches, onChanged }: OtherMailViewProps) {
       if (total > (mail?.length ?? 0)) void load();
       onChanged?.();
     } catch (err) {
-      toast.error('That didn’t save', err instanceof Error ? err.message : 'Please try again.');
+      toast.error('That didn’t save', errorText(err));
     } finally {
       setBusy(false);
     }
@@ -73,7 +74,10 @@ export function OtherMailView({ coaches, onChanged }: OtherMailViewProps) {
   const review = (ids: string[]) =>
     run(ids, () => markUnmatchedReviewed(ids), ids.length === 1 ? 'Cleared' : `${ids.length} messages cleared`);
   const link = (id: string, coach: SuggestedCoach) =>
-    run([id], () => linkUnmatchedToCoach(id, coach.id), `Filed as a reply from ${coach.name}`);
+    run([id], async () => {
+      const refused = await linkUnmatchedToCoach(id, coach.id);
+      if (refused) throw new Error(refused.error);
+    }, `Filed as a reply from ${coach.name}`);
 
   if (error) {
     return (

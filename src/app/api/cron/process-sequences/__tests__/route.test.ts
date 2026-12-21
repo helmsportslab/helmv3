@@ -239,6 +239,8 @@ describe('GET /api/cron/process-sequences — a coach someone took over by hand'
   it('goes on after its own emails, other mass emails and notes', async () => {
     contacts = [
       { contact_type: 'email', notes: 'Sequence "Intro" step 1' },
+      // What this cron itself writes.
+      { contact_type: 'email', notes: 'Sequence step 1: "Intro"' },
       { contact_type: 'email', notes: 'Bulk email: "Launch"' },
       { contact_type: 'note', notes: 'Met at a conference' },
     ];

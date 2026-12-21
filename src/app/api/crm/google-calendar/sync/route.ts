@@ -403,10 +403,15 @@ export async function GET(request: NextRequest) {
           if (saveError || saved.length === 0) {
             // Same rule as POST: an event the CRM has no id for would be created
             // again by the next run, and nothing would ever remove this one.
-            await fetch(`${GOOGLE_CALENDAR_API}/calendars/primary/events/${created.id}`, {
+            const undo = await fetch(`${GOOGLE_CALENDAR_API}/calendars/primary/events/${created.id}`, {
               method: 'DELETE',
               headers: { Authorization: `Bearer ${accessToken}` },
             });
+            if (!undo.ok) {
+              await logServerError(`Google Calendar kept an event the CRM could not record (${undo.status})`, {
+                action: 'google_calendar_sync.GET', metadata: { eventId: event.id, googleEventId: created.id },
+              });
+            }
           }
           if (saveError) {
             results.failed++;

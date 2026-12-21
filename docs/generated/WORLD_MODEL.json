@@ -7471,16 +7471,6 @@
         },
         {
           "kind": "import_graph",
-          "path": "src/app/golf/actions/crm-activity.ts",
-          "anchor": "src/lib/supabase/chunk-ids"
-        },
-        {
-          "kind": "import_graph",
-          "path": "src/app/golf/actions/crm-activity.ts",
-          "anchor": "src/lib/supabase/fetch-all-rows"
-        },
-        {
-          "kind": "import_graph",
           "path": "src/app/golf/actions/crm-assignee.ts",
           "anchor": "src/lib/supabase/server"
         },
@@ -8014,23 +8004,13 @@
         },
         {
           "kind": "import_graph",
-          "path": "src/app/golf/actions/crm-mail-import.ts",
-          "anchor": "src/app/api/cron/ingest-gmail-replies/route"
-        },
-        {
-          "kind": "import_graph",
-          "path": "src/app/golf/actions/crm-mail-import.ts",
-          "anchor": "src/lib/crm/require-crm-admin"
-        },
-        {
-          "kind": "import_graph",
-          "path": "src/app/golf/actions/crm-mail-import.ts",
-          "anchor": "src/lib/crm/gmail-read"
-        },
-        {
-          "kind": "import_graph",
           "path": "src/app/golf/actions/crm-sync-health.ts",
           "anchor": "src/lib/crm/require-crm-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-timeline.ts",
+          "anchor": "src/lib/crm/ingest-batching"
         },
         {
           "kind": "import_graph",

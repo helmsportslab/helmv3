@@ -5,8 +5,9 @@
 -- last_contacted_at moves forward to the newest logged contact, and an
 -- unarchived coach still at new_lead with a logged contact becomes contacted,
 -- with a follow-up three days after that contact when none is set. Counted on
--- production 2026-12-21: 25 dates and 12 stages. Idempotent: a second run
--- matches no row.
+-- production 2026-12-21: 88 dates and 12 stages. Only 25 of the dates move by a
+-- day or more; the other 63 were stamped seconds before their log row.
+-- Idempotent: a second run matches no row.
 --
 -- The stage history is dated to the coach's first contact with source
 -- 'backfill', so this does not appear as a burst of stage advances this week

@@ -15,6 +15,7 @@ import { importOlderMail, type ImportProgress } from './import-older-mail';
 import { connectGoogleCalendar, pushPendingEventsToGoogle } from '@/lib/crm/google-calendar-client';
 import { STATUS_CONFIG, type CoachStatus } from '../../crm-config';
 import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
+import { errorText } from '../error-text';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -38,7 +39,7 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
     try {
       setHealth(await getCrmSyncHealth());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not read the sync status');
+      setError(errorText(err));
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -48,21 +49,22 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
     try {
       await connectGoogleCalendar();
     } catch (err) {
-      toast.error('Google Calendar', err instanceof Error ? err.message : 'Please try again.');
+      toast.error('Google Calendar', errorText(err));
       setBusy(false);
     }
   };
   const importMail = async () => {
-    setImporting({ day: null, sent: 0, replies: 0, other: 0 });
+    setImporting({ day: null, sent: 0, replies: 0, other: 0, missed: 0 });
     try {
       const total = await importOlderMail(setImporting);
-      toast.success(
-        'Older mail imported',
+      const report = total.missed > 0 ? toast.warning : toast.success;
+      report(
+        total.missed > 0 ? `${total.missed} message${total.missed === 1 ? '' : 's'} could not be imported. Run it again to pick them up.` : 'Older mail imported',
         `Added ${total.sent} sent email${total.sent === 1 ? '' : 's'}, ${total.replies} repl${total.replies === 1 ? 'y' : 'ies'} and ${total.other} other message${total.other === 1 ? '' : 's'}.`,
       );
       await load();
     } catch (err) {
-      toast.error('The import stopped', `${err instanceof Error ? err.message : 'Please try again.'} What it had read is kept.`);
+      toast.error('The import stopped', `${errorText(err)} What it had read is kept.`);
     } finally {
       setImporting(null);
     }
@@ -75,7 +77,7 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
       else toast.success(`${synced} event${synced === 1 ? '' : 's'} sent to Google`);
       await load();
     } catch (err) {
-      toast.error('Google Calendar', err instanceof Error ? err.message : 'Please try again.');
+      toast.error('Google Calendar', errorText(err));
     } finally {
       setBusy(false);
     }

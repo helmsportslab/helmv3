@@ -18,8 +18,10 @@ import {
   type DateRange,
   type InboundAutomationReason,
   type InboundGmailMessage,
+  type MailPage,
   type SentGmailMessage,
 } from '@/lib/crm/gmail-read';
+import { isMassEmail } from '@/lib/crm/activity-model';
 import type { Json } from '@/lib/types';
 import { describeError } from '@/lib/utils/describe-error';
 import {
@@ -170,9 +172,9 @@ export async function GET(request: Request) {
 
   const { lookback, maxMessages, label } = resolveLookback(request);
 
-  // Wrapped in recordJobRun so the admin cron board sees every run, matching
-  // every other registered cron (enforced by cron-job-log-coverage.test.ts).
-  return recordJobRun(JOB_TYPE, async () => {
+  const importing = typeof lookback !== 'number';
+
+  const run = async () => {
     if (!isGmailReadConfigured()) {
       return degradedResponse(
         'gmail-env-missing',
@@ -181,9 +183,9 @@ export async function GET(request: Request) {
     }
 
     try {
-      let inbound: InboundGmailMessage[];
+      let page: MailPage<InboundGmailMessage>;
       try {
-        inbound = await listInboundMessages(lookback, maxMessages);
+        page = await listInboundMessages(lookback, maxMessages);
       } catch (err) {
         // Almost certainly the readonly scope isn't granted yet. Still a 200
         // (a non-2xx would make the cron platform retry-storm against a
@@ -201,6 +203,7 @@ export async function GET(request: Request) {
         throw err;
       }
 
+      const inbound = page.messages;
       const scanned = inbound.length;
 
       // Drop machine mail (bounces, vacation responders, no-reply blasts)
@@ -229,7 +232,8 @@ export async function GET(request: Request) {
             reason === 'failed_recipients' ||
             Boolean(message.deliveryStatusText) ||
             Boolean(message.failedRecipients);
-          if (looksLikeDeliveryReport) {
+          // An old bounce says nothing about the address today.
+          if (looksLikeDeliveryReport && !importing) {
             bounces.push(message);
           }
           continue;
@@ -309,7 +313,9 @@ export async function GET(request: Request) {
       return NextResponse.json({
         ok: true,
         window: label,
-        full: Math.max(scanned, sentSync.scanned) >= maxMessages,
+        full: Math.max(page.listed, sentSync.listed) >= maxMessages,
+        // Not read, or not saved. Each failure is logged where it happens.
+        missed: page.skipped + (matched - inserted) + (unmatched.length - unmatchedCaptured) + sentSync.missed,
         scanned,
         automated,
         automatedByReason: Object.fromEntries(automatedByReason),
@@ -343,7 +349,12 @@ export async function GET(request: Request) {
       );
       return NextResponse.json({ ok: false, error: 'ingest failed' }, { status: 500 });
     }
-  });
+  };
+
+  // The cron board sees every scheduled run (enforced by
+  // cron-job-log-coverage.test.ts). An import by hand stays off it: it would make
+  // a schedule that has stopped look alive.
+  return importing ? run() : recordJobRun(JOB_TYPE, run);
 }
 
 interface Lookback { lookback: number | DateRange; maxMessages: number; label: string }
@@ -678,17 +689,18 @@ async function syncSentMail(
   supabase: ReturnType<typeof createAdminClient>,
   lookback: number | DateRange,
   maxMessages: number,
-): Promise<{ scanned: number; matched: number; inserted: number; failed: boolean }> {
-  let sent: SentGmailMessage[];
+): Promise<{ scanned: number; listed: number; matched: number; inserted: number; missed: number; failed: boolean }> {
+  let page: MailPage<SentGmailMessage>;
   try {
-    sent = await listSentMessages(lookback, maxMessages);
+    page = await listSentMessages(lookback, maxMessages);
   } catch (err) {
     await logServerError(`ingest-gmail-replies sent-mail list failed: ${describeError(err)}`, {
       action: 'cron.ingest_gmail_replies', featureArea: 'crm', source: 'cron',
     });
-    return { scanned: 0, matched: 0, inserted: 0, failed: true };
+    return { scanned: 0, listed: 0, matched: 0, inserted: 0, missed: 0, failed: true };
   }
-  if (sent.length === 0) return { scanned: 0, matched: 0, inserted: 0, failed: false };
+  const { messages: sent, listed, skipped } = page;
+  if (sent.length === 0) return { scanned: 0, listed, matched: 0, inserted: 0, missed: skipped, failed: false };
 
   const recipients = Array.from(new Set(sent.flatMap((m) => m.toAddresses)));
   const coachByEmail = await resolveCoachIdsByEmail(supabase, recipients);
@@ -743,7 +755,7 @@ async function syncSentMail(
         action: 'cron.ingest_gmail_replies', featureArea: 'crm', source: 'cron',
       }),
   });
-  return { scanned: sent.length, matched, inserted, failed: false };
+  return { scanned: sent.length, listed, matched, inserted, missed: skipped + missing.length - inserted, failed: false };
 }
 
 /**
@@ -794,8 +806,10 @@ async function existingGmailContactLogKeys(
 }
 
 /**
- * Messages someone already logged by hand: the same coach and subject within a
- * day, in a row with no Gmail id. Throws like the lookup above, for its reason.
+ * Messages someone already logged by hand: an email to the same coach within a
+ * day, in a row with no Gmail id, with the same subject or none (the log forms
+ * don't ask for one). Mass emails don't count: a personal one can follow the
+ * same day. Throws like the lookup above, for its reason.
  */
 async function loggedByHand<T extends { message: SentGmailMessage; coachId: string }>(
   supabase: ReturnType<typeof createAdminClient>,
@@ -807,17 +821,17 @@ async function loggedByHand<T extends { message: SentGmailMessage; coachId: stri
   for (const ids of chunkIds([...new Set(rows.map((r) => r.coachId))], 50)) {
     const { data, error } = await supabase
       .from('crm_contact_log')
-      .select('coach_id, subject, contact_date')
+      .select('coach_id, contact_type, subject, notes, contact_date')
       .in('coach_id', ids)
       .eq('contact_type', 'email')
       .is('metadata->>gmail_message_id', null)
-      .not('subject', 'is', null)
       .range(0, 999);
     if (error) throw new Error(`sent-sync hand-logged lookup failed: ${error.message}`);
     for (const row of rows) {
       const same = data.some((d) =>
         d.coach_id === row.coachId
-        && subject(d.subject) === subject(row.message.subject)
+        && !isMassEmail(d)
+        && (!d.subject || subject(d.subject) === subject(row.message.subject))
         && Math.abs(Date.parse(d.contact_date) - Date.parse(row.message.sentAt)) < DAY_MS);
       if (same) found.add(row);
     }

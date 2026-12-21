@@ -7,11 +7,13 @@ const mocks = vi.hoisted(() => ({
   getActivity: vi.fn(),
   markHandled: vi.fn(),
   addLeadToCrm: vi.fn(),
+  restoreCoach: vi.fn(),
   listMyDueTasks: vi.fn(),
   completeCrmTask: vi.fn(),
 }));
 vi.mock('@/app/golf/actions/crm-activity', () => ({
   getWaiting: mocks.getWaiting, getActivity: mocks.getActivity, markHandled: mocks.markHandled, addLeadToCrm: mocks.addLeadToCrm,
+  restoreCoach: mocks.restoreCoach,
 }));
 vi.mock('@/app/golf/actions/crm-foundations', () => ({ listMyDueTasks: mocks.listMyDueTasks, completeCrmTask: mocks.completeCrmTask }));
 vi.mock('@/app/golf/actions/crm-unmatched', () => ({}));
@@ -24,7 +26,7 @@ const coaches = [
   { id: 'b', name: 'Sam Baker', school: 'Baker College', email: 'sam@baker.edu' },
 ];
 const waiting = (over: Partial<WaitingItem>): WaitingItem => ({
-  kind: 'request', id: 'r1', coachId: 'a', name: null, school: null, email: 'pat@able.edu', at: '2026-07-07T16:00:00Z', massEmailSince: null, text: 'Pricing?', messageId: null, ...over,
+  kind: 'request', id: 'r1', coachId: 'a', archived: false, name: null, school: null, email: 'pat@able.edu', at: '2026-07-07T16:00:00Z', massEmailSince: null, subject: null, text: 'Pricing?', messageId: null, ...over,
 });
 const row = (over: Partial<ActivityRow>): ActivityRow => ({
   id: 'x', at: '2026-07-07T16:00:00Z', direction: 'sent', type: 'email', subject: 'Hello', coachIds: ['a'], from: null, ...over,
@@ -74,6 +76,24 @@ describe('NeedsYouView', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add to CRM' }));
     expect(await screen.findByRole('button', { name: 'Open coach' })).toBeInTheDocument();
     expect(onCoachAdded).toHaveBeenCalled();
+  });
+
+  it('offers to bring an archived coach back, because the page has no panel for them', async () => {
+    mocks.getWaiting.mockResolvedValue([waiting({ archived: true, name: 'Pat Able' })]);
+    const { onCoachAdded } = open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Bring back from the archive' }));
+    expect(await screen.findByRole('button', { name: 'Open coach' })).toBeInTheDocument();
+    expect(mocks.restoreCoach).toHaveBeenCalledWith('a');
+    expect(onCoachAdded).toHaveBeenCalled();
+  });
+
+  it('reloads when the page says something changed behind the coach panel', async () => {
+    const props = { coaches, onOpenCoach: vi.fn() };
+    const { rerender } = render(<NeedsYouView {...props} refreshKey={0} />);
+    await screen.findByText('Pat Able');
+    mocks.getWaiting.mockResolvedValue([]);
+    rerender(<NeedsYouView {...props} refreshKey={1} />);
+    expect(await screen.findByText('Everyone has an answer')).toBeInTheDocument();
   });
 
   it('never shows a failed load as "everyone has an answer"', async () => {

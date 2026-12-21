@@ -14,8 +14,11 @@
 --   two_addresses       the same person from two addresses within five minutes
 --   old_browser         Chrome older than 100, years out of date by then
 -- A phone is left alone unless it is a tool: the filters seen here all present
--- as desktops. Counted on production 2026-12-21: 212 marked likely_human, 207
--- of them change, and 5 visits by 3 people stay.
+-- as desktops. Counted on production 2026-12-21: of 213 imported visits 208
+-- change (207 likely_human, 1 unknown), and 5 visits by 3 people stay.
+--
+-- A visit marked 'automated' also leaves the CRM's Inbox, the coach's history
+-- and the intent ranking (20261221230200).
 --
 -- quality_reason keeps the old verdict and reason, so the rollback is exact.
 -- Idempotent: a second run matches no row.
@@ -23,8 +26,21 @@
 -- ROLLBACK: the file of the same name, suffix .rollback.sql, in rollbacks/.
 -- VERIFY: select 1 where not exists (select 1 from public.golf_demo_sessions
 -- VERIFY:   where metadata->>'backfill' = 'admin_events 2026-07-20'
--- VERIFY:     and traffic_quality <> 'automated'
+-- VERIFY:     and traffic_quality is distinct from 'automated'
 -- VERIFY:     and user_agent ~* '(curl|python|wget|bot|headless)');
+-- VERIFY: select 1 where not exists (select 1 from public.golf_demo_sessions s
+-- VERIFY:   left join public.crm_coaches c on lower(c.email) = lower(s.email)
+-- VERIFY:   where s.metadata->>'backfill' = 'admin_events 2026-07-20'
+-- VERIFY:     and s.traffic_quality is distinct from 'automated'
+-- VERIFY:     and s.user_agent !~* '(iPhone|iPad|Android)'
+-- VERIFY:     and (exists (select 1 from public.crm_contact_log l
+-- VERIFY:            where l.coach_id = coalesce(s.crm_coach_id, c.id) and l.contact_type = 'email'
+-- VERIFY:              and l.contact_date <= s.entered_at
+-- VERIFY:              and l.contact_date > s.entered_at - interval '2 minutes')
+-- VERIFY:       or (select count(distinct o.ip) from public.golf_demo_sessions o
+-- VERIFY:            where o.user_agent = s.user_agent
+-- VERIFY:              and o.entered_at between s.entered_at - interval '1 hour'
+-- VERIFY:                                   and s.entered_at + interval '1 hour') >= 5));
 
 SET LOCAL lock_timeout = '3s';
 

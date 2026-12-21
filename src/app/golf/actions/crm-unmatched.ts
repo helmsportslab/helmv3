@@ -181,7 +181,7 @@ export async function markUnmatchedReviewed(ids: string[]): Promise<void> {
  * Files the message as a reply from `coachId`. The reply insert also stops any
  * sequence still running for that coach, as a normal reply does.
  */
-export async function linkUnmatchedToCoach(id: string, coachId: string): Promise<void> {
+export async function linkUnmatchedToCoach(id: string, coachId: string): Promise<{ error: string } | void> {
   await requireCrmAdmin();
   try {
     if (!UUID.test(id) || !UUID.test(coachId)) throw new Error('Invalid message or coach');
@@ -207,7 +207,7 @@ export async function linkUnmatchedToCoach(id: string, coachId: string): Promise
       // Already filed as a reply. Only the mark is left, unless it was filed under someone else.
       const { data: filed, error: filedError } = await admin.from('crm_replies').select('coach_id').eq('message_id', mail.message_id).single();
       if (filedError) throw new Error(`Could not check the existing reply: ${filedError.message}`);
-      if (filed.coach_id !== coachId) throw new Error('This message is already filed under another coach');
+      if (filed.coach_id !== coachId) return { error: 'This message is already filed under another coach.' };
     }
 
     const { error: markError } = await admin
