@@ -1696,3 +1696,21 @@ E39. **After the reruns at a863b56cc1 (11 Nov 2026).** Again outside the engine,
   - The recent-rounds window reads "every round on the Rounds page, the
     newest 10 listed", which is what its averages cover.
 - **Mark.** Shown only when every read of the turn is the verified one.
+
+## 2026-12-21 (TOOLS): round types and last season, the team's distance table, a plan's contents
+
+- **`ToolContext.open?: { plan_id?: string }`** (new, optional). What the
+  coach has open where they ask. The route sets it for a message from
+  `turnContext`'s resolved screen, never from the browser's raw id, so another
+  team's plan is never there. It is absent for a decision. `get_practice` part
+  `plan` falls back to it when the model names no id. `engine/loop.ts` passes
+  the tool context through unread, so nothing there changed.
+- **`ScreenLoaders`.** `playerStats` and `teamStats` take an optional third
+  argument, `StatsScope` (`round_type`, `from`, `to`). A caller that passes
+  none gets the call it always got. `teamDistance` is new and is bound for
+  coaches only.
+- **Player's Ask.** Unchanged: the same tools and the same inputs. Its prompt
+  is close to its 10,000 ceiling (`registry-tools.test.ts`), and offering the
+  filters there took it past. A player's round types are in section `splits`.
+- **Sizes** (characters / 4): Ask's own tools and rules 12,201 to 12,522 of
+  12,720.

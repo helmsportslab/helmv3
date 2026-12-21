@@ -89,6 +89,18 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
 ## Gaps and history
 Older plans and audits stay where they are; link them here when they matter.
 
+- 2026-12-21: three questions coaches asked that Ask could not answer.
+  On coach surfaces `get_team_stats` and `get_player_stats` take a round
+  type (tournaments, qualifiers or practice only), last season, or a day range;
+  rows, places, team average, samples and early reads are all over the filtered
+  rounds, and the label says the filter. `get_distance_report` reads the whole
+  active roster pooled when no player is named, lists who contributed, and can
+  set the table beside last season's with a verdict on each change (steady,
+  tentative, too few shots). `get_practice` part `plan` reads one saved plan
+  block by block (minutes, drill, stations, who it is for), by plan id,
+  practice event id, or the plan open on screen. It reads the saved draft, so
+  an edit made in the last moment may not be in it. Last season covers players
+  on the roster today. Detail: `src/lib/coachhelm/v3/chat/TOOLS.md`.
 - 2026-12-18: the SDK and the cost ledger (Ask accuracy plan, PR 07).
   `@anthropic-ai/sdk` 1.16.0 to 1.20.0, the newest release past the repo's
   seven-day cooldown (`.npmrc` `min-release-age`); 1.21 to 1.23 are not
