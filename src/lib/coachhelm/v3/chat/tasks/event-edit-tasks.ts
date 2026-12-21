@@ -62,13 +62,13 @@ async function ownEvent(ctx: ToolContext, who: CoachChatContext, eventId: string
   return event;
 }
 
-const zoneOf = (ctx: ToolContext, who: CoachChatContext) => resolveTeamTimeZone([who.team_id], ctx.sb as never, 'coachhelm.event_tasks');
+export const zoneOf = (ctx: ToolContext, who: CoachChatContext) => resolveTeamTimeZone([who.team_id], ctx.sb as never, 'coachhelm.event_tasks');
 const inSeries = (e: EventRow) => Boolean(e.parent_event_id) || e.recurring === true;
-const whenWords = (startIso: string, allDay: boolean | null, zone: string, location: string | null) => `${formatNoticeWhen(startIso, allDay, zone)}${location ? ` at ${location}` : ''}`;
-const sameInstant = (a: string | null, b: string | null) => (a === null || b === null ? a === b : Date.parse(a) === Date.parse(b));
+export const whenWords = (startIso: string, allDay: boolean | null, zone: string, location: string | null) => `${formatNoticeWhen(startIso, allDay, zone)}${location ? ` at ${location}` : ''}`;
+export const sameInstant = (a: string | null, b: string | null) => (a === null || b === null ? a === b : Date.parse(a) === Date.parse(b));
 
 /** Who is on the event's list: roster players by name, and a count of anyone else on it (a player no longer on the active roster). */
-async function invitedTo(ctx: ToolContext, who: CoachChatContext, eventId: string): Promise<{ roster: string[]; others: number; anyNotified: boolean }> {
+export async function invitedTo(ctx: ToolContext, who: CoachChatContext, eventId: string): Promise<{ roster: string[]; others: number; anyNotified: boolean }> {
   const { data, error } = await ctx.sb.from('golf_event_attendance').select('player_id, notified_at').eq('event_id', eventId);
   if (error) throw new Error('Who is invited could not be read just now, so nothing was prepared. Try again in a moment.');
   const ids = [...new Set((data ?? []).map((r) => r.player_id))];
@@ -77,7 +77,7 @@ async function invitedTo(ctx: ToolContext, who: CoachChatContext, eventId: strin
 }
 
 /** The names on the card, in roster order, and those with no account, who cannot be reached. */
-async function reachable(ctx: ToolContext, who: CoachChatContext, ids: readonly string[]): Promise<{ to: string[]; cannot: string[]; people: CardPerson[]; missed: ReturnType<typeof unreached> }> {
+export async function reachable(ctx: ToolContext, who: CoachChatContext, ids: readonly string[]): Promise<{ to: string[]; cannot: string[]; people: CardPerson[]; missed: ReturnType<typeof unreached> }> {
   const accounts = await withAccounts(ctx, ids);
   if (!accounts) throw new Error('Who can be told could not be confirmed just now, so nothing was prepared. Try again in a moment.');
   const on = who.roster.filter((p) => ids.includes(p.id));
@@ -113,14 +113,14 @@ const UpdateStored = z.object({
   day: z.string().optional(),
 });
 
-const addDays = (day: string, n: number): string => {
+export const addDays = (day: string, n: number): string => {
   const d = new Date(`${day}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
-const dayGap = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
+export const dayGap = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
 /** A wall-clock reading in the team's zone as an instant, with the offset the Calendar's own move uses (`offsetMinutesFor`). */
-function instantOf(day: string, time: string, zone: string): { iso: string; offset: number } {
+export function instantOf(day: string, time: string, zone: string): { iso: string; offset: number } {
   const offset = offsetMinutesFor(day, time, zone);
   if (offset === null) throw new Error('The team’s timezone could not be read, so the new time could not be worked out.');
   return { iso: new Date(Date.parse(`${day}T${time}:00Z`) + offset * 60_000).toISOString(), offset };
@@ -272,7 +272,7 @@ const cancelEdits = editing(CancelInput, { reason: 'Reason' });
 const CancelStored = z.object({ event_id: z.string().uuid(), title: z.string(), reason: z.string().nullable(), detail: z.string(), told: z.number().int().nonnegative() });
 
 /** The cancellation notice's one line, as `fanOutEventCancelled` writes it. */
-const cancelDetail = (e: EventRow, zone: string, reason: string | null) => `${formatNoticeWhen(e.start_time, e.all_day, zone)}${e.location ? ` at ${e.location}` : ''}${reason ? ` — ${reason}` : ''}`;
+export const cancelDetail = (e: Pick<EventRow, 'start_time' | 'all_day' | 'location'>, zone: string, reason: string | null) => `${formatNoticeWhen(e.start_time, e.all_day, zone)}${e.location ? ` at ${e.location}` : ''}${reason ? ` — ${reason}` : ''}`;
 
 export const cancelEvent: TaskTool<CancelInput, StoredProposal> = {
   kind: 'task',

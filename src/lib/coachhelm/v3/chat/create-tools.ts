@@ -19,6 +19,7 @@ import { saveTextDocument } from '@/app/golf/actions/documents';
 import { POLL_MAX_OPTIONS, POLL_MIN_OPTIONS, POLL_OPTION_MAX, POLL_QUESTION_MAX } from '@/lib/golf/message-polls';
 import type { CoachChatContext } from './context';
 import { requireRosterPlayer } from './context';
+import { stableUuid } from './tasks/kit';
 import { askTables } from './ask-db';
 import { APPROVED_RUN_TTL_MS } from './action-runs';
 import { ActionPlanError, executeAnnouncement } from './action-planners';
@@ -242,7 +243,7 @@ const eventFlow: FlowDef<EventStored> = {
   editable: ['title', 'event_type', 'date', 'start', 'end', 'location', 'notes', 'invite_player_ids', 'requires_rsvp'],
   editLabels: { event_type: 'Type', date: 'When', start: 'Starts', end: 'Ends', location: 'Where', notes: 'Notes', invite_player_ids: 'Invited', requires_rsvp: 'Replies' },
   landed: { table: 'golf_events', done: eventDone },
-  description: 'Add one event to the team calendar, including a single practice. Ask for the type if two fit, the start if timed, the end if timed and not a practice, and who is invited to a meeting. A practice needs only its start: the card shows the usual length.',
+  description: 'Add one event to the team calendar, including a single practice. A tournament is create_tournament. Ask for the type if two fit, the start if timed, the end if timed and not a practice, and who is invited to a meeting. A practice needs only its start: the card shows the usual length.',
   input: eventInput,
   stored: eventInput.extend({ seen: z.object({ people: SeenPeople }).optional() }),
   prepare: async (sb, ctx, i) => ({ ...i, seen: { people: await seenPlayers(sb, ctx, i.invite_player_ids) } }),
@@ -948,12 +949,6 @@ const messageFlow: FlowDef<MessageStored> = {
     return { ok: !!res?.success, error: res?.success ? undefined : 'That didn’t send. Nothing was delivered.', summary: `Sent to ${title}.`, kind: 'message', label: title, href: messageHref(i.conversation_id), id: requestId, ...(res?.success && names ? { notifications: [{ channel: 'message', recipients: names.count, status: 'sent' as const, to: names.names }] } : {}) };
   },
 };
-
-/** A v4-shaped id from a seed: the same seed, the same id. */
-function stableUuid(seed: string): string {
-  const hex = createHash('sha256').update(seed).digest('hex');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
-}
 
 const drillInput = z.object({
   name: z.string().min(1).max(80),

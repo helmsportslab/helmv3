@@ -75,6 +75,8 @@ export const DEFERRED_TOOLS: ReadonlySet<string> = new Set([
   'add_round_note', 'set_availability_note', 'create_recruit', 'create_drill', 'publish_practice_plan', 'add_team_break', 'save_team_term',
   // Actions added 11 Dec 2026 (tasks/list.ts): the qualifier-to-lineup flow, polls, take-downs and recruits.
   'update_qualifier', 'confirm_qualifier_selection', 'publish_lineup', 'close_poll', 'unpublish_practice_plan', 'update_recruit_stage',
+  // Tournaments, 21 Dec 2026 (tasks/tournament-tasks.ts, tournament-edit-tasks.ts).
+  'create_tournament', 'update_tournament', 'cancel_tournament',
 ]);
 
 /**

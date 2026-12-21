@@ -12,6 +12,7 @@
  * was saved" on the action's word alone.
  */
 import 'server-only';
+import { createHash } from 'node:crypto';
 import type { z } from 'zod';
 import type { ActionProposal, ActionReceipt } from '../action-types';
 import type { CardDelivery, CardNotReached, CardPerson, CardUndo, CardVisibility, EditableField } from '../card-types';
@@ -45,6 +46,12 @@ export const now = () => new Date().toISOString();
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const list = (names: readonly string[]): string => (names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 export const sentence = (s: string): string => s.trim().replace(/[.\s]*$/, '.');
+
+/** A v4-shaped id from a seed: the same seed, the same id. A task's request id is made from its card's key with this, so a retried Confirm is one row. */
+export function stableUuid(seed: string): string {
+  const hex = createHash('sha256').update(seed).digest('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
 
 /** A task is a coach's. A player's context is refused before anything is read. */
 export function coachOnly(ctx: ToolContext): CoachChatContext {
