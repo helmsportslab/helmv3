@@ -358,6 +358,23 @@ describe('getCoachHistory', () => {
     await expect(getCoachHistory(Array.from({ length: 201 }, () => COACH))).rejects.toThrow('Invalid coach selection');
   });
 
+  it('says how an email was sent in plain words, and finds a subject kept in the note', async () => {
+    const [row] = TABLE_DATA.crm_contact_log as Array<{ subject: string | null; notes: string | null }>;
+    const before = { ...row! };
+    const shown = async (over: Partial<typeof before>) => {
+      Object.assign(row!, before, over);
+      const item = (await getCoachHistory([COACH])).items.find((i) => i.source === 'contact_log')!;
+      return [item.title, item.body];
+    };
+    try {
+      expect(await shown({ notes: 'Synced from Gmail Sent (ingest-gmail-replies)' })).toEqual(['Email: Helm demo', 'Sent from Gmail']);
+      expect(await shown({ subject: null, notes: 'Sent via Gmail (BCC): "Introducing GolfHelm"' })).toEqual(['Email: Introducing GolfHelm', 'Mass email']);
+      expect(await shown({ notes: 'Wants pricing by May' })).toEqual(['Email: Helm demo', 'Wants pricing by May']);
+    } finally {
+      Object.assign(row!, before);
+    }
+  });
+
   it('drops opens and deliveries, not contacts, when a history is too long', async () => {
     const { items } = await getCoachHistory([COACH], { limit: 2 });
     expect(items.some((i) => i.source === 'email_event')).toBe(false);

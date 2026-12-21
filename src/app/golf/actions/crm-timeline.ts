@@ -42,6 +42,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { isMassEmail, subjectOf } from '@/lib/crm/activity-model';
 import { escapeLikePattern } from '@/lib/crm/ingest-batching';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { logServerError } from '@/lib/server-error-logger';
@@ -383,19 +384,20 @@ async function loadHistory(
   for (const r of (contactLogRes?.data ?? []) as ContactLogRow[]) {
     if (!r.contact_date) continue;
     const subType = r.contact_type ?? 'note';
-    const titleSubject = r.subject ? `: ${r.subject}` : '';
+    const subject = subjectOf(r);
+    const titleSubject = subject ? `: ${subject}` : '';
     items.push({
       id: `contact_log-${r.id}`,
       source: 'contact_log',
       type: subType,
       occurred_at: r.contact_date,
       title: `${humanizeContactType(subType)}${titleSubject}`,
-      body: r.notes,
+      body: plainNote(r.notes),
       actor_id: r.created_by,
       coach_id: r.coach_id ?? null,
       metadata: {
         contact_log_id: r.id,
-        subject: r.subject,
+        subject,
       },
     });
   }
@@ -581,6 +583,14 @@ async function loadHistory(
 // ---------------------------------------------------------------------------
 // Title-builders — small label normalizers for the per-source sub-types.
 // ---------------------------------------------------------------------------
+/** What the senders write in a log row's note, in words for the person reading it. */
+function plainNote(note: string | null): string | null {
+  if (!note) return note;
+  if (note.startsWith('Synced from Gmail Sent')) return 'Sent from Gmail';
+  if (note === 'Sent via Gmail (direct)') return 'Sent from the CRM';
+  return isMassEmail({ contact_type: 'email', notes: note }) ? 'Mass email' : note;
+}
+
 function humanizeContactType(t: string): string {
   switch (t) {
     case 'email':   return 'Email';
