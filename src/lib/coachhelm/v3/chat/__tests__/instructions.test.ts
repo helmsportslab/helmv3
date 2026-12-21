@@ -124,7 +124,7 @@ describe('the whole cached policy', () => {
     expect(rules).toContain('For one player or one figure, call the read directly');
     // Said once, under "Figures", and by name: the reruns of 11 Nov 2026 had a total ("23 in all"), a difference of two counts ("20 more
     // rounds") and a spread ("0.31 between the best and worst") worked out by the model, each a figure in no read.
-    expect(rules).toMatch(/State only a number that a read returned or the coach gave you, copied exactly/);
+    expect(rules).toMatch(/State only a number that a read returned or the coach gave you\. Rounding it to one decimal is the only change allowed: never estimate or recall one\./);
     expect(rules).toMatch(/Do no arithmetic yourself: no total, no difference, no spread, no count of lines/);
     expect(rules).toMatch(/call summarise_data, or leave that number out/);
     expect(rules.match(/arithmetic/g)).toHaveLength(1);
@@ -217,6 +217,9 @@ describe('how answers read', () => {
     // No stronger than the figures, and about the golf, not the person.
     expect(rules).toMatch(/Take the position the figures support, and no stronger\. When they are close or few, the verdict is that it is too early to say/);
     expect(rules).toMatch(/A verdict is about the golf, not the person\.[^\n]*Players may be minors/);
+    // Women's teams use Ask too: the example calls no one "he", and the model takes the coach's word.
+    expect(rules).toMatch(/Say "he" or "she" as the coach does, or use the name\./);
+    expect(/Example, to [\s\S]+?The figures in the example/.exec(rules)![0]).not.toMatch(/\b(he|she|his|her|him)\b/i);
     // The first words are the headline the screen draws; nothing is said about reading, and it does not end on a question.
     expect(rules).toMatch(/Your first words are the answer: the coach already sees what you are looking up\. Your last are the last useful thing, never a question or a summary\./);
     expect(rules).toMatch(/No heading, table or emoji: a table or a breakdown belongs in a card or a visual/);

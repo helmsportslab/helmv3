@@ -15,10 +15,14 @@
  *
  * 2026-11-10 — the chat engine picks its model by surface from a profile
  * (`chat/engine/model.ts`): coach_chat (Ask, quick chat, the practice helper)
- * is Claude Sonnet 5.5; the player's Ask is Claude Haiku 5.5
+ * was Claude Sonnet 5.5; the player's Ask is Claude Haiku 5.5
  * (`PLAYER_CHAT_MODEL`). For a few hours that day coach_chat was Haiku 5.5.
  * Each call is priced in the engine at the rate of the model that ran it.
  * Other tasks are unchanged.
+ *
+ * 2026-12-21 — coach_chat moved to Claude Sonnet 5.6 (owner request), at the
+ * same price. The Sonnet 5.5 profile stays in `chat/engine/model.ts` for a
+ * before-and-after run of the eval.
  *
  * 2026-09-23 — round_review_narrative added (Package 8, owner decision).
  * Its own task key, deliberately NOT a reuse of round_review (round-recap.ts's

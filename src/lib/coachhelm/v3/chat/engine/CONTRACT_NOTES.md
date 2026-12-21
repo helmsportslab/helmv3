@@ -1696,3 +1696,30 @@ E39. **After the reruns at a863b56cc1 (11 Nov 2026).** Again outside the engine,
   - The recent-rounds window reads "every round on the Rounds page, the
     newest 10 listed", which is what its averages cover.
 - **Mark.** Shown only when every read of the turn is the verified one.
+
+## 2026-12-21 (ENGINE, KNOWLEDGE): Claude Sonnet 5.6, the app's note, thinking titles, our own read markers, a new answer shape
+
+Where an earlier section disagrees with this one, this one is current.
+
+- **Model.** `ask`, `quick_chat` and `practice_helper` run on `claude-sonnet-5-6`, effort `medium`, same price as 5.5. The
+  5.5 profile stays in `model.ts` for a before-and-after eval run. The player stays on Haiku 5.5.
+- **The app's note** (`turn.ts`, `appNote`). Date, screen, tone and standing notes are the first text block of the coach's
+  message, inside `<app_note>`, and the coach's own words are the block after it. They were a system message after the
+  question; Anthropic's guide for Sonnet 5.6 says instructions there can cause a wrong answer. A conversation stored
+  before today is replayed exactly as stored. The only system message after a question is now the empty one that sets effort.
+- **Thinking titles** (`features.thinkingTitles`, beta `thinking-display-titles-2026-12-01`). Sent to the browser as
+  `{ type: 'note', id: 'thinking-title', text }`: the words change in place, there may be none, and they are never folded
+  into the stored turn. Off for a player: a teammate's name typed in a question could appear in one.
+- **Read markers** (`marks.ts`). `citations` is false on every surface. ` [eN]` is placed after a sentence when its figures
+  are found in read N. Citations are suspected of delivering all words at once; only a live run can prove it.
+- **`schema_enforcement_failed`**: the response is thrown away, none of its calls run, and the call is made once more. A
+  second one ends the turn as an error.
+- **Cache diagnosis** (`features.cacheDiagnosis`): the API says why a prompt prefix missed the cache; it is on the usage row.
+- **The answer's shape** (`instructions.ts`, "What a good answer is"). It replaces "at most four sentences in one
+  paragraph". The eval marks seven questions `style.judgement` and checks them with `judgementFaults`; the prompt asks for
+  under 130 words and the check fails at more than 145.
+
+Looked at and not adopted: code tool `20260521` (nothing gained, and stored calls name the older caller type); message
+threads (cannot be combined with compaction); the memory tool (the coach's notes do this); the advisor tool (Opus 5.6 needs
+30-day retention, and there is nothing to measure it against yet); Managed Agents (tools must run as the signed-in coach);
+`strict` tools (needs a live request with the exact set); warming the cache as the coach starts typing (possible later).

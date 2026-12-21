@@ -89,6 +89,20 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
 ## Gaps and history
 Older plans and audits stay where they are; link them here when they matter.
 
+- 2026-12-21: the coach's Ask runs on Claude Sonnet 5.6 and answers in a new
+  shape. A look-up is one or two sentences. A question that needs judgement gets
+  a one-sentence verdict, the figures behind it, then one to three things to do
+  this week, under 130 words (it was at most four sentences in one paragraph).
+  The golf block gained what each finding usually calls for, with no distance or
+  target in it: those come from a read. While Ask works, a coach sees a short
+  live title of what it is thinking about; titles are never stored, and a player
+  sees none. The read markers under an answer are placed by our own check of its
+  figures (`engine/marks.ts`), because the API's citations are off: they are
+  suspected of holding the words back until the end, which is not proven until a
+  live run. `@anthropic-ai/sdk` is 1.24.0, taken before the repo's seven-day
+  cooldown because it is the first release with the Sonnet 5.6 types. The eval
+  scores judgement questions on the new shape. Details and what was not adopted:
+  `src/lib/coachhelm/v3/chat/engine/CONTRACT_NOTES.md`, 2026-12-21.
 - 2026-12-18: the SDK and the cost ledger (Ask accuracy plan, PR 07).
   `@anthropic-ai/sdk` 1.16.0 to 1.20.0, the newest release past the repo's
   seven-day cooldown (`.npmrc` `min-release-age`); 1.21 to 1.23 are not
