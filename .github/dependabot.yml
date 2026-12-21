@@ -106,7 +106,8 @@ updates:
     # Stop auto-rebase pushes: old branches carry pre-gating vercel.json,
     # so every rebase push triggered a billed (and failing) preview build.
     rebase-strategy: "disabled"
-    directory: "/.claude/skills/golfhelm-creative-engine/tools"
+    # The real folder: .claude/skills/golfhelm-creative-engine is a symlink to it, which Dependabot cannot open.
+    directory: "/.agents/skills/golfhelm-creative-engine/tools"
     schedule:
       interval: "monthly"
     cooldown:
@@ -123,20 +124,8 @@ updates:
           - "minor"
           - "patch"
 
-  # ── iOS native (Swift Package Manager under the Capacitor app) ────────────
-  - package-ecosystem: "swift"
-    # Stop auto-rebase pushes: old branches carry pre-gating vercel.json,
-    # so every rebase push triggered a billed (and failing) preview build.
-    rebase-strategy: "disabled"
-    directory: "/ios/App/CapApp-SPM"
-    schedule:
-      interval: "monthly"
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 2
-    labels:
-      - "dependencies"
-      - "mobile"
+  # iOS has no entry: CapApp-SPM points at packages inside node_modules (symlinks/), which do not exist in a bare
+  # checkout, so every swift run failed. The npm entry updates those Capacitor packages.
 
   # ── Android native (Gradle under the Capacitor app) ───────────────────────
   # AGP / Gradle / androidx versions must stay inside what the installed

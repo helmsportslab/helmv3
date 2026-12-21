@@ -31,6 +31,8 @@
     "control-plane:verify:static": "node scripts/checks/control-plane-verify.mjs --static",
     "contract:resolve": "node scripts/contracts/resolve.mjs",
     "db:apply": "node scripts/db/apply.mjs",
+    "db:staging": "node scripts/db/staging.mjs",
+    "db:status": "node scripts/db/status.mjs",
     "db:drift:check": "node scripts/db/check-supabase-drift.mjs",
     "db:ledger-vs-catalog": "node scripts/db/check-ledger-vs-catalog.mjs",
     "db:ledger-drift": "node scripts/db/migration-ledger-drift.mjs",
