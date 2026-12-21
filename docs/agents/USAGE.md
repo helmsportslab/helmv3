@@ -10,7 +10,8 @@ someone asks how to spend less.
 - Default for every new agent: **Sonnet 5.5, effort high** (Nick's rule, Dec 16).
 - Mechanical work (renames, imports, barrels, test stubs, lint/format fixes, regenerating types, reading logs): **Haiku** or Sonnet at **medium**. Never high.
 - Reviews, triage, watches, status checks: Sonnet at **medium**.
-- Opus/Fable only when Nick asks, or for a design or architecture call that has failed twice on Sonnet.
+- Design research, design review and UI test agents: **Opus 5.6, effort high** (Nick, Dec 21), pinned in their files: `design-researcher`, `clubhouse-design-reviewer`, `hig-critic`, `native-designer`, `sim-qa`, `perf`, `playwright-test-*`. Do not pass a `model` when you call one: it would override the pin.
+- Otherwise Opus/Fable only when Nick asks, or for a design or architecture call that has failed twice on Sonnet.
 
 ## Context hygiene (the biggest lever)
 
