@@ -108,7 +108,7 @@ export async function runPlayerTurn(
   async function startPlayerTurn(): Promise<Response> {
     // The player's Ask runs on its own model profile.
     const blocks = instructionBlocks('player', ctx);
-    // Today's date and the screen the player is on: a system message after their own, never in the prompt.
+    // Today's date and the screen the player is on: the note that opens their message, never in the prompt.
     const context = await turnContext(sb, ctx, body.screen ?? null);
     const onFinished = (summary: TurnSummary) => {
       // The allowance and the ledger row run after the response is sent: the player was not waiting on a counter.

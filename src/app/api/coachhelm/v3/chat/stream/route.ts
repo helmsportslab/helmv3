@@ -461,7 +461,7 @@ export async function POST(req: NextRequest) {
 
     // Nothing that changes during a conversation's life is in the prompt: the policy block is the same for every team, the team block changes
     // only with the roster. Today's date, the screen the chat was opened from, the conversation's tone and (on a conversation's first
-    // answered turn) the coach's standing notes go to the model as a system message after the coach's own, and are stored with the turn.
+    // answered turn) the coach's standing notes open the coach's message as the app's note, and are stored with the turn.
     // A decision request sends none: its turn already has its line.
     const blocks = instructionBlocks(surface, ctx);
     // One tool list per surface, the same bytes on every request, so it is cached.

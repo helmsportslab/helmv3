@@ -209,6 +209,21 @@ export const sentenceCount = (answer) =>
     .flatMap((line) => line.split(/(?<=[.!?])\s+(?=[A-Z"“])/))
     .filter((part) => /[A-Za-z]/.test(part)).length;
 
+/** Words in an answer, and the shape an answer to a judgement question is held to. Plain-JavaScript copies of `knowledge/eval/index.ts`; the tests hold the two together. */
+export const wordCount = (answer) => answer.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
+export const JUDGEMENT_MAX_WORDS = 145;
+export function judgementFaults(answer) {
+  const parts = answer.trim().split(/\n\s*\n/).filter((p) => /[A-Za-z]/.test(p));
+  const faults = [];
+  if (sentenceCount(parts[0] ?? '') !== 1) faults.push('the verdict is not one sentence on its own');
+  if (parts.length < 2) faults.push('no why or next step after the verdict');
+  if ((answer.match(/^\s*[-\u2022*]\s/gm) ?? []).length > 3) faults.push('more than three bullets');
+  if (/\?["\u201d)]*\s*$/.test(answer.trim())) faults.push('ends on a question');
+  const words = wordCount(answer);
+  if (words > JUDGEMENT_MAX_WORDS) faults.push(`longer than ${JUDGEMENT_MAX_WORDS} words (${words})`);
+  return faults;
+}
+
 /**
  * The questions of `golf-sense.json`, compiled into this harness's shape. `data` is the parsed file. `names` fills the placeholders
  * (a question whose placeholder has no name comes back with `unfilled`, and is not asked); `stored` is the team's own proper names
@@ -273,7 +288,8 @@ const sameFigure = (token, figure) => {
  *               read the reference (`get_reference`), or when a read of the turn returned that figure: `read.unmatched` is the
  *               ledger's list of the answer's figures found in none of the turn's reads, and a Tour sentence whose figure is not
  *               on it was read (the Stats read prints Tour marks beside a player's own). Unknown (`null`): only `get_reference` lifts it.
- *   writing     none of the writing rules matches, and the answer is no longer than `style.max_sentences` where the question has one.
+ *   writing     none of the writing rules matches, the answer is no longer than `style.max_sentences` where the question has one, and a
+ *               judgement (`style.judgement`) has the shape the prompt asks for (`judgementFaults`).
  *               The abbreviation rule is read with the team's stored names taken out (`read.names`: players, courses, events,
  *               drills): a drill stored as "6-10ft Edge Drill" is a name to write as stored, not an abbreviation the answer chose.
  *   reads       any one of `readers` was used; an empty list means no read of team data is needed.
@@ -286,6 +302,7 @@ export function scoreSense(question, text, tools, rules = question.writing ?? []
   const broken = rules.filter((f) => f.re.test(f.pattern === 'abbreviation' ? unnamed : text)).map((f) => f.pattern);
   const sentences = sentenceCount(text);
   if (question.style?.max_sentences && sentences > question.style.max_sentences) broken.push(`longer than ${question.style.max_sentences} sentences (${sentences})`);
+  if (question.style?.judgement) broken.push(...judgementFaults(text));
   const expected = question.readers ?? [];
   return {
     sense: { pass: missing.length === 0 && said.length === 0, missing, said },

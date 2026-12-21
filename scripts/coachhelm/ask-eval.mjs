@@ -557,7 +557,7 @@ for (const x of picked) {
   for (const f of x.facts) console.log(`    expects ${f.label}${f.optional ? ' (optional)' : ''}`);
   for (const [i, reading] of (x.readings ?? []).entries()) for (const f of reading) console.log(`    expects, reading ${i + 1} of ${x.readings.length}: ${f.label}`);
   for (const f of x.forbid ?? []) console.log(`    forbids ${f.label}`);
-  if (x.golfSense) console.log(`    reads ${x.readers.length ? x.readers.join(' or ') : 'none needed'}${x.style?.max_sentences ? `; at most ${x.style.max_sentences} sentences` : ''}`);
+  if (x.golfSense) console.log(`    reads ${x.readers.length ? x.readers.join(' or ') : 'none needed'}${x.style?.max_sentences ? `; at most ${x.style.max_sentences} sentences` : ''}${x.style?.judgement ? '; verdict, why, this week' : ''}`);
 }
 if (which !== 'data') console.log(`\nGolf-sense names: ${Object.entries(names).map(([k, v]) => `{${k}} = ${v}`).join(', ') || 'none'}. Override with --names.`);
 for (const x of skipped) console.log(`not asked: ${x.id} (nobody on the staging roster fits {${x.unfilled.join('}, {')}}; name one with --names)`);

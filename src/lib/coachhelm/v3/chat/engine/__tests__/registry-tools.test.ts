@@ -159,7 +159,9 @@ describe('the registry’s tools as the model is given them', () => {
     // Changed 12 Dec 2026, on purpose: the player's ceiling 9,500 -> 10,000. The player was given explain_change (133) and
     // its own two tasks, rsvp_event (114) and acknowledge_announcement (116), plus prompt rule 11 for them (owner, 11 Dec
     // 2026); measured together 9,572. Each tool is under 600 (registry-size.test.ts). The coach ceiling is unchanged.
-    for (const [surface] of surfaces) expect(sizes[surface]!).toBeLessThan(surface === 'player' ? 10_000 : 23_000);
+    // Changed 21 Dec 2026, on purpose: the player's ceiling 10,000 -> 10,500 for "What each finding usually calls for" in the golf
+    // block (315), so a player's answer can end on something to do this week. Measured 10,340. The coach ceiling is unchanged.
+    for (const [surface] of surfaces) expect(sizes[surface]!).toBeLessThan(surface === 'player' ? 10_500 : 23_000);
     for (const [surface, who] of surfaces) expect(loaded(surface, who).deferred).toBeLessThan(9_000);
     // Both sides measured the same way (deferred tools left out), so the difference is the code tool and `allowed_callers`
     // alone: above zero, or the comparison measures nothing, and under 600.

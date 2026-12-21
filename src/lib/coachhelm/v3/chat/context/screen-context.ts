@@ -7,7 +7,7 @@
  *
  *   Today is Tue 10 Nov 2026. The coach is on Stats, looking at Avery Lane over the last 10 rounds.
  *
- * The engine appends that line as a system message after the user's message. It is never part of the prompt or a tool
+ * The engine opens the user's message with that line, in a block of its own. It is never part of the prompt or a tool
  * definition: it changes every turn, and a changed prefix would invalidate the conversation's stored thinking.
  *
  * What the line may hold:

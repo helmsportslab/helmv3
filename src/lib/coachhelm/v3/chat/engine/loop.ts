@@ -593,7 +593,7 @@ async function runTask(deps: LoopDeps, state: LoopState, tool: TaskTool<unknown>
 /**
  * Run the turn from where `state` stands until the model has answered, a card waits for the coach, or something stops it.
  * `state.messages` must end in a user message (the question, or the results of the tool calls that were pending) or in
- * the system message that follows the question.
+ * the effort message that follows the question.
  */
 export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<LoopStop> {
   const byName = new Map(deps.tools.map((t) => [t.name, t]));

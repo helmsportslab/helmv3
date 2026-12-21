@@ -22,8 +22,9 @@ describe('the prompt asks for the definition applied, and for one competing expl
     expect(text).toMatch(/Never answer with a related one in its place/);
   });
 
-  it('names one competing explanation, and keeps the measurement, the reason and the test apart', () => {
-    expect(text).toMatch(/name one competing explanation the reads can test/);
+  it('checks one competing explanation, says it only when it holds up, and keeps the measurement, the reason and the test apart', () => {
+    expect(text).toMatch(/check one competing explanation the reads can test/);
+    expect(text).toMatch(/If it holds up, it belongs in the verdict; if it does not, leave it out or give it one clause/);
     expect(text).toMatch(/Keep the measurement, the possible reason and the suggested test apart/);
   });
 });

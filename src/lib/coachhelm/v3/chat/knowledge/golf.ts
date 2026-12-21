@@ -141,6 +141,29 @@ Skills respond at different speeds. Putting, wedge distance control, bunker play
 Practice transfers best when it looks like play: one ball, a target, a consequence, changing distances.
 `;
 
+/**
+ * What a finding usually calls for, so an answer can end on something to do this week. Coaching practice, not a definition of
+ * this app: it says what kind of work fits, in words, and leaves every distance, target and drill name to the reads.
+ */
+const PLAYBOOK = `
+## What each finding usually calls for
+Match the work to the finding, and take the distance from the read.
+- One approach band behind the team: practise that band, a new target each ball, and track feet left. If every band is behind, start with the one played from most.
+- Misses mostly one way: change the aim or the club for a few rounds before anything else, and see if the misses even out.
+- Short putts missed: make-in-a-row games from the band that is behind, with a consequence for a miss.
+- Three-putts: speed on long first putts, from changing distances, and closer approaches if the first putts start far away.
+- Penalties off the tee: a plan for the holes that cause them, a club and a target, before any work on the swing.
+- Low scrambling: chip and putt out together, one ball, from the lies the misses leave. When few greens are hit, approach play pays back more.
+- Big numbers: the decision after the bad shot. Practise getting back in play and taking the bogey.
+- Tournament rounds worse than practice: make practice count, with one ball, a score and something on it.
+- Many greens and few birdies: how close the approaches finish, then putts from middle range.
+- Nothing stands out: keep the plan, and use the time on the shots played most.
+`;
+
+const PLAYBOOK_TEAM = `
+For a team, look for the finding most players share: that is a team session. What only one player needs is an individual one.
+`;
+
 const LIMITS = `
 ## What you do not do
 Do not explain a result by the swing or the body. The numbers show where strokes are lost, not what the swing is doing. Say "approach shots from long range are finishing farther from the hole", never a swing fault.
@@ -181,7 +204,7 @@ It is general golf knowledge from published research, never this team's data. Wh
 
 const tidy = (parts: readonly string[]): string => parts.map((p) => p.trim()).join('\n\n');
 
-const COACH_GOLF = tidy([SCORE, SG_WHAT_IT_IS, SG_MEANING_COACH, SG_LIMITS, REST_OF_THE_NUMBERS, COLLEGE_GOLF_COACH, FROM_NUMBER_TO_ACTION, LIMITS, lookUp()]);
+const COACH_GOLF = tidy([SCORE, SG_WHAT_IT_IS, SG_MEANING_COACH, SG_LIMITS, REST_OF_THE_NUMBERS, COLLEGE_GOLF_COACH, FROM_NUMBER_TO_ACTION, `${PLAYBOOK.trim()}\n${PLAYBOOK_TEAM.trim()}`, LIMITS, lookUp()]);
 const PLAYER_GOLF = tidy([
   SCORE,
   SG_WHAT_IT_IS,
@@ -190,6 +213,7 @@ const PLAYER_GOLF = tidy([
   REST_OF_THE_NUMBERS,
   COLLEGE_GOLF_PLAYER,
   FROM_NUMBER_TO_ACTION,
+  PLAYBOOK,
   LIMITS,
   'You see only this player\'s own figures. Their page has no team column, so there is no team average to compare with, and you never compare them with a named teammate.',
   lookUp(),

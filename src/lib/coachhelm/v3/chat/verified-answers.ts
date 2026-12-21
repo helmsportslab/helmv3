@@ -13,7 +13,7 @@
  *      (recruiting, school, practice, lineups, events, the app), not a yes-or-no question, not a request to write
  *      something, not a why question, and one entry only. It leans hard toward no match: a missed verified answer costs
  *      nothing, a Verified mark on an answer to a different question costs the coach's trust.
- *   2. On a match, one sentence goes into the turn's own system message (`verifiedHint`), never the prompt: read the saved
+ *   2. On a match, one sentence goes into the turn's own note (`verifiedHint`), never the prompt: read the saved
  *      answer first. That message is stored with the turn like the date line it sits beside.
  *   3. The model calls `get_verified_answer` (a read like any other: a progress row, an evidence chip, citations) and
  *      answers, streaming, in its own words. The read's envelope carries `verified` (what was asked, what it is computed
@@ -226,7 +226,7 @@ export function matchVerified(message: string, roster: CoachChatContext['roster'
   return { id: hit.id, playerId: hit.about === 'player' ? named[0]! : null, question: hit.question };
 }
 
-/** The sentence the turn's system message carries on a match: read the saved answer first. Ids only, never the coach's words. */
+/** The sentence the turn's note carries on a match: read the saved answer first. Ids only, never the coach's words. */
 export function verifiedHint(match: VerifiedMatch): string {
   const input = match.playerId ? `id "${match.id}" and player_id "${match.playerId}"` : `id "${match.id}"`;
   return `This question has a verified answer. Call get_verified_answer with ${input} first and answer from its figures, saying what they cover.`;

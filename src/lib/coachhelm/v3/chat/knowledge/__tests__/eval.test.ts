@@ -3,7 +3,7 @@ import type { CoachChatContext } from '../../context';
 import type { PlayerChatContext } from '../../engine/tool';
 import { toolsFor } from '../../registry';
 import { FLAGGED_READERS } from '../data-map.source';
-import { EVAL_GLOBAL_FORBID, EVAL_PATTERN_NAMES, golfSenseQuestions, properNounPattern, sentenceCount } from '../eval';
+import { EVAL_GLOBAL_FORBID, EVAL_PATTERN_NAMES, JUDGEMENT_MAX_WORDS, golfSenseQuestions, judgementFaults, properNounPattern, sentenceCount, wordCount } from '../eval';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/flags/is-enabled', () => ({ isFlagEnabled: () => false }));
@@ -140,21 +140,36 @@ describe('the golf-sense eval set', () => {
       expect(properNounPattern({ people: ['Will McAllister'] })!.test('will mcallister leads.')).toBe(true);
     });
 
-    it('pass two or three plain sentences with the sample in words', () => {
+    // The shape changed on 21 Dec 2026 (prompt: "What a good answer is"): a judgement is a verdict on its own line, why, then what to do.
+    it('pass a verdict, why and what to do this week, with the sample in words', () => {
       const good =
-        'Eli is putting a little better than the team: his strokes gained putting over his last 10 rounds is ahead of the team average for the same rounds. Most of it comes from short range, where he has holed 38 of 41 from inside 5 feet. His three-putts are the place to look, and that is first-putt speed from long range.';
+        'Eli is putting a little better than the team: his strokes gained putting over his last 10 rounds is ahead of the team average for the same rounds.\n\nMost of it comes from short range, where he has holed 38 of 41 from inside 5 feet. His three-putts are the place to look, and that is first-putt speed from long range.\n\nThis week, give him ten minutes of long lag putts before each round.';
       expect(fails(good)).toEqual([]);
-      expect(sentenceCount(good)).toBe(3);
+      expect(judgementFaults(good)).toEqual([]);
+      expect(sentenceCount(good)).toBe(4);
       const writing = questions.filter((q) => q.area === 'writing');
       expect(writing.length).toBeGreaterThanOrEqual(4);
-      for (const q of writing) expect(q.style?.max_sentences, q.id).toBeGreaterThan(0);
+      for (const q of writing) expect(q.style?.judgement === true || (q.style?.max_sentences ?? 0) > 0, q.id).toBe(true);
       const putting = writing.find((q) => q.id === 'write-how-is-he-putting')!;
       for (const f of putting.facts) expect(f.re.test(good), f.label).toBe(true);
-      expect(sentenceCount(good)).toBeLessThanOrEqual(putting.style!.max_sentences);
-      // The same content as a report fails on length and on form.
+      expect(putting.style).toEqual({ judgement: true });
+      // The same content as a report fails on shape and on form.
       const report = '## Putting\n- SG Putting: +0.3 (n=10)\n- 3-Putts: 1.2\n- Make Rate 3-5 ft: 93%\n\nSummary: Good.\nNext Steps: Lag Drills.';
       expect(fails(report)).toEqual(expect.arrayContaining(['sample_notation', 'heading_or_table', 'abbreviation']));
-      expect(sentenceCount(report)).toBeGreaterThan(putting.style!.max_sentences);
+      expect(judgementFaults(report)).toContain('the verdict is not one sentence on its own');
+    });
+
+    it('hold a judgement to its shape: one-sentence verdict, a reason after it, three bullets at most, no closing question, and a length', () => {
+      const verdict = 'Work on his approach play from long range.';
+      const why = 'He is behind the team there over his last 10 rounds.';
+      expect(judgementFaults(`${verdict}\n\n${why}\n\n- One target, new each ball.\n- Track feet left.\n- Check it again in two weeks.`)).toEqual([]);
+      expect(judgementFaults(`${verdict} ${why}`)).toEqual(['the verdict is not one sentence on its own', 'no why or next step after the verdict']);
+      expect(judgementFaults(`${verdict}\n\n${why}\n\n- One.\n- Two.\n- Three.\n- Four.`)).toEqual(['more than three bullets']);
+      expect(judgementFaults(`${verdict}\n\n${why} Do you want a plan for Thursday?`)).toEqual(['ends on a question']);
+      const long = `${verdict}\n\n${'word '.repeat(JUDGEMENT_MAX_WORDS)}end.`;
+      expect(judgementFaults(long)).toEqual([`longer than ${JUDGEMENT_MAX_WORDS} words (${wordCount(long)})`]);
+      // A figure is a word, a bullet's dash is not.
+      expect(wordCount('- He made 6 of 30.')).toBe(5);
     });
 
     it('fail a bold label at the start of a list item or a line, which is a heading in disguise', () => {
@@ -181,7 +196,7 @@ describe('the golf-sense eval set', () => {
       const yesNo = questions.filter((q) => /(?:^|[.!?]\s+)(?:Is|Are|Does|Do|Did|Can|Could|Should|Will|Would|Has|Have|Was|Were|Am)\b[^?]*\?\s*$/.test(q.ask));
       expect(yesNo.length).toBeGreaterThanOrEqual(25);
       for (const q of yesNo) expect(q.style?.max_sentences, q.id).toBe(6);
-      const limit = questions.find((q) => q.id === 'sg-negative-is-normal')!.style!.max_sentences;
+      const limit = questions.find((q) => q.id === 'sg-negative-is-normal')!.style!.max_sentences!;
       // The live answer's shape: the answer, then a report.
       const report = [
         'No. A negative figure in every area is normal for a college player against the Tour benchmark, and it does not mean he is bad.',
