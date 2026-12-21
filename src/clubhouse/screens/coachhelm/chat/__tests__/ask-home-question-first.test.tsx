@@ -152,17 +152,19 @@ describe('the rules that hold the box above the fold', () => {
 });
 
 describe('the skeleton waits in the new home’s shape, so nothing jumps on landing', () => {
-  it('a coach: the chats column, then the home in its own classes: greeting, box, four 44 chips, the foot', () => {
+  it('a coach: the chats column, then the home that leads with what changed: greeting, box, three cards, four 44 chips', () => {
     const { container } = render(<AskSkeleton chained />);
     expect(container.querySelector('.ch-ask-body.has-panel > .ch-ask-hist')).not.toBeNull();
     const home = container.querySelector('.ch-ask-scroll.is-home > .ch-ak-home')!;
-    expect([...home.children].map((el) => el.className.split(' ')[0])).toEqual(['hi', 'ch-skel', 'ch-ask-sk__pills', 'foot']);
+    expect([...home.children].map((el) => el.className.split(' ')[0])).toEqual(['ch-ask-sk__lead', 'ch-skel', 'ch-ask-sk__cards', 'ch-ask-sk__pills']);
     const box = home.children[1] as HTMLElement;
-    expect(box.style.height).toBe('206px');
+    expect(box.style.height).toBe('170px');
     const chips = [...home.querySelectorAll<HTMLElement>('.ch-ask-sk__pills > .ch-skel')];
     expect(chips).toHaveLength(4);
     for (const c of chips) expect(c.style.height).toBe('44px');
-    expect(home.querySelectorAll('.foot > .pulse > .ch-skel-ln')).toHaveLength(5);
+    expect(home.querySelectorAll('.ch-ask-sk__cards > .ch-skel')).toHaveLength(3);
+    // The phone's shape leads the same way: the greeting's line, then one card, then the question rows.
+    expect([...container.querySelector('.ch-ask-sk__ph.is-lead')!.children].map((el) => el.className.split(' ')[0])).toEqual(['ch-ask-sk__lead', 'ch-skel', 'ch-ask-sk__phrows', 'ch-skel']);
     expect(container.querySelector('.ch-ask-scroll.is-home > .ch-ask-foot.is-home')).not.toBeNull();
     expect(container.querySelector('.ch-ask-caps, .ch-ask-home')).toBeNull();
   });

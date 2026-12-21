@@ -92,7 +92,7 @@ function provenanceOf(ms: Measurement[], series: MeasurementSeries[], zone: stri
   return sourceLine({ sample_size: rounds || attempts, sample_unit: unit, window_start: first.window_start, window_end: first.window_end, as_of: asOf }, zone) || null;
 }
 
-export function CoachComposition({ composition, live = false }: { composition: ValidatedComposition; live?: boolean }) {
+export function CoachComposition({ composition, live = false, lede = true }: { composition: ValidatedComposition; live?: boolean; /** Its own line under the title. Off where the answer's words already say it (Ask option A). */ lede?: boolean }) {
   const reduced = useChReducedMotion();
   const phone = useChPhone();
   const zone = useLightPlace().timeZone;
@@ -121,7 +121,7 @@ export function CoachComposition({ composition, live = false }: { composition: V
     >
       <header className="ch-aks-cv__head ch-aks-cv__in" style={beat(0)}>
         <h3 className="ch-aks-cv__title">{composition.title}</h3>
-        {composition.lede && <p className="ch-aks-cv__lede">{composition.lede}</p>}
+        {lede && composition.lede && <p className="ch-aks-cv__lede">{composition.lede}</p>}
       </header>
       <div className="ch-aks-cv__pages" data-spread={pages.length > 1 ? '' : undefined}>
         {pages.map((page, pi) => (

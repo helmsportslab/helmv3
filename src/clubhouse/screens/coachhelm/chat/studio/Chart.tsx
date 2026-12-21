@@ -8,7 +8,7 @@ import { linePath, lineY } from '../../../../ui/charts/Line';
 import { useChartWidth } from '../../../../ui/charts/use-chart-width';
 import { AskKey, OpenKey, type AskTarget } from './ask';
 import type { ChartLayout, ChartLine, ChartPanel, ChartRow } from './chart-layout';
-import { ruledSpan } from './drawings';
+import { FewKey, ruledSpan } from './drawings';
 import type { StudioProps } from './types';
 
 /**
@@ -79,13 +79,14 @@ function Row({ row, panel, mark, groups, quiet, lit, shared, target, unitWords }
       <AskKey target={target} id={row.key} className="ch-aks-gc__key" words={`Ask about this: ${row.label}, ${unitWords} ${said}`}>
         <span className="ch-aks-gc__label">
           {row.label}
-          {!shared && row.values.length === 1 && row.values[0]!.sample && <small className="ch-num">{row.values[0]!.sample}</small>}
+          {(!shared || row.values[0]!.few) && row.values.length === 1 && row.values[0]!.sample && <small className="ch-num">{row.values[0]!.sample}</small>}
         </span>
         <span className="ch-aks-gc__vals ch-num">
           {row.values.map((v) => (
             <b key={v.key} data-tone={v.tone === 'plain' ? undefined : v.tone} data-dim={dim(v.key)}>
               {groups.length > 1 && <Shape i={gi(v.key)} on={lit.includes(v.key)} />}
               {v.display}
+              {v.few && row.values.length > 1 && v.sample && <small> {v.sample}</small>}
             </b>
           ))}
         </span>
@@ -103,14 +104,14 @@ function Row({ row, panel, mark, groups, quiet, lit, shared, target, unitWords }
             if (dots) {
               const isLit = lit.includes(v.key);
               return (
-                <svg key={v.key} className="ch-aks-gc__dot" width="24" height="24" viewBox="-12 -12 24 24" data-dim={dim(v.key)} data-lit={isLit ? '' : undefined} data-s={groups.length > 1 ? gi(v.key) % 4 : undefined} data-tone={v.tone === 'plain' || groups.length > 1 ? undefined : v.tone} style={{ left: pct(p) }}>
+                <svg key={v.key} className="ch-aks-gc__dot" data-few={v.few ? '' : undefined} width="24" height="24" viewBox="-12 -12 24 24" data-dim={dim(v.key)} data-lit={isLit ? '' : undefined} data-s={groups.length > 1 ? gi(v.key) % 4 : undefined} data-tone={v.tone === 'plain' || groups.length > 1 ? undefined : v.tone} style={{ left: pct(p) }}>
                   <Glyph shape={SHAPES[gi(v.key) % SHAPES.length]!} r={isLit ? 8 : 6} halo lit={isLit} />
                 </svg>
               );
             }
             const z = zero ?? 0;
             return (
-              <svg key={v.key} className="ch-aks-gc__bar" preserveAspectRatio="none" data-dim={dim(v.key)} data-tone={v.tone === 'plain' ? undefined : v.tone} data-grow={p >= z ? 'left' : 'right'} data-g={row.values.length > 1 ? Math.min(1, gi(v.key)) : undefined} data-s={row.values.length > 1 ? gi(v.key) % 4 : undefined} style={{ left: pct(Math.min(z, p)), width: pct(Math.max(0.6, Math.abs(p - z))) }}>
+              <svg key={v.key} className="ch-aks-gc__bar" data-few={v.few ? '' : undefined} preserveAspectRatio="none" data-dim={dim(v.key)} data-tone={v.tone === 'plain' ? undefined : v.tone} data-grow={p >= z ? 'left' : 'right'} data-g={row.values.length > 1 ? Math.min(1, gi(v.key)) : undefined} data-s={row.values.length > 1 ? gi(v.key) % 4 : undefined} style={{ left: pct(Math.min(z, p)), width: pct(Math.max(0.6, Math.abs(p - z))) }}>
                 <rect width="100%" height="100%" />
               </svg>
             );
@@ -210,10 +211,22 @@ function Lines({ panel, quiet, drawIn }: { panel: ChartPanel; quiet: boolean; dr
               <path className="ch-aks-gc__path" d={linePath(values, (i) => xOf(l, i), y)} {...(drawIn ? { pathLength: 1 } : {})} />
               {l.points.length <= 24 &&
                 l.points.map((p, i) => (
-                  <circle key={`${p.key}-${i}`} className={'ch-aks-gc__pt' + (i === l.points.length - 1 ? ' is-last' : '')} cx={xOf(l, i)} cy={y(p.value)} r={i === l.points.length - 1 ? 4 : 2.75}>
-                    <title>{`${l.label}, ${p.label}: ${p.display}`}</title>
+                  <circle key={`${p.key}-${i}`} className={'ch-aks-gc__pt' + (i === l.points.length - 1 ? ' is-last' : '') + (p.few ? ' is-few' : '')} cx={xOf(l, i)} cy={y(p.value)} r={i === l.points.length - 1 ? 4 : p.few ? 3.5 : 2.75}>
+                    <title>{`${l.label}, ${p.label}: ${p.display}${p.few ? `, ${p.few}` : ''}`}</title>
                   </circle>
                 ))}
+              {/* A point that rests on too few to read prints its count, where the rounds are far enough apart to hold it. */}
+              {!named &&
+                (right - LEFT) / Math.max(1, l.points.length - 1) >= 34 &&
+                l.points.map((p, i) => {
+                  const next = l.points[i + 1] ?? l.points[i - 1];
+                  const prev = l.points[i - 1] ?? next;
+                  return p.few && i < l.points.length - 1 && next && prev ? (
+                    <text key={`n-${p.key}-${i}`} className="ch-num ch-aks-ruled__n" x={xOf(l, i)} y={y(p.value) >= (y(prev.value) + y(next.value)) / 2 ? y(p.value) + 16 : y(p.value) - 8} textAnchor={i === 0 ? 'start' : 'middle'}>
+                      {p.few}
+                    </text>
+                  ) : null;
+                })}
               <text className="ch-num ch-aks-gc__end" x={named ? right + 8 : xOf(l, l.points.length - 1) - 8} y={named ? endY.get(li)! + 4 : soloEndY(y(l.points[l.points.length - 1]!.value))} textAnchor={named ? 'start' : 'end'}>
                 {named ? `${l.label} ${l.points[l.points.length - 1]!.display}` : l.points[l.points.length - 1]!.display}
               </text>
@@ -315,6 +328,7 @@ export function Chart(p: StudioProps<'chart'>) {
           );
         })}
       </div>
+      <FewKey found={c.panels.flatMap((pl) => [...(pl.rows ?? []).flatMap((r) => r.values.map((v) => v.few)), ...(pl.lines ?? []).flatMap((l) => l.points.map((pt) => (pt.few ? ('attempts' as const) : null)))])} />
       {c.notes.length > 0 && (
         <ul className="ch-aks-gc__foot">
           {c.notes.map((n) => (

@@ -34,6 +34,12 @@ export interface IslandModel {
   total: number;
   /** What it is doing right now, in the app's words. Never a bare "Thinking". */
   head: string;
+  /** The step the head names, so a list under it does not say it twice; null when the head is a live title, a phase or a result. */
+  headStep: string | null;
+  /** The head is the model's own live title (what it is thinking about), not a step. */
+  thinking: boolean;
+  /** The answer's words have begun. */
+  writing: boolean;
   /** How many other steps are running beside the one the head names ("and 2 more"). */
   more: number;
   /** The head is a finished state (done or stopped), not an activity. */
@@ -89,6 +95,17 @@ export function elapsedWords(seconds: number): string {
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
 }
 
+/**
+ * Whether the model's live title is the newest thing to say. A step that started after it is what is happening now; once every
+ * step is done the title counts only if it was said after them (an older one would name work that is over).
+ */
+function thoughtLeads(turn: AskAssistantTurn): boolean {
+  if (!turn.thought) return false;
+  const seqs = turn.steps.flatMap((s) => (typeof s.seq === 'number' ? [s.seq] : []));
+  if (turn.thought.seq === null || seqs.length === 0) return turn.steps.length === 0;
+  return turn.thought.seq > Math.max(...seqs);
+}
+
 export function islandModel(turn: AskAssistantTurn, o: { live: boolean; hasText: boolean; waitingForCoach: boolean; seconds: number | null; ended: boolean; /** Ticks arrive from the top down (see `islandSteps`). */ ordered?: boolean }): IslandModel {
   const steps = islandSteps(turn.steps, o.live, o.ordered);
   const total = steps.length;
@@ -102,9 +119,13 @@ export function islandModel(turn: AskAssistantTurn, o: { live: boolean; hasText:
   let head: string;
   let settled = false;
   let more = 0;
-  if (o.live && active.length > 0) {
+  let headStep: string | null = null;
+  const thinking = o.live && !o.hasText && thoughtLeads(turn);
+  if (thinking) head = turn.thought!.text;
+  else if (o.live && active.length > 0) {
     // The earliest step still running leads, so the head moves down the list as steps finish and never jumps back up.
     head = active[0]!.label;
+    headStep = active[0]!.id;
     more = active.length - 1;
   } else if (o.live && o.hasText) head = 'Writing the answer';
   else if (o.live) head = total === 0 ? 'Reading your question' : 'Putting it together';
@@ -116,7 +137,7 @@ export function islandModel(turn: AskAssistantTurn, o: { live: boolean; hasText:
     head = o.seconds === null ? `Done · ${count}` : `Done · ${count} · ${elapsedWords(o.seconds)}`;
     settled = true;
   }
-  return { turnId: turn.id, live: o.live, steps, done, total, head, more, settled, stopped: settled && o.ended, wide: total >= 3 || turn.steps.some((s) => s.kind === 'calculate') };
+  return { turnId: turn.id, live: o.live, steps, done, total, head, headStep, thinking, writing: o.live && o.hasText, more, settled, stopped: settled && o.ended, wide: total >= 3 || turn.steps.some((s) => s.kind === 'calculate') };
 }
 
 /** The island appears for real work only: two or more steps, or one step still running after `soloMs`. A single quick read is said on the turn's own line. */

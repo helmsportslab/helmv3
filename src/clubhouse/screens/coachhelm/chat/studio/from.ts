@@ -18,6 +18,7 @@ import {
 } from '../../../../data/coachhelm-chat-thread';
 import { chartLayout } from './chart-layout';
 import { formatClock, isoDay } from '../../../../lib/dates';
+import { fewOf } from '../../../../lib/few-sample';
 import { changeTone, formatFixed, formatToPar } from '../../../../lib/format';
 import { plural } from '../../../../lib/plural';
 import { rebuiltHref } from '../../../../shell/nav';
@@ -127,7 +128,7 @@ export function fromBlock(block: ResolvedBlock, several = false): StudioPart {
       return { kind: 'ranking', data: { label: block.measurements[0]!.metric_label, rows, signed, highlight: block.highlight, hrefs: playerHrefs(block.measurements), rate: isRate(block.measurements) } };
     }
     case 'split': {
-      const legs: StudioLeg[] = block.measurements.filter((m): m is Measurement & { value: number } => m.value !== null).map((m) => ({ key: m.metric_id, label: sgPart(m.metric_label), value: m.value, display: formatValue(m.value, m.unit), sample: sampleSaid(m) }));
+      const legs: StudioLeg[] = block.measurements.filter((m): m is Measurement & { value: number } => m.value !== null).map((m) => ({ key: m.metric_id, label: sgPart(m.metric_label), value: m.value, display: formatValue(m.value, m.unit), sample: sampleSaid(m), few: fewOf(m.sample_size, m.sample_unit) }));
       return { kind: 'strokes_gained', data: { title: several ? (block.measurements[0]?.entity.label ?? null) : null, legs, takeaway: null } };
     }
     case 'compare': {
@@ -169,7 +170,7 @@ export function fromEvidence(ev: AskEvidence): StudioPart | null {
     case 'compare':
       return { kind: 'comparison', data: { label: ev.title, team: ev.team, hrefs: statsHrefs(ev.team.players.map((pl) => pl.id)) } };
     case 'legs':
-      return { kind: 'strokes_gained', data: { title: ev.title, legs: ev.rows.map((r) => ({ key: r.label, label: sgPart(r.label), value: r.value, display: r.display })), takeaway: ev.takeaway || null } };
+      return { kind: 'strokes_gained', data: { title: ev.title, legs: ev.rows.map((r) => ({ key: r.label, label: sgPart(r.label), value: r.value, display: r.display, sample: r.sample, few: r.few })), /* The drawing already marks and names the largest loss: the line under it only repeated it. */ takeaway: null } };
     case 'tiles':
       return { kind: 'figure', data: { title: ev.title, figures: ev.tiles.map((t) => ({ key: t.label, label: t.label, value: t.value, sub: t.sub, tone: t.tone })) } };
     case 'reads':

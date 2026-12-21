@@ -12,6 +12,7 @@ import { salvageComposition, type ValidatedComposition } from '@/lib/coachhelm/v
 import { ValidatedVisualArtifact } from '@/lib/coachhelm/v3/chat/visuals/schema';
 import { changeTone, formatFixed, formatSG, formatToPar, MINUS, NO_DATA } from '../lib/format';
 import { formatWallClock, zoneWallParts } from '../lib/dates';
+import { fewOf, type Few } from '../lib/few-sample';
 import { plural } from '../lib/plural';
 import { zoneFormat } from '../lib/zone-format';
 import { METRIC_RENDER_CONFIG } from '@/lib/coachhelm/v3/standing/metric-config';
@@ -134,6 +135,21 @@ export interface AskStep {
   ref?: string;
   startedAt?: string;
   endedAt?: string;
+  /** The turn's sequence number of the last event that changed this step: the order of a step and a live title. */
+  seq?: number;
+}
+
+/**
+ * The id the engine gives its live title: a `note` whose words change in place while the model thinks ("Comparing the last five
+ * rounds"). It is for the wait only: never a step, never counted, gone once the answer's words start. The server drops it
+ * before storing, so a restored conversation never has one.
+ */
+export const THINKING_TITLE_ID = 'thinking-title';
+
+/** What the model is thinking about right now, in one short line, and when it was said. */
+export interface AskThought {
+  text: string;
+  seq: number | null;
 }
 
 export interface AskStepSubject {
@@ -246,6 +262,8 @@ export interface AskAssistantTurn {
   durationMs?: number | null;
   /** Blocks of a stored visual that could not be drawn ("block 1 (season_compare): this_season…"): the answer reports them. */
   visualFaults?: string[];
+  /** What the model is thinking about, while the turn is live and none of its words have arrived. */
+  thought?: AskThought | null;
 }
 
 export type AskTurn = AskUserTurn | AskAssistantTurn;
@@ -747,7 +765,9 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
     }
   }
   const retriedWords = (tool: string) => (tool === 'summarise_data' ? 'One calculation was retried' : tool === 'show_visual' ? 'One drawing was retried' : 'One read was retried');
-  const progress = parts.filter((p) => p.type === 'data-progress');
+  // The live title is the wait's own line, never one of the steps.
+  const isTitle = (p: Part) => p.type === 'data-progress' && p.id === THINKING_TITLE_ID;
+  const progress = parts.filter((p) => p.type === 'data-progress' && !isTitle(p));
   // A step of the same tool after a miss is the model trying again (coach audit 13 Nov 2026, §3c: "Couldn't build the visual"
   // twice before the visual came). The miss reads as a retry whether that try is still running or done; only a miss with
   // nothing after it is told as a failure.
@@ -758,7 +778,7 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
   };
   const stepsRaw: AskStep[] = progress
     .map((p, i) => {
-      const d = dataOf<{ label?: string; tool?: string; state?: AskStep['state'] | 'waiting'; done?: string; done_label?: string; detail?: string; picture?: ReadPictureData; kind?: AskStep['kind']; parent_id?: string; subjects?: AskStepSubject[]; count?: AskStep['count']; covers?: AskStep['covers']; evidence_ref?: string; started_at?: string; ended_at?: string }>(p);
+      const d = dataOf<{ label?: string; tool?: string; state?: AskStep['state'] | 'waiting'; done?: string; done_label?: string; detail?: string; picture?: ReadPictureData; kind?: AskStep['kind']; parent_id?: string; subjects?: AskStepSubject[]; count?: AskStep['count']; covers?: AskStep['covers']; evidence_ref?: string; started_at?: string; ended_at?: string; seq?: number }>(p);
       // The island's fields (chat v3), passed through as sent. A step the server knows is coming and has not started is `waiting`.
       const island = {
         ...(d?.kind ? { kind: d.kind } : d?.tool === 'code_execution' ? { kind: 'calculate' as const } : {}),
@@ -769,6 +789,7 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
         ...(d?.evidence_ref ? { ref: d.evidence_ref } : {}),
         ...(d?.started_at ? { startedAt: d.started_at } : {}),
         ...(d?.ended_at ? { endedAt: d.ended_at } : {}),
+        ...(typeof d?.seq === 'number' ? { seq: d.seq } : {}),
       };
       const left = d?.tool ? (retriedTools.get(d.tool) ?? 0) : 0;
       if (d?.state === 'failed' && d.tool && (left > 0 || triedAgain(i, d.tool))) {
@@ -786,6 +807,8 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
   const paired = pairProposals(parts, ctx);
   const emptySeen = new Set<string>();
   const active = ctx.isLast && ctx.busy;
+  const title = active && !parts.some((p) => p.type === 'text' && String(p.text ?? '').trim()) ? dataOf<{ label?: string; seq?: number }>(parts.find(isTitle) ?? { type: '' }) : undefined;
+  const thought: AskThought | null = title?.label?.trim() ? { text: title.label.trim(), seq: typeof title.seq === 'number' ? title.seq : null } : null;
   // A validated visual stands in for the generic blocks of the reads it was built from: the same figures drawn twice is noise.
   const artifacts = new Map<string, ValidatedVisualArtifact>();
   parts.forEach((p, i) => {
@@ -943,7 +966,23 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
     artifacts: artifactsOf(parts as never),
     pendingVisual: pendingVisualOf(parts),
     ...(visualFaults.length ? { visualFaults } : {}),
+    ...(thought ? { thought } : {}),
   };
+}
+
+/**
+ * Whether a read's own figures are worth a card by themselves: a chart, a ranking, a comparison, a table, or two figures and
+ * more. A lone count ("Active roster 12") is a step's detail, not a picture. This is what a waiting coach is shown first, and
+ * what stays open under the answer; the choice is made from the read alone, so it never changes as more reads land.
+ */
+export function drawsFigures(envelope: ToolEnvelope): boolean {
+  if (envelope.coverage === 'unavailable' || envelope.coverage === 'empty') return false;
+  return evidenceBlocks(envelope).some((b) => {
+    if (b.kind === 'unavailable' || b.kind === 'empty') return false;
+    if (b.kind === 'tiles') return b.tiles.length >= 2 || b.tiles.some((t) => t.sub !== null);
+    if (b.kind === 'table') return b.table.rows.length > 0;
+    return true;
+  });
 }
 
 /** The whole thread. A user turn with no text (an approval resubmit carries none) is not drawn. */
@@ -1141,11 +1180,11 @@ interface EvBase {
 export type AskEvidence =
   | { kind: 'unavailable'; note: string }
   | { kind: 'empty'; note: string }
-  | (EvBase & { kind: 'trend'; unit: Measurement['unit']; points: Array<{ label: string; value: number; n: number }>; reference: { label: string; value: number } | null; summary: string; goodDirection: 'up' | 'down' | null; toPar?: boolean })
-  | (EvBase & { kind: 'bars'; rows: Array<{ label: string; pct: number; /** Where zero sits on the track (percent from the left); a fill runs from it to `pct`. Absent: the fill starts at the left edge. */ zero?: number; display: string; of: string | null; tone: 'good' | 'loss' | 'neutral'; highlight?: boolean; /** Marks on the track: the level's average, and the Tour where it was asked for. */ ticks?: Array<{ at: number; kind: 'level' | 'team' | 'tour'; text: string; /** The tag and value printed under the track: "D1 50%", "Team 33%", "Tour 66%". */ short?: string }> }> })
+  | (EvBase & { kind: 'trend'; unit: Measurement['unit']; points: Array<{ label: string; value: number; n: number; /** It rests on too few to read (lib/few-sample.ts): drawn hollow, with its count. */ few?: Few }>; reference: { label: string; value: number } | null; summary: string; goodDirection: 'up' | 'down' | null; toPar?: boolean })
+  | (EvBase & { kind: 'bars'; rows: Array<{ label: string; pct: number; /** Where zero sits on the track (percent from the left); a fill runs from it to `pct`. Absent: the fill starts at the left edge. */ zero?: number; display: string; of: string | null; tone: 'good' | 'loss' | 'neutral'; few?: Few; highlight?: boolean; /** Marks on the track: the level's average, and the Tour where it was asked for. */ ticks?: Array<{ at: number; kind: 'level' | 'team' | 'tour'; text: string; /** The tag and value printed under the track: "D1 50%", "Team 33%", "Tour 66%". */ short?: string }> }> })
   | (EvBase & { kind: 'ranking'; rows: AskRankRow[]; signed: boolean; /** Every value is a share (unit percent, with its denominator, 0 to 100): the bar axis may start at zero and end at 100. */ rate: boolean })
   | (EvBase & { kind: 'compare'; team: AskTeamTable })
-  | (EvBase & { kind: 'legs'; rows: Array<{ label: string; value: number; display: string }>; takeaway: string })
+  | (EvBase & { kind: 'legs'; rows: Array<{ label: string; value: number; display: string; /** "2 rounds", said beside a hollow mark. */ sample?: string; few?: Few }>; takeaway: string })
   | (EvBase & { kind: 'tiles'; tiles: EvidenceTile[] })
   | (EvBase & { kind: 'reads'; playerId: string; rows: AskRead[] })
   | (EvBase & { kind: 'table' });
@@ -1163,6 +1202,8 @@ export interface AskRankRow {
   of: string | null;
   value: number;
   pct: number;
+  /** It rests on too few to read (lib/few-sample.ts): its bar is hollow, and it is never the best of the list. */
+  few?: Few;
   /** Strokes gained by its sign; otherwise the best of the list by the metric's own direction. */
   tone: 'good' | 'loss' | 'best' | 'plain';
 }
@@ -1176,7 +1217,7 @@ export interface AskTeamTable {
   players: Array<{ id: string; label: string; sample: string | null }>;
   metrics: Array<{ id: string; label: string; short: string; unit: Measurement['unit']; strokes: boolean }>;
   /** cells[player][metric]: the figure as printed, and its tone (strokes gained by sign). */
-  cells: Array<Array<{ display: string; tone: 'good' | 'loss' | 'plain' } | null>>;
+  cells: Array<Array<{ display: string; tone: 'good' | 'loss' | 'plain'; /** Rests on too few to read: set lighter with its count, and never marked best. */ few?: Few; count?: string } | null>>;
   best: Array<string | null>;
   playersAsRows: boolean;
 }
@@ -1481,6 +1522,14 @@ function seriesTable(s: MeasurementSeries): AskTable {
   };
 }
 
+/** A series point's sample counts attempts only for a rate or a distance; a score or a round's strokes gained is one round, whatever number came with it. */
+const pointFew = (s: Pick<MeasurementSeries, 'unit'>, n: number): { few?: Few } => {
+  const few = s.unit === 'percent' || s.unit === 'feet' || s.unit === 'yards' ? fewOf(n, 'attempts') : null;
+  return few ? { few } : {};
+};
+/** A figure's own sample: the chances under a rate, else what the read says it covers. */
+const figureFew = (m: Measurement): Few | null => (m.denominator !== null && m.denominator > 0 ? fewOf(m.denominator, 'attempts') : fewOf(m.sample_size, m.sample_unit));
+
 export function trendBlock(s: MeasurementSeries, zone?: string | null): Extract<AskEvidence, { kind: 'trend' }> {
   const values = s.points.map((p) => p.value);
   // A rate's average is its made count over its attempts (3 of 9 is 33%), so each round counts by its sample; without samples, plainly.
@@ -1497,7 +1546,7 @@ export function trendBlock(s: MeasurementSeries, zone?: string | null): Extract<
     // Whose numbers they are, as the strokes-gained chart names its player.
     title: s.entity.kind === 'player' ? `${s.metric_label}, ${s.entity.label}` : s.metric_label,
     unit: s.unit,
-    points: s.points.map((p) => ({ label: fmtDay(p.at) ?? p.at, value: p.value, n: p.sample_size })),
+    points: s.points.map((p) => ({ label: fmtDay(p.at) ?? p.at, value: p.value, n: p.sample_size, ...pointFew(s, p.sample_size) })),
     // A real benchmark beats the series' own average: "vs the Tour" is a standard, "vs your own average" is a tautology.
     // One round's average is the round itself: a reference only where there is a line to read against it.
     reference: bench ? { label: 'Benchmark', value: bench.value } : values.length > 1 ? { label: 'Average', value: mean } : null,
@@ -1529,6 +1578,7 @@ export function bucketBlock(s: MeasurementSeries, highlight: string | null = nul
       pct: Math.max(0, Math.min(100, (Math.abs(r.value) / max) * 100)),
       display: formatValue(r.value, s.unit, s),
       of: r.n > 0 ? `of ${r.n}` : null,
+      ...pointFew(s, r.n),
       // Only the weak band is marked: the rest are not a gain (a 9% band beside a 4% one is not good, only less weak).
       tone: flagged && r.value === weak ? 'loss' : 'neutral',
       ...(highlight && r.label === highlight ? { highlight: true } : {}),
@@ -1594,14 +1644,17 @@ export function rankRows(all: Measurement[], order: 'best_first' | 'as_read' = '
   const strokes = sorted.every((m) => m.unit === 'strokes');
   const signed = sorted.some((m) => m.value < 0);
   const max = Math.max(1e-9, ...sorted.map((m) => Math.abs(m.value)));
-  const bestValue = dir && sorted.length > 1 ? (dir === 'lower_better' ? Math.min(...sorted.map((m) => m.value)) : Math.max(...sorted.map((m) => m.value))) : null;
-  const bestCount = bestValue === null ? 0 : sorted.filter((m) => m.value === bestValue).length;
+  // The best of the list is the best of the figures that can be read: one putt made of one is not the team's best putter.
+  const read = sorted.filter((m) => !figureFew(m));
+  const bestValue = dir && sorted.length > 1 && read.length > 0 ? (dir === 'lower_better' ? Math.min(...read.map((m) => m.value)) : Math.max(...read.map((m) => m.value))) : null;
+  const bestCount = bestValue === null ? 0 : read.filter((m) => m.value === bestValue).length;
   return {
     signed,
     rows: sorted.map((m, i) => {
       const t = strokes ? changeTone(m.value, false, 1) : '';
-      const tone: AskRankRow['tone'] = strokes ? (t === 'is-gain' ? 'good' : t === 'is-loss' ? 'loss' : 'plain') : (bestCount === 1 && m.value === bestValue) || (highlight !== null && m.entity.id === highlight) ? 'best' : 'plain';
-      return { rank: i + 1, id: m.entity.id, label: m.entity.label, display: formatValue(m.value, m.unit, m), of: ofSample(m), value: m.value, pct: (Math.abs(m.value) / max) * 100, tone };
+      const few = figureFew(m);
+      const tone: AskRankRow['tone'] = strokes ? (t === 'is-gain' ? 'good' : t === 'is-loss' ? 'loss' : 'plain') : (bestCount === 1 && m.value === bestValue && !few) || (highlight !== null && m.entity.id === highlight) ? 'best' : 'plain';
+      return { rank: i + 1, id: m.entity.id, label: m.entity.label, display: formatValue(m.value, m.unit, m), of: ofSample(m), value: m.value, pct: (Math.abs(m.value) / max) * 100, tone, ...(few ? { few } : {}) };
     }),
   };
 }
@@ -1627,11 +1680,12 @@ export function teamTable(all: Measurement[]): AskTeamTable {
       const m = find(p.id, x.id);
       if (!m) return null;
       const t = x.strokes ? changeTone(m.value, false, 1) : '';
-      return { display: formatValue(m.value, m.unit, m), tone: (t === 'is-gain' ? 'good' : t === 'is-loss' ? 'loss' : 'plain') as 'good' | 'loss' | 'plain' };
+      const few = figureFew(m);
+      return { display: formatValue(m.value, m.unit, m), tone: (t === 'is-gain' ? 'good' : t === 'is-loss' ? 'loss' : 'plain') as 'good' | 'loss' | 'plain', ...(few ? { few, count: ofSample(m) ?? undefined } : {}) };
     }),
   );
   const best = metrics.map((x) => {
-    const row = players.map((p) => find(p.id, x.id)).filter((m): m is Measurement & { value: number } => Boolean(m && m.value !== null));
+    const row = players.map((p) => find(p.id, x.id)).filter((m): m is Measurement & { value: number } => Boolean(m && m.value !== null && !figureFew(m)));
     const dir = row[0]?.direction;
     if (!dir || row.length < 2) return null;
     const top = lowerIsBetter(row[0]!) ? Math.min(...row.map((m) => m.value)) : Math.max(...row.map((m) => m.value));
@@ -1976,7 +2030,7 @@ export function evidenceBlocks(envelope: ToolEnvelope, zone?: string | null): As
         kind: 'legs',
         title: entities.size === 1 ? `Strokes gained, ${legs[0]?.entity.label}` : 'Strokes gained',
         ...base,
-        rows: legs.map((m) => ({ label: m.metric_label.replace(/^strokes gained[:\s-]*/i, '').trim() || m.metric_label, value: m.value as number, display: formatValue(m.value, m.unit) })),
+        rows: legs.map((m) => ({ label: m.metric_label.replace(/^strokes gained[:\s-]*/i, '').trim() || m.metric_label, value: m.value as number, display: formatValue(m.value, m.unit), ...(figureFew(m) ? { few: figureFew(m)!, sample: sampleWords(m.sample_size, m.sample_unit) } : {}) })),
         // A loss that prints as 0.0 is no loss (A2).
         takeaway: changeTone(worst.value, false, 1) === 'is-loss' ? `Largest loss: ${worst.metric_label} at ${formatValue(worst.value, worst.unit)}.` : 'No leg is below zero.',
         table: measurementTable(legs, 'Strokes gained by leg'),

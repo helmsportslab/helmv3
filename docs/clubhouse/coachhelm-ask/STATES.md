@@ -7,8 +7,7 @@ Every state with its exact copy. Sample names are placeholders; the shapes and w
 
 | Key | State | Copy |
 | --- | --- | --- |
-| `home` | Returning coach | Scope pill "Reading Finley University · this season". Greeting "Good afternoon, Maya. What should we look at?" Pill "3 things moved since Monday". Starters: "Brief me on Finley University" (Team), "Where are we losing the most strokes?" (Strokes gained), "Who is trending up this month?" (Season), "Plan Thursday’s practice" (Practice). Composer "Ask about your team". |
-| `sheet` | Since Monday | Title "Since Monday", line "Tap one and I’ll dig in." Rows: **71%** Putting "Putts from 3 to 6 feet fell to 71%" · Team · last 10 rounds. **3** Scoring "Theo Marchetti has 3 rounds under 72 in a row" · Theo · since Dec 1. **2** Qualifier "2 players haven’t replied for Jan 12" · Spring qualifier RSVPs. |
+| `home` | Returning coach | Scope pill "Reading Finley University · this season". Greeting "Good afternoon, Maya." Heading "3 things worth a look", "as of 2:00 PM", with its lines open: **58%** Putting "Downhill putts from 4 to 6 feet dropped to 58%", each asking its own question. "Ask": "What should we work on before Fall Qualifier 2?", "What changed in Priya Natarajan’s last three rounds?", "Brief me on Finley University", "Where is the team losing the most strokes?". Composer "Ask about your team". |
 | `typing` | Typing | Typed "How is". Chips finish it: "How is **putting** since Monday?", "Who **putts** best inside 6 ft?", "Plan a **putting** practice" (Task). |
 | `first` | First time, no data | "Hi Maya, I’m CoachHelm." / "I read every round, shot and practice your team logs. Two steps and I can start." Rows: "Add your roster" 12 players (done) · "Log the first round" Any qualifier or practice round [Log] · "Add this week’s schedule" So I can plan around it [Add]. Starters: "What can you do?" Start here · "Plan a first practice" No stats needed · "How do players log a round?" Setup. |
 
