@@ -528,11 +528,14 @@ export async function POST(req: NextRequest) {
     // (which answers with Clubhouse addresses) is offered to every team.
     let turnNote: string | null = null;
     let screenEcho: ChatScreenEcho | null = null;
+    // The plan on the coach's screen, once the resolver has found it to be their team's: what "this plan" means to the practice read.
+    let openPlan: string | null = null;
     // One of the questions coaches ask most, matched from the words alone: the turn is told to read the saved answer first.
     let verified: VerifiedMatch | null = null;
     if (input.kind === 'message') {
       // Neither read throws; without the notes migration there are simply no notes and no tone.
       const [where, knows] = await Promise.all([turnContext(supabase, ctx, parsed.data.screen), readStandingNotes(supabase, ctx, isNewConversation ? null : convId)]);
+      openPlan = where.screen?.plan?.id ?? null;
       screenEcho = where.screen?.place ? { screen: where.screen.screen, label: where.screen.place.name } : null;
       // "First" is the first turn that stays in the stored history: a failed first attempt leaves only its question behind, so its retry
       // still carries the notes.
@@ -570,7 +573,7 @@ export async function POST(req: NextRequest) {
         model: anthropicModelClient,
         tools,
         system: { stable: blocks.policy, team: blocks.team },
-        toolContext: { sb: supabase, who: ctx, conversationId: convId, surface, loaders: coachScreenLoaders(supabase, ctx) },
+        toolContext: { sb: supabase, who: ctx, conversationId: convId, surface, loaders: coachScreenLoaders(supabase, ctx), ...(openPlan ? { open: { plan_id: openPlan } } : {}) },
         tasks: { coachId: ctx.coach_id, teamId: ctx.team_id, timezone: ctx.timezone, defer: later },
         maxSteps: CHAT_MAX_STEPS,
         profile,

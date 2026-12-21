@@ -314,7 +314,7 @@ export function fakeModel(steps: Array<ScriptedStep | ((request: ModelRequest) =
 // ── Small tools on the contract ─────────────────────────────────────────────────────────────────────────────────────
 
 export interface ToolLog {
-  reads: Array<{ tool: string; input: unknown; who: ToolContext['who']; loaders: ToolContext['loaders'] }>;
+  reads: Array<{ tool: string; input: unknown; who: ToolContext['who']; loaders: ToolContext['loaders']; open?: ToolContext['open'] }>;
   running: number;
   maxRunning: number;
   plans: unknown[];
@@ -341,7 +341,7 @@ export function readTool(name: string, log: ToolLog, value: number): ReadTool<{ 
     input: z.object({ player_id: z.string().optional() }),
     progress: () => `Reading ${name.replace(/_/g, ' ')}`,
     run: async (ctx, input) => {
-      log.reads.push({ tool: name, input, who: ctx.who, loaders: ctx.loaders });
+      log.reads.push({ tool: name, input, who: ctx.who, loaders: ctx.loaders, open: ctx.open });
       log.running += 1;
       log.maxRunning = Math.max(log.maxRunning, log.running);
       await new Promise((resolve) => setTimeout(resolve, 15));
@@ -360,7 +360,7 @@ export function linesTool(name: string, log: ToolLog, lines: string[]): ReadTool
     input: z.object({}),
     progress: () => `Reading ${name.replace(/_/g, ' ')}`,
     run: async (ctx, input) => {
-      log.reads.push({ tool: name, input, who: ctx.who, loaders: ctx.loaders });
+      log.reads.push({ tool: name, input, who: ctx.who, loaders: ctx.loaders, open: ctx.open });
       return { ...envelope(`${name}: ${lines.length} figures`, lines.length), model_text: lines.join('\n') };
     },
   };

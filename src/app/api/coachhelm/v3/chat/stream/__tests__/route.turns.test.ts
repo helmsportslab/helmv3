@@ -2981,6 +2981,18 @@ describe('the screens the tools read through', () => {
     h.loadSeasonRounds.mockResolvedValue({ rounds: [], error: false });
   });
 
+  it('the plan open on the coach’s screen reaches the tools, as the resolver found it and not as the browser named it', async () => {
+    const { turnContext } = await import('@/lib/coachhelm/v3/chat/context/screen-context');
+    vi.mocked(turnContext).mockResolvedValueOnce({ line: '', screen: { screen: 'practice', place: { name: 'Practice' }, plan: { id: 'plan-1', title: 'Tuesday', due_on: null } } } as never);
+    script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('Five blocks.')] });
+    await ask('What is in this plan?');
+    expect(log.reads.at(-1)!.open).toEqual({ plan_id: 'plan-1' });
+    // Nothing open, or an id the resolver dropped (another team's): no tool is told of a plan.
+    script({ content: [toolUse('tu_2', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    await ask('Team?');
+    expect(log.reads.at(-1)!.open).toBeUndefined();
+  });
+
   it('a player’s Round page is asked for as that player', async () => {
     h.role = 'player';
     script({ content: [toolUse('tu_1', 'get_my_stats', {})] }, { content: [text('73.1.')] });
