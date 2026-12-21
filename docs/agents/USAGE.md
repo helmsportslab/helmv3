@@ -11,6 +11,7 @@ someone asks how to spend less.
 - Mechanical work (renames, imports, barrels, test stubs, lint/format fixes, regenerating types, reading logs): **Haiku** or Sonnet at **medium**. Never high.
 - Reviews, triage, watches, status checks: Sonnet at **medium**.
 - Design research, design review and UI test agents: **Opus 5.6, effort high** (Nick, Dec 21), pinned in their files: `design-researcher`, `clubhouse-design-reviewer`, `hig-critic`, `native-designer`, `sim-qa`, `perf`, `playwright-test-*`. Do not pass a `model` when you call one: it would override the pin.
+- `helm-worker` (delegated implementation): **Opus 5.6, effort high** for now (Nick, Dec 21), pinned in its file.
 - Otherwise Opus/Fable only when Nick asks, or for a design or architecture call that has failed twice on Sonnet.
 
 ## Context hygiene (the biggest lever)
