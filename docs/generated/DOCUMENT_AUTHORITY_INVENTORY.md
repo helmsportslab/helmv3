@@ -573,7 +573,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/features/baseballhelm/README.md` | current | - | - | - | - |
 | `docs/features/calendar/README.md` | current | - | - | - | - |
 | `docs/features/clubhouse/README.md` | current | - | - | - | - |
-| `docs/features/coachhelm/README.md` | current | - | - | - | 1 |
+| `docs/features/coachhelm/README.md` | current | - | - | - | 2 |
 | `docs/features/helm-bridge/README.md` | current | - | - | - | - |
 | `docs/features/lift-lab/README.md` | current | - | - | yes | - |
 | `docs/features/messages/README.md` | current | - | - | - | - |
@@ -1201,7 +1201,7 @@ them would bury everything above.
 | `docs/clubhouse/coachhelm-ask/SPEC.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/STATES.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/TASKS.md` | current | - | - | - | - |
-| `docs/clubhouse/coachhelm-ask/TOURNAMENT-BUILD.md` | current | - | - | - | - |
+| `docs/clubhouse/coachhelm-ask/TOURNAMENT-BUILD.md` | current | - | - | - | 1 |
 | `docs/clubhouse/coachhelm-chat-v3/CAPABILITIES.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/LOOK.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-chat-v3/MOTION.md` | current | - | - | - | - |

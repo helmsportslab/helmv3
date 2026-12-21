@@ -43,7 +43,13 @@ export function fakeSb(tables: Record<string, FakeTable>, opts: { userId?: strin
       gte: (c: string, v: unknown) => where(c, v, (r) => (r[c] as never) >= (v as never)),
       lte: (c: string, v: unknown) => where(c, v, (r) => (r[c] as never) <= (v as never)),
       is: (c: string, v: unknown) => where(c, v, (r) => (v === null ? r[c] == null : r[c] === v)),
-      ilike: (c: string, v: string) => where(c, v, (r) => String(r[c] ?? '').toLowerCase() === v.toLowerCase()),
+      // `%` at either end is the wildcard it is in the database; a pattern without one is an exact match that ignores case.
+      ilike: (c: string, v: string) =>
+        where(c, v, (r) => {
+          const cell = String(r[c] ?? '').toLowerCase();
+          const want = v.toLowerCase().replace(/^%|%$/g, '');
+          return v.startsWith('%') && v.endsWith('%') ? cell.includes(want) : v.startsWith('%') ? cell.endsWith(want) : v.endsWith('%') ? cell.startsWith(want) : cell === want;
+        }),
       match: (m: Row) => (Object.entries(m).forEach(([c, v]) => where(c, v, (r) => r[c] === v)), q),
       order: () => q,
       limit: (n: number) => ((cap = n), q),

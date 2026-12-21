@@ -138,6 +138,10 @@ found with tool search), and the reads get_messages (threads, a thread's recent 
 acknowledgements) and get_recruits (coach only), both loaded. create_trip takes `event_id` and `announce`. Details and
 sizes: `engine/CONTRACT_NOTES.md`, "2026-12-11 (ACTIONS)"; what each wraps: `tasks/INVENTORY.md`.
 
+Added 21 Dec 2026 (tournaments), after the tasks above: create_tournament, update_tournament and cancel_tournament (all
+deferred; 573, 381 and 175 tokens, the deferred set 6,607 of 9,000). `create_event` stays one event: its description sends a
+tournament to create_tournament. What each wraps: `tasks/INVENTORY.md`.
+
 Added 11 Dec 2026 (depth), last: get_verified_answer (`verified-answers.ts`,
 coach surfaces only). It takes a catalogue id (and a player id for the two
 player entries), runs the existing read with that entry's fixed input, and
@@ -197,6 +201,9 @@ in `create-tools.ts`, `practice-draft.ts`, `action-planners.ts` and `practice-pl
 | Send a message to a thread | `send_message` (quick chat only) | `sendGolfMessage` |
 | Set a tournament lineup | `set_lineup` | `setTournamentEntries` |
 | Lock a tournament lineup, no Undo | `lock_lineup` (same flag) | `lockTournamentLineup` |
+| Create a tournament, from a qualifier or not | `create_tournament` | `createTournamentFromCalendar` |
+| Change a tournament or move a round | `update_tournament` | `updateTournament`, `updateTournamentRound` |
+| Cancel or restore a tournament or a round | `cancel_tournament` | `setTournamentCancelled` |
 | Remind players about an event | `send_event_reminder` (CONTEXT's, `tasks/event-tasks.ts`) | `sendEventReminderToPlayers` |
 | Mark who came to an event | `record_attendance` (CONTEXT's, `tasks/event-tasks.ts`) | `markAttendance` |
 
