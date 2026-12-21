@@ -27,8 +27,9 @@ import {
  */
 
 export type CompositionResult =
-  | { ok: true; composition: ValidatedComposition; dropped: string[] }
-  | { ok: false; reason: 'figure_in_text' | 'nothing_to_draw' | 'invalid_composition'; message: string; dropped: string[] };
+  /** `dropped`: what the coach does not see. `adjusted`: what is drawn, but not quite as designed. Both go back to the model in words. */
+  | { ok: true; composition: ValidatedComposition; dropped: string[]; adjusted: string[] }
+  | { ok: false; reason: 'nothing_to_draw' | 'invalid_composition'; message: string; dropped: string[] };
 
 /** Below this a "trend" is a change between two rounds, not a trend. Same rule as the chat's renderers. */
 const MIN_TREND_POINTS = 3;
@@ -53,7 +54,7 @@ const seriesKey = (s: MeasurementSeries) => canonical(s);
 const isBucketSeries = (s: MeasurementSeries) => s.points.some((p) => p.bucket !== null);
 const drawable = (m: Measurement) => m.value !== null && m.coverage !== 'unavailable';
 
-type Resolve = { ok: true; block: ResolvedBlock; drawn: { m: Measurement[]; s: MeasurementSeries[] }; notes?: string[] } | { ok: false; why: string };
+type Resolve = { ok: true; block: ResolvedBlock; drawn: { m: Measurement[]; s: MeasurementSeries[] }; notes?: string[]; adjusted?: string[] } | { ok: false; why: string };
 
 /* ------------------------------------------------------------------------------------------------ the chart grammar */
 
@@ -134,8 +135,26 @@ function chartReferences(
   return { refs, why };
 }
 
+/**
+ * How a chart's figures are laid out when the design names one thing twice or leaves a choice open. Only the layout is settled here, never
+ * which figure is drawn or its value, and the model is told. Refusing instead cost the coach another model call each time (production, 15 Nov
+ * to 18 Dec 2026: 14 of 22 visuals were refused, nearly all for a slip like these).
+ */
+function settleSplit(by: 'player' | 'metric', split: ChartSpec['split'], players: number, metrics: number): { by: 'player' | 'metric'; split: ChartSpec['split']; adjusted: string | null } {
+  // One player, several measures: the measures run along the axis whatever the design called it.
+  if (by === 'player' && players === 1 && metrics > 1 && split !== 'metric') return { by: 'metric', split: 'none', adjusted: 'one player, so the measures run along the axis' };
+  if (by === 'metric' && split === 'metric') return players > 1 ? { by, split: 'player', adjusted: 'one panel per player' } : { by, split: 'none', adjusted: 'one panel, because there is one player' };
+  if (by === 'player' && split === 'player') return metrics > 1 ? { by, split: 'metric', adjusted: 'one panel per measure' } : { by, split: 'none', adjusted: 'one panel, because there is one measure' };
+  if (by === 'player' && split === 'none' && metrics > 1 && metrics <= MAX_PANELS) return { by, split: 'metric', adjusted: 'one panel per measure' };
+  return { by, split, adjusted: null };
+}
+
 function resolveChart(block: ChartSpec, evidence: ReadonlyMap<string, ToolEnvelope>): Resolve {
-  if (block.title && hasDigit(block.title)) return { ok: false, why: 'a chart title may not contain a number' };
+  const adjusted: string[] = [];
+  const title = block.title && hasDigit(block.title) ? null : (block.title ?? null);
+  if (block.title && title === null) adjusted.push('its own title held a number and was left out');
+  let by = block.by;
+  let split = block.split;
   const envs: ToolEnvelope[] = [];
   for (const ref of block.refs) {
     const e = evidence.get(ref);
@@ -156,21 +175,28 @@ function resolveChart(block: ChartSpec, evidence: ReadonlyMap<string, ToolEnvelo
       bySlot.set(slot(m), m);
     }
     ms = [...bySlot.values()];
+    // Bars either side of zero are for strokes gained. With no measure named, the read's other figures are not part of that chart.
+    if (block.mark === 'diverging' && !want && ms.some((m) => signedUnit(m.unit)) && !ms.every((m) => signedUnit(m.unit))) {
+      ms = ms.filter((m) => signedUnit(m.unit));
+      adjusted.push('only the strokes gained figures are drawn');
+    }
     const players = new Set(ms.map((m) => m.entity.id));
     const metrics = new Set(ms.map((m) => m.metric_id));
     if (ms.length < 2) return { ok: false, why: 'a chart needs at least two figures; one figure is a kpis block' };
-    if (block.by === 'player' && block.split === 'player') return { ok: false, why: 'by player and split by player leaves one bar a panel; split by metric' };
-    if (block.by === 'metric' && block.split === 'metric') return { ok: false, why: 'by metric and split by metric leaves one bar a panel; split by player' };
-    if (block.by === 'player' && metrics.size > 1 && block.split !== 'metric') return { ok: false, why: 'several measures by player: name one with metricIds, or split by metric' };
-    if (block.by === 'metric') {
-      if (players.size > 1 && block.split !== 'player' && !(block.mark === 'dot' && players.size <= MAX_DOT_GROUPS)) {
+    const settled = settleSplit(block.by, block.split, players.size, metrics.size);
+    by = settled.by;
+    split = settled.split;
+    if (settled.adjusted) adjusted.push(settled.adjusted);
+    if (by === 'player' && metrics.size > 1 && split !== 'metric') return { ok: false, why: 'several measures by player: name one with metricIds, or split by metric' };
+    if (by === 'metric') {
+      if (players.size > 1 && split !== 'player' && !(block.mark === 'dot' && players.size <= MAX_DOT_GROUPS)) {
         return { ok: false, why: `several players by metric: split by player, or use dots for up to ${MAX_DOT_GROUPS} players` };
       }
       if (new Set(ms.map((m) => m.unit)).size > 1) return { ok: false, why: 'measures on one axis must share a unit; split by metric instead' };
     }
-    const panels = block.split === 'player' ? players.size : block.split === 'metric' ? metrics.size : 1;
+    const panels = split === 'player' ? players.size : split === 'metric' ? metrics.size : 1;
     if (panels > MAX_PANELS) return { ok: false, why: `at most ${MAX_PANELS} panels; narrow the players or measures` };
-    const rows = block.by === 'player' ? players.size : metrics.size;
+    const rows = by === 'player' ? players.size : metrics.size;
     if (rows > MAX_CHART_ROWS) return { ok: false, why: `at most ${MAX_CHART_ROWS} rows on one axis; rank the top ones` };
     if (block.mark === 'diverging' && !ms.every((m) => signedUnit(m.unit))) return { ok: false, why: 'diverging is for signed figures, such as strokes gained' };
   } else {
@@ -214,9 +240,10 @@ function resolveChart(block: ChartSpec, evidence: ReadonlyMap<string, ToolEnvelo
 
   return {
     ok: true,
-    block: { type: 'chart', mark: block.mark, by: block.by, split: block.split, sort: block.sort, title: block.title ?? null, measurements: ms, series, references: refs, highlight, notes: pinned },
+    block: { type: 'chart', mark: block.mark, by, split, sort: block.sort, title, measurements: ms, series, references: refs, highlight, notes: pinned },
     drawn: { m: ms, s: series },
     notes,
+    adjusted,
   };
 }
 
@@ -408,6 +435,26 @@ export function numbersAreBound(text: string, bound: { yards: Set<number>; round
   return !hasDigit(stripped);
 }
 
+/** A window said in a title: "last 10 rounds", "over his last 10 rounds". The chart carries its own window, so a title loses nothing without it. */
+const WINDOW_WORDS = /[\s,]*(?:\b(?:over|in|across|for|from)\s+)?(?:\b(?:the|his|her|their|your)\s+)?\b(?:last|past)\s+\d+\s+rounds?\b/giu;
+
+/**
+ * A title or lede without the figure the model typed: the window first, then any clause that still holds a number. Null when nothing that can
+ * stand as a heading is left. A distance is never cut out of the middle of a clause: "worst from 175 yards" must not become "worst".
+ */
+export function withoutTypedFigures(text: string, bound: { yards: Set<number>; rounds: Set<number> }): string | null {
+  if (numbersAreBound(text, bound)) return text;
+  const clauses = text.replace(WINDOW_WORDS, (whole) => (numbersAreBound(whole, bound) ? whole : '')).match(/[^,;:\u2013\u2014]+(?:[,;:\u2013\u2014]+\s*|$)/gu) ?? [];
+  const kept = clauses
+    .filter((clause) => numbersAreBound(clause, bound))
+    .join('')
+    .replace(/^[\s,;:.\u2013\u2014-]+|[\s,;:\u2013\u2014-]+$/gu, '');
+  if (kept.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length < 2) return null;
+  return kept[0]!.toUpperCase() + kept.slice(1);
+}
+
+const PLAIN_TITLE = 'What the reads show';
+
 /** What a title may not promise once the block that would have shown it was not drawn. */
 const PROMISES: Array<{ drops: string; promise: RegExp }> = [
   { drops: 'split', promise: /strokes[- ]gained|\bSG\b/i },
@@ -422,15 +469,14 @@ export function compileComposition(
   now: Date = new Date(),
 ): CompositionResult {
   const dropped: string[] = [];
+  const adjusted: string[] = [];
+  // Every figure comes from the reads. A number is allowed in the words only as the limit the reads were made with, next to its unit ("150
+  // yards", "10 rounds"). Any other is taken out, and the chart is still drawn: refusing it made the coach wait for a second try over a title.
   const bound = boundNumbersOf(evidence);
-  if (!numbersAreBound(spec.title, bound) || (spec.lede && !numbersAreBound(spec.lede, bound))) {
-    return {
-      ok: false,
-      reason: 'figure_in_text',
-      message: 'The title and lede may not contain a figure; every figure comes from the reads. A number is allowed only as the limit the reads were made with, written next to its unit ("150 yards", "10 rounds"). Write the rest in words.',
-      dropped,
-    };
-  }
+  const cleanTitle = withoutTypedFigures(spec.title, bound) ?? PLAIN_TITLE;
+  const cleanLede = spec.lede ? withoutTypedFigures(spec.lede, bound) : null;
+  if (cleanTitle !== spec.title) adjusted.push(`the title held a number and now reads "${cleanTitle}"`);
+  if (spec.lede && cleanLede !== spec.lede) adjusted.push(cleanLede ? `the line under the title held a number and now reads "${cleanLede}"` : 'the line under the title held a number and was left out');
 
   const blocks: ResolvedBlock[] = [];
   const drawnM = new Set<string>();
@@ -451,6 +497,7 @@ export function compileComposition(
     }
     blocks.push(checked.data);
     r.notes?.forEach((n) => dropped.push(`block ${i + 1} (${b.type}): ${n}`));
+    r.adjusted?.forEach((n) => adjusted.push(`block ${i + 1} (${b.type}): ${n}`));
     r.drawn.m.forEach((m) => drawnM.add(key(m)));
     r.drawn.s.forEach((s) => drawnS.add(seriesKey(s)));
   });
@@ -486,9 +533,9 @@ export function compileComposition(
 
   // A title that names what a dropped block would have shown, with no drawn block of that kind, would promise a picture that is not there.
   const asked = new Set<string>(spec.blocks.map((b) => b.type));
-  const promised = PROMISES.find((p) => asked.has(p.drops) && !blocks.some((d) => d.type === p.drops) && (p.promise.test(spec.title) || (spec.lede ? p.promise.test(spec.lede) : false)));
-  const title = promised ? 'What the reads show' : spec.title;
-  const lede = promised ? null : (spec.lede ?? null);
+  const promised = PROMISES.find((p) => asked.has(p.drops) && !blocks.some((d) => d.type === p.drops) && (p.promise.test(cleanTitle) || (cleanLede ? p.promise.test(cleanLede) : false)));
+  const title = promised ? PLAIN_TITLE : cleanTitle;
+  const lede = promised ? null : cleanLede;
   if (promised) dropped.push(`title reworded: it named ${promised.drops === 'split' ? 'strokes gained' : promised.drops.replace('_', ' ')}, which could not be drawn`);
   const body = { title, lede, layout: spec.layout, blocks, coverageNotes };
   const dataHash = createHash('sha256').update(canonical(body)).digest('hex');
@@ -509,6 +556,7 @@ export function compileComposition(
   return {
     ok: true,
     dropped,
+    adjusted,
     composition: stored.data,
   };
 }

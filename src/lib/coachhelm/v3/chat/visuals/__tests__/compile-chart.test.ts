@@ -129,14 +129,16 @@ describe('the chart grammar', () => {
     const r = compile({ refs: ['e1'], mark: 'bar', by: 'player', notes: [{ on: 'p1', text: 'two strokes better' }, { on: 'p2', text: 'down 2 shots' }] });
     expect(chartOf(r).notes).toEqual([{ key: 'p1', text: 'two strokes better' }]);
     expect(r.ok && r.dropped.join(' ')).toMatch(/may not contain a number/);
-    expect(compile({ refs: ['e1'], mark: 'bar', by: 'player', title: 'Top 3' }).ok).toBe(false);
+    // The chart's own title too: left out, and the chart is drawn.
+    const titled = compile({ refs: ['e1'], mark: 'bar', by: 'player', title: 'Top 3' });
+    expect(chartOf(titled).title).toBeNull();
+    expect(titled.ok && titled.adjusted.join(' ')).toMatch(/its own title held a number/);
   });
 
   it('refuses a design that cannot be read honestly, and says what to change', () => {
     const cases: Array<[Record<string, unknown>, RegExp]> = [
       [{ refs: ['e1'], mark: 'line', by: 'player' }, /a line runs over rounds/],
       [{ refs: ['e9'], mark: 'bar', by: 'player' }, /no usable read named e9/],
-      [{ refs: ['e2'], mark: 'bar', by: 'player' }, /bars need|at least two figures|several measures by player/],
       [{ refs: ['e1'], mark: 'bar', by: 'round' }, /no series over rounds/],
       [{ refs: ['e4'], mark: 'bar', by: 'round' }, /no series over rounds/],
     ];
@@ -145,6 +147,39 @@ describe('the chart grammar', () => {
       expect(r.ok, JSON.stringify(block)).toBe(false);
       expect(r.dropped.join(' ')).toMatch(why);
     }
+  });
+
+  // Production, 18 Dec 2026: one question asked for the same chart six times, each refused for the layout below.
+  it('settles a layout that names one thing twice, draws the same figures and says what changed', () => {
+    const two = env({ measurements: [P1, P2].flatMap((entity, i) => ['sg_tee', 'sg_approach'].map((id, j) => m(id, i + j / 10, { entity, unit: 'strokes', direction: 'higher_better' }))) });
+    const from = new Map([...reads, ['e6', two]]);
+    const draw = (block: Record<string, unknown>) => {
+      const r = compileComposition(CompositionSpecV2.parse({ title: 'Strokes gained', blocks: [{ type: 'chart', ...block }] }), from, NOW);
+      if (!r.ok) throw new Error(r.dropped.join('; '));
+      const c = r.composition.blocks[0] as ChartBlock;
+      return { by: c.by, split: c.split, values: c.measurements.map((x) => x.value), adjusted: r.adjusted.join(' ') };
+    };
+    const one = [0.6, -1.2, -0.4];
+    expect(draw({ refs: ['e2'], mark: 'diverging', by: 'metric', split: 'metric' })).toEqual({ by: 'metric', split: 'none', values: one, adjusted: expect.stringMatching(/there is one player/) });
+    expect(draw({ refs: ['e2'], mark: 'bar', by: 'player' })).toEqual({ by: 'metric', split: 'none', values: one, adjusted: expect.stringMatching(/measures run along the axis/) });
+    const pairs = [0, 0.1, 1, 1.1];
+    expect(draw({ refs: ['e6'], mark: 'diverging', by: 'metric', split: 'metric' })).toEqual({ by: 'metric', split: 'player', values: pairs, adjusted: expect.stringMatching(/one panel per player/) });
+    expect(draw({ refs: ['e6'], mark: 'diverging', by: 'player' })).toEqual({ by: 'player', split: 'metric', values: pairs, adjusted: expect.stringMatching(/one panel per measure/) });
+    expect(draw({ refs: ['e6'], mark: 'diverging', by: 'player', split: 'player' })).toMatchObject({ split: 'metric', values: pairs });
+    // A design that is already clear is left alone.
+    expect(draw({ refs: ['e6'], mark: 'diverging', by: 'metric', split: 'player' })).toEqual({ by: 'metric', split: 'player', values: pairs, adjusted: '' });
+  });
+
+  it('a strokes gained chart over a read that also holds other figures draws the strokes gained ones, unless a measure was named', () => {
+    const mixed = env({ measurements: [...sg.measurements, m('scoring_average', 74.2), m('gir', 58, { unit: 'percent', direction: 'higher_better' })] });
+    const at = (block: Record<string, unknown>) => compileComposition(CompositionSpecV2.parse({ title: 'Strokes gained', blocks: [{ type: 'chart', refs: ['e1'], mark: 'diverging', by: 'metric', ...block }] }), new Map([['e1', mixed]]), NOW);
+    const r = at({ reference: 'zero' });
+    expect(r.ok && (r.composition.blocks[0] as ChartBlock).measurements.map((x) => x.metric_id)).toEqual(['sg_tee', 'sg_approach', 'sg_putting']);
+    expect(r.ok && r.adjusted.join(' ')).toMatch(/only the strokes gained figures are drawn/);
+    // Named, and it cannot share the axis: still refused, with the reason.
+    const named = at({ metricIds: ['sg_tee', 'gir'] });
+    expect(named.ok).toBe(false);
+    expect(named.dropped.join(' ')).toMatch(/must share a unit/);
   });
 
   it('splits into small panels and caps how many', () => {

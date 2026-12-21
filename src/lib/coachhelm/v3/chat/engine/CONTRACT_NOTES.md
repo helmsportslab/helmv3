@@ -1718,6 +1718,12 @@ Where an earlier section disagrees with this one, this one is current.
 - **The answer's shape** (`instructions.ts`, "What a good answer is"). It replaces "at most four sentences in one
   paragraph". The eval marks seven questions `style.judgement` and checks them with `judgementFaults`; the prompt asks for
   under 130 words and the check fails at more than 145.
+- **`show_visual` repairs a design instead of refusing it.** 14 of the 22 visuals asked for in production between 15 Nov and
+  18 Dec were refused, each costing another model call: a number in the title ("last 10 rounds"), one read or measure named in
+  the plural field, five measures where four were allowed, or an axis and split that named the same thing. The server now
+  settles these (`toBlockSpecs`, `settleSplit`, `withoutTypedFigures`), draws the same figures and tells the model what
+  changed (`adjusted`). One bad block no longer takes the good ones with it, and a refusal names the field that is wrong. No
+  number the model typed is ever drawn, as before.
 
 Looked at and not adopted: code tool `20260521` (nothing gained, and stored calls name the older caller type); message
 threads (cannot be combined with compaction); the memory tool (the coach's notes do this); the advisor tool (Opus 5.6 needs

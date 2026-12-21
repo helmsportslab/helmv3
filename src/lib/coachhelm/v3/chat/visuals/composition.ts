@@ -89,7 +89,7 @@ export const ChartSpec = z.object({
   type: z.literal('chart'),
   refs: z.array(Ref).min(1).max(6),
   /** Which of the reads' measures to draw; all of one when omitted and the reads hold only one. */
-  metricIds: z.array(MetricId).min(1).max(4).optional(),
+  metricIds: z.array(MetricId).min(1).max(8).optional(),
   mark: ChartMark,
   /** What runs along the axis: players or measures (from the reads' figures), rounds or distance bands (from their series). */
   by: ChartBy,
@@ -230,17 +230,24 @@ export const ShowVisualInput = VisualSpec.extend({
 export type ShowVisualInput = z.infer<typeof ShowVisualInput>;
 
 /** Ask v2's blocks, offered to the model only with `askV2` on: Fairway's tool schema stays what it was. Each is drawn from a read's `detail`, never from the spec. */
-export const CompositionBlockSpecV2 = z.union([
-  CompositionBlockSpec,
-  z.discriminatedUnion('type', [
-    z.object({ type: z.literal('miss_pattern'), ref: Ref }),
-    z.object({ type: z.literal('putt_profile'), ref: Ref }),
-    z.object({ type: z.literal('season_compare'), ref: Ref }),
-    z.object({ type: z.literal('hole_strip'), ref: Ref }),
-  ]),
-  ChartSpec,
+const DetailBlockSpec = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('miss_pattern'), ref: Ref }),
+  z.object({ type: z.literal('putt_profile'), ref: Ref }),
+  z.object({ type: z.literal('season_compare'), ref: Ref }),
+  z.object({ type: z.literal('hole_strip'), ref: Ref }),
 ]);
+export const CompositionBlockSpecV2 = z.union([CompositionBlockSpec, DetailBlockSpec, ChartSpec]);
 export type CompositionBlockSpecV2 = z.infer<typeof CompositionBlockSpecV2>;
+/**
+ * One block against its own type's schema. The union above answers a bad block with "Invalid input" and nothing else, so the model could not
+ * tell what to fix and sent the same block again; this names the field.
+ */
+export function parseBlockSpec(raw: unknown): { ok: true; block: CompositionBlockSpecV2 } | { ok: false; why: string } {
+  const type = (raw as { type?: unknown } | null)?.type;
+  const schema = type === 'chart' ? ChartSpec : DetailBlockSpec.options.some((o) => o.shape.type.value === type) ? DetailBlockSpec : CompositionBlockSpec;
+  const parsed = schema.safeParse(raw);
+  return parsed.success ? { ok: true, block: parsed.data } : { ok: false, why: blockProblem(parsed.error) };
+}
 export const CompositionSpecV2 = CompositionSpec.extend({ blocks: z.array(CompositionBlockSpecV2).min(1).max(6) });
 export const ShowVisualInputV2 = ShowVisualInput.extend({ blocks: z.array(CompositionBlockSpecV2).max(6).optional() });
 

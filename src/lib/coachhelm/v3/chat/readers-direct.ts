@@ -31,7 +31,7 @@ import { describeQueryTables, queryTeamData, TeamQueryInput } from './team-query
 import { getAttendanceSummary, getFocusPractice, getGoals, getTeamSeasonSettings, getTournamentNotes } from './team-reads';
 import { compileVisual } from './visuals/compile';
 import { compileComposition } from './visuals/compile-composition';
-import { CompositionSpecV2 } from './visuals/composition';
+import { CompositionSpecV2, parseBlockSpec } from './visuals/composition';
 import { VisualSpec } from './visuals/schema';
 
 const PlayerId = z.string().uuid();
@@ -478,17 +478,29 @@ export function withBareRefs(input: z.infer<typeof ShowVisualModelInput>): z.inf
   };
 }
 
+/** Blocks drawn from one read (`ref`), and blocks drawn from several (`refs`). */
+const ONE_READ = new Set(['kpis', 'trend', 'bars', 'miss_pattern', 'putt_profile', 'season_compare', 'hole_strip']);
+
 /**
  * The flat block, as each block's own strict schema reads it: `bars` takes one highlight (the first named), a chart's
  * single `ref` is its `refs`, and a chart's pinned notes say what they are `on`.
+ *
+ * One read or one measure named in the plural field, or the other way round, means the same thing, so it is read as the block
+ * needs it. In production (15 Nov to 18 Dec 2026) a split that named `ref` and a chart that named `metricId` were each sent
+ * back, and the coach waited while the model asked again.
  */
 export function toBlockSpecs(blocks: NonNullable<z.infer<typeof ShowVisualModelInput>['blocks']>): unknown[] {
-  return blocks.map((b) => {
+  return blocks.map((raw) => {
+    const b = { ...raw };
+    if (ONE_READ.has(b.type)) b.ref = b.ref ?? (b.refs?.length === 1 ? b.refs[0] : undefined);
+    else b.refs = b.refs?.length ? b.refs : b.ref ? [b.ref] : undefined;
+    b.metricId = b.metricId ?? (b.metricIds?.length === 1 ? b.metricIds[0] : undefined);
+    b.metricIds = b.metricIds?.length ? b.metricIds : b.metricId ? [b.metricId] : undefined;
     if (b.type === 'chart') {
-      const { ref, refs, highlight, reference, ...rest } = b;
+      const { ref: _ref, metricId: _metricId, refs, highlight, reference, ...rest } = b;
       // A trend's words for its line, said of a chart: the average a chart can draw is the team's, the benchmark is the Tour.
       const ref2 = reference === 'average' ? 'team' : reference === 'benchmark' ? 'tour' : reference;
-      return { ...rest, refs: refs ?? (ref ? [ref] : []), highlight: highlight ?? [], ...(ref2 ? { reference: ref2 } : {}) };
+      return { ...rest, refs: refs ?? [], highlight: highlight ?? [], ...(ref2 ? { reference: ref2 } : {}) };
     }
     // bars ranks by `order`, said `sort` to the model.
     const { highlight, sort, ...rest } = b;
@@ -519,16 +531,25 @@ export const showVisual: ReadTool<z.infer<typeof ShowVisualModelInput>> = {
   run: async (ctx, raw) => {
     const input = withBareRefs(raw);
     if (input.kind === 'compose') {
-      const parsed = CompositionSpecV2.safeParse({ ...input, blocks: input.blocks ? toBlockSpecs(input.blocks) : input.blocks });
+      // Each block is checked on its own, so one bad block costs that block and not the picture.
+      const specs = toBlockSpecs(input.blocks ?? []).map((b) => parseBlockSpec(b));
+      const misshapen = specs.flatMap((s, i) => (s.ok ? [] : [`block ${i + 1} (${input.blocks![i]!.type}): ${s.why}`]));
+      const usable = specs.flatMap((s) => (s.ok ? [s.block] : []));
+      if (specs.length > 0 && usable.length === 0) return { ...notice(`Not drawn: none of the blocks is complete (${misshapen.join('; ')}).`, { refused: true, detail: { reason: 'invalid_blocks', dropped: misshapen } }), progress_detail: `invalid input: ${misshapen[0]}` };
+      const parsed = CompositionSpecV2.safeParse({ ...input, blocks: usable });
       if (!parsed.success) return { ...notice(`Not drawn: a composition needs a title and one to six blocks of the listed types (${parsed.error.issues[0]?.path.join('.') || 'input'}: ${parsed.error.issues[0]?.message ?? 'invalid'}).`, { refused: true }), progress_detail: `invalid input: ${parsed.error.issues[0]?.path.join('.') || 'composition'}` };
       const result = compileComposition(parsed.data, ctx.reads);
       // The refusal's reason travels to the step (its `detail`), so a failed "Building the visual" says why in the stored thread.
       if (!result.ok) return { ...notice(`Not drawn: ${result.message}${result.dropped.length ? ` (${result.dropped.join('; ')})` : ''}`, { refused: true, detail: { reason: result.reason, dropped: result.dropped } }), progress_detail: result.dropped[0] ?? result.reason };
       // A block that could not be drawn is named back to the model, so it does not describe a figure the coach cannot see.
-      const notDrawn = result.dropped.length ? ` Not drawn: ${result.dropped.join('; ')}.` : '';
+      const dropped = [...misshapen, ...result.dropped];
+      const notDrawn = dropped.length ? ` Not drawn: ${dropped.join('; ')}.` : '';
+      // What was drawn a little differently from the design is said apart from what is missing, so its words match the picture.
+      const changed = result.adjusted.length ? ` Drawn with a change: ${result.adjusted.join('; ')}.` : '';
+      const missing = specs.length - result.composition.blocks.length;
       return {
-        ...notice(`Shown: ${result.composition.title} (${result.composition.blocks.map((b) => b.type).join(', ')}).${notDrawn} Do not repeat its figures; add the one thing it does not say.`, { parts: [{ type: 'data-visual-composition', id: `visual-${result.composition.artifactId}`, data: result.composition }], ...(result.dropped.length ? { detail: { dropped: result.dropped } } : {}) }),
-        ...(result.dropped.length ? { progress_detail: `${result.dropped.length} block${result.dropped.length === 1 ? '' : 's'} not drawn` } : {}),
+        ...notice(`Shown: ${result.composition.title} (${result.composition.blocks.map((b) => b.type).join(', ')}).${notDrawn}${changed} Do not repeat its figures; add the one thing it does not say.`, { parts: [{ type: 'data-visual-composition', id: `visual-${result.composition.artifactId}`, data: result.composition }], ...(dropped.length || result.adjusted.length ? { detail: { ...(dropped.length ? { dropped } : {}), ...(result.adjusted.length ? { adjusted: result.adjusted } : {}) } } : {}) }),
+        ...(missing > 0 ? { progress_detail: `${missing} block${missing === 1 ? '' : 's'} not drawn` } : {}),
       };
     }
     const spec = VisualSpec.safeParse(input);
