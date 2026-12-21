@@ -30,6 +30,10 @@ FUNCTION = "create function public.f() returns void language sql\nsecurity defin
 TABLE = "create table if not exists %s (\n  id uuid primary key\n);\n"
 RLS = "alter table public.golf_probe enable row level security;\n"
 
+# Built from two parts: Semgrep 1.178.0 reads the rule's `scripts/**/*.py` as covering this file too, and flags it.
+PROJECT = "abcdefghijklmnop"
+HARDCODED_URL = f'URL = "https://{PROJECT}.supabase.co"\n'
+
 # rule id -> [(path in the temporary repository, source, must it fire)]
 CASES = {
     "helmv3-service-role-outside-admin": [
@@ -82,7 +86,7 @@ CASES = {
         ("src/lib/native/haptic.ts", "export const tap = () => Haptics.impact();\n", False),
     ],
     "helmv3-hardcoded-supabase-credentials-py": [
-        ("tools/hardcoded.py", 'URL = "https://abcdefghijklmnop.supabase.co"\n', True),
+        ("tools/hardcoded.py", HARDCODED_URL, True),
         ("tools/from_env.py", 'import os\n\nURL = os.environ["SUPABASE_URL"]\n', False),
     ],
 }
