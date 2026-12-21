@@ -48,7 +48,7 @@ interface QualifierRow {
 }
 
 /** The qualifier, only on the coach's own team, after the actions' own access check (`verifyTeamAccess`). */
-async function ownQualifier(ctx: ToolContext, who: CoachChatContext, id: string): Promise<QualifierRow> {
+export async function ownQualifier(ctx: ToolContext, who: CoachChatContext, id: string): Promise<QualifierRow> {
   const { data, error } = await ctx.sb.from('golf_qualifiers').select('id, team_id, name, status, selection_state, selection_slots_total, selection_slots_coach_pick, target_tournament_id').eq('id', id).eq('team_id', who.team_id).maybeSingle();
   if (error) throw new Error(UNREAD);
   if (!data || data.team_id !== who.team_id) throw new Error('That qualifier is not one of your team’s. Read the qualifiers first.');
@@ -60,7 +60,20 @@ async function ownQualifier(ctx: ToolContext, who: CoachChatContext, id: string)
   return data as QualifierRow;
 }
 
-const nameOf = (c: Pick<SelectionCandidate, 'player_first_name' | 'player_last_name'>): string => `${c.player_first_name} ${c.player_last_name}`.trim() || 'A player';
+export const nameOf = (c: Pick<SelectionCandidate, 'player_first_name' | 'player_last_name'>): string => `${c.player_first_name} ${c.player_last_name}`.trim() || 'A player';
+
+/**
+ * The name of what a qualifier picks for. `target_tournament_id` references `golf_events`: a tournament links its qualifier
+ * by round 1's calendar event (golf_tournament_create_from_calendar, step 4j), so the name is read through the round. A
+ * link to a plain calendar event gives the event's own title. Null when it cannot be read.
+ */
+export async function fedBy(ctx: ToolContext, target: string): Promise<string | null> {
+  const { data: round } = await tourTable(ctx.sb, 'golf_tournament_rounds').select('tournament_id').eq('round_event_id', target).maybeSingle();
+  const { data: t } = await tourTable(ctx.sb, 'golf_tournaments').select('name').eq('id', (round as { tournament_id?: string } | null)?.tournament_id ?? target).maybeSingle();
+  if (t) return (t as { name?: string }).name ?? null;
+  const { data: event } = await ctx.sb.from('golf_events').select('title').eq('id', target).maybeSingle();
+  return event?.title ?? null;
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // confirm_qualifier_selection
@@ -148,11 +161,7 @@ export const confirmQualifierSelectionTool: TaskTool<ConfirmInput, StoredProposa
     const told = notices.filter((n) => accounts.has(n.id));
     const recipients: CardPerson[] = told.map((n) => ({ id: n.id, name: n.name, role: 'player' }));
     const not_reached: CardNotReached[] = notices.filter((n) => !accounts.has(n.id)).map((n) => ({ id: n.id, name: n.name, role: 'player', reason: 'no account yet' }));
-    let feeds: string | null = null;
-    if (q.target_tournament_id) {
-      const { data } = await tourTable(ctx.sb, 'golf_tournaments').select('name').eq('id', q.target_tournament_id).maybeSingle();
-      feeds = (data as { name?: string } | null)?.name ?? null;
-    }
+    const feeds = q.target_tournament_id ? await fedBy(ctx, q.target_tournament_id) : null;
     const owed = w.rounds_owed ?? 0;
     const groups = (['selected', 'not_selected', 'not_scored'] as const).map((o) => ({ o, people: notices.filter((n) => n.outcome === o) })).filter((g) => g.people.length > 0);
     const facts: ProposalFact[] = [
