@@ -38,13 +38,27 @@ products. One feature doc must never answer for both.
 
 Architecturally it is a **single-page shell**: one route renders everything, and
 the "tabs" are client state plus `history.replaceState` (`?tab=`, `?outreach=`,
-`?view=`), not distinct Next.js routes.
+`?view=`, `?inbox=`), not distinct Next.js routes.
+
+**Inbox is the one place for who got in touch and what was sent.** Needs you lists
+demo requests, replies and demo visits with no personal email, call or meeting
+since; All activity lists everything sent, received and toured; Other mail is mail
+from addresses that match no coach. The rules are pure and live in
+`src/lib/crm/activity-model.ts`: "waiting" comes from what was sent, never from a
+read flag or a request's status, and a mass email does not count as an answer.
+
+**The coach panel and the school panel show all contact on record**, read by
+`getCoachHistory` (`crm-timeline.ts`) and folded by
+`components/timeline/build-history.ts`. A school is every coach whose school name
+matches after trimming and ignoring case (`sameGroupKey`).
 
 Sending is **human-triggered by design.** The sequence-processing route is fully
 wired but deliberately absent from `vercel.json`, so nothing sends on a
 schedule; an operator runs `scripts/crm/process-sequence-batch.mjs [N] --apply` to
 send the next batch (without `--apply` it is a dry run that lists who would be
-emailed and writes nothing). Enabling automation is a one-line `vercel.json` addition — treat that as
+emailed and writes nothing). Neither sender emails a coach someone contacted
+personally since enrolling: the script takes only `new_lead`, and the route stops
+the enrollment. Enabling automation is a one-line `vercel.json` addition — treat that as
 a product decision, not a config tidy-up.
 
 ## Primary Entry Points
@@ -125,6 +139,9 @@ reads it), `background_job_logs`.
 | Mail sent by hand | Gmail Sent folder → same job → `crm_contact_log` (`metadata.source = 'gmail_sent_sync'`) |
 | Mail sent by the app | `crm-gmail-send.ts`, `send-email` route, `process-sequences` → `crm_contact_log` |
 | Deliveries, opens, clicks, bounces | Resend webhook → `email_events`. This includes product mail: outreach figures must filter on `contact_log_id` |
+| Demo requests | website form → `demo_requests` (`status`, `crm_coach_id`), worked in Inbox → Needs you |
+| Demo visits | demo gate → `golf_demo_sessions`; `traffic_quality = 'automated'` is a mail filter opening the link, and is left out everywhere |
+| Mail older than a week | Settings → Sync → Import older mail (`crm-mail-import.ts`): the same Gmail job, a week at a time from 1 March 2026. The hourly run only looks back seven days |
 | Scores | `refresh-engagement` every four hours → `crm_coach_engagement` |
 
 **The contact log owns "contacted".** Inserting any `crm_contact_log` row that is

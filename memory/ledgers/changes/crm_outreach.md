@@ -11,6 +11,14 @@
 - Why: mail sent from Gmail never updated the coach, 239 inbound messages were
   stored and shown nowhere, the Connect Google button had no handler, and 1,188
   enrollments that stopped sending in June hid 893 of 936 schools from Today.
+- Change: Inbox became Needs you / All activity / Other mail and replaced the
+  Replies and Demo requests screens and Outreach's Contacted list; the coach panel
+  shows all contact ever, not 90 days, and a school opens a panel of its own; older
+  Gmail can be imported by date range; demo visits made by mail filters are marked
+  (`20261221230300`) and left out of the intent ranking (`20261221230200`).
+- Why: three screens disagreed about who had been in touch, 448 of 467 contacted
+  coaches showed no history, and four people who asked about Helm had no personal
+  answer on record.
 - Verification: see the PR.
 
 ## 2026-09-07 — route `loading.tsx` fallbacks reshaped to the real first paint
