@@ -3,6 +3,7 @@
 import { revealMode, setRevealMode } from '../screens/coachhelm/chat/reveal';
 import type { UIMessage } from 'ai';
 import { useEffect, useMemo, useState } from 'react';
+import { CoachHelmConsentContext } from '@/hooks/coachhelm/coachhelm-consent';
 import { useCoachHelmChat, type UseCoachHelmChatOptions, type UseCoachHelmChatResult } from '@/hooks/coachhelm/useCoachHelmChat';
 import { pendingDecisionKeys } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import { askScript, installScriptedChat, isAskPace, SCRIPTED_CHAT_ENDPOINT, type AskScript } from './ask-script';
@@ -12,6 +13,7 @@ import { AskSkeleton } from '../screens/coachhelm/chat/AskSkeleton';
 import { ASK_RAW_ERRORS, PREVIEW_ASK_DATA, PREVIEW_ASK_DIGEST, PREVIEW_ASK_DIGEST_QUALIFIER, PREVIEW_ASK_NOROUNDS, PREVIEW_ASK_PLAYER_SUGGESTIONS } from './fixtures-ask';
 import { ASK_CARD_STATES } from './fixtures-ask-cards';
 import { ASK_PROPOSAL, ASK_RECEIPT_DONE, ASK_THREAD_STATES } from './fixtures-ask-thread';
+import { ASK_ANSWER_STATES } from './fixtures-ask-answers';
 import type { RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 
 type Part = { type: string; [key: string]: unknown };
@@ -186,7 +188,7 @@ function useScriptedChat(options: UseCoachHelmChatOptions = {}): UseCoachHelmCha
     const step = drive.islstep;
     let inner: ReturnType<typeof setTimeout> | undefined;
     const t = setTimeout(() => {
-      click('.ch-ak-page.is-last .ch-ak-isl button.hd');
+      click('.ch-ak-page.is-last .ch-ak-isl :is(button.hd, .hd > .tg)');
       if (step !== null) inner = setTimeout(() => click('.ch-ak-page.is-last .ch-ak-isl .st .op'), step);
     }, drive.isl);
     return () => {
@@ -224,7 +226,7 @@ function useScriptedChat(options: UseCoachHelmChatOptions = {}): UseCoachHelmCha
  * `&stop=<ms>` presses Stop, `&retry=<ms>` presses Try again, `&isl=<ms>` presses the activity island and `&islstep=<ms>` then its first openable step, `&until=<ms>` freezes the response at that instant (a still
  * frame of a moment). Without `auto` the page waits for a person to type or tap a start.
  */
-function PreviewAskPlay({ name, role }: { name?: string; role?: 'player' }) {
+function PreviewAskPlay({ name, role, look }: { name?: string; role?: 'player'; look?: string }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const at = new URLSearchParams(window.location.search);
@@ -249,7 +251,12 @@ function PreviewAskPlay({ name, role }: { name?: string; role?: 'player' }) {
     return { status: 'ready', data };
   }, [role]);
   if (!ready) return <AskSkeleton />;
-  return <Ask load={load} chat={useScriptedChat} rate={previewRate} />;
+  // The shell around a preview asks for consent before anything is sent. Nothing is sent here: the page itself answers.
+  return (
+    <CoachHelmConsentContext.Provider value={null}>
+      <Ask load={load} chat={useScriptedChat} rate={previewRate} look={look === 'a' ? 'a' : undefined} />
+    </CoachHelmConsentContext.Provider>
+  );
 }
 
 /**
@@ -260,10 +267,12 @@ function PreviewAskPlay({ name, role }: { name?: string; role?: 'player' }) {
  * its motion) | staging (the 2026-10-29 staging transcript: roster, tasks, tournaments, events, a pipe table, a team ranking and
  * comparison) | thinking | working | asking and streaming (option A’s thinking list and its work line, with `look=a`) | action | confirmed | cancelled | receipt | receiptfailed | abandoned |
  * rejected | readfail | partial | verified (a verified answer, its mark in the leaf head) | long | reads (an answer that names Jonah's reads, each a link to his Deep dive) | readsother
- * (the same reads for a player not on the team: no links). Nothing reaches the server.
+ * (the same reads for a player not on the team: no links) | the new answer shape of fixtures-ask-answers.ts: shape (verdict, why, this week) | few (points that
+ * rest on two or three putts) | mixed (a read that failed beside ones that came back) | waiting and titled (the wait: a running step, and the model's live
+ * title). Nothing reaches the server.
  */
 export function PreviewAsk(props: { state?: string; kind?: string; messages?: UIMessage[]; busy?: boolean; role?: 'player'; look?: string }) {
-  if (props.state === 'play') return <PreviewAskPlay name={props.kind} role={props.role} />;
+  if (props.state === 'play') return <PreviewAskPlay name={props.kind} role={props.role} look={props.look} />;
   return <PreviewAskStill {...props} />;
 }
 
@@ -306,8 +315,8 @@ function PreviewAskStill({ state, kind, messages, busy, role, look }: { state?: 
     } else if (state && state in ASK_CARD_STATES) {
       // The server-built cards in the real thread: one that can be edited, several in a turn, one that went out of date.
       data = { ...base, thread: { id: 'c-cards', title: 'Thursday', messages: ASK_CARD_STATES[state]!.messages } };
-    } else if (state && state in ASK_THREAD_STATES) {
-      const t = ASK_THREAD_STATES[state]!;
+    } else if (state && (state in ASK_THREAD_STATES || state in ASK_ANSWER_STATES)) {
+      const t: (typeof ASK_THREAD_STATES)[string] = ASK_THREAD_STATES[state] ?? ASK_ANSWER_STATES[state]!;
       data = { ...base, thread: { id: 'c-putting', title: 'Putting inside 6 feet', messages: t.messages } };
       start = { busy: t.busy };
       init.evidence = t.focus ?? null;

@@ -1,7 +1,7 @@
 'use client';
 
 import type { UIMessage } from 'ai';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown } from 'lucide-react';
 import type { ChatErrorNotice } from '../../../data/coachhelm-chat-error';
@@ -201,7 +201,7 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
     if (!sp) return;
     const gap = sp.scrollHeight - sp.scrollTop - sp.clientHeight;
     const host = jumpHost ?? rootRef.current?.closest<HTMLElement>('.ch-ask-main') ?? null;
-    const bottom = host ? Math.round(host.getBoundingClientRect().bottom - sp.getBoundingClientRect().bottom) + 12 : 0;
+    const bottom = host ? Math.round(host.getBoundingClientRect().bottom - sp.getBoundingClientRect().bottom) : 0;
     const next = gap > TURN_TIMING.edge && host ? { host, bottom } : null;
     setMore((m) => (m?.host === next?.host && m?.bottom === next?.bottom ? m : next));
     return gap;
@@ -466,10 +466,13 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
       </div>
       {more &&
         createPortal(
-          <button data-ctl="CTL-P013-039" type="button" className={'ch-ak-jump' + (busy ? ' is-live' : '')} aria-label={busy ? 'More below. Jump to the latest' : 'Jump to the latest'} data-ch-press="" style={{ bottom: more.bottom }} onClick={toLatest}>
-            <Icon icon={ArrowDown} size={19} />
-            {busy && <LiveDot />}
-          </button>,
+          // Option A gives the key a strip of paper of its own above the composer, so it never sits on a figure.
+          <div className="ch-ak-jumpw" style={{ '--ch-ak-jump-b': `${more.bottom}px` } as CSSProperties}>
+            <button data-ctl="CTL-P013-039" type="button" className={'ch-ak-jump' + (busy ? ' is-live' : '')} aria-label={busy ? 'More below. Jump to the latest' : 'Jump to the latest'} data-ch-press="" onClick={toLatest}>
+              <Icon icon={ArrowDown} size={19} />
+              {busy && <LiveDot />}
+            </button>
+          </div>,
           more.host,
         )}
     </div>

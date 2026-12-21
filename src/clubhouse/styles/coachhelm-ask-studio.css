@@ -253,8 +253,11 @@
 }
 .ch-aks-bar[data-hollow] > .ch-aks-bar__fill {
   box-sizing: border-box;
-  border: 1px solid var(--ch-ink-400);
+  border: 1.5px solid var(--ch-ink-400);
   background: none;
+}
+.ch-aks-bar[data-hollow][data-tone='loss'] > .ch-aks-bar__fill {
+  border-color: var(--ch-chart-loss-fill);
 }
 .ch-aks-bar[data-dot] > .ch-aks-bar__fill {
   left: calc(var(--ch-bar-to) - 4px);
@@ -631,6 +634,55 @@
 }
 .ch-aks-ruled.is-loss :is(.ch-aks-ruled__pt.is-last, .ch-aks-ruled__last) {
   fill: var(--ch-chart-loss);
+}
+/* A round that rests on too few to read (lib/few-sample.ts): a hollow point, a dashed line to and from it, its count beside it. */
+.ch-aks-ruled__pt.is-few,
+.ch-aks-ruled .ch-aks-ruled__pt.is-few.is-last {
+  fill: var(--ch-chart-paper);
+  stroke: var(--ch-text-tertiary);
+  stroke-width: 2;
+}
+.ch-aks-ruled__path.is-few {
+  stroke: var(--ch-text-tertiary);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 5;
+}
+.ch-aks-ruled__n {
+  fill: var(--ch-text-secondary);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-500);
+  letter-spacing: var(--ch-track-11);
+}
+/* What the hollow marks mean, said once under the chart, after a mark drawn the same way. */
+.ch-aks-few {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+  margin: var(--ch-space-1) 0 0;
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+}
+.ch-aks-few > svg {
+  flex: none;
+  fill: none;
+  stroke: var(--ch-text-tertiary);
+  stroke-width: 1.5;
+}
+.ch-aks-hole__part.is-few .ch-aks-hole__end {
+  fill: var(--ch-chart-paper);
+  stroke: var(--ch-text-tertiary);
+  stroke-width: 2;
+}
+.ch-aks-hole__part.is-few .ch-aks-hole__stem {
+  stroke-dasharray: 1 5;
+}
+.ch-aks-cmp__table td[data-few] {
+  color: var(--ch-text-tertiary);
+}
+.ch-aks-cmp__n {
+  display: block;
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
 }
 /* The reference the head names: the one dashed rule, no words on it (DESIGN_LANGUAGE S2.2). */
 .ch-aks-ruled__mean {
@@ -1882,6 +1934,17 @@
 .ch-aks-gc__row[data-on] .ch-aks-gc__bar:not([data-tone]):not([data-s]) {
   --ch-gc-mark: var(--ch-gc-focus);
 }
+/* Too few to read: the bar is its outline, the dot a ring. */
+.ch-aks-gc__bar[data-few] > rect {
+  fill: none;
+  stroke: var(--ch-gc-mark);
+  stroke-width: 2;
+}
+.ch-aks-gc__dot[data-few] .ch-aks-gc__glyph {
+  fill: var(--ch-chart-paper);
+  stroke: var(--ch-gc-c, var(--ch-gc-mark));
+  stroke-width: 2;
+}
 /* Two series in one row: each takes half the lane, in its series colour. */
 .ch-aks-gc__bar[data-g] {
   --ch-gc-mark: var(--ch-gc-c);
@@ -2022,6 +2085,11 @@
 }
 .ch-aks-gc__pt.is-last {
   stroke-width: 2;
+}
+.ch-aks-gc__pt.is-few {
+  fill: var(--ch-chart-paper);
+  stroke: var(--ch-gc-c);
+  stroke-width: 1.5;
 }
 .ch-aks-gc__end {
   fill: var(--ch-text-primary);

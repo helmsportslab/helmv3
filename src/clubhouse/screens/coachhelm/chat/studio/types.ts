@@ -1,6 +1,7 @@
 import type { ActionProposal, ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { ChartLayout } from './chart-layout';
 import type { HoleStripBlock, MissPatternBlock, PuttProfileBlock, SeasonCompareBlock } from '@/lib/coachhelm/v3/chat/visuals/composition';
+import type { Few } from '../../../../lib/few-sample';
 import type { StudioKindName } from '@/lib/coachhelm/v3/chat/visuals/studio-kinds';
 import type { AskBriefData, AskEvidence, AskHandoffData, AskRankRow, AskTable, AskTeamTable } from '../../../../data/coachhelm-chat-thread';
 import type { PlanPartData } from '../../plan/PlanCard';
@@ -60,6 +61,8 @@ export interface StudioLeg {
   display: string;
   /** The sample in words ("over 8 rounds"), when the leg carries its own. */
   sample?: string | null;
+  /** It rests on too few to read: its mark is hollow and its sample is printed beside it. */
+  few?: Few | null;
 }
 
 export interface StudioHole {

@@ -47,15 +47,21 @@ const show = (look?: 'a') =>
 describe('Ask option A, step 3: a live turn in the real thread', () => {
   afterEach(cleanup);
 
-  it('look a: the open list is titled by the running step and the turn’s two reads are chips with their windows', () => {
+  it('look a: one status line named by the running step, the finished steps with what each found, and the first read’s figures already drawn', () => {
     show('a');
-    expect(screen.getByRole('button', { name: /Comparing 3 distance bands/ }).getAttribute('aria-expanded')).toBe('true');
-    const chips = screen.getByRole('list', { name: 'What CoachHelm read' });
-    // Two finished reads in white with their windows, and the step still running as a grey chip after them.
-    expect(chips.querySelectorAll('li:not(.is-pending)').length).toBe(2);
-    expect(chips.querySelectorAll('li.is-pending').length).toBe(1);
-    expect(chips.querySelectorAll('small').length).toBe(2);
+    const line = screen.getByRole('button', { name: /^Comparing 3 distance bands/ });
+    expect(line.getAttribute('aria-expanded')).toBe('true');
+    const page = document.querySelector('.ch-ak-page.is-last')!;
+    // Once on the whole turn: the line. Not again in the list, a strip of chips or a header.
+    expect(page.textContent!.split('Comparing 3 distance bands')).toHaveLength(2);
     expect(document.body.textContent).not.toContain('Working on your question');
+    expect(screen.queryByRole('list', { name: 'What CoachHelm read' })).toBeNull();
+    const rows = [...page.querySelectorAll('.ch-aka-work .steps .st')];
+    expect(rows.filter((r) => r.classList.contains('is-done')).length).toBeGreaterThanOrEqual(2);
+    expect(rows.filter((r) => r.querySelector('.dt')?.textContent).length).toBeGreaterThanOrEqual(2);
+    // Before any words: the first read worth drawing is a card under the work, and only one.
+    expect(page.querySelector('.prose')).toBeNull();
+    expect(page.querySelectorAll('.ch-aka-figs > *')).toHaveLength(1);
   });
 
   it('today’s look: the same turn is today’s island, with no chips', () => {

@@ -168,9 +168,12 @@ export function afterSecondSentence(text: string): number | null {
   return afterSentence(text, 2);
 }
 
-/** Where a paragraph's `count`th sentence ends (the same rule as afterSecondSentence); null while it has `count` or fewer. */
+/**
+ * Where a paragraph's `count`th sentence ends (the same rule as afterSecondSentence); null while it has `count` or fewer. A read's
+ * marker sits after the stop of the sentence it backs ("… on level ones. [e2] Uphill …"), so it goes with that sentence.
+ */
 export function afterSentence(text: string, count: number): number | null {
-  const ends = /[.!?]["”’)]?\s+(?=["“(]?[A-Z0-9])/g;
+  const ends = /[.!?]["”’)]?(?:\s*\[e\d+\])*\s+(?=["“(]?[A-Z0-9])/g;
   let n = 0;
   for (let m = ends.exec(text); m; m = ends.exec(text)) {
     if (NOT_AN_END.test(text.slice(0, m.index))) continue;

@@ -15,7 +15,8 @@ import { DataTable } from './table';
 import { Icon } from '../../../../ui/Icon';
 import { HoleStrip, MissPattern, SeasonCompare } from '../visual/blocks';
 import { AskKey, OpenKey, type AskTarget } from './ask';
-import { HolePlan, RuledTrend, ValueBar, barAxis, dotAxis, onTheHole, trendReference } from './drawings';
+import { FEW_ATTEMPTS } from '../../../../lib/few-sample';
+import { FewKey, HolePlan, RuledTrend, ValueBar, barAxis, dotAxis, onTheHole, trendReference } from './drawings';
 import type { StudioEvent, StudioHole, StudioLeg, StudioMatrix, StudioMatrixCell, StudioProps } from './types';
 import type { MissPatternBlock } from '@/lib/coachhelm/v3/chat/visuals/composition';
 import { useMissCompassGate } from './compass-gate';
@@ -133,13 +134,14 @@ export function RankingList(p: StudioProps<'ranking'>) {
                 <b className="ch-aks-rank__val ch-num" data-tone={tone ?? undefined}>
                   {r.display}
                 </b>
-                {dot ? <ValueBar from={0} to={dot(r.value)} tone={tone} on={highlight === r.id} dot /> : <ValueBar from={from} to={to} zero={axis.zero > 0 ? axis.zero : null} tone={tone} on={highlight === r.id} />}
+                {dot ? <ValueBar from={0} to={dot(r.value)} tone={tone} on={highlight === r.id} hollow={!!r.few} dot /> : <ValueBar from={from} to={to} zero={axis.zero > 0 ? axis.zero : null} tone={tone} on={highlight === r.id} hollow={!!r.few} />}
               </AskKey>
               <OpenKey data-ctl="CTL-P013-120" href={hrefs?.[r.id]} label={`Open ${r.label}’s stats`} />
             </li>
           );
         })}
       </ol>
+      <FewKey found={rows.map((r) => r.few)} />
     </div>
   );
 }
@@ -161,9 +163,10 @@ export function Comparison(p: StudioProps<'comparison'>) {
     const c = team.cells[pi]?.[mi];
     const best = team.best[mi] === team.players[pi]?.id;
     return (
-      <td key={`${pi}-${mi}`} className="ch-num" data-tone={c && c.tone !== 'plain' ? (c.tone === 'good' ? 'gain' : c.tone) : undefined} data-best={best ? '' : undefined}>
+      <td key={`${pi}-${mi}`} className="ch-num" data-tone={c && c.tone !== 'plain' ? (c.tone === 'good' ? 'gain' : c.tone) : undefined} data-best={best ? '' : undefined} data-few={c?.few ? '' : undefined}>
         {best && <span className="ch-aks-cmp__dot" aria-hidden="true" />}
         {c?.display ?? <NoData />}
+        {c?.few && c.count && <small className="ch-aks-cmp__n">{c.count}</small>}
         {best && <span className="ch-sr-only"> (best)</span>}
       </td>
     );
@@ -243,8 +246,9 @@ export function TrendFigure(p: StudioProps<'trend'>) {
     <div className="ch-aks ch-aks-trend" data-size={p.size}>
       <Head title={trend.title} aside={trendReference(trend)} />
       <RuledTrend block={trend} drawIn={p.drawIn} />
-      <AskKey target={t} id="trend" className="ch-aks-line" words={`Ask about this: ${trend.title}, ${trend.summary}`}>
-        {trend.summary}
+      {/* The drawing says its first and last figure itself; the key says what a press does, and the question it writes says the rest. */}
+      <AskKey target={t} id="trend" className="ch-aks-line" label={`Ask about this trend. ${trend.summary}`} words={`Ask about this: ${trend.title}, ${trend.summary}`}>
+        Ask about this trend
       </AskKey>
     </div>
   );
@@ -342,7 +346,10 @@ export function StrokesGained(p: StudioProps<'strokes_gained'>) {
     <div className="ch-aks ch-aks-sg" data-size={p.size} data-form={placed ? 'hole' : 'rows'}>
       <Head title={title} aside={/strokes gained/i.test(title) ? 'A round' : 'Strokes gained a round'} />
       {placed ? (
-        <HolePlan placed={placed} target={t} baseline="Baseline" highlight={p.data.highlight ?? null} />
+        <>
+          <HolePlan placed={placed} target={t} baseline="Baseline" highlight={p.data.highlight ?? null} />
+          <FewKey found={p.data.legs.map((l) => l.few)} />
+        </>
       ) : (
         <SgRows legs={p.data.legs} target={t} highlight={p.data.highlight ?? null} />
       )}
@@ -379,12 +386,13 @@ function SgRows({ legs, target, highlight }: { legs: readonly StudioLeg[]; targe
                 <b className="ch-aks-sg__val ch-num" data-tone={tone ?? undefined}>
                   {l.display}
                 </b>
-                <ValueBar from={from} to={to} zero={axis.zero} tone={tone} on={highlight === l.key} />
+                <ValueBar from={from} to={to} zero={axis.zero} tone={tone} on={highlight === l.key} hollow={!!l.few} />
               </AskKey>
             </li>
           );
         })}
       </ul>
+      <FewKey found={ordered.map((l) => l.few)} />
       {shared && <p className="ch-aks-foot ch-num">Every part {shared}.</p>}
     </>
   );
@@ -394,8 +402,6 @@ function SgRows({ legs, target, highlight }: { legs: readonly StudioLeg[]; targe
 
 const BAND_TONE = { good: 'gain', loss: 'loss', neutral: undefined } as const;
 const TONE_OF = { 'is-gain': 'gain', 'is-loss': 'loss', '': undefined } as const;
-/** Fewer putts than this in a band and its rate is drawn hollow, said as too few to read (CAPABILITIES D6). */
-const FEW_ATTEMPTS = 5;
 
 /**
  * Where the misses go. The Miss Compass where Ask's page turns it on (a coach's Ask) and the read kept the shots behind each
@@ -579,7 +585,7 @@ export function DistanceProfile(p: StudioProps<'distance_profile'>) {
                 {r.display}
               </b>
               {r.of && <small className="ch-aks-rank__of ch-num"> {r.of}</small>}
-              {bars && <ValueBar from={Math.min(r.zero ?? 0, r.pct)} to={Math.max(r.zero ?? 0, r.pct)} zero={r.zero && r.zero > 0 ? r.zero : null} tone={BAND_TONE[r.tone] ?? null} on={!!r.highlight} />}
+              {bars && <ValueBar from={Math.min(r.zero ?? 0, r.pct)} to={Math.max(r.zero ?? 0, r.pct)} zero={r.zero && r.zero > 0 ? r.zero : null} tone={BAND_TONE[r.tone] ?? null} on={!!r.highlight} hollow={!!r.few} />}
               {r.ticks?.length ? (
                 // What the figure is set against, in words under it: the level, the team, the Tour. No tick to decode, no track to read it off.
                 <small className="ch-aks-dist__refs ch-num">
@@ -594,6 +600,7 @@ export function DistanceProfile(p: StudioProps<'distance_profile'>) {
           </li>
         ))}
       </ul>
+      <FewKey found={bands.rows.map((r) => r.few)} />
     </div>
   );
 }
