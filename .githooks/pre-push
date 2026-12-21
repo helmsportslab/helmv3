@@ -96,6 +96,14 @@ if command -v gitleaks >/dev/null 2>&1; then
   NOT_MAIN=""
   git rev-parse -q --verify origin/main >/dev/null && NOT_MAIN=" --not origin/main"
   for range in "${RANGES[@]}"; do
+    # gitleaks exits 0 when its own `git log` fails ("0 commits scanned"), so ask git first: a scan that could not
+    # read the commits is not a clean scan.
+    # shellcheck disable=SC2086 # NOT_MAIN is two words on purpose
+    if ! git rev-list --count "$range" ${NOT_MAIN} >/dev/null; then
+      echo "✗ gitleaks could not read $range"
+      FAILED=1
+      continue
+    fi
     if [ -f "$REPO_ROOT/.gitleaks.toml" ]; then
       gitleaks git --redact --config "$REPO_ROOT/.gitleaks.toml" --log-opts="${range}${NOT_MAIN}" .
     else

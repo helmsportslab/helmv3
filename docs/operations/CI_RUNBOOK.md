@@ -33,6 +33,20 @@ run on a schedule. Each file's header comment has the detail.
 | `control-plane-weekly.yml` | on demand | Wide sweep of repository and control-plane facts |
 | `claude-code.yml` | new issue, `agent:ready` label, or `@claude` comment | Claude Code on GitHub; a new issue from the owner or a collaborator is worked to a PR (section 5) |
 
+## 2026-12-21 — The rule packs are tested in CI
+
+- **Semgrep:** `.github/scripts/semgrep-rules-selftest.py` runs before the scan
+  in `semgrep (custom rules)`. It proves all 11 rules fire on code they must
+  catch and stay quiet on code they must not, and fails on a `nosemgrep:`
+  comment that names a rule the pack does not have. A new rule needs a case
+  there. Run it locally with `python3 .github/scripts/semgrep-rules-selftest.py`.
+- **ast-grep:** `scripts/__tests__/review-gate-rules.test.mjs` skipped itself on
+  every CI run, because only the Review Gate installed ast-grep. The unit test
+  shards in `ci.yml` and `nightly.yml` now install it with
+  `.github/scripts/install-ast-grep.sh`, and in CI a missing binary fails.
+- **`ios-verify` skips drafts** and runs when the PR is marked ready. It keeps no
+  npm cache: it never runs on `main`, so each PR saved a copy no other could read.
+
 ## 2026-10-21 — Quick tier on follow-up pushes, full suite at land
 
 Measured on 2026-10-21: CI jobs ran 1 to 7 minutes but waited 5 to 13 minutes
@@ -74,6 +88,9 @@ that guard: land with `pr:land`.
   missed. PRs write nothing, so a lockfile change no longer parks a cache
   entry in the 10 GB budget. Other workflows (scheduled, dispatch, push to
   `main`) keep `setup-node`'s own cache.
+  Since 2026-12-21 `main` itself restores only the exact key, never the newest
+  older one: restore, install, save had kept every package version ever
+  installed and grown the entry to 1.7 GB (0.4 GB from a clean start).
 - **Auto-retry is infrastructure-only.** `ci-retry-failed.yml` used to re-run
   every failed CI job once (owner decision 2026-09-27: "for all PRs"). It now
   reads the run's jobs and re-runs only when every failed job, other than
