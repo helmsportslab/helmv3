@@ -19,24 +19,30 @@
  * was the only one absent.
  *
  * 2026-07-31: golf_demo_sessions was entirely absent, despite being the single
- * strongest buying signal in the system — 170 real coaches toured the demo.
+ * strongest buying signal in the system.
  * Joined primarily on the (now largely backfilled) crm_coach_id FK, with a
  * fallback to a case-insensitive email match for the handful of sessions that
  * predate the backfill. `golf_demo_sessions` has a RESTRICTIVE deny-all RLS
  * policy (confirmed live), so unlike every other source in this file it is
  * read via createAdminClient(), not the RLS-scoped client — see the try/catch
- * around that query below. Only 'likely_human' and NULL traffic_quality rows
- * are surfaced; 'automated' rows are scanner/bot traffic, not a coach.
+ * around that query below. Rows marked 'automated' are left out: a mail
+ * filter opened the link, not a coach.
  *
  * Implementation runs the reads in parallel via Promise.all and merges the
  * results in TypeScript. This avoids needing a Postgres RPC + leans on the
  * per-table RLS Stream A applies in its migrations (admin-only reads).
+ *
+ * 2026-12-21: the default window was the last 90 days, so 448 of the 467
+ * coaches with logged contact opened to "No activity yet". The whole history is
+ * the default now. `getCoachHistory` reads several coaches at once (a school)
+ * and names any source that failed, so a failed read never looks like silence.
  *
  * Auth: every call enforces admin role, mirroring crm-engagement.ts:28.
  */
 
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { logServerError } from '@/lib/server-error-logger';
 import type { TimelineItem } from '@/app/golf/admin/crm/types/foundations';
 
@@ -66,6 +72,7 @@ async function requireAdmin() {
 // ---------------------------------------------------------------------------
 interface ContactLogRow {
   id: string;
+  coach_id?: string | null;
   contact_type: string | null;
   contact_date: string | null;
   subject: string | null;
@@ -85,6 +92,7 @@ interface EmailEventRow {
 
 interface CrmEventRow {
   id: string;
+  coach_id?: string | null;
   event_type: string | null;
   title: string | null;
   description: string | null;
@@ -99,6 +107,7 @@ interface CrmEventRow {
 
 interface CrmNoteRow {
   id: string;
+  coach_id?: string | null;
   body: string;
   kind: string;
   is_pinned: boolean | null;
@@ -108,6 +117,7 @@ interface CrmNoteRow {
 
 interface CrmTaskRow {
   id: string;
+  coach_id?: string | null;
   title: string;
   description: string | null;
   status: string;
@@ -122,6 +132,7 @@ interface CrmTaskRow {
 
 interface CrmReplyRow {
   id: string;
+  coach_id?: string | null;
   from_address: string;
   subject: string | null;
   body_text: string | null;
@@ -147,6 +158,7 @@ interface DemoSessionTimelineRow {
 // Minimal shape for the coach-email lookup that powers the demo-session
 // fallback join — not rendered as a timeline item itself.
 interface CoachEmailRow {
+  id: string;
   email: string | null;
 }
 
@@ -158,10 +170,53 @@ export async function getCoachTimeline(
   opts?: { limit?: number; since?: string },
 ): Promise<TimelineItem[]> {
   if (!coachId) return [];
-
   const supabase = await requireAdmin();
-  const limit = opts?.limit ?? 100;
-  const since = opts?.since ?? new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+  return (await loadHistory(supabase, [coachId], opts)).items;
+}
+
+/** One coach's or one school's history, with the sources that could not be read. */
+export interface CoachHistory {
+  items: TimelineItem[];
+  failedSources: string[];
+}
+
+export async function getCoachHistory(
+  coachIds: string[],
+  opts?: { limit?: number; since?: string },
+): Promise<CoachHistory> {
+  const supabase = await requireAdmin();
+  const parts = await Promise.all(
+    chunkIds([...new Set(coachIds.filter(Boolean))]).map((batch) => loadHistory(supabase, batch, opts)),
+  );
+  return {
+    items: parts
+      .flatMap((p) => p.items)
+      .sort((x, y) => Date.parse(y.occurred_at) - Date.parse(x.occurred_at)),
+    failedSources: [...new Set(parts.flatMap((p) => p.failedSources))],
+  };
+}
+
+const SOURCE_LABELS: Record<string, string> = {
+  contact_log: 'emails and calls',
+  email_events: 'opens and deliveries',
+  crm_events: 'meetings',
+  crm_notes: 'notes',
+  crm_tasks: 'tasks',
+  crm_replies: 'replies',
+  crm_coaches_email_lookup: 'demo visits',
+  golf_demo_sessions: 'demo visits',
+};
+
+const ALL_TIME = '1970-01-01T00:00:00.000Z';
+
+/** `coachIds` is one chunk (see chunkIds), so it is safe in a filter. */
+async function loadHistory(
+  supabase: Awaited<ReturnType<typeof requireAdmin>>,
+  coachIds: string[],
+  opts?: { limit?: number; since?: string },
+): Promise<CoachHistory> {
+  const limit = opts?.limit ?? 500;
+  const since = opts?.since ?? ALL_TIME;
 
   // Run the 6 RLS-scoped source queries (+ a coach-email lookup) in parallel.
   // We don't fail the whole timeline if a single source errors — just log and
@@ -179,8 +234,8 @@ export async function getCoachTimeline(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from('crm_contact_log')
-      .select('id, contact_type, contact_date, subject, notes, created_by')
-      .eq('coach_id', coachId)
+      .select('id, coach_id, contact_type, contact_date, subject, notes, created_by')
+      .in('coach_id', coachIds)
       .gte('contact_date', since)
       .order('contact_date', { ascending: false })
       .limit(limit),
@@ -191,7 +246,7 @@ export async function getCoachTimeline(
     (supabase as any)
       .from('email_events')
       .select('id, event_type, occurred_at, recipient_email, resend_message_id, contact_log_id, crm_contact_log!inner(coach_id)')
-      .eq('crm_contact_log.coach_id', coachId)
+      .in('crm_contact_log.coach_id', coachIds)
       .gte('occurred_at', since)
       .order('occurred_at', { ascending: false })
       .limit(limit),
@@ -200,8 +255,8 @@ export async function getCoachTimeline(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from('crm_events')
-      .select('id, event_type, title, description, start_time, end_time, location, meeting_url, status, outcome, created_by')
-      .eq('coach_id', coachId)
+      .select('id, coach_id, event_type, title, description, start_time, end_time, location, meeting_url, status, outcome, created_by')
+      .in('coach_id', coachIds)
       .gte('start_time', since)
       .order('start_time', { ascending: false })
       .limit(limit),
@@ -210,8 +265,8 @@ export async function getCoachTimeline(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from('crm_notes')
-      .select('id, body, kind, is_pinned, author_id, created_at')
-      .eq('coach_id', coachId)
+      .select('id, coach_id, body, kind, is_pinned, author_id, created_at')
+      .in('coach_id', coachIds)
       .gte('created_at', since)
       .order('created_at', { ascending: false })
       .limit(limit),
@@ -220,8 +275,8 @@ export async function getCoachTimeline(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from('crm_tasks')
-      .select('id, title, description, status, kind, priority, assignee_id, created_by, due_at, completed_at, created_at')
-      .eq('coach_id', coachId)
+      .select('id, coach_id, title, description, status, kind, priority, assignee_id, created_by, due_at, completed_at, created_at')
+      .in('coach_id', coachIds)
       .gte('created_at', since)
       .order('created_at', { ascending: false })
       .limit(limit),
@@ -230,8 +285,8 @@ export async function getCoachTimeline(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from('crm_replies')
-      .select('id, from_address, subject, body_text, received_at, is_read, thread_id, message_id, contact_log_id')
-      .eq('coach_id', coachId)
+      .select('id, coach_id, from_address, subject, body_text, received_at, is_read, thread_id, message_id, contact_log_id')
+      .in('coach_id', coachIds)
       .gte('received_at', since)
       .order('received_at', { ascending: false })
       .limit(limit),
@@ -241,9 +296,8 @@ export async function getCoachTimeline(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from('crm_coaches')
-      .select('email')
-      .eq('id', coachId)
-      .maybeSingle(),
+      .select('id, email')
+      .in('id', coachIds),
   ]);
 
   // 7b. Demo sessions (golf_demo_sessions). This runs outside the Promise.all
@@ -255,18 +309,23 @@ export async function getCoachTimeline(
   // Wrapped in its own try/catch so a misconfigured service-role env var
   // degrades to "demo sessions missing" rather than throwing past the admin
   // check and blanking the whole timeline.
+  const coachIdByEmail = new Map(
+    ((coachEmailRes?.data ?? []) as CoachEmailRow[])
+      .filter((c) => c.email)
+      .map((c) => [c.email!.trim().toLowerCase(), c.id] as const),
+  );
   let demoSessionsRes: { data: DemoSessionTimelineRow[] | null; error: unknown };
   try {
     const admin = createAdminClient();
-    const coachEmail = (coachEmailRes?.data as CoachEmailRow | null)?.email ?? null;
     // SANITIZE: `.or()` takes a RAW PostgREST expression — a comma/paren/wildcard
     // in the interpolated email would inject extra OR-conditions. Same precedent
     // as course-library.ts's search-query sanitizer. coachId is a trusted UUID
     // (used unsanitized elsewhere in this file) so only the email needs this.
     const sanitize = (s: string) => s.replace(/[,()%*\\]/g, ' ').trim();
-    const matchClause = coachEmail
-      ? `crm_coach_id.eq.${coachId},email.ilike.${sanitize(coachEmail)}`
-      : `crm_coach_id.eq.${coachId}`;
+    const matchClause = [
+      `crm_coach_id.in.(${coachIds.join(',')})`,
+      ...[...coachIdByEmail.keys()].map((email) => `email.ilike.${sanitize(email)}`),
+    ].join(',');
     demoSessionsRes = await (admin as unknown as { from: (t: string) => any }) // eslint-disable-line @typescript-eslint/no-explicit-any
       .from('golf_demo_sessions')
       .select('id, name, email, school, referrer, entered_at, traffic_quality, quality_reason, crm_coach_id')
@@ -276,7 +335,7 @@ export async function getCoachTimeline(
       // CLICKS ARE SCANNER NOISE elsewhere in this file; the analogous rule for
       // demo sessions is 'automated' traffic is a bot, not a coach — never
       // surface it as engagement. NULL is treated as showable (unclassified).
-      .or('traffic_quality.eq.likely_human,traffic_quality.is.null')
+      .or('traffic_quality.is.null,traffic_quality.neq.automated')
       .gte('entered_at', since)
       .order('entered_at', { ascending: false })
       .limit(limit);
@@ -284,8 +343,9 @@ export async function getCoachTimeline(
     demoSessionsRes = { data: null, error };
   }
 
-  // Surface errors via logServerError but never throw — partial timelines are
-  // better than blank ones if one table is misconfigured.
+  // A partial history is better than none, so a failed source is logged and
+  // named to the caller instead of thrown.
+  const failedSources = new Set<string>();
   for (const [name, res] of [
     ['contact_log', contactLogRes],
     ['email_events', emailEventsRes],
@@ -297,9 +357,10 @@ export async function getCoachTimeline(
     ['golf_demo_sessions', demoSessionsRes],
   ] as const) {
     if (res?.error) {
+      failedSources.add(SOURCE_LABELS[name] ?? name);
       await logServerError(
         `[crm-timeline] ${name} query failed: ${(res.error as { message?: string })?.message ?? String(res.error)}`,
-        { action: 'crm_timeline.getCoachTimeline', metadata: { coachId, source: name } },
+        { action: 'crm_timeline.loadHistory', metadata: { coachIds, source: name } },
       );
     }
   }
@@ -319,6 +380,7 @@ export async function getCoachTimeline(
       title: `${humanizeContactType(subType)}${titleSubject}`,
       body: r.notes,
       actor_id: r.created_by,
+      coach_id: r.coach_id ?? null,
       metadata: {
         contact_log_id: r.id,
         subject: r.subject,
@@ -327,10 +389,9 @@ export async function getCoachTimeline(
   }
 
   // ---- demo_session ----------------------------------------------------------
-  // 2026-07-31: golf_demo_sessions is the single strongest buying signal in the
-  // system (170 real coaches toured the demo) and was completely absent from
-  // this timeline. The query above already restricts to traffic_quality IN
-  // ('likely_human', NULL) — 'automated' never reaches this loop in production.
+  // Most demo visits on record are mail filters opening the link in an invite
+  // (207 of the 212 once marked 'likely_human'). The query above already leaves
+  // 'automated' out, so it never reaches this loop in production.
   // The re-check below is defense in depth, not redundant: it is what makes the
   // exclusion independently verifiable at the mapping layer (and in unit tests
   // that stub the query builder without honoring filters).
@@ -342,7 +403,7 @@ export async function getCoachTimeline(
   // instant.
   for (const r of (demoSessionsRes?.data ?? []) as DemoSessionTimelineRow[]) {
     if (!r.entered_at) continue;
-    if (r.traffic_quality !== null && r.traffic_quality !== 'likely_human') continue;
+    if (r.traffic_quality === 'automated') continue;
     items.push({
       id: `demo_session-${r.id}`,
       source: 'demo_session',
@@ -351,6 +412,7 @@ export async function getCoachTimeline(
       title: r.school ? `Toured the demo (${r.school})` : 'Toured the demo',
       body: null,
       actor_id: null,
+      coach_id: r.crm_coach_id ?? coachIdByEmail.get(r.email.trim().toLowerCase()) ?? null,
       metadata: {
         name: r.name,
         email: r.email,
@@ -358,7 +420,7 @@ export async function getCoachTimeline(
         referrer: r.referrer,
         traffic_quality: r.traffic_quality,
         quality_reason: r.quality_reason,
-        matched_via: r.crm_coach_id === coachId ? 'crm_coach_id' : 'email',
+        matched_via: r.crm_coach_id && coachIds.includes(r.crm_coach_id) ? 'crm_coach_id' : 'email',
       },
     });
   }
@@ -374,6 +436,7 @@ export async function getCoachTimeline(
       title: humanizeEmailEvent(r.event_type),
       body: null,
       actor_id: null,
+      coach_id: r.crm_contact_log?.coach_id ?? null,
       metadata: {
         contact_log_id: r.contact_log_id,
         recipient_email: r.recipient_email,
@@ -401,6 +464,7 @@ export async function getCoachTimeline(
       title: r.title ?? humanizeCrmEvent(r.event_type ?? 'other'),
       body: r.description,
       actor_id: r.created_by,
+      coach_id: r.coach_id ?? null,
       metadata: {
         end_time: r.end_time,
         location: r.location,
@@ -421,6 +485,7 @@ export async function getCoachTimeline(
       title: humanizeNoteKind(r.kind),
       body: r.body,
       actor_id: r.author_id,
+      coach_id: r.coach_id ?? null,
       metadata: {
         is_pinned: r.is_pinned ?? false,
       },
@@ -441,6 +506,7 @@ export async function getCoachTimeline(
       title: r.title,
       body: r.description,
       actor_id: r.assignee_id ?? r.created_by,
+      coach_id: r.coach_id ?? null,
       metadata: {
         status: r.status,
         kind: r.kind,
@@ -469,6 +535,7 @@ export async function getCoachTimeline(
       // `users` (our internal staff). Attributing an inbound reply to a staff
       // member would be wrong in exactly the way that matters.
       actor_id: null,
+      coach_id: r.coach_id ?? null,
       metadata: {
         from_address: r.from_address,
         subject: r.subject,
@@ -487,7 +554,7 @@ export async function getCoachTimeline(
     return bt - at;
   });
 
-  return items.slice(0, limit);
+  return { items: items.slice(0, limit), failedSources: [...failedSources] };
 }
 
 // ---------------------------------------------------------------------------

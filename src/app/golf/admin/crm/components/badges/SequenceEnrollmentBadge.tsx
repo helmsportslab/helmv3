@@ -49,7 +49,7 @@ export function SequenceEnrollmentBadge({ summary }: { summary?: CoachEnrollment
         tone="neutral"
         size="sm"
         dot={false}
-        title="In a sequence that has stopped sending — safe to work by hand"
+        title="In a sequence that has stopped sending. Logging a call or email takes them out of it."
         className={cls}
       >
         Stalled

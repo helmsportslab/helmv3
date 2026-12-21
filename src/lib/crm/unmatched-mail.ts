@@ -18,7 +18,8 @@ const PURCHASING = /\b(purchase order|requisition|vendor (form|information|regis
 
 /** `Name <a@b.edu>` or `a@b.edu` → `a@b.edu`, lowercased. */
 export function addressOf(from: string): string {
-  const angled = from.match(/<([^<>\s]+@[^<>\s]+)>/);
+  // The last one: a display name can hold an address of its own.
+  const angled = [...from.matchAll(/<([^<>\s]+@[^<>\s]+)>/g)].at(-1);
   return (angled?.[1] ?? from).trim().toLowerCase();
 }
 
@@ -26,9 +27,15 @@ export function domainOf(from: string): string {
   return addressOf(from).split('@')[1] ?? '';
 }
 
-/** `golf.athletics.uncw.edu` → `uncw.edu`. Two labels is right for .edu and .com. */
+/** Endings many unrelated schools share, such as `ac.uk` and `k12.tx.us`. */
+const SHARED_ENDING = /^(ac|edu|co|com|org|gov|sch)\.[a-z]{2}$|^[a-z]{2}\.us$/;
+
+/** `golf.athletics.uncw.edu` → `uncw.edu`, `sport.ed.ac.uk` → `ed.ac.uk`. */
 export function baseDomain(domain: string): string {
-  return domain.split('.').slice(-2).join('.');
+  const labels = domain.split('.');
+  const two = labels.slice(-2).join('.');
+  if (!SHARED_ENDING.test(two)) return two;
+  return labels.slice(labels.at(-3) === 'k12' ? -4 : -3).join('.');
 }
 
 export function classifyUnmatched(

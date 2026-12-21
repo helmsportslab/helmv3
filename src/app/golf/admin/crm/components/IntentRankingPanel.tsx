@@ -1,13 +1,12 @@
 'use client';
 
 /**
- * IntentRankingPanel — the "Demo & reply intent" ranked list. Surfaces the
- * 158 coaches who toured the demo (and everyone else showing real buying
- * signal) who are otherwise invisible everywhere else in the CRM.
+ * IntentRankingPanel — the "Demo & reply intent" ranked list: coaches ordered
+ * by demo visits, replies and opens.
  *
  * Fetches getIntentRanking() on mount and tracks a 3-state machine
  * ('loading' | 'ready' | 'error') rather than the neighboring
- * SignalsPanel/InboxView "degrade to []" pattern — getIntentRanking()
+ * SignalsPanel "degrade to []" pattern — getIntentRanking()
  * deliberately does NOT swallow query failures, so an honest error state has
  * to be distinguishable from an honest "no hot leads" empty state (never
  * render an empty list that looks like "nothing to see").

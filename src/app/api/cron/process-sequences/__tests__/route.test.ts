@@ -29,11 +29,14 @@ let dueEnrollments: Array<{
   next_send_at: string | null;
 }> = [];
 let sequencesById: Record<string, { is_active: boolean }> = {};
+let coachesById: Record<string, Record<string, unknown>> = {};
+let contacts: Array<{ contact_type: string; notes: string | null }> = [];
 
 function resolveFor(table: string, op: string, argsLog: unknown[][]): Resp {
   if (table === 'crm_contact_log' && op === 'select') {
-    // Daily-cap count query — keep it at 0 so the cap never gates the test.
-    return { data: null, error: null, count: 0 };
+    // The daily-cap count (kept at 0 so the cap never gates the test), and a
+    // coach's contacts since enrolling.
+    return { data: contacts, error: null, count: 0 };
   }
   if (table === 'crm_sequence_enrollments' && op === 'select') {
     return { data: dueEnrollments, error: null };
@@ -51,6 +54,9 @@ function resolveFor(table: string, op: string, argsLog: unknown[][]): Resp {
     // deliberately does not resolve, so processEnrollment takes the cheap
     // "stop manually, no more calls" branch instead of needing a full
     // Resend-send mock.
+    // The exceptions are listed in coachesById.
+    const id = argsLog.find(([name]) => name === 'eq')?.[2] as string;
+    if (coachesById[id]) return { data: coachesById[id], error: null };
     return { data: null, error: { message: 'not found' } };
   }
   if (table === 'crm_sequence_enrollments' && op === 'update') {
@@ -207,5 +213,42 @@ describe('GET /api/cron/process-sequences — parent sequence is_active guard', 
       ?.args.find(([name]) => name === 'select')?.[1];
     expect(coachSelection).not.toContain('first_name');
     expect(coachSelection).not.toContain('last_name');
+  });
+});
+
+describe('GET /api/cron/process-sequences — a coach someone took over by hand', () => {
+  const run = async () => (await (await GET(cronRequest())).json()) as Record<string, number>;
+  const stepLookups = () => calls.filter((c) => c.table === 'crm_sequence_steps').length;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    calls = [];
+    process.env.CRON_SECRET = 'test-cron-secret';
+    sequencesById = { s: { is_active: true } };
+    coachesById = { c: { id: 'c', name: 'Pat', email: 'pat@example.edu', status: 'contacted', is_archived: false } };
+    contacts = [];
+    dueEnrollments = [{ id: 'e', sequence_id: 's', coach_id: 'c', status: 'active', current_step: 0, next_send_at: new Date().toISOString() }];
+  });
+
+  it('stops for a personal email or call since enrolling', async () => {
+    contacts = [{ contact_type: 'email', notes: 'Synced from Gmail Sent (ingest-gmail-replies)' }];
+    expect(await run()).toMatchObject({ stopped: 1, sent: 0 });
+    expect(stepLookups()).toBe(0);
+  });
+
+  it('goes on after its own emails, other mass emails and notes', async () => {
+    contacts = [
+      { contact_type: 'email', notes: 'Sequence "Intro" step 1' },
+      { contact_type: 'email', notes: 'Bulk email: "Launch"' },
+      { contact_type: 'note', notes: 'Met at a conference' },
+    ];
+    await run();
+    expect(stepLookups()).toBe(1);
+  });
+
+  it('never emails a customer', async () => {
+    coachesById.c!.status = 'won';
+    expect(await run()).toMatchObject({ stopped: 1, sent: 0 });
+    expect(stepLookups()).toBe(0);
   });
 });

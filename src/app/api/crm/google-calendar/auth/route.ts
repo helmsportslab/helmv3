@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { requireCrmAdmin } from '@/lib/crm/require-crm-admin';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { signOAuthState, verifyOAuthState } from '@/lib/crm/oauth-state';
@@ -19,18 +20,23 @@ const SCOPES = [
   'https://www.googleapis.com/auth/calendar.events',
 ].join(' ');
 
+/** The signed-in CRM admin, or null. */
+async function crmAdmin(): Promise<{ id: string } | null> {
+  try {
+    return { id: (await requireCrmAdmin()).userId };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * GET /api/crm/google-calendar/auth
  * Initiates Google OAuth flow
  */
 export async function GET(_request: NextRequest) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const user = await crmAdmin();
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     // Check if Google OAuth is configured
     if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
@@ -75,11 +81,8 @@ export async function GET(_request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const user = await crmAdmin();
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { code, state } = await request.json();
 
@@ -156,22 +159,26 @@ export async function POST(request: NextRequest) {
 export async function DELETE(_request: NextRequest) {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const user = await crmAdmin();
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     // Revoke the token at Google
-    const { data: tokenData } = await supabase
+    const { data: tokenData, error: readError } = await supabase
       .from('crm_google_calendar_tokens')
       .select('access_token')
       .eq('user_id', user.id)
-      .single();
+      .maybeSingle();
+    if (readError) {
+      await logServerError(`Error reading tokens: ${describeError(readError)}`, { action: 'route.DELETE' });
+      return NextResponse.json({ error: 'Failed to disconnect' }, { status: 500 });
+    }
 
     if (tokenData?.access_token) {
-      await fetch(`https://oauth2.googleapis.com/revoke?token=${tokenData.access_token}`, {
+      // In the body, not the URL: URLs end up in request logs.
+      await fetch('https://oauth2.googleapis.com/revoke', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ token: tokenData.access_token }),
       });
     }
 

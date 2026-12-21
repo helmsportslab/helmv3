@@ -59,6 +59,11 @@ describe('getCrmSyncHealth', () => {
     expect(health.calendar.connected).toBe(false);
   });
 
+  it('says when the newest Gmail run did nothing', async () => {
+    mocks.rows.background_job_logs = { started_at: '2026-12-21T22:20:00Z', metadata: { skipped: 'not-armed' } };
+    expect((await getCrmSyncHealth()).gmail.blockedReason).toBe('not-armed');
+  });
+
   it('never reads the Google tokens it reports on', async () => {
     await getCrmSyncHealth();
     expect(mocks.selects.filter(([t]) => t === 'crm_google_calendar_tokens').map(([, c]) => c)).toEqual(['calendar_name']);

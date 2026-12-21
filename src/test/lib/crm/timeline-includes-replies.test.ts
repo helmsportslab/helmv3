@@ -8,9 +8,7 @@
  * back. Every source present was outbound activity or our own record-keeping;
  * the one inbound signal was the one missing, and it is the one a rep acts on.
  *
- * 2026-07-31: golf_demo_sessions was added as a seventh source — the single
- * strongest buying signal in the system (170 real coaches toured the demo),
- * completely absent before this. It reads through createAdminClient() rather
+ * 2026-07-31: golf_demo_sessions was added as a seventh source. It reads through createAdminClient() rather
  * than the RLS-scoped client (the table has a RESTRICTIVE deny-all policy), so
  * this file also mocks '@/lib/supabase/admin' — reusing the exact same
  * builder()/TABLE_DATA mechanism as every other source for consistency.

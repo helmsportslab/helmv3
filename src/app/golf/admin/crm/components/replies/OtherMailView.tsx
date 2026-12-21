@@ -61,6 +61,8 @@ export function OtherMailView({ coaches, onChanged }: OtherMailViewProps) {
       setMail((prev) => (prev ?? []).filter((m) => !gone.has(m.id)));
       setTotal((n) => Math.max(0, n - ids.length));
       toast.success(done);
+      // More are waiting than one page holds: fetch the ones this made room for.
+      if (total > (mail?.length ?? 0)) void load();
       onChanged?.();
     } catch (err) {
       toast.error('That didn’t save', err instanceof Error ? err.message : 'Please try again.');

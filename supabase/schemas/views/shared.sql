@@ -110,7 +110,7 @@ UNION ALL
     "s"."school" AS "context"
    FROM ("public"."golf_demo_sessions" "s"
      LEFT JOIN "public"."crm_coaches" "c" ON (("lower"("c"."email") = "lower"("s"."email"))))
-  WHERE (COALESCE("s"."crm_coach_id", "c"."id") IS NOT NULL)
+  WHERE ((COALESCE("s"."crm_coach_id", "c"."id") IS NOT NULL) AND ("s"."traffic_quality" IS DISTINCT FROM 'automated'::"text"))
 UNION ALL
  SELECT "r"."coach_id",
     'reply_received'::"text" AS "signal",

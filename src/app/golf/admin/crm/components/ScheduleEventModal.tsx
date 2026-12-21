@@ -253,8 +253,9 @@ export function ScheduleEventModal({
 
     setSubmitting(true);
     try {
-      if (event.google_event_id && !(await pushEventToGoogle(event.id, 'delete'))) {
-        toast.error('Google Calendar', 'Still on your Google calendar. Delete it there too.');
+      // Always asked: `event` can be older than the id Google gave it.
+      if (!(await pushEventToGoogle(event.id, 'delete'))) {
+        toast.error('Google Calendar', 'It may still be on your Google calendar. Delete it there too.');
       }
       const { error } = await supabase
         .from('crm_events')

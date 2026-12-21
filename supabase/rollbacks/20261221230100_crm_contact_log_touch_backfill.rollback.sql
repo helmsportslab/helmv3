@@ -8,7 +8,10 @@
 SET LOCAL lock_timeout = '3s';
 
 UPDATE public.crm_coaches c
-   SET status = 'new_lead', next_follow_up_at = NULL
+   SET status = 'new_lead',
+       -- Only the date the backfill set; one that someone changed stays.
+       next_follow_up_at = CASE WHEN c.next_follow_up_at = c.last_contacted_at + interval '3 days'
+                                THEN NULL ELSE c.next_follow_up_at END
   FROM public.crm_stage_transitions s
  WHERE s.coach_id = c.id
    AND s.source = 'backfill'

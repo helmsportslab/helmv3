@@ -25,8 +25,9 @@ export async function pushEventToGoogle(eventId: string, action: 'upsert' | 'del
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ eventId, action }),
     });
-    // 409 = this admin has not connected a calendar. Not a failure.
-    return res.ok || res.status === 409;
+    // 409 = this admin has not connected a calendar, so there is nowhere to add
+    // it. For a delete it means the event is on Google and out of reach.
+    return res.ok || (action === 'upsert' && res.status === 409);
   } catch {
     return false;
   }

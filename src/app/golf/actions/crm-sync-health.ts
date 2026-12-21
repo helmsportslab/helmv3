@@ -14,6 +14,8 @@ import { requireCrmAdmin } from '@/lib/crm/require-crm-admin';
 export interface JobHealth {
   lastOkAt: string | null;
   failuresThisWeek: number;
+  /** Set when the newest run finished without doing its work, e.g. Gmail refused it. */
+  blockedReason: string | null;
 }
 
 export interface CalendarConnection {
@@ -35,15 +37,15 @@ type Admin = ReturnType<typeof createAdminClient>;
 
 async function jobHealth(admin: Admin, jobType: string): Promise<JobHealth> {
   const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const [ok, failed] = await Promise.all([
-    admin
-      .from('background_job_logs')
-      .select('started_at')
-      .eq('job_type', jobType)
-      .eq('status', 'completed')
-      .order('started_at', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+  const completed = () => admin
+    .from('background_job_logs')
+    .select('started_at, metadata')
+    .eq('job_type', jobType)
+    .eq('status', 'completed');
+  const [newest, ok, failed] = await Promise.all([
+    completed().order('started_at', { ascending: false }).limit(1).maybeSingle(),
+    // A run that skipped its work is still logged as completed.
+    completed().is('metadata->>skipped', null).order('started_at', { ascending: false }).limit(1).maybeSingle(),
     admin
       .from('background_job_logs')
       .select('id', { count: 'exact', head: true })
@@ -51,9 +53,14 @@ async function jobHealth(admin: Admin, jobType: string): Promise<JobHealth> {
       .eq('status', 'failed')
       .gte('started_at', weekAgo),
   ]);
-  const error = ok.error ?? failed.error;
+  const error = newest.error ?? ok.error ?? failed.error;
   if (error) throw new Error(`Could not read the ${jobType} job: ${error.message}`);
-  return { lastOkAt: ok.data?.started_at ?? null, failuresThisWeek: failed.count ?? 0 };
+  const meta = newest.data?.metadata as { skipped?: unknown } | null | undefined;
+  return {
+    lastOkAt: ok.data?.started_at ?? null,
+    failuresThisWeek: failed.count ?? 0,
+    blockedReason: typeof meta?.skipped === 'string' ? meta.skipped : null,
+  };
 }
 
 async function calendarConnection(admin: Admin, userId: string): Promise<CalendarConnection> {

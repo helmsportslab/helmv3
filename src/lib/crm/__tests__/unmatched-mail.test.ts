@@ -9,6 +9,14 @@ describe('classifyUnmatched', () => {
     expect(addressOf('Pat Coach <Pat@Golf.Example.EDU>')).toBe('pat@golf.example.edu');
     expect(domainOf('Pat Coach <Pat@Golf.Example.EDU>')).toBe('golf.example.edu');
     expect(baseDomain('golf.athletics.example.edu')).toBe('example.edu');
+    // A display name can pretend to be an address.
+    expect(addressOf('"<coach@example.edu>" <someone@else.example.com>')).toBe('someone@else.example.com');
+  });
+
+  it('does not treat every British university or Texas school district as one school', () => {
+    expect(baseDomain('sport.ed.ac.uk')).toBe('ed.ac.uk');
+    expect(baseDomain('mail.austin.k12.tx.us')).toBe('austin.k12.tx.us');
+    expect(baseDomain('uni.edu.au')).toBe('uni.edu.au');
   });
 
   it('keeps every .edu sender in view, automated-looking or not', () => {

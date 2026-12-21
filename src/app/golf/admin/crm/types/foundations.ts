@@ -155,10 +155,8 @@ export type TimelineSource =
   // appeared on their timeline. Everything else here is outbound activity or our
   // own internal record-keeping.
   | 'reply'
-  // 2026-07-31: golf_demo_sessions, the other inbound source. 170 real coaches
-  // toured the demo and none of it reached the timeline. Only 'likely_human'
-  // (and not-yet-classified NULL) sessions are ever mapped to this source —
-  // see the traffic_quality guard in crm-timeline.ts.
+  // golf_demo_sessions, the other inbound source. Visits marked 'automated' are
+  // never mapped to it — see the traffic_quality guard in crm-timeline.ts.
   | 'demo_session';
 
 export interface TimelineItem {
@@ -169,5 +167,7 @@ export interface TimelineItem {
   title: string;
   body: string | null;
   actor_id: string | null;
+  /** Whose history this is part of; set by crm-timeline.ts. */
+  coach_id?: string | null;
   metadata: Record<string, unknown>;
 }

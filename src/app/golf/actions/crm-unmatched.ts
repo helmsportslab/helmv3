@@ -9,6 +9,8 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { logServerException } from '@/lib/server-error-logger';
+import { getWaiting } from '@/app/golf/actions/crm-activity';
+import { listMyDueTasks } from '@/app/golf/actions/crm-foundations';
 import { requireCrmAdmin } from '@/lib/crm/require-crm-admin';
 import { addressOf, baseDomain, classifyUnmatched, domainOf, type UnmatchedKind } from '@/lib/crm/unmatched-mail';
 
@@ -36,8 +38,10 @@ export interface UnmatchedFeed {
 }
 
 export interface InboxCounts {
-  replies: number;
-  demos: number;
+  /** People with no personal answer yet. */
+  waiting: number;
+  /** The signed-in admin's tasks due today. */
+  tasks: number;
   /** Unreviewed mail from a school or a person; newsletters are left out. */
   other: number;
 }
@@ -84,6 +88,11 @@ async function coachesByDomain(admin: Admin, senders: string[]): Promise<Map<str
   return found;
 }
 
+function kindOf(mail: { from_address: string; subject: string | null }, coaches: ReadonlyMap<string, CoachRow[]>): UnmatchedKind {
+  const domain = domainOf(mail.from_address);
+  return classifyUnmatched(mail, coaches.has(baseDomain(domain)) ? new Set([domain]) : undefined);
+}
+
 function suggest(rows: CoachRow[] | undefined): SuggestedCoach[] {
   const rank = (c: CoachRow) => (c.status === 'won' ? 2 : 0) + (c.is_primary_contact ? 1 : 0);
   return [...(rows ?? [])]
@@ -114,7 +123,7 @@ export async function listUnmatchedMail(): Promise<UnmatchedFeed> {
         subject: r.subject,
         body: (r.body_text ?? '').slice(0, BODY_LIMIT),
         receivedAt: r.received_at,
-        kind: classifyUnmatched(r, atSchool ? new Set([domainOf(r.from_address)]) : undefined),
+        kind: kindOf(r, coaches),
         suggestions: suggest(atSchool),
       };
     });
@@ -129,9 +138,9 @@ export async function getInboxCounts(): Promise<InboxCounts> {
   await requireCrmAdmin();
   try {
     const admin = createAdminClient();
-    const [replies, demos, unmatched] = await Promise.all([
-      admin.from('crm_replies').select('id', { count: 'exact', head: true }).eq('is_read', false),
-      admin.from('demo_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+    const [waiting, tasks, unmatched] = await Promise.all([
+      getWaiting(),
+      listMyDueTasks({ byEod: true }),
       admin
         .from('crm_unmatched_inbound')
         .select('from_address, subject')
@@ -139,12 +148,13 @@ export async function getInboxCounts(): Promise<InboxCounts> {
         .order('received_at', { ascending: false })
         .range(0, MAX_ROWS - 1),
     ]);
-    const error = replies.error ?? demos.error ?? unmatched.error;
-    if (error) throw new Error(`Could not count the inbox: ${error.message}`);
+    if (unmatched.error) throw new Error(`Could not count the inbox: ${unmatched.error.message}`);
+    // Sorted with the same coach lookup as the list, so the badge matches it.
+    const coaches = await coachesByDomain(admin, unmatched.data.map((m) => m.from_address));
     return {
-      replies: replies.count ?? 0,
-      demos: demos.count ?? 0,
-      other: (unmatched.data ?? []).filter((m) => classifyUnmatched(m) !== 'bulk').length,
+      waiting: waiting.length,
+      tasks: tasks.length,
+      other: unmatched.data.filter((m) => kindOf(m, coaches) !== 'bulk').length,
     };
   } catch (error) {
     fail(error, 'getInboxCounts');
@@ -180,8 +190,9 @@ export async function linkUnmatchedToCoach(id: string, coachId: string): Promise
       .from('crm_unmatched_inbound')
       .select('message_id, thread_id, from_address, to_addresses, subject, body_text, body_html, received_at, raw_payload')
       .eq('id', id)
+      .or('reviewed.is.null,reviewed.eq.false')
       .single();
-    if (error || !mail) throw new Error(`Could not find that message: ${error?.message ?? 'not found'}`);
+    if (error || !mail) throw new Error(`Could not find that message waiting: ${error?.message ?? 'not found'}`);
 
     const { error: replyError } = await admin
       .from('crm_replies')
@@ -191,8 +202,13 @@ export async function linkUnmatchedToCoach(id: string, coachId: string): Promise
         coach_id: coachId,
         is_read: false,
       });
-    // 23505: this message is already filed as a reply, so only the mark below is left.
     if (replyError && replyError.code !== '23505') throw new Error(`Could not file the reply: ${replyError.message}`);
+    if (replyError) {
+      // Already filed as a reply. Only the mark is left, unless it was filed under someone else.
+      const { data: filed, error: filedError } = await admin.from('crm_replies').select('coach_id').eq('message_id', mail.message_id).single();
+      if (filedError) throw new Error(`Could not check the existing reply: ${filedError.message}`);
+      if (filed.coach_id !== coachId) throw new Error('This message is already filed under another coach');
+    }
 
     const { error: markError } = await admin
       .from('crm_unmatched_inbound')

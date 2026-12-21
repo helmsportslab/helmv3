@@ -4,6 +4,8 @@ type Result = { data?: unknown; error?: { message: string; code?: string } | nul
 const mocks = vi.hoisted(() => ({
   role: 'admin',
   createAdminClient: vi.fn(),
+  getWaiting: vi.fn(async () => [{}, {}]),
+  listMyDueTasks: vi.fn(async () => [{}]),
   results: {} as Record<string, Result[]>,
   calls: [] as Array<{ table: string; method: string; args: unknown[] }>,
 }));
@@ -16,6 +18,8 @@ vi.mock('@/lib/supabase/server', () => ({
     from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: { role: mocks.role }, error: null }) }) }) }),
   }),
 }));
+vi.mock('@/app/golf/actions/crm-activity', () => ({ getWaiting: mocks.getWaiting }));
+vi.mock('@/app/golf/actions/crm-foundations', () => ({ listMyDueTasks: mocks.listMyDueTasks }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: mocks.createAdminClient }));
 
 import { getInboxCounts, linkUnmatchedToCoach, listUnmatchedMail, markUnmatchedReviewed } from '../crm-unmatched';
@@ -83,14 +87,18 @@ describe('unmatched mail', () => {
     expect(mocks.calls.some((c) => c.table === 'crm_coaches')).toBe(false);
   });
 
-  it('leaves newsletters out of the inbox count', async () => {
-    mocks.results.crm_replies = [{ data: null, error: null, count: 2 }];
-    mocks.results.demo_requests = [{ data: null, error: null, count: 5 }];
+  it('counts who is waiting, and leaves newsletters out of other mail', async () => {
     mocks.results.crm_unmatched_inbound = [{
       data: [{ from_address: 'pat@example.edu', subject: '' }, { from_address: 'no-reply@example.com', subject: '' }],
       error: null,
     }];
-    expect(await getInboxCounts()).toEqual({ replies: 2, demos: 5, other: 1 });
+    expect(await getInboxCounts()).toEqual({ waiting: 2, tasks: 1, other: 1 });
+  });
+
+  it('counts mail from a coach’s domain as the list does, even from an address that looks automated', async () => {
+    mocks.results.crm_unmatched_inbound = [{ data: [{ from_address: 'info@golfacademy.com', subject: '' }], error: null }];
+    mocks.results.crm_coaches = [{ data: [{ id: 'c1', name: 'Pat', school: 'Academy', email: 'pat@golfacademy.com', status: 'engaged', is_primary_contact: true }], error: null }];
+    expect((await getInboxCounts()).other).toBe(1);
   });
 
   it('files a message as an unread reply, then clears it', async () => {
@@ -112,9 +120,16 @@ describe('unmatched mail', () => {
 
   it('clears a message that was already filed', async () => {
     mocks.results.crm_unmatched_inbound = [{ data: { message_id: 'm-1' }, error: null }, { error: null }];
-    mocks.results.crm_replies = [{ error: { message: 'duplicate', code: '23505' } }];
+    mocks.results.crm_replies = [{ error: { message: 'duplicate', code: '23505' } }, { data: { coach_id: COACH }, error: null }];
     await linkUnmatchedToCoach(MAIL, COACH);
     expect(args('crm_unmatched_inbound', 'update')).toHaveLength(1);
+  });
+
+  it('does not claim a message that is filed under someone else', async () => {
+    mocks.results.crm_unmatched_inbound = [{ data: { message_id: 'm-1' }, error: null }];
+    mocks.results.crm_replies = [{ error: { message: 'duplicate', code: '23505' } }, { data: { coach_id: 'someone-else' }, error: null }];
+    await expect(linkUnmatchedToCoach(MAIL, COACH)).rejects.toThrow('already filed under another coach');
+    expect(args('crm_unmatched_inbound', 'update')).toEqual([]);
   });
 
   it('refuses ids that are not uuids', async () => {

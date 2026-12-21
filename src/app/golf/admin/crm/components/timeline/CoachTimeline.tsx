@@ -1,93 +1,128 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+/**
+ * CoachTimeline — every contact with one coach, or with everyone at a school:
+ * totals first, then what happened, newest first.
+ */
+import { useEffect, useMemo, useState } from 'react';
+import { format, formatDistanceToNow } from 'date-fns';
 import { IconMessageSquare } from '@/components/icons';
-import type { TimelineItem as TimelineItemType } from '@/app/golf/admin/crm/types/foundations';
-import { getCoachTimeline } from '@/app/golf/actions/crm-timeline';
+import { Button } from '@/components/ui/button';
+import { EmptyState, InlineNotice, SkeletonList } from '@/components/fairway';
+import { getCoachHistory, type CoachHistory } from '@/app/golf/actions/crm-timeline';
+import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
+import { buildHistory, summarizeHistory } from './build-history';
 import { TimelineItem } from './TimelineItem';
-import { EmptyState } from '@/components/fairway';
 
 interface CoachTimelineProps {
-  coachId: string;
-  /** Optional: cap items rendered (also caps the server fetch). Defaults 100. */
-  limit?: number;
-  /** Optional: ISO cutoff. Defaults to 90 days ago. */
-  since?: string;
-  /** Bumps to force a refetch (e.g. after logging a contact). */
+  coachId?: string;
+  /** A school's coaches. Rows then say which coach they belong to. */
+  coaches?: ReadonlyArray<{ id: string; name: string }>;
+  /** Rows shown before "Show all". */
+  initialRows?: number;
+  /** Bump to refetch, for example after logging a contact. */
   refreshKey?: number;
 }
 
-export function CoachTimeline({ coachId, limit, since, refreshKey }: CoachTimelineProps) {
-  const [items, setItems] = useState<TimelineItemType[]>([]);
-  const [loading, setLoading] = useState(true);
+export function CoachTimeline({ coachId, coaches, initialRows = 8, refreshKey }: CoachTimelineProps) {
+  const ids = (coaches?.map((c) => c.id) ?? (coachId ? [coachId] : [])).join(',');
+  const [history, setHistory] = useState<CoachHistory | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [showAll, setShowAll] = useState(false);
 
+  useEffect(() => { setHistory(null); setShowAll(false); }, [ids]);
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     setError(null);
+    getCoachHistory(ids.split(',').filter(Boolean))
+      .then((result) => { if (!cancelled) setHistory(result); })
+      .catch((err) => { if (!cancelled) setError(err instanceof Error ? err.message : 'Please try again.'); });
+    return () => { cancelled = true; };
+  }, [ids, refreshKey, retry]);
 
-    getCoachTimeline(coachId, { limit, since })
-      .then((rows) => {
-        if (cancelled) return;
-        setItems(rows);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        const message = err instanceof Error ? err.message : 'Failed to load timeline';
-        setError(message);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [coachId, limit, since, refreshKey]);
-
-  if (loading) {
-    return (
-      <ul className="relative pl-6">
-        <span aria-hidden="true" className="absolute left-[11px] top-0 bottom-0 w-px bg-surface-sunken" />
-        {[0, 1, 2].map((i) => (
-          <li key={i} className="relative pb-5">
-            <span className="absolute left-[-13px] top-0.5 w-[22px] h-[22px] rounded-full bg-surface-sunken skeleton-shimmer" />
-            <div className="ml-4 space-y-1.5 pt-0.5">
-              <div className="h-3 w-32 bg-surface-sunken rounded skeleton-shimmer" />
-              <div className="h-3 w-48 bg-surface-sunken rounded skeleton-shimmer" />
-            </div>
-          </li>
-        ))}
-      </ul>
-    );
-  }
+  const entries = useMemo(() => buildHistory(history?.items ?? []), [history]);
+  const names = useMemo(() => new Map(coaches?.map((c) => [c.id, c.name] as const)), [coaches]);
+  const tryAgain = (
+    <Button variant="ghost" onClick={() => setRetry((n) => n + 1)} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>
+  );
 
   if (error) {
-    return (
-      <div className="py-6 text-center">
-        <p className="text-xs text-fw-danger-ink">{error}</p>
-      </div>
-    );
+    return <InlineNotice tone="danger" title="Couldn’t load the history" action={tryAgain}>{error}</InlineNotice>;
   }
+  if (!history) return <SkeletonList rows={3} label="Loading contact history" />;
 
-  if (items.length === 0) {
-    return (
-      <EmptyState
-        variant="subtle"
-        icon={<IconMessageSquare size={18} />}
-        title="No activity yet"
-        description="Try logging a contact or creating a task."
-      />
-    );
-  }
-
+  const visible = showAll ? entries : entries.slice(0, initialRows);
   return (
-    <ul className="relative pl-6">
-      <span aria-hidden="true" className="absolute left-[11px] top-0 bottom-0 w-px bg-surface-sunken" />
-      {items.map((item) => (
-        <TimelineItem key={item.id} item={item} />
-      ))}
-    </ul>
+    <div className="space-y-4">
+      {history.failedSources.length > 0 && (
+        <InlineNotice tone="warning" title="Part of this history is missing" action={tryAgain}>
+          Couldn&rsquo;t load {history.failedSources.join(', ')}.
+        </InlineNotice>
+      )}
+      {entries.length === 0 ? (
+        history.failedSources.length === 0 && (
+          <EmptyState
+            variant="subtle"
+            icon={<IconMessageSquare size={18} />}
+            title="Never contacted"
+            description="No email, call, reply or demo visit is on record."
+          />
+        )
+      ) : (
+        <>
+          <Summary history={history} />
+          <ul className="relative pl-6">
+            <span aria-hidden="true" className="absolute bottom-0 left-[11px] top-0 w-px bg-surface-sunken" />
+            {visible.map(({ item, outcome }) => (
+              <TimelineItem key={item.id} item={item} outcome={outcome} who={item.coach_id ? names.get(item.coach_id) : undefined} />
+            ))}
+          </ul>
+          {entries.length > initialRows && (
+            <Button
+              variant="ghost"
+              aria-expanded={showAll}
+              onClick={() => setShowAll((v) => !v)}
+              className="min-h-11 w-full rounded-fw-md text-sm font-medium text-accent-700 hover:bg-surface-tint"
+            >
+              {showAll ? 'Show fewer' : `Show all ${entries.length}`}
+            </Button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function when(iso: string | null): string {
+  if (!iso) return 'Never';
+  return `${format(new Date(iso), 'MMM d, yyyy')} (${formatDistanceToNow(new Date(iso), { addSuffix: true })})`;
+}
+
+function count(n: number, one: string, many: string): string | null {
+  return n > 0 ? `${n} ${n === 1 ? one : many}` : null;
+}
+
+function Summary({ history }: { history: CoachHistory }) {
+  const s = summarizeHistory(history.items);
+  const totals = [
+    count(s.emails, 'email', 'emails'),
+    count(s.conversations, 'call or meeting', 'calls or meetings'),
+    count(s.replies, 'reply', 'replies'),
+    count(s.demoVisits, 'demo visit', 'demo visits'),
+  ].filter(Boolean);
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-fw-md bg-surface-tint px-3 py-2.5 text-sm">
+      <dt className="text-text-secondary">Last contacted</dt>
+      <dd className="font-medium text-text-primary">{when(s.lastContactAt)}</dd>
+      <dt className="text-text-secondary">Last reply</dt>
+      <dd className="font-medium text-text-primary">{when(s.lastReplyAt)}</dd>
+      {totals.length > 0 && (
+        <>
+          <dt className="text-text-secondary">In total</dt>
+          <dd className="font-medium text-text-primary">{totals.join(', ')}</dd>
+        </>
+      )}
+    </dl>
   );
 }

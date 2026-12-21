@@ -41,6 +41,7 @@ import {
 import {
   TABS,
   OUTREACH_SUBTABS,
+  INBOX_SECTIONS,
   COACH_VIEWS,
   LEGACY_TAB_ALIASES,
   MOBILE_BAR_TABS,
@@ -48,16 +49,19 @@ import {
   isSuppressedEmailStatus,
   SEGMENTED_TABLIST_CLASS,
   CRM_PRIMARY_ACTION_CLASS,
+  CRM_SECONDARY_ACTION_CLASS,
   segmentedTabClass,
   segmentedTabIconClass,
   type TabId,
   type OutreachSubTabId,
+  type InboxSectionId,
   type CoachViewId,
 } from './page-contracts';
 import { CRMDashboard } from './components/CRMDashboard';
 import { TodayQueue } from './components/TodayQueue';
 import { IntentRankingPanel } from './components/IntentRankingPanel';
 import { CoachTable } from './components/CoachTable';
+import { SchoolPanel } from './components/school/SchoolPanel';
 import { PipelineView } from './components/PipelineView';
 import { ConferenceGroupView } from './components/ConferenceGroupView';
 import { CoachFilters, type Filters } from './components/CoachFilters';
@@ -74,7 +78,7 @@ import { QuickActionsPanel } from './components/QuickActionsPanel';
 import { ScheduleEventModal } from './components/ScheduleEventModal';
 import { EventDetailModal } from './components/EventDetailModal';
 import { SavedSegmentsRail } from './components/segments/SavedSegmentsRail';
-import { InboxView } from './components/replies/InboxView';
+import { InboxView } from './components/inbox/InboxView';
 import { SequencesList } from './components/sequences/SequencesList';
 import { SequenceBuilder } from './components/sequences/SequenceBuilder';
 import { TemplateManager } from './components/TemplateManager';
@@ -117,7 +121,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 // Fairway primitives — the CRM shell paints on the Fairway design system
 // (bg-canvas + `.fairway-ds` scope below), so chrome comes from here rather
 // than the pre-Fairway `@/components/ui` shells.
-import { Skeleton, EmptyState, StatusPill, Surface } from '@/components/fairway';
+import { Skeleton, EmptyState, InlineNotice, StatusPill, Surface } from '@/components/fairway';
 import { nextStepLabel } from './components/next-step-label';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
 import { fairwayScope } from '@/lib/redesign/flag';
@@ -189,6 +193,8 @@ export default function CRMPage() {
   // mirrored to the URL via ?outreach= (same history.replaceState pattern as
   // the main tab) so deep links land on the right surface.
   const [outreachSubTab, setOutreachSubTabState] = useState<OutreachSubTabId>('email');
+  /** Mirrored to ?inbox=, like ?outreach=. */
+  const [inboxSection, setInboxSectionState] = useState<InboxSectionId>('needs');
 
   const [filters, setFilters] = useState<Filters>({
     status: 'all',
@@ -237,6 +243,7 @@ export default function CRMPage() {
     [allCoaches, selectedCoachId],
   );
   const [detailPanelOpen, setDetailPanelOpen] = useState(false);
+  const [selectedSchool, setSelectedSchool] = useState<string | null>(null);
   const [quickActionsCoach, setQuickActionsCoach] = useState<Coach | null>(null);
   const [scheduleModalCoach, setScheduleModalCoach] = useState<Coach | null>(null);
   const [scheduleModalDate, setScheduleModalDate] = useState<Date | undefined>(undefined);
@@ -375,6 +382,13 @@ export default function CRMPage() {
     }
   }, []);
 
+  const setInboxSection = useCallback((section: InboxSectionId) => {
+    setInboxSectionState(section);
+    const params = new URLSearchParams(window.location.search);
+    params.set('inbox', section);
+    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+  }, []);
+
   // Switch the coach view (table / board / conferences) inside the 'list'
   // destination, mirrored to ?view= for deep links.
   const setCoachView = useCallback((view: CoachViewId) => {
@@ -405,6 +419,7 @@ export default function CRMPage() {
       showAddModal ||
       showImportModal ||
       detailPanelOpen ||
+      !!selectedSchool ||
       !!quickActionsCoach ||
       showScheduleModal ||
       !!selectedEvent ||
@@ -415,6 +430,7 @@ export default function CRMPage() {
     showAddModal,
     showImportModal,
     detailPanelOpen,
+    selectedSchool,
     quickActionsCoach,
     showScheduleModal,
     selectedEvent,
@@ -483,6 +499,8 @@ export default function CRMPage() {
     if (urlSub && OUTREACH_SUBTABS.some((s) => s.id === urlSub)) {
       setOutreachSubTabState(urlSub);
     }
+    const urlInbox = INBOX_SECTIONS.find((s) => s.id === searchParams.get('inbox'));
+    if (urlInbox) setInboxSectionState(urlInbox.id);
     const urlView = searchParams.get('view') as CoachViewId | null;
     if (urlView && COACH_VIEWS.some((v) => v.id === urlView)) {
       setCoachViewState(urlView);
@@ -904,7 +922,8 @@ export default function CRMPage() {
     return () => { cancelled = true; };
   }, [sessionReady]);
 
-  // Inbox badge: loaded once, then again whenever the Inbox is opened or acted on.
+  // Inbox badge: loaded once, then again when the Inbox is opened, left or acted on.
+  const inboxOpen = activeTab === 'inbox';
   const refreshInboxCounts = useCallback(() => {
     getInboxCounts().then(setInboxCounts).catch(() => {
       // Logged by the action. No badge is better than a wrong one.
@@ -913,7 +932,7 @@ export default function CRMPage() {
   }, []);
   useEffect(() => {
     if (sessionReady) refreshInboxCounts();
-  }, [sessionReady, activeTab, refreshInboxCounts]);
+  }, [sessionReady, inboxOpen, refreshInboxCounts]);
 
   useEffect(() => {
     if (!sessionReady || activeTab !== 'calendar') return;
@@ -941,9 +960,12 @@ export default function CRMPage() {
     }
     setCalendarConnected(true);
     toast.success('Google Calendar connected');
-    pushPendingEventsToGoogle().catch((err) => {
-      toast.error('Google Calendar', err instanceof Error ? err.message : 'Upcoming events were not sent.');
-    });
+    pushPendingEventsToGoogle().then(
+      ({ failed: refused }) => {
+        if (refused > 0) toast.error('Google Calendar', `${refused} upcoming event${refused === 1 ? '' : 's'} could not be sent.`);
+      },
+      (err) => toast.error('Google Calendar', err instanceof Error ? err.message : 'Upcoming events were not sent.'),
+    );
   }, [searchParams, setActiveTab]);
 
   const handleConnectGoogle = useCallback(() => {
@@ -1070,8 +1092,15 @@ export default function CRMPage() {
   }, []);
 
   const handleCoachClick = useCallback((coach: Coach) => {
+    setSelectedSchool(null);
     setSelectedCoachId(coach.id);
     setDetailPanelOpen(true);
+  }, []);
+  // One side panel at a time: a school replaces the coach it was opened from.
+  const handleSchoolClick = useCallback((school: string) => {
+    setDetailPanelOpen(false);
+    setSelectedCoachId(null);
+    setSelectedSchool(school);
   }, []);
 
   // Stable handlers for list/pipeline/conferences views — avoid creating
@@ -1291,7 +1320,11 @@ export default function CRMPage() {
             .from('crm_coaches')
             .update({ is_archived: true, archived_at: new Date().toISOString() })
             .in('id', batch);
-          if (archiveError) throw archiveError;
+          if (archiveError) {
+            // Earlier batches are already archived, so the list must show that.
+            void fetchAllCoaches();
+            throw archiveError;
+          }
         }
         fetchAllCoaches();
       }
@@ -1442,7 +1475,7 @@ export default function CRMPage() {
   // What is waiting on the operator, shown beside the destination that holds it.
   const navBadge = (id: TabId): number => {
     if (id === 'today') return stats.followUpsDue;
-    if (id === 'inbox' && inboxCounts) return inboxCounts.replies + inboxCounts.demos + inboxCounts.other;
+    if (id === 'inbox' && inboxCounts) return inboxCounts.waiting + inboxCounts.tasks + inboxCounts.other;
     return 0;
   };
 
@@ -1708,6 +1741,23 @@ export default function CRMPage() {
               <CoachLoadErrorCard error={error} onRetry={() => { setError(null); fetchAllCoaches(); }} />
             ) : (
               <div className="space-y-4">
+                {inboxCounts && inboxCounts.waiting > 0 && (
+                  <InlineNotice
+                    tone="warning"
+                    title={inboxCounts.waiting === 1 ? '1 person is waiting for an answer' : `${inboxCounts.waiting} people are waiting for an answer`}
+                    action={
+                      <Button
+                        variant="ghost"
+                        onClick={() => { setInboxSection('needs'); setActiveTab('inbox'); }}
+                        className={CRM_SECONDARY_ACTION_CLASS}
+                      >
+                        See who
+                      </Button>
+                    }
+                  >
+                    They asked for a demo, wrote back or toured the demo, and got nothing personal since.
+                  </InlineNotice>
+                )}
                 <ManualGmailTemplateBar
                   templates={emailTemplates}
                   active={activeManualTemplate}
@@ -1828,6 +1878,7 @@ export default function CRMPage() {
                       onStatusChange={handleStatusChange}
                       onToggleStar={toggleStar}
                       onCoachClick={handleCoachClick}
+                      onSchoolClick={handleSchoolClick}
                       onLogContact={handleLogContact}
                       statusConfig={STATUS_CONFIG}
                       priorityConfig={PRIORITY_CONFIG}
@@ -1865,6 +1916,7 @@ export default function CRMPage() {
                     selectedIds={selectedIds}
                     onSelectionChange={setSelectedIds}
                     onCoachClick={handleCoachClick}
+                    onSchoolClick={handleSchoolClick}
                     onStatusChange={handleStatusChange}
                     onToggleStar={toggleStar}
                     onLogContact={handleLogContact}
@@ -1911,10 +1963,12 @@ export default function CRMPage() {
             </div>
           )}
 
-          {/* ── Inbox Tab ── everything incoming: replies + tasks due, and
-              demo requests (moved here from the Outreach sub-tabs). */}
+          {/* ── Inbox Tab ── who is waiting, and everything sent and received. */}
           {activeTab === 'inbox' && (
             <InboxView
+              section={inboxSection}
+              onSectionChange={setInboxSection}
+              onCoachAdded={() => { void fetchAllCoaches(); }}
               coaches={allCoaches}
               counts={inboxCounts}
               onChanged={refreshInboxCounts}
@@ -2166,6 +2220,15 @@ export default function CRMPage() {
           priorityConfig={PRIORITY_CONFIG}
           onOpenInGmail={openInGmail}
           gmailDirectSend={gmailDirectEnabled}
+          onOpenSchool={handleSchoolClick}
+        />
+      )}
+      {selectedSchool && (
+        <SchoolPanel
+          school={selectedSchool}
+          coaches={allCoaches}
+          onClose={() => setSelectedSchool(null)}
+          onCoachClick={handleCoachClick}
         />
       )}
 

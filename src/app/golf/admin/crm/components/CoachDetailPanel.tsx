@@ -18,7 +18,6 @@ import {
   IconCalendar,
   IconStar,
   IconChevronDown,
-  IconActivity as Activity,
   IconHash as Tag,
   IconFlag as Flag,
   IconClipboard as ClipboardCheck,
@@ -56,6 +55,9 @@ import {
 // ============================================================================
 // TYPES
 // ============================================================================
+const PANEL_ACTION_LAYOUT =
+  'inline-flex flex-col items-center justify-center gap-0.5 px-1 text-xs sm:flex-row sm:gap-1.5 sm:px-4 sm:text-sm';
+
 interface CoachDetailPanelProps {
   coach: Coach;
   onClose: () => void;
@@ -74,6 +76,8 @@ interface CoachDetailPanelProps {
   // header is changed (and the server action has been dispatched) so the parent
   // can sync its own list state. Optional so existing usages compile unchanged.
   onAssigneeChange?: (coachId: string, assignee: string | null) => void;
+  /** Opens everyone and everything on record at this coach's school. */
+  onOpenSchool?: (school: string) => void;
 }
 
 // ============================================================================
@@ -120,6 +124,7 @@ function CoachDetailPanelInner({
   onOpenInGmail,
   gmailDirectSend,
   onAssigneeChange,
+  onOpenSchool,
 }: CoachDetailPanelProps) {
   const { toast } = useToast();
 
@@ -204,19 +209,19 @@ function CoachDetailPanelInner({
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('crm_coaches')
         .select(
           'internal_comments, budget_range, timezone, best_contact_method, best_contact_time, athletics_url, highlight_color, source, is_archived, archived_at, archived_by',
         )
         .eq('id', coachProp.id)
         .maybeSingle();
-      if (!cancelled && data) {
-        setHydratedCoach(data as Partial<Coach>);
-      }
+      if (cancelled) return;
+      if (error) toast('Some details didn’t load. Close and reopen to try again.', 'error');
+      else if (data) setHydratedCoach(data as Partial<Coach>);
     })();
     return () => { cancelled = true; };
-  }, [coachProp.id, supabase]);
+  }, [coachProp.id, supabase, toast]);
 
   // --------------------------------------------------------------------------
   // Engagement + stage history — fetched together on mount and whenever the
@@ -347,14 +352,16 @@ function CoachDetailPanelInner({
       });
       if (error) throw error;
 
-      const updates: Partial<Coach> = { last_contacted_at: new Date().toISOString() };
+      // A note is not contact, so it must not move the last-contacted date.
+      const isContact = newContact.type !== 'note';
+      const updates: Partial<Coach> = isContact ? { last_contacted_at: new Date().toISOString() } : {};
       if (newContact.nextActionDate) updates.next_follow_up_at = newContact.nextActionDate;
-      if (coach.status === 'new_lead') updates.status = 'contacted' as CoachStatus;
-      onUpdate(updates);
+      if (isContact && coach.status === 'new_lead') updates.status = 'contacted' as CoachStatus;
+      if (Object.keys(updates).length > 0) onUpdate(updates);
       setNewContact({ type: 'email', notes: '', nextAction: '', nextActionDate: '' });
       setShowContactForm(false);
       setTimelineRefreshKey((k) => k + 1);
-      toast('Contact logged', 'success');
+      toast(isContact ? 'Contact logged' : 'Note saved', 'success');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to log contact';
       toast(message, 'error');
@@ -372,9 +379,10 @@ function CoachDetailPanelInner({
   const removeTag = (tag: string) => onUpdate({ tags: (coach.tags || []).filter(t => t !== tag) });
 
   const saveFollowUp = () => {
-    onUpdate({ next_follow_up_at: followUpDate ? new Date(followUpDate).toISOString() : null });
+    // 9am local: a bare date is midnight UTC, which reads as the day before in the US.
+    onUpdate({ next_follow_up_at: followUpDate ? new Date(`${followUpDate}T09:00`).toISOString() : null });
     setEditingFollowUp(false);
-    toast('Follow-up scheduled', 'success');
+    toast(followUpDate ? 'Follow-up scheduled' : 'Follow-up cleared', 'success');
   };
 
   // --------------------------------------------------------------------------
@@ -401,6 +409,16 @@ function CoachDetailPanelInner({
   const statusLabelFor = (status: string | null): string => {
     if (!status) return 'Unknown';
     return statusConfig[status as CoachStatus]?.label ?? status;
+  };
+
+  // The footer buttons open a field at the top of the body, so bring it into view.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const openAtTop = (open: () => void) => {
+    open();
+    // One of the two scrolls: the whole panel on a phone, the body on desktop.
+    panelRef.current?.scrollTo({ top: 0 });
+    bodyRef.current?.scrollTo({ top: 0 });
   };
 
   const isOverdue = coach.next_follow_up_at && new Date(coach.next_follow_up_at) < new Date();
@@ -451,6 +469,9 @@ function CoachDetailPanelInner({
         {/* Primary accent bar */}
         <div className="h-1 bg-accent-600 shrink-0" />
 
+        {/* On a phone the header scrolls away with the rest, or the history
+            would get a strip of the screen. On desktop only the body scrolls. */}
+        <div ref={panelRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:overflow-visible">
         {/* ================================================================
             1. HEADER (compact)
             ================================================================ */}
@@ -490,9 +511,9 @@ function CoachDetailPanelInner({
             </div>
           ) : (
             <>
-              <div className="flex items-start justify-between">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
+              <div className="relative">
+                <div className="min-w-0">
+                  <div className="mb-1 flex items-center gap-2 pr-24">
                     <IconButton variant="default"
                       onClick={() => onUpdate({ is_starred: !coach.is_starred })}
                       aria-label={coach.is_starred ? 'Unstar coach' : 'Star coach'}
@@ -506,21 +527,29 @@ function CoachDetailPanelInner({
                     </IconButton>
                     <h2 id={titleId} className="text-lg font-semibold text-text-primary truncate">{coach.name}</h2>
                   </div>
-                  <p className="text-sm text-text-tertiary ml-[26px]">
-                    {coach.school}
+                  <div className="flex flex-wrap items-center text-sm text-text-tertiary lg:ml-[26px]">
+                    {onOpenSchool && coach.school ? (
+                      <Button
+                        variant="ghost"
+                        onClick={() => onOpenSchool(coach.school)}
+                        aria-label={`Everyone at ${coach.school}`}
+                        className="-mx-1 min-h-11 px-1 text-sm font-medium text-accent-700 hover:underline lg:min-h-0"
+                      >
+                        {coach.school}
+                      </Button>
+                    ) : coach.school}
                     {coach.conference && <><span className="text-text-tertiary mx-1.5">&middot;</span>{coach.conference}</>}
                     {coach.division && (
                       <>
-                        <span className="text-text-tertiary mx-1.5">&middot;</span>
-                        <span className={cn('px-1.5 py-0.5 rounded text-microlabel font-bold',
+                        <span className={cn('ml-2 px-1.5 py-0.5 rounded text-microlabel font-bold',
                           coach.division === 'D2' ? 'bg-surface-sunken text-text-secondary' : 'bg-accent-100 text-accent-700')}>
                           {coach.division}
                         </span>
                       </>
                     )}
-                  </p>
-                  <div className="flex items-center gap-2 mt-2 ml-[26px]">
-                    <NativeSelect value={coach.status} onChange={e => handleStatusChange(e.target.value as CoachStatus)}
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 lg:ml-[26px]">
+                    <div className="inline-flex"><NativeSelect value={coach.status} onChange={e => handleStatusChange(e.target.value as CoachStatus)}
                       aria-label="Coach status"
                       style={{}}
                       className={cn(
@@ -531,23 +560,22 @@ function CoachDetailPanelInner({
                         STATUS_COLORS[coach.status]?.border,
                       )}>
                       {ALL_STATUSES.map(s => <option key={s} value={s}>{statusConfig[s as CoachStatus]?.label}</option>)}
-                    </NativeSelect>
-                    <NativeSelect value={coach.priority} onChange={e => onUpdate({ priority: parseInt(e.target.value) })}
+                    </NativeSelect></div>
+                    <div className="inline-flex"><NativeSelect value={coach.priority} onChange={e => onUpdate({ priority: parseInt(e.target.value) })}
                       aria-label="Coach priority"
                       style={{}}
                       className="w-auto min-h-0 appearance-none cursor-pointer px-2.5 py-1 rounded-full text-xs font-medium border border-border-subtle bg-surface focus:outline-hidden focus:ring-2 focus:ring-border-focus/30 transition duration-200">
                       <option value={0}>Normal</option>
                       <option value={1}>High</option>
                       <option value={2}>Hot</option>
-                    </NativeSelect>
+                    </NativeSelect></div>
                     {coach.priority > 0 && priorityConfig[coach.priority] && (
                       <span className={cn('flex items-center gap-1 text-xs', priorityConfig[coach.priority]?.color)}>
                         {priorityConfig[coach.priority]?.iconLabel}
                       </span>
                     )}
-                  </div>
                   {/* Assignee — manual work-division label (one shared login). */}
-                  <div className="flex items-center gap-1.5 mt-2 ml-[26px]">
+                  <div className="flex items-center gap-1.5">
                     <IconUser size={12} className="text-text-tertiary shrink-0" aria-hidden="true" />
                     <div className="relative inline-flex items-center">
                       <NativeSelect
@@ -576,11 +604,12 @@ function CoachDetailPanelInner({
                       />
                     </div>
                   </div>
+                  </div>
                   {/* Engagement strip — crm_coach_engagement matview via getCoachEngagement().
                       No record for this coach (matview miss, no email activity yet) -> render
                       nothing rather than a placeholder. */}
                   {engagement && (
-                    <div className="flex items-center gap-3 mt-2 ml-[26px] text-microlabel">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 whitespace-nowrap lg:ml-[26px] text-microlabel">
                       <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold', TEMPERATURE_CHIP[engagement.temperature].className)}>
                         {engagement.temperature === 'hot' && <IconFlame size={10} aria-hidden="true" />}
                         {TEMPERATURE_CHIP[engagement.temperature].label}
@@ -593,7 +622,7 @@ function CoachDetailPanelInner({
                     </div>
                   )}
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="absolute right-0 top-0 flex items-center gap-1">
                   <IconButton variant="default" onClick={() => setEditingContact(true)}
                     aria-label="Edit contact info"
                     className="p-1.5 rounded-fw-sm hover:bg-surface-sunken transition-colors text-text-tertiary hover:text-text-primary min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 flex items-center justify-center"
@@ -648,10 +677,96 @@ function CoachDetailPanelInner({
           </div>
         )}
 
+        <div ref={bodyRef} className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
+        <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-5 pt-3 text-sm">
+          <span className="text-text-secondary">Next follow-up</span>
+          {editingFollowUp ? (
+            <span className="flex items-center gap-1">
+              <Input type="date" aria-label="Follow-up date" value={followUpDate} onChange={(e) => setFollowUpDate(e.target.value)} className="min-h-11 w-40" />
+              <IconButton variant="default" onClick={saveFollowUp} aria-label="Save follow-up date" className={CRM_ICON_ACTION_CLASS}><IconCheck size={14} aria-hidden="true" /></IconButton>
+              <IconButton variant="default" onClick={() => setEditingFollowUp(false)} aria-label="Cancel" className={CRM_ICON_ACTION_CLASS}><IconX size={14} aria-hidden="true" /></IconButton>
+            </span>
+          ) : (
+            <Button
+              variant="ghost"
+              onClick={() => setEditingFollowUp(true)}
+              className={cn('min-h-11 px-2 text-sm font-medium', isOverdue ? 'text-fw-danger-ink' : 'text-accent-700')}
+            >
+              {coach.next_follow_up_at ? formatShort(coach.next_follow_up_at) : 'Set a date'}
+            </Button>
+          )}
+        </div>
         {/* ================================================================
-            3. QUICK INFO (collapsible, default collapsed)
+            3. CONTACT HISTORY — first, because it is what the panel is opened
+            for. Everything below the header shares one scroller: notes and
+            tasks used to be fixed above the history and squeezed it to nothing.
             ================================================================ */}
-        <div className="shrink-0 border-b border-border-subtle/30">
+        <section aria-labelledby={`${titleId}-history`}>
+          <div className="px-5 pt-4 pb-2 flex items-center justify-between">
+            <h3 id={`${titleId}-history`} className="text-sm font-semibold text-text-primary">Contact history</h3>
+            <Button variant="ghost" onClick={() => setShowContactForm(!showContactForm)}
+              className="text-xs text-accent-700 hover:text-fw-success-ink font-semibold flex items-center gap-1">
+              <IconPlus size={12} /> Log
+            </Button>
+          </div>
+
+          {/* ================================================================
+              LOG CONTACT FORM (inline at top of the history)
+              ================================================================ */}
+          {showContactForm && (
+            <div className="mx-5 mb-4 p-3 rounded-fw-md border border-accent-200/50 bg-accent-50/20 space-y-3">
+              <div className={CRM_CHOICE_GROUP_CLASS} role="radiogroup" aria-label="Contact type">
+                {CONTACT_TYPES.map(type => {
+                  const TypeIcon = type.Icon;
+                  return (
+                    <Button variant="ghost" key={type.value} onClick={() => setNewContact({ ...newContact, type: type.value })}
+                      role="radio"
+                      aria-checked={newContact.type === type.value}
+                      className={cn(crmChoiceClass(newContact.type === type.value), 'inline-flex items-center gap-1.5')}>
+                      <TypeIcon size={12} /> {type.label}
+                    </Button>
+                  );
+                })}
+              </div>
+              <Textarea placeholder="Notes..." value={newContact.notes} onChange={e => setNewContact({ ...newContact, notes: e.target.value })}
+                className="w-full bg-surface border border-border-subtle rounded-fw-sm px-3 py-2 text-sm resize-none focus:outline-hidden focus:ring-2 focus:ring-border-focus/30" rows={2} />
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" onClick={() => setShowContactForm(false)} className={CRM_TERTIARY_ACTION_CLASS}>Cancel</Button>
+                <Button variant="primary" onClick={submitContact} disabled={submitting} className={CRM_PRIMARY_ACTION_CLASS}>
+                  {submitting ? 'Saving...' : 'Save'}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Timeline content — owned by <CoachTimeline> (Stream C). Bumping
+              `timelineRefreshKey` re-fetches after a contact log insert. */}
+          <div className="px-5 pb-5">
+            <CoachTimeline coachId={coach.id} refreshKey={timelineRefreshKey} />
+          </div>
+        </section>
+
+        {/* ================================================================
+            4. STRUCTURED NOTES (crm_notes — Phase 1.5). NotesPanel is
+            self-contained: fetches via listCoachNotes, handles add/edit/
+            delete + pinning + kind selector internally.
+            ================================================================ */}
+        <div className="px-5 pt-3 border-t border-border-subtle">
+          <NotesPanel coachId={coach.id} />
+        </div>
+
+        {/* ================================================================
+            4.1 TASKS (crm_tasks — Phase 1.5)
+            Same surface treatment as Notes — self-contained panel.
+            ================================================================ */}
+        <div className="px-5 pt-3 border-t border-border-subtle">
+          <TasksPanel coachId={coach.id} />
+        </div>
+
+        {/* ================================================================
+            5. QUICK INFO (collapsible, default collapsed)
+            ================================================================ */}
+        <div className="mt-3 border-t border-border-subtle">
           <Button variant="ghost"
             onClick={() => setShowInfo(!showInfo)}
             aria-expanded={showInfo}
@@ -659,7 +774,7 @@ function CoachDetailPanelInner({
           >
             <span className="flex items-center gap-1.5">
               <ClipboardCheck size={12} className="text-text-tertiary" />
-              Quick Info
+              Details
             </span>
             <IconChevronDown size={14} aria-hidden="true" className={cn('text-text-tertiary transition-transform duration-200', showInfo && 'rotate-180')} />
           </Button>
@@ -716,26 +831,6 @@ function CoachDetailPanelInner({
               <QuickInfoRow icon={<IconLayoutGrid size={11} />} label="Software" value={coach.current_software} />
               <QuickInfoRow icon={<IconClock size={11} />} label="Timeline" value={coach.decision_timeline} />
 
-              {/* Follow-up date */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-text-tertiary w-20 shrink-0 flex items-center gap-1">
-                  <IconCalendar size={11} /> Follow-up
-                </span>
-                {editingFollowUp ? (
-                  <div className="flex items-center gap-1">
-                    <Input type="date" value={followUpDate} onChange={e => setFollowUpDate(e.target.value)}
-                      className="bg-surface border border-border-subtle rounded-fw-sm px-2 py-1 text-xs min-h-0 focus:outline-hidden focus:ring-2 focus:ring-border-focus/30" />
-                    <IconButton variant="default" onClick={saveFollowUp} aria-label="Save follow-up date" className={CRM_ICON_ACTION_CLASS}><IconCheck size={12} aria-hidden="true" /></IconButton>
-                    <IconButton variant="default" onClick={() => setEditingFollowUp(false)} aria-label="Cancel" className={CRM_ICON_ACTION_CLASS}><IconX size={12} aria-hidden="true" /></IconButton>
-                  </div>
-                ) : (
-                  <Button variant="danger" onClick={() => setEditingFollowUp(true)}
-                    className={cn('text-xs font-medium', isOverdue ? 'text-fw-danger-ink' : coach.next_follow_up_at ? 'text-text-secondary' : 'text-accent-700 hover:text-fw-success-ink')}>
-                    {coach.next_follow_up_at ? formatShort(coach.next_follow_up_at) : '+ Set date'}
-                  </Button>
-                )}
-              </div>
-
               {/* Stage history — crm_coach_stage_history via getCoachStageHistory().
                   No rows (no transitions tracked yet) -> render nothing. */}
               {stageHistory.length > 0 && (
@@ -760,89 +855,23 @@ function CoachDetailPanelInner({
           )}
         </div>
 
-        {/* ================================================================
-            3.5 STRUCTURED NOTES (crm_notes — Phase 1.5)
-            Lives between Quick Info and Outreach Timeline. NotesPanel is
-            self-contained: fetches via listCoachNotes, handles add/edit/
-            delete + pinning + kind selector internally.
-            ================================================================ */}
-        <div className="px-5 pt-3 border-t border-border-subtle">
-          <NotesPanel coachId={coach.id} />
         </div>
-
-        {/* ================================================================
-            3.6 TASKS (crm_tasks — Phase 1.5)
-            Same surface treatment as Notes — self-contained panel.
-            ================================================================ */}
-        <div className="px-5 pt-3 border-t border-border-subtle">
-          <TasksPanel coachId={coach.id} />
-        </div>
-
-        {/* ================================================================
-            4. OUTREACH TIMELINE (THE MAIN EVENT)
-            ================================================================ */}
-        <div className="flex-1 overflow-y-auto">
-          <div className="px-5 pt-4 pb-2 flex items-center justify-between">
-            <h3 className="text-xs font-medium text-text-tertiary uppercase tracking-wider flex items-center gap-1.5">
-              <Activity size={13} className="text-text-tertiary" /> Timeline
-            </h3>
-            <Button variant="ghost" onClick={() => setShowContactForm(!showContactForm)}
-              className="text-xs text-accent-700 hover:text-fw-success-ink font-semibold flex items-center gap-1">
-              <IconPlus size={12} /> Log
-            </Button>
-          </div>
-
-          {/* ================================================================
-              5. LOG CONTACT FORM (inline at top of timeline)
-              ================================================================ */}
-          {showContactForm && (
-            <div className="mx-5 mb-4 p-3 rounded-fw-md border border-accent-200/50 bg-accent-50/20 space-y-3">
-              <div className={CRM_CHOICE_GROUP_CLASS} role="radiogroup" aria-label="Contact type">
-                {CONTACT_TYPES.map(type => {
-                  const TypeIcon = type.Icon;
-                  return (
-                    <Button variant="ghost" key={type.value} onClick={() => setNewContact({ ...newContact, type: type.value })}
-                      role="radio"
-                      aria-checked={newContact.type === type.value}
-                      className={cn(crmChoiceClass(newContact.type === type.value), 'inline-flex items-center gap-1.5')}>
-                      <TypeIcon size={12} /> {type.label}
-                    </Button>
-                  );
-                })}
-              </div>
-              <Textarea placeholder="Notes..." value={newContact.notes} onChange={e => setNewContact({ ...newContact, notes: e.target.value })}
-                className="w-full bg-surface border border-border-subtle rounded-fw-sm px-3 py-2 text-sm resize-none focus:outline-hidden focus:ring-2 focus:ring-border-focus/30" rows={2} />
-              <div className="flex justify-end gap-2">
-                <Button variant="ghost" onClick={() => setShowContactForm(false)} className={CRM_TERTIARY_ACTION_CLASS}>Cancel</Button>
-                <Button variant="primary" onClick={submitContact} disabled={submitting} className={CRM_PRIMARY_ACTION_CLASS}>
-                  {submitting ? 'Saving...' : 'Save'}
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* Timeline content — owned by <CoachTimeline> (Stream C). Bumping
-              `timelineRefreshKey` re-fetches after a contact log insert. */}
-          <div className="px-5 pb-5">
-            <CoachTimeline coachId={coach.id} refreshKey={timelineRefreshKey} />
-          </div>
         </div>
 
         {/* ================================================================
             6. QUICK ACTIONS BAR (sticky bottom)
             ================================================================ */}
-        <div className="border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shrink-0">
-          {/* On phones the actions stretch to fill the bar for one-handed reach;
-              every action is >=44px tall. On desktop they revert to auto width. */}
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+        <div className="border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 sm:p-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {/* One row on a phone, icon over label, to leave the room to the history. */}
+          <div className="grid auto-cols-fr grid-flow-col gap-1.5 sm:flex sm:items-center sm:gap-2">
             {coach.email ? (
               <a href={`mailto:${coach.email}`}
-                className={cn(CRM_PRIMARY_ACTION_CLASS, 'inline-flex items-center justify-center gap-1.5')}>
+                className={cn(CRM_PRIMARY_ACTION_CLASS, PANEL_ACTION_LAYOUT)}>
                 <IconMail size={14} /> Email
               </a>
             ) : (
               <Button variant="primary" onClick={() => setEditingContact(true)}
-                className={cn(CRM_PRIMARY_ACTION_CLASS, 'inline-flex items-center justify-center gap-1.5')}>
+                className={cn(CRM_PRIMARY_ACTION_CLASS, PANEL_ACTION_LAYOUT)}>
                 <IconMail size={14} /> Email
               </Button>
             )}
@@ -851,7 +880,7 @@ function CoachDetailPanelInner({
                 title={gmailDirectSend
                   ? 'Send this email directly through your Workspace mailbox (Gmail API)'
                   : 'Open a pre-filled Gmail compose window for this coach'}
-                className={cn(CRM_SECONDARY_ACTION_CLASS, 'inline-flex items-center justify-center gap-1.5')}>
+                className={cn(CRM_SECONDARY_ACTION_CLASS, PANEL_ACTION_LAYOUT)}>
                 {gmailDirectSend
                   ? <><IconSend size={14} className="text-accent-ink" /> Send</>
                   : <><IconExternalLink size={14} className="text-accent-ink" /> Gmail</>}
@@ -859,21 +888,21 @@ function CoachDetailPanelInner({
             )}
             {coach.phone ? (
               <a href={`tel:${coach.phone}`}
-                className={cn(CRM_SECONDARY_ACTION_CLASS, 'inline-flex items-center justify-center gap-1.5')}>
+                className={cn(CRM_SECONDARY_ACTION_CLASS, PANEL_ACTION_LAYOUT)}>
                 <IconPhone size={14} /> Call
               </a>
             ) : (
               <Button variant="ghost" onClick={() => setEditingContact(true)}
-                className={cn(CRM_SECONDARY_ACTION_CLASS, 'inline-flex items-center justify-center gap-1.5')}>
+                className={cn(CRM_SECONDARY_ACTION_CLASS, PANEL_ACTION_LAYOUT)}>
                 <IconPhone size={14} /> Call
               </Button>
             )}
-            <Button variant="ghost" onClick={() => setEditingFollowUp(true)}
-              className={cn(CRM_SECONDARY_ACTION_CLASS, 'inline-flex items-center justify-center gap-1.5')}>
+            <Button variant="ghost" onClick={() => openAtTop(() => setEditingFollowUp(true))}
+              className={cn(CRM_SECONDARY_ACTION_CLASS, PANEL_ACTION_LAYOUT)}>
               <IconCalendar size={14} /> Schedule
             </Button>
-            <Button variant="ghost" onClick={() => { setShowContactForm(true); setNewContact({ ...newContact, type: 'note' }); }}
-              className={cn(CRM_SECONDARY_ACTION_CLASS, 'inline-flex items-center justify-center gap-1.5')}>
+            <Button variant="ghost" onClick={() => openAtTop(() => { setShowContactForm(true); setNewContact({ ...newContact, type: 'note' }); })}
+              className={cn(CRM_SECONDARY_ACTION_CLASS, PANEL_ACTION_LAYOUT)}>
               <IconFileText size={14} /> Note
             </Button>
           </div>

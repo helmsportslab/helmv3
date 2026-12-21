@@ -31,6 +31,7 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logServerError } from '@/lib/server-error-logger';
 import { requireCronAuth } from '@/lib/cron/auth';
+import { isMassEmail } from '@/lib/crm/activity-model';
 import { mergeTags } from '@/lib/crm/merge-tags';
 import { applyUnsubTag } from '@/lib/crm/unsubscribe-token';
 import { buildOutreachExtras } from '@/lib/crm/outreach-headers';
@@ -52,6 +53,7 @@ interface EnrollmentRow {
   status: string;
   current_step: number;
   next_send_at: string | null;
+  enrolled_at: string;
 }
 
 interface StepRow {
@@ -78,6 +80,8 @@ interface CoachRow {
   team_size: number | null;
   current_software: string | null;
   email_status: string | null;
+  status: string;
+  is_archived: boolean | null;
 }
 
 function splitCoachName(name: string | null): Pick<CoachRow, 'first_name' | 'last_name'> {
@@ -162,7 +166,7 @@ async function tick(): Promise<{
   // 1. Pull due enrollments (capped to the day's remaining allowance).
   const { data: due, error: dueErr } = await client
     .from('crm_sequence_enrollments')
-    .select('id, sequence_id, coach_id, status, current_step, next_send_at')
+    .select('id, sequence_id, coach_id, status, current_step, next_send_at, enrolled_at')
     .eq('status', 'active')
     .not('next_send_at', 'is', null)
     .lte('next_send_at', nowIso)
@@ -284,7 +288,7 @@ async function processEnrollment(
   const { data: coachRaw, error: coachErr } = await client
     .from('crm_coaches')
     .select(
-      'id, name, email, title, school, conference, division, program, team_size, current_software, email_status',
+      'id, name, email, title, school, conference, division, program, team_size, current_software, email_status, status, is_archived',
     )
     .eq('id', enrollment.coach_id)
     .single();
@@ -300,6 +304,30 @@ async function processEnrollment(
     ...(coachRaw as Omit<CoachRow, 'first_name' | 'last_name'>),
     ...splitCoachName((coachRaw as { name: string | null }).name),
   } satisfies CoachRow;
+
+  // ── Stop condition: someone took this coach over by hand ──
+  // An enrollment can sit due for months (see enrollment-state.ts), so by the
+  // time it runs the coach may be a customer, or in a conversation.
+  if (coach.is_archived || coach.status === 'won' || coach.status === 'lost') {
+    await stopEnrollment(client, enrollment.id, 'manual');
+    return { outcome: 'stopped' };
+  }
+  const { data: contacts, error: contactsErr } = await client
+    .from('crm_contact_log')
+    .select('contact_type, notes')
+    .eq('coach_id', coach.id)
+    .gte('contact_date', enrollment.enrolled_at)
+    .order('contact_date', { ascending: false })
+    .limit(200);
+  if (contactsErr) {
+    throw new Error(`Failed to load the coach's contacts: ${contactsErr.message}`);
+  }
+  const personal = (contacts as Array<{ contact_type: string; notes: string | null }>)
+    .some((c) => c.contact_type !== 'note' && !isMassEmail(c));
+  if (personal) {
+    await stopEnrollment(client, enrollment.id, 'manual');
+    return { outcome: 'stopped' };
+  }
 
   // ── Stop condition: bounced / complained / unsubscribed status ──
   const status = (coach.email_status ?? 'valid').toLowerCase();

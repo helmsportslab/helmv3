@@ -63,6 +63,29 @@ function coachSecondaryLine(coach: Coach): string {
 // Compact contact header rendered at the top of a row's hover action menu.
 // Surfaces the email / phone / role / program that were moved out of the
 // over-stacked name cell, so the data is one tap away without crowding the row.
+/** School · title. The school opens everyone there and their history. */
+function SchoolLine({ coach, onSchoolClick }: { coach: Coach; onSchoolClick?: (school: string) => void }) {
+  if (!onSchoolClick || !coach.school) {
+    const line = coachSecondaryLine(coach);
+    return line ? <p className="text-microlabel text-text-tertiary truncate">{line}</p> : null;
+  }
+  return (
+    // On a phone the button is 44px tall, over the empty space below the line.
+    <div className="flex min-w-0 items-start text-microlabel text-text-tertiary max-md:-mb-7">
+      <Button
+        variant="ghost"
+        onClick={(e) => { e.stopPropagation(); onSchoolClick(coach.school); }}
+        onKeyDown={(e) => e.stopPropagation()}
+        aria-label={`Everyone at ${coach.school}`}
+        className="-mx-1 min-h-0 min-w-0 shrink items-start justify-start px-1 py-0 text-microlabel font-normal text-text-secondary hover:text-accent-700 hover:underline max-md:min-h-11 md:-my-1 md:py-1"
+      >
+        <span className="truncate">{coach.school}</span>
+      </Button>
+      {coach.title && <span className="min-w-0 truncate whitespace-pre"> · {coach.title}</span>}
+    </div>
+  );
+}
+
 function RowContactHeader({ coach }: { coach: Coach }) {
   const roleLabel = coach.role_level ? (ROLE_LABELS[coach.role_level] ?? coach.role_level) : null;
   const programLabel = PROGRAM_LABELS[coach.program] ?? null;
@@ -216,6 +239,8 @@ interface CoachTableProps {
   onAssigneeChange?: (coachId: string, assignee: string | null) => void;
   onToggleStar: (coachId: string, currentStarred: boolean) => void;
   onCoachClick: (coach: Coach) => void;
+  /** Opens one school: its coaches and every contact with them. */
+  onSchoolClick?: (school: string) => void;
   onLogContact: (coach: Coach) => void;
   onImport?: () => void;
   onAddCoach?: () => void;
@@ -302,6 +327,7 @@ interface CoachTableRowProps {
   isPriorityOpen: boolean;
   isAssigneeOpen: boolean;
   onClick: (coach: Coach) => void;
+  onSchoolClick?: (school: string) => void;
   onToggleSelect: (id: string) => void;
   onToggleStar: (coachId: string, currentStarred: boolean) => void;
   onStatusChange: (coachId: string, status: CoachStatus) => void;
@@ -336,6 +362,7 @@ const CoachTableRow = React.memo(
     isPriorityOpen,
     isAssigneeOpen,
     onClick,
+    onSchoolClick,
     onToggleSelect,
     onToggleStar,
     onStatusChange,
@@ -361,7 +388,6 @@ const CoachTableRow = React.memo(
     const handleStar = () => onToggleStar(coach.id, coach.is_starred);
     const cellPad = DENSITY_CELL_PADDING[density];
     const edgePad = DENSITY_EDGE_PADDING[density];
-    const secondary = coachSecondaryLine(coach);
 
     return (
       <tr
@@ -412,7 +438,7 @@ const CoachTableRow = React.memo(
             )}
             {coach.assigned_to && <AssigneeChip assignee={coach.assigned_to} />}
           </div>
-          {secondary && <p className="text-microlabel text-text-tertiary truncate">{secondary}</p>}
+          <SchoolLine coach={coach} onSchoolClick={onSchoolClick} />
         </td>
 
         {/* Engagement (Hot / Warm / Cold) — visible at lg+.
@@ -678,6 +704,7 @@ const CoachTableRow = React.memo(
       prev.gmailDirectSend === next.gmailDirectSend &&
       prev.onOpenInGmail === next.onOpenInGmail &&
       prev.onClick === next.onClick &&
+      prev.onSchoolClick === next.onSchoolClick &&
       prev.onToggleSelect === next.onToggleSelect &&
       prev.onToggleStar === next.onToggleStar &&
       prev.onStatusChange === next.onStatusChange &&
@@ -730,6 +757,7 @@ const CoachTableCard = React.memo(
     onOpenInGmail,
     manualTemplateArmed,
     gmailDirectSend,
+    onSchoolClick,
   }: CoachTableRowProps) {
     const handleCardClick = () => onClick(coach);
     const handleCheckbox = () => onToggleSelect(coach.id);
@@ -784,9 +812,7 @@ const CoachTableCard = React.memo(
               )}
               {coach.assigned_to && <AssigneeChip assignee={coach.assigned_to} />}
             </div>
-            {coachSecondaryLine(coach) && (
-              <p className="text-microlabel text-text-tertiary truncate">{coachSecondaryLine(coach)}</p>
-            )}
+            <SchoolLine coach={coach} onSchoolClick={onSchoolClick} />
           </div>
 
           {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- stopPropagation-only wrapper prevents card click when interacting with action buttons */}
@@ -1081,6 +1107,7 @@ interface SchoolGroupViewProps {
   selectedIds: Set<string>;
   onSelectionChange: (ids: Set<string>) => void;
   onCoachClick: (coach: Coach) => void;
+  onSchoolClick?: (school: string) => void;
   statusConfig: StatusConfig;
   manualTemplateArmed?: boolean;
   getGmailHref?: (coach: Coach) => string | null;
@@ -1117,6 +1144,7 @@ function SchoolGroupView({
   selectedIds,
   onSelectionChange,
   onCoachClick,
+  onSchoolClick,
   statusConfig,
   manualTemplateArmed,
   getGmailHref,
@@ -1228,15 +1256,21 @@ function SchoolGroupView({
                 onChange={() => toggleGroupSelection(group)}
                 className="w-4 h-4 rounded-fw-sm border-border-strong text-accent-700 focus:ring-border-focus/20 cursor-pointer"
               />
-              <Button variant="ghost" type="button"
+              <IconButton
+                variant="default"
+                type="button"
                 onClick={() => toggleSchool(group.school)}
                 aria-expanded={isExpanded}
                 aria-controls={panelId}
+                aria-label={`${isExpanded ? 'Hide' : 'Show'} coaches at ${group.school}`}
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-fw-sm text-text-tertiary hover:bg-surface-sunken"
+              >
+                {isExpanded ? <IconChevronDown size={16} aria-hidden /> : <IconChevronRight size={16} aria-hidden />}
+              </IconButton>
+              <Button variant="ghost" type="button"
+                onClick={() => (onSchoolClick ? onSchoolClick(group.school) : toggleSchool(group.school))}
                 className="flex-1 min-w-0 flex items-center gap-3 -m-2 p-2 rounded-fw-sm hover:bg-surface-sunken/60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-border-focus/30 transition-colors text-left"
               >
-                <span className="text-text-tertiary shrink-0" aria-hidden="true">
-                  {isExpanded ? <IconChevronDown size={16} /> : <IconChevronRight size={16} />}
-                </span>
                 <span className="flex-1 min-w-0 flex items-center gap-2">
                   <h3 className="text-sm font-semibold text-text-primary truncate">{group.school}</h3>
                   <span className="shrink-0 px-2 py-0.5 rounded-full bg-surface-sunken text-microlabel font-bold text-text-secondary tabular-nums">
@@ -1393,6 +1427,7 @@ export function CoachTable({
   onAssigneeChange,
   onToggleStar,
   onCoachClick,
+  onSchoolClick,
   onLogContact,
   onImport,
   onAddCoach,
@@ -1660,6 +1695,7 @@ export function CoachTable({
           selectedIds={selectedIds}
           onSelectionChange={onSelectionChange}
           onCoachClick={onCoachClick}
+          onSchoolClick={onSchoolClick}
           statusConfig={statusConfig}
           manualTemplateArmed={manualTemplateArmed}
           getGmailHref={getGmailHref}
@@ -1778,6 +1814,7 @@ export function CoachTable({
               isPriorityOpen={openPrioritySubmenu === coach.id}
               isAssigneeOpen={openAssigneeSubmenu === coach.id}
               onClick={onCoachClick}
+              onSchoolClick={onSchoolClick}
               onToggleSelect={toggleSelection}
               onToggleStar={onToggleStar}
               onStatusChange={onStatusChange}
@@ -1839,6 +1876,7 @@ export function CoachTable({
             onOpenInGmail={onOpenInGmail}
             manualTemplateArmed={manualTemplateArmed}
             gmailDirectSend={gmailDirectSend}
+            onSchoolClick={onSchoolClick}
           />
         ))}
       </div>

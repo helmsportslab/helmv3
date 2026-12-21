@@ -23,6 +23,8 @@
 -- ROLLBACK: the file of the same name, suffix .rollback.sql, in rollbacks/.
 -- VERIFY: select 1 from pg_trigger where tgname = 'trg_crm_contact_log_touch_coach'
 -- VERIFY:   and tgrelid = 'public.crm_contact_log'::regclass and tgenabled = 'O';
+-- VERIFY: select 1 from pg_proc where proname = 'get_crm_weekly_kpis'
+-- VERIFY:   and prosrc like '%contact_log_id IS NOT NULL%';
 
 SET LOCAL lock_timeout = '3s';
 

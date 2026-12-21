@@ -3,8 +3,8 @@ import {
   IconClock3,
   IconMail,
   IconSend,
-  IconMessage,
   IconMessageSquare,
+  IconBell,
   IconGauge,
   IconActivity,
   IconLayers,
@@ -45,7 +45,7 @@ export const TABS = [
   { id: 'today', label: 'Today', Icon: IconClock3, shortcut: '1', description: 'Signals + ranked call & email worklist', section: 'work' },
   { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard, shortcut: '2', description: 'KPIs, trends & pipeline overview', section: 'work' },
   { id: 'list', label: 'Coaches', Icon: ClipboardList, shortcut: '3', description: 'Every coach — table, board or by conference', section: 'work' },
-  { id: 'inbox', label: 'Inbox', Icon: IconMessageSquare, shortcut: '4', description: 'Replies, demo requests, tasks & other mail', section: 'work' },
+  { id: 'inbox', label: 'Inbox', Icon: IconMessageSquare, shortcut: '4', description: 'Who is waiting, and everything sent and received', section: 'work' },
   { id: 'outreach', label: 'Outreach', Icon: IconMail, shortcut: '5', description: 'Email tracking, deliverability & analytics', section: 'work' },
   // 2026-07-29: the CRM had no calendar. CalendarView, the only surface that
   // renders crm_events as a schedule, was never mounted, and the two event modals
@@ -92,7 +92,7 @@ export const LEGACY_TAB_ALIASES: Record<
   email: { tab: 'outreach', outreach: 'email' },
   resend: { tab: 'outreach', outreach: 'resend' },
   insights: { tab: 'outreach', outreach: 'insights' },
-  // Demo requests moved from an Outreach sub-tab into Inbox.
+  // Demo requests moved from an Outreach sub-tab into Inbox → Needs you.
   inbound: { tab: 'inbox' },
 };
 
@@ -103,20 +103,19 @@ export const OUTREACH_SUBTABS = [
   { id: 'email', label: 'Tracking', Icon: IconSend },
   { id: 'resend', label: 'Deliverability', Icon: IconGauge },
   { id: 'insights', label: 'Analytics', Icon: IconChartBar },
-  // Demo requests (demo_requests-backed InboundLeadsView) moved to the Inbox
-  // destination — everything INCOMING (replies, demo requests, tasks) lives
-  // in one place now. ?tab=inbound deep links alias there.
+  // Demo requests live in the Inbox with everything else that came in.
+  // ?tab=inbound deep links alias there.
 ] as const;
 
 export type OutreachSubTabId = (typeof OUTREACH_SUBTABS)[number]['id'];
 
 // ── Inbox sections ──
-// Inbox owns everything incoming: coach replies + tasks due (the original
-// feed), landing-page demo requests (moved from an Outreach sub-tab), and mail
-// from addresses that match no coach.
+// One place for incoming and outgoing. `needs` is who has no answer yet,
+// `activity` is every email, call, reply, demo request and demo visit in one
+// list, `other` is mail from addresses that match no coach.
 export const INBOX_SECTIONS = [
-  { id: 'replies', label: 'Replies & tasks', Icon: IconMessageSquare },
-  { id: 'demos', label: 'Demo requests', Icon: IconMessage },
+  { id: 'needs', label: 'Needs you', Icon: IconBell },
+  { id: 'activity', label: 'All activity', Icon: IconActivity },
   { id: 'other', label: 'Other mail', Icon: IconMail },
 ] as const;
 

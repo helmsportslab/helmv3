@@ -5,12 +5,13 @@
  * Top of Settings.
  */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { formatDistanceToNow } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 import { IconActivity, IconCalendar, IconMail, IconSend } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
 import { InlineNotice, SkeletonList, StatusPill, Surface } from '@/components/fairway';
 import { getCrmSyncHealth, type CrmSyncHealth } from '@/app/golf/actions/crm-sync-health';
+import { importOlderMail, type ImportProgress } from './import-older-mail';
 import { connectGoogleCalendar, pushPendingEventsToGoogle } from '@/lib/crm/google-calendar-client';
 import { STATUS_CONFIG, type CoachStatus } from '../../crm-config';
 import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
@@ -30,6 +31,7 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
   const [health, setHealth] = useState<CrmSyncHealth | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState<ImportProgress | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -48,6 +50,21 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
     } catch (err) {
       toast.error('Google Calendar', err instanceof Error ? err.message : 'Please try again.');
       setBusy(false);
+    }
+  };
+  const importMail = async () => {
+    setImporting({ day: null, sent: 0, replies: 0, other: 0 });
+    try {
+      const total = await importOlderMail(setImporting);
+      toast.success(
+        'Older mail imported',
+        `Added ${total.sent} sent email${total.sent === 1 ? '' : 's'}, ${total.replies} repl${total.replies === 1 ? 'y' : 'ies'} and ${total.other} other message${total.other === 1 ? '' : 's'}.`,
+      );
+      await load();
+    } catch (err) {
+      toast.error('The import stopped', `${err instanceof Error ? err.message : 'Please try again.'} What it had read is kept.`);
+    } finally {
+      setImporting(null);
     }
   };
   const pushPending = async () => {
@@ -88,8 +105,15 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
               name="Gmail"
               detail={`Replies, bounces and mail you send by hand, every hour. ${last('run', health.gmail.lastOkAt)}${
                 health.gmail.failuresThisWeek > 0 ? ` ${health.gmail.failuresThisWeek} failed this week.` : ''
+              }${
+                health.gmail.blockedReason ? ' Google is refusing to let the CRM read the mailbox, so nothing new is coming in.' : ''
               }`}
-              late={isLate(health.gmail.lastOkAt, 3 * HOUR)}
+              late={health.gmail.blockedReason !== null || isLate(health.gmail.lastOkAt, 3 * HOUR)}
+              action={
+                <Button variant="ghost" disabled={importing !== null} onClick={() => void importMail()} className={CRM_SECONDARY_ACTION_CLASS}>
+                  {importing ? `Reading ${importing.day ? format(importing.day, 'MMM d') : 'mail'}…` : 'Import older mail'}
+                </Button>
+              }
             />
             <Row
               icon={<IconSend size={16} aria-hidden />}

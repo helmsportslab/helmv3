@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
-import { formatDistanceToNow } from 'date-fns';
+import { useState } from 'react';
+import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import {
   IconMessageSquare,
   IconMessage,
@@ -14,6 +15,7 @@ import {
   IconExternalLink,
 } from '@/components/icons';
 import type { TimelineItem as TimelineItemType } from '@/app/golf/admin/crm/types/foundations';
+import { outcomeLabel, type EmailOutcome } from './build-history';
 import { TIMELINE_CONFIG, type TimelineIconKey } from './timeline-config';
 
 // Map icon keys to their resolved components. Keeping this here (rather than
@@ -31,20 +33,22 @@ const ICON_MAP: Record<TimelineIconKey, typeof IconMail> = {
 
 interface TimelineItemProps {
   item: TimelineItemType;
+  /** What became of an email: delivered, opened, bounced. */
+  outcome?: EmailOutcome | null;
+  /** The coach, when the list covers a whole school. */
+  who?: string;
 }
 
-export function TimelineItem({ item }: TimelineItemProps) {
+/** Longer than this and the text is folded behind "Show more". */
+const LONG_BODY = 220;
+
+export function TimelineItem({ item, outcome, who }: TimelineItemProps) {
+  const [open, setOpen] = useState(false);
   const cfg = TIMELINE_CONFIG[item.source];
   const Icon = ICON_MAP[cfg.iconKey];
 
-  // Defensive — date-fns throws on invalid Date, swallow & fall back.
-  const relTime = useMemo(() => {
-    try {
-      return formatDistanceToNow(new Date(item.occurred_at), { addSuffix: true });
-    } catch {
-      return '';
-    }
-  }, [item.occurred_at]);
+  const at = new Date(item.occurred_at);
+  const date = Number.isNaN(at.getTime()) ? '' : format(at, 'MMM d, yyyy');
 
   // Build a small metadata footer per source.
   const meta = item.metadata ?? {};
@@ -66,6 +70,9 @@ export function TimelineItem({ item }: TimelineItemProps) {
         metaBits.push(`due ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`);
       } catch { /* noop */ }
     }
+  } else if (item.source === 'contact_log' && outcome) {
+    const label = outcomeLabel(outcome);
+    if (label) metaBits.push(label);
   } else if (item.source === 'email_event') {
     if (typeof meta.recipient_email === 'string' && meta.recipient_email) {
       metaBits.push(meta.recipient_email);
@@ -78,9 +85,6 @@ export function TimelineItem({ item }: TimelineItemProps) {
     if (typeof meta.from_address === 'string' && meta.from_address) {
       metaBits.push(meta.from_address);
     }
-    // Unread is the state a rep is scanning for, so it is said explicitly. Read
-    // is the resting state and needs no label.
-    if (meta.is_read === false) metaBits.push('unread');
   }
 
   const meetingUrl =
@@ -103,19 +107,25 @@ export function TimelineItem({ item }: TimelineItemProps) {
 
       {/* Body */}
       <div className="ml-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-medium text-text-primary truncate">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="min-w-0 text-sm font-medium text-text-primary wrap-anywhere">
             {item.title}
           </span>
-          <span className="text-xs text-text-tertiary tabular-nums shrink-0">
-            {relTime}
-          </span>
+          <time dateTime={item.occurred_at} title={Number.isNaN(at.getTime()) ? undefined : format(at, 'PPpp')} className="shrink-0 text-xs tabular-nums text-text-tertiary">
+            {date}
+          </time>
         </div>
+        {who && <p className="text-xs font-medium text-text-secondary">{who}</p>}
 
         {item.body && (
-          <p className="text-xs text-text-tertiary mt-0.5 leading-relaxed whitespace-pre-wrap wrap-break-word">
+          <p className={cn('mt-0.5 whitespace-pre-wrap text-xs leading-relaxed text-text-secondary wrap-anywhere', !open && 'line-clamp-3')}>
             {item.body}
           </p>
+        )}
+        {item.body && item.body.length > LONG_BODY && (
+          <Button variant="ghost" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="-ml-2 min-h-11 px-2 text-xs font-medium text-accent-700">
+            {open ? 'Show less' : 'Show more'}
+          </Button>
         )}
 
         {(metaBits.length > 0 || meetingUrl) && (

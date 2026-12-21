@@ -86,8 +86,12 @@ export function EventDetailModal({
         .eq('id', event.id);
       if (error) throw error;
       // A cancelled demo must not stay on the calendar.
-      if (newStatus === 'cancelled' && event.google_event_id && !(await pushEventToGoogle(event.id, 'delete'))) {
-        toast.error('Google Calendar', 'Still on your Google calendar. Delete it there too.');
+      if (newStatus === 'cancelled') {
+        if (!(await pushEventToGoogle(event.id, 'delete'))) {
+          toast.error('Google Calendar', 'It may still be on your Google calendar. Delete it there too.');
+        }
+      } else if (status === 'cancelled' && !(await pushEventToGoogle(event.id))) {
+        toast.error('Google Calendar', 'It is back in the CRM but not on your Google calendar.');
       }
 
       setStatus(newStatus);
@@ -152,8 +156,9 @@ export function EventDetailModal({
 
     setSubmitting(true);
     try {
-      if (event.google_event_id && !(await pushEventToGoogle(event.id, 'delete'))) {
-        toast.error('Google Calendar', 'Still on your Google calendar. Delete it there too.');
+      // Always asked: `event` can be older than the id Google gave it.
+      if (!(await pushEventToGoogle(event.id, 'delete'))) {
+        toast.error('Google Calendar', 'It may still be on your Google calendar. Delete it there too.');
       }
       const { error } = await supabase.from('crm_events').delete().eq('id', event.id);
       if (error) throw error;

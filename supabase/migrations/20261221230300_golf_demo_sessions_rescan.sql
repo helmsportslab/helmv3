@@ -1,0 +1,73 @@
+-- DECLARATIVE: exempt data backfill only, no object created or altered
+-- Re-marks demo visits that mail filters made.
+--
+-- Why. The visits imported on 2026-07-20 were marked 'likely_human' for having
+-- a coach's address. The address proves nothing: the invite email put it in the
+-- link, and the filter that opened the link carried it along.
+--
+-- What. An imported visit becomes 'automated' when one of these holds:
+--   tool                a command-line or headless browser
+--   under_2_minutes     it came under two minutes after an email to that person
+--                       (PREFETCH_LATENCY_MS in src/lib/crm/engagement-quality.ts)
+--   many_addresses      the same browser string from five or more addresses
+--                       within an hour either way
+--   two_addresses       the same person from two addresses within five minutes
+--   old_browser         Chrome older than 100, years out of date by then
+-- A phone is left alone unless it is a tool: the filters seen here all present
+-- as desktops. Counted on production 2026-12-21: 212 marked likely_human, 207
+-- of them change, and 5 visits by 3 people stay.
+--
+-- quality_reason keeps the old verdict and reason, so the rollback is exact.
+-- Idempotent: a second run matches no row.
+--
+-- ROLLBACK: the file of the same name, suffix .rollback.sql, in rollbacks/.
+-- VERIFY: select 1 where not exists (select 1 from public.golf_demo_sessions
+-- VERIFY:   where metadata->>'backfill' = 'admin_events 2026-07-20'
+-- VERIFY:     and traffic_quality <> 'automated'
+-- VERIFY:     and user_agent ~* '(curl|python|wget|bot|headless)');
+
+SET LOCAL lock_timeout = '3s';
+
+WITH imported AS (
+  SELECT s.id, s.email, s.entered_at, s.ip, s.user_agent,
+         COALESCE(s.crm_coach_id, c.id) AS coach_id
+    FROM public.golf_demo_sessions s
+    LEFT JOIN public.crm_coaches c ON lower(c.email) = lower(s.email)
+   WHERE s.metadata->>'backfill' = 'admin_events 2026-07-20'
+     AND s.traffic_quality IS DISTINCT FROM 'automated'
+), ruled AS (
+  SELECT i.id,
+    CASE
+      WHEN i.user_agent ~* '(curl|python|wget|bot|headless)' THEN 'tool'
+      WHEN i.user_agent ~* '(iPhone|iPad|Android)' THEN NULL
+      WHEN EXISTS (
+             SELECT 1 FROM public.crm_contact_log l
+              WHERE l.coach_id = i.coach_id AND l.contact_type = 'email'
+                AND l.contact_date <= i.entered_at
+                AND l.contact_date > i.entered_at - interval '2 minutes')
+        OR EXISTS (
+             SELECT 1 FROM public.email_events e
+              WHERE lower(e.recipient_email) = lower(i.email)
+                AND e.event_type IN ('email.sent', 'email.delivered')
+                AND e.occurred_at <= i.entered_at
+                AND e.occurred_at > i.entered_at - interval '2 minutes') THEN 'under_2_minutes'
+      WHEN (SELECT count(DISTINCT o.ip) FROM public.golf_demo_sessions o
+             WHERE o.user_agent = i.user_agent
+               AND o.entered_at BETWEEN i.entered_at - interval '1 hour'
+                                    AND i.entered_at + interval '1 hour') >= 5 THEN 'many_addresses'
+      WHEN EXISTS (
+             SELECT 1 FROM public.golf_demo_sessions o
+              WHERE lower(o.email) = lower(i.email) AND o.ip <> i.ip
+                AND o.entered_at BETWEEN i.entered_at - interval '5 minutes'
+                                     AND i.entered_at + interval '5 minutes') THEN 'two_addresses'
+      WHEN substring(i.user_agent from 'Chrome/([0-9]{1,4})')::int < 100 THEN 'old_browser'
+    END AS rule
+    FROM imported i
+)
+UPDATE public.golf_demo_sessions s
+   SET traffic_quality = 'automated',
+       quality_reason = format('rescan_20261221: %s (was %s: %s)',
+                               r.rule, COALESCE(s.traffic_quality, 'none'), COALESCE(s.quality_reason, ''))
+  FROM ruled r
+ WHERE r.id = s.id
+   AND r.rule IS NOT NULL;
