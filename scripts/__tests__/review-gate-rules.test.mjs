@@ -81,7 +81,10 @@ function resolveAstGrep() {
 const astGrepBin = resolveAstGrep();
 const sgAvailable = !!astGrepBin;
 
-test.skipIf(!sgAvailable)('Review Gate rule smoke test', () => {
+// CI installs ast-grep in the unit test shards (.github/scripts/install-ast-grep.sh), so there a missing binary is a
+// broken install and fails. A laptop without it still skips.
+test.skipIf(!sgAvailable && !process.env.GITHUB_ACTIONS)('Review Gate rule smoke test', () => {
+  if (!astGrepBin) throw new Error('ast-grep is not on PATH; ci.yml installs it before the unit tests');
   const repoRoot = resolve(import.meta.dirname, '../..');
 
   function sgScan(rule, ...paths) {

@@ -311,7 +311,10 @@ rules:
       migration. Every table in this project must have RLS enabled and
       at least one CREATE POLICY before it's used.
     patterns:
-      - pattern-regex: "(?im)create\\s+table\\s+(if\\s+not\\s+exists\\s+)?(public\\.)?([a-z_]+golf_[a-z_]+|[a-z_]+baseball_[a-z_]+|golf_[a-z_]+|baseball_[a-z_]+)"
+      # Any new table in public, whatever its prefix. This listed only golf_ and
+      # baseball_ names, so helm_lifting_* and unprefixed tables slipped past.
+      # A table in another schema (private.x) is not reachable through PostgREST.
+      - pattern-regex: "(?im)^[ \\t]*create\\s+table\\s+(if\\s+not\\s+exists\\s+)?(public\\.)?(?!if\\s)\"?[a-z_][a-z0-9_]*\"?(?![a-z0-9_\"]|\\s*\\.)"
       - pattern-not-regex: "(?is)create\\s+table[\\s\\S]{0,5000}enable\\s+row\\s+level\\s+security"
 
   # ---------------------------------------------------------------------------

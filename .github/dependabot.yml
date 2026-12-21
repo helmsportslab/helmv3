@@ -82,11 +82,13 @@ updates:
         patterns:
           - "*"
 
-  # The composite action's own `uses:` pins. Dependabot's "/" entry reads
+  # The composite actions' own `uses:` pins. Dependabot's "/" entry reads
   # only .github/workflows/, never .github/actions/*/action.yml.
   - package-ecosystem: "github-actions"
     rebase-strategy: "disabled"
-    directory: "/.github/actions/local-supabase-stack"
+    directories:
+      - "/.github/actions/local-supabase-stack"
+      - "/.github/actions/setup-node-npm"
     schedule:
       interval: "monthly"
     cooldown:
@@ -95,7 +97,7 @@ updates:
       - "dependencies"
       - "ci"
     groups:
-      local-supabase-stack-actions:
+      composite-actions:
         patterns:
           - "*"
 

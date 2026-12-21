@@ -210,7 +210,7 @@ async function findCoachByEmail(
   // postgrest-js derives the row type from the select STRING LITERAL, so
   // hoisting it into a `const` would erase the inferred shape.
 
-  // nosemgrep: coderabbit.semgrep.helmv3-server-action-missing-auth-check -- anonymous public action; service-role scope is limited to this fixed-shape crm_coaches lead upsert
+  // nosemgrep: helmv3-server-action-missing-auth-check -- anonymous public action; service-role scope is limited to this fixed-shape crm_coaches lead upsert
   const { data: exact, error: exactError } = await admin
     .from('crm_coaches')
     .select('id, name, school, phone, notes, status, email')
@@ -227,7 +227,7 @@ async function findCoachByEmail(
   }
   if (exact) return { row: exact as ExistingCoachRow, failed: false };
 
-  // nosemgrep: coderabbit.semgrep.helmv3-server-action-missing-auth-check -- see above; case-insensitive retry over the same fixed-shape lookup
+  // nosemgrep: helmv3-server-action-missing-auth-check -- see above; case-insensitive retry over the same fixed-shape lookup
   const { data: fuzzy, error: fuzzyError } = await admin
     .from('crm_coaches')
     .select('id, name, school, phone, notes, status, email')
@@ -300,7 +300,7 @@ async function syncCrmCoachForRequest(input: CrmCoachSyncInput): Promise<string 
     if (failed) return null;
 
     if (!existing) {
-      // nosemgrep: coderabbit.semgrep.helmv3-server-action-missing-auth-check -- see above; values are derived server-side from the validated email only
+      // nosemgrep: helmv3-server-action-missing-auth-check -- see above; values are derived server-side from the validated email only
       const { data: created, error: coachError } = await admin
         .from('crm_coaches')
         .insert({
@@ -349,7 +349,7 @@ async function syncCrmCoachForRequest(input: CrmCoachSyncInput): Promise<string 
     if (school && (!existing.school || existing.school === 'Unknown')) patch.school = school;
     if (phone && !existing.phone) patch.phone = phone;
 
-    // nosemgrep: coderabbit.semgrep.helmv3-server-action-missing-auth-check -- see above; service-role scope is limited to this fixed-shape crm_coaches lead touch
+    // nosemgrep: helmv3-server-action-missing-auth-check -- see above; service-role scope is limited to this fixed-shape crm_coaches lead touch
     const { error: updateError } = await admin
       .from('crm_coaches')
       .update(patch)
@@ -471,7 +471,7 @@ export async function submitDemoRequest(
     // status CHECK allows: pending | contacted | scheduled | completed | declined.
     // The `as` only widens back to the generated Insert type — see
     // PendingDemoRequestAttribution above for why it is needed and when to drop it.
-    // nosemgrep: coderabbit.semgrep.helmv3-server-action-missing-auth-check -- public landing-page capture form; callers are anonymous by design, RLS allows anon INSERT only
+    // nosemgrep: helmv3-server-action-missing-auth-check -- public landing-page capture form; callers are anonymous by design, RLS allows anon INSERT only
     const { error } = await supabase.from('demo_requests').insert(demoRequestRow as DemoRequestInsert);
 
     if (error) {
