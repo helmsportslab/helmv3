@@ -1050,6 +1050,8 @@ describe('Qualifiers · one qualifier', () => {
     const user = userEvent.setup();
     wrap(<QualifierDetail data={detail()} writes={fakeWrites()} live={false} />);
     const button = screen.getByRole('button', { name: 'Show Jonah Okafor’s scorecards' });
+    // A closed row names no tray: every panel a button points at is on the page (EAR-C67).
+    for (const el of document.querySelectorAll('[aria-controls]')) expect(document.getElementById(el.getAttribute('aria-controls')!)).not.toBeNull();
     button.focus();
     await user.keyboard('{Enter}');
     expect(button.getAttribute('aria-expanded')).toBe('true');
