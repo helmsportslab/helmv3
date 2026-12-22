@@ -20,6 +20,7 @@ vi.mock('../../../../data/coachhelm-chat-manage', async (original) => ({ ...(awa
 import { encodeChatEvent, type ChatEvent, type ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import type { RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 import type { ChAskData, ChAskLoad, ChAskThread } from '../../../../data/coachhelm-chat-shape';
+import { readChatTitle } from '../../../../data/coachhelm-chat-manage';
 import { PREVIEW_ASK_DATA } from '../../../../preview/fixtures-ask';
 import { PhoneChromeProvider } from '../../../../shell/phone-chrome';
 import { ClubhouseMarker } from '../../../../shell/context';
@@ -83,6 +84,7 @@ beforeEach(() => {
   replies.POST = [];
   replies.GET = [];
   requests.length = 0;
+  vi.mocked(readChatTitle).mockClear();
   window.history.replaceState(null, '', COACHHELM_HREF.ask);
   vi.stubGlobal(
     'fetch',
@@ -304,21 +306,36 @@ describe('a page the server has just read', () => {
 });
 
 describe('a player’s Ask, which the server keeps nothing of', () => {
+  /** What the server calls a player's thread. It opens nothing. */
+  const THEIRS = 'player-1f0b7a52-0000-4d58-9d0b-0d2d1f1f4a33';
+  const theirs = () => page({ role: 'player', coachId: undefined, allowance: undefined, conversations: { list: [], error: false } });
+
   it('has its answers again with Back', async () => {
-    replies.POST.push(() => reply(answer('Your approach is up.')));
-    const first = page({ role: 'player', coachId: undefined, allowance: undefined, conversations: { list: [], error: false } });
+    phone.on = false;
+    replies.POST.push(() => reply(answer('Your approach is up.', 'a1', THEIRS), THEIRS), () => reply(answer('From 150, mostly.', 'a2', THEIRS), THEIRS));
+    const first = theirs();
     const visit = open(first);
     await askIt('How is my approach?');
     await waitFor(() => expect(thread()).toContain('Your approach is up.'));
+    // Named by its question, and nothing more: no id in the address, and no saved name to ask for.
+    expect(screen.getByRole('heading', { level: 1, name: 'How is my approach?' })).toBeTruthy();
+    expect(address()).toBe('?view=ask');
+    expect(readChatTitle).not.toHaveBeenCalled();
+    expect(screen.getByPlaceholderText('Ask another question')).toBeTruthy();
     visit.unmount();
+
     open(first);
     expect(thread()).toContain('How is my approach?');
     expect(thread()).toContain('Your approach is up.');
+    expect(screen.getByRole('heading', { level: 1, name: 'How is my approach?' })).toBeTruthy();
+    await askIt('From where?');
+    await waitFor(() => expect(thread()).toContain('From 150, mostly.'));
+    expect(address()).toBe('?view=ask');
   });
 
   it('left part-way, the answer ended there: it says so, with Try again, and is not looked for', async () => {
     replies.POST.push(() => begun('Your approach'), () => reply(answer('Your approach is up.')));
-    const first = page({ role: 'player', coachId: undefined, allowance: undefined, conversations: { list: [], error: false } });
+    const first = theirs();
     const visit = open(first);
     await askIt('How is my approach?');
     await waitFor(() => expect(thread()).toContain('Your approach'));

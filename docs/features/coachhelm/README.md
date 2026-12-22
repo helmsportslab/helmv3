@@ -92,7 +92,7 @@ Older plans and audits stay where they are; link them here when they matter.
 - 2026-12-21: the coach's Ask runs on Claude Sonnet 5.6 and answers in a new
   shape. A look-up is one or two sentences. A question that needs judgement gets
   a one-sentence verdict, the figures behind it, then one to three things to do
-  this week, under 130 words (it was at most four sentences in one paragraph).
+  this week (it was at most four sentences in one paragraph).
   The golf block gained what each finding usually calls for, with no distance or
   target in it: those come from a read. While Ask works, a coach sees a short
   live title of what it is thinking about; titles are never stored, and a player

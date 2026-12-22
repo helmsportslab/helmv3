@@ -195,16 +195,20 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     };
   }, []);
 
+  const player = data.role === 'player';
   /** CH-13922: a brand-new thread is in History at once, and the address names it, so a reload resumes. */
   const adopt = useCallback((id: string) => {
     if (!alive.current || expecting.current !== epoch.current) return;
     expecting.current = null;
     const name = titleFromQuestion(lastSent.current);
-    setOpenId(id);
     setTitle((t) => t ?? name);
+    // The server keeps no thread for a player: the id it answers under opens nothing, so it is not listed, not put in the address, and
+    // not asked for its name.
+    if (player) return;
+    setOpenId(id);
     setStarted((s) => (s.some((x) => x.id === id) ? s : [{ id, title: name, updatedAt: new Date().toISOString() }, ...s]));
     window.history.replaceState(window.history.state, '', `${COACHHELM_HREF.ask}&c=${id}`);
-  }, []);
+  }, [player]);
 
   const run = useQuickChatRun();
   const threadId = opened.id;
@@ -214,7 +218,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     conversationId: threadId,
     initialMessages: joins ? run.messages : opened.messages.length > 0 ? opened.messages : undefined,
     initialError: opened.error,
-    kept: data.role !== 'player',
+    kept: !player,
     // The hook calls this while it updates its own state: adopt the id after that render, not inside it.
     onConversationId: (id) => queueMicrotask(() => adopt(id)),
   });
@@ -286,7 +290,8 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     // GAP-H-08: a reply still on its way belongs to this chat, and New chat waits for it (its buttons are inert; Stop ends the reply
     // first). An id that arrives later for a chat the coach has left is still not adopted (`epoch`).
     if (chat.busy) return;
-    const left = !gone && chat.messages.length > 0 ? { messages: chat.messages, conversationId: openId ?? chat.conversationId ?? null, title } : null;
+    const thread = openId ?? chat.conversationId ?? null;
+    const left = !gone && chat.messages.length > 0 ? { messages: chat.messages, conversationId: thread, id: player ? null : thread, title } : null;
     const restore = chat.restore;
     undoNew.current?.abort();
     undoNew.current = null;
@@ -316,9 +321,9 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
           epoch.current += 1;
           expecting.current = null;
           restore({ messages: left.messages, conversationId: left.conversationId });
-          setOpenId(left.conversationId);
+          setOpenId(left.id);
           setTitle(left.title);
-          window.history.replaceState(window.history.state, '', left.conversationId ? conversationHref(left.conversationId) : COACHHELM_HREF.ask);
+          window.history.replaceState(window.history.state, '', left.id ? conversationHref(left.id) : COACHHELM_HREF.ask);
         },
       },
     });
@@ -412,7 +417,6 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
   }, [chat.messages.length]);
 
   const heading = gone ? 'Chat not found' : (title ?? 'New chat');
-  const player = data.role === 'player';
   const histProps = {
     // Desktop: at the foot of the rail. Phone: the settings sheet (S-ASK.settings.sheet).
     // Look A keeps it one key at the foot of the rail, so the rail is the chats; the same sheet opens from the phone's scope chip.
@@ -454,6 +458,8 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
       <AskComposer
         seed={seededQuestion}
         hint={player ? 'Ask about your game' : 'Ask about your team'}
+        // Nothing of a player's is kept, so each question is answered on its own: "a follow-up" would promise that the last one is remembered.
+        followHint={player ? 'Ask another question' : undefined}
         waiting={Boolean(pending)}
         scopeOf={(text) => (text.trim() ? askScope(text, player ? 'My rounds' : data.teamName, player ? [] : (data.players ?? []).map((p) => p.name)) : scopeLine).split(' · ')}
         slash={askSlashCommands({ player, plans: !!slashFlags?.plans, lineup: !!slashFlags?.lineup })}

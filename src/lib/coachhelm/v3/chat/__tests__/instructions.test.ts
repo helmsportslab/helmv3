@@ -70,6 +70,58 @@ describe('the policy block', () => {
     for (const name of mentioned) expect(names.has(name), name).toBe(true);
   });
 
+  it('tells the coach’s model what it can search for: every task that loads late is in the list', async () => {
+    const { DEFERRED_TOOLS } = await import('../registry');
+    const rule = /12\. Most tasks load only when you find them with tool_search_tool_bm25: ([^\n]+)\. Search before you say you cannot do something\./.exec(rulesBlock('ask'))![1]!;
+    const said = rule.split(/, | and /);
+    // Which words of the rule stand for each. A new late tool has to be put here, and so in the rule, or the model does not know to look for it.
+    const under: Record<string, readonly string[]> = {
+      'moving or cancelling an event': ['update_event', 'cancel_event'],
+      attendance: ['record_attendance'],
+      reminders: ['send_event_reminder', 'set_task_reminder'],
+      'blocked time': ['add_blocked_time'],
+      'team breaks': ['add_team_break'],
+      trips: ['create_trip'],
+      tournaments: ['create_tournament', 'update_tournament', 'cancel_tournament'],
+      qualifiers: ['create_qualifier', 'set_qualifier_coach_pick', 'update_qualifier', 'confirm_qualifier_selection'],
+      lineups: ['set_lineup', 'lock_lineup', 'publish_lineup'],
+      'focus area progress': ['set_focus_area_status', 'log_focus_progress', 'record_focus_outcome'],
+      goals: ['create_goal', 'set_goal_state'],
+      signals: ['mark_signal_handled', 'dismiss_signal'],
+      'round notes': ['add_round_note'],
+      'availability notes': ['set_availability_note'],
+      recruits: ['create_recruit', 'update_recruit_stage'],
+      drills: ['create_drill'],
+      terms: ['save_team_term'],
+      'publishing a practice plan': ['publish_practice_plan', 'unpublish_practice_plan'],
+      polls: ['draft_poll', 'close_poll'],
+      boards: ['draft_board'],
+      documents: ['write_artifact', 'publish_artifact'],
+    };
+    expect([...said].sort()).toEqual(Object.keys(under).sort());
+    expect(Object.values(under).flat().sort()).toEqual([...DEFERRED_TOOLS].sort());
+  });
+
+  it('says what a card does without naming its buttons, which are each task’s own words', () => {
+    const rules = rulesBlock('ask');
+    expect(rules).toMatch(/It shows the coach a card with the plan, and nothing is saved until the coach approves it there\./);
+    expect(rules).toMatch(/do not describe the plan again, name its buttons or ask whether to go ahead\./);
+    expect(rules).not.toMatch(/\bCancel\b|\bConfirm\b/);
+  });
+
+  it('takes a team average from a read, whichever read has it, and never works one out', () => {
+    // It said "the one get_team_stats or get_player_stats returns. There is no other", while the distance report and work_out_stat give the
+    // team's figure for their own stat, and the worked example above it uses one.
+    expect(rulesBlock('ask')).toMatch(/A team average is one a read returned, for the same window\. Never average the players yourself\./);
+  });
+
+  it('a player’s model knows that each question stands alone, because nothing of theirs is kept (player-turn.ts)', () => {
+    const rules = rulesBlock('player');
+    expect(rules).toMatch(/Each question reaches you on its own: you cannot see what they asked before it, or what you answered\./);
+    expect(rules).toMatch(/say so in one sentence and ask for the whole question\./);
+    expect(rules).not.toMatch(/in this conversation/);
+  });
+
   // Changed on purpose (owner, 11 Dec 2026: a player's Ask may act, starting with RSVP and acknowledging an announcement, each
   // behind the player's own Confirm). This used to assert "You cannot change anything" and no task at all; it now pins the two
   // player tasks, that a card is not a done thing, and that every other change is still refused. No team read is named.
@@ -187,7 +239,7 @@ describe('how answers read', () => {
     const rules = rulesBlock('ask');
     expect(rules).toContain('# How your answers read');
     // W48 (preview, 12 Nov): "as the read gave them" read as two decimals, nine figures like −4.37 in one answer.
-    expect(rules).toMatch(/1\. Give every figure to one decimal \("−4\.4", not "−4\.37"\), with its window and sample in words, inside the sentence: "over his last 10 rounds", "across 38 putts"\. When several figures share one window, say it once\./);
+    expect(rules).toMatch(/1\. Give every figure to one decimal \("−4\.4", not "−4\.37"\), with its window and sample in words, inside the sentence: "over the last 10 rounds", "across 38 putts"\. When several figures share one window, say it once\./);
     expect(rules).toMatch(/Never "n=10", "N-4", "\(10\)" or any other notation/);
     expect(rules).toMatch(/Write "strokes gained" in lower case and name its yardstick as the read does: "against the Tour benchmark"/);
     expect(rules).toMatch(/Never "ft", "yd", "avg", "SG", "GIR" or "L10"/);
@@ -214,8 +266,10 @@ describe('how answers read', () => {
     expect(rules).toMatch(/If the data does not show what the question assumes, that is the verdict\./);
     expect(rules).toMatch(/the point of golf or of the app that the question turns on\. Say that point even when the data does not show the case\./);
     expect(rulesBlock('player')).toMatch(/or the point the question turns on, such as which way is good, said even when their data does not show the case/);
-    // Short is a limit on words, and never means leaving out what was asked for.
-    expect(rules).toMatch(/1\. Keep a judgement under 130 words\. Write more only when the coach asks for more/);
+    // Short is said by who reads it and where, not by a number to count to (22 Dec 2026: "under 130 words" had the model counting before it
+    // answered; the eval still fails an answer that runs on). It never means leaving out what was asked for.
+    expect(rules).toMatch(/1\. Stop when those parts are said: the coach reads this standing up\. Write more only when the coach asks for more/);
+    expect(rules).not.toMatch(/\d+ words/);
     expect(rules).toMatch(/Answer everything the question asked for: a figure, a name, a course, a count\. Never drop one\./);
     // No stronger than the figures, and about the golf, not the person.
     expect(rules).toMatch(/Take the position the figures support, and no stronger\. When they are close or few, the verdict is that it is too early to say/);
@@ -253,8 +307,10 @@ describe('how answers read', () => {
     expect(rulesBlock('player')).toMatch(/A distance or a target comes from a read; how long to practise is yours to suggest, as a starting point\./);
   });
 
-  it('a Tour figure comes from a read made in the turn, never from memory, and no division or level average is compared (owner, 11 Dec 2026)', () => {
-    expect(rulesBlock('ask')).toMatch(/A Tour figure comes only from a read made in this turn, never from memory\. It is a reference point, not this team's result, so say which it is\. Never compare with a college division or level average\./);
+  // Changed 22 Dec 2026: "made in this turn" went against "Reads made earlier in this conversation still count", three lines below it, and
+  // cost a second read for a figure already on the screen.
+  it('a Tour figure comes from a read, never from memory, and no division or level average is compared (owner, 11 Dec 2026)', () => {
+    expect(rulesBlock('ask')).toMatch(/A Tour figure comes only from a read, never from memory\. It is a reference point, not this team's result, so say which it is\. Never compare with a college division or level average\./);
     expect(rulesBlock('player')).toMatch(/beside the team average and the Tour from get_reference, never a division or level average/);
   });
 

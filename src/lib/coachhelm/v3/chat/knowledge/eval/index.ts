@@ -39,7 +39,7 @@ export interface EvalStyle {
   judgement?: true;
 }
 
-/** The prompt asks for under 130 words; the check allows a little over, so it fails an answer that ran on and not one that ran one clause long. */
+/** The prompt gives the shape (three short parts) and who reads it, not a count to keep to. This fails an answer that ran on. */
 export const JUDGEMENT_MAX_WORDS = 145;
 
 type RawPattern = { re: string; flags: string; why: string };

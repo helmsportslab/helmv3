@@ -1716,8 +1716,8 @@ Where an earlier section disagrees with this one, this one is current.
   second one ends the turn as an error.
 - **Cache diagnosis** (`features.cacheDiagnosis`): the API says why a prompt prefix missed the cache; it is on the usage row.
 - **The answer's shape** (`instructions.ts`, "What a good answer is"). It replaces "at most four sentences in one
-  paragraph". The eval marks seven questions `style.judgement` and checks them with `judgementFaults`; the prompt asks for
-  under 130 words and the check fails at more than 145.
+  paragraph". The eval marks seven questions `style.judgement` and checks them with `judgementFaults`, which fails an
+  answer of more than 145 words. The prompt gives no number: it says who reads the answer and where.
 - **`show_visual` repairs a design instead of refusing it.** 14 of the 22 visuals asked for in production between 15 Nov and
   18 Dec were refused, each costing another model call: a number in the title ("last 10 rounds"), one read or measure named in
   the plural field, five measures where four were allowed, or an axis and split that named the same thing. The server now
