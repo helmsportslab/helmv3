@@ -751,8 +751,12 @@ function CalendarBody({
         const refused = roundMoveRefusal(e, to, data.events);
         if (refused) {
           haptic('error');
-          setOrderSaid('');
-          requestAnimationFrame(() => setOrderSaid(refused));
+          // The phone has no pointer left on the card to read the refusal by, so it is shown there; the desk says it.
+          if (phone) notify({ tone: 'error', title: refused, code: 'CH-6843', reported: true, replace: 'calendar-move' });
+          else {
+            setOrderSaid('');
+            requestAnimationFrame(() => setOrderSaid(refused));
+          }
           return;
         }
         setAsk({ e, to, kind, round: true });
@@ -765,11 +769,11 @@ function CalendarBody({
       }
       move(e, to, { kind, scope: scope ?? undefined });
     },
-    [move, heldScope, data.events],
+    [move, heldScope, data.events, phone, notify],
   );
   const answered = useCallback((id: string) => {
     setAsk(null);
-    requestAnimationFrame(() => document.querySelector<HTMLElement>(`.ch-wk__grid [data-ev-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`.ch-wk__grid [data-ev-id="${CSS.escape(id)}"], .ch-calm-page:not(.is-side) [data-ev-id="${CSS.escape(id)}"] .ch-calm-ev`)?.focus({ preventScroll: true }));
   }, []);
   const events = useMemo(
     () => (sel.length ? placed.filter((e) => (e.type === 'class' ? e.owner != null && sel.includes(e.owner) : e.people.some((p) => sel.includes(p)))) : placed),
@@ -1258,6 +1262,36 @@ function CalendarBody({
     </>
   );
 
+  // The question a move asks (which dates of a series, or a tournament round), on the phone and the desk alike: a move that
+  // asked on one layout alone stood at its new time with nothing saved (calendar-02).
+  const moveAsk = (
+    <>
+      {ask?.round && (
+        <RoundMoveConfirm
+          anchorId={ask.e.id}
+          question={roundMoveQuestion(ask.e, ask.to, clockPref)}
+          teeSheet={!!ask.e.round?.teeSheet}
+          onMove={() => {
+            move(ask.e, ask.to, { kind: ask.kind });
+            answered(ask.e.id);
+          }}
+          onCancel={() => answered(ask.e.id)}
+        />
+      )}
+      {ask && !ask.round && (
+        <SeriesScopeMenu
+          anchorId={ask.e.id}
+          dayChanged={'from' in ask.to || ask.to.date !== ask.e.date}
+          onPick={(scope) => {
+            move(ask.e, ask.to, { kind: ask.kind, scope });
+            answered(ask.e.id);
+          }}
+          onCancel={() => answered(ask.e.id)}
+        />
+      )}
+    </>
+  );
+
   if (coach && data.firstRun && !data.eventsError) {
     return (
       <>
@@ -1321,6 +1355,7 @@ function CalendarBody({
             </SectionBoundary>
           </div>
         </Modal>
+        {moveAsk}
         {dialogs}
       </>
     );
@@ -1335,29 +1370,7 @@ function CalendarBody({
       <span className="ch-sr-only" role="status" aria-live="polite" data-ch-code="CH-6843">
         {orderSaid}
       </span>
-      {ask?.round && (
-        <RoundMoveConfirm
-          anchorId={ask.e.id}
-          question={roundMoveQuestion(ask.e, ask.to, clockPref)}
-          teeSheet={!!ask.e.round?.teeSheet}
-          onMove={() => {
-            move(ask.e, ask.to, { kind: ask.kind });
-            answered(ask.e.id);
-          }}
-          onCancel={() => answered(ask.e.id)}
-        />
-      )}
-      {ask && !ask.round && (
-        <SeriesScopeMenu
-          anchorId={ask.e.id}
-          dayChanged={'from' in ask.to || ask.to.date !== ask.e.date}
-          onPick={(scope) => {
-            move(ask.e, ask.to, { kind: ask.kind, scope });
-            answered(ask.e.id);
-          }}
-          onCancel={() => answered(ask.e.id)}
-        />
-      )}
+      {moveAsk}
       <header className="ch-cal-mast" data-canopy-head="tight">
         <div className="ch-cal-mast__l">
           <button data-ctl="CTL-P006-010" ref={jumpBtn} type="button" className="ch-cal-title" onClick={() => setJump(!jump)} aria-expanded={jump} aria-haspopup="dialog" aria-label={`${title.main}${title.year ? ` ${title.year}` : ''}. Jump to a date`}>
