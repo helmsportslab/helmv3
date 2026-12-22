@@ -41,6 +41,8 @@ export function filtersToSegmentDefinition(filters: Filters): SegmentDefinition 
     noNextStep: filters.noNextStep,
     interest: filters.interest,
     neverContacted: filters.neverContacted,
+    uses: filters.uses,
+    usesUnsure: filters.usesUnsure,
   };
 }
 

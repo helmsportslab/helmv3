@@ -1,6 +1,7 @@
 /** Which coaches the filters pick. Pure: the page uses it for the list, and every list in the side menu for its count. */
 import type { CoachEnrollmentSummary } from '@/app/golf/actions/crm-sequences';
 import { isInterested, type SignsByCoach } from '@/lib/crm/coach-signs';
+import { usePicked, type CompetitorIndex } from '@/lib/crm/competitors';
 import type { Coach, CoachStatus, CrmAssignee } from '../../crm-config';
 import type { Filters } from '../filters';
 import { nextStepLabel } from '../next-step-label';
@@ -10,6 +11,8 @@ export type OwnerScope = 'all' | 'unassigned' | CrmAssignee;
 export interface KnownAbout {
   signs: SignsByCoach;
   enrollments: Record<string, CoachEnrollmentSummary>;
+  /** Null until it is in: then a list that asks for it has nobody on it, and never everybody. */
+  competitors?: CompetitorIndex | null;
 }
 
 /** Won or lost: nobody has to chase them. */
@@ -19,9 +22,11 @@ const WORKED: ReadonlySet<CoachStatus> = new Set(['contacted', 'engaged', 'propo
 
 /** The filters need what coaches did, which loads on its own. */
 export const needsSigns = (filters: Filters) => (filters.interest ?? 'all') !== 'all';
+/** The filters need what schools use, which loads on its own too. */
+export const needsUses = (filters: Filters) => (filters.uses ?? 'all') !== 'all';
 
 /** A test for one coach. Made once per list, so the dates are the same for everyone on it. */
-export function coachFits(filters: Filters, { signs, enrollments }: KnownAbout, now = new Date()): (coach: Coach) => boolean {
+export function coachFits(filters: Filters, { signs, enrollments, competitors }: KnownAbout, now = new Date()): (coach: Coach) => boolean {
   // Due by the end of today, as on Today.
   const endOfToday = new Date(now).setHours(23, 59, 59, 999);
   const monthAgo = new Date(now);
@@ -31,6 +36,7 @@ export function coachFits(filters: Filters, { signs, enrollments }: KnownAbout, 
   const priority = filters.priority === 'all' ? null : Number(filters.priority);
   const interest = filters.interest ?? 'all';
   const queue = filters.queueStatus ?? 'all';
+  const uses = filters.uses ?? 'all';
 
   return (c) => {
     if (filters.status !== 'all' && c.status !== filters.status) return false;
@@ -49,6 +55,7 @@ export function coachFits(filters: Filters, { signs, enrollments }: KnownAbout, 
       const did = signs[c.id];
       if (interest === 'interested' ? !isInterested(did) : !did?.opened_at || isInterested(did)) return false;
     }
+    if (uses !== 'all' && !competitors?.bySchool.get(competitors.keyOf(c.school))?.some((u) => usePicked(u, uses, filters.usesUnsure ?? false))) return false;
     if (filters.followUpDue && !(c.next_follow_up_at && Date.parse(c.next_follow_up_at) <= endOfToday)) return false;
     // By the day, as the Next step column says it.
     if (filters.overdueFollowUp && nextStepLabel(c.next_follow_up_at, now).tone !== 'overdue') return false;

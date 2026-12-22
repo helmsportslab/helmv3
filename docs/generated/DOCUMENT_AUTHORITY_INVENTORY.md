@@ -100,7 +100,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `memory/features/calendar-events.md` | current | yes | - | yes | - |
 | `memory/features/coach-intelligence-triage.md` | current | yes | - | yes | - |
 | `memory/features/coachhelm-ai.md` | current | yes | - | yes | - |
-| `memory/features/crm_outreach.md` | current | yes | - | - | - |
+| `memory/features/crm_outreach.md` | current | yes | - | - | 1 |
 | `memory/features/email_outbound.md` | current | yes | - | - | - |
 | `memory/features/golf-demo-team.md` | current | yes | - | - | - |
 | `memory/features/golf-round-lifecycle.md` | current | yes | - | yes | - |
@@ -225,7 +225,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `memory/README.md` | generated | - | - | yes | - |
 | `memory/context/golfhelm-database.md` | generated | yes | yes | yes | - |
 | `memory/glossary.md` | current | yes | yes | yes | - |
-| `memory/projects/golfhelm.md` | current | yes | yes | - | - |
+| `memory/projects/golfhelm.md` | current | yes | yes | - | 1 |
 
 ### `PROCESS_CONTRACT`
 
@@ -3196,7 +3196,7 @@ them would bury everything above.
 | `src/lib/coachhelm/v3/chat/knowledge/SOURCES.md` | current | - | - | - | - |
 | `src/lib/coachhelm/v3/chat/tasks/INVENTORY.md` | current | - | - | - | - |
 | `src/test/SKIPPED.md` | current | - | - | yes | 9 |
-| `supabase/migrations/HELD.md` | current | - | - | yes | 10 |
+| `supabase/migrations/HELD.md` | current | - | - | yes | 11 |
 | `tools/ios/claude/CLAUDE.md` | current | - | - | - | - |
 | `tools/ios/claude/agents/app-reviewer.md` | current | - | - | - | - |
 | `tools/ios/claude/agents/hig-critic.md` | current | - | - | - | - |

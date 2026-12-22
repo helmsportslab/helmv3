@@ -234,6 +234,14 @@ ALTER TABLE "public"."crm_notes" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_replies" ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE "public"."crm_competitors" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."crm_school_answers" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."crm_school_evidence" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."crm_school_names" ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE "public"."crm_segments" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_sequence_enrollments" ENABLE ROW LEVEL SECURITY;

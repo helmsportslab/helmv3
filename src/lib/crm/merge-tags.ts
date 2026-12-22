@@ -16,6 +16,8 @@ export interface Recipient {
   program?: string | null;
   team_size?: number | null;
   current_software?: string | null;
+  /** The one golf app their school is confirmed to use (competitorToName). Empty when that isn't certain. */
+  competitor?: string | null;
 }
 
 export const MERGE_TOKENS = [
@@ -30,6 +32,7 @@ export const MERGE_TOKENS = [
   'program',
   'team_size',
   'current_software',
+  'competitor',
 ] as const;
 
 /**
@@ -107,6 +110,7 @@ export function detailsOf(r: Recipient): Record<MergeToken, string> {
     program: known(r.program),
     team_size: String(r.team_size ?? ''),
     current_software: known(r.current_software),
+    competitor: known(r.competitor),
   };
 }
 

@@ -4,6 +4,7 @@ import {
   IconChartBar,
   IconClock3,
   IconFileText,
+  IconFlag,
   IconMessageSquare,
   IconSettings,
   IconUsers,
@@ -42,6 +43,7 @@ export const TABS = [
   { id: 'today', label: 'Today', Icon: IconClock3, shortcut: '1', description: 'Who to contact next, in order', section: 'work' },
   { id: 'inbox', label: 'Inbox', Icon: IconMessageSquare, shortcut: '4', description: 'Who is waiting, and everything sent and received', section: 'work' },
   { id: 'list', label: 'Coaches', Icon: IconUsers, shortcut: '3', description: 'Every coach you know, by list, stage or conference', section: 'work' },
+  { id: 'competitors', label: 'Competitors', Icon: IconFlag, shortcut: '8', description: 'What schools use now, and the proof', section: 'work' },
   // Shortcut is the mnemonic 'C' rather than a digit on purpose: the digits are
   // bound to existing ids, and renumbering would silently re-point a key.
   { id: 'calendar', label: 'Calendar', Icon: IconCalendar, shortcut: 'C', description: 'Demos, calls and follow-ups', section: 'work' },
@@ -121,7 +123,7 @@ export type InboxSectionId = (typeof INBOX_SECTIONS)[number]['id'];
 // day, in the sidebar's order, and More for the rest. Every TABS id must be on
 // one list or the other, or it can't be reached on a phone (page.test.ts).
 export const MOBILE_BAR_TABS = ['today', 'inbox', 'list', 'calendar'] as const;
-export const MOBILE_MORE_TABS = ['templates', 'sequences', 'outreach', 'settings'] as const;
+export const MOBILE_MORE_TABS = ['competitors', 'templates', 'sequences', 'outreach', 'settings'] as const;
 
 // ── The one toggle ──
 // Clubhouse has one: a recessed linen well with a raised green pill. Every tab

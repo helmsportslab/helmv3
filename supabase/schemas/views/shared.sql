@@ -133,6 +133,77 @@ ALTER VIEW "public"."v_crm_answers" OWNER TO "postgres";
 
 COMMENT ON VIEW "public"."v_crm_answers" IS 'What people did in answer to outreach: asked for a demo, wrote back, toured it, opened the booking page or have a meeting. Automatic replies and automated visits are left out; a visit nobody could classify counts.';
 
+CREATE OR REPLACE VIEW "public"."v_crm_school_uses" WITH ("security_invoker"='true') AS
+ WITH "proofs" AS (
+         SELECT "e"."competitor_id",
+            "e"."program",
+            "e"."status",
+            "e"."confidence",
+            "e"."page_opened",
+            "e"."evidence_on",
+            COALESCE("e"."evidence_on", ("substring"("e"."evidence_date_text", 'live (\d{4}-\d\d-\d\d)'::"text"))::"date") AS "seen_on",
+            COALESCE("e"."evidence_exact", 'live'::"text") AS "exact",
+            "e"."in_latest",
+            "e"."first_seen_at",
+            COALESCE("n"."school_name", "e"."school_name") AS "school",
+            "public"."crm_school_key"(COALESCE("n"."school_name", "e"."school_name")) AS "school_key"
+           FROM ("public"."crm_school_evidence" "e"
+             LEFT JOIN "public"."crm_school_names" "n" ON (("public"."crm_school_key"("e"."school_name") = "n"."found_key")))
+          WHERE (("n"."found_key" IS NULL) OR ("n"."school_name" IS NOT NULL))
+        ), "ended" AS (
+         SELECT "proofs"."school_key",
+            "proofs"."competitor_id",
+            "max"("proofs"."evidence_on") AS "ended_on"
+           FROM "proofs"
+          WHERE ("proofs"."status" = 'past'::"text")
+          GROUP BY "proofs"."school_key", "proofs"."competitor_id"
+        ), "found" AS (
+         SELECT "p"."school_key",
+            "p"."competitor_id",
+            "min"("p"."school") AS "school",
+            ("count"(*))::integer AS "proofs",
+            "max"("p"."seen_on") AS "newest_on",
+            ("array_agg"("p"."exact" ORDER BY "p"."seen_on" DESC NULLS LAST, "p"."exact"))[1] AS "newest_exact",
+            "array_agg"(DISTINCT "p"."program") AS "programs",
+            "max"("p"."first_seen_at") AS "newest_found_at",
+            "bool_or"("p"."in_latest") AS "in_latest",
+                CASE
+                    WHEN "bool_and"(("p"."status" = 'past'::"text")) THEN 'past'::"text"
+                    WHEN "bool_and"(COALESCE(("p"."evidence_on" < "t"."ended_on"), false)) FILTER (WHERE ("p"."status" <> 'past'::"text")) THEN 'past'::"text"
+                    WHEN "bool_or"((("p"."status" = 'current'::"text") AND ("p"."confidence" = 'high'::"text") AND "p"."page_opened" AND "p"."in_latest" AND (("p"."evidence_on" IS NULL) OR ("p"."evidence_on" >= "date_trunc"('month'::"text", (CURRENT_DATE - '1 year 6 mons'::interval)))))) THEN 'confirmed'::"text"
+                    WHEN "bool_or"(("p"."confidence" = ANY (ARRAY['high'::"text", 'medium'::"text"]))) FILTER (WHERE ("p"."status" <> 'past'::"text")) THEN 'likely'::"text"
+                    ELSE 'unsure'::"text"
+                END AS "found_word"
+           FROM ("proofs" "p"
+             LEFT JOIN "ended" "t" ON ((("p"."school_key" = "t"."school_key") AND ("p"."competitor_id" = "t"."competitor_id"))))
+          GROUP BY "p"."school_key", "p"."competitor_id"
+        )
+ SELECT COALESCE("f"."school_key", "a"."school_key") AS "school_key",
+    COALESCE("f"."competitor_id", "a"."competitor_id") AS "competitor_id",
+    COALESCE("f"."school", "a"."school_name") AS "school",
+        CASE "a"."answer"
+            WHEN 'uses'::"text" THEN 'confirmed'::"text"
+            WHEN 'stopped'::"text" THEN 'past'::"text"
+            WHEN 'never'::"text" THEN 'no'::"text"
+            ELSE "f"."found_word"
+        END AS "word",
+    "f"."found_word",
+    "a"."answer",
+    "a"."answered_at",
+    COALESCE("f"."proofs", 0) AS "proofs",
+    "f"."newest_on",
+    "f"."newest_exact",
+    COALESCE("f"."programs", '{}'::"text"[]) AS "programs",
+    "a"."program" AS "answer_program",
+    "f"."newest_found_at",
+    COALESCE("f"."in_latest", true) AS "in_latest"
+   FROM ("found" "f"
+     FULL JOIN "public"."crm_school_answers" "a" ON ((("f"."school_key" = "a"."school_key") AND ("f"."competitor_id" = "a"."competitor_id"))));
+
+ALTER VIEW "public"."v_crm_school_uses" OWNER TO "postgres";
+
+COMMENT ON VIEW "public"."v_crm_school_uses" IS 'One row per school and product, with the word for how sure it is. The only place that decides it. found_word is what research alone says.';
+
 CREATE OR REPLACE VIEW "public"."v_crm_coach_activity" WITH ("security_invoker"='true') AS
  SELECT "l"."coach_id",
     'outbound_email'::"text" AS "signal",

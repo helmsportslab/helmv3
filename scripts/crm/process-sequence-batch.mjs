@@ -103,6 +103,7 @@ if (suppErr || !supp || supp.length >= 1000) { console.error('Could not read the
 const suppressed = new Set(supp.map(s => (s.email || '').toLowerCase().trim()));
 // The same email the app would send (src/lib/crm/compose-email.ts), with the postal address from CRM Settings.
 const { composeEmail } = await tsImport('../../src/lib/crm/compose-email.ts', import.meta.url);
+const { withCompetitor } = await tsImport('../../src/lib/crm/competitor-tag.ts', import.meta.url);
 const { data: sender, error: senderErr } = await supa.from('crm_settings').select('postal_address').maybeSingle();
 if (senderErr) { console.error('Could not read your sender details:', senderErr.message); process.exit(1); }
 
@@ -196,9 +197,12 @@ for (const item of ranked) {
     completed++; continue;
   }
   const tpl = step.template_id ? tplById.get(step.template_id) : null;
+  const words = { subject: step.subject_override || tpl?.subject || '', body: step.body_override || tpl?.body || '', format: tpl?.format || 'text' };
+  // Read only when the words name the app they use. When it can't be read, nothing more goes out.
+  const [filled] = await withCompetitor(supa, words, [c]);
   const email = composeEmail(
-    { subject: step.subject_override || tpl?.subject || '', body: step.body_override || tpl?.body || '', format: tpl?.format || 'text' },
-    c,
+    words,
+    filled,
     { unsubscribeUrl: unsubUrl(c.id), postalAddress: sender?.postal_address },
   );
   const { subject } = email;

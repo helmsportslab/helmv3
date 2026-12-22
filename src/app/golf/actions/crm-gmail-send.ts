@@ -10,6 +10,7 @@ import { revalidatePath } from 'next/cache';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { createClient } from '@/lib/supabase/server';
 import { isEnrollmentWorking, type EnrollmentState } from '@/app/golf/admin/crm/components/enrollment-state';
+import { withCompetitor } from '@/lib/crm/competitor-tag';
 import { composeEmail, isHtmlBody, type Words } from '@/lib/crm/compose-email';
 import { followUpStates, type FollowUpState } from '@/lib/crm/follow-ups';
 import { isGmailReadConfigured, readSentEmail } from '@/lib/crm/gmail-read';
@@ -411,12 +412,13 @@ export async function sendCoachViaGmail(input: {
     const reason = await whyNot(client, coach, input.cold ?? false);
     if (reason || !coach.email) return { status: 'skipped', reason: reason ?? 'They have no email address' };
 
-    const [{ postalAddress }, thread, before] = await Promise.all([
+    const [{ postalAddress }, thread, before, [filled]] = await Promise.all([
       readCrmSettings(client),
       input.replyId ? threadOf(client, input.replyId, { id: coach.id, email: coach.email }) : undefined,
       last ? underLastEmail(last.gmailId) : undefined,
+      withCompetitor(client, input.words, [coach]),
     ]);
-    const email = composeEmail(input.words, { ...coach, email: coach.email }, { unsubscribeUrl: buildUnsubUrl(coach.id), postalAddress });
+    const email = composeEmail(input.words, { ...coach, ...filled, email: coach.email }, { unsubscribeUrl: buildUnsubUrl(coach.id), postalAddress });
     if ((input.cold || input.followUp) && !saysWhere(email.text, postalAddress)) return { status: 'failed', reason: NO_ADDRESS };
     const subject = before?.subject ?? email.subject;
     const sent = await sendGmailEmail({

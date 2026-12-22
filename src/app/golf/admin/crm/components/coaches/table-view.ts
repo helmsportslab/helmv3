@@ -12,6 +12,7 @@ export const TABLE_COLUMNS = [
   { id: 'priority', label: 'Priority' },
   { id: 'owner', label: 'Owner' },
   { id: 'email', label: 'Email' },
+  { id: 'uses', label: 'Golf apps' },
 ] as const;
 export type ColumnId = (typeof TABLE_COLUMNS)[number]['id'];
 
