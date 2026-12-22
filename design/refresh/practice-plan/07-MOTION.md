@@ -1,5 +1,9 @@
 # 07 · Motion: CoachHelm practice plans (lane 6)
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 > Completeness pass, 4 Nov 2026: see the section of that name at the end of this file (adds 51 rows).
 
 One row per interaction. Values are read off the design page's code (`redesign/coachhelm-practice.html`, the `A()`, `press()`, `arrive()`, `revealVz()`, `buildArt()`, `flyInto()`, `drainUndo()`, `edgeFlash()`, `okRing()` functions and the CSS transitions), not from memory. Where this file and `COACHHELM_PRACTICE_PLAN.md` §7 or 04 disagree, this file wins.

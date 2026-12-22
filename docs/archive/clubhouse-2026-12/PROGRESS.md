@@ -7,7 +7,7 @@ has no flag (2026-12-12). Current state,
 rollback and remaining work: [`STATUS.md`](STATUS.md). Rules:
 `docs/clubhouse/DESIGN_RULES.md`. Adding a new design: `README.md`. Enforcement:
 `npm run clubhouse:check`, which also validates this file. Audits and plans,
-with their status and the pages they touch: [`AUDITS.md`](AUDITS.md).
+with their status and the pages they touch: [`AUDITS.md`](../../clubhouse/AUDITS.md).
 
 Nothing in `src/clubhouse/` imports or styles through Fairway. Shared non-UI
 plumbing (session, Supabase loaders, the Capacitor haptics bridge) is allowed.
@@ -52,7 +52,7 @@ without the unwanted green control outline. Shared card depth is quieter;
 Settings form groups are flat and Home's broad/nested green shadows are removed.
 Existing layout, motion preferences, dirty/busy guards and writes are preserved.
 
-See [POPUP_AUDIT](POPUP_AUDIT.md), [DEPTH_AUDIT](history/DEPTH_AUDIT.md), and the
+See [POPUP_AUDIT](../../clubhouse/POPUP_AUDIT.md), [DEPTH_AUDIT](../../clubhouse/history/DEPTH_AUDIT.md), and the
 page VERIFY screenshot logs. Browser evidence covers 150 distinct popup cases,
 25 primitive stress cases, three long-description cases and five emulated
 keyboard/menu families. Physical Safari/iPhone, VoiceOver and authenticated
@@ -90,7 +90,7 @@ writes remain release checks; the Mac is locked.
 
 ## October 6 all-page audit — before motion repairs
 
-[ALL_PAGE_AUDIT.md](ALL_PAGE_AUDIT.md) records the current main-based source,
+[ALL_PAGE_AUDIT.md](../../clubhouse/ALL_PAGE_AUDIT.md) records the current main-based source,
 166 mapped actions, overlay/motion call sites, page test owners and fresh
 fixture verification. All 15 families' six docs, catalogs, checklists and
 phone specs link current evidence; old verification gaps are explicitly dated
@@ -116,7 +116,7 @@ release nor changes production flags, held migrations or deployment.
 
 ## October 2 whole-app smoothness follow-up
 
-[UX_OPTIMIZATION.md](history/UX_OPTIMIZATION.md) records the custom overlay repairs,
+[UX_OPTIMIZATION.md](../../clubhouse/history/UX_OPTIMIZATION.md) records the custom overlay repairs,
 narrow controls, task continuity, request feedback and measured performance.
 The optimized a32c933e0 baseline completed 44 cases / 132 trials with 4x CPU
 throttling at 390/1280px, without blank flashes or recorded runtime problems.
@@ -135,7 +135,7 @@ Production remains unchanged; this is candidate verification.
 
 ## October 2 production preparation
 
-[RELEASE_CANDIDATE.md](RELEASE_CANDIDATE.md) records PR #2121, the release
+[RELEASE_CANDIDATE.md](../../clubhouse/RELEASE_CANDIDATE.md) records PR #2121, the release
 conditions and verified boundaries. A disposable local Supabase/WebKit flow
 passed coach and player sign-in, the animated golf hole, dashboard, Messages,
 quoted reply/photo, participant read-back and private photo download.
@@ -1138,7 +1138,7 @@ check). The turn-on steps and rollback are in [STATUS.md](STATUS.md).
   creative, exceed expectations, take command, go full auto, complete every
   aspect of Clubhouse"). Each is cheap to reverse; production deploys,
   production migrations and the production flag stay with the owner. Plan:
-  [COMPLETION_PLAN_2026-10-18.md](history/COMPLETION_PLAN_2026-10-18.md).
+  [COMPLETION_PLAN_2026-10-18.md](../../clubhouse/history/COMPLETION_PLAN_2026-10-18.md).
   - D-72: Empty sections draw the shape of what will fill them
     (`ui/EmptyShape.tsx`): the real layout's rules and alignment, no invented
     content, one sentence and one action. Supersedes D-71's medallion for page

@@ -751,7 +751,7 @@ Keyboard Move up/down alternatives reveal in their own row on focus.
 Ordinary assistive descriptions remain hidden; the visible reorder handle and
 its arrow-key path remain available.
 
-See [premium audit](../../PREMIUM_AUDIT.md) for focused evidence and limits.
+See [premium audit](../../../clubhouse/PREMIUM_AUDIT.md) for focused evidence and limits.
 
 ## 2026-10-06 — Phone popup sizing corrections
 
@@ -769,7 +769,7 @@ Held items:     physical Safari/iPhone keyboard and VoiceOver acceptance
 Form bars reserve Cancel/Save space and wrap long titles. List/picker titles
 wrap within the panel. Tall action-sheet descriptions scroll on short screens
 without compressing the actions. Dirty/busy guards and preference behavior are
-preserved. See [popup evidence](../../POPUP_AUDIT.md).
+preserved. See [popup evidence](../../../clubhouse/POPUP_AUDIT.md).
 
 <!-- clubhouse:release-audit:start -->
 
@@ -779,7 +779,7 @@ Desktop and phone sections enter immediately without an outgoing wait,
 using one normal 260ms entrance. Reduced motion and Animations off use zero
 duration. Inline validation/save feedback follows the same preference.
 
-See [repair evidence](../../SMOOTHNESS_AUDIT.md).
+See [repair evidence](../../../clubhouse/SMOOTHNESS_AUDIT.md).
 Normal styling and approved handoffs remain unchanged. Physical-device
 verification and durable writes are still pending.
 
@@ -788,7 +788,7 @@ verification and durable writes are still pending.
 Reconciled page purpose, design acceptance, contract status, wiring and
 verification against the current flagged implementation. Indexed 29 mapped
 actions and 33 overlay/control call sites in the [all-page
-audit](../../ALL_PAGE_AUDIT.md#p008-settings). Approved handoffs and contract
+audit](../../../clubhouse/ALL_PAGE_AUDIT.md#p008-settings). Approved handoffs and contract
 IDs are preserved; runtime gaps stay explicit.
 <!-- clubhouse:release-audit:end -->
 

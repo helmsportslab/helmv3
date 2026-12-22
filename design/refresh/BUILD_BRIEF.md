@@ -1,5 +1,9 @@
 # Clubhouse phone refresh: Claude Code build brief
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 Paste the block below into Claude Code in the helmv3 repo. Everything after it is the brief the agent works from.
 
 ```

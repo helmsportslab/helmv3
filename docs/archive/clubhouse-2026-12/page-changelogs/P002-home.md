@@ -1036,7 +1036,7 @@ focus indication and data behavior remain intact. This updates the October 2
 depth direction; earlier audit entries below record that prior review.
 
 Before/after normal-content captures are in page VERIFY logs. Physical-device
-and owner visual acceptance remain open in [POPUP_AUDIT](../../POPUP_AUDIT.md).
+and owner visual acceptance remain open in [POPUP_AUDIT](../../../clubhouse/POPUP_AUDIT.md).
 
 <!-- clubhouse:release-audit:start -->
 
@@ -1045,7 +1045,7 @@ and owner visual acceptance remain open in [POPUP_AUDIT](../../POPUP_AUDIT.md).
 LatestRound passes the reduced preference through chSwap, eliminating the
 retained fade when motion is disabled.
 
-See [repair evidence](../../SMOOTHNESS_AUDIT.md).
+See [repair evidence](../../../clubhouse/SMOOTHNESS_AUDIT.md).
 Normal styling and approved handoffs remain unchanged. Physical-device
 verification and durable writes are still pending.
 
@@ -1054,7 +1054,7 @@ verification and durable writes are still pending.
 Reconciled page purpose, design acceptance, contract status, wiring and
 verification against the current flagged implementation. Indexed 13 mapped
 actions and 2 overlay/control call sites in the [all-page
-audit](../../ALL_PAGE_AUDIT.md#p002-home). Approved handoffs and contract IDs
+audit](../../../clubhouse/ALL_PAGE_AUDIT.md#p002-home). Approved handoffs and contract IDs
 are preserved; runtime gaps stay explicit.
 <!-- clubhouse:release-audit:end -->
 

@@ -4,7 +4,7 @@ Updated 2026-12-12 against `main` `b0a82e2` and the Vercel production
 deployment list. Read this page first. If another Clubhouse doc disagrees with
 it on current state, this page wins. The orientation map (timeline, code map,
 design system, audits, known issues by tab) is
-[ORIENTATION.md](ORIENTATION.md). What is left, and who has it:
+[ORIENTATION.md](../../clubhouse/ORIENTATION.md). What is left, and who has it:
 [QUEUE.md](QUEUE.md) and the GitHub issues labelled `clubhouse`. `PROGRESS.md`
 keeps the October build history.
 
@@ -26,11 +26,11 @@ keeps the October build history.
 - **Design direction:** the owner's 2026-12-09 "readable first" direction
   (text on surfaces and cards, 7:1 phone body text) shipped in #2827 on
   2026-12-10, with the overnight audit
-  [CLUBHOUSE_AUDIT_2026-12-10.md](CLUBHOUSE_AUDIT_2026-12-10.md). The
+  [CLUBHOUSE_AUDIT_2026-12-10.md](../../clubhouse/CLUBHOUSE_AUDIT_2026-12-10.md). The
   owner-approved Option F (2026-11-21) keeps green card heads on CoachHelm,
   which conflicts with law 5 in `design/refresh/DESIGN_LANGUAGE.md`; see
   ORIENTATION.md "Design system".
-- **Rules** live in [DESIGN_RULES.md](DESIGN_RULES.md) (moved from
+- **Rules** live in [DESIGN_RULES.md](../../clubhouse/DESIGN_RULES.md) (moved from
   `.claude/rules/clubhouse.md` on 2026-12-09, #2808).
 - **Open pull requests touching Clubhouse:** #2840 (chart open arrows),
   #2843 to #2849 (CoachHelm Ask; #2844 and #2848 carry held migrations that
@@ -127,7 +127,7 @@ verified by SQL on 2026-11-14: zero rows from any real team; the only rows are
 
 - The 13 redesign flags are retired (the redesign is the only version); the
   eight CoachHelm and
-  practice flags too ([change note](changes/2026-11-07-coachhelm-flags.md)).
+  practice flags too ([change note](../../clubhouse/changes/2026-11-07-coachhelm-flags.md)).
 - `golf_clubhouse_ui` is gated by `HELM_CLUBHOUSE_TEAMS`; the front door
   (`golf_clubhouse_front_door`) is on.
 - Tournaments stays as `main` has it (owner hold).
@@ -729,7 +729,7 @@ already marked RELEASED:
 
 | What | Where |
 | --- | --- |
-| Open problems | GitHub issues labelled `clubhouse`; the tracking issue is linked from [ORIENTATION.md](ORIENTATION.md) |
+| Open problems | GitHub issues labelled `clubhouse`; the tracking issue is linked from [ORIENTATION.md](../../clubhouse/ORIENTATION.md) |
 | What production serves | "Current state" above; `npm run release:status` |
 | Held migrations, reasons and apply order | `supabase/migrations/HELD.md`; the Clubhouse order is in [PROGRESS.md](PROGRESS.md) "Release with the Clubhouse deploy" |
 | Held features (D-61) | `docs/clubhouse/held/features/` |
@@ -737,7 +737,7 @@ already marked RELEASED:
 | Every state and outcome (CH- codes) | `catalog/` and `config/clubhouse/bridge-contracts.json` |
 | Page manifests | `config/clubhouse/pages/` |
 | Role check (no flag) | `src/clubhouse/gate.ts` (`isClubhouseFor`) |
-| Route aliases | `src/clubhouse/routes/alias.ts` and the route `layout.tsx` files; the table is [SWAP_AUDIT.md](SWAP_AUDIT.md) §3 |
-| Audits and plans | [AUDITS.md](AUDITS.md) |
-| How to build a page | [README.md](README.md); phone: [MOBILE.md](MOBILE.md) |
+| Route aliases | `src/clubhouse/routes/alias.ts` and the route `layout.tsx` files; the table is [SWAP_AUDIT.md](../../clubhouse/SWAP_AUDIT.md) §3 |
+| Audits and plans | [AUDITS.md](../../clubhouse/AUDITS.md) |
+| How to build a page | [README.md](../../clubhouse/README.md); phone: [MOBILE.md](../../clubhouse/MOBILE.md) |
 | Deploy and release check | AGENTS.md "Production", `docs/setup/DEPLOY.md`, `npm run release:status` |

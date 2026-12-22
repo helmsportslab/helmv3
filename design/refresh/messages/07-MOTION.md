@@ -1,5 +1,9 @@
 # 07-MOTION: Messages
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 > Completeness pass, 4 Nov 2026: see the section of that name at the end of this file (adds 21 motion rows, M-MSG-CP-01 to 21, and 9 interrupt cases; 1 row fixed in place).
 
 One row per motion. Every value is read off the design page's script and CSS: `c-app.js` (the engine `anim()` and `tw()`, the spring table `SP`, `openConv()` and `push()`/`pop()`, `send()`, `rerender()`, `incoming()`, `wireTimes()`, `wireHold()`, `openHold()`/`closeHold()`, `react()`, `vote()`, `openSheet()`/`closeSheet()`/`wireSheetDrag()`, `openAttach()`/`closeAttach()`, `popMenu()`, `toast()`, `setFilter()`, `wsMotion()`/`pinBottom()`, `springScroll()`, `onScroll()`, and the motion check `MC`/`MCASES`), and the CSS in `a-head.html` with `d-extra.css` on top (d-extra wins). The page is version 15 (v15 changed one CSS value, the 430 time column; no motion), published at https://claude.ai/artifact/BXhxxNzJDAJLMoNXPjMpev, local copy `redesign/clubhouse-messages.html`. Line numbers below are lines in `c-app.js` as of 4 Nov (page v14 and v15, same script); the index near the end replaces 04 section 10, whose numbers are the older `prototype.js`.

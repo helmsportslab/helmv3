@@ -1,5 +1,9 @@
 # P005 — Stats (player): verification
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 ## 2026-10-21 — Game detail CoachHelm count line (spec D build A)
 
 The per-section "CoachHelm sees…" line, its CH-5215 failure line, and the coach

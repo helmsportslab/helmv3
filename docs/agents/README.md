@@ -74,7 +74,8 @@ Generic research and planning use Claude's built-in Explore and Plan.
 
 ## Commands and workflows
 `/gates` (pick and run checks), `/worktree` (isolated checkout), `/status` (repo health), `/held`
-(held migrations), `/cleanup-db` (unused-object report), `/land` (merge).
+(held migrations), `/cleanup-db` (unused-object report), `/land`
+(merge; who may: `AGENTS.md` "Invariants").
 Multi-agent workflows in `.claude/workflows/`: `/helm-review` and `/helm-fix-ci`.
 
 ## Hooks (registered in `.claude/settings.json`)
@@ -115,7 +116,8 @@ In an audit session (`HELM_AUDIT=1`) one hook refuses production targets. CI on 
 
 Worktree cleanup: `npm run worktrees:park` / `worktrees:retire`. STANDING OWNER AUTHORIZATION covers
 checkouts the tool verdicts PARKABLE and branches it verdicts merged; `npm run pr:land -- <n>` runs `--retire`
-itself after a merge. A checkout under 6 hours old whose PR has not merged is never PARKABLE.
+itself after a merge. A checkout used in the last 6 hours whose
+PR has not merged is never PARKABLE.
 
 ## The Mac's memory guard
 

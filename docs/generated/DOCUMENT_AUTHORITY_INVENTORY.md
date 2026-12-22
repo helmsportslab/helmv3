@@ -64,7 +64,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `.claude/agents/app-reviewer.md` | current | - | - | - | - |
 | `.claude/agents/clubhouse-design-reviewer.md` | current | - | - | - | - |
 | `.claude/agents/code-reviewer.md` | current | - | - | - | - |
-| `.claude/agents/db-migration-reviewer.md` | current | - | - | yes | - |
+| `.claude/agents/db-migration-reviewer.md` | current | - | - | - | - |
 | `.claude/agents/design-researcher.md` | current | - | - | - | - |
 | `.claude/agents/helm-reader.md` | current | - | - | - | - |
 | `.claude/agents/helm-worker.md` | current | - | - | - | - |
@@ -127,7 +127,6 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/architecture/coachhelm-agentic-visuals.md` | current | - | - | - | - |
 | `docs/architecture/coachhelm-visual-playbook.md` | current | - | - | - | - |
 | `docs/architecture/system-maps/helm-bug-risk-register.md` | current | - | - | yes | - |
-| `docs/architecture/system-maps/helm-database-map.md` | current | - | - | - | - |
 | `docs/business/00-business-context.md` | current | - | - | yes | - |
 | `docs/business/01-personas.md` | current | - | - | - | - |
 | `docs/business/02-jobs-to-be-done.md` | current | - | - | - | - |
@@ -158,7 +157,6 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/setup/OAUTH_SETUP_CHECKLIST.md` | current | - | - | - | - |
 | `docs/setup/RESEND_SETUP.md` | current | - | - | - | - |
 | `docs/setup/RUN_ON_YOUR_MACHINE.md` | current | - | - | - | - |
-| `docs/setup/SUPABASE_MCP_SETUP.md` | current | - | - | - | - |
 | `docs/v3-research-golf-domain.md` | current | yes | - | yes | - |
 | `docs/v3-rls-template.md` | current | yes | - | yes | - |
 | `docs/v3-wave-sequence.md` | superseded | - | - | yes | - |
@@ -220,11 +218,13 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/generated/contracts/admin_platform.md` | generated | - | - | yes | 4 |
 | `docs/generated/contracts/coachhelm_ai.md` | generated | - | - | yes | - |
 | `docs/generated/contracts/golf_round_lifecycle.md` | generated | - | - | - | - |
+| `docs/generated/database/COLUMNS.md` | generated | - | - | - | - |
+| `docs/generated/database/TABLES.md` | generated | - | - | - | - |
 | `docs/operations/GENERATED_FILE_POLICY.md` | generated | - | - | - | - |
 | `docs/operations/RETENTION.md` | generated | - | yes | - | - |
 | `memory/README.md` | generated | - | - | yes | - |
-| `memory/context/golfhelm-database.md` | generated | yes | yes | yes | - |
-| `memory/glossary.md` | current | yes | yes | yes | - |
+| `memory/context/golfhelm-database.md` | generated | yes | - | - | - |
+| `memory/glossary.md` | generated | yes | - | - | - |
 | `memory/projects/golfhelm.md` | current | yes | yes | - | - |
 
 ### `PROCESS_CONTRACT`
@@ -433,7 +433,6 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `memory/ledgers/changes/team_access_control.md` | current | - | - | - | - |
 | `memory/ledgers/changes/team_communications.md` | current | - | - | yes | 5 |
 | `memory/ledgers/changes/team_operations.md` | current | - | - | - | - |
-| `memory/ledgers/deployments.md` | current | - | - | yes | - |
 | `memory/ledgers/tests/README.md` | current | - | - | - | - |
 | `memory/ledgers/tests/admin_platform.md` | current | - | - | yes | - |
 | `memory/ledgers/tests/admin_reliability_collector.md` | current | - | - | - | - |
@@ -522,12 +521,26 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 
 | Path | Lifecycle | Routed | AUTOGEN | Authority? | Dead |
 | --- | --- | --- | --- | --- | --- |
-| `memory/decisions/ADR-2026-08-30-helm-knowledge-authority.md` | current | - | - | yes | - |
-| `memory/decisions/ADR-2026-08-30-sandbox-filesystem-allowwrite.md` | current | - | - | yes | - |
-| `memory/decisions/ADR-2026-09-03-control-plane-owner-decisions.md` | current | - | - | - | - |
-| `memory/decisions/ADR-2026-09-05-control-plane-reset.md` | current | - | - | yes | 1 |
-| `memory/decisions/ADR-2026-09-06-demo-seed-scope.md` | current | - | - | - | - |
-| `memory/decisions/ADR-2026-10-07-agent-autonomy.md` | current | - | - | - | 1 |
+| `docs/decisions/2026-12-09-do-the-work.md` | current | - | - | - | - |
+| `docs/decisions/2026-12-09-local-reads-staging.md` | current | - | - | - | - |
+| `docs/decisions/2026-12-09-no-scheduled-checks.md` | current | - | - | - | - |
+| `docs/decisions/2026-12-09-readable-first.md` | current | - | - | - | - |
+| `docs/decisions/2026-12-09-which-browser.md` | current | - | - | - | - |
+| `docs/decisions/2026-12-10-no-feature-flags.md` | current | - | - | - | - |
+| `docs/decisions/2026-12-11-agents-apply-migrations.md` | current | - | - | - | - |
+| `docs/decisions/2026-12-11-ask-can-act.md` | current | - | - | - | - |
+| `docs/decisions/2026-12-11-no-division-comparison.md` | current | - | - | - | - |
+| `docs/decisions/2026-12-12-issues-start-an-agent.md` | current | - | - | - | - |
+| `docs/decisions/2026-12-12-text-sits-where-it-reads.md` | current | - | - | - | - |
+| `docs/decisions/2026-12-16-claude-deploys.md` | current | - | - | - | - |
+| `docs/decisions/2026-12-22-models.md` | current | - | - | - | - |
+| `docs/decisions/2026-12-22-who-merges-and-deploys.md` | current | - | - | - | - |
+| `docs/decisions/ADR-2026-08-30-helm-knowledge-authority.md` | current | - | - | yes | - |
+| `docs/decisions/ADR-2026-08-30-sandbox-filesystem-allowwrite.md` | current | - | - | yes | - |
+| `docs/decisions/ADR-2026-09-03-control-plane-owner-decisions.md` | current | - | - | - | - |
+| `docs/decisions/ADR-2026-09-05-control-plane-reset.md` | current | - | - | yes | 1 |
+| `docs/decisions/ADR-2026-09-06-demo-seed-scope.md` | current | - | - | - | - |
+| `docs/decisions/ADR-2026-10-07-agent-autonomy.md` | current | - | - | - | 1 |
 
 ### `INDEX`
 
@@ -571,12 +584,16 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/clubhouse/team-hub/README.md` | current | - | - | yes | - |
 | `docs/clubhouse/team-stats-ledger/README.md` | current | - | - | yes | - |
 | `docs/clubhouse/top-bar/README.md` | current | - | - | - | - |
+| `docs/database/README.md` | current | - | - | - | - |
 | `docs/db/drafts/README.md` | current | - | - | - | - |
+| `docs/decisions/README.md` | current | - | - | - | - |
 | `docs/features/baseballhelm/README.md` | current | - | - | - | - |
 | `docs/features/calendar/README.md` | current | - | - | - | - |
 | `docs/features/clubhouse/README.md` | current | - | - | - | - |
 | `docs/features/coachhelm/README.md` | current | - | - | - | 1 |
+| `docs/features/crm/README.md` | current | - | - | - | - |
 | `docs/features/helm-bridge/README.md` | current | - | - | - | - |
+| `docs/features/ios-app/README.md` | current | - | - | - | - |
 | `docs/features/lift-lab/README.md` | current | - | - | yes | - |
 | `docs/features/messages/README.md` | current | - | - | - | - |
 | `docs/features/qualifiers/README.md` | current | - | - | - | - |
@@ -585,7 +602,6 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/features/stats/README.md` | current | - | - | - | - |
 | `e2e/README.md` | current | - | - | yes | 2 |
 | `ios/App/CapApp-SPM/README.md` | current | - | - | - | - |
-| `memory/decisions/README.md` | current | - | - | yes | - |
 | `memory/incidents/README.md` | current | - | - | - | - |
 | `public/images/README.md` | current | - | - | - | - |
 | `replay/README.md` | current | yes | - | yes | - |
@@ -609,7 +625,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 
 ### `ARCHIVE`
 
-200 file(s) under `docs/archive/` — historical evidence only, listed
+224 file(s) under `docs/archive/` — historical evidence only, listed
 by count rather than by name because none of them is a reference and enumerating
 them would bury everything above.
 
@@ -678,7 +694,6 @@ them would bury everything above.
 | `.github/PULL_REQUEST_TEMPLATE.md` | current | - | - | - | - |
 | `.github/branch-protection.md` | current | - | - | - | 1 |
 | `.oss-scanner/threat_model.md` | current | - | - | - | - |
-| `APPSTORE-READINESS-2026-12-16.md` | current | - | - | - | - |
 | `DESIGN.md` | current | - | - | yes | - |
 | `REVIEW.md` | current | - | - | - | - |
 | `android/playstore/SUBMISSION.md` | current | - | - | - | 1 |
@@ -747,7 +762,6 @@ them would bury everything above.
 | `design/refresh/COMPLETENESS.md` | current | - | - | - | - |
 | `design/refresh/DECISIONS.md` | current | - | - | yes | - |
 | `design/refresh/GRADIENT_TEXT_SWEEP-2026-10-31.md` | current | - | - | - | - |
-| `design/refresh/MANIFEST.md` | current | - | - | - | - |
 | `design/refresh/START_HERE.md` | current | - | - | yes | - |
 | `design/refresh/ask/01-BRIEF.md` | current | - | - | - | - |
 | `design/refresh/ask/03-DATA-CHECKS.md` | current | - | - | - | - |
@@ -882,21 +896,19 @@ them would bury everything above.
 | `docs/baseball/stats-architecture.md` | current | - | - | yes | - |
 | `docs/baseball/ui-migration-map.md` | current | - | - | - | 2 |
 | `docs/clubhouse/CATALOG_TEMPLATE.md` | current | - | - | - | - |
-| `docs/clubhouse/CHANGELOG.md` | current | - | - | yes | 1 |
 | `docs/clubhouse/CHECKLIST_TEMPLATE.md` | current | - | - | - | - |
 | `docs/clubhouse/DESIGN_RULES.md` | current | - | - | - | - |
 | `docs/clubhouse/GO-LIVE-RUNBOOK.md` | current | - | - | - | - |
 | `docs/clubhouse/IMPLEMENTATION-BRIEF.md` | current | - | - | yes | - |
-| `docs/clubhouse/MOBILE.md` | current | - | - | - | - |
+| `docs/clubhouse/MOBILE.md` | current | - | - | - | 1 |
 | `docs/clubhouse/ORIENTATION.md` | current | - | - | yes | - |
 | `docs/clubhouse/PAGE_PERFORMANCE.md` | current | - | - | - | - |
-| `docs/clubhouse/PROGRESS.md` | current | - | - | - | 1 |
+| `docs/clubhouse/PROGRESS.md` | current | - | - | - | - |
 | `docs/clubhouse/PROJECT_INSTRUCTIONS.md` | current | - | - | - | - |
 | `docs/clubhouse/QUALITY_TOOLING.md` | current | - | - | - | - |
-| `docs/clubhouse/QUEUE.md` | current | - | - | - | - |
-| `docs/clubhouse/RELEASE_CANDIDATE.md` | current | - | - | yes | - |
+| `docs/clubhouse/RELEASE_CANDIDATE.md` | current | - | - | yes | 1 |
 | `docs/clubhouse/SCREENS.md` | current | - | - | - | - |
-| `docs/clubhouse/STATUS.md` | current | - | - | yes | - |
+| `docs/clubhouse/STATUS.md` | current | - | - | - | - |
 | `docs/clubhouse/UI_OWNERSHIP.md` | current | - | - | yes | - |
 | `docs/clubhouse/ask-v2/GAP.md` | current | - | - | - | 2 |
 | `docs/clubhouse/catalog/auth.md` | current | - | - | - | - |
@@ -1289,7 +1301,6 @@ them would bury everything above.
 | `docs/clubhouse/notifications/SCREENS.md` | current | - | - | - | - |
 | `docs/clubhouse/notifications/SPEC.md` | current | - | - | yes | - |
 | `docs/clubhouse/numbers/2026-11-07-why-cole-disagreed.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P001-shell/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P001-shell/DESIGN.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/VERIFY.md` | current | - | - | - | - |
@@ -1460,7 +1471,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-17-transition-flashes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-19-team-zone-once.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-search-beside-the-switch.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P002-home/DESIGN.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/VERIFY.md` | current | - | - | - | - |
@@ -1584,7 +1594,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P002-home/changes/2026-12-17-rd002-home-parts.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-19-team-zone-once.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P003-roster/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P003-roster/DESIGN.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/VERIFY.md` | current | - | - | - | - |
@@ -1675,7 +1684,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P004-stats-team/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P004-stats-team/DESIGN.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/RULES.md` | current | - | - | - | - |
@@ -1805,7 +1813,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-18-batch-shot-reads.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-19-shared-shot-pager.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P005-stats-player/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P005-stats-player/DESIGN.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/PARITY.md` | current | - | - | - | - |
@@ -1929,7 +1936,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-18-batch-shot-reads.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-19-shared-shot-pager.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P005-stats-player/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P006-calendar/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P006-calendar/DESIGN.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/VERIFY.md` | current | - | - | - | - |
@@ -2053,7 +2059,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-16-title-flight.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P007-messages/CHANGELOG.md` | current | - | - | yes | 1 |
 | `docs/clubhouse/pages/P007-messages/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P007-messages/DESIGN.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P007-messages/VERIFY.md` | current | - | - | - | - |
@@ -2164,7 +2169,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-16-send-key-elevation.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-16-swipe-to-reply.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P008-settings/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P008-settings/DESIGN.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/VERIFY.md` | current | - | - | - | - |
@@ -2230,7 +2234,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-16-native-share.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P009-qualifiers/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P009-qualifiers/DESIGN.md` | current | - | - | - | 1 |
 | `docs/clubhouse/pages/P009-qualifiers/RULES.md` | current | - | - | - | - |
@@ -2316,7 +2319,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-polish.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-states.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/changes/2026-12-17-board-v2-unflagged.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P010-hub/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P010-hub/DESIGN.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/VERIFY.md` | current | - | - | - | - |
@@ -2394,7 +2396,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-16-hub-documents-in-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-16-tab-swipe.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-17-rd-003-pr1-rounds-data.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P011-rounds/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P011-rounds/DESIGN.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/VERIFY.md` | current | - | - | - | - |
@@ -2537,7 +2538,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-18-tee-fetch-retry.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-19-start-asks-for-library-tee.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/rd-004-shots/PICTURE-WINS.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P012-classes/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P012-classes/DESIGN.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/VERIFY.md` | current | - | - | - | - |
@@ -2581,7 +2581,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P012-classes/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/changes/2026-12-13-schedule-photo-consent.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/changes/2026-12-16-named-elevations.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P013-coachhelm/CHANGELOG.md` | current | - | - | yes | 1 |
 | `docs/clubhouse/pages/P013-coachhelm/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P013-coachhelm/DESIGN.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/VERIFY.md` | current | - | - | - | - |
@@ -2774,7 +2773,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-21-ask-home-wait-answer.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-21-ask-player-look-and-access.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-ask-rehearsal-fixes.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P014-recruiting/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P014-recruiting/DESIGN.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/VERIFY.md` | current | - | - | - | - |
@@ -2816,7 +2814,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P014-recruiting/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P015-auth/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P015-auth/DESIGN.md` | current | - | - | - | 1 |
 | `docs/clubhouse/pages/P015-auth/VERIFY.md` | current | - | - | - | 1 |
@@ -2877,7 +2874,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-16-no-team-code-in-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-17-ivory-paper-no-grain.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P016-tournaments/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/DESIGN.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/PAGE.md` | current | - | - | - | - |
@@ -2960,7 +2956,6 @@ them would bury everything above.
 | `docs/clubhouse/pages/P016-tournaments/changes/2026-12-12-one-toggle.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/changes/2026-12-12-section-glyphs.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
-| `docs/clubhouse/pages/P017-practice/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/DESIGN.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/GAP.md` | current | - | - | - | - |
@@ -3124,7 +3119,7 @@ them would bury everything above.
 | `docs/operations/2026-09-30-sg-conventions-research.md` | current | - | - | - | - |
 | `docs/operations/2026-09-30-sg-penalty-and-shot-end-before-after.md` | current | - | - | - | - |
 | `docs/operations/2026-10-28-prod-drift-capture.md` | current | - | - | - | - |
-| `docs/operations/APPLY_PATH.md` | current | - | - | - | - |
+| `docs/operations/APPLY_PATH.md` | current | - | - | yes | - |
 | `docs/operations/BASEBALLHELM_BUSINESS_CONTRACT_MATRIX.md` | current | - | - | yes | - |
 | `docs/operations/BASEBALLHELM_FEATURE_READINESS_MATRIX.md` | current | - | - | yes | 4 |
 | `docs/operations/BASEBALL_STATS_SOURCE_OF_TRUTH.md` | current | - | - | yes | - |
@@ -3159,8 +3154,9 @@ them would bury everything above.
 | `docs/operations/context/TOOLS_AND_SERVICES_REGISTRY.md` | current | - | - | yes | 5 |
 | `docs/seed/BASEBALLHELM_DEMO_DATA_CONTRACT.md` | current | - | - | yes | - |
 | `ios/CLAUDE.md` | current | - | - | - | - |
+| `ios/appstore/READINESS-2026-12-16.md` | current | - | - | - | - |
 | `ios/appstore/RELEASE_CANDIDATE_2.0-11.md` | current | - | - | - | - |
-| `ios/appstore/RELEASE_CANDIDATE_2.0-9.md` | current | yes | - | - | - |
+| `ios/appstore/RELEASE_CANDIDATE_2.0-9.md` | current | yes | - | - | 1 |
 | `ios/appstore/REVIEW_NOTES_2.0-9.md` | current | - | - | - | - |
 | `ios/appstore/SUBMISSION.md` | current | - | - | - | 1 |
 | `public/courses/CREDITS.md` | current | - | - | - | - |
@@ -3172,7 +3168,7 @@ them would bury everything above.
 | `src/lib/coachhelm/v3/chat/knowledge/SOURCES.md` | current | - | - | - | - |
 | `src/lib/coachhelm/v3/chat/tasks/INVENTORY.md` | current | - | - | - | - |
 | `src/test/SKIPPED.md` | current | - | - | yes | 9 |
-| `supabase/migrations/HELD.md` | current | - | - | yes | 10 |
+| `supabase/migrations/HELD.md` | current | - | - | yes | 7 |
 | `tools/ios/claude/CLAUDE.md` | current | - | - | - | - |
 | `tools/ios/claude/agents/app-reviewer.md` | current | - | - | - | - |
 | `tools/ios/claude/agents/hig-critic.md` | current | - | - | - | - |

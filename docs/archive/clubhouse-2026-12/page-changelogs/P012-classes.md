@@ -607,7 +607,7 @@ instant with reduced motion.
 Reconciled page purpose, design acceptance, contract status, wiring and
 verification against the current flagged implementation. Indexed 6 mapped
 actions and 6 overlay/control call sites in the [all-page
-audit](../../ALL_PAGE_AUDIT.md#p012-classes). Approved handoffs and contract
+audit](../../../clubhouse/ALL_PAGE_AUDIT.md#p012-classes). Approved handoffs and contract
 IDs are preserved; runtime gaps stay explicit.
 <!-- clubhouse:release-audit:end -->
 

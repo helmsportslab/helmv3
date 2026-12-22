@@ -1,5 +1,9 @@
 # CoachHelm practice plans: fidelity spec
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 The design page is the drawing: `redesign/coachhelm-practice.html`, published at https://claude.ai/artifact/N8XKShSAhyL1foRtUfiqz5. This file maps what the page draws to where it lives in the app, lists the colour tokens and every measured contrast pair, and names the places where the build differs from the page on purpose.
 
 The build contract is 05 to 08, under `../../redesign-package-src/ACCEPTANCE-SHARED.md` (SHARED-1 to 12). When this file disagrees with 05, 06, 07 or 08, those four win. When it disagrees with `COACHHELM_PRACTICE_PLAN.md` (the 31 Oct plan), this file wins.

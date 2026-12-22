@@ -18,7 +18,7 @@
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, chmodSync, realpathSync, utimesSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, chmodSync, realpathSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -89,7 +89,7 @@ const clean = {
   remoteSha: SHA_A,
   parkPolicy: WORKTREE_POLICY_PARK_IF_REPRODUCIBLE,
   workspaceMarker: 'present',
-  ageMs: 48 * 3_600_000,
+  idleMs: 48 * 3_600_000,
 };
 
 describe('worktree classification — refusals first', () => {
@@ -368,11 +368,11 @@ describe('a checkout is disposable only if its own workspace says so', () => {
   });
 });
 
-describe('a checkout made in the last few hours stays until its work lands', () => {
+describe('a checkout used in the last few hours stays until its work lands', () => {
   const HOUR = 3_600_000;
   // What a helper that has only read so far looks like: released marker, clean,
   // no process between two tool calls, no PR, tip equal to origin/main.
-  const reading = { ...clean, upstream: null, remoteSha: null, uniqueCommits: 0, prLookup: 'OK', prState: 'NONE', ageMs: HOUR };
+  const reading = { ...clean, upstream: null, remoteSha: null, uniqueCommits: 0, prLookup: 'OK', prState: 'NONE', idleMs: HOUR };
 
   it('REPRODUCES 2026-12-22: the exact fact-set that was removed is now kept', () => {
     const v = classifyWorktree(reading);
@@ -383,11 +383,11 @@ describe('a checkout made in the last few hours stays until its work lands', () 
   });
 
   it('keeps a young checkout that is pushed but has no PR yet', () => {
-    expect(classifyWorktree({ ...clean, prLookup: 'OK', prState: 'NONE', ageMs: HOUR }).verdict).toBe(KEEP_RECENT);
+    expect(classifyWorktree({ ...clean, prLookup: 'OK', prState: 'NONE', idleMs: HOUR }).verdict).toBe(KEEP_RECENT);
   });
 
-  it('PARKS the same checkout once it is old enough', () => {
-    expect(classifyWorktree({ ...reading, ageMs: RECENT_CHECKOUT_HOURS * HOUR }).verdict).toBe(PARKABLE);
+  it('PARKS the same checkout once it has been idle long enough', () => {
+    expect(classifyWorktree({ ...reading, idleMs: RECENT_CHECKOUT_HOURS * HOUR }).verdict).toBe(PARKABLE);
   });
 
   it('PARKS a young checkout whose PR has merged, so pr:land still cleans up after itself', () => {
@@ -395,9 +395,9 @@ describe('a checkout made in the last few hours stays until its work lands', () 
     expect(classifyWorktree({ ...reading, prState: 'MERGED', prHeadSha: SHA_B, contentInMain: true }).verdict).toBe(PARKABLE);
   });
 
-  it('is UNKNOWN when the age cannot be read or was not supplied', () => {
-    expect(classifyWorktree({ ...reading, ageMs: null }).verdict).toBe(UNKNOWN);
-    expect(classifyWorktree({ ...reading, ageMs: undefined }).verdict).toBe(UNKNOWN);
+  it('is UNKNOWN when the last use cannot be read or was not supplied', () => {
+    expect(classifyWorktree({ ...reading, idleMs: null }).verdict).toBe(UNKNOWN);
+    expect(classifyWorktree({ ...reading, idleMs: undefined }).verdict).toBe(UNKNOWN);
   });
 });
 
@@ -838,6 +838,15 @@ describe('the CLI, against real worktrees', () => {
     expect(status).toBe(2);
   });
 
+  /** Make a checkout look made, and last used, `hours` ago: its git files' dates and the times in its HEAD log. */
+  function leaveIdle(wt: string, hours: number) {
+    const at = new Date(Date.now() - hours * 3_600_000);
+    const gitDir = git(['rev-parse', '--absolute-git-dir'], wt);
+    const log = join(gitDir, 'logs/HEAD');
+    writeFileSync(log, readFileSync(log, 'utf-8').replace(/> \d+ /g, `> ${Math.floor(at.getTime() / 1000)} `));
+    for (const f of [join(wt, '.git'), join(gitDir, 'HEAD'), join(gitDir, 'index')]) utimesSync(f, at, at);
+  }
+
   /**
    * Make a worktree genuinely reproducible: clean, and identical to a real
    * upstream. `%(upstream:short)` needs a remote with a fetch refspec, not just
@@ -848,8 +857,7 @@ describe('the CLI, against real worktrees', () => {
     const wt = join(tmp, name);
     const branch = `agent/${name}`;
     git(['worktree', 'add', '-q', '--no-track', '-b', branch, wt, 'main'], canonical);
-    const made = new Date(Date.now() - hoursOld * 3_600_000);
-    utimesSync(join(wt, '.git'), made, made);
+    leaveIdle(wt, hoursOld);
     // scripts/new-worktree.sh writes .helm/workspace.json; a raw `git worktree
     // add` does not, and the workspace gate correctly refuses one without it.
     // Pass null to exercise exactly that.
@@ -897,6 +905,16 @@ describe('the CLI, against real worktrees', () => {
     const out = run(['--park']);
     expect(git(['worktree', 'list'], canonical)).toContain(wt);
     expect(out).toMatch(/no \.helm\/workspace\.json/);
+  });
+
+  it('--retire leaves a two-day-old checkout whose branch somebody switched an hour ago', () => {
+    const used = pushedWorktree('w4g', 'PARK_IF_REPRODUCIBLE', 48);
+    const hourAgo = new Date(Date.now() - 3_600_000);
+    utimesSync(join(git(['rev-parse', '--absolute-git-dir'], used), 'HEAD'), hourAgo, hourAgo);
+    writePrStub({});
+
+    expect(run(['--retire'])).toMatch(/KEEP_RECENT/);
+    expect(git(['worktree', 'list'], canonical)).toContain(used);
   });
 
   it('REPRODUCES 2026-12-22 end to end: --retire leaves a checkout made an hour ago, and takes a two-day-old one', () => {
@@ -1086,6 +1104,7 @@ describe('the CLI, against real worktrees', () => {
     const wt = pushedWorktree('wmcp');
     writeFileSync(join(wt, '.mcp.json'), '{"v":1}\n');
     expect(git(['status', '--porcelain'], wt)).toContain('.mcp.json');
+    leaveIdle(wt, 48); // the status above may have written the index
 
     const out = run(['--park']);
     expect(out).toMatch(/restoring stale copies first: \.mcp\.json/);

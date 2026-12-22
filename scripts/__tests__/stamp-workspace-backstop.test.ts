@@ -77,7 +77,7 @@ function factsFor(dir: string, over: Record<string, unknown> = {}) {
     remoteSha: sha,
     parkPolicy: intent.parkPolicy,
     workspaceMarker: intent.marker,
-    ageMs: 48 * 3_600_000,
+    idleMs: 48 * 3_600_000,
     ...over,
   };
 }

@@ -1,5 +1,9 @@
 # Briefs: Classes, Roster, coach Home
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 Nick approved all three on Oct 31: "Classes roster and coach home are all good to go." The approved look is the page `redesign/clubhouse-phone-redesign.html` in this folder (the same page Nick reviewed online as Clubhouse Phone Redesign, now version 5 with every state drawn). Open it in a browser. The tabs switch screens. Phone, desktop, light, dark, Text Size and Reduce Motion are toggles on the page.
 
 Each brief says what the screen is for, what's wrong today, what the redesign does, what must not change, and how to know it's done. Exact values, states, mechanics and motion are in `04-FIDELITY-SPEC.md` (the build must match the page, not interpret it). The file-by-file steps are in `02-PLAN.md`, and where every number comes from is in `03-DATA-CHECKS.md`.

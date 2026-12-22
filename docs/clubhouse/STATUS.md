@@ -1,6 +1,6 @@
 # Clubhouse status
 
-Clubhouse is GolfHelm's only coach and player UI, for every team, since 15 November 2026. It has no feature flag and no
+Clubhouse is GolfHelm's only coach and player UI, for every team, since November 15, 2026. It has no feature flag and no
 older version behind it. This page holds no figures that go stale: each question below is a command or a list that is
 always current.
 

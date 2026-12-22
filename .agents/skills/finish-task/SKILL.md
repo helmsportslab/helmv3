@@ -56,9 +56,9 @@ for them explicitly — no gate catches them:
    or `db-migration-reviewer` as appropriate. Reviewer agents are optional and
    risk-based.
 7. Ship it (AGENTS.md "Done" and Invariants): commit, push, PR (title and body in
-   the format of `docs/operations/PR_FORMAT.md`), `npm run pr:land` when the
-   required checks are green, and, where the Invariants let you deploy, deploy
-   if the change should be live.
+   the format of `docs/operations/PR_FORMAT.md`). Where the Invariants let you
+   merge, `npm run pr:land` when the required checks are green; where they let
+   you deploy, deploy if the change should be live. Elsewhere, say what is left.
 8. Report with evidence: the commands run and their exit codes. If a claim
    rests on something unavailable locally — for example, `supabase start`
    when Docker is unavailable — name that limit once, plainly.

@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
-import { checkoutAgeMs, contentInMain, gitIn, prFor, workspaceIntent } from './worktree-facts.mjs';
+import { checkoutIdleMs, contentInMain, gitIn, prFor, workspaceIntent } from './worktree-facts.mjs';
 import { WORKTREE_POLICY_PARK_IF_REPRODUCIBLE, worktreeOwnershipGate } from './worktree-lifecycle.mjs';
 
 // The canonical checkout moved to ~/Helm/helmv3 on 2026-12-09 (owner decision); ~/Downloads/helmv3 is a backup.
@@ -246,7 +246,7 @@ export function disposableWorktrees(canonical, busyDirs = processCwds(), { prLoo
   return listWorktrees(canonical)
     .filter((w) => resolve(w) !== resolve(canonical))
     .filter((w) => {
-      if (git(w, ['status', '--porcelain']) !== '') return false;
+      if (git(w, ['--no-optional-locks', 'status', '--porcelain']) !== '') return false;
       if (git(w, ['rev-list', '--count', 'origin/main..HEAD']) !== '0') return false;
       if (busyDirs.some((d) => d === w || d.startsWith(`${w}/`))) return false;
       return worktreeOwnershipGate(ownershipFacts(w, dispositions, prLookup)) === null;
@@ -273,7 +273,7 @@ function ownershipFacts(w, dispositions, prLookup) {
     contentInMain: pr.state === 'MERGED' && pr.headSha && pr.headSha !== localSha ? contentInMain(gitIn(w), localSha) : null,
     disposition: disp?.disposition ?? null,
     worktreePolicy: disp?.worktree_policy ?? null,
-    ageMs: checkoutAgeMs(w),
+    idleMs: checkoutIdleMs(w, Date.now(), gitIn(w)),
   };
 }
 

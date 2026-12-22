@@ -826,7 +826,7 @@ every Clubhouse page. Layout and content are unchanged.
 Reconciled page purpose, design acceptance, contract status, wiring and
 verification against the current flagged implementation. Indexed 3 mapped
 actions and 0 overlay/control call sites in the [all-page
-audit](../../ALL_PAGE_AUDIT.md#p015-auth). Approved handoffs and contract IDs
+audit](../../../clubhouse/ALL_PAGE_AUDIT.md#p015-auth). Approved handoffs and contract IDs
 are preserved; runtime gaps stay explicit.
 <!-- clubhouse:release-audit:end -->
 

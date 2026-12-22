@@ -13,7 +13,7 @@ file); the decision explains it and does not repeat it.
 
 | Date | Decision |
 | --- | --- |
-| 2026-12-22 | [Any agent may merge and apply; only Claude Code on Nick's Mac deploys](2026-12-22-who-merges-and-deploys.md) |
+| 2026-12-22 | [Claude Code on Nick's Mac merges and deploys; everyone else asks](2026-12-22-who-merges-and-deploys.md) |
 | 2026-12-22 | [Which model does which work](2026-12-22-models.md) |
 | 2026-12-16 | [Claude may deploy to production](2026-12-16-claude-deploys.md) |
 | 2026-12-12 | [Every new GitHub issue starts an agent](2026-12-12-issues-start-an-agent.md) |

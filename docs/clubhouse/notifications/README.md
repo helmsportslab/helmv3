@@ -1,5 +1,9 @@
 # Notifications panel: build hand-off
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 What opens when you tap the bell on the phone, as Nick chose on 2026-12-13 ("I
 like the one at a time and you can swipe to dismiss or you can click more and
 the whole thing will pop up"): **one card at a time**. Swipe left to clear,

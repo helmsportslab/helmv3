@@ -1,5 +1,9 @@
 # Start here: Classes, Roster and coach Home build package
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 Nick approved all three screens on 31 Oct. This folder is everything a Claude Code agent needs to build them so they look and move exactly like the approved design. Prep only: no deploy, no migration, no flag flip.
 
 Read in this order:

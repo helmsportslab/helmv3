@@ -61,7 +61,7 @@ import {
 } from './lib/worktree-lifecycle.mjs';
 import {
   archiveBeforeDelete as archiveTag,
-  checkoutAgeMs,
+  checkoutIdleMs,
   contentInMain as contentInTrunk,
   forgetProcessScans,
   gitIn,
@@ -320,7 +320,7 @@ for (const w of wts) {
     contentInMain,
     disposition: disp?.disposition ?? null,
     worktreePolicy: disp?.worktree_policy ?? null,
-    ageMs: checkoutAgeMs(w.path),
+    idleMs: checkoutIdleMs(w.path, Date.now(), gitIn(REPO)),
     ...(isCanonical ? { parkPolicy: null, workspaceMarker: null } : (() => {
       const ws = workspaceIntent(w.path);
       return { parkPolicy: ws.parkPolicy, workspaceMarker: ws.marker };

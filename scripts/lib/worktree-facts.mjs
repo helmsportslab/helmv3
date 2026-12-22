@@ -122,30 +122,69 @@ export function workspaceIntent(path) {
   }
 }
 
+/** The git files a checkout keeps for itself: `.git` is a folder in the main checkout and a pointer file in a linked one. */
+function ownGitDir(path) {
+  const dotGit = resolve(path, '.git');
+  if (statSync(dotGit).isDirectory()) return dotGit;
+  const pointer = /^gitdir:\s*(.+)$/m.exec(readFileSync(dotGit, 'utf-8'));
+  return pointer ? resolve(path, pointer[1].trim()) : null;
+}
+
+/** When the last line of a reflog was written; null when there is none. */
+function lastReflogMs(file) {
+  const last = readFileSync(file, 'utf-8').trimEnd().split('\n').at(-1) ?? '';
+  const at = /> (\d+) [+-]\d{4}(?:\t|$)/.exec(last);
+  return at ? Number(at[1]) * 1000 : null;
+}
+
 /**
- * How long ago a checkout was made, in milliseconds; null when unknown (which
- * the classifier reads as KEEP). The marker's createdAt answers for a checkout
- * the door made or SessionStart stamped; the `.git` file, which git writes once
- * at creation, answers for the rest. The YOUNGER of the two wins: a session that
- * starts today in an old unmarked checkout is stamped today, and is in use.
+ * How long ago anybody last did something in a checkout, in milliseconds; null
+ * when unknown (which the classifier reads as KEEP). The newest of these wins:
+ *
+ * - it was made: the marker's createdAt (the door, or SessionStart's stamp), and
+ *   the `.git` file, which git writes once at creation;
+ * - a change to its own git files: HEAD (a branch switch), index (a file staged,
+ *   a merge, a restore) and FETCH_HEAD;
+ * - its last commit, switch, merge or reset: the last line of its HEAD log. The
+ *   line is read, not the file's date, because `git gc` rewrites every checkout's
+ *   log. With no log, the date of the commit it stands on (needs `git`).
+ *
+ * Whoever sweeps must read status through statusPorcelain(): a plain
+ * `git status` can rewrite the index, and then no checkout would ever look idle.
  *
  * @param {string} path
  * @param {number} [now]
+ * @param {((args: string[], opts?: { cwd?: string }) => string | null) | null} [git]
  */
-export function checkoutAgeMs(path, now = Date.now()) {
-  const made = [];
+export function checkoutIdleMs(path, now = Date.now(), git = null) {
+  const seen = [];
+  const add = (read) => {
+    try {
+      const at = read();
+      if (Number.isFinite(at)) seen.push(at);
+    } catch {
+      /* this one cannot answer; the others still do */
+    }
+  };
+  add(() => Date.parse(JSON.parse(readFileSync(resolve(path, '.helm/workspace.json'), 'utf-8')).createdAt));
+  add(() => statSync(resolve(path, '.git')).mtimeMs);
+  let gitDir = null;
   try {
-    const at = Date.parse(JSON.parse(readFileSync(resolve(path, '.helm/workspace.json'), 'utf-8')).createdAt);
-    if (Number.isFinite(at)) made.push(at);
-  } catch {
-    /* no marker, or an unreadable one: the .git file still answers */
-  }
-  try {
-    made.push(statSync(resolve(path, '.git')).mtimeMs);
+    gitDir = ownGitDir(path);
   } catch {
     /* not a checkout any more */
   }
-  return made.length ? Math.max(0, now - Math.max(...made)) : null;
+  if (gitDir) {
+    for (const name of ['HEAD', 'index', 'FETCH_HEAD']) add(() => statSync(resolve(gitDir, name)).mtimeMs);
+    let logged = null;
+    try {
+      logged = lastReflogMs(resolve(gitDir, 'logs/HEAD'));
+    } catch {
+      /* no log: ask for the commit's own date below */
+    }
+    add(() => logged ?? Number(git?.(['log', '-1', '--format=%ct', 'HEAD'], { cwd: path }) || NaN) * 1000);
+  }
+  return seen.length ? Math.max(0, now - Math.max(...seen)) : null;
 }
 
 /**
@@ -180,9 +219,13 @@ export function archiveBeforeDelete(git, branch, sha, prNumber, log = console.lo
   return true;
 }
 
-/** `git status --porcelain` for `path`, untrimmed; null when unreadable. */
+/**
+ * `git status --porcelain` for `path`, untrimmed; null when unreadable. Without
+ * the optional locks it never writes the index, so looking at a checkout does
+ * not make it look used (checkoutIdleMs).
+ */
 export function statusPorcelain(git, path) {
-  return git(['status', '--porcelain'], { cwd: path, raw: true });
+  return git(['--no-optional-locks', 'status', '--porcelain'], { cwd: path, raw: true });
 }
 
 /** Restore stale copies (effectiveDirty's `ignored`) so `git worktree remove` needs no --force. */

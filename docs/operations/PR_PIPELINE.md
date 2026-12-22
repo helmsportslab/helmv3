@@ -4,7 +4,8 @@
 Status: living. Owner decision 2026-10-21: builders build and open PRs, then hand
 off to fixers, who get the PR green, keep the docs true, check correctness and
 land it. Nobody runs a build or a full gate run more than once per piece of
-work. `AGENTS.md` wins where this file disagrees.
+work. `AGENTS.md` wins where this file disagrees: its "Invariants" say who may
+merge and who may deploy.
 
 ## Why this exists
 
@@ -21,7 +22,7 @@ these rules are in the project's pipeline folder (`measurements`).
 | Role | Does | Never does |
 | --- | --- | --- |
 | Builder | Implements one slice on a task branch. Targeted checks only (`npm run check:changed`, `npm run test:file`). Keeps the PR a draft. Writes the Handoff section when the work is done. | Runs `npm run build`, the full test suite or `gates:review` repeatedly; pushes to chase CI; merges; resolves CI or merge conflicts. |
-| Fixer | Takes a handed-off PR, makes it green and correct, updates the docs, lands it. | Rebuilds the feature; widens scope; flips a flag (owner only); applies an unmerged migration; weakens a test or baseline. |
+| Fixer | Takes a handed-off PR, makes it green and correct, updates the docs, lands it. | Rebuilds the feature; widens scope; deploys, `db:apply`, flips a flag (owner only); weakens a test or baseline. |
 | Coordinator | Assigns lanes, answers owner questions, watches the queue. | Edits builder code. |
 
 ## The PR states
@@ -53,12 +54,11 @@ Agents never sit waiting for an answer. When a call is needed, whoever hits it:
    the change, and the work is redone from the decision, not restarted.
 3. Never routes a decision request to Nick, to another builder, or to the PR.
 
-Migrations: before the merge nobody applies one. After the merge and a review,
-whoever landed it applies it, with the staging run first
-(`docs/operations/APPLY_PATH.md`; owner, 2026-12-11, which replaces the
-2026-10-21 rule that a "Production rollout" thread owned this). A migration that
-`supabase/migrations/HELD.md` holds stays held. Who may deploy: `AGENTS.md`,
-Invariants.
+Production changes follow the owner's rule (2026-10-21: apply them if they do
+not affect production in a negative way). The "Production rollout" thread owns
+them and applies a migration or deploy only after showing it does no harm.
+Builders and fixers never run `db:apply`, apply a held migration or deploy; they
+list the change in their queue entry (`gated_for_nick`) for Production rollout.
 Flag flips, including the Clubhouse turn-on, stay with the owner and are never
 taken on a default. A PR that needs one of these is finished and merged if
 green, its entry lists it, and the thread moves on to the next piece of work.

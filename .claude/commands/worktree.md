@@ -23,6 +23,6 @@ canonical checkout on `main` you can branch in place.
 - **The checkout count is advice.** At 6 or more, creation prints a warning and
   carries on; nothing refuses unless `HELM_MAX_MUTATION_WORKTREES` is set.
 - **Cleanup:** `npm run worktrees` reports, `worktrees:park` removes disposable
-  checkouts and keeps their branches (never one under 6 hours old whose PR has
-  not merged), `worktrees:retire` also deletes branches
+  checkouts and keeps their branches (never one used in the last 6 hours whose
+  PR has not merged), `worktrees:retire` also deletes branches
   proven merged. `npm run pr:land -- <n>` retires the branch it just merged.

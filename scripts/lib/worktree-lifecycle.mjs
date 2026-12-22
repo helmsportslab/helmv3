@@ -139,7 +139,7 @@ export const KEEP_PR_OWNER_INTENT_REQUIRED = 'KEEP_PR_OWNER_INTENT_REQUIRED';
 export const KEEP_WORKSPACE_INTENT_REQUIRED = 'KEEP_WORKSPACE_INTENT_REQUIRED';
 
 /**
- * A checkout made in the last few hours whose work has not landed yet.
+ * A checkout somebody used in the last few hours, whose work has not landed yet.
  *
  * On 2026-12-22 a repo-wide `--retire` (pr:land runs one after every merge)
  * removed a helper's checkout while the helper was still reading. The helper
@@ -147,7 +147,10 @@ export const KEEP_WORKSPACE_INTENT_REQUIRED = 'KEEP_WORKSPACE_INTENT_REQUIRED';
  * origin/main"), its tree was clean, its marker carried the default
  * PARK_IF_REPRODUCIBLE, and between two tool calls no process had its cwd
  * there. A checkout nobody has started in and one whose agent has only read so
- * far look the same, so age decides: a young one stays unless its PR merged.
+ * far look the same, so time decides: one used lately stays unless its PR
+ * merged. It counts from the last activity (checkoutIdleMs), not from the day it
+ * was made: a checkout somebody came back to this morning is in use, however old
+ * it is.
  */
 export const KEEP_RECENT = 'KEEP_RECENT';
 export const RECENT_CHECKOUT_HOURS = 6;
@@ -235,7 +238,7 @@ export function classifyRetention(branch, record, today) {
  * once advised removing a parkPolicy KEEP checkout that classifyWorktree kept (Codex on #2700).
  *
  * facts: parkPolicy, workspaceMarker, prLookup, prNumber, prState, prHeadSha, localSha, contentInMain, disposition,
- * worktreePolicy, ageMs, as classifyWorktree documents them below.
+ * worktreePolicy, idleMs, as classifyWorktree documents them below.
  */
 export function worktreeOwnershipGate(facts) {
   const f = facts ?? {};
@@ -281,19 +284,19 @@ export function worktreeOwnershipGate(facts) {
     // here on the worktree side.
     return { verdict: UNKNOWN, reason: 'PR lookup failed — ownership could not be established' };
   }
-  // AGE GATE (KEEP_RECENT). Work that has landed is exempt, so pr:land still
+  // IDLE GATE (KEEP_RECENT). Work that has landed is exempt, so pr:land still
   // retires the checkout it just merged, however short the task was.
   const landed =
     f.prState === 'MERGED' &&
     ((f.prHeadSha && f.localSha && f.prHeadSha === f.localSha) || f.contentInMain === true);
   if (!landed && f.prState !== 'OPEN') {
-    if (typeof f.ageMs !== 'number' || Number.isNaN(f.ageMs)) {
-      return { verdict: UNKNOWN, reason: 'could not tell when this checkout was made' };
+    if (typeof f.idleMs !== 'number' || Number.isNaN(f.idleMs)) {
+      return { verdict: UNKNOWN, reason: 'could not tell when this checkout was last used' };
     }
-    if (f.ageMs < RECENT_CHECKOUT_HOURS * 3_600_000) {
+    if (f.idleMs < RECENT_CHECKOUT_HOURS * 3_600_000) {
       return {
         verdict: KEEP_RECENT,
-        reason: `made less than ${RECENT_CHECKOUT_HOURS} hours ago and its work has not landed — someone may still be reading in it`,
+        reason: `used less than ${RECENT_CHECKOUT_HOURS} hours ago and its work has not landed — someone may still be reading in it`,
       };
     }
   }
@@ -375,8 +378,8 @@ export function worktreeOwnershipGate(facts) {
  *   parkPolicy      string|null   KEEP | PARK_IF_REPRODUCIBLE; anything else,
  *                                 including null, means KEEP
  *   workspaceMarker 'present'|'absent'|'unreadable'|null   for the reason line
- *   ageMs           number|null   how long ago the checkout was made; null
- *                                 means it could not be read, which KEEPS it
+ *   idleMs          number|null   how long ago anybody last used the checkout;
+ *                                 null means it could not be read: KEEPS it
  */
 export function classifyWorktree(facts) {
   const f = facts ?? {};

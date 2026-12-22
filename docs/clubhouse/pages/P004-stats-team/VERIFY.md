@@ -1,5 +1,9 @@
 # P004 — Stats (team): verification
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 ## 2026-10-19 — Scorecard pass (lane L6a)
 
 Putting rings, par swatch, scrambling dial reference, no captions under an em dash, print.

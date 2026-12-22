@@ -6,8 +6,10 @@ Clubhouse (`src/clubhouse/**`) is GolfHelm's only coach and player UI. This file
 (Claude Code, Codex, CI). `docs/agents/README.md` explains how the agent layer is organized.
 
 ## Invariants
-- Work on `agent/*` branches and open PRs from them. Any agent may merge an `agent/*` PR once its required
-  checks pass (`npm run pr:land -- <n>`). Merge nothing else.
+- Work on `agent/*` branches and open PRs from them. Claude Code on Nick's Mac
+  may merge an `agent/*` PR once its required checks pass
+  (`npm run pr:land -- <n>`). Codex, CI and cloud agents merge only when Nick
+  asks in that conversation.
 - Deploying, preview included, is for Claude Code on Nick's Mac only: a commit that is on origin/main, with the
   stamped command in `docs/setup/DEPLOY.md` (a hook asks Nick to confirm each one), then `npm run release:status`.
   Codex, CI and cloud agents never deploy. Nick's decisions, dated: `docs/decisions/README.md`.
@@ -28,8 +30,9 @@ Clubhouse (`src/clubhouse/**`) is GolfHelm's only coach and player UI. This file
 
 ## Where things are
 - Repo: `~/Helm/helmv3`. Task checkouts: `scripts/new-worktree.sh <task>` makes `agent/<task>` in
-  `~/worktrees/helmv3/`; its `node_modules` is cloned from a shared store (never symlink it). Commit early: after
-  6 hours the clean-up sweep removes a clean checkout with no commit of its own, unless it was made with `--keep`.
+  `~/worktrees/helmv3/`; its `node_modules` is cloned from a shared store (never symlink it).
+  Commit early: the clean-up sweep removes a clean checkout with no commit of its
+  own once it has been idle for 6 hours, unless it was made with `--keep`.
 - Is it live: `npm run release:status`. What the database has: `npm run db:status`. Reports, screenshots and handoffs
   from earlier tasks: `~/helm-audit-runs/INDEX.md` (`docs/agents/README.md`, Handoffs).
 - Knowledge: start at `docs/INDEX.md` and read only the feature you are touching. Trust order:
@@ -51,12 +54,10 @@ Clubhouse (`src/clubhouse/**`) is GolfHelm's only coach and player UI. This file
 
 ## Usage
 
-Default model: Opus for main sessions, Sonnet for helpers and reviews, Haiku
-for mechanical work. The two risk reviewers, `db-migration-reviewer` and
-`security-reviewer`, stay on Opus. One session is one job: `/clear` with a 5-line
-handoff when it changes. Run the narrowest check first, never paste whole
-files or logs, and spawn a subagent only for parallel work. Full rules:
-`docs/agents/USAGE.md`.
+Which model does which work, and how to spend less: `docs/agents/USAGE.md`. One
+session is one job: `/clear` with a 5-line handoff when it changes. Run the
+narrowest check first, never paste whole files or logs, and spawn a subagent
+only for parallel work.
 
 ## Done
 The change works and the checks that fit it ran with real exit codes; anything not run is named (the `finish-task`

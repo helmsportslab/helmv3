@@ -1166,7 +1166,7 @@ Desktop Game detail section navigation observes both OS reduced motion and
 the live Clubhouse Animations preference. The selected section and phone
 selection/persistence contracts remain unchanged.
 
-See [premium audit](../../PREMIUM_AUDIT.md) for focused evidence and limits.
+See [premium audit](../../../clubhouse/PREMIUM_AUDIT.md) for focused evidence and limits.
 
 <!-- clubhouse:release-audit:start -->
 
@@ -1175,7 +1175,7 @@ See [premium audit](../../PREMIUM_AUDIT.md) for focused evidence and limits.
 StatsPlayer and the shared segmented indicator use zero-duration motion
 when disabled.
 
-See [repair evidence](../../SMOOTHNESS_AUDIT.md).
+See [repair evidence](../../../clubhouse/SMOOTHNESS_AUDIT.md).
 Normal styling and approved handoffs remain unchanged. Physical-device
 verification and durable writes are still pending.
 
@@ -1184,7 +1184,7 @@ verification and durable writes are still pending.
 Reconciled page purpose, design acceptance, contract status, wiring and
 verification against the current flagged implementation. Indexed 6 mapped
 actions and 4 overlay/control call sites in the [all-page
-audit](../../ALL_PAGE_AUDIT.md#p005-stats-player). Approved handoffs and
+audit](../../../clubhouse/ALL_PAGE_AUDIT.md#p005-stats-player). Approved handoffs and
 contract IDs are preserved; runtime gaps stay explicit.
 <!-- clubhouse:release-audit:end -->
 

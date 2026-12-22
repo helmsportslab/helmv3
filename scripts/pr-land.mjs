@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * scripts/pr-land.mjs — one command for the whole "merge, then clean up"
- * dance that used to take three manual steps per PR (see PR #1863 and
- * AGENTS.md's "Helm agent canonicality" section).
+ * dance that used to take three manual steps per PR (PR #1863). Who may run it:
+ * AGENTS.md "Invariants".
  *
  *   npm run pr:land -- <pr-number> [--any-branch]
  *

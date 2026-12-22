@@ -1089,7 +1089,7 @@ every Clubhouse page. Layout and content are unchanged.
 
 RosterPeek uses zero-duration transitions when motion is disabled.
 
-See [repair evidence](../../SMOOTHNESS_AUDIT.md).
+See [repair evidence](../../../clubhouse/SMOOTHNESS_AUDIT.md).
 Normal styling and approved handoffs remain unchanged. Physical-device
 verification and durable writes are still pending.
 
@@ -1098,7 +1098,7 @@ verification and durable writes are still pending.
 Reconciled page purpose, design acceptance, contract status, wiring and
 verification against the current flagged implementation. Indexed 14 mapped
 actions and 8 overlay/control call sites in the [all-page
-audit](../../ALL_PAGE_AUDIT.md#p003-roster). Approved handoffs and contract
+audit](../../../clubhouse/ALL_PAGE_AUDIT.md#p003-roster). Approved handoffs and contract
 IDs are preserved; runtime gaps stay explicit.
 <!-- clubhouse:release-audit:end -->
 

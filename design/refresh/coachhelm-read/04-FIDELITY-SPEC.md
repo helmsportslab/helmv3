@@ -1,5 +1,9 @@
 # CoachHelm read: fidelity spec
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 > Superseded in detail by `05-SCREENS.md` (every screen and state, with links), `06-SCREEN-SPECS.md` (per-screen values), `07-MOTION.md` (every motion row) and `08-ACCEPTANCE.md` (pass/fail checks). Where they differ from this file, they win; 06 §14 lists the three corrections.
 
 Every number the build has to hit, read off the design page (`redesign/coachhelm-read.html`, its CSS and its script), not by eye. Where this file and the page differ, the page wins; where the page and `DESIGN_LANGUAGE.md` differ, the language wins and the PR says so.

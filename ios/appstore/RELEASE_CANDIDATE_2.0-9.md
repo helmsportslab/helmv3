@@ -1,5 +1,9 @@
 # Release Candidate — Helm Sports Labs 2.0 (9)
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 > Prepared overnight 2026-08-25 → 2026-08-26 per
 > `docs/plans/IOS_PREMIUM_NATIVE_UPDATE_2026-08-25.md`. Audit:
 > `docs/audits/IOS_PREMIUM_NATIVE_AUDIT_2026-08-25.md`. Metadata base:

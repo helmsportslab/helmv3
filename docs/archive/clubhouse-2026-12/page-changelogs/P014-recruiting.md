@@ -698,7 +698,7 @@ Held items:     physical iPhone, VoiceOver, keyboard and gesture acceptance
 Form/picker bars wrap long titles without displacing Cancel/Save/Done. Stage
 notes and deletion copy wrap unbroken imported names. The deletion sheet scrolls
 at short viewport heights and announces its description. Busy guards, stage
-actions and writes are preserved. See [popup evidence](../../POPUP_AUDIT.md).
+actions and writes are preserved. See [popup evidence](../../../clubhouse/POPUP_AUDIT.md).
 
 <!-- clubhouse:release-audit:start -->
 
@@ -707,7 +707,7 @@ actions and writes are preserved. See [popup evidence](../../POPUP_AUDIT.md).
 Reconciled page purpose, design acceptance, contract status, wiring and
 verification against the current flagged implementation. Indexed 9 mapped
 actions and 14 overlay/control call sites in the [all-page
-audit](../../ALL_PAGE_AUDIT.md#p014-recruiting). Approved handoffs and
+audit](../../../clubhouse/ALL_PAGE_AUDIT.md#p014-recruiting). Approved handoffs and
 contract IDs are preserved; runtime gaps stay explicit.
 <!-- clubhouse:release-audit:end -->
 

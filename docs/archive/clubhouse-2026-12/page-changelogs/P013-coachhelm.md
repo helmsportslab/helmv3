@@ -1969,7 +1969,7 @@ Streaming follow-scroll is scheduled once per browser frame and canceled
 when superseded. It rechecks reader position and scrolls instantly. Sending
 uses instant scrolling with reduced motion and smooth scrolling otherwise.
 
-See [repair evidence](../../SMOOTHNESS_AUDIT.md).
+See [repair evidence](../../../clubhouse/SMOOTHNESS_AUDIT.md).
 Normal styling and approved handoffs remain unchanged. Physical-device
 verification and durable writes are still pending.
 
@@ -1978,7 +1978,7 @@ verification and durable writes are still pending.
 Reconciled page purpose, design acceptance, contract status, wiring and
 verification against the current flagged implementation. Indexed 4 mapped
 actions and 8 overlay/control call sites in the [all-page
-audit](../../ALL_PAGE_AUDIT.md#p013-coachhelm). Approved handoffs and contract
+audit](../../../clubhouse/ALL_PAGE_AUDIT.md#p013-coachhelm). Approved handoffs and contract
 IDs are preserved; runtime gaps stay explicit.
 <!-- clubhouse:release-audit:end -->
 

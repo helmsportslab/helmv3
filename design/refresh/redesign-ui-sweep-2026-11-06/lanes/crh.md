@@ -1,5 +1,9 @@
 # Lane CRH: Classes, Roster, Home (coach and player)
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 Auditor sweep, read-only, repo `helmv3` at main `062f8a2`. Scope: `src/clubhouse/screens/{home,classes,roster}`, `styles/{home,classes,roster}.css`, plus the shared `ui/` pieces these screens draw (`WeekStrip`, `Surface`, Ledger rows). Lane flag `clubhouse_classes_roster_home_v1` renders as `data-ch-crh="on"`.
 
 Main cause behind most of the Home bugs: the lane's phone card rules (`home.css` 4513-4840) were laid over the older "Mobile clubhouse pass" rules (`home.css` 2711-3382). That earlier pass put rows on a cardless section edge using `margin-inline: -12px` and `width: calc(100% + 24px)`. The lane put those sections into cards (`overflow: hidden`, no padding) but never reset the negative margins. It also kept the earlier pass's paddings, borders and nested containers. Every finding marked "cascade" below comes from this.

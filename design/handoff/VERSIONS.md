@@ -1,5 +1,9 @@
 # Handoff versions
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 Which files in `design/handoff/` are the current design, and which are kept
 only because older records cite them.
 

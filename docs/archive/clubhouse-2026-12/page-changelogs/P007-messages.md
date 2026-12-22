@@ -770,7 +770,7 @@ Keyboard-only Message actions reveal visibly on focus without covering the
 message. Quoted-message scrolling observes OS reduced motion and the live
 Clubhouse Animations preference; disabled animation means an immediate jump.
 
-See [premium audit](../../PREMIUM_AUDIT.md) for focused evidence and limits.
+See [premium audit](../../../clubhouse/PREMIUM_AUDIT.md) for focused evidence and limits.
 
 <!-- clubhouse:release-audit:start -->
 
@@ -779,7 +779,7 @@ See [premium audit](../../PREMIUM_AUDIT.md) for focused evidence and limits.
 Reconciled page purpose, design acceptance, contract status, wiring and
 verification against the current flagged implementation. Indexed 18 mapped
 actions and 24 overlay/control call sites in the [all-page
-audit](../../ALL_PAGE_AUDIT.md#p007-messages). Approved handoffs and contract
+audit](../../../clubhouse/ALL_PAGE_AUDIT.md#p007-messages). Approved handoffs and contract
 IDs are preserved; runtime gaps stay explicit.
 <!-- clubhouse:release-audit:end -->
 

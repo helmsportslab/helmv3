@@ -11,7 +11,7 @@
 - **"Where is the code for X?"** → Search the action files or component directories below
 - **"What route serves X?"** → Check the routes tables by role
 - **"What features exist?"** → Go to `memory/context/golfhelm-features.md` instead
-- **"What tables does X use?"** → Go to `memory/glossary.md`
+- **"What tables does X use?"** → Go to `docs/generated/database/TABLES.md`
 
 ---
 
@@ -251,9 +251,9 @@ src/lib/coachhelm/
 
 ## Database
 
-74 golf_ tables in production.
-- **Table list**: `memory/glossary.md`
-- **Full column schema**: `memory/context/golfhelm-database.md`
+Start at `docs/database/README.md`.
+- **Table list**: `docs/generated/database/TABLES.md`
+- **Full column schema**: `docs/generated/database/COLUMNS.md`
 - **Supabase project**: Helm-Production (qmnssrrolpinvwjjnufo)
 
 ---

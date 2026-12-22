@@ -1,5 +1,9 @@
 # Messages: acceptance
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 > Wiring, 4 Nov 2026: see the section of that name at the end of this file (W-MSG-1 to W-MSG-21).
 
 > Completeness pass, 4 Nov 2026: see the section of that name at the end of this file (adds 69 criteria, MSG-CP-01 to 69, with PR owners; 4 criteria fixed in place).

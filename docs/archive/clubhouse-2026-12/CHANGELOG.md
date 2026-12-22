@@ -333,7 +333,7 @@ W4b.
 ## 2026-10-19 — Complete and elevate: shared pieces
 
 The shared primitives behind the complete-and-elevate pass
-([COMPLETION_PLAN_2026-10-18.md](history/COMPLETION_PLAN_2026-10-18.md)); each page's
+([COMPLETION_PLAN_2026-10-18.md](../../clubhouse/history/COMPLETION_PLAN_2026-10-18.md)); each page's
 own changelog says what changed on it.
 
 - **Date and time fields** (`ui/DateField.tsx`, `ui/TimeField.tsx`, with
@@ -1728,7 +1728,7 @@ Dedicated Chromium/WebKit checks exercise normal and reduced motion, keyboard
 contracts, popup bounds and accessibility. Reviewed external visual baselines,
 a CSS regression guard and a raw-capture performance budget reader support
 repeatable audits. Next DevTools MCP and React DevTools are pinned; setup and
-evidence limits are documented in [QUALITY_TOOLING](QUALITY_TOOLING.md).
+evidence limits are documented in [QUALITY_TOOLING](../../clubhouse/QUALITY_TOOLING.md).
 This entry changes tooling, not page appearance or release acceptance.
 
 ## 2026-10-06 — Owner rejects excessive card depth
@@ -1744,7 +1744,7 @@ focus indication and data behavior remain intact. This updates the October 2
 depth direction; earlier audit entries below record that prior review.
 
 Before/after normal-content captures are in page VERIFY logs. Physical-device
-and owner visual acceptance remain open in [POPUP_AUDIT](POPUP_AUDIT.md).
+and owner visual acceptance remain open in [POPUP_AUDIT](../../clubhouse/POPUP_AUDIT.md).
 
 ## 2026-10-06 — Popup layout and native-layer repairs
 
@@ -1758,7 +1758,7 @@ Tall menus are bounded and scroll above keyboard space. Modal descriptions are
 announced, long headings/descriptions wrap and scroll without hiding footers,
 and Settings/Recruiting phone bars reserve space for their actions. Tall action
 sheets remain reachable on short screens. Full source inventory and browser
-evidence are in [POPUP_AUDIT](POPUP_AUDIT.md).
+evidence are in [POPUP_AUDIT](../../clubhouse/POPUP_AUDIT.md).
 
 Every Clubhouse change with the issue it fixed, newest first. Each page's own
 changelog (`docs/clubhouse/pages/<page>/CHANGELOG.md`) has the detail; decisions
@@ -1826,7 +1826,7 @@ failed and then passed. Production settings and approved handoffs are intact.
 Added the complete component/style catalog, a repeatable material declaration
 inventory and the read-only clubhouse-design-reviewer. Recorded all 15 page
 families and 383 local synthetic renders in
-[PREMIUM_AUDIT.md](PREMIUM_AUDIT.md).
+[PREMIUM_AUDIT.md](../../clubhouse/PREMIUM_AUDIT.md).
 Shared opt-in keyboard alternatives now reveal in document flow; ordinary
 screen-reader labels remain hidden. Message quotes and desktop Game detail
 observe live Animations off as well as OS reduced motion. No production flag,

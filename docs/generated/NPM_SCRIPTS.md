@@ -161,9 +161,9 @@ script calls are listed too.
 | `coachhelm:regen` | Regenerate ALL CoachHelm artifacts from the corrected stats (2026-06-06). |
 | `contract:resolve` | The Active Contract Compiler. |
 | `docs:check` | Runs `docs:inventory-check`, `docs:schema-drift`, `docs:path-drift`, `enforcement:check`, `tool-authority:check`, `docs:rules-current`, `knowledge:check`, `knowledge:world-model:check`, `knowledge:entry-points:check`, `knowledge:npm-scripts:check`, `check:tooling-drift`, `knowledge:front-door-check`, `db:retention-table:check`. |
-| `docs:inventory-check` | Auto-regen the inventory sections of memory/* docs. |
+| `docs:inventory-check` | Regenerate the inventories agents look names up in: what the database has, and what the app has. |
 | `docs:path-drift` | Fail when the navigation docs point at files that do not exist. |
-| `docs:regen` | Auto-regen the inventory sections of memory/* docs. |
+| `docs:regen` | Regenerate the inventories agents look names up in: what the database has, and what the app has. |
 | `docs:rules-current` | Scripts/checks/check-rules-current.mjs |
 | `docs:schema-drift` | Fail when the knowledge base names a database object that does not exist. |
 | `docs:dead-refs` | Render docs/generated/DOCUMENT_AUTHORITY_INVENTORY.md. |
@@ -220,7 +220,7 @@ script calls are listed too.
 | --- | --- |
 | `diagnostics:health` | Which evidence path actually works, right now. |
 | `flight-recorder:audit` | Read-only Flight Recorder health check. |
-| `pr:land` | One command for the whole "merge, then clean up" dance that used to take three manual steps per PR (see PR #1863 and AGENTS.md's "Helm agent canonicality" se… |
+| `pr:land` | One command for the whole "merge, then clean up" dance that used to take three manual steps per PR (PR #1863). |
 | `pr:status` | One-call PR state for the builder/fixer pipeline (docs/operations/PR_PIPELINE.md). |
 | `release:status` | Is production actually serving what we merged? |
 | `vercel:doctor` | Vercel CLI self-check. |

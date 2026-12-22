@@ -1008,7 +1008,7 @@ Date-jump and people popovers choose available space beside their anchors,
 clamp horizontally and scroll within the viewport. At 1280×400 they previously
 ended at y=416/694; both now end at y=392. Their scoped axe scans are clean.
 The event action menu also receives clicks inside its native dialog top layer.
-See [popup evidence](../../POPUP_AUDIT.md).
+See [popup evidence](../../../clubhouse/POPUP_AUDIT.md).
 
 <!-- clubhouse:release-audit:start -->
 ## 2026-10-06 — Whole-app release audit
@@ -1016,7 +1016,7 @@ See [popup evidence](../../POPUP_AUDIT.md).
 Reconciled page purpose, design acceptance, contract status, wiring and
 verification against the current flagged implementation. Indexed 21 mapped
 actions and 12 overlay/control call sites in the [all-page
-audit](../../ALL_PAGE_AUDIT.md#p006-calendar). Approved handoffs and contract
+audit](../../../clubhouse/ALL_PAGE_AUDIT.md#p006-calendar). Approved handoffs and contract
 IDs are preserved; runtime gaps stay explicit.
 <!-- clubhouse:release-audit:end -->
 

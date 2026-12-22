@@ -1,5 +1,9 @@
 # 08 · Acceptance: CoachHelm practice plans (lane 6)
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 > Wiring, 4 Nov 2026: see the section of that name at the end of this file.
 
 > Completeness pass, 4 Nov 2026: see the section of that name at the end of this file (adds 84 rows).

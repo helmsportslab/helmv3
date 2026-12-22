@@ -1050,7 +1050,7 @@ scroll helper and stay instant with reduced motion.
 
 The shared segmented indicator uses zero-duration motion when disabled.
 
-See [repair evidence](../../SMOOTHNESS_AUDIT.md).
+See [repair evidence](../../../clubhouse/SMOOTHNESS_AUDIT.md).
 Normal styling and approved handoffs remain unchanged. Physical-device
 verification and durable writes are still pending.
 
@@ -1059,7 +1059,7 @@ verification and durable writes are still pending.
 Reconciled page purpose, design acceptance, contract status, wiring and
 verification against the current flagged implementation. Indexed 5 mapped
 actions and 4 overlay/control call sites in the [all-page
-audit](../../ALL_PAGE_AUDIT.md#p004-stats-team). Approved handoffs and
+audit](../../../clubhouse/ALL_PAGE_AUDIT.md#p004-stats-team). Approved handoffs and
 contract IDs are preserved; runtime gaps stay explicit.
 <!-- clubhouse:release-audit:end -->
 

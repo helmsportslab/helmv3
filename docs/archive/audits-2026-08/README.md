@@ -1,5 +1,9 @@
 # Audits, August to September 2026
 
+> The pictures this page names left the repo on December 22, 2026.
+> On Nick's Mac: `~/helm-archive/design-screenshots/`, at the same path.
+> In the repo's history: `git show fd5605c0a:<path>`.
+
 Archived 2026-11-25 (repo tidy 1) from `docs/audits/`, moved with `git mv`; the
 files are verbatim. 67 files: dated audit snapshots from 2026-08-03 to
 2026-09-08 (health, data integrity, RLS, dead code, iOS premium and

@@ -2,10 +2,12 @@
 
 **Date:** 2026-12-09 · **Decided by:** Nick
 
-Agents always have permission to do the work: edit, run checks, push `agent/*` branches, open and merge their pull
-requests once the checks are green, clean up their own checkouts, and fix what they find. They report what they did and
-ask only when the decision is really Nick's.
+Claude Code on Nick's Mac always has permission to do the work: edit, run
+checks, push `agent/*` branches, open and merge its pull requests once the
+checks are green, clean up its own checkouts, and fix what it finds. It reports
+what it did and asks only when the decision is really Nick's.
 
-**Replaces:** "never merge a PR unless Nick asks in that conversation".
+**Replaces:** "never merge a PR unless Nick asks in that conversation", for
+Claude Code on his Mac. For other agents that still holds.
 
 **Rule today:** `AGENTS.md` "Invariants".
