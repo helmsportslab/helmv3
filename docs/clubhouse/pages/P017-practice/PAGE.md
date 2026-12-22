@@ -200,8 +200,10 @@ publish function clears (`editedAfterPublish` in `data/practice-plan.ts`).
   shell's CoachHelm key, bell and gear are hidden on the desk builder.
 - **Publish**. One tap starts a 5 second hold (`PUBLISH_HOLD_MS`; the ring
   drains over it, "Undo (5)" under Reduce Motion) with Undo before anything is
-  written or sent; the coach stays on the builder, and the bar reads Published,
-  then Republish after an edit. No confirm.
+  written or sent; leaving the page or closing the app inside the hold
+  publishes at once (`/api/golf/practice/publish` when it closes). The coach
+  stays on the builder; the bar reads Publishing until the server answers, then
+  Published, then Republish after an edit. No confirm.
 - **Run** (`PlanRun`). From 15 minutes before the start until the end, on a
   published plan: the block under way, each
   group's stop now and next (one clock a row), and two shifts of five minutes

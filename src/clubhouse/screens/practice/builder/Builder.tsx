@@ -366,7 +366,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const publishesAt = data.publishAt && draftStatus === 'draft' ? publishAtLine(data.publishAt, data.zone) : null;
   const saveWords = saveCaption(status, { empty: draftStatus === 'draft' && body.variants.main.blocks.length === 0 });
   const publishKey = (
-    <span ref={pubWrap} className="ch-prb-pub" data-published={publish.label === 'Published' ? '' : undefined}>
+    <span ref={pubWrap} className="ch-prb-pub" data-published={publish.label === 'Published' || publish.label === 'Publishing' ? '' : undefined}>
       <Button data-ctl="CTL-P017-096" variant="primary" size="sm" disabled={publish.disabled} busy={false} aria={{ label: publish.empty ? 'Publish, add a block first' : publish.label }} onClick={() => void onPublish()}>
         {publish.label}
       </Button>
