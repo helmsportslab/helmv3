@@ -3367,6 +3367,103 @@ $$;
 
 ALTER FUNCTION "public"."get_crm_events_in_range"("p_start" timestamp with time zone, "p_end" timestamp with time zone) OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach_id" "uuid", "asked_at" timestamp with time zone, "replied_at" timestamp with time zone, "toured_at" timestamp with time zone, "opened_at" timestamp with time zone)
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+  SELECT s.coach_id,
+    max(s.at) FILTER (WHERE s.kind = 'request'),
+    max(s.at) FILTER (WHERE s.kind = 'reply'),
+    max(s.at) FILTER (WHERE s.kind = 'visit'),
+    max(s.at) FILTER (WHERE s.kind = 'open')
+  FROM (
+    SELECT a.coach_id, a.kind, a.answered_at AS at FROM v_crm_answers a
+    UNION ALL
+    -- Outreach only: a customer opening the product's own mail is not a sign.
+    SELECT cl.coach_id, 'open', p.occurred_at
+    FROM v_crm_people_events p
+    JOIN crm_contact_log cl ON cl.id = p.contact_log_id
+  ) s
+  WHERE s.coach_id IS NOT NULL
+  GROUP BY s.coach_id;
+$$;
+
+ALTER FUNCTION "public"."get_crm_coach_signs"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."get_crm_coach_signs"() IS 'When each coach last asked for a demo, wrote back, toured it, or opened or clicked an outreach email. Only coaches who did something have a row.';
+
+CREATE OR REPLACE FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS TABLE("template_id" "uuid", "template_name" "text", "subject" "text", "sent" integer, "tracked" integer, "delivered" integer, "bounced" integer, "opens_reported" boolean, "opened" integer, "clicked" integer, "visited" integer, "answered" integer, "last_sent_at" timestamp with time zone)
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+  WITH mail AS (
+    -- Older emails carry no template id, so those are matched on the subject,
+    -- with the coach's school turned back into the detail it was filled from.
+    SELECT cl.id, cl.coach_id, cl.contact_date AS sent_at, cl.resend_message_id, s.subject,
+      COALESCE(by_id.id, by_subject.id) AS template_id
+    FROM crm_contact_log cl
+    LEFT JOIN crm_coaches c ON c.id = cl.coach_id
+    CROSS JOIN LATERAL (
+      SELECT CASE WHEN c.school <> '' THEN replace(cl.subject, c.school, '{school}') ELSE cl.subject END AS subject
+    ) s
+    LEFT JOIN crm_email_templates by_id ON by_id.id::text = cl.metadata->>'template_id'
+    LEFT JOIN LATERAL (
+      SELECT t.id FROM crm_email_templates t
+      WHERE cl.metadata->>'template_id' IS NULL AND t.subject IN (cl.subject, s.subject)
+      ORDER BY t.usage_count DESC NULLS LAST, t.created_at
+      LIMIT 1
+    ) by_subject ON true
+    WHERE cl.contact_type = 'email'
+  ),
+  report AS (
+    SELECT ee.contact_log_id AS mail_id,
+      bool_or(ee.event_type = 'email.delivered') AS delivered,
+      bool_or(ee.event_type = 'email.bounced') AS bounced,
+      bool_or(ee.event_type = 'email.opened') AS any_open
+    FROM email_events ee
+    WHERE ee.contact_log_id IS NOT NULL
+    GROUP BY 1
+  ),
+  people AS (
+    SELECT p.contact_log_id AS mail_id, bool_or(p.event_type = 'email.clicked') AS clicked
+    FROM v_crm_people_events p
+    WHERE p.contact_log_id IS NOT NULL
+    GROUP BY 1
+  ),
+  -- An answer belongs to the last email before it, within three weeks.
+  answers AS (
+    SELECT DISTINCT ON (a.kind, a.id) a.kind, m.id AS mail_id
+    FROM v_crm_answers a
+    JOIN mail m ON m.coach_id = a.coach_id AND m.sent_at <= a.answered_at AND m.sent_at > a.answered_at - interval '21 days'
+    ORDER BY a.kind, a.id, m.sent_at DESC
+  )
+  SELECT
+    m.template_id,
+    max(t.name),
+    COALESCE(max(t.subject), max(m.subject)),
+    count(*)::integer,
+    count(m.resend_message_id)::integer,
+    count(*) FILTER (WHERE r.delivered AND NOT r.bounced)::integer,
+    count(*) FILTER (WHERE r.bounced)::integer,
+    COALESCE(bool_or(r.any_open), false),
+    count(p.mail_id) FILTER (WHERE NOT r.bounced)::integer,
+    count(*) FILTER (WHERE p.clicked AND NOT r.bounced)::integer,
+    count(*) FILTER (WHERE EXISTS (SELECT 1 FROM answers a WHERE a.mail_id = m.id AND a.kind = 'visit'))::integer,
+    count(*) FILTER (WHERE EXISTS (SELECT 1 FROM answers a WHERE a.mail_id = m.id AND a.kind IN ('reply', 'request')))::integer,
+    max(m.sent_at)
+  FROM mail m
+  LEFT JOIN crm_email_templates t ON t.id = m.template_id
+  LEFT JOIN report r ON r.mail_id = m.id
+  LEFT JOIN people p ON p.mail_id = m.id
+  WHERE p_since IS NULL OR m.sent_at >= p_since
+  GROUP BY m.template_id, CASE WHEN m.template_id IS NULL THEN m.subject END
+  ORDER BY count(*) DESC;
+$$;
+
+ALTER FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone) OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone) IS 'What each CRM email led to, by template or by subject. Opens and clicks are people only; an answer counts for the last email before it, within 21 days.';
+
 CREATE OR REPLACE FUNCTION "public"."get_crm_funnel"("p_window" "text" DEFAULT '30d'::"text") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -3579,13 +3676,14 @@ BEGIN
         AND cl.contact_date >= w.week_start AND cl.contact_date < w.week_start + 7
     ),
     'opened', (
-      SELECT count(DISTINCT ee.resend_message_id) FROM email_events ee
+      -- Once per message, however often it was opened.
+      SELECT count(DISTINCT ee.resend_message_id) FROM v_crm_people_events ee
       WHERE ee.event_type = 'email.opened'
         AND ee.contact_log_id IS NOT NULL  -- CRM mail only, not product mail
         AND ee.occurred_at >= w.week_start AND ee.occurred_at < w.week_start + 7
     ),
     'clicked', (
-      SELECT count(DISTINCT ee.resend_message_id) FROM email_events ee
+      SELECT count(DISTINCT ee.resend_message_id) FROM v_crm_people_events ee
       WHERE ee.event_type = 'email.clicked'
         AND ee.contact_log_id IS NOT NULL  -- CRM mail only, not product mail
         AND ee.occurred_at >= w.week_start AND ee.occurred_at < w.week_start + 7

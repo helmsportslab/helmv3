@@ -113,6 +113,8 @@ export interface SegmentDefinition {
   // Filters in lockstep (see this file's header comment).
   overdueFollowUp?: boolean;
   noNextStep?: boolean;
+  interest?: 'all' | 'interested' | 'opened';
+  neverContacted?: boolean;
 }
 
 export interface CrmSegment {
@@ -125,20 +127,6 @@ export interface CrmSegment {
   pin_order: number | null;
   created_at: string;
   updated_at: string;
-}
-
-// ----------------------------------------------------------------------------
-// Engagement (T6 — owned by Stream B, contract lives here)
-// ----------------------------------------------------------------------------
-export type CoachTemperature = 'hot' | 'warm' | 'cold';
-
-export interface CoachEngagement {
-  coach_id: string;
-  score: number; // 0-100
-  temperature: CoachTemperature;
-  opens_90d: number;
-  clicks_90d: number;
-  last_event_at: string | null;
 }
 
 // ----------------------------------------------------------------------------

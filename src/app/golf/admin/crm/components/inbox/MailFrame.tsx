@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
@@ -39,9 +39,21 @@ export function MailFrame({ label, title, open, onClose, list, pane }: {
       listRef.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
     }
   }, [open, phone]);
+  /** The arrow keys go through the list, as they do in a mail app. */
+  const move = (e: KeyboardEvent) => {
+    const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    const rows = [...(listRef.current?.querySelectorAll<HTMLElement>('.crm-mailrow') ?? [])];
+    const at = rows.findIndex((row) => row === document.activeElement);
+    const next = rows[at + step];
+    if (!step || at < 0 || !next) return;
+    e.preventDefault();
+    next.focus();
+    if (!phone) next.click();
+  };
   return (
     <div className="crm-mail" data-open={open}>
-      <div ref={listRef} role="region" aria-label={label} className="crm-mail__list">{list}</div>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the rows are buttons; this only moves between them */}
+      <div ref={listRef} role="region" aria-label={label} className="crm-mail__list" onKeyDown={move}>{list}</div>
       <div ref={paneRef} tabIndex={-1} role="region" aria-label="Open item" className="crm-mail__pane">{pane}</div>
     </div>
   );

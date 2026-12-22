@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { SkeletonList } from '@/components/fairway';
 import type { WaitingItem } from '@/lib/crm/activity-model';
 import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
-import { age, answerHref, waitingKey, WAITING_WORDS, whoIs, type InboxCoach, type WaitingList } from '../inbox/use-waiting';
+import { useEmailKit } from '../email/email-kit';
+import { age, askOf, saidBy, stopButton, waitingKey, whoIs, type InboxCoach, type WaitingList } from '../inbox/use-waiting';
 import { CrmAvatar, CrmCard } from '../shell/parts';
 import { CrmNotice } from '../shell/CrmNotice';
 
@@ -22,6 +23,7 @@ interface AnswerNextProps {
 /** The first thing on Today: the person who has waited longest, on the page's one green card, and who is next. */
 export function AnswerNext({ list, coachById, onOpenCoach, onOpenInbox }: AnswerNextProps) {
   const { waiting, error, reload } = list;
+  const { write } = useEmailKit();
   if (error) {
     return (
       <CrmNotice
@@ -62,21 +64,21 @@ export function AnswerNext({ list, coachById, onOpenCoach, onOpenInbox }: Answer
         >
           <span className="min-w-0 flex-1">
             <span className="crm-feature__name block truncate">{who.name}</span>
-            <span className="block text-sm leading-5">{WAITING_WORDS[first.kind]}</span>
+            <span className="block text-sm leading-5">{askOf(first)}</span>
             {who.school && <span className="block truncate text-sm leading-5 opacity-85">{who.school}</span>}
           </span>
           <IconChevronRight size={18} aria-hidden className="shrink-0 opacity-70" />
         </Button>
-        {first.text?.trim() ? (
-          <p className="mt-3 line-clamp-4 crm-text wrap-anywhere">{first.text.trim().replace(/\s*\n\s*/g, ' ')}</p>
+        {saidBy(first) ? (
+          <p className="mt-3 line-clamp-4 crm-text wrap-anywhere">{saidBy(first)}</p>
         ) : (
           <p className="mt-3 crm-text wrap-anywhere">{first.kind !== 'visit' && 'They left no message. '}{first.email}</p>
         )}
         <div className="mt-auto flex flex-wrap gap-2 pt-4">
-          <Button asChild variant="ghost" className="crm-feature__key">
-            <a href={answerHref(first)} target="_blank" rel="noreferrer">{first.messageId ? 'Reply in Gmail' : 'Email in Gmail'}</a>
-          </Button>
-          {first.kind !== 'visit' && (
+          {first.stop
+            ? <Button variant="ghost" disabled={busy} onClick={stopButton(first, list).run} className="crm-feature__key">{stopButton(first, list).label}</Button>
+            : <Button variant="ghost" onClick={() => write({ coachId: first.coachId, waiting: first })} className="crm-feature__key">Answer</Button>}
+          {!first.stop && first.kind !== 'visit' && (
             <Button variant="ghost" disabled={busy} onClick={() => list.handle(first, 'answered')} className="crm-feature__quiet">Already answered</Button>
           )}
         </div>
@@ -96,7 +98,7 @@ export function AnswerNext({ list, coachById, onOpenCoach, onOpenInbox }: Answer
                     <span className="min-w-0 flex-1">
                       <span className="crm-row-name">{w.name}</span>
                       <span className="crm-row-line">
-                        {WAITING_WORDS[item.kind]}{item.text ? ` · ${item.text.trim().replace(/\s+/g, ' ')}` : w.school ? ` · ${w.school}` : ''}
+                        {askOf(item)}{saidBy(item) ? ` · ${saidBy(item)}` : w.school ? ` · ${w.school}` : ''}
                       </span>
                     </span>
                     <span className="crm-row-when">{age(item.at)}</span>

@@ -8,7 +8,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { format, formatDistanceToNowStrict } from 'date-fns';
 import { IconCheck, IconChevronDown } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/sonner';
 import { EmptyState, SkeletonList } from '@/components/fairway';
 import { cn } from '@/lib/utils';
@@ -22,7 +21,8 @@ import {
 import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { errorText } from '../error-text';
 import { MailFrame, MailRow, PaneHead } from '../inbox/MailFrame';
-import { CrmAvatar } from '../shell/parts';
+import { MailText } from '../inbox/MailText';
+import { CoachPicker } from '../shell/CoachPicker';
 import { CrmNotice } from '../shell/CrmNotice';
 
 export interface LinkableCoach extends SuggestedCoach {
@@ -175,12 +175,6 @@ function MailPane({ mail, coaches, busy, onReview, onLink }: {
   onReview: () => void;
   onLink: (coach: SuggestedCoach) => void;
 }) {
-  const [query, setQuery] = useState('');
-  const q = query.trim().toLowerCase();
-  const choices: SuggestedCoach[] = q
-    ? coaches.filter((c) => `${c.name} ${c.school} ${c.email ?? ''}`.toLowerCase().includes(q)).slice(0, 6)
-    : mail.suggestions;
-
   return (
     <>
       <PaneHead name={mail.subject || 'No subject'} line={`${mail.from} · ${format(new Date(mail.receivedAt), 'MMM d, yyyy')}`} avatar={false}>
@@ -190,35 +184,11 @@ function MailPane({ mail, coaches, busy, onReview, onLink }: {
       </PaneHead>
       <div className="crm-mail__body">
         <article className="crm-letter">
-          <p className="whitespace-pre-wrap crm-text wrap-anywhere">{mail.body || 'This message has no text.'}</p>
+          <MailText text={mail.body} empty="This message has no text." />
         </article>
         <section aria-label="File under a coach" className="space-y-3">
           <label htmlFor={`link-${mail.id}`} className="crm-section block">File under a coach</label>
-          <Input
-            id={`link-${mail.id}`}
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name, school or email"
-          />
-          {choices.length > 0 ? (
-            <ul className="crm-rows -mx-4">
-              {choices.map((c) => (
-                <li key={c.id}>
-                  <Button variant="ghost" disabled={busy} onClick={() => onLink(c)} aria-label={`File under ${c.name}, ${c.school}`} className="crm-person">
-                    <CrmAvatar name={c.name} size={32} />
-                    <span className="min-w-0 flex-1">
-                      <span className="crm-row-name">{c.name}</span>
-                      <span className="crm-row-line">{c.school}</span>
-                    </span>
-                    <span className="text-sm font-semibold text-accent-700">File</span>
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            q && <p className="text-sm text-text-tertiary">No coach matches.</p>
-          )}
+          <CoachPicker id={`link-${mail.id}`} coaches={coaches} suggested={mail.suggestions} verb="File" disabled={busy} onPick={onLink} />
         </section>
       </div>
     </>

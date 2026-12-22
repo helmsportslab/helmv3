@@ -4,8 +4,9 @@
  * TodayView: what to do now, most urgent first. Who is waiting for an answer, what you said you would do, who to write
  * to, and what is coming up. Each person appears once (today-plan.ts).
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listMyDueTasks } from '@/app/golf/actions/crm-foundations';
+import type { SignsByCoach } from '@/lib/crm/coach-signs';
 import type { Coach, CrmAssignee } from '../../crm-config';
 import type { CrmTask } from '../../types/foundations';
 import type { CRMEvent } from '../CalendarView';
@@ -14,6 +15,7 @@ import { errorText } from '../error-text';
 import { IntentRankingPanel } from '../IntentRankingPanel';
 import { TodayQueue } from '../TodayQueue';
 import { useWaiting } from '../inbox/use-waiting';
+import type { Loaded } from '../results/use-load';
 import { AnswerNext } from './AnswerNext';
 import { ComingUpCard } from './ComingUpCard';
 import { FollowUpCard } from './FollowUpCard';
@@ -32,14 +34,13 @@ interface TodayViewProps {
   onChanged: () => void;
   onCoachAdded: () => void;
   onFollowUpSet: (coachId: string, followUpAt: string) => void;
-  onOpenInGmail: (coach: Coach) => void;
-  getGmailHref: (coach: Coach) => string | null;
   onLogTouch: (coach: Coach) => void;
   onSetAssignee: (coachId: string, assignee: CrmAssignee | null) => void;
-  gmailDirectSend: boolean;
   enrollmentMap: Record<string, EnrollmentState>;
   enrollmentsFailed: boolean;
-  picker: ReactNode;
+  signs: Loaded<SignsByCoach>;
+  /** Someone in a batch got their email. */
+  onSent: (coachId: string) => void;
   /** What the page's line says, counted from what the page shows. Null until both lists are in. */
   onCounts: (counts: { waiting: number; due: number } | null) => void;
 }
@@ -93,20 +94,17 @@ export function TodayView(props: TodayViewProps) {
             loading={loading}
             coaches={coaches}
             exclude={aboveReachOut}
-            picker={props.picker}
             onCoachClick={(coach) => onOpenCoach(coach.id)}
-            onOpenInGmail={props.onOpenInGmail}
-            getGmailHref={props.getGmailHref}
             onLogTouch={props.onLogTouch}
             onSetAssignee={props.onSetAssignee}
-            gmailDirectSend={props.gmailDirectSend}
             enrollmentMap={props.enrollmentMap}
             enrollmentsFailed={props.enrollmentsFailed}
+            onSent={props.onSent}
           />
         </div>
         <div className="space-y-4 lg:space-y-6">
           <ComingUpCard refreshKey={props.eventsKey} onOpenEvent={props.onOpenEvent} onOpenCalendar={props.onOpenCalendar} />
-          <IntentRankingPanel onCoachClick={onOpenCoach} exclude={plan.placed} onShown={setInterested} />
+          <IntentRankingPanel signs={props.signs} coaches={coaches} onCoachClick={onOpenCoach} exclude={plan.placed} onShown={setInterested} />
         </div>
       </div>
     </div>

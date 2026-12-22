@@ -77,13 +77,51 @@ The morning email (`admin-digest`) counts with the same loader, `load-activity.t
 `components/timeline/build-history.ts`. A school is every coach whose school name
 matches after trimming and ignoring case (`sameGroupKey`).
 
+**A person or a machine.** A school's mail filter opens an email and presses its
+links within two minutes of delivery, so an open or click that early never counts,
+and one with no delivery time doesn't either. The rule is
+`src/lib/crm/people-events.ts` in the app and `v_crm_people_events` in the
+database; the history, the lists, Today and Results all read through it.
+
+**Signs of interest** are what a coach did, not a score: asked for a demo, wrote
+back, toured (interested); opened or clicked an email (only a sign). They come from
+`get_crm_coach_signs` and are ordered by `src/lib/crm/coach-signs.ts`. The
+ready-made lists in the side menu are `components/segments/ready-lists.ts`.
+
+**One place writes an email.** `src/lib/crm/compose-email.ts` fills in the details
+(`merge-tags.ts`) and lays it out for every sender and preview, the batch script
+included. Three formats: plain text, a Helm letter (Helm adds the greeting,
+signature and footer) and your own HTML. A coach saved under a piece of their
+address ("new.person") is greeted "Hi Coach,". The checks before sending and their
+one-press fixes are `spam-compliance.ts`; the ready-written emails are
+`starter-templates.ts`. The sign-off, booking link and postal address are written
+once, in Settings (`crm_settings`), and never in code.
+
+**"Reply STOP" is honoured, once we know who sent it.** `opt-out.ts` recognises
+it, and the Gmail job puts the address on the do-not-email list
+(`do-not-email.ts`) only when Gmail confirmed the sender (`isSenderVerified` in
+`gmail-read.ts`). Anyone can type a coach's address into a From line, so an
+unconfirmed one waits in the Inbox with "Stop emailing them". For the same reason
+a bounce report counts only for a coach emailed in the last 14 days.
+
+**The server refuses a first or sequence email without a postal address**, and
+the windows say so before: while a check says "Fix this", the batch window offers
+the fix instead of Send. When a sequence email fails before it leaves, its coach
+is given back (`releaseEnrollment`), so sending again finds them.
+
+**Email rates are a share of what was delivered**, in `outreach-math.ts` and
+`get_crm_email_results` alike. An email that came back counts as nothing else. One
+marked as spam did arrive, so it is counted as delivered and shown on its own.
+
 Sending is **human-triggered by design.** The sequence-processing route is fully
 wired but deliberately absent from `vercel.json`, so nothing sends on a
-schedule; an operator runs `scripts/crm/process-sequence-batch.mjs [N] --apply` to
-send the next batch (without `--apply` it is a dry run that lists who would be
-emailed and writes nothing). Neither sender emails a coach someone contacted
-personally since enrolling: the script takes only `new_lead`, and the route stops
-the enrollment. Enabling automation is a one-line `vercel.json` addition — treat that as
+schedule. An operator presses Send the next 10 on Sequences
+(`sendSequenceEmail`, one coach at a time through Gmail), or runs
+`scripts/crm/process-sequence-batch.mjs [N] --apply` (without `--apply` it is a dry
+run that lists who would be emailed and writes nothing). None of them emails a
+coach someone contacted personally since enrolling. What a step says and when the
+next is due is `src/lib/crm/sequence-step.ts`, shared by the button and the route.
+Enabling automation is a one-line `vercel.json` addition — treat that as
 a product decision, not a config tidy-up.
 
 ## Primary Entry Points
@@ -107,7 +145,7 @@ consumes only Fairway primitives and `src/components/ui/*`.
 
 ### Actions
 
-Twenty `'use server'` files under `src/app/golf/actions/crm-*.ts`, plus two
+Nineteen `'use server'` files under `src/app/golf/actions/crm-*.ts`, plus two
 that break the naming convention and are easy to miss:
 
 - `src/app/golf/actions/resend-activity.ts` — the Resend activity dashboard;
@@ -140,15 +178,16 @@ Owned tables, all `crm_`-prefixed except the email ledger:
 `crm_email_templates`, `crm_events`, `crm_google_calendar_tokens`, `crm_notes`,
 `crm_replies`, `crm_segments`, `crm_sequences`, `crm_sequence_steps`,
 `crm_sequence_enrollments`, `crm_tasks`, `crm_automations`,
-`crm_stage_transitions`, `crm_unmatched_inbound`, plus `emails`,
+`crm_stage_transitions`, `crm_unmatched_inbound`, `crm_settings` (one row), plus `emails`,
 `email_events`, `email_clicks` and `golf_demo_sessions`.
 
-Derived: `crm_coach_engagement` (materialized view, refreshed by cron) and
-`v_crm_coach_signal_summary`.
+Derived: `v_crm_people_events` and `v_crm_answers`. No screen reads
+`crm_coach_engagement` (materialized view, still refreshed by cron) or
+`v_crm_coach_signal_summary` any more; dropping them is a follow-up.
 
 Reached only through `SECURITY DEFINER` RPCs, never a direct `.from()`:
 `get_crm_email_stats`, `get_crm_stage_ages`, `get_crm_weekly_kpis`,
-`get_crm_coach_stage_history`.
+`get_crm_coach_stage_history`, `get_crm_email_results`, `get_crm_coach_signs`.
 
 Touched but **not owned**: `users` (role check), `admin_events`,
 `demo_requests` (written upstream by `src/app/actions/demo-request.ts`; CRM only
@@ -226,16 +265,15 @@ Background work is **Vercel Cron** only.
 - **Two files break the `crm-` naming convention** (`resend-activity.ts` and the
   colocated `components/resend/actions.ts`). A sweep keyed on the prefix misses
   both.
-- **`scripts/crm/process-sequence-batch.mjs` duplicates** the merge, unsubscribe and
-  header logic in `crm-gmail-send.ts` / `outreach-headers.ts` rather than
+- **`scripts/crm/process-sequence-batch.mjs` duplicates** the unsubscribe-link and
+  header logic in `unsubscribe-token.ts` / `outreach-headers.ts` rather than
   importing it, and the two are kept in step by comment convention alone.
-- **A stale schedule comment.** `refresh-engagement/route.ts` and
-  `crm-engagement.ts` both say "every 5 minutes"; `vercel.json` schedules
+- **A stale schedule comment.** `refresh-engagement/route.ts` says
+  "every 5 minutes"; `vercel.json` schedules
   `10 */4 * * *`. `vercel.json` is what runs. Recorded rather than silently
   corrected, because which one is intended is a product question.
 - **Sending needs `CRM_UNSUB_SECRET`.** Without it no unsubscribe link can be
-  signed, so every send is refused, and Settings → Sync says so on the Resend
-  row. On 2026-12-21 it was not among production's settings.
+  signed, so every send is refused, and Settings → Sending says so. On 2026-12-21 it was not among production's settings.
 - **A dated cleanup**: `src/lib/crm/unsubscribe-token.ts` carries
   `TODO(2026-11-01)` to delete the `CRM_UNSUB_LEGACY_SECRET` fallback, tied to a
   hardcoded `LEGACY_VERIFY_UNTIL` cutoff.

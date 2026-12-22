@@ -50,7 +50,8 @@ import { CrmPhoneNav } from './components/shell/CrmPhoneNav';
 import { PhoneBarContext, type BarItem } from './components/shell/phone-bar';
 import { CrmPageHead } from './components/shell/CrmPageHead';
 import { CrmSegmented } from './components/shell/CrmSegmented';
-import { GmailTemplatePicker, type ManualGmailTemplate } from './components/GmailTemplatePicker';
+import { EmailKitContext, useEmailKitState, type WriteRequest } from './components/email/email-kit';
+import { WriteDialog } from './components/email/WriteDialog';
 import { TodayView } from './components/today/TodayView';
 import { CoachTable, type CoachTableProps } from './components/CoachTable';
 import type { CoachRowActions } from './components/coaches/CoachRowMenu';
@@ -59,25 +60,26 @@ import { TableViewMenu } from './components/coaches/TableViewMenu';
 import { SchoolPanel } from './components/school/SchoolPanel';
 import { PipelineView } from './components/PipelineView';
 import { ConferenceGroupView } from './components/ConferenceGroupView';
-import { CoachFilters, type Filters, type OwnerScope } from './components/CoachFilters';
-import { DEFAULT_FILTERS } from './components/filters';
+import { CoachFilters } from './components/CoachFilters';
+import { coachFits, needsSigns, pickCoaches, type OwnerScope } from './components/coaches/pick-coaches';
+import { DEFAULT_FILTERS, type Filters } from './components/filters';
 import { AddCoachModal } from './components/AddCoachModal';
 import { CoachPanel } from './components/coach/CoachPanel';
 import { LogContactDialog } from './components/coach/LogContactDialog';
 import { CrmCommandPalette } from './components/CrmCommandPalette';
 import { ImportModal } from './components/ImportModal';
-import { CrmConfirm } from './components/shell/CrmConfirm';
 import { CrmNotice } from './components/shell/CrmNotice';
 import { BulkActionsBar } from './components/BulkActionsBar';
 import { BulkEmailModal } from './components/BulkEmailModal';
 import { DateMenu } from './components/results/parts';
-import { DELIVERY_DATES, EMAIL_DATES } from './components/results/dates';
-import type { InsightsWindow } from '@/app/golf/actions/crm-insights';
+import { DELIVERY_DATES, EMAIL_DATES, type EmailDates } from './components/results/dates';
+import { useLoad } from './components/results/use-load';
 import type { ActivityWindow } from '@/app/golf/actions/resend-activity';
 // FAB removed — actions available via sidebar buttons
 import { ScheduleEventModal } from './components/ScheduleEventModal';
 import { EventDetailModal } from './components/EventDetailModal';
-import { SavedSegmentsRail } from './components/segments/SavedSegmentsRail';
+import { READY_LISTS } from './components/segments/ready-lists';
+import { applySegmentDefinition, SavedSegmentsRail, type CoachList } from './components/segments/SavedSegmentsRail';
 import { SaveSegmentDialog } from './components/segments/SaveSegmentDialog';
 import { useSavedLists } from './components/segments/use-saved-lists';
 import { InboxView } from './components/inbox/InboxView';
@@ -85,12 +87,15 @@ import { SequencesView } from './components/sequences/SequencesView';
 import { TemplateManager } from './components/TemplateManager';
 import { AutomationsList } from './components/automations/AutomationsList';
 import { SuppressionsAdminPanel } from './components/suppressions/SuppressionsAdminPanel';
+import { SendingCard } from './components/settings/SendingCard';
+import { YourDetails } from './components/settings/YourDetails';
 import { SyncStatusPanel } from './components/sync/SyncStatusPanel';
 import { CalendarView, type CRMEvent } from './components/CalendarView';
-import { getCoachEngagement } from '@/app/golf/actions/crm-engagement';
+import { getCoachSigns } from '@/app/golf/actions/crm-coach-signs';
 import { getCalendarConnection } from '@/app/golf/actions/crm-sync-health';
 import { getInboxCounts, type InboxCounts } from '@/app/golf/actions/crm-unmatched';
 import { restoreCoach } from '@/app/golf/actions/crm-activity';
+import { signsOf } from '@/lib/crm/coach-signs';
 import { errorText } from './components/error-text';
 import {
   connectGoogleCalendar,
@@ -101,18 +106,7 @@ import {
   getCoachSequenceEnrollmentStatuses,
   type CoachEnrollmentSummary,
 } from '@/app/golf/actions/crm-sequences';
-import { logManualGmailTouch } from '@/app/golf/actions/crm-manual-send';
-import {
-  getGmailSendStatus,
-  getDomainAuthStatus,
-  sendCoachViaGmail,
-  sendNextBatchViaGmail,
-} from '@/app/golf/actions/crm-gmail-send';
-import type { DomainAuthResult } from '@/lib/crm/domain-auth-check';
 import { setCoachAssignee } from '@/app/golf/actions/crm-assignee';
-import { mergeTemplate, buildGmailComposeUrl } from '@/lib/crm/gmail-compose';
-import { htmlToText } from '@/lib/crm/html-to-text';
-import type { CoachEngagement } from './types/foundations';
 import { Button, IconButton } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
 import { logError } from '@/lib/error-logging';
@@ -121,7 +115,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 // (bg-canvas + `.fairway-ds` scope below), so chrome comes from here rather
 // than the pre-Fairway `@/components/ui` shells.
 import { SkeletonList } from '@/components/fairway';
-import { nextStepLabel } from './components/next-step-label';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
 import { fairwayScope } from '@/lib/redesign/flag';
 import styles from './crm-shell.module.css';
@@ -141,10 +134,6 @@ const DeliveryResults = dynamic(() => import('./components/results/DeliveryResul
 
 /** What `crm_coaches` can hold: `blocked` and the owner are not written this way. */
 type CoachColumns = Omit<Partial<Coach>, 'assigned_to' | 'email_status'>;
-
-// ── "Open in Gmail" manual-send ──
-// localStorage key for the currently-armed Gmail template (survives reloads).
-const MANUAL_GMAIL_TEMPLATE_KEY = 'crm_manual_gmail_template';
 
 // ============================================================================
 // MAIN COMPONENT
@@ -176,8 +165,8 @@ export default function CRMPage() {
   // mirrored to the URL via ?outreach= (same history.replaceState pattern as
   // the main tab) so deep links land on the right surface.
   const [outreachSubTab, setOutreachSubTabState] = useState<OutreachSubTabId>('overview');
-  const [emailDates, setEmailDates] = useState<InsightsWindow>('30d');
-  const [deliveryDates, setDeliveryDates] = useState<ActivityWindow>('7d');
+  const [emailDates, setEmailDates] = useState<EmailDates>('all');
+  const [deliveryDates, setDeliveryDates] = useState<ActivityWindow>('all');
   /** Mirrored to ?inbox=, like ?outreach=. */
   const [inboxSection, setInboxSectionState] = useState<InboxSectionId>('needs');
 
@@ -202,7 +191,6 @@ export default function CRMPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const savedLists = useSavedLists();
-  const [askingBatch, setAskingBatch] = useState(false);
   const [savingList, setSavingList] = useState(false);
   // Holds only the id. `selectedCoach` itself is DERIVED from allCoaches
   // below so every mutation path (single update, bulk update, assignee
@@ -233,33 +221,12 @@ export default function CRMPage() {
     Array<{ email: string; name?: string | null; coach_id?: string | null }>
   >([]);
 
-  // Engagement map (coach_id -> CoachEngagement), populated by a one-shot
-  // post-load effect. Surfaced as Hot/Warm/Cold pills in CoachTable. Stream B.
-  const [engagementMap, setEngagementMap] = useState<Record<string, CoachEngagement>>({});
   const [sequenceEnrollmentMap, setSequenceEnrollmentMap] = useState<Record<string, CoachEnrollmentSummary>>({});
   const [enrollmentsFailed, setEnrollmentsFailed] = useState(false);
 
-  // ── "Open in Gmail" manual-send ──
-  // The operator arms ONE email template; it's then merged per-coach and opened
-  // in a Gmail compose window when they click "Gmail" on a row / in the detail
-  // panel. The armed template persists across reloads via localStorage (read in
-  // an effect, NOT the initializer, to avoid SSR/CSR hydration drift).
-  const [activeManualTemplate, setActiveManualTemplate] = useState<ManualGmailTemplate | null>(null);
-  const [emailTemplates, setEmailTemplates] = useState<ManualGmailTemplate[]>([]);
-  const manualTemplateHydrated = useRef(false);
-
-  // ── Direct Gmail-API send ──
-  // When the Workspace service-account env is configured on the server
-  // (isGmailSendConfigured), the "Gmail" button SENDS the email straight through
-  // the real mailbox (Gmail API) instead of opening a compose tab. Detected once
-  // on mount; until it's true the whole flow stays on the compose-link path, so
-  // nothing changes for an unconfigured deploy. See crm-gmail-send.ts.
-  const [gmailDirectEnabled, setGmailDirectEnabled] = useState(false);
-  const [gmailSendStatus, setGmailSendStatus] = useState<{ sentToday: number; dailyCap: number } | null>(null);
-  const [gmailBatchSending, setGmailBatchSending] = useState(false);
-  // SPF/DKIM/DMARC self-check for the sending domain (fetched once when direct
-  // send is configured) — surfaced as an "email auth" indicator in the bar.
-  const [domainAuth, setDomainAuth] = useState<DomainAuthResult | null>(null);
+  /** Who the writing window is open for. */
+  const [writing, setWriting] = useState<WriteRequest[] | null>(null);
+  const write = useCallback((requests: WriteRequest | WriteRequest[]) => setWriting([requests].flat()), []);
 
   // Google Calendar connection of the signed-in admin; null until known.
   const [calendarConnected, setCalendarConnected] = useState<boolean | null>(null);
@@ -333,11 +300,19 @@ export default function CRMPage() {
   // ============================================================================
   // TAB NAVIGATION
   // ============================================================================
+  /** The template a send window sent you to put right. */
+  const [fixing, setFixing] = useState<string | null>(null);
   const setActiveTab = useCallback((tab: TabId) => {
     setActiveTabState(tab);
     // The address keeps up without a Next.js navigation or a server round trip, and Back returns to the tab before.
     writeAddress({ tab }, tab === activeTabRef.current ? 'same' : 'new');
+    setFixing(null);
   }, []);
+  const fix = useCallback((templateId: string | null) => {
+    setActiveTab(templateId ? 'templates' : 'settings');
+    setFixing(templateId);
+  }, [setActiveTab]);
+  const emailKit = useEmailKitState(allCoaches, write, fix);
 
   // Switch the active Outreach sub-tab and mirror it to ?outreach= so deep
   // links to a specific email surface still work.
@@ -380,6 +355,7 @@ export default function CRMPage() {
       showScheduleModal ||
       !!selectedEvent ||
       showBulkEmailModal ||
+      writing !== null ||
       cmdkOpen ||
       moreSheetOpen;
   }, [
@@ -392,6 +368,7 @@ export default function CRMPage() {
     showScheduleModal,
     selectedEvent,
     showBulkEmailModal,
+    writing,
     cmdkOpen,
     moreSheetOpen,
   ]);
@@ -592,7 +569,7 @@ export default function CRMPage() {
         _searchBlob: `${c.name ?? ''} ${c.school ?? ''} ${c.email ?? ''} ${c.conference ?? ''}`.toLowerCase(),
       }));
       setAllCoaches(coachData);
-      const uniqueConferences = [...new Set(coachData.map(c => c.conference))].sort();
+      const uniqueConferences = [...new Set(coachData.map(c => c.conference))].filter(Boolean).sort();
       setConferences(uniqueConferences);
     } catch (err) {
       console.error('Failed to fetch all coaches:', describeError(err));
@@ -613,124 +590,28 @@ export default function CRMPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [redirectToLogin, sessionReady, supabase]);
 
-  // Client-side filtering from allCoaches — eliminates server round-trips on every keystroke
-  // and fixes the search bar flicker/reset bug caused by the fetch→re-render→state-reset loop.
-  // Single-pass loop over allCoaches to avoid 10 intermediate array allocations per recompute.
-  const filteredCoaches = useMemo(() => {
-    // Shared with the overdueFollowUp filter below so it agrees with
-    // nextStepLabel()'s calendar-day-granular "overdue" tone (the same
-    // source of truth the CoachTable "Next step" badge uses) — computed once
-    // per recompute, not once per coach.
-    const nowDate = new Date();
-    // Due by the end of today, as on Today.
-    const endOfToday = new Date().setHours(23, 59, 59, 999);
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    const cutoff = thirtyDaysAgo.toISOString();
-
-    const q = filters.search ? filters.search.toLowerCase() : null;
-    const priorityNum = filters.priority !== 'all' ? parseInt(filters.priority) : null;
-    const hasStatus = filters.status !== 'all';
-    const hasDivision = filters.division !== 'all';
-    const hasConference = filters.conference !== 'all';
-    const hasProgram = filters.program !== 'all';
-
-    const result: Coach[] = [];
-    for (const c of allCoaches) {
-      if (assigneeScope !== 'all') {
-        if (assigneeScope === 'unassigned') {
-          if (c.assigned_to != null) continue;
-        } else if (c.assigned_to !== assigneeScope) {
-          continue;
-        }
-      }
-      if (hasStatus && c.status !== filters.status) continue;
-      if (hasDivision && c.division !== filters.division) continue;
-      if (hasConference && c.conference !== filters.conference) continue;
-      if (hasProgram && c.program !== filters.program) continue;
-      if (priorityNum !== null && c.priority !== priorityNum) continue;
-      if (q) {
-        const blob = (c as Coach & { _searchBlob?: string })._searchBlob;
-        if (blob !== undefined) {
-          if (!blob.includes(q)) continue;
-        } else if (
-          !(
-            c.name?.toLowerCase().includes(q) ||
-            c.school?.toLowerCase().includes(q) ||
-            c.email?.toLowerCase().includes(q) ||
-            c.conference?.toLowerCase().includes(q)
-          )
-        ) {
-          continue;
-        }
-      }
-      if (filters.followUpDue && !(c.next_follow_up_at && Date.parse(c.next_follow_up_at) <= endOfToday)) continue;
-      if (filters.starred && !c.is_starred) continue;
-      if (filters.hasNotes && !c.notes) continue;
-      if (filters.noContact30Days && c.last_contacted_at && c.last_contacted_at >= cutoff) continue;
-      if (filters.primaryOnly && !c.is_primary_contact) continue;
-      // Overdue follow-up: same day-granularity "overdue" tone as the
-      // Next-step badge (nextStepLabel) — previously this used a raw
-      // millisecond comparison while the badge used calendar-day comparison,
-      // so a coach due earlier "today" could show the overdue-red badge
-      // while being excluded here (or the reverse), depending on time of day.
-      if (filters.overdueFollowUp && nextStepLabel(c.next_follow_up_at, nowDate).tone !== 'overdue') continue;
-      // No next step: an actively-worked coach (contacted/engaged/proposal)
-      // with no follow-up scheduled at all — the gap this column surfaces.
-      if (filters.noNextStep && !(['contacted', 'engaged', 'proposal'].includes(c.status) && !c.next_follow_up_at)) continue;
-      if (filters.queueStatus && filters.queueStatus !== 'all') {
-        const enr = sequenceEnrollmentMap[c.id];
-        if (filters.queueStatus === 'queued' && !(enr && enr.status === 'active' && (enr.current_step ?? 0) === 0)) continue;
-        if (filters.queueStatus === 'sent' && !(enr && enr.status === 'active' && (enr.current_step ?? 0) >= 1)) continue;
-        if (filters.queueStatus === 'done' && !(enr && enr.status === 'completed')) continue;
-      }
-      result.push(c);
-    }
-
-    // Sort: starred first, then by priority desc, then by updated_at desc
-    result.sort((a, b) => {
-      if (a.is_starred !== b.is_starred) return a.is_starred ? -1 : 1;
-      if (a.priority !== b.priority) return b.priority - a.priority;
-      return (b.updated_at || '').localeCompare(a.updated_at || '');
-    });
-
-    return result;
-  }, [allCoaches, filters, sequenceEnrollmentMap, assigneeScope]);
+  /** What coaches did: asked, wrote back, toured, opened. Read again when somebody in the Inbox was answered or filed. */
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the version only asks for a new read
+  const signs = useLoad(useCallback(() => getCoachSigns(), [inboxVersion]));
+  const known = useMemo(() => ({ signs: signs.data ?? {}, enrollments: sequenceEnrollmentMap }), [signs.data, sequenceEnrollmentMap]);
+  // Filtered here, not on the server: a round trip per keystroke made the search flicker.
+  const filteredCoaches = useMemo(() => pickCoaches(allCoaches, filters, assigneeScope, known), [allCoaches, filters, assigneeScope, known]);
+  /** The ready-made lists and the saved ones, each with who is on it now. */
+  const lists = useMemo<CoachList[]>(
+    () => [...READY_LISTS, ...(savedLists.lists ?? []).map((saved) => ({ id: saved.id, name: saved.name, filters: applySegmentDefinition(saved.definition), saved }))]
+      .map((list) => {
+        const coaches = allCoaches.length === 0 || (needsSigns(list.filters) && !signs.data) ? null : allCoaches.filter(coachFits(list.filters, known));
+        return { ...list, coaches, count: coaches?.length ?? null };
+      }),
+    [savedLists.lists, allCoaches, known, signs.data],
+  );
+  const waitsForSigns = needsSigns(filters) && !signs.data;
 
   useEffect(() => { fetchAllCoaches(); }, [fetchAllCoaches]);
 
-  // After coaches load, fetch their engagement scores from the
-  // crm_coach_engagement materialized view. One round-trip per coach-list
-  // load — refreshed in the background by /api/cron/refresh-engagement.
-  // Stream B owns this block; Stream C edits a different region (sidebar).
-  useEffect(() => {
-    if (!allCoaches.length) {
-      setEngagementMap({});
-      return;
-    }
-    let cancelled = false;
-    const ids = allCoaches.map((c) => c.id);
-    getCoachEngagement(ids)
-      .then((map) => {
-        if (!cancelled) setEngagementMap(map);
-      })
-      .catch((err) => {
-        // Non-fatal: badges fall back to "—" placeholder when the map is empty.
-        console.warn('[crm] engagement fetch failed:', describeError(err));
-        logError(
-          err instanceof Error ? err : new Error(String(err)),
-          { component: 'CRMPage', action: 'fetch-coach-engagement', sport: 'golf' },
-          'medium'
-        );
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [allCoaches]);
-
   // Per-coach sequence enrollment status -> the "Queued / Step N / Done" badge on
   // the Coaches + Conferences lists, so teammates working the list by hand don't
-  // double-touch anyone. Mirrors the engagement fetch above.
+  // double-touch anyone.
   useEffect(() => {
     if (!allCoaches.length) {
       setSequenceEnrollmentMap({});
@@ -757,136 +638,6 @@ export default function CRMPage() {
       cancelled = true;
     };
   }, [allCoaches]);
-
-  // ── "Open in Gmail": hydrate the armed template from localStorage on mount ──
-  // Read in an effect (not the useState initializer) so server + first client
-  // render agree; the ref guards the persist effect below from clobbering
-  // localStorage with `null` before this hydration runs.
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(MANUAL_GMAIL_TEMPLATE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<ManualGmailTemplate>;
-        if (parsed && parsed.id && typeof parsed.subject === 'string' && typeof parsed.body === 'string') {
-          setActiveManualTemplate({
-            id: parsed.id,
-            name: parsed.name ?? 'Template',
-            subject: parsed.subject,
-            body: parsed.body,
-            format: parsed.format ?? null,
-          });
-        }
-      }
-    } catch {
-      /* corrupt / unavailable storage — start unarmed */
-    }
-    manualTemplateHydrated.current = true;
-  }, []);
-
-  // Persist the armed template whenever it changes (after hydration).
-  useEffect(() => {
-    if (!manualTemplateHydrated.current) return;
-    try {
-      if (activeManualTemplate) {
-        window.localStorage.setItem(MANUAL_GMAIL_TEMPLATE_KEY, JSON.stringify(activeManualTemplate));
-      } else {
-        window.localStorage.removeItem(MANUAL_GMAIL_TEMPLATE_KEY);
-      }
-    } catch {
-      /* storage unavailable — non-fatal, template just won't persist */
-    }
-  }, [activeManualTemplate]);
-
-  // Fetch the email templates once (id/name/subject/body) for the Gmail-template
-  // selector. Reuses the page's supabase client. text + html formats both work
-  // for a Gmail compose body (the body is plain text either way).
-  useEffect(() => {
-    if (!sessionReady) return;
-    let cancelled = false;
-    (async () => {
-      const { data, error: tplError } = await supabase
-        .from('crm_email_templates')
-        .select('id, name, subject, body, format')
-        .order('name', { ascending: true });
-      if (cancelled) return;
-      if (tplError) {
-        console.warn('[crm] email template fetch failed:', tplError.message);
-        logError(
-          new Error(tplError.message),
-          { component: 'CRMPage', action: 'fetch-email-templates', sport: 'golf' },
-          'medium'
-        );
-        return;
-      }
-      const rows = (data ?? []) as Array<{ id: string; name: string | null; subject: string | null; body: string | null; format: string | null }>;
-      setEmailTemplates(
-        rows.map((t) => ({
-          id: t.id,
-          name: t.name ?? 'Untitled template',
-          subject: t.subject ?? '',
-          body: t.body ?? '',
-          format: t.format ?? null,
-        })),
-      );
-    })();
-    return () => { cancelled = true; };
-  }, [sessionReady, supabase]);
-
-  // Keep the armed template in sync with the latest DB content. The armed copy is
-  // hydrated from localStorage (and may be stale if the template was edited after
-  // arming, now that templates are editable in the Template Manager). When the
-  // fresh list loads, refresh the armed template's subject/body/name by id so
-  // "Open in Gmail" always composes from the current template. The equality guard
-  // prevents a render loop.
-  useEffect(() => {
-    if (!activeManualTemplate || emailTemplates.length === 0) return;
-    const fresh = emailTemplates.find((t) => t.id === activeManualTemplate.id);
-    if (!fresh) return; // template deleted — keep the last-known copy usable
-    if (
-      fresh.subject !== activeManualTemplate.subject ||
-      fresh.body !== activeManualTemplate.body ||
-      fresh.name !== activeManualTemplate.name ||
-      fresh.format !== activeManualTemplate.format
-    ) {
-      setActiveManualTemplate(fresh);
-    }
-  }, [emailTemplates, activeManualTemplate]);
-
-  // Detect once whether direct Gmail-API send is configured on the server. When
-  // false (default), the "Gmail" surfaces keep the compose-link behavior. When
-  // configured, also run the SPF/DKIM/DMARC self-check so the bar can warn if
-  // the sending domain isn't authenticated (the #1 deliverability miss).
-  useEffect(() => {
-    if (!sessionReady) return;
-    let cancelled = false;
-    getGmailSendStatus()
-      .then((r) => {
-        if (cancelled) return;
-        setGmailDirectEnabled(r.configured);
-        if (r.configured && typeof r.sentToday === 'number' && typeof r.dailyCap === 'number') {
-          setGmailSendStatus({ sentToday: r.sentToday, dailyCap: r.dailyCap });
-        }
-        if (r.configured) {
-          getDomainAuthStatus()
-            .then((d) => { if (!cancelled && d.checked && d.result) setDomainAuth(d.result); })
-            .catch((err) => {
-              logError(
-                err instanceof Error ? err : new Error(String(err)),
-                { component: 'CRMPage', action: 'fetch-domain-auth-status', sport: 'golf' },
-                'medium'
-              );
-            });
-        }
-      })
-      .catch((err) => {
-        logError(
-          err instanceof Error ? err : new Error(String(err)),
-          { component: 'CRMPage', action: 'fetch-gmail-send-status', sport: 'golf' },
-          'medium'
-        );
-      });
-    return () => { cancelled = true; };
-  }, [sessionReady]);
 
   // Inbox badge: loaded once, then again when the Inbox is opened, left or acted on.
   const inboxOpen = activeTab === 'inbox';
@@ -1135,139 +886,17 @@ export default function CRMPage() {
     setLogCoach(coach);
   }, []);
 
-  // ── "Open in Gmail" ──
-  // Merge the armed template for this coach, open a pre-filled Gmail compose
-  // window, then optimistically log the touch (last_contacted_at = now; promote
-  // new_lead → contacted) and fire the server-side log so the contact-log row +
-  // 7-day cap stay consistent with the automated batch.
-  // Build the Gmail compose URL (subject + body merged from the armed template).
-  // Returned as a real URL so the Gmail action can be a true <a href> — a link
-  // navigates reliably even under browser automation (e.g. Claude for Chrome),
-  // whereas a programmatic window.open() is dropped/blanked by the popup blocker
-  // when the click isn't a trusted user gesture, so the personalized params
-  // never reach the compose tab.
-  const getGmailHref = useCallback((coach: Coach): string | null => {
-    if (!coach.email) return null;
-    // Never build a send link for a suppressed coach — this compose-tab path
-    // is the only currently-reachable Gmail send channel (direct-send is
-    // inert until GMAIL_SA_* env is configured), so it needs the same
-    // email_status gate that already protects the direct-send path.
-    if (isSuppressedEmailStatus(coach.email_status)) return null;
-    // No template picked: an empty message to them, to write by hand.
-    if (!activeManualTemplate) return buildGmailComposeUrl({ to: coach.email, subject: '', body: '' });
-    const subject = mergeTemplate(activeManualTemplate.subject, coach);
-    let body = mergeTemplate(activeManualTemplate.body, coach);
-    // {unsubscribe_url} is a SERVER_TOKEN resolved only inside server-side
-    // send paths (applyUnsubTag) — this client-side compose path has no
-    // server round-trip to resolve a real per-coach link, so leaving it
-    // would put the literal "{unsubscribe_url}" text in a real inbox.
-    body = body.replace(/\{unsubscribe_url\}/g, 'Reply STOP to unsubscribe');
-    // html-format templates must not be dumped as raw markup into Gmail's
-    // body= param — mirrors toSendParts()'s isHtml check in crm-gmail-send.ts
-    // (the direct-send path), which already guards against this bug for the
-    // other channel.
-    const isHtml = activeManualTemplate.format === 'html' || /^\s*(<!DOCTYPE|<html)/i.test(body);
-    if (isHtml) body = htmlToText(body);
-    return buildGmailComposeUrl({ to: coach.email, subject, body });
-  }, [activeManualTemplate]);
-
-  // Optimistically mark a coach contacted locally (last_contacted_at = now;
-  // promote new_lead → contacted) in the list. selectedCoach (the open detail
-  // panel) is DERIVED from allCoaches, so updating the list here is
-  // sufficient to keep it in sync too. Shared by the compose-log path and the
-  // direct-send path so the UI updates identically whichever channel fired.
-  const markCoachContactedLocally = useCallback((coachId: string) => {
-    const nowIso = new Date().toISOString();
-    const apply = (c: Coach): Coach => ({
+  /** Someone got an email, so they count as contacted now and not when the list is next read. */
+  const markWritten = useCallback((coachId: string, followUpAt?: string | null) => {
+    const now = new Date().toISOString();
+    setAllCoaches((prev) => prev.map((c) => (c.id !== coachId ? c : {
       ...c,
-      last_contacted_at: nowIso,
-      updated_at: nowIso,
-      status: c.status === 'new_lead' ? ('contacted' as Coach['status']) : c.status,
-    });
-    setAllCoaches((prev) => prev.map((c) => (c.id === coachId ? apply(c) : c)));
+      last_contacted_at: now,
+      updated_at: now,
+      status: c.status === 'new_lead' ? 'contacted' : c.status,
+      next_follow_up_at: followUpAt ?? c.next_follow_up_at,
+    })));
   }, []);
-
-  // Direct send: push the merged email straight through the Workspace mailbox
-  // (Gmail API) — no compose tab. Optimistic flip on success; toast either way.
-  // Only reachable when gmailDirectEnabled (server has the service-account env).
-  const sendViaGmail = useCallback(async (coach: Coach) => {
-    if (!activeManualTemplate) { toast('Pick the email to send first'); return; }
-    if (!coach.email) { toast('They have no email address'); return; }
-    if (isSuppressedEmailStatus(coach.email_status)) {
-      toast.error(`${coach.name} can’t be emailed: ${EMAIL_BLOCK[coach.email_status] ?? coach.email_status}`);
-      return;
-    }
-    const subject = mergeTemplate(activeManualTemplate.subject, coach);
-    const body = mergeTemplate(activeManualTemplate.body, coach);
-    const tid = toast.loading(`Sending to ${coach.name}…`);
-    try {
-      const res = await sendCoachViaGmail({
-        coach_id: coach.id,
-        subject,
-        body,
-        format: activeManualTemplate.format ?? null,
-        template_id: activeManualTemplate.id,
-      });
-      toast.dismiss(tid);
-      if (res.ok) {
-        markCoachContactedLocally(coach.id);
-        toast.success(`Sent to ${coach.name}`);
-      } else {
-        toast.error('Gmail didn’t send it', res.error);
-        logError(
-          new Error(res.error ?? 'Gmail send failed'),
-          { component: 'CRMPage', action: 'send-coach-via-gmail', sport: 'golf', coachId: coach.id },
-          'high'
-        );
-      }
-    } catch (err) {
-      toast.dismiss(tid);
-      toast.error('Gmail didn’t send it', err instanceof Error ? err.message : undefined);
-      logError(
-        err instanceof Error ? err : new Error(String(err)),
-        { component: 'CRMPage', action: 'send-coach-via-gmail', sport: 'golf', coachId: coach.id },
-        'high'
-      );
-    }
-  }, [activeManualTemplate, markCoachContactedLocally]);
-
-  // Log a Gmail touch (contact-log + optimistic status flip + toast). In
-  // compose mode the <a href> opens the compose tab and this just logs; in
-  // direct mode the surfaces render buttons and this SENDS via the Gmail API.
-  const logGmailTouch = useCallback((coach: Coach) => {
-    if (!coach.email) return;
-    if (isSuppressedEmailStatus(coach.email_status)) {
-      toast.error(`${coach.name} can’t be emailed: ${EMAIL_BLOCK[coach.email_status] ?? coach.email_status}`);
-      return;
-    }
-    if (gmailDirectEnabled) { void sendViaGmail(coach); return; }
-    // Nothing is written yet, so nothing is logged: the hourly sync adds the email once it is sent.
-    if (!activeManualTemplate) { toast(`Blank email to ${coach.name} opened`, { description: 'It joins their history within an hour of being sent.' }); return; }
-    const subject = mergeTemplate(activeManualTemplate.subject, coach);
-    // The coach counts as contacted once the note is saved, not when the tab opens.
-    logManualGmailTouch({ coach_id: coach.id, subject }).then(() => {
-      markCoachContactedLocally(coach.id);
-      toast.success(`Gmail opened for ${coach.name}`, 'The CRM counts them as contacted.');
-    }).catch((err) => {
-      toast.error('Gmail opened, but the CRM couldn’t note the email', err instanceof Error ? err.message : undefined);
-      logError(
-        err instanceof Error ? err : new Error(String(err)),
-        { component: 'CRMPage', action: 'log-manual-gmail-touch', sport: 'golf', coachId: coach.id },
-        'medium'
-      );
-    });
-  }, [activeManualTemplate, gmailDirectEnabled, sendViaGmail, markCoachContactedLocally]);
-
-  // Button fallback for surfaces still using a <button> (CoachTable menu /
-  // detail panel). Direct mode → send; compose mode → window.open + log.
-  const openInGmail = useCallback((coach: Coach) => {
-    if (!activeManualTemplate) { toast('Pick the email to send first'); return; }
-    if (!coach.email) { toast('They have no email address'); return; }
-    if (gmailDirectEnabled) { void sendViaGmail(coach); return; }
-    const href = getGmailHref(coach);
-    if (href) window.open(href, '_blank', 'noopener');
-    logGmailTouch(coach);
-  }, [activeManualTemplate, gmailDirectEnabled, sendViaGmail, getGmailHref, logGmailTouch]);
 
   // ── Assignee labels ──
   // Set (or clear) the manual work-division label on a coach. Optimistic local
@@ -1321,6 +950,13 @@ export default function CRMPage() {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
 
+    if (action === 'write') {
+      const some = allCoaches.filter((c) => selectedIds.has(c.id) && c.email && !isSuppressedEmailStatus(c.email_status));
+      if (some.length === 0) return void toast('None of them can be emailed');
+      if (some.length < ids.length) toast(`${ids.length - some.length} left out`, { description: 'They have no address, or shouldn’t be emailed.' });
+      write(some.map((c) => ({ coachId: c.id })));
+      return;
+    }
     if (action === 'email') {
       const selected = allCoaches.filter(c => ids.includes(c.id));
       setBulkEmailCoaches(selected);
@@ -1363,12 +999,13 @@ export default function CRMPage() {
   };
 
   const exportToCSV = () => {
-    const headers = ['Name', 'Email', 'School', 'Conference', 'Division', 'Program', 'Status', 'Priority', 'Starred', 'Last Contact', 'Notes'];
+    const headers = ['Name', 'Email', 'School', 'Conference', 'Division', 'Program', 'Status', 'Priority', 'Starred', 'Interest', 'Last Contact', 'Notes'];
     const rows = filteredCoaches.map((c: Coach) => [
       c.name, c.email || '', c.school, c.conference, c.division, c.program,
       STATUS_CONFIG[c.status]?.label || c.status,
       PRIORITY_CONFIG[c.priority]?.label || 'Normal',
       c.is_starred ? 'Yes' : 'No',
+      signs.data ? signsOf(signs.data[c.id])[0]?.label ?? '' : 'Not loaded',
       c.last_contacted_at || '',
       c.notes || '',
     ]);
@@ -1395,56 +1032,6 @@ export default function CRMPage() {
     setEventsVersion((v) => v + 1);
   };
 
-  // Paced batch send via Gmail (head/primary decision-maker, one-per-school,
-  // capped server-side). Confirmed first because it sends several real cold
-  // emails at once. Defined after refreshData so it can resync on success.
-  const sendBatchViaGmail = useCallback(async () => {
-    if (!activeManualTemplate) { toast('Pick the email to send first'); return; }
-    if (gmailBatchSending) return;
-    const n = GMAIL_BATCH;
-    setAskingBatch(false);
-    setGmailBatchSending(true);
-    const tid = toast.loading('Sending from your Gmail…');
-    try {
-      const res = await sendNextBatchViaGmail({ limit: n, templateId: activeManualTemplate.id });
-      toast.dismiss(tid);
-      if (!res.ok) {
-        toast.error(res.sent > 0 ? `Sent ${res.sent}, then stopped` : 'Gmail didn’t send them', res.error);
-        if (res.sent > 0) fetchAllCoaches();
-        logError(
-          new Error(res.error ?? 'Batch send failed'),
-          { component: 'CRMPage', action: 'send-batch-via-gmail', sport: 'golf' },
-          'high'
-        );
-      } else if (res.capped && res.sent === 0) {
-        toast('That’s the most Gmail sends in a day. Try again tomorrow.');
-      } else {
-        toast.success(
-          `Sent ${res.sent}${res.skipped ? `, skipped ${res.skipped}` : ''}${res.failed ? `, ${res.failed} failed` : ''}`,
-        );
-        fetchAllCoaches(); // resync truth after server-side sends
-        // Refresh the sent-today counter shown in the template bar.
-        getGmailSendStatus()
-          .then((r) => {
-            if (r.configured && typeof r.sentToday === 'number' && typeof r.dailyCap === 'number') {
-              setGmailSendStatus({ sentToday: r.sentToday, dailyCap: r.dailyCap });
-            }
-          })
-          .catch(() => {});
-      }
-    } catch (err) {
-      toast.dismiss(tid);
-      toast.error('Gmail didn’t send them', err instanceof Error ? err.message : undefined);
-      logError(
-        err instanceof Error ? err : new Error(String(err)),
-        { component: 'CRMPage', action: 'send-batch-via-gmail', sport: 'golf' },
-        'high'
-      );
-    } finally {
-      setGmailBatchSending(false);
-    }
-  }, [activeManualTemplate, gmailBatchSending, fetchAllCoaches]);
-
   // ============================================================================
   // COMPUTED
   // ============================================================================
@@ -1456,6 +1043,12 @@ export default function CRMPage() {
     return 0;
   };
 
+  /** Everyone's coaches, so what shows is what the list's count says. */
+  const openList = (next: Filters) => {
+    setFilters(next);
+    setAssigneeScope('all');
+    setActiveTab('list');
+  };
   const openCoachById = (coachId: string) => {
     setSelectedSchool(null);
     setSelectedCoachId(coachId);
@@ -1467,35 +1060,20 @@ export default function CRMPage() {
     onPriorityChange: handlePriorityChange,
     onSetAssignee: handleSetAssignee,
     onSchoolClick: handleSchoolClick,
-    onOpenInGmail: activeManualTemplate ? openInGmail : undefined,
-    gmailDirectSend: gmailDirectEnabled,
-  }), [handleLogContact, handleStatusChange, toggleStar, handlePriorityChange, handleSetAssignee, handleSchoolClick, activeManualTemplate, openInGmail, gmailDirectEnabled]);
+    onWrite: (coach) => write({ coachId: coach.id }),
+  }), [handleLogContact, handleStatusChange, toggleStar, handlePriorityChange, handleSetAssignee, handleSchoolClick, write]);
   const coachTable: Omit<CoachTableProps, 'group'> = {
     coaches: filteredCoaches,
-    loading,
+    loading: loading || (waitsForSigns && !signs.error),
+    error: waitsForSigns && signs.error !== null,
     view: tableView,
     selectedIds,
     onSelectionChange: setSelectedIds,
     onCoachClick: handleCoachClick,
     actions: rowActions,
-    engagement: engagementMap,
+    signs: known.signs,
     enrollments: sequenceEnrollmentMap,
-    getGmailHref: activeManualTemplate ? getGmailHref : undefined,
-    onGmailTouch: logGmailTouch,
   };
-
-  const templatePicker = (
-    <GmailTemplatePicker
-      templates={emailTemplates}
-      active={activeManualTemplate}
-      onChange={setActiveManualTemplate}
-      directEnabled={gmailDirectEnabled}
-      onSendBatch={() => { if (activeManualTemplate) setAskingBatch(true); else toast('Pick the email to send first'); }}
-      batchSending={gmailBatchSending}
-      domainAuth={domainAuth}
-      sendStatus={gmailSendStatus}
-    />
-  );
 
   const activeDestination = TABS.find((t) => t.id === activeTab) ?? TABS[0];
   // One true sentence under the title. The counts used to sit in four pills on every page, whatever the page was about.
@@ -1508,7 +1086,11 @@ export default function CRMPage() {
       const due = todayCounts.due > 0 ? `${plural(todayCounts.due, 'follow-up is', 'follow-ups are')} due` : 'No follow-ups are due';
       return `${plural(todayCounts.waiting, 'person is', 'people are')} waiting for an answer. ${due}.`;
     }
-    if (activeTab === 'list') return error ? null : `${plural(allCoaches.length, 'coach', 'coaches')}, ${inPipeline.toLocaleString()} in your pipeline.`;
+    if (activeTab === 'list') {
+      if (error) return null;
+      if (filteredCoaches.length < allCoaches.length && !waitsForSigns) return `${filteredCoaches.length.toLocaleString()} of ${plural(allCoaches.length, 'coach', 'coaches')}.`;
+      return `${plural(allCoaches.length, 'coach', 'coaches')}, ${inPipeline.toLocaleString()} in your pipeline.`;
+    }
     return `${activeDestination.description}.`;
   })();
 
@@ -1535,6 +1117,7 @@ export default function CRMPage() {
   }
 
   return (
+    <EmailKitContext.Provider value={emailKit}>
     <div className={fairwayScope(styles.shell, 'crm-frame flex min-h-dvh font-fw-sans text-text-primary')}>
       <CrmPhoneTopBar
         title={barItem?.title ?? activeDestination.label}
@@ -1543,7 +1126,7 @@ export default function CRMPage() {
         onAdd={() => setShowAddModal(true)}
       />
       <CrmSidebar active={activeTab} onSelect={setActiveTab} badge={navBadge} collapsed={sidebarCollapsed}>
-        <SavedSegmentsRail saved={savedLists} filters={filters} showing={activeTab === 'list'} onApply={(next) => { setFilters(next); setActiveTab('list'); }} onSave={() => setSavingList(true)} />
+        <SavedSegmentsRail lists={lists} saved={savedLists} filters={filters} showing={activeTab === 'list'} onApply={openList} onSave={() => setSavingList(true)} />
       </CrmSidebar>
 
       <PhoneBarContext.Provider value={setBarItem}>
@@ -1595,6 +1178,7 @@ export default function CRMPage() {
               <CoachLoadErrorCard error={error} onRetry={() => { setError(null); fetchAllCoaches(); }} />
             ) : (
               <TodayView
+                signs={signs}
                 coaches={allCoaches}
                 loading={loading}
                 refreshKey={inboxVersion}
@@ -1614,14 +1198,11 @@ export default function CRMPage() {
                     prev.map((c) => (c.id === coachId ? { ...c, next_follow_up_at: followUpAt } : c)),
                   );
                 }}
-                onOpenInGmail={logGmailTouch}
-                getGmailHref={getGmailHref}
                 onLogTouch={handleLogContact}
                 onSetAssignee={handleSetAssignee}
-                gmailDirectSend={gmailDirectEnabled}
                 enrollmentMap={sequenceEnrollmentMap}
                 enrollmentsFailed={enrollmentsFailed}
-                picker={templatePicker}
+                onSent={markWritten}
                 onCounts={setTodayCounts}
               />
             )
@@ -1629,9 +1210,7 @@ export default function CRMPage() {
 
           {/* ── Coaches Tab ── ONE destination for the coach list, with a
               segmented view switcher (Table / Board / Conferences). The three
-              views share the same filters, selection, and Gmail template bar —
-              previously these were three top-level tabs with fragmented
-              state (the board ignored filters entirely). */}
+              views share the same filters and selection. */}
           {activeTab === 'list' && (
             error ? (
               <CoachLoadErrorCard error={error} onRetry={() => { setError(null); fetchAllCoaches(); }} />
@@ -1644,11 +1223,10 @@ export default function CRMPage() {
                   statusConfig={STATUS_CONFIG}
                   owner={assigneeScope}
                   onOwnerChange={setAssigneeScope}
+                  lists={lists}
                   saved={savedLists}
                   onSave={() => setSavingList(true)}
                 >
-                  {/* Each school's Gmail button writes with this template, so it is picked where they are. */}
-                  {coachView === 'table' && tableView.bySchool && templatePicker}
                   <div className="flex items-center gap-2 max-sm:w-full sm:ml-auto">
                     <CrmSegmented label="Coach views" value={coachView} options={COACH_VIEWS} onChange={setCoachView} />
                     {coachView !== 'board' && <TableViewMenu view={tableView} onChange={setTableView} grouping={coachView === 'table'} />}
@@ -1662,7 +1240,8 @@ export default function CRMPage() {
                 {coachView === 'conferences' && <ConferenceGroupView {...coachTable} />}
                 {coachView === 'board' && (
                   <PipelineView
-                    loading={loading}
+                    loading={coachTable.loading}
+                    signs={known.signs}
                     coaches={filteredCoaches}
                     onCoachClick={handleCoachClick}
                     onStatusChange={handleStatusChange}
@@ -1693,7 +1272,7 @@ export default function CRMPage() {
                     loading={loading}
                     coaches={allCoaches}
                     onOpenStages={() => { setCoachView('board'); setActiveTab('list'); }}
-                    onOpenNewLeads={() => { setFilters({ ...DEFAULT_FILTERS, status: 'new_lead' }); setAssigneeScope('all'); setCoachView('table'); setActiveTab('list'); }}
+                    onOpenNewLeads={() => { setCoachView('table'); openList({ ...DEFAULT_FILTERS, status: 'new_lead' }); }}
                     onOpenToday={() => setActiveTab('today')}
                     onOpenCoach={handleCoachClick}
                   />
@@ -1757,15 +1336,18 @@ export default function CRMPage() {
           )}
 
           {/* ── Sequences Tab (NEW — Phase 2) ── */}
-          {activeTab === 'sequences' && <SequencesView />}
+          {activeTab === 'sequences' && <SequencesView lists={lists} />}
 
           {/* ── Templates Tab — in-app email template lifecycle ── */}
-          {activeTab === 'templates' && <TemplateManager />}
+          {activeTab === 'templates' && <TemplateManager key={fixing} start={fixing} onOpenSettings={() => setActiveTab('settings')} />}
 
-          {/* ── Settings Tab (NEW — Phase 1.5 + Phase 4) ──
-              Sync status, automation rules and the suppression list. */}
+          {/* ── Settings Tab ── */}
           {activeTab === 'settings' && (
             <div className="space-y-4">
+              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+                <YourDetails />
+                <SendingCard />
+              </div>
               <SyncStatusPanel
                 onOpenCoach={(coachId) => {
                   const coach = allCoaches.find((c) => c.id === coachId);
@@ -1801,6 +1383,8 @@ export default function CRMPage() {
         onNavigate={(id) => setActiveTab(id as TabId)}
         onNewCoach={() => setShowAddModal(true)}
         onOpenSchool={handleSchoolClick}
+        lists={lists}
+        onOpenList={(id) => { const list = lists.find((l) => l.id === id); if (list) openList(list.filters); }}
         onCompose={() => {
           // Only ever the coaches the operator picked. This used to open the
           // bulk composer addressed to the whole CRM.
@@ -1827,9 +1411,6 @@ export default function CRMPage() {
           selectedCount={selectedIds.size}
           onAction={handleBulkAction}
           onClear={() => setSelectedIds(new Set())}
-          templates={emailTemplates}
-          template={activeManualTemplate}
-          onTemplate={setActiveManualTemplate}
         />
       )}
 
@@ -1837,7 +1418,7 @@ export default function CRMPage() {
         <CoachPanel
           key={selectedCoach.id}
           coach={selectedCoach}
-          engagement={engagementMap[selectedCoach.id]}
+          signs={known.signs[selectedCoach.id]}
           onClose={closePanel}
           onUpdate={(updates) => updateCoach(selectedCoach.id, updates)}
           onBringBack={selectedCoach.is_archived ? () => bringBack(selectedCoach.id) : undefined}
@@ -1845,8 +1426,6 @@ export default function CRMPage() {
           onOpenSchool={handleSchoolClick}
           onSchedule={(coach) => { setScheduleModalCoach(coach); setShowScheduleModal(true); }}
           refreshKey={eventsVersion}
-          onOpenInGmail={activeManualTemplate ? openInGmail : undefined}
-          gmailDirectSend={gmailDirectEnabled}
           onAnswered={refreshInboxCounts}
         />
       )}
@@ -1883,6 +1462,7 @@ export default function CRMPage() {
           onClose={() => setSelectedEvent(null)}
           onEdit={() => { setEditingEvent(selectedEvent); setShowScheduleModal(true); setSelectedEvent(null); }}
           onRefresh={refreshEvents}
+          onOpenCoach={(id) => { setSelectedEvent(null); openCoachById(id); }}
         />
       )}
       {showAddModal && (
@@ -1891,14 +1471,17 @@ export default function CRMPage() {
           onSuccess={() => { setShowAddModal(false); refreshData(); }}
         />
       )}
-      {askingBatch && (
-        <CrmConfirm
-          title={`Email the next ${GMAIL_BATCH} schools?`}
-          note={<>“{activeManualTemplate?.name}” goes from your Gmail to the main contact at each of the next {GMAIL_BATCH} schools nobody has written to. They go right away.</>}
-          confirm={`Send ${GMAIL_BATCH} emails`}
-          busy={gmailBatchSending}
-          onClose={() => setAskingBatch(false)}
-          onConfirm={() => void sendBatchViaGmail()}
+      {writing && (
+        <WriteDialog
+          requests={writing}
+          enrollments={sequenceEnrollmentMap}
+          onSent={({ coachId, followUpAt }) => {
+            if (coachId) markWritten(coachId, followUpAt);
+            // The open panel's history, the Inbox and Today are behind.
+            setEventsVersion((v) => v + 1);
+            refreshInboxBehindPanel();
+          }}
+          onClose={() => setWriting(null)}
         />
       )}
       {savingList && <SaveSegmentDialog filters={filters} onClose={() => setSavingList(false)} onSaved={savedLists.add} />}
@@ -1921,13 +1504,9 @@ export default function CRMPage() {
         />
       )}
     </div>
+    </EmailKitContext.Provider>
   );
 }
-
-/** How many a paced Gmail batch sends. */
-const GMAIL_BATCH = 10;
-/** Why a coach can't be emailed, in words. */
-const EMAIL_BLOCK: Record<string, string> = { bounced: 'their address bounced', complained: 'they marked us as spam', unsubscribed: 'they unsubscribed', blocked: 'they’re on the do-not-email list', unknown: 'their address isn’t checked' };
 
 /** The coaches didn't load. It stands in for the tab's content only, so the menus and the other tabs keep working. */
 function CoachLoadErrorCard({ error, onRetry }: { error: string; onRetry: () => void }) {

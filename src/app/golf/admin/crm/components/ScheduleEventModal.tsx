@@ -1,13 +1,16 @@
 'use client';
 
 import { describeError } from '@/lib/utils/describe-error';
-import { useState, useEffect, useId, useMemo } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { logError } from '@/lib/error-logging';
 import { pushEventToGoogle } from '@/lib/crm/google-calendar-client';
 import { format, addDays, addHours, parseISO } from 'date-fns';
 import type { Coach } from '../crm-config';
 import type { CRMEvent, CRMEventType } from './CalendarView';
+import { startFor } from './calendar/calendar-items';
+import { useEmailKit } from './email/email-kit';
+import { useLoad } from './results/use-load';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/select';
@@ -15,7 +18,7 @@ import { toast } from '@/components/ui/sonner';
 import { CRM_DANGER_ACTION_CLASS } from '../page-contracts';
 import { errorText } from './error-text';
 import { CrmDialog, CrmDialogKeys, CrmField } from './shell/CrmDialog';
-import { CrmAvatar } from './shell/parts';
+import { CoachPicker } from './shell/CoachPicker';
 import { CrmNotice } from './shell/CrmNotice';
 
 // ============================================================================
@@ -111,12 +114,12 @@ export function ScheduleEventModal({
       };
     }
 
-    const date = initialDate || addDays(new Date(), 1);
+    const start = startFor(initialDate);
     return {
       type: 'demo',
       title: coach ? `Demo with ${coach.school}` : '',
-      date: format(date, 'yyyy-MM-dd'),
-      time: '10:00',
+      date: format(start, 'yyyy-MM-dd'),
+      time: format(start, 'HH:mm'),
       duration: 30,
       location: '',
       meetingUrl: '',
@@ -131,19 +134,21 @@ export function ScheduleEventModal({
 
   const [removing, setRemoving] = useState(false);
 
-  // Coach search for FAB flow
-  const [coachSearchQuery, setCoachSearchQuery] = useState('');
-  const [coachSearchResults, setCoachSearchResults] = useState<Coach[]>([]);
   const [selectedCoach, setSelectedCoach] = useState<Coach | null>(coach || null);
 
-  // Memoized: createClient() returns a fresh, non-referentially-stable client
-  // on every call (src/lib/supabase/client.ts has no module-level singleton).
-  // The coach-search effect below lists `supabase` as a dependency, so an
-  // unmemoized client here reruns that effect on every render — and since it
-  // unconditionally calls setCoachSearchResults([]) (a new array reference)
-  // whenever the query is empty, that was an infinite render loop on mount
-  // for every "create" open of this modal (no pre-selected coach).
+  const { coaches } = useEmailKit();
   const supabase = useMemo(() => createClient(), []);
+
+  /** What else is on that day, to warn about two things at once. A failed read only loses the warning. */
+  const sameDay = useLoad(useCallback(async () => {
+    const day = new Date(`${form.date}T00:00`);
+    if (Number.isNaN(day.getTime())) return [];
+    const { data, error: failed } = await supabase.rpc('get_crm_events_in_range', { p_start: day.toISOString(), p_end: addDays(day, 1).toISOString() });
+    if (failed) throw failed;
+    return (data ?? []) as CRMEvent[];
+  }, [supabase, form.date]));
+  const from = new Date(`${form.date}T${form.time}`).getTime();
+  const clash = sameDay.data?.find((e) => e.id !== event?.id && !e.all_day && e.status !== 'cancelled' && Date.parse(e.start_time) < from + form.duration * 60_000 && Date.parse(e.end_time) > from);
 
   // Update title when event type changes
   useEffect(() => {
@@ -152,34 +157,6 @@ export function ScheduleEventModal({
       setForm(f => ({ ...f, title: `${typeConfig?.label || 'Event'} with ${selectedCoach.school}` }));
     }
   }, [form.type, selectedCoach, isEditing]);
-
-  // Coach search
-  useEffect(() => {
-    if (!coachSearchQuery.trim()) {
-      setCoachSearchResults([]);
-      return;
-    }
-
-    // Quoted, because a comma or a bracket would end the filter early.
-    const pattern = `"%${coachSearchQuery.trim().replace(/[\\"%_*]/g, '')}%"`;
-    const timer = setTimeout(async () => {
-      const { data, error: searchError } = await supabase
-        .from('crm_coaches')
-        .select('*')
-        .or(`name.ilike.${pattern},school.ilike.${pattern}`)
-        .limit(5);
-      if (searchError) {
-        logError(
-          new Error(searchError.message),
-          { component: 'ScheduleEventModal', action: 'search-coaches', sport: 'golf' },
-          'medium'
-        );
-      }
-      setCoachSearchResults((data || []) as Coach[]);
-    }, 200);
-
-    return () => clearTimeout(timer);
-  }, [coachSearchQuery, supabase]);
 
   // Handle submit
   const handleSubmit = async () => {
@@ -208,6 +185,15 @@ export function ScheduleEventModal({
           .eq('id', event.id);
 
         if (updateError) throw updateError;
+        // Their next step was this event, so it moves too. One they were given since stays.
+        if (event.coach_id && event.start_time !== payload.start_time) {
+          const { error: stepError } = await supabase
+            .from('crm_coaches')
+            .update({ next_follow_up_at: payload.start_time })
+            .eq('id', event.coach_id)
+            .eq('next_follow_up_at', new Date(event.start_time).toISOString());
+          if (stepError) toast.error('The event moved', 'The coach’s next step didn’t. Set it from their panel.');
+        }
         void mirrorToGoogle(event.id);
       } else {
         const { data: created, error: insertError } = await supabase
@@ -236,6 +222,7 @@ export function ScheduleEventModal({
         }
       }
 
+      if (!isEditing) toast.success('Scheduled', selectedCoach?.email ? `Open it on the calendar to invite ${selectedCoach.name}.` : undefined);
       onSuccess();
       onClose();
     } catch (err) {
@@ -312,27 +299,7 @@ export function ScheduleEventModal({
         <Button variant="ghost" type="button" onClick={() => { setSelectedCoach(null); set({ coachId: null }); }} className="crm-plain justify-self-start">Schedule it with someone else</Button>
       ) : (
         <CrmField label="Coach" htmlFor={`${uid}-coach-search`} optional>
-          <Input id={`${uid}-coach-search`} type="search" value={coachSearchQuery} onChange={(e) => setCoachSearchQuery(e.target.value)} placeholder="Name or school" />
-          {coachSearchResults.length > 0 && (
-            <ul className="crm-card crm-rows mt-2">
-              {coachSearchResults.map((c) => (
-                <li key={c.id}>
-                  <Button
-                    variant="ghost"
-                    type="button"
-                    onClick={() => { setSelectedCoach(c); set({ coachId: c.id }); setCoachSearchQuery(''); setCoachSearchResults([]); }}
-                    className="crm-person"
-                  >
-                    <CrmAvatar name={c.name} size={32} />
-                    <span className="min-w-0 flex-1">
-                      <span className="crm-row-name">{c.name}</span>
-                      <span className="crm-row-line">{c.school}</span>
-                    </span>
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <CoachPicker id={`${uid}-coach-search`} coaches={coaches} onPick={(c) => { setSelectedCoach(coaches.find((x) => x.id === c.id) ?? null); set({ coachId: c.id }); }} />
         </CrmField>
       ))}
 
@@ -360,6 +327,7 @@ export function ScheduleEventModal({
             <Input id={`${uid}-time`} type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} />
           </CrmField>
         </div>
+        {clash && <p role="status" className="mt-2 crm-sub crm-late">You already have “{clash.title}” at {format(parseISO(clash.start_time), 'h:mm a')}.</p>}
         {!isEditing && (
           <div className="mt-2 flex flex-wrap gap-2">
             {QUICK_TIMES.map((qt) => (

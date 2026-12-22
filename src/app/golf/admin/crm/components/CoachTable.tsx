@@ -10,30 +10,31 @@ import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/native-select';
 import { EmptyState, SkeletonList } from '@/components/fairway';
 import type { CoachEnrollmentSummary } from '@/app/golf/actions/crm-sequences';
+import { signOrder, type CoachSigns, type SignsByCoach } from '@/lib/crm/coach-signs';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { PRIORITY_CONFIG, STATUS_CONFIG, type Coach } from '../crm-config';
-import type { CoachEngagement } from '../types/foundations';
-import { CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS } from '../page-contracts';
-import { EngagementBadge } from './badges/EngagementBadge';
+import { CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS, isSuppressedEmailStatus } from '../page-contracts';
 import { SequenceEnrollmentBadge } from './badges/SequenceEnrollmentBadge';
 import { CoachRowMenu, type CoachRowActions } from './coaches/CoachRowMenu';
 import { daysAgo, divisionWords, roleWords } from './coaches/coach-words';
+import { SignWord } from './coaches/SignWord';
 import { StageMenu, StageWord } from './coaches/StageMenu';
 import { DEFAULT_VIEW, TABLE_COLUMNS, type ColumnId, type TableView } from './coaches/table-view';
 import { EmailStatusBadge } from './EmailStatusBadge';
 import { groupBy } from './group-coaches';
 import { nextStepLabel } from './next-step-label';
 import { CrmAvatar } from './shell/parts';
+import { decides } from './today/reach-out';
 
 type SortField = 'name' | ColumnId;
 type SortDir = 'asc' | 'desc';
 
 const PAGE_SIZES = [25, 50, 100];
 /** Columns with an order worth sorting by. */
-const SORTABLE = new Set<SortField>(['name', 'stage', 'contacted', 'next', 'conference', 'priority']);
+const SORTABLE = new Set<SortField>(['name', 'stage', 'interest', 'contacted', 'next', 'conference', 'priority']);
 const WIDTH: Record<ColumnId, string> = {
-  stage: 'w-36', interest: 'w-24', contacted: 'w-36', next: 'w-32', sequence: 'w-32', conference: 'w-44', priority: 'w-24', owner: 'w-24', email: 'w-36',
+  stage: 'w-36', interest: 'w-28', contacted: 'w-36', next: 'w-32', sequence: 'w-32', conference: 'w-44', priority: 'w-24', owner: 'w-24', email: 'w-36',
 };
 const WHO_FIRST: Record<string, number> = { head_coach: 0, associate_head_coach: 1, director: 2, assistant_coach: 3, volunteer: 4 };
 const PROGRAM_ORDER: Record<string, number> = { mens: 0, womens: 1, both: 2 };
@@ -41,11 +42,12 @@ const PROGRAM_ORDER: Record<string, number> = { mens: 0, womens: 1, both: 2 };
 const time = (iso: string | null) => (iso ? Date.parse(iso) : null);
 
 /** Sorted copy. A coach with no value for the column goes last in both directions. */
-export function sortCoaches(coaches: readonly Coach[], field: SortField, dir: SortDir): Coach[] {
+export function sortCoaches(coaches: readonly Coach[], field: SortField, dir: SortDir, signs: SignsByCoach = {}): Coach[] {
   const value = (c: Coach): string | number | null => {
     switch (field) {
       case 'name': return c.name.toLowerCase();
       case 'stage': return STATUS_CONFIG[c.status]?.order ?? null;
+      case 'interest': return signOrder(signs[c.id]);
       case 'contacted': return time(c.last_contacted_at);
       case 'next': return time(c.next_follow_up_at);
       case 'conference': return c.conference?.trim().toLowerCase() || null;
@@ -61,16 +63,12 @@ export function sortCoaches(coaches: readonly Coach[], field: SortField, dir: So
   });
 }
 
-/** A decision-maker, never an assistant or a volunteer: who a school's Gmail button writes to. */
-function isDecisionMaker(c: Coach): boolean {
-  const role = (c.role_level ?? '').toLowerCase();
-  if (role === 'assistant_coach' || role === 'volunteer') return false;
-  return role === 'head_coach' || role === 'director' || role === 'associate_head_coach' || c.is_primary_contact === true;
-}
-
-/** Null once that contact has been emailed, so the button goes instead of falling back to an assistant. */
-export function schoolGmailTarget(coaches: readonly Coach[]): Coach | null {
-  const open = coaches.filter((c) => c.email && c.status === 'new_lead' && isDecisionMaker(c));
+/**
+ * Who a school's Write button writes to: someone who decides, and whom nobody has written to. Null once they have been,
+ * so the button goes instead of falling back to an assistant.
+ */
+export function schoolContact(coaches: readonly Coach[]): Coach | null {
+  const open = coaches.filter((c) => c.email && c.status === 'new_lead' && !isSuppressedEmailStatus(c.email_status) && decides(c));
   return open.find((c) => c.is_primary_contact) ?? open[0] ?? null;
 }
 
@@ -86,16 +84,13 @@ export interface CoachTableProps {
   onSelectionChange: (ids: Set<string>) => void;
   onCoachClick: (coach: Coach) => void;
   actions: CoachRowActions;
-  engagement?: Record<string, CoachEngagement>;
+  signs?: SignsByCoach;
   enrollments?: Record<string, CoachEnrollmentSummary>;
-  /** A Gmail compose link for a coach, when a template is picked. */
-  getGmailHref?: (coach: Coach) => string | null;
-  onGmailTouch?: (coach: Coach) => void;
 }
 
 export function CoachTable({
   coaches, loading, error = false, group = null, view = DEFAULT_VIEW, selectedIds, onSelectionChange, onCoachClick,
-  actions, engagement, enrollments, getGmailHref, onGmailTouch,
+  actions, signs, enrollments,
 }: CoachTableProps) {
   const wide = useMediaQuery('(min-width: 1024px)');
   const widest = useMediaQuery('(min-width: 1280px)');
@@ -109,7 +104,7 @@ export function CoachTable({
   useEffect(() => { setPage(1); }, [coaches.length, pageSize]);
   useEffect(() => { setOpen(new Set()); setFocused(null); }, [group]);
 
-  const sorted = useMemo(() => (sort ? sortCoaches(coaches, sort.field, sort.dir) : coaches), [coaches, sort]);
+  const sorted = useMemo(() => (sort ? sortCoaches(coaches, sort.field, sort.dir, signs) : coaches), [coaches, sort, signs]);
   const pages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const groups = useMemo(() => {
     if (!group) return null;
@@ -185,7 +180,8 @@ export function CoachTable({
   const allHere = head.length > 0 && head.every((c) => selectedIds.has(c.id));
   const allMatching = sorted.every((c) => selectedIds.has(c.id));
   const setSortField = (field: SortField) =>
-    setSort((prev) => ({ field, dir: prev?.field === field && prev.dir === 'asc' ? 'desc' : 'asc' }));
+    // Interest starts with the strongest, which is what anyone sorting by it is after.
+    setSort((prev) => ({ field, dir: prev?.field === field ? (prev.dir === 'asc' ? 'desc' : 'asc') : field === 'interest' ? 'desc' : 'asc' }));
   const rows = (list: readonly Coach[]) => list.map((coach) => (
     <CoachRow
       key={coach.id}
@@ -193,7 +189,7 @@ export function CoachTable({
       columns={columns}
       selected={selectedIds.has(coach.id)}
       focused={focused !== null && visible[focused] === coach}
-      engagement={engagement?.[coach.id]}
+      signs={signs?.[coach.id]}
       enrollment={enrollments?.[coach.id]}
       actions={actions}
       onOpen={onCoachClick}
@@ -264,7 +260,7 @@ export function CoachTable({
                       </span>
                     </Button>
                     {group === 'school' && (
-                      <SchoolActions label={g.label} coaches={g.coaches} actions={actions} getGmailHref={getGmailHref} onGmailTouch={onGmailTouch} />
+                      <SchoolActions label={g.label} coaches={g.coaches} actions={actions} />
                     )}
                   </div>
                 </th>
@@ -338,27 +334,12 @@ function GroupLine({ coaches, byConference }: { coaches: readonly Coach[]; byCon
   );
 }
 
-function SchoolActions({ label, coaches, actions, getGmailHref, onGmailTouch }: {
-  label: string;
-  coaches: readonly Coach[];
-  actions: CoachRowActions;
-  getGmailHref?: (coach: Coach) => string | null;
-  onGmailTouch?: (coach: Coach) => void;
-}) {
-  const target = getGmailHref ? schoolGmailTarget(coaches) : null;
-  const href = target && !actions.gmailDirectSend ? getGmailHref!(target) : null;
+function SchoolActions({ label, coaches, actions }: { label: string; coaches: readonly Coach[]; actions: CoachRowActions }) {
+  const contact = schoolContact(coaches);
   const look = cn(CRM_SECONDARY_ACTION_CLASS, 'shrink-0 px-3');
   return (
     <>
-      {target && actions.gmailDirectSend && (
-        <Button variant="ghost" onClick={() => onGmailTouch?.(target)} aria-label={`Send Gmail to ${target.name} at ${label}`} className={look}>Send</Button>
-      )}
-      {target && href && (
-        // A real link, so the compose tab opens in every browser; the click logs the email.
-        <Button asChild variant="ghost" className={look}>
-          <a href={href} target="_blank" rel="noopener noreferrer" onClick={() => onGmailTouch?.(target)} aria-label={`Open Gmail to ${target.name} at ${label}`}>Gmail</a>
-        </Button>
-      )}
+      {contact && <Button variant="ghost" onClick={() => actions.onWrite(contact)} aria-label={`Write to ${contact.name} at ${label}`} className={look}>Write</Button>}
       {actions.onSchoolClick && coaches[0]?.school && (
         <Button variant="ghost" onClick={() => actions.onSchoolClick!(coaches[0]!.school)} aria-label={`Open ${label}`} className={cn(look, 'max-lg:hidden')}>Open</Button>
       )}
@@ -366,12 +347,12 @@ function SchoolActions({ label, coaches, actions, getGmailHref, onGmailTouch }: 
   );
 }
 
-const CoachRow = memo(function CoachRow({ coach, columns, selected, focused, engagement, enrollment, actions, onOpen, onToggle }: {
+const CoachRow = memo(function CoachRow({ coach, columns, selected, focused, signs, enrollment, actions, onOpen, onToggle }: {
   coach: Coach;
   columns: ReadonlyArray<(typeof TABLE_COLUMNS)[number]>;
   selected: boolean;
   focused: boolean;
-  engagement?: CoachEngagement;
+  signs?: CoachSigns;
   enrollment?: CoachEnrollmentSummary;
   actions: CoachRowActions;
   onOpen: (coach: Coach) => void;
@@ -381,7 +362,7 @@ const CoachRow = memo(function CoachRow({ coach, columns, selected, focused, eng
   const cell = (id: ColumnId) => {
     switch (id) {
       case 'stage': return <StageMenu stage={coach.status} who={coach.name} onChange={(s) => actions.onStatusChange(coach.id, s)} className="-ml-2" />;
-      case 'interest': return <EngagementBadge engagement={engagement} />;
+      case 'interest': return <SignWord signs={signs} />;
       case 'contacted': return <span className={coach.last_contacted_at ? 'text-text-secondary' : 'text-text-tertiary'}>{contacted}</span>;
       case 'next': {
         const { text, tone } = nextStepLabel(coach.next_follow_up_at);

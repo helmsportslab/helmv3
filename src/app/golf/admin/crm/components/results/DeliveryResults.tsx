@@ -92,7 +92,7 @@ export function DeliveryResults({ dates, coaches, onBlocked, onSendFollowup }: D
             columns={[
               { id: 'total', label: 'Emails', value: (r) => r.total },
               { id: 'delivered', label: 'Arrived', value: (r) => r.delivered / Math.max(1, r.total), text: (r) => share(r.delivered, r.total) },
-              { id: 'opened', label: 'Opened', value: (r) => r.opened / Math.max(1, r.delivered), text: (r) => share(r.opened, r.delivered) },
+              { id: 'opened', label: 'Opened', value: (r) => r.opened / Math.max(1, r.delivered), text: (r) => share(r.opened, r.delivered), wide: true },
               { id: 'clicked', label: 'Clicked', value: (r) => r.clicked / Math.max(1, r.delivered), text: (r) => share(r.clicked, r.delivered), wide: true },
               { id: 'bounced', label: 'Bounced', value: (r) => r.bounced / Math.max(1, r.total), text: (r) => share(r.bounced, r.total), warn: (r) => r.total >= 10 && r.bounced / r.total > 0.05 },
             ]}
@@ -163,8 +163,8 @@ export function FailedCard({ coaches, onOpen, onBlocked }: { coaches: readonly C
                   <li key={row.resend_message_id} className="crm-person-row">
                     <Button variant="ghost" onClick={() => onOpen(row.resend_message_id)} className="crm-person">
                       <span className="min-w-0 flex-1">
-                        <span className="crm-row-name">{coach ? `${coach.name}, ${coach.school}` : to}</span>
-                        <span className="crm-row-line">{[coach && to, row.complained_at ? 'Marked as spam' : 'Bounced', formatRelative(row.complained_at ?? row.bounced_at)].filter(Boolean).join(', ')}</span>
+                        <span className="crm-row-name whitespace-normal!">{coach ? `${coach.name}, ${coach.school}` : to}</span>
+                        <span className="crm-row-line whitespace-normal!">{[coach && to, row.complained_at ? 'Marked as spam' : 'Bounced', formatRelative(row.complained_at ?? row.bounced_at)].filter(Boolean).join(', ')}</span>
                       </span>
                     </Button>
                     {open && (
@@ -389,6 +389,7 @@ function DayBars({ days, weekly }: { days: readonly Day[]; weekly: boolean }) {
       </ol>
       <div aria-hidden className="mt-2 flex justify-between crm-card__note">
         <span>{day(days[0]!.day)}</span>
+        <span>Tallest: {top.toLocaleString()} sent</span>
         {days.length > 1 && <span>{day(days[days.length - 1]!.day)}</span>}
       </div>
     </div>

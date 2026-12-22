@@ -362,6 +362,14 @@ GRANT ALL ON FUNCTION "public"."get_crm_events_in_range"("p_start" timestamp wit
 
 GRANT ALL ON FUNCTION "public"."get_crm_events_in_range"("p_start" timestamp with time zone, "p_end" timestamp with time zone) TO "service_role";
 
+REVOKE ALL ON FUNCTION "public"."get_crm_coach_signs"() FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."get_crm_coach_signs"() TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone) FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone) TO "service_role";
+
 REVOKE ALL ON FUNCTION "public"."get_crm_funnel"("p_window" "text") FROM PUBLIC;
 
 GRANT ALL ON FUNCTION "public"."get_crm_funnel"("p_window" "text") TO "authenticated";

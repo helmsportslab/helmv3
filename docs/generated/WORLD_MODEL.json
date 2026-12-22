@@ -3362,6 +3362,12 @@
         ]
       },
       {
+        "id": "crm_settings",
+        "definedIn": [
+          "supabase/migrations/20261222230000_crm_people_not_scanners.sql"
+        ]
+      },
+      {
         "id": "crm_stage_transitions",
         "definedIn": [
           "supabase/migrations/20260720150000_crm_stage_tracking.sql"
@@ -4311,8 +4317,16 @@
         "definedIn": "supabase/migrations/20261017111000_golf_home_event_rpcs_skip_cancelled.sql"
       },
       {
+        "id": "get_crm_coach_signs",
+        "definedIn": "supabase/migrations/20261222230000_crm_people_not_scanners.sql"
+      },
+      {
         "id": "get_crm_coach_stage_history",
         "definedIn": "supabase/migrations/20260720150000_crm_stage_tracking.sql"
+      },
+      {
+        "id": "get_crm_email_results",
+        "definedIn": "supabase/migrations/20261222230000_crm_people_not_scanners.sql"
       },
       {
         "id": "get_crm_email_stats",
@@ -4336,7 +4350,7 @@
       },
       {
         "id": "get_crm_weekly_kpis",
-        "definedIn": "supabase/migrations/20261221230000_crm_contact_log_touches_coach.sql"
+        "definedIn": "supabase/migrations/20261222230000_crm_people_not_scanners.sql"
       },
       {
         "id": "get_feature_health",
@@ -7481,6 +7495,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-coach-signs.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/crm-dedup.ts",
           "anchor": "src/lib/supabase/server"
         },
@@ -7488,11 +7507,6 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-dedup.ts",
           "anchor": "src/lib/supabase/fetch-all-rows"
-        },
-        {
-          "kind": "import_graph",
-          "path": "src/app/golf/actions/crm-engagement.ts",
-          "anchor": "src/lib/supabase/server"
         },
         {
           "kind": "import_graph",
@@ -7512,16 +7526,6 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-gmail-send.ts",
-          "anchor": "src/lib/supabase/server"
-        },
-        {
-          "kind": "import_graph",
-          "path": "src/app/golf/actions/crm-insights.ts",
-          "anchor": "src/lib/supabase/server"
-        },
-        {
-          "kind": "import_graph",
-          "path": "src/app/golf/actions/crm-intent.ts",
           "anchor": "src/lib/supabase/server"
         },
         {
@@ -7548,6 +7552,16 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-sequences.ts",
           "anchor": "src/lib/supabase/chunk-ids"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-settings.ts",
+          "anchor": "src/lib/supabase/untyped"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-settings.ts",
+          "anchor": "src/lib/supabase/server"
         },
         {
           "kind": "import_graph",
@@ -7955,6 +7969,11 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-activity.ts",
+          "anchor": "src/lib/crm/do-not-email"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-activity.ts",
           "anchor": "src/lib/crm/lead-email"
         },
         {
@@ -7984,23 +8003,38 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-coach-signs.ts",
+          "anchor": "src/lib/crm/require-crm-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-coach-signs.ts",
+          "anchor": "src/lib/crm/coach-signs"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/crm-dedup.ts",
           "anchor": "src/lib/crm/require-crm-admin"
         },
         {
           "kind": "import_graph",
-          "path": "src/app/golf/actions/crm-engagement.ts",
-          "anchor": "src/app/golf/admin/crm/types/foundations"
+          "path": "src/app/golf/actions/crm-email-results.ts",
+          "anchor": "src/lib/crm/require-crm-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-email-results.ts",
+          "anchor": "src/lib/crm/email-results"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-gmail-send.ts",
+          "anchor": "src/lib/crm/compose-email"
         },
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-gmail-send.ts",
           "anchor": "src/lib/crm/gmail-send"
-        },
-        {
-          "kind": "import_graph",
-          "path": "src/app/golf/actions/crm-gmail-send.ts",
-          "anchor": "src/lib/crm/html-to-text"
         },
         {
           "kind": "import_graph",
@@ -8020,12 +8054,57 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-gmail-send.ts",
-          "anchor": "src/lib/crm/unsubscribe-token"
+          "anchor": "src/lib/crm/postal-address"
         },
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-gmail-send.ts",
           "anchor": "src/lib/crm/outreach-headers"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-gmail-send.ts",
+          "anchor": "src/lib/crm/require-crm-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-gmail-send.ts",
+          "anchor": "src/lib/crm/sequence-step"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-gmail-send.ts",
+          "anchor": "src/lib/crm/settings"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-gmail-send.ts",
+          "anchor": "src/lib/crm/unsubscribe-token"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-manual-send.ts",
+          "anchor": "src/lib/crm/require-crm-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-sequences.ts",
+          "anchor": "src/lib/crm/require-crm-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-settings.ts",
+          "anchor": "src/lib/crm/require-crm-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-settings.ts",
+          "anchor": "src/lib/crm/settings"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-sync-health.ts",
+          "anchor": "src/lib/crm/gmail-send"
         },
         {
           "kind": "import_graph",
@@ -8036,6 +8115,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-sync-health.ts",
           "anchor": "src/lib/crm/unsubscribe-token"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-templates.ts",
+          "anchor": "src/lib/crm/sample-coach"
         },
         {
           "kind": "import_graph",
@@ -8051,6 +8135,16 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-timeline.ts",
           "anchor": "src/app/golf/admin/crm/types/foundations"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-unmatched.ts",
+          "anchor": "src/lib/crm/do-not-email"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-unmatched.ts",
+          "anchor": "src/lib/crm/opt-out"
         },
         {
           "kind": "import_graph",
@@ -8090,6 +8184,18 @@
     },
     {
       "source": "admin_platform",
+      "target": "get_crm_coach_signs",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/app/golf/actions/crm-coach-signs.ts",
+          "anchor": "get_crm_coach_signs"
+        }
+      ]
+    },
+    {
+      "source": "admin_platform",
       "target": "get_crm_coach_stage_history",
       "kind": "feature_rpc",
       "evidence": [
@@ -8097,6 +8203,18 @@
           "kind": "rpc_call",
           "path": "src/app/golf/actions/crm-stage-history.ts",
           "anchor": "get_crm_coach_stage_history"
+        }
+      ]
+    },
+    {
+      "source": "admin_platform",
+      "target": "get_crm_email_results",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/app/golf/actions/crm-email-results.ts",
+          "anchor": "get_crm_email_results"
         }
       ]
     },
@@ -8112,20 +8230,13 @@
         },
         {
           "kind": "rpc_call",
-          "path": "src/app/golf/admin/crm/components/today/ComingUpCard.tsx",
+          "path": "src/app/golf/admin/crm/components/ScheduleEventModal.tsx",
           "anchor": "get_crm_events_in_range"
-        }
-      ]
-    },
-    {
-      "source": "admin_platform",
-      "target": "get_crm_funnel",
-      "kind": "feature_rpc",
-      "evidence": [
+        },
         {
           "kind": "rpc_call",
-          "path": "src/app/golf/actions/crm-insights.ts",
-          "anchor": "get_crm_funnel"
+          "path": "src/app/golf/admin/crm/components/today/ComingUpCard.tsx",
+          "anchor": "get_crm_events_in_range"
         }
       ]
     },
@@ -8138,18 +8249,6 @@
           "kind": "rpc_call",
           "path": "src/app/golf/actions/crm-stage-ages.ts",
           "anchor": "get_crm_stage_ages"
-        }
-      ]
-    },
-    {
-      "source": "admin_platform",
-      "target": "get_crm_time_to_open",
-      "kind": "feature_rpc",
-      "evidence": [
-        {
-          "kind": "rpc_call",
-          "path": "src/app/golf/actions/crm-insights.ts",
-          "anchor": "get_crm_time_to_open"
         }
       ]
     },
@@ -17608,8 +17707,28 @@
       "evidence": [
         {
           "kind": "import_graph",
+          "path": "src/lib/crm/compose-email.ts",
+          "anchor": "src/app/golf/actions/crm-templates"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/crm/do-not-email.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/crm/load-activity.ts",
           "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/crm/sequence-step.ts",
+          "anchor": "src/app/golf/actions/crm-templates"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/crm/starter-templates.ts",
+          "anchor": "src/app/golf/actions/crm-templates"
         }
       ]
     },
@@ -17621,17 +17740,22 @@
         {
           "kind": "import_graph",
           "path": "src/lib/crm/load-activity.ts",
-          "anchor": "src/lib/supabase/fetch-all-rows"
+          "anchor": "src/lib/supabase/chunk-ids"
         },
         {
           "kind": "import_graph",
-          "path": "src/lib/crm/personalize.ts",
-          "anchor": "src/lib/supabase/client"
+          "path": "src/lib/crm/load-activity.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
         },
         {
           "kind": "import_graph",
           "path": "src/lib/crm/require-crm-admin.ts",
           "anchor": "src/lib/supabase/server"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/crm/settings.ts",
+          "anchor": "src/lib/supabase/untyped"
         }
       ]
     },
@@ -17656,6 +17780,17 @@
           "kind": "registry_declaration",
           "path": "memory/registry.yml",
           "pattern": "observability.feature_keys"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
+      "target": "crm_settings",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261222230000_crm_people_not_scanners.sql"
         }
       ]
     },

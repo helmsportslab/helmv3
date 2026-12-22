@@ -8,8 +8,9 @@ import type { Coach } from '../../crm-config';
 import { isSuppressedEmailStatus } from '../../page-contracts';
 import type { CrmTask } from '../../types/foundations';
 
-/** A demo request is the strongest ask, then a written reply, then a visit nobody spoke about. */
+/** A demo request is the strongest ask, then a written reply, then a visit nobody spoke about. "Stop" asks for nothing. */
 const ASK: Record<WaitingKind, number> = { request: 0, reply: 1, visit: 2 };
+const askOf = (item: WaitingItem) => (item.stop ? 3 : ASK[item.kind]);
 const CLOSED = new Set(['won', 'lost']);
 /** Stages where a coach is in play, so having no next step means they were forgotten. */
 const IN_PLAY = new Set(['contacted', 'engaged', 'proposal']);
@@ -20,7 +21,7 @@ const personOf = (item: WaitingItem) => item.coachId ?? item.email.trim().toLowe
 export function orderWaiting(items: readonly WaitingItem[]): WaitingItem[] {
   const seen = new Set<string>();
   return [...items]
-    .sort((a, b) => ASK[a.kind] - ASK[b.kind] || a.at.localeCompare(b.at))
+    .sort((a, b) => askOf(a) - askOf(b) || a.at.localeCompare(b.at))
     .filter((item) => !seen.has(personOf(item)) && !!seen.add(personOf(item)));
 }
 

@@ -37,7 +37,7 @@
  * the default now. `getCoachHistory` reads several coaches at once (a school)
  * and names any source that failed, so a failed read never looks like silence.
  *
- * Auth: every call enforces admin role, mirroring crm-engagement.ts:28.
+ * Auth: every call enforces admin role.
  */
 
 import { createClient } from '@/lib/supabase/server';
@@ -49,7 +49,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import type { TimelineItem } from '@/app/golf/admin/crm/types/foundations';
 
 // ---------------------------------------------------------------------------
-// Auth helper — mirrors crm-engagement.ts and resend-activity.ts pattern.
+// Auth helper — mirrors the resend-activity.ts pattern.
 // ---------------------------------------------------------------------------
 async function requireAdmin() {
   const supabase = await createClient();

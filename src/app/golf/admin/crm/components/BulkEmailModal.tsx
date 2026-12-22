@@ -1,32 +1,40 @@
 'use client';
 
 /** One email to one coach or many. Helm sends each their own copy; Gmail gets one email with everyone hidden from each other. */
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { getSuppressions } from '@/app/golf/actions/crm-foundations';
-import { listTemplates, type TemplateFormat } from '@/app/golf/actions/crm-templates';
+import type { TemplateFormat } from '@/app/golf/actions/crm-templates';
 import { IconChevronLeft, IconChevronRight } from '@/components/icons';
 import { Button, IconButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { Textarea } from '@/components/ui/textarea';
+import { composeEmail, EVERYONE } from '@/lib/crm/compose-email';
+import { buildGmailComposeUrl, LONGEST_LINK } from '@/lib/crm/gmail-compose';
+import { tagsIn } from '@/lib/crm/merge-tags';
+import { withFix, withOtherwise } from '@/lib/crm/spam-compliance';
+import { STARTERS } from '@/lib/crm/starter-templates';
 import { cn } from '@/lib/utils';
 import type { Coach } from '../crm-config';
 import { CRM_ICON_ACTION_CLASS, CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS, isSuppressedEmailStatus } from '../page-contracts';
+import { useEmailKit } from './email/email-kit';
 import { pickedCoaches, recipientOf, sortOut, type PrefilledRecipient } from './email/recipients';
-import { gmailBccUrl, logGmailSend, sendFromHelm, type Draft, type SendReport } from './email/send-mail';
+import { logGmailSend, sendFromHelm, type Draft, type SendReport } from './email/send-mail';
 import { SendReportList } from './email/SendReportList';
+import { readyId, wordsFor } from './email/what-to-write';
 import { errorText } from './error-text';
 import { count } from './results/numbers';
 import { useLoad } from './results/use-load';
 import { CrmDialog, CrmField } from './shell/CrmDialog';
 import { CrmSegmented } from './shell/CrmSegmented';
 import { CrmCheck } from './shell/parts';
+import { audienceOf } from './templates/audience';
 import { DetailKeys } from './templates/DetailKeys';
 import { EmailChecks } from './templates/EmailChecks';
 import { EmailPreview } from './templates/EmailPreview';
 import { TemplateDialog } from './templates/TemplateDialog';
-import { FORMATS, insertAt, tokensIn } from './templates/template-words';
+import { FORMATS, insertAt, isConversation, tokensIn } from './templates/template-words';
 import { TemplateOptions } from './templates/TemplateOptions';
 import { CrmNotice } from './shell/CrmNotice';
 
@@ -41,16 +49,20 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
   prefilledRecipients?: PrefilledRecipient[];
 }) {
   const [via, setVia] = useState<'helm' | 'gmail'>('helm');
-  const [opening, setOpening] = useState(false);
+  const { coaches: everybody, templates, settings } = useEmailKit();
+  /** Gmail has it, and only you can say whether it went. */
+  const [opened, setOpened] = useState(false);
   const [message, setMessage] = useState<Draft>(NOTHING);
   const [own, setOwn] = useState<ReadonlyMap<string, Draft>>(new Map());
-  const [templateId, setTemplateId] = useState('');
+  /** What it started from, as a choice in what-to-write.ts. */
+  const [choice, setChoice] = useState('');
   const [format, setFormat] = useState<TemplateFormat>('plain');
   const [at, setAt] = useState(0);
-  const [running, setRunning] = useState<{ what: 'Writing' | 'Sending'; done: number } | null>(null);
+  /** How many have gone, while it sends. */
+  const [running, setRunning] = useState<number | null>(null);
   const [report, setReport] = useState<SendReport | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [everyone, setEveryone] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [saving, setSaving] = useState(false);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 
@@ -69,22 +81,24 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
   const reader = to[Math.min(at, to.length - 1)];
 
   // ── What they get ──
-  const templates = useLoad(useCallback(() => listTemplates(), []));
-  const draft = (reader && own.get(reader.id)) ?? message;
-  /** Who the box changes the email for, once some coaches have their own. */
-  const whose = own.size === 0 || !reader ? '' : own.has(reader.id) ? ` for ${reader.name}` : ' for everyone else';
+  const template = templates.data?.find((t) => t.id === choice);
+  const mine = reader && own.get(reader.id);
+  const draft = mine ?? message;
   const write = (change: Partial<Draft>) => {
     setError(null);
-    if (reader && own.has(reader.id)) setOwn(new Map(own).set(reader.id, { ...draft, ...change }));
+    setOpened(false);
+    if (reader && mine) setOwn(new Map(own).set(reader.id, { ...mine, ...change }));
     else setMessage((m) => ({ ...m, ...change }));
   };
-  const applyTemplate = (id: string) => {
-    const template = templates.data?.find((t) => t.id === id);
-    setTemplateId(id);
+  const notTheirOwn = () => setOwn(new Map([...own].filter(([id]) => id !== reader?.id)));
+  const startFrom = (id: string) => {
+    const { format: as, ...words } = wordsFor(id, templates.data ?? [], settings);
+    setChoice(id);
     setOwn(new Map());
     setError(null);
-    setMessage(template ? { subject: template.subject, body: template.body } : NOTHING);
-    setFormat(template?.format ?? 'plain');
+    setOpened(false);
+    setMessage(words);
+    setFormat(as);
   };
   const insert = (text: string) => {
     const box = bodyRef.current;
@@ -93,36 +107,7 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
     requestAnimationFrame(() => { box?.focus(); box?.setSelectionRange(next.cursor, next.cursor); });
   };
 
-  const personalize = async () => {
-    setRunning({ what: 'Writing', done: 0 });
-    setError(null);
-    const written = new Map<string, Draft>();
-    const { personalizeEmail } = await import('@/lib/crm/personalize');
-    for (const [i, c] of to.entries()) {
-      try {
-        written.set(c.id, await personalizeEmail(message.body, message.subject, {
-          name: c.name,
-          school: c.school,
-          conference: c.conference,
-          division: c.division || undefined,
-          program: c.program || undefined,
-          team_size: c.team_size || undefined,
-          current_software: c.current_software || undefined,
-          pain_points: c.pain_points || undefined,
-          notes: c.notes || undefined,
-          tags: c.tags || undefined,
-          decision_timeline: c.decision_timeline || undefined,
-        }));
-      } catch {
-        // They get the message as you wrote it, and the notice says how many.
-      }
-      setRunning({ what: 'Writing', done: i + 1 });
-      if (i < to.length - 1) await new Promise((resolve) => setTimeout(resolve, 200));
-    }
-    setOwn(written);
-    setRunning(null);
-    if (written.size < to.length) setError(written.size === 0 ? 'The AI couldn’t write it. Your own message is still here and will go as it is.' : `The AI couldn’t write it for ${count(to.length - written.size, 'coach', 'coaches')}. They get your own message.`);
-  };
+  const audience = useMemo(() => audienceOf(to, everybody), [to, everybody]);
 
   // ── Sending ──
   const send = async () => {
@@ -131,24 +116,40 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
       setError(`It still needs ${missing.join(' and ')}.`);
       return;
     }
-    setRunning({ what: 'Sending', done: 0 });
+    setRunning(0);
     setError(null);
-    const result = await sendFromHelm({ coaches: to, message, own, templateId: templateId || null, format }, (done) => setRunning({ what: 'Sending', done }));
+    const result = await sendFromHelm({ coaches: to, message, own, templateId: template?.id ?? null, format }, setRunning);
     setRunning(null);
     if (result.sent > 0) onSuccess();
     if (result.sent > 0 || result.details.length > 0) setReport(result);
     else setError(result.problem ?? 'Nothing was sent.');
   };
-  const openGmail = async () => {
-    setOpening(true);
-    window.open(gmailBccUrl(to, message), '_blank');
+  // Everyone in BCC reads the same words, so nobody's own details can be in it.
+  const same = useMemo(() => composeEmail({ ...message, format }, EVERYONE, { postalAddress: settings.postalAddress, keepMissing: true }), [message, format, settings.postalAddress]);
+  const unfilled = via === 'gmail' ? [...new Set(tagsIn(`${same.subject}\n${same.text}`).map((t) => t.token))] : [];
+  const link = buildGmailComposeUrl({ bcc: to.map((c) => c.email!), subject: same.subject, body: same.text });
+  const tooLong = link.length > LONGEST_LINK;
+  const openGmail = (e: MouseEvent) => {
+    const missing = [!same.subject && 'a subject', !same.text && 'a message'].filter(Boolean);
+    if (missing.length > 0) {
+      e.preventDefault();
+      setError(`It still needs ${missing.join(' and ')}.`);
+      return;
+    }
+    setError(null);
+    setOpened(true);
+  };
+  const markSent = async () => {
+    setRunning(0);
     try {
-      await logGmailSend(to, message.subject);
+      await logGmailSend(to, same.subject);
+      toast.success(`${count(to.length, 'coach', 'coaches')} marked as emailed`);
       onSuccess();
+      onClose();
     } catch (err) {
-      toast.error('Gmail opened, but the CRM couldn’t note the email', errorText(err));
+      setError(errorText(err));
     } finally {
-      setOpening(false);
+      setRunning(null);
     }
   };
   const copy = async (text: string, done: string) => {
@@ -170,6 +171,7 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
         footer={<Button variant="primary" onClick={onClose} className={CRM_PRIMARY_ACTION_CLASS}>Done</Button>}
       >
         {report.problem && <CrmNotice tone="warning" title="Not all of them went">{report.problem}</CrmNotice>}
+        {report.unlogged > 0 && <CrmNotice tone="warning" title={`${count(report.unlogged, 'email')} went out without being written down`}>They reached the coach, but the coach’s history may not show them.</CrmNotice>}
         <SendReportList report={report} />
       </CrmDialog>
     );
@@ -178,7 +180,6 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
   const checking = blockedList.loading && !blockedList.data;
   // Helm checks the list again as it sends. Nothing checks it in Gmail.
   const unchecked = via === 'gmail' && blockedList.error !== null;
-  const unfilled = via === 'gmail' ? tokensIn(`${message.subject} ${message.body}`) : [];
   return (
     <CrmDialog
       title="Email coaches"
@@ -188,17 +189,30 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
       locked={running !== null}
       unsaved={!!(message.subject.trim() || message.body.trim())}
       footer={
-        running ? (
+        running !== null ? (
           <div className="flex w-full items-center gap-4">
-            <p role="status" className="shrink-0 crm-text tabular-nums">{running.what} {running.done} of {to.length}</p>
-            <progress className="crm-progress" value={running.done} max={to.length} aria-label={running.what} />
+            <p role="status" className="shrink-0 crm-text tabular-nums">{via === 'gmail' ? 'Writing it down' : `Sending ${running} of ${to.length}`}</p>
+            <progress className="crm-progress" value={via === 'gmail' ? undefined : running} max={to.length} aria-label="Sending" />
           </div>
+        ) : opened ? (
+          <>
+            <p role="status" className="crm-text">Did you send it in Gmail?</p>
+            <Button variant="ghost" onClick={() => setOpened(false)} className={CRM_SECONDARY_ACTION_CLASS}>Not yet</Button>
+            <Button variant="primary" onClick={() => void markSent()} className={CRM_PRIMARY_ACTION_CLASS}>Yes, it’s sent</Button>
+          </>
         ) : (
           <>
             <Button variant="ghost" onClick={onClose} className={CRM_SECONDARY_ACTION_CLASS}>Cancel</Button>
-            <Button variant="primary" disabled={checking || unchecked || opening || to.length === 0} onClick={() => void (via === 'gmail' ? openGmail() : send())} className={CRM_PRIMARY_ACTION_CLASS}>
-              {checking ? 'Checking who unsubscribed' : via === 'gmail' ? `Open Gmail for ${count(to.length, 'coach', 'coaches')}` : `Send to ${count(to.length, 'coach', 'coaches')}`}
-            </Button>
+            {checking || unchecked || to.length === 0 || via === 'helm' ? (
+              <Button variant="primary" disabled={checking || unchecked || to.length === 0} onClick={() => void send()} className={CRM_PRIMARY_ACTION_CLASS}>
+                {checking ? 'Checking who unsubscribed' : `${via === 'helm' ? 'Send to' : 'Open Gmail for'} ${count(to.length, 'coach', 'coaches')}`}
+              </Button>
+            ) : (
+              // A real link: a browser can refuse a window that a script opens.
+              <Button asChild variant="primary" className={CRM_PRIMARY_ACTION_CLASS}>
+                <a href={tooLong ? buildGmailComposeUrl({ subject: same.subject, body: '' }) : link} target="_blank" rel="noopener noreferrer" onClick={openGmail}>Open Gmail for {count(to.length, 'coach', 'coaches')}</a>
+              </Button>
+            )}
           </>
         )
       }
@@ -207,8 +221,8 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
         <fieldset disabled={running !== null} className="min-w-0 space-y-4">
           <section aria-label="Who gets it">
             <p className="crm-label">To</p>
-            <p className="crm-text">{to.length > 0 ? (everyone ? to.map((c) => c.name).join(', ') : names(to)) : 'Nobody yet'}</p>
-            {to.length > 3 && <Button variant="ghost" onClick={() => setEveryone((v) => !v)} className="crm-plain">{everyone ? 'Show fewer' : `Show all ${to.length}`}</Button>}
+            <p className="crm-text">{to.length > 0 ? (showAll ? to.map((c) => c.name).join(', ') : names(to)) : 'Nobody yet'}</p>
+            {to.length > 3 && <Button variant="ghost" onClick={() => setShowAll((v) => !v)} className="crm-plain">{showAll ? 'Show fewer' : `Show all ${to.length}`}</Button>}
             <ul className="mt-1 space-y-0.5 crm-card__note">
               {blocked.length > 0 && <li>{names(blocked)} {blocked.length === 1 ? 'is' : 'are'} left out: unsubscribed, bounced or marked us as spam.</li>}
               {noEmail.length > 0 && <li>{names(noEmail)} {noEmail.length === 1 ? 'has' : 'have'} no email address.</li>}
@@ -226,7 +240,7 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
             label="How it goes out"
             value={via}
             options={[{ id: 'helm', label: 'From Helm' }, { id: 'gmail', label: 'From your Gmail' }]}
-            onChange={(next) => { setVia(next); setOwn(new Map()); setError(null); }}
+            onChange={(next) => { setVia(next); setOwn(new Map()); setError(null); setOpened(false); }}
           />
           <p className="-mt-2 crm-card__note">
             {via === 'helm' ? 'Each coach gets their own email, and you see who opens it.' : 'Opens one email with everyone in BCC, for you to send. Use the admin@helmsportslabs.com account.'}
@@ -234,9 +248,10 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
 
           <div className={cn('grid grid-cols-1 gap-3', via === 'helm' && 'sm:grid-cols-2')}>
             <CrmField label="Start from" htmlFor="mail-template">
-              <NativeSelect id="mail-template" value={templateId} onChange={(e) => applyTemplate(e.target.value)}>
-                <option value="">{templates.error ? 'Couldn’t load the templates' : 'A blank email'}</option>
+              <NativeSelect id="mail-template" value={choice} onChange={(e) => startFrom(e.target.value)}>
+                <option value="">A blank email</option>
                 <TemplateOptions templates={templates.data} />
+                <optgroup label="Ready-written">{STARTERS.map((s) => <option key={s.id} value={readyId(s)}>{s.name}</option>)}</optgroup>
               </NativeSelect>
             </CrmField>
             {via === 'helm' && (
@@ -248,39 +263,46 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
             )}
           </div>
 
-          <CrmField label={`Subject${whose}`} htmlFor="mail-subject"><Input id="mail-subject" value={draft.subject} onChange={(e) => write({ subject: e.target.value })} /></CrmField>
-          <CrmField label={`Message${whose}`} htmlFor="mail-body">
+          <CrmField label={mine ? `Subject for ${reader.name}` : 'Subject'} htmlFor="mail-subject"><Input id="mail-subject" value={draft.subject} onChange={(e) => write({ subject: e.target.value })} /></CrmField>
+          <CrmField label={mine ? `Message for ${reader.name}` : 'Message'} htmlFor="mail-body">
             <Textarea id="mail-body" ref={bodyRef} rows={10} value={draft.body} onChange={(e) => write({ body: e.target.value })} className="resize-y" />
           </CrmField>
           {via === 'helm' ? (
             <>
               <DetailKeys used={tokensIn(`${draft.subject} ${draft.body}`)} onInsert={insert} />
               <div className="flex flex-wrap gap-2">
-                {own.size > 0 ? (
-                  <Button variant="ghost" onClick={() => setOwn(new Map())} className={CRM_SECONDARY_ACTION_CLASS}>Go back to one message</Button>
-                ) : (
-                  <Button variant="ghost" disabled={!message.body.trim() || to.length === 0} onClick={() => void personalize()} className={CRM_SECONDARY_ACTION_CLASS}>
-                    {to.length === 1 ? 'Write it for them with AI' : 'Write one for each coach with AI'}
-                  </Button>
-                )}
+                {reader && to.length > 1 && (mine
+                  ? <Button variant="ghost" onClick={notTheirOwn} className={CRM_SECONDARY_ACTION_CLASS}>Send {reader.name} the same as the rest</Button>
+                  : <Button variant="ghost" disabled={!message.body.trim()} onClick={() => setOwn(new Map(own).set(reader.id, message))} className={CRM_SECONDARY_ACTION_CLASS}>Change it for {reader.name} only</Button>)}
                 <Button variant="ghost" disabled={!message.body.trim()} onClick={() => setSaving(true)} className={CRM_TERTIARY_ACTION_CLASS}>Save as a template</Button>
               </div>
             </>
           ) : (
             <div className="flex flex-wrap gap-2">
               <Button variant="ghost" disabled={unchecked || checking || to.length === 0} onClick={() => void copy(to.map((c) => c.email!).join(', '), 'Addresses copied')} className={CRM_SECONDARY_ACTION_CLASS}>Copy the addresses</Button>
-              <Button variant="ghost" disabled={!message.body.trim()} onClick={() => void copy(message.body.trim(), 'Message copied')} className={CRM_SECONDARY_ACTION_CLASS}>Copy the message</Button>
+              <Button variant="ghost" disabled={!message.body.trim()} onClick={() => void copy(same.text, 'Message copied')} className={CRM_SECONDARY_ACTION_CLASS}>Copy the message</Button>
             </div>
           )}
-          {unfilled.length > 0 && <CrmNotice tone="warning" title="Gmail sends these exactly as written">{unfilled.map((t) => `{${t}}`).join(', ')}. Everyone gets the same email, so take them out or send from Helm.</CrmNotice>}
-          {error && <CrmNotice tone="danger" title="Not sent">{error}</CrmNotice>}
+          {via === 'gmail' && tooLong && <CrmNotice title="Too much for Gmail’s window">It opens with the subject only. Copy the addresses into BCC and the message under it.</CrmNotice>}
+          {unfilled.length > 0 && (
+            <CrmNotice
+              tone="warning"
+              title="Gmail sends these exactly as written"
+              action={withOtherwise(unfilled, message.subject + message.body) !== message.subject + message.body && (
+                <Button variant="ghost" onClick={() => write({ subject: withOtherwise(unfilled, message.subject), body: withOtherwise(unfilled, message.body) })} className={CRM_SECONDARY_ACTION_CLASS}>Use general words</Button>
+              )}
+            >
+              {unfilled.map((t) => `{${t}}`).join(', ')}. Everyone gets the same email there. From Helm, each coach gets their own.
+            </CrmNotice>
+          )}
+          {error && <CrmNotice tone="danger" title={opened ? 'Not written down' : 'Not sent'}>{error}</CrmNotice>}
         </fieldset>
 
         <div className="min-w-0 space-y-5">
           <section aria-label="Preview">
             <div className="flex min-h-9 items-center justify-between gap-2">
-              <p className="crm-label mb-0">{reader ? `What ${reader.name} reads` : 'What a coach reads'}</p>
-              {to.length > 1 && (
+              <p className="crm-label mb-0!">{via === 'gmail' ? 'What everyone reads' : reader ? `What ${reader.name} reads` : 'What a coach reads'}</p>
+              {via === 'helm' && to.length > 1 && (
                 <div className="flex shrink-0 items-center">
                   <IconButton variant="default" aria-label="Previous coach" disabled={at <= 0} onClick={() => setAt(Math.max(0, Math.min(at, to.length - 1) - 1))} className={CRM_ICON_ACTION_CLASS}><IconChevronLeft size={18} aria-hidden /></IconButton>
                   <span className="crm-card__note tabular-nums">{Math.min(at, to.length - 1) + 1} of {to.length}</span>
@@ -288,9 +310,9 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
                 </div>
               )}
             </div>
-            <EmailPreview subject={draft.subject} body={draft.body} format={via === 'gmail' ? 'text' : format} fill={via === 'helm'} to={reader ? recipientOf(reader) : undefined} />
+            {via === 'gmail' ? <EmailPreview words={{ subject: same.subject, body: same.text, format: 'text' }} to={EVERYONE} /> : <EmailPreview words={{ ...draft, format }} to={reader ? recipientOf(reader) : undefined} />}
           </section>
-          {(draft.subject.trim() || draft.body.trim()) && <EmailChecks subject={draft.subject} body={draft.body} format={via === 'gmail' ? 'text' : format} />}
+          {(draft.subject.trim() || draft.body.trim()) && <EmailChecks words={{ ...draft, format }} conversation={template && isConversation(template.category)} audience={via === 'helm' ? audience : undefined} onFix={(fix) => write(withFix(draft, fix))} />}
         </div>
       </div>
       {saving && (

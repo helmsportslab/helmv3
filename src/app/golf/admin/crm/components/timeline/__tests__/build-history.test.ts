@@ -7,7 +7,9 @@ const item = (over: Partial<TimelineItem>): TimelineItem => ({
   title: 'Email', body: null, actor_id: null, metadata: {}, ...over,
 });
 const email = (id: string, over: Partial<TimelineItem> = {}) => item({ id: `log-${id}`, metadata: { contact_log_id: id }, ...over });
-const event = (id: string, type: string) => item({ source: 'email_event', type, metadata: { contact_log_id: id } });
+/** An hour after the email arrived, unless it says when. */
+const event = (id: string, type: string, occurred_at = type === 'email.delivered' ? '2026-06-11T10:00:05Z' : '2026-06-11T11:00:00Z') =>
+  item({ source: 'email_event', type, occurred_at, metadata: { contact_log_id: id } });
 
 describe('buildHistory', () => {
   it('folds deliveries and opens into the email they belong to', () => {
@@ -26,9 +28,19 @@ describe('buildHistory', () => {
     expect(outcomeLabel(entry!.outcome!)).toBe('Bounced, never arrived');
   });
 
-  it('does not count a click as anything', () => {
+  it('says a link was pressed when a person pressed it', () => {
+    const [entry] = buildHistory([email('1'), event('1', 'email.delivered'), event('1', 'email.clicked')]);
+    expect(outcomeLabel(entry!.outcome!)).toBe('Clicked a link');
+  });
+
+  it('does not count a mail scanner’s open or click as anything', () => {
+    const [entry] = buildHistory([email('1'), event('1', 'email.delivered'), event('1', 'email.opened', '2026-06-11T10:00:20Z'), event('1', 'email.clicked', '2026-06-11T10:00:25Z')]);
+    expect(outcomeLabel(entry!.outcome!)).toMatch(/^Delivered/);
+  });
+
+  it('does not count a click it cannot time', () => {
     const [entry] = buildHistory([email('1'), event('1', 'email.clicked')]);
-    expect(outcomeLabel(entry!.outcome!)).toBeNull();
+    expect(outcomeLabel(entry!.outcome!)).not.toMatch(/Clicked/);
   });
 });
 

@@ -46,6 +46,9 @@ vi.mock('@/lib/crm/gmail-send', () => ({
   sendGmailEmail: vi.fn(),
 }));
 
+// The status counts today's emails only when the CRM could send one, which takes the unsubscribe key.
+vi.mock('@/lib/crm/unsubscribe-token', () => ({ canSignUnsubLinks: () => true, buildUnsubUrl: () => '', NO_UNSUB_KEY: '' }));
+
 import { getGmailSendStatus } from '../crm-gmail-send';
 
 beforeEach(() => {

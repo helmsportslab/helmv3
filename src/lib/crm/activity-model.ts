@@ -6,6 +6,7 @@
  * read flag. Every reply on record was marked read while one of them had never
  * been answered, and a request marked completed had never been contacted.
  */
+import { asksToStop } from './opt-out';
 
 export interface LogRow {
   id: string;
@@ -82,6 +83,10 @@ export interface WaitingItem {
   text: string | null;
   /** A reply's id, to find it in Gmail. */
   messageId: string | null;
+  /** They ask us to stop emailing them. */
+  stop?: boolean;
+  /** They ask us to stop, and are not on the do-not-email list: Gmail couldn't confirm that they wrote it. */
+  unlisted?: boolean;
 }
 
 export type ActivityDirection = 'sent' | 'received' | 'demo';
@@ -217,7 +222,7 @@ export function findWaiting(input: {
   }
   for (const r of input.replies) {
     if (r.handled_at || isAutoReply(r.subject)) continue;
-    consider({ kind: 'reply', id: r.id, linkedCoachId: r.coach_id, name: null, school: null, email: r.from_address, at: r.received_at, subject: r.subject, text: r.body_text, messageId: r.message_id });
+    consider({ kind: 'reply', id: r.id, linkedCoachId: r.coach_id, name: null, school: null, email: r.from_address, at: r.received_at, subject: r.subject, text: r.body_text, messageId: r.message_id, stop: asksToStop({ subject: r.subject, text: r.body_text }) });
   }
   for (const v of input.visits) {
     if (v.handled_at) continue;

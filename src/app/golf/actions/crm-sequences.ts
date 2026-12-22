@@ -12,13 +12,13 @@
 //   - crm_sequence_enrollments
 //
 // All actions are admin-gated by RLS — every Phase 2 table policy checks
-// `users.role = 'admin'`. We still call `auth.getUser()` here to fail fast on
-// unauthenticated requests with a clean error message rather than letting RLS
-// silently drop rows. Same pattern as crm-foundations.ts.
+// `users.role = 'admin'`. We still check for an admin here, to fail with a
+// clean error message rather than letting RLS silently drop rows.
 //
 // ============================================================================
 
 import { revalidatePath } from 'next/cache';
+import { requireAdmin } from '@/lib/crm/require-crm-admin';
 import { createClient } from '@/lib/supabase/server';
 import { fetchAllRows } from '@/lib/supabase/fetch-all-rows';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
@@ -85,12 +85,8 @@ export interface CrmSequenceEnrollment {
 // Internal helpers
 // ============================================================================
 async function getAuthedClient() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
-    throw new Error('Unauthorized');
-  }
-  return { supabase, user };
+  const { userId } = await requireAdmin();
+  return { supabase: await createClient(), user: { id: userId } };
 }
 
 const CRM_SEQUENCES_REVALIDATE_PATH = '/golf/admin/crm/sequences';
@@ -184,7 +180,11 @@ export interface SequenceEnrollmentCounts {
   total: number;
   /** Active, but the send date passed long ago (see enrollment-state.ts). */
   stalled: number;
+  /** Active and due an email now, the stalled ones included. */
+  due: number;
 }
+
+const stalledBefore = () => new Date(Date.now() - STALLED_AFTER_DAYS * 86_400_000).toISOString();
 
 export async function getSequenceEnrollmentCounts(
   sequence_id: string,
@@ -202,21 +202,21 @@ export async function getSequenceEnrollmentCounts(
       if (error) throw new Error(`Failed to count enrollments: ${error.message}`);
       return count ?? 0;
     };
-    const countStalled = async () => {
-      const cutoff = new Date(Date.now() - STALLED_AFTER_DAYS * 86_400_000).toISOString();
+    const countDueBefore = async (iso: string) => {
       const { count, error } = await client
         .from('crm_sequence_enrollments')
-        .select('id', { count: 'exact', head: true })
+        .select('id, crm_coaches!inner(id)', { count: 'exact', head: true })
+        .not('crm_coaches.is_archived', 'is', true)
         .eq('sequence_id', sequence_id)
         .eq('status', 'active')
-        .lt('next_send_at', cutoff);
-      if (error) throw new Error(`Failed to count stalled enrollments: ${error.message}`);
+        .lt('next_send_at', iso);
+      if (error) throw new Error(`Failed to count the coaches due an email: ${error.message}`);
       return count ?? 0;
     };
-    const [active, completed, stopped, paused, total, stalled] = await Promise.all([
-      countFor('active'), countFor('completed'), countFor('stopped'), countFor('paused'), countFor(), countStalled(),
+    const [active, completed, stopped, paused, total, stalled, due] = await Promise.all([
+      countFor('active'), countFor('completed'), countFor('stopped'), countFor('paused'), countFor(), countDueBefore(stalledBefore()), countDueBefore(new Date().toISOString()),
     ]);
-    return { active, completed, stopped, paused, total, stalled };
+    return { active, completed, stopped, paused, total, stalled, due };
   } catch (error) {
     void logServerException(error, {
       action: 'crm_sequences.getSequenceEnrollmentCounts',
@@ -745,111 +745,43 @@ export async function enrollCoachesInSequence(input: {
   }
 }
 
-export async function enrollSegmentInSequence(input: {
-  sequence_id: string;
-  segment_id: string;
-}): Promise<{ enrolled: number; skipped: number }> {
+export interface DueEmail { id: string; coach_id: string; current_step: number }
+
+/** Who is due an email, longest wait first, without archived coaches. Whether they should still get it is checked when it is sent. */
+export async function listDueEmails(sequence_id: string, limit: number): Promise<DueEmail[]> {
   const { supabase } = await getAuthedClient();
-  try {
-    const client = supabase as AnySupabase;
-
-    // Pull the segment definition (Filters JSONB) and translate to a
-    // crm_coaches query. The set of fields on SegmentDefinition mirrors the
-    // Filters interface in CoachFilters.tsx (frozen contract — see
-    // src/app/golf/admin/crm/types/foundations.ts).
-    const { data: segment, error: segErr } = await client
-      .from('crm_segments')
-      .select('definition')
-      .eq('id', input.segment_id)
-      .single();
-
-    if (segErr || !segment) {
-      throw new Error(`Failed to load segment: ${segErr?.message ?? 'not found'}`);
-    }
-
-    const def = (segment as { definition: Record<string, unknown> }).definition ?? {};
-
-    const buildQuery = () => {
-      let query = client
-        .from('crm_coaches')
-        .select('id')
-        // NULL-safe archived filter: legacy rows with is_archived = NULL must still
-        // enroll, so match NULL OR false. A bare .eq('is_archived', false) would drop
-        // NULL rows via Postgres three-valued logic. Mirrors admin/crm/page.tsx.
-        .or('is_archived.is.null,is_archived.eq.false');
-
-      if (def.status && def.status !== 'all') {
-        query = query.eq('status', def.status);
-      }
-      if (def.division && def.division !== 'all') {
-        query = query.eq('division', def.division);
-      }
-      if (def.conference && def.conference !== 'all') {
-        query = query.eq('conference', def.conference);
-      }
-      if (def.program && def.program !== 'all') {
-        query = query.eq('program', def.program);
-      }
-      if (def.priority && def.priority !== 'all') {
-        const priorityNum = Number.parseInt(String(def.priority), 10);
-        if (!Number.isNaN(priorityNum)) {
-          query = query.eq('priority', priorityNum);
-        }
-      }
-      if (def.starred === true) {
-        query = query.eq('is_starred', true);
-      }
-      if (def.primaryOnly === true) {
-        query = query.eq('is_primary_contact', true);
-      }
-      // Mirror the remaining crm_coaches-column filters from CoachFilters/filteredCoaches
-      // so the segment we ENROLL matches the segment the operator SEES. Previously these
-      // were applied only client-side, so enrolling a saved "cold, has-notes" view could
-      // email the entire cold cohort. (queueStatus + temperature depend on joins to the
-      // enrollment state / engagement view and are intentionally not mirrored here — they
-      // are rare in enrollment segments and the dialog's resolved-count surfaces any gap.)
-      if (typeof def.search === 'string' && def.search.trim()) {
-        const s = def.search.trim().replace(/[%,()]/g, ''); // sanitize for the or-filter grammar
-        if (s) query = query.or(`name.ilike.%${s}%,school.ilike.%${s}%,email.ilike.%${s}%,conference.ilike.%${s}%`);
-      }
-      if (def.followUpDue === true) {
-        query = query.not('next_follow_up_at', 'is', null).lte('next_follow_up_at', new Date().toISOString());
-      }
-      if (def.hasNotes === true) {
-        query = query.not('notes', 'is', null).neq('notes', '');
-      }
-      if (def.noContact30Days === true) {
-        const cutoff = new Date(Date.now() - 30 * 86400_000).toISOString();
-        query = query.or(`last_contacted_at.is.null,last_contacted_at.lt.${cutoff}`);
-      }
-      return query;
-    };
-
-    // Paginate past PostgREST's 1000-row cap (fetchAllRows requires a stable
-    // order on a unique column so page boundaries don't drift).
-    const coaches = await fetchAllRows<{ id: string }>((from, to) =>
-      buildQuery().order('id', { ascending: true }).range(from, to),
-    );
-
-    const coachIds = coaches.map((c) => c.id);
-    if (coachIds.length === 0) {
-      return { enrolled: 0, skipped: 0 };
-    }
-
-    return enrollCoachesInSequence({
-      sequence_id: input.sequence_id,
-      coach_ids: coachIds,
-    });
-  } catch (error) {
-    void logServerException(error, {
-      action: 'crm_sequences.enrollSegmentInSequence',
-      source: 'server_action',
-      sport: 'golf',
-      featureArea: 'crm',
-      metadata: { sequenceId: input.sequence_id, segmentId: input.segment_id },
-    });
-    throw error;
+  const { data, error } = await (supabase as AnySupabase)
+    .from('crm_sequence_enrollments')
+    .select('id, coach_id, current_step, crm_coaches!inner(id)')
+    .not('crm_coaches.is_archived', 'is', true)
+    .eq('sequence_id', sequence_id)
+    .eq('status', 'active')
+    .lte('next_send_at', new Date().toISOString())
+    .order('next_send_at', { ascending: true })
+    .order('id', { ascending: true })
+    .limit(limit);
+  if (error) {
+    void logServerException(error, { action: 'crm_sequences.listDueEmails', source: 'server_action', sport: 'golf', featureArea: 'crm', metadata: { sequenceId: sequence_id } });
+    throw new Error(`Failed to load who is due an email: ${error.message}`);
   }
+  return ((data ?? []) as DueEmail[]).map(({ id, coach_id, current_step }) => ({ id, coach_id, current_step }));
+}
+
+/** Takes out everyone whose email was due long ago. Adding them again starts them from the first email. Returns how many. */
+export async function stopStalledEnrollments(sequence_id: string): Promise<number> {
+  const { supabase } = await getAuthedClient();
+  const { count, error } = await (supabase as AnySupabase)
+    .from('crm_sequence_enrollments')
+    .update({ status: 'stopped', stopped_at: new Date().toISOString(), stop_reason: 'manual', next_send_at: null }, { count: 'exact' })
+    .eq('sequence_id', sequence_id)
+    .eq('status', 'active')
+    .lt('next_send_at', stalledBefore());
+  if (error) {
+    void logServerException(error, { action: 'crm_sequences.stopStalledEnrollments', source: 'server_action', sport: 'golf', featureArea: 'crm', metadata: { sequenceId: sequence_id } });
+    throw new Error(`Failed to stop them: ${error.message}`);
+  }
+  revalidatePath(CRM_SEQUENCES_REVALIDATE_PATH);
+  return count ?? 0;
 }
 
 export async function listEnrollments(

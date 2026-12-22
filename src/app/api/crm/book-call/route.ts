@@ -64,6 +64,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { checkRateLimit } from '@/lib/auth/rate-limit';
+import { BOOKING_LINK } from '@/lib/crm/booking-link';
 import { classifyEngagement } from '@/lib/crm/engagement-quality';
 import { logServerError, logServerException } from '@/lib/server-error-logger';
 import { getRuntimeEnv, shouldPersistAdminTables } from '@/lib/telemetry-gate';
@@ -73,13 +74,11 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * The founder's booking page — the only URL this route will ever emit, and
- * now the single source of truth for it. It lives server-side deliberately:
+ * The founder's booking page — the only URL this route will ever emit.
  * DemoPricingNudge.tsx points at this route rather than at Google, so the
- * destination can move without a client rebuild and can never be swapped by
- * whoever holds the link.
+ * destination can never be swapped by whoever holds the link.
  */
-const DEMO_PRICING_CALL_URL = 'https://calendar.app.google/s9DBb3bKD2teLLBT7';
+const DEMO_PRICING_CALL_URL = BOOKING_LINK;
 
 const ROUTE_PATH = '/api/crm/book-call';
 

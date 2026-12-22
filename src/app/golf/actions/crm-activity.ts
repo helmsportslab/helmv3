@@ -10,6 +10,7 @@
  */
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logServerException } from '@/lib/server-error-logger';
+import { stopEmailing } from '@/lib/crm/do-not-email';
 import { LEAD_EMAIL } from '@/lib/crm/lead-email';
 import { loadAll, loadContactLog, loadInbound, loadWaiting } from '@/lib/crm/load-activity';
 import { requireAdmin } from '@/lib/crm/require-crm-admin';
@@ -118,6 +119,24 @@ export async function markHandled(kind: WaitingKind, id: string, outcome: 'answe
     }
   } catch (error) {
     fail(error, 'markHandled');
+  }
+}
+
+/** Puts whoever wrote a reply on the do-not-email list, along with the coach it is filed under. */
+export async function stopEmailingSender(replyId: string): Promise<void> {
+  await requireAdmin();
+  try {
+    if (!UUID.test(replyId)) throw new Error('Invalid entry');
+    const admin = createAdminClient();
+    const { data, error } = await admin.from('crm_replies').select('from_address, coach_id, crm_coaches(email)').eq('id', replyId).single();
+    if (error) throw new Error(`Could not find the reply: ${error.message}`);
+    // They can write from another address than the one we have.
+    const addresses = new Set([data.from_address, data.crm_coaches?.email].flatMap((a) => (a ? [a.trim().toLowerCase()] : [])));
+    for (const email of addresses) {
+      if ((await stopEmailing(admin, { email, coachId: data.coach_id, via: 'reply' })) === 'failed') throw new Error('That couldn’t be saved. Try again.');
+    }
+  } catch (error) {
+    fail(error, 'stopEmailingSender');
   }
 }
 

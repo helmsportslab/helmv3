@@ -4,11 +4,15 @@
  * the totals at the top. Pure, so the counting is testable.
  */
 import type { StageHistoryRow } from '@/app/golf/actions/crm-stage-history';
+import { isLook, peopleEvents } from '@/lib/crm/people-events';
 import type { TimelineItem } from '../../types/foundations';
 
+/** What came of an email. Opens and clicks are people's: a mail scanner's are left out. */
 export interface EmailOutcome {
   opens: number;
-  /** Follow-links are not here: mail filters open every link. */
+  clicked: boolean;
+  /** Somebody or something opened it, so opens are reported for this email. */
+  tracked: boolean;
   delivered: boolean;
   bounced: boolean;
   complained: boolean;
@@ -30,11 +34,12 @@ export interface HistorySummary {
   lastReplyAt: string | null;
 }
 
-const NOTHING: EmailOutcome = { opens: 0, delivered: false, bounced: false, complained: false, unsubscribed: false };
+const NOTHING: EmailOutcome = { opens: 0, clicked: false, tracked: false, delivered: false, bounced: false, complained: false, unsubscribed: false };
 
 function withEvent(outcome: EmailOutcome, type: string): EmailOutcome {
   switch (type) {
     case 'email.opened': return { ...outcome, delivered: true, opens: outcome.opens + 1 };
+    case 'email.clicked': return { ...outcome, delivered: true, clicked: true };
     case 'email.delivered': return { ...outcome, delivered: true };
     case 'email.bounced': return { ...outcome, bounced: true };
     case 'email.complained': return { ...outcome, complained: true };
@@ -47,17 +52,22 @@ export function buildHistory(items: readonly TimelineItem[]): HistoryEntry[] {
   const emailIds = new Set(
     items.filter((i) => i.source === 'contact_log').map((i) => i.metadata.contact_log_id as string),
   );
-  const outcomes = new Map<string, EmailOutcome>();
-  for (const item of items) {
-    const parent = item.metadata.contact_log_id as string | null;
-    if (item.source !== 'email_event' || !parent || !emailIds.has(parent)) continue;
-    outcomes.set(parent, withEvent(outcomes.get(parent) ?? NOTHING, item.type));
+  const events = new Map<string, Array<{ event_type: string; occurred_at: string }>>();
+  for (const { source, type, occurred_at, metadata } of items) {
+    const parent = metadata.contact_log_id as string | null;
+    if (source !== 'email_event' || !parent || !emailIds.has(parent)) continue;
+    events.set(parent, [...(events.get(parent) ?? []), { event_type: type, occurred_at }]);
   }
+  const outcomeOf = (id: string): EmailOutcome | null => {
+    const all = events.get(id);
+    if (!all) return null;
+    return peopleEvents(all).reduce((outcome, e) => withEvent(outcome, e.event_type), { ...NOTHING, tracked: all.some((e) => e.event_type === 'email.opened'), delivered: all.some((e) => isLook(e.event_type)) });
+  };
   return items
     .filter((i) => i.source !== 'email_event' || !emailIds.has(i.metadata.contact_log_id as string))
     .map((item) => ({
       item,
-      outcome: item.source === 'contact_log' ? outcomes.get(item.metadata.contact_log_id as string) ?? null : null,
+      outcome: item.source === 'contact_log' ? outcomeOf(item.metadata.contact_log_id as string) : null,
     }));
 }
 
@@ -82,8 +92,10 @@ export function outcomeLabel(outcome: EmailOutcome): string | null {
   if (outcome.bounced) return 'Bounced, never arrived';
   if (outcome.complained) return 'Marked as spam';
   if (outcome.unsubscribed) return 'Unsubscribed';
-  if (outcome.opens > 0) return outcome.opens === 1 ? 'Opened' : `Opened ${outcome.opens} times`;
-  return outcome.delivered ? 'Delivered, not opened' : null;
+  if (outcome.opens > 0) return `${outcome.opens === 1 ? 'Opened' : `Opened ${outcome.opens} times`}${outcome.clicked ? ', clicked a link' : ''}`;
+  if (outcome.clicked) return 'Clicked a link';
+  // Many emails go out without open tracking, and those can't say that nobody opened them.
+  return outcome.delivered ? (outcome.tracked ? 'Delivered, not opened' : 'Delivered') : null;
 }
 
 export type HistoryFilter = 'all' | 'contact' | 'notes' | 'tasks';

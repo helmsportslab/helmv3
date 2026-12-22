@@ -38,6 +38,8 @@ export function filtersToSegmentDefinition(filters: Filters): SegmentDefinition 
     queueStatus: filters.queueStatus,
     overdueFollowUp: filters.overdueFollowUp,
     noNextStep: filters.noNextStep,
+    interest: filters.interest,
+    neverContacted: filters.neverContacted,
   };
 }
 

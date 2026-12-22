@@ -28,7 +28,7 @@ Admin Platform · active · criticality high · owner platform
 
 - **Relations:** 13 doc/structurally-evidenced, 27 import-graph-only (weak)
 - **Tables:** `admin_allowlist`, `admin_error_resolutions`, `baseball_ai_audit`, `baseball_staff_audit_events`, `baseball_strength_group_audit`, `billing_customers`, `billing_invoices`, `bridge_notes`, `clubhouse_drift`, `clubhouse_session_events`, `clubhouse_sessions`, `clubhouse_signal_hourly`, `helm_debug`, `helm_lifting_group_audit`
-- **RPCs:** `admin_auto_resolve_error_fingerprint`, `admin_mark_error_regressed`, `get_active_sessions`, `get_admin_dashboard_rollup`, `get_crm_coach_stage_history`, `get_crm_events_in_range`, `get_crm_funnel`, `get_crm_stage_ages`, `get_crm_time_to_open`, `get_crm_weekly_kpis`, `get_feature_health`, `get_platform_health_stats`, `helm_debug_db_health_snapshot`, `helm_debug_db_lock_snapshot`, `helm_debug_get_agent_run`, `helm_debug_list_agent_runs`, `helm_debug_list_traces`, `helm_debug_prune_observability`, `helm_debug_read_statement_alert_state`, `helm_debug_record_agent_run`, `helm_debug_stat_statements_snapshot`, `is_super_admin`, `recalculate_round_strokes_gained`, `record_db_error_event`, `record_db_health_sample`, `record_db_lock_incident`, `record_db_platform_sample`, `record_db_stat_snapshot`, `record_db_statement_samples`, `refresh_player_stats_cache`, `revoke_user_sessions`
+- **RPCs:** `admin_auto_resolve_error_fingerprint`, `admin_mark_error_regressed`, `get_active_sessions`, `get_admin_dashboard_rollup`, `get_crm_coach_signs`, `get_crm_coach_stage_history`, `get_crm_email_results`, `get_crm_events_in_range`, `get_crm_stage_ages`, `get_crm_weekly_kpis`, `get_feature_health`, `get_platform_health_stats`, `helm_debug_db_health_snapshot`, `helm_debug_db_lock_snapshot`, `helm_debug_get_agent_run`, `helm_debug_list_agent_runs`, `helm_debug_list_traces`, `helm_debug_prune_observability`, `helm_debug_read_statement_alert_state`, `helm_debug_record_agent_run`, `helm_debug_stat_statements_snapshot`, `is_super_admin`, `recalculate_round_strokes_gained`, `record_db_error_event`, `record_db_health_sample`, `record_db_lock_incident`, `record_db_platform_sample`, `record_db_stat_snapshot`, `record_db_statement_samples`, `refresh_player_stats_cache`, `revoke_user_sessions`
 - **Test surfaces:** 4
 - **Sentry/admin_events signals:** `admin_dashboard`
 
@@ -137,7 +137,7 @@ CoachHelm AI · active · criticality high · owner product
 CRM Outreach (NCAA cold email) · active · criticality medium · owner founder
 
 - **Relations:** 0 doc/structurally-evidenced, 5 import-graph-only (weak)
-- **Tables:** `crm_stage_transitions`, `crm_unmatched_inbound`
+- **Tables:** `crm_settings`, `crm_stage_transitions`, `crm_unmatched_inbound`
 - **RPCs:** `refresh_crm_coach_engagement`
 - **Test surfaces:** 0
 - **Sentry/admin_events signals:** `crm_recruiting_pipeline`

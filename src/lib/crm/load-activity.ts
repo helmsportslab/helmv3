@@ -1,5 +1,6 @@
 import 'server-only';
 import type { createAdminClient } from '@/lib/supabase/admin';
+import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import type { Json } from '@/lib/types';
 import {
@@ -89,5 +90,14 @@ export function loadContactLog(admin: Admin): Promise<LogRow[]> {
 /** The people the Inbox lists under "Needs you". The morning email uses it too, so the two agree. */
 export async function loadWaiting(admin: Admin): Promise<WaitingItem[]> {
   const [inbound, logs] = await Promise.all([loadInbound(admin), loadContactLog(admin)]);
-  return findWaiting({ ...inbound, logs });
+  const waiting = findWaiting({ ...inbound, logs });
+  const asked = waiting.filter((w) => w.stop).map((w) => w.email.trim().toLowerCase());
+  if (asked.length === 0) return waiting;
+  const listed = new Set<string>();
+  for (const batch of chunkIds(asked)) {
+    const { data, error } = await admin.from('crm_email_suppressions').select('email').in('email', batch);
+    if (error) throw new Error(`Could not read the do-not-email list: ${error.message}`);
+    for (const row of data) listed.add(row.email.trim().toLowerCase());
+  }
+  return waiting.map((w) => (w.stop && !listed.has(w.email.trim().toLowerCase()) ? { ...w, unlisted: true } : w));
 }

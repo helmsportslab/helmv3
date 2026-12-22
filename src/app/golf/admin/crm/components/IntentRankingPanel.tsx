@@ -1,124 +1,79 @@
 'use client';
 
 /**
- * IntentRankingPanel: Today's "Showing interest" card, coaches ordered by demo
- * visits, replies and opens.
- *
- * getIntentRanking() deliberately does NOT swallow query failures, so a failed
- * read shows as an error, never as "nobody is interested".
- *
- * Clicks are NEVER shown: 1,073 of 1,219 all-time clicks fired in one
- * 10-minute window on 2026-06-11 (a 511-email send), which is mail filters
- * following links, not people.
+ * Today's "Showing interest" card: who asked, wrote back, toured the demo or opened an outreach email, strongest first.
+ * It reads the same signs as the Interest column on Coaches, so mail scanners and automatic replies are never in it.
+ * A failed read shows as an error, never as "nobody is interested".
  */
-
 import { useEffect, useMemo, useState } from 'react';
+import { EmptyState, SkeletonList } from '@/components/fairway';
 import { IconMonitor } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import { EmptyState, SkeletonList } from '@/components/fairway';
-import {
-  getIntentRanking,
-  type IntentCoach,
-  type IntentRankingResult,
-} from '@/app/golf/actions/crm-intent';
+import { signOrder, signsOf, type SignsByCoach } from '@/lib/crm/coach-signs';
+import type { Coach } from '../crm-config';
 import { CRM_SECONDARY_ACTION_CLASS } from '../page-contracts';
 import { daysAgo } from './coaches/coach-words';
-import { CrmAvatar, CrmCard } from './shell/parts';
+import type { Loaded } from './results/use-load';
 import { CrmNotice } from './shell/CrmNotice';
+import { CrmAvatar, CrmCard } from './shell/parts';
 
-interface IntentRankingPanelProps {
+/** It sits beside the day's work, so it opens on the strongest few. */
+const COLLAPSED_ROWS = 5;
+const NOBODY: ReadonlySet<string> = new Set();
+
+export function IntentRankingPanel({ signs, coaches, onCoachClick, exclude = NOBODY, onShown }: {
+  signs: Loaded<SignsByCoach>;
+  coaches: readonly Coach[];
   onCoachClick: (coachId: string) => void;
   /** Coaches already placed higher up the page, left out so nobody is listed twice. */
   exclude?: ReadonlySet<string>;
   /** The coaches this card is showing now, so a list below can leave them out. */
   onShown?: (coachIds: string[]) => void;
-}
-
-type LoadState = 'loading' | 'ready' | 'error';
-
-// The list runs to a couple of hundred coaches and sits above the daily
-// worklist, so it opens on the strongest few.
-const COLLAPSED_ROWS = 5;
-
-const NOBODY: ReadonlySet<string> = new Set();
-
-export function IntentRankingPanel({ onCoachClick, exclude = NOBODY, onShown }: IntentRankingPanelProps) {
-  const [state, setState] = useState<LoadState>('loading');
-  const [result, setResult] = useState<IntentRankingResult | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [reloadToken, setReloadToken] = useState(0);
+}) {
   const [expanded, setExpanded] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    setState('loading');
-    (async () => {
-      try {
-        const data = await getIntentRanking();
-        if (cancelled) return;
-        setResult(data);
-        setState('ready');
-      } catch (err) {
-        if (cancelled) return;
-        setErrorMessage(err instanceof Error ? err.message : 'Failed to load who is showing interest');
-        setState('error');
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [reloadToken]);
-
-  const people = useMemo(() => (result?.coaches ?? []).filter((c) => !exclude.has(c.coach_id)), [result, exclude]);
+  const { data } = signs;
+  // A customer's visit isn't a lead, and neither is a deal that was lost.
+  const everyone = useMemo(
+    () => (data ? coaches.filter((c) => data[c.id] && c.status !== 'won' && c.status !== 'lost').sort((a, b) => (signOrder(data[b.id]) ?? 0) - (signOrder(data[a.id]) ?? 0)) : []),
+    [data, coaches],
+  );
+  const people = useMemo(() => everyone.filter((c) => !exclude.has(c.id)), [everyone, exclude]);
   const shown = useMemo(() => (expanded ? people : people.slice(0, COLLAPSED_ROWS)), [people, expanded]);
-  useEffect(() => { if (state === 'ready') onShown?.(shown.map((c) => c.coach_id)); }, [state, shown, onShown]);
+  useEffect(() => { if (data) onShown?.(shown.map((c) => c.id)); }, [data, shown, onShown]);
 
   return (
     <CrmCard title="Showing interest">
-      {state === 'loading' && <div className="px-4 pb-4"><SkeletonList rows={5} label="Loading who is showing interest" /></div>}
-
-      {state === 'error' && (
+      {!data && !signs.error && <div className="px-4 pb-4"><SkeletonList rows={5} label="Loading who is showing interest" /></div>}
+      {!data && signs.error && (
         <div className="px-4 pb-4">
-          <CrmNotice
-            tone="danger"
-            title="Couldn't load who is showing interest"
-            action={
-              <Button variant="ghost" type="button" onClick={() => setReloadToken((t) => t + 1)} className={CRM_SECONDARY_ACTION_CLASS}>
-                Try again
-              </Button>
-            }
-          >
-            {errorMessage}
+          <CrmNotice tone="danger" title="Couldn't load who is showing interest" action={<Button variant="ghost" type="button" onClick={signs.reload} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>
+            {signs.error}
           </CrmNotice>
         </div>
       )}
-
-      {state === 'ready' && result?.coaches.length === 0 && (
-        <EmptyState
-          variant="subtle"
-          icon={<IconMonitor size={20} />}
-          title="Nobody yet"
-          description="Coaches show here when they visit the demo, write back or open an email."
-        />
+      {data && everyone.length === 0 && (
+        <EmptyState variant="subtle" icon={<IconMonitor size={20} />} title="Nobody yet" description="Coaches show here when they ask for a demo, write back, visit the demo or open an email." />
       )}
-      {state === 'ready' && result && result.coaches.length > 0 && people.length === 0 && (
-        <p className="crm-card__empty">Everyone showing interest is already listed above.</p>
-      )}
-
+      {everyone.length > 0 && people.length === 0 && <p className="crm-card__empty">Everyone showing interest is already listed above.</p>}
       {shown.length > 0 && (
         <>
           <ul className="crm-rows">
-            {shown.map((coach) => (
-              <li key={coach.coach_id}>
-                <Button variant="ghost" type="button" haptic="none" onClick={() => onCoachClick(coach.coach_id)} className="crm-person">
-                  <CrmAvatar name={coach.name || '?'} size={32} />
-                  <span className="min-w-0 flex-1">
-                    <span className="crm-row-name">{coach.name || 'Unnamed coach'}</span>
-                    <span className="crm-row-line">{coach.school ?? 'No school'}</span>
-                    <span className="crm-row-line">{whatTheyDid(coach)}</span>
-                  </span>
-                  <span className="crm-row-when">{coach.last_intent_at && daysAgo(coach.last_intent_at)}</span>
-                </Button>
-              </li>
-            ))}
+            {shown.map((coach) => {
+              const did = signsOf(data?.[coach.id]);
+              return (
+                <li key={coach.id}>
+                  <Button variant="ghost" type="button" haptic="none" onClick={() => onCoachClick(coach.id)} className="crm-person">
+                    <CrmAvatar name={coach.name || '?'} size={32} />
+                    <span className="min-w-0 flex-1">
+                      <span className="crm-row-name">{coach.name || 'Unnamed coach'}</span>
+                      <span className="crm-row-line">{coach.school || 'No school'}</span>
+                      <span className="crm-row-line">{did.map((d, i) => (i === 0 ? d.label : d.label.toLowerCase())).join(', ')}</span>
+                    </span>
+                    <span className="crm-row-when">{daysAgo(did[0]!.at)}</span>
+                  </Button>
+                </li>
+              );
+            })}
           </ul>
           {people.length > COLLAPSED_ROWS && (
             <Button variant="ghost" type="button" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)} className="crm-more">
@@ -129,10 +84,4 @@ export function IntentRankingPanel({ onCoachClick, exclude = NOBODY, onShown }: 
       )}
     </CrmCard>
   );
-}
-
-/** "2 demo visits, 1 reply, 3 opens": what happened, strongest first, in place of a score. */
-function whatTheyDid(coach: IntentCoach): string {
-  const some = (n: number, one: string, many = `${one}s`) => (n > 0 ? `${n} ${n === 1 ? one : many}` : null);
-  return [some(coach.demo_visits, 'demo visit'), some(coach.replies, 'reply', 'replies'), some(coach.opens, 'open')].filter(Boolean).join(', ');
 }

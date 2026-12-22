@@ -19,6 +19,7 @@ const getSequencePerformance = vi.fn();
 const pauseEnrollment = vi.fn();
 const resumeEnrollment = vi.fn();
 const stopEnrollment = vi.fn();
+const stopStalledEnrollments = vi.fn();
 
 vi.mock('@/app/golf/actions/crm-sequences', () => ({
   getSequence: (...args: unknown[]) => getSequence(...args),
@@ -29,15 +30,16 @@ vi.mock('@/app/golf/actions/crm-sequences', () => ({
   stopEnrollment: (...args: unknown[]) => stopEnrollment(...args),
   upsertSequenceStep: vi.fn(),
   deleteSequenceStep: vi.fn(),
-  enrollSegmentInSequence: vi.fn(),
+  enrollCoachesInSequence: vi.fn(),
+  listDueEmails: vi.fn(async () => []),
+  stopStalledEnrollments: (...args: unknown[]) => stopStalledEnrollments(...args),
   updateSequence: vi.fn(),
   deleteSequence: vi.fn(),
 }));
 vi.mock('@/app/golf/actions/crm-templates', () => ({ listTemplates: vi.fn(async () => []) }));
 
-vi.mock('@/app/golf/actions/crm-foundations', () => ({
-  listSegments: vi.fn(async () => []),
-}));
+vi.mock('@/app/golf/actions/crm-gmail-send', () => ({ getGmailSendStatus: vi.fn(), sendCoachViaGmail: vi.fn(), sendSequenceEmail: vi.fn() }));
+vi.mock('@/app/golf/actions/crm-settings', () => ({ getCrmSettings: vi.fn() }));
 
 const coachRows = [
   { id: 'coach-1', name: 'Pat Smith', email: 'pat@example.edu' },
@@ -69,7 +71,7 @@ const SEQUENCE = {
   created_at: '',
   updated_at: '',
   steps: 0,
-  counts: { total: 1, active: 1, paused: 0, completed: 0, stopped: 0, stalled: 0 },
+  counts: { total: 1, active: 1, paused: 0, completed: 0, stopped: 0, stalled: 0, due: 0 },
 } as unknown as SequenceSummary;
 
 const rowOf = async (name: string) => within((await screen.findByText(name)).closest('li')!);
@@ -125,7 +127,7 @@ describe('SequencePane — enrollment management', () => {
     listEnrollments.mockResolvedValue([]);
     let arrive: (value: unknown) => void = () => {};
     getSequence.mockReturnValue(new Promise((resolve) => { arrive = resolve; }));
-    render(<SequencePane sequence={SEQUENCE} onChanged={vi.fn()} onDeleted={vi.fn()} />);
+    render(<SequencePane sequence={SEQUENCE} lists={[]} onChanged={vi.fn()} onDeleted={vi.fn()} />);
     expect(await screen.findByRole('button', { name: 'Add a step' })).toBeDisabled();
     arrive({ sequence: SEQUENCE, steps: [1, 2].map((n) => ({ id: `s${n}`, sequence_id: 'seq-1', step_order: n, delay_hours: 0, template_id: null, subject_override: `Email ${n}`, body_override: 'Hi', condition: {} })) });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add a step' })).toBeEnabled());
@@ -140,7 +142,7 @@ describe('SequencePane — enrollment management', () => {
     ]);
     saves(pauseEnrollment, enrollment({ id: 'enr-active', coach_id: 'coach-1', status: 'paused' }));
 
-    render(<SequencePane sequence={SEQUENCE} onChanged={vi.fn()} onDeleted={vi.fn()} />);
+    render(<SequencePane sequence={SEQUENCE} lists={[]} onChanged={vi.fn()} onDeleted={vi.fn()} />);
 
     // Coach identity resolves via the batched client-side lookup.
     await waitFor(() => screen.getByText('Pat Smith'));
@@ -157,7 +159,7 @@ describe('SequencePane — enrollment management', () => {
     ]);
     saves(resumeEnrollment, enrollment({ id: 'enr-paused', coach_id: 'coach-1', status: 'active', current_step: 2 }));
 
-    render(<SequencePane sequence={SEQUENCE} onChanged={vi.fn()} onDeleted={vi.fn()} />);
+    render(<SequencePane sequence={SEQUENCE} lists={[]} onChanged={vi.fn()} onDeleted={vi.fn()} />);
 
     // A paused coach can be stopped outright, but not paused again.
     await user.click((await rowOf('Pat Smith')).getByRole('button', { name: 'More for Pat Smith' }));
@@ -177,7 +179,7 @@ describe('SequencePane — enrollment management', () => {
     ]);
     saves(stopEnrollment, enrollment({ id: 'enr-paused', coach_id: 'coach-2', status: 'stopped', stop_reason: 'manual' }));
 
-    render(<SequencePane sequence={SEQUENCE} onChanged={vi.fn()} onDeleted={vi.fn()} />);
+    render(<SequencePane sequence={SEQUENCE} lists={[]} onChanged={vi.fn()} onDeleted={vi.fn()} />);
 
     await pick(user, 'Jordan Lee', 'Stop for this coach');
     expect(stopEnrollment).not.toHaveBeenCalled();
@@ -191,15 +193,28 @@ describe('SequencePane — enrollment management', () => {
       enrollment({ id: 'enr-done', coach_id: 'coach-1', status: 'completed' }),
     ]);
 
-    render(<SequencePane sequence={SEQUENCE} onChanged={vi.fn()} onDeleted={vi.fn()} />);
+    render(<SequencePane sequence={SEQUENCE} lists={[]} onChanged={vi.fn()} onDeleted={vi.fn()} />);
 
     expect((await rowOf('Pat Smith')).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('asks before it takes out everyone who waited too long', async () => {
+    const user = userEvent.setup();
+    listEnrollments.mockResolvedValue([]);
+    stopStalledEnrollments.mockResolvedValue(3);
+    const counts = { ...SEQUENCE.counts, active: 4, due: 4, stalled: 3 };
+    render(<SequencePane sequence={{ ...SEQUENCE, counts }} lists={[]} onChanged={vi.fn()} onDeleted={vi.fn()} />);
+    expect(await screen.findByText('4 coaches are due an email')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Take out\s+3$/ }));
+    expect(stopStalledEnrollments).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole('button', { name: 'Take them out' }));
+    expect(stopStalledEnrollments).toHaveBeenCalledWith('seq-1');
   });
 
   it('shows an honest empty state when nobody is enrolled', async () => {
     listEnrollments.mockResolvedValue([]);
 
-    render(<SequencePane sequence={SEQUENCE} onChanged={vi.fn()} onDeleted={vi.fn()} />);
+    render(<SequencePane sequence={SEQUENCE} lists={[]} onChanged={vi.fn()} onDeleted={vi.fn()} />);
 
     await waitFor(() =>
       expect(screen.getByText(/^Nobody yet/)).toBeInTheDocument(),

@@ -1,10 +1,9 @@
 'use client';
 
 /**
- * SyncStatusPanel — what feeds the CRM, and whether each feed is alive.
- * Top of Settings.
+ * SyncStatusPanel: what feeds the CRM, and whether each feed is alive.
  */
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, Fragment, type ComponentProps, type ReactNode } from 'react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
@@ -19,7 +18,7 @@ import { gmailStopped } from './gmail-stopped';
 import { count } from '../results/numbers';
 import { CrmNotice } from '../shell/CrmNotice';
 import { CrmAvatar, CrmCard } from '../shell/parts';
-import { cn } from '@/lib/utils';
+import { SettingRow, Steps } from '../shell/SettingRow';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -33,9 +32,9 @@ function isLate(iso: string | null, maxAgeMs: number): boolean {
 }
 
 /** Why the hourly Gmail job can't read, by the reason it records, and who can fix it. */
-const BLOCKED: Record<string, string> = {
-  'not-armed': 'Google won’t let the CRM read the mailbox, so nothing new comes in. A Google Workspace admin fixes it at admin.google.com: Security, API controls, Domain-wide delegation, then add the gmail.readonly scope to the CRM’s entry.',
-  'gmail-env-missing': 'The CRM has no Gmail account to read with, so nothing new comes in. Add GMAIL_SA_CLIENT_EMAIL, GMAIL_SA_PRIVATE_KEY and GMAIL_SEND_AS to the production settings, then deploy.',
+const BLOCKED: Record<string, ReactNode> = {
+  'not-armed': <>Google won’t let the CRM read the mailbox, so nothing new comes in.<Steps>A Google Workspace admin fixes it at admin.google.com: Security, API controls, Domain-wide delegation, then add the gmail.readonly scope to the CRM’s entry.</Steps></>,
+  'gmail-env-missing': <>The CRM has no Gmail account to read with, so nothing new comes in.<Steps>Add GMAIL_SA_CLIENT_EMAIL, GMAIL_SA_PRIVATE_KEY and GMAIL_SEND_AS to the production settings, then deploy.</Steps></>,
 };
 
 export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string) => void }) {
@@ -120,13 +119,8 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
             />
             <Source
               name="Resend"
-              state={health.cannotSend ? 'Can’t send' : isLate(health.resendLastEventAt, 72 * HOUR) ? 'Late' : 'Working'}
-              detail={[health.cannotSend, 'Deliveries, opens, clicks and bounces, as they happen.', last('event', health.resendLastEventAt)]}
-            />
-            <Source
-              name="Interest scores"
-              state={isLate(health.engagement.lastOkAt, 9 * HOUR) ? 'Late' : 'Working'}
-              detail={['Worked out again every four hours.', last('run', health.engagement.lastOkAt)]}
+              state={isLate(health.resendLastEventAt, 72 * HOUR) ? 'Late' : 'Working'}
+              detail={['Deliveries, opens, clicks and bounces, as they happen.', last('event', health.resendLastEventAt)]}
             />
             <Source
               name="Google Calendar"
@@ -168,17 +162,6 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
 }
 
 /** One place the data comes from. */
-function Source({ name, state, detail, action }: { name: string; state: 'Working' | 'Late' | 'Can’t send' | 'Not connected'; detail: ReadonlyArray<string | false | null>; action?: ReactNode }) {
-  return (
-    <li className="crm-setting">
-      <div className="min-w-0 flex-1 basis-60">
-        <p className="flex items-baseline gap-2">
-          <span className="crm-row-name">{name}</span>
-          <span className={cn('crm-row-when', (state === 'Late' || state === 'Can’t send') && 'crm-late')}>{state}</span>
-        </p>
-        <p className="crm-sub">{detail.filter(Boolean).join(' ')}</p>
-      </div>
-      {action}
-    </li>
-  );
+function Source({ state, detail, ...row }: { state: 'Working' | 'Late' | 'Not connected'; detail: readonly ReactNode[] } & Pick<ComponentProps<typeof SettingRow>, 'name' | 'action'>) {
+  return <SettingRow {...row} state={state} late={state === 'Late'} detail={detail.filter(Boolean).map((part, i) => <Fragment key={i}>{i > 0 && ' '}{part}</Fragment>)} />;
 }

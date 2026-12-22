@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Coach } from '../../../crm-config';
 
@@ -48,7 +48,8 @@ describe('SchoolPanel', () => {
     expect(await screen.findByText('Archived')).toBeInTheDocument();
     expect(screen.queryByText('Coach y')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '1 coach, 1 archived' })).toBeInTheDocument();
-    expect([...getCoachHistory.mock.lastCall![0]].sort()).toEqual(['a', 'z']);
+    // They show before their history is asked for.
+    await waitFor(() => expect([...getCoachHistory.mock.lastCall![0]].sort()).toEqual(['a', 'z']));
   });
 
   it('does not say “Never” when the archived coaches could not be read', async () => {

@@ -240,6 +240,8 @@ ALTER TABLE "public"."crm_sequence_steps" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_sequences" ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE "public"."crm_settings" ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE "public"."crm_stage_transitions" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_tasks" ENABLE ROW LEVEL SECURITY;

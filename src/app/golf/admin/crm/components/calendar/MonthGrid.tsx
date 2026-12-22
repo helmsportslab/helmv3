@@ -3,16 +3,16 @@
 import type { CSSProperties } from 'react';
 import { format, isSameDay, isSameMonth, isToday } from 'date-fns';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { KINDS, planFor, type CRMEvent, type DayPlan, shortTitle } from './calendar-items';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const SHOWN = 3;
 
 /** An event or follow-up as one line of the month. */
-function Line({ color, time, children, onClick }: { color: string; time?: string; children: string; onClick: () => void }) {
+function Line({ color, time, off, children, onClick }: { color: string; time?: string; off?: boolean; children: string; onClick: () => void }) {
   return (
-    <Button variant="ghost" onClick={onClick} className="crm-cal__line" style={{ '--kind': color } as CSSProperties}>
+    <Button variant="ghost" onClick={onClick} data-off={off || undefined} className="crm-cal__line" style={{ '--kind': color } as CSSProperties}>
+      {off && <span className="sr-only">Cancelled: </span>}
       {time && <span className="crm-cal__time">{time}</span>}
       <span className="truncate">{children}</span>
     </Button>
@@ -41,7 +41,7 @@ export function MonthGrid({ days, month, plans, onSlot, onDay, onEvent, onCoach 
               <Button variant="ghost" onClick={() => onSlot(day)} className="crm-cal__slot"><span className="sr-only">Schedule on {format(day, 'EEEE, MMMM d')}</span></Button>
               <span className="crm-cal__date" data-today={isToday(day) ? '' : undefined}>{format(day, 'd')}</span>
               {events.slice(0, SHOWN).map((event) => (
-                <Line key={event.id} color={KINDS[event.event_type].color} time={event.all_day ? undefined : format(new Date(event.start_time), 'h:mm')} onClick={() => onEvent(event)}>{shortTitle(event.title)}</Line>
+                <Line key={event.id} off={event.status === 'cancelled'} color={KINDS[event.event_type].color} time={event.all_day ? undefined : format(new Date(event.start_time), 'h:mm')} onClick={() => onEvent(event)}>{shortTitle(event.title)}</Line>
               ))}
               {more > 0 && <Button variant="ghost" onClick={() => onDay(day)} className="crm-cal__line">{`${more} more`}</Button>}
               {followUps.length > 0 && (
@@ -73,7 +73,7 @@ export function MonthPicker({ days, month, plans, onPick }: { days: readonly Dat
           const kinds = [...new Set([...events.map((e) => e.event_type), ...(followUps.length > 0 ? (['follow_up'] as const) : [])])].slice(0, 3);
           const on = events.length + followUps.length;
           return (
-            <Button key={day.toISOString()} variant="ghost" aria-pressed={isSameDay(day, month)} onClick={() => onPick(day)} className={cn('crm-cal__pick', !isSameMonth(day, month) && 'opacity-45')}>
+            <Button key={day.toISOString()} variant="ghost" aria-pressed={isSameDay(day, month)} onClick={() => onPick(day)} data-outside={isSameMonth(day, month) ? undefined : ''} className="crm-cal__pick">
               <span aria-hidden className="crm-cal__date" data-today={isToday(day) ? '' : undefined}>{format(day, 'd')}</span>
               <span className="sr-only">{format(day, 'EEEE, MMMM d')}{on > 0 ? `, ${on} planned` : ''}</span>
               <span aria-hidden className="crm-cal__dots">{kinds.map((kind) => <i key={kind} style={{ background: KINDS[kind].color }} />)}</span>

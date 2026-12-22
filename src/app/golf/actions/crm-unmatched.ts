@@ -11,6 +11,8 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { logServerException } from '@/lib/server-error-logger';
 import { getWaiting } from '@/app/golf/actions/crm-activity';
+import { stopEmailing } from '@/lib/crm/do-not-email';
+import { asksToStop } from '@/lib/crm/opt-out';
 import { requireAdmin } from '@/lib/crm/require-crm-admin';
 import { addressOf, baseDomain, classifyUnmatched, domainOf, type UnmatchedKind } from '@/lib/crm/unmatched-mail';
 
@@ -204,6 +206,15 @@ export async function linkUnmatchedToCoach(id: string, coachId: string): Promise
       const { data: filed, error: filedError } = await admin.from('crm_replies').select('coach_id').eq('message_id', mail.message_id).single();
       if (filedError) throw new Error(`Could not check the existing reply: ${filedError.message}`);
       if (filed.coach_id !== coachId) return { error: 'This message is already filed under another coach.' };
+    }
+
+    // They wrote from another address, so the hourly job could only stop that one.
+    if (asksToStop({ subject: mail.subject, text: mail.body_text })) {
+      const { data: coach, error: coachError } = await admin.from('crm_coaches').select('email').eq('id', coachId).single();
+      if (coachError) throw new Error(`Could not read their address: ${coachError.message}`);
+      if (coach.email && (await stopEmailing(admin, { email: coach.email, coachId, via: 'reply' })) === 'failed') {
+        throw new Error('They ask you to stop emailing them, and that couldn’t be saved. Try again.');
+      }
     }
 
     const { error: markError } = await admin

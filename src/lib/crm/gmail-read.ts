@@ -421,6 +421,28 @@ export function classifyInboundAutomation(
   return null;
 }
 
+/** One domain is the other, or part of it: mail.school.edu and school.edu. */
+const sameOrganization = (a: string, b: string) => a === b || (b.includes('.') && a.endsWith(`.${b}`)) || (a.includes('.') && b.endsWith(`.${a}`));
+
+/**
+ * Whether Gmail confirmed that a message came from the domain in its From line, which anybody can write anything in.
+ * DMARC answers it when the domain has a policy; otherwise a signature or a sending server of that same domain does.
+ */
+export function isSenderVerified(message: Pick<InboundGmailMessage, 'fromAddress' | 'authenticationResults'>): boolean {
+  const from = message.fromAddress?.split('@')[1];
+  // Quoted text and comments can hold words the sender chose.
+  const [server, ...results] = (message.authenticationResults ?? '').slice(0, 8192).replace(/"[^"]*"|\([^()]*\)/g, ' ').toLowerCase().split(';').map((part) => part.trim());
+  if (!from || server !== 'mx.google.com') return false;
+  const passed = (method: string, where: RegExp) => results.some((result) => {
+    const domain = result.startsWith(`${method}=pass `) ? result.match(where)?.[1] : undefined;
+    return !!domain && sameOrganization(domain, from);
+  });
+  if (results.some((result) => result.startsWith('dmarc='))) {
+    return !results.some((result) => /^dmarc=(?!pass )/.test(result)) && passed('dmarc', /\bheader\.from=([\w.-]+)/);
+  }
+  return passed('dkim', /\bheader\.[id]=(?:[^\s@]*@)?([\w.-]+)/) || passed('spf', /\bsmtp\.mailfrom=(?:[^\s@]*@)?([\w.-]+)/);
+}
+
 export interface InboundGmailMessage {
   gmailId: string;
   threadId: string;
@@ -450,6 +472,8 @@ export interface InboundGmailMessage {
    *  reliable machine-readable source for WHICH address bounced when a
    *  university mail server generates a standards-conformant DSN. */
   deliveryStatusText: string | null;
+  /** What Gmail found when it checked who sent this. Read by isSenderVerified. */
+  authenticationResults: string | null;
   /** Original Gmail API message, retained for lossless unmatched-mail recovery. */
   rawPayload: Json;
 }
@@ -606,6 +630,8 @@ export async function listInboundMessages(lookback: number | DateRange = 2, max 
           header(msg, 'X-Autoreply') !== null || header(msg, 'X-Autorespond') !== null,
         failedRecipients: header(msg, 'X-Failed-Recipients'),
         deliveryStatusText: extractDeliveryStatus(msg.payload),
+        // The first one is Gmail's own: it adds its headers on top of those a message came with.
+        authenticationResults: header(msg, 'Authentication-Results'),
         rawPayload: msg as unknown as Json,
       });
     }

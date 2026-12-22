@@ -21,12 +21,6 @@ vi.mock('@/lib/supabase/fetch-all-rows', () => ({ fetchAllRowsResult: mocks.read
 vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({ from: () => ({ update: mocks.updateCoach }) }) }));
 vi.mock('@/lib/error-logging', () => ({ logError: mocks.logError }));
 vi.mock('@/app/golf/actions/crm-foundations', () => ({ addSuppression: mocks.addSuppression }));
-vi.mock('@/app/golf/actions/crm-insights', () => ({
-  getCrmFunnel: async () => null,
-  getTemplatePerformance: async () => [],
-  getTimeToOpenDistribution: async () => [],
-  getClickDestinations: async () => [],
-}));
 vi.mock('@/app/golf/actions/resend-activity', () => ({ getFailedEmails: mocks.failed }));
 vi.mock('../../resend/actions', () => ({ getFailedEmailCounts: mocks.counts }));
 
@@ -39,7 +33,8 @@ const email = (id: string, events: string[], over: Partial<OutreachEmail> = {}):
   subject: 'Intro',
   resend_message_id: `rs-${id}`,
   crm_coaches: { id: `coach-${id}`, name: `Coach ${id}`, school: 'State U', email: `${id}@example.edu` },
-  crm_email_events: events.map((event_type) => ({ event_type, occurred_at: '2026-12-20T16:00:00Z' })),
+  // It arrives as it is sent, and is read an hour later.
+  crm_email_events: events.map((event_type) => ({ event_type, occurred_at: event_type === 'email.delivered' ? '2026-12-20T15:00:05Z' : '2026-12-20T16:00:00Z' })),
   ...over,
 });
 
@@ -50,7 +45,7 @@ describe('EmailResults', () => {
     mocks.read.mockResolvedValue({ data: [email('a', ['email.delivered', 'email.opened']), email('b', ['email.delivered']), email('c', [], { resend_message_id: null })], error: null });
     render(<EmailResults dates="30d" onOpenCoach={vi.fn()} />);
     expect(await screen.findByText('1 from Gmail, 2 from the CRM')).toBeInTheDocument();
-    expect(screen.getByText('1 of 2 from the CRM')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2 the CRM delivered')).toBeInTheDocument();
   });
 
   it('says the read failed instead of showing no emails', async () => {

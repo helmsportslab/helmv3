@@ -24,14 +24,13 @@ export interface CoachRowActions {
   onPriorityChange: (coachId: string, priority: number) => void;
   onSetAssignee: (coachId: string, assignee: CrmAssignee | null) => void;
   onSchoolClick?: (school: string) => void;
-  /** Opens Gmail to them, or sends when `gmailDirectSend` is on. Left out when no template is picked. */
-  onOpenInGmail?: (coach: Coach) => void;
-  gmailDirectSend?: boolean;
+  /** Opens the window that writes to them. */
+  onWrite: (coach: Coach) => void;
 }
 
 /** Everything one coach's row can do. The same menu in the table, by school and by conference. */
 export function CoachRowMenu({ coach, actions }: { coach: Coach; actions: CoachRowActions }) {
-  const { onOpenInGmail, onSchoolClick } = actions;
+  const { onSchoolClick } = actions;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -46,11 +45,8 @@ export function CoachRowMenu({ coach, actions }: { coach: Coach; actions: CoachR
             {coach.phone && <span className="block truncate">{coach.phone}</span>}
           </DropdownMenuLabel>
         )}
+        {coach.email && <DropdownMenuItem onSelect={() => actions.onWrite(coach)}>Write an email</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => actions.onLogContact(coach)}>Log a contact</DropdownMenuItem>
-        {coach.email && onOpenInGmail && (
-          <DropdownMenuItem onSelect={() => onOpenInGmail(coach)}>{actions.gmailDirectSend ? 'Send via Gmail' : 'Open in Gmail'}</DropdownMenuItem>
-        )}
-        {coach.email && <DropdownMenuItem asChild><a href={`mailto:${coach.email}`}>Email</a></DropdownMenuItem>}
         {coach.phone && <DropdownMenuItem asChild><a href={`tel:${coach.phone}`}>Call</a></DropdownMenuItem>}
         {onSchoolClick && coach.school && <DropdownMenuItem onSelect={() => onSchoolClick(coach.school)}>Everyone at this school</DropdownMenuItem>}
         <DropdownMenuSeparator />
