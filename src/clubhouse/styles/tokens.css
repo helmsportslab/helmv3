@@ -365,7 +365,6 @@
   --ch-input-ring-hover: inset 0 0 0 1.5px var(--ch-input-edge-hover);
   --ch-input-ring-focus: inset 0 0 0 2px var(--ch-green-600), 0 0 0 4px var(--ch-focus-halo);
   --ch-input-ring-warning: inset 0 0 0 1.5px var(--ch-warning-600);
-  --ch-input-ring-invalid: inset 0 0 0 1.5px var(--ch-danger-600);
   /* The focus ring on a dark or green surface (CONS-36): the champagne that reads on the hero green and at night. */
   --ch-border-focus-on-dark: var(--ch-champagne-300);
   /* Green and champagne hairlines (Qualifiers: the pressed pill, the cut line, the one-round note). */
@@ -490,6 +489,8 @@
      hero figure (40 and up), at Apple's Title 1 (28/34) and Large Title (34/41) sizes, the same on phone and desk. Not a
      page title (that is large-title). Weight is set by the rule through --ch-fw-*. */
   --ch-type-display: 600 calc(28 * var(--ch-type-k))/calc(34 * var(--ch-type-k)) var(--ch-font-sans);
+  /* The display step's size alone, for a field that has to outrank the phone's 16px zoom guard. */
+  --ch-type-display-size: calc(28 * var(--ch-type-k));
   --ch-type-display-xl: 600 calc(34 * var(--ch-type-k))/calc(41 * var(--ch-type-k)) var(--ch-font-sans);
   /* The subhead (dsx-07): a row's name, a secondary line, a label or a row figure at 15/20 (Apple's Subheadline), the
      same on phone and desk. It sits a step under the phone's 17 body, so phone secondary text keeps its hierarchy; the

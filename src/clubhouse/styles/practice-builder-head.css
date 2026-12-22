@@ -221,6 +221,12 @@
   letter-spacing: var(--ch-track-28);
   font-variation-settings: var(--ch-wdth-dense);
 }
+/* The phone's zoom guard holds every field at 16px, so the name shrank when it was tapped; it keeps its own size, well above 16. */
+@media (max-width: 1023px) {
+  .ch-root .ch-prb-hd-root .ch-prb-hd-title .ch-prb-hd-input.ch-prb-title {
+    font-size: var(--ch-type-display-size) !important;
+  }
+}
 .ch-prb-hd-root .ch-prb-hd-title .ch-prb-hd-input.ch-prb-title:focus {
   outline: 0;
   box-shadow: var(--ch-input-ring-focus);

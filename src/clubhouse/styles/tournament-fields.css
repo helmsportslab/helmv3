@@ -175,9 +175,6 @@
   outline: 2px solid var(--ch-border-focus);
   outline-offset: 2px;
 }
-.ch-tfx__course[data-invalid='true'] {
-  box-shadow: var(--ch-input-ring-invalid);
-}
 
 /* The rounds: a nested grouped list, rows split by a hairline inset past the plate. */
 .ch-tfx__rounds {

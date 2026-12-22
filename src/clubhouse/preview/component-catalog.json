@@ -205,6 +205,7 @@
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice-builder-editor.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice-builder-time.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
@@ -1111,6 +1112,7 @@
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/motion.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -1760,6 +1762,7 @@
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -1859,6 +1862,7 @@
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice-builder-time.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
@@ -4653,6 +4657,7 @@
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -6889,6 +6894,7 @@
         "src/clubhouse/styles/messages-thread.css",
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -7124,6 +7130,7 @@
         "src/clubhouse/styles/messages-thread.css",
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -7378,6 +7385,7 @@
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -7449,6 +7457,7 @@
         "src/clubhouse/styles/messages-thread.css",
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -7600,6 +7609,7 @@
         "src/clubhouse/styles/messages-thread.css",
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -12203,6 +12213,7 @@
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -14566,6 +14577,7 @@
         "src/clubhouse/styles/onboard.css",
         "src/clubhouse/styles/practice-builder-editor.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice-builder-sheet.css",
         "src/clubhouse/styles/practice-scores.css",
         "src/clubhouse/styles/practice.css",
@@ -14800,6 +14812,7 @@
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/motion.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -14839,6 +14852,7 @@
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/motion.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -14940,6 +14954,7 @@
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -15101,6 +15116,7 @@
         "src/clubhouse/styles/messages-thread.css",
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -15141,6 +15157,7 @@
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -15218,6 +15235,7 @@
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -15329,6 +15347,7 @@
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/motion.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -15410,6 +15429,7 @@
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice-builder-time.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
@@ -15833,6 +15853,7 @@
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -16082,6 +16103,7 @@
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice-builder-time.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
@@ -16646,6 +16668,7 @@
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice-builder-time.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
@@ -16883,6 +16906,7 @@
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
         "src/clubhouse/styles/quick-chat.css",
@@ -16955,6 +16979,7 @@
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice-builder-editor.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice-builder-time.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
@@ -17300,6 +17325,7 @@
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice-builder-time.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
@@ -17579,6 +17605,7 @@
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/messages-overlays.css",
         "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice-builder-time.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
@@ -19296,11 +19323,6 @@
           "name": "--ch-modal-max-h",
           "value": "calc(100dvh - var(--keyboard-height, 0px) - env(safe-area-inset-top, 0px) - var(--ch-space-2))",
           "scope": "@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) → body.keyboard-open .ch-root .ch-modal.ch-ed-sheet > .ch-modal__panel"
-        },
-        {
-          "name": "--ch-ed-title-invalid",
-          "value": "inset 0 0 0 1.5px var(--ch-warning-600)",
-          "scope": ".ch-ed__title[aria-invalid='true']"
         }
       ]
     },
@@ -23071,6 +23093,7 @@
         "ch-tf__foot",
         "ch-tf__list",
         "ch-tf__row",
+        "ch-tfx__course",
         "ch-well"
       ],
       "tokens": [
@@ -25814,6 +25837,7 @@
         "ch-prb-rain-seg",
         "ch-prb-rain-txt",
         "ch-prb-title",
+        "ch-root",
         "ch-switch"
       ],
       "tokens": [
@@ -32357,6 +32381,11 @@
           "scope": "[data-ui='clubhouse']"
         },
         {
+          "name": "--ch-input-ring-warning",
+          "value": "inset 0 0 0 1.5px var(--ch-warning-600)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-border-focus-on-dark",
           "value": "var(--ch-champagne-300)",
           "scope": "[data-ui='clubhouse']"
@@ -32789,6 +32818,11 @@
         {
           "name": "--ch-type-display",
           "value": "600 calc(28 * var(--ch-type-k))/calc(34 * var(--ch-type-k)) var(--ch-font-sans)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-type-display-size",
+          "value": "calc(28 * var(--ch-type-k))",
           "scope": "[data-ui='clubhouse']"
         },
         {
@@ -39485,13 +39519,7 @@
         "ch-tfx__title",
         "ch-tfx__track"
       ],
-      "tokens": [
-        {
-          "name": "--ch-tfx-invalid",
-          "value": "inset 0 0 0 1.5px var(--ch-danger-600)",
-          "scope": ".ch-tfx__course[data-invalid='true']"
-        }
-      ]
+      "tokens": []
     },
     {
       "file": "src/clubhouse/styles/tournaments-compare.css",
