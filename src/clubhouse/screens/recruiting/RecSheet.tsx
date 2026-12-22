@@ -9,7 +9,7 @@ import { ActionSheet, FormSheet, ListSheet } from '../../ui/FormSheet';
  * its destructive choice in red.
  */
 
-/** A full-height sheet with Cancel, a title and Save. Save is a submit button, so Enter in a field sends it. Nothing closes it while a save is in flight. */
+/** A full-height sheet with Cancel, a title and Save. Save is a submit button, so Enter in a field sends it. Nothing closes it while a save is in flight, and closing with unsaved changes (`dirty`) asks first (CH-8509). */
 export function RecFormSheet({
   open,
   onClose,
@@ -17,6 +17,7 @@ export function RecFormSheet({
   actionLabel = 'Save',
   onAction,
   busy,
+  dirty,
   code,
   children,
 }: {
@@ -26,11 +27,12 @@ export function RecFormSheet({
   actionLabel?: string;
   onAction: () => void;
   busy?: boolean;
+  dirty?: boolean;
   code?: string;
   children: ReactNode;
 }) {
   return (
-    <FormSheet open={open} onClose={onClose} title={title} actionLabel={actionLabel} onAction={onAction} busy={busy} code={code} full>
+    <FormSheet open={open} onClose={onClose} title={title} actionLabel={actionLabel} onAction={onAction} busy={busy} dirty={dirty} code={code} full>
       {children}
     </FormSheet>
   );
