@@ -18,7 +18,7 @@ import { comparePuttDefinitions, type PuttDefinitionCount } from './putt-definit
 import type { AnalystSources } from './sources';
 import type { FactSheet } from './types';
 
-/** The one production Supabase project (AGENTS.md "Database"). The dry run never runs against it. */
+/** The one production Supabase project (AGENTS.md, Invariants). The dry run never runs against it. */
 export const PRODUCTION_PROJECT_REF = 'qmnssrrolpinvwjjnufo';
 
 export const DRY_RUN_USAGE = `analyst-dry-run: fact sheets and candidates for one team. Read-only.

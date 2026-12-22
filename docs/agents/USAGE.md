@@ -7,12 +7,12 @@ someone asks how to spend less.
 
 ## Models and effort
 
-- Default for every new agent: **Sonnet 5.5, effort high** (Nick's rule, Dec 16).
+- Main sessions: **Opus, effort high**. Helpers (subagents): **Sonnet, effort high**, unless their file pins something else. (Nick, Dec 22; this replaces the Dec 16 rule of Sonnet for everything.)
 - Mechanical work (renames, imports, barrels, test stubs, lint/format fixes, regenerating types, reading logs): **Haiku** or Sonnet at **medium**. Never high.
-- Reviews, triage, watches, status checks: Sonnet at **medium**.
-- Design research, design review and UI test agents: **Opus 5.6, effort high** (Nick, Dec 21), pinned in their files: `design-researcher`, `clubhouse-design-reviewer`, `hig-critic`, `native-designer`, `sim-qa`, `perf`, `playwright-test-*`. Do not pass a `model` when you call one: it would override the pin.
-- `helm-worker` (delegated implementation): **Opus 5.6, effort high** for now (Nick, Dec 21), pinned in its file.
-- Otherwise Opus/Fable only when Nick asks, or for a design or architecture call that has failed twice on Sonnet.
+- Reviews, triage, watches, status checks: Sonnet at **medium**. The two risk reviewers, `db-migration-reviewer` and `security-reviewer`, stay on Opus at high.
+- Design research, design review and UI test agents: **Opus, effort high** (Nick, Dec 21), pinned in their files: `design-researcher`, `clubhouse-design-reviewer`, `hig-critic`, `native-designer`, `sim-qa`, `perf`, `playwright-test-*`. Do not pass a `model` when you call one: it would override the pin.
+- `helm-worker` (delegated implementation): **Opus, effort high** for now (Nick, Dec 21), pinned in its file.
+- A helper runs on Opus or Fable otherwise only when Nick asks, or for a design or architecture call that has failed twice on Sonnet.
 
 ## Context hygiene (the biggest lever)
 

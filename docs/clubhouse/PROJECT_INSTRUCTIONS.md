@@ -6,8 +6,8 @@ instructions. Edit it here first, then paste it again.
 ---
 
 These are the owner's current instructions for Clubhouse and CoachHelm work in
-njrini99-code/helmv3. Where they differ from AGENTS.md ("Done means" steps 3
-and 4: land with `pr:land`, deploy), these win.
+njrini99-code/helmv3. Merging, migrations and deploys follow AGENTS.md,
+Invariants; for the rest, these win where they differ.
 
 1. Read `docs/clubhouse/QUEUE.md` and `docs/clubhouse/STATUS.md` on the latest
    `main` before anything else. An audit row that is not in QUEUE.md must be
@@ -24,8 +24,8 @@ and 4: land with `pr:land`, deploy), these win.
    `src/clubhouse/preview/component-catalog.json`,
    `docs/clubhouse/generated/*`, `src/lib/flags/registry.generated.ts`,
    `docs/generated/*`.
-7. Never deploy. Owner rule: no `vercel deploy` of any kind, preview included,
-   unless the owner says so in that conversation.
+7. Never deploy from a Claude Project or any other cloud session, preview
+   included (AGENTS.md, Invariants).
 8. Clubhouse is the only coach and player UI and is live in production for
    every team since 2026-11-15. There is no Clubhouse flag; current state and
    rollback are in `docs/clubhouse/STATUS.md`.

@@ -2,7 +2,7 @@
 description: Create an isolated task workspace when concurrent writes need one
 ---
 
-Follow AGENTS.md "Workspace and Git"; `docs/operations/WORKSPACES.md` has the
+Follow AGENTS.md, Where things are; `docs/operations/WORKSPACES.md` has the
 detail. If other sessions may be writing, make your own checkout, then report
 the actual path and branch. Otherwise work in the current one; in a quiet
 canonical checkout on `main` you can branch in place.
@@ -23,5 +23,6 @@ canonical checkout on `main` you can branch in place.
 - **The checkout count is advice.** At 6 or more, creation prints a warning and
   carries on; nothing refuses unless `HELM_MAX_MUTATION_WORKTREES` is set.
 - **Cleanup:** `npm run worktrees` reports, `worktrees:park` removes disposable
-  checkouts and keeps their branches, `worktrees:retire` also deletes branches
+  checkouts and keeps their branches (never one under 6 hours old whose PR has
+  not merged), `worktrees:retire` also deletes branches
   proven merged. `npm run pr:land -- <n>` retires the branch it just merged.

@@ -6,8 +6,11 @@ Clubhouse (`src/clubhouse/**`) is GolfHelm's only coach and player UI. This file
 (Claude Code, Codex, CI). `docs/agents/README.md` explains how the agent layer is organized.
 
 ## Invariants
-- Never deploy, preview included, and never merge a PR unless Nick asks in that conversation.
-  Open PRs from `agent/*` branches; pushing those is fine.
+- Work on `agent/*` branches and open PRs from them. Any agent may merge an `agent/*` PR once its required
+  checks pass (`npm run pr:land -- <n>`). Merge nothing else.
+- Deploying, preview included, is for Claude Code on Nick's Mac only: a commit that is on origin/main, with the
+  stamped command in `docs/setup/DEPLOY.md` (a hook asks Nick to confirm each one), then `npm run release:status`.
+  Codex, CI and cloud agents never deploy. (Nick, 2026-12-09 and 2026-12-16.)
 - Production database changes: write a forward-only migration. Once it is
   merged to main and reviewed, apply it yourself: run it plus its pgTAP checks
   on staging (`ybmwektreyrwjscxlogv`) in one transaction ending in ROLLBACK,
@@ -25,7 +28,10 @@ Clubhouse (`src/clubhouse/**`) is GolfHelm's only coach and player UI. This file
 
 ## Where things are
 - Repo: `~/Helm/helmv3`. Task checkouts: `scripts/new-worktree.sh <task>` makes `agent/<task>` in
-  `~/worktrees/helmv3/`; its `node_modules` is cloned from a shared store (never symlink it).
+  `~/worktrees/helmv3/`; its `node_modules` is cloned from a shared store (never symlink it). Commit early: after
+  6 hours the clean-up sweep removes a clean checkout with no commit of its own, unless it was made with `--keep`.
+- Is it live: `npm run release:status`. What the database has: `npm run db:status`. Reports, screenshots and handoffs
+  from earlier tasks: `~/helm-audit-runs/INDEX.md` (`docs/agents/README.md`, Handoffs).
 - Knowledge: start at `docs/INDEX.md` and read only the feature you are touching. Trust order:
   live state and generated files (`src/lib/types/database.ts`), then code and tests, then docs.
 - UI work: `src/clubhouse/AGENTS.md` and the `ux-check` skill. Tools, browsers and sign-in:
@@ -40,19 +46,21 @@ Clubhouse (`src/clubhouse/**`) is GolfHelm's only coach and player UI. This file
   ratchet tests: `npm run ratchets:lower` (only ever lowers records).
 - Every script, one line each: `docs/generated/NPM_SCRIPTS.md`.
   Machine tools: `npm run doctor`.
-- `npm run docs:check` after editing docs or agent files. Vercel CLI: `npm run vc -- <cmd>` (read-only unless Nick asks).
+- `npm run docs:check` after editing docs or agent files. Vercel CLI: `npm run vc -- <cmd>` (read-only; deploys: Invariants).
 - New tests go in a `__tests__/` folder next to the code. Unit tests run offline.
 
 ## Usage
 
-Default model is Sonnet 5.5 at high effort; mechanical work and reviews run
-on Haiku or Sonnet at medium. One session is one job: `/clear` with a 5-line
+Default model: Opus for main sessions, Sonnet for helpers and reviews, Haiku
+for mechanical work. The two risk reviewers, `db-migration-reviewer` and
+`security-reviewer`, stay on Opus. One session is one job: `/clear` with a 5-line
 handoff when it changes. Run the narrowest check first, never paste whole
 files or logs, and spawn a subagent only for parallel work. Full rules:
 `docs/agents/USAGE.md`.
 
 ## Done
-The change works and the checks that fit it ran with real exit codes; anything not run is named.
+The change works and the checks that fit it ran with real exit codes; anything not run is named (the `finish-task`
+skill has the full sequence).
 Update the feature hub in `docs/features/` when behavior changes. Commit on a task branch, push,
 open a PR, and write its title and body in the format of `docs/operations/PR_FORMAT.md`.
 

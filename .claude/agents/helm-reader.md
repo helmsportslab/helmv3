@@ -2,6 +2,7 @@
 name: helm-reader
 description: Helm investigator (reports, never edits) whose answers are cited (file:line) and labelled verified vs inferred, checked against live truth (database.ts, generated docs, code and tests, live SQL). Use instead of Explore for audits, "how does X work / is Y still true", pre-change context on feature code, and read-only workflow stages. Never edits, commits, pushes, or mutates a database or deployment.
 model: sonnet
+effort: medium
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit
 ---
 

@@ -1,7 +1,8 @@
 # `memory/` — what's in here and how much to trust it
 
-The knowledge base `CLAUDE.md` and `AGENTS.md` route sessions into. **Read this
-before trusting anything below it.**
+Feature histories, incidents and past decisions, with the registry CI reads. Not
+instructions: `AGENTS.md` holds the rules and `docs/INDEX.md` is the map. **Read
+this before trusting anything below it.**
 
 ---
 

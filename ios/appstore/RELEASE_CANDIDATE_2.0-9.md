@@ -65,7 +65,7 @@ Recommendation:     SHIP — after the 4 owner steps below complete cleanly.
    `docs/archive/audits-2026-08/evidence/ios-premium-2026-08-25/` + Settings→App Icon check.
 4. **Archive + upload**:
    ```bash
-   cd /Users/ricknini/Downloads/helmv3/ios/App
+   cd ~/Helm/helmv3/ios/App
    xcodebuild -project App.xcodeproj -scheme App -configuration Release \
      -destination 'generic/platform=iOS' archive \
      -archivePath ~/Desktop/HelmSportsLabs-2.0-b9.xcarchive -allowProvisioningUpdates

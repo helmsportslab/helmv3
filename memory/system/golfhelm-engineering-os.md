@@ -68,7 +68,7 @@ reproduces, writes regression tests, and prepares or merges verified low-risk
 repairs; its remit is whatever `config/release-policy.yml` lists for it. A quiet
 day with no commits is success for such a routine.
 
-A **release** is a deploy of a verified `main` SHA (AGENTS.md "Production",
+A **release** is a deploy of a verified `main` SHA (AGENTS.md, Invariants,
 `docs/setup/DEPLOY.md`): confirm the candidate SHA is on `main` and green,
 deploy, verify the served SHA with `npm run release:status`, then update
 `memory/ledgers/deployments.md` and the release-queue state. Merging to `main`

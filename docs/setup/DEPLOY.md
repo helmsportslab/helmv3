@@ -8,7 +8,7 @@ make when the change should be live. Docs-only changes need no deploy.
 ## Deploy
 
 Run it from a checkout linked to the real project (canonical
-`/Users/ricknini/Downloads/helmv3` is; a worktree is linked only if `.vercel/`
+`~/Helm/helmv3` is; a worktree is linked only if `.vercel/`
 exists in it). From an unlinked directory `vercel deploy` silently creates a
 stray project named after the directory (this made two accidental
 `helmv3-*-release-*` projects), so check `.vercel/project.json` first and

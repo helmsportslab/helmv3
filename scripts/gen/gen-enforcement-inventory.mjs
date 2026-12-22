@@ -354,7 +354,7 @@ function resolveClaims(hooks, denies, connectorIds = loadConnectorIds()) {
           : {
               mechanism: 'NONE',
               where: '—',
-              observed: 'NOT ENFORCED BY DESIGN — AGENTS.md "Context" asks for it; no hook detects or prevents it',
+              observed: 'NOT ENFORCED BY DESIGN — `docs/INDEX.md` routes readers to it; no hook detects or prevents it',
             };
       },
     },
@@ -415,7 +415,7 @@ function resolveClaims(hooks, denies, connectorIds = loadConnectorIds()) {
                 ? 'CONFIGURED — display-name and UUID spellings; NOT probed (the only probe is a real production deploy, a purchase, or a protection change); id stability UNVERIFIED'
                 : 'CONFIGURED — display-name spelling only, which measured 2026-09-01 is not in the session inventory',
             }
-          : { mechanism: 'NONE', where: '—', observed: 'UNENFORCED, BY DESIGN — agents may deploy through the Vercel connector (AGENTS.md "Production")' };
+          : { mechanism: 'NONE', where: '—', observed: 'UNENFORCED, BY DESIGN — the connector asks first (permissions.ask); who may deploy is a written rule (AGENTS.md, Invariants)' };
       },
     },
     {
@@ -504,7 +504,7 @@ function resolveClaims(hooks, denies, connectorIds = loadConnectorIds()) {
           : {
               mechanism: 'NONE',
               where: '—',
-              observed: 'UNENFORCED, BY DESIGN — agents deploy directly with ./node_modules/.bin/vercel deploy --prod (AGENTS.md "Production"); Git deployments stay disabled in vercel.json',
+              observed: 'UNENFORCED, BY DESIGN — who may deploy is a written rule (AGENTS.md, Invariants); a hook on the owner machine asks before each CLI deploy; Git deployments stay disabled in vercel.json',
             };
       },
     },

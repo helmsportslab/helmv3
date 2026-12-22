@@ -3,7 +3,7 @@ version: 1
 production:
   # The one linked helmv3 Vercel project. Git deployments are disabled
   # (vercel.json), so production changes only when an agent deploys:
-  # `./node_modules/.bin/vercel deploy --prod` (AGENTS.md "Production").
+  # `./node_modules/.bin/vercel deploy --prod` (AGENTS.md, Invariants).
   # Deploys MUST run from the checkout linked to this project
   # (.vercel/project.json projectId == this id). `vercel deploy` from an
   # unlinked directory does not fail: it silently creates a NEW project named

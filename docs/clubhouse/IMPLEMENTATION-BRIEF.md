@@ -89,8 +89,8 @@ Drawer from the three-line button; replaces today's section menu.
   feat/clubhouse-notifications, feat/clubhouse-team-hub. Small commits;
   type-check, lint, tests green.
 - Push and open each as a DRAFT PR linking its package and PR #2980.
-- Never merge, deploy, apply a migration or flip a flag without Nick's yes.
-  Behind a flag is fine if the repo has the pattern.
+- Merging, migrations and deploys: AGENTS.md, Invariants. Never flip a flag
+  without Nick's yes. Behind a flag is fine if the repo has the pattern.
 - Find the components/routes each package replaces in today's Clubhouse; reuse
   data hooks, don't fork.
 - Check each screen at 375 or 390 and desktop, light and dark. Don't test every

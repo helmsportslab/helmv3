@@ -142,7 +142,8 @@ filled the disk to the reserve.
 A checkout less than 6 hours old is kept (`KEEP_RECENT`) until its PR merges,
 and so is one that a running process sits in or names on its command line. The
 processes are checked again right before each removal. `pr:land` runs a
-repo-wide `--retire` after every merge, and on 2026-12-22 one of those removed a
+repo-wide `--retire` after every merge, a launch agent on Nick's Mac runs one at
+04:30, and on 2026-12-22 a sweep removed a
 helper's checkout while the helper was still reading: with nothing committed it
 looked exactly like a finished one. For work that may go longer than 6 hours
 without a commit, commit early or make the checkout with `--keep`.

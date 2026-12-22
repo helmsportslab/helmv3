@@ -288,8 +288,8 @@ actual write uses the reviewed, task-authorized write-capable Supabase path
 (`npm run db:apply` or a connected MCP) and follows the normal migration
 workflow, including `supabase/migrations/HELD.md` when applicable.
 1. Create a new migration with `ALTER TABLE x RENAME TO _deprecated_x`
-2. Apply it through the normal migration path (AGENTS.md "Database"); there is
-   no staging copy
+2. Apply it through the normal migration path (AGENTS.md, Invariants), which
+   starts with a run on staging that ends in ROLLBACK
 3. Watch Sentry and `error_logs` for `42P01` on the renamed table for a week
 4. If nothing breaks, create a DROP migration
 5. Warn about any storage, webhooks, or external integrations that might reference the table outside the codebase

@@ -68,6 +68,9 @@ import {
 const REPO = resolve(__dirname, '../../..');
 const CLI = resolve(REPO, 'scripts/worktree-lifecycle.mjs');
 
+// Where the real checkouts live (moved from ~/Downloads on 2026-12-09); no fixture run may name one.
+const REAL_CHECKOUTS = /(Downloads|Helm|worktrees)\/helmv3/;
+
 const SHA_A = 'a'.repeat(40);
 const SHA_B = 'b'.repeat(40);
 
@@ -1027,7 +1030,7 @@ describe('the CLI, against real worktrees', () => {
     });
     const rows = JSON.parse(out);
     for (const r of rows) {
-      expect(r.worktree, 'fixture run reached the real checkout').not.toContain('Downloads/helmv3');
+      expect(r.worktree, 'fixture run reached the real checkout').not.toMatch(REAL_CHECKOUTS);
     }
     expect(rows.some((r: { worktree: string }) => r.worktree.includes(tmp))).toBe(true);
   });
@@ -1048,7 +1051,7 @@ describe('the CLI, against real worktrees', () => {
     // and the assertion says so rather than pinning a convenient number.
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/[2-9] of 1 mutation workspace/);
-    expect(r.stderr).not.toContain('Downloads/helmv3');
+    expect(r.stderr).not.toMatch(REAL_CHECKOUTS);
   });
 
   it('the budget CLI allows creation when only canonical exists', () => {

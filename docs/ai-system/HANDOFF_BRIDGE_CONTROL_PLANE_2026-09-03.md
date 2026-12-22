@@ -43,7 +43,7 @@ merge time, not before.
   Production serves `a9638cecf` (deployed 2026-09-02 17:42Z); the owner has not
   yet said "deploy" for the 13+ commits since. (At the time only the owner's
   word triggered a promote through a deploy script; since 2026-10-07 agents
-  deploy directly with the command in AGENTS.md "Production".)
+  deploy directly with the command in `docs/setup/DEPLOY.md`.)
 - Merged tonight: #1765, #1769 (Flight Recorder real timings), #1770 + #1772
   (Postgres checkpoints migration, APPLIED to production with #1772 discharging
   the HELD rows), #1771 (Repair launchd config in repo), #1773 (tracer gaps),
@@ -62,7 +62,7 @@ merge time, not before.
 
 ## Credentials and tools (never print values)
 
-- Sentry: admin Personal Token in `/Users/ricknini/Downloads/helmv3/.env.local`
+- Sentry: admin Personal Token in `~/Helm/helmv3/.env.local`
   as `SENTRY_AUTH_TOKEN` (org `helm-xs`, project `javascript-nextjs`, project id
   4510825486548992, owner user id 4202373). REST calls need
   `dangerouslyDisableSandbox: true`. The org uses the workflow-engine model
