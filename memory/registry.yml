@@ -1503,6 +1503,8 @@ features:
         # glob (Phase 5 registry glob lint) — avatar upload is a profile
         # settings surface.
         - supabase/migrations/*avatars*.sql
+        # Who may open a photo in that bucket.
+        - supabase/migrations/*golf_photos*.sql
       tests:
         - src/test/coachhelm/v3/notifications.test.ts
         - src/hooks/golf/__tests__/use-appearance-preferences.test.tsx
