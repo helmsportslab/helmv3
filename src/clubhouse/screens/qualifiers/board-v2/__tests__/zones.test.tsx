@@ -111,6 +111,20 @@ describe('the board v2 zones', () => {
     expect(document.querySelectorAll('.ch-qv2-card')).toHaveLength(data.board.rows.length);
   });
 
+  it('two level players on the cut share the Tied at the line zone, with no line drawn between them', () => {
+    const data = live();
+    const rounds = data.board!.rows.slice(0, 4).map((r, i) => ({ ...r.rounds.find((x) => x.total != null)!, id: `t${i}`, playerId: r.playerId, number: 1, total: [70, 73, 73, 80][i]!, toPar: [-2, 1, 1, 8][i]! }));
+    const field = data.board!.rows.slice(0, 4).map((r) => ({ playerId: r.playerId, name: r.name, classYear: r.classYear }));
+    data.squad = 2;
+    data.picks = 0;
+    data.board = buildBoard({ entrants: field, rounds, squad: 2, picks: 0, status: 'in_progress', selectionState: data.selectionState, selections: null, numRounds: data.numRounds });
+    wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
+    expect([...document.querySelectorAll('.ch-qv2-zpill')].map(text)).toEqual(['Inside the line', 'Tied at the line', 'Outside']);
+    const tie = document.querySelector('.ch-qv2-zone[data-zone="tie"]')!;
+    expect([...tie.querySelectorAll('.ch-qv2-card__g')].map(text)).toEqual(['Tied', 'Tied']);
+    expect(document.querySelectorAll('.ch-qv2-cut')).toHaveLength(0);
+  });
+
   it('tapping a card folds it open and shut, and never opens the sheet by itself', async () => {
     const data = live();
     wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);

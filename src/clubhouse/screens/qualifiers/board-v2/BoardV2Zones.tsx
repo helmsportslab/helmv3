@@ -30,7 +30,8 @@ function Segments({ parts }: { parts: ChSegment[] }) {
 
 /** The dashed line between two zones that count (SPEC §6): the score line between Inside and what follows, the travel cut after the bubble. */
 export function cutBetween(board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>, status: ChQStatus, above: ChZone, below: ChZone | undefined): ChSegment[] | null {
-  if (!below) return null;
+  // Players level at the cut are their own zone, so its head says it and no line splits them from the rest.
+  if (!below || above.id === 'tie' || below.id === 'tie') return null;
   if (above.id === 'inside' || above.id === 'score' || above.id === 'made') return below.id === 'yet' ? null : cutLine(board, status, 'score');
   if (above.id === 'bubble' && below.id === 'outside') return cutLine(board, status, 'travel');
   return null;

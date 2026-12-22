@@ -150,6 +150,70 @@ describe('zonesOf', () => {
   });
 });
 
+// Three on score, one pick: jonah and mia level (+1) for the third place on score, sam behind them.
+const LEVEL = [round('theo', 1, -2), round('eli', 1, 0), round('jonah', 1, 1), round('mia', 1, 1), round('sam', 1, 4)];
+const levelBoard = (status: ChQStatus, picks = 1) => buildBoard({ entrants: FIELD.filter((e) => e.playerId !== 'ava'), rounds: LEVEL, squad: 3 + picks, picks, status, selectionState: status === 'completed' ? 'closed' : 'open', selections: null, numRounds: 1 });
+
+describe('level at the cut', () => {
+  it('live: the two share one zone, neither inside nor on the bubble', () => {
+    const z = zonesOf(levelBoard('in_progress'), 'in_progress', 'open');
+    expect(z.map((x) => [x.id, x.label, x.caption, x.rows.map((r) => r.playerId)])).toEqual([
+      ['inside', 'Inside the line', '2 of 3 on score', ['theo', 'eli']],
+      ['tie', 'Tied at the line', '2 players for 1 spot', ['jonah', 'mia']],
+      ['outside', 'Outside', '1 player', ['sam']],
+    ]);
+  });
+
+  it('closed and not confirmed: the tie waits on the coach apart from the picks', () => {
+    const z = zonesOf(levelBoard('completed'), 'completed', 'closed');
+    expect(z.map((x) => [x.id, x.rows.map((r) => r.playerId)])).toEqual([
+      ['score', ['theo', 'eli']],
+      ['tie', ['jonah', 'mia']],
+      ['waiting', ['sam']],
+    ]);
+  });
+
+  it('a level card says Tied, never a gap of 0', () => {
+    for (const status of ['in_progress', 'completed'] as const) {
+      const b = levelBoard(status);
+      expect(b.rows.filter((r) => r.state === 'tie').map((r) => gapToLine(r, b, status))).toEqual(['Tied', 'Tied']);
+    }
+  });
+
+  it('the pace plot draws the two alike', () => {
+    const b = levelBoard('in_progress');
+    const zone = (id: string) => raceOf(b, new Set()).dots.find((x) => x.playerId === id)!.zone;
+    expect(zone('jonah')).toBe(zone('mia'));
+  });
+});
+
+describe('totals over different numbers of rounds', () => {
+  // The audit's case: three places, theo +62 over three, eli +90 over three, ava level par over one.
+  const three = (id: string, each: [number, number, number]) => each.map((n, i) => round(id, i + 1, n));
+  const uneven = buildBoard({ entrants: FIELD.slice(0, 3), rounds: [...three('theo', [20, 21, 21]), ...three('eli', [30, 30, 30]), round('ava', 1, 0)], squad: 3, picks: 0, status: 'completed', selectionState: 'closed', selections: null, numRounds: 3 });
+
+  it('gives no shot gap to a player measured against fewer rounds', () => {
+    expect(uneven.rows.map((r) => [r.playerId, r.played])).toEqual([['theo', 3], ['eli', 3], ['ava', 1]]);
+    expect(uneven.rows.map((r) => gapToLine(r, uneven, 'completed'))).toEqual([null, null, null]);
+  });
+
+  it('names the last place without a margin over a shorter card', () => {
+    const b = buildBoard({ entrants: FIELD.slice(0, 3), rounds: [...three('theo', [20, 21, 21]), ...three('eli', [30, 30, 30]), round('ava', 1, 99)], squad: 2, picks: 0, status: 'completed', selectionState: 'closed', selections: null, numRounds: 3 });
+    expect(cutLine(b, 'completed')).toEqual([{ text: 'Eli', bold: true }, { text: ' took the last spot' }]);
+  });
+
+  it('claims no winning margin, and does not call it a tie', () => {
+    const b = buildBoard({ entrants: FIELD.slice(0, 2), rounds: [...three('theo', [0, 0, 0]), round('eli', 1, 5)], squad: 1, picks: 0, status: 'completed', selectionState: 'closed', selections: null, numRounds: 3 });
+    expect(wonBy(b)).toBeNull();
+    expect(widgetsOf(b, 'completed', [], 'q1', 0)!.first).toEqual({ label: 'Won by', value: '—', sub: 'Unequal rounds' });
+  });
+
+  it('still measures two players whose best rounds count the same number', () => {
+    const b = buildBoard({ entrants: FIELD.slice(0, 2), rounds: [...three('theo', [0, 0, 9]), round('eli', 1, 1), round('eli', 2, 2)], squad: 1, picks: 0, status: 'completed', selectionState: 'closed', selections: null, numRounds: 3, countBest: 2 });
+    expect(wonBy(b)).toEqual({ name: 'Theo Marchetti', shots: 3 });
+  });
+});
+
 describe('cutLine and gapToLine', () => {
   it('live: names who holds the last spot on score and by how much a round', () => {
     const b = board(TWO_ROUNDS);

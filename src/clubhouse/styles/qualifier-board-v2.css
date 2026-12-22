@@ -307,6 +307,7 @@
   color: var(--ch-on-green-ink);
 }
 .ch-qv2-zpill[data-zone='bubble'],
+.ch-qv2-zpill[data-zone='tie'],
 .ch-qv2-zpill[data-zone='waiting'] {
   background: var(--ch-qb-warn-fill);
   color: var(--ch-qb-warn-on);
@@ -380,6 +381,7 @@
   color: var(--ch-on-green-ink);
 }
 .ch-qv2-badge[data-zone='bubble'],
+.ch-qv2-badge[data-zone='tie'],
 .ch-qv2-badge[data-zone='waiting'] {
   background: var(--ch-qb-warn-fill);
   color: var(--ch-qb-warn-on);
@@ -463,6 +465,7 @@
   color: var(--ch-green-700);
 }
 .ch-qv2-card__g[data-zone='bubble'],
+.ch-qv2-card__g[data-zone='tie'],
 .ch-qv2-card__g[data-zone='waiting'] {
   color: var(--ch-warn-ink);
 }

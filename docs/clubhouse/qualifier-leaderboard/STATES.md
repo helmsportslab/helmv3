@@ -53,6 +53,6 @@ Copy in **bold** is new; the rest exists in the repo today. Renders are in `rend
 - Zones rename only once the squad is confirmed: Made the team / Missed. Closed and not confirmed: On score ("4 of 4 places") and Waiting on your picks ("1 pick to make"), or Below the line when there is no pick; the header avatars read "On score". Nobody reads Missed before the coach confirms. Cut line: "Jonah and Mia made the last spot by 15 shots".
 - Widgets: Won by, Low round, Improved.
 
-**Ties**: "T4" in the badge; cut line "Tied at the line" (existing `lineCrossing`).
+**Ties**: "T4" in the badge; players level at the last place on score share their own zone, "Tied at the line" ("2 players for 1 spot"), each card reads "Tied", and no cut line is drawn beside it. After the close, a margin in shots shows only between players with the same number of rounds; otherwise the card's "1 of 3 rounds" stands alone and Won by reads "Unequal rounds".
 
 **Corrections**: fold shows "Corrected by coach" under the round.
