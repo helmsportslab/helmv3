@@ -171,6 +171,53 @@ const trendTurn = (n: number): UIMessage[] => [
   ]),
 ];
 
+/**
+ * A stat Ask works out itself (`work_out_stat`), in the shapes the tool returns (src/clubhouse/__tests__/coachhelm-worked-stat.test.ts):
+ * the card says how it was counted, because no screen defines it. One figure, a ranking, bars over bands, a line and a table split two ways.
+ */
+const LONG_PAR_4 = 'The average score to par over holes where par is 4 and hole length is over 440 yards.';
+const THREE_PUTT = 'Of holes where the first putt is over 30 feet, the share with a three-putt.';
+type Who = { kind: 'player' | 'team'; id: string; label: string };
+const TEAM: Who = { kind: 'team', id: 'preview-team', label: 'Finley University' };
+const PLAYERS: Who[] = [['p-eli', 'Eli Brandt'], ['p-sofia', 'Sofia Alvarez'], ['p-jonah', 'Jonah Okafor'], ['p-priya', 'Priya Natarajan'], ['p-theo', 'Theo Marchetti']].map(([id, label]) => ({ kind: 'player', id: id!, label: label! }));
+const worked = (o: { name: string; how: string; unit: 'score' | 'percent'; figures: Array<{ who: Who; value: number; n: number; name?: string }>; split?: string[]; rows?: Array<Record<string, unknown>>; points?: Array<{ at?: string; value: number; bucket: string | null; n: number }>; lineOf?: Who }): ToolEnvelope => {
+  const id = `worked_${o.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}${o.unit === 'score' ? '_to_par' : ''}`;
+  const base = { unit: o.unit, window_start: '2026-09-01', window_end: '2026-09-29', as_of: WINDOW.as_of, coverage: 'complete', coverage_note: null, method: o.how, benchmark: null, direction: o.split?.includes('player') ? 'lower_better' : null };
+  return {
+    summary: `${o.name}, ${(o.lineOf ?? o.figures[0]?.who ?? TEAM).label}, this season.`,
+    measurements: o.figures.map((f) => ({ ...base, denominator: o.unit === 'percent' ? f.n : null, metric_id: id, metric_label: f.name ?? o.name, value: f.value, entity: f.who, sample_size: f.n, sample_unit: 'holes', source: 'holes logged' })),
+    series: o.points ? [{ ...base, metric_id: id, metric_label: o.name, entity: o.lineOf ?? TEAM, points: o.points.map((p) => ({ at: p.at ?? '2026-09-29', value: p.value, bucket: p.bucket, sample_size: p.n })), source: 'holes and shots logged' }] : [],
+    detail: { kind: 'worked_stat', split_by: o.split ?? [], name: o.name, how: o.how, rows: o.rows ?? [], window: 'this season' },
+    coverage: 'complete',
+    coverage_note: null,
+    as_of: WINDOW.as_of,
+  } as unknown as ToolEnvelope;
+};
+const BANDS = [{ bucket: '10 feet or less', value: 2, n: 168 }, { bucket: 'over 10 to 30 feet', value: 9, n: 152 }, { bucket: 'over 30 feet', value: 34, n: 82 }];
+const ASK_EV_WORKED = {
+  tile: worked({ name: 'Long par 4s', how: LONG_PAR_4, unit: 'score', figures: [{ who: PLAYERS[2]!, value: 0.62, n: 21 }] }),
+  rank: worked({ name: 'Long par 4s', how: LONG_PAR_4, unit: 'score', split: ['player'], figures: [{ who: TEAM, value: 0.41, n: 105 }, ...[0.19, 0.29, 0.62, 0.38, 0.57].map((value, i) => ({ who: PLAYERS[i]!, value, n: 21 })).sort((a, b) => a.value - b.value)] }),
+  bars: worked({ name: 'Three-putts by first putt', how: 'Of all holes, the share with a three-putt.', unit: 'percent', split: ['first_putt_feet'], figures: [{ who: TEAM, value: 11, n: 402 }, ...BANDS.map((b) => ({ who: TEAM, value: b.value, n: b.n, name: `Three-putts by first putt, ${b.bucket}` }))], points: BANDS }),
+  table: worked({
+    name: 'Three-putts from long range',
+    how: THREE_PUTT,
+    unit: 'percent',
+    split: ['player', 'nine'],
+    figures: [{ who: TEAM, value: 34, n: 56 }],
+    rows: PLAYERS.slice(0, 3).flatMap((p, i) => [{ player: p.label, nine: 'front nine', value: [22, 25, 40][i], made: [2, 2, 4][i], holes: [9, 8, 10][i] }, { player: p.label, nine: 'back nine', value: [30, 33, 50][i], made: [3, 3, 5][i], holes: [10, 9, 10][i] }]),
+  }),
+  line: worked({ name: 'Closing holes', how: 'The average score to par over holes where hole is 16 or later.', unit: 'score', split: ['round'], figures: [{ who: PLAYERS[2]!, value: 0.4, n: 15 }], lineOf: PLAYERS[2]!, points: [0.67, 0.33, 0.67, 0.33, 0].map((value, i) => ({ at: `2026-09-${String(1 + i * 7).padStart(2, '0')}`, value, bucket: null, n: 3 })) }),
+};
+const WORKED_FROM: Record<keyof typeof ASK_EV_WORKED, string> = { tile: '21 holes', rank: '105 holes', bars: '402 holes', table: '56 holes', line: '15 holes' };
+const workedTurn = (key: keyof typeof ASK_EV_WORKED, question: string, answer: string): UIMessage[] => [
+  user('u1', question),
+  assistant('a1', [
+    done('w1', 'Working out the stat', `Worked out ${key === 'line' ? 'closing holes' : key === 'tile' || key === 'rank' ? 'long par 4s' : 'three-putts'}`, WORKED_FROM[key], 'e1', 'work_out_stat'),
+    ev('w1', 'e1', ASK_EV_WORKED[key], 'work_out_stat'),
+    text(answer),
+  ]),
+];
+
 /** A player's own question, about their own rounds: the player's Ask with an answer in it (`viewer=player&state=own`). */
 const ASK_MSGS_OWN: UIMessage[] = [
   user('u1', 'How are my last 20 rounds trending?'),
@@ -199,6 +246,11 @@ export const ASK_ANSWER_STATES: Record<string, { messages: UIMessage[]; busy?: b
   mixed: { messages: ASK_MSGS_MIXED },
   trend3: { messages: trendTurn(3) },
   trend20: { messages: trendTurn(20) },
+  worked: { messages: workedTurn('tile', 'How does Jonah score on long par 4s?', 'Long par 4s cost Jonah about six shots every ten he plays. [e1]') },
+  workedrank: { messages: workedTurn('rank', 'Who handles our long par 4s best?', 'Eli Brandt plays them best, and Jonah Okafor gives up the most. [e1]') },
+  workedbars: { messages: workedTurn('bars', 'Where do our three-putts come from?', 'More than half of them start outside 30 feet. [e1]') },
+  workedtable: { messages: workedTurn('table', 'Three-putts from long range, front nine against back?', 'Every one of the three is worse on the back nine. [e1]') },
+  workedline: { messages: workedTurn('line', 'Is Jonah finishing rounds better?', 'He is closing better than he was a month ago, on three holes a round. [e1]') },
   own: { messages: ASK_MSGS_OWN },
   ownout: { messages: ASK_MSGS_OWN },
   ownwait: { messages: ASK_MSGS_OWN_WAIT, busy: true },

@@ -269,7 +269,8 @@ function PreviewAskPlay({ name, role, look }: { name?: string; role?: 'player'; 
  * rejected | readfail | partial | verified (a verified answer, its mark in the leaf head) | long | reads (an answer that names Jonah's reads, each a link to his Deep dive) | readsother
  * (the same reads for a player not on the team: no links) | the new answer shape of fixtures-ask-answers.ts: shape (verdict, why, this week) | few (points that
  * rest on two or three putts) | mixed (a read that failed beside ones that came back) | waiting and titled (the wait: a running step, and the model's live
- * title) | trend3 and trend20 (one player's trend at its shortest and longest). With `coachhelm-ask-v2?viewer=player&look=a`, the player's page: any
+ * title) | trend3 and trend20 (one player's trend at its shortest and longest) | worked, workedrank, workedbars, workedtable and
+ * workedline (a stat Ask worked out itself, with how it was counted on the card). With `coachhelm-ask-v2?viewer=player&look=a`, the player's page: any
  * of these, own and ownwait (their own question answered, and on its way), low, out and ownout (the week's Ask word, and out of it on the home and in a thread), nofocus. Nothing reaches the server.
  */
 export function PreviewAsk(props: { state?: string; kind?: string; messages?: UIMessage[]; busy?: boolean; role?: 'player'; look?: string }) {

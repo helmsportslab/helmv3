@@ -1688,7 +1688,8 @@
   margin-top: var(--ch-space-5);
 }
 .ch-aks-va > .ch-aks-src,
-.ch-aks-ev__fig > .ch-aks-src {
+.ch-aks-ev__fig > .ch-aks-src,
+.ch-aks-ev__fig > .ch-aks-part + .ch-aks-ev__note {
   margin-top: var(--ch-space-3);
 }
 .ch-aks-va__notes + .ch-aks-src {
