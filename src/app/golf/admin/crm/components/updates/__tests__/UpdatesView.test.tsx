@@ -15,7 +15,7 @@ const coach = (id: string, name: string, over: Partial<Coach> = {}) => ({ id, na
 const COACHES = [coach('a', 'Sam Fairway'), coach('b', 'Jo Green', { title: 'Assistant Coach' }), coach('c', 'Kit Rough', { school: 'Hillside College' })];
 let next = 0;
 const update = (kind: CoachUpdate['kind'], coach_id: string | null, over: Partial<CoachUpdate> = {}): CoachUpdate => ({ id: `u${(next += 1)}`, kind, coach_id, school: 'Lakeside College', old_value: null, new_value: null, person: null, page_url: 'https://golf.example.edu/staff', seen_at: '2026-12-22T12:00:00Z', ...over });
-const lee = { name: 'Lee Tee', title: 'Head Women’s Golf Coach', email: 'lee@example.edu', phone: null, cell: '555-255-0120', likelyCell: null, role: 'head_coach', program: 'womens' as const, division: 'D3', conference: null, newSchool: false };
+const lee = { name: 'Lee Tee', title: 'Head Women’s Golf Coach', email: 'lee@example.edu', phone: null, cell: '555-255-0120', role: 'head_coach', program: 'womens' as const, division: 'D3', conference: null, newSchool: false };
 
 async function show(data: Partial<CoachUpdates>) {
   actions.getCoachUpdates.mockResolvedValue({ updates: [], schoolsRead: ['lakeside college'], unread: [], ...data });
@@ -24,6 +24,7 @@ async function show(data: Partial<CoachUpdates>) {
   await waitFor(() => expect(screen.queryByLabelText('Loading the updates')).toBeNull());
   return { ...props, ...view };
 }
+const AWAY = { coach_id: 'z', name: 'Kit Rough', school: 'Hillside College', archived: true };
 const card = (name: string | RegExp) => within(screen.getByRole('region', { name }));
 
 beforeEach(() => {
@@ -36,10 +37,10 @@ describe('UpdatesView', () => {
     const fills = [update('phone', 'a', { new_value: '555-255-0111' }), update('phone', 'b', { new_value: '555-255-0112' })];
     const change = update('phone', 'c', { old_value: '555-255-0100', new_value: '555-255-0113', school: 'Hillside College' });
     const { onDecided } = await show({ updates: [...fills, change] });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add all 2 office numbers' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add all 2 phone numbers' })); });
     expect(actions.decideCoachUpdates).toHaveBeenCalledWith(fills.map((u) => u.id), true);
     expect(onDecided).toHaveBeenCalledWith(fills);
-    expect(toast.success).toHaveBeenCalledWith('2 office numbers added');
+    expect(toast.success).toHaveBeenCalledWith('2 phone numbers added');
     expect(screen.queryByRole('region', { name: 'Fill in what’s missing' })).toBeNull();
     expect(card(/^Different on their page/).getByText('Now 555-255-0100')).toBeTruthy();
   });
@@ -51,18 +52,19 @@ describe('UpdatesView', () => {
     expect(group.getByText('Not on the page')).toBeTruthy();
     expect(group.getByText('On the page as Head Coach, Soccer')).toBeTruthy();
     expect(group.getAllByText(/Read Dec 22, 2026/)).toHaveLength(2);
-    expect(group.getAllByRole('link', { name: 'Open the page' })[0]!.getAttribute('href')).toBe('https://golf.example.edu/staff');
+    expect(group.getAllByRole('link', { name: 'Open the page on golf.example.edu' })[0]!.getAttribute('href')).toBe('https://golf.example.edu/staff');
     expect(container.textContent).not.toMatch(/has left|\bleft (?:the|their)|no longer (?:works|there)/i);
     await act(async () => { fireEvent.click(group.getByRole('button', { name: 'Keep: Jo Green' })); });
     expect(actions.decideCoachUpdates).toHaveBeenCalledWith([gone.id], false);
     expect(onDecided).toHaveBeenCalledWith([]);
   });
 
-  it('shows a new coach as the page does, and where else that name is on file', async () => {
-    await show({ updates: [update('new_coach', null, { person: lee }), update('new_coach', null, { person: { ...lee, name: 'Kit Rough', email: null, cell: null } })] });
+  it('shows a new coach as the page does, and who they may be', async () => {
+    await show({ updates: [update('new_coach', null, { person: lee }), update('new_coach', null, { person: { ...lee, name: 'Kit Rough', email: null, cell: null, perhaps: AWAY } })] });
     const group = card(/^On the page, not in the CRM/);
     expect(group.getByText('lee@example.edu, cell 555-255-0120')).toBeTruthy();
-    expect(group.getByText(/Kit Rough is on file at Hillside College/)).toBeTruthy();
+    expect(group.getByText(/May be the same person as Kit Rough at Hillside College, archived/)).toBeTruthy();
+    expect(group.getByRole('button', { name: 'Add: Kit Rough' })).toBeTruthy();
     await act(async () => { fireEvent.click(group.getByRole('button', { name: 'Add: Lee Tee' })); });
     expect(group.queryByText('Lee Tee')).toBeNull();
   });
@@ -78,23 +80,43 @@ describe('UpdatesView', () => {
     expect(card(/^Different on their page/).getByText('Now men’s and women’s golf')).toBeTruthy();
   });
 
-  it('keeps a number that is only probably a cell apart from one the page calls a cell', async () => {
+  it('never calls a number without a label a cell, and never adds several of them at once', async () => {
     const labelled = update('cell', 'a', { new_value: '555-255-0111' });
-    const likely = [update('cell', 'b', { new_value: '555-255-0112', person: { likely: true } }), update('cell', 'c', { new_value: '555-255-0113', person: { likely: true }, school: 'Hillside College' })];
-    await show({ updates: [labelled, ...likely] });
-    expect(screen.getByText(/No page calls them that/)).toBeTruthy();
+    const bare = [update('phone', 'b', { new_value: '555-255-0112', person: { unlabelled: true } as unknown as CoachUpdate['person'] }), update('phone', 'c', { new_value: '555-255-0113', person: { unlabelled: true } as unknown as CoachUpdate['person'], school: 'Hillside College' })];
+    const { container } = await show({ updates: [labelled, ...bare] });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add the cell number' })); });
     expect(actions.decideCoachUpdates).toHaveBeenCalledWith([labelled.id], true);
-    expect(screen.getByText('2 numbers that are probably cells')).toBeTruthy();
-    // One yes never makes cells of them all.
-    expect(screen.queryByRole('button', { name: /^Add .*probably/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Look at the numbers that are probably cells' }));
-    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^Save as cell: / })[0]!); });
-    expect(actions.decideCoachUpdates).toHaveBeenLastCalledWith([likely[0]!.id], true);
+    expect(screen.queryByRole('button', { name: /^Add/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Look at the numbers without a label' }));
+    expect(screen.getAllByText('The page doesn’t say what kind of number it is')).toHaveLength(2);
+    expect(container.textContent).not.toMatch(/probabl/i);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Use it: Jo Green' })); });
+    expect(actions.decideCoachUpdates).toHaveBeenLastCalledWith([bare[0]!.id], true);
+  });
+
+  it('says who has an address already, opens them, and offers nothing but to skip it', async () => {
+    const taken = [update('email', 'a', { old_value: 'a@example.edu', new_value: 'kit@example.edu', person: { heldBy: AWAY } as unknown as CoachUpdate['person'] }), update('new_coach', null, { person: { ...lee, heldBy: AWAY } })];
+    const { onOpenCoach } = await show({ updates: taken });
+    expect(screen.getAllByText(/Kit Rough at Hillside College, archived, has this address in the CRM/)).toHaveLength(2);
+    expect(screen.queryAllByRole('button', { name: /^(?:Use it|Add)/ })).toEqual([]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Open Kit Rough' })[0]!);
+    expect(onOpenCoach).toHaveBeenCalledWith('z');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Skip: Lee Tee' })); });
+    expect(actions.decideCoachUpdates).toHaveBeenCalledWith([taken[1]!.id], false);
+  });
+
+  it('keeps on the screen what didn’t save of many', async () => {
+    const fills = [update('phone', 'a', { new_value: '555-255-0111' }), update('phone', 'b', { new_value: '555-255-0112' })];
+    const { onDecided } = await show({ updates: fills });
+    actions.decideCoachUpdates.mockResolvedValueOnce({ done: [fills[0]!.id], changed: [], failed: [fills[1]!.id] });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add all 2 phone numbers' })); });
+    expect(onDecided).toHaveBeenCalledWith([fills[0]]);
+    expect(toast.error).toHaveBeenCalledWith('1 of 2 didn’t save', expect.any(String));
+    expect(screen.getByRole('button', { name: 'Add the phone number' })).toBeTruthy();
   });
 
   it('adds together only the new coaches it is sure of', async () => {
-    const people = [lee, { ...lee, name: 'Al Pin', email: 'al@example.edu' }, { ...lee, name: 'Bo Pin', email: null }, { ...lee, name: 'Cy Pin', email: 'cy@example.edu', program: null }, { ...lee, name: 'Kit Rough', email: 'kit@example.edu' }];
+    const people = [lee, { ...lee, name: 'Al Pin', email: 'al@example.edu' }, { ...lee, name: 'Bo Pin', email: null }, { ...lee, name: 'Cy Pin', email: 'cy@example.edu', program: null }, { ...lee, name: 'Kit Rough', email: 'kit@example.edu', perhaps: AWAY }, { ...lee, name: 'Di Pin', email: 'di@example.edu', heldBy: AWAY }, { ...lee, name: 'Ed Pin', email: 'ed@example.edu', phone: '555-255-0121', unlabelled: true as const }];
     const added = people.map((person) => update('new_coach', null, { person }));
     await show({ updates: added });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add 2 with an email' })); });
@@ -141,7 +163,7 @@ describe('UpdatesView', () => {
 
   it('names each button by what it is for', async () => {
     await show({ updates: [update('phone', 'a', { new_value: '555-255-0111' }), update('email', 'b', { old_value: 'b@example.edu', new_value: 'jo@example.edu' }), update('new_coach', null, { person: lee })] });
-    fireEvent.click(screen.getByRole('button', { name: 'Look at the office numbers' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Look at the phone numbers' }));
     const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
     expect(new Set(names).size).toBe(names.length);
     expect(names).toEqual(expect.arrayContaining(['Use it: Sam Fairway', 'Skip: Jo Green', 'Add: Lee Tee']));
