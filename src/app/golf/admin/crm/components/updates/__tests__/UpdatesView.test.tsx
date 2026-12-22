@@ -29,7 +29,7 @@ const card = (name: string | RegExp) => within(screen.getByRole('region', { name
 
 beforeEach(() => {
   vi.clearAllMocks();
-  actions.decideCoachUpdates.mockImplementation(async (ids: string[]) => ({ done: ids, changed: [] }));
+  actions.decideCoachUpdates.mockImplementation(async (ids: string[]) => ({ done: ids, changed: [], failed: [] }));
 });
 
 describe('UpdatesView', () => {
@@ -135,7 +135,7 @@ describe('UpdatesView', () => {
     actions.decideCoachUpdates.mockResolvedValueOnce({ error: 'That didn’t save. Try again.' });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Use it: Sam Fairway' })); });
     expect(toast.error).toHaveBeenCalled();
-    actions.decideCoachUpdates.mockResolvedValueOnce({ done: [], changed: [title.id] });
+    actions.decideCoachUpdates.mockResolvedValueOnce({ done: [], changed: [title.id], failed: [] });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Use it: Sam Fairway' })); });
     expect(toast.warning).toHaveBeenCalledWith('1 coach left alone', expect.stringContaining('changed since'));
     expect(onDecided).toHaveBeenCalledWith([]);

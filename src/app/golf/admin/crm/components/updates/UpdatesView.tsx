@@ -53,6 +53,9 @@ const WHY: Record<UnreadSchool['result'], string> = {
 /** Another address can't help with a site that says no. */
 const CAN_FIX = new Set<UnreadSchool['result']>(['no_site', 'not_confirmed', 'no_coaches', 'missing']);
 
+/** By itself under the text on a phone, its word starts where the text does. */
+const QUIET = `${CRM_TERTIARY_ACTION_CLASS} max-[430px]:only:-ml-3`;
+
 interface Props {
   coaches: Coach[];
   onOpenCoach: (coachId: string) => void;
@@ -117,7 +120,7 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
         </div>
         <div className="flex shrink-0 gap-2">
           {text.yes && <Button variant="ghost" disabled={busy.has(u.id)} onClick={() => void decide([u], true)} aria-label={`${text.yes}: ${name}`} className={CRM_SECONDARY_ACTION_CLASS}>{text.yes}</Button>}
-          <Button variant="ghost" disabled={busy.has(u.id)} onClick={() => void decide([u], false)} aria-label={`${text.no}: ${name}`} className={CRM_TERTIARY_ACTION_CLASS}>{text.no}</Button>
+          <Button variant="ghost" disabled={busy.has(u.id)} onClick={() => void decide([u], false)} aria-label={`${text.no}: ${name}`} className={QUIET}>{text.no}</Button>
         </div>
       </li>
     );
@@ -236,7 +239,7 @@ function Fill({ one, many, note, updates, busy, onAll, children }: { one: string
         </div>
         <div className="flex shrink-0 gap-2">
           {onAll && <Button variant="ghost" disabled={busy} onClick={onAll} aria-label={`Add ${updates.length === 1 ? 'the' : `all ${updates.length.toLocaleString()}`} ${updates.length === 1 ? one : many}`} className={CRM_SECONDARY_ACTION_CLASS}>{updates.length === 1 ? 'Add it' : `Add all ${updates.length.toLocaleString()}`}</Button>}
-          <Button variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)} aria-label={`${open ? 'Close' : 'Look at'} the ${many}`} className={CRM_TERTIARY_ACTION_CLASS}>{open ? 'Close' : 'Look'}</Button>
+          <Button variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)} aria-label={`${open ? 'Close' : 'Look at'} the ${many}`} className={QUIET}>{open ? 'Close' : 'Look'}</Button>
         </div>
       </div>
       {open && <><ul className="crm-rows crm-rows--under">{updates.slice(0, shown).map(children)}</ul>{more}</>}
