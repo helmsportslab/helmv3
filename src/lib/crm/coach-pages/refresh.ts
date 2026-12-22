@@ -70,7 +70,7 @@ export function asSaved(school: SchoolOnFile, read: SchoolRead, now: number, eve
 }
 
 /** The code and what went wrong. Its details can hold a whole row. */
-const errorText = ({ code, message }: { code?: string; message: string }) => describeError({ code, message });
+const errorText = ({ code, message }: { code?: string | null; message?: string | null }) => describeError({ code, message });
 
 export interface RefreshOutcome {
   due: number;
