@@ -9,6 +9,11 @@
   padding: var(--ch-seg-inset);
   border-radius: var(--ch-radius-full);
 }
+/* The track is a well too, and a well's own corner is 16 (base.css). The two rules weighed the same, so the sheet that loaded last chose the
+   shape: the dev server, which loads base.css again after this one, drew every toggle as a box (Nick, 22 Dec 2026). The pill wins on weight. */
+.ch-seg.ch-well {
+  border-radius: var(--ch-radius-full);
+}
 .ch-seg__b {
   position: relative;
   height: calc(30 * var(--ch-type-k));

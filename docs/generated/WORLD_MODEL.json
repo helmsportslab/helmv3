@@ -22914,6 +22914,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/chat-coach.ts",
+          "anchor": "src/lib/coachhelm/core/gate"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/player-turn.ts",
           "anchor": "src/lib/coachhelm/core/gate"
         },
@@ -23435,6 +23440,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/chat-coach.ts",
+          "anchor": "src/lib/golf/resolve-team-server"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/context.ts",
           "anchor": "src/lib/golf/resolve-team-server"
         },
@@ -23591,7 +23601,7 @@
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/work-out/load.ts",
-          "anchor": "src/lib/golf/round-total"
+          "anchor": "src/lib/golf/round-score-countable"
         },
         {
           "kind": "import_graph",

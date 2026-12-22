@@ -202,8 +202,10 @@ button.ch-teamswitch {
     box-shadow: var(--ch-topbar-group-edge);
     color: var(--ch-on-green-ink);
   }
-  /* Each slice is a full-height part of its capsule, at least 44 wide, with a hairline between two slices. */
+  /* Each slice is a full-height part of its capsule, at least 44 wide, with a hairline between two slices. The bell is named as well: its own
+     disc (shell.css) weighs what `> *` does, and must not come back when that sheet loads last. */
   .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group > *,
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group > .ch-bell,
   .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group .ch-qck .hkey {
     position: relative;
     display: grid;

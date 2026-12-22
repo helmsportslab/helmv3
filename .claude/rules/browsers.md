@@ -17,6 +17,9 @@ paths:
 3. **Third: S or D.** S is real Safari (`safari-native`) or the Simulator:
    fonts, blur, safe areas, keyboard. D is Nick's iPhone, the only proof of
    smoothness and feel. Every finding names its tier (C, W, S or D).
+- A picture shown as "this is what ships" comes from a build (`npm run build`, then `next start`), not the dev
+  server. The dev server loads some stylesheets twice and in another order, so where two rules weigh the same it
+  can draw something else (every toggle was a box there until 22 Dec 2026).
 - Sign in from a minted staging session (`node scripts/clubhouse/audit/session.mjs`); never type a
   password. The Chrome DevTools MCP stays `--isolated`.
 - Claude in Chrome drives Nick's own signed-in Chrome (tier C): fine for localhost, staging and previews.
