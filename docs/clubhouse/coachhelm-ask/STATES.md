@@ -8,6 +8,8 @@ Every state with its exact copy. Sample names are placeholders; the shapes and w
 | Key | State | Copy |
 | --- | --- | --- |
 | `home` | Returning coach | Scope pill "Reading Finley University · this season". Greeting "Good afternoon, Maya." Heading "3 things worth a look", "as of 2:00 PM", with its lines open: **58%** Putting "Downhill putts from 4 to 6 feet dropped to 58%", each asking its own question. "Ask": "What should we work on before Fall Qualifier 2?", "What changed in Priya Natarajan’s last three rounds?", "Brief me on Finley University", "Where is the team losing the most strokes?". Composer "Ask about your team". |
+| `player` | A player | Greeting "Good afternoon, Jonah." / "I read your rounds and shots. Only you and your coaches see this." Heading "Your focus": "Approach from 125 to 150, set by Coach Reyes" · "Putting gained strokes at Hilltop". The week's Ask: "Plenty left". Question "What’s on this week?". |
+| `playerOut` | A player, out of the week's Ask | The greeting, then the card "You’ve used this week’s Ask" with [Request more]. Focus lines are read only and there are no questions. Composer "Ask is paused until Monday". |
 | `typing` | Typing | Typed "How is". Chips finish it: "How is **putting** since Monday?", "Who **putts** best inside 6 ft?", "Plan a **putting** practice" (Task). |
 | `first` | First time, no data | "Hi Maya, I’m CoachHelm." / "I read every round, shot and practice your team logs. Two steps and I can start." Rows: "Add your roster" 12 players (done) · "Log the first round" Any qualifier or practice round [Log] · "Add this week’s schedule" So I can plan around it [Add]. Starters: "What can you do?" Start here · "Plan a first practice" No stats needed · "How do players log a round?" Setup. |
 

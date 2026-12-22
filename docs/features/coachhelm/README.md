@@ -191,8 +191,9 @@ Older plans and audits stay where they are; link them here when they matter.
   shot-tracked holes, so a measured-only recompute would change nothing.
 - 2026-12-17: the coach's Ask is option A (light and airy, one green), on iPhone
   and desktop, with no feature flag: it replaces the old page on the route
-  (`src/clubhouse/routes/coachhelm.tsx` passes `look="a"`). A player's Ask keeps
-  its old look until it has a design. Build notes and shots:
+  (`src/clubhouse/routes/coachhelm.tsx` passes `look="a"`). A player's Ask has
+  the same look since 2026-12-21, with only their own data on it: no finding,
+  digest, roster or saved chat, and no live thinking title. Build notes and shots:
   `docs/clubhouse/coachhelm-ask/BUILD.md`.
 - 2026-12-16: Ask on the phone. A write held for a scheduled time (`held_until`
   more than a minute out) shows a clock and "Not saved yet." (with
