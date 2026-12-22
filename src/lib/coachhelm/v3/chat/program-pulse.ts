@@ -330,13 +330,16 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
         withoutRounds.length === 1
           ? `${withoutRounds[0]!.name} has no recorded rounds`
           : `${withoutRounds.length} players have no recorded rounds`,
+      // One player is already named in the headline, so the line under it says something else.
       evidence:
-        withoutRounds.length <= 4
-          ? withoutRounds.map((p) => p.name).join(', ')
-          : `${withoutRounds
-              .slice(0, 3)
-              .map((p) => p.name)
-              .join(', ')} and ${withoutRounds.length - 3} more`,
+        withoutRounds.length === 1
+          ? 'No figures until a first round is posted.'
+          : withoutRounds.length <= 4
+            ? withoutRounds.map((p) => p.name).join(', ')
+            : `${withoutRounds
+                .slice(0, 3)
+                .map((p) => p.name)
+                .join(', ')} and ${withoutRounds.length - 3} more`,
       tone: 'attention',
       weight: 55,
       action: { label: 'Open roster', href: '/golf/dashboard/roster' },

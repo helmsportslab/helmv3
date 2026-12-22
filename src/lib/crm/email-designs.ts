@@ -5,7 +5,7 @@
  * Built for the mail programs as they are: tables, styles on each tag, and nothing that only works in a browser. They
  * say what is true for every coach: no prices, no numbers, no "programs in your conference".
  */
-import { isEmailLink } from './email-words';
+import { BOOK_IN_EMAIL } from './booking-link';
 import { escapeHtml } from './merge-tags';
 import type { CrmSettings } from './settings';
 
@@ -39,8 +39,7 @@ const button = (words: string, href: string) => `<table role="presentation" cell
           </tr></table>`;
 
 const link = (words: string, href: string) => `<a href="${escapeHtml(href)}" style="color:${COLORS.green};text-decoration:underline;">${words}</a>`;
-/** Nothing where no page to book on is saved. */
-const booking = ({ bookingUrl }: CrmSettings) => (isEmailLink(bookingUrl) ? p(`Would you rather talk first? ${link('Pick a time that suits you', bookingUrl.trim())}.`) : '');
+const BOOKING = p(`Would you rather talk first? ${link('Pick a time that suits you', BOOK_IN_EMAIL)}.`);
 const signed = ({ signOff }: CrmSettings) => p(signOff.trim() ? `Best,<br>${escapeHtml(signOff.trim())}<br>GolfHelm` : 'Best,<br>The GolfHelm team', 'margin-bottom:0;');
 
 function page(sender: CrmSettings, title: string, preview: string, parts: string[]): string {
@@ -92,7 +91,7 @@ export const DESIGNS: readonly EmailDesign[] = [
         p('The easiest way to get to know it is the live demo. It asks for your name, email and school, and you don’t need a password.'),
         button('Open the live demo', THEIR_DEMO),
         p('If you have a question, just reply to this email.'),
-        booking(s),
+        BOOKING,
         signed(s),
       ]),
   },
@@ -111,7 +110,7 @@ export const DESIGNS: readonly EmailDesign[] = [
         point('The week sits beside it', 'Practices, travel and messages are in the same app.'),
         button('See it in the live demo', THEIR_DEMO),
         p('The demo asks for your name, email and school. You don’t need a password.'),
-        booking(s),
+        BOOKING,
         signed(s),
       ]),
   },
@@ -130,7 +129,7 @@ export const DESIGNS: readonly EmailDesign[] = [
           </tr></table>`,
         button('Open the live demo', THEIR_DEMO),
         p('Tell us what you think. Just reply to this email.'),
-        booking(s),
+        BOOKING,
         signed(s),
       ]),
   },

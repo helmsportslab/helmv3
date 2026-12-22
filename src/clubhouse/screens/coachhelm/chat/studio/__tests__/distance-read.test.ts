@@ -67,4 +67,40 @@ describe('get_distance_report is drawn as the Stats table', () => {
     expect(fromRead(envelope({ coverage: 'empty' }))).toBeNull();
     expect(fromRead(envelope({ detail: { kind: 'distance_report', report: { rows: [] } } }))).toBeNull();
   });
+
+  it('the whole team’s table says it is the team’s, and carries that into a tapped cell’s question', () => {
+    const m = matrixOf(envelope({ detail: { kind: 'distance_report', report, team_id: 't1', players: [{ approaches: 4, short_game: 0 }, { approaches: 0, short_game: 2 }, { approaches: 0, short_game: 0 }] } }));
+    expect(m.aside).toBe('Whole team, 2 players\u00a0· Fewer is better, last 10 rounds');
+    expect(m.scope).toBe('the whole team, last 10 rounds');
+    expect(matrixOf(envelope()).aside).not.toMatch(/team/);
+  });
+
+  it('last season is set beside this one, the firm changes first, and a cell too thin to compare is left out', () => {
+    const cell = { area: 'approach', band: '50–75', lie: 'fairway', unit: 'strokes', this_season: 3.1, last_season: 3.3, n_this: 20, n_last: 24, change: -0.2, verdict: 'tentative' };
+    const changes = [
+      cell,
+      { ...cell, band: '75–100', lie: 'rough', this_season: 3.4, last_season: 3.3, change: 0.1, verdict: 'steady' },
+      { ...cell, area: 'green_hit', lie: null, unit: 'feet', this_season: 20.4, last_season: 26, change: -5.6, verdict: 'steady' },
+      { ...cell, band: '>100–125', verdict: 'thin' },
+    ];
+    const m = matrixOf(envelope({ detail: { kind: 'distance_report', report, last_season: { changes } } }));
+    expect(m.changes).toEqual([
+      { id: 'green_hit:50–75:', where: '50–75 yards, finish on green hits', change: '5.6 ft closer', detail: '20.4, was 26.0\u00a0· 20 and 24 shots' },
+      { id: 'approach:75–100:rough', where: '75–100 yards, rough', change: '0.10 more', detail: '3.40, was 3.30\u00a0· 20 and 24 shots' },
+      { id: 'approach:50–75:fairway', where: '50–75 yards, fairway', change: '0.20 fewer', detail: '3.10, was 3.30\u00a0· 20 and 24 shots\u00a0· early sign' },
+    ]);
+    expect(matrixOf(envelope()).changes).toBeUndefined();
+  });
+});
+
+describe('get_practice with a plan is drawn as the saved run sheet', () => {
+  const plan = (detail: Record<string, unknown>) => fromRead(envelope({ detail: { kind: 'practice_plan', title: 'Thursday practice', status: 'draft', total_minutes: 60, href: '/golf/dashboard/practice/plan/p1', ...detail } }));
+  it('its blocks in order with their start, minutes and who has them', () => {
+    const part = plan({ blocks: [{ n: 1, starts: '3:30 pm', minutes: 15, title: 'Warm-up', place: 'Range', coach: null, drill: null, who: 'Everyone' }, { n: 2, starts: null, minutes: 45, title: 'Wedges', stations: [{}, {}], who: null }] });
+    expect(part).toMatchObject({ kind: 'practice_plan', data: { form: 'saved', sheet: { title: 'Thursday practice', status: 'Draft\u00a0· 60 minutes', blocks: [{ id: '1', starts: '3:30 pm', minutes: 15, title: 'Warm-up', detail: 'Range\u00a0· Everyone' }, { id: '2', starts: null, minutes: 45, title: 'Wedges', detail: '2 stations' }] } } });
+  });
+  it('says when players hold an older version, and an empty plan draws nothing', () => {
+    expect(plan({ status: 'published', edited_after_publish: true, blocks: [{ n: 1, minutes: 15, title: 'Warm-up' }] })).toMatchObject({ data: { sheet: { status: 'Published, edits not sent\u00a0· 60 minutes' } } });
+    expect(plan({ blocks: [] })).toBeNull();
+  });
 });

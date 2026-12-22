@@ -721,10 +721,10 @@ export default async function ClubhousePreview({
       path: state === 'card' || state === 'stress' ? '/golf/dashboard/coachhelm' : '/golf/dashboard/practice/plan/preview',
       node: <PreviewPracticePlan state={state} copy={(await searchParams as { copy?: string }).copy === 'player' ? 'player' : 'coach'} />,
     },
-    // The chart grammar (fixtures-ask-charts.ts): ?chart=scorers|jonah_sg|eli_trend|putting_bands|top_four|starters_sg|jonah_sofia
+    // The chart grammar (fixtures-ask-charts.ts): ?chart=scorers|jonah_sg|eli_trend|putting_bands|top_four|starters_sg|jonah_sofia, and &look=a for the look coaches get
     'coachhelm-ask-charts': {
       path: '/golf/dashboard/coachhelm',
-      node: <div data-ch-ak-ready="1" style={{ display: 'contents' }}><PreviewAsk messages={askChartMessages((await searchParams as { chart?: string }).chart) ?? undefined} /></div>,
+      node: <div data-ch-ak-ready="1" style={{ display: 'contents' }}><PreviewAsk messages={askChartMessages((await searchParams as { chart?: string }).chart) ?? undefined} look={(await searchParams as { look?: string }).look} /></div>,
     },
     'coachhelm-ask-v2': {
       path: '/golf/dashboard/coachhelm',

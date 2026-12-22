@@ -62,6 +62,14 @@ export interface CoachRef {
   closed_at: string | null;
 }
 
+/** A demo or a meeting with a coach that is still on, and when it was made. */
+export interface BookingRow {
+  id: string;
+  coach_id: string;
+  booked_at: string | null;
+  created_at: string;
+}
+
 export type WaitingKind = 'request' | 'reply' | 'visit';
 
 export interface WaitingItem {
@@ -185,8 +193,11 @@ export function findWaiting(input: {
   /** The whole contact log: a mass email shows only next to its siblings. */
   logs: readonly LogRow[];
   coaches: readonly CoachRef[];
+  bookings?: readonly BookingRow[];
 }): WaitingItem[] {
   const find = coachLookup(input.coaches);
+  const booked = new Map<string, number>();
+  for (const b of input.bookings ?? []) booked.set(b.coach_id, Math.max(booked.get(b.coach_id) ?? 0, Date.parse(b.booked_at ?? b.created_at)));
   const mass = massEmails(input.logs);
   const contacts = new Map<string, LogRow[]>();
   for (const log of input.logs) {
@@ -198,6 +209,8 @@ export function findWaiting(input: {
     const { linkedCoachId, ...rest } = item;
     const coach = find(linkedCoachId, item.email);
     if (coach && isDoneWith(coach, item.kind, item.at)) return;
+    // They asked for a demo and then picked a time. What they wrote still needs an answer.
+    if (coach && item.kind !== 'reply' && (booked.get(coach.id) ?? 0) > Date.parse(item.at)) return;
     if (isOwnContact({ email: item.email, name: coach?.name ?? item.name })) return;
     const since = (coach ? contacts.get(coach.id) ?? [] : []).filter((l) => Date.parse(l.contact_date) > Date.parse(item.at));
     if (since.some((l) => !mass.has(l.id))) return;

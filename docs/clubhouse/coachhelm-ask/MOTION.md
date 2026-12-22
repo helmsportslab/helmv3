@@ -9,9 +9,7 @@ Rules: transform and opacity only, except the ring (stroke-dashoffset) and the s
 
 | What | Animation | Duration | Delay | Easing |
 | --- | --- | --- | --- | --- |
-| Greeting, pill, starters | Fade + 8 px rise, in order | base 260 | 50 ms apart | ios |
-| Since Monday sheet | Slide up, chat dims to 40% | release 280 | 0 | ios, no bounce |
-| Sheet lines | Fade + 6 px rise | base 260 | 40 ms apart, after 120 | ios |
+| Greeting, what changed, questions | Fade + 8 px rise, in order | base 260 | 50 ms apart | ios |
 | Suggestion chips while typing | Crossfade text | quick 180 | 0 | out |
 | Any press | Scale 0.96 | press 110 | 0 | ios |
 

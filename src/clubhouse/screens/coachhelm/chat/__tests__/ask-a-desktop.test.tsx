@@ -13,12 +13,11 @@ afterEach(cleanup);
 
 /** CoachHelm Ask option A on a desk (BUILD step 10): the home, and the panel that shows what was read. */
 describe('option A home on a desk', () => {
-  it('puts the composer in the page and Since Monday as three cards, not a pill that opens a sheet', () => {
+  it('puts the composer in the page and what changed as three cards', () => {
     const { container } = render(<AskHomeA data={PREVIEW_ASK_DATA} onAsk={() => undefined} heroComposer={<div data-testid="composer" />} />);
     expect(screen.getByTestId('composer')).toBeTruthy();
     expect(container.querySelector('.ch-aka-home.is-desk')).not.toBeNull();
-    expect(container.querySelector('.ch-aka-moved')).toBeNull();
-    expect(container.querySelectorAll('.ch-aka-cards li')).toHaveLength(3);
+    expect(container.querySelectorAll('.ch-aka-cards.is-desk li')).toHaveLength(3);
     expect(container.querySelector('.ch-aka-starters.is-desk')).not.toBeNull();
   });
 
@@ -29,11 +28,9 @@ describe('option A home on a desk', () => {
     expect(onAsk).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the phone’s pill and sheet when there is no composer to place', () => {
+  it('leaves the desk layout to the desk', () => {
     const { container } = render(<AskHomeA data={PREVIEW_ASK_DATA} onAsk={() => undefined} />);
-    expect(container.querySelector('.ch-aka-moved')).not.toBeNull();
-    expect(container.querySelector('.ch-aka-cards')).toBeNull();
-    expect(container.querySelector('.ch-aka-home.is-desk')).toBeNull();
+    expect(container.querySelector('.is-desk')).toBeNull();
   });
 });
 

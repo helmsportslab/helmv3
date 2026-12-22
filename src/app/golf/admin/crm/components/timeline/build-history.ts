@@ -56,9 +56,9 @@ const DAY = 86_400_000;
 const ANSWERS_WITHIN = 21 * DAY;
 
 const isOurs = (i: TimelineItem) => i.source === 'contact_log' && i.type !== 'note';
-/** They wrote, asked for a demo or toured it. An out-of-office message is nobody's answer. */
-export const isTheirs = (i: TimelineItem) => i.source === 'demo_session' || i.source === 'demo_request' || (i.source === 'reply' && !isAutoReply(i.metadata.subject as string | null));
-const DID: Partial<Record<TimelineItem['source'], string>> = { reply: 'Wrote back', demo_session: 'Toured the demo', demo_request: 'Asked for a demo' };
+/** They wrote, asked for a demo, toured it or looked at our times. An out-of-office message is nobody's answer. */
+export const isTheirs = (i: TimelineItem) => i.source === 'demo_session' || i.source === 'demo_request' || i.source === 'booking_open' || (i.source === 'reply' && !isAutoReply(i.metadata.subject as string | null));
+const DID: Partial<Record<TimelineItem['source'], string>> = { reply: 'Wrote back', demo_session: 'Toured the demo', demo_request: 'Asked for a demo', booking_open: 'Looked at your times' };
 
 function daysBetween(from: string, to: string): number {
   const day = (iso: string) => { const d = new Date(iso); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };

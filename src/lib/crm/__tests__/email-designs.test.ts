@@ -1,6 +1,7 @@
 // Anyone can get one of these, so each has to pass the checks as it is, and be readable in every mail program.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { BOOK_IN_EMAIL } from '../booking-link';
 import { composeEmail } from '../compose-email';
 import { COLORS, DESIGNS } from '../email-designs';
 import { partsOf, readsSame, withPart } from '../email-words';
@@ -39,11 +40,9 @@ describe('starting designs', () => {
     const { html } = composeEmail({ subject: 'Hello', body: 'Hi', format: 'plain' }, { id: 'c', email: 'a@example.edu', name: 'Sam' }, { unsubscribeUrl: 'https://example.edu/u' });
     expect(logoIsSquashed(html!)).toBe(false);
   });
-  it.each(each)('%s has nothing to fix, with and without a page to book on', (_name, design) => {
-    for (const sender of [me, { ...me, bookingUrl: '' }]) {
-      const { checks } = lintTemplate({ subject: design.subject, body: design.html(sender), format: 'html', postalAddress: me.postalAddress });
-      expect(checks.filter((c) => c.level !== 'pass')).toEqual([]);
-    }
+  it.each(each)('%s has nothing to fix', (_name, design) => {
+    const { checks } = lintTemplate({ subject: design.subject, body: design.html(me), format: 'html', postalAddress: me.postalAddress });
+    expect(checks.filter((c) => c.level !== 'pass')).toEqual([]);
   });
   it.each(each)('%s is short, and says only what is true for everyone', (_name, design) => {
     const words = wordsIn(design.html({ ...me, postalAddress: '' }));
@@ -63,7 +62,7 @@ describe('starting designs', () => {
     expect(parts.filter((p) => p.kind === 'button').map((p) => p.href)).toEqual([DEMO]);
     expect(parts.find((p) => p.text === 'Unsubscribe')?.href).toBe('{unsubscribe_url}');
     expect(parts[0]?.kind).toBe('preview');
-    expect(parts.find((p) => p.text === 'Pick a time that suits you')?.href).toBe(me.bookingUrl);
+    expect(parts.find((p) => p.text === 'Pick a time that suits you')?.href).toBe(BOOK_IN_EMAIL);
   });
   it.each(each)('%s keeps its bytes when a piece is saved as it was, and reads as typed when it is changed', (_name, design) => {
     const html = design.html(me);

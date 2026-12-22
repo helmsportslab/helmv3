@@ -87,7 +87,7 @@ const truthOf = (tool: string, d: Pick<FlowCard, 'recipients' | 'not_reached' | 
 export function failedReceipt(action: string, looked: Looked, error: string | undefined, where: string): ActionReceipt {
   const reason = error?.trim() || 'That didn’t go through.';
   if (looked === 'not_there') return { status: 'failed', action, summary: `${reason.replace(/\s*Nothing was (saved|changed|delivered)\.?$/i, '')} Nothing was saved.`.trim(), created: [], notifications: [], partial_failures: [], ...(error ? { error } : {}), retryable: true, at: now() };
-  return { status: 'failed', action, summary: `${reason.replace(/\s*Nothing was (saved|changed|delivered)\.?$/i, '')} I could not check whether anything was saved: look in ${where} before trying again.`.trim(), created: [], notifications: [], partial_failures: [], ...(error ? { error } : {}), retryable: false, at: now() };
+  return { status: 'failed', action, summary: `${reason.replace(/\s*Nothing was (saved|changed|delivered)\.?$/i, '')} I could not check whether anything was saved: look in ${where} before trying again.`.trim(), created: [], notifications: [], partial_failures: [], ...(error ? { error } : {}), outcome_unknown: true, retryable: false, at: now() };
 }
 
 const WHERE: Record<string, string> = {
@@ -226,7 +226,7 @@ function flowTask<I>(f: FlowDef<I>): RevisableTask<I> {
       const who = coachOnly(ctx);
       // The stored input carries what the server read for the card (`seen`); `stored` keeps it, where `input` would drop it.
       const parsed = (f.stored ?? f.input).safeParse(proposal.input);
-      if (!parsed.success) return failedReceipt(f.name, 'not_there', 'This card could not be read back, so it was not run.', WHERE[f.name] ?? 'the app');
+      if (!parsed.success) return staleReceipt(f.name, 'This card could not be read back, so it was not run. Nothing was saved.');
       const input = parsed.data;
       const requestId = flowRequestId(who.coach_id, who.team_id, proposal.idempotency_key);
       // Where the row's id is the request id (the calendar's rows, a recruit), the receipt can say which row it wrote, and an

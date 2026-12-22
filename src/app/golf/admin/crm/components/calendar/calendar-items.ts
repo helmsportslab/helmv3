@@ -19,6 +19,8 @@ export interface CRMEvent {
   coach_school: string | null;
   status: string;
   google_event_id: string | null;
+  /** 'google' when the coach booked it there. */
+  source?: string | null;
 }
 
 export type FollowUp = Pick<Coach, 'id' | 'name' | 'school'>;

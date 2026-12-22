@@ -48,7 +48,7 @@ interface QualifierRow {
 }
 
 /** The qualifier, only on the coach's own team, after the actions' own access check (`verifyTeamAccess`). */
-async function ownQualifier(ctx: ToolContext, who: CoachChatContext, id: string): Promise<QualifierRow> {
+export async function ownQualifier(ctx: ToolContext, who: CoachChatContext, id: string): Promise<QualifierRow> {
   const { data, error } = await ctx.sb.from('golf_qualifiers').select('id, team_id, name, status, selection_state, selection_slots_total, selection_slots_coach_pick, target_tournament_id').eq('id', id).eq('team_id', who.team_id).maybeSingle();
   if (error) throw new Error(UNREAD);
   if (!data || data.team_id !== who.team_id) throw new Error('That qualifier is not one of your team’s. Read the qualifiers first.');
@@ -60,7 +60,25 @@ async function ownQualifier(ctx: ToolContext, who: CoachChatContext, id: string)
   return data as QualifierRow;
 }
 
-const nameOf = (c: Pick<SelectionCandidate, 'player_first_name' | 'player_last_name'>): string => `${c.player_first_name} ${c.player_last_name}`.trim() || 'A player';
+export const nameOf = (c: Pick<SelectionCandidate, 'player_first_name' | 'player_last_name'>): string => `${c.player_first_name} ${c.player_last_name}`.trim() || 'A player';
+
+/**
+ * The name of what a qualifier picks for. `target_tournament_id` references `golf_events`: a tournament links its qualifier
+ * by round 1's calendar event (golf_tournament_create_from_calendar, step 4j), so the name is read through the round. A
+ * link to a plain calendar event gives the event's own title. Null when nothing is linked under that id; a read that fails
+ * throws, so it is never told as "feeds nothing".
+ */
+export async function fedBy(ctx: ToolContext, target: string): Promise<string | null> {
+  const unread = () => new Error('The tournament this qualifier picks for could not be read just now. Try again in a moment.');
+  const { data: round, error: roundError } = await tourTable(ctx.sb, 'golf_tournament_rounds').select('tournament_id').eq('round_event_id', target).maybeSingle();
+  if (roundError) throw unread();
+  const { data: t, error: tournamentError } = await tourTable(ctx.sb, 'golf_tournaments').select('name').eq('id', (round as { tournament_id?: string } | null)?.tournament_id ?? target).maybeSingle();
+  if (tournamentError) throw unread();
+  if (t) return (t as { name?: string }).name ?? null;
+  const { data: event, error: eventError } = await ctx.sb.from('golf_events').select('title').eq('id', target).maybeSingle();
+  if (eventError) throw unread();
+  return event?.title ?? null;
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // confirm_qualifier_selection
@@ -148,11 +166,7 @@ export const confirmQualifierSelectionTool: TaskTool<ConfirmInput, StoredProposa
     const told = notices.filter((n) => accounts.has(n.id));
     const recipients: CardPerson[] = told.map((n) => ({ id: n.id, name: n.name, role: 'player' }));
     const not_reached: CardNotReached[] = notices.filter((n) => !accounts.has(n.id)).map((n) => ({ id: n.id, name: n.name, role: 'player', reason: 'no account yet' }));
-    let feeds: string | null = null;
-    if (q.target_tournament_id) {
-      const { data } = await tourTable(ctx.sb, 'golf_tournaments').select('name').eq('id', q.target_tournament_id).maybeSingle();
-      feeds = (data as { name?: string } | null)?.name ?? null;
-    }
+    const feeds = q.target_tournament_id ? await fedBy(ctx, q.target_tournament_id).catch(() => 'a tournament whose name could not be read just now') : null;
     const owed = w.rounds_owed ?? 0;
     const groups = (['selected', 'not_selected', 'not_scored'] as const).map((o) => ({ o, people: notices.filter((n) => n.outcome === o) })).filter((g) => g.people.length > 0);
     const facts: ProposalFact[] = [
@@ -193,7 +207,7 @@ export const confirmQualifierSelectionTool: TaskTool<ConfirmInput, StoredProposa
     const name = 'confirm_qualifier_selection';
     coachOnly(ctx);
     const parsed = ConfirmStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was confirmed and nobody was told.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was confirmed and nobody was told.', false, 'card_out_of_date');
     const s = parsed.data;
     // The notices on the card must still be the ones the service would send: the same field, each with the same outcome.
     // `expected_squad` guards the squad; an entrant added, or an outcome that flipped with the squad unchanged, is caught here.
@@ -234,10 +248,10 @@ export const confirmQualifierSelectionTool: TaskTool<ConfirmInput, StoredProposa
       },
       refusal: (a) => {
         const e = a.error ?? '';
-        if (/standings changed/i.test(e)) return 'A round came in after this card was made and the squad changed. Ask for the squad again';
+        if (/standings changed/i.test(e)) return { outOfDate: 'A round came in after this card was made and the squad changed. Ask for the squad again' };
         if (/already confirmed|illegal transition/i.test(e)) return 'The squad was confirmed or moved on after this card was made';
         if (/rounds outstanding/i.test(e)) return 'Rounds are still to be played, and this card did not say to confirm anyway';
-        if (/cannot confirm/i.test(e)) return 'The picks or the tie at the cut changed after this card was made. Ask for the squad again';
+        if (/cannot confirm/i.test(e)) return { outOfDate: 'The picks or the tie at the cut changed after this card was made. Ask for the squad again' };
         return null;
       },
       receipt: () => done(name, `The squad for ${s.qualifier} is confirmed${s.told ? ` and ${plural(s.told, 'entrant is', 'entrants are')} being told their outcome` : ''}.`, [{ kind: 'qualifier_squad', count: s.expected_squad.length, href: `${QUALIFIERS}/${s.qualifier_id}`, label: s.qualifier }]),
@@ -364,7 +378,7 @@ export const updateQualifierTool: TaskTool<UpdateInput, StoredProposal> = {
     const name = 'update_qualifier';
     coachOnly(ctx);
     const parsed = UpdateStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     const { data: q, error } = await ctx.sb.from('golf_qualifiers').select('status, selection_state, selection_slots_total, selection_slots_coach_pick').eq('id', s.qualifier_id).maybeSingle();
     if (error || !q) return failed(name, 'The qualifier could not be read just now, so nothing was changed. Try again in a moment.', true);

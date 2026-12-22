@@ -1,5 +1,6 @@
 'use server';
 
+import { bookingPage } from '@/lib/crm/booking-link';
 import { requireAdmin } from '@/lib/crm/require-crm-admin';
 import { DAILY_GOAL, readCrmSettings, type CrmSettings } from '@/lib/crm/settings';
 import { fromUntyped } from '@/lib/supabase/untyped';
@@ -20,7 +21,8 @@ export async function saveCrmSettings(input: CrmSettings): Promise<{ settings: C
     postalAddress: input.postalAddress.trim().replace(/\s*\n\s*/g, ', '),
     dailyGoal: input.dailyGoal ?? DAILY_GOAL,
   };
-  if (settings.bookingUrl && !/^https:\/\/\S+$/.test(settings.bookingUrl)) return { error: 'The booking link has to start with https:// and have no spaces.' };
+  // Our own link sends people there, so a page it wouldn't use can't be saved.
+  if (settings.bookingUrl && bookingPage(settings.bookingUrl) !== settings.bookingUrl) return { error: 'That isn’t a booking page we can send people to. Use a whole https:// link from Google Calendar, Calendly, Cal.com or HubSpot.' };
   if (settings.signOff.length > 200 || settings.postalAddress.length > 200) return { error: 'That’s too long. Keep each under 200 characters.' };
   if (!Number.isInteger(settings.dailyGoal) || settings.dailyGoal! < 0 || settings.dailyGoal! > 50) return { error: 'The daily goal has to be a whole number from 0 to 50, which is the most Gmail sends from here in a day.' };
   try {

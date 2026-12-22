@@ -49,6 +49,8 @@
   font-weight: var(--ch-fw-400);
   letter-spacing: var(--ch-track-16);
   overflow-wrap: anywhere;
+  /* A question typed on several lines, a list of names say, keeps its lines, as a message does in Messages. */
+  white-space: pre-line;
 }
 .ch-th--phone .ch-th-user {
   max-width: 86%;
@@ -186,6 +188,10 @@
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
   transition: color var(--ch-dur-quick) var(--ch-ease-out), text-decoration-color var(--ch-dur-quick) var(--ch-ease-out);
+}
+/* In words that are already bold the name keeps their weight: 500 inside 600 read as a hole in the sentence. */
+:is(strong, th, .ch-th-h) .ch-th-mention {
+  font-weight: inherit;
 }
 @media (hover: hover) {
   .ch-th-mention:hover {
@@ -667,20 +673,29 @@ a.ch-th-reads__r:focus-visible {
   justify-content: space-between;
   gap: 12px;
 }
-.ch-th-item__top b {
+.ch-th-item__top b,
+.ch-th-item__figure {
   min-width: 0;
   font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-600);
   letter-spacing: var(--ch-track-14);
   color: var(--ch-text-primary);
 }
 .ch-th-item__top .ch-badge {
   flex: none;
 }
+/* The figure the record is about, set apart where the eye runs down a column (owner, 2026-12-22, on a shot list in one weight: "no contrast").
+   Ink, not green: green reads as good, and the list may be the worst shots. */
+.ch-th-item__figure {
+  flex: none;
+  font-weight: var(--ch-fw-700);
+  font-variant-numeric: tabular-nums;
+}
 .ch-th-item__line {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   letter-spacing: var(--ch-track-13);
-  color: var(--ch-text-secondary);
+  color: var(--ch-text-tertiary);
 }
 
 /* Copy, and the next steps */
@@ -809,12 +824,13 @@ a.ch-th-reads__r:focus-visible {
 }
 .ch-th-evp__head {
   flex: none;
-  height: 60px;
+  /* At least the page head's height; two lines of large text need more. */
+  min-height: 60px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0 12px 0 24px;
+  padding: var(--ch-space-2) 12px var(--ch-space-2) 24px;
 }
 .ch-th-evp__titles {
   display: flex;

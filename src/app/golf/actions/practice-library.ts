@@ -27,6 +27,10 @@ export interface DrillInput {
 /** A write RLS let through but that changed no row: the item is gone, or it isn't this coach's team's. */
 const NOT_CHANGED = 'Nothing changed. It may have been removed, or it isn’t your team’s.';
 
+/** The bank keeps one active drill to a name, whatever its case (`golf_team_drills_team_name_uniq`): trying again can never work. */
+const NAME_TAKEN = { success: false as const, error: 'You already have a drill with that name.', code: 'CH-17112' };
+const nameTaken = (e: { code?: string; message?: string } | null) => e?.code === '23505' && !!e.message?.includes('golf_team_drills_team_name_uniq');
+
 const REQUEST_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const check = (d: DrillInput): string | null => {
@@ -55,6 +59,7 @@ async function createTeamDrillImpl(input: DrillInput): Promise<PracticeResult<{ 
     if (firstError) await logServerError(`practice library: request lookup failed after a duplicate drill: ${describeError(firstError)}`, { action: 'practiceLibrary.createTeamDrill.requestLookup', featureArea: 'practice' }, 'warning');
     if (first) return { success: true, id: (first as { id: string }).id };
   }
+  if (nameTaken(error)) return NAME_TAKEN;
   if (error || !data) return { success: false, error: 'Couldn’t save the drill. It wasn’t added to the plan.', code: 'CH-17006', unavailable: isPracticeMissing(error?.code) };
   return { success: true, id: data.id };
 }
@@ -69,6 +74,7 @@ async function copyLibraryDrillImpl(input: { teamId: string; drillId: string }):
   // Its area and kind come from its category, as the bank shows it, and a drill with no length gets one inside the table's 1 to 180 (audit 1 Dec 2026, P2).
   const copy = libraryDrillCopy(src);
   const { data, error } = await db.from('golf_team_drills').insert({ team_id: input.teamId, name: copy.name, area: copy.area, kind: copy.kind, minutes: copy.minutes, setup: copy.setup, copied_from_drill_id: input.drillId, created_by: userId } as never).select('id').maybeSingle();
+  if (nameTaken(error)) return NAME_TAKEN;
   if (error || !data) return { success: false, error: 'Couldn’t copy the drill.', code: 'CH-17006', unavailable: isPracticeMissing(error?.code) };
   return { success: true, id: data.id };
 }
@@ -76,6 +82,8 @@ async function copyLibraryDrillImpl(input: { teamId: string; drillId: string }):
 async function archiveTeamDrillImpl(input: { drillId: string; archived: boolean }): Promise<PracticeResult<object>> {
   const { sb } = await who();
   const { data, error } = await practiceTables(sb).from('golf_team_drills').update({ archived_at: input.archived ? new Date().toISOString() : null }).eq('id', input.drillId).select('id');
+  // Brought back out of the archive while another drill has its name.
+  if (nameTaken(error)) return NAME_TAKEN;
   if (error) return { success: false, error: 'Couldn’t save the drill.', code: 'CH-17006', unavailable: isPracticeMissing(error.code) };
   // No row changed: no such drill, or not this coach's to change. Never a quiet success (audit 1 Dec 2026, P2).
   return data?.length ? { success: true } : { success: false, error: NOT_CHANGED, code: 'CH-17006' };
@@ -88,6 +96,7 @@ async function updateTeamDrillImpl(input: DrillInput & { drillId: string }): Pro
   const { sb, userId } = await who();
   if (!userId) return { success: false, error: 'Not signed in.' };
   const { data, error } = await practiceTables(sb).from('golf_team_drills').update({ name: input.name.trim(), area: input.area, kind: input.kind, minutes: input.minutes, setup: input.setup ?? '', goal: input.goal ?? '', updated_by: userId }).eq('id', input.drillId).eq('team_id', input.teamId).select('id');
+  if (nameTaken(error)) return NAME_TAKEN;
   if (error) return { success: false, error: 'Couldn’t save the drill.', code: 'CH-17006', unavailable: isPracticeMissing(error.code) };
   return data?.length ? { success: true } : { success: false, error: NOT_CHANGED, code: 'CH-17006' };
 }

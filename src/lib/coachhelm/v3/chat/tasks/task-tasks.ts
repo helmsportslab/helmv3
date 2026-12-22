@@ -114,7 +114,7 @@ export const setTaskReminderTool: TaskTool<ReminderInput, StoredProposal> = {
     const name = 'set_task_reminder';
     const who = coachOnly(ctx);
     const parsed = ReminderStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     let task: Awaited<ReturnType<typeof taskRow>>;
     try {
@@ -124,7 +124,7 @@ export const setTaskReminderTool: TaskTool<ReminderInput, StoredProposal> = {
     }
     if (!task) return failed(name, 'That task is no longer one of your team’s. Nothing was changed.', false);
     // What players would be sent must still be what the card showed (the title or the due date may have moved).
-    if (taskReminderBody(task.title, task.due_date) !== s.body) return failed(name, 'The task changed after this card was made, so the reminder would no longer say what you approved. Nothing was changed. Ask again.', false);
+    if (taskReminderBody(task.title, task.due_date) !== s.body) return failed(name, 'The task changed after this card was made, so the reminder would no longer say what you approved. Nothing was changed. Ask again.', false, 'card_out_of_date');
     if (Date.parse(s.at) <= Date.now()) return failed(name, 'That time has passed since the card was made. Nothing was changed. Ask for a later time.', false);
     return settle({
       action: name,

@@ -73,7 +73,7 @@ describe('the answer-only step', () => {
   const run = async (content: Parameters<typeof fakeModel>[0][number]) => {
     const profile = profileFor('ask');
     const state: LoopState = { messages: [{ role: 'user', content: 'q' }], appended: [], steps: 0, usage: emptyUsage(), reads: new Map(), nextRef: 0, nextProgress: 0, profile, features: profile.features, dropped: [], container: null };
-    const stop = await runModelLoop({ model: fakeModel([content]), system: { policy: 'P', team: 'T' } as never, tools: [], toolContext: {} as never, tasks: null, maxSteps: 0, signal: new AbortController().signal, emit: () => {} }, state);
+    const stop = await runModelLoop({ model: fakeModel([content]), system: { policy: 'P', team: 'T' } as never, tools: [], toolContext: { who: { roster: [] } } as never, tasks: null, maxSteps: 0, signal: new AbortController().signal, emit: () => {} }, state);
     return { stop, state };
   };
 

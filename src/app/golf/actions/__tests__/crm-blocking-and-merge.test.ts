@@ -117,6 +117,7 @@ describe('mergeCoaches', () => {
       ['baseball_demo_sessions', { crm_coach_id: 'keep' }, ['crm_coach_id', 'gone']],
       ['crm_unmatched_inbound', { promoted_coach_id: 'keep' }, ['promoted_coach_id', 'gone']],
       ['email_events', { coach_id: 'keep' }, ['coach_id', 'gone']],
+      ['crm_booking_opens', { coach_id: 'keep' }, ['coach_id', 'gone']],
       ['crm_stage_transitions', { coach_id: 'keep' }, ['coach_id', 'gone']],
     ]);
     expect(writes().some((c) => c.table === 'crm_events' && c.client === 'user')).toBe(true);

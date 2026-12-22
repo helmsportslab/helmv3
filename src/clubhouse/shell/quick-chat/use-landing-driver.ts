@@ -28,12 +28,12 @@ export interface TaskPhaseMeta {
  * as when it changes, so a thread read back from the server reports every old card once. Only these are events: a hold whose
  * window is still open; a change that follows a hold seen in this sitting; and a card's first word straight after this
  * sitting's Confirm (a task that saves with no hold). A stored receipt, a reloaded Undo (`cancelled`) or an old failure
- * lands nothing, says nothing on the key and marks no row.
+ * lands nothing, says nothing on the key and marks no row. Null is a held card given back to the coach (its batch stopped).
  */
-export function phaseIsNow(before: TaskPhase | undefined, phase: TaskPhase, o: { heldUntil: string | null; confirmedNow: boolean; now?: number }): boolean {
+export function phaseIsNow(before: TaskPhase | undefined, phase: TaskPhase | null, o: { heldUntil: string | null; confirmedNow: boolean; now?: number }): boolean {
   if (before === phase) return false;
   if (phase === 'held') return !!o.heldUntil && Date.parse(o.heldUntil) > (o.now ?? Date.now());
-  return before === 'held' || (before === undefined && o.confirmedNow && phase !== 'undone');
+  return before === 'held' || (before === undefined && o.confirmedNow && phase !== null && phase !== 'undone');
 }
 
 interface Run {
@@ -203,7 +203,7 @@ export function useLandingDriver({ pathname, open, mode, canRecede, recede, anno
 
   /** The card moved on. */
   return useCallback(
-    (key: string, phase: TaskPhase, meta: TaskPhaseMeta) => {
+    (key: string, phase: TaskPhase | null, meta: TaskPhaseMeta) => {
       if (phase === 'held') {
         const home = landingHome(meta.tool, meta.lands);
         touched.current = false;
@@ -214,8 +214,9 @@ export function useLandingDriver({ pathname, open, mode, canRecede, recede, anno
         setTimeout(() => (runs.current.has(key) ? undefined : forgetLanding(key)), LANDING_UNSEEN_MS);
       }
       else {
+        // Undone, failed, or given back to the coach: nothing is on its way here, so the slot leaves.
         finish(key);
-        endLanding(key, phase);
+        endLanding(key, phase ?? 'undone');
       }
     },
     [finish],

@@ -31,6 +31,15 @@ const TABLE = 'golf_coachhelm_action_runs';
  */
 export type RunOwner = { coach_id: string; player_id?: undefined } | { player_id: string; coach_id?: undefined };
 
+/** The signed-in person's own side of the ledger: a coach's by their coach row, a player's by theirs. Null: neither, or it could not be read. */
+export async function runOwnerFor(sb: Sb, userId: string): Promise<RunOwner | null> {
+  const { data: coach, error } = await sb.from('golf_coaches').select('id').eq('user_id', userId).maybeSingle();
+  if (error) return null;
+  if (coach) return { coach_id: coach.id };
+  const { data: player, error: playerError } = await sb.from('golf_players').select('id').eq('user_id', userId).maybeSingle();
+  return playerError || !player ? null : { player_id: player.id };
+}
+
 /** The owner column and value to filter on. */
 export const ownerColumn = (owner: RunOwner): ['coach_id' | 'player_id', string] => (owner.player_id !== undefined ? ['player_id', owner.player_id] : ['coach_id', owner.coach_id]);
 
@@ -94,7 +103,21 @@ export const APPROVED_RUN_TTL_MS = 10 * 60 * 1000;
 const STALE_RUN_ERROR =
   'This action was interrupted before it finished, so it may or may not have gone through.';
 const STALE_RUN_MESSAGE =
-  "That action was interrupted before it finished. Please check whether it was created before confirming it again — I won't re-run it automatically.";
+  'That was interrupted before it finished, so it may or may not have gone through. Check whether it is there before you ask again.';
+
+/** The receipt of a write that was cut off: nobody can say whether it landed, so it is never run again by itself and never called "not saved". */
+export const interruptedReceipt = (action: string, error?: string): ActionReceipt => ({
+  status: 'failed',
+  action,
+  summary: STALE_RUN_MESSAGE,
+  created: [],
+  notifications: [],
+  partial_failures: [],
+  ...(error ? { error } : {}),
+  outcome_unknown: true,
+  retryable: false,
+  at: new Date().toISOString(),
+});
 
 /**
  * Record a proposal. Called when the agent asks for approval, before any write.

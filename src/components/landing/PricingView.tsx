@@ -4,6 +4,7 @@ import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { submitDemoRequest } from '@/app/actions/demo-request';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { bookAfterRequest } from '@/lib/crm/booking-link';
 import { GLASS_CARD } from './glass';
 import { MarketingShell } from './MarketingShell';
 import { Reveal } from './motion';
@@ -60,8 +61,16 @@ function PricingCapture() {
           Request received.
         </p>
         <p className="mx-auto mt-2 max-w-[26em] text-body-sm leading-relaxed text-text-secondary">
-          A member of the Helm team will reach out to set up your call.
+          Pick a time for your call now, or we&apos;ll write to you to find one.
         </p>
+        <Button
+          asChild
+          variant="primary"
+          size="lg"
+          className="mt-5 rounded-full bg-primary-700 px-7 text-[0.9375rem] font-semibold hover:bg-primary-800"
+        >
+          <a href={bookAfterRequest('pricing-form')} target="_blank" rel="noopener">Pick a time</a>
+        </Button>
       </div>
     );
   }

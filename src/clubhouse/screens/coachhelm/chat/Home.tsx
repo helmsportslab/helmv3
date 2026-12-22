@@ -27,7 +27,7 @@ function NothingYet({ phone }: { phone: boolean }) {
   );
 }
 
-const TAG: Record<ChAskSuggestion['id'], string> = { brief: 'Team', strokes: 'Strokes gained', trending: 'Season', week: 'Practice plan' };
+const TAG: Record<ChAskSuggestion['id'], string> = { brief: 'Team', strokes: 'Strokes gained', trending: 'Season', week: 'Practice plan', my_last: 'Rounds', my_shots: 'Strokes gained', my_practice: 'Practice' };
 const DOT: Record<string, string> = { warn: 'is-warn', loss: 'is-warn', down: 'is-warn', gain: 'is-fine', up: 'is-fine' };
 /** The app's one greeting (time-of-day.ts, MAC-14): Home and the welcome say the same words at the same hour. */
 const greeting = (hour: number) => getGreeting(timeOfDayForHour(hour));

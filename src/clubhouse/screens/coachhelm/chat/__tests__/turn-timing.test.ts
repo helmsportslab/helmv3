@@ -46,10 +46,16 @@ describe('a read row in time: nothing that will be gone in under 300 ms is shown
     expect(readRowState(seen + 5000, seen, seen + 2000, true)).toBe('failed');
     expect(couldNot('Reading practice reviews')).toBe('Couldn’t read practice reviews');
     expect(couldNot('Working')).toBe('Working: didn’t come back');
+    // Most of a coach's cards are "Preparing the …".
+    expect(couldNot('Preparing the event')).toBe('Couldn’t prepare the event');
+    expect(couldNot('Working out the figures')).toBe('Couldn’t work out the figures');
+    expect(couldNot('Looking that up')).toBe('Couldn’t look that up');
   });
   it('a finished read is in the past tense', () => {
     expect(pastOf('Reading Jonah’s strokes gained')).toBe('Read Jonah’s strokes gained');
     expect(pastOf('Checking the CoachHelm board')).toBe('Checked the CoachHelm board');
+    expect(pastOf('Preparing the tournament')).toBe('Prepared the tournament');
+    expect(pastOf('Looking through the team’s records')).toBe('Looked through the team’s records');
     expect(pastOf('Found who the misses come from')).toBe('Found who the misses come from');
   });
 });
@@ -67,12 +73,19 @@ describe('half-written syntax is never shown while an answer streams', () => {
     expect(settledText('the right way [e12')).toBe('the right way');
     expect(settledText('the right way [e2]')).toBe('the right way [e2]');
   });
-  it('holds back a list marker with no text and a table row with no closing pipe', () => {
+  it('holds back a list marker with no text, and a table row until its line has ended', () => {
     expect(settledText('Three things.\n\n1.')).toBe('Three things.');
     expect(settledText('Three things.\n\n- ')).toBe('Three things.');
     expect(settledText('Three things.\n\n1. Put a ladder')).toBe('Three things.\n\n1. Put a ladder');
     expect(settledText('Rounds:\n\n| Player | Score')).toBe('Rounds:');
-    expect(settledText('Rounds:\n\n| Player | Score |')).toBe('Rounds:\n\n| Player | Score |');
+    // A closing pipe is not the end of a row: another cell, or its source, may follow.
+    expect(settledText('Rounds:\n\n| Player | Score |')).toBe('Rounds:');
+    expect(settledText('Rounds:\n\n| Player | Score |\n')).toBe('Rounds:\n\n| Player | Score |');
+    expect(settledText('Rounds:\n\n| Eli | 71 | [e3]\n| Jon')).toBe('Rounds:\n\n| Eli | 71 | [e3]');
+  });
+  it('holds back a quote mark or a rule with nothing after it yet', () => {
+    for (const mark of ['>', '> ', '--', '---', '**', '#####']) expect(settledText(`One.\n\n${mark}`), mark).toBe('One.');
+    expect(settledText('One.\n\n> Two')).toBe('One.\n\n> Two');
   });
 });
 

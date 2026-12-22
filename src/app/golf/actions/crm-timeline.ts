@@ -3,7 +3,7 @@
 /**
  * Server actions powering the CRM coach activity timeline.
  *
- * `getCoachTimeline` performs a UNION-ALL across 9 sources:
+ * `getCoachTimeline` performs a UNION-ALL across 10 sources:
  *   1. crm_contact_log     -> source='contact_log'
  *   2. email_events        -> source='email_event' (joined via contact_log)
  *   3. crm_events          -> source='crm_event'
@@ -14,6 +14,7 @@
  *   8. emails              -> source='app_mail' (what the product sent a coach who
  *                             uses it; the outreach in that table is already in 1)
  *   9. demo_requests       -> source='demo_request' (asked for one on the website)
+ *  10. crm_booking_opens   -> source='booking_open' (opened the page to book a time)
  *
  * 2026-07-29: crm_replies was the missing sixth. Every other source is outbound
  * activity (what we sent, scheduled, or logged) or internal record-keeping — so a
@@ -238,6 +239,7 @@ const SOURCE_LABELS: Record<string, string> = {
   contact_log: 'emails and calls',
   email_events: 'opens and deliveries',
   crm_events: 'meetings',
+  crm_booking_opens: 'looks at your times',
   crm_notes: 'notes',
   crm_tasks: 'tasks',
   crm_replies: 'replies',
@@ -270,6 +272,7 @@ async function loadHistory(
     crmNotesRes,
     crmTasksRes,
     crmRepliesRes,
+    bookingOpensRes,
     coachEmailRes,
   ] = await Promise.all([
     // 1. Contact log entries (email/call/demo/meeting/note actions)
@@ -331,6 +334,17 @@ async function loadHistory(
       .in('coach_id', idChunk)
       .gte('received_at', since)
       .order('received_at', { ascending: false })
+      .limit(limit),
+
+    // Opens of the booking page. A mail scanner's are left out.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any)
+      .from('crm_booking_opens')
+      .select('id, coach_id, opened_at')
+      .in('coach_id', idChunk)
+      .neq('traffic_quality', 'automated')
+      .gte('opened_at', since)
+      .order('opened_at', { ascending: false })
       .limit(limit),
 
     // 7a. Coach email — not rendered itself, only used below to fall back-match
@@ -416,6 +430,7 @@ async function loadHistory(
     ['crm_notes', crmNotesRes],
     ['crm_tasks', crmTasksRes],
     ['crm_replies', crmRepliesRes],
+    ['crm_booking_opens', bookingOpensRes],
     ['crm_coaches_email_lookup', coachEmailRes],
     ['golf_demo_sessions', demoSessionsRes],
     ['demo_requests', demoRequestsRes],
@@ -485,6 +500,21 @@ async function loadHistory(
       actor_id: null,
       coach_id: r.crm_coach_id ?? coachIdByEmail.get(r.email.trim().toLowerCase()) ?? null,
       metadata: { school: r.organization },
+    });
+  }
+
+  // ---- booking_open ----------------------------------------------------------
+  for (const r of (bookingOpensRes.error ? [] : bookingOpensRes.data ?? []) as Array<{ id: string; coach_id: string; opened_at: string }>) {
+    items.push({
+      id: `booking_open-${r.id}`,
+      source: 'booking_open',
+      type: 'opened',
+      occurred_at: r.opened_at,
+      title: 'Looked at your times',
+      body: null,
+      actor_id: null,
+      coach_id: r.coach_id,
+      metadata: {},
     });
   }
 

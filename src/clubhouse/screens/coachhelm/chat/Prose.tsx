@@ -33,6 +33,7 @@ const ProseBlockView = memo(function ProseBlockView({ sig, lead, streaming, tail
   const words = (t: string): ReactNode => (wrap ? t.split(/(\s+)/).map((w, k) => (/\S/.test(w) ? <span key={k} className="w">{w}</span> : w)) : t);
   const plainInline = (s: string) => {
     const segs = splitInline(s, names);
+    const wordsOf = (list: typeof segs) => list.map((x) => x.text).join('');
     return segs.map((seg, i) => {
       const id = seg.mention ? playersByName[seg.mention] : undefined;
       const href = id ? playerStatsHref(id) : null;
@@ -44,7 +45,7 @@ const ProseBlockView = memo(function ProseBlockView({ sig, lead, streaming, tail
         words(seg.text)
       );
       return seg.bold ? (
-        <strong key={i} data-ch-tone={toneOfBold(seg.text, segs.slice(i + 1).map((x) => x.text).join(''))}>
+        <strong key={i} data-ch-tone={toneOfBold(seg.text, wordsOf(segs.slice(i + 1)), wordsOf(segs.slice(0, i)))}>
           {body}
         </strong>
       ) : (
@@ -122,10 +123,10 @@ const ProseBlockView = memo(function ProseBlockView({ sig, lead, streaming, tail
     );
   if (b.kind === 'heading')
     return (
-      <h4 className="ch-th-h">
+      <h3 className="ch-th-h">
         {inline(b.text)}
         {dot}
-      </h4>
+      </h3>
     );
   if (b.kind === 'list') {
     const items = b.items.map((item, j) => (
@@ -134,7 +135,7 @@ const ProseBlockView = memo(function ProseBlockView({ sig, lead, streaming, tail
         {j === b.items.length - 1 && dot}
       </li>
     ));
-    return b.ordered ? <ol className="ch-th-list is-ordered">{items}</ol> : <ul className="ch-th-list">{items}</ul>;
+    return b.ordered ? <ol className="ch-th-list is-ordered" start={b.start}>{items}</ol> : <ul className="ch-th-list">{items}</ul>;
   }
   return (
     <p className={lead ? 'ch-th-p ch-th-p--lead' : 'ch-th-p'}>
@@ -144,17 +145,26 @@ const ProseBlockView = memo(function ProseBlockView({ sig, lead, streaming, tail
   );
 });
 
-/** Words that make a bolded figure a loss: a minus sign before a number, or a word of falling, losing, missing or costing. */
-const LOSS_WORDS = /(?:^|\s)[-−]\s?\d|\b(?:lose|loses|lost|losing|loss|losses|fell|falls|falling|drop|drops|dropped|down|worse|worst|miss|misses|missed|missing|behind|below|short|cost|costs|costing|hurt|hurts|hurting)\b/i;
+/** Words that say which way a phrase points whatever it is about. "Down", "dropped" and "most" are not among them: a scoring average that drops is good. */
+const LOSS_WORDS = /\b(?:lose|loses|lost|losing|loss|losses|worse|worst|weak|weaker|weakest|miss|misses|missed|missing|behind|trail|trails|trailing|cost|costs|costing|hurt|hurts|hurting)\b/i;
+const GAIN_WORDS = /\b(?:gain|gains|gained|gaining|best|better|improve|improves|improved|improving|improvement|ahead|strong|stronger|strongest|strength|beat|beats|beating)\b/i;
 
 /**
- * The tone of a **bold** phrase: `loss` when its own words, or the rest of its clause, say so; else `gain`. Ask option A colours the phrase its tone in the
- * headline (SPEC "Conversation": one number or phrase in green or the loss colour); the other looks set it plain bold.
+ * The tone of a **bold** phrase, when the words say one: its own words first, then the rest of its clause on both sides ("**approach** is still
+ * costing him", "gains **0.3 strokes a round**"). A signed figure counts, except against par, where minus is the good side. Ask option A colours
+ * the phrase its tone in the headline (SPEC "Conversation"); with no tone it is plain bold, so a colour is never a guess.
  */
-export function toneOfBold(text: string, after = ''): 'gain' | 'loss' {
-  // The phrase, and the rest of its clause ("**approach** is still costing him"): up to the next comma or stop.
-  const clause = after.split(/[,;:.!?]/)[0] ?? '';
-  return LOSS_WORDS.test(text) || LOSS_WORDS.test(clause) ? 'loss' : 'gain';
+export function toneOfBold(text: string, after = '', before = ''): 'gain' | 'loss' | undefined {
+  // A phrase that closes its clause itself ("**He is putting well.** Nothing was lost") has nothing of it after.
+  const near = [before.split(/[,;:.!?]/).at(-1) ?? '', /[,;:.!?]\s*$/.test(text) ? '' : (after.split(/[,;:.!?]/)[0] ?? '')];
+  const par = [text, ...near].some((s) => /\bpar\b/i.test(s));
+  for (const words of [text, near.join(' \u2026 ')]) {
+    const loss = LOSS_WORDS.test(words) || (!par && /(?:^|\s)[-\u2212]\s?\d/.test(words));
+    const gain = GAIN_WORDS.test(words) || (!par && /(?:^|\s)\+\s?\d/.test(words));
+    if (loss !== gain) return loss ? 'loss' : 'gain';
+    if (loss) return undefined;
+  }
+  return undefined;
 }
 
 /** A stop that ends a short word, not a sentence ("vs. Jackson", "St. Andrews"). */
@@ -168,9 +178,12 @@ export function afterSecondSentence(text: string): number | null {
   return afterSentence(text, 2);
 }
 
-/** Where a paragraph's `count`th sentence ends (the same rule as afterSecondSentence); null while it has `count` or fewer. */
+/**
+ * Where a paragraph's `count`th sentence ends (the same rule as afterSecondSentence); null while it has `count` or fewer. A read's
+ * marker sits after the stop of the sentence it backs ("… on level ones. [e2] Uphill …"), so it goes with that sentence.
+ */
 export function afterSentence(text: string, count: number): number | null {
-  const ends = /[.!?]["”’)]?\s+(?=["“(]?[A-Z0-9])/g;
+  const ends = /[.!?]["”’)]?(?:\s*\[e\d+\])*\s+(?=["“(]?[A-Z0-9])/g;
   let n = 0;
   for (let m = ends.exec(text); m; m = ends.exec(text)) {
     if (NOT_AN_END.test(text.slice(0, m.index))) continue;

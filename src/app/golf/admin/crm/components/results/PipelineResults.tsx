@@ -1,8 +1,10 @@
 'use client';
 
 /** Results, Pipeline: where everyone stands, how this week went, and who has gone quiet. */
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { getWeeklyKpis, type WeeklyKpiRow } from '@/app/golf/actions/crm-kpis';
+import { getMeetingPath } from '@/app/golf/actions/crm-meeting-path';
+import { MEETING_STEPS } from '@/lib/crm/meeting-path';
 import { SkeletonList } from '@/components/fairway';
 import { Button } from '@/components/ui/button';
 import { CRM_TERTIARY_ACTION_CLASS } from '../../page-contracts';
@@ -13,9 +15,11 @@ import { deltaFor, sparkPoints, type WeeklyKpiMetricKey } from '../dashboard/wee
 import { Facts } from '../shell/Facts';
 import { CrmAvatar, CrmCard } from '../shell/parts';
 import { planToday } from '../today/today-plan';
+import { EMAIL_DATES, startOf, type EmailDates } from './dates';
 import { count, share } from './numbers';
-import { Bars, Fold, LoadCard } from './parts';
+import { Bars, DateMenu, Fold, LoadCard } from './parts';
 import { useLoad } from './use-load';
+import { WhoDialog } from './WhoDialog';
 
 const WEEK = 7 * 86_400_000;
 const METRICS: ReadonlyArray<{ key: WeeklyKpiMetricKey; label: string }> = [
@@ -109,6 +113,8 @@ export function PipelineResults({ coaches, loading, onOpenStages, onOpenNewLeads
         />
       </div>
 
+      <WayToAMeeting coaches={coaches} onOpenCoach={onOpenCoach} />
+
       <CrmCard title="Every stage" note={count(total, 'coach', 'coaches')} action={<Button variant="ghost" onClick={onOpenStages} className={`${CRM_TERTIARY_ACTION_CLASS} -my-2 -mr-2`}>Open the stages</Button>}>
         <Bars bars={s.stages.map((b) => ({ ...b, note: share(b.value, total) }))} />
         {s.fresh > 0 && <Button variant="ghost" onClick={onOpenNewLeads} className="crm-more">See the {s.fresh.toLocaleString()} new leads</Button>}
@@ -147,6 +153,44 @@ export function PipelineResults({ coaches, loading, onOpenStages, onOpenNewLeads
         <Fold rows={s.conferences} first={8}>{(rows) => <Bars max={s.conferences[0]?.value} bars={rows.map((b) => ({ ...b, note: share(b.value, total) }))} />}</Fold>
       </CrmCard>
     </div>
+  );
+}
+
+/** How far coaches get, from the first email to a meeting. Each counts once in every step they reached. */
+function WayToAMeeting({ coaches, onOpenCoach }: { coaches: readonly Coach[]; onOpenCoach: (coach: Coach) => void }) {
+  const [dates, setDates] = useState<EmailDates>('all');
+  const path = useLoad(useCallback(() => getMeetingPath(startOf(dates)), [dates]));
+  const [who, setWho] = useState<{ title: string; coaches: Coach[] } | null>(null);
+  const byId = useMemo(() => new Map(coaches.map((c) => [c.id, c] as const)), [coaches]);
+  // Only coaches in the lists, so a number and the people behind it are the same. An archived one is in neither.
+  const steps = MEETING_STEPS.map((step) => ({ ...step, coaches: (path.data?.steps[step.id] ?? []).flatMap((id) => byId.get(id) ?? []) }));
+  const contacted = steps[0]!.coaches.length;
+  return (
+    <LoadCard
+      title="The way to a meeting"
+      note={path.data?.calendarConnected === false ? 'Times coaches book don’t count yet: connect Google Calendar in Settings.' : 'Coaches who got to each step.'}
+      action={<DateMenu value={dates} options={EMAIL_DATES} onChange={setDates} />}
+      from={path}
+      rows={6}
+      className="lg:col-span-2"
+      isEmpty={() => steps.every((s) => s.coaches.length === 0)}
+      empty="Nobody was contacted in these dates."
+    >
+      {() => (
+        <>
+          <Bars
+            max={contacted}
+            bars={steps.filter((s) => s.id !== 'no_show' || s.coaches.length > 0).map((s) => ({
+              label: s.label,
+              value: s.coaches.length,
+              note: s.id === 'contacted' ? '' : share(s.coaches.length, contacted),
+              onPick: s.id !== 'contacted' && s.coaches.length > 0 ? () => setWho({ title: s.label, coaches: s.coaches }) : undefined,
+            }))}
+          />
+          {who && <WhoDialog {...who} onOpenCoach={(id) => { const coach = byId.get(id); if (coach) onOpenCoach(coach); }} onClose={() => setWho(null)} />}
+        </>
+      )}
+    </LoadCard>
   );
 }
 

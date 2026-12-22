@@ -7,7 +7,9 @@ import { evidenceBlocks } from '../../../../data/coachhelm-chat-thread';
 import { rebuiltHref } from '../../../../shell/nav';
 import { useLightPlace } from '../../../../shell/light';
 import { Icon } from '../../../../ui/Icon';
+import { fewCount, fewOf } from '../../../../lib/few-sample';
 import { formatFixed } from '../../../../lib/format';
+import { FewKey } from '../studio/drawings';
 
 /**
  * Option A's answer block (design: "Stat answer"): one white card holding the headline figure, the bands it is made of
@@ -17,7 +19,7 @@ import { formatFixed } from '../../../../lib/format';
  */
 export interface StatShape {
   head: Measurement;
-  rows: ReadonlyArray<{ label: string; value: number; reference: number | null }>;
+  rows: ReadonlyArray<{ label: string; value: number; reference: number | null; /** How many chances the band held; its bar is hollow when they are too few to read. */ n: number }>;
   series: MeasurementSeries;
 }
 
@@ -26,7 +28,7 @@ export function statShapeOf(envelope: ToolEnvelope): StatShape | null {
   if (envelope.measurements.length !== 1 || envelope.series.length !== 1) return null;
   const series = envelope.series[0]!;
   const head = envelope.measurements[0]!;
-  const rows = series.points.flatMap((p) => (p.bucket ? [{ label: p.bucket, value: p.value, reference: p.reference ?? null }] : []));
+  const rows = series.points.flatMap((p) => (p.bucket ? [{ label: p.bucket, value: p.value, reference: p.reference ?? null, n: p.sample_size }] : []));
   if (rows.length < 2 || rows.length !== series.points.length || series.unit !== 'percent') return null;
   return { head, rows, series };
 }
@@ -45,7 +47,7 @@ function figureOf(m: Measurement): string {
 function movedTag(rows: StatShape['rows']): string | null {
   let worst: { label: string; delta: number } | null = null;
   for (const r of rows) {
-    if (r.reference == null || r.reference <= 0) continue;
+    if (r.reference == null || r.reference <= 0 || fewOf(r.n, 'attempts')) continue;
     const delta = Math.round(((r.value - r.reference) / r.reference) * 100);
     if (delta < 0 && (!worst || delta < worst.delta)) worst = { label: r.label, delta };
   }
@@ -91,10 +93,11 @@ export function StatBlock({ shape, envelope, verified, grow = false }: { shape: 
       <ul className="ch-aka-stat__bars" aria-label={series.metric_label}>
         {rows.map((r) => {
           const under = r.reference != null && r.value < r.reference;
+          const few = fewOf(r.n, 'attempts');
           return (
-            <li key={r.label} data-tone={under ? 'loss' : 'gain'}>
-              <span className="ch-aka-stat__band">{r.label.replace('-', '\u2013').replace(/ ?ft$/, ' ft')}</span>
-              <span className="ch-aka-stat__track" role="img" aria-label={`${r.label}: ${Math.round(r.value)}%${r.reference != null ? `, reference ${Math.round(r.reference)}%` : ''}`}>
+            <li key={r.label} data-tone={under ? 'loss' : 'gain'} data-few={few ? '' : undefined}>
+              <span className="ch-aka-stat__band">{r.label.replace('-', '\u2013').replace(/ ?ft$/, ' ft')}{few && <small className="ch-num">{fewCount(r.value, r.n, true)}</small>}</span>
+              <span className="ch-aka-stat__track" role="img" aria-label={`${r.label}: ${Math.round(r.value)}%${few ? `, ${fewCount(r.value, r.n, true)}` : ''}${r.reference != null ? `, reference ${Math.round(r.reference)}%` : ''}`}>
                 <i className="ch-aka-stat__fill" style={{ ['--ch-stat-w' as string]: `${Math.max(0, Math.min(100, r.value))}%` }} />
                 {r.reference != null && <i className="ch-aka-stat__ref" style={{ ['--ch-stat-at' as string]: `${Math.max(0, Math.min(100, r.reference))}%` }} />}
               </span>
@@ -103,6 +106,7 @@ export function StatBlock({ shape, envelope, verified, grow = false }: { shape: 
           );
         })}
       </ul>
+      <FewKey found={rows.map((r) => fewOf(r.n, 'attempts'))} />
       {rows.some((r) => r.reference != null) && (
         <p className="ch-aka-stat__key">
           <i aria-hidden="true" />

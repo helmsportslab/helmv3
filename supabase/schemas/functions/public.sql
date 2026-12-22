@@ -3342,7 +3342,7 @@ $$;
 
 ALTER FUNCTION "public"."get_crm_email_stats_detailed"() OWNER TO "postgres";
 
-CREATE OR REPLACE FUNCTION "public"."get_crm_events_in_range"("p_start" timestamp with time zone, "p_end" timestamp with time zone) RETURNS TABLE("id" "uuid", "title" "text", "description" "text", "event_type" "public"."crm_event_type", "start_time" timestamp with time zone, "end_time" timestamp with time zone, "all_day" boolean, "location" "text", "meeting_url" "text", "coach_id" "uuid", "coach_name" "text", "coach_school" "text", "status" "text", "google_event_id" "text")
+CREATE OR REPLACE FUNCTION "public"."get_crm_events_in_range"("p_start" timestamp with time zone, "p_end" timestamp with time zone) RETURNS TABLE("id" "uuid", "title" "text", "description" "text", "event_type" "public"."crm_event_type", "start_time" timestamp with time zone, "end_time" timestamp with time zone, "all_day" boolean, "location" "text", "meeting_url" "text", "coach_id" "uuid", "coach_name" "text", "coach_school" "text", "status" "text", "google_event_id" "text", "source" "text")
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
     AS $$
@@ -3357,7 +3357,7 @@ BEGIN
     e.id, e.title, e.description, e.event_type,
     e.start_time, e.end_time, e.all_day, e.location, e.meeting_url,
     e.coach_id, c.name as coach_name, c.school as coach_school,
-    e.status, e.google_event_id
+    e.status, e.google_event_id, e.source
   FROM crm_events e
   LEFT JOIN crm_coaches c ON c.id = e.coach_id
   WHERE e.start_time >= p_start AND e.start_time < p_end
@@ -3367,7 +3367,7 @@ $$;
 
 ALTER FUNCTION "public"."get_crm_events_in_range"("p_start" timestamp with time zone, "p_end" timestamp with time zone) OWNER TO "postgres";
 
-CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach_id" "uuid", "asked_at" timestamp with time zone, "replied_at" timestamp with time zone, "toured_at" timestamp with time zone, "opened_at" timestamp with time zone)
+CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach_id" "uuid", "asked_at" timestamp with time zone, "replied_at" timestamp with time zone, "toured_at" timestamp with time zone, "opened_at" timestamp with time zone, "times_at" timestamp with time zone, "booked_at" timestamp with time zone, "meeting_at" timestamp with time zone)
     LANGUAGE "sql" STABLE
     SET "search_path" TO 'public', 'pg_temp'
     AS $$
@@ -3375,7 +3375,10 @@ CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach
     max(s.at) FILTER (WHERE s.kind = 'request'),
     max(s.at) FILTER (WHERE s.kind = 'reply'),
     max(s.at) FILTER (WHERE s.kind = 'visit'),
-    max(s.at) FILTER (WHERE s.kind = 'open')
+    max(s.at) FILTER (WHERE s.kind = 'open'),
+    max(s.at) FILTER (WHERE s.kind = 'times'),
+    max(s.at) FILTER (WHERE s.kind = 'booked'),
+    min(s.at) FILTER (WHERE s.kind = 'meeting')
   FROM (
     SELECT a.coach_id, a.kind, a.answered_at AS at FROM v_crm_answers a
     UNION ALL
@@ -3383,6 +3386,13 @@ CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach
     SELECT cl.coach_id, 'open', p.occurred_at
     FROM v_crm_people_events p
     JOIN crm_contact_log cl ON cl.id = p.contact_log_id
+    UNION ALL
+    -- Not finished yet. After two weeks nobody is asked how it went any more.
+    SELECT e.coach_id, 'meeting', e.start_time
+    FROM crm_events e
+    WHERE e.event_type IN ('demo', 'meeting', 'call')
+      AND e.status IN ('scheduled', 'rescheduled')
+      AND e.start_time > now() - interval '14 days'
   ) s
   WHERE s.coach_id IS NOT NULL
   GROUP BY s.coach_id;
@@ -3390,9 +3400,9 @@ $$;
 
 ALTER FUNCTION "public"."get_crm_coach_signs"() OWNER TO "postgres";
 
-COMMENT ON FUNCTION "public"."get_crm_coach_signs"() IS 'When each coach last asked for a demo, wrote back, toured it, or opened or clicked an outreach email. Only coaches who did something have a row.';
+COMMENT ON FUNCTION "public"."get_crm_coach_signs"() IS 'When each coach last asked for a demo, wrote back, toured it, opened the booking page, booked, or opened or clicked an outreach email, and when their first unfinished meeting or call starts. Coaches with none of these have no row.';
 
-CREATE OR REPLACE FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS TABLE("template_id" "uuid", "template_name" "text", "subject" "text", "sent" integer, "tracked" integer, "delivered" integer, "bounced" integer, "opens_reported" boolean, "opened" integer, "clicked" integer, "visited" integer, "answered" integer, "last_sent_at" timestamp with time zone)
+CREATE OR REPLACE FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS TABLE("template_id" "uuid", "template_name" "text", "subject" "text", "sent" integer, "tracked" integer, "delivered" integer, "bounced" integer, "opens_reported" boolean, "opened" integer, "clicked" integer, "visited" integer, "answered" integer, "last_sent_at" timestamp with time zone, "booked" integer)
     LANGUAGE "sql" STABLE
     SET "search_path" TO 'public', 'pg_temp'
     AS $$
@@ -3450,7 +3460,8 @@ CREATE OR REPLACE FUNCTION "public"."get_crm_email_results"("p_since" timestamp 
     count(*) FILTER (WHERE p.clicked AND NOT r.bounced)::integer,
     count(*) FILTER (WHERE EXISTS (SELECT 1 FROM answers a WHERE a.mail_id = m.id AND a.kind = 'visit'))::integer,
     count(*) FILTER (WHERE EXISTS (SELECT 1 FROM answers a WHERE a.mail_id = m.id AND a.kind IN ('reply', 'request')))::integer,
-    max(m.sent_at)
+    max(m.sent_at),
+    count(*) FILTER (WHERE EXISTS (SELECT 1 FROM answers a WHERE a.mail_id = m.id AND a.kind = 'booked'))::integer
   FROM mail m
   LEFT JOIN crm_email_templates t ON t.id = m.template_id
   LEFT JOIN report r ON r.mail_id = m.id
@@ -3463,6 +3474,43 @@ $$;
 ALTER FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone) OWNER TO "postgres";
 
 COMMENT ON FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone) IS 'What each CRM email led to, by template or by subject. Opens and clicks are people only; an answer counts for the last email before it, within 21 days.';
+
+CREATE OR REPLACE FUNCTION "public"."get_crm_meeting_path"("p_since" timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS TABLE("step" "text", "coach_ids" "uuid"[])
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+  SELECT d.step, array_agg(DISTINCT d.coach_id)
+  FROM (
+    SELECT 'contacted' AS step, l.coach_id, l.contact_date AS at
+    FROM crm_contact_log l WHERE l.contact_type IN ('email', 'call')
+    UNION ALL
+    SELECT CASE a.kind
+        WHEN 'visit' THEN 'toured'
+        WHEN 'times' THEN 'times'
+        WHEN 'booked' THEN 'booked'
+        ELSE 'answered'
+      END, a.coach_id, a.answered_at
+    FROM v_crm_answers a
+    UNION ALL
+    -- Held: finished on the calendar, or logged by hand.
+    SELECT 'met', e.coach_id, e.start_time
+    FROM crm_events e
+    WHERE e.event_type IN ('demo', 'meeting') AND e.status = 'completed'
+    UNION ALL
+    SELECT 'met', l.coach_id, l.contact_date
+    FROM crm_contact_log l WHERE l.contact_type IN ('demo', 'meeting')
+    UNION ALL
+    SELECT 'no_show', e.coach_id, e.start_time
+    FROM crm_events e
+    WHERE e.event_type IN ('demo', 'meeting') AND e.status = 'no_show'
+  ) d
+  WHERE d.coach_id IS NOT NULL AND (p_since IS NULL OR d.at >= p_since)
+  GROUP BY d.step;
+$$;
+
+ALTER FUNCTION "public"."get_crm_meeting_path"("p_since" timestamp with time zone) OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."get_crm_meeting_path"("p_since" timestamp with time zone) IS 'Which coaches got to each step on the way to a meeting since then, each counted once per step. A step nobody got to has no row.';
 
 CREATE OR REPLACE FUNCTION "public"."get_crm_funnel"("p_window" "text" DEFAULT '30d'::"text") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER

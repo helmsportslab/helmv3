@@ -8,15 +8,16 @@ import { NoData } from '../../../../ui/NoData';
 import { Nine, type ChNineHole } from '../../../../ui/Nine';
 import { ScrollRegion } from '../../../../ui/ScrollRegion';
 import { PlanCard } from '../../plan/PlanCard';
-import { CardBody } from '../cards';
+import { CardBody, isUnclear } from '../cards';
 import { BriefBody, DocBody, HandoffBody } from '../cards/drafts';
 import { dayParts, dayWords, plural } from '../cards/facts';
 import { DataTable } from './table';
 import { Icon } from '../../../../ui/Icon';
 import { HoleStrip, MissPattern, SeasonCompare } from '../visual/blocks';
 import { AskKey, OpenKey, type AskTarget } from './ask';
-import { HolePlan, RuledTrend, ValueBar, barAxis, dotAxis, onTheHole, trendReference } from './drawings';
-import type { StudioEvent, StudioHole, StudioLeg, StudioMatrix, StudioMatrixCell, StudioProps } from './types';
+import { FEW_ATTEMPTS } from '../../../../lib/few-sample';
+import { FewKey, HolePlan, RuledTrend, ValueBar, barAxis, dotAxis, onTheHole, trendReference } from './drawings';
+import type { StudioEvent, StudioHole, StudioLeg, StudioMatrix, StudioMatrixCell, StudioProps, StudioRunSheet } from './types';
 import type { MissPatternBlock } from '@/lib/coachhelm/v3/chat/visuals/composition';
 import { useMissCompassGate } from './compass-gate';
 import { MissCompass } from './MissCompass';
@@ -55,6 +56,8 @@ function Head({ title, aside }: { title: ReactNode; aside?: ReactNode }) {
 export function Figure(p: StudioProps<'figure'>) {
   const t = targetOf('figure', p);
   const one = p.data.figures.length === 1;
+  // The card's own source line opens with this same sample ("105 holes · Sep 1 to Sep 29"): it is said there, once.
+  const said = useSampleSaid();
   // Several figures are a sheet of tiles, read across like a scorecard's totals: two a row on a phone, up to four on a
   // desk (the stylesheet decides by the column's width), each tile's arrow at its top corner.
   return (
@@ -68,9 +71,9 @@ export function Figure(p: StudioProps<'figure'>) {
                 {f.value}
               </b>
               <span className="ch-aks-fig__label">{f.label}</span>
-              {(f.sub || f.verdict) && (
+              {((f.sub && f.sub !== said) || f.verdict) && (
                 <span className="ch-aks-fig__sub">
-                  {f.sub}
+                  {f.sub !== said && f.sub}
                   {/* The tone is the figure's colour; its words are kept for a reader who does not see colour. */}
                   {f.verdict && <span className="ch-sr-only"> {f.verdict}</span>}
                 </span>
@@ -126,20 +129,21 @@ export function RankingList(p: StudioProps<'ranking'>) {
           const tone = RANK_TONE[r.tone] ?? null;
           return (
             <li key={r.id} className="ch-aks-row" data-on={highlight === r.id ? '' : undefined}>
-              <AskKey target={t} id={r.id} className="ch-aks-rank__row" words={`Ask about this: ${r.label}, ${label} ${r.display}${r.of ? ` ${r.of}` : ''}`}>
+              <AskKey target={t} id={r.id} className="ch-aks-rank__row" words={`Ask about this: ${r.label}, ${label} ${r.display}${r.of ? `${r.of.startsWith('of ') ? '' : ','} ${r.of}` : ''}`}>
                 <span className="ch-aks-rank__n ch-num">{r.rank}</span>
                 <span className="ch-aks-rank__who">{r.label}</span>
                 {r.of && !shared && <small className="ch-aks-rank__of ch-num">{r.of}</small>}
                 <b className="ch-aks-rank__val ch-num" data-tone={tone ?? undefined}>
                   {r.display}
                 </b>
-                {dot ? <ValueBar from={0} to={dot(r.value)} tone={tone} on={highlight === r.id} dot /> : <ValueBar from={from} to={to} zero={axis.zero > 0 ? axis.zero : null} tone={tone} on={highlight === r.id} />}
+                {dot ? <ValueBar from={0} to={dot(r.value)} tone={tone} on={highlight === r.id} hollow={!!r.few} dot /> : <ValueBar from={from} to={to} zero={axis.zero > 0 ? axis.zero : null} tone={tone} on={highlight === r.id} hollow={!!r.few} />}
               </AskKey>
               <OpenKey data-ctl="CTL-P013-120" href={hrefs?.[r.id]} label={`Open ${r.label}’s stats`} />
             </li>
           );
         })}
       </ol>
+      <FewKey found={rows.map((r) => r.few)} />
     </div>
   );
 }
@@ -161,9 +165,10 @@ export function Comparison(p: StudioProps<'comparison'>) {
     const c = team.cells[pi]?.[mi];
     const best = team.best[mi] === team.players[pi]?.id;
     return (
-      <td key={`${pi}-${mi}`} className="ch-num" data-tone={c && c.tone !== 'plain' ? (c.tone === 'good' ? 'gain' : c.tone) : undefined} data-best={best ? '' : undefined}>
+      <td key={`${pi}-${mi}`} className="ch-num" data-tone={c && c.tone !== 'plain' ? (c.tone === 'good' ? 'gain' : c.tone) : undefined} data-best={best ? '' : undefined} data-few={c?.few ? '' : undefined}>
         {best && <span className="ch-aks-cmp__dot" aria-hidden="true" />}
         {c?.display ?? <NoData />}
+        {c?.few && c.count && <small className="ch-aks-cmp__n">{c.count}</small>}
         {best && <span className="ch-sr-only"> (best)</span>}
       </td>
     );
@@ -243,8 +248,9 @@ export function TrendFigure(p: StudioProps<'trend'>) {
     <div className="ch-aks ch-aks-trend" data-size={p.size}>
       <Head title={trend.title} aside={trendReference(trend)} />
       <RuledTrend block={trend} drawIn={p.drawIn} />
-      <AskKey target={t} id="trend" className="ch-aks-line" words={`Ask about this: ${trend.title}, ${trend.summary}`}>
-        {trend.summary}
+      {/* The drawing says its first and last figure itself; the key says what a press does, and the question it writes says the rest. */}
+      <AskKey target={t} id="trend" className="ch-aks-line" label={`Ask about this trend. ${trend.summary}`} words={`Ask about this: ${trend.title}, ${trend.summary}`}>
+        Ask about this trend
       </AskKey>
     </div>
   );
@@ -342,7 +348,10 @@ export function StrokesGained(p: StudioProps<'strokes_gained'>) {
     <div className="ch-aks ch-aks-sg" data-size={p.size} data-form={placed ? 'hole' : 'rows'}>
       <Head title={title} aside={/strokes gained/i.test(title) ? 'A round' : 'Strokes gained a round'} />
       {placed ? (
-        <HolePlan placed={placed} target={t} baseline="Baseline" highlight={p.data.highlight ?? null} />
+        <>
+          <HolePlan placed={placed} target={t} baseline="Baseline" highlight={p.data.highlight ?? null} />
+          <FewKey found={p.data.legs.map((l) => l.few)} />
+        </>
       ) : (
         <SgRows legs={p.data.legs} target={t} highlight={p.data.highlight ?? null} />
       )}
@@ -379,12 +388,13 @@ function SgRows({ legs, target, highlight }: { legs: readonly StudioLeg[]; targe
                 <b className="ch-aks-sg__val ch-num" data-tone={tone ?? undefined}>
                   {l.display}
                 </b>
-                <ValueBar from={from} to={to} zero={axis.zero} tone={tone} on={highlight === l.key} />
+                <ValueBar from={from} to={to} zero={axis.zero} tone={tone} on={highlight === l.key} hollow={!!l.few} />
               </AskKey>
             </li>
           );
         })}
       </ul>
+      <FewKey found={ordered.map((l) => l.few)} />
       {shared && <p className="ch-aks-foot ch-num">Every part {shared}.</p>}
     </>
   );
@@ -394,8 +404,6 @@ function SgRows({ legs, target, highlight }: { legs: readonly StudioLeg[]; targe
 
 const BAND_TONE = { good: 'gain', loss: 'loss', neutral: undefined } as const;
 const TONE_OF = { 'is-gain': 'gain', 'is-loss': 'loss', '': undefined } as const;
-/** Fewer putts than this in a band and its rate is drawn hollow, said as too few to read (CAPABILITIES D6). */
-const FEW_ATTEMPTS = 5;
 
 /**
  * Where the misses go. The Miss Compass where Ask's page turns it on (a coach's Ask) and the read kept the shots behind each
@@ -509,6 +517,22 @@ function DistanceMatrix({ matrix, size, target }: { matrix: StudioMatrix; size: 
           )}
         </table>
       </ScrollRegion>
+      {!!matrix.changes?.length && (
+        <div className="ch-aks-mx__was">
+          <p>Against last season</p>
+          <ul>
+            {matrix.changes.map((c) => (
+              <li key={c.id}>
+                <span>
+                  {c.where}
+                  <small className="ch-num">{c.detail}</small>
+                </span>
+                <b className="ch-num">{c.change}</b>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {matrix.notes.length > 0 && (
         <ul className="ch-aks-mx__notes">
           {matrix.notes.map((n) => (
@@ -579,7 +603,7 @@ export function DistanceProfile(p: StudioProps<'distance_profile'>) {
                 {r.display}
               </b>
               {r.of && <small className="ch-aks-rank__of ch-num"> {r.of}</small>}
-              {bars && <ValueBar from={Math.min(r.zero ?? 0, r.pct)} to={Math.max(r.zero ?? 0, r.pct)} zero={r.zero && r.zero > 0 ? r.zero : null} tone={BAND_TONE[r.tone] ?? null} on={!!r.highlight} />}
+              {bars && <ValueBar from={Math.min(r.zero ?? 0, r.pct)} to={Math.max(r.zero ?? 0, r.pct)} zero={r.zero && r.zero > 0 ? r.zero : null} tone={BAND_TONE[r.tone] ?? null} on={!!r.highlight} hollow={!!r.few} />}
               {r.ticks?.length ? (
                 // What the figure is set against, in words under it: the level, the team, the Tour. No tick to decode, no track to read it off.
                 <small className="ch-aks-dist__refs ch-num">
@@ -594,6 +618,7 @@ export function DistanceProfile(p: StudioProps<'distance_profile'>) {
           </li>
         ))}
       </ul>
+      <FewKey found={bands.rows.map((r) => r.few)} />
     </div>
   );
 }
@@ -715,7 +740,32 @@ export function QualifierBoard(p: StudioProps<'qualifier_board'>) {
 
 /* ---------------------------------------------------------------- the forms other files already draw */
 
+/** A saved plan, read only: when each block starts, what it is and who has it. A block asks about itself; the whole plan opens in the builder. */
+function RunSheet({ sheet, size, target }: { sheet: StudioRunSheet; size: StudioProps['size']; target: AskTarget }) {
+  return (
+    <div className="ch-aks" data-size={size}>
+      <Head title={sheet.title} aside={sheet.status} />
+      <ol className="ch-aks-rows" aria-label="Blocks">
+        {sheet.blocks.map((b) => (
+          <li key={b.id} className="ch-aks-row">
+            <AskKey target={target} id={b.id} className="ch-aks-run__block" words={`Ask about this: ${b.title}${b.starts ? ` at ${b.starts}` : ''}, ${plural(b.minutes, 'minute')}, in ${sheet.title}`}>
+              <small className="ch-num">{b.starts ?? b.id}</small>
+              <span>
+                <b>{b.title}</b>
+                {b.detail && <small>{b.detail}</small>}
+              </span>
+              <small className="ch-num">{b.minutes} min</small>
+            </AskKey>
+          </li>
+        ))}
+      </ol>
+      <OpenLine data-ctl="CTL-P013-347" href={sheet.href} label="Open the plan" />
+    </div>
+  );
+}
+
 export function PracticePlan(p: StudioProps<'practice_plan'>) {
+  if (p.data.form === 'saved') return <RunSheet sheet={p.data.sheet} size={p.size} target={targetOf('practice_plan', p)} />;
   return p.data.form === 'plan' ? <PlanCard plan={p.data.plan} onSend={(text) => p.onAsk?.({ kind: 'practice_plan', read: p.read, key: 'plan', words: text })} /> : <BriefBody brief={p.data.brief} density={p.size} />;
 }
 
@@ -782,7 +832,7 @@ export function Action(p: StudioProps<'action'>) {
   const receipt = p.data.receipt ?? null;
   const phase = !receipt
     ? (p.data.phase ?? 'proposed')
-    : receipt.status === 'completed' ? 'saved' : receipt.status === 'partial' ? 'partial' : receipt.status === 'held' ? 'held' : receipt.status === 'cancelled' ? 'undone' : 'failed';
+    : receipt.status === 'completed' ? 'saved' : receipt.status === 'partial' ? 'partial' : receipt.status === 'held' ? 'held' : receipt.status === 'cancelled' ? 'undone' : isUnclear(receipt) ? 'unclear' : 'failed';
   return <CardBody tool={p.data.tool} proposal={p.data.proposal} receipt={receipt} phase={phase} density={p.size} roster={p.roster} team={p.team} />;
 }
 

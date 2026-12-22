@@ -19274,7 +19274,7 @@
     "item": 5,
     "name": "ASK_A_SEND_FAILS",
     "chCode": "CH-13921",
-    "meaning": "Ask: A send fails",
+    "meaning": "Ask: A send is refused for good (no Try again)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/coachhelm.md"
   },
@@ -19329,7 +19329,7 @@
     "item": 10,
     "name": "ASK_A_PROPOSED_ACTION_IS_CANCELLED",
     "chCode": "CH-13952",
-    "meaning": "Ask: A proposed action is cancelled",
+    "meaning": "Ask: A proposed action is set aside",
     "status": "reserved",
     "catalog": "docs/clubhouse/catalog/coachhelm.md"
   },

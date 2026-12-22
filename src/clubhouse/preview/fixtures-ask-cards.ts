@@ -52,6 +52,7 @@ const meetingParts = (approved: boolean | null = null, receipt?: Record<string, 
       { key: 'end', label: 'End', type: 'time', value: '07:30', required: false },
       { key: 'location', label: 'Place', type: 'text', value: 'Room 114, Athletics Center', required: false, max_length: 500 },
     ],
+    lands: { kind: 'event', home: '/golf/dashboard/calendar', day: '2026-12-17' },
     idempotency_key: key,
     tool: 'create_event',
   };
@@ -87,7 +88,11 @@ const MEETING_DONE: UIMessage[] = meetingTurn(
   meetingParts(true, meetingReceipt({ status: 'completed', created: [{ kind: 'event', count: 1, href: '/golf/dashboard/calendar', label: 'Team meeting' }], notifications: [{ channel: 'Push and email', recipients: 12, status: 'sent' }] })),
 );
 const MEETING_UNDONE: UIMessage[] = meetingTurn(meetingParts(true, meetingReceipt({ status: 'cancelled' })));
-const MEETING_FAILED: UIMessage[] = meetingTurn(meetingParts(true, meetingReceipt({ status: 'failed', error: 'The calendar did not answer. Nothing was saved.', summary: 'The event was not added. Nothing was saved.', retryable: true })));
+const MEETING_FAILED: UIMessage[] = meetingTurn(meetingParts(true, meetingReceipt({ status: 'failed', error: 'The calendar did not answer. Nothing was saved.', summary: 'The calendar did not answer. Nothing was saved.', retryable: true })));
+/** The write may have landed and nobody could look; a refusal that is final; and a card overtaken by a change. */
+const MEETING_UNCLEAR: UIMessage[] = meetingTurn(meetingParts(true, meetingReceipt({ status: 'failed', error: 'The calendar did not answer.', summary: 'The calendar did not answer. I could not check whether anything was saved: look in the Calendar before trying again.', outcome_unknown: true })));
+const MEETING_REFUSED: UIMessage[] = meetingTurn(meetingParts(true, meetingReceipt({ status: 'failed', error: 'Only coaches on this team can add events.', summary: 'Only coaches on this team can add events. Nothing was saved.' })));
+const MEETING_STALE: UIMessage[] = meetingTurn(meetingParts(true, meetingReceipt({ status: 'failed', error: 'card_out_of_date', summary: 'It can no longer be confirmed. Nothing was saved.' })));
 
 /** The design's "Publish a plan": the same card as the gallery's, filled with the design's team (Thursday practice, 11 of 12 going). */
 const PUB_KEY = 'publish_plan:plan-thu:2:chat';
@@ -176,6 +181,9 @@ export const ASK_CARD_STATES: Record<string, { messages: UIMessage[] }> = {
   meetingdone: { messages: MEETING_DONE },
   meetingundone: { messages: MEETING_UNDONE },
   meetingfailed: { messages: MEETING_FAILED },
+  meetingunclear: { messages: MEETING_UNCLEAR },
+  meetingrefused: { messages: MEETING_REFUSED },
+  meetingstale: { messages: MEETING_STALE },
   handoff: { messages: HANDOFF },
   pub: { messages: PUB },
   pubheld: { messages: PUB_HELD() },
