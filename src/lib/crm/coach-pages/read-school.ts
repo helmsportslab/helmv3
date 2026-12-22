@@ -1,11 +1,11 @@
 /** Finds one school's golf staff on its own site. Reads only; what it means for the CRM is decided in find-changes. */
 import { baseDomain, domainOf } from '@/lib/crm/unmatched-mail';
 import { homepageSite, linkedSite, ncaaSite, type FoundSite } from './find-site';
-import { byTag, linesOf, parseHtml, textOf } from './html-tree';
-import { compareNames, personName } from './names';
-import { digitsOf, numbersIn, ownNumbers, placeNumbers, readNumbers } from './phone';
+import { allTextOf, byTag, linesOf, parseHtml } from './html-tree';
+import { compareNames, isSamePerson, personName } from './names';
+import { digitsOf, numbersIn, readNumbers } from './phone';
 import type { PageReader, WhyNot } from './polite-fetch';
-import { golfCoaches, isGolf, readStaff, teamsIn, type GolfCoach, type StaffPerson, type Team } from './read-staff';
+import { fillNumbers, golfCoaches, isGolf, readStaffPage, teamsIn, type GolfCoach, type StaffPerson, type Team } from './read-staff';
 
 export interface CoachOnFile {
   id: string;
@@ -20,7 +20,14 @@ export interface CoachOnFile {
   program: 'mens' | 'womens' | 'both';
   athletics_url: string | null;
   is_archived: boolean;
+  source?: string | null;
 }
+
+/**
+ * Typed into a public form by anybody: asking for a demo makes a coach. What it says about a school decides nothing
+ * about where this reads, or a stranger could send it to a page of their own.
+ */
+export const isFromForm = (coach: Pick<CoachOnFile, 'source'>) => coach.source === 'website' || coach.source === 'demo_gate';
 
 export interface SchoolOnFile {
   key: string;
@@ -41,8 +48,6 @@ export interface SeenPerson extends StaffPerson {
 }
 export interface SeenCoach extends GolfCoach {
   page: string;
-  /** Their own number by the look of it, where no page calls it a cell. */
-  likelyCell: string | null;
 }
 
 export type ReadResult =
@@ -62,10 +67,14 @@ export interface SchoolRead {
   golf: SeenCoach[];
   /** Everyone else on the same pages. A golf coach may be there as the athletic director. */
   others: SeenPerson[];
-  /** Numbers the pages give to a team or an office, by their digits. */
-  places: ReadonlySet<string>;
-  /** Every page that could list a golf coach answered. Only then does a missing name mean anything. */
+  /** Every page that answered was read to its end, and none was left out. Only then can a suggestion be out of date. */
   complete: boolean;
+  /** What kept it from being complete. */
+  problem: WhyNot | 'cut' | null;
+  /** A staff directory with golf coaches on it was read. Somebody missing from it is missing from the staff. */
+  directory: boolean;
+  /** Teams whose own page was read and lists somebody. */
+  teams: Team[];
   /** Teams whose own coaches page was read, or that the site has no page for. Only then does it mean anything that somebody isn't with them. */
   settled: Team[];
 }
@@ -73,8 +82,10 @@ export interface SchoolRead {
 const DIRECTORIES = ['/staff-directory', '/information/directory/index'];
 /** A page a coach, and most schools have two or three. */
 const OWN_PAGES = 4;
+/** No school has as many. A page that says so is not a golf staff. */
+const MOST_COACHES = 40;
 
-const nothing = (result: ReadResult, site: FoundSite | null = null): SchoolRead => ({ result, site, page: null, golf: [], others: [], places: new Set(), complete: false, settled: [] });
+export const nothing = (result: ReadResult, site: FoundSite | null = null): SchoolRead => ({ result, site, page: null, golf: [], others: [], complete: false, problem: null, directory: false, teams: [], settled: [] });
 /** The site may be the wrong one: an old address, or the college's own front page. The next place to look may have the right one. */
 const LOOK_ON: ReadonlySet<ReadResult> = new Set<ReadResult>(['missing', 'no_coaches', 'not_confirmed', 'unreachable']);
 
@@ -95,21 +106,18 @@ async function readSite(school: SchoolOnFile, site: FoundSite, reader: PageReade
   const golf: SeenCoach[] = [];
   const others: SeenPerson[] = [];
   const numbers = new Set<string>();
-  const places = new Set<string>();
+  const teams = new Set<Team>();
   const settled = new Set<Team>();
-  let complete = true;
+  let directory = false;
   let answered = false;
-  let firstProblem: WhyNot | null = null;
+  let problem: SchoolRead['problem'] = null;
   let html = '';
   let host = site.host;
 
   const take = async (path: string, isCoachesPage: boolean) => {
     const page = await reader.read(`https://${host}${path}`, until);
     if (!('html' in page)) {
-      if (page.why !== 'missing') {
-        complete = false;
-        firstProblem ??= page.why;
-      }
+      if (page.why !== 'missing') problem ??= page.why;
       return page.why;
     }
     const at = new URL(page.url);
@@ -118,19 +126,23 @@ async function readSite(school: SchoolOnFile, site: FoundSite, reader: PageReade
     host = at.host;
     html = page.html;
     answered = true;
-    const root = parseHtml(page.html);
-    for (const number of numbersIn(textOf(root))) numbers.add(number);
-    for (const number of placeNumbers(linesOf(root))) places.add(number);
+    for (const number of numbersIn(allTextOf(parseHtml(page.html)))) numbers.add(number);
     // Where it ended up counts, not what was asked for: some sites send the women's page to the men's.
     const team = isCoachesPage ? teamOf(at.pathname) : null;
-    const everyone = readStaff(page.html).map((person) => ({
+    const staff = readStaffPage(page.html);
+    if (page.cut || !staff.whole) problem ??= 'cut';
+    const everyone = staff.people.map((person) => ({
       ...person,
       section: isCoachesPage && !(isGolf(person.section) && teamsIn(person.section).length > 0) ? team!.name : person.section,
       link: person.link && absolute(person.link, page.url),
     }));
     const found = golfCoaches(everyone, isCoachesPage);
-    if (team?.team && found.length > 0) settled.add(team.team);
-    for (const person of found) add(golf, { ...person, page: page.url, likelyCell: null });
+    if (found.length > 0) {
+      if (!team) directory = true;
+      else for (const each of team.team ? [team.team] : (['mens', 'womens'] as const)) teams.add(each);
+      if (team?.team) settled.add(team.team);
+    }
+    for (const person of found) if (!add(golf, { ...person, page: page.url })) problem ??= 'cut';
     for (const person of everyone) if (!found.some((coach) => coach.name === person.name)) others.push({ ...person, page: page.url });
     return null;
   };
@@ -153,20 +165,20 @@ async function readSite(school: SchoolOnFile, site: FoundSite, reader: PageReade
   }
   if (offered) for (const team of ['mens', 'womens'] as const) if (!offered.includes(team)) settled.add(team);
 
-  if (!answered) return nothing(firstProblem ?? 'missing', site);
+  // Read again here: the pages are read inside another function, which the types don't follow.
+  const kept = problem as SchoolRead['problem'];
+  if (!answered) return nothing(kept && kept !== 'cut' ? kept : 'missing', site);
   if (golf.length === 0) return { ...nothing('no_coaches', site), others };
   if (!isTheirs(school, site, golf, others)) return nothing('not_confirmed', site);
 
   // Whatever their own pages don't say changes nothing about who is listed, so these don't touch `complete`.
-  const isOwn = ownNumbers([...golf, ...others], places);
-  for (const person of golf) if (!person.cell && isOwn(person.phone)) person.likelyCell = person.phone;
   const hasCell = (person: SeenCoach) => school.coaches.some((coach) => coach.cell_phone && isSame(coach, person));
-  for (const person of golf.filter((p) => !p.cell && !p.likelyCell && p.link && !hasCell(p)).slice(0, OWN_PAGES)) {
+  for (const person of golf.filter((p) => !p.cell && p.link && !hasCell(p)).slice(0, OWN_PAGES)) {
     const page = await reader.read(person.link!, until);
-    if ('html' in page) addOwnPage(person, page, numbers, isOwn);
+    if ('html' in page) addOwnPage(person, page.html, numbers);
     else if (stop(page.why)) break;
   }
-  return { result: 'read', site: { ...site, host }, page: golf[0]!.page, golf, others, places, complete, settled: [...settled] };
+  return { result: 'read', site: { ...site, host }, page: golf[0]!.page, golf, others, complete: kept === null, problem: kept, directory, teams: [...teams], settled: [...settled] };
 }
 
 /** Where to look, best first. Each is only worked out when the one before it had no golf coaches. */
@@ -182,7 +194,7 @@ async function* sitesOf(school: SchoolOnFile, reader: PageReader, until: number)
     const found = await homepageSite(reader, domain, until);
     if (found) yield found;
   }
-  const link = school.coaches.find((coach) => coach.athletics_url?.startsWith('http'))?.athletics_url;
+  const link = school.coaches.find((coach) => !isFromForm(coach) && coach.athletics_url?.startsWith('http'))?.athletics_url;
   const saved = link ? await linkedSite(reader, link, until) : null;
   if (saved) yield saved;
 }
@@ -217,16 +229,12 @@ function absolute(link: string, from: string): string | null {
 
 const LONG_TITLE = 90;
 
-/** The same person from a second page fills what the first one left out. */
-function add(people: SeenCoach[], person: SeenCoach): void {
-  const known = people.find((other) => (person.email && person.email === other.email) || compareNames(other.name, person.name) === 'same');
-  if (!known) {
-    people.push(person);
-    return;
-  }
+/** The same person from a second page fills what the first one left out. False when there is no room for another. */
+function add(people: SeenCoach[], person: SeenCoach): boolean {
+  const known = people.find((other) => isSame({ ...other, cell_phone: other.cell }, person));
+  if (!known) return people.length < MOST_COACHES && people.push(person) > 0;
   known.email ??= person.email;
-  known.phone ??= person.phone;
-  known.cell ??= person.cell;
+  fillNumbers(known, person);
   known.link ??= person.link;
   known.teams = [...new Set([...known.teams, ...person.teams])].sort();
   // One page has the golf job, the other every job they hold.
@@ -235,33 +243,38 @@ function add(people: SeenCoach[], person: SeenCoach): void {
   const [men, women] = [', Men’s Golf', ', Women’s Golf'];
   const job = (title: string) => title.replace(men, '').replace(women, '');
   if (known.title !== person.title && job(known.title) === job(person.title) && known.title.endsWith(' Golf')) known.title = `${job(known.title)}, Men’s and Women’s Golf`;
+  return true;
 }
 
-/** Their own page: a number it calls a cell, or one on a line of its own that no other page of the site has. */
-function addOwnPage(person: SeenCoach, page: { url: string; html: string }, elsewhere: ReadonlySet<string>, isOwn: (phone: string | null) => boolean): void {
-  const root = parseHtml(page.html);
+/** Their own page: a number it calls a cell. Where they have no number at all, one on a line of its own that the rest of the site doesn't show. */
+function addOwnPage(person: SeenCoach, html: string, elsewhere: ReadonlySet<string>): void {
+  const root = parseHtml(html);
   const last = personName(person.name)?.last ?? '';
-  if (!last || !textOf(root).toLowerCase().replace(/[^a-z]/g, '').includes(last)) return;
+  if (!last || !allTextOf(root).toLowerCase().replace(/[^a-z]/g, '').includes(last)) return;
   const lines = linesOf(root);
+  const isTheirs = (number: string) => !elsewhere.has(digitsOf(number)) || digitsOf(number) === digitsOf(person.phone);
+  let phone: Pick<StaffPerson, 'phone' | 'unlabelled'> | null = null;
   for (const [i, line] of lines.entries()) {
     // The label is often on the line above: “Cell:”, then the number.
-    const found = readNumbers(`${/^(?:cell|mobile)[^\d]{0,12}$/i.test(lines[i - 1] ?? '') ? 'Cell: ' : ''}${line}`);
-    if (found.cell && line.length < 80 && !elsewhere.has(digitsOf(found.cell))) person.cell ??= found.cell;
-    const alone = found.phone && line.replace(/^(?:phone|office|tel(?:ephone)?|work)\s*:?\s*/i, '').replace(/[\d\s().+-]/g, '') === '';
-    if (alone && !elsewhere.has(digitsOf(found.phone)) && isOwn(found.phone)) person.likelyCell ??= found.phone;
+    const label = /^(?:cell|mobile|phone|office|work)[^\d]{0,12}$/i.test(lines[i - 1] ?? '') ? `${lines[i - 1]!.replace(/[\s:]+$/, '')}: ` : '';
+    const found = readNumbers(label + line);
+    if (found.cell && line.length < 80 && isTheirs(found.cell)) person.cell ??= found.cell;
+    const alone = found.phone && line.replace(/^(?:phone|office|tel(?:ephone)?|work)\s?:?\s?/i, '').replace(/[\d\s().+-]/g, '') === '';
+    if (alone && isTheirs(found.phone!)) phone ??= found;
   }
-  if (person.cell) person.likelyCell = null;
-  const written = new Set(byTag(root, 'a').flatMap((a) => /^mailto:([^?]+)/i.exec(a.attrs.href ?? '')?.[1]?.trim().toLowerCase() ?? []).filter((email) => /^[^@\s]+@[^@\s]+\.[a-z]+$/.test(email) && email.split('@')[0]!.replace(/[^a-z]/g, '').includes(last.slice(0, 5))));
+  if (phone && !person.phone) fillNumbers(person, { ...person, ...phone, cell: null });
+  const written = new Set(byTag(root, 'a').slice(0, 2_000).flatMap((a) => /^mailto:([^?]{3,254})(?:\?|$)/i.exec(a.attrs.href ?? '')?.[1]?.trim().toLowerCase() ?? []).filter((email) => /^[^@\s]+@[^@\s]+\.[a-z]+$/.test(email) && email.split('@')[0]!.replace(/[^a-z]/g, '').includes(last.slice(0, 5))));
   if (written.size === 1) person.email ??= [...written][0]!;
 }
 
-export function isSame(coach: Pick<CoachOnFile, 'name' | 'email'>, person: Pick<StaffPerson, 'name' | 'email'>): boolean {
-  return (!!person.email && person.email === coach.email?.trim().toLowerCase()) || compareNames(coach.name, person.name) === 'same';
-}
+export const isSame = (coach: Pick<CoachOnFile, 'name' | 'email' | 'phone' | 'cell_phone'>, person: Pick<StaffPerson, 'name' | 'email' | 'phone' | 'cell'>): boolean =>
+  isSamePerson({ name: coach.name, email: coach.email, phones: [coach.phone, coach.cell_phone] }, { name: person.name, email: person.email, phones: [person.phone, person.cell] });
 
 function isTheirs(school: SchoolOnFile, site: FoundSite, golf: readonly StaffPerson[], others: readonly StaffPerson[]): boolean {
   if (site.from === 'person' || school.coaches.length === 0) return true;
-  if (school.coaches.some((coach) => golf.some((person) => isSame(coach, person)))) return true;
+  // A name is enough to know the page by. Whether it is that very coach is another question.
+  const isNamed = (coach: CoachOnFile, person: StaffPerson) => isSame(coach, person) || ['same', 'related'].includes(compareNames(coach.name, person.name));
+  if (school.coaches.some((coach) => !isFromForm(coach) && golf.some((person) => isNamed(coach, person)))) return true;
   const domains = new Set([...golf, ...others].flatMap(({ email }) => (email ? [domainOf(email), baseDomain(domainOf(email))] : [])));
   if ([...school.ownDomains].some((domain) => domains.has(domain))) return true;
   // The NCAA's own list says whose site it is, unless the addresses on it say otherwise.

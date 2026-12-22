@@ -5,7 +5,8 @@
  *   npx tsx scripts/crm/read-coach-pages.ts --in coaches.json --out found.json [--schools names.json] [--missing 20] [--pages folder]
  *
  * `--in` is a list of crm_coaches rows (id, name, title, email, phone, cell_phone, school, division, program,
- * athletics_url, is_archived), best all of them: which domains are a school's alone depends on the others. `--schools`
+ * athletics_url, is_archived, source), all of them: which domains are a school's alone, and who has an address already,
+ * depends on the others. `--schools`
  * is a list of the ones to read. `--missing` reads so many NCAA members that none of the rows is at. `--pages` keeps
  * every answer, so that a second run over the same schools asks nobody anything.
  */
@@ -55,9 +56,9 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     const started = Date.now();
     const read = await readSchool(school, reader, started + PER_SCHOOL_MS);
     const known = school.coaches.length === 0 && isUnderAnotherName(school.school, read, coaches);
-    const { changes, checks } = known ? { changes: [], checks: [] } : findChanges(school, read);
+    const { changes, checks } = known ? { changes: [], checks: [] } : findChanges(school, read, coaches);
     results.push({
-      school: school.school, division: school.division, result: read.result, site: read.site, page: read.page, complete: read.complete, settled: read.settled, underAnotherName: known, seconds: Math.round((Date.now() - started) / 1000),
+      school: school.school, division: school.division, result: read.result, site: read.site, page: read.page, complete: read.complete, problem: read.problem, directory: read.directory, teams: read.teams, settled: read.settled, underAnotherName: known, seconds: Math.round((Date.now() - started) / 1000),
       onFile: school.coaches.map(({ id, name, title, email, phone, program, is_archived }) => ({ id, name, title, email, phone, program, is_archived })), golf: read.golf, checks, changes,
     });
     console.log(`${String(results.length).padStart(3)}/${schools.length} ${school.school}: ${read.result}, ${read.golf.length} golf, ${changes.length} changes`);

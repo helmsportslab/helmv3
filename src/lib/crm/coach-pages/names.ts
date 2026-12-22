@@ -1,7 +1,9 @@
 /** Whether a name on a page and a name on file are the same person, and whether two spellings are the same school. */
+import { sameLine } from './phone';
 
 const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+/** Names that may be one person's. Some are two people's as well (Chris is Christopher or Christina), so they never settle it. */
 const NICKNAMES = [
   ['alexander', 'alexandra', 'alexandria', 'alex', 'xander', 'lexi'], ['andrew', 'andy', 'drew'], ['anthony', 'tony'], ['benjamin', 'ben'],
   ['bradley', 'brad'], ['catherine', 'katherine', 'kathryn', 'kate', 'katie', 'kathy', 'cathy', 'kat'], ['charles', 'charlie', 'chuck'],
@@ -22,11 +24,14 @@ const NICKNAMES = [
 interface PersonName {
   /** Every given name and nickname: “William (Bill) J.” has three. */
   given: string[];
+  /** What they go by: the first name, and a nickname the name itself gives. */
+  called: string[];
   last: string;
 }
 
 /** Without credentials and suffixes: “Dr. Ana Lee-Ruiz, PGA” is ana / leeruiz. */
-export function personName(name: string): PersonName | null {
+export function personName(full: string): PersonName | null {
+  const name = full.slice(0, 200);
   const nicknames = [...name.matchAll(/["“(‘']([^"”)’']{2,20})["”)’']/g)].map((m) => m[1]!);
   let bare = plain(name).replace(/["“(‘'][^"”)’']{2,20}["”)’']/g, ' ');
   // “Lee, Ana” is the other way round. “Ana Lee, PGA” is not.
@@ -39,18 +44,46 @@ export function personName(name: string): PersonName | null {
     .filter((word) => word && !/^(?:jr|sr|ii|iii|iv|pga|lpga|phd)$/.test(word));
   const last = words.pop();
   if (!last || words.length === 0) return null;
-  return { given: [...words, ...nicknames.map((n) => plain(n).replace(/[^a-z]/g, ''))].filter(Boolean), last };
+  const also = nicknames.map((n) => plain(n).replace(/[^a-z]/g, '')).filter(Boolean);
+  return { given: [...words, ...also], called: [words[0]!, ...also], last };
 }
 
 const related = (a: string, b: string) => a === b || (a.length === 1 || b.length === 1 ? a[0] === b[0] : a.length > 2 && b.length > 2 && (a.startsWith(b) || b.startsWith(a))) || NICKNAMES.some((set) => set.includes(a) && set.includes(b));
 
-/** `same`: the names agree. `maybe`: only the last name does, so it needs something else to go with it. */
-export function compareNames(a: string, b: string): 'same' | 'maybe' | 'different' {
+/**
+ * `same`: one last name, and one first name spelled one way. `related`: the first names can be one person's (Bill and
+ * William, an initial) and can be two people's (Chris and Christina). `maybe`: only the last name agrees.
+ */
+export function compareNames(a: string, b: string): 'same' | 'related' | 'maybe' | 'different' {
   const [one, two] = [personName(a), personName(b)];
   if (!one || !two || one.last !== two.last) return 'different';
+  if (one.called.some((x) => two.called.includes(x))) return 'same';
   // The first name counts, not a middle initial that happens to agree.
   const firsts = (name: PersonName) => name.given.filter((given, i) => i === 0 || given.length > 1);
-  return firsts(one).some((x) => firsts(two).some((y) => related(x, y))) ? 'same' : 'maybe';
+  return firsts(one).some((x) => firsts(two).some((y) => related(x, y))) ? 'related' : 'maybe';
+}
+
+export interface Known {
+  name: string;
+  email: string | null;
+  phones?: ReadonlyArray<string | null>;
+}
+
+/**
+ * Whether two entries are one person. Two addresses are two people, whatever the names. A first name that only might be
+ * the same takes the same address or number as well. An address under a whole other name went to a successor.
+ */
+export function isSamePerson(a: Known, b: Known): boolean {
+  const names = compareNames(a.name, b.name);
+  const [one, two] = [a.email, b.email].map((email) => trimmed(email ?? '').toLowerCase());
+  if (one && two) return one === two && (names !== 'different' || sharesFirstName(a.name, b.name) || !personName(a.name) || !personName(b.name));
+  return names === 'same' || (names === 'related' && !!a.phones?.some((x) => b.phones?.some((y) => sameLine(x, y))));
+}
+
+/** One key for a name however its middle initial or credentials are written. */
+export function nameKey(name: string): string {
+  const parts = personName(name);
+  return parts ? `${parts.called[0]} ${parts.last}` : trimmed(name).toLowerCase();
 }
 
 /** One first name with two last names: it may be one person who married. */
@@ -59,8 +92,11 @@ export function sharesFirstName(a: string, b: string): boolean {
   return !!one && !!two && one.last !== two.last && one.given[0]!.length > 1 && related(one.given[0]!, two.given[0]!);
 }
 
+/** What the database's own functions trim (20261223030000), so that a value read here is equal there. */
+export const trimmed = (text: string) => text.replace(/^[ \t\n\r\v\f\u00a0\ufeff]+|[ \t\n\r\v\f\u00a0\ufeff]+$/g, '');
+
 /** The CRM keeps a school as typed. This is the key its pages are saved under. */
-export const schoolKey = (school: string) => school.trim().toLowerCase();
+export const schoolKey = (school: string) => trimmed(school).toLowerCase();
 
 /** One spelling for “Univ. of St. Mary’s (Tex.)” and “University of Saint Mary's (Texas)”. */
 export function schoolWords(school: string): string {
@@ -77,13 +113,13 @@ export function schoolWords(school: string): string {
     .trim();
 }
 
-const STATES: Readonly<Record<string, string>> = {
+const STATES = new Map(Object.entries({
   ala: 'alabama', al: 'alabama', ark: 'arkansas', ar: 'arkansas', calif: 'california', ca: 'california', colo: 'colorado', co: 'colorado', conn: 'connecticut', ct: 'connecticut', fla: 'florida', fl: 'florida', ga: 'georgia',
   ill: 'illinois', il: 'illinois', ind: 'indiana', in: 'indiana', ia: 'iowa', kan: 'kansas', ks: 'kansas', ky: 'kentucky', la: 'louisiana', mass: 'massachusetts', ma: 'massachusetts', md: 'maryland', me: 'maine', mich: 'michigan', mi: 'michigan',
   minn: 'minnesota', mn: 'minnesota', miss: 'mississippi', ms: 'mississippi', mo: 'missouri', neb: 'nebraska', ne: 'nebraska', nh: 'new hampshire', nj: 'new jersey', ny: 'new york', nc: 'north carolina', ohio: 'ohio', oh: 'ohio', okla: 'oklahoma', ok: 'oklahoma',
   ore: 'oregon', or: 'oregon', pa: 'pennsylvania', ri: 'rhode island', sc: 'south carolina', sd: 'south dakota', tenn: 'tennessee', tn: 'tennessee', tex: 'texas', tx: 'texas', va: 'virginia', vt: 'vermont', wash: 'washington', wa: 'washington', wva: 'west virginia', wv: 'west virginia', wis: 'wisconsin', wi: 'wisconsin',
-};
-const STATE_NAMES = new Set(Object.values(STATES));
+}));
+const STATE_NAMES = new Set(STATES.values());
 const NOT_A_NAME = /^(?:state|tech|(?:north|south|mid)?(?:east|west)?(?:ern)?|(?:north|south)(?:ern)?|central|middle|new)$/;
 
 /**
@@ -92,7 +128,7 @@ const NOT_A_NAME = /^(?:state|tech|(?:north|south|mid)?(?:east|west)?(?:ern)?|(?
  * Looser than a name, so only good where one school fits.
  */
 export function schoolCore(school: string): [string, string] {
-  const spelled = school.replace(/\(([^)]*)\)/g, (_, inside: string) => ` ${STATES[inside.toLowerCase().replace(/[^a-z]/g, '')] ?? inside} `);
+  const spelled = school.replace(/\(([^)]*)\)/g, (_, inside: string) => ` ${STATES.get(inside.toLowerCase().replace(/[^a-z]/g, '')) ?? inside} `);
   const core = schoolWords(spelled)
     .replace(/\b(?:california state university|cal state|csu)\b/g, 'calstate')
     .replace(/\bstate university new york\b/g, 'suny')

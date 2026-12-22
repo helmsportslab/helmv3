@@ -2,6 +2,10 @@
  * Reads public web pages the way the sites ask for it: robots.txt is honoured with its delay, a site gets one request
  * at a time with a pause after it, and one that refuses is not asked again. It says it is a reader and nothing else:
  * no name, no address, nobody's product.
+ *
+ * Every address is checked to be a public one right before it is opened, redirects and robots.txt included. One gap is
+ * left: the name is looked up once for the check and again by the connection, so a site whose DNS answer changes in
+ * between could still lead inside. Closing it means pinning the address, which Node's fetch can't do by itself.
  */
 import { isSafePushEndpointShape, resolvesToPublicHost } from '@/lib/security/ssrf';
 
@@ -12,6 +16,10 @@ const TIMEOUT_MS = 15_000;
 /** The biggest staff directories are about 3 MB. */
 const MAX_BYTES = 5_000_000;
 const MAX_REDIRECTS = 5;
+/** No real page has a longer address. */
+const MAX_URL = 2_000;
+/** A request that can't be answered before the run is over isn't started. */
+const LEAST_MS = 1_000;
 
 export type WhyNot =
   /** robots.txt asks readers to stay away from it. */
@@ -23,7 +31,8 @@ export type WhyNot =
   /** The site's own delay would run past the time there is. */
   | 'no_time';
 
-export type Read = { url: string; html: string } | { why: WhyNot };
+/** `cut`: the page is bigger than is read, so what isn't on it may be further down. */
+export type Read = { url: string; html: string; cut?: true } | { why: WhyNot };
 
 export interface PageReader {
   read: (url: string, until: number) => Promise<Read>;
@@ -53,8 +62,8 @@ interface Rules {
 export function readRobots(text: string): Rules {
   const groups: Array<{ agents: string[]; rules: Array<{ allow: boolean; path: string }>; delay: number | null }> = [];
   let naming = false;
-  for (const raw of text.split(/\r?\n/).slice(0, 5_000)) {
-    const line = raw.replace(/#.*$/, '').trim();
+  for (const raw of text.split(/\r\n|\r|\n/, 5_000)) {
+    const line = raw.slice(0, 500).split('#', 1)[0]!.trim();
     const colon = line.indexOf(':');
     if (colon < 1) continue;
     const field = line.slice(0, colon).trim().toLowerCase();
@@ -102,20 +111,20 @@ function fitsRule(path: string, rule: string): boolean {
   return !ends || at === path.length;
 }
 
-async function readText(response: Response): Promise<string> {
+async function readText(response: Response): Promise<{ text: string; cut: boolean }> {
   const body = response.body?.getReader();
-  if (!body) return '';
+  if (!body) return { text: '', cut: false };
   const decoder = new TextDecoder();
   let text = '';
   let size = 0;
   for (;;) {
     const { done, value } = await body.read();
-    if (done) return text + decoder.decode();
+    if (done) return { text: text + decoder.decode(), cut: false };
     size += value.byteLength;
     text += decoder.decode(value, { stream: true });
     if (size > MAX_BYTES) {
       await body.cancel();
-      return text;
+      return { text, cut: true };
     }
   }
 }
@@ -146,15 +155,17 @@ export function createReader(tools: Partial<Tools> = {}): PageReader {
     return known;
   };
 
-  const ask = (url: string) =>
-    get(url, { headers: { 'user-agent': AGENT, accept: 'text/html,application/xhtml+xml' }, redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const isOver = (until: number) => now() + LEAST_MS > until;
+  const ask = (url: string, until: number) =>
+    get(url, { headers: { 'user-agent': AGENT, accept: 'text/html,application/xhtml+xml' }, redirect: 'manual', signal: AbortSignal.timeout(Math.max(1, Math.min(TIMEOUT_MS, until - now()))) });
 
   /** RFC 9309: no robots.txt means no rules, and one that can't be read means stay away. */
-  async function rulesOf(host: string, site: Site): Promise<Rules | WhyNot> {
+  async function rulesOf(host: string, site: Site, until: number): Promise<Rules | WhyNot> {
     if (site.rules) return site.rules;
     let url = `https://${host}/robots.txt`;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-      const response = await ask(url);
+      if (isOver(until)) return 'no_time';
+      const response = await ask(url, until);
       const to = response.status >= 300 && response.status < 400 ? response.headers.get('location') : null;
       if (to) {
         const next = safeUrl(to, url);
@@ -164,7 +175,9 @@ export function createReader(tools: Partial<Tools> = {}): PageReader {
       }
       if (REFUSALS.has(response.status)) return 'refused';
       if (response.status >= 500) return 'unreachable';
-      site.rules = readRobots(response.ok ? (await readText(response)).slice(0, 500_000) : '');
+      site.rules = readRobots(response.ok ? (await readText(response)).text.slice(0, 500_000) : '');
+      // It was a request like any other, so the first page waits its turn, too.
+      site.freeAt = now() + site.rules.delayMs;
       return site.rules;
     }
     return 'unreachable';
@@ -175,16 +188,16 @@ export function createReader(tools: Partial<Tools> = {}): PageReader {
     if (site.refused) return { why: 'refused' };
     try {
       if (!(await isPublic(url.hostname))) return { why: 'unreachable' };
-      const rules = await rulesOf(url.host, site);
+      const rules = await rulesOf(url.host, site, until);
       if (typeof rules === 'string') {
         site.refused = rules === 'refused';
         return { why: rules };
       }
       if (!rules.allows(url.pathname + url.search)) return { why: 'robots' };
       const wait = site.freeAt - now();
-      if (now() + Math.max(wait, 0) + 1_000 > until) return { why: 'no_time' };
+      if (isOver(until - Math.max(wait, 0))) return { why: 'no_time' };
       if (wait > 0) await sleep(wait);
-      const response = await ask(url.href);
+      const response = await ask(url.href, until);
       site.freeAt = now() + rules.delayMs;
       if (REFUSALS.has(response.status)) {
         site.refused = true;
@@ -197,15 +210,15 @@ export function createReader(tools: Partial<Tools> = {}): PageReader {
       }
       if (response.status >= 500) return { why: 'unreachable' };
       if (!response.ok || !/html/i.test(response.headers.get('content-type') ?? 'text/html')) return { why: 'missing' };
-      const html = await readText(response);
+      const { text: html, cut } = await readText(response);
       if (isChallenge(response, html)) {
         site.refused = true;
         return { why: 'refused' };
       }
-      return { url: url.href, html };
+      return { url: url.href, html, ...(cut ? { cut } : {}) };
     } catch {
       // A time-out, a broken certificate or a name that no longer exists. It is tried again when it is next due.
-      return { why: 'unreachable' };
+      return { why: isOver(until) ? 'no_time' : 'unreachable' };
     }
   }
 
@@ -219,8 +232,6 @@ export function createReader(tools: Partial<Tools> = {}): PageReader {
         site.line = turn;
         const answer = await turn;
         if (!('to' in answer)) return answer;
-        // Moving on to the page it points at is part of the same visit.
-        if (answer.to.host === target.host) siteOf(target.host).freeAt = 0;
         url = answer.to;
       }
       return { why: 'unreachable' };
@@ -234,7 +245,7 @@ function safeUrl(address: string, from?: string): URL | null {
     const url = new URL(address, from);
     if (url.protocol === 'http:') url.protocol = 'https:';
     url.hash = '';
-    return url.port || url.username || !url.hostname.includes('.') || !isSafePushEndpointShape(url.href) ? null : url;
+    return url.port || url.username || url.password || url.href.length > MAX_URL || !url.hostname.includes('.') || !isSafePushEndpointShape(url.href) ? null : url;
   } catch {
     return null;
   }

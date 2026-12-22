@@ -7,7 +7,7 @@ import { describeError } from '@/lib/utils/describe-error';
 import { findChanges } from './find-changes';
 import type { FoundSite, SiteFrom } from './find-site';
 import { createReader, type PageReader } from './polite-fetch';
-import { readSchool, type CoachOnFile, type ReadResult, type SchoolOnFile, type SchoolRead } from './read-school';
+import { nothing, readSchool, type CoachOnFile, type ReadResult, type SchoolOnFile, type SchoolRead } from './read-school';
 import { groupSchools, isUnderAnotherName, missingSchools } from './schools';
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -43,14 +43,21 @@ export function dueSchools(schools: readonly SchoolOnFile[], pages: readonly Sch
     .sort((a, b) => (dueAt.get(a.key) ?? 0) - (dueAt.get(b.key) ?? 0));
 }
 
-/** What crm_save_school_read takes. */
-export function asSaved(school: SchoolOnFile, read: SchoolRead, now: number, everyone: readonly CoachOnFile[] = []) {
+/** What crm_save_school_read takes. `started`: when the reading began, so that a site typed in meanwhile stays due. */
+export function asSaved(school: SchoolOnFile, read: SchoolRead, now: number, everyone: readonly CoachOnFile[], started = now) {
   const isMissing = school.coaches.length === 0;
-  const { changes, checks } = isMissing && isUnderAnotherName(school.school, read, everyone) ? { changes: [], checks: [] } : findChanges(school, read);
-  const days = isMissing && (read.result === 'no_coaches' || changes.length === 0) && read.result !== 'no_time' && read.result !== 'unreachable' ? DAYS_UNTIL_GOLF : DAYS_UNTIL[read.result];
+  const { changes, checks } = isMissing && isUnderAnotherName(school.school, read, everyone) ? { changes: [], checks: [] } : findChanges(school, read, everyone);
+  const isOutage = (why: SchoolRead['problem'] | ReadResult) => why === 'no_time' || why === 'unreachable';
+  const days = isMissing && (read.result === 'no_coaches' || changes.length === 0) && !isOutage(read.result)
+    ? DAYS_UNTIL_GOLF
+    // A page that was down is there again tomorrow. One that said no, or is too big, says so again.
+    : read.result === 'read' && isOutage(read.problem) ? 1 : DAYS_UNTIL[read.result];
   return {
     key: school.key,
     school: school.school,
+    started_at: new Date(started).toISOString(),
+    // Only a whole read can show that a suggestion is out of date.
+    complete: read.complete,
     // Only a site that turned out to be theirs is kept.
     site: read.result === 'read' ? read.site?.host ?? null : null,
     site_from: read.result === 'read' ? read.site?.from ?? null : null,
@@ -61,6 +68,9 @@ export function asSaved(school: SchoolOnFile, read: SchoolRead, now: number, eve
     changes: changes.map(({ coachId, oldValue, newValue, ...change }) => ({ coach_id: coachId, old_value: oldValue, new_value: newValue, ...change })),
   };
 }
+
+/** The code and what went wrong. Its details can hold a whole row. */
+const errorText = ({ code, message }: { code?: string; message: string }) => describeError({ code, message });
 
 export interface RefreshOutcome {
   due: number;
@@ -74,7 +84,7 @@ export interface RefreshOutcome {
 export async function refreshCoachPages(admin: Admin, { reader = createReader(), now = Date.now }: { reader?: PageReader; now?: () => number } = {}): Promise<RefreshOutcome> {
   const until = now() + RUN_MS;
   const [coaches, pages] = await Promise.all([
-    fetchAllRows((from, to) => fromUntyped(admin, 'crm_coaches').select('id, name, title, email, phone, cell_phone, school, conference, division, program, athletics_url, is_archived').order('id').range(from, to)) as Promise<CoachOnFile[]>,
+    fetchAllRows((from, to) => fromUntyped(admin, 'crm_coaches').select('id, name, title, email, phone, cell_phone, school, conference, division, program, athletics_url, is_archived, source').order('id').range(from, to)) as Promise<CoachOnFile[]>,
     fetchAllRows((from, to) => fromUntyped(admin, 'crm_school_pages').select('school_key, site, site_from, due_at').order('school_key').range(from, to)) as Promise<SchoolPageRow[]>,
   ]);
   const known = new Map(pages.flatMap((page): Array<[string, FoundSite]> => (page.site && page.site_from ? [[page.school_key, { host: page.site, from: page.site_from }]] : [])));
@@ -83,25 +93,44 @@ export async function refreshCoachPages(admin: Admin, { reader = createReader(),
   const waiting = due.slice(0, SCHOOLS_A_RUN);
   const outcome: RefreshOutcome = { due: due.length, tried: 0, read: 0, couldNotRead: 0, suggestions: 0, notSaved: 0 };
   let lastError = '';
+  const save = async (school: SchoolOnFile, read: SchoolRead, started: number): Promise<number | null> => {
+    const { data, error } = await untypedRpc(admin)('crm_save_school_read', { p_read: asSaved(school, read, now(), coaches, started) });
+    if (!error) return Number(data) || 0;
+    lastError = errorText(error);
+    return null;
+  };
 
   await Promise.all(
     Array.from({ length: AT_ONCE }, async () => {
       while (now() + LEAST_MS < until) {
         const school = waiting.shift();
         if (!school) return;
-        const read = await readSchool(school, reader, Math.min(until, now() + PER_SCHOOL_MS));
+        const started = now();
         outcome.tried += 1;
+        // Down as tried before it is: whatever happens next, a school has one turn a day and the others get theirs.
+        if ((await save(school, nothing('no_time'), started)) === null) {
+          outcome.notSaved += 1;
+          continue;
+        }
+        let read: SchoolRead;
+        let saved: number | null;
+        try {
+          read = await readSchool(school, reader, Math.min(until, started + PER_SCHOOL_MS));
+          saved = await save(school, read, started);
+        } catch (error) {
+          // A page nobody thought of. It is one school's trouble, and the reason goes to the log below.
+          console.error('[refresh-coach-pages] a school could not be read', { school: school.key, error: describeError(error).slice(0, 300) });
+          read = nothing('unreachable');
+          saved = await save(school, read, started);
+        }
         if (read.result === 'read') outcome.read += 1;
         else outcome.couldNotRead += 1;
-        const { data, error } = await untypedRpc(admin)('crm_save_school_read', { p_read: asSaved(school, read, now(), coaches) });
-        if (error) {
-          outcome.notSaved += 1;
-          lastError = describeError(error);
-        } else outcome.suggestions += Number(data) || 0;
+        if (saved === null) outcome.notSaved += 1;
+        else outcome.suggestions += saved;
       }
     }),
   );
-  // Nothing saved is a broken job. One school that wouldn't save is due again next hour.
+  // Nothing saved is a broken job. One school that wouldn't save has its next turn tomorrow.
   if (outcome.tried > 0 && outcome.notSaved === outcome.tried) throw new Error(`No school could be saved: ${lastError}`);
   return outcome;
 }

@@ -30,7 +30,7 @@ const DIRECTORY = 'https://golf.example.com/staff-directory';
 async function read(coaches: CoachOnFile[], pages: Record<string, string | Read>) {
   const [school] = groupSchools(coaches);
   const result = await readSchool(school!, reader(pages), Infinity);
-  return { ...result, ...findChanges(school!, result) };
+  return { ...result, ...findChanges(school!, result, coaches) };
 }
 const said = (changes: Array<{ kind: string; oldValue: string | null; newValue: string | null; person: unknown }>) =>
   changes.map((c) => [c.kind, c.oldValue, c.newValue ?? (c.person as { name?: string } | null)?.name ?? null]);
@@ -45,8 +45,11 @@ describe('what differs', () => {
   });
 
   it('offers a title for another job, a dropped “interim”, and a new address', async () => {
-    const pages = { [DIRECTORY]: page(person('Samuel Fairway', 'Director of Golf / Head Coach, Golf', 'sfairway@example.edu', '555-255-0111')) };
-    expect(said((await read([coach({ title: 'Assistant Coach', phone: '555-255-0111' })], pages)).changes)).toEqual([['email', 'sam@example.edu', 'sfairway@example.edu'], ['title', 'Assistant Coach', 'Director of Golf / Head Coach, Golf']]);
+    const now = (email: string) => ({ [DIRECTORY]: page(person('Sam Fairway', 'Director of Golf / Head Coach, Golf', email, '555-255-0111')) });
+    const was = [coach({ title: 'Assistant Coach', phone: '555-255-0111' })];
+    expect(said((await read(was, now('sam@example.edu'))).changes)).toEqual([['title', 'Assistant Coach', 'Director of Golf / Head Coach, Golf']]);
+    // Under another address it may be somebody else of that name: the address is settled first.
+    expect(said((await read(was, now('sfairway@example.edu'))).changes)).toEqual([['email', 'sam@example.edu', 'sfairway@example.edu']]);
     expect(said((await read([coach({ title: 'Interim Head Coach', phone: '555-255-0111' })], { [DIRECTORY]: page(SAM) })).changes)).toEqual([['title', 'Interim Head Coach', 'Head Golf Coach']]);
   });
 
@@ -57,14 +60,14 @@ describe('what differs', () => {
 
   it('offers a coach it doesn’t know, with their role and team, and leaves out volunteers and students', async () => {
     const { changes } = await read([coach({ phone: '555-255-0111' })], { [DIRECTORY]: page(SAM, person('Jo Green', 'Assistant Women’s Golf Coach', 'jo@example.edu'), person('Al Tee', 'Volunteer Golf Coach', 'al@example.edu'), person('Bo Tee', 'Graduate Assistant Golf Coach', 'bo@example.edu')) });
-    expect(changes).toEqual([expect.objectContaining({ kind: 'new_coach', key: 'new:example college:jo@example.edu', coachId: null, person: { name: 'Jo Green', title: 'Assistant Women’s Golf Coach', email: 'jo@example.edu', phone: null, cell: null, likelyCell: null, role: 'assistant_coach', program: 'womens', division: 'D3', conference: null, newSchool: false } })]);
+    expect(changes).toEqual([expect.objectContaining({ kind: 'new_coach', key: 'new:example college:jo green', coachId: null, person: { name: 'Jo Green', title: 'Assistant Women’s Golf Coach', email: 'jo@example.edu', phone: null, cell: null, role: 'assistant_coach', program: 'womens', division: 'D3', conference: null, newSchool: false } })]);
   });
 
-  it('doesn’t offer an archived coach as new, or anybody with a last name it isn’t sure of', async () => {
+  it('doesn’t offer an archived coach as new, or say anything of one with a last name it isn’t sure of', async () => {
     const pages = { [DIRECTORY]: page(SAM, person('Jo Green', 'Assistant Golf Coach', 'jo@example.edu')) };
     expect((await read([coach({ phone: '555-255-0111' }), coach({ id: 'c2', name: 'Jo Green', email: null, is_archived: true })], pages)).changes).toEqual([]);
     const unsure = await read([coach({ phone: '555-255-0111' }), coach({ id: 'c2', name: 'Kit Green', email: 'kit@example.edu' })], pages);
-    expect(unsure.changes).toEqual([]);
+    expect(unsure.changes.filter((c) => c.coachId)).toEqual([]);
     expect(unsure.checks.map((c) => c.coachId)).toEqual(['c1']);
   });
 });
@@ -73,7 +76,7 @@ describe('not listed', () => {
   const two = [coach({ phone: '555-255-0111' }), coach({ id: 'c2', name: 'Kit Rough', email: 'kit@example.edu' })];
   it('is said only when every page that could list them was read', async () => {
     const all = await read(two, { [DIRECTORY]: page(SAM) });
-    expect(said(all.changes)).toEqual([['not_listed', null, null]]);
+    expect(said(all.changes)).toEqual([['not_listed', 'Kit Rough', null]]);
     expect(all.checks).toContainEqual({ coachId: 'c2', listed: false, page: DIRECTORY });
   });
 
@@ -100,11 +103,11 @@ describe('not listed', () => {
   it('says so when a coach is on the page for something else, and only when every golf page was read', async () => {
     const pages = { [DIRECTORY]: `<h2>Women's Golf</h2>${page(SAM)}<h2>Women's Soccer</h2>${page(person('Kit Rough', 'Head Coach', 'kit@example.edu'))}` };
     const all = await read(two, pages);
-    expect(said(all.changes)).toEqual([['not_listed', null, "Head Coach, Women's Soccer"]]);
+    expect(said(all.changes)).toEqual([['not_listed', 'Kit Rough', "Head Coach, Women's Soccer"]]);
     expect(all.checks.map((c) => c.listed)).toEqual([true, true]);
     expect((await read(two, { ...pages, 'https://golf.example.com/sports/mens-golf/coaches': { why: 'unreachable' } })).changes).toEqual([]);
     // Golf in a trainer's title is who they look after.
-    expect(said((await read(two, { [DIRECTORY]: page(SAM, person('Kit Rough', 'Athletic Trainer (Golf, Tennis)', 'kit@example.edu')) })).changes)).toEqual([['not_listed', null, 'Athletic Trainer (Golf, Tennis)']]);
+    expect(said((await read(two, { [DIRECTORY]: page(SAM, person('Kit Rough', 'Athletic Trainer (Golf, Tennis)', 'kit@example.edu')) })).changes)).toEqual([['not_listed', 'Kit Rough', 'Athletic Trainer (Golf, Tennis)']]);
   });
 });
 
@@ -204,33 +207,27 @@ describe('men’s and women’s', () => {
 });
 
 describe('cells', () => {
-  const OFFICE = Array.from({ length: 6 }, (_, n) => person(`${['Al', 'Bo', 'Cy', 'Di', 'Ed', 'Flo'][n]} Desk`, 'Athletic Trainer', `desk${n}@example.edu`, `555-300-010${n}`));
-  const cells = (changes: Array<{ kind: string; newValue: string | null; person: unknown }>) => changes.filter((c) => c.kind === 'cell').map((c) => [c.newValue, c.person]);
+  const LINK = 'https://golf.example.com/staff-directory/sam-fairway/7';
+  const linked = (phone = '') => page(`<tr><td><a href="/staff-directory/sam-fairway/7">Sam Fairway</a></td><td>Head Golf Coach</td><td>sam@example.edu</td><td>${phone}</td></tr>`) + '<footer>Call 555-900-0100</footer>';
+  const own = (body: string, phone = '') => ({ [DIRECTORY]: linked(phone), [LINK]: `<h1>Sam Fairway</h1>${body}<footer>555-900-0100</footer>` });
+  const numbers = (changes: Array<{ kind: string; newValue: string | null; person: unknown }>) => changes.map((c) => [c.kind, c.newValue, c.person]);
 
-  it('tells a number of their own from the school’s office lines, and only says “likely”', async () => {
-    const found = await read([coach()], { [DIRECTORY]: page(SAM, ...OFFICE) });
-    expect(cells(found.changes)).toEqual([['555-255-0111', { likely: true }]]);
-    expect(found.changes.some((c) => c.kind === 'phone')).toBe(false);
-    expect(cells((await read([coach()], { [DIRECTORY]: page(person('Sam Fairway', 'Head Golf Coach', 'sam@example.edu', '555-300-0199'), ...OFFICE) })).changes)).toEqual([]);
-    // Too few numbers to know what an office line looks like.
-    expect(cells((await read([coach()], { [DIRECTORY]: page(SAM, ...OFFICE.slice(0, 3)) })).changes)).toEqual([]);
+  it('takes one from the coach’s own page only where it says cell, and never a number the whole site has', async () => {
+    expect(numbers((await read([coach()], own('<p>Cell:</p><p>555-255-0133</p>'))).changes)).toEqual([['cell', '555-255-0133', null]]);
+    expect(numbers((await read([coach()], own('<p>Cell: 555-900-0100</p>'))).changes)).toEqual([]);
+    // The directory calls it a phone, their own page a cell.
+    expect(numbers((await read([coach()], own('<p>Cell: 555-255-0133</p>', '555-255-0133'))).changes)).toEqual([['cell', '555-255-0133', null]]);
   });
-  it('sees that the number on file is the cell', async () => {
-    const pages = { [DIRECTORY]: page(person('Sam Fairway', 'Head Golf Coach', 'sam@example.edu', '555-300-0199'), ...OFFICE) };
-    expect(cells((await read([coach({ phone: '555-255-0111' })], pages)).changes)).toEqual([['555-255-0111', { likely: true }]]);
-    expect(cells((await read([coach({ phone: '555-300-0111' })], pages)).changes)).toEqual([]);
-    expect(cells((await read([coach({ phone: '555-255-0111', cell_phone: '555-255-0122' })], pages)).changes)).toEqual([]);
+  it('takes any other number there as a phone, says when it has no name, and leaves one in a sentence', async () => {
+    expect(numbers((await read([coach()], own('<p>Phone: 555-255-0133</p>'))).changes)).toEqual([['phone', '555-255-0133', null]]);
+    expect(numbers((await read([coach()], own('<p>555-255-0133</p>'))).changes)).toEqual([['phone', '555-255-0133', { unlabelled: true }]]);
+    expect(numbers((await read([coach()], own('<p>555-255-0133</p>', '555-255-0111'))).changes)).toEqual([['phone', '555-255-0111', null]]);
+    expect(numbers((await read([coach()], own('<p>He once shot 65 and called 555-255-0133 about it.</p>'))).changes)).toEqual([]);
+    expect(numbers((await read([coach()], own(''))).changes)).toEqual([]);
   });
-  it('reads the coach’s own page for one, and never takes a number the whole site has', async () => {
-    const linked = page(`<tr><td><a href="/staff-directory/sam-fairway/7">Sam Fairway</a></td><td>Head Golf Coach</td><td>sam@example.edu</td><td></td></tr>`, ...OFFICE) + '<footer>Call 555-900-0100</footer>';
-    const own = (body: string) => ({ [DIRECTORY]: linked, 'https://golf.example.com/staff-directory/sam-fairway/7': `<h1>Sam Fairway</h1>${body}<footer>555-900-0100</footer>` });
-    expect(cells((await read([coach()], own('<p>Cell:</p><p>555-255-0133</p>'))).changes)).toEqual([['555-255-0133', null]]);
-    expect(cells((await read([coach()], own('<p>Phone: 555-255-0133</p>'))).changes)).toEqual([['555-255-0133', { likely: true }]]);
-    expect(cells((await read([coach()], own('<p>He once shot 65 and called 555-255-0133 about it.</p>'))).changes)).toEqual([]);
-    expect(cells((await read([coach()], own(''))).changes)).toEqual([]);
-    // Only a page on the same site is theirs.
-    const away = { [DIRECTORY]: linked.replace('/staff-directory/sam-fairway/7', 'https://elsewhere.example.org/sam'), 'https://elsewhere.example.org/sam': '<h1>Sam Fairway</h1><p>Cell:</p><p>555-255-0133</p>' };
-    expect(cells((await read([coach()], away)).changes)).toEqual([]);
+  it('believes only a page on the same site', async () => {
+    const away = { [DIRECTORY]: linked().replace('/staff-directory/sam-fairway/7', 'https://elsewhere.example.org/sam'), 'https://elsewhere.example.org/sam': '<h1>Sam Fairway</h1><p>Cell:</p><p>555-255-0133</p>' };
+    expect((await read([coach()], away)).changes).toEqual([]);
   });
 });
 
@@ -264,8 +261,8 @@ describe('the hourly run', () => {
   });
   it('keeps a site only when it proved to be theirs, and leaves one that refused for a season', () => {
     const site = { host: 'golf.example.com', from: 'ncaa' as const };
-    const nothing = { site, page: null, golf: [], others: [], places: new Set<string>(), complete: false, settled: [] };
-    expect(asSaved(schools[0]!, { ...nothing, result: 'refused' }, 0)).toMatchObject({ site: null, page: 'https://golf.example.com/', due_at: '1970-04-01T00:00:00.000Z', checks: [], changes: [] });
-    expect(asSaved(schools[0]!, { ...nothing, result: 'read', page: DIRECTORY }, 0)).toMatchObject({ site: 'golf.example.com', site_from: 'ncaa' });
+    const nothing = { site, page: null, golf: [], others: [], complete: false, problem: null, directory: false, teams: [], settled: [] };
+    expect(asSaved(schools[0]!, { ...nothing, result: 'refused' }, 0, [])).toMatchObject({ site: null, page: 'https://golf.example.com/', due_at: '1970-04-01T00:00:00.000Z', checks: [], changes: [] });
+    expect(asSaved(schools[0]!, { ...nothing, result: 'read', page: DIRECTORY }, 0, [])).toMatchObject({ site: 'golf.example.com', site_from: 'ncaa' });
   });
 });
