@@ -186,6 +186,32 @@ describe('cards approved together, in option A', () => {
     vi.unstubAllGlobals();
   });
 
+  /** The two cards once the coach pressed Stop before the hold began: confirmed, and nobody has said yet what came of them. */
+  const onTheirWay = () => two().map((m) => (m.role !== 'assistant' ? m : { ...m, parts: (m.parts as unknown as Part[]).map((p) => (p.approval ? { ...p, state: 'approval-responded', approval: { ...p.approval, approved: true } } : p)) })) as unknown as AskThreadProps['messages'];
+
+  it('Stop before the hold begins: the bar stays, with nothing to press, until the server says how they ended', () => {
+    const { rerender } = render(look({ messages: two() }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approve both' }));
+    rerender(look({ messages: two(), busy: true }));
+    // The message box is the coach's again at once, and the server is taking the cards back.
+    rerender(look({ messages: onTheirWay(), busy: false }));
+    expect(bar().dataset.phase).toBe('confirming');
+    expect(live()).toEqual([]);
+    rerender(look({ messages: two({ [event]: receipt('cancelled'), [task]: receipt('cancelled') }), busy: false }));
+    expect(bar().querySelector('b')?.textContent).toBe('Undone. Neither was saved');
+  });
+
+  it('and when the server never heard them, they wait for the coach again, with the bar offering both', () => {
+    const { rerender } = render(look({ messages: two() }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approve both' }));
+    rerender(look({ messages: two(), busy: true }));
+    rerender(look({ messages: onTheirWay(), busy: false }));
+    rerender(look({ messages: two(), busy: false }));
+    expect(bar().dataset.phase).toBe('waiting');
+    expect(live()).toHaveLength(4);
+    expect(screen.getByRole('button', { name: 'Approve both' })).toBeTruthy();
+  });
+
   it('"Review one by one" starts at the first of these cards, with its Confirm in hand', () => {
     render(look({ messages: two() }));
     fireEvent.click(screen.getByRole('button', { name: 'Review one by one' }));

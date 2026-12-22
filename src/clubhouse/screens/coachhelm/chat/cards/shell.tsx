@@ -25,6 +25,8 @@ const stored = (r: ActionReceipt | null): CardStands => (!r ? null : stands(r.st
 /** A card's key as the server knows it: its approval id, which is its ledger key. */
 const idOf = (v: AskProposalView): string => v.approvalId ?? v.key;
 const isWaiting = (v: AskProposalView): boolean => v.status === 'live' && !!v.approvalId && !v.receipt;
+/** Confirmed, and nobody has said yet what came of it: the coach pressed Stop before its hold began, and the server is taking it back. */
+const isOnItsWay = (v: AskProposalView): boolean => v.status === 'confirmed' && !v.receipt;
 
 /**
  * Where a batch stands, from where each of its cards stands. They start together and need not end together: each keeps its own
@@ -105,12 +107,12 @@ export function useCardShell({ messages, busy, onApproveAll }: { messages: reado
     onEditOpen,
     onPhase,
     undoSignalOf: (v) => (inBatch(v) ? (batch?.undo ?? 0) : 0),
-    togetherOf: (v) => (!inBatch(v) ? null : batch?.sending && busy && isWaiting(v) ? 'sending' : 'going'),
+    togetherOf: (v) => (!inBatch(v) ? null : (batch?.sending && busy && isWaiting(v)) || isOnItsWay(v) ? 'sending' : 'going'),
     batchOf: (views) => {
       const together = views.filter(inBatch);
       // A card that waits for the coach stands nowhere, whatever it last said: a batch that stops gives back the cards it had held.
       const where = together.map((v) => (isWaiting(v) ? null : (phases.get(v.key) ?? stored(v.receipt))));
-      const sending = !!batch?.sending && busy;
+      const sending = (!!batch?.sending && busy) || together.some(isOnItsWay);
       // A batch whose request was lost leaves every card waiting again: the bar offers them again.
       const under = together.length >= 2 && (sending || where.some((w) => w !== null));
       if (under) {

@@ -4,7 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { useEffect, useId, useReducer, useRef, useState } from 'react';
 import { stepsReceipt, type AskStep } from '../../../../data/coachhelm-chat-thread';
 import { Icon } from '../../../../ui/Icon';
-import { nextReadChange, nextWaitingChange, readRowState, TURN_TIMING, waitingWords, type ReadRowState } from '../turn-timing';
+import { nextReadChange, nextWaitingChange, readRowState, rejoiningWords, TURN_TIMING, waitingWords, type ReadRowState } from '../turn-timing';
 
 export interface WorkRow {
   step: AskStep;
@@ -119,6 +119,23 @@ export function useWork({ steps, live, sentAt, started, hasText, waitingForCoach
     open,
     toggle: () => setOpen((v) => !v),
   };
+}
+
+/**
+ * What a live turn says while its answer is being fetched again (`rejoiningWords`); null while it is heard. The wait is counted from
+ * the moment that began, and afresh when the connection goes or comes back: only then can anybody look. Words that are up stay up
+ * through that and change to what is true now, with no gap between the two.
+ */
+export function useRejoinWords(on: boolean, { begun, offline }: { begun: boolean; offline: boolean }): string | null {
+  const [waited, setWaited] = useState({ ms: 0, offline });
+  useEffect(() => {
+    if (!on) return;
+    const at = [TURN_TIMING.readHold, TURN_TIMING.stuck].map((ms) => setTimeout(() => setWaited({ ms, offline }), ms));
+    return () => at.forEach(clearTimeout);
+  }, [on, offline]);
+  useEffect(() => (on ? () => setWaited((w) => ({ ...w, ms: 0 })) : undefined), [on]);
+  const ms = waited.offline === offline ? waited.ms : Math.min(waited.ms, TURN_TIMING.readHold);
+  return on ? rejoiningWords(ms, { begun, offline }) : null;
 }
 
 /** The live dot: the one sign that something is still happening (a running read, pending words, more below). */

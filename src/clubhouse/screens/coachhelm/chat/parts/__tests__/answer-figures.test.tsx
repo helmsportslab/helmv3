@@ -87,7 +87,11 @@ describe('useReveal: the last lines run out instead of landing at once (option A
   beforeEach(() => vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout'] }));
   afterEach(() => vi.useRealTimers());
   const words = 'word '.repeat(80).trim();
-  const run = (drain: boolean) => renderHook(({ on, text }) => useReveal(text, on, 'b1', 240, drain), { initialProps: { on: true, text: words } });
+  const run = (drain: boolean) => {
+    const h = renderHook(({ on, text }) => useReveal(text, on, 'b1', 240, drain), { initialProps: { on: true, text: '' } });
+    h.rerender({ on: true, text: words });
+    return h;
+  };
 
   it('drain: what is left is released in under a second, then everything is there and stays', () => {
     const h = run(true);
@@ -102,6 +106,16 @@ describe('useReveal: the last lines run out instead of landing at once (option A
     // A finished answer that changes later is whole at once.
     h.rerender({ on: false, text: `${words} more` });
     expect(h.result.current).toBe(`${words} more`);
+  });
+  it('an answer opened part-way keeps the words it had on screen, and only the rest is released', () => {
+    const had = words.slice(0, 200);
+    const h = renderHook(({ on, text }) => useReveal(text, on, 'b1', 240, true), { initialProps: { on: true, text: had } });
+    expect(h.result.current).toBe(had);
+    h.rerender({ on: true, text: words });
+    expect(h.result.current).toBe(had);
+    act(() => void vi.advanceTimersByTime(200));
+    expect(h.result.current.length).toBeGreaterThan(had.length);
+    expect(h.result.current.length).toBeLessThan(words.length);
   });
   it('without it, and for a restored answer, everything is there at once', () => {
     const h = run(false);

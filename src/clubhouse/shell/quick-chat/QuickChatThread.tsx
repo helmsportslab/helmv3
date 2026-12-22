@@ -4,9 +4,9 @@ import { ArrowUpRight, MapPin, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
-import { describeChatError } from '../../data/coachhelm-chat-error';
+import { CHAT_ERROR_DID_NOT_FINISH, describeChatError } from '../../data/coachhelm-chat-error';
 import { ASK_STARTERS } from '../../data/coachhelm-chat-shape';
-import { buildTurns, pendingApproval, type AskProposalView, type EvidenceFocus } from '../../data/coachhelm-chat-thread';
+import { answerNeverCame, buildTurns, pendingApproval, type AskProposalView, type EvidenceFocus } from '../../data/coachhelm-chat-thread';
 import { isoDay } from '../../lib/dates';
 import { haptic } from '../../lib/haptics';
 import { CH_EASE, CH_FADE_MS } from '../../lib/motion';
@@ -101,10 +101,9 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   const pending = pendingApproval(chat.messages);
   // A fresh object each render: effects key on its id, or setting the key's state re-renders into a loop.
   const pendingId = pending?.approvalId ?? null;
-  const notice = chat.error ? describeChatError(chat.error) : null;
+  // As in Ask: a thread that ends on a question nobody is answering says so, with Try again.
+  const notice = chat.error ? describeChatError(chat.error) : !chat.busy && answerNeverCame(chat.messages) ? CHAT_ERROR_DID_NOT_FINISH : null;
   const mic = useDictation((words) => setText((t) => (t.trim() ? `${t.trimEnd()} ${words}` : words)));
-  // The turn that was stopped, not the session: an earlier finished turn stays finished. `pending`: stopped before the server opened one.
-  const [stoppedTurn, setStoppedTurn] = useState<string | null>(null);
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const [evidence, setEvidence] = useState<EvidenceFocus | null>(null);
   /** A row landing in the page behind, said once: "Added to Tasks: Putting ladder for Eli." */
@@ -114,7 +113,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     setSession(chat);
     return () => setSession(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the hook's result changes when the run does
-  }, [chat.messages, chat.busy, chat.conversationId]);
+  }, [chat.messages, chat.busy, chat.conversationId, chat.phase, chat.error]);
 
   // The team this thread began on, so it is only ever picked up again for that team (coach audit, 13 Nov 2026).
   const golfUser = useGolfUserOptional();
@@ -249,7 +248,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     }
     setText('');
     setChipHeld(false);
-    setStoppedTurn(null);
     haptic('press');
     chat.send(clean);
     return true;
@@ -257,8 +255,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   const stop = () => {
     haptic('press');
     chat.stop();
-    const last = turns[turns.length - 1];
-    setStoppedTurn(last?.role === 'assistant' ? last.id : 'pending');
   };
 
   const dropChip = () => {
@@ -394,12 +390,12 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
                 jumpHost={body}
                 messages={chat.messages}
                 busy={chat.busy}
+                rejoining={chat.phase === 'rejoining'}
                 error={notice}
                 offline={!online}
                 // The panel is a phone-wide column on a desk too: the thread takes its phone page edge, not a desk's centred measure.
                 phone
                 players={[]}
-                stoppedTurn={stoppedTurn}
                 onApprove={(id) => {
                   confirmAt.current = performance.now();
                   chat.approve(id);
@@ -416,10 +412,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
                 }
                 onSend={(t) => send(t)}
                 onStop={stop}
-                onRetry={() => {
-                  setStoppedTurn(null);
-                  chat.retry();
-                }}
+                onRetry={chat.retry}
                 onNewChat={chat.newConversation}
                 evidenceFocus={evidence}
                 onOpenEvidence={setEvidence}

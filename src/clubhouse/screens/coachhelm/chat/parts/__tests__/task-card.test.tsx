@@ -216,6 +216,23 @@ describe('the task card shell (chat v3, SPEC Moment 7)', () => {
     expect(document.activeElement).toBe(card().querySelector('.receipt.undone'));
   });
 
+  it('a card taken back somewhere else (Undo in another tab, Stop) says so once it has asked: the ledger keeps the word, and no receipt', async () => {
+    vi.useFakeTimers();
+    const fetched = vi.fn(() => Promise.resolve(new Response(JSON.stringify({ status: 'cancelled', receipt: null }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+    vi.stubGlobal('fetch', fetched);
+    const onPhase = vi.fn();
+    show(view({ status: 'confirmed', receipt: held() }), { onPhase });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(fetched).toHaveBeenCalledTimes(1);
+    expect(card().dataset.phase).toBe('undone');
+    expect(card().querySelector('.receipt.undone')).not.toBeNull();
+    // It was pressed elsewhere: nothing here takes the focus or claims a save.
+    expect(document.activeElement).toBe(document.body);
+    expect(hapticSpy).not.toHaveBeenCalledWith('success');
+  });
+
   it('opening a chat with an undone card in it takes no focus: nobody pressed Undo here', () => {
     show(view({ status: 'confirmed', receipt: receipt({ status: 'cancelled', summary: 'Undone. Nothing was written.' }) }));
     expect(card().querySelector('.receipt.undone')).not.toBeNull();

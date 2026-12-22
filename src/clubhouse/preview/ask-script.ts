@@ -9,7 +9,7 @@
  * It also answers the three calls a task card makes about a held write (`/api/coachhelm/v3/chat/actions/<key>`: GET the
  * outcome, DELETE to undo, POST `?now=1` to save now), so the 8 seconds, Undo and the commit can be watched end to end.
  */
-import { encodeChatEvent, eventForPart, type ChatEvent, type ChatUIPart, type WireDataPart } from '@/lib/coachhelm/v3/chat/engine/protocol';
+import { encodeChatEvent, eventForPart, undoneReceipt, type ChatEvent, type ChatUIPart, type WireDataPart } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import type { ActionProposal, ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import {
   ASK_COMPOSITION,
@@ -492,7 +492,7 @@ export function askScript(name: string | null | undefined, pace: AskPace = 'real
 export const isAskPace = (v: string | null | undefined): v is AskPace => v === 'fast' || v === 'real' || v === 'worst';
 
 /** Play one flow as a response. `until`: events after this many milliseconds are never delivered and the stream stays open (a still frame of that instant). */
-function respond(flow: Flow, signal: AbortSignal | null | undefined, until: number | null, onEvent?: (event: ChatEvent) => void): Response {
+function respond(flow: Flow, signal: AbortSignal | null | undefined, until: number | null, /** The event to send in place of the scripted one, usually itself. */ as: (event: ChatEvent) => ChatEvent = (event) => event): Response {
   const ending = flow.ending ?? { kind: 'events' };
   if (ending.kind === 'refuse') return new Response(ending.body, { status: ending.status, headers: { 'content-type': 'application/json' } });
   const encoder = new TextEncoder();
@@ -519,9 +519,7 @@ function respond(flow: Flow, signal: AbortSignal | null | undefined, until: numb
         timers.push(
           setTimeout(() => {
             if (!open) return;
-            const event = typeof step.event === 'function' ? step.event() : step.event;
-            onEvent?.(event);
-            controller.enqueue(encoder.encode(encodeChatEvent(event)));
+            controller.enqueue(encoder.encode(encodeChatEvent(as(typeof step.event === 'function' ? step.event() : step.event))));
           }, step.at),
         );
       }
@@ -573,18 +571,28 @@ export function installScriptedChat(script: AskScript, opts: { until?: number | 
       return json({ receipt: null });
     }
     if (!url.includes(SCRIPTED_CHAT_ENDPOINT)) return real(input, init);
-    // Stop is said to the server; a scripted line that dropped has no stored answer to come back to.
-    if (init?.method === 'DELETE') return json({ stopped: true });
-    if (init?.method !== 'POST') return json({ error: 'No answer is coming.' }, 404);
+    // Stop: a card inside its Undo window is taken back, as the server does.
+    if (init?.method === 'DELETE') {
+      const { cards = [] } = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as { cards?: string[] };
+      const back = cards.length > 0 && !hold.saved && (hold.until === null || Date.now() < hold.until);
+      if (back) hold.undone = true;
+      return json({ stopped: true, undone: back ? cards : [] });
+    }
+    // Nothing is stored here to come back to, so the chat keeps the line it is playing (a glance at another tab must not end it).
+    if (init?.method !== 'POST') return json({ error: 'A preview keeps no thread.' }, 403);
     const sent = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as { message?: string; decision?: { approved: boolean } };
     if (sent.decision) {
       const flow = sent.decision.approved ? script.confirm : script.cancel;
-      // The card's clock is the server's `held_until`; the harness keeps the same instant for Undo and the outcome.
-      const onEvent = (event: ChatEvent) => {
-        const held = event.type === 'receipt' ? (event.part.data as ActionReceipt) : null;
-        if (held?.status === 'held' && held.held_until) hold.until = Date.parse(held.held_until);
+      // The card's clock is the server's `held_until`; the harness keeps the same instant for Undo and the outcome. A card taken back
+      // meanwhile ends as that, whatever the script had for it.
+      const asItStands = (event: ChatEvent): ChatEvent => {
+        if (event.type !== 'receipt') return event;
+        const receipt = event.part.data as ActionReceipt;
+        if (receipt.status !== 'held') return hold.undone ? { ...event, part: { ...event.part, data: undoneReceipt(receipt.action) } } : event;
+        if (receipt.held_until) hold.until = Date.parse(receipt.held_until);
+        return event;
       };
-      return respond(flow ?? { events: [{ at: 40, event: { type: 'done', status: 'complete' } }] }, init?.signal, until, onEvent);
+      return respond(flow ?? { events: [{ at: 40, event: { type: 'done', status: 'complete' } }] }, init?.signal, until, asItStands);
     }
     attempts += 1;
     const flow = attempts === 1 && script.firstAttempt ? script.firstAttempt : script.turn;

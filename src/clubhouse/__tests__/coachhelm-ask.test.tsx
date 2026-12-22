@@ -23,12 +23,11 @@ vi.mock('../lib/use-phone', () => ({ useChPhone: () => phoneState.on, CH_PHONE_Q
 // The conversation pieces are B's; here they are stand-ins that show what the frame hands them.
 const crash = vi.hoisted(() => ({ on: false }));
 vi.mock('../screens/coachhelm/chat/Thread', () => ({
-  AskThread: (p: { error: unknown; offline: boolean; phone: boolean; messages: UIMessage[]; stoppedTurn?: string | null; stoppedRestored?: boolean; onRetry: () => void; onNewChat: () => void; onSend: (t: string) => void; onApprove: (id: string) => void; onOpenEvidence: (f: unknown) => void }) => {
+  AskThread: (p: { error: unknown; offline: boolean; phone: boolean; messages: UIMessage[]; onRetry: () => void; onNewChat: () => void; onSend: (t: string) => void; onApprove: (id: string) => void; onOpenEvidence: (f: unknown) => void }) => {
     if (crash.on) throw new Error('the thread crashed');
     return (
     <div data-testid="thread">
       <pre data-testid="thread-props">{JSON.stringify({ error: p.error, offline: p.offline, phone: p.phone, count: p.messages.length })}</pre>
-      <pre data-testid="thread-stop">{JSON.stringify({ stoppedTurn: p.stoppedTurn ?? null, restored: p.stoppedRestored ?? false })}</pre>
       <button type="button" onClick={p.onRetry}>
         stub retry
       </button>
@@ -468,19 +467,22 @@ describe('the composer', () => {
     expect(hapticSpy).not.toHaveBeenCalled();
   });
 
-  it('CH-13921 a send that failed puts its text back once, into an empty box, and never over what was typed since', async () => {
+  // A failure Try again cannot help: the daily limit. Its question would otherwise be lost.
+  const refused = () => fakeChat({ error: Object.assign(new Error('refused'), { statusCode: 429, responseBody: JSON.stringify({ error: 'That is all for today.', reason: 'daily' }) }) });
+
+  it('CH-13921 a send refused for good puts its text back once, into an empty box, and never over what was typed since', async () => {
     const chat = fakeChat();
     const view = show(ready(), chat);
     await userEvent.type(box(), 'Who should play?{Enter}');
     expect(box().value).toBe('');
-    view.rerenderWith(ready(), fakeChat({ error: new Error('Something went wrong') }));
+    view.rerenderWith(ready(), refused());
     await waitFor(() => expect(box().value).toBe('Who should play?'));
     await userEvent.type(box(), ' Today.');
-    view.rerenderWith(ready(), fakeChat({ error: new Error('Something went wrong') }));
+    view.rerenderWith(ready(), refused());
     expect(box().value).toBe('Who should play? Today.');
     // Once it has come back, a box the coach emptied stays empty while the same failure is still showing.
     await userEvent.clear(box());
-    view.rerenderWith(ready(), fakeChat({ error: new Error('Something went wrong') }));
+    view.rerenderWith(ready(), refused());
     expect(box().value).toBe('');
   });
 
@@ -488,8 +490,16 @@ describe('the composer', () => {
     const view = show(ready(), fakeChat());
     await userEvent.type(box(), 'First{Enter}');
     await userEvent.type(box(), 'Second');
-    view.rerenderWith(ready(), fakeChat({ error: new Error('x') }));
+    view.rerenderWith(ready(), refused());
     expect(box().value).toBe('Second');
+  });
+
+  it('CH-13921 a failure that offers Try again leaves the box empty: the question is asked again from one place (SPEC ST-3.failed-send)', async () => {
+    const view = show(ready(), fakeChat());
+    await userEvent.type(box(), 'Who should play?{Enter}');
+    view.rerenderWith(ready(), fakeChat({ error: new Error('Something went wrong') }));
+    await act(async () => {});
+    expect(box().value).toBe('');
   });
 });
 
@@ -1044,21 +1054,14 @@ describe('finding 4 a reopened cut-off turn', () => {
     { id: 'a-cut', role: 'assistant', parts: [{ type: 'data-turn-incomplete', id: 'turn-verdict', data: { note: 'Stopped before it finished.' } }] },
   ] as unknown as UIMessage[];
 
-  const stop = () => JSON.parse(screen.getByTestId('thread-stop').textContent ?? '{}') as { stoppedTurn: string | null; restored: boolean };
-
-  it('hands the thread the cut-off turn as stopped-and-restored; Try again asks the hook to retry it and clears it', async () => {
-    const { calls } = (() => { const c = fakeChat(); show(ready({ thread: { id: 'c-cut', title: 'Cole putting', messages: cut } }), c); return c; })();
-    expect(stop()).toEqual({ stoppedTurn: 'a-cut', restored: true });
+  it('is not also said to have failed, and Try again on it (the thread draws it from the turn itself) asks the hook to retry', async () => {
+    const chat = fakeChat();
+    show(ready({ thread: { id: 'c-cut', title: 'Cole putting', messages: cut } }), chat);
+    expect(JSON.parse(screen.getByTestId('thread-props').textContent!)).toMatchObject({ error: null });
     await userEvent.click(screen.getByRole('button', { name: 'stub retry' }));
     // The hook's retry finds the stored question after a remount (useCoachHelmChat test) and replaces the cut-off answer.
-    expect(calls.retry).toHaveBeenCalledTimes(1);
-    expect(calls.send).not.toHaveBeenCalled();
-    expect(stop()).toEqual({ stoppedTurn: null, restored: false });
-  });
-
-  it('a chat whose last turn finished is not stopped', () => {
-    show(ready({ thread: { id: 'c-putting', title: 'Putting inside 6 feet', messages: ASK_MSGS_ANSWER } }));
-    expect(stop()).toEqual({ stoppedTurn: null, restored: false });
+    expect(chat.calls.retry).toHaveBeenCalledTimes(1);
+    expect(chat.calls.send).not.toHaveBeenCalled();
   });
 });
 

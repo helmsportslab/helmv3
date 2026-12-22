@@ -50,8 +50,10 @@ export function wordEdge(text: string, pos: number): number {
 
 /** The part of `text` to draw now. With `on` false (burst mode, or a turn that is not live) it is all of it. */
 export function useReveal(text: string, on: boolean, /** The block being written: a new one starts from its first word. */ id: string | null = null, /** Characters a second at most (option A); null for none. */ ceilCps: number | null = null, /** When the stream ends, let what is left run out with no ceiling; a page in the background is given it at once. */ drain = false): string {
-  const [shown, setShown] = useState(on ? 0 : text.length);
-  const pos = useRef(on ? 0 : text.length);
+  // Words there when the answer is first drawn were read before it was: a finished answer, or one quick chat was part-way through
+  // when it was opened in Ask. Only what comes after them is released.
+  const [shown, setShown] = useState(text.length);
+  const pos = useRef(text.length);
   const target = useRef(text);
   target.current = text;
   const ceil = useRef(ceilCps);

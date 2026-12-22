@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { UIMessage } from 'ai';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
+import { undoneReceipt } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import type { AskProposalView, AskStep, AskTurnRead } from '../../../../data/coachhelm-chat-thread';
 import { readBasis, readRows } from '../../../../data/coachhelm-chat-thread';
 import { QcSeam } from '../../../../shell/quick-chat/qc-seam';
@@ -153,6 +154,9 @@ describe('a held receipt in the thread', () => {
     const props = { v2: true, busy: false, error: null, offline: false, phone: false, players: [], onApprove: vi.fn(), onDeny: vi.fn(), onSend: vi.fn(), onStop: vi.fn(), onRetry: vi.fn(), onNewChat: vi.fn(), evidenceFocus: null, onOpenEvidence: vi.fn() };
     const { rerender } = render(<AskThread {...props} messages={msg([{ type: 'text', text: 'Here is a draft.' }])} />);
     rerender(<AskThread {...props} messages={msg([{ type: 'text', text: 'Here is a draft.' }, { type: 'data-action-receipt', id: 'receipt-k', data: held() }])} />);
+    expect(toast).not.toHaveBeenCalled();
+    // Nor is one the coach stopped before its countdown had begun.
+    rerender(<AskThread {...props} messages={msg([{ type: 'text', text: 'Here is a draft.' }, { type: 'data-action-receipt', id: 'receipt-j', data: undoneReceipt('Create drill') }])} />);
     expect(toast).not.toHaveBeenCalled();
   });
 });

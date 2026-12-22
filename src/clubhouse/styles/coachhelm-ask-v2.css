@@ -965,6 +965,11 @@ html[data-fw-theme='dark'] .ch-ak-push .ch-btn--primary[data-ch-pressed]:not(:di
 .ch-ak-pend { white-space: nowrap; }
 .ch-ak-pend .ch-ak-live { width: 7px; height: 7px; margin-left: 2px; vertical-align: 1px; }
 
+/* The answer's line dropped and the rest is being fetched: one quiet line after its last words, in the work line's voice. */
+.ch-ak-rejoin { display: flex; align-items: baseline; gap: var(--ch-space-2); margin: 0; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-secondary); }
+.ch-ak-rejoin .ch-ak-live { align-self: center; }
+.ch-ak-rejoin .t { --ch-rm-animation: var(--ch-dur-quick); animation: ch-in var(--ch-dur-quick) var(--ch-ease-out) backwards; }
+
 /* A visual is complete at first paint (owner decision Q-153) and arrives with its answer's crossfade. */
 .ch-ak-vis { min-width: 0; }
 

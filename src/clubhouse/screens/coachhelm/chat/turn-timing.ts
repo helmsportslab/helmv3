@@ -48,6 +48,17 @@ export function waitingWords(elapsed: number, started: boolean): string | null {
   return started ? 'Reading your question' : 'Sending';
 }
 
+/**
+ * What the turn says while this browser is not hearing it (its line dropped, or the page was opened part-way) and waits for the
+ * server's own copy. `begun`: some of the answer is on screen. Nothing for the first moment: most are back at once.
+ */
+export function rejoiningWords(elapsed: number, { begun, offline }: { begun: boolean; offline: boolean }): string | null {
+  if (elapsed < TURN_TIMING.readHold) return null;
+  if (offline) return 'You’re offline. This picks up when you’re back.';
+  if (elapsed >= TURN_TIMING.stuck) return begun ? 'The rest hasn’t come yet. You can stop and ask again.' : 'No answer yet. You can stop and ask again.';
+  return begun ? 'Getting the rest of your answer' : 'Getting your answer';
+}
+
 /** The next instant, after `elapsed`, at which `waitingWords` changes; null when it will not change again. */
 export function nextWaitingChange(elapsed: number): number | null {
   for (const at of [TURN_TIMING.present, TURN_TIMING.words, TURN_TIMING.slow, TURN_TIMING.stuck]) if (elapsed < at) return at;

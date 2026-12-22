@@ -16,6 +16,8 @@ export interface TurnIslandProps {
   meta: string;
   /** The words of a live turn that has no step yet ("Sending", "Reading your question"); null while there is nothing to say. */
   words: string | null;
+  /** Said in place of the work while the turn is live and this browser is not hearing it; null while it is. */
+  instead?: string | null;
   open: boolean;
   /** Option A: every step, not only the latest few (the coach opened the list by hand). */
   all?: boolean;
@@ -45,7 +47,7 @@ export function TurnIsland({ boxRef, ...props }: TurnIslandProps & { boxRef?: Re
   return lookA ? <TurnWork {...props} boxRef={boxRef} /> : <IslandPanel {...props} />;
 }
 
-function IslandPanel({ model, summary, meta, words, open, onToggle, onOpenStep }: TurnIslandProps) {
+function IslandPanel({ model, summary, meta, words, instead = null, open, onToggle, onOpenStep }: TurnIslandProps) {
   const listId = useId();
   const hasSteps = model.steps.length > 0;
   const shown = open && hasSteps;
@@ -63,7 +65,7 @@ function IslandPanel({ model, summary, meta, words, open, onToggle, onOpenStep }
   }, [model]);
 
   // A live turn with no step yet says only what is known: nothing for the first beat (the ball alone, thinking), then the wait's own words.
-  const title = model.live ? (hasSteps ? (shown ? 'Working on your question' : model.head) : model.thinking ? model.head : (words ?? '')) : model.stopped ? 'Stopped' : summary;
+  const title = model.live ? (instead ?? (hasSteps ? (shown ? 'Working on your question' : model.head) : model.thinking ? model.head : (words ?? ''))) : model.stopped ? 'Stopped' : summary;
   const line = (
     <>
       {!shown && <LeadMark live={model.live} settled={model.stopped ? 'stopped' : 'done'} />}

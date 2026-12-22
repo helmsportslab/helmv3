@@ -29,18 +29,20 @@ export function workRows(steps: readonly IslandStep[], o: { live: boolean; named
  *
  * Every word comes from the engine's own events (`island/model.ts`). The rows arrive with a fade; no height is animated.
  */
-export function TurnWork({ model, summary, meta, words, open, all = false, since = null, onToggle, onShowAll, onOpenStep, boxRef }: TurnIslandProps & { boxRef?: Ref<HTMLElement> }) {
+export function TurnWork({ model, summary, meta, words, instead = null, open, all = false, since = null, onToggle, onShowAll, onOpenStep, boxRef }: TurnIslandProps & { boxRef?: Ref<HTMLElement> }) {
   const listId = useId();
   const hasSteps = model.steps.length > 0;
-  const { earlier, rows } = workRows(model.steps, { live: model.live, named: model.headStep, all });
+  // Not being heard: the line says that, and the step it was naming goes back to its row.
+  const headStep = instead ? null : model.headStep;
+  const { earlier, rows } = workRows(model.steps, { live: model.live, named: headStep, all });
   const lines = rows.length > 0;
   const shown = open && lines;
   const finished = hasSteps && model.steps.every((s) => s.state === 'done' || s.state === 'failed');
   // The words are coming and the work is over: the line already says what it came to, as it will when the turn ends.
-  const over = !model.live || (model.writing && finished);
+  const over = !model.live || (model.writing && finished && !instead);
   // Nothing it tried came back: the line does not take a tick.
   const missed = hasSteps && model.steps.every((s) => s.state === 'failed');
-  const title = over ? (model.stopped ? 'Stopped' : summary) : hasSteps || model.thinking ? model.head : (words ?? '');
+  const title = over ? (model.stopped ? 'Stopped' : summary) : (instead ?? (hasSteps || model.thinking ? model.head : (words ?? '')));
 
   // What a screen reader hears: a step finishing, in a few words; before the first step, the line itself. Never a restored turn's history.
   const [said, setSaid] = useState('');
@@ -55,10 +57,10 @@ export function TurnWork({ model, summary, meta, words, open, all = false, since
     }
   }, [model]);
   useEffect(() => {
-    if (model.live && !hasSteps && title) setSaid(title);
-  }, [model.live, hasSteps, title]);
+    if (model.live && (instead || !hasSteps) && title) setSaid(title);
+  }, [model.live, instead, hasSteps, title]);
 
-  const tally = !over && model.headStep ? (model.steps.find((s) => s.id === model.headStep)?.detail ?? null) : null;
+  const tally = !over && headStep ? (model.steps.find((s) => s.id === headStep)?.detail ?? null) : null;
   return (
     <section ref={boxRef} className={'ch-ak-isl ch-aka-work' + (shown ? ' is-open' : '') + (model.live ? ' is-live' : '')} role="group" aria-label="What CoachHelm did" data-ch-code="CH-13860">
       {/* One element for the turn's whole life, with the key laid over it: the ring never restarts when the first step makes the line a control. */}

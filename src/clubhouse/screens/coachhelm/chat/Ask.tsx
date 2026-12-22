@@ -14,11 +14,11 @@ import { useSafariKeyboardFit } from '../../../shell/PhoneScreen';
 import { useRouter } from 'next/navigation';
 import { announceLanding } from '../../../shell/quick-chat/landing';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useCoachHelmChat } from '@/hooks/coachhelm/useCoachHelmChat';
+import { stillBeingAnswered, useCoachHelmChat } from '@/hooks/coachhelm/useCoachHelmChat';
 import { CHAT_ERROR_DID_NOT_FINISH, describeChatError } from '../../../data/coachhelm-chat-error';
 import { titleFromQuestion, type ChAskConversation, type ChAskData, type ChAskLoad } from '../../../data/coachhelm-chat-shape';
 import { EarlierMessages } from './EarlierMessages';
-import { answerNeverCame, pendingApproval, restoredStop, type EvidenceFocus } from '../../../data/coachhelm-chat-thread';
+import { answerNeverCame, pendingApproval, type EvidenceFocus } from '../../../data/coachhelm-chat-thread';
 import { useChPhone } from '../../../lib/use-phone';
 import { useOnline } from '../../../lib/use-online';
 import { noteSendSource } from './send-source';
@@ -45,6 +45,8 @@ import type { RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 import '../../../styles/coachhelm-ask-a.css';
 
 import { AskLook, type ChAskLook } from './look';
+import { useJoinedRun } from './joined-run';
+import { useKeepChat, useOpenedChat } from './left-chats';
 import { AskOfflineQueue, useOfflineQueue } from './offline-queue';
 export type { ChAskLook } from './look';
 
@@ -138,9 +140,12 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
   // place as on every other view (SwitchFrame, N13C-67, N13P-18). A tap there draws the next view's skeleton in place of the chat.
   const online = useOnline();
   const refuseOffline = useRefuseOffline();
+  // The chat as the server read it or, back from another page, as it was left (`left-chats.ts`).
+  const opened = useOpenedChat(data);
+  const threadFailed = data.threadFailed && !opened.back;
   // The chats this visit started and the server's list does not hold yet. The list itself is the server's (`data.conversations`), read
   // each render: a copy taken once would never take a refreshed list, and History's Try again would leave "your chats didn't load" up.
-  const [started, setStarted] = useState<ChAskConversation[]>([]);
+  const [started, setStarted] = useState<ChAskConversation[]>(opened.started);
   // C2: a chat deleted on this visit leaves the list at once (back if Undo is pressed or the delete fails), and a renamed one
   // shows its new name before the server's list catches up.
   const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
@@ -154,12 +159,12 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     }),
     [data.conversations, started, removed, renamed],
   );
-  const [title, setTitle] = useState<string | null>(data.thread?.title ?? null);
-  const [openId, setOpenId] = useState<string | null>(data.notFound ? null : (data.thread?.id ?? null));
+  const [title, setTitle] = useState<string | null>(opened.title);
+  const [openId, setOpenId] = useState<string | null>(opened.id);
   // Choosing a saved chat is a page read (the thread's messages), so it is a switch too: the row takes the selected look on the
   // tap and the conversation dims until the next one lands. 'new' stands for no open chat.
   const chatSw = useViewSwitch<string>(openId ?? NEW_CHAT, (id) => (id === NEW_CHAT ? COACHHELM_HREF.ask : conversationHref(id)));
-  const [gone, setGone] = useState(data.notFound);
+  const [gone, setGone] = useState(data.notFound && !opened.back);
   // The chats panel stays as the coach left it when they return to this page (owner rule 8): a layout choice, not a chat's own state.
   const [panelOpen, setPanelOpen] = useAskKept('askPanel', initial?.panelOpen ?? true);
   const [drawer, setDrawer] = useState(initial?.drawer ?? false);
@@ -173,13 +178,15 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     setChatsAside(!phone && focus !== null && narrowDesktop());
     setEvidence(focus);
   };
-  const lastSent = useRef('');
+  // Left before its first question's chat had a name: the name is still to come, with the answer.
+  const unnamed = opened.id === null ? stillBeingAnswered(opened.messages) : null;
+  const lastSent = useRef(unnamed?.text ?? '');
   // A new chat's id arrives on the first response, after the send, and only this frame knows which send it is for. `epoch` moves each
   // time the coach leaves a chat for a new one; `expecting` is the epoch of the send that is waiting for its chat's id (none for a send
   // into a chat that already has one). An id that arrives for any other send is for a chat that is no longer open, and it must not move
   // the address or the title: the last choice wins. `alive` is the same for a chat left by opening another (this frame is replaced).
   const epoch = useRef(0);
-  const expecting = useRef<number | null>(null);
+  const expecting = useRef<number | null>(unnamed ? 0 : null);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -200,38 +207,31 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
   }, []);
 
   const run = useQuickChatRun();
+  const threadId = opened.id;
+  // While quick chat's own run is answering in this thread, its messages: this chat does not go looking for the same answer.
+  const joins = !!run?.busy && threadId !== null && run.conversationId === threadId;
   const own = useChatImpl({
-    conversationId: data.notFound ? null : (data.thread?.id ?? null),
-    initialMessages: data.thread?.messages,
+    conversationId: threadId,
+    initialMessages: joins ? run.messages : opened.messages.length > 0 ? opened.messages : undefined,
+    initialError: opened.error,
     kept: data.role !== 'player',
     // The hook calls this while it updates its own state: adopt the id after that render, not inside it.
     onConversationId: (id) => queueMicrotask(() => adopt(id)),
   });
-  // The quick chat's run stays alive across the route: its thread renders from it until the run ends, then the loader takes over (05 S-PANEL.full).
-  const chat = run?.busy && run.conversationId && run.conversationId === data.thread?.id ? run : own;
+  const chat = useJoinedRun(run, own, threadId);
 
   const out = data.allowance === 'out' || chat.messages.some((m) => m.parts.some((p) => p.type === 'data-allowance'));
   // It ran out on this visit, in front of the player, rather than before the page opened.
   const ranOutLive = data.allowance !== 'out';
   const pending = pendingApproval(chat.messages);
-  const showHome = chat.messages.length === 0 && !gone && !data.threadFailed;
-  // A turn whose stream ended with no error and no answer (a dev reload, a timeout, a crash) is not an idle thread: it says the answer didn't
-  // finish and offers Retry, which sends the same question again (`regenerate` appends nothing).
-  // CP-1, CP-3: the turn the coach stopped says so, from its own turn, until the next send. `pending`: stopped before the server opened one.
-  // Finding 4: a chat reopened on a turn that was cut off (the coach left mid-answer) offers Try again on it, which asks the
-  // question again (the stored turn's key would only replay the cut-off answer).
-  const [restored] = useState(() => (data.thread ? restoredStop(chat.messages) : null));
-  const [stoppedTurn, setStoppedTurn] = useState<string | null>(() => restored?.turnId ?? null);
-  const noAnswer = !chat.busy && !chat.error && !showHome && !gone && !data.threadFailed && !out && stoppedTurn === null && answerNeverCame(chat.messages);
+  const showHome = chat.messages.length === 0 && !gone && !threadFailed;
+  // A thread that ends on a question nobody is answering (a crash, a timeout) is not an idle thread: it says the answer didn't finish and
+  // offers Try again, which asks the same question again. A turn the coach stopped says so itself (the thread reads it off the turn).
+  const noAnswer = !chat.busy && !chat.error && !showHome && !gone && !threadFailed && !out && answerNeverCame(chat.messages);
   const notice = chat.error ? describeChatError(chat.error) : noAnswer ? CHAT_ERROR_DID_NOT_FINISH : null;
   // A thread covers the page, so the phone tab bar steps aside; the new-chat home keeps it.
   usePhoneTabsHidden(phone && !showHome);
 
-  const stop = () => {
-    const last = chat.messages[chat.messages.length - 1];
-    setStoppedTurn(last?.role === 'assistant' ? last.id : 'pending');
-    chat.stop();
-  };
   // Where a question came from on screen (a start, a follow-up): the thread raises the bubble out of it (MOTION MO-3-4).
   useEffect(() => {
     const note = (e: Event) => noteSendSource(e.target);
@@ -245,7 +245,6 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     undoNew.current?.abort();
     undoNew.current = null;
     consumeSeed();
-    setStoppedTurn(null);
     lastSent.current = text;
     expecting.current = openId === null ? epoch.current : null;
     setGone(false);
@@ -263,7 +262,20 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     return true;
   };
   // Thumbs on each answer, with the ratings the loader read back for this thread's answers.
-  const rating = useMemo(() => ({ rate, ratings: data.thread?.ratings ?? {} }), [rate, data.thread?.ratings]);
+  const ratings = useRef(opened.ratings);
+  const rating = useMemo(() => {
+    const saved: RateAnswer = async (input) => {
+      const outcome = await rate(input);
+      const { [input.messageId]: _was, ...others } = ratings.current;
+      if (outcome !== 'failed') ratings.current = input.rating ? { ...others, [input.messageId]: { rating: input.rating, reason: input.reason } } : others;
+      return outcome;
+    };
+    return { rate: saved, ratings: opened.ratings };
+  }, [rate, opened.ratings]);
+  // Back to this page by Back finds the chat as it is now, not as the server first read it.
+  const scroller = useRef<HTMLDivElement>(null);
+  const [earlier, setEarlier] = useState(opened.earlier);
+  useKeepChat(() => ({ id: openId, title, ...(chat.asLeft?.() ?? { messages: chat.messages }), ratings: ratings.current, earlier, started, top: scroller.current?.scrollTop ?? null }));
   // `send`, for the composer, is the same without the gate: it already refused offline and blocked sends.
 
   const toast = useToast();
@@ -274,7 +286,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     // GAP-H-08: a reply still on its way belongs to this chat, and New chat waits for it (its buttons are inert; Stop ends the reply
     // first). An id that arrives later for a chat the coach has left is still not adopted (`epoch`).
     if (chat.busy) return;
-    const left = !gone && chat.messages.length > 0 ? { messages: chat.messages, conversationId: openId ?? chat.conversationId ?? null, title, stoppedTurn } : null;
+    const left = !gone && chat.messages.length > 0 ? { messages: chat.messages, conversationId: openId ?? chat.conversationId ?? null, title } : null;
     const restore = chat.restore;
     undoNew.current?.abort();
     undoNew.current = null;
@@ -306,7 +318,6 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
           restore({ messages: left.messages, conversationId: left.conversationId });
           setOpenId(left.conversationId);
           setTitle(left.title);
-          setStoppedTurn(left.stoppedTurn);
           window.history.replaceState(window.history.state, '', left.conversationId ? conversationHref(left.conversationId) : COACHHELM_HREF.ask);
         },
       },
@@ -452,11 +463,12 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
         // A player asks about their own game: no roster to mention, so no Players chip and no Players group (finding 8).
         roster={!player}
         busy={chat.busy}
-        failed={Boolean(chat.error)}
+        // Its text comes back only where the thread offers no Try again: with one, there would be two places to ask it from (SPEC `ST-3.failed-send`).
+        failed={Boolean(chat.error) && notice?.recovery !== 'retry'}
         blocked={false}
         paused={player && out ? 'Ask is paused until Monday' : undefined}
         onSend={send}
-        onStop={stop}
+        onStop={chat.stop}
         // eslint-disable-next-line jsx-a11y/no-autofocus -- a component prop; the composer focuses itself in an effect
         autoFocus={variant === 'hero'}
         fresh={showHome}
@@ -471,7 +483,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
   const outCard = <PlayerOut live={ranOutLive} from={data.firstName ? `${data.firstName} · ${data.teamName}` : data.teamName} />;
   const body = gone ? (
     <AskUnavailable onNew={newChat} phone={phone} />
-  ) : data.threadFailed ? (
+  ) : threadFailed ? (
     <AskThreadFailed onNew={newChat} />
   ) : showHome && look === 'a' ? (
     // Option A's home: the phone's, and the desk's with the composer in the page (step 10). A player's reads only their own data.
@@ -481,8 +493,17 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
   ) : (
     <SectionBoundary surface="coachhelm.ask.thread" label="The conversation" code="CH-13225">
       {/* R8: the loader names where the newest page began when the chat has more before it (`earlier.before`). */}
-      {data.thread && openId === data.thread.id && chat.prependEarlier && data.thread.earlier && (
-        <EarlierMessages key={data.thread.id} conversationId={data.thread.id} before={data.thread.earlier.before} onLoaded={chat.prependEarlier} />
+      {opened.id && openId === opened.id && chat.prependEarlier && opened.earlier && (
+        <EarlierMessages
+          key={opened.id}
+          conversationId={opened.id}
+          before={earlier}
+          onLoaded={(messages, next) => {
+            const taken = chat.prependEarlier!(messages);
+            if (taken) setEarlier(next);
+            return taken;
+          }}
+        />
       )}
       <AskThread
         timezone={data.timezone}
@@ -491,6 +512,8 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
         onArtifact={setArtifact}
         messages={chat.messages}
         busy={chat.busy}
+        rejoining={chat.phase === 'rejoining'}
+        openAt={opened.top}
         error={notice}
         offline={!online}
         queued={look === 'a' ? queue.queued : undefined}
@@ -500,16 +523,10 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
         onDeny={chat.deny}
         onSend={ask}
         rating={rating}
-        onStop={stop}
-        stoppedTurn={stoppedTurn}
-        stoppedRestored={restored !== null && stoppedTurn === restored.turnId}
-        onRetry={() => {
-          // A turn cut off on an earlier visit: the hook's retry finds the stored question (S5) and replaces the cut-off answer.
-          if (restored && stoppedTurn === restored.turnId && (chat.busy || refuseOffline())) return;
-          // Stopped or failed, Try again asks the same question under its own key: an answered key replays its answer, nothing is asked twice.
-          setStoppedTurn(null);
-          chat.retry();
-        }}
+        onStop={chat.stop}
+        // Stopped or failed, on this visit or an earlier one, Try again asks the same question under its own key: an answered key replays
+        // its answer, nothing is asked twice.
+        onRetry={chat.retry}
         onNewChat={newChat}
         evidenceFocus={evidence}
         onOpenEvidence={openEvidence}
@@ -527,7 +544,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
   );
 
   // The big box sits inside the new-chat page on desktop; everywhere else it docks at the foot.
-  const docked = !(showHome && !phone) && !data.threadFailed;
+  const docked = !(showHome && !phone) && !threadFailed;
   const evidenceOpen = evidence !== null && !showHome;
   const chatsShown = panelOpen && !(chatsAside && evidenceOpen);
   const showChats = () => {
@@ -671,7 +688,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
               )}
             </div>
           )}
-          <div className={'ch-ask-scroll' + (showHome ? ' is-home' : !gone && !data.threadFailed ? ' is-thread' : '')}>
+          <div ref={scroller} className={'ch-ask-scroll' + (showHome ? ' is-home' : !gone && !threadFailed ? ' is-thread' : '')}>
             {body}
             {player && out && !(look === 'a' && showHome) && outCard}
             {/* On the new chat the line follows the question box in the page, so it is always a gap under it. Pinned under the

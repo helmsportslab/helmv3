@@ -4,7 +4,7 @@ import { artifactsOf, type AskArtifact } from '../screens/coachhelm/chat/parts/a
 import type { UIMessage } from 'ai';
 import type { ReadPictureData } from '../screens/coachhelm/plan/ReadPicture';
 import type { ActionProposal, ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
-import { turnMetaOf } from '@/lib/coachhelm/v3/chat/engine/protocol';
+import { turnMetaOf, wasStopped } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import type { Measurement, MeasurementSeries, ToolEnvelope } from '@/lib/coachhelm/v3/chat/provenance';
 import { WIDE_READ_CHIPS } from '@/lib/coachhelm/v3/chat/wide-read-names';
 import { withoutUiOnly } from '@/lib/coachhelm/v3/chat/ui-only';
@@ -243,8 +243,10 @@ export interface AskAssistantTurn {
   steps: AskStep[];
   envelopes: ToolEnvelope[];
   blocks: AskBlock[];
-  /** Set when the checks rejected the turn: its prose and evidence are not shown, only this note and any action cards. */
+  /** Set when the turn did not finish: its prose and evidence are not shown, only this note and any action cards (unless `stopped`). */
   note: string | null;
+  /** The person stopped it: what had arrived is shown as any answer is, and the note goes under it. */
+  stopped?: true;
   /** The plain text of the answer, for Copy. */
   answerText: string;
   /** "Read 38 rounds across 8 players", without a duration (only the browser that watched it knows how long it took). */
@@ -501,11 +503,11 @@ export function answerNeverCame(messages: readonly UIMessage[]): boolean {
 }
 
 /**
- * The stored turn that was cut off before it finished (the coach left mid-answer, or the stream dropped): the last message is an
- * assistant turn kept as `failed` with its stopped note and no failure kind (engine/turn.ts stores an aborted turn so). Its id,
- * or null. A reopened chat offers Try again on it (audit 2026-12-02, finding 4), which asks the question again.
+ * The last turn, when it was stopped or cut off before it finished: an assistant message that carries the stopped note and no failure
+ * kind. The hook leaves one on Stop and the server stores the same (engine/turn.ts), so the thread says so alike the moment it is
+ * pressed and whenever the chat is opened again (audit 2026-12-02, finding 4). Try again on it asks the question again.
  */
-export function restoredStop(messages: readonly UIMessage[]): { turnId: string; question: string } | null {
+export function stoppedTurnOf(messages: readonly UIMessage[]): { turnId: string; question: string } | null {
   const last = messages[messages.length - 1];
   if (!last || last.role !== 'assistant') return null;
   const verdict = partsOf(last).find((p) => p.type === 'data-turn-incomplete');
@@ -885,8 +887,10 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
   // The steps stay too: they say what was read, not what was claimed, and they fold to "N steps · Ns" above the note (design:
   // staging, 2026-11-07, dropped the whole list when the note replaced the answer).
   const verdict = parts.find((p) => p.type === 'data-grounding-flag' || p.type === 'data-turn-incomplete');
-  if (verdict) {
-    const note = String(dataOf<{ note?: string }>(verdict)?.note ?? '').trim() || REJECTED_TURN_NOTE;
+  const note = verdict ? String(dataOf<{ note?: string }>(verdict)?.note ?? '').trim() || REJECTED_TURN_NOTE : null;
+  // Except a turn the person stopped: they read what had arrived and chose to end it there, so it stays, with the note under it.
+  const stopped = verdict?.type === 'data-turn-incomplete' && wasStopped(parts as never);
+  if (note !== null && !stopped) {
     return { role: 'assistant', id: message.id, steps, envelopes: [], blocks: actionBlocks(), note, answerText: note, work: null, followUps: [], active };
   }
 
@@ -953,10 +957,13 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
     steps,
     envelopes,
     blocks,
-    note: null,
+    note,
+    ...(stopped ? { stopped: true as const } : {}),
     answerText: texts.join('\n\n'),
     work: describeWork(steps, envelopes),
     ...(() => {
+      // Nothing follows from half an answer: Try again is the way on.
+      if (stopped) return { followUps: [] };
       const fromServer = suggestionsOf(parts);
       // A turn with a card has no steps of the app's own making; only the server's own suggestions (after the card is done) show.
       if (hasAction && !fromServer) return { followUps: [] };

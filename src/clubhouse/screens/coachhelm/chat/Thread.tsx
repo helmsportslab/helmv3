@@ -12,6 +12,7 @@ import {
   focusForProposal,
   pendingApproval,
   playerFollowUps,
+  stoppedTurnOf,
   type AskAssistantTurn,
   type AskTurn,
   type EvidenceFocus,
@@ -49,13 +50,13 @@ export interface AskThreadProps {
   onArtifact?: (a: AskArtifact) => void;
   /** The team's name, for a draft that shows how a player's phone will read it. */
   team?: string;
-  /** The coach pressed Stop on the last turn. */
-  stoppedTurn?: string | null;
-  /** The stopped turn was cut off on an earlier visit (finding 4): its notice says to ask again, not that it stopped. */
-  stoppedRestored?: boolean;
   messages: UIMessage[];
   /** A turn is in flight. */
   busy: boolean;
+  /** It is, and this browser is not hearing it: the server's own copy of the answer is on its way (the hook's `rejoining`). */
+  rejoining?: boolean;
+  /** How far down the thread opens: where it was when it was left. Left out, a thread opens at its newest words. */
+  openAt?: number | null;
   /** The failed answer's sentence and what to offer (describeChatError), or null. */
   error: ChatErrorNotice | null;
   offline: boolean;
@@ -135,7 +136,7 @@ const pendingTurn = (id: string): AskAssistantTurn => ({ role: 'assistant', id, 
  * open and fold, charts land and text streams without the thread scrolling. It follows the newest words only when the coach
  * has scrolled to the live edge; otherwise the Latest key says there is more below.
  */
-export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedRestored = false, onArtifact, messages, busy, error, offline, queued, timezone, phone, players, onApprove, onDeny, onSend, rating = null, onRetry, onNewChat, evidenceFocus, onOpenEvidence, density = 'full', jumpHost, onCardPhase, onEditCard, onApproveAll, onOpenReceipt, island }: AskThreadProps) {
+export function AskThread({ viewer = 'coach', team, onArtifact, messages, busy, rejoining = false, openAt = null, error, offline, queued, timezone, phone, players, onApprove, onDeny, onSend, rating = null, onRetry, onNewChat, evidenceFocus, onOpenEvidence, density = 'full', jumpHost, onCardPhase, onEditCard, onApproveAll, onOpenReceipt, island }: AskThreadProps) {
   const toast = useToast();
   const reduced = useChReducedMotion();
   const turns = useMemo(() => buildTurns(messages, { busy, titles: viewer !== 'player' }), [messages, busy, viewer]);
@@ -145,7 +146,9 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
   const pending = pendingApproval(messages);
   const last = turns[turns.length - 1];
   // The question is out and nothing has opened its answer: the turn exists anyway (it arrives after the question, as a reply does).
-  const awaiting = !!last && last.role === 'user' && (busy || !!error || stoppedTurn !== null);
+  const awaiting = !!last && last.role === 'user' && (busy || !!error);
+  // The turn the coach stopped says so itself, live and in a chat opened again.
+  const stopped = useMemo(() => stoppedTurnOf(messages)?.turnId ?? null, [messages]);
   const lastAssistantId = [...turns].reverse().find((t) => t.role === 'assistant')?.id;
   const lastUserId = [...turns].reverse().find((t) => t.role === 'user')?.id;
   const pages = useMemo(() => pagesOf(turns), [turns]);
@@ -202,9 +205,15 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
   const sentAt = useRef(new Map<string, number>());
   const knownTurns = useRef<Set<string> | null>(null);
   // A thread opened from history is at rest: none of its turns arrive. One that mounts on its first question (the home handing over) is new.
-  const openedOnSend = useRef(messages.length === 1 && busy);
+  // (One opened again on a first question still being answered is not.)
+  const openedOnSend = useRef(messages.length === 1 && busy && !rejoining);
   if (knownTurns.current === null) knownTurns.current = new Set(openedOnSend.current ? [] : turns.map((t) => t.id));
-  for (const t of turns) if (t.role === 'user' && !knownTurns.current.has(t.id) && !sentAt.current.has(t.id)) sentAt.current.set(t.id, typeof performance === 'undefined' ? 0 : performance.now());
+  const now = () => (typeof performance === 'undefined' ? 0 : performance.now());
+  for (const t of turns) if (t.role === 'user' && !knownTurns.current.has(t.id) && !sentAt.current.has(t.id)) sentAt.current.set(t.id, now());
+  // Asked again (Try again, or sent once more after a line that dropped): this try's wait starts now, not with the first.
+  const waited = useRef({ busy, rejoining });
+  if (last?.role === 'user' && busy && !rejoining && (!waited.current.busy || waited.current.rejoining)) sentAt.current.set(last.id, now());
+  waited.current = { busy, rejoining };
 
   // ── Follow, and the Latest key ──
   // `follow`: the coach is at the live edge because they went there. A send clears it: the answer never chases itself.
@@ -304,11 +313,12 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
     return () => ro.disconnect();
   }, [keepUp, place]);
 
-  // A thread opened from history shows its newest words.
+  // A thread opened from history shows its newest words; one come back to, the words that were being read.
+  const opensAt = useRef(openAt);
   useLayoutEffect(() => {
     if (openedOnSend.current) return;
     const sp = scrollParentOf(rootRef.current);
-    if (sp) sp.scrollTop = sp.scrollHeight;
+    if (sp) sp.scrollTop = opensAt.current ?? sp.scrollHeight;
   }, []);
 
   // ── Send: the question takes the top of the page (MO-3-4, MO-3-5) ──
@@ -379,11 +389,12 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
     for (const r of receipts) {
       if (seen.current.has(r.key)) continue;
       seen.current.add(r.key);
-      // A held write is not saved yet: its haptic comes with the save (the card's own). A failure the coach is looking at needs no toast.
+      // A held write is not saved yet: its haptic comes with the save (the card's own). A failure the coach is looking at needs no toast,
+      // and one they took back is no failure.
       if (r.receipt.status === 'completed') {
         // A receipt on its card: the card fires the haptic, at the moment the write is saved (after a hold, that is later than this).
         if (!r.card) haptic('success');
-      } else if (r.receipt.status !== 'held') {
+      } else if (r.receipt.status !== 'held' && r.receipt.status !== 'cancelled') {
         haptic('error');
         // The card's own name for it (a receipt may hold the tool's), and the server's sentence: `error` is a code or a fault's words.
         toast({ title: isUnclear(r.receipt) ? UNCLEAR_TITLE : `${r.card?.action ?? r.receipt.action}, not completed`, tone: 'error', body: r.receipt.summary, code: 'CH-13050' });
@@ -434,7 +445,7 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
                 // The turn that answers the page's question keeps one identity from the moment the question is sent, so the island that
                 // waited is the island that works: nothing remounts when the server opens the turn.
                 const answersQuestion = question?.role === 'user' && turnIndex === 1;
-                const end: TurnEnd | null = !isLast || busy ? null : error ? { kind: 'failed', notice: error } : stoppedTurn !== null ? { kind: 'stopped', restored: stoppedRestored } : null;
+                const end: TurnEnd | null = !isLast || busy ? null : error ? { kind: 'failed', notice: error } : stopped === turn.id ? { kind: 'stopped', restored: !fresh, note: turn.stopped ? turn.note : null } : null;
                 return (
                   <AnswerCard
                     key={answersQuestion ? `answer-${question.id}` : turn.id}
@@ -445,6 +456,7 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
                     onSend={onSend}
                     rating={rating && !turn.active ? { rate: rating.rate, initial: rating.ratings[turn.id] ?? null } : null}
                     sentAt={answersQuestion && turn.active ? (sentAt.current.get(question.id) ?? null) : null}
+                    rejoining={rejoining && isLast}
                     end={end}
                     offline={offline}
                     changed={changed}
@@ -539,7 +551,8 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
                   actions={() => null}
                   sentAt={sentAt.current.get(last.id) ?? null}
                   started={false}
-                  end={busy ? null : error ? { kind: 'failed', notice: error } : { kind: 'stopped' }}
+                  rejoining={rejoining}
+                  end={busy || !error ? null : { kind: 'failed', notice: error }}
                   offline={offline}
                   changed={changed}
                   onRetry={onRetry}

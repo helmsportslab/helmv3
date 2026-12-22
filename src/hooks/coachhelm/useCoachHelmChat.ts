@@ -100,6 +100,8 @@ export interface UseCoachHelmChatOptions {
   kept?: boolean;
   /** Messages restored from durable history, already in UI part form. */
   initialMessages?: ChatUIMessage[];
+  /** The failure that thread was showing, when it was left (`asLeft`) and is opened again. */
+  initialError?: Error;
   /** Chips the host page suggests. The coach may remove any of them. */
   initialContext?: ChatContextChip[];
   /**
@@ -144,16 +146,24 @@ export interface UseCoachHelmChatResult {
   retry: () => void;
   newConversation: () => void;
   /**
-   * Put back a thread that `newConversation` cleared (Ask's Undo, CH-13925): its messages and its conversation, as they stood.
-   * Nothing is sent, and it does nothing once a question in the new chat is on its way. Optional in the type as `revise` is.
+   * Take up a thread as it stood: one that `newConversation` cleared (Ask's Undo, CH-13925), or quick chat's when its run ends on the
+   * Ask page. Its messages, its conversation, and the failure it was showing if any. Nothing is sent, and it does nothing once a
+   * question here is on its way. Optional in the type as `revise` is.
    */
-  restore?: (snapshot: { conversationId: string | null; messages: ChatUIMessage[] }) => void;
+  restore?: (snapshot: { conversationId: string | null; messages: ChatUIMessage[]; error?: Error }) => void;
   /**
    * Older messages of the open thread, read a page at a time (R8, audit 2026-12-02: a long chat opens at its newest page). They go
    * above what is shown; nothing is sent. Does nothing while an answer is on its way, and says so: false means the page was not
    * put in, so the caller keeps its place and reads that page again. Optional in the type as `restore` is.
    */
   prependEarlier?: (messages: ChatUIMessage[]) => boolean;
+  /**
+   * The thread as it stands this instant, in the form `initialMessages` and `initialError` take, for a page that is being left and may
+   * be come back to. A question still being answered is marked as the server marks one, without what had arrived of its answer, so the
+   * next mount waits for it and picks the whole answer up. Where the server keeps no thread, leaving ends the answer, and it says so.
+   * Optional in the type as `restore` is.
+   */
+  asLeft?: () => { messages: ChatUIMessage[]; error?: Error };
 
   /**
    * Answer a waiting card. The argument is the card's approval id
@@ -246,7 +256,7 @@ const questionKeyOf = (message: ChatUIMessage | undefined): string | null => {
 };
 const wordsIn = (message: ChatUIMessage): string => (message.parts ?? []).map((p) => (p.type === 'text' ? p.text : '')).join('').trim();
 /** The last question of a restored thread, when its answer was still being written as the thread was read. */
-function stillBeingAnswered(messages: readonly ChatUIMessage[]): { text: string; key: string } | null {
+export function stillBeingAnswered(messages: readonly ChatUIMessage[]): { text: string; key: string } | null {
   const last = messages.at(-1);
   const asked = last?.role === 'user' ? (last.metadata as Partial<RestoredQuestion> | undefined) : undefined;
   return last && asked?.answering && asked.client_turn_id ? { text: wordsIn(last), key: asked.client_turn_id } : null;
@@ -276,8 +286,8 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
   const [messages, setMessages] = React.useState<ChatUIMessage[]>(options.initialMessages ?? []);
   // Opened part-way through an answer: the thread is waiting from its first paint, and the answer is picked up below.
   const [partWay] = React.useState(() => stillBeingAnswered(options.initialMessages ?? []));
-  const [status, setStatus] = React.useState<UseCoachHelmChatResult['status']>(partWay ? 'submitted' : 'ready');
-  const [error, setError] = React.useState<Error | undefined>(undefined);
+  const [error, setError] = React.useState<Error | undefined>(partWay ? undefined : options.initialError);
+  const [status, setStatus] = React.useState<UseCoachHelmChatResult['status']>(partWay ? 'submitted' : error ? 'error' : 'ready');
   const [phase, setPhase] = React.useState<NonNullable<UseCoachHelmChatResult['phase']> | null>(partWay ? 'rejoining' : null);
 
   // The thread as of the last event, ahead of what React has drawn: events fold in here and are flushed on a timer.
@@ -785,7 +795,7 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
     setStatus('ready');
   }, []);
 
-  const restore = React.useCallback((snapshot: { conversationId: string | null; messages: ChatUIMessage[] }) => {
+  const restore = React.useCallback((snapshot: { conversationId: string | null; messages: ChatUIMessage[]; error?: Error }) => {
     // A question in the new chat is on its way: that chat is the coach's latest choice, and it stays.
     if (inFlight.current) return;
     const cleared = clearedRetry.current;
@@ -798,9 +808,9 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
     thread.current = snapshot.messages;
     setConversationId(snapshot.conversationId);
     setMessages(snapshot.messages);
-    setError(undefined);
+    setError(snapshot.error);
     setPhase(null);
-    setStatus('ready');
+    setStatus(snapshot.error ? 'error' : 'ready');
   }, []);
 
   const addContext = React.useCallback((chip: ChatContextChip) => {
@@ -871,6 +881,20 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
     return true;
   }, []);
 
+  const asLeft = React.useCallback((): { messages: ChatUIMessage[]; error?: Error } => {
+    const flight = inFlight.current;
+    // A card says itself how it ended, and its Try again would be the question's by then.
+    if (flight?.outgoing.kind !== 'message') return { messages: thread.current, ...(error && !lastDecision.current ? { error } : {}) };
+    // Not sent yet: the question stands with no answer, and that is what the thread will say.
+    if (!flight.sent) return { messages: thread.current };
+    if (!kept) return { messages: withStop(thread.current, performance.now() - flight.startedAt) };
+    const at = thread.current.findLastIndex((m) => m.role === 'user');
+    const asked = thread.current[at];
+    const key = questionKeyOf(asked);
+    if (!asked || !key) return { messages: thread.current };
+    return { messages: [...thread.current.slice(0, at), { ...asked, metadata: { ...(asked.metadata as object | undefined), client_turn_id: key, answering: true } }] };
+  }, [error, kept]);
+
   const busy = status === 'submitted' || status === 'streaming';
   // The last answer's, and only while it is the last thing in the thread and nothing is being asked.
   const last = messages[messages.length - 1];
@@ -890,6 +914,7 @@ export function useCoachHelmChat(options: UseCoachHelmChatOptions = {}): UseCoac
     stop,
     retry,
     prependEarlier,
+    asLeft,
     newConversation,
     restore,
     approve,
