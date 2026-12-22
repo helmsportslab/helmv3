@@ -136,8 +136,8 @@ CoachHelm AI · active · criticality high · owner product
 
 CRM Outreach (NCAA cold email) · active · criticality medium · owner founder
 
-- **Relations:** 0 doc/structurally-evidenced, 5 import-graph-only (weak)
-- **Tables:** `crm_booking_opens`, `crm_settings`, `crm_stage_transitions`, `crm_unmatched_inbound`
+- **Relations:** 0 doc/structurally-evidenced, 6 import-graph-only (weak)
+- **Tables:** `crm_booking_opens`, `crm_coach_page_checks`, `crm_coach_proposals`, `crm_school_pages`, `crm_settings`, `crm_stage_transitions`, `crm_unmatched_inbound`
 - **RPCs:** `refresh_crm_coach_engagement`
 - **Test surfaces:** 0
 - **Sentry/admin_events signals:** `crm_recruiting_pipeline`
@@ -216,7 +216,7 @@ Supabase Database Observability — Zero-Cost Error/Health Control Plane · acti
 
 Player CoachHelm And Development · active · criticality high · owner product
 
-- **Relations:** 1 doc/structurally-evidenced, 27 import-graph-only (weak)
+- **Relations:** 1 doc/structurally-evidenced, 28 import-graph-only (weak)
 - **Tables:** `golf_focus_area_criteria`, `golf_focus_area_practice_sessions`
 - **RPCs:** `get_player_hub_announcements`, `golf_team_class_day`, `ingest_external_round_atomic`, `sg_scale_for_player`
 - **Test surfaces:** 3
@@ -450,6 +450,7 @@ Team Operations · active · criticality high · owner product
 | `coachhelm_ai` | `team_operations` | import_graph (weak) |
 | `crm_outreach` | `admin_platform` | import_graph (weak) |
 | `crm_outreach` | `auth_onboarding_join` | import_graph (weak) |
+| `crm_outreach` | `player_coachhelm_development` | import_graph (weak) |
 | `email_outbound` | `admin_platform` | import_graph (weak) |
 | `email_outbound` | `auth_onboarding_join` | import_graph (weak) |
 | `email_outbound` | `lift_lab` | import_graph (weak) |

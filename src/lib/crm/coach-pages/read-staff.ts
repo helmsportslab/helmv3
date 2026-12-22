@@ -240,7 +240,7 @@ export const isGolf = (text: string) => /\bgolf\b/i.test(text) && !NOT_THE_TEAM.
 /** Those who coach golf. On a golf coaches page that is everyone with a coach's title. */
 export function golfCoaches(people: readonly StaffPerson[], onGolfPage: boolean): GolfCoach[] {
   const golf = people.filter((person) => {
-    if (!COACHES.test(person.title) || NOT_A_COACH.test(person.title)) return false;
+    if (!COACHES.test(person.title) || isSupport(person.title)) return false;
     if (NOT_THE_TEAM.test(person.title) && !/\bcoach\b/i.test(person.title)) return false;
     // “Head Coach, Women's Soccer” on a golf page is there for another reason.
     const otherSport = /\b(?:soccer|basketball|baseball|softball|volleyball|football|tennis|lacrosse|swim|track|cross country|hockey|wrestling|rowing|bowling|esports|disc golf)\b/i.test(person.title);
@@ -249,8 +249,8 @@ export function golfCoaches(people: readonly StaffPerson[], onGolfPage: boolean)
   return mergePeople(golf);
 }
 
-/** Looks after golfers without coaching golf: “Athletic Trainer (Golf, Tennis)”. */
-export const isSupport = (title: string) => NOT_A_COACH.test(title);
+/** Looks after golfers without coaching golf: “Athletic Trainer (Golf, Tennis)”. “Assistant Coach / Nutrition” has two jobs, and one is coaching. */
+export const isSupport = (title: string) => NOT_A_COACH.test(title) && !title.split('/').some((job) => /^\s*(?:head|associate|assistant) (?:(?:wo)?men['’]?s )?(?:golf )?coach\s*$/i.test(job));
 
 /** Somebody listed under Men's Golf and again under Women's Golf is one person who coaches both. */
 function mergePeople(people: readonly StaffPerson[]): GolfCoach[] {

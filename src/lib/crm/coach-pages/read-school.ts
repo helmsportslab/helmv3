@@ -215,6 +215,8 @@ function absolute(link: string, from: string): string | null {
   }
 }
 
+const LONG_TITLE = 90;
+
 /** The same person from a second page fills what the first one left out. */
 function add(people: SeenCoach[], person: SeenCoach): void {
   const known = people.find((other) => (person.email && person.email === other.email) || compareNames(other.name, person.name) === 'same');
@@ -227,6 +229,8 @@ function add(people: SeenCoach[], person: SeenCoach): void {
   known.cell ??= person.cell;
   known.link ??= person.link;
   known.teams = [...new Set([...known.teams, ...person.teams])].sort();
+  // One page has the golf job, the other every job they hold.
+  if (known.title.length > LONG_TITLE && person.title.length <= LONG_TITLE && isGolf(person.title)) Object.assign(known, { title: person.title, page: person.page });
   // “Head Coach, Men's Golf” on one page and “Head Coach, Women's Golf” on the other.
   const [men, women] = [', Men’s Golf', ', Women’s Golf'];
   const job = (title: string) => title.replace(men, '').replace(women, '');

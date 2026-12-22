@@ -164,6 +164,12 @@ it('fills what the directory hides from the coaches page, and joins the two team
   expect(found.golf.map((p) => [p.name, p.title, p.email])).toEqual([['Sam Fairway', 'Head Golf Coach', 'sam@example.edu'], ['Jo Green', 'Assistant Coach, Men’s and Women’s Golf', 'jo@example.edu']]);
 });
 
+it('takes the golf page’s title over a directory’s list of every job', async () => {
+  const every = 'Head Men’s Golf Coach / Assistant Athletic Director for Sport Administration, Student Initiatives and Communications';
+  const pages = { [DIRECTORY]: page(person('Sam Fairway', every, 'sam@example.edu')) + '<a href="/sports/mens-golf/roster">Golf</a>', 'https://golf.example.com/sports/mens-golf/coaches': page(person('Sam Fairway', 'Head Golf Coach', 'sam@example.edu')) };
+  expect((await read([coach()], pages)).golf.map((p) => [p.title, p.page])).toEqual([['Head Golf Coach', 'https://golf.example.com/sports/mens-golf/coaches']]);
+});
+
 describe('men’s and women’s', () => {
   const MEN = 'https://golf.example.com/sports/mens-golf/coaches';
   const WOMEN = 'https://golf.example.com/sports/womens-golf/coaches';

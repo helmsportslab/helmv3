@@ -84,9 +84,9 @@ describe('a page of cards', () => {
 });
 
 it('leaves out golf course staff and other people’s sports', () => {
-  const rows = [['Ann Pro', 'Golf Course Superintendent'], ['Bo Cart', 'Director of Golf Operations Center'], ['Cy Net', 'Head Coach, Tennis'], ['Di Lift', 'Strength Coach, Golf'], ['Ed Tee', 'Director of Golf'], ['Flo Disc', 'Head Disc Golf Coach']];
+  const rows = [['Ann Pro', 'Golf Course Superintendent'], ['Bo Cart', 'Director of Golf Operations Center'], ['Cy Net', 'Head Coach, Tennis'], ['Di Lift', 'Strength Coach, Golf'], ['Ed Tee', 'Director of Golf'], ['Flo Disc', 'Head Disc Golf Coach'], ['Gil Press', 'Head Coach, Athletic Performance'], ['Hal Pin', 'Assistant Coach / Nutrition & Player Development']];
   const html = `<table><tr><th>Name</th><th>Title</th></tr>${rows.map(([name, title]) => `<tr><td>${name}</td><td>${title}</td></tr>`).join('')}</table>`;
-  expect(golf(html, true).map((p) => p.name)).toEqual(['Ed Tee']);
+  expect(golf(html, true).map((p) => p.name)).toEqual(['Ed Tee', 'Hal Pin']);
 });
 
 it('gives nobody the title of the person above them', () => {
