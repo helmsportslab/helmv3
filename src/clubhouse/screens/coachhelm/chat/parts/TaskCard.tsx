@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Megaphone } from 'lucide-react';
-import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
+import type { ActionLanding, ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
+import { askLinkHref } from '../../../../data/coachhelm-chat-links';
 import type { AskProposalView } from '../../../../data/coachhelm-chat-thread';
 import { haptic } from '../../../../lib/haptics';
 import { useChReducedMotion } from '../../../../lib/reduced-motion';
@@ -10,11 +11,18 @@ import { Badge } from '../../../../ui/Badge';
 import { Button } from '../../../../ui/Button';
 import { Icon } from '../../../../ui/Icon';
 import { announceLanding } from '../../../../shell/quick-chat/landing';
+import { bringIntoView } from '../thread-place';
 import { flyDraftHome } from '../ask-flight';
 import { useAskLook } from '../look';
-import { CardBody, cardCopy, drawsSubject, isOutOfDate, isWithdrawn, type CardDensity, type CardPerson, type CardPhase } from '../cards';
+import { CardBody, cardCopy, drawsSubject, isOutOfDate, isUnclear, isWithdrawn, type CardDensity, type CardPerson, type CardPhase } from '../cards';
 import { landsOf, phaseOfReceipt, Receipt, type ReceiptPhase } from './ConfirmCard';
 import { dayParts } from '../cards/facts';
+
+/** Where the thing would be, on its day where the place has days: the way on when nobody knows whether it was saved. */
+function lookAt(l: ActionLanding): string {
+  const href = l.day && l.home.endsWith('/calendar') ? `${l.home}?date=${l.day}` : l.home;
+  return askLinkHref(href) ?? href;
+}
 
 export interface TaskCardProps {
   view: AskProposalView;
@@ -72,13 +80,16 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
   const [arriving] = useState(fresh && !receipt && (status === 'live' || status === 'preparing'));
   // Where the write stands, from the receipt row: held (not saved yet), saved, undone or failed. Null before there is a receipt.
   const [write, setWrite] = useState<ReceiptPhase | null>(receipt ? phaseOfReceipt(receipt) : null);
+  // The final receipt as the row last heard it: the stream's, or the one the row asked for itself when the stream was lost.
+  const [heard, setHeard] = useState<ActionReceipt | null>(null);
+  const ended = heard ?? receipt;
   const report = useRef(onPhase);
   useEffect(() => {
     report.current = onPhase;
   });
-  const latest = useRef(receipt);
+  const latest = useRef(ended);
   useEffect(() => {
-    latest.current = receipt;
+    latest.current = ended;
   });
   // MO-7-9: the save landed in this visit, so the draft goes to its row and the one success haptic fires. A stored receipt draws still.
   const wasSaved = useRef(write === 'saved');
@@ -94,6 +105,16 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
     haptic('success');
     if (card && draft && slot) void flyDraftHome(card, draft, slot, reduced);
   }, [write, reduced, view.key]);
+  // The outcome takes the countdown's place and can be taller than it (a reason, a key, where it landed). While the coach is still
+  // looking there it is brought clear of the message box; one who has scrolled away is left where they are.
+  const counted = useRef(write === 'held');
+  useEffect(() => {
+    const arrived = counted.current && !!write && write !== 'held';
+    counted.current = write === 'held';
+    const row = arrived ? cardRef.current?.querySelector<HTMLElement>('.receipt') : null;
+    const at = row?.getBoundingClientRect();
+    if (row && at && at.bottom > 0 && at.top < window.innerHeight) bringIntoView(row);
+  }, [write]);
   // A Confirm or Cancel whose response was lost: the buttons come back, and the turn's notice offers Try again (the same decision).
   useEffect(() => {
     if (!busy && (status === 'live' || status === 'preparing')) setPressed(null);
@@ -122,13 +143,15 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
   const undecided = status === 'live' || status === 'preparing';
   const phase: CardPhase =
     write === 'saved'
-      ? receipt?.status === 'partial'
+      ? ended?.status === 'partial'
         ? 'partial'
         : 'saved'
       : write === 'undone'
         ? 'undone'
         : write === 'failed'
-          ? 'failed'
+          ? isUnclear(ended)
+            ? 'unclear'
+            : 'failed'
           : write === 'held'
             ? 'held'
             : status === 'cancelled'
@@ -144,7 +167,7 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
     (ok ? onApprove : onDeny)(view.approvalId);
   };
   const badge =
-    phase === 'saved' || phase === 'partial' ? copy.badge : phase === 'undone' ? 'Undone' : phase === 'held' ? 'Holding' : phase === 'failed' ? (isOutOfDate(receipt) ? 'Out of date' : lookA && view.tool === 'create_event' ? 'Not added' : 'Failed') : phase === 'cancelled' || phase === 'superseded' ? 'Set aside' : 'Not saved';
+    phase === 'saved' || phase === 'partial' ? copy.badge : phase === 'undone' ? 'Undone' : phase === 'held' ? 'Holding' : phase === 'unclear' ? 'Unclear' : phase === 'failed' ? (isOutOfDate(ended) ? 'Out of date' : lookA && view.tool === 'create_event' ? 'Not added' : 'Failed') : phase === 'cancelled' || phase === 'superseded' ? 'Set aside' : 'Not saved';
   const sends = p.notifications.length > 0 && !p.notifications.every((n) => /^(nobody|nothing)/i.test(n));
   const lands = landsOf(view.tool, p.visual);
   // An event's tile is its day, as the design draws it; every other task keeps its icon.
@@ -182,14 +205,14 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
         </span>
         {/* Option A says nothing in the head while the card waits: the card is the question. */}
         <span className={'dchip' + (landing && phase === 'saved' ? ' is-pop' : '')} hidden={lookA && (phase === 'proposed' || !!pubA)}>
-          <Badge tone={phase === 'saved' ? 'positive' : phase === 'failed' || phase === 'partial' || phase === 'held' ? 'warning' : 'neutral'}>{badge}</Badge>
+          <Badge tone={phase === 'saved' ? 'positive' : phase === 'failed' || phase === 'unclear' || phase === 'partial' || phase === 'held' ? 'warning' : 'neutral'}>{badge}</Badge>
         </span>
       </div>
       {/* What a coach checks, whole at first paint. A withdrawn draft steps back; it is not removed (it is the record of what was offered). */}
       <div className={'ch-ak-task__body' + (isWithdrawn(phase) && phase !== 'failed' ? ' is-dim' : '')}>
         {/* A task whose body draws its own subject needs no second title; one that does not is named by the plan's summary, on the body's own inset. */}
         {!drawsSubject(view.tool) && <p className="ch-akc-sum">{p.summary}</p>}
-        <CardBody tool={view.tool} proposal={p} receipt={receipt} phase={phase} density={density} roster={roster} team={team} lands={lands} onAsk={undecided && !pressed && onSend ? (text) => void onSend(text) : undefined}
+        <CardBody tool={view.tool} proposal={p} receipt={ended} phase={phase} density={density} roster={roster} team={team} lands={lands} onAsk={undecided && !pressed && onSend ? (text) => void onSend(text) : undefined}
           onEdit={
             undecided && !pressed && onEdit && view.approvalId
               ? (patch) => {
@@ -235,10 +258,15 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
           undoneLine={copy.undone}
           failedTitle={lookA && view.tool === 'create_event' ? 'Couldn’t add the event' : undefined}
           failedLine={lookA && sends ? 'Nothing was saved and nobody was told.' : copy.untouched}
+          doing={copy.busy}
           holdLine={(seconds) => copy.hold(seconds)}
           telling={sends}
           coins={p.affects.filter((a) => a.kind === 'player').map((a) => a.label)}
-          onPhase={setWrite}
+          onPhase={(now, r) => {
+            setWrite(now);
+            setHeard(r ?? null);
+          }}
+          look={p.lands ? lookAt(p.lands) : undefined}
           watched={fresh}
           onRetry={onSend ? () => void onSend(`Try that again: ${p.action}, ${p.summary}`) : undefined}
           onAskAgain={onSend ? () => void onSend(`Prepare this again from what is true now: ${p.summary}`) : undefined}

@@ -66,7 +66,7 @@ No text under 11 pt. Inputs are 16 px so iOS doesn't zoom.
 
 - Coach's message: right aligned, max 82%, bub fill, radius 22 22 6 22.
 - Work line (`Work.tsx`): green check, "Read 40 rounds", time, chevron. Tap opens the steps.
-- Headline sentence, one number or phrase in green (gain) or loss color.
+- Headline sentence. A bold number or phrase is green when its words say gain, the loss color when they say loss, and ink when they say neither.
 - One or two sentences of body.
 - The block (below).
 - Actions row (`Rating.tsx`, `Sources.tsx`): one source line, copy, thumbs.

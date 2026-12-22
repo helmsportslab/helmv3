@@ -29,7 +29,7 @@ import type { CoachChatContext } from '../context';
 import { EditRefused } from '../editable';
 import type { ChatTool, TaskTool, ToolContext } from '../engine/tool';
 import { cancelDetail, invitedTo, reachable, sameInstant, whenWords, zoneOf } from './event-edit-tasks';
-import { NOTHING_SENT, coachOnly, done, editing, failed, list, now, plural, sentence, settle, wallClock, type StoredProposal } from './kit';
+import { NOTHING_SENT, coachOnly, done, editing, failed, list, now, plural, sentence, settle, unsure, wallClock, type StoredProposal } from './kit';
 import { CourseChoice, DAY, FORMATS, FORMAT_LABEL, KINDS, KIND_LABEL, TIME, countsOf, daysWords, findCourse, onThoseDays, optionWords, outOfOrder, readTournament, sameName, startOf, startWords, tournamentHref, type RoundNow, type TournamentNow } from './tournament-read';
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -278,7 +278,7 @@ export const updateTournamentTool: TaskTool<UpdateInput, StoredProposal> = {
     const who = coachOnly(ctx);
     const nothing = 'Nothing was changed.';
     const parsed = UpdateStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(action, `This card could not be read back, so it was not run. ${nothing}`, false);
+    if (!parsed.success) return failed(action, `This card could not be read back, so it was not run. ${nothing}`, false, 'card_out_of_date');
     const s = parsed.data;
     const name = s.details.name ?? s.shown;
     const zone = await zoneOf(ctx, who);
@@ -330,7 +330,7 @@ export const updateTournamentTool: TaskTool<UpdateInput, StoredProposal> = {
     let wrote = false;
     /** The tournament could not be read after a write that went through: there is no version to make the next one with. */
     let blind = false;
-    let stop: { what: string; why: string; final: boolean } | null = null;
+    let stop: { what: string; why: string; final: boolean; unknown?: boolean } | null = null;
     const step = async (words: string[], what: string, landed: (x: TournamentNow) => boolean, write: () => Promise<{ success: boolean; error?: string; code?: string }>) => {
       if (stop) return;
       if (blind) {
@@ -342,7 +342,10 @@ export const updateTournamentTool: TaskTool<UpdateInput, StoredProposal> = {
         const fresh = await read();
         if (!answer.success && !(fresh && landed(fresh))) {
           const why = sentence(answer.error?.trim() || 'That didn’t go through');
-          stop = { what, why: fresh ? why : `${why} I could not check whether it went through.`, final: !fresh || Boolean(answer.code && answer.code !== 'failed') };
+          // Read back and not there: it was not saved. Not read back: nobody knows, so neither line may say that it was not.
+          stop = fresh
+            ? { what, why, final: Boolean(answer.code && answer.code !== 'failed') }
+            : { what: what.replace(/ (?:was|were) not /, ' may not have been '), why: `${why} I could not check whether it went through: look at the tournament before trying again.`, final: true, unknown: true };
           return;
         }
         wrote = true;
@@ -370,12 +373,12 @@ export const updateTournamentTool: TaskTool<UpdateInput, StoredProposal> = {
 
     const created: ActionReceipt['created'] = [{ kind: 'tournament', count: 1, id: s.tournament_id, href: tournamentHref(s.tournament_id), label: t.name }];
     const inCardOrder = saved.sort((a, b) => (a.startsWith('round') && b.startsWith('round') ? a.localeCompare(b) : 0));
-    const failure = stop as { what: string; why: string; final: boolean } | null;
+    const failure = stop as { what: string; why: string; final: boolean; unknown?: boolean } | null;
     const toldRounds = s.moves.filter((m) => m.told?.length && saved.includes(`round ${m.number}`));
     const told: ActionReceipt['notifications'] = toldRounds.length && s.recipients.length ? [{ channel: 'in_app', recipients: s.recipients.length, status: 'queued', to: s.recipients }] : [];
     const missed = told.length && s.missed.length ? { missed: s.missed.map((n) => ({ name: n, reason: 'no account yet' })) } : {};
     if (!failure) return { ...done(action, `${t.name} is updated: ${inCardOrder.join(', ')}.`, created, told), ...missed };
-    if (!wrote && saved.length === 0) return failed(action, /nothing was changed/i.test(failure.why) || /could not check/.test(failure.why) ? failure.why : `${failure.why} ${nothing}`, !failure.final, failure.why);
+    if (!wrote && saved.length === 0) return failure.unknown ? unsure(action, failure.why, failure.why) : failed(action, /nothing was changed/i.test(failure.why) ? failure.why : `${failure.why} ${nothing}`, !failure.final, failure.why);
     return { ...done(action, `${t.name}: ${inCardOrder.join(', ')} saved. Not everything went through.`, created, told), ...missed, status: 'partial', partial_failures: [`${failure.what}: ${failure.why}`], retryable: false };
   },
 };
@@ -523,7 +526,7 @@ export const cancelTournamentTool: TaskTool<CancelInput, StoredProposal> = {
     const action = 'cancel_tournament';
     const who = coachOnly(ctx);
     const parsed = CancelStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(action, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(action, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     const nothing = s.cancelled ? 'Nothing was cancelled and nobody was told.' : 'Nothing was restored.';
     const zone = await zoneOf(ctx, who);
@@ -555,7 +558,7 @@ export const cancelTournamentTool: TaskTool<CancelInput, StoredProposal> = {
         return at ? isSet(at) : null;
       },
       write: () => setTournamentCancelled(s.tournament_id, s.round_event_id, s.cancelled, s.reason, t.version),
-      refusal: (a) => (a.code === 'stale' ? 'The tournament was changed by someone else after this card was made. Ask again' : a.code && a.code !== 'failed' ? (a.error ?? null) : null),
+      refusal: (a) => (a.code === 'stale' ? { outOfDate: 'The tournament was changed by someone else after this card was made. Ask again' } : a.code && a.code !== 'failed' ? (a.error ?? null) : null),
       receipt: () => ({
         ...done(
           action,

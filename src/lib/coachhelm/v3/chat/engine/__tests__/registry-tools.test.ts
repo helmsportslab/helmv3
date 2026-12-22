@@ -46,6 +46,21 @@ describe('the registry’s tools as the model is given them', () => {
     for (const t of tasks) expect(JSON.stringify(z.toJSONSchema(t.input, { io: 'input', unrepresentable: 'any' }))).not.toMatch(/player/);
   });
 
+  // These four run the plan this server built and sealed, exactly as stored: there is no model input to read back.
+  const RUNS_ITS_OWN_PLAN = new Set(['create_recurring_practice', 'create_focus_area', 'create_task', 'create_team_announcement']);
+  it.each(surfaces.filter(([surface]) => surface !== 'practice_helper'))('%s: a stored card no task can read back is refused before anything is read or written, with the code that offers a new card', async (surface, who) => {
+    const touched = vi.fn(() => {
+      throw new Error('the database was touched');
+    });
+    const ctx = { sb: { from: touched, rpc: touched }, who, now: () => new Date('2026-12-22T15:00:00Z') } as never;
+    const tasks = toolsFor(surface, who as never).flatMap((t) => (t.kind === 'task' && !RUNS_ITS_OWN_PLAN.has(t.name) ? [t] : []));
+    expect(tasks.length).toBeGreaterThan(surface === 'player' ? 1 : 30);
+    const answers = await Promise.all(tasks.map(async (t) => [t.name, await t.commit(ctx, { tool: t.name, input: { not: 'this' }, idempotency_key: 'k', planned_at: '2026-12-22T15:00:00Z', action: 'A', summary: 'S', facts: [], affects: [], notifications: [], missing: [] } as never)] as const));
+    for (const [name, receipt] of answers) expect({ name, status: receipt.status, error: receipt.error, retryable: receipt.retryable }).toEqual({ name, status: 'failed', error: 'card_out_of_date', retryable: false });
+    for (const [name, receipt] of answers) expect(`${name}: ${receipt.summary}`).toMatch(/could not be read back, so .*Nothing was \w+/);
+    expect(touched).not.toHaveBeenCalled();
+  });
+
   const prefix = (surface: ChatSurface, who: unknown, features = chatFeatures(surface)) => {
     const blocks = instructionBlocks(surface, who as never);
     const request = buildModelRequest({ tools: toolsFor(surface, who as never), system: { stable: blocks.policy, team: blocks.team }, messages: [{ role: 'user', content: 'x' }], features });

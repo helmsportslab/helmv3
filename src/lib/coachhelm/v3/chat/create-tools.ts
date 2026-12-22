@@ -17,6 +17,7 @@ import { lockTournamentLineup, setTournamentEntries } from '@/app/golf/actions/t
 import { createTeamDrill } from '@/app/golf/actions/practice-library';
 import { saveTextDocument } from '@/app/golf/actions/documents';
 import { POLL_MAX_OPTIONS, POLL_MIN_OPTIONS, POLL_OPTION_MAX, POLL_QUESTION_MAX } from '@/lib/golf/message-polls';
+import { escapeLikePattern } from '@/lib/utils/escape-like';
 import type { CoachChatContext } from './context';
 import { requireRosterPlayer } from './context';
 import { stableUuid } from './tasks/kit';
@@ -961,6 +962,15 @@ const drillInput = z.object({
 const AREA_WORDS: Record<z.infer<typeof drillInput>['area'], string> = { putting: 'Putting', short_game: 'Short game', bunker: 'Bunker', approach: 'Approach', tee: 'Tee', course: 'On course', fitness: 'Fitness', mental: 'Mental' };
 const DRILLS_HREF = '/golf/dashboard/practice/drills';
 const KIND_WORDS: Record<z.infer<typeof drillInput>['kind'], string> = { skill: 'Skill', random: 'Random', pressure: 'Pressure' };
+/**
+ * Does the bank already hold an active drill by this name, as its own rule compares them (case and outer spaces aside)? A look that
+ * failed is not a yes: the bank refuses the second one itself.
+ */
+async function drillNamed(sb: Sb, ctx: CoachChatContext, name: string): Promise<boolean> {
+  const { data, error } = await askTables(sb).from('golf_team_drills').select('id').eq('team_id', ctx.team_id).is('archived_at', null).ilike('name', escapeLikePattern(name.trim())).limit(1);
+  return !error && (data ?? []).length > 0;
+}
+const drillTaken = (name: string) => `The drill bank already has “${name.trim()}”.`;
 /** TASK_FIELDS 5.14: one drill bank, N-00's `golf_team_drills`. Registered only with the practice plans flag, which waits on that held migration. */
 export const drillFlow: FlowDef<z.infer<typeof drillInput>> = {
   name: 'create_drill',
@@ -970,6 +980,12 @@ export const drillFlow: FlowDef<z.infer<typeof drillInput>> = {
   landed: { table: 'golf_team_drills', done: (i) => ({ summary: `${i.name} is in the drill bank.`, kind: 'drill', label: i.name, href: DRILLS_HREF }) },
   description: 'Add a new drill to the team drill bank. Players see it only when a published plan uses it.',
   input: drillInput,
+  // A name the bank already has can never be saved, so it is said before there is a card, and again when the coach changes the name on one.
+  prepare: async (sb, ctx, i) => {
+    if (await drillNamed(sb, ctx, i.name)) throw new ActionPlanError(`${drillTaken(i.name)} This one needs a different name.`);
+    return i;
+  },
+  stale: async (sb, ctx, i) => ((await drillNamed(sb, ctx, i.name)) ? `${drillTaken(i.name)} Nothing was saved.` : null),
   plan: (_ctx, i) => ({
     action: 'Add drill',
     summary: i.name,

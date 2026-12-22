@@ -840,9 +840,12 @@
   font: var(--ch-type-ask-headline);
   letter-spacing: var(--ch-track-ask-headline);
 }
-.ch-ask.ch-ask-a .ch-aka-lead .ch-th-prose > .ch-th-p:first-child strong {
-  color: var(--ch-ask-a-gr);
+.ch-ask.ch-ask-a .ch-aka-lead .ch-th-prose > .ch-th-p:first-child strong,
+.ch-ask.ch-ask-a .ch-aka-lead .ch-th-prose > .ch-th-p:first-child .ch-th-mention {
   font-weight: inherit;
+}
+.ch-ask.ch-ask-a .ch-aka-lead .ch-th-prose > .ch-th-p:first-child strong[data-ch-tone='gain'] {
+  color: var(--ch-ask-a-gr);
 }
 .ch-ask.ch-ask-a .ch-aka-lead .ch-th-prose > .ch-th-p:first-child strong[data-ch-tone='loss'] {
   color: var(--ch-ask-a-loss);
@@ -914,13 +917,16 @@
 .ch-ask.ch-ask-a .ch-aks-bar[data-hollow][data-tone='loss'] > .ch-aks-bar__fill {
   border-color: var(--ch-chart-loss-fill);
 }
-.ch-ask.ch-ask-a .ch-aks-rows > li[data-on] {
+.ch-ask.ch-ask-a .ch-aks-rows > li[data-on],
+.ch-ask.ch-ask-a .ch-aks-gc__row[data-on] {
   margin-inline: calc(-1 * var(--ch-space-2));
   padding-inline: var(--ch-space-2);
   border-radius: var(--ch-radius-md);
   background: var(--ch-ask-a-grt);
 }
-.ch-ask.ch-ask-a .ch-aks-rows > li[data-on] + li {
+.ch-ask.ch-ask-a .ch-aks-rows > li[data-on] + li,
+.ch-ask.ch-ask-a .ch-aks-gc__row[data-on] + .ch-aks-gc__row,
+.ch-ask.ch-ask-a .ch-aks-gc__row + .ch-aks-gc__row[data-on] {
   border-top-color: transparent;
 }
 
@@ -952,6 +958,148 @@
 }
 .ch-ask.ch-ask-a .ch-aks-ruled__rule {
   stroke: var(--ch-ask-a-line);
+}
+
+/* A chart designed for the question (studio/Chart.tsx), in the grammar of the cards around it: a row is its name, its sample in
+   a quiet column and its figure, over a rounded bar on the soft track; dots sit on a thin line. */
+.ch-ask.ch-ask-a .ch-aks-gc {
+  --ch-gc-mark: var(--ch-ask-a-grf);
+  --ch-gc-focus: var(--ch-ask-a-gr);
+}
+/* What to read it against sits under the title it belongs to. */
+.ch-ask.ch-ask-a .ch-aks-cv__head:has(+ .ch-aks-cv__pages .ch-aks-gc) {
+  margin-bottom: var(--ch-space-1);
+}
+.ch-ask.ch-ask-a .ch-aks-gc__aside {
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a .ch-aks-gc__key {
+  grid-template-columns: minmax(0, 1fr) minmax(52px, auto);
+  padding-block: calc(var(--ch-space-2) + var(--ch-space-0_5));
+}
+.ch-ask.ch-ask-a .ch-aks-gc__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+  letter-spacing: var(--ch-track-15);
+  white-space: normal;
+}
+.ch-ask.ch-ask-a .ch-aks-gc__label > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ch-ask.ch-ask-a .ch-aks-gc__row[data-on] .ch-aks-gc__label {
+  font-weight: var(--ch-fw-600);
+}
+.ch-ask.ch-ask-a .ch-aks-gc__label > small {
+  flex: none;
+  margin: 0;
+  color: var(--ch-ask-a-ink3);
+  font: var(--ch-type-footnote);
+}
+.ch-ask.ch-ask-a .ch-aks-gc__vals {
+  justify-content: flex-end;
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-ask.ch-ask-a .ch-aks-gc__lane {
+  height: var(--ch-space-2);
+  margin-block: var(--ch-space-1_5) var(--ch-space-0_5);
+  border-radius: var(--ch-radius-full);
+}
+.ch-ask.ch-ask-a .ch-aks-gc[data-mark='bar'] .ch-aks-gc__lane {
+  background: var(--ch-ask-a-sf2);
+}
+.ch-ask.ch-ask-a .ch-aks-gc:not([data-mark='bar']):not([data-mark='diverging']) .ch-aks-gc__lane {
+  background: linear-gradient(var(--ch-ask-a-sf3), var(--ch-ask-a-sf3)) center / 100% 2px no-repeat;
+}
+.ch-ask.ch-ask-a .ch-aks-gc__bar {
+  top: 0;
+  height: 100%;
+  border-radius: var(--ch-radius-full);
+}
+/* Two series in a row take half the lane each. */
+.ch-ask.ch-ask-a .ch-aks-gc__lane:has(> .ch-aks-gc__bar[data-g]) {
+  height: var(--ch-space-3);
+  background: none;
+}
+.ch-ask.ch-ask-a .ch-aks-gc__bar[data-g] {
+  height: 5px;
+}
+.ch-ask.ch-ask-a .ch-aks-gc__bar[data-g='1'] {
+  top: 7px;
+}
+/* From zero: square where it leaves the zero line, rounded where it ends. */
+.ch-ask.ch-ask-a .ch-aks-gc[data-mark='diverging'] .ch-aks-gc__bar {
+  border-radius: 0 var(--ch-radius-full) var(--ch-radius-full) 0;
+}
+.ch-ask.ch-ask-a .ch-aks-gc[data-mark='diverging'] .ch-aks-gc__bar[data-grow='right'] {
+  border-radius: var(--ch-radius-full) 0 0 var(--ch-radius-full);
+}
+/* Too few to read: the outline follows the rounded end. */
+.ch-ask.ch-ask-a .ch-aks-gc__bar[data-few] {
+  box-sizing: border-box;
+  border: calc(var(--ch-space-px) * 1.5) solid var(--ch-gc-mark);
+}
+.ch-ask.ch-ask-a .ch-aks-gc__bar[data-few] > rect {
+  stroke: none;
+}
+/* Zero and the reference stay inside the row's own lane, clear of the words above it. */
+.ch-ask.ch-ask-a .ch-aks-gc__zero,
+.ch-ask.ch-ask-a .ch-aks-gc__ref {
+  top: 50%;
+  height: var(--ch-space-4);
+  transform: translate(-50%, -50%);
+}
+.ch-ask.ch-ask-a .ch-aks-gc__zero > line {
+  stroke: var(--ch-ask-a-ink3);
+}
+/* A note is a quiet line under its row, inside the row's band when it has one. */
+.ch-ask.ch-ask-a .ch-aks-gc__note {
+  margin-block: calc(-1 * var(--ch-space-1)) 0;
+  padding: 0 0 calc(var(--ch-space-2) + var(--ch-space-0_5));
+  border-left: 0;
+  color: var(--ch-ask-a-ink2);
+  font-style: normal;
+  font-weight: var(--ch-fw-400);
+}
+.ch-ask.ch-ask-a .ch-aks-gc__ptitle {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.ch-ask.ch-ask-a .ch-aks-gc__ptitle > span {
+  color: var(--ch-ask-a-ink);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+}
+.ch-ask.ch-ask-a .ch-aks-gc__rule {
+  stroke: var(--ch-ask-a-line);
+}
+.ch-ask.ch-ask-a .ch-aks-gc__mark > text {
+  fill: var(--ch-ask-a-sf);
+}
+/* Small panels side by side: a name keeps to one line, and a lit row's band stops short of the panel beside it. */
+.ch-ask.ch-ask-a .ch-aks-gc[data-panels] .ch-aks-gc__row[data-on] {
+  margin-inline: calc(-1 * var(--ch-space-1));
+  padding-inline: var(--ch-space-1);
+}
+.ch-ask.ch-ask-a .ch-aks-gc[data-panels] .ch-aks-gc__note.is-panel {
+  margin-block: 0;
+  padding-bottom: 0;
+}
+.ch-ask.ch-ask-a .ch-aks-gc[data-panels][data-size='compact'] .ch-aks-gc__key {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-block: var(--ch-space-1_5);
+}
+.ch-ask.ch-ask-a .ch-aks-gc[data-panels][data-size='compact'] .ch-aks-gc__label > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The one big figure: 44 semibold, green unless it is a loss. */
@@ -1417,7 +1565,7 @@
 /* ── Step 6: errors and offline (BUILD.md 6, STATES.md "When things go wrong") ──────────────────────────────────────── */
 /* A question waiting for the connection: the coach's own bubble, one line under it. */
 .ch-ask.ch-ask-a .ch-ak-th .ch-aka-queued {
-  scroll-margin-block-end: calc(var(--ch-space-8) * 4);
+  scroll-margin-block-end: calc(var(--ch-space-8) + var(--ch-space-2));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1650,6 +1798,14 @@
   flex: 1 1 0;
   height: var(--ch-hairline-w);
   background: var(--ch-ask-a-line);
+}
+/* What is brought into view (a countdown with its Undo, an outcome, the key a keyboard lands on) stops clear of the jump key's strip
+   below, 80px of paper over the thread's foot, and never comes to rest under it. */
+.ch-ask.ch-ask-a .ch-ask-scroll.is-thread {
+  scroll-padding-block-end: calc(var(--ch-space-8) * 2 + var(--ch-space-6));
+}
+.ch-ask.ch-ask-a.qc .qc__body {
+  scroll-padding-block-end: calc(var(--ch-space-8) * 2 + var(--ch-space-6));
 }
 /* Jump to latest: a quiet white key on a strip of paper above the composer. What is under the strip ends above it, softly, so
    the key never covers a figure or a word. */

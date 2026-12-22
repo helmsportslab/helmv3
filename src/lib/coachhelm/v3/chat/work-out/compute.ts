@@ -127,13 +127,18 @@ export const fieldsUsed = (spec: StatSpec): Field[] => [...spec.where.map((c) =>
 const UNIT_AFTER: Partial<Record<string, string>> = { yards: ' yards', feet: ' feet' };
 const signed = (n: number): string => String(n).replace(/^-/, '\u2212');
 
-/** Which band a number is in, (lo, hi] as every distance band in the app is, and how a coach says it. */
-function bandOf(v: number, cuts: readonly number[], unit: string | null): { order: number; label: string } {
-  const after = unit ? (UNIT_AFTER[unit] ?? '') : '';
+/** A number that only comes whole: a hole, a score, a count of putts. A distance and strokes gained do not. */
+const isWhole = (f: Field): boolean => f.unit === null || f.unit === 'score' || f.unit === 'count';
+
+/** Which band a number is in, (lo, hi] as every distance band in the app is, and how a coach says it: "10 to 20 feet", and holes "10 to 18". */
+function bandOf(v: number, cuts: readonly number[], f: Field): { order: number; label: string } {
+  const after = f.unit ? (UNIT_AFTER[f.unit] ?? '') : '';
   const i = cuts.findIndex((c) => v <= c);
   if (i === 0) return { order: 0, label: `${signed(cuts[0]!)}${after} or less` };
-  if (i === -1) return { order: cuts.length, label: `over ${signed(cuts[cuts.length - 1]!)}${after}` };
-  return { order: i, label: `over ${signed(cuts[i - 1]!)} to ${signed(cuts[i]!)}${after}` };
+  // The next whole number after the band below: holes "9 or less" is followed by "10 or more".
+  const from = cuts.at(i === -1 ? -1 : i - 1)! + (isWhole(f) ? 1 : 0);
+  if (i === -1) return { order: cuts.length, label: isWhole(f) ? `${signed(from)} or more` : `over ${signed(from)}${after}` };
+  return { order: i, label: from === cuts[i] ? signed(from) : `${signed(from)} to ${signed(cuts[i]!)}${after}` };
 }
 
 interface Key {
@@ -151,8 +156,8 @@ function keyOf(row: Row, split: Split, field: Field): Key | null {
   const v = row[split.field] ?? null;
   if (v === null) return null;
   if (split.cuts?.length) {
-    const cuts = [...new Set(split.cuts)].sort((a, b) => a - b);
-    const band = bandOf(Number(v), cuts, field.unit);
+    const cuts = [...new Set(isWhole(field) ? split.cuts.map(Math.floor) : split.cuts)].sort((a, b) => a - b);
+    const band = bandOf(Number(v), cuts, field);
     return { id: `band ${band.order}`, order: band.order, value: band.label, label: band.label };
   }
   if (field.id === 'player') return { id: row.player_id, order: lower(v), value: v, label: String(v) };
@@ -295,7 +300,7 @@ const OP_WORDS: Record<WhereOp, string> = { eq: 'is', neq: 'is not', gt: 'is ove
 
 function conditionWords(c: Condition, source: Source): string {
   const f = fieldOf(source, c.field)!;
-  if (f.kind === 'yes_no') return `${f.label} is ${isYes(c.value) === (c.op !== 'neq') ? 'yes' : 'no'}`;
+  if (f.kind === 'yes_no') return f.says![isYes(c.value) === (c.op !== 'neq') ? 'yes' : 'no'];
   const one = (v: string | number | boolean): string => (typeof v === 'number' || f.kind === 'number' ? signed(Number(v)) : f.id === 'month' ? monthWords(String(v)) : valueWords(String(v)));
   const values = (Array.isArray(c.value) ? c.value : [c.value]).map(one);
   const said = values.length > 1 ? `${values.slice(0, -1).join(', ')} or ${values[values.length - 1]}` : values[0]!;
@@ -310,10 +315,12 @@ export function definitionOf(spec: StatSpec): string {
   const of = spec.of === 'holes' ? 'holes' : 'shots';
   const join = (cs: readonly Condition[]) => cs.map((c) => conditionWords(c, spec.of)).join(', and ');
   const from = spec.where.length ? `${of} where ${join(spec.where)}` : `all ${of}`;
-  if (spec.measure === 'rate') return `Of ${spec.where.length ? `the ${from}` : from}, the share where ${join(spec.made)}.`;
+  // Only a distance can fall on an edge between two bands: whole numbers are named by the ones they hold.
+  const edges = spec.by.some((b) => b.cuts?.length && !isWhole(fieldOf(spec.of, b.field)!)) ? ' Each band includes its upper end.' : '';
+  if (spec.measure === 'rate') return `Of ${spec.where.length ? `the ${from}` : from}, the share where ${join(spec.made)}.${edges}`;
   const per = spec.per_18 ? ', for every 18 holes played' : '';
-  if (spec.measure === 'count') return `The number of ${from}${per}.`;
+  if (spec.measure === 'count') return `The number of ${from}${per}.${edges}`;
   const label = fieldOf(spec.of, spec.field!)!.label;
   const word = { average: 'The average', median: 'The middle value of', total: 'The total', lowest: 'The lowest', highest: 'The highest' }[spec.measure];
-  return `${word} ${label} over ${from}${per}.`;
+  return `${word} ${label} over ${from}${per}.${edges}`;
 }

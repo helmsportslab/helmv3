@@ -94,7 +94,21 @@ export const APPROVED_RUN_TTL_MS = 10 * 60 * 1000;
 const STALE_RUN_ERROR =
   'This action was interrupted before it finished, so it may or may not have gone through.';
 const STALE_RUN_MESSAGE =
-  "That action was interrupted before it finished. Please check whether it was created before confirming it again — I won't re-run it automatically.";
+  'That was interrupted before it finished, so it may or may not have gone through. Check whether it is there before you ask again.';
+
+/** The receipt of a write that was cut off: nobody can say whether it landed, so it is never run again by itself and never called "not saved". */
+export const interruptedReceipt = (action: string, error?: string): ActionReceipt => ({
+  status: 'failed',
+  action,
+  summary: STALE_RUN_MESSAGE,
+  created: [],
+  notifications: [],
+  partial_failures: [],
+  ...(error ? { error } : {}),
+  outcome_unknown: true,
+  retryable: false,
+  at: new Date().toISOString(),
+});
 
 /**
  * Record a proposal. Called when the agent asks for approval, before any write.

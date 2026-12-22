@@ -59,14 +59,31 @@ function numbersInString(text: string, out: number[]): void {
   }
 }
 
-/** Every number a value holds, at any depth, including the ones written inside its strings. */
-function collect(value: unknown, out: number[], depth = 0): void {
+/** A distance band as a label or an id writes it: "10 to 20 feet", "125-150 yd", "10_to_20_feet". */
+const BAND = /\b\d+\s*(?:-|–|to)\s*\d+\s*(?:ft|feet|foot|yds?|yards?)\b/gi;
+const BAND_EDGE = /^(?:from|to)_(?:yards|feet)$/;
+
+/** Every number a value holds, at any depth, including the ones written inside its strings; `bands: false` leaves out the edges of its distance bands. */
+function collect(value: unknown, out: number[], bands = true, depth = 0): void {
   if (depth > 8 || value == null) return;
   if (typeof value === 'number') {
     if (Number.isFinite(value)) out.push(Math.abs(value));
-  } else if (typeof value === 'string') numbersInString(value, out);
-  else if (Array.isArray(value)) for (const v of value) collect(v, out, depth + 1);
-  else if (typeof value === 'object') for (const v of Object.values(value as Record<string, unknown>)) collect(v, out, depth + 1);
+  } else if (typeof value === 'string') numbersInString(bands ? value : value.replaceAll('_', ' ').replace(BAND, ' '), out);
+  else if (Array.isArray(value)) for (const v of value) collect(v, out, bands, depth + 1);
+  else if (typeof value === 'object') for (const [k, v] of Object.entries(value as Record<string, unknown>)) if (bands || !BAND_EDGE.test(k)) collect(v, out, bands, depth + 1);
+}
+
+/** All a read says to the model. Its `ui_only` rows (the shots a coach can open) were never shown to the model, so they support no figure (ui-only.ts). */
+const said = (r: Read): Record<string, unknown> => ({ s: r.summary, n: r.coverage_note, m: r.measurements, series: r.series, d: withoutUiOnly(r.detail), t: r.model_text, w: r.window_label });
+
+/**
+ * The numbers a read found, for naming the read behind a sentence (`engine/marks.ts`): all it holds but the edges of its distance bands.
+ * The label "10 to 20 feet" is not a 20, and a drill's "20 in a row" was credited to it.
+ */
+export function numbersFound(read: Read): number[] {
+  const out: number[] = [];
+  collect(said(read), out, false);
+  return out;
 }
 
 /** The figures a difference may be taken between: measured values and what they are compared with, never sample sizes or ids. */
@@ -89,13 +106,11 @@ export function supportedNumbers(reads: readonly Read[]): { all: number[]; gaps:
   const all: number[] = [];
   const figures: number[] = [];
   for (const r of reads) {
-    // A read's `ui_only` rows (the shots a coach can open) were never shown to the model, so they support no figure (ui-only.ts).
-    const d = withoutUiOnly(r.detail);
-    collect({ s: r.summary, n: r.coverage_note, m: r.measurements, series: r.series, d, t: r.model_text, w: r.window_label }, all);
+    collect(said(r), all);
     figures.push(...figuresOf(r));
     // A figure a read states outside its measurements (a team average in its detail) is a decimal there; whole numbers there are mostly counts and ids.
     const stated: number[] = [];
-    collect({ s: r.summary, d, t: r.model_text }, stated);
+    collect({ s: r.summary, d: withoutUiOnly(r.detail), t: r.model_text }, stated);
     figures.push(...stated.filter((n) => !Number.isInteger(n)));
   }
   const capped = figures.slice(0, FIGURE_PAIR_CAP);

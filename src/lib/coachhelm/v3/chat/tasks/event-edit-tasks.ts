@@ -239,7 +239,7 @@ export const updateEvent: TaskTool<UpdateInput, StoredProposal> = {
     const name = 'update_event';
     const who = coachOnly(ctx);
     const parsed = UpdateStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     const href = `/golf/dashboard/calendar?${s.day ? `date=${s.day}&` : ''}event=${s.event_id}`;
     return settle({
@@ -252,7 +252,7 @@ export const updateEvent: TaskTool<UpdateInput, StoredProposal> = {
         return Boolean(e) && e!.status !== 'cancelled' && sameInstant(e!.start_time, s.expect.start) && sameInstant(e!.end_time, s.expect.end) && (e!.location ?? null) === s.expect.location && e!.title === s.expect.title;
       },
       write: () => updateGolfEvent(s.event_id, s.payload as GolfEventUpdateInput),
-      refusal: (a) => (a.code === 'stale' ? 'The event was changed by someone else after this card was made. Ask for the change again' : a.code === 'gone' ? 'The event was cancelled or deleted after this card was made' : null),
+      refusal: (a) => (a.code === 'stale' ? { outOfDate: 'The event was changed by someone else after this card was made. Ask for the change again' } : a.code === 'gone' ? 'The event was cancelled or deleted after this card was made' : null),
       receipt: () => done(name, s.summary, [{ kind: 'event', count: 1, id: s.event_id, href, label: s.expect.title }], s.told > 0 ? [{ channel: 'in-app', recipients: s.told, status: 'queued' }] : []),
     });
   },
@@ -357,7 +357,7 @@ export const cancelEvent: TaskTool<CancelInput, StoredProposal> = {
     const name = 'cancel_event';
     const who = coachOnly(ctx);
     const parsed = CancelStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was cancelled.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was cancelled.', false, 'card_out_of_date');
     const s = parsed.data;
     let current: EventRow | null;
     try {
@@ -370,7 +370,7 @@ export const cancelEvent: TaskTool<CancelInput, StoredProposal> = {
     if (current.status !== 'cancelled') {
       // What players would now be told must still be what the card showed.
       const zone = await zoneOf(ctx, who);
-      if (cancelDetail(current, zone, s.reason) !== s.detail || current.title !== s.title) return failed(name, 'The event changed after this card was made, so the notice would no longer say what you approved. Nothing was cancelled. Ask again.', false);
+      if (cancelDetail(current, zone, s.reason) !== s.detail || current.title !== s.title) return failed(name, 'The event changed after this card was made, so the notice would no longer say what you approved. Nothing was cancelled. Ask again.', false, 'card_out_of_date');
     }
     return settle({
       action: name,

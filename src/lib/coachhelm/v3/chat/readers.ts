@@ -526,11 +526,14 @@ const LEG_LABELS = ['SG off the tee', 'SG approach', 'SG around green', 'SG putt
 
 type TeamStatsInput = ScopeInput & { rank_by?: RankBy; putting: boolean };
 
-/** Players ordered best first on one column, ties sharing a place; players with no figure listed after, unranked. */
-export function ranked<T extends { value: number | null }>(rows: readonly T[], lowerBetter: boolean): Array<T & { place: number | null }> {
+/**
+ * Players ordered best first on one column; players with no figure listed after, unranked. Two on the same figure as it is said, to
+ * `digits`, share a place: "74.2" and "74.2" are not 1st and 2nd, and the card ranks on the figure it is given (`rankRows`).
+ */
+export function ranked<T extends { value: number | null }>(rows: readonly T[], lowerBetter: boolean, digits: number): Array<T & { place: number | null }> {
   const have = rows.filter((r): r is T & { value: number } => r.value !== null).sort((a, b) => (lowerBetter ? a.value - b.value : b.value - a.value));
   const placed = have.map((r, i) => ({ ...r, place: i }));
-  for (let i = 0; i < placed.length; i += 1) placed[i]!.place = i > 0 && placed[i - 1]!.value === placed[i]!.value ? placed[i - 1]!.place : i + 1;
+  for (let i = 0; i < placed.length; i += 1) placed[i]!.place = i > 0 && round(placed[i - 1]!.value, digits) === round(placed[i]!.value, digits) ? placed[i - 1]!.place : i + 1;
   return [...placed, ...rows.filter((r) => r.value === null).map((r) => ({ ...r, place: null }))];
 }
 
@@ -596,7 +599,7 @@ async function runTeamStats(ctx: ToolContext, input: TeamStatsInput): Promise<To
   }
   const isPct = rankBy === 'gir_pct' || rankBy === 'driving_accuracy_pct';
   const digits = rankBy.startsWith('sg_') ? 2 : 1;
-  const order = ranked(rows, LOWER_BETTER.has(rankBy));
+  const order = ranked(rows, LOWER_BETTER.has(rankBy), digits);
   detail.ranked_by = RANK_LABEL[rankBy];
   detail.ranking = order.map((r) => ({ place: r.place, player_id: r.id, player: r.name, value: r.value === null ? null : round(r.value, digits), rounds: r.rounds }));
   for (const r of order) {
@@ -746,7 +749,7 @@ async function seasonNow(ctx: ToolContext, playerId: string | undefined): Promis
   const page = await loaders.roster().catch(() => null);
   if (!page || page.playersError || page.statsError) return failed('the season', 'The Roster page could not be read.');
   const active = page.players.filter((p) => p.status === 'active' && (!playerId || p.id === playerId));
-  const order = ranked(active.map((p) => ({ ...p, value: p.avg })), true);
+  const order = ranked(active.map((p) => ({ ...p, value: p.avg })), true, 1);
   const measurements = [...(page.teamAvg === null || playerId ? [] : [figure({ kind: 'team', id: who.team_id, label: who.team_name }, page.teamAvg, active.reduce((n, p) => n + p.rounds, 0), 'Roster page')]), ...order.flatMap((p) => (p.value === null ? [] : [figure({ kind: 'player', id: p.id, label: p.name }, p.value, p.rounds, 'Roster page')]))];
   if (measurements.length === 0) return empty('No full rounds that count this season yet.');
   return withText(

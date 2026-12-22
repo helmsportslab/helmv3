@@ -375,7 +375,7 @@ export const createTournamentTool: TaskTool<CreateInput, StoredProposal> = {
     const who = coachOnly(ctx);
     const nothing = 'Nothing was saved and nobody was told.';
     const parsed = Stored.safeParse(proposal.input);
-    if (!parsed.success) return failed(NAME, `This card could not be read back, so it was not run. ${nothing}`, false);
+    if (!parsed.success) return failed(NAME, `This card could not be read back, so it was not run. ${nothing}`, false, 'card_out_of_date');
     const s = parsed.data;
     const requestId = stableUuid(`${who.coach_id}:${who.team_id}:${NAME}:${proposal.idempotency_key}`);
     const invited = s.people.filter((p) => p.account);

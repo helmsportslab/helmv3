@@ -287,7 +287,7 @@ function seriesPanels(block: ChartBlock, on: Set<string>, pins: Pins): { panels:
       key: k,
       label: labels.get(k)!,
       href: null,
-      values: mine.flatMap((s) => s.points.filter((p) => pointKey(p) === k).map((p) => ({ key: several ? lineKey(s) : k, label: lineLabel(s), value: p.value, display: formatValue(p.value, s.unit, s), sample: p.sample_size > 0 && s.unit === 'percent' ? plural(p.sample_size, 'attempt') : null, few: s.unit === 'percent' ? fewOf(p.sample_size, 'attempts') : null, tone: toneOf(s.unit, p.value) }))),
+      values: mine.flatMap((s) => s.points.filter((p) => pointKey(p) === k).map((p) => ({ key: several ? lineKey(s) : k, label: lineLabel(s), value: p.value, display: formatValue(p.value, s.unit, s), sample: p.sample_size > 0 && s.unit === 'percent' ? plural(p.sample_size, (s.sample_unit ?? 'attempts').replace(/s$/, '')) : null, few: s.unit === 'percent' ? fewOf(p.sample_size, 'attempts') : null, tone: toneOf(s.unit, p.value) }))),
       on: on.has(k),
       note: pins.take(k),
     }));

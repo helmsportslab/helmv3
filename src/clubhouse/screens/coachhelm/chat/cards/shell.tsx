@@ -7,6 +7,7 @@ import type { ChatCardRevision } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import type { AskProposalView } from '../../../../data/coachhelm-chat-thread';
 import { ApproveAll, type BatchPhase, type WaitingCard } from './ApproveAll';
 import { cardCopy } from './catalog';
+import { isUnclear } from './truth';
 
 /**
  * What the thread keeps for its task cards, so the cards' built behaviours reach the server (CAPABILITIES 0.8 and 0.9):
@@ -40,7 +41,7 @@ export interface BatchBarProps {
   phase: BatchPhase;
   /** The end of the one shared Undo window. */
   until: string | null;
-  stoppedAt: { head: string; reopened: number } | null;
+  stoppedAt: { head: string; reopened: number; unclear?: boolean } | null;
   onApproveAll?: (keys: string[]) => void;
   onUndoAll?: () => void;
 }
@@ -95,7 +96,7 @@ export function useCardShell({ messages, busy, onApproveAll }: { messages: reado
           cards: together.map(card),
           phase,
           until,
-          stoppedAt: failed ? { head: cardCopy(failed.tool, failed.proposal).head, reopened: together.filter(isWaiting).length } : null,
+          stoppedAt: failed ? { head: cardCopy(failed.tool, failed.proposal).head, reopened: together.filter(isWaiting).length, unclear: isUnclear(failed.receipt) } : null,
           onUndoAll: () => setBatch((b) => (b ? { ...b, undo: b.undo + 1 } : b)),
         };
       }

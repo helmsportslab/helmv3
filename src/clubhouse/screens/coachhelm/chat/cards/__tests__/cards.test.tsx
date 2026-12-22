@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ActionProposal } from '@/lib/coachhelm/v3/chat/action-types';
 import { CAP_ROSTER, CAP_ROSTER_40, CAP_TASKS, type CapTask } from '../../../../../preview/fixtures-chat-capabilities';
 import { BODY_TOOLS, CARD_PHASES, CARD_TOOLS, CardBody, cardCopy, isOutOfDate, type CardDensity, type CardPerson, type CardPhase } from '..';
@@ -21,7 +21,7 @@ const CASES: Array<{ id: string; cap: CapTask; proposal: ActionProposal; roster:
   ...Object.entries(cap.variants ?? {}).map(([name, v]) => ({ id: `${cap.tool} (${name})`, cap, proposal: v.proposal, roster: v.roster ?? CAP_ROSTER })),
 ]);
 
-const receiptFor = (cap: CapTask, phase: CardPhase) => (phase === 'saved' ? cap.saved : phase === 'partial' ? (cap.partial ?? cap.saved) : phase === 'failed' ? cap.failed : phase === 'held' || phase === 'undoing' || phase === 'committing' ? { ...cap.saved, status: 'held' as const } : null);
+const receiptFor = (cap: CapTask, phase: CardPhase) => (phase === 'saved' ? cap.saved : phase === 'partial' ? (cap.partial ?? cap.saved) : phase === 'failed' || phase === 'unclear' ? cap.failed : phase === 'held' || phase === 'undoing' || phase === 'committing' ? { ...cap.saved, status: 'held' as const } : null);
 const draw = (c: (typeof CASES)[number], phase: CardPhase = 'proposed', density: CardDensity = 'full', roster = c.roster) => render(<CardBody tool={c.cap.tool} proposal={c.proposal} receipt={receiptFor(c.cap, phase)} phase={phase} density={density} roster={roster} onAsk={() => undefined} />);
 
 const SOURCE = join(process.cwd(), 'src/lib/coachhelm/v3/chat');
@@ -464,6 +464,63 @@ describe('edit mode: only what the plan declares, each in the app’s own contro
     again({}, { ...c.proposal, revision: 1 } as typeof c.proposal);
     expect(screen.queryByRole('form')).toBeNull();
     expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
+  });
+
+  describe('the coach’s place in the card', () => {
+    const scrolled = vi.fn();
+    const real = Element.prototype.scrollIntoView;
+    beforeEach(() => {
+      scrolled.mockClear();
+      Element.prototype.scrollIntoView = function (this: Element, arg?: boolean | ScrollIntoViewOptions) {
+        scrolled(this, arg);
+      };
+    });
+    afterEach(() => {
+      Element.prototype.scrollIntoView = real;
+    });
+    const key = () => screen.getByRole('button', { name: 'Edit' });
+    const open = (c: (typeof CASES)[number]) => {
+      const drawn = edit(c);
+      key().focus();
+      fireEvent.click(key());
+      return drawn;
+    };
+
+    it('the form comes into view and takes the focus the Edit key gave up, itself and not a field (no keyboard over it)', () => {
+      open(of('create_task'));
+      const form = screen.getByRole('form', { name: 'Change this card' });
+      expect(document.activeElement).toBe(form);
+      expect(scrolled).toHaveBeenCalledWith(form, expect.objectContaining({ block: 'nearest' }));
+    });
+
+    it('closed by its own key, Edit has the focus back', () => {
+      open(of('create_task'));
+      const close = screen.getByRole('button', { name: 'Close' });
+      close.focus();
+      fireEvent.click(close);
+      expect(screen.queryByRole('form')).toBeNull();
+      expect(document.activeElement).toBe(key());
+    });
+
+    it('closed by the server’s re-planned card, Edit has the focus back; not when the coach has moved on', () => {
+      const c = of('send_message');
+      const planAgain = (rerender: ReturnType<typeof edit>['rerender']) => rerender(<CardBody tool={c.cap.tool} proposal={{ ...c.proposal, revision: 1 } as typeof c.proposal} receipt={null} phase="proposed" density="full" roster={c.roster} onEdit={() => undefined} />);
+      planAgain(open(c).rerender);
+      expect(document.activeElement).toBe(key());
+      cleanup();
+      const box = document.body.appendChild(document.createElement('textarea'));
+      const second = open(c);
+      box.focus();
+      planAgain(second.rerender);
+      expect(document.activeElement).toBe(box);
+      box.remove();
+    });
+
+    it('a card that was never edited does not take the focus', () => {
+      edit(of('create_task'));
+      expect(document.activeElement).toBe(document.body);
+      expect(scrolled).not.toHaveBeenCalled();
+    });
   });
 
   it('gives each kind of field the app’s own control', () => {

@@ -6,7 +6,8 @@ import { ASK_EV_FEW_PUTTS, ASK_EV_ROSTER_COUNT, ASK_MSGS_MIXED, ASK_MSGS_SHAPE, 
 import { ASK_EV_EMPTY, ASK_EV_FAILED, ASK_EV_RANKING, ASK_EV_SLOPE } from '../../../../../preview/fixtures-ask-thread';
 import { afterSentence, splitLead } from '../../Prose';
 import { useReveal } from '../../reveal';
-import { figuresOf } from '../answer-figures';
+import { KeepsUp } from '../../thread-place';
+import { figuresOf, useSteadyFigures } from '../answer-figures';
 import { AnswerFootA } from '../AnswerFootA';
 
 vi.mock('../../../../../lib/haptics', () => ({ haptic: vi.fn() }));
@@ -108,5 +109,79 @@ describe('useReveal: the last lines run out instead of landing at once (option A
     h.rerender({ on: false, text: words });
     expect(h.result.current).toBe(words);
     expect(renderHook(() => useReveal(words, false, 'b1', 240, true)).result.current).toBe(words);
+  });
+});
+
+describe('useSteadyFigures: the figures under words still being written', () => {
+  /** The figures' top in the answer, the page's place in the scroller, and how much of it is below the view. */
+  let top = 0;
+  let rootTop = 100;
+  let below = 0;
+  const animate = vi.fn();
+  const Turn = () => {
+    const steady = useSteadyFigures({ on: true, listOpen: false, hasBody: true });
+    return <div ref={steady.figures} data-testid="figures" />;
+  };
+  const thread = (keepsUp: boolean, tick: number) => (
+    <KeepsUp.Provider value={{ current: keepsUp }}>
+      <div data-testid="sp" style={{ overflowY: 'auto' }}>
+        <div className="ch-ak-th">
+          <span>{tick}</span>
+          <Turn />
+        </div>
+      </div>
+    </KeepsUp.Provider>
+  );
+  /** One more line of words above the figures, 26 px tall. */
+  const line = (keepsUp: boolean) => {
+    const view = render(thread(keepsUp, 0));
+    const sp = screen.getByTestId('sp');
+    Object.defineProperty(sp, 'scrollHeight', { configurable: true, value: 1000 });
+    Object.defineProperty(sp, 'clientHeight', { configurable: true, value: 600 });
+    sp.scrollTop = 400 - below;
+    top += 26;
+    view.rerender(thread(keepsUp, 1));
+  };
+  beforeEach(() => {
+    top = 300;
+    rootTop = 100;
+    below = 0;
+    animate.mockClear();
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(() => top);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const y = (this as HTMLElement).dataset.testid === 'sp' ? 100 : rootTop + top;
+      return { top: y, bottom: y, left: 0, right: 0, width: 0, height: 0, x: 0, y, toJSON: () => ({}) } as DOMRect;
+    });
+    (HTMLElement.prototype as { animate?: unknown }).animate = animate;
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    delete (HTMLElement.prototype as { animate?: unknown }).animate;
+  });
+
+  it('they glide to their new place for a coach the page stays still for', () => {
+    below = 200;
+    line(false);
+    expect(animate).toHaveBeenCalledTimes(1);
+    expect(animate.mock.calls[0]![0]).toEqual([{ transform: 'translateY(-26px)' }, { transform: 'none' }]);
+  });
+
+  it('they do not when the thread is about to move by as much itself: the two would be a bounce', () => {
+    below = 26;
+    line(true);
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('nor when the browser holds the place of a coach reading below them; one that cannot (iPhones before 27) still gets the glide', () => {
+    below = 200;
+    rootTop = -500;
+    vi.stubGlobal('CSS', { supports: (p: string, v: string) => p === 'overflow-anchor' && v === 'auto' });
+    line(false);
+    expect(animate).not.toHaveBeenCalled();
+    cleanup();
+    vi.stubGlobal('CSS', { supports: () => false });
+    line(false);
+    expect(animate).toHaveBeenCalledTimes(1);
   });
 });

@@ -24,8 +24,16 @@ export const TURN_TIMING = {
   pending: 400,
   /** One beat: how far a consequence trails its cause. */
   beat: 120,
+  /** A question just sent is held at the top this long, while the composer closes up and a phone's keyboard leaves. */
+  settle: 1000,
   /** The coach is at the live edge when the thread is within this many pixels of its end. */
   edge: 24,
+  /** What arrives at the live edge in one go is glided to when it is taller than this many pixels: a card or the follow-ups, not the next line. */
+  glide: 64,
+  /** The longest a glide of the thread's own takes. Until then its scrolling is not taken for the coach's. */
+  gliding: 900,
+  /** How long after the coach's hand was on the thread a move back up is still theirs. */
+  hand: 1000,
 } as const;
 
 /** One beat, by name, for the surfaces that share the thread's rhythm (quick chat). */
@@ -75,11 +83,12 @@ export function settledText(text: string): string {
   let out = text;
   // A read marker or a link still being written: "[", "[e", "[e12".
   out = out.replace(/\[[a-z]?\d*$/i, '');
-  // A table row with no closing pipe, a list marker with no text yet, a heading marker with no text yet.
+  // A table row until its line has ended (part-written it would come and go with every cell), and a list, heading, quote or rule
+  // mark with no text yet.
   const lastBreak = out.lastIndexOf('\n');
   const line = out.slice(lastBreak + 1);
-  if (/^\s*\|/.test(line) && !/\|\s*$/.test(line)) out = out.slice(0, lastBreak + 1);
-  else if (/^\s*(?:[-*]|\d+[.)]|#{1,4})\s*$/.test(line)) out = out.slice(0, lastBreak + 1);
+  if (/^\s*\|/.test(line)) out = out.slice(0, lastBreak + 1);
+  else if (/^\s*(?:[-*_]+|\d+[.)]|#{1,6}|>)\s*$/.test(line)) out = out.slice(0, lastBreak + 1);
   // A lone trailing asterisk is the first half of "**".
   out = out.replace(/(^|[^*])\*$/, '$1');
   // Bold in progress: close it, so the words draw bold without their asterisks.

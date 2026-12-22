@@ -37,6 +37,11 @@ describe('a figure that rests on too few to read', () => {
     expect(bars.rows.map((r) => r.few ?? null)).toEqual([null, 'attempts']);
     const { rows } = rankRows([m('a', 100, 2), m('b', 47, 17), m('c', 41, 22)]);
     expect(rows.map((r) => [r.id, r.tone, r.few ?? null])).toEqual([['a', 'plain', 'attempts'], ['b', 'best', null], ['c', 'plain', null]]);
+    // Set after the ones that can be read, as the calculator and a best-first card set it, it has no place; at the head of a read's own order it keeps the read's.
+    expect(rows.map((r) => r.rank)).toEqual([1, 2, 3]);
+    expect(rankRows([m('b', 47, 17), m('c', 41, 22), m('a', 100, 2)]).rows.map((r) => [r.id, r.rank])).toEqual([['b', 1], ['c', 2], ['a', null]]);
+    expect(rankRows([m('a', 100, 2), m('b', 47, 17), m('c', 41, 22)], 'best_first').rows.map((r) => [r.id, r.rank])).toEqual([['b', 1], ['c', 2], ['a', null]]);
+    expect(rankRows([m('a', 100, 2), m('b', 50, 4)]).rows.map((r) => r.rank)).toEqual([1, 2]);
     const table = teamTable([m('a', 100, 2), m('b', 47, 17), m('c', 41, 22)]);
     expect(table.best).toEqual(['b']);
     expect(table.cells[0]![0]).toMatchObject({ display: '100%', few: 'attempts', count: 'of 2' });

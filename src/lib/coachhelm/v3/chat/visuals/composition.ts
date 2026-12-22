@@ -14,6 +14,7 @@
  * ========================================================================== */
 
 import { z } from 'zod';
+import { inputProblems } from '../input-problems';
 import { Measurement, MeasurementSeries } from '../provenance';
 import { VisualSpec } from './schema';
 
@@ -253,8 +254,7 @@ export const ShowVisualInputV2 = ShowVisualInput.extend({ blocks: z.array(Compos
 
 /** "season_compare: this_season: Expected object, received …": the first schema problem of a block, in one line for a log or the model. */
 export function blockProblem(error: z.ZodError): string {
-  const issue = error.issues[0];
-  return issue ? `${issue.path.join('.') || 'block'}: ${issue.message}` : 'invalid block';
+  return inputProblems(error.issues, 1).replace(/^input: /, 'block: ') || 'invalid block';
 }
 
 /**

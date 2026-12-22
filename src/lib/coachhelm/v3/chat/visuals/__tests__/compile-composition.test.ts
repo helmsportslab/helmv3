@@ -190,6 +190,18 @@ describe('compileComposition', () => {
     expect(r).toMatchObject({ ok: false, reason: 'nothing_to_draw' });
   });
 
+  it('lights a band by its name however it is cased: the read says "over 40 feet", its bar "Over 40 feet"', () => {
+    const at = '2026-09-26';
+    const bands = series('three_putt_rate', [], { unit: 'percent', sample_unit: 'holes', points: [{ at, value: 6, bucket: '10 to 20 feet', sample_size: 318 }, { at, value: 41, bucket: 'Over 40 feet', sample_size: 32 }] });
+    const lit = (highlight: string) => {
+      const r = compileComposition(spec([{ type: 'bars', ref: 'e1', highlight }]), new Map([['e1', env({ series: [bands] })]]), NOW);
+      const b = r.ok ? r.composition.blocks[0] : null;
+      return b?.type === 'bands' ? b.highlight : 'no bands';
+    };
+    expect(lit('over 40 feet')).toBe('Over 40 feet');
+    expect(lit('60 feet')).toBeNull();
+  });
+
   it('never orders best-first without a direction, and ignores a highlight that is not in the data', () => {
     const noDir = new Map([['e3', env({ measurements: teamRead.measurements.map((x) => ({ ...x, direction: null })) })]]);
     const r = compileComposition(spec([{ type: 'bars', ref: 'e3', order: 'best_first', highlight: 'Nobody' }]), noDir, NOW);

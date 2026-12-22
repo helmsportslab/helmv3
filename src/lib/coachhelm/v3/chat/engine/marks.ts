@@ -3,8 +3,8 @@
  *
  * The thread draws a small chip after a sentence that opens the read behind it. The API's own citations used to place it
  * (`ChatFeatures.citations`), and cost the coach the stream and a second payment for the whole prompt (`model.ts` says
- * why). So the engine places it: a sentence's figures are looked up in the reads the conversation holds, with the same
- * rules the grounding check uses, and the read that holds them is named.
+ * why). So the engine places it: a sentence's figures are looked up in the reads the conversation holds, with the
+ * grounding check's rules (less the edges of a read's distance bands, `numbersFound`), and the read that holds them is named.
  *
  * A wrong chip is worse than none, so a sentence is left unmarked when it states no figure (a verdict, advice), or when
  * no single read holds every figure in it. Among reads that do, one that names the players the sentence names is
@@ -12,7 +12,7 @@
  *
  * Nothing is held back: words go out as they arrive and the marker follows the sentence it belongs to.
  */
-import { figuresIn, holdsFigure, supportedNumbers } from '../grounding';
+import { figuresIn, holdsFigure, numbersFound } from '../grounding';
 import type { ToolEnvelope } from '../provenance';
 
 interface ReadFacts {
@@ -27,7 +27,7 @@ function factsOf(envelope: ToolEnvelope): ReadFacts {
   if (!facts) {
     const said = (envelope as { model_text?: unknown }).model_text;
     const players = [...(envelope.measurements ?? []), ...(envelope.series ?? [])].flatMap((m) => (m.entity?.kind === 'player' ? [m.entity.label] : []));
-    facts = { numbers: supportedNumbers([envelope]).all, words: [envelope.summary, typeof said === 'string' ? said : '', ...players].join('\n').toLowerCase() };
+    facts = { numbers: numbersFound(envelope), words: [envelope.summary, typeof said === 'string' ? said : '', ...players].join('\n').toLowerCase() };
     known.set(envelope, facts);
   }
   return facts;

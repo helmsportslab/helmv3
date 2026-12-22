@@ -29,9 +29,11 @@ import { useAskLook } from './look';
 import { takeSendSource } from './send-source';
 import { TURN_TIMING } from './turn-timing';
 import { PlanVersions } from '../plan/PlanCard';
-import { BatchBar, useCardShell } from './cards';
+import { BatchBar, isUnclear, useCardShell } from './cards';
 import type { AskProposalView } from '../../../data/coachhelm-chat-thread';
 import { Receipt, type ReceiptPhase } from './parts/ConfirmCard';
+import { KeepsUp, OWN_SCROLL, scrollParentOf } from './thread-place';
+import { UNCLEAR_TITLE } from './parts/failed-words';
 import { TaskCard } from './parts/TaskCard';
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { AskArtifact } from './parts/artifacts';
@@ -100,14 +102,13 @@ export interface AskThreadProps {
   island?: { turnId: string | null; open: boolean; pinned: boolean; openFor: (turnId: string) => void };
 }
 
-/** The nearest ancestor that scrolls, or null when the page itself does. */
-function scrollParentOf(el: HTMLElement | null): HTMLElement | null {
-  for (let p = el?.parentElement ?? null; p; p = p.parentElement) {
-    const o = getComputedStyle(p).overflowY;
-    if (o === 'auto' || o === 'scroll') return p;
-  }
-  return null;
-}
+/**
+ * How far under the scroller's top the column starts, at rest. A send slides the column with a transform, and the composer closing up
+ * as the question goes changes the scroller's size, so the page is measured in the middle of that slide. Its box would count the
+ * slide as room already taken, and leave the new question none: its place comes from the layout, which the slide does not move.
+ */
+const startOf = (root: HTMLElement, col: HTMLElement, sp: HTMLElement): number =>
+  root.getBoundingClientRect().top - sp.getBoundingClientRect().top + sp.scrollTop + (col.offsetParent === root ? root.clientTop + col.offsetTop : col.offsetTop - root.offsetTop);
 
 /** A page: one question and everything that answers it, until the next question (SPEC, Rule P). */
 interface Page {
@@ -157,8 +158,20 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
 
   const rootRef = useRef<HTMLDivElement>(null);
   const colRef = useRef<HTMLDivElement>(null);
-  /** How far under the scroller's top the column starts, at rest: where a page's question sits when it takes the top. */
-  const inset = useRef(0);
+  // ── The question just sent keeps the top ──
+  /** Until when it is held there. The coach scrolling ends it sooner. */
+  const heldUntil = useRef(0);
+  /** Scrolls the thread makes itself count as its own until then. */
+  const ours = useRef(0);
+  // The last page's own place in the column: the scroller comes to rest with it where the first page starts.
+  const toQuestion = useCallback(() => {
+    const col = colRef.current;
+    const page = col?.querySelector<HTMLElement>('.ch-ak-page.is-last');
+    const sp = scrollParentOf(rootRef.current);
+    if (!col || !page || !sp) return;
+    ours.current = Math.max(ours.current, performance.now() + 80);
+    sp.scrollTop = Math.max(0, page.getBoundingClientRect().top - col.getBoundingClientRect().top);
+  }, []);
 
   // ── The page: its height, and where the thread rests ──
   // The last page is at least as tall as the thread's visible height, less the scroller's own insets, so a short answer leaves open
@@ -171,17 +184,19 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
       const col = colRef.current;
       if (!col) return;
       // What sits above the column (the scroller's and the thread's own insets) and the insets below it: the page fills the rest.
-      const above = col.getBoundingClientRect().top - sp.getBoundingClientRect().top + sp.scrollTop;
+      const above = startOf(root, col, sp);
       const below = parseFloat(getComputedStyle(root).paddingBottom || '0') + parseFloat(getComputedStyle(sp).paddingBottom || '0');
-      inset.current = above;
       root.style.setProperty('--ch-ak-view', `${Math.max(0, Math.floor(sp.clientHeight - above - below))}px`);
+      // The composer closes up as a question goes, and on a phone the keyboard leaves: for a moment the thread cannot scroll far
+      // enough, and the browser cuts the send's own scroll short. The page has its room again now, so the question gets its place.
+      if (performance.now() < heldUntil.current) toQuestion();
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(measure);
     ro.observe(sp);
     return () => ro.disconnect();
-  }, []);
+  }, [toQuestion]);
 
   // When each question was sent, for the turn that waits on it (the work line's words are a matter of time).
   const sentAt = useRef(new Map<string, number>());
@@ -194,7 +209,8 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
   // ── Follow, and the Latest key ──
   // `follow`: the coach is at the live edge because they went there. A send clears it: the answer never chases itself.
   const follow = useRef(false);
-  const ours = useRef(0);
+  /** The glide to the end that is under way: until when, and the height it is going to. */
+  const glide = useRef({ until: 0, to: 0 });
   const [more, setMore] = useState<{ host: HTMLElement; bottom: number } | null>(null);
   const place = useCallback(() => {
     const sp = scrollParentOf(rootRef.current);
@@ -202,20 +218,91 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
     const gap = sp.scrollHeight - sp.scrollTop - sp.clientHeight;
     const host = jumpHost ?? rootRef.current?.closest<HTMLElement>('.ch-ask-main') ?? null;
     const bottom = host ? Math.round(host.getBoundingClientRect().bottom - sp.getBoundingClientRect().bottom) : 0;
-    const next = gap > TURN_TIMING.edge && host ? { host, bottom } : null;
+    // On its way to the end already: the key that offers to go there stays away.
+    const going = follow.current && performance.now() <= ours.current;
+    const next = gap > TURN_TIMING.edge && host && !going ? { host, bottom } : null;
     setMore((m) => (m?.host === next?.host && m?.bottom === next?.bottom ? m : next));
-    return gap;
   }, [jumpHost]);
+  // Keeps the end in view for a coach who is there: the next line at once, something tall with a glide.
+  const keepUp = useCallback(() => {
+    const sp = scrollParentOf(rootRef.current);
+    if (!sp || !follow.current) return;
+    const now = performance.now();
+    const to = sp.scrollHeight;
+    const far = to - sp.clientHeight - sp.scrollTop;
+    if (far < 1) return;
+    const going = now < glide.current.until;
+    if (going && glide.current.to === to) return;
+    if (!reduced && (going || far > TURN_TIMING.glide) && typeof sp.scrollTo === 'function') {
+      glide.current = { until: now + TURN_TIMING.gliding, to };
+      ours.current = now + TURN_TIMING.gliding;
+      sp.scrollTo({ top: to, behavior: 'smooth' });
+      return;
+    }
+    ours.current = Math.max(ours.current, now + 80);
+    sp.scrollTop = to;
+  }, [reduced]);
+  // When the coach's hand was last on the page, and where the thread was at the last scroll heard.
+  const hand = useRef(0);
+  const lastTop = useRef(0);
   useEffect(() => {
     // Listen on the document's capture: at mount the scroller's overflow may not have applied yet, and a listener on the window never hears it.
-    const onScroll = () => {
-      const gap = place();
-      // A scroll the thread made itself (the send, the glide to Latest) is not the coach going to the edge.
-      if (gap !== undefined && performance.now() > ours.current) follow.current = gap <= TURN_TIMING.edge;
+    const onScroll = (e: Event) => {
+      const sp = scrollParentOf(rootRef.current);
+      // Another box scrolling (the question box, a table) says nothing about where the coach is in the thread.
+      if (!sp || e.target !== sp) return;
+      const now = performance.now();
+      const gap = sp.scrollHeight - sp.scrollTop - sp.clientHeight;
+      if (gap <= 1) glide.current.until = 0;
+      // The thread only ever takes itself down. A move back up under the coach's hand is theirs, at once: they are reading, and
+      // the answer still being written must not pull them to its end.
+      const back = sp.scrollTop < lastTop.current && gap > 1 && now - hand.current < TURN_TIMING.hand;
+      lastTop.current = sp.scrollTop;
+      // Any other scroll while the thread is moving itself (the send, a glide, a card brought into view) is not the coach going to the edge.
+      if (back || now > ours.current) {
+        follow.current = !back && gap <= TURN_TIMING.edge;
+        heldUntil.current = 0;
+        if (back) glide.current.until = 0;
+      }
+      place();
     };
-    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
-    return () => document.removeEventListener('scroll', onScroll, { capture: true });
+    const onHand = () => {
+      hand.current = performance.now();
+    };
+    const hands = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const;
+    const heard = { passive: true, capture: true } as const;
+    document.addEventListener('scroll', onScroll, heard);
+    for (const h of hands) document.addEventListener(h, onHand, heard);
+    return () => {
+      document.removeEventListener('scroll', onScroll, heard);
+      for (const h of hands) document.removeEventListener(h, onHand, heard);
+    };
   }, [place]);
+  // A card bringing its own countdown, outcome or form into view: the thread's scroll, not the coach's.
+  useEffect(() => {
+    const root = rootRef.current;
+    const own = () => {
+      ours.current = Math.max(ours.current, performance.now() + TURN_TIMING.gliding);
+    };
+    root?.addEventListener(OWN_SCROLL, own);
+    return () => root?.removeEventListener(OWN_SCROLL, own);
+  }, []);
+  // The thread holds the height it has until it has another. Under the shell's canvas (a size container) WebKit lays the page out
+  // part-way through a change, when a row that takes another's place has left and not yet come: that much shorter, a thread at its
+  // end would be cut short, and stay there. What arrives is kept up with here too, in the frame it arrives.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const col = colRef.current;
+    if (!root || !col || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      const c = getComputedStyle(root);
+      root.style.setProperty('--ch-ak-floor', `${Math.ceil(col.offsetHeight + parseFloat(c.paddingTop || '0') + parseFloat(c.paddingBottom || '0'))}px`);
+      keepUp();
+      place();
+    });
+    ro.observe(col);
+    return () => ro.disconnect();
+  }, [keepUp, place]);
 
   // A thread opened from history shows its newest words.
   useLayoutEffect(() => {
@@ -237,41 +324,46 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
     if (!root || !col || !sp || !page) return;
     follow.current = false;
     ours.current = performance.now() + 400;
+    heldUntil.current = performance.now() + TURN_TIMING.settle;
     const before = sp.scrollTop;
-    const top = sp.scrollTop + page.getBoundingClientRect().top - sp.getBoundingClientRect().top - inset.current;
-    sp.scrollTop = Math.max(0, top);
+    toQuestion();
     const delta = Math.min(sp.scrollTop - before, sp.clientHeight);
     // Taken so a stale one never outlives its send; the question no longer flies from it (3.5: a sent question is an insert).
     takeSendSource();
     if (reduced || typeof col.animate !== 'function') return;
     // The scroll position is already final. The older pages slide up to their new places (an insert's FLIP: the base beat on the
     // iOS curve) instead of vanishing; a second send adds its own move on top of one still running (composite add), so nothing snaps.
-    if (delta > 1) col.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], { ...SEND_INSERT, composite: 'add' });
+    if (delta > 1) {
+      // The browser's scroll anchoring would take the slide for content moving, and scroll against it.
+      col.style.setProperty('overflow-anchor', 'none');
+      const slide = col.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], { ...SEND_INSERT, composite: 'add' });
+      slide.onfinish = slide.oncancel = () => {
+        if (col.getAnimations().every((a) => a === slide)) col.style.removeProperty('overflow-anchor');
+      };
+    }
     if (bubble) {
       // The question rises 8 px into its place as it fades in, on the same clock (3.5). It sits in the moving column, so its own
       // rise starts the column's move lower: the two add up to the 8 px alone.
       const from = delta > 1 ? delta : 0;
       bubble.animate([{ opacity: 0, transform: `translateY(${8 - from}px)` }, { opacity: 1, transform: 'none' }], SEND_INSERT);
     }
-  }, [lastUserId, reduced]);
+  }, [lastUserId, reduced, toQuestion]);
 
   // While an answer arrives: follow only at the live edge. The Latest key's place is kept up as the content grows.
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      const sp = scrollParentOf(rootRef.current);
-      if (sp && follow.current) {
-        ours.current = performance.now() + 80;
-        sp.scrollTop = sp.scrollHeight;
-      }
+      keepUp();
       place();
     });
     return () => cancelAnimationFrame(frame);
-  }, [messages, busy, error, place]);
+  }, [messages, busy, error, keepUp, place]);
   const toLatest = () => {
     const sp = scrollParentOf(rootRef.current);
     haptic('select');
     follow.current = true;
-    ours.current = performance.now() + 900;
+    const until = performance.now() + TURN_TIMING.gliding;
+    ours.current = until;
+    glide.current = { until: reduced ? 0 : until, to: sp?.scrollHeight ?? 0 };
     setMore(null);
     sp?.scrollTo?.({ top: sp.scrollHeight, behavior: reduced ? 'instant' : 'smooth' });
   };
@@ -279,7 +371,7 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
   // ── Receipts that arrive while this thread is on screen: one haptic, and a toast when a write did not complete. A reloaded thread's receipts are not announced again. ──
   const seen = useRef<Set<string> | null>(null);
   useEffect(() => {
-    const receipts = turns.flatMap((t) => (t.role === 'assistant' ? t.blocks.flatMap((b) => (b.kind === 'receipt' ? [{ ...b, carded: t.blocks.some((x) => x.kind === 'proposal' && x.view.receipt === b.receipt) }] : [])) : []));
+    const receipts = turns.flatMap((t) => (t.role === 'assistant' ? t.blocks.flatMap((b) => (b.kind === 'receipt' ? [{ ...b, card: t.blocks.flatMap((x) => (x.kind === 'proposal' && x.view.receipt === b.receipt ? [x.view.proposal] : []))[0] ?? null }] : [])) : []));
     if (seen.current === null) {
       seen.current = new Set(receipts.map((r) => r.key));
       return;
@@ -290,10 +382,11 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
       // A held write is not saved yet: its haptic comes with the save (the card's own). A failure the coach is looking at needs no toast.
       if (r.receipt.status === 'completed') {
         // A receipt on its card: the card fires the haptic, at the moment the write is saved (after a hold, that is later than this).
-        if (!r.carded) haptic('success');
+        if (!r.card) haptic('success');
       } else if (r.receipt.status !== 'held') {
         haptic('error');
-        toast({ title: `${r.receipt.action}, not completed`, tone: 'error', body: r.receipt.error ?? r.receipt.summary, code: 'CH-13050' });
+        // The card's own name for it (a receipt may hold the tool's), and the server's sentence: `error` is a code or a fault's words.
+        toast({ title: isUnclear(r.receipt) ? UNCLEAR_TITLE : `${r.card?.action ?? r.receipt.action}, not completed`, tone: 'error', body: r.receipt.summary, code: 'CH-13050' });
       }
     }
   }, [turns, toast]);
@@ -309,6 +402,7 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
 
   return (
     <PlanVersions.Provider value={planVersions}>
+    <KeepsUp.Provider value={follow}>
     <div ref={rootRef} className={'ch-th' + ' ch-ak-th' + (phone ? ' ch-th--phone' : '') + (density === 'compact' ? ' is-compact' : '')} data-ch-code="CH-13850" data-v2="" data-v3="">
       <div ref={colRef} className="ch-th-col" aria-label="Conversation" role="group">
         {pages.map((page, pageIndex) => {
@@ -477,6 +571,7 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
           more.host,
         )}
     </div>
+    </KeepsUp.Provider>
     </PlanVersions.Provider>
   );
 }

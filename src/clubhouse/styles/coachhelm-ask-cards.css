@@ -147,7 +147,8 @@
 .ch-akc-more > * { min-width: 0; margin: 0; }
 
 /* ---------- edit mode: the plan's editable fields, each in the app's own control ---------- */
-.ch-akc-edit { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: var(--ch-hairline-w) solid var(--ch-separator-strong); }
+/* It is scrolled to as it opens: clear of the switch above the thread, and of the soft edge over the message box. */
+.ch-akc-edit { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: var(--ch-hairline-w) solid var(--ch-separator-strong); scroll-margin-block: 16px 8px; }
 .ch-akc-edit > * { min-width: 0; margin: 0; }
 .ch-akc-edit__lede, .ch-akc-edit__fixed { font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-secondary); }
 .ch-akc-edit__fixed { color: var(--ch-text-tertiary); }

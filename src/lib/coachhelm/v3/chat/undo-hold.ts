@@ -3,7 +3,7 @@ import type { Database } from '@/lib/types/database';
 import { askTables } from './ask-db';
 import type { ActionReceipt } from './action-types';
 import { logServerError } from '@/lib/server-error-logger';
-import { ownerColumn, recordOutcome, type RunOwner } from './action-runs';
+import { interruptedReceipt, ownerColumn, recordOutcome, type RunOwner } from './action-runs';
 
 type Sb = SupabaseClient<Database>;
 const TABLE = 'golf_coachhelm_action_runs';
@@ -91,7 +91,7 @@ async function execute(sb: Sb, run_id: string, run: () => Promise<ActionReceipt>
   try {
     receipt = await run();
   } catch (err) {
-    receipt = { status: 'failed', action: '', summary: 'Could not finish that.', created: [], notifications: [], partial_failures: [], error: err instanceof Error ? err.message : String(err), retryable: false, at: new Date().toISOString() };
+    receipt = interruptedReceipt('', err instanceof Error ? err.message : String(err));
   }
   if (receipt.status === 'failed' && readBack) {
     const found = await readBack().catch(() => null);

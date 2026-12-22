@@ -434,6 +434,14 @@ export function Body({ label, card, wordless = false, rows = [], lead, children 
     setOpenFor(null);
     tellShell.current?.(false);
   }, [stale]);
+  // The form took the Edit key's place. When it closes, by its own key or by the server's re-planned card, the key has the focus
+  // back, unless the coach has put it somewhere else by then.
+  const root = useRef<HTMLDivElement>(null);
+  const hadForm = useRef(false);
+  useEffect(() => {
+    if (hadForm.current && !open && document.activeElement === document.body) root.current?.querySelector<HTMLElement>('[data-ch-card-edit]')?.focus({ preventScroll: true });
+    hadForm.current = open;
+  }, [open]);
   // Option A's time sheet for a card with a date, a start and an end (BUILD step 9). It is opened by its own key beside Edit.
   const lookA = useAskLook() === 'a';
   const valueOf = (key: string) => {
@@ -456,7 +464,7 @@ export function Body({ label, card, wordless = false, rows = [], lead, children 
   const unset = rows.filter((f) => f.missing);
   const rest = rows.filter((f) => !f.missing);
   const assumed = rest.filter((f) => f.source).length;
-  const undo = isWithdrawn(phase) ? null : p.undo;
+  const undo = isWithdrawn(phase) || phase === 'unclear' ? null : p.undo;
   const { final, back } = undoParts(undo?.after);
   const after = !undo ? null : undo.window ? (back ? `After the 8 seconds: ${back}` : 'Undo is there for 8 seconds after you confirm.') : back ? `Afterwards: ${back}` : null;
   const channels = p.delivery?.note ?? null;
@@ -476,8 +484,8 @@ export function Body({ label, card, wordless = false, rows = [], lead, children 
       ];
   const hasMore = rest.length > 0 || !!channels || !!after || panelled;
   return (
-    <div className="ch-akc" role="group" aria-label={reachLine(card.copy, phase, p, label)} data-ch-card-body={card.tool} data-density={density} data-phase={phase} data-reach={card.copy.reach} data-editing={open ? '' : undefined}>
-      {p.undo?.window === false && !isSaved(phase) && !isWithdrawn(phase) && (
+    <div ref={root} className="ch-akc" role="group" aria-label={reachLine(card.copy, phase, p, label)} data-ch-card-body={card.tool} data-density={density} data-phase={phase} data-reach={card.copy.reach} data-editing={open ? '' : undefined}>
+      {p.undo?.window === false && !isSaved(phase) && !isWithdrawn(phase) && phase !== 'unclear' && (
         <Warning first>
           <b>This happens the moment you press.</b> There is no Undo.
         </Warning>

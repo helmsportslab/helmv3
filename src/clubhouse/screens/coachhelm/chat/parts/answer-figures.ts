@@ -1,11 +1,12 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
+import { useContext, useLayoutEffect, useRef } from 'react';
 import { splitReadMarkers } from '@/lib/coachhelm/v3/chat/read-markers';
 import { drawsFigures, type AskAssistantTurn, type AskBlock } from '../../../../data/coachhelm-chat-thread';
 import { CH_DUR_MS, CH_EASE_IOS_CSS } from '../../../../lib/motion';
 import { useChReducedMotion } from '../../../../lib/reduced-motion';
 import { fromRead } from '../studio';
+import { KeepsUp, scrollParentOf } from '../thread-place';
 
 export type FigureBlock = Extract<AskBlock, { kind: 'evidence' | 'visual' | 'composition' }>;
 type Evidence = Extract<AskBlock, { kind: 'evidence' }>;
@@ -50,14 +51,28 @@ export function figuresOf(turn: AskAssistantTurn, o: { live: boolean; /** The ch
 }
 
 /**
+ * Whether the figures stay where the coach sees them though the words above them grew by `grew`. A thread kept at its end takes itself
+ * down by as much in the same frame; and once the words are above the view, the browser holds a reader's place (Safari from 27).
+ */
+function staysPut(el: HTMLElement, grew: number, keepsUp: boolean): boolean {
+  const sp = scrollParentOf(el.closest<HTMLElement>('.ch-ak-th'));
+  if (!sp || grew < 0) return false;
+  if (keepsUp && sp.scrollHeight - sp.clientHeight - sp.scrollTop >= grew) return true;
+  const holds = typeof CSS !== 'undefined' && !!CSS.supports?.('overflow-anchor', 'auto');
+  return holds && el.getBoundingClientRect().top - grew < sp.getBoundingClientRect().top;
+}
+
+/**
  * Keeps the figures under a live answer steady while the turn above them changes: the list folds, the words arrive line by line.
  *
  * `room`: how tall the open list was when the first words folded it. The words are given that height to begin with, so the
  * figures hold still through the swap. When something above them does grow, they glide to their new place instead of
- * snapping; under Reduce Motion they are simply there. Only a turn this visit watched is moved.
+ * snapping, where the coach would see them move at all; under Reduce Motion they are simply there. Only a turn this visit
+ * watched is moved.
  */
 export function useSteadyFigures({ on, listOpen, hasBody }: { on: boolean; listOpen: boolean; hasBody: boolean }) {
   const reduced = useChReducedMotion();
+  const keepsUp = useContext(KeepsUp);
   const work = useRef<HTMLElement>(null);
   const figures = useRef<HTMLDivElement>(null);
   const listHeight = useRef(0);
@@ -72,6 +87,7 @@ export function useSteadyFigures({ on, listOpen, hasBody }: { on: boolean; listO
     const now = el && (on || was !== null) ? el.offsetTop : null;
     at.current = on ? now : null;
     if (!el || was === null || now === null || was === now || reduced || typeof el.animate !== 'function') return;
+    if (staysPut(el, now - was, keepsUp.current)) return;
     // Added to any glide still running, so two changes close together are one movement.
     el.animate([{ transform: `translateY(${was - now}px)` }, { transform: 'none' }], { duration: CH_DUR_MS.base, easing: CH_EASE_IOS_CSS, composite: 'add' });
   });

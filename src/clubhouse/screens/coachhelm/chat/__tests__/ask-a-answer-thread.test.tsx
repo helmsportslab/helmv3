@@ -48,12 +48,14 @@ const show = (look?: 'a', messages = ASK_MSGS_ANSWER) =>
 describe('Ask option A, step 4: a settled answer in the real thread', () => {
   afterEach(cleanup);
 
-  it('look a: no leaf; the first sentence is the headline, its bold phrase toned', () => {
+  it('look a: no leaf; the first sentence is the headline, its bold phrase with no tone when its words say neither gain nor loss', () => {
     show('a');
     expect(document.querySelector('.ch-ak-leaf')).toBeNull();
     const lead = document.querySelector('.ch-aka-lead .ch-th-p');
     expect(lead?.textContent).toBe('Most of it is downhill putts from 4 to 6 feet.');
-    expect(lead?.querySelector('strong')?.getAttribute('data-ch-tone')).toBe('gain');
+    // The phrase says where strokes are lost, in words that name neither: green here told the coach the opposite.
+    expect(lead?.querySelector('strong')?.textContent).toContain('downhill putts');
+    expect(lead?.querySelector('strong')?.getAttribute('data-ch-tone')).toBeNull();
   });
 
   it('look a: every figure is a card of its own, and the foot holds the keys', () => {
@@ -71,6 +73,20 @@ describe('Ask option A, step 4: a settled answer in the real thread', () => {
     const tag = document.querySelector('.ch-aka-blk .ch-aka-verified');
     expect(tag?.textContent).toContain('Verified');
     expect(document.querySelectorAll('.ch-aka-verified').length).toBe(1);
+  });
+
+  it.each([
+    ['failed', 'Couldn’t prepare the event', 'is-failed'],
+    ['done', 'Prepared the event', 'is-done'],
+  ])('look a: a turn whose one step ended as %s says so on its folded line, with that mark', (state, words, mark) => {
+    const step = { type: 'data-progress', id: 'progress-1', data: { label: 'Preparing the event', tool: 'create_event', state } };
+    show('a', [
+      { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Add practice on Thursday' }] },
+      { id: 'a1', role: 'assistant', parts: [step, { type: 'text', text: 'Thursday is blocked. Want Friday instead?' }] },
+    ] as unknown as typeof ASK_MSGS_ANSWER);
+    const line = document.querySelector('.ch-aka-work .hd')!;
+    expect(line.querySelector('.t')?.textContent).toBe(words);
+    expect(line.querySelector('.mk')?.classList.contains(mark)).toBe(true);
   });
 
   it('today’s look: the same answer is a leaf with its two-sentence lead and source foot', () => {

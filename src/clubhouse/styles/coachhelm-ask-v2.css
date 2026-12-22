@@ -934,7 +934,9 @@ html[data-fw-theme='dark'] .ch-ak-push .ch-btn--primary[data-ch-pressed]:not(:di
 
 /* Rule P: a page is one question and what answers it; the last page is at least one screen tall, so the answer grows into
    space that is already there and nothing above it is pulled back into view. */
-.ch-ak-th[data-v3] .ch-th-col { gap: 0; }
+/* The height the thread has now, kept until it has another (chat/Thread.tsx): the column inside keeps its own. */
+.ch-ak-th[data-v3] { min-height: var(--ch-ak-floor, 0px); }
+.ch-ak-th[data-v3] .ch-th-col { gap: 0; align-self: flex-start; }
 .ch-ak-th[data-v3] .ch-ak-page { display: flex; flex-direction: column; gap: var(--ch-space-6); min-width: 0; padding-bottom: var(--ch-space-8); }
 .ch-ak-th[data-v3] .ch-ak-page.is-last { min-height: var(--ch-ak-view, 0px); padding-bottom: 0; }
 /* The question's arrival is the thread's own (MO-3-4, chat/Thread.tsx). */

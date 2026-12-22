@@ -1029,7 +1029,8 @@ export function failedAnswerChangedNothing(messages: UIMessage[]): { changedNoth
 export type ProseBlock =
   | { kind: 'paragraph'; text: string }
   | { kind: 'heading'; text: string }
-  | { kind: 'list'; items: string[]; ordered?: boolean }
+  /** `start`: a numbered list that goes on after a gap or a paragraph keeps its number. */
+  | { kind: 'list'; items: string[]; ordered?: boolean; start?: number }
   /** A GitHub pipe table. The model is told not to write them; older answers have them, and raw pipes read as broken. */
   | { kind: 'table'; header: string[]; rows: string[][]; numeric: boolean[] };
 
@@ -1041,40 +1042,66 @@ const pipeCells = (line: string) =>
     .replace(/\|$/, '')
     .split('|')
     .map((c) => c.trim());
-const isPipeRow = (line: string) => /^\s*\|.*\|\s*$/.test(line);
+/** Source marks after a row's last pipe. A line's end is a sentence's end to the engine (`engine/marks.ts`), and a row ends with its pipe. */
+const ROW_MARKS = /(?:\s*\[e\d+\])+\s*$/;
+const isPipeRow = (line: string) => /^\s*\|.*\|\s*$/.test(line.replace(ROW_MARKS, ''));
 const isPipeDivider = (line: string) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line);
 /** A cell that is a figure: "+0.3", "−1.1", "58%", "E", "—". Such a column is set right, on tabular figures. */
-const isFigureCell = (c: string) => /^[−+-]?[\d.,]+%?$|^—$|^E$/.test(c.replace(/\*\*/g, '').trim());
+const isFigureCell = (c: string) => /^[−+-]?[\d.,]+%?$|^—$|^E$/.test(c.replace(/\*\*|\[e\d+\]/g, '').trim());
+/** A row's cells, with its marks on its label: after a figure they would push that figure out of its column. */
+const markedCells = (line: string): string[] => {
+  const cells = pipeCells(line.replace(ROW_MARKS, ''));
+  const marks = ROW_MARKS.exec(line)?.[0].trim();
+  if (marks) {
+    const label = Math.max(0, cells.findIndex((c) => c !== '' && !isFigureCell(c)));
+    cells[label] = `${cells[label]} ${marks}`;
+  }
+  return cells;
+};
+/** "---" between two parts of an answer. */
+const isRule = (line: string) => /^\s*([-*_])(?:\s*\1){2,}\s*$/.test(line);
+const listItem = (line: string) => /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/.exec(line);
 
 /**
  * Paragraphs, lists and pipe tables. Headings are dropped to plain text (a heading marker is stripped, not
  * honoured: rewarding headings is how a two-sentence answer becomes a wall of sections), and a lone
- * asterisk stays a character.
+ * asterisk stays a character. A quote reads as its words and a rule is a gap: neither is drawn, and its raw mark reads as broken.
  */
 export function parseProse(text: string): ProseBlock[] {
   const blocks: ProseBlock[] = [];
   let paragraph: string[] = [];
   let list: string[] = [];
   let ordered = false;
+  let start = 1;
   const flushParagraph = () => {
     if (paragraph.length > 0) blocks.push({ kind: 'paragraph', text: paragraph.join(' ').trim() });
     paragraph = [];
   };
   const flushList = () => {
-    if (list.length > 0) blocks.push({ kind: 'list', items: list, ...(ordered ? { ordered } : {}) });
+    if (list.length > 0) blocks.push({ kind: 'list', items: list, ...(ordered ? { ordered } : {}), ...(ordered && start > 1 ? { start } : {}) });
     list = [];
     ordered = false;
   };
+  let inQuote = false;
   const lines = text.split('\n');
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]!.trimEnd();
-    if (isPipeRow(line) && i + 1 < lines.length && isPipeDivider(lines[i + 1]!)) {
+    const raw = lines[i]!.trimEnd();
+    // "> text" is a quote. ">40 feet" is a figure.
+    const quoted = /^\s*(?:>(?:\s+|$))+/.exec(raw);
+    const line = quoted ? raw.slice(quoted[0].length) : raw;
+    if ((quoted !== null) !== inQuote) {
       flushParagraph();
       flushList();
-      const header = pipeCells(line);
+      inQuote = quoted !== null;
+    }
+    // A header with nothing after it yet is a table still arriving.
+    if (isPipeRow(line) && (i === lines.length - 1 || isPipeDivider(lines[i + 1]!))) {
+      flushParagraph();
+      flushList();
+      const header = pipeCells(line.replace(ROW_MARKS, ''));
       const rows: string[][] = [];
       for (i += 2; i < lines.length && isPipeRow(lines[i]!); i++) {
-        const r = pipeCells(lines[i]!);
+        const r = markedCells(lines[i]!);
         rows.push(header.map((_, c) => r[c] ?? ''));
       }
       i -= 1;
@@ -1083,16 +1110,19 @@ export function parseProse(text: string): ProseBlock[] {
       continue;
     }
     const heading = /^#{1,6}\s+(.*)$/.exec(line);
-    const bullet = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/.exec(line);
+    const bullet = isRule(line) ? null : listItem(line);
     if (heading) {
       flushParagraph();
       flushList();
       blocks.push({ kind: 'heading', text: heading[1] ?? '' });
     } else if (bullet) {
       flushParagraph();
-      if (list.length === 0) ordered = /^\s*\d/.test(line);
-      list.push(bullet[1] ?? '');
-    } else if (line.trim() === '') {
+      if (list.length === 0) {
+        ordered = bullet[1] !== undefined;
+        start = Number(bullet[1] ?? 1);
+      }
+      list.push(bullet[2] ?? '');
+    } else if (line.trim() === '' || isRule(line)) {
       flushParagraph();
       flushList();
     } else {
@@ -1201,11 +1231,12 @@ export type AskEvidence =
  * length as a share of the largest magnitude; with `signed`, bars run either side of zero.
  */
 export interface AskRankRow {
-  rank: number;
+  /** Its place. A tie shares one; null for a figure on too few to read that stands after the ones that can be read. */
+  rank: number | null;
   id: string;
   label: string;
   display: string;
-  /** "4 rounds", "of 9". */
+  /** What it rests on, set before the figure: "4 rounds", "8 of 45" for a rate, "of 9". */
   of: string | null;
   value: number;
   pct: number;
@@ -1292,11 +1323,20 @@ function ofSample(m: Measurement): string | null {
   return m.sample_size > 0 ? sampleWords(m.sample_size, m.sample_unit) : null;
 }
 
-/** "3 of 9": a rate's made count, when the read gave its denominator. */
+/**
+ * "3 of 9": the count behind a rate, when the read gave what it is out of and only one count makes the rate that was read. A whole
+ * 57% of 240 could be 136 or 137, and an average of rates is no count at all.
+ */
+function rateCount(m: Measurement): string | null {
+  if (m.unit !== 'percent' || m.value === null || m.denominator === null || m.denominator <= 0) return null;
+  const made = Math.round((m.value / 100) * m.denominator);
+  const off = Math.abs((made / m.denominator) * 100 - m.value) - 1e-9;
+  return (m.denominator < 1000 && off <= 0.05) || (m.denominator < 100 && off <= 0.5) ? `${made} of ${m.denominator}` : null;
+}
+
+/** A figure's sample under it: "3 of 9" for a rate, else in words. */
 function madeOf(m: Measurement): string | null {
-  if (m.unit === 'percent' && m.value !== null && m.denominator !== null && m.denominator > 0) {
-    return `${Math.round((m.value / 100) * m.denominator)} of ${m.denominator}`;
-  }
+  if (m.unit === 'percent' && m.value !== null && m.denominator !== null && m.denominator > 0) return rateCount(m) ?? ofSample(m);
   return m.sample_size > 0 ? sampleWords(m.sample_size, m.sample_unit) : null;
 }
 
@@ -1590,7 +1630,7 @@ export function bucketBlock(s: MeasurementSeries, highlight: string | null = nul
       tone: flagged && r.value === weak ? 'loss' : 'neutral',
       ...(highlight && r.label === highlight ? { highlight: true } : {}),
     })),
-    source: sourceLine({ sample_size: rows.reduce((a, r) => a + r.n, 0), sample_unit: 'attempts', window_start: s.window_start, window_end: s.window_end, as_of: s.as_of }, zone),
+    source: sourceLine({ sample_size: rows.reduce((a, r) => a + r.n, 0), sample_unit: s.sample_unit ?? 'attempts', window_start: s.window_start, window_end: s.window_end, as_of: s.as_of }, zone),
     note: partialNote(s),
     bench: benchOf(s.benchmark, s.unit),
     table: seriesTable(s),
@@ -1643,11 +1683,14 @@ export const shortMetric = (label: string) => label.replace(/^strokes gained[:\s
 
 const lowerIsBetter = (m: { direction: Measurement['direction'] }) => m.direction === 'lower_better';
 
-/** Players on one metric, ranked as the read gave them, each with its bar on one fitted axis (`AskRankRow`). */
+/**
+ * Players on one metric, ranked as the read gave them, each with its bar on one fitted axis (`AskRankRow`). Places are the ones the
+ * reads give the model (`ranked` in chat/readers.ts, `placeOf` in chat/work-out/tool.ts), so an answer's "tied for 4th" is the card's.
+ */
 export function rankRows(all: Measurement[], order: 'best_first' | 'as_read' = 'as_read', highlight: string | null = null): { rows: AskRankRow[]; signed: boolean } {
   const ranked = playersOnly(all).filter((m): m is Measurement & { value: number } => m.value !== null);
   const dir = ranked[0]?.direction ?? null;
-  const sorted = order === 'best_first' && dir ? [...ranked].sort((a, b) => (dir === 'lower_better' ? a.value - b.value : b.value - a.value)) : ranked;
+  const sorted = order === 'best_first' && dir ? [...ranked].sort((a, b) => Number(!!figureFew(a)) - Number(!!figureFew(b)) || (dir === 'lower_better' ? a.value - b.value : b.value - a.value)) : ranked;
   const strokes = sorted.every((m) => m.unit === 'strokes');
   const signed = sorted.some((m) => m.value < 0);
   const max = Math.max(1e-9, ...sorted.map((m) => Math.abs(m.value)));
@@ -1655,13 +1698,16 @@ export function rankRows(all: Measurement[], order: 'best_first' | 'as_read' = '
   const read = sorted.filter((m) => !figureFew(m));
   const bestValue = dir && sorted.length > 1 && read.length > 0 ? (dir === 'lower_better' ? Math.min(...read.map((m) => m.value)) : Math.max(...read.map((m) => m.value))) : null;
   const bestCount = bestValue === null ? 0 : read.filter((m) => m.value === bestValue).length;
+  const lastRead = sorted.findLastIndex((m) => !figureFew(m));
+  const places: Array<number | null> = [];
+  for (const [i, m] of sorted.entries()) places.push(lastRead >= 0 && i > lastRead ? null : i > 0 && sorted[i - 1]!.value === m.value ? places[i - 1]! : i + 1);
   return {
     signed,
     rows: sorted.map((m, i) => {
       const t = strokes ? changeTone(m.value, false, 1) : '';
       const few = figureFew(m);
       const tone: AskRankRow['tone'] = strokes ? (t === 'is-gain' ? 'good' : t === 'is-loss' ? 'loss' : 'plain') : (bestCount === 1 && m.value === bestValue && !few) || (highlight !== null && m.entity.id === highlight) ? 'best' : 'plain';
-      return { rank: i + 1, id: m.entity.id, label: m.entity.label, display: formatValue(m.value, m.unit, m), of: ofSample(m), value: m.value, pct: (Math.abs(m.value) / max) * 100, tone, ...(few ? { few } : {}) };
+      return { rank: places[i]!, id: m.entity.id, label: m.entity.label, display: formatValue(m.value, m.unit, m), of: rateCount(m) ?? ofSample(m), value: m.value, pct: (Math.abs(m.value) / max) * 100, tone, ...(few ? { few } : {}) };
     }),
   };
 }
@@ -2003,15 +2049,16 @@ export function evidenceBlocks(envelope: ToolEnvelope, zone?: string | null): As
       const missing = ms.length - ranked.length;
       // The footer counts what the rows list: each player's sample is their own, so the rows add up (P013 D7). Mixed units keep the first's.
       const oneUnit = ranked.every((m) => m.sample_unit === first.sample_unit);
+      const placed = rankRows(ranked);
       blocks.push({
         kind: 'ranking',
         title: first.metric_label,
         ...base,
         source: oneUnit ? sourceLine({ ...first, sample_size: ranked.reduce((sum, m) => sum + m.sample_size, 0) }, zone) : base.source,
         note: missing > 0 ? `${missing} player${missing === 1 ? ' has' : 's have'} no recorded data for this.` : base.note,
-        ...rankRows(ranked),
+        ...placed,
         rate: ranked.length > 0 && ranked.every((m) => m.unit === 'percent' && m.denominator != null && m.value !== null && m.value >= 0 && m.value <= 100),
-        table: { caption: first.metric_label, columns: ['Rank', 'Player', first.metric_label, 'Sample'], rows: ranked.map((m, i) => [String(i + 1), m.entity.label, formatValue(m.value, m.unit, m), sampleCell(m.sample_size, m.sample_unit)]) },
+        table: { caption: first.metric_label, columns: ['Rank', 'Player', first.metric_label, 'Sample'], rows: ranked.map((m, i) => [String(placed.rows[i]?.rank ?? 'Too few'), m.entity.label, formatValue(m.value, m.unit, m), sampleCell(m.sample_size, m.sample_unit)]) },
       });
     } else if (isComparison) {
       const names = [...new Set(ms.map((m) => m.entity.label))];

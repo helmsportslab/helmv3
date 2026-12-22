@@ -18,6 +18,8 @@ import type { StoredProposal } from '../kit';
 import { cancelTournamentTool, updateTournamentTool, type CancelInput, type UpdateInput } from '../tournament-edit-tasks';
 
 const T = '70000000-0000-4000-8000-000000000001';
+/** Seven in the lineup: one more than the widest format plays. */
+const SEVEN = Array.from({ length: 7 }, (_, i) => `60000000-0000-4000-8000-00000000000${i}`);
 const R = (n: number) => `80000000-0000-4000-8000-00000000000${n}`;
 const BIRCH = '50000000-0000-4000-8000-000000000003';
 const ELM = '50000000-0000-4000-8000-000000000001';
@@ -29,13 +31,13 @@ const fact = (p: StoredProposal, label: string) => p.facts.find((f) => f.label =
 const stored = (p: StoredProposal, key = 'card-1') => ({ ...(JSON.parse(JSON.stringify(p)) as StoredProposal), idempotency_key: key });
 
 /** Three rounds, 22 to 24 Jan 2027, 8:00 AM Eastern, at Birch Hollow. */
-const db = (opts: { asks?: boolean; round?: (n: number) => Row; event?: (n: number) => Row; tournament?: Row; scores?: Row[]; attendance?: Row[]; more?: Row[] } = {}) => {
+const db = (opts: { asks?: boolean; round?: (n: number) => Row; event?: (n: number) => Row; tournament?: Row; scores?: Row[]; attendance?: Row[]; more?: Row[]; lineup?: string[] } = {}) => {
   const days = ['2027-01-22', '2027-01-23', '2027-01-24'];
   return fakeSb({
     golf_tournaments: { rows: [{ id: T, team_id: TEAM, name: 'Lakeside Cup', start_date: days[0], end_date: days[2], course_id: BIRCH, format: '5c4', players_per_team: 5, event_kind: 'regular', host: null, results_url: null, version: 4, lineup_locked_at: null, ...opts.tournament }, ...(opts.more ?? [])] },
     golf_tournament_rounds: { rows: days.map((_, i) => ({ round_event_id: R(i + 1), tournament_id: T, round_number: i + 1, status: 'upcoming', start_type: 'tee_times', course_id: BIRCH, ...opts.round?.(i + 1) })) },
     golf_events: { rows: days.map((d, i) => ({ id: R(i + 1), team_id: TEAM, title: `Lakeside Cup · R${i + 1}`, event_type: 'tournament', start_time: `${d}T13:00:00+00:00`, all_day: false, location: 'Birch Hollow', status: 'confirmed', requires_rsvp: opts.asks ?? false, ...opts.event?.(i + 1) })) },
-    golf_tournament_entries: { rows: [{ tournament_id: T, player_id: AVERY, role: 'lineup' }, { tournament_id: T, player_id: BLAKE, role: 'lineup' }] },
+    golf_tournament_entries: { rows: (opts.lineup ?? [AVERY, BLAKE]).map((p) => ({ tournament_id: T, player_id: p, role: 'lineup' })) },
     golf_tournament_player_rounds: { rows: opts.scores ?? [] },
     golf_event_attendance: { rows: opts.attendance ?? [1, 2, 3].flatMap((n) => [AVERY, BLAKE].map((p) => ({ event_id: R(n), player_id: p, notified_at: '2026-12-01T00:00:00Z' }))) },
     golf_players: { rows: [{ id: AVERY, user_id: 'u-avery' }, { id: BLAKE, user_id: null }] },
@@ -127,6 +129,7 @@ describe('update_tournament: the card', () => {
     await expect(plan({ event: (n) => (n === 2 ? { status: 'cancelled' } : {}) }, { rounds: [{ round: 2, date: null, first_tee: '09:00' }] })).rejects.toThrow('Round 2 is cancelled. Restore it first.');
     await expect(plan({ event: () => ({ status: 'cancelled' }) }, { name: 'X Cup' })).rejects.toThrow('Lakeside Cup is cancelled. Restore it before changing it.');
     await expect(plan({ round: (n) => (n === 1 ? { status: 'live' } : {}) }, { format: '6c5' })).rejects.toThrow('Round 1 has started, so the format cannot change here.');
+    await expect(plan({ lineup: SEVEN }, { format: '6c5' })).rejects.toThrow('7 players are in the lineup, and that format plays 6. Change the lineup first.');
     await expect(plan({ tournament: { lineup_locked_at: '2026-12-01T00:00:00Z' } }, { format: '6c5' })).rejects.toThrow('The lineup is locked, so the format cannot change here.');
     await expect(plan({}, { course: 'Quail Point' })).rejects.toThrow('Quail Point is not in the course library, and a course typed by hand can only be set when the tournament is created. Add the course to the library first.');
     await expect(plan({ round: (n) => (n === 3 ? { course_id: ELM } : {}) }, { course: 'Old Elm' })).rejects.toThrow('The rounds of Lakeside Cup are on different courses. Change them in Tournaments: open it, then Edit.');
@@ -248,6 +251,11 @@ describe('update_tournament: the write', () => {
     await refused(await plan({ format: '6c5' }), underWay, 'Round 1 of Lakeside Cup started');
     await refused(await plan({ rounds: [{ round: 1, date: null, first_tee: '09:00' }] }), underWay, 'Round 1 of Lakeside Cup started');
     await refused(await plan({ format: '6c5' }), { tournament: { lineup_locked_at: '2026-12-21T14:00:00Z' } }, 'The lineup of Lakeside Cup was locked');
+    // A score is enough: the round's own status can still say upcoming.
+    const scored = { scores: [{ round_event_id: R(2), round_id: null, entered_total: 74 }] };
+    await refused(await plan({ format: '6c5' }), scored, 'Round 2 of Lakeside Cup started after this card was made. Nothing was changed.');
+    await refused(await plan({ rounds: [{ round: 2, date: null, first_tee: '09:00' }] }), scored, 'Round 2 of Lakeside Cup started');
+    await refused(await plan({ format: '6c5' }), { lineup: SEVEN }, 'The lineup of Lakeside Cup was changed, and has more players than that format plays, after this card was made. Nothing was changed.');
     // A name can still change while a round is on, as the card allows.
     const { sb, tables } = db(underWay);
     live(tables);

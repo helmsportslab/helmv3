@@ -52,6 +52,24 @@ describe('the read behind a sentence', () => {
   });
 });
 
+describe('a distance band is where a read looked, not a number it found', () => {
+  const banded = (id: string, label: string, value: number, unit: string, said: string, row: object) =>
+    ({ ...read('By distance', [], said), measurements: [{ ...read('', [[null, value, unit]]).measurements[0]!, metric_id: id, metric_label: label }], detail: { rows: [row] } }) as unknown as ToolEnvelope;
+  const both = reads(
+    banded('three_putt_rate_by_first_putt_10_to_20_feet', 'Three-putt rate by first putt, 10 to 20 feet', 6, 'percent', '10 to 20 feet: 6.0%, 19 of 318 holes', { band: '10–20 ft' }),
+    banded('proximity_175_yards', 'Average left from 175 yards and beyond', 86, 'feet', '175 yards and beyond: 86 feet, the Tour 45 feet', { from_yards: 125, to_yards: 150 }),
+  );
+
+  it('so a drill that asks for the same number is nobody’s', () => {
+    for (const s of ['Follow with a ladder at 3, 4 and 5 feet, 20 in a row before anyone leaves.', 'Hit 150 balls this week.']) expect(readBehind(s, both), s).toBeNull();
+  });
+
+  it('while what the read found in a band, and a distance it measured, are still its own', () => {
+    expect(readBehind('From 10 to 20 feet it is 6.0%, 19 of 318 holes.', both)).toBe('e1');
+    expect(readBehind('From 175 yards and beyond he leaves it 86 feet away, against 45 feet for the Tour.', both)).toBe('e2');
+  });
+});
+
 describe('markers in a stream', () => {
   /** Marks every sentence that has a digit, and records what each sentence was. */
   const run = (text: string, size: number) => {

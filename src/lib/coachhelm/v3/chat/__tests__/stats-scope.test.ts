@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CoachChatContext } from '../context';
 import type { PlayerChatContext, ReadTool, ToolContext, ToolResult } from '../engine/tool';
+import { ranked } from '../readers';
 import { toolsFor } from '../registry';
 import type { PlayerStatsScreen, ScreenLoaders, TeamStatsScreen } from '../screen-loaders';
 import { lastSeasonDays, loaderArgs, readScope, type ReadScope, type ScopeInput } from '../stats-scope';
@@ -26,7 +27,8 @@ describe('readScope: what was asked, in words and as the filter the loader takes
       expect(loaderArgs(r)).toEqual([window]);
       expect(r.over(8)).toBe('over 8 rounds');
     }
-    expect(scopeOf({}).none).toBe('No rounds that count in last 10 rounds.');
+    expect(scopeOf({}).none).toBe('No rounds that count in the past year.');
+    expect(scopeOf({ window: 'season' }).none).toBe('No rounds that count this season.');
   });
 
   it('a kind of round is named in the window, in the sample and in "none"', () => {
@@ -209,5 +211,13 @@ describe('get_player_stats with a kind of round', () => {
     const out = await run(coach, 'get_player_stats', { player_ids: [MAYA], from: '2026-02-30' }, { playerStats });
     expect([out.coverage, playerStats.mock.calls.length]).toEqual(['unavailable', 0]);
     expect(out.coverage_note).toContain('2026-02-30 is not a day on the calendar.');
+  });
+});
+
+describe('places', () => {
+  it('two players on the same figure as it is said share a place, whatever decimals lie behind it', () => {
+    const rows = [{ id: 'a', value: 74.16 }, { id: 'b', value: 74.24 }, { id: 'c', value: 74.31 }, { id: 'd', value: null }];
+    expect(ranked(rows, true, 1).map((r) => [r.id, r.place])).toEqual([['a', 1], ['b', 1], ['c', 3], ['d', null]]);
+    expect(ranked(rows, false, 2).map((r) => [r.id, r.place])).toEqual([['c', 1], ['b', 2], ['a', 3], ['d', null]]);
   });
 });

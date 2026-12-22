@@ -11,6 +11,7 @@ import { isoDay } from '../../lib/dates';
 import { haptic } from '../../lib/haptics';
 import { CH_EASE, CH_FADE_MS } from '../../lib/motion';
 import type { ChMotionMode } from '../../lib/reduced-motion';
+import { isUnclear } from '../../screens/coachhelm/chat/cards/truth';
 import { AskEvidencePanel } from '../../screens/coachhelm/chat/EvidencePanel';
 import { AskLook } from '../../screens/coachhelm/chat/look';
 import { askLinkHref } from '../../data/coachhelm-chat-links';
@@ -166,7 +167,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     announce: setLandedLine,
   });
   /** What the card in this sitting last said. A stored receipt is not an event: reopening a finished thread lands nothing and says nothing. */
-  const [card, setCard] = useState<{ phase: TaskPhase; until: string | null } | null>(null);
+  const [card, setCard] = useState<{ phase: TaskPhase; until: string | null; unclear: boolean } | null>(null);
   const seenPhase = useRef(new Map<string, TaskPhase>());
   const views = useRef<AskProposalView[]>([]);
   views.current = turns.flatMap((t) => (t.role === 'assistant' ? t.blocks.flatMap((b) => (b.kind === 'proposal' ? [b.view] : [])) : []));
@@ -177,7 +178,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     const confirmedNow = confirmAt.current > 0 && performance.now() - confirmAt.current < CONFIRM_FRESH_MS;
     // A stored card reports once when it is drawn: that is not an event (a reloaded Undo lands nothing and says nothing).
     if (!phaseIsNow(before, phase, { heldUntil: until, confirmedNow })) return;
-    setCard({ phase, until });
+    setCard({ phase, until, unclear: isUnclear(receipt) });
     const view = views.current.find((v) => v.key === key);
     if (!view) return;
     const made = receipt?.created[0];
@@ -198,6 +199,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   const stepLabel = ([...(assistant?.steps ?? [])].reverse().find((s) => s.state === 'active') ?? assistant?.steps[assistant.steps.length - 1])?.label ?? 'Working';
   const lastReceipt = assistant?.blocks.flatMap((b) => (b.kind === 'proposal' ? [b.view.receipt] : b.kind === 'receipt' ? [b.receipt] : [])).find(Boolean) ?? null;
   const storedFailed = lastReceipt?.status === 'failed';
+  const storedUnclear = isUnclear(lastReceipt);
   const [clock, tick] = useState(0);
   useEffect(() => {
     const left = card?.phase === 'held' && card.until ? Math.ceil((Date.parse(card.until) - Date.now()) / SECOND_MS) : 0;
@@ -211,7 +213,8 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
       return () => clearTimeout(t);
     }
     if (chat.busy && card?.phase !== 'held') return setRun({ state: 'work', label: stepLabel });
-    if (card?.phase === 'failed' || (!card && storedFailed)) return setRun({ state: 'failed', label: 'Didn’t go through' });
+    // Nobody could check: the key does not say that it failed, because it may not have.
+    if (card?.phase === 'failed' || (!card && storedFailed)) return setRun({ state: 'failed', label: (card ? card.unclear : storedUnclear) ? 'Check it went through' : 'Didn’t go through' });
     if (left > 0) {
       // The hold's clock on the pill, from the server's instant: "Saves in 5".
       setRun({ state: 'wait', label: `Saves in ${left}` });
@@ -230,7 +233,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     }
     setRun({ state: 'idle', label: '' });
     return undefined;
-  }, [pendingId, chat.busy, stepLabel, storedFailed, card, open, setRun, setFlag, clock]);
+  }, [pendingId, chat.busy, stepLabel, storedFailed, storedUnclear, card, open, setRun, setFlag, clock]);
 
   /** MO-2-3: the starts step back for the question; the one that was tapped has become it. */
   const [stepping, setStepping] = useState<{ rows: QuickStart[]; from: string | null } | null>(null);

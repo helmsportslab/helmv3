@@ -32,7 +32,7 @@ import type { AskArtifact } from './artifacts';
 import { TurnNotice, type TurnEnd } from './TurnNotice';
 import { revealMode, useReveal, REVEAL_CEIL_CPS_A } from '../reveal';
 import { useAskLook } from '../look';
-import { pastOf } from '../work-tense';
+import { couldNot, pastOf } from '../work-tense';
 import { useWork, useWorkListId, WorkLine } from './Work';
 
 /** Seconds this browser watched the turn run; null for a reloaded turn (no honest duration). */
@@ -146,9 +146,10 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
   const flow = !island;
   const live = turn.active;
   const lookA = useAskLook() === 'a';
-  // How long it worked: this browser's own count for a turn it watched, else the server's stored figure (a restored turn), else unknown.
+  // How long it worked: the server's figure, which is what the same turn says when the thread is opened again; this browser's own
+  // count for a turn it watched that never got one (stopped, or the connection lost); else unknown.
   const ran = useRan(live);
-  const seconds = ran ?? (turn.durationMs != null ? turn.durationMs / 1000 : null);
+  const seconds = turn.durationMs != null ? turn.durationMs / 1000 : ran;
   const artifacts = turn.artifacts ?? [];
   const toast = useToast();
   // A stored visual block that could not be drawn is reported once per answer, never hidden in silence (preview, 12 Nov).
@@ -191,8 +192,8 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
   const model = useMemo(() => (flow ? islandModel(turn, { live, hasText: hasBody, waitingForCoach: false, seconds, ended, ordered: true }) : null), [flow, turn, live, hasBody, seconds, ended]);
   const islandOpen = chosen ?? (live && !hasBody && turn.steps.length > 0);
   const oneStep = turn.steps.length === 1 ? turn.steps[0] : null;
-  // One step is named by what it did; "Worked through 1 step" says nothing the coach can use.
-  const summary = oneStep && (lookA || !turn.work) && !/^Read /.test(turn.work ?? '') ? pastOf(oneStep.done ?? oneStep.label) : (turn.work ?? 'Done');
+  // One step is named by what it did, or what it could not do; "Worked through 1 step" says nothing the coach can use.
+  const summary = oneStep && (lookA || !turn.work) && !/^Read /.test(turn.work ?? '') ? (oneStep.state === 'failed' ? couldNot(oneStep.label) : pastOf(oneStep.done ?? oneStep.label)) : (turn.work ?? 'Done');
   // "3 steps · 4s" beside it; a summary that already counts its steps keeps only the time.
   const meta = /\bsteps?\b/.test(summary) ? (seconds === null ? '' : elapsedWords(seconds)) : stepsReceipt(turn.steps, seconds);
   // A live turn with no step yet is one line, and it leaves as the first words take its place (nothing is under it to move).

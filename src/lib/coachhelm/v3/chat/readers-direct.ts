@@ -16,6 +16,7 @@ import { METRIC_IDS } from './metrics-catalog';
 import { DraftBoardInput, DraftMessageInput, DraftPollInput, WriteArtifactInput } from './create-tools';
 import { getCalendar, getCourse, getRootCauses } from './engine-reads';
 import { getGolfReference } from './golf-reference';
+import { inputProblems } from './input-problems';
 import { myReads, myUpcomingEvents, inSecondPerson, ownsRound } from './player-reads';
 import { BriefInput, PracticeDraftInput, practiceDraft } from './practice-draft';
 import { getPlanContents } from './plan-contents';
@@ -429,7 +430,7 @@ export const summariseDataTool = (player: boolean): ReadTool<z.infer<typeof Summ
   progress: () => (player ? 'Working out your figures' : 'Working out the figures'),
   run: async (ctx, input) => {
     const strict = (player || playerOf(ctx) ? SummariseInputPlayer : SummariseInputCoach).safeParse(input);
-    if (!strict.success) return notice(`Not worked out: ${strict.error.issues.slice(0, 3).map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}.`, { refused: true });
+    if (!strict.success) return notice(`Not worked out: ${inputProblems(strict.error.issues, 3)}.`, { refused: true });
     return summariseData(teamOf(ctx), strict.data as SummariseInput, { evidence: ctx.reads });
   },
 });
@@ -539,7 +540,7 @@ export const showVisual: ReadTool<z.infer<typeof ShowVisualModelInput>> = {
       const usable = specs.flatMap((s) => (s.ok ? [s.block] : []));
       if (specs.length > 0 && usable.length === 0) return { ...notice(`Not drawn: none of the blocks is complete (${misshapen.join('; ')}).`, { refused: true, detail: { reason: 'invalid_blocks', dropped: misshapen } }), progress_detail: `invalid input: ${misshapen[0]}` };
       const parsed = CompositionSpecV2.safeParse({ ...input, blocks: usable });
-      if (!parsed.success) return { ...notice(`Not drawn: a composition needs a title and one to six blocks of the listed types (${parsed.error.issues[0]?.path.join('.') || 'input'}: ${parsed.error.issues[0]?.message ?? 'invalid'}).`, { refused: true }), progress_detail: `invalid input: ${parsed.error.issues[0]?.path.join('.') || 'composition'}` };
+      if (!parsed.success) return { ...notice(`Not drawn: a composition needs a title and one to six blocks of the listed types (${inputProblems(parsed.error.issues, 1)}).`, { refused: true }), progress_detail: `invalid input: ${parsed.error.issues[0]?.path.join('.') || 'composition'}` };
       const result = compileComposition(parsed.data, ctx.reads);
       // The refusal's reason travels to the step (its `detail`), so a failed "Building the visual" says why in the stored thread.
       if (!result.ok) return { ...notice(`Not drawn: ${result.message}${result.dropped.length ? ` (${result.dropped.join('; ')})` : ''}`, { refused: true, detail: { reason: result.reason, dropped: result.dropped } }), progress_detail: result.dropped[0] ?? result.reason };
@@ -703,7 +704,7 @@ export const draftPracticePlan: ReadTool<z.infer<typeof PlanDraftModelInput>> = 
   draft: { fields: ['title', 'blocks'] },
   run: async (ctx, input) => {
     const strict = PracticeDraftInput.safeParse(input);
-    if (!strict.success) return notice(`Not drafted: ${strict.error.issues.slice(0, 3).map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}.`, { refused: true });
+    if (!strict.success) return notice(`Not drafted: ${inputProblems(strict.error.issues, 3)}.`, { refused: true });
     const built = await practiceDraft(teamOf(ctx), strict.data, ctx.reads);
     return built.ok ? notice(built.message, { parts: [{ type: 'data-practice-plan', id: partId('plan'), data: built.card }] }) : notice(built.message, { refused: true });
   },

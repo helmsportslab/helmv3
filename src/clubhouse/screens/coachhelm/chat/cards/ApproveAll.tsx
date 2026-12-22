@@ -90,8 +90,8 @@ export interface ApproveAllProps {
   phase?: BatchPhase;
   /** Whole seconds left in the one shared Undo window. */
   seconds?: number;
-  /** `stopped`: the card that failed, and how many after it wait again. */
-  stoppedAt?: { head: string; reopened: number } | null;
+  /** `stopped`: the card that failed, how many after it wait again, and whether nobody could check if it was saved. */
+  stoppedAt?: { head: string; reopened: number; unclear?: boolean } | null;
   onApproveAll?: (keys: string[]) => void;
   onUndoAll?: (keys: string[]) => void;
 }
@@ -136,7 +136,7 @@ export function ApproveAll({ cards, phase = 'waiting', seconds = 0, stoppedAt = 
                 <Icon icon={TriangleAlert} size={15} /> {`Stopped at “${stoppedAt?.head ?? 'a card'}”`}
               </b>
               <span>
-                It could not be saved, so nothing after it was tried.
+                {stoppedAt?.unclear ? 'It isn’t clear whether it was saved, so nothing after it was tried.' : 'It could not be saved, so nothing after it was tried.'}
                 {stoppedAt?.reopened ? ` ${plural(stoppedAt.reopened, 'card is', 'cards are')} waiting for you again.` : ''}
               </span>
             </>

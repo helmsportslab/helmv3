@@ -79,9 +79,25 @@ describe('a split', () => {
     const r = ok(computeStat(spec({ made: [{ field: 'three_putt', op: 'eq', value: 'yes' }], by: [{ field: 'first_putt_feet', cuts: [40, 20] }] }), rows, rows));
     expect(r.groups.map((g) => [g.keys[0]!.label, g.made, g.n])).toEqual([
       ['20 feet or less', 0, 2],
-      ['over 20 to 40 feet', 0, 2],
+      ['20 to 40 feet', 0, 2],
       ['over 40 feet', 1, 1],
     ]);
+  });
+
+  it('names whole numbers by the ones a band holds, so no two bands share one', () => {
+    const bands = (field: string, cuts: number[], rows: Row[]) => ok(computeStat(spec({ measure: 'count', by: [{ field, cuts }] }), rows, rows)).groups.map((g) => [g.keys[0]!.label, g.n]);
+    const round = holes(Array(18).fill(0));
+    expect(bands('hole', [6, 12], round)).toEqual([['6 or less', 6], ['7 to 12', 6], ['13 or more', 6]]);
+    // A band of one is that number, a cut between two whole numbers is the lower one, and under par keeps its minus sign.
+    expect(bands('to_par', [-1, 0], holes([-2, -1, 0, 0, 1]))).toEqual([['\u22121 or less', 2], ['0', 2], ['1 or more', 1]]);
+    expect(bands('hole', [9.5], round)).toEqual([['9 or less', 9], ['10 or more', 9]]);
+  });
+
+  it('says which band a distance on the edge is in, and only for a distance', () => {
+    const made: StatSpec['made'] = [{ field: 'three_putt', op: 'eq', value: 'yes' }];
+    expect(definitionOf(spec({ made, by: [{ field: 'first_putt_feet', cuts: [10, 20] }] }))).toMatch(/ Each band includes its upper end\.$/);
+    expect(definitionOf(spec({ made, by: [{ field: 'hole', cuts: [9] }] }))).not.toContain('band');
+    expect(definitionOf(spec({ made }))).not.toContain('band');
   });
 
   it('adds up to the figure for everything', () => {
@@ -222,7 +238,9 @@ describe('the definition', () => {
     expect(definitionOf(spec({ of: 'shots', measure: 'average', field: 'left_feet', where: [{ field: 'from_yards', op: 'lte', value: 120 }, { field: 'lie', op: 'in', value: ['rough', 'sand'] }] }))).toBe(
       'The average feet left over shots where distance to the hole is at most 120 yards, and lie is rough or sand.',
     );
-    expect(definitionOf(spec({ measure: 'count', per_18: true, where: [{ field: 'three_putt', op: 'eq', value: 'yes' }] }))).toBe('The number of holes where three-putt or worse is yes, for every 18 holes played.');
+    expect(definitionOf(spec({ measure: 'count', per_18: true, where: [{ field: 'three_putt', op: 'eq', value: 'yes' }] }))).toBe('The number of holes where there was a three-putt or worse, for every 18 holes played.');
+    // No is said as no, whichever way it is asked.
+    for (const c of [{ op: 'eq', value: 'no' }, { op: 'neq', value: 'yes' }] as const) expect(definitionOf(spec({ made: [{ field: 'fairway_hit', ...c }] }))).toBe('Of all holes, the share where the fairway was missed.');
   });
 });
 
@@ -232,6 +250,14 @@ describe('the fields', () => {
       expect(new Set(fields.map((f) => f.id)).size).toBe(fields.length);
       const said = `${fieldList('holes', false)}, ${fieldList(source, false)}`;
       for (const f of fields) expect(said).toContain(f.id);
+    }
+  });
+
+  it('say yes and no in words a coach would use', () => {
+    for (const f of [...HOLE_FIELDS, ...SHOT_FIELDS].filter((x) => x.kind === 'yes_no')) {
+      expect(f.says?.yes, f.id).toBeTruthy();
+      expect(f.says?.no, f.id).toMatch(/\b(no|not|missed)\b/);
+      expect(f.says?.yes, f.id).not.toMatch(/\b(no|not|missed)\b/);
     }
   });
 

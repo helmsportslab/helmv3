@@ -8,7 +8,7 @@ import { NoData } from '../../../../ui/NoData';
 import { Nine, type ChNineHole } from '../../../../ui/Nine';
 import { ScrollRegion } from '../../../../ui/ScrollRegion';
 import { PlanCard } from '../../plan/PlanCard';
-import { CardBody } from '../cards';
+import { CardBody, isUnclear } from '../cards';
 import { BriefBody, DocBody, HandoffBody } from '../cards/drafts';
 import { dayParts, dayWords, plural } from '../cards/facts';
 import { DataTable } from './table';
@@ -129,7 +129,7 @@ export function RankingList(p: StudioProps<'ranking'>) {
           const tone = RANK_TONE[r.tone] ?? null;
           return (
             <li key={r.id} className="ch-aks-row" data-on={highlight === r.id ? '' : undefined}>
-              <AskKey target={t} id={r.id} className="ch-aks-rank__row" words={`Ask about this: ${r.label}, ${label} ${r.display}${r.of ? ` ${r.of}` : ''}`}>
+              <AskKey target={t} id={r.id} className="ch-aks-rank__row" words={`Ask about this: ${r.label}, ${label} ${r.display}${r.of ? `${r.of.startsWith('of ') ? '' : ','} ${r.of}` : ''}`}>
                 <span className="ch-aks-rank__n ch-num">{r.rank}</span>
                 <span className="ch-aks-rank__who">{r.label}</span>
                 {r.of && !shared && <small className="ch-aks-rank__of ch-num">{r.of}</small>}
@@ -832,7 +832,7 @@ export function Action(p: StudioProps<'action'>) {
   const receipt = p.data.receipt ?? null;
   const phase = !receipt
     ? (p.data.phase ?? 'proposed')
-    : receipt.status === 'completed' ? 'saved' : receipt.status === 'partial' ? 'partial' : receipt.status === 'held' ? 'held' : receipt.status === 'cancelled' ? 'undone' : 'failed';
+    : receipt.status === 'completed' ? 'saved' : receipt.status === 'partial' ? 'partial' : receipt.status === 'held' ? 'held' : receipt.status === 'cancelled' ? 'undone' : isUnclear(receipt) ? 'unclear' : 'failed';
   return <CardBody tool={p.data.tool} proposal={p.data.proposal} receipt={receipt} phase={phase} density={p.size} roster={p.roster} team={p.team} />;
 }
 

@@ -78,7 +78,7 @@ function Row({ row, panel, mark, groups, quiet, lit, shared, target, unitWords }
     <li className="ch-aks-gc__row" data-open={row.href ? '' : undefined} data-on={row.on ? '' : undefined} data-quiet={quiet && !row.on ? '' : undefined}>
       <AskKey target={target} id={row.key} className="ch-aks-gc__key" words={`Ask about this: ${row.label}, ${unitWords} ${said}`}>
         <span className="ch-aks-gc__label">
-          {row.label}
+          <span>{row.label}</span>
           {(!shared || row.values[0]!.few) && row.values.length === 1 && row.values[0]!.sample && <small className="ch-num">{row.values[0]!.sample}</small>}
         </span>
         <span className="ch-aks-gc__vals ch-num">

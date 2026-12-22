@@ -13,6 +13,7 @@ const TEAM = '11111111-1111-4111-8111-111111111111';
 const ELI = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
 const MAYA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2';
 const OTHER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa9';
+const FOURTH = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4';
 type Rec = Record<string, unknown>;
 
 /** 18 holes of par 4 from a list of scores to par (repeated to 18). */
@@ -111,7 +112,10 @@ describe('a stat worked out for a coach', () => {
     expect(trend.series[0]!.points.map((p) => [p.at, p.value, p.bucket])).toEqual([['2026-10-04', 100, null], ['2026-10-11', 100, null]]);
     expect(trend.model_text).toContain('4 October, Hilltop: 100.0%');
     const bands = await ask(ctx, { by: [{ field: 'hole', cuts: [9] }] });
-    expect(bands.series[0]!.points.map((p) => p.bucket)).toEqual(['9 or less', 'over 9']);
+    expect(bands.series[0]!.points.map((p) => p.bucket)).toEqual(['9 or less', '10 or more']);
+    // What a band counts, in its own word, and its name as a label.
+    expect(bands.series[0]!.sample_unit).toBe('holes');
+    expect((await ask(ctx, { by: [{ field: 'par' }] })).series[0]!.points.map((p) => p.bucket)).toEqual(['Par 4s']);
   });
 });
 
@@ -123,6 +127,18 @@ describe('what a coach would catch at once', () => {
     const { ctx } = ctxFor(world([none, some]));
     const r = await ask(ctx, { name: 'Three-putts', where: [{ field: 'three_putt', op: 'eq', value: 'yes' }], measure: 'count', made: [], per_18: true, by: [{ field: 'player' }], better: 'lower' });
     expect(r.model_text).toMatch(/1\. Eli Brandt: 0\.00 for every 18 holes[^\n]*\n\s*2\. Maya Ortiz: 4\.00/);
+  });
+
+  // Staging, 22 Dec 2026: two players on 16 of 144 holes were 6 and 7, and an answer named one of them as the worst.
+  it('a tie shares its place, and a player with too few chances is not placed among those who have enough', async () => {
+    const all = [{ id: ELI, name: 'Eli Brandt' }, { id: MAYA, name: 'Maya Ortiz' }, { id: OTHER, name: 'Noah Kim' }, { id: FOURTH, name: 'Theo Marchetti' }];
+    const rounds = (who: string, bogeys: number[]) => bogeys.map((n, i) => card(`${who.slice(-1)}${i}`, who, `2026-10-0${i + 1}`, [...Array(n).fill(1), ...Array(18 - n).fill(0)]));
+    const few = card('few', FOURTH, '2026-10-09', [1, 0]);
+    const cards = [...rounds(ELI, [2, 2, 2]), ...rounds(MAYA, [4, 4, 4]), ...rounds(OTHER, [3, 4, 5]), { ...few, holes: few.holes.map((h, i) => (i < 6 ? h : { ...h, score: null })) }];
+    const r = await ask(ctxFor(world(cards), { roster: all }).ctx, { name: 'Bogey rate', where: [], made: [{ field: 'to_par', op: 'gte', value: 1 }], by: [{ field: 'player' }], better: 'lower' });
+    const list = r.model_text!.split('\n').filter((l) => /^ {2}/.test(l));
+    expect(r.model_text).toContain('Best first, a tie sharing its place:');
+    expect(list.map((l) => l.trim().split(':')[0])).toEqual(['1. Eli Brandt', '2. Maya Ortiz', '2. Noah Kim', 'Too few to place, Theo Marchetti']);
   });
 
   it('says who played and has nothing logged that fits, so nobody is taken for a zero', async () => {
@@ -158,10 +174,38 @@ describe('when it cannot be worked out', () => {
   });
 
   it('no rounds, and rounds with no shots for a stat about shots, are each said as what they are', async () => {
-    expect((await ask(ctxFor(world([])).ctx, {})).coverage).toBe('empty');
+    const none = await ask(ctxFor(world([])).ctx, {});
+    expect([none.coverage, none.summary]).toEqual(['empty', 'No rounds that count this season.']);
     const r = await ask(ctxFor(world(cards)).ctx, { name: 'Three-putts from long range', where: [{ field: 'first_putt_feet', op: 'gt', value: 30 }], made: [{ field: 'three_putt', op: 'eq', value: 'yes' }] });
-    expect(r.coverage).toBe('empty');
-    expect(r.summary).toContain('has shots logged');
+    expect([r.coverage, r.summary]).toEqual(['empty', 'None of the one round this season has shots logged, and Three-putts from long range needs them.']);
+  });
+
+  // Staging, 21 Dec 2026: 14 qualifier rounds in September, every one a total with no holes, and Ask said "No rounds that count in this season."
+  const total = (id: string, player: string, date: string, over: Rec = {}) => ({ ...card(id, player, date, [0], { front_nine: null, back_nine: null, total_putts: null, ...over }), holes: [] });
+
+  it('a season of rounds posted as totals is said as that, never as no rounds', async () => {
+    const { ctx } = ctxFor(world([total('t1', ELI, '2026-09-25'), total('t2', MAYA, '2026-09-25'), total('t3', ELI, '2026-09-26')]));
+    const r = await ask(ctx, {});
+    expect([r.coverage, r.summary]).toEqual(['empty', 'The 3 rounds this season were posted as totals, with no holes, so there is nothing to count.']);
+    expect(r.model_text).toContain('The window last10 goes back a year');
+    expect((await ask(ctx, { player_ids: [MAYA], window: 'last10' })).summary).toBe('The newest round was posted as a total, with no holes, so there is nothing to count.');
+    expect((await ask(ctx, { player_ids: [MAYA] })).summary).toBe('The one round this season was posted as a total, with no holes, so there is nothing to count.');
+  });
+
+  it('practice and nine-hole rounds that were left out are said when they are all there is', async () => {
+    const nine = card('n1', ELI, '2026-10-03', [0], { holes_played: 9, total_score: 36, score_to_par: 0, back_nine: null, total_putts: 15 });
+    const { ctx } = ctxFor(world([card('p1', ELI, '2026-10-04', [0], { round_type: 'practice' }), card('p2', ELI, '2026-10-05', [0], { round_type: 'practice' }), { ...nine, holes: nine.holes.slice(0, 9) }]));
+    const r = await ask(ctx, {});
+    expect(r.summary).toBe('No rounds that count this season: 2 practice rounds and 1 nine-hole round are left out.');
+    expect(r.model_text).toContain('With round_type practice, the practice rounds are counted.');
+  });
+
+  it('some totals among the rounds: the figure says they are not in it, and names the player who has nothing else', async () => {
+    const { ctx } = ctxFor(world([...cards, total('t1', ELI, '2026-10-18'), total('t2', MAYA, '2026-10-18')]));
+    const r = await ask(ctx, { by: [{ field: 'player' }] });
+    expect(r.summary).toBe('Bounce-back, Rini University, this season (1 round).');
+    expect([r.coverage, r.coverage_note]).toEqual(['partial', '2 rounds posted as a total only, with no holes, are not in this.']);
+    expect(r.model_text).toContain('Posted only totals, with no holes, so no figure: Maya Ortiz.');
   });
 
   it('a field that is not there is refused with the list of those that are, and is not evidence', async () => {

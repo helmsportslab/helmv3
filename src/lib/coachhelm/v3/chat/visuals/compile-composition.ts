@@ -328,12 +328,13 @@ function resolveBlock(block: CompositionBlockSpecV2, evidence: ReadonlyMap<strin
       const bands = e.series.find((x) => isBucketSeries(x) && (!block.metricId || x.metric_id === block.metricId));
       if (bands) {
         if (bands.points.length < 2) return { ok: false, why: 'bars need at least two bands' };
-        const labels = new Set(bands.points.map((p) => p.bucket));
+        // By name however it is cased: the read's words say "over 40 feet" and its bar is labelled "Over 40 feet".
+        const lit = bands.points.find((p) => p.bucket !== null && !!block.highlight && norm(p.bucket) === norm(block.highlight))?.bucket ?? null;
         // Bucket tools also return one measurement per band; those are the same figures.
         const mirror = e.measurements.filter((x) => x.entity.id === bands.entity.id && x.unit === bands.unit);
         return {
           ok: true,
-          block: { type: 'bands', series: bands, highlight: block.highlight && labels.has(block.highlight) ? block.highlight : null },
+          block: { type: 'bands', series: bands, highlight: lit },
           drawn: { m: mirror, s: [bands] },
         };
       }

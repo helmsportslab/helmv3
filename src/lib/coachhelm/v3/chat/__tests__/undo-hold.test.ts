@@ -84,6 +84,17 @@ describe('sweepHeld', () => {
     await sweepHeld(ledger(rows), { coach_id: 'c1', team_id: 't1', resolve: () => ({ run: async () => receipt('failed'), readBack: async () => receipt() }) });
     expect(rows[0]!.status).toBe('completed');
   });
+
+  it('a write that broke part way is recorded as unknown, never as "not saved" and never as safe to repeat', async () => {
+    const rows = [row()];
+    const run = async (): Promise<ActionReceipt> => {
+      throw new Error('socket hang up');
+    };
+    await sweepHeld(ledger(rows), { coach_id: 'c1', team_id: 't1', resolve: () => ({ run }) });
+    expect(rows[0]).toMatchObject({ status: 'failed', result: { status: 'failed', outcome_unknown: true, retryable: false } });
+    expect(rows[0]!.result!.summary).toMatch(/may or may not have gone through/);
+    expect(rows[0]!.result!.summary).not.toMatch(/nothing was|socket/i);
+  });
 });
 
 describe('commitHeldNow', () => {

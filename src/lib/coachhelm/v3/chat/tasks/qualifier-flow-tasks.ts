@@ -202,7 +202,7 @@ export const confirmQualifierSelectionTool: TaskTool<ConfirmInput, StoredProposa
     const name = 'confirm_qualifier_selection';
     coachOnly(ctx);
     const parsed = ConfirmStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was confirmed and nobody was told.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was confirmed and nobody was told.', false, 'card_out_of_date');
     const s = parsed.data;
     // The notices on the card must still be the ones the service would send: the same field, each with the same outcome.
     // `expected_squad` guards the squad; an entrant added, or an outcome that flipped with the squad unchanged, is caught here.
@@ -243,10 +243,10 @@ export const confirmQualifierSelectionTool: TaskTool<ConfirmInput, StoredProposa
       },
       refusal: (a) => {
         const e = a.error ?? '';
-        if (/standings changed/i.test(e)) return 'A round came in after this card was made and the squad changed. Ask for the squad again';
+        if (/standings changed/i.test(e)) return { outOfDate: 'A round came in after this card was made and the squad changed. Ask for the squad again' };
         if (/already confirmed|illegal transition/i.test(e)) return 'The squad was confirmed or moved on after this card was made';
         if (/rounds outstanding/i.test(e)) return 'Rounds are still to be played, and this card did not say to confirm anyway';
-        if (/cannot confirm/i.test(e)) return 'The picks or the tie at the cut changed after this card was made. Ask for the squad again';
+        if (/cannot confirm/i.test(e)) return { outOfDate: 'The picks or the tie at the cut changed after this card was made. Ask for the squad again' };
         return null;
       },
       receipt: () => done(name, `The squad for ${s.qualifier} is confirmed${s.told ? ` and ${plural(s.told, 'entrant is', 'entrants are')} being told their outcome` : ''}.`, [{ kind: 'qualifier_squad', count: s.expected_squad.length, href: `${QUALIFIERS}/${s.qualifier_id}`, label: s.qualifier }]),
@@ -373,7 +373,7 @@ export const updateQualifierTool: TaskTool<UpdateInput, StoredProposal> = {
     const name = 'update_qualifier';
     coachOnly(ctx);
     const parsed = UpdateStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     const { data: q, error } = await ctx.sb.from('golf_qualifiers').select('status, selection_state, selection_slots_total, selection_slots_coach_pick').eq('id', s.qualifier_id).maybeSingle();
     if (error || !q) return failed(name, 'The qualifier could not be read just now, so nothing was changed. Try again in a moment.', true);

@@ -16,6 +16,7 @@
  */
 import { logServerError } from '@/lib/server-error-logger';
 import { CoachContextError } from '../context';
+import { inputProblems } from '../input-problems';
 import type { ToolEnvelope } from '../provenance';
 import { addUsage, buildModelRequest, groupToDrop, isModelApiError, isRejectedRequest, MODEL_CALL_MIN_MS, MODEL_CALL_TIMEOUT_MS, rejectionOf, withoutGroup, type ChatFeatures, type FeatureGroup, type ModelRejection, type ModelClient, type ModelMessage, type ModelProfile, type ModelResponse, type SearchResultBlock, type SystemPrompt, type ToolResultBlock, type ToolUseBlock, type UsageTotals } from './model';
 import { partialInput } from './draft';
@@ -473,10 +474,7 @@ const safeLabel = (tool: ChatTool, input: unknown): string => {
 
 const invalidInput = (issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>): StoredToolResult => ({
   is_error: true,
-  content: `The input was not valid, so nothing was run. ${issues
-    .slice(0, 6)
-    .map((i) => `${i.path.map(String).join('.') || 'input'}: ${i.message}`)
-    .join('; ')}. Call it again with a corrected input.`,
+  content: `The input was not valid, so nothing was run. ${inputProblems(issues)}. Call it again with a corrected input.`,
 });
 
 /** What a read covered, in a few words, when the tool does not say: its first measurement's sample ("10 rounds", "1 round"). */

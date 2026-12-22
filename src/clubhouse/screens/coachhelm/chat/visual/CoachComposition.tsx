@@ -87,7 +87,7 @@ function provenanceOf(ms: Measurement[], series: MeasurementSeries[], zone: stri
   const first = ms[0] ?? series[0];
   if (!first) return null;
   const attempts = rounds === 0 ? Math.max(0, ...ms.map((m) => m.sample_size), ...series.map((s) => s.points.reduce((a, p) => a + p.sample_size, 0))) : 0;
-  const unit: Measurement['sample_unit'] = rounds > 0 ? 'rounds' : (ms[0]?.sample_unit ?? 'attempts');
+  const unit: Measurement['sample_unit'] = rounds > 0 ? 'rounds' : (ms[0]?.sample_unit ?? series[0]?.sample_unit ?? 'attempts');
   const asOf = [...ms.map((m) => m.as_of), ...series.map((s) => s.as_of)].sort().pop() ?? first.as_of;
   return sourceLine({ sample_size: rounds || attempts, sample_unit: unit, window_start: first.window_start, window_end: first.window_end, as_of: asOf }, zone) || null;
 }

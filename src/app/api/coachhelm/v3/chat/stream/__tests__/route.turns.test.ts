@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { asTools, cited, codeToolUse, fakeDb, fakeModel, fallbackHop, linesTool, progressNote, thinkingTitles, newToolLog, readEvents, readTool, rejected, serverCode, taskTool, text, textOf, thinking, toolUse, type FakeDb, type FakeModel, type ToolLog } from './helpers';
+import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { ChatTool, ReadTool, TaskTool } from '@/lib/coachhelm/v3/chat/engine/tool';
 import { applyChatEvent, type ChatEvent, type ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
 
@@ -133,8 +134,10 @@ import { resetPlayerLedgerFault } from '@/lib/coachhelm/v3/chat/player-turn';
 import { resetLedgerMeasureColumns, resetLedgerTasks } from '@/lib/coachhelm/v3/chat/ledger';
 import { recordSpend } from '@/lib/coachhelm/v3/llm/budget';
 import { CHAT_FEATURES, MissingModelKeyError, plainFeatures } from '@/lib/coachhelm/v3/chat/engine/model';
+import { inStoredOrder } from '@/lib/coachhelm/v3/chat/engine/key-order';
 import { cancelHeld } from '@/lib/coachhelm/v3/chat/undo-hold';
 import { TURN_ERROR_COPY } from '@/lib/coachhelm/v3/chat/turn-error';
+import { CoachContextError } from '@/lib/coachhelm/v3/chat/context';
 import { claimUserTurn, conversationIdForTurn, discardEmptyConversation, listConversations, resetSurfaceColumnCheck } from '@/lib/coachhelm/v3/chat/persistence';
 import { getRound } from '@/lib/coachhelm/v3/chat/readers-direct';
 import { turnMetaOf } from '@/lib/coachhelm/v3/chat/engine/protocol';
@@ -877,10 +880,13 @@ describe('deeper thinking for a why question (per-message effort)', () => {
   });
 
   it('the turn after a raised one goes back to medium, the raised line replays byte for byte, and the turn after that carries nothing', async () => {
-    script({ content: [thinking('sig-1'), text('Putting fell off.')] });
+    const opening = script({ content: [thinking('sig-1'), text('Putting fell off.')] });
     const first = await ask('Why did scoring drop?');
     const id = conversationOf(first.events);
-    const stored = JSON.stringify(assistantRows()[0]!.model_messages);
+    // As the database hands it back: the same messages, each object's keys in `jsonb`'s own order (engine/key-order.ts).
+    const stored = JSON.stringify(inStoredOrder(assistantRows()[0]!.model_messages));
+    // The first request went out in that order already, so the next one repeats it exactly and the prompt cache still matches.
+    expect(stored.startsWith(JSON.stringify(lastRequestMessages(opening)).slice(0, -1))).toBe(true);
 
     const second = script({ content: [thinking('sig-2'), text('Friday.')] });
     await ask('What is coming up?', id);
@@ -894,7 +900,7 @@ describe('deeper thinking for a why question (per-message effort)', () => {
     const third = script({ content: [text('74.2.')] });
     await ask('And the scoring average?', id);
     const again = lastRequestMessages(third);
-    expect(JSON.stringify(again.slice(0, -1))).toBe(JSON.stringify([...(JSON.parse(stored) as unknown[]), ...(assistantRows()[1]!.model_messages as unknown[])]));
+    expect(JSON.stringify(again.slice(0, -1))).toBe(JSON.stringify([...(JSON.parse(stored) as unknown[]), ...inStoredOrder(assistantRows()[1]!.model_messages as unknown[])]));
     expect(again.slice(-1)).toEqual([asked('And the scoring average?')]);
     // The earlier messages still carry effort, so the header still goes: without it the API refuses them.
     expect(third.requests[0]!.betas).toContain(EFFORT_BETA);
@@ -1632,6 +1638,88 @@ describe('a task', () => {
     expect(result).toMatchObject({ is_error: true });
     expect(result!.content).toContain('Nothing was written');
     expect(h.logServerError.mock.calls.some((c) => String((c as unknown[])[0]).includes('seal'))).toBe(true);
+  });
+
+  describe('a write that fails without saying what it did', () => {
+    const throwing = (err: Error) => {
+      h.toolsFor.mockImplementation(() =>
+        asTools({
+          ...taskTool('create_focus_area', log),
+          commit: async (_ctx: unknown, proposal: (typeof log.commits)[number]) => {
+            log.commits.push(proposal);
+            throw err;
+          },
+        }),
+      );
+    };
+    const outcome = async (model: FakeModel, events: ChatEvent[]) => {
+      const receipts = events.flatMap((e) => (e.type === 'receipt' ? [e.part.data as unknown as ActionReceipt] : []));
+      const [result] = lastRequestMessages(model)[2]!.content as Array<{ is_error?: boolean; content: string }>;
+      return { receipt: receipts.at(-1)!, result: result! };
+    };
+
+    it('a write that broke part way is never called "not saved": the card and the model are both told that nobody knows', async () => {
+      throwing(new Error('socket hang up'));
+      const { conversationId, key } = await propose();
+      const model = script({ content: [text('I can’t tell whether that went through.')] });
+      const { events } = await decide(conversationId, key, true);
+      const { receipt, result } = await outcome(model, events);
+      expect(receipt).toMatchObject({ status: 'failed', outcome_unknown: true, retryable: false });
+      expect(receipt.summary).toMatch(/may or may not have gone through\. Check whether it is there/);
+      expect(receipt.summary).not.toMatch(/nothing was/i);
+      expect(result.is_error).toBe(true);
+      expect(result.content).toMatch(/^Not known whether it went through\./);
+      expect(result.content).toContain('Do not offer to do it again before the coach has looked.');
+      expect(result.content).not.toContain('Failed');
+      expect(log.commits).toHaveLength(1);
+      // The database's own words go to the ledger, never to the card's sentence or to the model.
+      expect(`${receipt.summary} ${result.content}`).not.toContain('socket');
+    });
+
+    it('a check that refused before any write keeps its sentence, and says that nothing was saved', async () => {
+      throwing(new CoachContextError('That player is not on your team.', 403));
+      const { conversationId, key } = await propose();
+      const model = script({ content: [text('That player is not on your team.')] });
+      const { events } = await decide(conversationId, key, true);
+      const { receipt, result } = await outcome(model, events);
+      expect(receipt).toMatchObject({ status: 'failed', retryable: false, summary: 'That player is not on your team. Nothing was saved.' });
+      expect(receipt.outcome_unknown).toBeUndefined();
+      expect(result.content).toBe('Failed. That player is not on your team. Nothing was saved.');
+    });
+
+    it('a run that was cut off ten minutes ago is not run again, and is told as unknown', async () => {
+      const { conversationId, key } = await propose();
+      Object.assign(runs()[0]!, { status: 'approved', decided_at: new Date(Date.now() - 11 * 60_000).toISOString() });
+      const model = script({ content: [text('Check whether it is there first.')] });
+      const { events } = await decide(conversationId, key, true);
+      const { receipt, result } = await outcome(model, events);
+      expect(receipt).toMatchObject({ status: 'failed', action: 'Create a focus area', outcome_unknown: true, retryable: false });
+      expect(result.content).toMatch(/^Not known whether it went through\./);
+      expect(log.commits).toHaveLength(0);
+      expect(runs()[0]!.status).toBe('failed');
+    });
+
+    it('a card whose run was cut off, and then talked past, is told as unknown too, never as cancelled', async () => {
+      const { conversationId } = await propose();
+      // What `claimForExecution` leaves when it finds an abandoned run: failed, with nothing recorded about how it ended.
+      Object.assign(runs()[0]!, { status: 'failed', result: null });
+      const model = script({ content: [text('Blake is at 74.')] });
+      await ask('How is Blake scoring?', conversationId);
+      const [result] = lastRequestMessages(model)[2]!.content as Array<{ content: string }>;
+      expect(result!.content).toMatch(/^Not known whether it went through\./);
+      expect(result!.content).not.toContain('Nothing was written');
+    });
+
+    it('a card that is gone says it can no longer be confirmed, with the code that offers a new one', async () => {
+      const { conversationId, key } = await propose();
+      db.tables[RUNS] = [];
+      const model = script({ content: [text('Shall I prepare it again?')] });
+      const { events } = await decide(conversationId, key, true);
+      const { receipt, result } = await outcome(model, events);
+      expect(receipt).toMatchObject({ status: 'failed', error: 'card_out_of_date', retryable: false, summary: 'It can no longer be confirmed. Nothing was saved.' });
+      expect(result.content).toContain('Nothing was written');
+      expect(log.commits).toHaveLength(0);
+    });
   });
 
   it('a plan that cannot be recorded shows no card and the model is told nothing was written', async () => {

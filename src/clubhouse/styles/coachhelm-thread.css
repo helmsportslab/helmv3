@@ -187,6 +187,10 @@
   text-decoration-thickness: 1px;
   transition: color var(--ch-dur-quick) var(--ch-ease-out), text-decoration-color var(--ch-dur-quick) var(--ch-ease-out);
 }
+/* In words that are already bold the name keeps their weight: 500 inside 600 read as a hole in the sentence. */
+:is(strong, th, .ch-th-h) .ch-th-mention {
+  font-weight: inherit;
+}
 @media (hover: hover) {
   .ch-th-mention:hover {
     color: var(--ch-green-700);

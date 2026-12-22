@@ -59,6 +59,7 @@ import { transformJSONSchema } from '@anthropic-ai/sdk/lib/transform-json-schema
 import { z } from 'zod';
 import { MODEL_FOR_TASK, PLAYER_CHAT_MODEL } from '@/lib/coachhelm/v3/llm/types';
 import { carriesTurnEffort, TURN_EFFORT_BETA, withoutTurnEffort } from './effort';
+import { inStoredOrder } from './key-order';
 import type { ChatSurface, ChatTool } from './tool';
 
 export type ModelMessage = Anthropic.Beta.BetaMessageParam;
@@ -281,7 +282,7 @@ const GROUPS: Record<FeatureGroup, { on: (f: ChatFeatures) => boolean; off: Part
   refusal_fallback: { on: (f) => f.refusalFallback, off: { refusalFallback: false }, named: /fallback/i },
   task_budget: { on: (f) => f.taskBudgetTokens !== null, off: { taskBudgetTokens: null }, named: /task[-_]budget/i },
   // `strict` is the only structured-output feature a chat request carries, and structured outputs are what the API documents as
-  // incompatible with citations (every read goes back with citations on): a message about either is about this group.
+  // incompatible with citations (which a read carries when `citations` is on): a message about either is about this group.
   strict_tools: { on: (f) => f.strictTools, off: { strictTools: false }, named: /strict|structured.outputs?|citations?|schema is too complex|optional parameters|union|grammar|additionalProperties/i },
   compaction: { on: (f) => f.compaction, off: { compaction: false }, named: /context_management|compact/i },
   programmatic_reads: { on: (f) => f.programmaticReads, off: { programmaticReads: false }, named: /allowed_callers|code_execution|programmatic|container/i },
@@ -538,7 +539,8 @@ export function buildModelRequest(args: {
   if (f.compaction) betas.push('compact-2026-01-12');
   if (f.refusalFallback) betas.push('server-side-fallback-2026-07-01');
   // A why question's per-message effort, and every earlier turn's, stays in the messages; without the feature none is sent.
-  const messages = f.turnEffort ? [...args.messages] : withoutTurnEffort(args.messages);
+  // In the database's key order, so the next turn's request, built from what was stored, begins with exactly these bytes.
+  const messages = inStoredOrder(f.turnEffort ? [...args.messages] : withoutTurnEffort(args.messages));
   if (f.turnEffort && carriesTurnEffort(messages)) betas.push(TURN_EFFORT_BETA);
   // The same bytes on every request of a turn: nothing here reads the step, the messages, the container or `answerOnly`.
   const tools: NonNullable<ModelRequest['tools']> = modelToolsFor(args.tools, f, args.strictAllowed);

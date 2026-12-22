@@ -23,7 +23,7 @@ const affects = (people: readonly CardPerson[]): ActionProposal['affects'] => pe
 const AT = '2026-11-10T21:04:00.000Z';
 
 const done = (action: string, summary: string, created: ActionReceipt['created'], notifications: ActionReceipt['notifications'] = []): ActionReceipt => ({ status: 'completed', action, summary, created, notifications, partial_failures: [], retryable: false, at: AT });
-const failed = (action: string, summary: string, retryable = true): ActionReceipt => ({ status: 'failed', action, summary, created: [], notifications: [], partial_failures: [], error: summary, retryable, at: AT });
+const failed = (action: string, summary: string, retryable = true, unknown = false): ActionReceipt => ({ status: 'failed', action, summary, created: [], notifications: [], partial_failures: [], error: summary, ...(unknown ? { outcome_unknown: true as const } : {}), retryable, at: AT });
 
 export interface CapVariant {
   label: string;
@@ -198,7 +198,7 @@ const BASE_TASKS: CapTask[] = [
       idempotency_key: 'trip:sandhills-invitational:2026-11-14:pinehurst',
     },
     saved: done('create_trip', 'The trip to Pinehurst, NC is added.', [{ kind: 'trip', count: 1, href: '/golf/dashboard/travel', label: 'Sandhills Invitational' }]),
-    failed: failed('create_trip', 'That didn’t go through. I could not check whether anything was saved: look in Travel before trying again.', false),
+    failed: failed('create_trip', 'That didn’t go through. I could not check whether anything was saved: look in Travel before trying again.', false, true),
     variants: {
       bare: {
         label: 'Only the required fields',
@@ -622,7 +622,7 @@ const BASE_TASKS: CapTask[] = [
       idempotency_key: 'record_attendance:ev-short:7',
     },
     saved: done('record_attendance', 'Attendance is saved for 7 players at Short-game practice. Nothing was sent to players.', [{ kind: 'attendance', count: 7, href: '/golf/dashboard/calendar?event=ev-short', label: 'Short-game practice' }]),
-    failed: failed('record_attendance', 'Failed to save attendance. I could not check which marks were saved: look at the event in the Calendar. Saving again is safe, it writes the same marks.'),
+    failed: failed('record_attendance', 'Failed to save attendance. I could not check which marks were saved: look at the event in the Calendar. Saving again is safe, it writes the same marks.', true, true),
     partial: { status: 'partial', action: 'record_attendance', summary: 'Attendance is saved for 5 players at Short-game practice, and not for Jonah Okafor and Sam Whitfield.', created: [{ kind: 'attendance', count: 5, href: '/golf/dashboard/calendar?event=ev-short', label: 'Short-game practice' }], notifications: [], partial_failures: ['Jonah Okafor: Failed to save attendance.', 'Sam Whitfield: Failed to save attendance.'], error: 'Failed to save attendance.', retryable: true, at: AT },
   },
 ];

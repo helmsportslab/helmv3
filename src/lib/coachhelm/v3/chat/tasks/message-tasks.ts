@@ -77,7 +77,7 @@ export const closePollTool: TaskTool<CloseInput, StoredProposal> = {
     const name = 'close_poll';
     coachOnly(ctx);
     const parsed = CloseStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     return settle({
       action: name,

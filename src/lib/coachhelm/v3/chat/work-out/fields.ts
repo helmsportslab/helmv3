@@ -37,6 +37,8 @@ export interface Field {
   values?: readonly string[];
   /** A few words for the model where the name does not say it. */
   note?: string;
+  /** For yes or no: what each means, as it reads after "holes where" or "shots where". */
+  says?: { yes: string; no: string };
   /**
    * True for a row that never has this field: a par 3 has no fairway to hit, a chip has no break. Such a row is simply not one of
    * the holes or shots asked about. Without it, an empty field is a gap in the record, which is left out and said.
@@ -46,7 +48,7 @@ export interface Field {
 
 const n = (id: string, label: string, unit: Field['unit'], shots: boolean, note?: string): Field => ({ id, label, kind: 'number', unit, shots, ...(note ? { note } : {}) });
 const t = (id: string, label: string, shots: boolean, values?: readonly string[], note?: string): Field => ({ id, label, kind: 'text', unit: null, shots, ...(values ? { values } : {}), ...(note ? { note } : {}) });
-const y = (id: string, label: string, shots: boolean, note?: string): Field => ({ id, label, kind: 'yes_no', unit: null, shots, ...(note ? { note } : {}) });
+const y = (id: string, label: string, shots: boolean, yes: string, no: string, note?: string): Field => ({ id, label, kind: 'yes_no', unit: null, shots, says: { yes, no }, ...(note ? { note } : {}) });
 
 export const RESULTS = ['eagle_or_better', 'birdie', 'par', 'bogey', 'double_or_worse'] as const;
 const LIES = ['tee', 'fairway', 'rough', 'sand', 'green', 'other'] as const;
@@ -86,15 +88,15 @@ export const HOLE_FIELDS: readonly Field[] = [
   notOn(n('next_to_par', 'score to par on the hole after', 'score', false), (r) => r.hole === 18),
   n('to_par_before', 'round to par standing on the tee', 'score', false),
   n('putts', 'putts', 'count', false),
-  y('three_putt', 'three-putt or worse', false),
-  y('green_hit', 'green hit in regulation', false),
-  notOn(y('fairway_hit', 'fairway hit', false, 'none on a par 3'), onPar3),
+  y('three_putt', 'three-putt or worse', false, 'there was a three-putt or worse', 'there was no three-putt'),
+  y('green_hit', 'green hit in regulation', false, 'the green was hit in regulation', 'the green was missed in regulation'),
+  notOn(y('fairway_hit', 'fairway hit', false, 'the fairway was hit', 'the fairway was missed', 'none on a par 3'), onPar3),
   n('penalties', 'penalty strokes', 'count', false),
-  y('scramble_chance', 'scrambling chance', false),
-  notOn(y('scramble_made', 'scramble made', false), always),
-  notOn(y('sand_made', 'sand save made', false, 'none with no greenside bunker'), always),
+  y('scramble_chance', 'scrambling chance', false, 'there was a scrambling chance', 'there was no scrambling chance'),
+  notOn(y('scramble_made', 'scramble made', false, 'the scramble was made', 'the scramble was not made'), always),
+  notOn(y('sand_made', 'sand save made', false, 'the sand save was made', 'the sand save was not made', 'none with no greenside bunker'), always),
   notOn(n('drive_yards', 'tee shot distance', 'yards', true, 'par 4s and 5s'), onPar3),
-  notOn(y('driver', 'driver off the tee', true), onPar3),
+  notOn(y('driver', 'driver off the tee', true, 'driver was hit off the tee', 'driver was not hit off the tee'), onPar3),
   notOn(t('drive_finish', 'where the tee shot finished', true, ['fairway', 'rough', 'sand', 'penalty', 'other'], 'par 4s and 5s'), onPar3),
   notOn(n('approach_yards', 'approach distance', 'yards', true), always),
   notOn(t('approach_lie', 'approach lie', true, ['fairway', 'rough', 'sand'], 'a par 3 tee shot is fairway'), always),
@@ -110,22 +112,22 @@ export const SHOT_FIELDS: readonly Field[] = [
   ...ROUND_FIELDS,
   ...PLACE_FIELDS,
   t('type', 'type of shot', true, ['tee', 'approach', 'around_green', 'putt']),
-  y('at_green', 'played at the green', true, 'an approach or par 3 tee shot, no layup'),
+  y('at_green', 'played at the green', true, 'the green was the target', 'the green was not the target', 'an approach or par 3 tee shot, no layup'),
   n('shot', 'shot number on the hole', null, true),
   notOn(n('putt', 'putt number on the hole', null, true), notPutt),
   t('lie', 'lie', true, LIES),
   notOn(n('from_yards', 'distance to the hole', 'yards', true, 'not putts'), isPutt),
   notOn(n('from_feet', 'putt length', 'feet', true, 'putts'), notPutt),
   t('finish', 'where it finished', true, ['holed', 'green', 'fairway', 'rough', 'sand', 'penalty', 'other']),
-  y('on_green', 'finished on the green or in the hole', true),
-  y('holed', 'holed', true),
+  y('on_green', 'finished on the green or in the hole', true, 'the ball finished on the green or in the hole', 'the ball did not finish on the green'),
+  y('holed', 'holed', true, 'the ball was holed', 'the ball was not holed'),
   n('left_feet', 'feet left', 'feet', true, 'holed is 0'),
   notOn(n('shot_yards', 'shot distance', 'yards', true, 'not putts'), isPutt),
   t('miss', 'side of the miss', true, undefined, 'none|short|long|left|right, low|high for putts; "short_left" has both, so use has'),
-  y('driver', 'driver', true),
+  y('driver', 'driver', true, 'the club was driver', 'the club was not driver'),
   notOn(t('break', 'break of the putt', true, ['straight', 'left_to_right', 'right_to_left', 'multiple']), notPutt),
   notOn(t('slope', 'slope of the putt', true, ['level', 'uphill', 'downhill', 'severe']), notPutt),
-  y('drew_penalty', 'cost a penalty', true),
+  y('drew_penalty', 'cost a penalty', true, 'it cost a penalty', 'it did not cost a penalty'),
   t('area', 'part of the game', true, AREAS),
   n('sg', 'strokes gained', 'strokes', true),
   n('strokes_to_finish', 'strokes to finish the hole', 'score', true, 'this shot included'),

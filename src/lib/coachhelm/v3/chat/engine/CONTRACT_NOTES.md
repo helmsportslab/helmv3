@@ -20,12 +20,12 @@ Changes to `tool.ts` against the contract in the rebuild brief, with the reason 
 
 (Rewritten 2026-11-10 late, for Claude Haiku 5.5. This is what `loop.ts` does now.)
 
-- read, called directly, citations on (the default): the `tool_result` content is ONE `search_result` block:
+- read, called directly, with `citations` on (off on every surface since 21 Dec 2026): the `tool_result` content is ONE `search_result` block:
   `source: "read:<evidence_ref>"`, `title:` the envelope's `summary` (the progress label when there is none),
   `content:` one text block per line of `model_text` (the envelope's JSON as one block when a read sets no
   `model_text`), `citations: { enabled: true }`. A text block is the smallest thing the API can cite, so one figure a
   line gives a citation that points at one figure.
-- read with citations off, or called from the model's code (programmatic calling can only be handed text):
+- read with `citations` off (what every surface sends now), or called from the model's code (programmatic calling can only be handed text):
   `[<evidence_ref>] <model_text>`, or `JSON.stringify({ ...envelope, evidence_ref })` when there is no `model_text`.
 - read with `evidence: false` (find_in_app, the note tools): `model_text`, or the envelope's JSON. No ref, nothing to cite.
 - read whose `coverage` is `unavailable`: text as above, never a search result (there is nothing to cite).

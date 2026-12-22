@@ -8,6 +8,7 @@ import type { ActionProposal, ActionReceipt } from '@/lib/coachhelm/v3/chat/acti
 import { formatWith } from '../../../../lib/dates';
 import type { AskProposalView } from '../../../../data/coachhelm-chat-thread';
 import { askLinkHref } from '../../../../data/coachhelm-chat-links';
+import { bringIntoView } from '../thread-place';
 import { CoachMark } from '../CoachMark';
 import { useAskLook } from '../look';
 import { Avatar } from '../../../../ui/Avatar';
@@ -19,9 +20,9 @@ import { haptic } from '../../../../lib/haptics';
 import { chReport } from '../../../../lib/track';
 import { plural } from '../../../../lib/plural';
 import { flyDraftHome } from '../ask-flight';
-import { isOutOfDate } from '../cards/truth';
+import { isOutOfDate, isUnclear } from '../cards/truth';
 import { DateTile, GoalDraft, LineupDraft, NoteDraft, TaskDraft, TripDraft, draftDate, LockPreview, QualDraft, WeekDraft } from './DraftVisual';
-import { saysNothingHappened } from './said-nothing';
+import { failedWords } from './failed-words';
 
 const KIND: Record<string, { icon: LucideIcon; verb: (n: number) => string; busy: string; chip: string }> = {
   create_recurring_practice: { icon: CalendarPlus, verb: () => 'Add to calendar', busy: 'Adding…', chip: 'Added' },
@@ -344,24 +345,49 @@ export function ConfirmCard({ view, inlineReceipt, onApprove, onDeny, onSend, fr
       {undecided && p.missing.length > 0 && <p className="ch-ak-needs">Needs {p.missing.join(', ').toLowerCase()} before it can be confirmed.</p>}
       {status === 'cancelled' && <p className="cxl">Cancelled. Nothing was created.</p>}
       {status === 'abandoned' && <p className="cxl">Set aside when you asked something else. Nothing was created.</p>}
-      {receipt && <Receipt failedLine={view.tool === 'publish_practice_plan' ? 'Nothing was sent.' : undefined} onRetry={onSend ? () => onSend(`Try that again: ${p.action}, ${p.summary}`) : undefined} receipt={receipt} idempotencyKey={view.key} undoneLine={UNDONE[view.tool]} telling={p.notifications.length > 0 && !p.notifications.every((n) => /^(nobody|nothing)/i.test(n))} coins={coinNames(p, roster)} onPhase={setPhase} watched={fresh} />}
+      {receipt && <Receipt doing={kind.busy} failedLine={view.tool === 'publish_practice_plan' ? 'Nothing was sent.' : undefined} onRetry={onSend ? () => onSend(`Try that again: ${p.action}, ${p.summary}`) : undefined} receipt={receipt} idempotencyKey={view.key} undoneLine={UNDONE[view.tool]} telling={p.notifications.length > 0 && !p.notifications.every((n) => /^(nobody|nothing)/i.test(n))} coins={coinNames(p, roster)} onPhase={setPhase} watched={fresh} />}
     </section>
   );
 }
 
 /** Where a write stands, as the card's head and its landing row need to know it. */
-/** Look A's failed row: a warm band with the reason, then a large Try again and a quiet Not now (which only tucks the buttons away). */
-function FailedBand({ title, sub, onRetry }: { title: string; sub: string; onRetry?: () => void }) {
+/**
+ * Look A's failed row: a warm band with the reason, then the one way on. `onRetry`, only when doing it again is safe: a large Try
+ * again and a quiet Not now (which only tucks the buttons away). `onAskAgain`: this card can never go through, a new one can.
+ * `look`: nobody knows whether it went through, so the key goes to where it would be. A refusal that is final has none of them: its
+ * sentence is the whole of it.
+ */
+function FailedBand({ title, rest, onRetry, onAskAgain, look }: { title: string; rest: readonly string[]; onRetry?: () => void; onAskAgain?: () => void; look?: string }) {
   const [dismissed, setDismissed] = useState(false);
   return (
-    <div className="receipt is-fail is-band" role="alert">
+    <div className="receipt is-fail is-band" role="alert" data-stale={onAskAgain ? '' : undefined}>
       <span className="ck warn">
         <Icon icon={CircleAlert} size={15} />
       </span>
       <div>
         <b>{title}</b>
-        <span className="sub">{sub}</span>
+        {rest.length > 0 && (
+          <span className="sub">
+            {rest.map((line, i) => (
+              <span key={line}>{i > 0 ? ` ${line}` : line}</span>
+            ))}
+          </span>
+        )}
       </div>
+      {onAskAgain && (
+        <div className="fail-keys">
+          <Button data-ctl="CTL-P013-082" variant="primary" size="md" leftIcon={RotateCcw} onClick={onAskAgain} data={{ 'data-ch-ask-again': '' }}>
+            Ask again
+          </Button>
+        </div>
+      )}
+      {!onRetry && look && (
+        <div className="fail-keys">
+          <Button data-ctl="CTL-P013-348" variant="primary" size="md" rightIcon={ArrowUpRight} href={look}>
+            Take a look
+          </Button>
+        </div>
+      )}
       {onRetry && !dismissed && (
         <div className="fail-keys">
           <Button data-ctl="CTL-P013-330" variant="primary" size="md" leftIcon={RotateCcw} onClick={onRetry}>
@@ -416,18 +442,19 @@ function useSecondsLeft(until: string | null, running: boolean): number {
  * the time left when the row arrives. When the server says it is saved the ring's place takes the check; Undo freezes the ring
  * where it was. A stored receipt past its window draws the outcome with no ring.
  */
-export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, telling = false, coins = [], onPhase, watched = false, failedLine = 'Nothing was saved.', failedTitle, onRetry, onAskAgain, holdLine, onOpen, onOpenNow, undoSignal = 0 }: { /** The sentence beside the ring, from the capability's own copy. */ holdLine?: (seconds: number) => string; /** Called as Open is pressed, before it navigates. */ onOpen?: (receipt: ActionReceipt) => void; /** "Save now and open": the write is in, and the shell goes to `href` its own way (quick chat keeps its landing by pushing, never loading the page). Absent: the page is loaded at `href`. */ onOpenNow?: (receipt: ActionReceipt, href: string) => void; /** Rises by one when several cards are undone together: this row presses its own Undo. */ undoSignal?: number; failedLine?: string; /** Look A: the bold line of a failed row, in the design's words ("Couldn't add the event"). */ failedTitle?: string; onRetry?: () => void; /** The card is no longer true (`card_out_of_date`): the one way on is to ask again. */ onAskAgain?: () => void; receipt: ActionReceipt; idempotencyKey: string; undoneLine?: string; /** Someone hears about this once the window closes. */ telling?: boolean; /** Who was told, where the card knows. */ coins?: readonly string[]; onPhase?: (phase: ReceiptPhase) => void; /** This visit saw the write happen: its check draws and "Told" follows. A stored one draws still. */ watched?: boolean }) {
+export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, telling = false, coins = [], onPhase, watched = false, failedLine = 'Nothing was saved.', failedTitle, look, onRetry, onAskAgain, doing = 'Saving…', holdLine, onOpen, onOpenNow, undoSignal = 0 }: { /** Look A: the card's own word for doing it ("Cancelling…"), which the countdown counts down to. */ doing?: string; /** The sentence beside the ring, from the capability's own copy. */ holdLine?: (seconds: number) => string; /** Called as Open is pressed, before it navigates. */ onOpen?: (receipt: ActionReceipt) => void; /** "Save now and open": the write is in, and the shell goes to `href` its own way (quick chat keeps its landing by pushing, never loading the page). Absent: the page is loaded at `href`. */ onOpenNow?: (receipt: ActionReceipt, href: string) => void; /** Rises by one when several cards are undone together: this row presses its own Undo. */ undoSignal?: number; failedLine?: string; /** Look A: the bold line of a failed row, in the design's words ("Couldn't add the event"). */ failedTitle?: string; /** Where the thing would be, for a card nobody can say went through. */ look?: string; /** Sends the same request again. Offered only when the receipt says that is safe. */ onRetry?: () => void; /** The card is no longer true (`card_out_of_date`): the one way on is to ask again. */ onAskAgain?: () => void; receipt: ActionReceipt; idempotencyKey: string; undoneLine?: string; /** Someone hears about this once the window closes. */ telling?: boolean; /** Who was told, where the card knows. */ coins?: readonly string[]; /** Where the write stands, with the final receipt once there is one (this row may have asked for it itself). */ onPhase?: (phase: ReceiptPhase, receipt?: ActionReceipt) => void; /** This visit saw the write happen: its check draws and "Told" follows. A stored one draws still. */ watched?: boolean }) {
   const lookA = useAskLook() === 'a';
   const held = receipt.status === 'held' && receipt.held_until ? receipt.held_until : null;
   const [phase, setPhase] = useState<Phase>(held ? { kind: 'held' } : receipt.status === 'cancelled' ? { kind: 'undone' } : { kind: 'done', receipt });
   // The hold this row began with, kept after the server's final receipt replaces the held one (the ring's clock must not restart).
   const [heldUntil] = useState(held);
-  // The final receipt arrives on the Confirm's own stream when the hold ends (engine E15): the row follows it. `cancelled` is the
-  // server's record of Undo.
-  useEffect(() => {
-    if (receipt.status === 'held') return;
-    setPhase((now) => (now.kind === 'undone' ? now : receipt.status === 'cancelled' ? { kind: 'undone' } : { kind: 'done', receipt }));
-  }, [receipt]);
+  // The final receipt arrives on the Confirm's own stream when the hold ends (engine E15): the row follows it as it is drawn, not a
+  // paint later, when the countdown would hold the outcome's words. `cancelled` is the server's record of Undo.
+  const [followed, setFollowed] = useState(receipt);
+  if (followed !== receipt) {
+    setFollowed(receipt);
+    if (receipt.status !== 'held') setPhase((now) => (now.kind === 'undone' ? now : receipt.status === 'cancelled' ? { kind: 'undone' } : { kind: 'done', receipt }));
+  }
   // Late: the server said the window had closed (409). A refused or dropped Undo is its own line and can be pressed again.
   const [late, setLate] = useState(false);
   const [undoFailed, setUndoFailed] = useState(false);
@@ -441,7 +468,7 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
   // The coach just pressed Confirm: the countdown that follows must be on screen, so the row is brought into view if it is not.
   const holdRow = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (held) holdRow.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    if (held) bringIntoView(holdRow.current);
   }, [held]);
   const scheduled = !!held && left > UNDO_WINDOW_MAX_MS;
   const secs = useSecondsLeft(held, phase.kind === 'held' && !closed && !scheduled);
@@ -450,7 +477,8 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
     report.current = onPhase;
   });
   useEffect(() => {
-    report.current?.(phase.kind === 'undone' ? 'undone' : phase.kind === 'done' ? (phase.receipt.status === 'failed' ? 'failed' : phase.receipt.status === 'held' ? 'held' : 'saved') : 'held');
+    if (phase.kind === 'done') report.current?.(phase.receipt.status === 'failed' ? 'failed' : phase.receipt.status === 'held' ? 'held' : 'saved', phase.receipt);
+    else report.current?.(phase.kind === 'undone' ? 'undone' : 'held');
   }, [phase]);
   useEffect(() => {
     // A scheduled hold has no window to close: setTimeout also wraps past 24.8 days and would fire at once.
@@ -565,6 +593,11 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
       const frozen = phase.kind === 'undoing' || closed;
       const when = plural(secs, 'second');
       const at = scheduled && held ? scheduledWords(held) : null;
+      // Look A's row says what is about to happen, in the card's own word: "Cancelling in 5 seconds", then "Cancelling…". Once the ring
+      // has ended the server is at work, so nothing is said about what has or has not happened yet.
+      const counting = lookA && !scheduled && !late && !undoFailed;
+      const now = phase.kind === 'undoing' ? 'Undoing…' : closed ? doing : `${doing.replace(/…$/, '')} in ${when}`;
+      const nowSub = frozen ? 'One moment' : telling ? 'Nobody hears until then' : 'Nothing changes until then';
       return (
         <div ref={holdRow} className="receipt is-hold" role="group" aria-label={`${receipt.action}, not saved yet`}>
           {/* The countdown: what happens if the coach does nothing, drawn as time. Linear, because it is a clock. Its place becomes the check. */}
@@ -582,9 +615,9 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
             </span>
           )}
           <div>
-            <b>{lookA && !late && !undoFailed && phase.kind === 'held' && !closed ? `Adding in ${when}` : receipt.summary}</b>
+            <b>{counting ? now : receipt.summary}</b>
             <span className="sub">
-              {late ? 'Too late to undo. It’s saved. Open it to change it.' : undoFailed ? 'Couldn’t undo that. Try again.' : phase.kind === 'undoing' ? 'Undoing…' : closed ? (saving ? 'Saving…' : 'Not saved yet.') : scheduled ? (at ? `Not saved yet. Publishes ${at}.` : 'Not saved yet.') : lookA ? (telling ? 'Nobody hears until then' : 'Nothing is saved until then') : holdLine ? holdLine(secs) : telling ? `Not saved yet. Saves in ${when}, then players are told.` : `Not saved yet. Saves in ${when}.`}
+              {counting ? nowSub : late ? 'Too late to undo. It’s saved. Open it to change it.' : undoFailed ? 'Couldn’t undo that. Try again.' : phase.kind === 'undoing' ? 'Undoing…' : closed ? (saving ? 'Saving…' : 'Not saved yet.') : scheduled ? (at ? `Not saved yet. Publishes ${at}.` : 'Not saved yet.') : holdLine ? holdLine(secs) : telling ? `Not saved yet. Saves in ${when}, then players are told.` : `Not saved yet. Saves in ${when}.`}
             </span>
             {!lookA && !closed && phase.kind === 'held' && (
               <button data-ctl="CTL-P013-080" type="button" className="lk now" onClick={() => void saveNow()}>
@@ -605,17 +638,19 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
     if (r.status === 'failed') {
       // Out of date: repeating the same card can never work, so there is no Try again. Asking again plans it from what is true now.
       const stale = isOutOfDate(r);
-      if (lookA && !stale) return <FailedBand title={failedTitle ?? r.summary} sub={failedLine} onRetry={onRetry} />;
+      // The same request again, only where the server says that is safe: not after a refusal that is final, and never when the
+      // first one may have landed (a second event, or a message sent twice).
+      const again = r.retryable ? onRetry : undefined;
+      const words = failedWords(r, { nothing: failedLine, title: failedTitle, split: lookA });
+      if (lookA) return <FailedBand title={words.title} rest={words.rest} onRetry={stale ? undefined : again} onAskAgain={stale ? onAskAgain : undefined} look={isUnclear(r) ? look : undefined} />;
       return (
         <div className="receipt is-fail" role="alert" data-stale={stale ? '' : undefined}>
           <span className="ck warn">
             <Icon icon={CircleAlert} size={15} />
           </span>
           <div>
-            {/* The server's own sentence says what changed; the bold line is short so the row reads at a glance. */}
-            <b>{stale ? 'This card is out of date' : r.summary}</b>
-            {/* I-12: the summary may already end by saying what was not saved; the line is added only when it does not. */}
-            {(stale || !saysNothingHappened(r.summary)) && <span className="sub">{stale ? r.summary || 'Things changed since this card was made. Ask again and it is prepared from what is true now.' : failedLine}</span>}
+            <b>{words.title}</b>
+            {words.rest.length > 0 && <span className="sub">{words.rest.join(' ')}</span>}
           </div>
           {stale
             ? onAskAgain && (
@@ -623,8 +658,8 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
                   Ask again
                 </Button>
               )
-            : onRetry && (
-                <Button data-ctl="CTL-P013-083" variant="secondary" size="sm" onClick={onRetry}>
+            : again && (
+                <Button data-ctl="CTL-P013-083" variant="secondary" size="sm" onClick={again}>
                   Try again
                 </Button>
               )}

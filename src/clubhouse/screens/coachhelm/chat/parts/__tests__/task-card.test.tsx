@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { Profiler } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { AskProposalView } from '../../../../../data/coachhelm-chat-thread';
+import { AskLook } from '../../look';
 import { TaskCard } from '../TaskCard';
 import { phaseOfReceipt } from '../ConfirmCard';
 import { capTask } from '../../../../../preview/fixtures-chat-capabilities';
@@ -129,6 +131,74 @@ describe('the task card shell (chat v3, SPEC Moment 7)', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  describe('the countdown in option A', () => {
+    const heldFor = (tool: string) => planned(tool, { status: 'confirmed', receipt: { ...held(), summary: capTask(tool)!.proposal.summary } });
+    const inA = (v: AskProposalView) => (
+      <AskLook.Provider value="a">
+        <TaskCard view={v} onApprove={vi.fn()} onDeny={vi.fn()} />
+      </AskLook.Provider>
+    );
+    const hold = () => card().querySelector<HTMLElement>('.receipt.is-hold')!;
+
+    it.each([
+      ['create_event', 'Adding in 8 seconds', 'Adding…'],
+      ['cancel_event', 'Cancelling in 8 seconds', 'Cancelling…'],
+      ['send_message', 'Sending in 8 seconds', 'Sending…'],
+      ['update_event', 'Changing in 8 seconds', 'Changing…'],
+    ])('%s counts down to what that card does, and says the same word once the ring has ended', (tool, counting, working) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-11-02T15:00:00Z'));
+      vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+      render(inA(heldFor(tool)));
+      expect(hold().querySelector('b')?.textContent).toBe(counting);
+      act(() => void vi.advanceTimersByTime(8_050));
+      expect(hold().querySelector('b')?.textContent).toBe(working);
+      // The server is at work by now: nothing is claimed about what has or has not happened.
+      expect(hold().textContent).not.toMatch(/Not saved yet|Nobody|Nothing/);
+    });
+
+    it.each([['a', 'a' as const], ['the older look', undefined]])('in %s: gives way to the outcome in one go; the row that counted never holds the outcome’s words', (_name, look) => {
+      const first = heldFor('create_event');
+      // What the counting row held each time the card was drawn, not only at the end.
+      const counted: string[] = [];
+      const drawn = (v: AskProposalView) => (
+        <Profiler id="card" onRender={() => counted.push(document.querySelector('.receipt.is-hold')?.textContent ?? '')}>
+          <AskLook.Provider value={look}>
+            <TaskCard view={v} onApprove={vi.fn()} onDeny={vi.fn()} />
+          </AskLook.Provider>
+        </Profiler>
+      );
+      const { rerender } = render(drawn(first));
+      const said = 'Only coaches on this team can add events. Nothing was saved.';
+      rerender(drawn({ ...first, receipt: receipt({ status: 'failed', summary: said }) }));
+      expect(card().querySelector('.receipt.is-fail')?.textContent).toContain('Only coaches on this team can add events');
+      expect(counted.length).toBeGreaterThan(1);
+      expect(counted.filter((row) => row.includes('Only coaches on this team'))).toEqual([]);
+    });
+
+    it.each([
+      ['still on screen, the outcome is brought clear of the message box', 300, 1],
+      ['scrolled away from, the coach is left where they are', -400, 0],
+    ])('%s', (_name, top, times) => {
+      const into = vi.fn();
+      vi.stubGlobal('innerHeight', 800);
+      const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top, bottom: top + 80, left: 0, right: 0, width: 0, height: 80, x: 0, y: top, toJSON: () => ({}) } as DOMRect);
+      const had = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = into;
+      try {
+        const first = heldFor('create_event');
+        const { rerender } = render(inA(first));
+        into.mockClear();
+        rerender(inA({ ...first, receipt: receipt({ status: 'failed', summary: 'The calendar did not answer. Nothing was saved.', retryable: true }) }));
+        expect(into).toHaveBeenCalledTimes(times);
+        if (times) expect(into.mock.contexts[0]).toBe(card().querySelector('.receipt'));
+      } finally {
+        rect.mockRestore();
+        Element.prototype.scrollIntoView = had;
+      }
+    });
+  });
+
   it('Undo freezes the hold and reports undone; nothing lands', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{}', { status: 200 }))));
     const onPhase = vi.fn();
@@ -241,12 +311,93 @@ describe('the task card shell · the behaviours that reach the server', () => {
     expect(onSend.mock.calls[0]![0]).toContain(cap.proposal.summary);
   });
 
+  it('in option A the out-of-date card is the same band as the others, with Ask again as its one key', () => {
+    const cap = capTask('update_event')!;
+    const onSend = vi.fn();
+    render(
+      <AskLook.Provider value="a">
+        <TaskCard view={planned('update_event', { status: 'confirmed', receipt: cap.failed })} onApprove={vi.fn()} onDeny={vi.fn()} onSend={onSend} />
+      </AskLook.Provider>,
+    );
+    const band = screen.getByRole('alert');
+    expect(band.classList.contains('is-band')).toBe(true);
+    expect(band.querySelectorAll('button, a')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask again' }));
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
   it('a failure that can be repeated keeps Try again', () => {
     const onSend = vi.fn();
-    show(view({ status: 'confirmed', receipt: receipt({ status: 'failed', summary: 'The focus area was not created.', error: 'network' }) }), { onSend });
+    show(view({ status: 'confirmed', receipt: receipt({ status: 'failed', summary: 'The focus area was not created.', error: 'network', retryable: true }) }), { onSend });
     expect(card().querySelector('.dchip')?.textContent).toBe('Failed');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Ask again' })).toBeNull();
+  });
+
+  it('a refusal that is final says why and offers nothing to press', () => {
+    show(view({ status: 'confirmed', receipt: receipt({ status: 'failed', summary: 'Jonah already has an active focus area on putting. Nothing was saved.' }) }), { onSend: vi.fn() });
+    expect(card().querySelector('.dchip')?.textContent).toBe('Failed');
+    expect(screen.queryByRole('button', { name: /again/ })).toBeNull();
+    expect(card().querySelector('.receipt')?.textContent).toBe('Jonah already has an active focus area on putting. Nothing was saved.');
+  });
+
+  describe('a write nobody could check', () => {
+    const blind = (over: Partial<ActionReceipt> = {}) => receipt({ status: 'failed', summary: 'The calendar did not answer. I could not check whether anything was saved: look in the Calendar before trying again.', outcome_unknown: true, ...over });
+    const lands = { kind: 'event', home: '/golf/dashboard/calendar', day: '2026-12-17' };
+
+    it.each([['a', 'a' as const], ['the older look', undefined]])('in %s: never says that nothing was saved, and offers no second try that could double it', (_name, look) => {
+      render(
+        <AskLook.Provider value={look}>
+          <TaskCard view={view({ status: 'confirmed', proposal: { ...proposal(), lands }, receipt: blind() })} onApprove={vi.fn()} onDeny={vi.fn()} onSend={vi.fn()} />
+        </AskLook.Provider>,
+      );
+      expect(card().dataset.phase).toBe('unclear');
+      expect(card().querySelector('.dchip')?.textContent).toBe('Unclear');
+      expect(screen.getByText('Not sure this went through')).toBeTruthy();
+      expect(card().textContent).toContain('look in the Calendar before trying again');
+      expect(card().textContent).not.toMatch(/Nothing was saved|nobody was told|Not sent/);
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    });
+
+    it('in option A the one key goes to where it would be, on its day', () => {
+      render(
+        <AskLook.Provider value="a">
+          <TaskCard view={view({ status: 'confirmed', proposal: { ...proposal(), lands }, receipt: blind() })} onApprove={vi.fn()} onDeny={vi.fn()} onSend={vi.fn()} />
+        </AskLook.Provider>,
+      );
+      const href = screen.getByRole('link', { name: 'Take a look' }).getAttribute('href')!;
+      expect(href).toContain('/golf/dashboard/calendar');
+      expect(href).toContain('2026-12-17');
+    });
+
+    it('keeps Try again where doing it twice is safe, and still does not say it failed', () => {
+      render(
+        <AskLook.Provider value="a">
+          <TaskCard view={view({ status: 'confirmed', receipt: blind({ summary: 'The reminder may or may not have gone out: the send did not confirm. Sending it again is safe, nobody gets it twice.', retryable: true }) })} onApprove={vi.fn()} onDeny={vi.fn()} onSend={vi.fn()} />
+        </AskLook.Provider>,
+      );
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+      expect(card().dataset.phase).toBe('unclear');
+      expect(card().textContent).not.toMatch(/Nothing was/);
+    });
+
+    it('reads a receipt stored before the field by its words', () => {
+      show(view({ status: 'confirmed', receipt: blind({ outcome_unknown: undefined }) }), { onSend: vi.fn() });
+      expect(card().dataset.phase).toBe('unclear');
+    });
+
+    it('follows the receipt the row asked for itself when the stream was lost', async () => {
+      vi.useFakeTimers();
+      vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ receipt: blind() }), { status: 200, headers: { 'Content-Type': 'application/json' } }))));
+      const onPhase = vi.fn();
+      show(view({ status: 'confirmed', receipt: held() }), { onPhase });
+      expect(card().dataset.phase).toBe('held');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      expect(card().dataset.phase).toBe('unclear');
+      expect(onPhase).toHaveBeenLastCalledWith('k', 'failed', expect.objectContaining({ outcome_unknown: true }));
+    });
   });
 
   it('"Save now and open" hands the shell the saved receipt and the address, and loads no page', async () => {

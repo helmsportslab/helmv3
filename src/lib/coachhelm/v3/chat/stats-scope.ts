@@ -38,6 +38,8 @@ export interface ReadScope {
   over: (rounds: number) => string;
   /** "8 rounds", "1 tournament round". */
   count: (rounds: number) => string;
+  /** The days it reaches, inside a sentence: "this season", "in the past year", "since 3 September". */
+  when: string;
   /** The sentence for a window with nothing in it. */
   none: string;
   /** What a filtered read counts, said once at its top; null with no kind of round asked for. */
@@ -81,7 +83,8 @@ export function readScope(input: ScopeInput, timeZone: string, now: Date = new D
     words,
     over: (n) => sampleWords(n, `${kind}round`),
     count: (n) => `${n} ${kind}${n === 1 ? 'round' : 'rounds'}`,
-    none: Object.keys(scope).length ? `No ${kind}rounds that count ${when}.` : `No rounds that count in ${words}.`,
+    when,
+    none: `No ${kind}rounds that count ${when}.`,
     only: type ? `Only ${type} rounds are counted here, in every figure, average and place${newest ? `: each player\u2019s newest ${input.window.replace('last', '')} of them` : ''}.` : null,
     past: (from ?? (to ? '' : seasonStartDate(now, timeZone))) < seasonStartDate(now, timeZone),
   };

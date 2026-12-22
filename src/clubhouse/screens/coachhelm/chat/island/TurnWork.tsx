@@ -38,6 +38,8 @@ export function TurnWork({ model, summary, meta, words, open, all = false, since
   const finished = hasSteps && model.steps.every((s) => s.state === 'done' || s.state === 'failed');
   // The words are coming and the work is over: the line already says what it came to, as it will when the turn ends.
   const over = !model.live || (model.writing && finished);
+  // Nothing it tried came back: the line does not take a tick.
+  const missed = hasSteps && model.steps.every((s) => s.state === 'failed');
   const title = over ? (model.stopped ? 'Stopped' : summary) : hasSteps || model.thinking ? model.head : (words ?? '');
 
   // What a screen reader hears: a step finishing, in a few words; before the first step, the line itself. Never a restored turn's history.
@@ -61,7 +63,7 @@ export function TurnWork({ model, summary, meta, words, open, all = false, since
     <section ref={boxRef} className={'ch-ak-isl ch-aka-work' + (shown ? ' is-open' : '') + (model.live ? ' is-live' : '')} role="group" aria-label="What CoachHelm did" data-ch-code="CH-13860">
       {/* One element for the turn's whole life, with the key laid over it: the ring never restarts when the first step makes the line a control. */}
       <div className="hd">
-        <StepMark state={!over ? 'active' : model.stopped ? 'stopped' : 'done'} />
+        <StepMark state={!over ? 'active' : model.stopped ? 'stopped' : missed ? 'failed' : 'done'} />
         {/* Keyed by its words: a change of activity is a new line fading in, not letters swapping in place. */}
         {title && (
           <span key={title} className="t" aria-hidden={lines || undefined}>

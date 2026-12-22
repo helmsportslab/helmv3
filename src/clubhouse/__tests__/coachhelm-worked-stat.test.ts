@@ -55,7 +55,7 @@ describe('a stat Ask worked out, on its card', () => {
     const [card] = await drawn({ where: [], by: [{ field: 'hole_yards', cuts: [400, 440] }] });
     expect(card?.kind).toBe('bars');
     if (card?.kind !== 'bars') return;
-    expect(card.rows.map((r) => [r.label, r.display, r.of, Math.round(r.pct)])).toEqual([['400 yards or less', '+0.25', '36 holes', 100], ['over 400 to 440 yards', '+0.14', '63 holes', 56], ['over 440 yards', '+0.14', '63 holes', 56]]);
+    expect(card.rows.map((r) => [r.label, r.display, r.of, Math.round(r.pct)])).toEqual([['400 yards or less', '+0.25', '36 holes', 100], ['400 to 440 yards', '+0.14', '63 holes', 56], ['Over 440 yards', '+0.14', '63 holes', 56]]);
     expect(card.source).toMatch(/^162 holes/);
   });
 

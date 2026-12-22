@@ -176,7 +176,7 @@ const trendTurn = (n: number): UIMessage[] => [
  * the card says how it was counted, because no screen defines it. One figure, a ranking, bars over bands, a line and a table split two ways.
  */
 const LONG_PAR_4 = 'The average score to par over holes where par is 4 and hole length is over 440 yards.';
-const THREE_PUTT = 'Of holes where the first putt is over 30 feet, the share with a three-putt.';
+const THREE_PUTT = 'Of the holes where first putt distance is over 30 feet, the share where there was a three-putt or worse.';
 type Who = { kind: 'player' | 'team'; id: string; label: string };
 const TEAM: Who = { kind: 'team', id: 'preview-team', label: 'Finley University' };
 const PLAYERS: Who[] = [['p-eli', 'Eli Brandt'], ['p-sofia', 'Sofia Alvarez'], ['p-jonah', 'Jonah Okafor'], ['p-priya', 'Priya Natarajan'], ['p-theo', 'Theo Marchetti']].map(([id, label]) => ({ kind: 'player', id: id!, label: label! }));
@@ -193,11 +193,11 @@ const worked = (o: { name: string; how: string; unit: 'score' | 'percent'; figur
     as_of: WINDOW.as_of,
   } as unknown as ToolEnvelope;
 };
-const BANDS = [{ bucket: '10 feet or less', value: 2, n: 168 }, { bucket: 'over 10 to 30 feet', value: 9, n: 152 }, { bucket: 'over 30 feet', value: 34, n: 82 }];
+const BANDS = [{ bucket: '10 feet or less', value: 2, n: 168 }, { bucket: '10 to 30 feet', value: 9, n: 152 }, { bucket: 'Over 30 feet', value: 34, n: 82 }];
 const ASK_EV_WORKED = {
   tile: worked({ name: 'Long par 4s', how: LONG_PAR_4, unit: 'score', figures: [{ who: PLAYERS[2]!, value: 0.62, n: 21 }] }),
   rank: worked({ name: 'Long par 4s', how: LONG_PAR_4, unit: 'score', split: ['player'], figures: [{ who: TEAM, value: 0.41, n: 105 }, ...[0.19, 0.29, 0.62, 0.38, 0.57].map((value, i) => ({ who: PLAYERS[i]!, value, n: 21 })).sort((a, b) => a.value - b.value)] }),
-  bars: worked({ name: 'Three-putts by first putt', how: 'Of all holes, the share with a three-putt.', unit: 'percent', split: ['first_putt_feet'], figures: [{ who: TEAM, value: 11, n: 402 }, ...BANDS.map((b) => ({ who: TEAM, value: b.value, n: b.n, name: `Three-putts by first putt, ${b.bucket}` }))], points: BANDS }),
+  bars: worked({ name: 'Three-putts by first putt', how: 'Of all holes, the share where there was a three-putt or worse. Each band includes its upper end.', unit: 'percent', split: ['first_putt_feet'], figures: [{ who: TEAM, value: 11, n: 402 }, ...BANDS.map((b) => ({ who: TEAM, value: b.value, n: b.n, name: `Three-putts by first putt, ${b.bucket}` }))], points: BANDS }),
   table: worked({
     name: 'Three-putts from long range',
     how: THREE_PUTT,

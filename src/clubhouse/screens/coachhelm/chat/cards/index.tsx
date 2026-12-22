@@ -12,7 +12,7 @@ export { ApproveAll, batchPlan, type ApproveAllProps, type BatchPhase, type Batc
 export { BatchBar, useCardShell, type BatchBarProps, type CardShell, type WritePhase } from './shell';
 export { CARD_TOOLS, cardCopy, type CardCopy } from './catalog';
 export { CARD_PHASES, isOpen, isSaved, isWithdrawn, type CardBodyProps, type CardDensity, type CardPerson, type CardPhase, type EditableField, type Reach } from './types';
-export { editableOf, isOutOfDate } from './truth';
+export { editableOf, isOutOfDate, isUnclear } from './truth';
 
 /** One body per capability (CAPABILITIES.md, section A). A tool with no body of its own draws the generic one: its reach and every fact. */
 const BODIES: Record<string, ComponentType<BodyProps>> = {
