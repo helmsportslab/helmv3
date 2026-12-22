@@ -2003,6 +2003,8 @@ function summaryBlocks(envelope: ToolEnvelope, zone?: string | null): AskEvidenc
   return blocks;
 }
 
+const isTextRow = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
+
 /**
  * A stat Ask worked out itself (`work_out_stat`), drawn by its shape like any other read, with how it was counted under the first
  * card: no screen defines it, so the card has to. Split two ways at once (each player by distance) it is one table, never a chart a player.
@@ -2060,6 +2062,13 @@ export function evidenceBlocks(envelope: ToolEnvelope, zone?: string | null): As
   }
   if (envelope.coverage === 'empty') return [{ kind: 'empty', note: emptyNote(envelope) || 'Nothing is recorded for this yet.' }];
   if (kind === 'worked_stat') return workedBlocks(envelope, zone);
+  if (kind === 'worked_rows') {
+    const { columns, cells, how, name, who, matches } = envelope.detail as Record<string, unknown>;
+    if (isTextRow(columns) && Array.isArray(cells) && cells.every(isTextRow)) {
+      const cut = Number(matches) > TABLE_ROWS ? `The first ${TABLE_ROWS} of ${matches}.` : null;
+      return [{ kind: 'table', title: [textOf(name), textOf(who)].filter(Boolean).join(', '), source: null, note: [cut, textOf(how)].filter(Boolean).join(' ') || null, bench: null, table: { caption: envelope.summary, columns, rows: cells.slice(0, TABLE_ROWS) } }];
+    }
+  }
 
   const blocks: AskEvidence[] = [];
   const ms = envelope.measurements;

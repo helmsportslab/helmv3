@@ -87,7 +87,13 @@ requires it. The switch above it (Board, Standing, Deep dive, Ask) is unchanged.
   A team read is the active roster's, and practice stays out, as on Team Stats.
 - Greens hit by lie leave out par 3 tee shots, as Stats does.
 - Ask can look at the shots. `work_out_stat` with `measure: list` gives the holes
-  or shots behind a figure, 40 at most. It used to see only totals.
+  or shots behind a figure, 40 at most, in the order of a number when asked
+  (`field`), so "which shot finished furthest" is one read. It used to see only
+  totals. Two rounds on one day at one course carry their scores, so they no
+  longer read as one round.
+- The coach sees that list as one shot a line, the first eight. Any label with a
+  sentence beside it is drawn so (`staysTable`): in a two-column table a phone
+  squeezed the label to a word a line and cut the sentence off.
 - When two reads of one figure disagree, Ask is told, with both samples, and its
   rules say to settle it before answering.
 - `ask-stats-parity.test.ts` runs both sides for every player of a generated

@@ -106,8 +106,8 @@ export function problemWith(spec: StatSpec): string | null {
   }
   if (spec.measure === 'rate' && spec.made.length === 0) return 'A rate needs "made": what counts as done among the holes or shots that count.';
   if (spec.measure !== 'rate' && spec.made.length > 0) return '"made" belongs to a rate. For a count, put the condition in "where".';
-  if (spec.measure === 'list' && (spec.per_18 || spec.by.length > 0)) return `A list is the ${spec.of} themselves: it takes "where" and nothing else.`;
-  if (!['rate', 'count', 'list'].includes(spec.measure)) {
+  if (spec.measure === 'list' && (spec.per_18 || spec.by.length > 0)) return `A list is the ${spec.of} themselves: it takes "where", and "field" to put them in order.`;
+  if (!['rate', 'count', 'list'].includes(spec.measure) || (spec.measure === 'list' && spec.field)) {
     const f = spec.field ? fieldOf(spec.of, spec.field) : null;
     if (!f) return `${spec.measure} needs "field": the number to work on. ${known()}`;
     if (f.kind !== 'number') return `"${f.id}" is not a number, so it has no ${spec.measure}. Use a rate or a count.`;
@@ -162,7 +162,7 @@ function keyOf(row: Row, split: Split, field: Field): Key | null {
     return { id: `band ${band.order}`, order: band.order, value: band.label, label: band.label };
   }
   if (field.id === 'player') return { id: row.player_id, order: lower(v), value: v, label: String(v) };
-  if (field.id === 'round') return { id: row.round_id, order: `${v} ${row.round_id}`, value: v, label: `${v}${row.course ? `, ${row.course}` : ''}` };
+  if (field.id === 'round') return { id: row.round_id, order: `${v} ${row.round_id}`, value: v, label: `${v}${row.course ? `, ${row.course}` : ''}${row.twin_score == null ? '' : ` (the ${row.twin_score})`}` };
   if (field.kind === 'number') return { id: String(v), order: Number(v), value: v, label: field.id === 'par' ? `par ${v}s` : field.id === 'hole' ? `hole ${v}` : `${signed(Number(v))}${field.unit ? (UNIT_AFTER[field.unit] ?? '') : ''}` };
   if (field.kind === 'yes_no') return { id: String(v), order: v ? 0 : 1, value: v, label: `${field.label}, ${v ? 'yes' : 'no'}` };
   const order = (TEXT_ORDER[field.id] ?? field.values)?.indexOf(String(v)) ?? -1;
@@ -199,11 +199,16 @@ function figureOf(spec: StatSpec, counted: readonly Row[], holes: number, looked
 }
 
 /** The rows a question is about, newest round first and in the order they were played: what stands behind a figure, to be looked at. */
-export function rowsThatFit(spec: StatSpec, rows: readonly Row[]): Row[] {
+export function rowsThatFit(spec: StatSpec, rows: readonly Row[], lowestFirst = false): Row[] {
   const at = (r: Row, k: string) => Number(r[k] ?? 0);
+  // By the field asked for, highest first unless lower is better; a row without it comes last.
+  const byField = (a: Row, b: Row): number => {
+    const [x, y] = [a[spec.field ?? ''] ?? null, b[spec.field ?? ''] ?? null];
+    return x === null || y === null ? Number(x === null) - Number(y === null) : (Number(y) - Number(x)) * (lowestFirst ? -1 : 1);
+  };
   return rows
     .filter((r) => all(r, spec.where, spec.of) === true)
-    .sort((a, b) => String(b.round).localeCompare(String(a.round)) || a.round_id.localeCompare(b.round_id) || at(a, 'hole') - at(b, 'hole') || at(a, 'shot') - at(b, 'shot'));
+    .sort((a, b) => byField(a, b) || String(b.round).localeCompare(String(a.round)) || a.round_id.localeCompare(b.round_id) || at(a, 'hole') - at(b, 'hole') || at(a, 'shot') - at(b, 'shot'));
 }
 
 /**

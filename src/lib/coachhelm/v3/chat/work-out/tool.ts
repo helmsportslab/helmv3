@@ -42,7 +42,7 @@ const inputFields = {
   of: z.enum(['holes', 'shots']),
   where: z.array(ConditionInput).max(8).default([]).describe('Which holes or shots are the chances.'),
   measure: z.enum(MEASURES).describe('list: the holes or shots themselves.'),
-  field: z.string().max(40).optional().describe('The number to average or total.'),
+  field: z.string().max(40).optional().describe('The number to average, total or list by, highest first.'),
   made: z.array(ConditionInput).max(6).default([]).describe('For a rate: what counts as done.'),
   per_18: z.boolean().default(false).describe('A count or total for every 18 holes.'),
   by: z.array(z.object({ field: z.string().max(40), cuts: z.array(z.number()).min(1).max(10).optional().describe('Upper edges of number bands.') })).max(2).default([]),
@@ -106,7 +106,7 @@ async function run(ctx: ToolContext, input: WorkOutInput): Promise<ToolResult> {
 
   // Players asked about side by side are split, so none is hidden in the figure for all of them.
   const by = input.measure !== 'list' && asked.length > 1 && input.by.length < 2 && !input.by.some((b) => b.field === 'player') ? [{ field: 'player' }, ...input.by] : input.by;
-  const spec: StatSpec = { of: input.of, where: input.where, measure: input.measure, made: input.made, per_18: input.per_18, by, ...(input.field && !['rate', 'count', 'list'].includes(input.measure) ? { field: input.field } : {}) };
+  const spec: StatSpec = { of: input.of, where: input.where, measure: input.measure, made: input.made, per_18: input.per_18, by, ...(input.field && !['rate', 'count'].includes(input.measure) ? { field: input.field } : {}) };
   if (me && [...spec.by, ...spec.where, ...spec.made].some((x) => x.field === 'player')) return notice('Every figure here is your own, so there is no "player" to split or filter by.', { refused: true });
   const wrong = problemWith(spec);
   if (wrong) return notice(wrong, { refused: true });
@@ -135,7 +135,7 @@ async function run(ctx: ToolContext, input: WorkOutInput): Promise<ToolResult> {
   if (counts.length === 0) return empty(`None of ${theRounds(found.rounds.length, scope, newest)} has shots logged, and ${input.name} needs them.`);
   const inScope = new Set(counts.map((r) => r.id));
   const holes = built.holes.filter((h) => inScope.has(h.round_id));
-  if (spec.measure === 'list') return listOf(ctx, input, spec, rowsThatFit(spec, spec.of === 'holes' ? holes : built.shots.filter((s) => inScope.has(s.round_id))), { rounds: counts.length, window: everyKind ? `${scope.words}, practice rounds included` : scope.words, one: players.length === 1 ? players[0]! : null });
+  if (spec.measure === 'list') return listOf(ctx, input, spec, rowsThatFit(spec, spec.of === 'holes' ? holes : built.shots.filter((s) => inScope.has(s.round_id)), input.better === 'lower'), { rounds: counts.length, window: everyKind ? `${scope.words}, practice rounds included` : scope.words, one: players.length === 1 ? players[0]! : null });
   const computed = computeStat(spec, spec.of === 'holes' ? holes : built.shots.filter((s) => inScope.has(s.round_id)), holes);
   if ('error' in computed) return notice(computed.error, { refused: true });
 
@@ -144,10 +144,11 @@ async function run(ctx: ToolContext, input: WorkOutInput): Promise<ToolResult> {
 
 /** Holes or shots one list shows. Enough to see what is going on, and no more than a phone or an answer can hold. */
 const LIST_MAX = 40;
-/** One hole or shot, as the card has it: where it was, and what happened. */
-function rowWords(r: Row, of: Source, words: ReturnType<typeof wordsFor>, named: boolean): { hole: string; what_happened: string } {
+const twin = (r: Row): string => (r.twin_score == null ? '' : ` (the ${r.twin_score})`);
+/** One hole or shot in full, for the model: where it was, and what happened. */
+function rowWords(r: Row, of: Source, words: ReturnType<typeof wordsFor>, named: boolean): string {
   const has = (k: string) => r[k] !== null && r[k] !== undefined;
-  const where = `${named ? `${r.player}, ` : ''}${dayWords(String(r.round), words)}${r.course ? `, ${r.course}` : ''}, hole ${r.hole} (par ${r.par})`;
+  const where = `${named ? `${r.player}, ` : ''}${dayWords(String(r.round), words)}${r.course ? `, ${r.course}` : ''}${twin(r)}, hole ${r.hole} (par ${r.par})`;
   const facts =
     of === 'holes'
       ? [has('score') ? `score ${r.score}` : 'no score', has('putts') ? `${r.putts} putts` : null, has('green_hit') ? (r.green_hit ? 'green hit' : 'green missed') : null, has('fairway_hit') ? (r.fairway_hit ? 'fairway hit' : 'fairway missed') : null, r.penalties ? `${r.penalties} penalty` : null]
@@ -159,30 +160,43 @@ function rowWords(r: Row, of: Source, words: ReturnType<typeof wordsFor>, named:
           r.holed ? null : has('left_feet') ? `${r.left_feet} feet left` : 'feet left not known',
           r.at_green === false && r.type === 'approach' ? 'a lay-up' : null,
         ];
-  return { hole: where, what_happened: facts.filter(Boolean).join(', ') };
+  return `${where}: ${facts.filter(Boolean).join(', ')}`;
+}
+/** The same row for the coach's table: a phone fits three short columns, and a long one is cut before the figure that matters. */
+const FINISHED: Record<string, string> = { fairway: 'in the fairway', rough: 'in the rough', sand: 'in the sand', green: 'on the green', penalty: 'with a penalty' };
+const LIST_COLUMNS: Record<Source, string[]> = { holes: ['Hole', 'Score', 'Putts'], shots: ['Shot', 'From', 'Finished'] };
+function rowCells(r: Row, of: Source, words: ReturnType<typeof wordsFor>, named: boolean, year: string): string[] {
+  const has = (k: string) => r[k] !== null && r[k] !== undefined;
+  const day = dayWords(String(r.round), words);
+  const where = `${named ? `${r.player}, ` : ''}${String(r.round).startsWith(year) ? day.replace(` ${year}`, '') : day}${twin(r)}, hole ${r.hole}`;
+  if (of === 'holes') return [`${where} (par ${r.par})`, has('score') ? String(r.score) : '\u2013', has('putts') ? String(r.putts) : '\u2013'];
+  const start = has('from_feet') ? `${r.from_feet} ft` : has('from_yards') ? `${r.from_yards} yd` : null;
+  const finish = [FINISHED[String(r.finish)] ?? null, has('left_feet') ? `${r.left_feet} ft away` : null].filter(Boolean).join(', ');
+  return [where, [start, has('from_feet') || !has('lie') || r.lie === 'other' ? null : r.lie].filter(Boolean).join(', ') || '\u2013', r.holed ? 'in the hole' : finish || '\u2013'];
 }
 function listOf(ctx: ToolContext, input: WorkOutInput, spec: StatSpec, rows: readonly Row[], f: { rounds: number; window: string; one: { id: string; name: string } | null }): ToolResult {
   const words = wordsFor(ctx);
   const who = f.one?.name ?? teamOf(ctx).team_name;
   const one = spec.of === 'holes' ? 'hole' : 'shot';
   const summary = `${input.name}, ${who}, ${f.window} (${count(f.rounds, 'round')}): ${count(rows.length, one)}.`;
-  const how = definitionOf(spec);
+  const how = `${definitionOf(spec)}${spec.field ? ` In order of ${fieldOf(spec.of, spec.field)!.label}, ${input.better === 'lower' ? 'lowest' : 'highest'} first.` : ''}`;
   if (rows.length === 0) return withText(empty(summary), [`How it was counted: ${how}`], words);
-  const shown = rows.slice(0, LIST_MAX).map((r) => rowWords(r, spec.of, words, !f.one));
-  const cut = rows.length > shown.length ? `The newest ${shown.length} of ${rows.length} are listed. For a figure over all of them, use a rate, a count or an average.` : null;
+  const shown = rows.slice(0, LIST_MAX);
+  const year = rows.map((r) => String(r.round)).sort().at(-1)!.slice(0, 4);
+  const cut = rows.length > shown.length ? `The ${spec.field ? 'first' : 'newest'} ${shown.length} of ${rows.length} are listed. For a figure over all of them, use a rate, a count or an average.` : null;
   return {
     ...withText(
       {
         summary,
         measurements: [],
         series: [],
-        detail: { kind: 'worked_rows', name: input.name, who, how, window: f.window, rounds: f.rounds, matches: rows.length, rows: shown, ...(f.one ? { player_id: f.one.id } : { team_scope: true }) },
+        detail: { kind: 'worked_rows', name: input.name, who, how, window: f.window, rounds: f.rounds, matches: rows.length, columns: LIST_COLUMNS[spec.of], cells: shown.map((r) => rowCells(r, spec.of, words, !f.one, year)), ...(f.one ? { player_id: f.one.id } : { team_scope: true }) },
         coverage: cut ? 'partial' : 'complete',
         coverage_note: cut,
         as_of: nowIso(),
         window_label: f.window,
       },
-      [`How it was counted: ${how}`, ...shown.map((r) => `  ${r.hole}: ${r.what_happened}`)],
+      [`How it was counted: ${how}`, ...shown.map((r) => `  ${rowWords(r, spec.of, words, !f.one)}`)],
       words,
     ),
     progress_detail: count(rows.length, one),

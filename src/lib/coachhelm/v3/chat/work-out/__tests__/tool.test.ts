@@ -266,4 +266,25 @@ describe('the holes and shots behind a figure', () => {
     const mine = await ask(ctxFor(world(cards), { coach_id: undefined, player_id: ELI, roster: [roster[0]] }).ctx, { measure: 'list', made: [], where: [{ field: 'hole', op: 'eq', value: 1 }] }, workOutMyStat);
     expect(mine.model_text).not.toMatch(/ {2}Eli Brandt,/);
   });
+
+  it('come in the order of a number when asked, the highest first, and say so', async () => {
+    const shot = (id: string, hole: number, left: number | null) => ({ id, round_id: 'r1', hole_id: `r1-h${hole}`, hole_number: hole, shot_number: 2, shot_type: 'approach', lie_before: 'rough', distance_to_hole_before: 190, distance_unit_before: 'yards', result: 'fairway', lie_after: 'fairway', distance_to_hole_after: left, distance_unit_after: 'feet', miss_direction: 'short' });
+    const tables = world([cards[0]!], [shot('a', 1, 40), shot('b', 2, 300), shot('c', 3, 90)]);
+    const over = { name: 'Furthest approaches', of: 'shots' as const, measure: 'list' as const, field: 'left_feet', made: [], where: [{ field: 'type', op: 'eq' as const, value: 'approach' }], player_ids: [ELI] };
+    const far = await ask(ctxFor(tables).ctx, over);
+    expect((far.detail as { cells: string[][] }).cells).toEqual([['4 October, hole 2', '190 yd, rough', 'in the fairway, 300 ft away'], ['4 October, hole 3', '190 yd, rough', 'in the fairway, 90 ft away'], ['4 October, hole 1', '190 yd, rough', 'in the fairway, 40 ft away']]);
+    expect(far.model_text).toContain('In order of feet left, highest first.');
+    const near = await ask(ctxFor(tables).ctx, { ...over, better: 'lower' });
+    expect((near.detail as { cells: string[][] }).cells.map((c) => c[2])).toEqual(['in the fairway, 40 ft away', 'in the fairway, 90 ft away', 'in the fairway, 300 ft away']);
+    expect((await ask(ctxFor(tables).ctx, { ...over, field: 'lie' })).model_text).toMatch(/is not a number/);
+  });
+
+  it('tell two rounds on one day at one course apart by their scores', async () => {
+    const day = [card('m1', ELI, '2026-10-04', [1, -1]), card('m2', ELI, '2026-10-04', [1, 1])];
+    const list = await ask(ctxFor(world(day)).ctx, { name: 'First holes', measure: 'list', made: [], where: [{ field: 'hole', op: 'eq', value: 1 }], player_ids: [ELI] });
+    expect((list.detail as { cells: string[][] }).cells.map((c) => c[0])).toEqual(['4 October (the 72), hole 1 (par 4)', '4 October (the 90), hole 1 (par 4)']);
+    const split = await ask(ctxFor(world(day)).ctx, { name: 'Bogeys', measure: 'count', made: [], where: [{ field: 'to_par', op: 'gte', value: 1 }], by: [{ field: 'round' }], player_ids: [ELI] });
+    expect(split.model_text).toMatch(/\(the 72\)/);
+    expect(split.model_text).toMatch(/\(the 90\)/);
+  });
 });

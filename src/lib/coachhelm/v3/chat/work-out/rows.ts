@@ -133,6 +133,9 @@ export function buildRows(rounds: readonly RoundInfo[], holes: readonly HoleDb[]
     else shotsByRound.set(s.round_id, [s]);
   }
   const out: BuiltRows = { holes: [], shots: [], tracked: new Set(shotsByRound.keys()) };
+  const dayOf = (r: RoundInfo) => `${r.player_id}|${r.date}|${r.course ?? ''}`;
+  const days = new Map<string, number>();
+  for (const r of rounds) days.set(dayOf(r), (days.get(dayOf(r)) ?? 0) + 1);
 
   for (const round of rounds) {
     const card = [...(holesByRound.get(round.id) ?? [])].sort((a, b) => a.hole_number - b.hole_number);
@@ -154,6 +157,8 @@ export function buildRows(rounds: readonly RoundInfo[], holes: readonly HoleDb[]
       course: round.course,
       month: round.date.slice(0, 7),
       round: round.date,
+      // Two rounds of one player on one day at one course read as the same round, so each then carries its score.
+      twin_score: (days.get(dayOf(round)) ?? 0) > 1 && card.every((h) => h.score !== null) ? card.reduce((sum, h) => sum + h.score!, 0) : null,
     };
 
     let standing: number | null = 0;

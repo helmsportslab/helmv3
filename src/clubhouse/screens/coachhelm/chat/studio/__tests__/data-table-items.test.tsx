@@ -84,6 +84,15 @@ describe('a grid of figures, or a label and its value, stays a table', () => {
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 
+  it('a label with a sentence beside it is an item, so neither is squeezed or cut off on a phone', () => {
+    render(<DataTable table={{ caption: 'Shots', columns: ['Hole', 'What happened'], rows: [['9 July, hole 15', 'shot 2, approach, from 190 yards, finished in the fairway, 300 feet left']] }} />);
+    expect(screen.queryByRole('table')).toBeNull();
+    const item = screen.getByRole('listitem');
+    expect(item).toHaveTextContent('9 July, hole 15');
+    expect(item).toHaveTextContent('shot 2, approach, from 190 yards, finished in the fairway, 300 feet left');
+    expect(item).not.toHaveTextContent('What happened');
+  });
+
   it('a table with no rows stays a table: an empty list would read "list, 0 items" (review, 12 Nov)', () => {
     render(<DataTable table={{ ...events, rows: [] }} />);
     expect(screen.getByRole('table')).toBeInTheDocument();

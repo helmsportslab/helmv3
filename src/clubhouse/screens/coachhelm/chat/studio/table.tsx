@@ -69,6 +69,8 @@ export function itemsOf(table: AskTable): TableItem[] {
         return;
       }
       if (!value || value === NONE) return;
+      // A label and a sentence: the sentence needs no heading in front of it.
+      if (heads.length === 2) return void parts.push(value);
       const h = head.trim();
       parts.push(BARE.test(h) ? value : AFTER.test(h) ? `${value} ${h.toLowerCase()}` : `${h} ${value}`);
     });
@@ -81,15 +83,20 @@ export function itemsOf(table: AskTable): TableItem[] {
   });
 }
 
+/** The longest second cell, in characters, that a phone shows beside its label. */
+const SHORT = 28;
+
 /**
  * Stays a table: a grid of figures to compare (most of its columns after the first are figures), or two columns, a label and
- * its value, which already read as a list. Anything else is a table of records, drawn as items.
+ * its value, which already read as a list. Anything else is a table of records, drawn as items. So is a label with a sentence
+ * beside it: on a phone the label was squeezed to one word a line and the sentence cut off (owner, 2026-12-22: "hard to read and smooshed").
  */
 export function staysTable(table: AskTable, numeric: boolean[]): boolean {
   // No rows: there is no record to draw as an item, and an empty list reads "list, 0 items". It stays the header-only table it was.
   if (table.rows.length === 0) return true;
   const after = table.columns.length - 1;
-  return after <= 1 || numeric.slice(1).filter(Boolean).length * 2 >= after;
+  if (after === 1) return table.rows.every((r) => (r[1] ?? '').trim().length <= SHORT);
+  return after < 1 || numeric.slice(1).filter(Boolean).length * 2 >= after;
 }
 
 /**

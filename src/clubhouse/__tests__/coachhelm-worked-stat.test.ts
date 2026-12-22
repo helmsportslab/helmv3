@@ -82,8 +82,11 @@ describe('the holes or shots behind a figure', () => {
     expect(readNameOf('work_out_stat', read)).toBe('Bogeys on long par 4s, Rini University, this season');
     const [block] = evidenceBlocks(read, 'America/New_York');
     if (block?.kind !== 'table') throw new Error('not a table');
-    expect(block.table.columns).toEqual(['Hole', 'What happened']);
-    expect(block.table.rows[0]![0]).toMatch(/^(Eli Brandt|Maya Ortiz|Sam Lee), 18 October(?: 2026)?, Hilltop, hole \d+ \(par 4\)$/);
-    expect(block.table.rows[0]![1]).toMatch(/^score \d, 2 putts, green hit, fairway hit$/);
+    expect(block.table.columns).toEqual(['Hole', 'Score', 'Putts']);
+    expect(block.table.rows[0]![0]).toMatch(/^(Eli Brandt|Maya Ortiz|Sam Lee), 18 October, hole \d+ \(par 4\)$/);
+    expect(block.table.rows[0]!.slice(1)).toEqual(['5', '2']);
+    expect(block.note).toMatch(/^The first 8 of \d+\. Every one of the holes where score to par is at least 1\.$/);
+    expect(block.title).toBe('Bogeys on long par 4s, Rini University');
+    expect(block.table.rows).toHaveLength(8);
   });
 });
