@@ -501,6 +501,7 @@ features:
         - supabase/migrations/*round_atomic*.sql
         - supabase/migrations/*atomic_round*.sql
         - supabase/migrations/*atomic_lifecycle*.sql
+        - supabase/migrations/*partial_save_keeps_scored_holes*.sql
         - supabase/migrations/*ingest_external_round*.sql
         - supabase/migrations/*stranded_predictions*.sql
         - supabase/migrations/*golf_demo_sessions*.sql
