@@ -426,6 +426,7 @@
     "docs/clubhouse/held/data/tournaments-rpcs.md",
     "docs/clubhouse/held/data/tournaments-round-write.md",
     "docs/clubhouse/held/data/tournaments-player-reveal.md",
-    "docs/clubhouse/held/data/tournaments-results-integrity.md"
+    "docs/clubhouse/held/data/tournaments-results-integrity.md",
+    "docs/clubhouse/held/data/tournaments-edit-keeps-results.md"
   ]
 }

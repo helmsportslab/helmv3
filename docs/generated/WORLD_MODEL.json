@@ -5027,7 +5027,7 @@
       },
       {
         "id": "golf_tournament_update",
-        "definedIn": "supabase/migrations/20261202130000_golf_tournament_results_integrity.sql"
+        "definedIn": "supabase/migrations/20261223090000_golf_tournament_edit_keeps_results.sql"
       },
       {
         "id": "golf_tournament_update_round",

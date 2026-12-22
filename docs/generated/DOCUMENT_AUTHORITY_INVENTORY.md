@@ -1245,6 +1245,7 @@ them would bury everything above.
 | `docs/clubhouse/held/data/roster-availability-note.md` | current | - | - | - | - |
 | `docs/clubhouse/held/data/roster-availability.md` | current | - | - | - | - |
 | `docs/clubhouse/held/data/tournaments-calendar-sync.md` | current | - | - | - | - |
+| `docs/clubhouse/held/data/tournaments-edit-keeps-results.md` | current | - | - | - | - |
 | `docs/clubhouse/held/data/tournaments-from-calendar.md` | current | - | - | - | - |
 | `docs/clubhouse/held/data/tournaments-player-reveal.md` | current | - | - | - | - |
 | `docs/clubhouse/held/data/tournaments-results-integrity.md` | current | - | - | - | - |
