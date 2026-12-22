@@ -10,7 +10,6 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
-import { fromUntyped } from '@/lib/supabase/untyped';
 import type { Database } from '@/lib/types/database';
 import { isOwnContact } from './activity-model';
 import { describeError } from '@/lib/utils/describe-error';
@@ -122,7 +121,7 @@ export async function readBookings(admin: Admin, userId: string, now = Date.now(
   if (access.state === 'not_connected') return null;
   if (access.state === 'unavailable') throw new Error('Google Calendar stopped accepting this connection. Reconnect it in Settings.');
 
-  const place = (await fromUntyped(admin, 'crm_google_calendar_tokens').select('bookings_read_at').eq('user_id', userId).maybeSingle()) as { data: { bookings_read_at: string | null } | null; error: { message: string } | null };
+  const place = await admin.from('crm_google_calendar_tokens').select('bookings_read_at').eq('user_id', userId).maybeSingle();
   must(place.error, 'How far the calendar was read couldn’t be found');
   const since = place.data?.bookings_read_at ?? null;
   const events = await readChanges(access.token, since, now).catch((error: unknown) => {
@@ -168,7 +167,7 @@ export async function readBookings(admin: Admin, userId: string, now = Date.now(
   // One that can't be saved doesn't keep the others out. The same stretch is read again next time, and it is reported.
   if (failures.length > 0) throw new Error(`${failures.length} of ${events.length} events couldn’t be taken in: ${describeError(failures[0])}`);
 
-  const { error } = (await fromUntyped(admin, 'crm_google_calendar_tokens').update({ bookings_read_at: new Date(now).toISOString() }).eq('user_id', userId)) as { error: { message: string } | null };
+  const { error } = await admin.from('crm_google_calendar_tokens').update({ bookings_read_at: new Date(now).toISOString() }).eq('user_id', userId);
   must(error, 'How far the calendar was read couldn’t be saved');
   return result;
 }
@@ -225,7 +224,7 @@ async function add(admin: Admin, { event, start, end, coachId, userId, now }: { 
   const words = booking ? cut(htmlToText(event.description ?? ''), 2000) : '';
   const title = cut(event.summary ?? '', 200) || 'Meeting';
   if (coachId && Date.parse(start) > now) await moveCoachOn(admin, coachId, start);
-  const { error } = (await fromUntyped(admin, 'crm_events').insert({
+  const { error } = await admin.from('crm_events').insert({
     title,
     description: words || null,
     event_type: booking || /\bdemo\b/i.test(title) ? 'demo' : 'meeting',
@@ -242,7 +241,7 @@ async function add(admin: Admin, { event, start, end, coachId, userId, now }: { 
     google_calendar_id: calendarOf(userId),
     google_sync_status: 'synced',
     google_last_synced_at: new Date(now).toISOString(),
-  })) as { error: { message: string; code?: string } | null };
+  });
   if (error?.code === '23505') return false;
   must(error, 'A booked meeting couldn’t be saved');
   return true;

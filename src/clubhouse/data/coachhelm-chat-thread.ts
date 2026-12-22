@@ -514,8 +514,9 @@ export function followUpsFor(envelopes: ToolEnvelope[]): string[] {
     } else if (player?.kind === 'player') {
       out.push(`Compare ${player.label} with the rest of the team`);
     }
-    const detail = envelope.detail as { events?: Array<{ rsvp_pending_count?: number }> } | undefined;
-    if (detail?.events?.some((e) => (e.rsvp_pending_count ?? 0) > 0)) out.push('Send an RSVP reminder');
+    // Another read's `events` need not be a list, and a throw here takes the whole conversation down (production, 22 Dec 2026).
+    const events: unknown = (envelope.detail as { events?: unknown } | undefined)?.events;
+    if (Array.isArray(events) && events.some((e: { rsvp_pending_count?: number } | null) => (e?.rsvp_pending_count ?? 0) > 0)) out.push('Send an RSVP reminder');
   }
   return [...new Set(out)].slice(0, 3);
 }
