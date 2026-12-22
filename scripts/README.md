@@ -38,7 +38,7 @@ plus a few unsorted helpers (`native-canvas.mjs`, `ios-dev.sh`,
 | `janitor/` | The repo janitor and its classifiers |
 | `release-intel/` | Change scoring and rollback evaluation |
 | `repo-doctor/` | The control-plane integrity checks behind `repo:doctor` |
-| `screens/` | Pictures of every screen: `list` (which exist), `sweep` (open and photograph them), `gallery` (keep them in `~/helm-audit-runs/gallery/`, labelled), `find` (the picture you want) |
+| `screens/` | Pictures of every screen: `list` (which exist), `sweep` (open and photograph them), `gallery` (keep them in `~/helm-audit-runs/gallery/`, labelled; `npm run screens:gallery`), `find` (the picture you want; `npm run screens:find`), `server-facts` (which version and database a running server shows) |
 | `phone/` | iPhone and Simulator smoothness measurement |
 | `ops/` | Mac mini headless hardening and its runbook |
 | `quick-chat/` | Quick-chat capture |

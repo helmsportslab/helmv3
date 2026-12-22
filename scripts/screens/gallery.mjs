@@ -2,28 +2,34 @@
 // ~/helm-audit-runs/gallery/index.html. It exists because on 2026-12-22 an unlabelled November screenshot passed for
 // today's app.
 //
-//   node scripts/screens/gallery.mjs --base http://localhost:3000 --commit <sha> [--branch <name>]
-//        opens every GolfHelm screen as the demo coach and the demo player on staging, phone and desk, light and dark
+//   npm run screens:gallery -- --live      every GolfHelm screen of the version that is live, as the demo coach and a demo
+//                                          player, phone and desk, light and dark: a real build of that commit, on staging
+//   npm run screens:gallery -- --here      the same for this checkout (commit first: unsaved changes get no label)
+//   npm run screens:gallery -- --base http://localhost:3000    the same from a server that is already running
 //        [--limit 5] a few screens only   [--viewports phone] [--themes light]   [--products golf,public]
 //        [--signed-out] no sign-in: public pages and preview fixtures only
-//   node scripts/screens/gallery.mjs --from <sweep folder> [--commit <sha>]    keep a sweep that is already done
-//   node scripts/screens/gallery.mjs --index                                   ask production what is live, relabel
-//   node scripts/screens/gallery.mjs --prune [--yes]                           list old sets; --yes deletes them
+//        [--commit <sha>] stop unless that is the version the server shows
+//   npm run screens:gallery -- --from <sweep folder>    keep a sweep that is already done
+//   npm run screens:gallery -- --index                  ask production what is live, relabel
+//   npm run screens:gallery -- --prune [--yes]          list old sets; --yes deletes them
 //
-// Find one picture: node scripts/screens/find.mjs calendar player phone dark
+// Find one picture: npm run screens:find -- calendar player phone dark
 //
 // Each set is a folder, <day>-<commit> for main or <day>-<branch>-<commit>, with a manifest.json. More screens of the same
-// version on the same day go into the same folder. Whether it is live is never typed or put in a name: it is worked out from the commit production serves (scripts/release-status.mjs), and
-// live.json remembers the days a commit was seen live. A set with no commit is refused.
+// version on the same day go into the same folder. No label is typed. The version and the database are read from the
+// server (server-facts.mjs), and a set without them is refused. Live or not is worked out from the commit production
+// serves (scripts/release-status.mjs); live.json remembers the days a commit was seen live.
 //
-// The pictures show the staging demo team, or made-up data. A screen that did not open, or sent the person somewhere
-// else, gets no picture and is listed with why.
+// The pictures show the staging demo team, or made-up data; production is refused. A screen that did not open, or sent
+// the person somewhere else, gets no picture and is listed with why. The sign-ins are ended when the run ends.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, extname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isProductionSite } from '../lib/production-site-guard.mjs';
 import { ROOT } from './list.mjs';
+import { readServer } from './server-facts.mjs';
 
 export const GALLERY = join(homedir(), 'helm-audit-runs', 'gallery');
 const SIZE = { phone: 'phone', desktop: 'desk' };
@@ -53,7 +59,8 @@ export function nameOf(route) {
 
 /** A finished sweep as a gallery set: its good pictures under readable names, and why each other one is missing. */
 export function toSet(report) {
-  if (!report.commit) throw new Error('this sweep does not say which commit it shows; give --commit <sha>');
+  if (!report.commit || !report.database) throw new Error(`this sweep does not say which ${report.commit ? 'database' : 'commit'} it shows, so its pictures cannot be labelled. Take them again`);
+  if (isProductionSite(report.base) || report.database === 'production') throw new Error('these pictures were taken on production, with real people on them. The gallery does not keep them');
   const pictures = [];
   const missing = report.skipped.map((s) => ({ route: s.route, who: 'anyone', why: s.why }));
   for (const r of report.results) {
@@ -72,8 +79,10 @@ export function toSet(report) {
     const file = `${folderOf(r.route)}/${slug(who)}-${SIZE[r.viewport]}-${r.theme}${extname(r.shot)}`;
     pictures.push({ file, from: r.shot, route: r.route, name: nameOf(r.route), product: r.product, who, size: SIZE[r.viewport], theme: r.theme });
   }
-  const { commit, branch, edited, database, at } = report;
-  return { manifest: { commit, branch: branch === 'main' ? null : branch, edited: Boolean(edited), database: database ?? 'not recorded', takenAt: at, pictures, missing } };
+  const { commit, branch, edited, at } = report;
+  // Without a sign-in a page shows no team: a preview draws its own made-up people, whatever database the server has.
+  const database = report.results.some((r) => r.session !== 'signed-out') ? report.database : 'made-up data';
+  return { manifest: { commit, branch: branch === 'main' ? null : branch, edited: Boolean(edited), database, takenAt: at, pictures, missing } };
 }
 
 export const setName = (m) => [day(m.takenAt), m.branch && slug(m.branch.replace(/^agent\//, '')), m.commit.slice(0, 9), m.edited && 'edited', m.database !== 'staging' && slug(m.database)].filter(Boolean).join('-');
@@ -208,6 +217,7 @@ export function keep(sweepDir, report, root = GALLERY) {
   return { dir, manifest: all };
 }
 
+/** Ask production. `answered` is false when it did not: the labels then rest on an older answer, and nothing may be deleted. */
 function askLive(root) {
   let said;
   try {
@@ -216,61 +226,117 @@ function askLive(root) {
   const before = readLive(root);
   if (!said.deployed) {
     console.error(`Production did not say which commit it serves. ${before ? `The labels are from ${before.checkedAt}.` : 'Pictures are labelled unknown.'}`);
-    return before;
+    return { live: before, answered: false };
   }
   const live = sawLive(before, said.deployed, new Date().toISOString());
   writeFileSync(join(root, 'live.json'), `${JSON.stringify(live, null, 2)}\n`);
-  return live;
+  return { live, answered: true };
 }
 
-function writeIndex(root) {
+function writeIndex(root, ask) {
   mkdirSync(root, { recursive: true });
-  const live = askLive(root);
+  const { live, answered } = ask(root);
   const sets = readSets(root);
   writeFileSync(join(root, 'index.html'), page(sets, live));
-  return { live, sets };
+  return { live, sets, answered };
 }
 
-function prune(root, yes) {
-  const { live, sets } = writeIndex(root);
-  let branches = null;
-  try { branches = git(['ls-remote', '--heads', 'origin']).split('\n').map((l) => l.split('refs/heads/')[1]).filter(Boolean); } catch { /* offline: nothing goes */ }
-  if (!live?.commit || !branches) { console.error('Nothing removed: production or GitHub did not answer, so what is old is unknown.'); return 1; }
+const openBranches = () => {
+  try { return git(['ls-remote', '--heads', 'origin']).split('\n').map((l) => l.split('refs/heads/')[1]).filter(Boolean); } catch { return null; }
+};
+
+export function prune(root, yes, { ask = askLive, heads = openBranches } = {}) {
+  const { live, sets, answered } = writeIndex(root, ask);
+  const branches = heads();
+  // An older answer in live.json is no reason to delete: what is live may have changed since.
+  if (!answered || !live?.commit || !branches) { console.error('Nothing removed: production or GitHub did not answer, so what is old is unknown.'); return 1; }
   const old = toRemove(sets, { live, branches, now: new Date().toISOString() });
   for (const s of old) console.log(`${yes ? 'removed' : 'would remove'}  ${s.dir}  (${s.manifest.pictures.length} pictures, ${statusOf(s.manifest, live).detail})`);
-  if (yes) { for (const s of old) rmSync(join(root, s.dir), { recursive: true, force: true }); writeIndex(root); }
+  if (yes) { for (const s of old) rmSync(join(root, s.dir), { recursive: true, force: true }); writeIndex(root, () => ({ live, answered })); }
   console.log(`${old.length} of ${sets.length} sets ${yes ? 'removed' : 'are old. Add --yes to delete them'}.`);
   return 0;
 }
 
-async function shoot(argv, get, root) {
-  const base = get('--base');
-  const commit = get('--commit');
-  if (!commit) throw new Error('say which commit that server runs: --commit <sha>. A picture without one cannot be told apart from an old one');
-  const { main: sweep } = await import('./sweep.mjs');
+/**
+ * What a server shows, or why its pictures could not be labelled. Asked before the first picture. Production is refused
+ * whatever HELM_ALLOW_PRODUCTION says: its screens show real players, some under 18.
+ */
+export async function labelsOf(base, read = readServer) {
+  if (isProductionSite(base)) throw new Error('the gallery does not open production, not even with HELM_ALLOW_PRODUCTION=1. For the live version use --live: the same commit, on staging');
+  const shows = await read(base);
+  if (shows.database === 'production') throw new Error(`${base} uses the production database. The gallery does not open it`);
+  if (!shows.commit || !shows.database) throw new Error(`pictures of ${base} could not be labelled: ${shows.why.join(', and ')}. Use --live, --here or a \`next dev\` server`);
+  return shows;
+}
+
+const FRESH_MINUTES = 40;
+/**
+ * The demo people of one run, held in memory. Each is signed in when first needed and again after 40 minutes, because a
+ * sign-in lasts an hour and a full set takes longer. `end` signs out these sessions and no others.
+ */
+export function demoPeople(base, mint, now = Date.now) {
+  const open = new Map();
+  const end = async (role) => {
+    const p = open.get(role);
+    open.delete(role);
+    if (p && !(await p.signOut().catch(() => false))) console.error(`The demo ${role}'s sign-in on staging was not ended; it runs out by itself.`);
+  };
+  return {
+    state: (role) => async () => {
+      if (open.has(role) && now() - open.get(role).at > FRESH_MINUTES * 60_000) await end(role);
+      if (!open.has(role)) open.set(role, { ...(await mint({ role, base })), at: now() });
+      return open.get(role).state;
+    },
+    end: async () => { for (const role of [...open.keys()]) await end(role); },
+  };
+}
+
+/** A real build of the live commit, or of this checkout, made and served by the live-compare tool. */
+async function serveBuild(live, running) {
+  const lc = await import('../clubhouse/audit/live-compare.mjs');
+  const commit = live ? lc.liveCommit() : git(['rev-parse', 'HEAD']);
+  const tree = git(['rev-parse', `${commit}^{tree}`]);
+  if (!live && lc.treeOfCheckout() !== tree) throw new Error('this checkout has unsaved changes, so no commit describes it. Commit first');
+  const env = await lc.buildEnv();
+  const dir = live ? await lc.buildLive(commit, env) : await lc.buildOf({ tree, slot: `here-${basename(ROOT)}`, env, label: 'this checkout' });
+  return { commit, base: await lc.serve(dir, env, running) };
+}
+
+export async function shoot(argv, get, root) {
   const signedOut = argv.includes('--signed-out');
+  const { KEYFILE, mintState } = await import('../clubhouse/audit/session.mjs');
+  const { main: sweep } = await import('./sweep.mjs');
   mkdirSync(root, { recursive: true });
   const work = mkdtempSync(join(root, '.sweep-'));
-  const files = [];
+  const hadKey = existsSync(KEYFILE);
+  const running = [];
+  let people;
+  let cleaned;
+  const clean = () => (cleaned ??= (async () => {
+    // What must not stay behind goes first; the sign-outs need staging to answer.
+    if (!hadKey) rmSync(KEYFILE, { force: true });
+    for (const c of running) c.kill('SIGTERM');
+    rmSync(work, { recursive: true, force: true });
+    await people?.end();
+  })());
+  const stopped = () => clean().finally(() => process.exit(130));
+  process.once('SIGINT', stopped);
+  process.once('SIGTERM', stopped);
   try {
-    const sessions = [];
-    if (!signedOut) {
-      // One at a time, on staging, for the demo coach and a demo player; the files are owner-only and deleted below.
-      const { mintState } = await import('../clubhouse/audit/session.mjs');
-      mkdirSync(join(ROOT, '.auth'), { recursive: true });
-      for (const role of ['coach', 'player']) {
-        const file = join(ROOT, '.auth', `gallery-${role}.json`);
-        files.push(file);
-        writeFileSync(file, JSON.stringify((await mintState({ role, base })).state), { mode: 0o600 });
-        sessions.push('--session', `golf:${role}=${file}`);
-      }
-    }
-    const pass = ['--viewports', '--themes', '--limit', '--branch'].flatMap((f) => (get(f) ? [f, get(f)] : []));
-    await sweep(['--base', base, '--commit', commit, '--database', get('--database') ?? (signedOut ? 'made-up data' : 'staging'),
-      '--products', get('--products') ?? (signedOut ? 'public,fixtures' : 'golf'), ...sessions, ...pass, '--webp', '--out', work]);
+    const built = get('--base') ? null : await serveBuild(argv.includes('--live'), running);
+    const base = built?.base ?? get('--base');
+    const commit = built?.commit ?? get('--commit');
+    const shows = await labelsOf(base);
+    if (!signedOut && shows.database !== 'staging') throw new Error(`the demo coach and player are on staging, and this server's data is ${shows.database}. Add --signed-out, or use --live or --here`);
+    people = demoPeople(base, mintState);
+    const sessions = signedOut ? {} : { 'golf:coach': people.state('coach'), 'golf:player': people.state('player') };
+    const pass = ['--viewports', '--themes', '--limit'].flatMap((f) => (get(f) ? [f, get(f)] : []));
+    await sweep(['--base', base, ...(commit ? ['--commit', commit] : []), '--products', get('--products') ?? (signedOut ? 'public,fixtures' : 'golf'), ...pass, '--webp', '--out', work], { sessions });
     return keep(work, JSON.parse(readFileSync(join(work, 'results.json'), 'utf8')), root);
   } finally {
-    for (const f of [...files, work]) rmSync(f, { recursive: true, force: true });
+    process.off('SIGINT', stopped);
+    process.off('SIGTERM', stopped);
+    await clean();
   }
 }
 
@@ -282,14 +348,13 @@ export async function main(argv = process.argv.slice(2)) {
   if (get('--from')) {
     const from = resolve(get('--from'));
     const report = JSON.parse(readFileSync(join(from, 'results.json'), 'utf8'));
-    const said = get('--commit');
-    made = keep(from, { ...report, commit: said ? git(['rev-parse', '--verify', `${said}^{commit}`]) : report.commit, branch: get('--branch') ?? report.branch, database: get('--database') ?? report.database }, root);
-  } else if (get('--base')) made = await shoot(argv, get, root);
+    made = keep(from, report, root);
+  } else if (get('--base') || argv.includes('--live') || argv.includes('--here')) made = await shoot(argv, get, root);
   else if (!argv.includes('--index')) {
-    console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter((l, i) => i < 22 && l.startsWith('//')).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+    console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter((l, i) => i < 27 && l.startsWith('//')).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
     return argv.includes('--help') || argv.includes('-h') ? 0 : 1;
   }
-  const { live, sets } = writeIndex(root);
+  const { live, sets } = writeIndex(root, askLive);
   if (made) {
     const st = statusOf(made.manifest, live);
     console.log(`${made.manifest.pictures.length} pictures kept, ${made.manifest.missing.length} without one (listed on the page).\n${st.label}, ${st.detail}\n${made.dir}`);

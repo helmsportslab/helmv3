@@ -1,11 +1,10 @@
 // The picture gallery: every picture says who, live or not, which day and which commit, and an unlabelled one is refused.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { folderOf, keep, nameOf, page, readSets, sawLive, setName, statusOf, toRemove, toSet } from '../gallery.mjs';
+import { demoPeople, folderOf, keep, labelsOf, nameOf, page, prune, readSets, sawLive, setName, statusOf, toRemove, toSet } from '../gallery.mjs';
 import { choose, matches } from '../find.mjs';
-import { provenance } from '../sweep.mjs';
 
 const LIVE = 'a'.repeat(40);
 const OLD = 'b'.repeat(40);
@@ -147,11 +146,96 @@ describe('keep, page and find', () => {
   });
 });
 
-describe('provenance', () => {
-  const git = (args) => ({ 'rev-parse': args.includes('HEAD') ? LIVE : OLD, branch: 'agent/x', status: ' M a' })[args[0]];
-  it('reads this checkout for its own server, and guesses nothing about another one', () => {
-    expect(provenance({ startDev: true }, git)).toEqual({ commit: LIVE, branch: 'agent/x', edited: true, database: 'made-up data' });
-    expect(provenance({ commit: 'bbb', database: 'staging' }, git)).toEqual({ commit: OLD, branch: null, edited: false, database: 'staging' });
-    expect(provenance({}, git).commit).toBe(null);
+describe('what a set may say', () => {
+  it('refuses a sweep without a database, and one taken on production', () => {
+    expect(() => toSet(report({ database: null }))).toThrow(/which database/);
+    expect(() => toSet(report({ database: 'production' }))).toThrow(/real people/);
+    expect(() => toSet(report({ base: 'https://www.helmsportslabs.com' }))).toThrow(/real people/);
+  });
+  it('calls preview pages made-up data, whatever database their server has', () => {
+    const preview = shot({ url: '/clubhouse-preview/calendar', route: '/clubhouse-preview/calendar', finalPath: '/clubhouse-preview/calendar', access: 'fixture', session: 'signed-out' });
+    expect(toSet(report({ results: [preview] })).manifest.database).toBe('made-up data');
+    expect(toSet(report({ results: [preview, shot()] })).manifest.database).toBe('staging');
+  });
+});
+
+describe('labelsOf', () => {
+  const says = (over) => async () => ({ commit: LIVE, branch: null, edited: false, database: 'staging', why: [], ...over });
+  it('refuses production, HELM_ALLOW_PRODUCTION=1 or not, without asking it anything', async () => {
+    const saved = process.env.HELM_ALLOW_PRODUCTION;
+    process.env.HELM_ALLOW_PRODUCTION = '1';
+    const read = vi.fn(says());
+    try {
+      await expect(labelsOf('https://helmsportslabs.com', read)).rejects.toThrow(/does not open production/);
+      expect(read).not.toHaveBeenCalled();
+      await expect(labelsOf('http://localhost:3000', says({ database: 'production' }))).rejects.toThrow(/production database/);
+    } finally {
+      if (saved === undefined) delete process.env.HELM_ALLOW_PRODUCTION; else process.env.HELM_ALLOW_PRODUCTION = saved;
+    }
+  });
+  it('refuses a server that cannot be labelled, and says why', async () => {
+    await expect(labelsOf('http://localhost:3000', says({ commit: null, why: ['nothing on this Mac says which version that server runs'] }))).rejects.toThrow(/which version that server runs/);
+    await expect(labelsOf('http://localhost:3000', says({ database: null, why: ['its scripts name no database'] }))).rejects.toThrow(/no database/);
+    expect((await labelsOf('http://localhost:3000', says())).commit).toBe(LIVE);
+  });
+});
+
+describe('demoPeople', () => {
+  it('signs in once, again after 40 minutes, and ends exactly the sessions it made', async () => {
+    let clock = 0;
+    const log = [];
+    let n = 0;
+    const mint = async ({ role }) => { const id = `${role}${++n}`; log.push(`in ${id}`); return { state: id, signOut: async () => { log.push(`out ${id}`); return true; } }; };
+    const people = demoPeople('http://localhost:1', mint, () => clock);
+    const coach = people.state('coach');
+    expect([await coach(), await coach(), await people.state('player')()]).toEqual(['coach1', 'coach1', 'player2']);
+    clock = 41 * 60_000;
+    expect(await coach()).toBe('coach3');
+    await people.end();
+    await people.end();
+    expect(log).toEqual(['in coach1', 'in player2', 'out coach1', 'in coach3', 'out player2', 'out coach3']);
+  });
+  it('says so when staging did not end one, and still ends the other', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const out = [];
+    const people = demoPeople('http://localhost:1', async ({ role }) => ({ state: role, signOut: async () => { out.push(role); if (role === 'coach') throw new Error('offline'); return true; } }));
+    await people.state('coach')();
+    await people.state('player')();
+    await people.end();
+    expect(out).toEqual(['coach', 'player']);
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+});
+
+describe('prune', () => {
+  const root = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gallery-'));
+    for (const s of [set('2026-12-22T15:00:00Z', LIVE), set('2026-12-20T15:00:00Z', LIVE)]) {
+      mkdirSync(join(dir, s.dir), { recursive: true });
+      writeFileSync(join(dir, s.dir, 'manifest.json'), JSON.stringify(s.manifest));
+    }
+    writeFileSync(join(dir, 'live.json'), JSON.stringify(live));
+    return dir;
+  };
+  const quiet = () => { vi.spyOn(console, 'log').mockImplementation(() => {}); vi.spyOn(console, 'error').mockImplementation(() => {}); };
+  it('deletes nothing when production does not answer, whatever live.json still holds', () => {
+    quiet();
+    const dir = root();
+    expect(prune(dir, true, { ask: () => ({ live, answered: false }), heads: () => [] })).toBe(1);
+    expect(readSets(dir)).toHaveLength(2);
+    expect(prune(dir, true, { ask: () => ({ live, answered: true }), heads: () => null })).toBe(1);
+    expect(readSets(dir)).toHaveLength(2);
+    vi.restoreAllMocks();
+  });
+  it('lists first, and deletes the older live set only with --yes', () => {
+    quiet();
+    const dir = root();
+    const answered = { ask: () => ({ live, answered: true }), heads: () => [] };
+    prune(dir, false, answered);
+    expect(readSets(dir)).toHaveLength(2);
+    prune(dir, true, answered);
+    expect(readSets(dir).map((s) => s.dir)).toEqual(['2026-12-22-main-a']);
+    vi.restoreAllMocks();
   });
 });

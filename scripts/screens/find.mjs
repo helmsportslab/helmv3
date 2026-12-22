@@ -1,11 +1,11 @@
 // Find a picture of a screen in ~/helm-audit-runs/gallery, with what it shows: who sees it, live or not, day and commit.
 //
-//   node scripts/screens/find.mjs calendar player phone dark
-//   node scripts/screens/find.mjs roster coach --branch ask-maximize      a branch's pictures, not the live ones
-//   node scripts/screens/find.mjs roster --all                            every set, newest first
+//   npm run screens:find -- calendar player phone dark
+//   npm run screens:find -- roster coach --branch ask-maximize      a branch's pictures, not the live ones
+//   npm run screens:find -- roster --all                            every set, newest first
 //
 // Words match the screen, coach / player / signed out / preview, phone / desk, and light / dark. It looks at the live
-// pictures first. If there are none it uses the newest set and says so. Take new ones: scripts/screens/gallery.mjs.
+// pictures first. If there are none it uses the newest set and says so. Take new ones: npm run screens:gallery.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
