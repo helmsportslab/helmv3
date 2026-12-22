@@ -114,7 +114,7 @@ export function askScope(question: string, team: string, names: readonly string[
 }
 
 /** `rate`: how a thumb on an answer is saved. The server action in production; the preview hands in a stand-in. */
-export function Ask({ load, chat = useCoachHelmChat, initial, slashFlags, rate = rateAnswer, look }: { slashFlags?: { plans: boolean; lineup: boolean }; load: ChAskLoad; chat?: ChAskChat; initial?: ChAskInitial; rate?: RateAnswer; look?: ChAskLook }) {
+export function Ask({ load, chat = useCoachHelmChat, initial, slashFlags, rate = rateAnswer, look }: { slashFlags?: { plans: boolean; lineup: boolean }; load: ChAskLoad; chat?: ChAskChat; initial?: ChAskInitial; rate?: RateAnswer; /** Said by every page. When it could be left out, players kept the old look while coaches moved on (17 Dec 2026). */ look: ChAskLook | undefined }) {
   if (load.status === 'noRoster') {
     return (
       <AskFrame team={load.teamName} look={look}>

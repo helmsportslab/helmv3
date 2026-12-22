@@ -18,7 +18,10 @@ Held items:     no live model call yet; VoiceOver and a real iPhone not run
 light one, with the greeting beside the mark, the focus as a row and three
 questions about their own golf. On the live app a player who opens Ask on a
 phone gets a menu button in dark grey on dark green, 1.19 to 1; here it is
-16.37 to 1. The switch above it (Board, Standing, Deep dive, Ask) is unchanged.
+16.37 to 1. The white golf ball goes with the old look; the mark is the wheel for
+both. On 17 December only the coach's page was moved to option A, and `look`
+could be left out without a word, so a player's stayed behind. `Ask` now
+requires it. The switch above it (Board, Standing, Deep dive, Ask) is unchanged.
 
 **Stop, a dropped line and Back**
 

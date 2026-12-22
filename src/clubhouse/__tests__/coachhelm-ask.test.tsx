@@ -114,7 +114,7 @@ const tree = (load: ChAskLoad, chat: Fake, initial?: Parameters<typeof Ask>[0]['
           <div className="ch-root" data-ui="clubhouse">
             <SlotHost />
             <Probe />
-            <Ask load={load} chat={chat.hook} initial={initial} />
+            <Ask load={load} look={undefined} chat={chat.hook} initial={initial} />
           </div>
         </ClubhouseMarker>
       </PhoneChromeProvider>
@@ -129,7 +129,7 @@ const showUnderSwitch = (load: ChAskLoad = ready(), chat: Fake = fakeChat()) =>
         {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
         <ClubhouseMarker role="coach">
           <div className="ch-root" data-ui="clubhouse">
-            {underSwitch('ask', <Ask load={load} chat={chat.hook} />, 'coach')}
+            {underSwitch('ask', <Ask load={load} look={undefined} chat={chat.hook} />, 'coach')}
           </div>
         </ClubhouseMarker>
       </ToastProvider>
