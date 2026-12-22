@@ -107,6 +107,8 @@ export async function GET(request: NextRequest) {
         calendar_name: calendarName,
         is_active: true,
         updated_at: new Date().toISOString(),
+        // It can be another account now, so its bookings are read from the start. (Not in the generated types yet.)
+        ...({ bookings_read_at: null } as object),
       }, {
         onConflict: 'user_id',
       });

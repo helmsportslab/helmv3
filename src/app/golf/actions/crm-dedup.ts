@@ -65,6 +65,7 @@ const COACH_LINKS = [
   { table: 'baseball_demo_sessions', column: 'crm_coach_id' },
   { table: 'crm_unmatched_inbound', column: 'promoted_coach_id' },
   { table: 'email_events', column: 'coach_id' },
+  { table: 'crm_booking_opens', column: 'coach_id' },
   // crm_stage_transitions was MISSING until 2026-07-29, so merging a duplicate
   // stranded its pipeline history: the rows kept pointing at the merged coach,
   // who is then soft-archived and therefore invisible, so the surviving record

@@ -11,11 +11,13 @@
  * This route is that seat. It records the click, then 302s to the calendar.
  * Three properties matter more than anything else here.
  *
- * 1. THE DESTINATION IS A CONSTANT. There is no `?url=`, no `?to=`, no
- *    encoded payload — nothing a caller supplies can influence where the
- *    browser lands. The only caller input is an opaque campaign token,
- *    validated against a character allowlist and then written to jsonb and
- *    nowhere else. A tracked redirect that accepts a destination is an open
+ * 1. THE CALLER NEVER CHOOSES THE DESTINATION. There is no `?url=`, no
+ *    `?to=`, no encoded payload. It is the booking page an admin saved in
+ *    the CRM's Settings, held to known booking hosts, or our own constant
+ *    (`bookingPage`). The caller sends an opaque campaign token, validated
+ *    against a character allowlist, and `?ref=`, the address our own email
+ *    or form put there: it is only ever compared with coaches we know, and
+ *    the answer is the same whether or not one matches. A tracked redirect that accepts a destination is an open
  *    redirect, and an open redirect on our own domain is a phishing
  *    primitive aimed at exactly the audience we cold-email.
  *
@@ -54,6 +56,11 @@
  * copied from it verbatim so this row behaves like every other
  * `admin_events` writer.
  *
+ * A press that names a coach we know also goes to `crm_booking_opens`, which
+ * is what the CRM reads: it is a sign that they want to meet.
+ *
+ * `/book` is the same handler at an address that reads well in an email.
+ *
  * INTENTIONALLY PUBLIC. This is a link destination — the visitor may or may
  * not hold a session, and requiring one would break the click for anyone we
  * ever put this URL in front of. Nothing is read from or written on behalf
@@ -61,11 +68,15 @@
  * per-IP below.
  */
 
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { checkRateLimit } from '@/lib/auth/rate-limit';
-import { BOOKING_LINK } from '@/lib/crm/booking-link';
+import { BOOKING_LINK, bookingPage } from '@/lib/crm/booking-link';
 import { classifyEngagement } from '@/lib/crm/engagement-quality';
+import { readCrmSettings } from '@/lib/crm/settings';
+import { resolveClientIp } from '@/lib/security/client-ip';
+import { fromUntyped } from '@/lib/supabase/untyped';
+import { isUuid } from '@/lib/utils/uuid';
 import { logServerError, logServerException } from '@/lib/server-error-logger';
 import { getRuntimeEnv, shouldPersistAdminTables } from '@/lib/telemetry-gate';
 import type { Json } from '@/lib/types';
@@ -73,12 +84,8 @@ import type { Json } from '@/lib/types';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/**
- * The founder's booking page — the only URL this route will ever emit.
- * DemoPricingNudge.tsx points at this route rather than at Google, so the
- * destination can never be swapped by whoever holds the link.
- */
-const DEMO_PRICING_CALL_URL = BOOKING_LINK;
+/** How long a person waits for the saved booking page to be read before they go to the usual one. */
+const DESTINATION_WAIT_MS = 1500;
 
 const ROUTE_PATH = '/api/crm/book-call';
 
@@ -97,6 +104,9 @@ const SOURCE_TOKEN_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
  * person. Exceeding it drops the ROW — never the redirect.
  */
 const CLICK_LOG_RATE_LIMIT = { maxAttempts: 30, windowMs: 5 * 60 * 1000 } as const;
+
+/** One coach pressing again and again says nothing new. */
+const OPENS_PER_COACH = { maxAttempts: 6, windowMs: 60 * 60 * 1000 } as const;
 
 /**
  * How far back to look for the `golf_demo_sessions` row that most likely
@@ -131,12 +141,10 @@ function capped(value: string | null, max = MAX_REQUEST_METADATA_LENGTH): string
   return trimmed ? trimmed.slice(0, max) : null;
 }
 
-/** First hop of the x-forwarded-for chain is the client; the rest are proxies. */
+/** Null when no header names one we can use. */
 function readClientIp(request: Request): string | null {
-  const forwarded = request.headers.get('x-forwarded-for');
-  const first = forwarded?.split(',')[0]?.trim();
-  if (first) return capped(first, 100);
-  return capped(request.headers.get('x-real-ip'), 100);
+  const ip = resolveClientIp(request.headers);
+  return ip === 'unknown' ? null : ip;
 }
 
 function readSourceToken(url: URL): { token: string | null; rejected: boolean } {
@@ -144,6 +152,44 @@ function readSourceToken(url: URL): { token: string | null; rejected: boolean } 
   if (!raw) return { token: null, rejected: false };
   if (!SOURCE_TOKEN_RE.test(raw)) return { token: null, rejected: true };
   return { token: raw, rejected: false };
+}
+
+/** The coach our own link names. */
+function readCoachId(url: URL): string | null {
+  const id = url.searchParams.get('c') ?? '';
+  return isUuid(id) ? id : null;
+}
+
+/**
+ * For the CRM: this coach looked at our times. A mail scanner presses every link within two minutes of the email, and is
+ * marked as one.
+ */
+async function recordForCoach(admin: ReturnType<typeof createAdminClient>, url: URL, source: string | null, userAgent: string | null, ip: string | null, occurredAt: Date): Promise<void> {
+  const id = readCoachId(url);
+  if (!id || !(await checkRateLimit(`crm:book-open:${id}`, OPENS_PER_COACH)).allowed) return;
+  const [coach, last] = await Promise.all([
+    admin.from('crm_coaches').select('id').eq('id', id).maybeSingle(),
+    admin.from('crm_contact_log').select('contact_date').eq('coach_id', id).eq('contact_type', 'email').order('contact_date', { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const unread = coach.error ?? last.error;
+  if (unread) throw new Error(`The coach couldn't be looked up: ${unread.message}`);
+  if (!coach.data) return;
+  const { verdict } = classifyEngagement({ occurredAt, referenceAt: last.data?.contact_date ?? null, userAgent, ip });
+  const { error } = (await fromUntyped(admin, 'crm_booking_opens').insert({
+    coach_id: id, source: source ?? 'email', traffic_quality: verdict, opened_at: occurredAt.toISOString(),
+  })) as { error: { message: string } | null };
+  if (error) throw new Error(`Opening the booking page wasn't saved: ${error.message}`);
+}
+
+/** Where to send them: the page saved in Settings, or the usual one when that can't be read in time. */
+async function destination(): Promise<string> {
+  try {
+    const late = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('The saved booking page took too long to read')), DESTINATION_WAIT_MS));
+    return bookingPage((await Promise.race([readCrmSettings(createAdminClient()), late])).bookingUrl);
+  } catch (error) {
+    await logServerException(error, { action: 'crm.book-call.destination', source: 'route_handler', route: ROUTE_PATH, runtime: 'nodejs', handled: true });
+    return BOOKING_LINK;
+  }
 }
 
 async function resolveVisitorHint(
@@ -187,7 +233,7 @@ async function resolveVisitorHint(
   };
 }
 
-async function recordBookingClick(request: Request, occurredAt: Date): Promise<void> {
+async function recordBookingClick(request: Request, occurredAt: Date, going: Promise<string>): Promise<void> {
   // Same gate as admin-logger.ts: off-prod runtimes hold prod Supabase creds
   // and would otherwise pollute the live feed. Unlike the ops-alert gate on
   // the demo-request form — a bare `VERCEL_ENV === 'production'` with no way
@@ -240,11 +286,17 @@ async function recordBookingClick(request: Request, occurredAt: Date): Promise<v
   });
 
   const admin = createAdminClient();
+  try {
+    await recordForCoach(admin, url, srcToken, userAgent, ip, occurredAt);
+  } catch (error) {
+    // The feed below still gets its row.
+    await logServerException(error, { action: 'crm.book-call.coach', source: 'route_handler', route: ROUTE_PATH, runtime: 'nodejs', handled: true });
+  }
   const hint = await resolveVisitorHint(admin, ip, occurredAt);
 
   const metadata = {
     runtimeEnv: getRuntimeEnv(),
-    destination: DEMO_PRICING_CALL_URL,
+    destination: await going,
     srcToken,
     srcRejected,
     referrer,
@@ -262,7 +314,7 @@ async function recordBookingClick(request: Request, occurredAt: Date): Promise<v
   const { error } = await admin.from('admin_events').insert({
     event_type: 'feature_use',
     severity: 'info',
-    title: 'Demo pricing call link clicked',
+    title: 'Booking link opened',
     message: hint
       ? `Booking page opened — likely ${hint.name} (${hint.email}${hint.school ? `, ${hint.school}` : ''})`
       : 'Booking page opened by an unidentified visitor',
@@ -274,7 +326,8 @@ async function recordBookingClick(request: Request, occurredAt: Date): Promise<v
     url: ROUTE_PATH,
     metadata: metadata as unknown as Json,
     sport: 'golf',
-    source: 'crm',
+    // One of the names admin_events_source_check allows. It was 'crm' until 2026-12-22, so every row was refused.
+    source: 'route_handler',
   });
 
   if (error) {
@@ -292,32 +345,37 @@ export async function GET(request: Request) {
   // landed, not when the lookups happened to finish.
   const occurredAt = new Date();
 
+  const going = destination();
+
   // Next serves HEAD from the GET handler when no HEAD export exists. A HEAD
   // is a probe, never a person reaching for the calendar, so it redirects
   // without leaving a row rather than inflating the count we just built.
+  // It is written down once they are on their way: they wait for nothing, and how long it took says nothing about them.
   if (request.method !== 'HEAD') {
-    try {
-      await recordBookingClick(request, occurredAt);
-    } catch (error) {
-      await logServerException(error, {
-        action: 'crm.book-call.record',
-        source: 'route_handler',
-        route: ROUTE_PATH,
-        runtime: 'nodejs',
-        handled: true,
-      });
-    }
+    after(async () => {
+      try {
+        await recordBookingClick(request, occurredAt, going);
+      } catch (error) {
+        await logServerException(error, {
+          action: 'crm.book-call.record',
+          source: 'route_handler',
+          route: ROUTE_PATH,
+          runtime: 'nodejs',
+          handled: true,
+        });
+      }
+    });
   }
 
   // 302 rather than Next's default 307: this is a one-way GET beacon and 302
   // is what every link checker, mail client and analytics tool expects from a
   // tracked redirect.
-  const response = NextResponse.redirect(DEMO_PRICING_CALL_URL, 302);
+  const response = NextResponse.redirect(await going, 302);
   // Without no-store a CDN or the browser can serve this redirect from cache
   // and the second, third and fourth click never reach us — the original bug
   // wearing a different hat.
   response.headers.set('Cache-Control', 'no-store, max-age=0');
-  // Keep the campaign token out of Google's referer log.
+  // Keep the campaign token and the coach's id out of Google's referer log.
   response.headers.set('Referrer-Policy', 'no-referrer');
   return response;
 }

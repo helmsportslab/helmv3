@@ -26,7 +26,7 @@ const ID = '11111111-1111-4111-8111-111111111111';
 function from(table: string) {
   let single = false;
   const chain: Record<string, unknown> = {};
-  for (const method of ['select', 'eq', 'neq', 'or', 'is', 'in', 'ilike', 'order', 'limit', 'range', 'insert', 'update', 'upsert']) {
+  for (const method of ['select', 'eq', 'neq', 'or', 'is', 'not', 'in', 'ilike', 'order', 'limit', 'range', 'insert', 'update', 'upsert']) {
     chain[method] = (...args: unknown[]) => { mocks.calls.push({ table, method, args }); return chain; };
   }
   chain.single = () => { single = true; return chain; };

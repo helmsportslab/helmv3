@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { calendarOf, getValidAccessToken } from '@/lib/crm/google-calendar-token';
 import { requireAdmin } from '@/lib/crm/require-crm-admin';
 import type { Database } from '@/lib/types/database';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
-const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
-const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
 
 interface GoogleCalendarEvent {
@@ -22,97 +20,7 @@ interface GoogleCalendarEvent {
   };
 }
 
-type TokenResult =
-  | { state: 'ok'; token: string }
-  /** This admin never connected a calendar, or disconnected it. */
-  | { state: 'not_connected' }
-  /** Connected, but Google would not give a token. Must not read as "not connected". */
-  | { state: 'unavailable' };
-
 const RECONNECT = 'Google Calendar stopped accepting this connection. Reconnect it in Settings.';
-
-/** Whose calendar an event was put on: ids only resolve with their owner's token. */
-function calendarOf(userId: string): string {
-  return `primary:${userId}`;
-}
-
-/**
- * Refresh access token if expired
- */
-async function refreshAccessToken(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, refreshToken: string): Promise<TokenResult> {
-  try {
-    const response = await fetch(GOOGLE_TOKEN_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        client_id: GOOGLE_CLIENT_ID!,
-        client_secret: GOOGLE_CLIENT_SECRET!,
-        refresh_token: refreshToken,
-        grant_type: 'refresh_token',
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      await logServerError(`Token refresh failed: ${errorText}`, { action: 'google_calendar_sync.refreshAccessToken' });
-      // Revoked for good: mark it, so Settings offers Connect again.
-      if (errorText.includes('invalid_grant')) {
-        const { error } = await supabase
-          .from('crm_google_calendar_tokens')
-          .update({ is_active: false, updated_at: new Date().toISOString() })
-          .eq('user_id', userId);
-        if (error) await logServerError(`Could not mark the calendar disconnected: ${error.message}`, { action: 'google_calendar_sync.refreshAccessToken' });
-      }
-      return { state: 'unavailable' };
-    }
-
-    const tokens = await response.json();
-    const expiresAt = new Date(Date.now() + (tokens.expires_in * 1000));
-
-    // Update stored token
-    await supabase
-      .from('crm_google_calendar_tokens')
-      .update({
-        access_token: tokens.access_token,
-        expires_at: expiresAt.toISOString(),
-        updated_at: new Date().toISOString(),
-      })
-      .eq('user_id', userId);
-
-    return { state: 'ok', token: tokens.access_token };
-  } catch (error) {
-    await logServerError(`Token refresh error: ${describeError(error)}`, { action: 'route.refreshAccessToken' });
-    return { state: 'unavailable' };
-  }
-}
-
-/**
- * Get valid access token (refreshing if needed)
- */
-async function getValidAccessToken(supabase: Awaited<ReturnType<typeof createClient>>, userId: string): Promise<TokenResult> {
-  const { data: tokenData, error } = await supabase
-    .from('crm_google_calendar_tokens')
-    .select('*')
-    .eq('user_id', userId)
-    .eq('is_active', true)
-    .maybeSingle();
-
-  if (error) {
-    await logServerError(`Calendar token read failed: ${error.message}`, { action: 'google_calendar_sync.getValidAccessToken' });
-    return { state: 'unavailable' };
-  }
-  if (!tokenData) return { state: 'not_connected' };
-
-  // Check if token is expired (with 5 minute buffer)
-  const expiresAt = new Date(tokenData.expires_at);
-  const now = new Date(Date.now() + 5 * 60 * 1000);
-
-  if (expiresAt <= now && tokenData.refresh_token) {
-    return refreshAccessToken(supabase, userId, tokenData.refresh_token);
-  }
-
-  return { state: 'ok', token: tokenData.access_token };
-}
 
 /**
  * POST /api/crm/google-calendar/sync
@@ -169,9 +77,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'This event is on another admin’s Google calendar' }, { status: 403 });
     }
 
+    // A coach booked it on Google, so the event is theirs too: Google tells them what changes. Ours have no guests.
+    const booked = (event as { source?: string }).source === 'google';
+
     // Handle delete action
     const remove = (googleId: string) =>
-      fetch(`${GOOGLE_CALENDAR_API}/calendars/primary/events/${googleId}`, {
+      fetch(`${GOOGLE_CALENDAR_API}/calendars/primary/events/${googleId}${booked ? '?sendUpdates=all' : ''}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${accessToken}` },
       });
@@ -196,8 +107,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Failed to delete from Google Calendar' }, { status: 502 });
     }
 
+    // PATCH and not PUT: that would replace the event, and drop the guests somebody added on Google.
     const body = JSON.stringify(toGoogleEvent(event));
-    const send = (method: 'POST' | 'PUT', path = '') =>
+    const send = (method: 'POST' | 'PATCH', path = '') =>
       fetch(`${GOOGLE_CALENDAR_API}/calendars/primary/events${path}`, {
         method,
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
@@ -205,9 +117,9 @@ export async function POST(request: NextRequest) {
       });
 
     let googleEventId: string | null = event.google_event_id;
-    let response = googleEventId ? await send('PUT', `/${googleEventId}`) : await send('POST');
-    // Deleted by hand on Google: put it back rather than fail every later edit.
-    if (googleEventId && (response.status === 404 || response.status === 410)) {
+    let response = !googleEventId ? await send('POST') : booked ? await moveBooking(event, googleEventId, accessToken) : await send('PATCH', `/${googleEventId}`);
+    // Deleted by hand on Google: put it back rather than fail every later edit. A booking is the coach's to make again.
+    if (googleEventId && !booked && (response.status === 404 || response.status === 410)) {
       googleEventId = null;
       response = await send('POST');
     }
@@ -280,6 +192,26 @@ async function crmAdminId(): Promise<string | null> {
 
 type CrmEventRow = Database['public']['Tables']['crm_events']['Row'];
 
+/**
+ * Moves a meeting a coach booked. Only the time and the place go to Google, and only when they changed, because Google
+ * emails the coach about it. The title and our notes stay here: the coach would read them.
+ */
+async function moveBooking(event: CrmEventRow, googleId: string, token: string): Promise<Response> {
+  const url = `${GOOGLE_CALENDAR_API}/calendars/primary/events/${googleId}`;
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+  const current = await fetch(url, { method: 'GET', headers });
+  if (!current.ok) return current;
+  const now = (await current.json()) as { start?: { dateTime?: string }; end?: { dateTime?: string }; location?: string };
+  const same = (a: string | undefined, b: string) => !!a && Date.parse(a) === Date.parse(b);
+  const change = {
+    // An all-day event has no time to move here.
+    ...(!event.all_day && !(same(now.start?.dateTime, event.start_time) && same(now.end?.dateTime, event.end_time)) ? { start: { dateTime: event.start_time }, end: { dateTime: event.end_time } } : {}),
+    ...((now.location ?? '') !== (event.location ?? '') ? { location: event.location ?? '' } : {}),
+  };
+  if (Object.keys(change).length === 0) return new Response(null, { status: 204 });
+  return fetch(`${url}?sendUpdates=all`, { method: 'PATCH', headers, body: JSON.stringify(change) });
+}
+
 function toGoogleEvent(
   event: CrmEventRow & { coach: { name: string; school: string; email: string | null } | null },
 ): GoogleCalendarEvent {
@@ -287,7 +219,7 @@ function toGoogleEvent(
   return {
     summary: event.title,
     description: event.meeting_url ? `${description}\n\nMeeting Link: ${event.meeting_url}` : description,
-    location: event.location || undefined,
+    location: event.location ?? '',
     start: event.all_day ? { date: event.start_time.split('T')[0]! } : { dateTime: event.start_time },
     end: event.all_day ? { date: event.end_time.split('T')[0]! } : { dateTime: event.end_time },
   };

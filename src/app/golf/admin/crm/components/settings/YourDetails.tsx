@@ -56,9 +56,11 @@ export function YourDetails() {
           <CrmField label="Your name, as you sign" htmlFor="me-name">
             <Input id="me-name" autoComplete="off" maxLength={200} value={now.signOff} onChange={(e) => set({ signOff: e.target.value })} />
           </CrmField>
-          <CrmField label="Link to book a call" htmlFor="me-booking">
-            <Input id="me-booking" type="text" inputMode="url" autoCapitalize="none" autoComplete="off" value={now.bookingUrl} onChange={(e) => set({ bookingUrl: e.target.value })} placeholder="https://" />
-            {!now.bookingUrl && <Suggestion text={BOOKING_LINK} from="The one on the website" onUse={() => set({ bookingUrl: BOOKING_LINK })} />}
+          <CrmField label="Your booking page" htmlFor="me-booking">
+            <Input id="me-booking" type="text" inputMode="url" autoCapitalize="none" autoComplete="off" value={now.bookingUrl} onChange={(e) => set({ bookingUrl: e.target.value })} placeholder={BOOKING_LINK} aria-describedby="me-booking-help" />
+            <p id="me-booking-help" className="mt-1.5 crm-card__note">
+              Every email and the website link to helmsportslabs.com/book. It notes who opened it, then sends them to this page. Leave it empty to keep the one above.
+            </p>
           </CrmField>
           <CrmField label="Postal address" htmlFor="me-address">
             <Input id="me-address" autoComplete="off" maxLength={200} value={now.postalAddress} onChange={(e) => set({ postalAddress: e.target.value })} aria-describedby="me-address-help" />

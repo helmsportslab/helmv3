@@ -7,6 +7,7 @@ import { pushEventToGoogle } from '@/lib/crm/google-calendar-client';
 import { format, parseISO } from 'date-fns';
 import { googleInviteLink } from '@/lib/crm/google-invite';
 import type { CRMEvent, CRMEventType } from './CalendarView';
+import { saveNoShow } from './calendar/no-show';
 import { useEmailKit } from './email/email-kit';
 import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/select';
@@ -23,6 +24,8 @@ import { morningIn } from './today/today-plan';
 // ============================================================================
 interface EventDetailModalProps {
   event: CRMEvent;
+  /** Opens at "How did it go?". */
+  finish?: boolean;
   onClose: () => void;
   onEdit: () => void;
   onRefresh: () => void;
@@ -41,6 +44,7 @@ const TYPE_LABEL: Record<CRMEventType, string> = {
 const STATUS_OPTIONS = [
   { id: 'scheduled', label: 'Scheduled' },
   { id: 'completed', label: 'Done' },
+  { id: 'no_show', label: 'No-show' },
   { id: 'cancelled', label: 'Cancelled' },
 ];
 /** An event that was moved is still to come. */
@@ -60,18 +64,19 @@ const NEXT_STEPS = [
 // ============================================================================
 export function EventDetailModal({
   event,
+  finish = false,
   onClose,
   onEdit,
   onRefresh,
   onOpenCoach,
 }: EventDetailModalProps) {
   const uid = useId();
-  const [status, setStatus] = useState(shownStatus(event.status));
+  const [status, setStatus] = useState(finish ? 'completed' : shownStatus(event.status));
   const { coaches, write } = useEmailKit();
   const coach = coaches.find((c) => c.id === event.coach_id);
   const [nextStep, setNextStep] = useState('2');
   const [outcome, setOutcome] = useState('');
-  const [showOutcomeForm, setShowOutcomeForm] = useState(false);
+  const [showOutcomeForm, setShowOutcomeForm] = useState(finish);
   const [submitting, setSubmitting] = useState(false);
 
   const [asking, setAsking] = useState<'delete' | 'cancel' | null>(null);
@@ -79,6 +84,10 @@ export function EventDetailModal({
   const supabase = createClient();
   const startTime = parseISO(event.start_time);
   const endTime = parseISO(event.end_time);
+  /** Who Google writes to when a booking of theirs is called off. */
+  const told = event.source === 'google' && endTime > new Date() ? event.coach_name ?? 'whoever booked it' : null;
+  /** Nobody has missed a meeting that is still to come. */
+  const started = startTime <= new Date() || event.status === 'no_show';
 
   // Update event status
   const handleStatusChange = async (newStatus: string, sure = false) => {
@@ -95,6 +104,15 @@ export function EventDetailModal({
 
     setSubmitting(true);
     try {
+      if (newStatus === 'no_show') {
+        const { next } = await saveNoShow(event);
+        toast.success('Marked as a no-show', next ? `Finding another time with ${event.coach_name ?? 'them'} is on Today tomorrow.` : undefined);
+        // Finish would mark it as held after all.
+        setShowOutcomeForm(false);
+        setStatus(newStatus);
+        onRefresh();
+        return;
+      }
       const { error } = await supabase
         .from('crm_events')
         .update({ status: newStatus })
@@ -109,6 +127,7 @@ export function EventDetailModal({
         toast.error('Google Calendar', 'It is back in the CRM but not on your Google calendar.');
       }
 
+      setShowOutcomeForm(false);
       setStatus(newStatus);
       onRefresh();
     } catch (err) {
@@ -139,6 +158,8 @@ export function EventDetailModal({
           coach_id: event.coach_id,
           contact_type: event.event_type === 'demo' ? 'demo' : event.event_type === 'call' ? 'call' : 'meeting',
           notes: outcome.trim() || null,
+          // The day it was held, not the day it was written down.
+          ...(started ? { contact_date: event.start_time } : {}),
         });
         if (logError) throw logError;
 
@@ -185,7 +206,7 @@ export function EventDetailModal({
       <CrmConfirm
         key={asking}
         title={remove ? 'Delete this event?' : 'Cancel this event?'}
-        note={`“${event.title}”${event.google_event_id ? ' also comes off your Google calendar.' : remove ? ' is gone for good.' : ' stays in the CRM, marked as cancelled.'}`}
+        note={`“${event.title}”${event.google_event_id ? ` also comes off your Google calendar${told ? `, and Google emails ${told}` : ''}.` : remove ? ' is gone for good.' : ' stays in the CRM, marked as cancelled.'}`}
         confirm={remove ? 'Delete' : 'Cancel the event'}
         keep="Keep it"
         busy={submitting}
@@ -209,7 +230,7 @@ export function EventDetailModal({
         <Button variant="primary" onClick={onEdit} className={CRM_PRIMARY_ACTION_CLASS}>Edit</Button>
       )}
     >
-      <CrmSegmented kind="choice" label="Status" value={status} options={STATUS_OPTIONS} onChange={(next) => void handleStatusChange(next)} className="justify-self-start" />
+      <CrmSegmented kind="choice" label="Status" value={status} options={started ? STATUS_OPTIONS : STATUS_OPTIONS.filter((o) => o.id !== 'no_show')} onChange={(next) => void handleStatusChange(next)} className="justify-self-start" />
       {showOutcomeForm ? (
         <>
           <CrmField label="How did it go?" htmlFor={`${uid}-outcome`} optional>
@@ -228,7 +249,7 @@ export function EventDetailModal({
           {([
             ['Coach', event.coach_name && (coach && onOpenCoach
               ? <Button variant="ghost" onClick={() => onOpenCoach(coach.id)} className="crm-plain">{event.coach_name}, {event.coach_school}</Button>
-              : [event.coach_name, event.coach_school].filter(Boolean).join(', '))],
+              : [event.coach_name, event.coach_school].filter(Boolean).join(', ')) || (event.source === 'google' && 'Not a coach we know. Choose one under Edit.')],
             ['Link', event.meeting_url && <a href={event.meeting_url} target="_blank" rel="noopener noreferrer" className="crm-plain wrap-anywhere">Join the meeting</a>],
             ['Place', event.location],
             ['Notes', event.description && <span className="whitespace-pre-wrap">{event.description}</span>],

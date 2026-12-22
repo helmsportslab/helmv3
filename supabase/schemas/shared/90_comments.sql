@@ -24,6 +24,14 @@ COMMENT ON COLUMN "public"."crm_email_templates"."format" IS 'Body format. plain
 
 COMMENT ON COLUMN "public"."crm_email_templates"."last_used_at" IS 'Timestamp of the most recent email sent with this template (any send path). Maintained by the send paths alongside usage_count (which counts emails sent, not send-clicks).';
 
+COMMENT ON TABLE "public"."crm_booking_opens" IS 'The booking page was opened through our own link. coach_id when the link was theirs; automated when a mail scanner opened it.';
+
+COMMENT ON COLUMN "public"."crm_events"."source" IS 'google when it was read from the calendar, crm when it was scheduled here.';
+
+COMMENT ON COLUMN "public"."crm_events"."booked_at" IS 'When it was put on the Google calendar. Null for one scheduled here.';
+
+COMMENT ON COLUMN "public"."crm_google_calendar_tokens"."bookings_read_at" IS 'Written by the job that reads bookings: it has every change up to here.';
+
 COMMENT ON COLUMN "public"."crm_settings"."daily_goal" IS 'First emails to send each weekday. 0 turns the count on Today off.';
 
 COMMENT ON COLUMN "public"."crm_settings"."older_mail_read_to" IS 'Written by the hourly Gmail job: it has read the mailbox up to here.';

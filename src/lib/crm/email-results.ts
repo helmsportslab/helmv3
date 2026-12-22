@@ -17,5 +17,7 @@ export interface EmailResult {
   visited: number;
   /** Wrote back or asked for a demo, counted the same way. */
   answered: number;
+  /** Has a demo or a meeting with us since, counted the same way. */
+  booked?: number;
   last_sent_at: string | null;
 }

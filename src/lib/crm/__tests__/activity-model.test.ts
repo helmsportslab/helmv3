@@ -38,6 +38,14 @@ describe('findWaiting', () => {
     expect(waiting({ requests: [request('a')], logs: [log('a', '2026-07-08T10:00:00Z', { contact_type: 'note' })] })).toHaveLength(1);
   });
 
+  it('is done with a request once they booked a time, but still wants what they wrote answered', () => {
+    const bookings = [{ id: 'b1', coach_id: 'a', booked_at: '2026-07-08T10:00:00Z', created_at: '2026-07-08T10:05:00Z' }];
+    expect(waiting({ requests: [request('a')], bookings })).toEqual([]);
+    expect(waiting({ visits: [visit('a')], bookings })).toEqual([]);
+    expect(waiting({ replies: [reply('a')], bookings })).toHaveLength(1);
+    expect(waiting({ requests: [request('a')], bookings: [{ ...bookings[0]!, booked_at: '2026-07-01T10:00:00Z' }] })).toHaveLength(1);
+  });
+
   it('leaves out customers, lost deals, handled entries, auto-replies and our own tests', () => {
     expect(waiting({ replies: [reply('a')], coaches: [coach('a', { status: 'won' })] })).toEqual([]);
     expect(waiting({ requests: [request('a')], coaches: [coach('a', { status: 'lost' })] })).toEqual([]);

@@ -9,8 +9,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Coach } from '../../../crm-config';
 
-const mocks = vi.hoisted(() => ({ weeks: vi.fn() }));
+const mocks = vi.hoisted(() => ({ weeks: vi.fn(), path: vi.fn() }));
 vi.mock('@/app/golf/actions/crm-kpis', () => ({ getWeeklyKpis: mocks.weeks }));
+vi.mock('@/app/golf/actions/crm-meeting-path', () => ({ getMeetingPath: mocks.path }));
 
 import { PipelineResults, tally } from '../PipelineResults';
 
@@ -63,7 +64,7 @@ const open = (coaches: Coach[], loading = false) => {
 };
 const card = (title: string) => within(screen.getByRole('heading', { name: title }).closest<HTMLElement>('.crm-card')!);
 
-beforeEach(() => { vi.clearAllMocks(); mocks.weeks.mockResolvedValue([]); });
+beforeEach(() => { vi.clearAllMocks(); mocks.weeks.mockResolvedValue([]); mocks.path.mockResolvedValue({ steps: {}, calendarConnected: true }); });
 
 describe('PipelineResults', () => {
   it('leaves coaches with no conference out of the conferences', () => {
@@ -96,6 +97,27 @@ describe('PipelineResults', () => {
     expect(screen.queryByText(/heard from you this week/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Nobody has left New/)).not.toBeInTheDocument();
     expect(screen.queryByText('0')).not.toBeInTheDocument();
+  });
+
+  it('shows how far coaches get on the way to a meeting, and who they are', async () => {
+    const [a, b] = [makeCoach({ id: 'a', name: 'Pat Lee' }), makeCoach({ id: 'b', name: 'Sam Roe' })];
+    // "gone" is archived: it is in no list, so it is in no number.
+    mocks.path.mockResolvedValue({ steps: { contacted: ['a', 'b', 'gone'], times: ['a'], no_show: ['gone'] }, calendarConnected: false });
+    const props = open([a, b]);
+    await waitFor(() => expect(card('The way to a meeting').getByText('Saw your times')).toBeInTheDocument());
+    const path = card('The way to a meeting');
+    expect(path.getByText(/connect Google Calendar in Settings/)).toBeInTheDocument();
+    expect(path.getByText('50%')).toBeInTheDocument();
+    expect(path.queryByText('Didn’t come')).toBeNull();
+    fireEvent.click(path.getByRole('button', { name: /Saw your times/ }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Pat Lee/ }));
+    expect(props.onOpenCoach).toHaveBeenCalledWith(a);
+  });
+
+  it('never shows a failed read as nobody', async () => {
+    mocks.path.mockRejectedValue(new Error('down'));
+    open([makeCoach({ id: 'a' })]);
+    expect(await card('The way to a meeting').findByRole('button', { name: /try again/i })).toBeInTheDocument();
   });
 
   it('reads no weekly rows as a failed read, not a quiet week', async () => {

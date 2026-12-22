@@ -66,7 +66,7 @@ describe('getCrmSyncHealth', () => {
 
   it('never reads the Google tokens it reports on', async () => {
     await getCrmSyncHealth();
-    expect(mocks.selects.filter(([t]) => t === 'crm_google_calendar_tokens').map(([, c]) => c)).toEqual(['calendar_name']);
+    expect(mocks.selects.filter(([t]) => t === 'crm_google_calendar_tokens').map(([, c]) => c)).toEqual(['calendar_name, bookings_read_at']);
   });
 
   it('fails rather than reporting a source it could not read as silent', async () => {
