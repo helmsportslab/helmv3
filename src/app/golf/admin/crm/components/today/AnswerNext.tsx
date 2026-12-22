@@ -10,7 +10,7 @@ import { CrmAvatar, CrmCard } from '../shell/parts';
 import { CrmNotice } from '../shell/CrmNotice';
 
 /** Rows beside the green card; everyone else is one press away in the Inbox. */
-const ALSO = 4;
+const ALSO = 3;
 
 interface AnswerNextProps {
   list: WaitingList;
@@ -62,11 +62,16 @@ export function AnswerNext({ list, coachById, onOpenCoach, onOpenInbox }: Answer
         >
           <span className="min-w-0 flex-1">
             <span className="crm-feature__name block truncate">{who.name}</span>
-            <span className="block truncate text-sm leading-5 opacity-85">{[who.school, WAITING_WORDS[first.kind]].filter(Boolean).join(' · ')}</span>
+            <span className="block text-sm leading-5">{WAITING_WORDS[first.kind]}</span>
+            {who.school && <span className="block truncate text-sm leading-5 opacity-85">{who.school}</span>}
           </span>
           <IconChevronRight size={18} aria-hidden className="shrink-0 opacity-70" />
         </Button>
-        {first.text && <p className="mt-3 line-clamp-4 crm-text wrap-anywhere">{first.text.trim().replace(/\s*\n\s*/g, ' ')}</p>}
+        {first.text?.trim() ? (
+          <p className="mt-3 line-clamp-4 crm-text wrap-anywhere">{first.text.trim().replace(/\s*\n\s*/g, ' ')}</p>
+        ) : (
+          <p className="mt-3 crm-text wrap-anywhere">{first.kind !== 'visit' && 'They left no message. '}{first.email}</p>
+        )}
         <div className="mt-auto flex flex-wrap gap-2 pt-4">
           <Button asChild variant="ghost" className="crm-feature__key">
             <a href={answerHref(first)} target="_blank" rel="noreferrer">{first.messageId ? 'Reply in Gmail' : 'Email in Gmail'}</a>

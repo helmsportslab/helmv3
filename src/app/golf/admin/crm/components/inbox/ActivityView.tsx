@@ -37,6 +37,9 @@ const WHAT: Record<string, string> = {
   reply: 'Wrote back', mail: 'Wrote to you', request: 'Asked for a demo', visit: 'Toured the demo',
 };
 
+/** What a row says when there is nothing to quote. Anything else is an email. */
+const NOTHING: Record<string, string> = { request: 'No message', visit: 'No message', call: 'No note', demo: 'No note', meeting: 'No note', text: 'No note' };
+
 const shortDate = (iso: string) => format(new Date(iso), isThisYear(new Date(iso)) ? 'MMM d' : 'MMM d, yyyy');
 
 export function ActivityView({ coaches, onOpenCoach, onLogContact, refreshKey }: {
@@ -96,6 +99,8 @@ export function ActivityView({ coaches, onOpenCoach, onLogContact, refreshKey }:
   return (
     <MailFrame
       label="All activity"
+      title={selected ? nameOf(selected) : ''}
+      onClose={() => setOpen(false)}
       open={open && selected !== undefined}
       list={
         <>
@@ -127,7 +132,7 @@ export function ActivityView({ coaches, onOpenCoach, onLogContact, refreshKey }:
                     line={
                       <>
                         <span className="block truncate">{[WHAT[row.type] ?? 'You contacted', school].filter(Boolean).join(' · ')}</span>
-                        <span className="block truncate text-text-primary">{row.subject ?? (row.direction === 'demo' ? 'No message' : 'No subject')}</span>
+                        <span className="block truncate text-text-primary">{row.subject ?? NOTHING[row.type] ?? 'No subject'}</span>
                       </>
                     }
                     onSelect={() => { setChosen(row.id); setOpen(true); }}
@@ -151,7 +156,6 @@ export function ActivityView({ coaches, onOpenCoach, onLogContact, refreshKey }:
             name={nameOf(selected)}
             coachById={coachById}
             refreshKey={refreshKey}
-            onBack={() => setOpen(false)}
             onOpenCoach={onOpenCoach}
             onLogContact={onLogContact}
           />
@@ -163,12 +167,11 @@ export function ActivityView({ coaches, onOpenCoach, onLogContact, refreshKey }:
   );
 }
 
-function ActivityPane({ row, name, coachById, refreshKey, onBack, onOpenCoach, onLogContact }: {
+function ActivityPane({ row, name, coachById, refreshKey, onOpenCoach, onLogContact }: {
   row: ActivityRow;
   name: string;
   coachById: ReadonlyMap<string, InboxCoach>;
   refreshKey?: number;
-  onBack: () => void;
   onOpenCoach: (coachId: string) => void;
   onLogContact?: (coachId: string) => void;
 }) {
@@ -185,7 +188,7 @@ function ActivityPane({ row, name, coachById, refreshKey, onBack, onOpenCoach, o
   if (coach) {
     return (
       <>
-        <PaneHead name={coach.name} line={[coach.school, coach.email].filter(Boolean).join(' · ')} onBack={onBack}>
+        <PaneHead name={coach.name} line={[coach.school, coach.email].filter(Boolean).join(' · ')}>
           <Button variant="ghost" onClick={() => onOpenCoach(coach.id)} className={CRM_PRIMARY_ACTION_CLASS}>Open coach</Button>
           {onLogContact && (
             <Button variant="ghost" onClick={() => onLogContact(coach.id)} className={CRM_SECONDARY_ACTION_CLASS}>Log a contact</Button>
@@ -200,7 +203,7 @@ function ActivityPane({ row, name, coachById, refreshKey, onBack, onOpenCoach, o
   }
   return (
     <>
-      <PaneHead name={many ? row.subject ?? name : name} line={many ? name : undefined} avatar={!many} onBack={onBack} />
+      <PaneHead name={many ? row.subject ?? name : name} line={many ? name : undefined} avatar={!many} />
       <div className="crm-mail__body">
         {summary}
         {many && (

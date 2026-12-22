@@ -46,6 +46,8 @@ export function SequencesView() {
       ) : (
         <MailFrame
           label="Sequences"
+          title={shown.name}
+          onClose={() => setOpen(false)}
           open={open && found !== undefined}
           list={
             <ul>
@@ -64,7 +66,7 @@ export function SequencesView() {
               ))}
             </ul>
           }
-          pane={<SequencePane key={shown.id} sequence={shown} onBack={() => setOpen(false)} onChanged={list.reload} onDeleted={() => { setChosen(null); setOpen(false); list.reload(); }} />}
+          pane={<SequencePane key={shown.id} sequence={shown} onChanged={list.reload} onDeleted={() => { setChosen(null); setOpen(false); list.reload(); }} />}
         />
       )}
       {adding && <SequenceDialog onClose={() => setAdding(false)} onSaved={(saved) => { setAdding(false); setChosen(saved.id); setOpen(true); list.reload(); }} />}

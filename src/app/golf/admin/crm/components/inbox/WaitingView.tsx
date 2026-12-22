@@ -63,6 +63,8 @@ export function WaitingView({ coaches, person = null, onOpenCoach, onLogContact,
   return (
     <MailFrame
       label="Waiting for an answer"
+      title={whoIs(item, coachOf(item)).name}
+      onClose={() => setOpen(false)}
       // The open person can leave the list: they were answered.
       open={open && found !== undefined}
       list={
@@ -92,7 +94,6 @@ export function WaitingView({ coaches, person = null, onOpenCoach, onLogContact,
           coach={coachOf(item)}
           list={list}
           refreshKey={refreshKey}
-          onBack={() => setOpen(false)}
           onOpenCoach={onOpenCoach}
           onLogContact={onLogContact}
         />
@@ -101,12 +102,11 @@ export function WaitingView({ coaches, person = null, onOpenCoach, onLogContact,
   );
 }
 
-function WaitingPane({ item, coach, list, refreshKey, onBack, onOpenCoach, onLogContact }: {
+function WaitingPane({ item, coach, list, refreshKey, onOpenCoach, onLogContact }: {
   item: WaitingItem;
   coach: InboxCoach | undefined;
   list: WaitingList;
   refreshKey?: number;
-  onBack: () => void;
   onOpenCoach: (coachId: string) => void;
   onLogContact?: (coachId: string) => void;
 }) {
@@ -132,7 +132,7 @@ function WaitingPane({ item, coach, list, refreshKey, onBack, onOpenCoach, onLog
 
   return (
     <>
-      <PaneHead name={name} line={[school, item.email].filter(Boolean).join(' · ')} onBack={onBack}>
+      <PaneHead name={name} line={[school, item.email].filter(Boolean).join(' · ')}>
         {first && <Button variant="ghost" disabled={busy} onClick={() => void first.run()} className={CRM_PRIMARY_ACTION_CLASS}>{first.label}</Button>}
         {reply}
         {item.kind !== 'visit' && (

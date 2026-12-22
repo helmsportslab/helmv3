@@ -79,14 +79,16 @@ export function hoursFor(events: readonly CRMEvent[]): number[] {
 }
 
 /** Events that overlap stand side by side: each one's column, and how many columns its group needs. */
-export function columnsOf(events: readonly CRMEvent[]): Map<string, { column: number; of: number }> {
-  const placed = new Map<string, { column: number; of: number }>();
+export function columnsOf(events: readonly CRMEvent[]): Map<string, { column: number; of: number; group: number }> {
+  const placed = new Map<string, { column: number; of: number; group: number }>();
+  let groups = 0;
   let group: CRMEvent[] = [];
   let ends: number[] = [];
   const close = () => {
     for (const event of group) placed.get(event.id)!.of = ends.length;
     group = [];
     ends = [];
+    groups += 1;
   };
   for (const event of [...events].sort((a, b) => a.start_time.localeCompare(b.start_time))) {
     const start = Date.parse(event.start_time);
@@ -96,11 +98,30 @@ export function columnsOf(events: readonly CRMEvent[]): Map<string, { column: nu
     const free = ends.findIndex((e) => e <= start);
     const column = free === -1 ? ends.length : free;
     ends[column] = end;
-    placed.set(event.id, { column, of: 1 });
+    placed.set(event.id, { column, of: 1, group: groups });
     group.push(event);
   }
   close();
   return placed;
+}
+
+/**
+ * A day in the week has room for two side by side. When more overlap, the first column keeps its place and the others
+ * become one "3 more" beside it, as long as they are.
+ */
+export function foldCrowded(events: readonly CRMEvent[]) {
+  const columns = columnsOf(events);
+  const more = new Map<number, { count: number; from: number; to: number }>();
+  const shown = events.filter((event) => {
+    const { column, of, group } = columns.get(event.id)!;
+    if (of <= 2 || column === 0) return true;
+    const from = Date.parse(event.start_time);
+    const to = Date.parse(event.end_time);
+    const fold = more.get(group);
+    more.set(group, fold ? { count: fold.count + 1, from: Math.min(fold.from, from), to: Math.max(fold.to, to) } : { count: 1, from, to });
+    return false;
+  });
+  return { shown, more: [...more.values()], place: (id: string) => ({ column: columns.get(id)!.column, of: Math.min(columns.get(id)!.of, 2) }) };
 }
 
 /** A title for a narrow cell. Its colour already says it's a demo or a call, so "Demo with Pat Lee" is "Pat Lee" there. */

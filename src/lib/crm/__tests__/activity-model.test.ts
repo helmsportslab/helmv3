@@ -94,6 +94,13 @@ describe('openFromSamePerson', () => {
 });
 
 describe('buildActivity', () => {
+  it('says what was noted about a call, which has no subject', () => {
+    const none = { logs: [], replies: [], requests: [], visits: [], mail: [], coaches: [coach('a')] };
+    const about = (over: Partial<LogRow>) => buildActivity({ ...none, logs: [log('a', '2026-07-08T10:00:00Z', { subject: null, ...over })] })[0]!.subject;
+    expect(about({ contact_type: 'call', notes: 'Wants a quote in May' })).toBe('Wants a quote in May');
+    expect(about({ contact_type: 'call', notes: null })).toBeNull();
+    expect(about({ contact_type: 'email', notes: 'Synced from Gmail Sent' })).toBeNull();
+  });
   const none = { logs: [], replies: [], requests: [], visits: [], mail: [], coaches: [coach('a'), coach('b')] };
 
   it('makes one row of a mass email and separate rows of personal ones', () => {

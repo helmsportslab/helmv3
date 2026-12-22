@@ -127,7 +127,7 @@ describe('SequencePane — enrollment management', () => {
     ]);
     saves(pauseEnrollment, enrollment({ id: 'enr-active', coach_id: 'coach-1', status: 'paused' }));
 
-    render(<SequencePane sequence={SEQUENCE} onBack={vi.fn()} onChanged={vi.fn()} onDeleted={vi.fn()} />);
+    render(<SequencePane sequence={SEQUENCE} onChanged={vi.fn()} onDeleted={vi.fn()} />);
 
     // Coach identity resolves via the batched client-side lookup.
     await waitFor(() => screen.getByText('Pat Smith'));
@@ -144,7 +144,7 @@ describe('SequencePane — enrollment management', () => {
     ]);
     saves(resumeEnrollment, enrollment({ id: 'enr-paused', coach_id: 'coach-1', status: 'active', current_step: 2 }));
 
-    render(<SequencePane sequence={SEQUENCE} onBack={vi.fn()} onChanged={vi.fn()} onDeleted={vi.fn()} />);
+    render(<SequencePane sequence={SEQUENCE} onChanged={vi.fn()} onDeleted={vi.fn()} />);
 
     // A paused coach can be stopped outright, but not paused again.
     await user.click((await rowOf('Pat Smith')).getByRole('button', { name: 'More for Pat Smith' }));
@@ -164,7 +164,7 @@ describe('SequencePane — enrollment management', () => {
     ]);
     saves(stopEnrollment, enrollment({ id: 'enr-paused', coach_id: 'coach-2', status: 'stopped', stop_reason: 'manual' }));
 
-    render(<SequencePane sequence={SEQUENCE} onBack={vi.fn()} onChanged={vi.fn()} onDeleted={vi.fn()} />);
+    render(<SequencePane sequence={SEQUENCE} onChanged={vi.fn()} onDeleted={vi.fn()} />);
 
     await pick(user, 'Jordan Lee', 'Stop for this coach');
     expect(stopEnrollment).not.toHaveBeenCalled();
@@ -178,7 +178,7 @@ describe('SequencePane — enrollment management', () => {
       enrollment({ id: 'enr-done', coach_id: 'coach-1', status: 'completed' }),
     ]);
 
-    render(<SequencePane sequence={SEQUENCE} onBack={vi.fn()} onChanged={vi.fn()} onDeleted={vi.fn()} />);
+    render(<SequencePane sequence={SEQUENCE} onChanged={vi.fn()} onDeleted={vi.fn()} />);
 
     expect((await rowOf('Pat Smith')).queryByRole('button')).not.toBeInTheDocument();
   });
@@ -186,7 +186,7 @@ describe('SequencePane — enrollment management', () => {
   it('shows an honest empty state when nobody is enrolled', async () => {
     listEnrollments.mockResolvedValue([]);
 
-    render(<SequencePane sequence={SEQUENCE} onBack={vi.fn()} onChanged={vi.fn()} onDeleted={vi.fn()} />);
+    render(<SequencePane sequence={SEQUENCE} onChanged={vi.fn()} onDeleted={vi.fn()} />);
 
     await waitFor(() =>
       expect(screen.getByText(/^Nobody yet/)).toBeInTheDocument(),

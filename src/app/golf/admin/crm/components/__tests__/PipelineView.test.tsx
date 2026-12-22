@@ -28,7 +28,7 @@ describe('PipelineView', () => {
 
   it('says a priority in a word', () => {
     show([coach('1', { priority: 2 })]);
-    expect(within(column(/^Active/)).getByText('Hot')).toBeInTheDocument();
+    expect(within(column(/^Active/)).getByText('Hot priority')).toBeInTheDocument();
   });
 
   it('writes nothing when a card is dropped back in its own column', () => {

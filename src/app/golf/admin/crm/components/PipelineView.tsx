@@ -120,7 +120,7 @@ export function PipelineView({
               <div className="flex items-baseline gap-2 px-1.5 pt-0.5">
                 <h2 className="crm-row-name">{stage.label}</h2>
                 <span className="text-sm tabular-nums text-text-tertiary">{list.length.toLocaleString()}</span>
-                {typical !== null && <span className="ml-auto crm-card__note">Usually {typical === 1 ? '1 day' : `${typical} days`}</span>}
+                {!!typical && <span className="ml-auto crm-card__note">Usually {typical === 1 ? '1 day' : `${typical} days`}</span>}
               </div>
               {list.length === 0 && <p className="px-1.5 pb-2 text-sm text-text-tertiary">Nobody at this stage.</p>}
               {list.slice(0, limit).map((coach) => (
@@ -243,18 +243,18 @@ function StageCard({
       </p>
       <div className="mt-1 flex items-center">
         <StageMenu stage={coach.status} who={coach.name} onChange={(s) => onStatusChange(coach.id, s)} className="crm-stage--small relative z-1 -ml-2" />
-        {coach.priority > 0 && <span className="crm-row-when crm-late ml-1">{PRIORITY_CONFIG[Math.min(coach.priority, 2)]!.label}</span>}
+        {coach.priority > 0 && <span className="crm-row-when crm-late ml-1 self-center!">{PRIORITY_CONFIG[Math.min(coach.priority, 2)]!.label} priority</span>}
         <span className="ml-auto flex">
-          <IconButton variant="default" tabIndex={-1} onClick={() => onToggleStar(coach.id, coach.is_starred)} aria-label={coach.is_starred ? `Unstar ${coach.name}` : `Star ${coach.name}`} aria-pressed={coach.is_starred}
-            className={cn('crm-stagecard__key', !coach.is_starred && 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100')}>
-            <IconStar size={16} aria-hidden className={coach.is_starred ? 'crm-star' : undefined} />
-          </IconButton>
           {nextStatus && (
             <IconButton variant="default" tabIndex={-1} title={`Move to ${STATUS_CONFIG[nextStatus].label}`} onClick={() => onStatusChange(coach.id, nextStatus)} aria-label={`Advance ${coach.name} to next stage`}
               className="crm-stagecard__key opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
               <IconArrowRight size={16} aria-hidden />
             </IconButton>
           )}
+          <IconButton variant="default" tabIndex={-1} onClick={() => onToggleStar(coach.id, coach.is_starred)} aria-label={coach.is_starred ? `Unstar ${coach.name}` : `Star ${coach.name}`} aria-pressed={coach.is_starred}
+            className={cn('crm-stagecard__key', !coach.is_starred && 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100')}>
+            <IconStar size={16} aria-hidden className={coach.is_starred ? 'crm-star' : undefined} />
+          </IconButton>
         </span>
       </div>
     </article>

@@ -172,13 +172,11 @@ interface TodayQueueProps {
   onCoachClick: (coach: Coach) => void;
   /** Called when the Gmail link is clicked — logs the touch (the <a href> opens the tab). */
   onOpenInGmail: (coach: Coach) => void;
-  /** Builds the Gmail compose URL for a coach (subject + body merged), or null if not armed. */
+  /** The Gmail compose address for a coach, with the picked template or empty; null for someone who can't be emailed. */
   getGmailHref?: (coach: Coach) => string | null;
   onLogTouch: (coach: Coach) => void;
   /** Set/clear the manual work-division label on a coach. Optional. */
   onSetAssignee?: (coachId: string, assignee: CrmAssignee | null) => void;
-  /** Whether a Gmail template is armed (enables the "Gmail" quick action). */
-  manualTemplateArmed: boolean;
   /**
    * When true, the Gmail button SENDS directly via the Gmail API (a real
    * <button> that calls onOpenInGmail) instead of opening a compose tab.
@@ -212,7 +210,6 @@ export function TodayQueue({
   getGmailHref,
   onLogTouch,
   onSetAssignee,
-  manualTemplateArmed,
   gmailDirectSend = false,
   enrollmentMap,
   loading = false,
@@ -279,7 +276,6 @@ export function TodayQueue({
   }, [coaches, enrollmentMap, mix, exclude]);
 
   const gmailAction = (coach: Coach) => {
-    const ready = manualTemplateArmed && !!coach.email;
     const look = cn(CRM_SECONDARY_ACTION_CLASS, 'shrink-0 px-3');
     // Direct mode sends through the Gmail API; onOpenInGmail is wired to that send.
     if (gmailDirectSend) {
@@ -287,27 +283,21 @@ export function TodayQueue({
         <Button
           variant="ghost"
           type="button"
-          disabled={!ready}
           onClick={() => onOpenInGmail(coach)}
           aria-label={`Send via Gmail to ${coach.name}`}
-          title={ready ? 'Send via Gmail' : 'Pick a template first'}
           className={look}
         >
           Send
         </Button>
       );
     }
-    const href = ready ? getGmailHref?.(coach) ?? null : null;
+    const href = getGmailHref?.(coach);
     // A real link, not window.open, so the compose tab opens under every browser; the click logs the email.
-    return href ? (
+    return href && (
       <Button asChild variant="ghost" className={look}>
         <a href={href} target="_blank" rel="noopener noreferrer" onClick={() => onOpenInGmail(coach)} aria-label={`Open Gmail for ${coach.name}`}>
           Gmail
         </a>
-      </Button>
-    ) : (
-      <Button variant="ghost" type="button" disabled aria-label={`Open Gmail for ${coach.name}`} title="Pick a template first" className={look}>
-        Gmail
       </Button>
     );
   };
@@ -337,7 +327,7 @@ export function TodayQueue({
                 <span className="min-w-0 flex-1">
                   <span className="crm-row-name">{coach.name}</span>
                   <span className="crm-row-line">{[coach.school, coach.title].filter(Boolean).join(' · ')}</span>
-                  <span className="crm-row-line">
+                  <span className="crm-row-line max-lg:whitespace-normal!">
                     {fitReason(coach, mix)}
                     {coach.assigned_to ? ` · ${coach.assigned_to}` : ''}
                   </span>

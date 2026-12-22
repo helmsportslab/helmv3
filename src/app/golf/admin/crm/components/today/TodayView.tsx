@@ -36,7 +36,6 @@ interface TodayViewProps {
   getGmailHref: (coach: Coach) => string | null;
   onLogTouch: (coach: Coach) => void;
   onSetAssignee: (coachId: string, assignee: CrmAssignee | null) => void;
-  templateReady: boolean;
   gmailDirectSend: boolean;
   enrollmentMap: Record<string, EnrollmentState>;
   picker: ReactNode;
@@ -68,6 +67,8 @@ export function TodayView(props: TodayViewProps) {
   }, [onCounts, waitingCount, dueCount]);
 
   const [interested, setInterested] = useState<string[]>([]);
+  // Who shows interest is chosen after the plan, so they leave the undated list here.
+  const noNextStep = useMemo(() => plan.noNextStep.filter((c) => !interested.includes(c.id)), [plan.noNextStep, interested]);
   const aboveReachOut = useMemo(() => new Set([...plan.placed, ...interested]), [plan.placed, interested]);
 
   return (
@@ -81,7 +82,7 @@ export function TodayView(props: TodayViewProps) {
             onRetryTasks={loadTasks}
             onTaskDone={(id) => { setTasks((prev) => (prev ?? []).filter((t) => t.id !== id)); props.onChanged(); }}
             followUps={plan.followUps}
-            noNextStep={plan.noNextStep}
+            noNextStep={noNextStep}
             coachById={coachById}
             loading={loading}
             onOpenCoach={onOpenCoach}
@@ -97,7 +98,6 @@ export function TodayView(props: TodayViewProps) {
             getGmailHref={props.getGmailHref}
             onLogTouch={props.onLogTouch}
             onSetAssignee={props.onSetAssignee}
-            manualTemplateArmed={props.templateReady}
             gmailDirectSend={props.gmailDirectSend}
             enrollmentMap={props.enrollmentMap}
           />

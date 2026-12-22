@@ -79,6 +79,8 @@ export function TemplateManager() {
       ) : (
         <MailFrame
           label="Templates"
+          title={shown.name}
+          onClose={() => setOpen(false)}
           open={open && found !== undefined}
           list={groups.map((g) => (
             <section key={g.id} aria-label={purposeWords(g.id)}>
@@ -106,7 +108,6 @@ export function TemplateManager() {
                 name={shown.name}
                 avatar={false}
                 line={[formatWords(shown.format), shown.usage_count > 0 ? `sent ${shown.usage_count === 1 ? 'once' : `${shown.usage_count.toLocaleString()} times`}${shown.last_used_at ? `, last on ${format(new Date(shown.last_used_at), 'MMM d')}` : ''}` : 'never sent'].join(', ')}
-                onBack={() => setOpen(false)}
               >
                 <Button variant="ghost" disabled={busy} onClick={() => void test(shown)} className={CRM_SECONDARY_ACTION_CLASS}>Send me a test</Button>
                 <Button variant="ghost" disabled={busy} onClick={() => setEditing({ id: shown.id, draft: { name: shown.name, category: shown.category, subject: shown.subject, body: shown.body, format: shown.format, is_default: shown.is_default } })} className={CRM_SECONDARY_ACTION_CLASS}>Edit</Button>

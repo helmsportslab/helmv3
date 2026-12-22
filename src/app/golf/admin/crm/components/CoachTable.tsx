@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/native-select';
 import { EmptyState, SkeletonList } from '@/components/fairway';
 import type { CoachEnrollmentSummary } from '@/app/golf/actions/crm-sequences';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { PRIORITY_CONFIG, STATUS_CONFIG, type Coach } from '../crm-config';
 import type { CoachEngagement } from '../types/foundations';
@@ -96,6 +97,8 @@ export function CoachTable({
   coaches, loading, error = false, group = null, view = DEFAULT_VIEW, selectedIds, onSelectionChange, onCoachClick,
   actions, engagement, enrollments, getGmailHref, onGmailTouch,
 }: CoachTableProps) {
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const widest = useMediaQuery('(min-width: 1280px)');
   const [sort, setSort] = useState<{ field: SortField; dir: SortDir } | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -176,6 +179,8 @@ export function CoachTable({
 
   // Every row under a conference is in that conference.
   const columns = TABLE_COLUMNS.filter((c) => view.columns.includes(c.id) && !(group === 'conference' && c.id === 'conference'));
+  // A group's row spans the columns on screen. Counting a hidden one adds an empty column, and on a phone those took the names' room.
+  const shownColumns = columns.filter((c) => (c.id === 'conference' ? widest : wide)).length;
   const head = groups ? coaches : visible;
   const allHere = head.length > 0 && head.every((c) => selectedIds.has(c.id));
   const allMatching = sorted.every((c) => selectedIds.has(c.id));
@@ -244,7 +249,7 @@ export function CoachTable({
                 <td>
                   <Check label={`Select everyone in ${g.label}`} checked={every} partly={some && !every} onChange={() => toggleMany(g.coaches)} />
                 </td>
-                <th scope="rowgroup" colSpan={columns.length + 2}>
+                <th scope="rowgroup" colSpan={shownColumns + 2}>
                   <div className="flex items-center gap-2 pr-3">
                     <Button
                       variant="ghost"

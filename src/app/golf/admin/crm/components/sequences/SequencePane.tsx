@@ -54,9 +54,8 @@ async function loadPeople(sequenceId: string): Promise<Person[]> {
   return rows.map((r) => ({ ...r, name: coaches.get(r.coach_id)?.name ?? 'A coach who was removed', email: coaches.get(r.coach_id)?.email ?? null }));
 }
 
-export function SequencePane({ sequence, onBack, onChanged, onDeleted }: {
+export function SequencePane({ sequence, onChanged, onDeleted }: {
   sequence: SequenceSummary;
-  onBack: () => void;
   /** Something the list shows has changed. */
   onChanged: () => void;
   onDeleted: () => void;
@@ -88,7 +87,7 @@ export function SequencePane({ sequence, onBack, onChanged, onDeleted }: {
   const nextOrder = Math.max(0, ...(steps.data ?? []).map((s) => s.step_order)) + 1;
   return (
     <article>
-      <PaneHead name={sequence.name} avatar={false} line={[sequence.description ?? JOINS[sequence.trigger_kind], !sequence.is_active && 'off'].filter(Boolean).join(', ')} onBack={onBack}>
+      <PaneHead name={sequence.name} avatar={false} line={[sequence.description ?? JOINS[sequence.trigger_kind], !sequence.is_active && 'off'].filter(Boolean).join(', ')}>
         <Button variant="ghost" onClick={() => setDialog('add')} className={CRM_SECONDARY_ACTION_CLASS}>Add coaches</Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -103,8 +102,8 @@ export function SequencePane({ sequence, onBack, onChanged, onDeleted }: {
       </PaneHead>
       <div className="crm-mail__body">
         {counts.stalled > 0 && (
-          <CrmNotice tone="warning" title={`${count(counts.stalled, 'coach is', 'coaches are')} waiting for an email that never went`}>
-            It was due more than {STALLED_AFTER_DAYS} days ago. A sequence sends only when someone runs it.
+          <CrmNotice tone="warning" title={`${count(counts.stalled, 'coach is', 'coaches are')} due an email that never went`}>
+            It was due more than {STALLED_AFTER_DAYS} days ago. Sequences don&rsquo;t send by themselves, and nothing sends from this page.
           </CrmNotice>
         )}
         <Facts

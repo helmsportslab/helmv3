@@ -2,6 +2,7 @@
 
 import { IconArrowLeft, IconPlus, IconSearch } from '@/components/icons';
 import { IconButton, Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 /** The desktop's top line: fold the sidebar away, and one search for coaches, schools and commands. */
 export function CrmTopBar({
@@ -37,16 +38,18 @@ export function CrmTopBar({
   );
 }
 
-/** The phone's green bar, as Clubhouse's: back to the admin, the page's name, search and add. */
-export function CrmPhoneTopBar({ title, onSearch, onAdd }: { title: string; onSearch: () => void; onAdd: () => void }) {
+/** The phone's green bar, as Clubhouse's: the page's name, or the open item's with the arrow that closes it; search and add. */
+export function CrmPhoneTopBar({ title, onBack, onSearch, onAdd }: { title: string; onBack?: () => void; onSearch: () => void; onAdd: () => void }) {
   const key = 'h-11 w-11 min-w-11 shrink-0 rounded-fw-md bg-transparent text-nav-text hover:bg-nav-surface';
   return (
     <header className="crm-topbar fixed inset-x-0 top-0 z-40 pt-[env(safe-area-inset-top)] lg:hidden">
       <div className="flex h-[52px] items-center px-1">
-        <a href="/admin" aria-label="Back to Helm Bridge" className="flex h-11 w-11 items-center justify-center rounded-fw-md text-nav-text">
-          <IconArrowLeft size={20} aria-hidden />
-        </a>
-        <p className="min-w-0 flex-1 truncate crm-bar__title text-center">{title}</p>
+        {onBack && (
+          <IconButton variant="default" aria-label="Back" onClick={onBack} className={key}>
+            <IconArrowLeft size={20} aria-hidden />
+          </IconButton>
+        )}
+        <p className={cn('min-w-0 flex-1 truncate crm-bar__title', !onBack && 'pl-3')}>{title}</p>
         <IconButton variant="default" aria-label="Search" onClick={onSearch} className={key}>
           <IconSearch size={20} aria-hidden />
         </IconButton>

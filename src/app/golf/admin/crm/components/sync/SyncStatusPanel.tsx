@@ -104,9 +104,9 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
                 'Replies, bounces and mail you send by hand, every hour.',
                 last('run', health.gmail.lastOkAt),
                 health.gmail.failuresThisWeek > 0 && `${health.gmail.failuresThisWeek} failed this week.`,
-                health.gmail.blockedReason && 'Google won’t let the CRM read the mailbox, so nothing new comes in.',
+                health.gmail.blockedReason && 'Google won’t let the CRM read the mailbox, so nothing new comes in. A Google Workspace admin fixes it at admin.google.com: Security, API controls, Domain-wide delegation, then add the gmail.readonly scope to the CRM’s entry.',
               ]}
-              action={
+              action={!health.gmail.blockedReason &&
                 <Button variant="ghost" disabled={importing !== null} onClick={() => void importMail()} className={CRM_SECONDARY_ACTION_CLASS}>
                   {importing ? `Reading ${importing.day ? format(importing.day, 'MMM d') : 'mail'}` : 'Import older mail'}
                 </Button>

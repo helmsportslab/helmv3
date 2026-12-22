@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Coach } from '../../../crm-config';
-import { columnsOf, dayKey, hoursFor, plansByDay, shortTitle, type CRMEvent } from '../calendar-items';
+import { columnsOf, dayKey, foldCrowded, hoursFor, plansByDay, shortTitle, type CRMEvent } from '../calendar-items';
 
 const at = (h: number, m = 0, day = 21) => new Date(2026, 11, day, h, m).toISOString();
 const event = (id: string, from: string, to: string, over: Partial<CRMEvent> = {}) => ({ id, start_time: from, end_time: to, all_day: false, ...over }) as CRMEvent;
@@ -20,10 +20,18 @@ describe('calendar', () => {
   });
   it('stands overlapping events side by side, and gives the rest the full width', () => {
     const columns = columnsOf([event('a', at(9), at(10)), event('b', at(9, 30), at(11)), event('c', at(10), at(10, 30)), event('d', at(12), at(13))]);
-    expect(columns.get('a')).toEqual({ column: 0, of: 2 });
-    expect(columns.get('b')).toEqual({ column: 1, of: 2 });
-    expect(columns.get('c')).toEqual({ column: 0, of: 2 });
-    expect(columns.get('d')).toEqual({ column: 0, of: 1 });
+    expect(columns.get('a')).toEqual({ column: 0, of: 2, group: 0 });
+    expect(columns.get('b')).toEqual({ column: 1, of: 2, group: 0 });
+    expect(columns.get('c')).toEqual({ column: 0, of: 2, group: 0 });
+    expect(columns.get('d')).toEqual({ column: 0, of: 1, group: 1 });
+  });
+  it('folds a crowded hour into one "more", and leaves two side by side alone', () => {
+    const crowded = [event('a', at(9), at(10)), event('b', at(9), at(9, 30)), event('c', at(9, 15), at(11)), event('d', at(9, 20), at(10))];
+    const pair = [event('e', at(13), at(14)), event('f', at(13), at(14))];
+    const { shown, more, place } = foldCrowded([...crowded, ...pair]);
+    expect(shown.map((e) => e.id)).toEqual(['a', 'e', 'f']);
+    expect(more).toEqual([{ count: 3, from: Date.parse(at(9)), to: Date.parse(at(11)) }]);
+    expect([place('a'), place('f')]).toEqual([{ column: 0, of: 2 }, { column: 1, of: 2 }]);
   });
   it('drops from a short title what its colour already says', () => {
     expect(['Demo with Pat Lee', 'Call: Pat Lee', 'Demo — Stanford', 'Democracy panel', 'Meeting'].map(shortTitle)).toEqual(['Pat Lee', 'Pat Lee', 'Stanford', 'Democracy panel', 'Meeting']);

@@ -177,7 +177,7 @@ export function EmailResults({ dates, onOpenCoach }: { dates: InsightsWindow; on
               <ul className="crm-rows">
                 {shown.map((r) => (
                   <li key={r.clicked_url} className="flex min-h-14 items-center gap-3 px-4 py-2">
-                    <a href={r.clicked_url} target="_blank" rel="noopener noreferrer" title={r.clicked_url} className="min-w-0 flex-1">
+                    <a href={r.clicked_url} target="_blank" rel="noopener noreferrer" title={r.clicked_url} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center">
                       <span className="crm-row-name">{linkName(r.clicked_url)}</span>
                       <span className="crm-row-line">{count(r.unique_recipients, 'person', 'people')}</span>
                     </a>

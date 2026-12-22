@@ -22,6 +22,7 @@ import {
   type IntentRankingResult,
 } from '@/app/golf/actions/crm-intent';
 import { CRM_SECONDARY_ACTION_CLASS } from '../page-contracts';
+import { daysAgo } from './coaches/coach-words';
 import { CrmAvatar, CrmCard } from './shell/parts';
 import { CrmNotice } from './shell/CrmNotice';
 
@@ -114,7 +115,7 @@ export function IntentRankingPanel({ onCoachClick, exclude = NOBODY, onShown }: 
                     <span className="crm-row-line">{coach.school ?? 'No school'}</span>
                     <span className="crm-row-line">{whatTheyDid(coach)}</span>
                   </span>
-                  <span className="crm-row-when">{formatIntentTime(coach.last_intent_at)}</span>
+                  <span className="crm-row-when">{coach.last_intent_at && daysAgo(coach.last_intent_at)}</span>
                 </Button>
               </li>
             ))}
@@ -134,23 +135,4 @@ export function IntentRankingPanel({ onCoachClick, exclude = NOBODY, onShown }: 
 function whatTheyDid(coach: IntentCoach): string {
   const some = (n: number, one: string, many = `${one}s`) => (n > 0 ? `${n} ${n === 1 ? one : many}` : null);
   return [some(coach.demo_visits, 'demo visit'), some(coach.replies, 'reply', 'replies'), some(coach.opens, 'open')].filter(Boolean).join(', ');
-}
-
-// Compact age for the row's right edge.
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
-
-function formatIntentTime(iso: string | null, now: Date = new Date()): string {
-  const then = iso ? Date.parse(iso) : NaN;
-  if (Number.isNaN(then)) return '';
-  const diffMs = Math.max(0, now.getTime() - then);
-  if (diffMs < MINUTE_MS) return 'just now';
-  if (diffMs < HOUR_MS) return `${Math.floor(diffMs / MINUTE_MS)}m ago`;
-  if (diffMs < DAY_MS) return `${Math.floor(diffMs / HOUR_MS)}h ago`;
-  const days = Math.floor(diffMs / DAY_MS);
-  if (days < 30) return `${days}d ago`;
-  const months = Math.floor(days / 30);
-  if (months < 12) return `${months}mo ago`;
-  return `${Math.floor(months / 12)}y ago`;
 }

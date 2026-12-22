@@ -125,6 +125,8 @@ export function OtherMailView({ coaches, onChanged }: OtherMailViewProps) {
   return (
     <MailFrame
       label="Other mail"
+      title={selected?.subject || 'No subject'}
+      onClose={() => setOpen(false)}
       open={open && found !== undefined}
       list={
         <>
@@ -155,7 +157,6 @@ export function OtherMailView({ coaches, onChanged }: OtherMailViewProps) {
             mail={selected}
             coaches={coaches}
             busy={busy}
-            onBack={() => setOpen(false)}
             onReview={() => review([selected.id])}
             onLink={(c) => link(selected.id, c)}
           />
@@ -167,11 +168,10 @@ export function OtherMailView({ coaches, onChanged }: OtherMailViewProps) {
   );
 }
 
-function MailPane({ mail, coaches, busy, onBack, onReview, onLink }: {
+function MailPane({ mail, coaches, busy, onReview, onLink }: {
   mail: UnmatchedMail;
   coaches: LinkableCoach[];
   busy: boolean;
-  onBack: () => void;
   onReview: () => void;
   onLink: (coach: SuggestedCoach) => void;
 }) {
@@ -183,7 +183,7 @@ function MailPane({ mail, coaches, busy, onBack, onReview, onLink }: {
 
   return (
     <>
-      <PaneHead name={mail.subject || 'No subject'} line={`${mail.from} · ${format(new Date(mail.receivedAt), 'MMM d, yyyy')}`} avatar={false} onBack={onBack}>
+      <PaneHead name={mail.subject || 'No subject'} line={`${mail.from} · ${format(new Date(mail.receivedAt), 'MMM d, yyyy')}`} avatar={false}>
         <Button variant="ghost" disabled={busy} onClick={onReview} className={CRM_SECONDARY_ACTION_CLASS}>
           <IconCheck size={16} aria-hidden /> Clear
         </Button>

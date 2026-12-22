@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 import { format, isToday, setHours, setMinutes, startOfDay } from 'date-fns';
 import { Button } from '@/components/ui/button';
-import { columnsOf, hoursFor, KINDS, planFor, type CRMEvent, type DayPlan, shortTitle } from './calendar-items';
+import { columnsOf, foldCrowded, hoursFor, KINDS, planFor, type CRMEvent, type DayPlan, shortTitle } from './calendar-items';
 
 const HOUR = 56;
 const hourWords = (hour: number) => format(setHours(startOfDay(new Date()), hour), 'h a');
@@ -58,6 +58,12 @@ export function HourGrid({ days, plans, onSlot, onDay, onEvent, onCoach }: {
           {days.map((day) => {
             const timed = planFor(plans, day).events.filter((e) => !e.all_day);
             const columns = columnsOf(timed);
+            const { shown, more, place } = single ? { shown: timed, more: [], place: (id: string) => columns.get(id)! } : foldCrowded(timed);
+            const box = (from: Date, to: Date) => {
+              const top = (from.getHours() - hours[0]! + from.getMinutes() / 60) * HOUR;
+              const minutes = Math.max(30, (to.getTime() - from.getTime()) / 60_000);
+              return { top, height: Math.min((minutes / 60) * HOUR, hours.length * HOUR - top) - 2 };
+            };
             return (
               <div key={day.toISOString()} className="relative">
                 {hours.map((hour) => (
@@ -65,13 +71,11 @@ export function HourGrid({ days, plans, onSlot, onDay, onEvent, onCoach }: {
                     <span className="sr-only">Schedule on {format(day, 'EEEE, MMMM d')} at {hourWords(hour)}</span>
                   </Button>
                 ))}
-                {timed.map((event) => {
+                {shown.map((event) => {
                   const start = new Date(event.start_time);
                   const end = new Date(event.end_time);
-                  const minutes = Math.max(30, (end.getTime() - start.getTime()) / 60_000);
-                  const top = (start.getHours() - hours[0]! + start.getMinutes() / 60) * HOUR;
-                  const height = Math.min((minutes / 60) * HOUR, hours.length * HOUR - top) - 2;
-                  const { column, of } = columns.get(event.id)!;
+                  const { top, height } = box(start, end);
+                  const { column, of } = place(event.id);
                   return (
                     <Button
                       key={event.id}
@@ -86,6 +90,11 @@ export function HourGrid({ days, plans, onSlot, onDay, onEvent, onCoach }: {
                     </Button>
                   );
                 })}
+                {more.map((fold) => (
+                  <Button key={fold.from} variant="ghost" onClick={() => onDay?.(day)} className="crm-hours__event crm-hours__more" style={box(new Date(fold.from), new Date(fold.to))}>
+                    {fold.count} more<span className="sr-only"> on {format(day, 'EEEE, MMMM d')}</span>
+                  </Button>
+                ))}
               </div>
             );
           })}

@@ -1,30 +1,44 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
-import { IconChevronLeft } from '@/components/icons';
 import { Button } from '@/components/ui/button';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
+import { useBackCloses } from '../shell/address';
 import { CrmAvatar } from '../shell/parts';
+import { usePhoneBar } from '../shell/phone-bar';
 
 /**
- * A list with the open item beside it. On a phone there is room for one of them: the list, or the item with a way back.
- * `open` only matters there, so a desktop can show the first item without anyone having pressed it.
+ * A list with the open item beside it. On a phone there is room for one of them: the list, or the item, whose name and
+ * way back are in the page's bar. `open` only matters there, so a desktop can show the first item without anyone having
+ * pressed it.
  */
-export function MailFrame({ label, open, list, pane }: { label: string; open: boolean; list: ReactNode; pane: ReactNode }) {
+export function MailFrame({ label, title, open, onClose, list, pane }: {
+  label: string;
+  /** The open item's name. */
+  title: string;
+  open: boolean;
+  onClose: () => void;
+  list: ReactNode;
+  pane: ReactNode;
+}) {
+  const phone = useMediaQuery('(max-width: 1023px)');
+  useBackCloses(open && phone, onClose);
+  usePhoneBar(open && phone ? title : null, onClose);
   const paneRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const was = useRef(open);
   useEffect(() => {
     if (was.current === open) return;
     was.current = open;
-    if (!window.matchMedia?.('(max-width: 1023px)').matches) return;
+    if (!phone) return;
     if (open) {
       window.scrollTo({ top: 0 });
       paneRef.current?.focus({ preventScroll: true });
     } else {
       listRef.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
     }
-  }, [open]);
+  }, [open, phone]);
   return (
     <div className="crm-mail" data-open={open}>
       <div ref={listRef} role="region" aria-label={label} className="crm-mail__list">{list}</div>
@@ -60,18 +74,14 @@ export function MailRow({ name, when, line, waiting, selected, onSelect }: {
   );
 }
 
-export function PaneHead({ name, line, avatar = true, onBack, children }: {
+export function PaneHead({ name, line, avatar = true, children }: {
   name: string;
   line?: string;
   avatar?: boolean;
-  onBack: () => void;
   children?: ReactNode;
 }) {
   return (
     <header className="crm-mail__head">
-      <Button variant="ghost" onClick={onBack} className="-ml-2 min-h-11 gap-1 px-2 text-sm font-semibold text-accent-700 lg:hidden">
-        <IconChevronLeft size={18} aria-hidden /> Back
-      </Button>
       <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
         {avatar && <CrmAvatar name={name} />}
         <div className="min-w-0">

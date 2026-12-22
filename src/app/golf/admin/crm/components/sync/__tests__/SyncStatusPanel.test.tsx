@@ -40,7 +40,9 @@ describe('SyncStatusPanel', () => {
     mocks.health.mockResolvedValue({ ...healthy, gmail: { ...healthy.gmail, blockedReason: 'not-armed' } });
     render(<SyncStatusPanel onOpenCoach={() => {}} />);
     expect(await screen.findByText('Late')).toBeTruthy();
-    expect(screen.getByText(/won’t let the CRM read the mailbox/)).toBeTruthy();
+    expect(screen.getByText(/won’t let the CRM read the mailbox.*Workspace admin.*gmail\.readonly/)).toBeTruthy();
+    // An import would be refused the same way.
+    expect(screen.queryByRole('button', { name: 'Import older mail' })).toBeNull();
   });
 
   it('says why nothing can be sent, even while deliveries still come in', async () => {

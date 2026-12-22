@@ -47,13 +47,15 @@ export function InboxView(props: InboxViewProps) {
   return (
     <div className="space-y-4">
       {gmail && gmailStopped(gmail) && (
-        <CrmNotice
-          tone="warning"
-          title="New replies are not arriving"
-          action={<Button variant="ghost" onClick={props.onOpenSettings} className={CRM_SECONDARY_ACTION_CLASS}>Open Settings</Button>}
-        >
-          {gmail.lastOkAt ? `Gmail was last read ${formatDistanceToNow(new Date(gmail.lastOkAt), { addSuffix: true })}.` : 'Gmail has not been read yet.'}
-        </CrmNotice>
+        <div className="crm-inbox-note">
+          <CrmNotice
+            tone="warning"
+            title="New replies are not arriving"
+            action={<Button variant="ghost" onClick={props.onOpenSettings} className={CRM_SECONDARY_ACTION_CLASS}>Open Settings</Button>}
+          >
+            {gmail.lastOkAt ? `Gmail was last read ${formatDistanceToNow(new Date(gmail.lastOkAt), { addSuffix: true })}.` : 'Gmail has not been read yet.'}
+          </CrmNotice>
+        </div>
       )}
       <div className="crm-inbox-tools">
         <CrmSegmented

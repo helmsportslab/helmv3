@@ -42,8 +42,10 @@ import {
   type CoachViewId,
 } from './page-contracts';
 import { CrmSidebar } from './components/shell/CrmSidebar';
+import { useBackCloses, writeAddress } from './components/shell/address';
 import { CrmTopBar, CrmPhoneTopBar } from './components/shell/CrmTopBar';
 import { CrmPhoneNav } from './components/shell/CrmPhoneNav';
+import { PhoneBarContext, type BarItem } from './components/shell/phone-bar';
 import { CrmPageHead } from './components/shell/CrmPageHead';
 import { CrmSegmented } from './components/shell/CrmSegmented';
 import { GmailTemplatePicker, type ManualGmailTemplate } from './components/GmailTemplatePicker';
@@ -158,6 +160,8 @@ export default function CRMPage() {
   // searchParams sync effect below runs on mount and promotes the URL tab
   // post-hydration, so deep links still work.
   const [activeTab, setActiveTabState] = useState<TabId>('today');
+  const activeTabRef = useRef(activeTab);
+  useEffect(() => { activeTabRef.current = activeTab; }, [activeTab]);
   const [coachView, setCoachViewState] = useState<CoachViewId>('table');
 
   // Active sub-tab within the merged Outreach panel. Kept in local state and
@@ -194,6 +198,8 @@ export default function CRMPage() {
   const [tableView, setTableView] = useTableView();
   const [assigneeScope, setAssigneeScope] = useState<OwnerScope>('all');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  /** What is open on a phone, for the bar above it. */
+  const [barItem, setBarItem] = useState<BarItem | null>(null);
   // Mobile "More" sheet (lists the destinations not on the bottom tab bar).
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   // ⌘K / Ctrl+K command palette.
@@ -333,52 +339,32 @@ export default function CRMPage() {
   // ============================================================================
   const setActiveTab = useCallback((tab: TabId) => {
     setActiveTabState(tab);
-    // Keep URL in sync for bookmarkability WITHOUT triggering a Next.js
-    // soft navigation / server re-eval.
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      params.set('tab', tab);
-      const newUrl = `${window.location.pathname}?${params.toString()}`;
-      window.history.replaceState(null, '', newUrl);
-    }
+    // The address keeps up without a Next.js navigation or a server round trip, and Back returns to the tab before.
+    writeAddress({ tab }, tab === activeTabRef.current ? 'same' : 'new');
   }, []);
 
   // Switch the active Outreach sub-tab and mirror it to ?outreach= so deep
   // links to a specific email surface still work.
   const setOutreachSubTab = useCallback((sub: OutreachSubTabId) => {
     setOutreachSubTabState(sub);
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      params.set('outreach', sub);
-      const newUrl = `${window.location.pathname}?${params.toString()}`;
-      window.history.replaceState(null, '', newUrl);
-    }
+    writeAddress({ outreach: sub });
   }, []);
 
   const setInboxSection = useCallback((section: InboxSectionId) => {
     setInboxSectionState(section);
-    const params = new URLSearchParams(window.location.search);
-    params.set('inbox', section);
-    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+    writeAddress({ inbox: section });
   }, []);
 
   // Switch the coach view (table / board / conferences) inside the 'list'
   // destination, mirrored to ?view= for deep links.
   const setCoachView = useCallback((view: CoachViewId) => {
     setCoachViewState(view);
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      params.set('view', view);
-      const newUrl = `${window.location.pathname}?${params.toString()}`;
-      window.history.replaceState(null, '', newUrl);
-    }
+    writeAddress({ view });
   }, []);
 
   // Register the keyboard shortcut once, using a ref so we don't churn
   // listeners on every tab change. Shortcuts bind to STABLE tab ids via a
   // key→id lookup (not array index) so regrouping never re-points a key.
-  const activeTabRef = useRef(activeTab);
-  useEffect(() => { activeTabRef.current = activeTab; }, [activeTab]);
 
   // Whether any modal/overlay is currently open. The shortcut listener below
   // is registered once (empty-ish dep array) so it reads this via a ref
@@ -462,18 +448,14 @@ export default function CRMPage() {
       if (alias.view) setCoachViewState(alias.view);
       if (alias.outreach) setOutreachSubTabState(alias.outreach);
       // Canonicalize the address bar so the legacy id doesn't linger.
-      if (typeof window !== 'undefined') {
-        const params = new URLSearchParams(window.location.search);
-        params.set('tab', alias.tab);
-        if (alias.view) params.set('view', alias.view);
-        if (alias.outreach) params.set('outreach', alias.outreach);
-        window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
-      }
+      writeAddress({ tab: alias.tab, ...(alias.view && { view: alias.view }), ...(alias.outreach && { outreach: alias.outreach }) });
     } else {
       const urlTab = rawTab as TabId | null;
       if (urlTab && TABS.some((t) => t.id === urlTab) && urlTab !== activeTabRef.current) {
         setActiveTabState(urlTab);
       }
+      // Back to the first entry, whose address never named a tab. The window is asked too: the hook can be a step behind.
+      if (!rawTab && activeTabRef.current !== 'today' && !new URLSearchParams(window.location.search).get('tab')) setActiveTabState('today');
     }
     // Promote a deep-linked Outreach sub-tab / coach view as well.
     const rawSub = searchParams.get('outreach') ?? '';
@@ -935,10 +917,7 @@ export default function CRMPage() {
     const failed = searchParams.get('gcal_error');
     if (calendarReturnHandled.current || (!failed && !searchParams.get('gcal_connected'))) return;
     calendarReturnHandled.current = true;
-    const params = new URLSearchParams(window.location.search);
-    params.delete('gcal_error');
-    params.delete('gcal_connected');
-    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+    writeAddress({ gcal_error: null, gcal_connected: null });
     setActiveTab('calendar');
     if (failed) {
       toast.error('Google Calendar', googleConnectErrorMessage(failed));
@@ -1086,14 +1065,22 @@ export default function CRMPage() {
     updateCoach(id, { priority });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const closePanel = () => {
+    setSelectedCoachId(null);
+    setSelectedSchool(null);
+    refreshInboxBehindPanel();
+  };
+  useBackCloses(selectedCoachId !== null || selectedSchool !== null, closePanel);
   // The open coach is in the address, so it can be reloaded, bookmarked or sent.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('coach') === selectedCoachId) return;
-    if (selectedCoachId) params.set('coach', selectedCoachId);
-    else params.delete('coach');
-    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+    if (new URLSearchParams(window.location.search).get('coach') !== selectedCoachId) writeAddress({ coach: selectedCoachId });
   }, [selectedCoachId]);
+  // Forward opens them again.
+  useEffect(() => {
+    const onPop = () => setSelectedCoachId(new URLSearchParams(window.location.search).get('coach'));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
   useEffect(() => {
     if (loading || error || !selectedCoachId || selectedCoach) return;
     toast.error('That coach isn’t in the list', 'They may be archived.');
@@ -1127,12 +1114,14 @@ export default function CRMPage() {
   // when the click isn't a trusted user gesture, so the personalized params
   // never reach the compose tab.
   const getGmailHref = useCallback((coach: Coach): string | null => {
-    if (!activeManualTemplate || !coach.email) return null;
+    if (!coach.email) return null;
     // Never build a send link for a suppressed coach — this compose-tab path
     // is the only currently-reachable Gmail send channel (direct-send is
     // inert until GMAIL_SA_* env is configured), so it needs the same
     // email_status gate that already protects the direct-send path.
     if (isSuppressedEmailStatus(coach.email_status)) return null;
+    // No template picked: an empty message to them, to write by hand.
+    if (!activeManualTemplate) return buildGmailComposeUrl({ to: coach.email, subject: '', body: '' });
     const subject = mergeTemplate(activeManualTemplate.subject, coach);
     let body = mergeTemplate(activeManualTemplate.body, coach);
     // {unsubscribe_url} is a SERVER_TOKEN resolved only inside server-side
@@ -1213,12 +1202,14 @@ export default function CRMPage() {
   // compose mode the <a href> opens the compose tab and this just logs; in
   // direct mode the surfaces render buttons and this SENDS via the Gmail API.
   const logGmailTouch = useCallback((coach: Coach) => {
-    if (!activeManualTemplate || !coach.email) return;
+    if (!coach.email) return;
     if (isSuppressedEmailStatus(coach.email_status)) {
       toast.error(`${coach.name} can’t be emailed: ${EMAIL_BLOCK[coach.email_status] ?? coach.email_status}`);
       return;
     }
     if (gmailDirectEnabled) { void sendViaGmail(coach); return; }
+    // Nothing is written yet, so nothing is logged: the hourly sync adds the email once it is sent.
+    if (!activeManualTemplate) { toast(`Blank email to ${coach.name} opened`, { description: 'It joins their history within an hour of being sent.' }); return; }
     const subject = mergeTemplate(activeManualTemplate.subject, coach);
     // The coach counts as contacted once the note is saved, not when the tab opens.
     logManualGmailTouch({ coach_id: coach.id, subject }).then(() => {
@@ -1524,7 +1515,7 @@ export default function CRMPage() {
       const due = todayCounts.due > 0 ? `${plural(todayCounts.due, 'follow-up is', 'follow-ups are')} due` : 'No follow-ups are due';
       return `${plural(todayCounts.waiting, 'person is', 'people are')} waiting for an answer. ${due}.`;
     }
-    if (activeTab === 'list') return `${plural(stats.total, 'coach', 'coaches')}, ${stats.inPipeline.toLocaleString()} in your pipeline.`;
+    if (activeTab === 'list') return error ? null : `${plural(stats.total, 'coach', 'coaches')}, ${stats.inPipeline.toLocaleString()} in your pipeline.`;
     return `${activeDestination.description}.`;
   })();
 
@@ -1553,7 +1544,8 @@ export default function CRMPage() {
   return (
     <div className={fairwayScope(styles.shell, 'crm-frame flex min-h-dvh font-fw-sans text-text-primary')}>
       <CrmPhoneTopBar
-        title={activeDestination.label}
+        title={barItem?.title ?? activeDestination.label}
+        onBack={barItem?.onBack}
         onSearch={() => setCmdkOpen(true)}
         onAdd={() => setShowAddModal(true)}
       />
@@ -1561,6 +1553,7 @@ export default function CRMPage() {
         <SavedSegmentsRail saved={savedLists} filters={filters} showing={activeTab === 'list'} onApply={(next) => { setFilters(next); setActiveTab('list'); }} onSave={() => setSavingList(true)} />
       </CrmSidebar>
 
+      <PhoneBarContext.Provider value={setBarItem}>
       {/* min-w-0 lets a wide table scroll inside its card instead of pushing the page past a phone's edge. */}
       <main
         className={cn(
@@ -1632,7 +1625,6 @@ export default function CRMPage() {
                 getGmailHref={getGmailHref}
                 onLogTouch={handleLogContact}
                 onSetAssignee={handleSetAssignee}
-                templateReady={!!activeManualTemplate}
                 gmailDirectSend={gmailDirectEnabled}
                 enrollmentMap={sequenceEnrollmentMap}
                 picker={templatePicker}
@@ -1794,6 +1786,7 @@ export default function CRMPage() {
           )}
         </div>
       </main>
+      </PhoneBarContext.Provider>
 
       <CrmPhoneNav
         active={activeTab}
@@ -1840,9 +1833,10 @@ export default function CRMPage() {
           selectedCount={selectedIds.size}
           onAction={handleBulkAction}
           onClear={() => setSelectedIds(new Set())}
-        >
-          {templatePicker}
-        </BulkActionsBar>
+          templates={emailTemplates}
+          template={activeManualTemplate}
+          onTemplate={setActiveManualTemplate}
+        />
       )}
 
       {selectedCoach && (
@@ -1850,7 +1844,7 @@ export default function CRMPage() {
           key={selectedCoach.id}
           coach={selectedCoach}
           engagement={engagementMap[selectedCoach.id]}
-          onClose={() => { setSelectedCoachId(null); refreshInboxBehindPanel(); }}
+          onClose={closePanel}
           onUpdate={(updates) => updateCoach(selectedCoach.id, updates)}
           onSetAssignee={handleSetAssignee}
           onOpenSchool={handleSchoolClick}
@@ -1865,7 +1859,7 @@ export default function CRMPage() {
         <SchoolPanel
           school={selectedSchool}
           coaches={allCoaches}
-          onClose={() => setSelectedSchool(null)}
+          onClose={closePanel}
           onCoachClick={handleCoachClick}
           refreshKey={eventsVersion}
         />

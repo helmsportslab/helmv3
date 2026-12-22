@@ -46,7 +46,7 @@ export const TABS = [
   // bound to existing ids, and renumbering would silently re-point a key.
   { id: 'calendar', label: 'Calendar', Icon: IconCalendar, shortcut: 'C', description: 'Demos, calls and follow-ups', section: 'work' },
   { id: 'templates', label: 'Templates', Icon: IconFileText, shortcut: '7', description: 'The emails you reuse', section: 'email' },
-  { id: 'sequences', label: 'Sequences', Icon: IconActivity, shortcut: '6', description: 'A few emails with days between them, sent when you run them', section: 'email' },
+  { id: 'sequences', label: 'Sequences', Icon: IconActivity, shortcut: '6', description: 'A few emails with days between them. Nothing sends from this page', section: 'email' },
   { id: 'outreach', label: 'Results', Icon: IconChartBar, shortcut: '5', description: 'What your outreach is getting back', section: 'email' },
   { id: 'settings', label: 'Settings', Icon: IconSettings, shortcut: 'S', description: 'Sync, automations and people who opted out', section: 'admin' },
 ] as const;

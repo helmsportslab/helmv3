@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { IconChevronRight, IconDownload, IconMoreHorizontal, IconUpload, IconX } from '@/components/icons';
+import { IconArrowLeft, IconChevronRight, IconDownload, IconMoreHorizontal, IconUpload, IconX } from '@/components/icons';
 import { Button, IconButton } from '@/components/ui/button';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import { MOBILE_BAR_TABS, MOBILE_MORE_TABS, TABS, type TabId } from '../../page-contracts';
@@ -105,6 +105,11 @@ export function CrmPhoneNav({ active, onSelect, badge, onImport, onExport, onShe
                 <Button variant="ghost" onClick={pick(onExport)} className="crm-row">
                   <IconDownload size={20} className="text-text-secondary" aria-hidden /> Export coaches
                 </Button>
+              </div>
+              <div className="overflow-hidden rounded-card border border-border-subtle bg-surface">
+                <a href="/admin" className="crm-row">
+                  <IconArrowLeft size={20} className="text-text-secondary" aria-hidden /> Back to Helm Bridge
+                </a>
               </div>
             </div>
           </div>

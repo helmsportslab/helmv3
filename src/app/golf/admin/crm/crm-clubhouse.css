@@ -405,7 +405,7 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
 .crm-tab__n {
   position: absolute;
   top: -5px;
-  left: 13px;
+  left: 19px;
   min-width: 17px;
   padding: 0 4px;
   border-radius: 999px;
@@ -600,6 +600,9 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
   box-shadow: var(--fw-shadow-card);
   color: var(--fw-color-ink-on-deep);
 }
+.crm-feature .crm-text {
+  color: inherit;
+}
 .crm-feature .crm-feature__who {
   justify-content: flex-start;
   gap: 8px;
@@ -734,18 +737,14 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
     display: none;
   }
   /* The open item takes the page over, the way a phone pushes a screen. */
-  [data-crm]:has(.crm-mail[data-open='true']) :is(.crm-head, .crm-inbox-tools) {
+  [data-crm]:has(.crm-mail[data-open='true']) :is(.crm-head, .crm-inbox-tools, .crm-inbox-note) {
     display: none;
-  }
-  .crm-mail__head > button:first-child {
-    flex-basis: 100%;
-    justify-content: flex-start;
   }
 }
 @media (min-width: 1024px) {
   .crm-mail {
     display: grid;
-    grid-template-columns: 340px minmax(0, 1fr);
+    grid-template-columns: 320px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     height: calc(100dvh - 252px);
     min-height: 520px;
@@ -770,6 +769,10 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
   }
 }
 
+html:has([data-crm]) :where(input, textarea)::placeholder {
+  color: var(--fw-color-text-tertiary);
+  opacity: 1;
+}
 /* ── Fields and notices, everywhere in the CRM. 16px on a phone, or iOS zooms the page in on focus. ── */
 html:has([data-crm])
   :where(input, select, textarea):not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color'], [cmdk-input], .crm-bare) {
@@ -1005,8 +1008,8 @@ html:has([data-crm]) select.crm-select.crm-select {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 6px;
+  padding: 8px;
   border-radius: 16px;
   background: var(--fw-color-elevated);
   box-shadow: var(--fw-shadow-raise);
@@ -1020,13 +1023,23 @@ html:has([data-crm]) select.crm-select.crm-select {
     right: auto;
     bottom: 24px;
     left: calc(50% + 116px);
+    width: max-content;
+    max-width: calc(100vw - 280px);
     transform: translateX(-50%);
   }
 }
 .crm-menu [data-state='open'][role^='menuitem'] {
   background: var(--fw-color-surface-tint);
 }
-.crm-table.is-closed thead {
+/* Every group closed: the headings have nothing under them, but this row still sets the columns' widths. */
+.crm-table.is-closed thead th {
+  height: 0;
+  padding-block: 0;
+  border: 0;
+  font-size: 0;
+  line-height: 0;
+}
+.crm-table.is-closed thead th > * {
   display: none;
 }
 @media (max-width: 1023px) {
@@ -1548,7 +1561,11 @@ html:has([data-crm]) select.crm-select.crm-select {
 }
 @media (max-width: 767px) {
   .crm-figures thead th button {
+    min-width: 44px;
     min-height: 44px;
+  }
+  .crm-figures thead th:not(:first-child) button {
+    justify-content: flex-end;
   }
 }
 
@@ -1780,6 +1797,13 @@ html:has([data-crm]) :is([data-crm], .crm-panel, .crm-dialog) .bg-skeleton.flex 
   border-radius: 8px;
   background: color-mix(in srgb, var(--kind) 16%, #fefdf9);
   text-align: left;
+}
+.crm-hours__event.crm-hours__more {
+  left: calc(50% + 3px);
+  width: calc(50% - 6px);
+  background: var(--fw-color-surface-sunken);
+  color: var(--fw-color-text-secondary);
+  font: 600 13px/18px var(--fw-font-sans);
 }
 .crm-hours__title {
   display: block;
