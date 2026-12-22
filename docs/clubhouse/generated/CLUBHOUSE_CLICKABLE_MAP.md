@@ -589,7 +589,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P006-001 406 `IconButton` "Previous month" (button, onClick)
 - CTL-P006-002 407 `IconButton` "Next month" (button, onClick)
 - CTL-P006-003 408 `IconButton` "Close" (button, onClick)
-- CTL-P006-004 418 `button` "{dayNum} {monthName}{, today|}" (button, onClick)
+- CTL-P006-004 418 `button` "{monthName} {dayNum}{, today|}" (button, onClick)
 - CTL-P006-005 480 `button` "{label} {detail} , choose people" (button, onClick)
 - CTL-P006-006 495 `Button` "Clear" (button, onClick)
 - CTL-P006-007 503 `button` "Everyone Whole team schedule" (button, onClick)
@@ -625,7 +625,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P006-174 601 `button` "{title} , {day {n} of {of}|all …" (button, onClick)
 - CTL-P006-028 660 `button` "{title} {spokenRound}, {all day…" (button, onClick)
 - CTL-P006-172 794 `Button` "{Attendance|Take attendance}" (button, onClick)
-- CTL-P006-175 824 `button` "{title} {dowOf} {dayNum} {slice…" (button, onClick)
+- CTL-P006-175 824 `button` "{title} {dowOf}, {slice} {dayNu…" (button, onClick)
 
 ### `src/clubhouse/screens/calendar/cancel-round.tsx`
 
@@ -796,13 +796,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/calendar/month-dnd.tsx`
 
-- CTL-P006-146 175 `button` "{dowOf} {dayNum} {monthName}: {…" (button, onClick)
+- CTL-P006-146 175 `button` "{dowOf}, {monthName} {dayNum}: …" (button, onClick)
 - CTL-P006-147 294 `button` "{spokenRound}{|, {fmtHour}}{, c…" (button, onClick)
 - CTL-P006-148 338 `button` "{spokenRound}, {dowOf} {dayNum}…" (button, onClick)
 
 ### `src/clubhouse/screens/calendar/month.tsx`
 
-- CTL-P006-149 102 `RdpDayButton` "{dowOf} {dayNum} {monthName}{, tod…" (button)
+- CTL-P006-149 102 `RdpDayButton` "{dowOf}, {monthName} {dayNum}{, to…" (button)
 - CTL-P006-150 159 `section` "{monthName}" (onPointerDown)
 
 ### `src/clubhouse/screens/calendar/views.tsx`

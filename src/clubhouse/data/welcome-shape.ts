@@ -100,6 +100,5 @@ export function formatLastHere(iso: string, now: Date): string | null {
   return `${at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} at ${time}`;
 }
 
-/** The date line above the greeting, in the viewer's locale ("Tuesday, October 14"). */
-/** P015 D4: one Clubhouse date style, as Home's, in the viewer's own zone. The month comes first (owner, 2026-12-22, on "2 July": "The second of July?"). */
+/** The date line above the greeting, "Tuesday, October 14", in the viewer's own zone. P015 D4: Home's style, the month first (`lib/dates.ts`). */
 export const formatWelcomeDate = (now: Date): string => new Intl.DateTimeFormat('en-US', { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
