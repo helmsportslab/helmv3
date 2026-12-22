@@ -1033,6 +1033,17 @@
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 16px;
 }
+/* Two-up on a phone, "Wed, Jan 13, 2027" lost its last digits. A box that narrow drops the weekday, and the year stays whole. */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-qf-2 > .ch-field {
+    container-type: inline-size;
+  }
+  @container (max-width: 195px) {
+    .ch-qf-2 .ch-df__dow {
+      display: none;
+    }
+  }
+}
 .ch-qf-one {
   padding: 12px 16px;
   border-radius: var(--ch-radius-md);

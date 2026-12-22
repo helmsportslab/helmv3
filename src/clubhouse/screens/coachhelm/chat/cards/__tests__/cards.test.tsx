@@ -657,17 +657,17 @@ describe('the tournament cards', () => {
 
   it('says every round’s start, and a one-day event’s day once', () => {
     const { container } = draw(caseOf('create_tournament'));
-    expect([...container.querySelectorAll('.ch-akc-rounds li')].map((li) => li.textContent)).toEqual(['Round 1: Sat 14 Nov, 8:00 AM shotgun', 'Round 2: Sun 15 Nov, 8:00 AM shotgun', 'Round 3: Mon 16 Nov, no time yet']);
+    expect([...container.querySelectorAll('.ch-akc-rounds li')].map((li) => li.textContent)).toEqual(['Round 1: Sat, Nov 14, 8:00 AM shotgun', 'Round 2: Sun, Nov 15, 8:00 AM shotgun', 'Round 3: Mon, Nov 16, no time yet']);
     expect(container.querySelector('.ch-akc-lineup ol')!.children).toHaveLength(5);
     cleanup();
     const one = draw(caseOf('create_tournament (bare)')).container;
     expect(one.querySelector('.ch-akc-rounds')).toBeNull();
-    expect(one.querySelector('.ch-akc-thing')!.textContent!.split('21 Nov').length - 1).toBe(1);
+    expect(one.querySelector('.ch-akc-thing')!.textContent!.split('Nov 21').length - 1).toBe(1);
   });
 
   it('says under its title only what the title leaves out, and what a cancellation does', () => {
     const change = draw(caseOf('update_tournament')).container;
-    expect(change.querySelector('.ch-akc-subject')!.textContent).toBe('Sat 14 to Mon 16 Nov 2026');
+    expect(change.querySelector('.ch-akc-subject')!.textContent).toBe('Sat, Nov 14 to Mon 16, 2026');
     cleanup();
     const cancel = draw(caseOf('cancel_tournament')).container;
     expect(cancel.querySelector('.ch-akc-subject')).toBeNull();

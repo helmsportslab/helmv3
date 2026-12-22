@@ -64,11 +64,14 @@ describe('checkDemoCoverage', () => {
 
 describe('wrongWeekdays (DD-18)', () => {
   it('passes a weekday that matches its date', () => {
+    expect(wrongWeekdays('Practice Thursday, Nov 12 at 2:30.', '2026-11-10')).toEqual([]);
+    // Rows written before the month came first (22 Dec 2026) are still read.
     expect(wrongWeekdays('Practice Thursday 12 Nov at 2:30.', '2026-11-10')).toEqual([]);
+    expect(wrongWeekdays('Practice Thursday 14 Nov at 2:30.', '2026-11-10')).toEqual(['Thursday 14 Nov (is a Saturday)']);
   });
   it('flags one that does not, picking the year nearest the message', () => {
-    expect(wrongWeekdays('Practice Thursday 14 Nov at 2:30.', '2026-11-10')).toEqual(['Thursday 14 Nov (is a Saturday)']);
-    expect(wrongWeekdays('Vans leave Sunday 3 Jan.', '2026-12-28')).toEqual([]);
+    expect(wrongWeekdays('Practice Thursday, Nov 14 at 2:30.', '2026-11-10')).toEqual(['Thursday, Nov 14 (is a Saturday)']);
+    expect(wrongWeekdays('Vans leave Sunday, Jan 3.', '2026-12-28')).toEqual([]);
   });
 });
 

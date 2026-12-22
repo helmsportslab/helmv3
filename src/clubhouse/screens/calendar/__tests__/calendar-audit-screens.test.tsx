@@ -197,7 +197,7 @@ describe('F24 · ?new=1 on the phone opens on the day being viewed', () => {
     asPhone();
     wrap(cal([], { anchor: '2026-10-20' }), { initialNew: true });
     // The phone's fields are buttons; the review line says the day.
-    expect(document.querySelector('.ch-rcpt')?.textContent).toContain('Tue 20 Oct');
+    expect(document.querySelector('.ch-rcpt')?.textContent).toContain('Tue, Oct 20');
   });
 });
 

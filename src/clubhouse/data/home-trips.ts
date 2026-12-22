@@ -44,14 +44,14 @@ const at = (ymd: string) => new Date(`${ymd}T12:00:00Z`);
 const weekdayDay = (ymd: string) => `${weekdayShortUtc(at(ymd))} ${Number(ymd.slice(8, 10))}`;
 const month = (ymd: string) => formatWith(at(ymd), { timeZone: 'UTC', month: 'short' });
 
-/** "Tue 17 Nov", as Home names a day (Latest rounds' "Wed 21 Oct"). */
+/** "Tue, Nov 17", as Home names a day (Latest rounds' "Wed, Oct 21"). */
 export function dayMonth(ymd: string): string {
-  return `${weekdayDay(ymd)} ${month(ymd)}`;
+  return `${weekdayShortUtc(at(ymd))}, ${month(ymd)} ${Number(ymd.slice(8, 10))}`;
 }
 
-/** "Fri 13 – Sun 15 Nov", "Sat 31 Oct – Mon 2 Nov", "Fri 13 Nov". */
+/** "Fri, Nov 13 – Sun 15", "Sat, Oct 31 – Mon, Nov 2", "Fri, Nov 13". */
 export function tripDates(from: string, to: string): string {
   if (from === to) return dayMonth(from);
   const sameMonth = from.slice(0, 7) === to.slice(0, 7);
-  return `${weekdayDay(from)}${sameMonth ? '' : ` ${month(from)}`} – ${dayMonth(to)}`;
+  return `${dayMonth(from)} – ${sameMonth ? weekdayDay(to) : dayMonth(to)}`;
 }

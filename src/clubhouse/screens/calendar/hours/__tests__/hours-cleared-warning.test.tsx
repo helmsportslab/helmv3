@@ -70,7 +70,7 @@ describe('MO-17: a cleared warning leaves, and what changed is washed', () => {
     const week = flag(/hours this week, over/);
     rerender(view(cleared));
     // The cleared flag is still drawn while it leaves, out of the accessibility tree; the week's flag stays put.
-    const mon = flag(/Mon 9 Nov: 6 hours, over the 4-hour day/);
+    const mon = flag(/Mon, Nov 9: 6 hours, over the 4-hour day/);
     expect(mon).toHaveAttribute('data-leaving');
     expect(mon).toHaveAttribute('aria-hidden', 'true');
     expect(week).not.toHaveAttribute('data-leaving');
@@ -103,7 +103,7 @@ describe('MO-17: a cleared warning leaves, and what changed is washed', () => {
     prefs.showAnimations = false;
     const { rerender } = render(view(PREVIEW_HOURS));
     rerender(view(cleared));
-    expect(within(theoGroup()).queryByText(/Mon 9 Nov: 6 hours/)).toBeNull();
+    expect(within(theoGroup()).queryByText(/Mon, Nov 9: 6 hours/)).toBeNull();
     expect(monday()).toHaveAttribute('data-changed');
   });
 });

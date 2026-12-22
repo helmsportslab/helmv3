@@ -30,10 +30,10 @@ export function weekdayName(iso: string): string {
   return WEEKDAY_NAMES[weekday(iso)]!;
 }
 
-/** "Thursday 13 Nov", for copy. */
+/** "Thursday, Nov 13", for copy. */
 export function dayLabel(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
-  return `${weekdayName(iso)} ${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()]}`;
+  return `${weekdayName(iso)}, ${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCDate()}`;
 }
 
 /** The first day on or after `iso` whose weekday is `dow`. */

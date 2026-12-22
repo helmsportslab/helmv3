@@ -11,7 +11,7 @@ const lines = (rows: FeedChangeRow[], nowMs = NOW) => feedChangeLines(rows, { ti
 
 describe('feedChangeLines', () => {
   it('writes the line for a live mark, with who and the day', () => {
-    expect(lines([row()]).get('e1')).toBe('Moved from 1:00 PM by Coach Okafor on Wed 14 October.');
+    expect(lines([row()]).get('e1')).toBe('Moved from 1:00 PM by Coach Okafor on Wed, October 14.');
   });
 
   it('says a cancellation and a place change in their own words', () => {

@@ -38,8 +38,8 @@ export const KIND_LABEL: Record<(typeof KINDS)[number], string> = { regular: 'Re
 export const START_TYPES = ['tee_times', 'shotgun', 'two_tees'] as const;
 const START_WORDS: Record<TourStartType, string> = { tee_times: '', shotgun: ' shotgun', two_tees: ' off two tees' };
 
-/** "Fri 22 to Sun 24 Jan 2027": the app's own range, with the year, so a date in another year cannot be misread. */
-export const daysWords = (first: string, last: string): string => `${rangeText(first, last)} ${last.slice(0, 4)}`;
+/** "Fri, Jan 22 to Sun 24, 2027": the app's own range, with the year, so a date in another year cannot be misread. */
+export const daysWords = (first: string, last: string): string => `${rangeText(first, last)}, ${last.slice(0, 4)}`;
 /** "8:00 AM" from a 24-hour "08:00". */
 export const clock = (time: string): string => `${Number(time.slice(0, 2)) % 12 || 12}:${time.slice(3)} ${Number(time.slice(0, 2)) < 12 ? 'AM' : 'PM'}`;
 export const startWords = (day: string, time: string | null, type: TourStartType = 'tee_times'): string => `${shortDay(day)}, ${time ? `${clock(time)}${START_WORDS[type]}` : 'no time yet'}`;

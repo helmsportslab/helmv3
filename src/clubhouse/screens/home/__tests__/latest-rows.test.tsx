@@ -11,7 +11,7 @@ const round = (id: string, playerId: string, score: number, toPar: number | null
   date,
   course,
   kind,
-  day: date === '2026-10-21' ? 'Wed 21 Oct' : date === '2026-10-20' ? 'Tue 20 Oct' : 'Sat 3 Oct',
+  day: date === '2026-10-21' ? 'Wed, Oct 21' : date === '2026-10-20' ? 'Tue, Oct 20' : 'Sat, Oct 3',
   score,
   toPar,
   holes: null,
@@ -25,7 +25,7 @@ describe('latestRows (W4: one event, one row)', () => {
     // The owner's preview: three rows of Cole Bennett, Springfield CC, Wed 21 Oct, that read the same.
     const rows = latestRows([round('r3', 'cole', 73, 1, '2026-10-21'), round('r2', 'cole', 77, 5, '2026-10-21'), round('r1', 'cole', 74, 2, '2026-10-20')], 4);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ meta: 'Springfield CC · Tue 20 Oct–Wed 21 Oct · Rounds 74, 77, 73', score: 224, toPar: 8, scores: [74, 77, 73] });
+    expect(rows[0]).toMatchObject({ meta: 'Springfield CC · Tue, Oct 20–Wed, Oct 21 · Rounds 74, 77, 73', score: 224, toPar: 8, scores: [74, 77, 73] });
   });
 
   it('keeps other players, other courses and a round weeks apart as their own rows', () => {

@@ -90,9 +90,9 @@ describe('CAL-3 the sheet’s rows and clashes (60185)', () => {
 
   it('says a clash in words where the copy lands, against that week’s classes', () => {
     const clashes = copyClashes(WEEK, [WEEK[0]!, WEEK[1]!], people);
-    expect(clashes.get('sg')).toBe('Overlaps Priya · STAT 201 on Tue 8 Dec');
+    expect(clashes.get('sg')).toBe('Overlaps Priya · STAT 201 on Tue, Dec 8');
     expect(clashes.has('mtg')).toBe(false);
-    expect(copyWeeksLine('2026-11-29')).toBe('Sun 29 Nov – Sat 5 Dec to Sun 6 – Sat 12 Dec');
+    expect(copyWeeksLine('2026-11-29')).toBe('Sun, Nov 29 – Sat, Dec 5 to Sun, Dec 6 – Sat 12');
   });
 });
 
@@ -121,8 +121,8 @@ describe('CAL-3 More › Copy a week (60185)', () => {
   it('publishes the ticked events in one call, telling no one unless asked, and goes to the new week', async () => {
     copy.mockResolvedValue({ success: true, data: { items: [{ sourceId: 'sg', status: 'published', eventId: 'n1' }, { sourceId: 'mtg', status: 'published', eventId: 'n2' }] } });
     const { user, d } = await openSheet();
-    expect(d.getByText('Sun 29 Nov – Sat 5 Dec to Sun 6 – Sat 12 Dec')).toBeTruthy();
-    expect(d.getByText('Overlaps Priya · STAT 201 on Tue 8 Dec')).toBeTruthy();
+    expect(d.getByText('Sun, Nov 29 – Sat, Dec 5 to Sun, Dec 6 – Sat 12')).toBeTruthy();
+    expect(d.getByText('Overlaps Priya · STAT 201 on Tue, Dec 8')).toBeTruthy();
     expect((d.getByRole('checkbox', { name: /Invitational R1/ }) as HTMLInputElement).disabled).toBe(true);
     await user.click(d.getByRole('checkbox', { name: /Team meeting/ }));
     expect((d.getByRole('switch', { name: 'Tell invited players' }) as HTMLInputElement).getAttribute('aria-checked') ?? 'false').toBe('false');

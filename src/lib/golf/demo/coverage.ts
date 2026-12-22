@@ -63,7 +63,9 @@ const TEST_COPY = /\b(momentic|qa (audit|attach)|audit testplayer|lorem ipsum)\b
 /** The tag the retired clone seeder appended to round notes (DD-02). */
 const SEED_TAG = /\[seed[-:]|seed-from-/i;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const DATED_COPY = /\b(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday) (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g;
+const MONTH = '(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)';
+/** "Thursday, Nov 12", and "Thursday 12 Nov" as rows written before 22 Dec 2026 have it. */
+const DATED_COPY = new RegExp(`\\b(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)(?:, ${MONTH} (\\d{1,2})| (\\d{1,2}) ${MONTH})\\b`, 'g');
 
 /** True between the first week of a term and its last week, when a coach expects fresh rounds and events. */
 export function inTerm(today: string): boolean {
@@ -84,7 +86,9 @@ export function termTapering(today: string): boolean {
 export function wrongWeekdays(text: string, writtenOn: string): string[] {
   const wrong: string[] = [];
   for (const m of text.matchAll(DATED_COPY)) {
-    const [whole, name, d, mon] = m;
+    const [whole, name] = m;
+    const mon = m[2] ?? m[5];
+    const d = m[3] ?? m[4];
     const month = String(MONTHS.indexOf(mon!) + 1).padStart(2, '0');
     const y = Number(writtenOn.slice(0, 4));
     const candidates = [y - 1, y, y + 1].map((yy) => `${yy}-${month}-${String(Number(d)).padStart(2, '0')}`);

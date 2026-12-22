@@ -614,4 +614,4 @@ function FilePicker({ open, teamId, eventId, attached, preview, onClose, onAttac
   );
 }
 
-export const busyLabel = (e: ChCalEvent) => `${dowOf(e.date)} ${dayNum(e.date)} ${monthName(e.date).slice(0, 3)}`;
+export const busyLabel = (e: ChCalEvent) => `${dowOf(e.date)}, ${monthName(e.date).slice(0, 3)} ${dayNum(e.date)}`;

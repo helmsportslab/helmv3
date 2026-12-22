@@ -224,7 +224,7 @@ function DetailsPhone({ team, scoring, writes, season }: { team: ChTeamInfo | nu
       <Group title="Team details" note={scoring.s ? 'The timezone sets when every event and reminder happens.' : undefined}>
         {team && <NavRow data-ctl="CTL-P008-090" label="Team name" value={team.name} onClick={() => setEditing(true)} />}
         {/* #2865: the season is computed (1 August in the team's zone), as on every other tab; nothing for a coach to keep up to date. */}
-        {team && <InfoRow label="Season" value={season} help="Turns over on 1 August." />}
+        {team && <InfoRow label="Season" value={season} help="Turns over on August 1." />}
         {scoring.s && <PickerRow label="Team timezone" value={scoring.s.timezone} options={TIMEZONE_OPTIONS} disabled={scoring.busy} onPick={(v) => scoring.pick('timezone', v)} />}
       </Group>
       {team && <TeamSheet open={editing} onClose={() => setEditing(false)} team={team} writes={writes} />}
