@@ -70,7 +70,9 @@ export function TripFocal({
   const [said, setSaid] = useState('');
   const i = Math.min(at, trips.length - 1);
   const t = trips[i]!;
-  const cd = countdownWords(t.toGo ?? t.inDays);
+  // A player who isn't on the trip gets no countdown and no rail: it isn't theirs to leave on (GAP-H-02, team-hub-12).
+  const away = !coach && t.mine === false;
+  const cd = away ? null : countdownWords(t.toGo ?? t.inDays);
   const page = (d: 1 | -1) => {
     haptic('select');
     const to = Math.max(0, Math.min(trips.length - 1, i + d));
@@ -81,7 +83,7 @@ export function TripFocal({
   return (
     <section className="ch-hn-focal" aria-labelledby={`ch-hn-trip-${t.id}`}>
       <div className="ch-hn-focal__top">
-        <span className="ch-hn-kick">Next trip</span>
+        <span className="ch-hn-kick">{away ? 'Team trip' : 'Next trip'}</span>
         {trips.length > 1 && (
           <span className="ch-hn-pager ch-num">
             <button data-ctl="CTL-P010-079" type="button" aria-label="Previous trip" disabled={i === 0} onClick={() => page(-1)}>
@@ -114,7 +116,7 @@ export function TripFocal({
           <span>{[t.destination, t.dates ? keepTokens(t.dates) : null].filter(Boolean).join(' · ')}</span>
         </span>
       </div>
-      <Rail t={t} />
+      {away ? null : <Rail t={t} />}
       <div className="ch-hn-focal__foot">
         {coach ? (
           t.travelers && t.travelers.length ? (
@@ -128,6 +130,8 @@ export function TripFocal({
             <Icon icon={Check} size={15} />
             <span>You’re traveling</span>
           </span>
+        ) : away ? (
+          <span className="ch-hn-focal__who">Team away. You’re not on this trip.</span>
         ) : null}
         <span className="ch-hn-focal__sp" />
         {onItinerary && (
