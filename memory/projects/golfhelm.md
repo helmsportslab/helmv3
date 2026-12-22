@@ -674,6 +674,7 @@ src/lib/coachhelm/
 - `src/app/golf/actions/crm-activity.ts`
 - `src/app/golf/actions/crm-assignee.ts`
 - `src/app/golf/actions/crm-automations.ts`
+- `src/app/golf/actions/crm-coach-pages.ts`
 - `src/app/golf/actions/crm-coach-signs.ts`
 - `src/app/golf/actions/crm-dedup.ts`
 - `src/app/golf/actions/crm-email-results.ts`

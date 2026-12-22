@@ -129,6 +129,10 @@
       "schedule": "*/15 * * * *"
     },
     {
+      "path": "/api/cron/refresh-coach-pages",
+      "schedule": "35 * * * *"
+    },
+    {
       "path": "/api/cron/helm-debug-prune",
       "schedule": "30 4 * * *"
     },

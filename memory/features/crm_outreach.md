@@ -193,7 +193,7 @@ that break the naming convention and are easy to miss:
   (both: bad/stale signature → 401; signed body that is not a JSON object →
   400. svix 2 `verify()` returns nothing, so the routes parse the verified raw
   body; contract test `resend/__tests__/signature-verification.test.ts`)
-- `src/app/api/cron/{process-sequences,ingest-gmail-replies,refresh-engagement}/route.ts`
+- `src/app/api/cron/{process-sequences,ingest-gmail-replies,refresh-engagement,refresh-coach-pages}/route.ts`
   — all `Bearer ${CRON_SECRET}` via `requireCronAuth`
 
 ## Core Data
@@ -204,7 +204,8 @@ Owned tables, all `crm_`-prefixed except the email ledger:
 `crm_email_templates`, `crm_events`, `crm_google_calendar_tokens`, `crm_notes`,
 `crm_replies`, `crm_segments`, `crm_sequences`, `crm_sequence_steps`,
 `crm_sequence_enrollments`, `crm_tasks`, `crm_automations`,
-`crm_stage_transitions`, `crm_unmatched_inbound`, `crm_settings` (one row), plus `emails`,
+`crm_stage_transitions`, `crm_unmatched_inbound`, `crm_settings` (one row),
+`crm_school_pages`, `crm_coach_page_checks`, `crm_coach_proposals`, plus `emails`,
 `email_events`, `email_clicks` and `golf_demo_sessions`.
 
 Derived: `v_crm_people_events` and `v_crm_answers`. No screen reads
@@ -215,6 +216,9 @@ Reached only through `SECURITY DEFINER` RPCs, never a direct `.from()`:
 `get_crm_email_stats`, `get_crm_stage_ages`, `get_crm_weekly_kpis`,
 `get_crm_coach_stage_history`, `get_crm_email_results`, `get_crm_coach_signs`.
 
+`crm_save_school_read` (service role only) and `crm_decide_coach_proposals` run as
+the caller, so row security still decides.
+
 Touched but **not owned**: `users` (role check), `admin_events`,
 `demo_requests` (written upstream by `src/app/actions/demo-request.ts`; CRM only
 reads it), `background_job_logs`.
@@ -223,7 +227,7 @@ reads it), `background_job_logs`.
 
 | Data | Path |
 | --- | --- |
-| Coaches | CSV import (`ImportModal`, `scripts/crm/*`), Add Coach, and website demo requests (`src/app/actions/demo-request.ts`) |
+| Coaches | CSV import (`ImportModal`, `scripts/crm/*`), Add Coach, website demo requests (`src/app/actions/demo-request.ts`), and approved finds from school pages |
 | Replies | Gmail → `ingest-gmail-replies` → `crm_replies` when the sender is a known coach |
 | An answer from another address | same job: filed under the coach whose email it answers (by `In-Reply-To`), one message at a time, when it is exactly one coach and Gmail confirmed the sender |
 | Mail from anyone else | same job → `crm_unmatched_inbound`, worked in Inbox → Other mail (`crm-unmatched.ts`): file under a coach, which inserts the `crm_replies` row, or clear |
@@ -233,12 +237,36 @@ reads it), `background_job_logs`.
 | Demo requests | website form → `demo_requests` (`status`, `crm_coach_id`), worked in Inbox → Needs you |
 | Demo visits | demo gate → `golf_demo_sessions`; `traffic_quality = 'automated'` is a mail filter opening the link, and is left out everywhere. Any other visit emails the team at once, once a day per person and at most ten an hour, from production only. A new lead takes its division from a coach already at that school (`school-place.ts`) |
 | Mail older than a week | Settings → Sync → Import older mail (`/api/crm/import-mail`): the same Gmail job, a week at a time from 1 March 2026. It skips old bounces, and a coach who wrote back leaves their sequence, as with new mail. The hourly run looks back seven days, then reads one older week by itself until it meets them (`crm_settings.older_mail_read_to`) |
+| What a school's own page says about its coaches | `refresh-coach-pages`, hourly → `crm_school_pages`, `crm_coach_page_checks` and `crm_coach_proposals`, never `crm_coaches`. Coaches → Updates approves or skips |
 | Scores | `refresh-engagement` every four hours → `crm_coach_engagement` |
 
 **The contact log owns "contacted".** Inserting any `crm_contact_log` row that is
 not a note and not in the future moves `crm_coaches.last_contacted_at` forward and
 takes an unarchived `new_lead` to `contacted`, with a follow-up three days later
 (`trg_crm_contact_log_touch_coach`). A new sender only has to write the log.
+
+**A school's page suggests, an admin decides** (`src/lib/crm/coach-pages/`). The
+hourly job reads the staff directory, each golf team's coaches page and up to four
+coaches' own pages. It takes 32 schools a run and comes back to each about once a
+month. What differs waits in Coaches → Updates, with the page and the day it was
+read. The rules worth knowing:
+
+- *Not listed* is only that. It is said when every page that could list the coach
+  was read, and never when one failed. Nobody is archived without a yes.
+- *Cell* is a number the page calls cell or mobile. *Probably a cell* is one that
+  nobody else at a school shares the first six digits of, where at least five
+  people share another six. It may be a golf course's line, so it is kept apart.
+- *Team* comes from the team's own page or a title that names it. A coach of both
+  loses one only when the other team's page was read without them.
+- An answer is remembered: what was skipped is not suggested again.
+- `athletics-sites.json` is every NCAA member with its site, from ncaa.com
+  (`scripts/crm/list-athletics-sites.mjs`, about once a year). A member the CRM has
+  nobody at is read too, and its golf coaches are offered as new. NAIA, NJCAA and
+  CCCAA publish no list a program may read, so schools of theirs that the CRM
+  doesn't have are not found.
+- The reader says nothing about Helm, follows robots.txt, asks one page at a time
+  per site and leaves a site that refuses alone for 90 days. Try it without a
+  database with `scripts/crm/read-coach-pages.ts`; keep its files out of the repo.
 
 Settings → Sync (`crm-sync-health.ts`) shows when each feed last reported, and
 lists coaches who have a Helm account but are not marked Won.

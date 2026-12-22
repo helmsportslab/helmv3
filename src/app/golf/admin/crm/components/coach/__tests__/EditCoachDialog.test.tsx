@@ -26,10 +26,10 @@ describe('EditCoachDialog', () => {
     const props = { onClose: vi.fn(), onSave };
     const { user, getByLabelText, getByRole, rerender } = render(<EditCoachDialog coach={ROW} details="loading" {...props} />);
     expect(getByLabelText(/^Budget/)).toHaveProperty('disabled', true);
-    await user.type(getByLabelText(/^Phone/), '555');
+    await user.type(getByLabelText(/^Office phone/), '555');
     rerender(<EditCoachDialog coach={FULL} details="ready" {...props} />);
     expect(getByLabelText(/^Budget/)).toHaveProperty('value', '$2,000');
-    expect(getByLabelText(/^Phone/)).toHaveProperty('value', '555');
+    expect(getByLabelText(/^Office phone/)).toHaveProperty('value', '555');
     await user.clear(getByLabelText(/^Budget/));
     await user.click(getByRole('button', { name: 'Save' }));
     expect(onSave).toHaveBeenCalledExactlyOnceWith({ phone: '555', budget_range: null });
@@ -37,7 +37,7 @@ describe('EditCoachDialog', () => {
 
   it('says which details did not load instead of showing them empty', () => {
     const { getByLabelText } = render(<EditCoachDialog coach={ROW} details="failed" onClose={vi.fn()} onSave={vi.fn()} />);
-    for (const label of [/^Budget/, /^Time zone/, /^Internal comments/]) {
+    for (const label of [/^Cell phone/, /^Budget/, /^Time zone/, /^Internal comments/]) {
       expect(getByLabelText(label)).toHaveProperty('disabled', true);
       expect(getByLabelText(label)).toHaveProperty('placeholder', 'Didn’t load');
     }

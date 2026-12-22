@@ -58,7 +58,7 @@ export function CoachFields({ uid, form, set }: { uid: string; form: CoachForm; 
       {text('name', 'Name', { required: true })}
       {text('title', 'Title', { optional: true })}
       {text('email', 'Email', { type: 'email', optional: true })}
-      {text('phone', 'Phone', { type: 'tel', optional: true })}
+      {text('phone', 'Office phone', { type: 'tel', optional: true })}
       {text('school', 'School', { required: true })}
       {text('conference', 'Conference', { optional: true })}
       <CrmField label="Division" htmlFor={`${uid}-division`}>

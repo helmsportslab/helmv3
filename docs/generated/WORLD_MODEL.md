@@ -349,6 +349,7 @@ Team Operations · active · criticality high · owner product
 | `vercel_cron:/api/cron/integrity-check` | vercel_cron | _unmapped_ |
 | `vercel_cron:/api/cron/log-retention` | vercel_cron | `admin_selfheal` |
 | `vercel_cron:/api/cron/practice-scheduled-publish` | vercel_cron | `team_operations` |
+| `vercel_cron:/api/cron/refresh-coach-pages` | vercel_cron | `crm_outreach` |
 | `vercel_cron:/api/cron/refresh-engagement` | vercel_cron | `crm_outreach` |
 | `vercel_cron:/api/cron/reliability-triage` | vercel_cron | `admin_platform` |
 | `vercel_cron:/api/cron/selfheal-triage` | vercel_cron | `admin_platform` |

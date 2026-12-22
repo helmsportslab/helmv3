@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import { IconX } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { digitsOf } from '@/lib/crm/coach-pages/phone';
 import type { Coach } from '../../crm-config';
 import { CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS } from '../../page-contracts';
 import { divisionWords, programWords } from '../coaches/coach-words';
@@ -22,6 +23,8 @@ export function DetailsCard({ coach, onEdit, onUpdate }: { coach: Coach; onEdit?
   };
   const add = (what: string) => onEdit && <Button variant="ghost" onClick={onEdit} className="crm-plain">{what}</Button>;
 
+  const page = coach.page_check;
+  const day = (iso: string) => format(new Date(iso), 'MMM d, yyyy');
   const rows: Array<[string, ReactNode]> = [
     ['Email', coach.email ? (
       <>
@@ -29,8 +32,17 @@ export function DetailsCard({ coach, onEdit, onUpdate }: { coach: Coach; onEdit?
         <EmailStatusBadge {...coach} />
       </>
     ) : add('Add an email')],
-    ['Phone', coach.phone ? <a href={`tel:${coach.phone}`} className="crm-plain">{coach.phone}</a> : add('Add a phone number')],
-    ['Staff page', coach.athletics_url && <a href={coach.athletics_url} target="_blank" rel="noopener noreferrer" className="crm-plain">Open their golf page</a>],
+    // One number can be both, once a likely cell was taken for theirs.
+    ['Office phone', coach.phone && digitsOf(coach.phone) === digitsOf(coach.cell_phone) ? null : coach.phone ? <a href={`tel:${coach.phone}`} className="crm-plain">{coach.phone}</a> : add('Add a phone number')],
+    ['Cell', coach.cell_phone && <a href={`tel:${coach.cell_phone}`} className="crm-plain">{coach.cell_phone}</a>],
+    ['Staff page', page ? (
+      <>
+        <a href={page.page_url} target="_blank" rel="noopener noreferrer" className="crm-plain">Open the page</a>
+        <span className={page.listed ? 'crm-sub' : 'crm-sub crm-late'}>
+          {page.listed ? `Listed when checked on ${day(page.checked_at)}` : `Not listed when checked on ${day(page.checked_at)}${page.last_listed_at ? `. Last listed ${day(page.last_listed_at)}` : ''}`}
+        </span>
+      </>
+    ) : coach.athletics_url && <a href={coach.athletics_url} target="_blank" rel="noopener noreferrer" className="crm-plain">Open their golf page</a>],
     ['Program', [divisionWords(coach.division), programWords(coach.program), coach.conference].filter(Boolean).join(', ')],
     ['Players', coach.team_size],
     ['Software', coach.current_software],

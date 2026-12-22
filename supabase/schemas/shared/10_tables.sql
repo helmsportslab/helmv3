@@ -197,6 +197,40 @@ CREATE TABLE IF NOT EXISTS "public"."crm_automations" (
 
 ALTER TABLE "public"."crm_automations" OWNER TO "postgres";
 
+CREATE TABLE IF NOT EXISTS "public"."crm_coach_page_checks" (
+    "coach_id" "uuid" NOT NULL,
+    "listed" boolean NOT NULL,
+    "page_url" "text" NOT NULL,
+    "checked_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "last_listed_at" timestamp with time zone
+);
+
+ALTER TABLE "public"."crm_coach_page_checks" OWNER TO "postgres";
+
+CREATE TABLE IF NOT EXISTS "public"."crm_coach_proposals" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "dedupe_key" "text" NOT NULL,
+    "school_key" "text" NOT NULL,
+    "school" "text" NOT NULL,
+    "kind" "text" NOT NULL,
+    "coach_id" "uuid",
+    "old_value" "text",
+    "new_value" "text",
+    "person" "jsonb",
+    "page_url" "text" NOT NULL,
+    "seen_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "status" "text" DEFAULT 'open'::"text" NOT NULL,
+    "decided_at" timestamp with time zone,
+    "decided_by" "uuid",
+    CONSTRAINT "crm_coach_proposals_check" CHECK ((("kind" = 'new_coach'::"text") = ("coach_id" IS NULL))),
+    CONSTRAINT "crm_coach_proposals_check1" CHECK ((("kind" <> 'new_coach'::"text") OR (("person" ->> 'name'::"text") IS NOT NULL))),
+    CONSTRAINT "crm_coach_proposals_check2" CHECK ((("kind" = ANY (ARRAY['not_listed'::"text", 'new_coach'::"text"])) OR ("new_value" IS NOT NULL))),
+    CONSTRAINT "crm_coach_proposals_kind_check" CHECK (("kind" = ANY (ARRAY['phone'::"text", 'cell'::"text", 'email'::"text", 'title'::"text", 'program'::"text", 'not_listed'::"text", 'new_coach'::"text"]))),
+    CONSTRAINT "crm_coach_proposals_status_check" CHECK (("status" = ANY (ARRAY['open'::"text", 'approved'::"text", 'skipped'::"text"])))
+);
+
+ALTER TABLE "public"."crm_coach_proposals" OWNER TO "postgres";
+
 CREATE TABLE IF NOT EXISTS "public"."crm_coaches" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "name" "text" NOT NULL,
@@ -237,7 +271,8 @@ CREATE TABLE IF NOT EXISTS "public"."crm_coaches" (
     "email_status" "public"."email_status" DEFAULT 'valid'::"public"."email_status" NOT NULL,
     "role_level" "text",
     "is_primary_contact" boolean DEFAULT false NOT NULL,
-    "assigned_to" "text"
+    "assigned_to" "text",
+    "cell_phone" "text"
 );
 
 ALTER TABLE "public"."crm_coaches" OWNER TO "postgres";
@@ -407,6 +442,21 @@ CREATE TABLE IF NOT EXISTS "public"."crm_notes" (
 );
 
 ALTER TABLE "public"."crm_notes" OWNER TO "postgres";
+
+CREATE TABLE IF NOT EXISTS "public"."crm_school_pages" (
+    "school_key" "text" NOT NULL,
+    "site" "text",
+    "site_from" "text",
+    "page_url" "text",
+    "result" "text",
+    "tried_at" timestamp with time zone,
+    "read_at" timestamp with time zone,
+    "due_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "crm_school_pages_result_check" CHECK (("result" = ANY (ARRAY['read'::"text", 'no_coaches'::"text", 'no_site'::"text", 'not_confirmed'::"text", 'robots'::"text", 'refused'::"text", 'missing'::"text", 'unreachable'::"text", 'no_time'::"text"]))),
+    CONSTRAINT "crm_school_pages_site_from_check" CHECK (("site_from" = ANY (ARRAY['ncaa'::"text", 'homepage'::"text", 'saved'::"text", 'person'::"text"])))
+);
+
+ALTER TABLE "public"."crm_school_pages" OWNER TO "postgres";
 
 CREATE TABLE IF NOT EXISTS "public"."crm_segments" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
