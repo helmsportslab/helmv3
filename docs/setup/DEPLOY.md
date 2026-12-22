@@ -101,6 +101,10 @@ URL Configuration). Schema changes reach production through
 ## Troubleshooting
 
 - **Build fails:** `npm run typecheck`, `npm run lint`, then `npm run build`.
+- **Build runs out of memory in "Running TypeScript":** the type check of the
+  whole app needs most of the 16 GB build machine. `vercel.json` gives it a
+  12 GB heap, the same as `ci.yml`'s Build step; keep the two equal, or a green
+  CI build says nothing about the deploy. `npm run build` alone uses 8 GB.
 - **Auth not working:** check the redirect URLs and the Supabase env vars.
 - **Deploy "skipped":** `scripts/vercel-ignore-build.sh` skips any Git-source
   build except a production build of `main`. CLI deploys (no
