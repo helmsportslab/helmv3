@@ -115,6 +115,11 @@
 .ch-akc-change { margin: 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-secondary); }
 .ch-akc-change b { color: var(--ch-text-primary); }
 
+/* A tournament's rounds: a line each, a hairline between, so three starts read as a list and not a sentence. */
+.ch-akc-rounds { margin: 0; padding: 0; list-style: none; }
+.ch-akc-rounds > li { padding: 8px 0; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-primary); overflow-wrap: anywhere; }
+.ch-akc-rounds > li + li { border-top: var(--ch-hairline-w) solid var(--ch-separator); }
+
 /* What changes: how it stands now, struck through, and how it will stand under it. */
 .ch-akc-diff { display: grid; gap: 4px; }
 .ch-akc-diff > p { margin: 0; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); overflow-wrap: anywhere; text-wrap: pretty; }

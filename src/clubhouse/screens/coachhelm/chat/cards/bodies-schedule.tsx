@@ -313,6 +313,39 @@ export function LineupBody(props: BodyProps) {
   );
 }
 
+/**
+ * A41. A new tournament (21 Dec 2026): anything to check first, its name, days and course, every round's start, who plays, then
+ * who hears about it. The round starts are what a coach gets wrong and cannot see from the dates, so they are never behind Details.
+ */
+export function TournamentBody(props: BodyProps) {
+  const { proposal: p, copy, phase, density, roster } = props;
+  const lineup = p.visual?.kind === 'lineup' ? p.visual : null;
+  const check = valueOf(p, 'Check first');
+  const rounds = (countedFact(p, 'Rounds')?.fact.value ?? '').split('\n').filter(Boolean);
+  const n = copy.told;
+  const lede = copy.reach === 'sends' ? tense(phase, { will: `Invites ${plural(n, 'player')} and asks each for a reply`, did: `Invited ${plural(n, 'player')}, who are asked to reply`, not: `Not sent. It would have gone to ${plural(n, 'player')}.` }) : 'On the team\u2019s calendar. Nobody is told.';
+  // The lineup is drawn seat by seat; a format that leaves somebody out still says so in Details.
+  const drawn = ['Check first', 'Tournament', 'Dates', 'Rounds', 'Course', 'Format', 'Told', 'Will not be told', 'They see', 'When', ...(lineup ? ['Lineup', 'Playing'] : [])];
+  return (
+    <Body label={lede} card={props} rows={restOf(p, drawn)} wordless={copy.reach === 'sends'}>
+      {check && <Warning first>{check.split('\n').join(' ')}</Warning>}
+      <Who proposal={p} density={density}>{copy.reach === 'sends' && <People people={peopleOf(p, roster)} total={n} density={density} />}</Who>
+      <Thing title={valueOf(p, 'Tournament') ?? p.summary} lines={[<span className="ch-num">{valueOf(p, 'Dates')}</span>, valueOf(p, 'Course')]} meta={[valueOf(p, 'Format')]} />
+      {rounds.length > 0 && (
+        <ul className="ch-akc-rounds" aria-label="Rounds">
+          {rounds.map((r) => (
+            <li key={r} className="ch-num">
+              {rounds.length === 1 ? r.replace(/^Round 1: /, '') : r}
+            </li>
+          ))}
+        </ul>
+      )}
+      {lineup && <SeatList seats={lineup.seats.filter((s) => !s.alternate)} roster={roster} label="Lineup" />}
+      <Delivery proposal={p} phase={phase} density={density} />
+    </Body>
+  );
+}
+
 export function LockBody(props: BodyProps) {
   const { proposal: p, phase, roster } = props;
   const visual = p.visual?.kind === 'lineup' ? p.visual : null;
