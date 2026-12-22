@@ -5,6 +5,7 @@
  * `setTournamentEntries` and never anything else. No React, no clock.
  */
 import type { TourEntriesInput } from '@/app/golf/actions/tournaments';
+import { scoreCounts } from './scoring';
 import type { ChTourAvailability, ChTourCandidate, ChTourEvent, ChTourFormPoint, ChTourLineupData, ChTourPlayer } from './types';
 
 export interface LineupDraft {
@@ -262,7 +263,7 @@ export function candidateStats(
 ): Pick<ChTourCandidate, 'form' | 'countRate' | 'countRounds' | 'chance' | 'chancePct' | 'eligibleRounds' | 'course'> {
   const rows = events
     .filter((e) => e.id !== exceptEventId && e.status === 'complete')
-    .flatMap((e) => e.playerRounds.filter((p) => p.playerId === playerId && p.role === 'lineup' && p.total != null).map((p) => ({ e, p })))
+    .flatMap((e) => e.playerRounds.filter((p) => p.playerId === playerId && p.role === 'lineup' && scoreCounts(p, e.rounds.find((r) => r.roundEventId === p.roundEventId))).map((p) => ({ e, p })))
     .sort((a, b) => a.e.startDate.localeCompare(b.e.startDate) || a.p.roundNumber - b.p.roundNumber);
   const judged = rows.filter(({ p }) => p.count === 'counted' || p.count === 'dropped' || p.count === 'tie');
   const counted = judged.filter(({ p }) => p.count === 'counted' || p.count === 'tie').length;

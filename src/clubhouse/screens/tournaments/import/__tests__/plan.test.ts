@@ -121,6 +121,20 @@ describe('results import: the field and places', () => {
     expect(us.rounds).toEqual([294, 292]);
   });
 
+  const board = (rows: string[][]) => readResults([{ name: 'Individual', rows: [['Player', 'Team', 'R1', 'R2'], ['Ava Lindqvist', 'Demo University', '72', '73'], ...rows] }]);
+  const five = [['Kai Ito', 'Elon', '72', '72'], ['Bo Kim', 'Elon', '73', '73'], ['Max Roy', 'Elon', '74', '74'], ['Lu Chen', 'Elon', '75', '75'], ['Ren Ota', 'Elon', '80', '80']];
+
+  it('an individual marked in the file never counts for another team', () => {
+    const elon = buildPlan(board([...five, ['Jo Park (Ind.)', 'Elon', '60', '60']]), ctx()).teams.find((t) => t.name === 'Elon')!;
+    expect(elon.rounds).toEqual([294, 294]);
+  });
+
+  it('a team with more players than a lineup and no written total stays blank, and says why', () => {
+    const plan = buildPlan(board([...five, ['Jo Park', 'Elon', '60', '60']]), ctx());
+    expect(plan.teams.find((t) => t.name === 'Elon')!).toMatchObject({ rounds: [null, null], total: null });
+    expect(plan.warnings.join(' ')).toMatch(/Elon.*more players than a lineup/);
+  });
+
   it('our team’s rounds count only our lineup: an individual’s or alternate’s low round in the file never does', () => {
     // Will is an individual here (and an alternate in the base event); his 70s would count first if he were in the lineup.
     const will = { 'William Harper': [card(-2), card(-2)] } as Record<string, [number[], number[]]>;

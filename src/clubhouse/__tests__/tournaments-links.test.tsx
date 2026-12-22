@@ -63,7 +63,7 @@ describe('LinkInbox', () => {
     expect(eventSel!.value).toBe(sug.eventId);
     expect(roundSel!.value).toBe(sug.roundEventId);
     fireEvent.click(within(row).getByRole('button', { name: 'Link round' }));
-    await waitFor(() => expect(link).toHaveBeenCalledWith(sug.roundEventId, data.candidates[0]!.playerId, data.candidates[0]!.roundId));
+    await waitFor(() => expect(link).toHaveBeenCalledWith(sug.roundEventId, data.candidates[0]!.playerId, data.candidates[0]!.roundId, false));
     // The row leaves the list as its write lands, and the page is re-read.
     await waitFor(() => expect(c.querySelectorAll('.ch-tour-links-row')).toHaveLength(2));
     expect(refresh).toHaveBeenCalled();

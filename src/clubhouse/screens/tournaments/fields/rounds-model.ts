@@ -43,6 +43,8 @@ export interface ChRoundDraft {
   eventId?: string | null;
   /** Read-side only (a saved tournament's rounds): a cancelled round is ignored by the order rule. */
   cancelled?: boolean;
+  /** Read-side only: the saved round this row is, with the course and tee it was saved on. */
+  saved?: { eventId: string; courseId: string | null; teeId: string | null };
 }
 
 export interface ChTourCourse {
@@ -139,7 +141,7 @@ export function roundsFromRange(first: string, last: string, prev: readonly ChRo
   for (let i = 0; i < n; i += 1) {
     const was = prev[i];
     // A new row's id is free among the rows before it and the ones just made.
-    out.push({ id: was?.id ?? nextRoundId([...prev, ...out]), date: addDays(first, i), tee: was?.tee ?? null, startType: was?.startType ?? 'tee_times', ...(was?.courseId !== undefined ? { courseId: was.courseId, courseLabel: was.courseLabel } : {}) });
+    out.push({ id: was?.id ?? nextRoundId([...prev, ...out]), date: addDays(first, i), tee: was?.tee ?? null, startType: was?.startType ?? 'tee_times', ...(was?.courseId !== undefined ? { courseId: was.courseId, courseLabel: was.courseLabel } : {}), ...(was?.saved ? { saved: was.saved } : {}) });
   }
   return out;
 }

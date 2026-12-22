@@ -339,7 +339,8 @@ export interface ChTourNextUp {
   alsoThisWeek: Array<{ eventId: string; label: string }>;
   /** The hero's one primary action by state (5.1.1). */
   /** `close`: the event is past its day and not final (`ChTourEvent.close` names the round). */
-  action: 'build' | 'publish' | 'open' | 'follow' | 'review' | 'close';
+  /** `start`: a round is today, the lineup is out and it has not started (`roundToStart` names it). */
+  action: 'build' | 'publish' | 'open' | 'start' | 'follow' | 'review' | 'close';
 }
 
 export interface ChTourFinishPlace {
@@ -660,7 +661,8 @@ export interface ChTourLinkCandidate {
   courseName: string | null;
   score: number;
   toPar: number | null;
-  suggestion: { eventId: string; roundEventId: string; roundNumber: number; confidence: 'high' | 'medium' | 'low' } | null;
+  /** `ambiguous`: two event rounds fit it as well, or two of the player's rounds fit this one, so the coach picks. */
+  suggestion: { eventId: string; roundEventId: string; roundNumber: number; confidence: 'high' | 'medium' | 'low'; ambiguous?: boolean } | null;
 }
 
 export interface ChTourLinksData {
@@ -788,7 +790,8 @@ export interface ChTourEventDraft {
   tiebreak: ChTourTiebreak;
   /** F-05: minutes before round 1's first tee to lock the lineup by (10 unless the coach chose otherwise). Optional in fixtures. */
   lockMinutes?: number;
-  rounds: Array<{ date: string; courseId: string | null; startType: ChTourStartType; firstTee: string | null }>;
+  /** `eventId` and `teeId` are a saved round's own, sent back with an edit so it stays the same round on the same tee. */
+  rounds: Array<{ eventId?: string; date: string; courseId: string | null; teeId?: string | null; startType: ChTourStartType; firstTee: string | null }>;
   fieldSize: number | null;
   fieldTeams: string[];
   line: { kind: 'advance' | 'cut' | 'match_play'; places: number } | null;
@@ -894,6 +897,19 @@ export interface ChTourLivePlayer {
 }
 
 /** What the live screen starts from (the snapshot RPC, 5L.8.2); `live-model.ts` derives the view from it. */
+/** A player's saved score as the coach's sheet opens on it, note and nines included. Coach only: the note is private. */
+export interface ChTourScoreSheet {
+  /** The entered total, or the linked GolfHelm round's once it is finished. */
+  total: number | null;
+  front: number | null;
+  back: number | null;
+  status: ScoreStatus;
+  wdAfterHole: number | null;
+  note: string | null;
+  /** The linked GolfHelm round, null for a typed score. */
+  roundId: string | null;
+}
+
 export interface ChTourLiveSnapshot {
   now: string;
   seq: number;
@@ -909,7 +925,9 @@ export interface ChTourLiveSnapshot {
   appScoring: 'record_only' | 'off';
   moments: ChTourMoment[];
   projection: { toPar: number; lo: number; hi: number } | null;
-  errors: Partial<Record<'field' | 'holes' | 'presence', true>>;
+  /** The saved score rows of this round by player, for the score sheet. A player with no row isn't in it. */
+  scoreSheets: Record<string, ChTourScoreSheet>;
+  errors: Partial<Record<'field' | 'holes' | 'presence' | 'notes', true>>;
 }
 
 // ── Player view and moments (5.11) ─────────────────────────────────────────────────────────────────────────────

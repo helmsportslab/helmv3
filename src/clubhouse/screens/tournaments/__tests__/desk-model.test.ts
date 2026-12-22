@@ -23,7 +23,7 @@ describe('desk model', () => {
     const short = rows.map((r) => {
       if (r.entry.playerId !== 'theo') return r;
       const cells = r.cells.map((c, i) => (i === r.cells.length - 1 ? null : c));
-      return { ...r, cells, total: cells.reduce((s, c) => s + (c?.total ?? 0), 0) };
+      return { ...r, cells, scored: r.scored - 1, total: cells.reduce((s, c) => s + (c?.total ?? 0), 0) };
     });
     const theo = short.find((r) => r.entry.playerId === 'theo')!;
     const full = short.filter((r) => r.entry.playerId !== 'theo' && r.cells.every((c) => c?.total != null));

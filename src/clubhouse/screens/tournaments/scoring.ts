@@ -94,6 +94,15 @@ const NONE: ChTourTeamRound = {
   droppedTotal: null,
 };
 
+/**
+ * Whether a score counts for the player: a finished total under an ok status, in a round that was not cancelled. A WD or DQ
+ * can still carry the strokes entered before it, and a washed-out round keeps its scores as a record; neither is a round
+ * played. Every sum or count of a player's own scores (the desk, the results file, the player's list, form) asks this.
+ */
+export function scoreCounts<S extends { status: ChTourScoreStatus; total: number | null }>(score: S | null | undefined, round: { cancelled?: unknown } | undefined): score is S & { total: number } {
+  return score != null && score.status === 'ok' && score.total != null && !round?.cancelled;
+}
+
 /** Only an ok score can count: WD, DQ and a DQ under review (`dq_pending`) are all out of the team score. */
 const counts = (s: ChTourPlayerScore): boolean => s.status === 'ok';
 const hasScore = (s: ChTourPlayerScore): boolean => counts(s) && s.total != null;

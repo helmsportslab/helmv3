@@ -14,7 +14,7 @@ import { EMPTY_COPY, FAILURE_COPY, InlineNotice } from '../../ui/Notices';
 import { Section } from '../../ui/Section';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
 import { useRefresh } from '../../lib/use-refresh';
-import { closeLabel, countLabel, countsEachRound, holesLabel, daysUntil, showChip, teamToday, plural, playLabel, tourDay, tourRange } from './format';
+import { closeLabel, countLabel, countsEachRound, holesLabel, daysUntil, showChip, teamToday, plural, playLabel, roundToStart, startLabel, tourDay, tourRange } from './format';
 import { SeasonLedger } from './SeasonLedger';
 import { TourChip, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, TourViewSwitch, rememberTourLinks, tourGate, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
@@ -29,6 +29,8 @@ const ACTION: Record<ChTourNextUp['action'], { label: string; icon: LucideIcon; 
   build: { label: 'Build lineup', icon: Users, to: 'lineup' },
   publish: { label: 'Publish lineup', icon: Send, to: 'lineup' },
   open: { label: 'Open event', icon: ArrowRight, to: 'desk' },
+  // The label names the round (startLabel).
+  start: { label: 'Start the round', icon: Radio, to: 'live' },
   follow: { label: 'Follow live', icon: Radio, to: 'live' },
   review: { label: 'Open review', icon: ClipboardCheck, to: 'review' },
   // The label names the round (closeLabel); this is its icon and where it goes.
@@ -183,8 +185,10 @@ function NextCard({ event: e, data, phone, today = false, arrived = false }: { e
   // started (coach audit, 13 Nov 2026). It is never "Live now".
   const closing = e.show === 'needs_closing' ? e.close : null;
   const base = ACTION[closing ? 'close' : (next?.action ?? 'open')];
-  const act = closing ? { ...base, label: closeLabel(closing) } : base;
-  const href = closing ? paths.live(e.id, closing.round) : { lineup: paths.lineup(e.id), desk: paths.desk(e.id), live: paths.live(e.id), review: paths.review(e.id) }[act.to];
+  const starting = !closing && next?.action === 'start' ? roundToStart(e) : null;
+  const act = closing ? { ...base, label: closeLabel(closing) } : starting ? { ...base, label: startLabel(starting) } : base;
+  const round = closing?.round ?? starting?.round;
+  const href = round != null ? paths.live(e.id, round) : { lineup: paths.lineup(e.id), desk: paths.desk(e.id), live: paths.live(e.id), review: paths.review(e.id) }[act.to];
   const missing = closing ? undefined : next?.readiness.find((r) => !r.done);
   const live = e.show === 'live';
   const days = daysUntil(teamToday(data.now, data.team.timezone), e.startDate);

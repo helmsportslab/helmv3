@@ -173,7 +173,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
 | P015 | — | 7 | 2 | 3 | 12 | 24 | 27 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 121 |
-| P016 | 33 | 2 | 1 | 29 | 4 | 43 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 4 | — | 4 | — | — | — | — | — | — | 3 | 143 |
+| P016 | 33 | 2 | 1 | 30 | 4 | 43 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 4 | — | 4 | — | — | — | — | — | — | 3 | 144 |
 | P017 | — | — | — | — | 12 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 34 |
 
 ## P001 Shell
@@ -2316,6 +2316,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 160424 | CH-16391 | 04 Empty | `PLAYER_EVENT_THE_EVENT_HAS_NO_ROUNDS` | implemented | Player event: the event has no rounds yet |
 | 160425 | CH-16392 | 04 Empty | `PLAYER_EVENT_THE_COACH_HAS_SHARED_NOTHING` | implemented | Player event: the coach has shared nothing |
 | 160426 | CH-16393 | 04 Empty | `PLAYER_EVENT_THE_TEAMS_RESULT_IS_NOT` | deprecated | Retired 2026-12-03: the team’s result is the coach’s (D-85). Player event: a "Team results" section that only ever said the result was elsewhere, even with every round final |
+| 160427 | CH-16383 | 04 Empty | `LINEUP_BUILDER_A_SAVE_WAS_REFUSED_BECAUSE` | implemented | Lineup builder: a save was refused because the event changed since the page was read |
 | 160480 | CH-16380 | 04 Empty | `IMPORT_RESULTS_NONE_OF_OUR_PLAYERS_ARE` | implemented | Import results: none of our players are in the file, or the file has team scores only |
 | 160481 | CH-16381 | 04 Empty | `ENTER_HOLES_NO_GRID_FOR_THE_ROUND` | implemented | Enter holes: no grid for the round (the course has no hole pars, no one is in the round) |
 | 160482 | CH-16382 | 04 Empty | `LINEUP_BUILDER_THE_LINEUPS_LOCK_TIME_HAS` | implemented | Lineup builder: the lineup's lock time has passed and it is not locked (launch readiness F-05; nothing locks it at that time) |

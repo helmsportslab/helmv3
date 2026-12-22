@@ -74,6 +74,8 @@ export interface ChFilePlayer {
   rounds: Record<number, ChFileRound>;
   /** The file's event total, where it gives one (a check on the rounds, never trusted over them). */
   total: number | null;
+  /** The file marks them as an individual ("(I)", "Ind."): their score never counts for their team. */
+  individual?: boolean;
 }
 
 export interface ChFileTeam {
@@ -277,6 +279,17 @@ export function placeOf(cell: string | undefined): ChPlace | null {
   return { n: Number(m[2]), tied: !!(m[1] || m[3]) };
 }
 
+/** "Ind.", "Individual" or "(I)": a player who plays for no team score. A bare "I" only counts in brackets. */
+const IND_ALONE = /^\(?\s*ind(?:iv|ividual)?s?\.?\s*\)?$/i;
+const IND_MARK = /\s*[([]\s*(?:i|ind(?:iv|ividual)?)\.?\s*[)\]]\s*|\s+(?:-\s*)?ind\.?\s*$/gi;
+
+/** A name or team cell without its individual mark, and whether it had one. */
+function unmarked(cell: string): { text: string; individual: boolean } {
+  if (IND_ALONE.test(cell.trim())) return { text: '', individual: true };
+  const text = cell.replace(IND_MARK, ' ').trim();
+  return { text, individual: text !== cell.trim() };
+}
+
 /** Each all-capitals or all-lowercase word in title case ("SMITH" and "smith" to "Smith"); "McKenzie" stays. */
 const title = (s: string) =>
   s
@@ -331,6 +344,8 @@ export function readResults(sheets: readonly ChResultsSheet[], layouts: readonly
   let pars: Array<number | null> | null = null;
   let longest = 0;
   const roundsSeen = new Set<number>();
+  /** Names with a WD or DQ in the total and a score in every round. */
+  const unplaced: string[] = [];
   const badHoles: string[] = [];
 
   for (const layout of layouts) {
@@ -398,14 +413,18 @@ export function readResults(sheets: readonly ChResultsSheet[], layouts: readonly
         continue;
       }
 
-      const rawName = c.name != null ? (row[c.name] ?? '') : [row[c.first ?? -1] ?? '', row[c.last ?? -1] ?? ''].join(' ');
+      const nameCell = unmarked(c.name != null ? (row[c.name] ?? '') : [row[c.first ?? -1] ?? '', row[c.last ?? -1] ?? ''].join(' '));
+      const rawName = nameCell.text;
       if (!rawName.trim() || /^\d+$/.test(rawName.trim())) continue;
       const person = personName(rawName);
       if (!person.name) continue;
-      const team = teamCell || person.team || null;
+      const teamMark = unmarked(teamCell);
+      const team = teamMark.text || person.team || null;
+      const individual = nameCell.individual || teamMark.individual || [c.status, c.pos].some((col) => col != null && IND_ALONE.test((row[col] ?? '').trim()));
       const key = `${keyOf(person.name)}|${keyOf(team ?? '')}`;
       const p = players.get(key) ?? { key, name: person.name, team, pos: null, rounds: {}, total: null };
       p.pos = pos ?? p.pos;
+      if (individual) p.individual = true;
 
       if (layout.kind === 'holes') {
         let rowStatus: ChResultStatus = statusCell ?? 'ok';
@@ -463,9 +482,16 @@ export function readResults(sheets: readonly ChResultsSheet[], layouts: readonly
               roundsSeen.add(0);
               any = true;
             } else if (st) {
-              // "WD" in the total: the last round they have is where they withdrew.
-              const last = Object.keys(p.rounds).map(Number).sort((a, b) => b - a)[0];
-              if (last != null) p.rounds[last] = { ...p.rounds[last]!, status: st };
+              // "WD" in the total: they withdrew in the first round without a score, unless a round already says so. With a
+              // score in every round nothing says which one it was, so the scores stay and the coach is told.
+              if (!Object.values(p.rounds).some((x) => x.status !== 'ok')) {
+                const blank = c.rounds.findIndex((col, i) => col != null && p.rounds[i + 1]?.total == null);
+                if (blank >= 0) {
+                  p.rounds[blank + 1] = { holes: null, total: null, status: st };
+                  roundsSeen.add(blank + 1);
+                  any = true;
+                } else unplaced.push(p.name);
+              }
             }
           }
         }
@@ -485,6 +511,7 @@ export function readResults(sheets: readonly ChResultsSheet[], layouts: readonly
     }
   }
   if (mismatched.length) warnings.push(`The holes don’t add up to the total written for ${listOf(mismatched)}. The holes are used.`);
+  if (unplaced.length) warnings.push(`The total says ${listOf(unplaced)} withdrew or was disqualified, but every round has a score. The scores are kept as written, so set the round’s status in the event if one shouldn’t count.`);
   const oneBad = badHoles.length === 1;
   if (badHoles.length) warnings.push(`${listOf(badHoles)} ${oneBad ? 'isn’t a hole score' : 'aren’t hole scores'}, so ${oneBad ? 'it is' : 'they are'} left empty.`);
 

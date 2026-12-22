@@ -15,13 +15,21 @@ export function openCandidates(candidates: readonly ChTourLinkCandidate[], gone:
   return candidates.filter((c) => !gone.has(c.roundId));
 }
 
-/** The event and round a row starts on: its suggestion, else nothing (the coach picks). */
+/** Said in place of the match's own words when the coach has to choose (a 36-hole day with no start times). */
+export const PICK_WORDS = 'Two rounds that day, check the order';
+
+/** The event and round a row starts on: its suggestion when only one fits, else nothing (the coach picks). */
 export function startingPick(c: ChTourLinkCandidate, events: ChTourLinksData['events']): { eventId: string; roundEventId: string } | null {
   const s = c.suggestion;
-  if (!s) return null;
+  if (!s || s.ambiguous) return null;
   const event = events.find((e) => e.id === s.eventId);
   const round = event?.rounds.find((r) => r.roundEventId === s.roundEventId) ?? event?.rounds.find((r) => r.number === s.roundNumber);
   return event && round ? { eventId: event.id, roundEventId: round.roundEventId } : null;
+}
+
+/** Says so when the picked event round is on another day than the logged round; null when the days match. */
+export function dayMismatch(c: Pick<ChTourLinkCandidate, 'date'>, round: { date: string } | undefined, day: (iso: string) => string): string | null {
+  return round && round.date !== c.date ? `This round was played ${day(c.date)}, and that one is ${day(round.date)}.` : null;
 }
 
 /** "R2 · Oct 6 · Oakmont CC": a round in a Select. */

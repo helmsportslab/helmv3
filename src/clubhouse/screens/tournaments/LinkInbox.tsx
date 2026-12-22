@@ -2,18 +2,19 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { dismissTournamentLink, linkTournamentRound } from '@/app/golf/actions/tournaments';
+import { dismissTournamentLink, linkTournamentRound, type TourScoreNow } from '@/app/golf/actions/tournaments';
 import { useAction } from '../../lib/use-action';
 import { pluralWord } from '../../lib/plural';
 import { useRefresh } from '../../lib/use-refresh';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
+import { ConfirmAction } from '../../ui/ConfirmAction';
 import { InlineNotice } from '../../ui/Notices';
 import { Section } from '../../ui/Section';
 import { Select } from '../../ui/Select';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
 import { formatToPar, tourDay } from './format';
-import { CONFIDENCE_WORDS, openCandidates, roundOption, startingPick } from './link-model';
+import { CONFIDENCE_WORDS, dayMismatch, openCandidates, PICK_WORDS, roundOption, startingPick } from './link-model';
 import { TourChip, TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, tourGate, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
 import type { ChTourLinkCandidate, ChTourLinksData, ChTourPlayer, LinkInboxProps } from './types';
@@ -111,25 +112,33 @@ function LinkRow({
 }) {
   const router = useRouter();
   const start = startingPick(c, events);
-  const [eventId, setEventId] = useState(start?.eventId ?? NONE);
+  const [eventId, setEventId] = useState(start?.eventId ?? c.suggestion?.eventId ?? NONE);
   const [roundEventId, setRoundEventId] = useState(start?.roundEventId ?? NONE);
   const event = events.find((e) => e.id === eventId);
   const name = player?.first ?? 'the player';
   const conf = c.suggestion ? CONFIDENCE_WORDS[c.suggestion.confidence] : null;
   const pickedRound = event?.rounds.find((r) => r.roundEventId === roundEventId);
 
-  const link = useAction<[], null>(
+  const wrongDay = dayMismatch(c, pickedRound, (d) => tourDay(d));
+  // What the player already has for the picked round: the link never takes its place until the coach says so.
+  const [taken, setTaken] = useState<TourScoreNow | null>(null);
+
+  const link = useAction<[boolean], null>(
     'tournaments.link',
-    async () => {
-      const res = await linkTournamentRound(roundEventId, c.playerId, c.roundId);
+    async (replace) => {
+      const res = await linkTournamentRound(roundEventId, c.playerId, c.roundId, replace);
       if (res.success) {
+        setTaken(null);
         onDone();
         router.refresh();
-      }
+      } else if ('now' in res) {
+        setTaken(res.now);
+        return { success: false as const, error: 'ask' };
+      } else setTaken(null);
       return res;
     },
     () => ({ done: `Linked ${name}’s round to ${eventName(eventId)}`, failed: `Couldn’t link ${name}’s round`, hint: 'Nothing was changed. Try again.', code: 'CH-16038' }),
-    (result, copy) => (result.success ? copy : { ...copy, hint: result.error ?? copy.hint }),
+    (result, copy) => (result.success ? copy : result.error === 'ask' ? { ...copy, quiet: true } : { ...copy, hint: result.error ?? copy.hint }),
   );
   const dismiss = useAction<[], null>(
     'tournaments.dismissLink',
@@ -170,7 +179,7 @@ function LinkRow({
   );
 
   const linkButton = (
-    <Button data-ctl="CTL-P016-069" variant="secondary" size="sm" busy={link.pending} disabled={!roundEventId || dismiss.pending} onClick={() => void link.run()}>
+    <Button data-ctl="CTL-P016-069" variant="secondary" size="sm" busy={link.pending} disabled={!roundEventId || dismiss.pending} onClick={() => void link.run(false)}>
       Link round
     </Button>
   );
@@ -190,8 +199,14 @@ function LinkRow({
       <div className="ch-tour-links-row__pick">
         {conf && c.suggestion && (
           <div className="ch-tour-links-row__sug">
-            <TourChip tone={c.suggestion.confidence === 'high' ? 'ok' : undefined}>{conf.label} match</TourChip>
-            <span className="ch-tour-links-muted">{conf.why}</span>
+            {c.suggestion.ambiguous ? (
+              <TourChip>{PICK_WORDS}</TourChip>
+            ) : (
+              <>
+                <TourChip tone={c.suggestion.confidence === 'high' ? 'ok' : undefined}>{conf.label} match</TourChip>
+                <span className="ch-tour-links-muted">{conf.why}</span>
+              </>
+            )}
           </div>
         )}
         {start ? (
@@ -214,7 +229,22 @@ function LinkRow({
             <div className="ch-tour-links-row__act">{linkButton}</div>
           </details>
         )}
+        {wrongDay && (
+          <p className="ch-field__help" role="status">
+            {wrongDay}
+          </p>
+        )}
       </div>
+      <ConfirmAction
+        open={!!taken}
+        onClose={() => setTaken(null)}
+        title={`Replace ${name}’s score?`}
+        body={`${name} already has ${taken?.total != null ? taken.total : 'a round'}${taken?.roundId ? ' from another logged round' : ''} for ${pickedRound ? `round ${pickedRound.number}` : 'that round'}. Linking puts ${c.score} in its place.`}
+        confirm={`Use ${c.score}`}
+        destructive={false}
+        busy={link.pending}
+        onConfirm={() => void link.run(true)}
+      />
       <div className="ch-tour-links-row__act">
         {start && linkButton}
         <Button data-ctl="CTL-P016-072" variant="ghost" size="sm" busy={dismiss.pending} disabled={link.pending} onClick={() => void dismiss.run()}>

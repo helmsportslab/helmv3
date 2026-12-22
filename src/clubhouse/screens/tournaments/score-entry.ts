@@ -5,7 +5,7 @@
  * the coach typed (KB-2). No React.
  */
 import type { TourScoreInput } from '@/app/golf/actions/tournaments';
-import type { ChTourPlayerRound, ScoreStatus } from './types';
+import type { ChTourScoreSheet, ScoreStatus } from './types';
 
 export interface ScoreForm {
   total: string;
@@ -31,9 +31,21 @@ export function emptyForm(): ScoreForm {
   return { total: '', front: '', back: '', status: 'ok', wdAfterHole: '', note: '' };
 }
 
-/** The form for a player’s saved score (an empty one for a player with none). */
-export function formOf(p: Pick<ChTourPlayerRound, 'total' | 'status'> | null | undefined): ScoreForm {
-  return { ...emptyForm(), total: p?.total != null ? String(p.total) : '', status: p?.status ?? 'ok' };
+/** The form for a player’s saved score, all of it (an empty one for a player with none). */
+export function formOf(p: ChTourScoreSheet | null | undefined): ScoreForm {
+  const text = (n: number | null | undefined) => (n != null ? String(n) : '');
+  return { total: text(p?.total), front: text(p?.front), back: text(p?.back), status: p?.status ?? 'ok', wdAfterHole: text(p?.wdAfterHole), note: p?.note ?? '' };
+}
+
+/** The fields the coach changed, as `enterTournamentScore` takes them: the rest of the saved score is left alone. */
+export function changedScore(opening: ScoreForm, form: ScoreForm): TourScoreInput {
+  const was = inputOf(opening);
+  const now = inputOf(form);
+  return Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== was[k as keyof TourScoreInput])) as TourScoreInput;
+}
+
+function inputOf(f: ScoreForm): Required<TourScoreInput> {
+  return { total: whole(f.total), front: whole(f.front), back: whole(f.back), status: f.status, wdAfterHole: f.status === 'wd' ? whole(f.wdAfterHole) : null, note: f.note.trim() || null };
 }
 
 const whole = (s: string): number | null => {
@@ -41,7 +53,7 @@ const whole = (s: string): number | null => {
   return /^\d{1,3}$/.test(t) ? Number(t) : null;
 };
 
-export function validateScore(f: ScoreForm): { ok: true; input: TourScoreInput; clears: boolean } | { ok: false; errors: ScoreErrors } {
+export function validateScore(f: ScoreForm): { ok: true; input: TourScoreInput } | { ok: false; errors: ScoreErrors } {
   const errors: ScoreErrors = {};
   const total = f.total.trim() ? whole(f.total) : null;
   const front = f.front.trim() ? whole(f.front) : null;
@@ -55,19 +67,7 @@ export function validateScore(f: ScoreForm): { ok: true; input: TourScoreInput; 
   if (f.status === 'wd' && f.wdAfterHole.trim() && (hole == null || hole > 18)) errors.wdAfterHole = 'Use a hole from 0 to 18.';
   if (f.note.length > 280) errors.note = 'Keep the note to 280 characters.';
   if (Object.keys(errors).length) return { ok: false, errors };
-  const clears = f.status === 'ok' && total == null;
-  return {
-    ok: true,
-    clears,
-    input: {
-      total,
-      front,
-      back,
-      status: f.status,
-      wdAfterHole: f.status === 'wd' ? hole : null,
-      note: f.note.trim() || null,
-    },
-  };
+  return { ok: true, input: inputOf(f) };
 }
 
 /** The three numbers on a card that decide each other: the round total and its two nines. */

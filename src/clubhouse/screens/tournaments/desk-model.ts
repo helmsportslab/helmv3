@@ -4,6 +4,7 @@
  * What is derived is display arithmetic on figures the desk already shows: a player's own total across the rounds, how
  * many of their rounds counted, the nine sums on a scorecard, and the average of the team's holes against par.
  */
+import { scoreCounts } from './scoring';
 import type { ChTourEntry, ChTourEvent, ChTourHoleCard, ChTourHoleLedger, ChTourPlayer, ChTourPlayerRound } from './types';
 
 /** One player's line on Who counted: their entry, their score in each round (null where none was entered), the totals. */
@@ -12,20 +13,16 @@ export interface DeskRow {
   player: ChTourPlayer | undefined;
   /** In round order, one per round of the event. */
   cells: Array<ChTourPlayerRound | null>;
-  /** The player's own total across the rounds entered; null with no score. */
+  /** The player's own total across the rounds that count for them (`scoreCounts`); null with none. */
   total: number | null;
-  /** Rounds that counted in the team score, of the rounds played. Individuals have neither. */
+  /** How many rounds that total is over. */
+  scored: number;
+  /** Rounds that counted in the team score, of the rounds played (a cancelled one is not). Individuals have neither. */
   counted: number;
   played: number;
   individual: boolean;
   alternate: boolean;
 }
-
-/**
- * A round played for the player's own total and for ranking: a stroke total under an ok status. A WD, DQ or pending DQ
- * may still carry the strokes entered before it, but they are not a finished card.
- */
-const isScored = (c: ChTourPlayerRound | null): c is ChTourPlayerRound => c != null && c.status === 'ok' && c.total != null;
 
 /** Lineup players in slot order, then alternates, then individuals (who are never in the team score). */
 export function deskRows(event: ChTourEvent, players: readonly ChTourPlayer[]): DeskRow[] {
@@ -33,22 +30,20 @@ export function deskRows(event: ChTourEvent, players: readonly ChTourPlayer[]): 
   const sorted = [...event.entries].sort((a, b) => order(a) - order(b) || (a.slot ?? 99) - (b.slot ?? 99));
   return sorted.map((entry) => {
     const cells = event.rounds.map((r) => event.playerRounds.find((p) => p.playerId === entry.playerId && p.roundNumber === r.number) ?? null);
-    const scored = cells.filter(isScored);
+    const scored = cells.filter((c, i) => scoreCounts(c, event.rounds[i]));
     return {
       entry,
       player: players.find((p) => p.id === entry.playerId),
       cells,
-      total: scored.length ? scored.reduce((s, c) => s + (c.total ?? 0), 0) : null,
+      total: scored.length ? scored.reduce((s, c) => s + (c?.total ?? 0), 0) : null,
+      scored: scored.length,
       counted: cells.filter((c) => c?.count === 'counted').length,
-      played: cells.filter((c) => c != null).length,
+      played: cells.filter((c, i) => c != null && !event.rounds[i]?.cancelled).length,
       individual: entry.role === 'individual',
       alternate: entry.role === 'alternate',
     };
   });
 }
-
-/** Rounds with a stroke total under an ok status: a WD, a DQ or a blank cell is not a round played for ranking. */
-const roundsScored = (row: DeskRow) => row.cells.filter(isScored).length;
 
 /**
  * Flat, the Players view of Who counted: more rounds scored first, then the player's own total, lowest first (owner
@@ -58,7 +53,7 @@ const roundsScored = (row: DeskRow) => row.cells.filter(isScored).length;
 export function byTotal(rows: readonly DeskRow[]): DeskRow[] {
   return [...rows].sort(
     (a, b) =>
-      roundsScored(b) - roundsScored(a) ||
+      b.scored - a.scored ||
       (a.total ?? Number.POSITIVE_INFINITY) - (b.total ?? Number.POSITIVE_INFINITY),
   );
 }

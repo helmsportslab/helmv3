@@ -23530,6 +23530,17 @@
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
   {
+    "id": 160427,
+    "page": "P016",
+    "category": 4,
+    "item": 27,
+    "name": "LINEUP_BUILDER_A_SAVE_WAS_REFUSED_BECAUSE",
+    "chCode": "CH-16383",
+    "meaning": "Lineup builder: a save was refused because the event changed since the page was read",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
     "id": 160480,
     "page": "P016",
     "category": 4,

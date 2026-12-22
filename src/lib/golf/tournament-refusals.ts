@@ -37,8 +37,18 @@ export const TOUR_REFUSAL_CODES = [
   'round_closed',
   /** The results are official: reopen first (20261202130000). */
   'official',
+  /** An edit would move a finished result: its dates, course, format or rounds (held file 20261223090000). */
+  'reopen_first',
   /** The GolfHelm round to link is not that player's. */
   'not_their_round',
+  /** The GolfHelm round is nine holes and the tournament round 18, or the other way round. */
+  'holes_differ',
+  /** The score is not what the coach's screen showed: another save landed first (the answer carries it). */
+  'score_changed',
+  /** The score is a linked GolfHelm round: a typed total takes its place only on the coach's yes. */
+  'score_linked',
+  /** The player already has a score for the round: a link takes its place only on the coach's yes. */
+  'score_exists',
   /** Anything else: the error is reported, the copy is generic. */
   'failed',
 ] as const;
@@ -86,7 +96,8 @@ export const TOUR_REFUSAL_COPY: Record<TourRefusalCode, string> = {
   already_in: 'That player is already in this round’s lineup.',
   round_started: 'That round has started, so its lineup can’t change.',
   round_order: 'Start or finish the rounds in order.',
-  round_has_scores: 'A round with scores can’t be removed.',
+  round_has_scores: 'A round with scores can’t be removed or change its place in the order.',
+  reopen_first: 'Reopen the results first. Finished rounds keep their dates, course and format.',
   rounds_linked: 'GolfHelm rounds are linked to this event. Unlink them to delete it; the rounds themselves are kept.',
   bad_transition: 'A round can’t move to that state from where it is.',
   reason_required: 'Say why, in a few words.',
@@ -94,6 +105,10 @@ export const TOUR_REFUSAL_COPY: Record<TourRefusalCode, string> = {
   round_closed: 'This round is finished. Reopen it to change its scores.',
   official: 'The results are official, so scores can’t change. Reopen a round first.',
   not_their_round: 'That GolfHelm round isn’t this player’s.',
+  holes_differ: 'That round isn’t the same length as this tournament round, so it can’t be linked to it.',
+  score_changed: 'This score changed while you had it open. Check the saved score, then save again.',
+  score_linked: 'This score comes from a logged round. Say yes to replace it with a typed total.',
+  score_exists: 'This player already has a score for that round. Say yes to replace it.',
   event_taken: 'That calendar event is already a round of another tournament.',
   failed: 'It didn’t save. Try again.',
 };

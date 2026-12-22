@@ -10,8 +10,9 @@ import { ToPar } from './parts';
 import type { ChTourEvent, ChTourPlayerRound } from './types';
 
 /** How a player's round counted, in words (colour and the NC mark only back them up). */
-export function countWords(pr: ChTourPlayerRound | null): string {
+export function countWords(pr: ChTourPlayerRound | null, cancelled = false): string {
   if (!pr) return 'No score';
+  if (cancelled) return 'Cancelled, doesn’t count';
   if (pr.status === 'wd') return 'Withdrew';
   if (pr.status === 'dq') return 'Disqualified';
   // Out of the team score as a confirmed DQ is (scoring.ts); the words keep it provisional, since it can still change.
@@ -54,6 +55,7 @@ export function WhoCounted({
   const result = event.team.result;
   const shown = event.rounds.map((r, i) => ({ r, i })).filter(({ r }) => round === 'all' || r.number === round);
   const single = round !== 'all';
+  const off = shown.filter(({ r }) => r.cancelled).map(({ r }) => r.number);
   // An alternate who played none of the rounds shown folds into one line under the table (coach audit, 13 Nov 2026: each had a
   // row of four "No data").
   const idle = rows.filter((x) => x.alternate && shown.every(({ i }) => !x.cells[i]));
@@ -84,14 +86,14 @@ export function WhoCounted({
       {shown.map(({ r, i }) => {
         const pr = x.cells[i] ?? null;
         const tie = pr != null && (pr.count === 'tie' || !!event.team.rounds[i]?.tiedAtBoundary.includes(pr.playerId));
-        const nc = notCounted(pr);
+        const nc = notCounted(pr) || (pr?.total != null && pr.status === 'ok' && !!r.cancelled);
         return (
           <span role="cell" key={r.number} className="ch-tour-desk-ct__c">
             {pr ? (
               <button data-ctl="CTL-P016-120"
                 type="button"
                 className={'ch-tour-desk-sc ch-num' + (nc ? ' is-nc' : '') + (tie ? ' is-tie' : '') + (pr.shotData ? '' : ' no-shot')}
-                aria-label={`${x.player?.name ?? 'Player'} round ${r.number}: ${scoreWords(pr)}, ${countWords(pr).toLowerCase()}${pr.shotData ? '' : ', scorecard only'}. Open the evidence`}
+                aria-label={`${x.player?.name ?? 'Player'} round ${r.number}: ${scoreWords(pr)}, ${countWords(pr, !!r.cancelled).toLowerCase()}${pr.shotData ? '' : ', scorecard only'}. Open the evidence`}
                 onClick={() => onOpen(x, pr)}
               >
                 <i className="ch-tour-desk-dot" aria-hidden="true" />
@@ -108,7 +110,7 @@ export function WhoCounted({
       })}
       {single ? (
         <span role="cell" className="ch-tour-desk-ct__w">
-          {countWords(x.cells[shown[0]?.i ?? 0] ?? null)}
+          {countWords(x.cells[shown[0]?.i ?? 0] ?? null, !!shown[0]?.r.cancelled)}
         </span>
       ) : (
         <>
@@ -213,7 +215,12 @@ export function WhoCounted({
         </span>
         <span>Team totals use whole-round scores, never best holes</span>
       </p>
-      {single && <RoundNote event={event} round={round as number} rows={rows} />}
+      {off.length > 0 && (
+        <p className="ch-tour-desk-note">
+          {off.length === 1 ? `Round ${off[0]} was cancelled, so its scores don’t count.` : `Rounds ${off.join(' and ')} were cancelled, so their scores don’t count.`}
+        </p>
+      )}
+      {single && off.length === 0 && <RoundNote event={event} round={round as number} rows={rows} />}
     </div>
   );
 }

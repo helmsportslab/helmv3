@@ -1,6 +1,6 @@
 'use client';
 
-import { Ban, CircleX, Ellipsis, RotateCcw } from 'lucide-react';
+import { Ban, CircleX, Ellipsis, RotateCcw, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { setTournamentCancelled, untrackTournament } from '@/app/golf/actions/tournaments-calendar';
@@ -34,7 +34,7 @@ export function stopTrackingBlock(t: Pick<ChTourTrack, 'official' | 'scoredRound
   return null;
 }
 
-export function DeskTrackMenu({ tournamentId, name, track }: { tournamentId: string; name: string; track: ChTourTrack | null | undefined }) {
+export function DeskTrackMenu({ tournamentId, name, track, lineupHref }: { tournamentId: string; name: string; track: ChTourTrack | null | undefined; /** Manage lineup, where the head has no room for its own key (the phone). */ lineupHref?: string }) {
   const router = useRouter();
   const toast = useToast();
   const paths = useTourPaths();
@@ -152,6 +152,7 @@ export function DeskTrackMenu({ tournamentId, name, track }: { tournamentId: str
 
   const block = stopTrackingBlock(track);
   const items: MenuItem[] = [
+    ...(lineupHref ? [{ label: 'Manage lineup', icon: Users, href: lineupHref }, { kind: 'separator' as const }] : []),
     cancelled
       ? { label: 'Restore tournament', icon: RotateCcw, onSelect: () => void restore() }
       : { label: 'Cancel tournament', icon: CircleX, danger: true, onSelect: () => (setReason(''), setAsk('cancel')) },

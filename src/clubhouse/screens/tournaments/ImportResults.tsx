@@ -91,6 +91,7 @@ const KEPT_WORDS: Record<TourImportKept, string> = {
   entered: 'a score entered by hand, kept',
   card: 'linked to a card, kept',
   not_in_lineup: 'not in that round’s lineup',
+  logged: 'already logged a round that day; match it in Link rounds',
   failed: 'didn’t save; import the file again to try it once more',
 };
 
