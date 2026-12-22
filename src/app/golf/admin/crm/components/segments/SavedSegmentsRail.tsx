@@ -66,14 +66,15 @@ interface SavedSegmentsRailProps {
   setFilters: React.Dispatch<React.SetStateAction<Filters>>;
   /** Optional pre-loaded segment counts (e.g. from a parent useMemo). */
   counts?: Record<string, number>;
-  collapsed?: boolean;
+  /** A list was applied: the page shows the coaches it picked. */
+  onApplied?: () => void;
 }
 
 export function SavedSegmentsRail({
   filters,
   setFilters,
   counts,
-  collapsed = false,
+  onApplied,
 }: SavedSegmentsRailProps) {
   const [segments, setSegments] = useState<CrmSegment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -120,8 +121,9 @@ export function SavedSegmentsRail({
     (segment: CrmSegment) => {
       setActiveId(segment.id);
       setFilters(() => applySegmentDefinition(segment.definition));
+      onApplied?.();
     },
-    [setFilters],
+    [setFilters, onApplied],
   );
 
   const handleContextMenu = useCallback(
@@ -181,44 +183,22 @@ export function SavedSegmentsRail({
     setSegments((prev) => [created, ...prev]);
   };
 
-  if (collapsed) {
-    return (
-      <div className="px-3 py-2 border-t border-nav-text/10">
-        <IconButton variant="default"
-          onClick={() => setDialogOpen(true)}
-          aria-label="Save current filters as segment"
-          className="w-full flex items-center justify-center p-2.5 rounded-fw-sm text-nav-text-dim hover:bg-nav-surface hover:text-nav-text transition duration-200"
-        >
-          <IconBookmark size={16} />
-        </IconButton>
-        <SaveSegmentDialog
-          open={dialogOpen}
-          onOpenChange={setDialogOpen}
-          filters={filters}
-          onCreated={handleCreated}
-        />
-      </div>
-    );
-  }
-
   return (
-    <div className="px-3 py-2 border-t border-nav-text/10">
-      <div className="flex items-center justify-between px-3 mb-2">
-        <span className="text-caption font-semibold text-nav-text-dim">
-          Segments
-        </span>
+    <div>
+      <div className="flex items-center justify-between">
+        <h2 className="crm-nav__head">Saved lists</h2>
         <IconButton variant="default"
           onClick={() => setDialogOpen(true)}
-          aria-label="Save current filters as segment"
-          className="p-1 rounded-fw-sm text-nav-text-dim hover:text-nav-text hover:bg-nav-surface transition-colors"
-          title="Save current filters as segment"
+          aria-label="Save the current filters as a list"
+          className="h-8 w-8 min-h-8 min-w-8 rounded-fw-sm bg-transparent text-nav-text-dim hover:bg-nav-surface hover:text-nav-text"
+          title="Save the current filters as a list"
         >
           <IconPlus size={14} />
         </IconButton>
       </div>
 
       {loading && (
-        <div className="px-3 py-2 space-y-1">
+        <div className="space-y-1 px-2 py-1">
           {[0, 1].map((i) => (
             <div key={i} className="h-7 rounded-fw-sm bg-nav-surface skeleton-shimmer" />
           ))}
@@ -226,13 +206,11 @@ export function SavedSegmentsRail({
       )}
 
       {!loading && error && (
-        <p className="px-3 text-caption text-fw-danger/80">{error}</p>
+        <p className="px-3 text-xs text-nav-text">{error}</p>
       )}
 
       {!loading && !error && ordered.length === 0 && (
-        <p className="px-3 py-2 text-caption text-nav-text-dim">
-          No segments yet — apply filters and click <IconBookmark size={10} className="inline" /> to save one.
-        </p>
+        <p className="px-2 text-xs leading-4 text-nav-text-dim">Filter your coaches, then press + to keep that list here.</p>
       )}
 
       {!loading && !error && ordered.length > 0 && (

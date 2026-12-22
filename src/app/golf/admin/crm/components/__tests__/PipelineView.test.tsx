@@ -18,7 +18,6 @@ import { PipelineView } from '../PipelineView';
 import {
   PIPELINE_STAGES,
   STATUS_CONFIG,
-  PRIORITY_CONFIG,
   type Coach,
   type CoachStatus,
 } from '../../crm-config';
@@ -63,14 +62,6 @@ function makeCoach(overrides: Partial<Coach> & { id: string; status: CoachStatus
   };
 }
 
-function statsFor(coaches: Coach[]) {
-  const byStatus = {
-    new_lead: 0, contacted: 0, engaged: 0, proposal: 0, won: 0, lost: 0, nurture: 0,
-  } as Record<CoachStatus, number>;
-  coaches.forEach((c) => { byStatus[c.status] += 1; });
-  return { total: coaches.length, byStatus, byStage: {} };
-}
-
 function renderPipeline(coaches: Coach[], onStatusChange = vi.fn()) {
   render(
     <PipelineView
@@ -78,10 +69,7 @@ function renderPipeline(coaches: Coach[], onStatusChange = vi.fn()) {
       onCoachClick={vi.fn()}
       onStatusChange={onStatusChange}
       onToggleStar={vi.fn()}
-      statusConfig={STATUS_CONFIG}
-      priorityConfig={PRIORITY_CONFIG}
       pipelineStages={PIPELINE_STAGES}
-      stats={statsFor(coaches)}
       onBulkUpdate={vi.fn()}
       onRefresh={vi.fn()}
     />,
@@ -96,10 +84,7 @@ function renderSelectablePipeline(coaches: Coach[], selectedIds: Set<string>, on
       onCoachClick={vi.fn()}
       onStatusChange={vi.fn()}
       onToggleStar={vi.fn()}
-      statusConfig={STATUS_CONFIG}
-      priorityConfig={PRIORITY_CONFIG}
       pipelineStages={PIPELINE_STAGES}
-      stats={statsFor(coaches)}
       onBulkUpdate={vi.fn()}
       onRefresh={vi.fn()}
       selectedIds={selectedIds}
@@ -225,10 +210,7 @@ describe('PipelineView board selection (CRM-audit: BulkActionsBar unreachable fr
         onCoachClick={onCoachClick}
         onStatusChange={vi.fn()}
         onToggleStar={vi.fn()}
-        statusConfig={STATUS_CONFIG}
-        priorityConfig={PRIORITY_CONFIG}
         pipelineStages={PIPELINE_STAGES}
-        stats={statsFor([coach])}
         onBulkUpdate={vi.fn()}
         onRefresh={vi.fn()}
         selectedIds={new Set()}
@@ -265,10 +247,7 @@ describe('PipelineView board selection (CRM-audit: BulkActionsBar unreachable fr
         onCoachClick={vi.fn()}
         onStatusChange={onStatusChange}
         onToggleStar={vi.fn()}
-        statusConfig={STATUS_CONFIG}
-        priorityConfig={PRIORITY_CONFIG}
         pipelineStages={PIPELINE_STAGES}
-        stats={statsFor([coach])}
         onBulkUpdate={vi.fn()}
         onRefresh={vi.fn()}
         selectedIds={new Set()}

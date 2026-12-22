@@ -16,6 +16,7 @@ import { connectGoogleCalendar, pushPendingEventsToGoogle } from '@/lib/crm/goog
 import { STATUS_CONFIG, type CoachStatus } from '../../crm-config';
 import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { errorText } from '../error-text';
+import { gmailStopped } from './gmail-stopped';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -110,7 +111,7 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
               }${
                 health.gmail.blockedReason ? ' Google is refusing to let the CRM read the mailbox, so nothing new is coming in.' : ''
               }`}
-              late={health.gmail.blockedReason !== null || isLate(health.gmail.lastOkAt, 3 * HOUR)}
+              late={gmailStopped(health.gmail)}
               action={
                 <Button variant="ghost" disabled={importing !== null} onClick={() => void importMail()} className={CRM_SECONDARY_ACTION_CLASS}>
                   {importing ? `Reading ${importing.day ? format(importing.day, 'MMM d') : 'mail'}…` : 'Import older mail'}

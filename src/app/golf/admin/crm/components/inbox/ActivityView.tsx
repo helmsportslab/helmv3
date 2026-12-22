@@ -1,23 +1,24 @@
 'use client';
 
 /**
- * ActivityView — Inbox → All activity. Every email, call, reply, demo request
- * and demo visit in one list. A mass email is one row that opens to show who
- * got it; any other row opens the coach.
+ * ActivityView: Inbox, All. Every email, call, reply, demo request and demo visit in one list, newest first. Pick one to
+ * see the coach's whole history beside it; a mass email shows who got it.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { format } from 'date-fns';
-import { IconChevronDown, IconMail, IconMessage, IconPhone, IconPlay, IconSend } from '@/components/icons';
+import { format, isThisYear } from 'date-fns';
+import { IconMail } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { EmptyState, InlineNotice, SkeletonList, Surface } from '@/components/fairway';
-import { cn } from '@/lib/utils';
+import { NativeSelect } from '@/components/ui/native-select';
+import { EmptyState, InlineNotice, SkeletonList } from '@/components/fairway';
 import { getActivity } from '@/app/golf/actions/crm-activity';
 import type { ActivityDirection, ActivityRow } from '@/lib/crm/activity-model';
-import { CRM_CHOICE_GROUP_CLASS, CRM_RADIX_CHOICE_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
-import type { InboxCoach } from './NeedsYouView';
+import { CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { errorText } from '../error-text';
+import { CrmAvatar } from '../shell/parts';
+import { CoachTimeline } from '../timeline/CoachTimeline';
+import { MailFrame, MailRow, PaneHead } from './MailFrame';
+import type { InboxCoach } from './use-waiting';
 
 type Filter = 'all' | ActivityDirection;
 
@@ -30,23 +31,17 @@ const FILTERS: ReadonlyArray<{ id: Filter; label: string }> = [
 
 const PAGE = 50;
 
-const VERB: Record<string, string> = {
-  email: 'Emailed', call: 'Called', demo: 'Demo with', meeting: 'Met', text: 'Texted',
-  reply: 'Reply from', mail: 'Mail from', request: 'Demo request from', visit: 'Demo visit by',
+const WHAT: Record<string, string> = {
+  email: 'You emailed', call: 'You called', demo: 'Demo call', meeting: 'You met', text: 'You texted',
+  reply: 'Wrote back', mail: 'Wrote to you', request: 'Asked for a demo', visit: 'Toured the demo',
 };
 
-function RowIcon({ row }: { row: ActivityRow }) {
-  const Icon = row.direction === 'received' ? IconMail
-    : row.type === 'request' ? IconMessage
-    : row.type === 'visit' ? IconPlay
-    : row.type === 'call' ? IconPhone
-    : IconSend;
-  return <Icon size={16} aria-hidden className="mt-0.5 shrink-0 text-text-tertiary" />;
-}
+const shortDate = (iso: string) => format(new Date(iso), isThisYear(new Date(iso)) ? 'MMM d' : 'MMM d, yyyy');
 
-export function ActivityView({ coaches, onOpenCoach, refreshKey }: {
+export function ActivityView({ coaches, onOpenCoach, onLogContact, refreshKey }: {
   coaches: InboxCoach[];
   onOpenCoach: (coachId: string) => void;
+  onLogContact?: (coachId: string) => void;
   refreshKey?: number;
 }) {
   const [rows, setRows] = useState<ActivityRow[] | null>(null);
@@ -54,6 +49,8 @@ export function ActivityView({ coaches, onOpenCoach, refreshKey }: {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(PAGE);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
   const load = useCallback(() => {
     setError(null);
@@ -87,111 +84,147 @@ export function ActivityView({ coaches, onOpenCoach, refreshKey }: {
       </InlineNotice>
     );
   }
+  if (!rows) return <div className="crm-card p-4"><SkeletonList rows={8} label="Loading activity" /></div>;
+
+  const nameOf = (row: ActivityRow) =>
+    row.coachIds.length > 1
+      ? `${row.coachIds.length} coaches`
+      : coachById.get(row.coachIds[0] ?? '')?.name ?? row.from ?? 'A deleted coach';
+  const selected = matching.find((r) => r.id === chosen) ?? matching[0];
 
   return (
-    <div className="max-w-4xl space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <ToggleGroup
-          type="single"
-          value={filter}
-          onValueChange={(value) => { if (value) setFilter(value as Filter); }}
-          aria-label="Show"
-          className={CRM_CHOICE_GROUP_CLASS}
-        >
-          {FILTERS.map((f) => (
-            <ToggleGroupItem key={f.id} value={f.id} className={CRM_RADIX_CHOICE_CLASS}>{f.label}</ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        <div className="min-w-0 flex-1 basis-64">
-          <Input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search activity"
-            placeholder="Search a coach, school or subject"
-          />
-        </div>
-      </div>
-      {!rows ? (
-        <SkeletonList rows={8} label="Loading activity" />
-      ) : matching.length === 0 ? (
-        <Surface>
-          <EmptyState variant="subtle" icon={<IconMail size={20} />} title={rows.length === 0 ? 'Nothing sent or received yet' : 'Nothing matches'} />
-        </Surface>
-      ) : (
+    <MailFrame
+      label="All activity"
+      open={open && selected !== undefined}
+      list={
         <>
-          <Surface padding="none" className="overflow-hidden">
-            <ul className="divide-y divide-border-subtle">
-              {matching.slice(0, limit).map((row) => (
-                <ActivityItem key={row.id} row={row} coachById={coachById} onOpenCoach={onOpenCoach} />
-              ))}
+          <div className="crm-mail__tools">
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search activity"
+              placeholder="Coach, school or subject"
+              className="min-w-0 flex-1"
+            />
+            <NativeSelect aria-label="Show" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className="crm-select">
+              {FILTERS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+            </NativeSelect>
+          </div>
+          {matching.length === 0 ? (
+            <EmptyState variant="subtle" icon={<IconMail size={20} />} title={rows.length === 0 ? 'Nothing sent or received yet' : 'Nothing matches'} />
+          ) : (
+            <ul>
+              {matching.slice(0, limit).map((row) => {
+                const school = row.coachIds.length === 1 ? coachById.get(row.coachIds[0]!)?.school : undefined;
+                return (
+                  <MailRow
+                    key={row.id}
+                    name={nameOf(row)}
+                    when={shortDate(row.at)}
+                    selected={row === selected}
+                    line={
+                      <>
+                        <span className="block truncate">{[WHAT[row.type] ?? 'You contacted', school].filter(Boolean).join(' · ')}</span>
+                        <span className="block truncate text-text-primary">{row.subject ?? (row.direction === 'demo' ? 'No message' : 'No subject')}</span>
+                      </>
+                    }
+                    onSelect={() => { setChosen(row.id); setOpen(true); }}
+                  />
+                );
+              })}
             </ul>
-          </Surface>
+          )}
           {matching.length > limit && (
-            <Button variant="ghost" onClick={() => setLimit((n) => n + PAGE)} className={cn(CRM_SECONDARY_ACTION_CLASS, 'w-full')}>
+            <Button variant="ghost" onClick={() => setLimit((n) => n + PAGE)} className="crm-more">
               Show more ({matching.length - limit} left)
             </Button>
           )}
         </>
-      )}
-    </div>
+      }
+      pane={
+        selected ? (
+          <ActivityPane
+            key={selected.id}
+            row={selected}
+            name={nameOf(selected)}
+            coachById={coachById}
+            refreshKey={refreshKey}
+            onBack={() => setOpen(false)}
+            onOpenCoach={onOpenCoach}
+            onLogContact={onLogContact}
+          />
+        ) : (
+          <p className="crm-card__empty pt-4">Change the search or the filter to see something here.</p>
+        )
+      }
+    />
   );
 }
 
-function ActivityItem({ row, coachById, onOpenCoach }: {
+function ActivityPane({ row, name, coachById, refreshKey, onBack, onOpenCoach, onLogContact }: {
   row: ActivityRow;
+  name: string;
   coachById: ReadonlyMap<string, InboxCoach>;
+  refreshKey?: number;
+  onBack: () => void;
   onOpenCoach: (coachId: string) => void;
+  onLogContact?: (coachId: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const many = row.coachIds.length > 1;
   const coach = many ? undefined : coachById.get(row.coachIds[0] ?? '');
   const hidden = row.coachIds.filter((id) => !coachById.has(id)).length;
-  const who = many ? `${row.coachIds.length} coaches` : coach?.name ?? row.from ?? 'a deleted coach';
-  const body = (
-    <>
-      <RowIcon row={row} />
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-normal text-text-secondary">
-          {VERB[row.type] ?? 'Contacted'} <span className="font-semibold text-text-primary">{who}</span>
-          {coach && <> · {coach.school}</>}
-        </span>
-        {row.subject && <span className="block truncate text-sm font-normal text-text-secondary">{row.subject}</span>}
-      </span>
-      <time dateTime={row.at} className="shrink-0 text-xs font-normal tabular-nums text-text-tertiary">{format(new Date(row.at), 'MMM d, yyyy')}</time>
-      {many && <IconChevronDown size={16} aria-hidden className={cn('mt-0.5 shrink-0 text-text-tertiary transition-transform', open && 'rotate-180')} />}
-    </>
+  const summary = (
+    <p className="text-sm text-text-secondary">
+      {WHAT[row.type] ?? 'You contacted'} on <time dateTime={row.at}>{format(new Date(row.at), "MMM d, yyyy 'at' h:mm a")}</time>
+      {row.subject && <>, <span className="font-medium text-text-primary">{row.subject}</span></>}
+    </p>
   );
-  const line = 'flex min-h-11 w-full items-start justify-start gap-3 rounded-none px-4 py-3 text-left whitespace-normal';
 
-  if (!many && !coach) return <li className={line}>{body}</li>;
+  if (coach) {
+    return (
+      <>
+        <PaneHead name={coach.name} line={[coach.school, coach.email].filter(Boolean).join(' · ')} onBack={onBack}>
+          <Button variant="ghost" onClick={() => onOpenCoach(coach.id)} className={CRM_PRIMARY_ACTION_CLASS}>Open coach</Button>
+          {onLogContact && (
+            <Button variant="ghost" onClick={() => onLogContact(coach.id)} className={CRM_SECONDARY_ACTION_CLASS}>Log a contact</Button>
+          )}
+        </PaneHead>
+        <div className="crm-mail__body">
+          {summary}
+          <section aria-label="History" className="space-y-3">
+            <h3 className="crm-section">History</h3>
+            <CoachTimeline coachId={coach.id} refreshKey={refreshKey} />
+          </section>
+        </div>
+      </>
+    );
+  }
   return (
-    <li>
-      <Button
-        variant="ghost"
-        aria-expanded={many ? open : undefined}
-        onClick={() => (many ? setOpen((v) => !v) : onOpenCoach(coach!.id))}
-        className={cn(line, 'hover:bg-surface-tint active:bg-surface-tint')}
-      >
-        {body}
-      </Button>
-      {open && (
-        <ul className="grid max-h-80 gap-x-4 overflow-y-auto border-t border-border-subtle bg-surface-tint px-2 py-2 sm:grid-cols-2">
-          {row.coachIds.map((id) => {
-            const c = coachById.get(id);
-            return c && (
-              <li key={id}>
-                <Button variant="ghost" onClick={() => onOpenCoach(id)} className="min-h-11 w-full justify-start rounded-fw-sm px-2 text-left">
-                  <span className="min-w-0 truncate text-sm font-normal text-text-secondary">
-                    <span className="font-medium text-text-primary">{c.name}</span> · {c.school}
-                  </span>
-                </Button>
-              </li>
-            );
-          })}
-          {hidden > 0 && <li className="px-2 py-3 text-sm text-text-tertiary">{hidden} more, archived since</li>}
-        </ul>
-      )}
-    </li>
+    <>
+      <PaneHead name={many ? row.subject ?? name : name} line={many ? name : undefined} avatar={!many} onBack={onBack} />
+      <div className="crm-mail__body">
+        {summary}
+        {many && (
+          <ul className="crm-rows -mx-4">
+            {row.coachIds.map((id) => {
+              const c = coachById.get(id);
+              return c && (
+                <li key={id}>
+                  <Button variant="ghost" onClick={() => onOpenCoach(id)} className="crm-person">
+                    <CrmAvatar name={c.name} size={32} />
+                    <span className="min-w-0 flex-1">
+                      <span className="crm-row-name">{c.name}</span>
+                      <span className="crm-row-line">{c.school}</span>
+                    </span>
+                  </Button>
+                </li>
+              );
+            })}
+            {hidden > 0 && <li className="px-4 py-3 text-sm text-text-tertiary">{hidden} more, archived since</li>}
+          </ul>
+        )}
+      </div>
+    </>
   );
 }

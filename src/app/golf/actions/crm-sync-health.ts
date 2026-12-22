@@ -138,6 +138,16 @@ export async function getCrmSyncHealth(): Promise<CrmSyncHealth> {
   }
 }
 
+/** Only the Gmail job, for the Inbox: whether new replies are still arriving. */
+export async function getGmailHealth(): Promise<JobHealth> {
+  await requireAdmin();
+  try {
+    return await jobHealth(createAdminClient(), 'ingest-gmail-replies');
+  } catch (error) {
+    fail(error, 'getGmailHealth');
+  }
+}
+
 export async function getCalendarConnection(): Promise<CalendarConnection> {
   const { userId } = await requireAdmin();
   try {

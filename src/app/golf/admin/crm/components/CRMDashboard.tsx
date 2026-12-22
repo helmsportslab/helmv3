@@ -40,7 +40,7 @@ interface CRMDashboardProps {
   statusConfig: Record<CoachStatus, { label: string; color: string; bgColor: string; icon: React.ReactNode }>;
   onBulkUpdate: (ids: string[], updates: Partial<Coach>) => Promise<void>;
   onRefresh: () => void;
-  onNavigate: (tab: 'today' | 'dashboard' | 'list' | 'outreach', view?: 'table' | 'board' | 'conferences') => void;
+  onNavigate: (tab: 'today' | 'list' | 'outreach', view?: 'table' | 'board' | 'conferences') => void;
   onCoachClick?: (coach: Coach) => void;
 }
 

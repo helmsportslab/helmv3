@@ -52,30 +52,15 @@ export function SegmentBadge({
       onClick={onClick}
       onContextMenu={onContextMenu}
       title={segment.description ?? segment.name}
-      className={cn(
-        'group w-full flex items-center justify-between gap-2 px-3 py-2 rounded-fw-sm',
-        'text-sm font-medium transition duration-200',
-        isActive
-          ? 'bg-nav-surface text-nav-text'
-          : 'text-nav-text-dim hover:bg-nav-surface hover:text-nav-text',
-        className,
-      )}
+      aria-pressed={isActive}
+      className={cn('crm-nav', isActive && 'bg-nav-surface', className)}
     >
-      <span className="flex items-center gap-2 min-w-0 flex-1">
-        <IconBookmark size={14} className="shrink-0" />
-        <span className="truncate text-left">{segment.name}</span>
+      <span className="flex min-w-0 flex-1 items-center gap-[11px]">
+        <IconBookmark size={16} className="shrink-0" aria-hidden />
+        <span className="truncate text-left leading-5">{segment.name}</span>
       </span>
       {typeof count === 'number' && (
-        <span
-          className={cn(
-            'px-2 py-0.5 rounded-full text-xs font-medium tabular-nums shrink-0',
-            isActive
-              ? 'bg-accent-500/25 text-nav-accent'
-              : 'bg-nav-surface text-nav-text-dim',
-          )}
-        >
-          {count}
-        </span>
+        <span className="crm-nav__n">{count}</span>
       )}
     </Button>
   );

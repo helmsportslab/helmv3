@@ -1,0 +1,154 @@
+'use client';
+
+import { useState } from 'react';
+import { IconCheck, IconChevronDown } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { InlineNotice } from '@/components/fairway';
+import { toast } from '@/components/ui/sonner';
+import { cn } from '@/lib/utils';
+import { setNextFollowUp } from '@/app/golf/actions/crm-signals';
+import { completeCrmTask } from '@/app/golf/actions/crm-foundations';
+import type { Coach } from '../../crm-config';
+import type { CrmTask } from '../../types/foundations';
+import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
+import { errorText } from '../error-text';
+import { CrmAvatar, CrmCard } from '../shell/parts';
+import { lateness, morningIn } from './today-plan';
+
+const SHOWN = 5;
+const WHEN = [
+  { days: 3, label: 'In 3 days' },
+  { days: 7, label: 'In a week' },
+  { days: 14, label: 'In 2 weeks' },
+] as const;
+
+interface FollowUpCardProps {
+  tasks: CrmTask[] | null;
+  tasksError: string | null;
+  onTaskDone: (id: string) => void;
+  followUps: Coach[];
+  noNextStep: Coach[];
+  coachById: ReadonlyMap<string, Coach>;
+  loading: boolean;
+  onOpenCoach: (coachId: string) => void;
+  onFollowUpSet: (coachId: string, followUpAt: string) => void;
+  onRetryTasks: () => void;
+}
+
+/** What you said you would do: tasks due today and follow-ups that came due. Coaches with no date at all fold in below. */
+export function FollowUpCard(props: FollowUpCardProps) {
+  const { tasks, tasksError, followUps, noNextStep, coachById, loading, onOpenCoach, onFollowUpSet } = props;
+  const [all, setAll] = useState(false);
+  const [undated, setUndated] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const now = new Date();
+
+  const save = async (id: string, work: () => Promise<void>, failed: string) => {
+    setBusy(id);
+    try {
+      await work();
+    } catch (err) {
+      toast.error(failed, errorText(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const setDate = (coach: Coach, days: number) =>
+    save(coach.id, async () => {
+      const at = morningIn(days);
+      await setNextFollowUp(coach.id, at);
+      onFollowUpSet(coach.id, at);
+    }, `Couldn’t set the follow-up for ${coach.name}`);
+
+  const whenMenu = (coach: Coach, label: string) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" disabled={busy === coach.id} aria-label={`${label} for ${coach.name}`} className={cn(CRM_SECONDARY_ACTION_CLASS, 'shrink-0 gap-1 px-3')}>
+          {label} <IconChevronDown size={14} aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="crm-menu">
+        {WHEN.map((w) => (
+          <DropdownMenuItem key={w.days} onSelect={() => void setDate(coach, w.days)}>{w.label}</DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+  const person = (coach: Coach, line: string, late: string | null, label: string) => (
+    <li key={coach.id} className="crm-person-row">
+      <Button variant="ghost" onClick={() => onOpenCoach(coach.id)} className="crm-person">
+        <CrmAvatar name={coach.name} size={32} />
+        <span className="min-w-0 flex-1">
+          <span className="crm-row-name">{coach.name}</span>
+          <span className="crm-row-line">{line}</span>
+        </span>
+        {late && <span className="crm-row-when crm-late">{late}</span>}
+      </Button>
+      {whenMenu(coach, label)}
+    </li>
+  );
+
+  const taskRows = (tasks ?? []).map((task) => {
+    const coach = coachById.get(task.coach_id);
+    return (
+      <li key={task.id} className="crm-person-row">
+        <Button variant="ghost" onClick={() => onOpenCoach(task.coach_id)} disabled={!coach} className="crm-person disabled:opacity-100">
+          <CrmAvatar name={coach?.name ?? task.title} size={32} />
+          <span className="min-w-0 flex-1">
+            <span className="crm-row-name">{task.title}</span>
+            <span className="crm-row-line">{[coach && `${coach.name}, ${coach.school}`, task.description].filter(Boolean).join(' · ')}</span>
+          </span>
+          {task.due_at && <span className="crm-row-when crm-late">{lateness(task.due_at, now)}</span>}
+        </Button>
+        <Button
+          variant="ghost"
+          disabled={busy === task.id}
+          onClick={() => save(task.id, async () => { await completeCrmTask(task.id); props.onTaskDone(task.id); }, 'Couldn’t finish the task')}
+          className={cn(CRM_SECONDARY_ACTION_CLASS, 'shrink-0 gap-1 px-3')}
+        >
+          <IconCheck size={14} aria-hidden /> Done
+        </Button>
+      </li>
+    );
+  });
+  const rows = [
+    ...taskRows,
+    ...followUps.map((c) => person(c, c.school, lateness(c.next_follow_up_at!, now), 'Move')),
+  ];
+
+  return (
+    <CrmCard title="Follow up" note={rows.length > 0 ? `${rows.length} due` : undefined}>
+      {tasksError && (
+        <div className="px-4 pb-3">
+          <InlineNotice tone="danger" title="Couldn’t load your tasks" action={<Button variant="ghost" onClick={props.onRetryTasks} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>
+            {tasksError}
+          </InlineNotice>
+        </div>
+      )}
+      {rows.length === 0 ? (
+        <p className="crm-card__empty">{loading || (!tasks && !tasksError) ? 'Loading your follow-ups' : 'Nothing is due today.'}</p>
+      ) : (
+        <ul className="crm-rows">{all ? rows : rows.slice(0, SHOWN)}</ul>
+      )}
+      {rows.length > SHOWN && (
+        <Button variant="ghost" aria-expanded={all} onClick={() => setAll((v) => !v)} className="crm-more">
+          {all ? 'Show fewer' : `Show all ${rows.length}`}
+        </Button>
+      )}
+      {noNextStep.length > 0 && (
+        <>
+          <Button variant="ghost" aria-expanded={undated} onClick={() => setUndated((v) => !v)} className="crm-more">
+            <span className="flex-1 text-left">
+              {noNextStep.length === 1 ? '1 coach you’re talking to has no next step' : `${noNextStep.length} coaches you’re talking to have no next step`}
+            </span>
+            <IconChevronDown size={16} aria-hidden className={cn('transition-transform', undated && 'rotate-180')} />
+          </Button>
+          {undated && (
+            <ul className="crm-rows crm-rows--fold">{noNextStep.map((c) => person(c, c.school, null, 'Set'))}</ul>
+          )}
+        </>
+      )}
+    </CrmCard>
+  );
+}

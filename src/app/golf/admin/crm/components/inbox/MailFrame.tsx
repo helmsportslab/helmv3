@@ -1,0 +1,85 @@
+'use client';
+
+import { useEffect, useRef, type ReactNode } from 'react';
+import { IconChevronLeft } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { CrmAvatar } from '../shell/parts';
+
+/**
+ * A list with the open item beside it. On a phone there is room for one of them: the list, or the item with a way back.
+ * `open` only matters there, so a desktop can show the first item without anyone having pressed it.
+ */
+export function MailFrame({ label, open, list, pane }: { label: string; open: boolean; list: ReactNode; pane: ReactNode }) {
+  const paneRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const was = useRef(open);
+  useEffect(() => {
+    if (was.current === open) return;
+    was.current = open;
+    if (!window.matchMedia?.('(max-width: 1023px)').matches) return;
+    if (open) {
+      window.scrollTo({ top: 0 });
+      paneRef.current?.focus({ preventScroll: true });
+    } else {
+      listRef.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
+    }
+  }, [open]);
+  return (
+    <div className="crm-mail" data-open={open}>
+      <div ref={listRef} role="region" aria-label={label} className="crm-mail__list">{list}</div>
+      <div ref={paneRef} tabIndex={-1} role="region" aria-label="Open item" className="crm-mail__pane">{pane}</div>
+    </div>
+  );
+}
+
+/** One row of the list: who, when, what happened, and what was said. */
+export function MailRow({ name, when, line, waiting, selected, onSelect }: {
+  name: string;
+  when: string;
+  line: ReactNode;
+  /** Shows the green dot: this one still needs something from you. */
+  waiting?: boolean;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <li>
+      <Button variant="ghost" aria-current={selected || undefined} onClick={onSelect} className="crm-mailrow">
+        <CrmAvatar name={name} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline gap-2">
+            {waiting && <span aria-hidden className="crm-dot" />}
+            <span className="crm-row-name flex-1">{name}</span>
+            <span className="crm-row-when">{when}</span>
+          </span>
+          <span className="block text-sm font-normal leading-5 text-text-secondary">{line}</span>
+        </span>
+      </Button>
+    </li>
+  );
+}
+
+export function PaneHead({ name, line, avatar = true, onBack, children }: {
+  name: string;
+  line?: string;
+  avatar?: boolean;
+  onBack: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <header className="crm-mail__head">
+      <Button variant="ghost" onClick={onBack} className="-ml-2 min-h-11 gap-1 px-2 text-sm font-semibold text-accent-700 lg:hidden">
+        <IconChevronLeft size={18} aria-hidden /> Back
+      </Button>
+      <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
+        {avatar && <CrmAvatar name={name} />}
+        <div className="min-w-0">
+          <h2 className={cn('text-[17px] font-semibold leading-6 text-text-primary', avatar ? 'truncate' : 'line-clamp-2 wrap-anywhere')}>{name}</h2>
+          {line && <p className="truncate text-[13px] leading-[18px] text-text-secondary">{line}</p>}
+        </div>
+      </div>
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+    </header>
+  );
+}

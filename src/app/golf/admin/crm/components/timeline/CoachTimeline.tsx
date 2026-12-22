@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * CoachTimeline — every contact with one coach, or with everyone at a school:
+ * CoachTimeline: every contact with one coach, or with everyone at a school:
  * totals first, then what happened, newest first.
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -73,8 +73,7 @@ export function CoachTimeline({ coachId, coaches, initialRows = 8, refreshKey }:
       ) : (
         <>
           <Summary history={history} />
-          <ul className="relative pl-6">
-            <span aria-hidden="true" className="absolute bottom-0 left-[11px] top-0 w-px bg-surface-sunken" />
+          <ul className="divide-y divide-border-subtle">
             {visible.map(({ item, outcome }) => (
               <TimelineItem key={item.id} item={item} outcome={outcome} who={item.coach_id ? names.get(item.coach_id) : undefined} />
             ))}
@@ -84,7 +83,7 @@ export function CoachTimeline({ coachId, coaches, initialRows = 8, refreshKey }:
               variant="ghost"
               aria-expanded={showAll}
               onClick={() => setShowAll((v) => !v)}
-              className="min-h-11 w-full rounded-fw-md text-sm font-medium text-accent-700 hover:bg-surface-tint"
+              className="min-h-11 w-full rounded-fw-md text-sm font-semibold text-accent-700 hover:bg-surface-tint"
             >
               {showAll ? 'Show fewer' : `Show all ${entries.length}`}
             </Button>

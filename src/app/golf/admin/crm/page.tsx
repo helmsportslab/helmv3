@@ -9,23 +9,11 @@ import { buildCsv } from '@/lib/csv/safe-cell';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import {
-  IconChevronRight,
   IconPlus,
   IconUpload,
   IconDownload,
-  IconUsers,
-  IconTrendingUp,
-  IconClock,
-  IconFlame,
-  IconTarget,
   IconWarning,
-  IconMail,
-  IconSend,
-  IconArrowLeft as ArrowLeft,
-  IconChevronLeft as ChevronLeft,
   IconMoreHorizontal,
-  IconX,
-  IconUser,
 } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import {
@@ -35,7 +23,6 @@ import {
   STATUS_CONFIG,
   PRIORITY_CONFIG,
   AUTO_FOLLOWUP_DAYS,
-  CRM_ASSIGNEES,
   type CrmAssignee,
 } from './crm-config';
 import {
@@ -44,27 +31,31 @@ import {
   INBOX_SECTIONS,
   COACH_VIEWS,
   LEGACY_TAB_ALIASES,
-  MOBILE_BAR_TABS,
-  MOBILE_MORE_TABS,
+  LEGACY_SHORTCUTS,
   isSuppressedEmailStatus,
-  SEGMENTED_TABLIST_CLASS,
+  CRM_ICON_ACTION_CLASS,
   CRM_PRIMARY_ACTION_CLASS,
-  CRM_SECONDARY_ACTION_CLASS,
-  segmentedTabClass,
-  segmentedTabIconClass,
   type TabId,
   type OutreachSubTabId,
   type InboxSectionId,
   type CoachViewId,
 } from './page-contracts';
+import { CrmSidebar } from './components/shell/CrmSidebar';
+import { CrmTopBar, CrmPhoneTopBar } from './components/shell/CrmTopBar';
+import { CrmPhoneNav } from './components/shell/CrmPhoneNav';
+import { CrmPageHead } from './components/shell/CrmPageHead';
+import { CrmSegmented } from './components/shell/CrmSegmented';
+import { GmailTemplatePicker, type ManualGmailTemplate } from './components/GmailTemplatePicker';
+import { TodayView } from './components/today/TodayView';
 import { CRMDashboard } from './components/CRMDashboard';
-import { TodayQueue } from './components/TodayQueue';
-import { IntentRankingPanel } from './components/IntentRankingPanel';
-import { CoachTable } from './components/CoachTable';
+import { CoachTable, type CoachTableProps } from './components/CoachTable';
+import type { CoachRowActions } from './components/coaches/CoachRowMenu';
+import { useTableView } from './components/coaches/table-view';
+import { TableViewMenu } from './components/coaches/TableViewMenu';
 import { SchoolPanel } from './components/school/SchoolPanel';
 import { PipelineView } from './components/PipelineView';
 import { ConferenceGroupView } from './components/ConferenceGroupView';
-import { CoachFilters, type Filters } from './components/CoachFilters';
+import { CoachFilters, type Filters, type OwnerScope } from './components/CoachFilters';
 import { AddCoachModal } from './components/AddCoachModal';
 import { CoachDetailPanel } from './components/CoachDetailPanel';
 import { CrmCommandPalette } from './components/CrmCommandPalette';
@@ -108,7 +99,6 @@ import {
   sendCoachViaGmail,
   sendNextBatchViaGmail,
 } from '@/app/golf/actions/crm-gmail-send';
-import { scoreColdEmail } from '@/lib/crm/spam-score';
 import type { DomainAuthResult } from '@/lib/crm/domain-auth-check';
 import { setCoachAssignee } from '@/app/golf/actions/crm-assignee';
 import { mergeTemplate, buildGmailComposeUrl } from '@/lib/crm/gmail-compose';
@@ -117,11 +107,11 @@ import type { CoachEngagement } from './types/foundations';
 import { Button, IconButton } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
 import { logError } from '@/lib/error-logging';
-import { NativeSelect } from '@/components/ui/native-select';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 // Fairway primitives — the CRM shell paints on the Fairway design system
 // (bg-canvas + `.fairway-ds` scope below), so chrome comes from here rather
 // than the pre-Fairway `@/components/ui` shells.
-import { Skeleton, EmptyState, InlineNotice, StatusPill, Surface } from '@/components/fairway';
+import { Skeleton, EmptyState, Surface } from '@/components/fairway';
 import { nextStepLabel } from './components/next-step-label';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
 import { fairwayScope } from '@/lib/redesign/flag';
@@ -144,24 +134,7 @@ const InsightsDashboard = dynamic(
   { loading: () => <InsightsDashboardSkeleton />, ssr: false },
 );
 
-// Labeled sidebar sections, rendered in this order with an uppercase eyebrow.
-const NAV_SECTIONS = [
-  { id: 'work', label: 'Work' },
-  { id: 'automate', label: 'Automate' },
-  { id: 'admin', label: 'Admin' },
-] as const;
-
 // ── "Open in Gmail" manual-send ──
-// The minimal shape we need from a crm_email_templates row to merge + compose.
-type ManualGmailTemplate = {
-  id: string;
-  name: string;
-  subject: string;
-  body: string;
-  /** crm_email_templates.format — 'html' bodies are sent multipart via the
-   *  direct-Gmail path instead of as literal markup in text/plain. */
-  format: string | null;
-};
 // localStorage key for the currently-armed Gmail template (survives reloads).
 const MANUAL_GMAIL_TEMPLATE_KEY = 'crm_manual_gmail_template';
 
@@ -192,7 +165,7 @@ export default function CRMPage() {
   // Active sub-tab within the merged Outreach panel. Kept in local state and
   // mirrored to the URL via ?outreach= (same history.replaceState pattern as
   // the main tab) so deep links land on the right surface.
-  const [outreachSubTab, setOutreachSubTabState] = useState<OutreachSubTabId>('email');
+  const [outreachSubTab, setOutreachSubTabState] = useState<OutreachSubTabId>('overview');
   /** Mirrored to ?inbox=, like ?outreach=. */
   const [inboxSection, setInboxSectionState] = useState<InboxSectionId>('needs');
 
@@ -218,7 +191,8 @@ export default function CRMPage() {
   // Compact "Assignee" scope for the Coaches toolbar. 'all' = no filter,
   // 'unassigned' = assigned_to is null, otherwise an exact assignee-label match.
   // Held in local state only; CoachFilters' contract is unchanged.
-  const [assigneeScope, setAssigneeScope] = useState<'all' | 'unassigned' | CrmAssignee>('all');
+  const [tableView, setTableView] = useTableView();
+  const [assigneeScope, setAssigneeScope] = useState<OwnerScope>('all');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   // Mobile "More" sheet (lists the destinations not on the bottom tab bar).
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
@@ -289,6 +263,9 @@ export default function CRMPage() {
   // What is waiting in the Inbox, for the navigation badge.
   const [inboxCounts, setInboxCounts] = useState<InboxCounts | null>(null);
   const [inboxVersion, setInboxVersion] = useState(0);
+  const [todayCounts, setTodayCounts] = useState<{ waiting: number; due: number } | null>(null);
+  /** Who the Inbox opens on, when Today sent the operator there for one person. */
+  const [inboxPerson, setInboxPerson] = useState<string | null>(null);
 
   const [supabase] = useState(() => createClient());
   // Starts TRUE. /golf/admin/layout.tsx has already verified the session and
@@ -352,13 +329,6 @@ export default function CRMPage() {
   // ============================================================================
   // TAB NAVIGATION
   // ============================================================================
-  // Stable id→tab lookup so the mobile bar / More sheet can resolve a TabId to
-  // its label + Icon without re-scanning TABS on every render.
-  const tabsById = useMemo(
-    () => new Map(TABS.map((t) => [t.id, t] as const)),
-    [],
-  );
-
   const setActiveTab = useCallback((tab: TabId) => {
     setActiveTabState(tab);
     // Keep URL in sync for bookmarkability WITHOUT triggering a Next.js
@@ -451,11 +421,17 @@ export default function CRMPage() {
       const match = TABS.find((t) => t.shortcut.toLowerCase() === e.key.toLowerCase());
       if (match) {
         setActiveTab(match.id);
+        return;
+      }
+      const moved = LEGACY_SHORTCUTS[e.key];
+      if (moved) {
+        setActiveTab(moved.tab);
+        if (moved.outreach) setOutreachSubTab(moved.outreach);
       }
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [setActiveTab]);
+  }, [setActiveTab, setOutreachSubTab]);
 
   // ⌘K / Ctrl+K toggles the command palette globally (works from any field).
   useEffect(() => {
@@ -1104,6 +1080,10 @@ export default function CRMPage() {
     setDetailPanelOpen(true);
   }, []);
   // One side panel at a time: a school replaces the coach it was opened from.
+  const handlePriorityChange = useCallback((id: string, priority: number) => {
+    updateCoach(id, { priority });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const handleSchoolClick = useCallback((school: string) => {
     setDetailPanelOpen(false);
     setSelectedCoachId(null);
@@ -1313,15 +1293,7 @@ export default function CRMPage() {
       else if (action === 'star') await bulkUpdateCoaches(ids, { is_starred: true });
       else if (action === 'unstar') await bulkUpdateCoaches(ids, { is_starred: false });
       else if (action === 'delete') {
-        // Soft archive (recoverable) instead of a hard delete. Admin-only
-        // surface (behind admin/layout.tsx role check), so window.confirm is
-        // acceptable here — no demo accounts reach this code path.
-        const confirmed = window.confirm(
-          `Archive ${ids.length} selected coach${ids.length === 1 ? '' : 'es'}? ` +
-            `This hides them from the list but does NOT permanently delete them — ` +
-            `archived coaches can be recovered.`,
-        );
-        if (!confirmed) return;
+        // Archived, never deleted: they can be brought back. The selection bar has already asked.
         for (const batch of chunkIds(ids)) {
           const { error: archiveError } = await supabase
             .from('crm_coaches')
@@ -1479,12 +1451,67 @@ export default function CRMPage() {
     return s;
   }, [allCoaches]);
 
-  // What is waiting on the operator, shown beside the destination that holds it.
+  // One badge, on the Inbox: people waiting for an answer and mail nobody has filed. Today is the landing page.
   const navBadge = (id: TabId): number => {
-    if (id === 'today') return stats.followUpsDue;
-    if (id === 'inbox' && inboxCounts) return inboxCounts.waiting + inboxCounts.tasks + inboxCounts.other;
+    if (id === 'inbox' && inboxCounts) return inboxCounts.waiting + inboxCounts.other;
     return 0;
   };
+
+  const openCoachById = (coachId: string) => {
+    const coach = allCoaches.find((c) => c.id === coachId);
+    if (coach) handleCoachClick(coach);
+  };
+  const rowActions = useMemo<CoachRowActions>(() => ({
+    onLogContact: handleLogContact,
+    onStatusChange: handleStatusChange,
+    onToggleStar: toggleStar,
+    onPriorityChange: handlePriorityChange,
+    onSetAssignee: handleSetAssignee,
+    onSchoolClick: handleSchoolClick,
+    onOpenInGmail: activeManualTemplate ? openInGmail : undefined,
+    gmailDirectSend: gmailDirectEnabled,
+  }), [handleLogContact, handleStatusChange, toggleStar, handlePriorityChange, handleSetAssignee, handleSchoolClick, activeManualTemplate, openInGmail, gmailDirectEnabled]);
+  const coachTable: Omit<CoachTableProps, 'group'> = {
+    coaches: filteredCoaches,
+    loading,
+    view: tableView,
+    selectedIds,
+    onSelectionChange: setSelectedIds,
+    onCoachClick: handleCoachClick,
+    actions: rowActions,
+    engagement: engagementMap,
+    enrollments: sequenceEnrollmentMap,
+    getGmailHref: activeManualTemplate ? getGmailHref : undefined,
+    onGmailTouch: logGmailTouch,
+  };
+
+  const templatePicker = (
+    <GmailTemplatePicker
+      templates={emailTemplates}
+      active={activeManualTemplate}
+      onChange={setActiveManualTemplate}
+      directEnabled={gmailDirectEnabled}
+      onSendBatch={sendBatchViaGmail}
+      batchSending={gmailBatchSending}
+      domainAuth={domainAuth}
+      sendStatus={gmailSendStatus}
+    />
+  );
+
+  const activeDestination = TABS.find((t) => t.id === activeTab) ?? TABS[0];
+  // One true sentence under the title. The counts used to sit in four pills on every page, whatever the page was about.
+  const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+  const pageLine = ((): string | null => {
+    if (loading && (activeTab === 'today' || activeTab === 'list')) return 'Loading your coaches';
+    if (activeTab === 'today') {
+      // Counted from what the page shows; nothing is said until both lists are in, or when one failed.
+      if (!todayCounts) return null;
+      const due = todayCounts.due > 0 ? `${plural(todayCounts.due, 'follow-up is', 'follow-ups are')} due` : 'No follow-ups are due';
+      return `${plural(todayCounts.waiting, 'person is', 'people are')} waiting for an answer. ${due}.`;
+    }
+    if (activeTab === 'list') return `${plural(stats.total, 'coach', 'coaches')}, ${stats.inPipeline.toLocaleString()} in your pipeline.`;
+    return `${activeDestination.description}.`;
+  })();
 
   // Error state is NOT an early return anymore — it used to blank the entire
   // shell (sidebar, mobile bar, every tab) whenever the initial crm_coaches
@@ -1509,317 +1536,92 @@ export default function CRMPage() {
   }
 
   return (
-    <div className={fairwayScope(styles.shell, 'min-h-dvh bg-canvas font-fw-sans text-text-primary flex')}>
-      {/* ═══════════════════ Mobile Header ═══════════════════ */}
-      {/* Below lg the dark sidebar is hidden; navigation moves to the fixed
-          bottom tab bar (see below). This standard action header keeps one
-          leading control, the active destination, useful queue meta, and one
-          primary action. Low-frequency data tools live in More. */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-nav-bg/95 backdrop-blur-xl border-b border-nav-text/10">
-        <div className="flex items-center gap-3 px-3 h-14">
-          <a
-            href="/admin"
-            aria-label="Back to Helm Bridge"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-fw-md text-nav-text-dim hover:bg-nav-surface hover:text-nav-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-nav-accent transition-colors"
-          >
-            <ArrowLeft size={18} />
-          </a>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold leading-tight text-nav-text">
-              {tabsById.get(activeTab)?.label}
-            </p>
-            <p className="mt-0.5 truncate text-caption leading-none text-nav-text-dim">
-              {loading ? 'Updating…' : `${stats.total} coaches · ${stats.followUpsDue} due`}
-            </p>
-          </div>
-          <Button
-            variant="primary"
-            aria-label="Add coach"
-            onClick={() => setShowAddModal(true)}
-            className="min-h-10 shrink-0 gap-1.5 rounded-fw-md bg-accent-650 px-3 text-sm font-semibold text-text-on-accent hover:bg-accent-750 focus-visible:ring-2 focus-visible:ring-nav-accent"
-          >
-            <IconPlus size={16} />
-            Add
-          </Button>
-        </div>
-      </header>
+    <div className={fairwayScope(styles.shell, 'crm-frame flex min-h-dvh font-fw-sans text-text-primary')}>
+      <CrmPhoneTopBar
+        title={activeDestination.label}
+        onSearch={() => setCmdkOpen(true)}
+        onAdd={() => setShowAddModal(true)}
+      />
+      <CrmSidebar active={activeTab} onSelect={setActiveTab} badge={navBadge} collapsed={sidebarCollapsed}>
+        <SavedSegmentsRail filters={filters} setFilters={setFilters} onApplied={() => setActiveTab('list')} />
+      </CrmSidebar>
 
-      {/* ═══════════════════ Desktop Sidebar ═══════════════════ */}
-      <aside className={cn(
-        'fixed left-0 top-0 bottom-0 z-50 flex flex-col',
-        'bg-nav-bg border-r border-nav-text/10',
-        'transition-[width] duration-300 ease-in-out',
-        sidebarCollapsed ? 'w-[72px]' : 'w-[260px]',
-        'hidden lg:flex'
-      )}>
-        {/* Logo */}
-        <div className={cn('flex items-center gap-3 px-4 h-16', sidebarCollapsed && 'justify-center px-0')}>
-          <div className="w-9 h-9 rounded-fw-sm bg-accent-650 flex items-center justify-center shadow-soft">
-            <IconTarget size={18} className="text-text-on-accent" />
-          </div>
-          {!sidebarCollapsed && <span className="font-semibold text-lg text-nav-text tracking-tight">Fairway CRM</span>}
-        </div>
-
-        {/* Back to Helm Bridge — the admin dashboard. Not `/golf/admin`, which
-            is the retired console and now redirects here anyway. */}
-        <div className="px-3 mb-2">
-          <a href="/admin" className={cn(
-            'flex items-center gap-3 px-3 py-2 rounded-fw-sm',
-            'text-nav-text-dim hover:bg-nav-surface hover:text-nav-text transition duration-200',
-            sidebarCollapsed && 'justify-center'
-          )}>
-            <ArrowLeft size={16} className="shrink-0" />
-            {!sidebarCollapsed && <span className="text-sm font-medium">Helm Bridge</span>}
-          </a>
-        </div>
-
-        {/* Section Divider */}
-        <div className="mx-3 border-t border-nav-text/10" />
-
-        {/* Navigation Tabs — grouped into labeled sections (WORK / AUTOMATE /
-            ADMIN). Each section renders an uppercase eyebrow above its items
-            (hidden when the sidebar is collapsed, where icons stand alone). */}
-        <nav className="flex-1 overflow-y-auto px-3 py-2">
-          {NAV_SECTIONS.map((sectionDef, sectionIdx) => {
-            const sectionTabs = TABS.filter((t) => t.section === sectionDef.id);
-            if (sectionTabs.length === 0) return null;
-            return (
-              <div key={sectionDef.id} className={cn(sectionIdx > 0 && 'mt-4')}>
-                {!sidebarCollapsed ? (
-                  <div className="px-3 mb-1.5 text-caption font-semibold text-nav-text-dim">
-                    {sectionDef.label}
-                  </div>
-                ) : (
-                  sectionIdx > 0 && <div className="mx-1 mb-2 border-t border-nav-text/10" />
-                )}
-                <div className="space-y-1">
-                  {sectionTabs.map((tab) => {
-                    const isActive = activeTab === tab.id;
-                    const TabIcon = tab.Icon;
-                    return (
-                      <Button variant="ghost"
-                        key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        aria-label={tab.label}
-                        aria-current={isActive ? 'page' : undefined}
-                        title={sidebarCollapsed ? tab.label : undefined}
-                        className={cn(
-                          'group relative flex items-center gap-3 w-full rounded-fw-sm transition duration-200',
-                          sidebarCollapsed ? 'justify-center p-3' : 'px-3 py-2.5',
-                          isActive ? 'bg-nav-surface text-nav-text' : 'text-nav-text-dim hover:bg-nav-surface hover:text-nav-text'
-                        )}
-                      >
-                        {isActive && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-nav-accent rounded-r-full" />}
-                        <TabIcon size={20} className={cn('shrink-0', isActive ? 'text-nav-accent' : 'text-nav-text-dim group-hover:text-nav-text')} />
-                        {!sidebarCollapsed && <span className="text-sm font-medium flex-1 text-left">{tab.label}</span>}
-                        {!sidebarCollapsed && navBadge(tab.id) > 0 && (
-                          <span
-                            aria-label={`${navBadge(tab.id)} waiting`}
-                            className="rounded-full bg-accent-500/20 px-2 py-0.5 text-xs font-semibold tabular-nums text-nav-accent"
-                          >
-                            {navBadge(tab.id)}
-                          </span>
-                        )}
-                        {!sidebarCollapsed && (
-                          <kbd aria-hidden className="font-sans text-xs text-nav-text-dim opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
-                            {tab.shortcut}
-                          </kbd>
-                        )}
-                        {sidebarCollapsed && (
-                          <div aria-hidden className="absolute left-full ml-3 px-3 py-1.5 bg-nav-bg text-nav-text text-sm rounded-fw-sm opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-[opacity,visibility] duration-200 whitespace-nowrap z-50 shadow-raise">
-                            {tab.label}
-                          </div>
-                        )}
-                      </Button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </nav>
-
-        {/* Saved segments rail (Stream C) */}
-        <SavedSegmentsRail
-          filters={filters}
-          setFilters={setFilters}
+      {/* min-w-0 lets a wide table scroll inside its card instead of pushing the page past a phone's edge. */}
+      <main
+        className={cn(
+          'crm-page flex min-h-dvh min-w-0 flex-1 flex-col max-lg:pt-[calc(52px+env(safe-area-inset-top))] lg:min-h-0',
+          sidebarCollapsed ? 'lg:ml-[64px]' : 'lg:ml-[232px]',
+        )}
+      >
+        <CrmTopBar
           collapsed={sidebarCollapsed}
+          onToggleSidebar={() => setSidebarCollapsed((c) => !c)}
+          onSearch={() => setCmdkOpen(true)}
         />
-
-        {/* Action Buttons */}
-        <div className="p-3 border-t border-nav-text/10 space-y-2">
-          <Button variant="primary"
-            onClick={() => setShowAddModal(true)}
-            aria-label="Add coach"
-            title={sidebarCollapsed ? 'Add coach' : undefined}
-            className={cn(
-              'w-full flex items-center justify-center gap-2 py-2.5 rounded-fw-sm font-medium transition duration-200',
-              'bg-accent-650 text-text-on-accent hover:bg-accent-750'
-            )}
-          >
-            <IconPlus size={16} className="shrink-0" />
-            {!sidebarCollapsed && <span>Add Coach</span>}
-          </Button>
-          {!sidebarCollapsed && (
-            <div className="flex gap-2">
-              <Button variant="ghost" onClick={() => setShowImportModal(true)} className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-fw-sm text-sm font-medium bg-nav-surface hover:bg-nav-surface/70 text-nav-text-dim transition duration-200">
-                <IconUpload size={14} /> Import
-              </Button>
-              <Button variant="ghost" onClick={exportToCSV} className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-fw-sm text-sm font-medium bg-nav-surface hover:bg-nav-surface/70 text-nav-text-dim transition duration-200">
-                <IconDownload size={14} /> Export
-              </Button>
-            </div>
-          )}
-        </div>
-
-        {/* Collapse Toggle */}
-        <Button variant="ghost"
-          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-expanded={!sidebarCollapsed}
-          title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="absolute -right-3 top-20 h-6 min-h-0 w-6 min-w-0 rounded-full border border-nav-text/20 bg-nav-bg p-0 flex items-center justify-center text-nav-text-dim hover:text-nav-text transition duration-200 shadow-soft"
-        >
-          {sidebarCollapsed ? <IconChevronRight size={14} /> : <ChevronLeft size={14} />}
-        </Button>
-      </aside>
-
-      {/* ═══════════════════ Main Content ═══════════════════ */}
-      <main className={cn(
-        // min-w-0 is REQUIRED: as a flex child, <main> defaults to min-width:auto
-        // and won't shrink below its content's intrinsic width, so a wide
-        // descendant (tables, charts, long subjects) pushed the whole panel past
-        // the mobile viewport — the right-edge clipping seen on phones.
-        'flex-1 min-w-0 flex flex-col min-h-dvh transition-[margin] duration-300',
-        'pt-14 lg:pt-0',
-        sidebarCollapsed ? 'lg:ml-[72px]' : 'lg:ml-[260px]'
-      )}>
-        {/* Top Bar */}
-        {/* A sticky top bar IS on the §4.3 glass allow-list — the warm cream
-            material reads through it while the page scrolls under. Matte
-            `bg-surface` fallback where backdrop-filter is unsupported. The
-            meta cluster uses the ONE Fairway StatusPill so these counters
-            can't drift from every other status chip in the product. */}
-        <header className="hidden lg:block sticky top-0 z-30 border-b border-border-subtle bg-surface/85 backdrop-blur-xl supports-backdrop-filter:bg-surface/75 px-6 py-3">
-          <div className="flex items-center justify-between gap-6">
-            <div className="min-w-0">
-              <h2 className="font-fw-display text-h3 font-semibold tracking-[-0.015em] text-text-primary">
-                {tabsById.get(activeTab)?.label}
-              </h2>
-              <p className="mt-0.5 hidden text-body-sm text-text-secondary sm:block">
-                {tabsById.get(activeTab)?.description}
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <StatusPill tone="neutral" dot={false}>
-                <IconUsers size={13} className="text-text-tertiary" aria-hidden />
-                <span className="font-semibold tabular-nums text-text-primary">{stats.total}</span>
-                <span className="hidden sm:inline">coaches</span>
-              </StatusPill>
-              <StatusPill tone="accent" dot={false} className="hidden sm:inline-flex">
-                <IconTrendingUp size={13} aria-hidden />
-                <span className="font-semibold tabular-nums">{stats.inPipeline}</span>
-                <span>in pipeline</span>
-              </StatusPill>
-              {stats.followUpsDue > 0 && (
-                <StatusPill tone="warning" dot={false}>
-                  <IconClock size={13} aria-hidden />
-                  <span className="font-semibold tabular-nums">{stats.followUpsDue}</span>
-                  <span className="hidden sm:inline">due</span>
-                </StatusPill>
-              )}
-              {stats.hot > 0 && (
-                <StatusPill tone="warning" dot={false} className="hidden sm:inline-flex">
-                  <IconFlame size={13} aria-hidden />
-                  <span className="font-semibold tabular-nums">{stats.hot}</span>
-                  <span>high priority</span>
-                </StatusPill>
-              )}
-            </div>
-          </div>
-        </header>
-
-        {/* Content Area — extra bottom padding below lg so the fixed mobile
-            bottom tab bar (~64px + safe-area inset) never covers content. */}
-        <div className="flex-1 overflow-auto p-3 sm:p-5 lg:p-6 bg-canvas pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6">
+        {/* The phone's bottom padding clears the tab bar. */}
+        <div className="flex-1 overflow-auto px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-3 lg:px-10 lg:pb-10 lg:pt-2">
+          <CrmPageHead
+            title={activeDestination.label}
+            line={pageLine}
+            actions={
+              activeTab === 'list' ? (
+                <>
+                  <Button variant="primary" onClick={() => setShowAddModal(true)} className={CRM_PRIMARY_ACTION_CLASS}>
+                    <IconPlus size={16} aria-hidden /> Add coach
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <IconButton variant="default" aria-label="Import or export" className={CRM_ICON_ACTION_CLASS}>
+                        <IconMoreHorizontal size={18} aria-hidden />
+                      </IconButton>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="crm-menu">
+                      <DropdownMenuItem onSelect={() => setShowImportModal(true)}>
+                        <IconUpload size={16} aria-hidden /> Import coaches
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={exportToCSV}>
+                        <IconDownload size={16} aria-hidden /> Export coaches
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </>
+              ) : undefined
+            }
+          />
           {/* ── Today Work Queue (DEFAULT) ── */}
           {activeTab === 'today' && (
             error ? (
               <CoachLoadErrorCard error={error} onRetry={() => { setError(null); fetchAllCoaches(); }} />
             ) : (
-              <div className="space-y-4">
-                {inboxCounts && inboxCounts.waiting > 0 && (
-                  <InlineNotice
-                    tone="warning"
-                    title={inboxCounts.waiting === 1 ? '1 person is waiting for an answer' : `${inboxCounts.waiting} people are waiting for an answer`}
-                    action={
-                      <Button
-                        variant="ghost"
-                        onClick={() => { setInboxSection('needs'); setActiveTab('inbox'); }}
-                        className={CRM_SECONDARY_ACTION_CLASS}
-                      >
-                        See who
-                      </Button>
-                    }
-                  >
-                    They asked for a demo, wrote back or toured the demo, and got nothing personal since.
-                  </InlineNotice>
-                )}
-                <ManualGmailTemplateBar
-                  templates={emailTemplates}
-                  active={activeManualTemplate}
-                  onChange={setActiveManualTemplate}
-                  directEnabled={gmailDirectEnabled}
-                  onSendBatch={sendBatchViaGmail}
-                  batchSending={gmailBatchSending}
-                  domainAuth={domainAuth}
-                  sendStatus={gmailSendStatus}
-                />
-                <IntentRankingPanel
-                  onCoachClick={(coachId) => {
-                    const coach = allCoaches.find((c) => c.id === coachId);
-                    if (coach) handleCoachClick(coach);
-                  }}
-                />
-                <TodayQueue
-                  loading={loading}
-                  coaches={allCoaches}
-                  onCoachClick={handleCoachClick}
-                  onOpenInGmail={logGmailTouch}
-                  getGmailHref={getGmailHref}
-                  onLogTouch={handleLogContact}
-                  onSetAssignee={handleSetAssignee}
-                  manualTemplateArmed={!!activeManualTemplate}
-                  gmailDirectSend={gmailDirectEnabled}
-                  enrollmentMap={sequenceEnrollmentMap}
-                  onFollowUpSet={(coachId, followUpAt) => {
-                    setAllCoaches((prev) =>
-                      prev.map((c) => (c.id === coachId ? { ...c, next_follow_up_at: followUpAt } : c)),
-                    );
-                  }}
-                />
-              </div>
-            )
-          )}
-
-          {/* ── Dashboard Tab ── */}
-          {activeTab === 'dashboard' && (
-            error ? (
-              <CoachLoadErrorCard error={error} onRetry={() => { setError(null); fetchAllCoaches(); }} />
-            ) : (
-              <CRMDashboard
+              <TodayView
+                coaches={allCoaches}
                 loading={loading}
-                allCoaches={allCoaches}
-                stats={stats}
-                pipelineStages={PIPELINE_STAGES}
-                statusConfig={STATUS_CONFIG}
-                onBulkUpdate={bulkUpdateCoaches}
-                onRefresh={refreshData}
-                onNavigate={(tab, view) => {
-                  setActiveTab(tab);
-                  if (view) setCoachView(view);
+                refreshKey={inboxVersion}
+                eventsKey={eventsVersion}
+                onOpenCoach={openCoachById}
+                onOpenInbox={(person) => {
+                  setInboxPerson(person ?? null);
+                  setInboxSection('needs');
+                  setActiveTab('inbox');
                 }}
-                onCoachClick={handleCoachClick}
+                onOpenCalendar={() => setActiveTab('calendar')}
+                onOpenEvent={setSelectedEvent}
+                onChanged={refreshInboxCounts}
+                onCoachAdded={() => { void fetchAllCoaches(); }}
+                onFollowUpSet={(coachId, followUpAt) => {
+                  setAllCoaches((prev) =>
+                    prev.map((c) => (c.id === coachId ? { ...c, next_follow_up_at: followUpAt } : c)),
+                  );
+                }}
+                onOpenInGmail={logGmailTouch}
+                getGmailHref={getGmailHref}
+                onLogTouch={handleLogContact}
+                onSetAssignee={handleSetAssignee}
+                templateReady={!!activeManualTemplate}
+                gmailDirectSend={gmailDirectEnabled}
+                enrollmentMap={sequenceEnrollmentMap}
+                picker={templatePicker}
+                onCounts={setTodayCounts}
               />
             )
           )}
@@ -1833,72 +1635,28 @@ export default function CRMPage() {
             error ? (
               <CoachLoadErrorCard error={error} onRetry={() => { setError(null); fetchAllCoaches(); }} />
             ) : (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <ManualGmailTemplateBar
-                    templates={emailTemplates}
-                    active={activeManualTemplate}
-                    onChange={setActiveManualTemplate}
-                    directEnabled={gmailDirectEnabled}
-                    onSendBatch={sendBatchViaGmail}
-                    batchSending={gmailBatchSending}
-                    domainAuth={domainAuth}
-                    sendStatus={gmailSendStatus}
-                  />
-                  <AssigneeScopeBar scope={assigneeScope} onChange={setAssigneeScope} />
-                  <div
-                    role="tablist"
-                    aria-label="Coach views"
-                    className={cn('sm:ml-auto', SEGMENTED_TABLIST_CLASS)}
-                  >
-                    {COACH_VIEWS.map((v) => {
-                      const isActive = coachView === v.id;
-                      const ViewIcon = v.Icon;
-                      return (
-                        <Button variant="ghost"
-                          key={v.id}
-                          role="tab"
-                          aria-selected={isActive}
-                          onClick={() => setCoachView(v.id)}
-                          className={segmentedTabClass(isActive)}
-                        >
-                          <ViewIcon size={15} className={segmentedTabIconClass(isActive)} aria-hidden />
-                          {v.label}
-                        </Button>
-                      );
-                    })}
-                  </div>
-                </div>
+              <div className="space-y-3">
                 <CoachFilters
                   filters={filters}
                   setFilters={setFilters}
                   conferences={conferences}
                   statusConfig={STATUS_CONFIG}
-                />
+                  owner={assigneeScope}
+                  onOwnerChange={setAssigneeScope}
+                >
+                  {/* Each school's Gmail button writes with this template, so it is picked where they are. */}
+                  {coachView === 'table' && tableView.bySchool && templatePicker}
+                  <div className="flex items-center gap-2 max-sm:w-full sm:ml-auto">
+                    <CrmSegmented label="Coach views" value={coachView} options={COACH_VIEWS} onChange={setCoachView} />
+                    {coachView !== 'board' && <TableViewMenu view={tableView} onChange={setTableView} grouping={coachView === 'table'} />}
+                  </div>
+                </CoachFilters>
                 {coachView === 'table' && (
-                  <div className="rounded-card border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)]">
-                    <CoachTable
-                      coaches={filteredCoaches}
-                      loading={loading}
-                      selectedIds={selectedIds}
-                      onSelectionChange={setSelectedIds}
-                      onStatusChange={handleStatusChange}
-                      onToggleStar={toggleStar}
-                      onCoachClick={handleCoachClick}
-                      onSchoolClick={handleSchoolClick}
-                      onLogContact={handleLogContact}
-                      statusConfig={STATUS_CONFIG}
-                      priorityConfig={PRIORITY_CONFIG}
-                      coachEngagement={engagementMap}
-                      coachEnrollments={sequenceEnrollmentMap}
-                      onOpenInGmail={openInGmail}
-                      manualTemplateArmed={!!activeManualTemplate}
-                      getGmailHref={getGmailHref}
-                      onGmailTouch={logGmailTouch}
-                      gmailDirectSend={gmailDirectEnabled}
-                    />
+                  <div className="crm-card overflow-clip">
+                    <CoachTable {...coachTable} group={tableView.bySchool ? 'school' : null} />
                   </div>
                 )}
+                {coachView === 'conferences' && <ConferenceGroupView {...coachTable} />}
                 {coachView === 'board' && (
                   <PipelineView
                     loading={loading}
@@ -1906,64 +1664,41 @@ export default function CRMPage() {
                     onCoachClick={handleCoachClick}
                     onStatusChange={handleStatusChange}
                     onToggleStar={toggleStar}
-                    statusConfig={STATUS_CONFIG}
-                    priorityConfig={PRIORITY_CONFIG}
                     pipelineStages={PIPELINE_STAGES}
-                    stats={stats}
                     onBulkUpdate={bulkUpdateCoaches}
                     onRefresh={refreshData}
                     selectedIds={selectedIds}
                     onSelectionChange={setSelectedIds}
                   />
                 )}
-                {coachView === 'conferences' && (
-                  <ConferenceGroupView
-                    coaches={filteredCoaches}
-                    loading={loading}
-                    selectedIds={selectedIds}
-                    onSelectionChange={setSelectedIds}
-                    onCoachClick={handleCoachClick}
-                    onSchoolClick={handleSchoolClick}
-                    onStatusChange={handleStatusChange}
-                    onToggleStar={toggleStar}
-                    onLogContact={handleLogContact}
-                    statusConfig={STATUS_CONFIG}
-                    priorityConfig={PRIORITY_CONFIG}
-                    coachEnrollments={sequenceEnrollmentMap}
-                  />
-                )}
               </div>
             )
           )}
 
-          {/* ── Outreach Tab ── the email observability surfaces (Tracking /
-              Deliverability / Analytics) behind a horizontal sub-tab
-              switcher. Demo requests moved to Inbox in the 2026-07-20
-              consolidation — Outreach is about email YOU send. */}
+          {/* ── Results ── how outreach is doing: the overview, every email, delivery, and trends. */}
           {activeTab === 'outreach' && (
-            <div className="space-y-4">
-              <div
-                role="tablist"
-                aria-label="Outreach views"
-                className={cn('overflow-x-auto scrollbar-hide', SEGMENTED_TABLIST_CLASS)}
-              >
-                {OUTREACH_SUBTABS.map((sub) => {
-                  const isActive = outreachSubTab === sub.id;
-                  const SubIcon = sub.Icon;
-                  return (
-                    <Button variant="ghost"
-                      key={sub.id}
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => setOutreachSubTab(sub.id)}
-                      className={segmentedTabClass(isActive)}
-                    >
-                      <SubIcon size={15} className={segmentedTabIconClass(isActive)} aria-hidden />
-                      {sub.label}
-                    </Button>
-                  );
-                })}
-              </div>
+            <div className="space-y-5">
+              <CrmSegmented label="Results" value={outreachSubTab} options={OUTREACH_SUBTABS} onChange={setOutreachSubTab} />
+              {outreachSubTab === 'overview' && (
+                error ? (
+                  <CoachLoadErrorCard error={error} onRetry={() => { setError(null); fetchAllCoaches(); }} />
+                ) : (
+                  <CRMDashboard
+                    loading={loading}
+                    allCoaches={allCoaches}
+                    stats={stats}
+                    pipelineStages={PIPELINE_STAGES}
+                    statusConfig={STATUS_CONFIG}
+                    onBulkUpdate={bulkUpdateCoaches}
+                    onRefresh={refreshData}
+                    onNavigate={(tab, view) => {
+                      setActiveTab(tab);
+                      if (view) setCoachView(view);
+                    }}
+                    onCoachClick={handleCoachClick}
+                  />
+                )
+              )}
               {outreachSubTab === 'email' && <EmailTrackingView />}
               {outreachSubTab === 'resend' && <ResendActivityView onSendFollowup={handleSendFollowup} />}
               {outreachSubTab === 'insights' && <InsightsDashboard />}
@@ -1980,9 +1715,12 @@ export default function CRMPage() {
               counts={inboxCounts}
               onChanged={refreshInboxCounts}
               refreshKey={inboxVersion}
-              onCoachClick={(coachId) => {
+              person={inboxPerson}
+              onOpenSettings={() => setActiveTab('settings')}
+              onCoachClick={openCoachById}
+              onLogContact={(coachId) => {
                 const coach = allCoaches.find((c) => c.id === coachId);
-                if (coach) handleCoachClick(coach);
+                if (coach) handleLogContact(coach);
               }}
             />
           )}
@@ -2038,146 +1776,14 @@ export default function CRMPage() {
         </div>
       </main>
 
-      {/* ═══════════════════ Mobile Bottom Tab Bar ═══════════════════ */}
-      {/* Hidden at lg+ (desktop uses the sidebar). Fixed to the bottom, glass,
-          safe-area-inset aware. Surfaces the four core destinations plus a
-          "More" entry that opens a sheet for the rest. Tapping a bar item calls
-          setActiveTab exactly like the sidebar. */}
-      <nav
-        aria-label="Primary"
-        className={cn(
-          'lg:hidden fixed bottom-0 left-0 right-0 z-40',
-          'bg-elevated/95 backdrop-blur-xl border-t border-border-subtle rounded-t-card shadow-flat',
-          'pb-safe',
-        )}
-      >
-        <div className="flex items-stretch justify-around h-16 px-1">
-          {MOBILE_BAR_TABS.map((id) => {
-            const tab = tabsById.get(id);
-            if (!tab) return null;
-            const isActive = activeTab === id;
-            const TabIcon = tab.Icon;
-            return (
-              <Button
-                variant="ghost"
-                key={id}
-                onClick={() => setActiveTab(id)}
-                aria-current={isActive ? 'page' : undefined}
-                className={cn(
-                  'flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[44px] rounded-fw-md px-1 transition-colors duration-200',
-                  isActive ? 'bg-accent-50 text-accent-700' : 'text-text-tertiary hover:text-text-primary',
-                )}
-              >
-                <span className="relative">
-                  <TabIcon size={22} className="shrink-0" />
-                  {navBadge(id) > 0 && (
-                    <span className="absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-accent-650 px-1 text-center text-caption font-semibold leading-4 tabular-nums text-text-on-accent">
-                      {navBadge(id) > 99 ? '99+' : navBadge(id)}
-                      <span className="sr-only"> waiting</span>
-                    </span>
-                  )}
-                </span>
-                <span className="text-caption font-medium leading-none">{tab.label}</span>
-              </Button>
-            );
-          })}
-          {/* More — opens the sheet listing the remaining destinations. Active
-              when any "More" destination is the current tab. */}
-          {(() => {
-            const moreActive = (MOBILE_MORE_TABS as readonly string[]).includes(activeTab);
-            return (
-              <Button
-                variant="ghost"
-                onClick={() => setMoreSheetOpen(true)}
-                aria-haspopup="dialog"
-                aria-expanded={moreSheetOpen}
-                className={cn(
-                  'flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[44px] rounded-fw-md px-1 transition-colors duration-200',
-                  moreActive || moreSheetOpen ? 'bg-accent-50 text-accent-700' : 'text-text-tertiary hover:text-text-primary',
-                )}
-              >
-                <IconMoreHorizontal size={22} className="shrink-0" />
-                <span className="text-caption font-medium leading-none">More</span>
-              </Button>
-            );
-          })()}
-        </div>
-      </nav>
-
-      {/* Mobile "More" sheet — lists the destinations not on the bottom bar so
-          every sidebar destination stays reachable on mobile. */}
-      {moreSheetOpen && (
-        <div className="lg:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="More destinations">
-          <IconButton
-            variant="default"
-            type="button"
-            aria-label="Close menu"
-            onClick={() => setMoreSheetOpen(false)}
-            className="absolute inset-0 bg-nav-bg/45 backdrop-blur-sm cursor-default"
-          >
-            <span className="sr-only">Close menu</span>
-          </IconButton>
-          <div className="absolute bottom-0 left-0 right-0 rounded-t-card bg-elevated shadow-raise pb-safe animate-in slide-in-from-bottom-4 duration-200">
-            <div className="flex items-center justify-between px-4 pt-4 pb-2">
-              <h2 className="text-sm font-semibold text-text-primary">More</h2>
-              <IconButton
-                variant="default"
-                aria-label="Close menu"
-                onClick={() => setMoreSheetOpen(false)}
-                className="p-1.5 rounded-fw-md text-text-tertiary hover:text-text-primary hover:bg-surface-sunken transition-colors duration-200"
-              >
-                <IconX size={18} />
-              </IconButton>
-            </div>
-            <div className="px-3 pb-3 grid grid-cols-2 gap-2">
-              {MOBILE_MORE_TABS.map((id) => {
-                const tab = tabsById.get(id);
-                if (!tab) return null;
-                const isActive = activeTab === id;
-                const TabIcon = tab.Icon;
-                return (
-                  <Button
-                    variant="ghost"
-                    key={id}
-                    onClick={() => { setActiveTab(id); setMoreSheetOpen(false); }}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={cn(
-                      'flex items-center gap-3 min-h-[44px] px-3 py-2.5 rounded-fw-md text-sm font-medium text-left transition-colors duration-200',
-                      isActive
-                        ? 'bg-accent-50 text-accent-700 ring-1 ring-accent-200'
-                        : 'text-text-secondary hover:bg-surface-sunken',
-                    )}
-                  >
-                    <TabIcon size={20} className={cn('shrink-0', isActive ? 'text-accent-700' : 'text-text-tertiary')} />
-                    <span className="flex-1 min-w-0 truncate">{tab.label}</span>
-                  </Button>
-                );
-              })}
-            </div>
-            <div className="mx-3 border-t border-border-subtle px-1 py-3">
-              <p className="mb-2 px-2 text-caption font-semibold text-text-tertiary">
-                Data tools
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  variant="ghost"
-                  onClick={() => { setMoreSheetOpen(false); setShowImportModal(true); }}
-                  className="min-h-11 justify-start gap-2 rounded-fw-md bg-surface-tint px-3 text-sm font-medium text-text-secondary"
-                >
-                  <IconUpload size={17} /> Import
-                </Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => { setMoreSheetOpen(false); exportToCSV(); }}
-                  className="min-h-11 justify-start gap-2 rounded-fw-md bg-surface-tint px-3 text-sm font-medium text-text-secondary"
-                >
-                  <IconDownload size={17} /> Export CSV
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <CrmPhoneNav
+        active={activeTab}
+        onSelect={setActiveTab}
+        badge={navBadge}
+        onImport={() => setShowImportModal(true)}
+        onExport={exportToCSV}
+        onSheetChange={setMoreSheetOpen}
+      />
 
       {/* ═══════════════════ Overlays ═══════════════════ */}
 
@@ -2214,8 +1820,9 @@ export default function CRMPage() {
           selectedCount={selectedIds.size}
           onAction={handleBulkAction}
           onClear={() => setSelectedIds(new Set())}
-          statusConfig={STATUS_CONFIG}
-        />
+        >
+          {templatePicker}
+        </BulkActionsBar>
       )}
 
       {/* Detail Panel */}
@@ -2424,206 +2031,6 @@ function InsightsDashboardSkeleton() {
       <Surface>
         <Skeleton className="h-56 w-full rounded-fw-md" />
       </Surface>
-    </div>
-  );
-}
-
-// ============================================================================
-// ManualGmailTemplateBar — arm ONE template for the "Open in Gmail" flow
-// ============================================================================
-// Compact glass toolbar shown above the Coaches / Conferences lists. Picking a
-// template arms it (merged per-coach on "Gmail" click in the row / detail
-// panel); the active name is shown with a clear (×) affordance. Selecting and
-// clearing both 44px-tall for touch. Persistence is handled by the parent.
-//
-// NOTE for integrator: `sendStatus` is optional and unwired here — no caller
-// currently passes it. To surface it: (1) add page.tsx state seeded from
-// getGmailSendStatus()'s extended { sentToday, dailyCap } (already returned
-// when configured — see crm-gmail-send.ts), and (2) re-fetch it inside
-// sendBatchViaGmail's success branch (same place it already calls
-// fetchAllCoaches() to resync after a batch completes) so the count stays
-// live after a send.
-// ============================================================================
-function ManualGmailTemplateBar({
-  templates,
-  active,
-  onChange,
-  directEnabled = false,
-  onSendBatch,
-  batchSending = false,
-  domainAuth = null,
-  sendStatus = null,
-}: {
-  templates: ManualGmailTemplate[];
-  active: ManualGmailTemplate | null;
-  onChange: (tpl: ManualGmailTemplate | null) => void;
-  // When true, the Gmail buttons SEND directly via the Gmail API (no compose
-  // tab). Surfaces a "Send next 10" batch button + a "Direct send" badge.
-  directEnabled?: boolean;
-  onSendBatch?: () => void;
-  batchSending?: boolean;
-  // SPF/DKIM/DMARC self-check result for the sending domain (direct send only).
-  domainAuth?: DomainAuthResult | null;
-  // Today's direct-send usage vs the daily cap (direct send only) — from
-  // getGmailSendStatus()'s extended shape. Optional so this bar renders
-  // unchanged until a caller wires it up.
-  sendStatus?: { sentToday: number; dailyCap: number } | null;
-}) {
-  const handleSelect = (id: string) => {
-    if (!id) { onChange(null); return; }
-    const found = templates.find((t) => t.id === id);
-    onChange(found ?? null);
-  };
-
-  // Spam score of the armed template (authoring guidance, never blocks).
-  const spam = active ? scoreColdEmail({ subject: active.subject, body: active.body }) : null;
-
-  return (
-    <div className="flex flex-wrap items-center gap-2 rounded-card border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] px-3 py-2">
-      <span className="flex items-center gap-1.5 text-sm font-medium text-text-secondary">
-        <IconMail size={15} className="text-accent-ink" />
-        Gmail template:
-      </span>
-      <div className="relative inline-flex items-center">
-        <NativeSelect
-          aria-label="Armed Gmail template"
-          value={active?.id ?? ''}
-          onChange={(e) => handleSelect(e.target.value)}
-          disabled={templates.length === 0}
-          className={cn(
-            'appearance-none cursor-pointer min-h-[44px] rounded-fw-md border pl-3 pr-9 py-2 text-sm font-medium transition-colors',
-            'focus:outline-hidden focus:ring-2 focus:ring-border-focus/30 disabled:opacity-50 disabled:cursor-not-allowed',
-            active
-              ? 'bg-accent-50 border-accent-200 text-accent-700'
-              : 'bg-surface/80 border-border-subtle text-text-secondary hover:bg-surface/90',
-          )}
-        >
-          <option value="">
-            {templates.length === 0 ? 'No templates' : 'Select a template…'}
-          </option>
-          {templates.map((t) => (
-            <option key={t.id} value={t.id}>{t.name}</option>
-          ))}
-        </NativeSelect>
-        <IconChevronRight size={14} className="pointer-events-none absolute right-3 rotate-90 text-text-tertiary" />
-      </div>
-      {active && (
-        <>
-          <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-accent-50 border border-accent-200/60 px-2.5 py-1 text-xs font-semibold text-accent-700">
-            Armed: <span className="max-w-[160px] truncate">{active.name}</span>
-          </span>
-          {spam && (
-            <span
-              title={spam.issues.length ? `Spam-risk signals:\n• ${spam.issues.join('\n• ')}` : 'No spam-risk signals — reads like a normal note.'}
-              className={cn(
-                'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold cursor-help',
-                spam.level === 'good' && 'bg-accent-50 border-accent-200/60 text-accent-700',
-                spam.level === 'warn' && 'bg-fw-warning-bg border-fw-warning-ring text-fw-warning-ink',
-                spam.level === 'risk' && 'bg-fw-danger-bg border-fw-danger/25 text-fw-danger-ink',
-              )}
-            >
-              {spam.level === 'good'
-                ? 'Inbox-safe'
-                : <><IconWarning size={12} /> {spam.level === 'risk' ? 'Spammy' : 'Tidy copy'} ({spam.score})</>}
-            </span>
-          )}
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={() => onChange(null)}
-            aria-label="Clear armed Gmail template"
-            className="inline-flex items-center gap-1 min-h-[44px] px-3 py-1.5 rounded-fw-md text-xs font-medium text-text-tertiary hover:text-text-primary hover:bg-surface-sunken transition-colors"
-          >
-            <IconX size={14} /> Clear
-          </Button>
-        </>
-      )}
-      {directEnabled && (
-        <>
-          <span
-            className="inline-flex items-center gap-1 rounded-full bg-accent-50 border border-accent-200/60 px-2.5 py-1 text-xs font-semibold text-accent-700"
-            title="Gmail is configured to send directly through your Workspace mailbox (no compose tab)."
-          >
-            <IconSend size={12} /> Direct send
-          </span>
-          {domainAuth && (
-            <span
-              title={`Sending-domain authentication (${domainAuth.domain}):\nSPF: ${domainAuth.spf.detail}\nDKIM: ${domainAuth.dkim.detail}\nDMARC: ${domainAuth.dmarc.detail}`}
-              className={cn(
-                'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold cursor-help',
-                domainAuth.ok
-                  ? 'bg-accent-50 border-accent-200/60 text-accent-700'
-                  : 'bg-fw-warning-bg border-fw-warning-ring text-fw-warning-ink',
-              )}
-            >
-              {domainAuth.ok ? 'Email auth ✓' : <><IconWarning size={12} /> Check SPF/DKIM/DMARC</>}
-            </span>
-          )}
-          {active && onSendBatch && (
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={onSendBatch}
-              disabled={batchSending}
-              aria-label="Send the next 10 cold emails via Gmail"
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-fw-md text-xs font-semibold bg-accent-650 text-text-on-accent hover:bg-accent-750 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-            >
-              <IconSend size={14} /> {batchSending ? 'Sending…' : 'Send next 10'}
-            </Button>
-          )}
-          {sendStatus && (
-            <span className="text-microlabel text-text-tertiary tabular-nums">
-              {sendStatus.sentToday} of {sendStatus.dailyCap} sent today
-            </span>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
-// ============================================================================
-// AssigneeScopeBar — compact "Assignee" scope filter for the Coaches toolbar
-// ============================================================================
-// Splits the prospect book by manual work-division label (Nick/Ben/Leah) plus
-// All / Unassigned. Local-state only — applied inside filteredCoaches; nothing
-// new is passed to CoachFilters. 44px-tall select for touch.
-// ============================================================================
-function AssigneeScopeBar({
-  scope,
-  onChange,
-}: {
-  scope: 'all' | 'unassigned' | CrmAssignee;
-  onChange: (next: 'all' | 'unassigned' | CrmAssignee) => void;
-}) {
-  const active = scope !== 'all';
-  return (
-    <div className="flex flex-wrap items-center gap-2 rounded-card border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] px-3 py-2">
-      <span className="flex items-center gap-1.5 text-sm font-medium text-text-secondary">
-        <IconUser size={15} className="text-accent-ink" />
-        Assignee:
-      </span>
-      <div className="relative inline-flex items-center">
-        <NativeSelect
-          aria-label="Filter coaches by assignee"
-          value={scope}
-          onChange={(e) => onChange(e.target.value as 'all' | 'unassigned' | CrmAssignee)}
-          className={cn(
-            'appearance-none cursor-pointer min-h-[44px] rounded-fw-md border pl-3 pr-9 py-2 text-sm font-medium transition-colors',
-            'focus:outline-hidden focus:ring-2 focus:ring-border-focus/30',
-            active
-              ? 'bg-accent-50 border-accent-200 text-accent-700'
-              : 'bg-surface/80 border-border-subtle text-text-secondary hover:bg-surface/90',
-          )}
-        >
-          <option value="all">All</option>
-          {CRM_ASSIGNEES.map((a) => (
-            <option key={a} value={a}>{a}</option>
-          ))}
-          <option value="unassigned">Unassigned</option>
-        </NativeSelect>
-        <IconChevronRight size={14} className="pointer-events-none absolute right-3 rotate-90 text-text-tertiary" />
-      </div>
     </div>
   );
 }

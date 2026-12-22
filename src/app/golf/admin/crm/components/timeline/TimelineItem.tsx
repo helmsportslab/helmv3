@@ -18,6 +18,11 @@ import type { TimelineItem as TimelineItemType } from '@/app/golf/admin/crm/type
 import { outcomeLabel, type EmailOutcome } from './build-history';
 import { TIMELINE_CONFIG, type TimelineIconKey } from './timeline-config';
 
+/** Things the coach did, which are what you scan a history for. */
+const FROM_THEM = new Set(['reply', 'demo_session']);
+
+const words = (raw: string) => raw.replace(/_/g, ' ');
+
 // Map icon keys to their resolved components. Keeping this here (rather than
 // in timeline-config.ts) means the config file stays JSX-free and importable
 // from server contexts if ever needed.
@@ -56,13 +61,13 @@ export function TimelineItem({ item, outcome, who }: TimelineItemProps) {
 
   if (item.source === 'crm_event') {
     if (typeof meta.location === 'string' && meta.location) metaBits.push(meta.location);
-    if (typeof meta.status === 'string' && meta.status) metaBits.push(meta.status);
-    if (typeof meta.outcome === 'string' && meta.outcome) metaBits.push(meta.outcome);
+    if (typeof meta.status === 'string' && meta.status) metaBits.push(words(meta.status));
+    if (typeof meta.outcome === 'string' && meta.outcome) metaBits.push(words(meta.outcome));
   } else if (item.source === 'task') {
-    if (typeof meta.status === 'string' && meta.status) metaBits.push(meta.status);
-    if (typeof meta.kind === 'string' && meta.kind) metaBits.push(meta.kind);
+    if (typeof meta.status === 'string' && meta.status) metaBits.push(words(meta.status));
+    if (typeof meta.kind === 'string' && meta.kind) metaBits.push(words(meta.kind));
     if (typeof meta.priority === 'string' && meta.priority && meta.priority !== 'normal') {
-      metaBits.push(`priority: ${meta.priority}`);
+      metaBits.push(`${words(meta.priority)} priority`);
     }
     if (typeof meta.due_at === 'string' && meta.due_at) {
       try {
@@ -92,58 +97,41 @@ export function TimelineItem({ item, outcome, who }: TimelineItemProps) {
       ? meta.meeting_url
       : null;
 
+  const theirs = FROM_THEM.has(item.source);
   return (
-    <li className="relative pb-5">
-      {/* Dot */}
-      <span
-        className={cn(
-          'absolute left-[-13px] top-0.5 w-[22px] h-[22px] rounded-full flex items-center justify-center bg-surface ring-2',
-          cfg.ringColor,
-        )}
-        aria-hidden="true"
-      >
-        <Icon size={11} className={cfg.color} />
-      </span>
-
-      {/* Body */}
-      <div className="ml-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="min-w-0 text-sm font-medium text-text-primary wrap-anywhere">
+    <li className="flex gap-3 py-3">
+      <Icon size={16} aria-hidden className={cn('mt-0.5 shrink-0', theirs ? 'text-accent-700' : 'text-text-tertiary')} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className={cn('min-w-0 text-sm leading-5 text-text-primary wrap-anywhere', theirs ? 'font-semibold' : 'font-medium')}>
             {item.title}
           </span>
-          <time dateTime={item.occurred_at} title={Number.isNaN(at.getTime()) ? undefined : format(at, 'PPpp')} className="shrink-0 text-xs tabular-nums text-text-tertiary">
+          <time dateTime={item.occurred_at} title={Number.isNaN(at.getTime()) ? undefined : format(at, 'PPpp')} className="crm-row-when">
             {date}
           </time>
         </div>
-        {who && <p className="text-xs font-medium text-text-secondary">{who}</p>}
+        {who && <p className="text-[13px] font-medium leading-[18px] text-text-secondary">{who}</p>}
 
         {item.body && (
-          <p className={cn('mt-0.5 whitespace-pre-wrap text-xs leading-relaxed text-text-secondary wrap-anywhere', !open && 'line-clamp-3')}>
+          <p className={cn('mt-1 whitespace-pre-wrap text-[13px] leading-5 text-text-secondary wrap-anywhere', !open && 'line-clamp-3')}>
             {item.body}
           </p>
         )}
         {item.body && item.body.length > LONG_BODY && (
-          <Button variant="ghost" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="-ml-2 min-h-11 px-2 text-xs font-medium text-accent-700">
+          <Button variant="ghost" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="-ml-2 min-h-11 px-2 text-[13px] font-semibold text-accent-700">
             {open ? 'Show less' : 'Show more'}
           </Button>
         )}
 
         {(metaBits.length > 0 || meetingUrl) && (
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-text-tertiary">
-            {metaBits.map((bit, i) => (
-              <span key={i}>{bit}</span>
-            ))}
+          <p className="mt-0.5 text-[13px] leading-[18px] text-text-tertiary first-letter:uppercase">
+            {metaBits.join(' · ')}
             {meetingUrl && (
-              <a
-                href={meetingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-accent-700 hover:text-text-secondary"
-              >
-                <IconExternalLink size={10} /> Join meeting
+              <a href={meetingUrl} target="_blank" rel="noopener noreferrer" className="ml-2 inline-flex min-h-11 items-center gap-1 font-semibold text-accent-700 lg:min-h-0">
+                Join meeting <IconExternalLink size={12} aria-hidden />
               </a>
             )}
-          </div>
+          </p>
         )}
       </div>
     </li>
