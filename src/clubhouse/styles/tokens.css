@@ -364,6 +364,8 @@
   --ch-input-ring: inset 0 0 0 1.5px var(--ch-input-edge);
   --ch-input-ring-hover: inset 0 0 0 1.5px var(--ch-input-edge-hover);
   --ch-input-ring-focus: inset 0 0 0 2px var(--ch-green-600), 0 0 0 4px var(--ch-focus-halo);
+  --ch-input-ring-warning: inset 0 0 0 1.5px var(--ch-warning-600);
+  --ch-input-ring-invalid: inset 0 0 0 1.5px var(--ch-danger-600);
   /* The focus ring on a dark or green surface (CONS-36): the champagne that reads on the hero green and at night. */
   --ch-border-focus-on-dark: var(--ch-champagne-300);
   /* Green and champagne hairlines (Qualifiers: the pressed pill, the cut line, the one-round note). */
@@ -2328,8 +2330,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-type-qc-title: 600 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-qc-pill: 500 calc(15 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-qc-note: 400 calc(15 * var(--ch-type-k-read))/20px var(--ch-font-sans);
-  --ch-shadow-qc-composer: 0 0 0 1px var(--ch-ask-a-line), 0 8px 22px -8px rgb(28 25 18 / 0.22), 0 2px 5px rgb(28 25 18 / 0.06);
-  --ch-shadow-qc-focus: 0 0 0 2px var(--ch-ask-a-gr);
+  --ch-shadow-qc-composer: 0 8px 22px -8px rgb(28 25 18 / 0.22), 0 2px 5px rgb(28 25 18 / 0.06);
   --ch-shadow-qc-card: 0 8px 22px -12px rgb(28 25 18 / 0.2), 0 2px 5px rgb(28 25 18 / 0.05);
   --ch-type-ask-headline: 600 calc(21 * var(--ch-type-k-read))/1.3 var(--ch-font-sans);
   --ch-type-ask-message: 400 calc(17 * var(--ch-type-k-read))/1.4 var(--ch-font-sans);
@@ -2377,7 +2378,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-a-sky: #9cc3dc;
   --ch-ask-a-skyt: #172530;
   --ch-ask-a-bub: #262c26;
-  --ch-shadow-qc-composer: 0 0 0 1px var(--ch-ask-a-line), 0 8px 22px -8px rgb(0 0 0 / 0.6);
+  --ch-shadow-qc-composer: 0 8px 22px -8px rgb(0 0 0 / 0.6);
   --ch-shadow-qc-card: 0 8px 22px -12px rgb(0 0 0 / 0.55);
 }
 

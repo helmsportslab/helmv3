@@ -709,7 +709,8 @@ span.ch-prc-tile__it {
   box-shadow: var(--ch-elevation-card);
 }
 @media (forced-colors: active) {
-  :is(.ch-fsheet, .ch-modal) :is(.ch-prc-step, .ch-prc-player, .ch-prc-facts) {
+  .ch-prc-step,
+  :is(.ch-fsheet, .ch-modal) :is(.ch-prc-player, .ch-prc-facts) {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }

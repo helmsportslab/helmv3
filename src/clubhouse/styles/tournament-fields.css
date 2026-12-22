@@ -176,8 +176,7 @@
   outline-offset: 2px;
 }
 .ch-tfx__course[data-invalid='true'] {
-  --ch-tfx-invalid: inset 0 0 0 1.5px var(--ch-danger-600);
-  box-shadow: var(--ch-tfx-invalid);
+  box-shadow: var(--ch-input-ring-invalid);
 }
 
 /* The rounds: a nested grouped list, rows split by a hairline inset past the plate. */

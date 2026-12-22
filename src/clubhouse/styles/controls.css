@@ -295,7 +295,7 @@
    :focus-visible on the field, so base.css's ring did not draw and nothing but the part's highlight showed (F-0044). */
 .ch-root input:is([type='date'], [type='time'], [type='datetime-local']):not(.ch-input):focus {
   outline: none;
-  box-shadow: 0 0 0 1px var(--ch-border-focus), 0 0 0 4px var(--ch-focus-halo);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-input[aria-invalid='true'],
 .ch-textarea[aria-invalid='true'] {

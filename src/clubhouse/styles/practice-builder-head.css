@@ -207,18 +207,23 @@
 /* The name as a field. The old `.ch-prb-title` rules in practice.css reach this class too, so this one is a notch more specific. */
 .ch-prb-hd-root .ch-prb-hd-title .ch-prb-hd-input.ch-prb-title {
   display: block;
-  width: 100%;
+  /* The box every field takes (owner, 2026-12-22), hung outside the text so the name does not move when it is tapped. */
+  width: calc(100% + 2 * var(--ch-space-3));
   min-width: 0;
-  margin: 0;
-  padding: 0;
+  margin: calc(-1 * var(--ch-space-1)) calc(-1 * var(--ch-space-3));
+  padding: var(--ch-space-1) var(--ch-space-3);
   border: 0;
-  border-radius: var(--ch-radius-sm);
-  background: transparent;
-  box-shadow: none;
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
   color: var(--ch-title-ink);
   font: var(--ch-type-display);
   letter-spacing: var(--ch-track-28);
   font-variation-settings: var(--ch-wdth-dense);
+}
+.ch-prb-hd-root .ch-prb-hd-title .ch-prb-hd-input.ch-prb-title:focus {
+  outline: 0;
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-prb-hd-root.is-desk .ch-prb-hd-title .ch-prb-hd-input.ch-prb-title {
   font: var(--ch-type-display-xl);

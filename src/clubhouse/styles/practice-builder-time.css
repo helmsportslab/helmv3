@@ -17,11 +17,12 @@
 }
 .ch-prb-time-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  /* One label column, so the boxes start on one edge; it grows with Dynamic Type. */
+  grid-template-columns: calc(64 * var(--ch-type-k)) minmax(0, 1fr);
   align-items: center;
   gap: var(--ch-space-3);
   min-block-size: 44px;
-  padding-inline: var(--ch-space-4);
+  padding: var(--ch-space-1_5) var(--ch-space-4);
 }
 .ch-prb-time-row + .ch-prb-time-row {
   border-block-start: var(--ch-hairline-w) solid var(--ch-separator);
@@ -33,23 +34,9 @@
 .ch-prb-time-row__v {
   min-inline-size: 0;
 }
-/* The shared field, drawn as plain text on the row: no box of its own, the value right-aligned. The field keeps its own behaviour. */
+/* The shared field as it is everywhere, one step quieter in size (owner, 2026-12-22: a box you type in stands out). */
 .ch-prb-time-row .ch-df .ch-input {
-  background: var(--ch-input-bg);
-  box-shadow: var(--ch-input-ring);
-  padding-inline: 12px;
-  text-align: end;
   font: var(--ch-type-body);
-  color: var(--ch-text-primary);
-}
-.ch-prb-time-row .ch-df .ch-df__in {
-  padding-inline-end: calc(var(--ch-space-10) + var(--ch-space-1));
-}
-.ch-prb-time-row .ch-df .ch-df__btn {
-  justify-content: flex-end;
-}
-.ch-prb-time-row .ch-df--phone .ch-df__btn svg {
-  display: none;
 }
 
 .ch-prb-time-line {

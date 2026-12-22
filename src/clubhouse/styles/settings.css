@@ -1248,7 +1248,7 @@
     flex: 1;
     min-width: 0;
     height: 44px;
-    padding: 0 12px;
+    padding: 0 var(--ch-space-3);
     border: 0;
     outline: 0;
     background: var(--ch-input-bg);

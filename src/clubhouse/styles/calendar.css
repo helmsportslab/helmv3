@@ -2704,8 +2704,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   box-shadow: var(--ch-input-ring-focus);
 }
 .ch-ed__title[aria-invalid='true'] {
-  --ch-ed-title-invalid: inset 0 0 0 1.5px var(--ch-warning-600);
-  box-shadow: var(--ch-ed-title-invalid);
+  box-shadow: var(--ch-input-ring-warning);
 }
 .ch-ed__lbl {
   display: block;

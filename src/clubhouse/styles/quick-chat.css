@@ -135,7 +135,7 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
   box-shadow: none;
 }
 .ch-qcs .cmp:focus-within {
-  box-shadow: 0 0 0 2px var(--ch-border-focus), var(--ch-qc-shadow-11);
+  box-shadow: var(--ch-input-ring-focus), var(--ch-qc-shadow-11);
 }
 
 /* Quick chat sweep. */
@@ -300,10 +300,10 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 /* The body is the page: paper, no card inside the sheet. */
 .ch-qcs .qc .qc__body { margin: 0; border-radius: 0; background: none; box-shadow: none; padding: var(--ch-space-2) var(--ch-space-1) calc(var(--ch-space-4) + var(--ch-qc-kb, 0px)); }
 .ch-qcs .qc .qc-rule { background: var(--ch-qc-bg); }
-/* The composer: option A's white field on a hairline, the green send. */
+/* The composer: the green box every field takes (owner, 2026-12-22), the green send. */
 .ch-qcs .qc .qc__comp { padding: var(--ch-space-1_5) calc(var(--ch-space-2) + var(--ch-space-0_5)) calc(var(--ch-space-2) + var(--ch-space-0_5)); }
-.ch-qcs .qc .cmp { background: var(--ch-qc-sf); box-shadow: var(--ch-shadow-qc-composer); }
-.ch-qcs .qc .cmp:focus-within { box-shadow: var(--ch-shadow-qc-focus), var(--ch-shadow-qc-composer); }
+.ch-qcs .qc .cmp { background: var(--ch-input-bg); box-shadow: var(--ch-input-ring), var(--ch-shadow-qc-composer); }
+.ch-qcs .qc .cmp:focus-within { box-shadow: var(--ch-input-ring-focus), var(--ch-shadow-qc-composer); }
 .ch-qcs .qc .cmp__t { color: var(--ch-qc-ink); }
 .ch-qcs .qc .cmp__plus { background: var(--ch-qc-sf2); color: var(--ch-qc-ink2); }
 .ch-qcs .qc .cmp__mic { color: var(--ch-qc-ink3); }

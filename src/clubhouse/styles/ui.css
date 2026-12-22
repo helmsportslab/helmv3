@@ -1780,7 +1780,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   color: var(--ch-text-primary);
   font: var(--ch-type-body);
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 var(--ch-space-3);
   border-radius: var(--ch-radius-md);
   box-shadow: var(--ch-input-ring);
 }
