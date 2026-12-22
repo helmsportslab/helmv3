@@ -113,6 +113,7 @@ export interface MessagesApiCtx {
 
   // Report and block (App Store 1.2).
   safety: ReturnType<typeof useMessageSafety>;
+  showCovered: (messageId: string) => void;
 
   // Wrappers every write goes through.
   attempt: (surface: string, copy: { failed: string; hint: string; code: string }, fn: () => Promise<boolean | void>) => Promise<boolean>;

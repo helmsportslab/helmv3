@@ -23,7 +23,8 @@ export function useThreadApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'drafts' 
       attachmentRecovery,
       classDay: classOn ? { day: teamClass.day, now: teamClass.now, teamId: data.teamId, convTeamId } : null,
       msgs: chMsgs,
-      msgsLoading: msgs.loading,
+      // Until the block list's first read answers, the thread waits: it must not flash what the viewer hid.
+      msgsLoading: msgs.loading || safety.state.status === 'loading',
       msgsError: !!msgs.error && !chMsgs.length,
       // The read failed but an earlier copy is on screen: it stays, marked as possibly out of date (PAGE_PERFORMANCE.md rule 4).
       msgsStale: !!msgs.error && chMsgs.length > 0,

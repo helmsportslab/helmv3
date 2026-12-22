@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1969 controls in 447 files; 20 forward their caller's id.
+1970 controls in 447 files; 20 forward their caller's id.
 
 ## P001 Shell
 
@@ -819,7 +819,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P007 Messages
 
-155 controls.
+156 controls.
 
 ### `src/clubhouse/screens/messages/ComposerPlusV2.tsx`
 
@@ -990,8 +990,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/overlays/safety-sheets.tsx`
 
-- CTL-P007-160 175 `Button` "Keep it" (button, onClick) CH-7508
-- CTL-P007-161 178 `Button` "{Removing…|Remove messa…" (button, onClick) CH-7508
+- CTL-P007-160 177 `Button` "Keep it" (button, onClick) CH-7508
+- CTL-P007-161 180 `Button` "{Removing…|Remove messa…" (button, onClick) CH-7508
 
 ### `src/clubhouse/screens/messages/overlays/sheet-rows.tsx`
 
@@ -1040,8 +1040,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/thread/Bubble.tsx`
 
-- CTL-P007-156 141 `button` "{sendStateLabel}. Options" (button, onClick)
-- CTL-P007-118 146 `button` "Message actions" (button, onClick) CH-7804
+- CTL-P007-165 90 `button` "{From {firstName}, who you block…" (button, onClick)
+- CTL-P007-156 155 `button` "{sendStateLabel}. Options" (button, onClick)
+- CTL-P007-118 160 `button` "Message actions" (button, onClick) CH-7804
 
 ### `src/clubhouse/screens/messages/thread/BubbleHoverBar.tsx`
 

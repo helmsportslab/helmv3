@@ -12,6 +12,7 @@ import { pickGolfDashboardRole } from '@/lib/auth/golf-dashboard-role';
 import { isClubhouseFor } from '@/clubhouse/gate';
 import { CommonSchemas } from '@/lib/validation/server-action-validator';
 import { hasObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
+import { HIDDEN_FROM_ME, leaveOutHidden } from '@/lib/golf/hidden-messages';
 
 /**
  * Attachment data from upload
@@ -509,14 +510,16 @@ async function getGolfConversationFilesImpl(conversationId: string): Promise<{
       return { error: 'Not a participant in this conversation' };
     }
 
-    const { data, error } = await supabase
-      .from('golf_message_attachments')
-      .select('id, message_id, file_name, mime_type, file_size, created_at, message:golf_messages!inner(conversation_id, sender_id, is_deleted)')
-      .eq('message.conversation_id', conversationId)
-      // In the query, so files on deleted messages don't take slots under the cap.
-      .not('message.is_deleted', 'is', true)
-      .order('created_at', { ascending: false })
-      .limit(100);
+    const { data, error } = await leaveOutHidden((hide) => {
+      const q = supabase
+        .from('golf_message_attachments')
+        .select('id, message_id, file_name, mime_type, file_size, created_at, message:golf_messages!inner(conversation_id, sender_id, is_deleted)')
+        .eq('message.conversation_id', conversationId)
+        // In the query, so files on deleted messages don't take slots under the cap. Files from someone the reader
+        // blocked, or on a message they reported, are left out the same way.
+        .not('message.is_deleted', 'is', true);
+      return (hide ? q.eq(`message.${HIDDEN_FROM_ME}` as never, false as never) : q).order('created_at', { ascending: false }).limit(100);
+    });
 
     if (error) {
       await logServerError(`[Attachments] Failed to list conversation files: ${describeError(error)}`, { action: 'message_attachments.getGolfConversationFiles' });

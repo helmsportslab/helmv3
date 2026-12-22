@@ -205,7 +205,7 @@ function PhoneThreadContent({
             setPicking={() => {}}
             onEdit={() => setEditing(it.m)}
             onDelete={() => setDeleting(it.m)}
-            onActions={it.m.deleted ? undefined : () => (notePollHold(), setActing(it.m))}
+            onActions={it.m.deleted || it.m.covered ? undefined : () => (notePollHold(), setActing(it.m))}
             onReply={() => reply(it.m)}
             carrier={it.m.id === carrierId}
             onSeenBy={conv.group ? (m) => seenList.open(m, null) : undefined}

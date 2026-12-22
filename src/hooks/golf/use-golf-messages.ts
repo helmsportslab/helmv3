@@ -18,6 +18,7 @@ import {
   writeCachedResourceIfCurrent,
   getCacheEpoch,
 } from '@/lib/golf/client-resource-cache';
+import { HIDDEN_FROM_ME, leaveOutHidden } from '@/lib/golf/hidden-messages';
 import { beforeFilter, readBackTo, useOlderMessages, type MessageCursor, type MessagePage } from '@/hooks/golf/use-older-messages';
 import { addToOutbox, markOutboxEntry, readOutbox, removeFromOutbox, waitingEntries, type OutboxEntry } from '@/lib/golf/message-outbox';
 
@@ -2075,26 +2076,18 @@ export async function loadGolfConversationRail(
           const lastReadAt = lastReadByConv.get(cid) ?? null;
 
           // Latest message in this chat (single row, server-ordered).
-          const lastMsgQuery = supabase
-            .from('golf_messages')
-            .select('content, created_at, sender_id')
-            .eq('conversation_id', cid)
-            .eq('is_deleted', false)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
+          const lastMsgQuery = leaveOutHidden((hide) => {
+            const q = supabase.from('golf_messages').select('content, created_at, sender_id').eq('conversation_id', cid).eq('is_deleted', false);
+            return (hide ? q.eq(HIDDEN_FROM_ME as never, false as never) : q).order('created_at', { ascending: false }).limit(1).maybeSingle();
+          });
 
           // Unread = others' messages newer than the user's last_read_at.
           // count-only (head) → no rows transferred, no 1000-row truncation.
-          let unreadQuery = supabase
-            .from('golf_messages')
-            .select('id', { count: 'exact', head: true })
-            .eq('conversation_id', cid)
-            .eq('is_deleted', false)
-            .neq('sender_id', userId);
-          if (lastReadAt) {
-            unreadQuery = unreadQuery.gt('created_at', lastReadAt);
-          }
+          const unreadQuery = leaveOutHidden((hide) => {
+            let q = supabase.from('golf_messages').select('id', { count: 'exact', head: true }).eq('conversation_id', cid).eq('is_deleted', false).neq('sender_id', userId);
+            if (hide) q = q.eq(HIDDEN_FROM_ME as never, false as never);
+            return lastReadAt ? q.gt('created_at', lastReadAt) : q;
+          });
 
           const [{ data: lastMsg, error: lastMsgError }, { count: unreadCount }] = await Promise.all([
             lastMsgQuery,
@@ -2238,15 +2231,11 @@ export async function loadGolfConversationRail(
       await Promise.all(
         perViewerTargets.map(async (cid) => {
           const lastReadAt = lastReadByConv.get(cid) ?? null;
-          let unreadQuery = supabase
-            .from('golf_messages')
-            .select('id', { count: 'exact', head: true })
-            .eq('conversation_id', cid)
-            .eq('is_deleted', false)
-            .neq('sender_id', userId);
-          if (lastReadAt) {
-            unreadQuery = unreadQuery.gt('created_at', lastReadAt);
-          }
+          const unreadQuery = leaveOutHidden((hide) => {
+            let q = supabase.from('golf_messages').select('id', { count: 'exact', head: true }).eq('conversation_id', cid).eq('is_deleted', false).neq('sender_id', userId);
+            if (hide) q = q.eq(HIDDEN_FROM_ME as never, false as never);
+            return lastReadAt ? q.gt('created_at', lastReadAt) : q;
+          });
 
           const { count, error: unreadError } = await unreadQuery;
           if (unreadError) {

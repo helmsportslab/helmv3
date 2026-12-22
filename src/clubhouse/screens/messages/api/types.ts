@@ -4,7 +4,7 @@ import type { ChPins } from '../pinned';
 import type { ChClock } from '../../../lib/clock-cookie';
 import type { ChThreadClassDay } from '../class-thread';
 import type { ChPollsApi } from '../polls';
-import type { ChReportReason } from '../safety';
+import type { ChReportReason, ChVisibility } from '../safety';
 
 export interface ChPendingAttachmentSend {
   id: string;
@@ -193,6 +193,10 @@ export interface ChSafetyApi {
   /** The viewer is a coach: they may remove a message in their team's conversations (the database checks again). */
   canRemove: boolean;
   isBlocked: (userId: string) => boolean;
+  /** What the viewer sees of a message (safety.ts): a blocked coach's post in the Team Channel is covered, not hidden. */
+  visibility: (m: { id: string; senderId: string; mine: boolean }, conv: { channel?: boolean }) => ChVisibility;
+  /** Shows one covered message, for this visit. */
+  showCovered: (messageId: string) => void;
   /** Sends the report and hides the message for the viewer at once. */
   report: (messageId: string, reason: ChReportReason, note: string) => Promise<boolean>;
   block: (userId: string, name: string) => Promise<boolean>;

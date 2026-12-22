@@ -674,6 +674,23 @@
   font-style: italic;
   color: var(--ch-text-tertiary);
 }
+/* A covered message (safety.ts): whose it is, and a tap to read it. The whole bubble is the button. */
+.ch-ms-bub.is-covered {
+  display: grid;
+  gap: 2px;
+  min-height: var(--ch-target-min);
+  border: 0;
+  background: transparent;
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-subtle);
+  filter: none;
+  color: var(--ch-text-secondary);
+  text-align: start;
+  cursor: pointer;
+}
+.ch-ms-bub.is-covered b {
+  font-weight: 600;
+  color: var(--ch-text-primary);
+}
 /* A search hit the thread came to (useFocusMessage): a green ring that fades once the mark is lifted (FOUND_FOR_MS). A
    failed bubble stays as it was sent (MSG-216); its pill under it says what happened. */
 .ch-ms-bub:not(.ch-ms-bub--file, :focus-visible) {

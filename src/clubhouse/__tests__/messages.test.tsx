@@ -105,6 +105,11 @@ vi.mock('@/app/golf/actions/messages', () => ({
   addGolfGroupMember: a.addGolfGroupMember,
   getGolfGroupAddCandidates: a.getGolfGroupAddCandidates,
 }));
+vi.mock('@/app/golf/actions/message-safety', () => ({
+  // Nobody blocked, nothing reported: the block list has to answer before a thread draws (safety.ts).
+  getGolfMessageSafety: vi.fn(async () => ({ success: true, available: false, blockedUserIds: [], reportedMessageIds: [] })),
+  blockGolfUser: vi.fn(), unblockGolfUser: vi.fn(), reportGolfMessage: vi.fn(), moderateDeleteGolfMessage: vi.fn(),
+}));
 vi.mock('@/app/golf/actions/conversation-hide', () => ({ canHideGolfConversations: a.canHideGolfConversations, hideGolfConversation: a.hideGolfConversation }));
 vi.mock('@/app/golf/actions/message-attachments', () => ({ getGolfConversationFiles: a.getGolfConversationFiles }));
 vi.mock('@/app/golf/actions/message-mute', () => ({ getGolfConversationMute: a.getGolfConversationMute, setGolfConversationMute: a.setGolfConversationMute }));
@@ -801,6 +806,8 @@ describe('Messages · more reads that fail', () => {
     a.getGolfMessageAttachments.mockImplementationOnce(never).mockResolvedValue({ error: 'boom' });
     const view = show();
     await expectCode('CH-7408');
+    // The tile is drawn before its read goes out: this visit has to be the one that never hears back.
+    await waitFor(() => expect(a.getGolfMessageAttachments).toHaveBeenCalledTimes(1));
     view.unmount();
     show();
     await expectCode('CH-7209', /Attachment didn’t load/);
@@ -2119,6 +2126,7 @@ describe('Messages · a message’s menu holds only what it can do', () => {
     await screen.findByText('Got it', { selector: '.ch-ms-bub' });
     const theirs = document.querySelector<HTMLElement>('#ch-ms-message-p1 .ch-ms-msg__stack')!;
     expect(theirs).not.toBeNull();
+    await waitFor(() => expect(a.getGolfMessageAttachments).toHaveBeenCalled());
     fireEvent.contextMenu(theirs, { clientX: 100, clientY: 100 });
     await expectCode('CH-7604');
     const lift = code('CH-7604') as HTMLElement;
