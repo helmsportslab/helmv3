@@ -757,7 +757,7 @@ function RunSheet({ sheet, size, target }: { sheet: StudioRunSheet; size: Studio
           </li>
         ))}
       </ol>
-      <OpenLine data-ctl="CTL-P013-346" href={sheet.href} label="Open the plan" />
+      <OpenLine data-ctl="CTL-P013-347" href={sheet.href} label="Open the plan" />
     </div>
   );
 }

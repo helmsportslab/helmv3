@@ -684,11 +684,14 @@ describe('History: the standing panel (desktop)', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('New chat');
   });
 
-  it('CH-13323 no chats yet is its own state with a New chat button, not a search box over nothing', async () => {
+  // 21 Dec 2026: the empty state had a New chat of its own right under the rail's, so an empty list offered it twice. The rail's is the one.
+  it('CH-13323 no chats yet is its own state, not a search box over nothing, and New chat is offered once', async () => {
     const { chat } = show(ready({ conversations: { list: [], error: false } }));
-    expect(code('CH-13323')?.textContent).toMatch(/No chats yetAsk your first question and it will be kept here\./);
+    expect(code('CH-13323')?.textContent).toBe('No chats yetAsk your first question and it will be kept here.');
     expect(screen.queryByRole('searchbox', { name: 'Search chats' })).toBeNull();
-    await userEvent.click(within(code('CH-13323') as HTMLElement).getByRole('button', { name: 'New chat' }));
+    const keys = within(screen.getByRole('complementary', { name: 'Chats' })).getAllByRole('button', { name: 'New chat' });
+    expect(keys).toHaveLength(1);
+    await userEvent.click(keys[0]!);
     expect(chat.calls.newConversation).toHaveBeenCalled();
   });
 
@@ -764,6 +767,7 @@ describe('History: the phone drawer', () => {
   it('CH-13323 the drawer with no chats says No chats yet, with New chat', async () => {
     show(ready({ conversations: { list: [], error: false } }));
     await userEvent.click(screen.getByRole('button', { name: 'Chats' }));
+    expect(within(drawer()).getAllByRole('button', { name: 'New chat' })).toHaveLength(1);
     expect(within(drawer()).getByText('No chats yet')).toBeInTheDocument();
     expect(within(drawer()).getByText('Ask your first question and it will be kept here.')).toBeInTheDocument();
   });
@@ -842,7 +846,10 @@ describe('the container', () => {
     show(ready({ thread: { id: 'c', title: 't', messages: ASK_MSGS_ANSWER } }), fakeChat());
     expect(screen.queryByTestId('evidence')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'stub evidence' }));
-    expect(screen.getByRole('complementary', { name: 'Evidence' })).toContainElement(screen.getByTestId('evidence'));
+    // 21 Dec 2026: the column is a plain box. The panel inside it (stubbed here) is the landmark and names itself; Ask wrapped it in a
+    // second one of the same name, so a screen reader met two "Evidence" regions, one inside the other.
+    expect(document.querySelector('.ch-ask-body > .ch-ask-ev')).toContainElement(screen.getByTestId('evidence'));
+    expect(screen.queryByRole('complementary', { name: 'Evidence' })).toBeNull();
     expect(screen.getByTestId('evidence')).toHaveAttribute('data-phone', 'false');
     expect(document.querySelector('.ch-ask-body')!.classList.contains('has-evidence')).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: 'stub close evidence' }));
@@ -1199,9 +1206,16 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     expect(starters.map((b) => b.querySelector('b')!.textContent)).toEqual(['What can you do?', 'Plan a first practice', 'How do players log a round?']);
   });
 
-  it('a player never gets option A’s home', () => {
+  // 21 Dec 2026: this pinned "a player never gets option A's home", from when the design was the coach's alone. The player's page wears
+  // the same look now, so what is pinned is what the old test protected: nothing of the team's is on it, whatever the read holds.
+  it('a player gets option A’s home with none of the team’s things on it', () => {
     phoneState.on = true;
-    render(homeTree(ready({ role: 'player' }), fakeChat(), 'a'));
-    expect(document.querySelector('.ch-aka-home')).toBeNull();
+    const { container } = render(homeTree(ready({ role: 'player', firstName: 'Jonah' }), fakeChat(), 'a'));
+    const page = document.querySelector('.ch-aka-home')!;
+    expect(page.textContent).toContain('Only you and your coaches see this.');
+    expect(screen.queryByRole('region', { name: /worth a look/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Chats|Chat settings/ })).toBeNull();
+    for (const p of PREVIEW_ASK_DATA.players) if (!p.name.startsWith('Jonah')) expect(container.textContent).not.toContain(p.name);
   });
 });

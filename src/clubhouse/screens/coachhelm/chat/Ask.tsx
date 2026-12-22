@@ -465,13 +465,16 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     </SectionBoundary>
   );
 
+  // Out of this week's Ask: why, what still opens, and Request more. On option A's home it follows the greeting (the home fills the page,
+  // so under it the card was off the screen); in a thread it is the last thing said.
+  const outCard = <PlayerOut live={ranOutLive} from={data.firstName ? `${data.firstName} · ${data.teamName}` : data.teamName} />;
   const body = gone ? (
     <AskUnavailable onNew={newChat} phone={phone} />
   ) : data.threadFailed ? (
     <AskThreadFailed onNew={newChat} />
-  ) : showHome && look === 'a' && !player ? (
-    // Option A's home: the phone's (BUILD step 2), and the desk's with the composer in the page (step 10).
-    <AskHomeA data={data} onAsk={ask} heroComposer={phone ? undefined : composer('hero')} recent={conversations.list} onOpenChat={chatSw.go} />
+  ) : showHome && look === 'a' ? (
+    // Option A's home: the phone's, and the desk's with the composer in the page (step 10). A player's reads only their own data.
+    <AskHomeA data={data} onAsk={ask} heroComposer={phone ? undefined : composer('hero')} recent={conversations.list} onOpenChat={player ? undefined : chatSw.go} paused={player && out ? outCard : undefined} />
   ) : showHome ? (
     <AskHomeV2 data={data} phone={phone} heroComposer={composer('hero')} onAsk={ask} focus={data.focus} />
   ) : (
@@ -610,7 +613,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
           and below the tabs; the phone shows it on Ask's home only. */}
       {!phone && (
         <DeskTop>
-          {player && data.allowance && !showHome && <AllowanceMeter bucket={data.allowance} />}
+          {player && data.allowance && !showHome && look !== 'a' && <AllowanceMeter bucket={data.allowance} />}
           {/* Look A leaves the team to the sidebar and the line under the box: in the top bar the label ran into the search field. */}
           {look !== 'a' && <TeamLabel name={data.teamName} />}
         </DeskTop>
@@ -644,6 +647,8 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
                 </>
               )}
               <h1 className="ch-ask-head__t">{heading}</h1>
+              {/* Look A keeps the week's word in the page's own head: in the top bar its card ran under the search field. */}
+              {look === 'a' && player && data.allowance && !showHome && <AllowanceMeter bucket={data.allowance} />}
             </header>
           )}
           {phone && showHome && !gone && (
@@ -651,8 +656,11 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
             <div className="ch-ak-islhost is-home">
               {look === 'a' && data.knows && !player ? (
                 // Look A: the chip is the way into Chat settings (the design's chevron), since the bar has no sliders key.
-                <button data-ctl="CTL-P013-335" type="button" className="ch-ak-scope is-key" aria-label="Chat settings" onClick={() => setSettingsOpen(true)}>
-                  Reading <b>{scopeLine}</b>
+                <button data-ctl="CTL-P013-335" type="button" className="ch-ak-scope is-key" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
+                  <span>
+                    Reading <b>{scopeLine}</b>
+                  </span>
+                  <span className="ch-sr-only">. Chat settings</span>
                   <Icon icon={ChevronDown} size={14} />
                 </button>
               ) : (
@@ -664,7 +672,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
           )}
           <div className={'ch-ask-scroll' + (showHome ? ' is-home' : !gone && !data.threadFailed ? ' is-thread' : '')}>
             {body}
-            {player && out && <PlayerOut live={ranOutLive} from={data.firstName ? `${data.firstName} · ${data.teamName}` : data.teamName} />}
+            {player && out && !(look === 'a' && showHome) && outCard}
             {/* On the new chat the line follows the question box in the page, so it is always a gap under it. Pinned under the
                 scrolling page, it sat on the box's edge, and a short window ran the box beneath it (G7, preview grading 12 Nov). */}
             {showHome && !phone && <p className="ch-ask-foot is-home">CoachHelm reads {data.teamName} data only. Check the numbers before you act on them.</p>}
@@ -680,9 +688,9 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
         </section>
         {artifact && !phone && artifactView}
         {!phone && evidenceOpen && evidence && (
-          <aside className="ch-ask-ev" aria-label={look === 'a' ? 'What I read' : 'Evidence'}>
+          <div className="ch-ask-ev">
             <AskEvidencePanel focus={evidence} messages={chat.messages} phone={false} onClose={() => setEvidence(null)} />
-          </aside>
+          </div>
         )}
       </div>
       {/* Only keeps the pane mounted for its exit: ArtifactView honours prefers-reduced-motion itself. */}

@@ -442,12 +442,13 @@
 }
 
 /* The hole in plan, and the soundings under it. Label sizes are in drawing units (the drawing is 318 wide). */
-.ch-aks-hole,
-/* The drawing keeps a reading width on a wide leaf, and its head and its sentence keep to the same measure, so the
-   reference said in the head sits over the end of the line it describes. */
+.ch-aks-hole {
+  max-width: 440px;
+}
+/* The ruled paper is as wide as the card it is on (drawings.tsx draws it at that width, and deeper once it is wide). */
 .ch-aks-trend,
 .ch-aks-ruled {
-  max-width: 440px;
+  inline-size: 100%;
 }
 .ch-aks-ruled {
   position: relative;
@@ -1687,7 +1688,8 @@
   margin-top: var(--ch-space-5);
 }
 .ch-aks-va > .ch-aks-src,
-.ch-aks-ev__fig > .ch-aks-src {
+.ch-aks-ev__fig > .ch-aks-src,
+.ch-aks-ev__fig > .ch-aks-part + .ch-aks-ev__note {
   margin-top: var(--ch-space-3);
 }
 .ch-aks-va__notes + .ch-aks-src {

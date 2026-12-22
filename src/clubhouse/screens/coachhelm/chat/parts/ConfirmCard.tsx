@@ -184,7 +184,7 @@ export function ConfirmCard({ view, inlineReceipt, onApprove, onDeny, onSend, fr
           <Icon icon={HEAD[view.tool]?.icon ?? kind.icon} size={17} />
         </span>
         <span className="tt">
-          <b>{p.publish ? p.publish.heading : (HEAD[view.tool]?.title ?? p.action)}</b>
+          <b role="heading" aria-level={3}>{p.publish ? p.publish.heading : (HEAD[view.tool]?.title ?? p.action)}</b>
           {!(p.publish && receipt) && <span>{p.summary}</span>}
         </span>
         {!(p.publish && !landed) && <span className={'dchip' + (landing && landed ? ' is-pop' : '')}><Badge tone={landed ? 'positive' : phase === 'failed' ? 'warning' : 'neutral'}>{landed ? kind.chip : undone ? 'Undone' : holding ? 'Holding' : phase === 'failed' ? 'Not saved' : cancelled ? 'Set aside' : 'Draft'}</Badge></span>}
@@ -530,6 +530,20 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
   useEffect(() => {
     undoRef.current = undo;
   });
+  // What a screen reader hears of the hold and how it ended: once each, from one line that stays mounted. The countdown itself is not
+  // said (it was the row's own live name, so every second of it was read out); Undo's name carries the time left for whoever reaches it.
+  const [said, setSaid] = useState('');
+  // The check draws, and "Told" follows it, only for a save this visit watched (it arrived live, or its hold was on screen).
+  const isLive = watched || !!heldUntil;
+  useEffect(() => {
+    if (phase.kind === 'held') {
+      if (late) setSaid('Too late to undo. It’s saved.');
+      else if (undoFailed) setSaid('Couldn’t undo that. Try again.');
+      else if (held) setSaid(scheduled ? 'Not saved yet. Undo is available.' : `Not saved yet. Undo is available for ${plural(Math.round(left / 1000), 'second')}.`);
+    } else if (phase.kind === 'done' && isLive && phase.receipt.status !== 'failed') setSaid(phase.receipt.status === 'partial' ? 'Partly saved. Check what was created.' : `Saved. ${phase.receipt.summary}`);
+    // Undone takes focus, and a failure is an alert: each is read from its own row.
+    else setSaid('');
+  }, [phase, late, undoFailed, held, scheduled, left, isLive]);
   const undoSeen = useRef(undoSignal);
   const canUndo = phase.kind === 'held' && !closed && !late;
   useEffect(() => {
@@ -537,142 +551,150 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
     undoSeen.current = undoSignal;
     if (canUndo) void undoRef.current();
   }, [undoSignal, canUndo]);
-  if (phase.kind === 'undone')
-    return (
-      <div ref={line} className="receipt undone" role="status" tabIndex={-1}>
-        {lookA && <Icon icon={RotateCcw} size={18} />}
-        <div>
-          <b>{undoneLine}</b>
+  const row = () => {
+    if (phase.kind === 'undone')
+      return (
+        <div ref={line} className="receipt undone" tabIndex={-1}>
+          {lookA && <Icon icon={RotateCcw} size={18} />}
+          <div>
+            <b>{undoneLine}</b>
+          </div>
         </div>
-      </div>
-    );
-  if (phase.kind === 'held' || phase.kind === 'undoing') {
-    const frozen = phase.kind === 'undoing' || closed;
-    const when = plural(secs, 'second');
-    const at = scheduled && held ? scheduledWords(held) : null;
-    return (
-      <div ref={holdRow} className="receipt is-hold" role="status" aria-label={scheduled ? `${receipt.action}. Not saved yet.${at ? ` Publishes ${at}.` : ''} Undo is available.` : `${receipt.action}. Not saved yet. Undo is available for ${Math.round(left / 1000)} seconds.`}>
-        {/* The countdown: what happens if the coach does nothing, drawn as time. Linear, because it is a clock. Its place becomes the check. */}
-        {scheduled ? (
-          <span className="ck" aria-hidden="true">
-            <Icon icon={Clock} size={15} />
-          </span>
-        ) : (
-          <span className={'cd' + (frozen ? ' is-frozen' : '')} aria-hidden="true">
-            <svg viewBox="0 0 28 28" fill="none">
-              <circle className="trk" cx="14" cy="14" r="12" />
-              <circle className="drn" cx="14" cy="14" r="12" pathLength="100" suppressHydrationWarning style={{ animationDuration: `${left}ms`, ['--ch-rm-animation' as string]: `${left}ms` }} />
-            </svg>
-            {!closed && <span className="n ch-num">{secs}</span>}
-          </span>
-        )}
-        <div>
-          <b>{lookA && !late && !undoFailed && phase.kind === 'held' && !closed ? `Adding in ${when}` : receipt.summary}</b>
-          <span className="sub" aria-hidden="true">
-            {late ? 'Too late to undo. It’s saved. Open it to change it.' : undoFailed ? 'Couldn’t undo that. Try again.' : phase.kind === 'undoing' ? 'Undoing…' : closed ? (saving ? 'Saving…' : 'Not saved yet.') : scheduled ? (at ? `Not saved yet. Publishes ${at}.` : 'Not saved yet.') : lookA ? (telling ? 'Nobody hears until then' : 'Nothing is saved until then') : holdLine ? holdLine(secs) : telling ? `Not saved yet. Saves in ${when}, then players are told.` : `Not saved yet. Saves in ${when}.`}
-          </span>
-          {!lookA && !closed && phase.kind === 'held' && (
-            <button data-ctl="CTL-P013-080" type="button" className="lk now" onClick={() => void saveNow()}>
-              Save now and open
-              <Icon icon={ArrowUpRight} size={14} />
-            </button>
-          )}
-        </div>
-        {!late && !closed && (
-          <Button data-ctl="CTL-P013-081" variant="secondary" size="sm" disabled={phase.kind === 'undoing'} onClick={() => void undo()} aria={{ label: scheduled ? 'Undo' : `Undo, ${when} left` }} data={{ 'data-ch-ask-undo': '' }}>
-            Undo
-          </Button>
-        )}
-      </div>
-    );
-  }
-  const r = phase.receipt;
-  if (r.status === 'failed') {
-    // Out of date: repeating the same card can never work, so there is no Try again. Asking again plans it from what is true now.
-    const stale = isOutOfDate(r);
-    if (lookA && !stale) return <FailedBand title={failedTitle ?? r.summary} sub={failedLine} onRetry={onRetry} />;
-    return (
-      <div className="receipt is-fail" role="alert" data-stale={stale ? '' : undefined}>
-        <span className="ck warn">
-          <Icon icon={CircleAlert} size={15} />
-        </span>
-        <div>
-          {/* The server's own sentence says what changed; the bold line is short so the row reads at a glance. */}
-          <b>{stale ? 'This card is out of date' : r.summary}</b>
-          {/* I-12: the summary may already end by saying what was not saved; the line is added only when it does not. */}
-          {(stale || !saysNothingHappened(r.summary)) && <span className="sub">{stale ? r.summary || 'Things changed since this card was made. Ask again and it is prepared from what is true now.' : failedLine}</span>}
-        </div>
-        {stale
-          ? onAskAgain && (
-              <Button data-ctl="CTL-P013-082" variant="secondary" size="sm" onClick={onAskAgain} data={{ 'data-ch-ask-again': '' }}>
-                Ask again
-              </Button>
-            )
-          : onRetry && (
-              <Button data-ctl="CTL-P013-083" variant="secondary" size="sm" onClick={onRetry}>
-                Try again
-              </Button>
-            )}
-      </div>
-    );
-  }
-  const link = r.created.find((c) => c.href);
-  const delivered = r.notifications.filter((n) => n.status !== 'failed');
-  // Option A's done band, in the design's words: where it landed, and who was told by what.
-  const onCalendar = r.created.some((c) => c.kind === 'event');
-  const toldCount = delivered.reduce((sum, n) => sum + n.recipients, 0);
-  const toldWords = lookA && delivered.length > 0 ? `${plural(toldCount, 'player')} told \u00b7 ${delivered.map((n) => n.channel.toLowerCase()).join(' and ')}` : null;
-  // The check draws, and "Told" follows it, only for a save this visit watched (it arrived live, or its hold was on screen).
-  const live = watched || !!heldUntil;
-  return (
-    <>
-      <div className={'receipt in' + (live ? ' is-live' : '')} role="status">
-        <span className="ck">
-          <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M2.5 7.5 5.6 10.5 11.5 3.8" pathLength="24" />
-          </svg>
-        </span>
-        <div>
-          <b>{lookA && r.status !== 'partial' && onCalendar ? 'On the calendar' : lookA && r.status !== 'partial' && r.created.some((c) => c.kind === 'practice_plan') ? 'Published' : r.summary}</b>
-          {lookA && r.status !== 'partial' && toldWords && <span className="sub">{toldWords}</span>}
-          {r.status === 'partial' && <span className="sub">{r.partial_failures.join(' ')} Check what was created before you try again.</span>}
-        </div>
-        {link?.href && (
-          <a data-ctl="CTL-P013-084" className="lk" href={askLinkHref(link.href) ?? link.href} onClick={() => onOpen?.(r)}>
-            Open
-            <Icon icon={ArrowUpRight} size={14} />
-          </a>
-        )}
-      </div>
-      {lookA && onCalendar && r.status !== 'partial' && (
-        <p className="after">
-          <Icon icon={Clock} size={14} /> After this, change or cancel it in Calendar
-        </p>
-      )}
-      {!lookA && delivered.length > 0 && (
-        <p className={'told' + (live ? ' is-live' : '')}>
-          {/* Coins say who, so they show only when they're everyone the count says was told. */}
-          {coins.length > 0 && delivered.some((n) => n.recipients === coins.length) && (
-            <span className="coins" aria-hidden="true">
-              {coins.slice(0, 4).map((name) => (
-                <span key={name} className="coin">
-                  <Avatar name={name} size="xs" />
-                </span>
-              ))}
-              {coins.length > 4 && <span className="coin more ch-num">+{coins.length - 4}</span>}
+      );
+    if (phase.kind === 'held' || phase.kind === 'undoing') {
+      const frozen = phase.kind === 'undoing' || closed;
+      const when = plural(secs, 'second');
+      const at = scheduled && held ? scheduledWords(held) : null;
+      return (
+        <div ref={holdRow} className="receipt is-hold" role="group" aria-label={`${receipt.action}, not saved yet`}>
+          {/* The countdown: what happens if the coach does nothing, drawn as time. Linear, because it is a clock. Its place becomes the check. */}
+          {scheduled ? (
+            <span className="ck" aria-hidden="true">
+              <Icon icon={Clock} size={15} />
+            </span>
+          ) : (
+            <span className={'cd' + (frozen ? ' is-frozen' : '')} aria-hidden="true">
+              <svg viewBox="0 0 28 28" fill="none">
+                <circle className="trk" cx="14" cy="14" r="12" />
+                <circle className="drn" cx="14" cy="14" r="12" pathLength="100" suppressHydrationWarning style={{ animationDuration: `${left}ms`, ['--ch-rm-animation' as string]: `${left}ms` }} />
+              </svg>
+              {!closed && <span className="n ch-num">{secs}</span>}
             </span>
           )}
-          <span className="tx">
-            Told{' '}
-            {delivered.map((n, i) => (
-              <span key={n.channel}>
-                {i > 0 ? ', ' : ''}
-                <b className="ch-num">{n.recipients}</b> by {n.channel}
-              </span>
-            ))}
+          <div>
+            <b>{lookA && !late && !undoFailed && phase.kind === 'held' && !closed ? `Adding in ${when}` : receipt.summary}</b>
+            <span className="sub">
+              {late ? 'Too late to undo. It’s saved. Open it to change it.' : undoFailed ? 'Couldn’t undo that. Try again.' : phase.kind === 'undoing' ? 'Undoing…' : closed ? (saving ? 'Saving…' : 'Not saved yet.') : scheduled ? (at ? `Not saved yet. Publishes ${at}.` : 'Not saved yet.') : lookA ? (telling ? 'Nobody hears until then' : 'Nothing is saved until then') : holdLine ? holdLine(secs) : telling ? `Not saved yet. Saves in ${when}, then players are told.` : `Not saved yet. Saves in ${when}.`}
+            </span>
+            {!lookA && !closed && phase.kind === 'held' && (
+              <button data-ctl="CTL-P013-080" type="button" className="lk now" onClick={() => void saveNow()}>
+                Save now and open
+                <Icon icon={ArrowUpRight} size={14} />
+              </button>
+            )}
+          </div>
+          {!late && !closed && (
+            <Button data-ctl="CTL-P013-081" variant="secondary" size="sm" disabled={phase.kind === 'undoing'} onClick={() => void undo()} aria={{ label: scheduled ? 'Undo' : `Undo, ${when} left` }} data={{ 'data-ch-ask-undo': '' }}>
+              Undo
+            </Button>
+          )}
+        </div>
+      );
+    }
+    const r = phase.receipt;
+    if (r.status === 'failed') {
+      // Out of date: repeating the same card can never work, so there is no Try again. Asking again plans it from what is true now.
+      const stale = isOutOfDate(r);
+      if (lookA && !stale) return <FailedBand title={failedTitle ?? r.summary} sub={failedLine} onRetry={onRetry} />;
+      return (
+        <div className="receipt is-fail" role="alert" data-stale={stale ? '' : undefined}>
+          <span className="ck warn">
+            <Icon icon={CircleAlert} size={15} />
           </span>
-        </p>
-      )}
+          <div>
+            {/* The server's own sentence says what changed; the bold line is short so the row reads at a glance. */}
+            <b>{stale ? 'This card is out of date' : r.summary}</b>
+            {/* I-12: the summary may already end by saying what was not saved; the line is added only when it does not. */}
+            {(stale || !saysNothingHappened(r.summary)) && <span className="sub">{stale ? r.summary || 'Things changed since this card was made. Ask again and it is prepared from what is true now.' : failedLine}</span>}
+          </div>
+          {stale
+            ? onAskAgain && (
+                <Button data-ctl="CTL-P013-082" variant="secondary" size="sm" onClick={onAskAgain} data={{ 'data-ch-ask-again': '' }}>
+                  Ask again
+                </Button>
+              )
+            : onRetry && (
+                <Button data-ctl="CTL-P013-083" variant="secondary" size="sm" onClick={onRetry}>
+                  Try again
+                </Button>
+              )}
+        </div>
+      );
+    }
+    const link = r.created.find((c) => c.href);
+    const delivered = r.notifications.filter((n) => n.status !== 'failed');
+    // Option A's done band, in the design's words: where it landed, and who was told by what.
+    const onCalendar = r.created.some((c) => c.kind === 'event');
+    const toldCount = delivered.reduce((sum, n) => sum + n.recipients, 0);
+    const toldWords = lookA && delivered.length > 0 ? `${plural(toldCount, 'player')} told \u00b7 ${delivered.map((n) => n.channel.toLowerCase()).join(' and ')}` : null;
+    return (
+      <>
+        <div className={'receipt in' + (isLive ? ' is-live' : '')}>
+          <span className="ck">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M2.5 7.5 5.6 10.5 11.5 3.8" pathLength="24" />
+            </svg>
+          </span>
+          <div>
+            <b>{lookA && r.status !== 'partial' && onCalendar ? 'On the calendar' : lookA && r.status !== 'partial' && r.created.some((c) => c.kind === 'practice_plan') ? 'Published' : r.summary}</b>
+            {lookA && r.status !== 'partial' && toldWords && <span className="sub">{toldWords}</span>}
+            {r.status === 'partial' && <span className="sub">{r.partial_failures.join(' ')} Check what was created before you try again.</span>}
+          </div>
+          {link?.href && (
+            <a data-ctl="CTL-P013-084" className="lk" href={askLinkHref(link.href) ?? link.href} onClick={() => onOpen?.(r)}>
+              Open
+              <Icon icon={ArrowUpRight} size={14} />
+            </a>
+          )}
+        </div>
+        {lookA && onCalendar && r.status !== 'partial' && (
+          <p className="after">
+            <Icon icon={Clock} size={14} /> After this, change or cancel it in Calendar
+          </p>
+        )}
+        {!lookA && delivered.length > 0 && (
+          <p className={'told' + (isLive ? ' is-live' : '')}>
+            {/* Coins say who, so they show only when they're everyone the count says was told. */}
+            {coins.length > 0 && delivered.some((n) => n.recipients === coins.length) && (
+              <span className="coins" aria-hidden="true">
+                {coins.slice(0, 4).map((name) => (
+                  <span key={name} className="coin">
+                    <Avatar name={name} size="xs" />
+                  </span>
+                ))}
+                {coins.length > 4 && <span className="coin more ch-num">+{coins.length - 4}</span>}
+              </span>
+            )}
+            <span className="tx">
+              Told{' '}
+              {delivered.map((n, i) => (
+                <span key={n.channel}>
+                  {i > 0 ? ', ' : ''}
+                  <b className="ch-num">{n.recipients}</b> by {n.channel}
+                </span>
+              ))}
+            </span>
+          </p>
+        )}
+      </>
+    );
+  };
+  return (
+    <>
+      <span className="ch-sr-only" role="status" aria-live="polite">
+        {said}
+      </span>
+      {row()}
     </>
   );
 }

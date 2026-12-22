@@ -155,8 +155,11 @@ describe('the skeleton waits in the new home’s shape, so nothing jumps on land
   it('a coach: the chats column, then the home that leads with what changed: greeting, box, three cards, four 44 chips', () => {
     const { container } = render(<AskSkeleton chained />);
     expect(container.querySelector('.ch-ask-body.has-panel > .ch-ask-hist')).not.toBeNull();
-    const home = container.querySelector('.ch-ask-scroll.is-home > .ch-ak-home')!;
-    expect([...home.children].map((el) => el.className.split(' ')[0])).toEqual(['ch-ask-sk__lead', 'ch-skel', 'ch-ask-sk__cards', 'ch-ask-sk__pills']);
+    // 21 Dec 2026: drawn in the loaded home's own box and look, with each group's heading over it, so the phone's top bar is paper from
+    // the first frame and the blocks stand where the home puts them. The safety line comes with the page, at the end of its home.
+    expect(container.querySelector('main')).toHaveClass('ch-ask', 'ch-ask-a');
+    const home = container.querySelector('.ch-ask-scroll.is-home > .ch-aka-home.is-desk')!;
+    expect([...home.children].map((el) => el.className.split(' ')[0])).toEqual(['ch-ask-sk__lead', 'ch-skel', 'ch-ask-sk__group', 'ch-ask-sk__pills']);
     const box = home.children[1] as HTMLElement;
     expect(box.style.height).toBe('170px');
     const chips = [...home.querySelectorAll<HTMLElement>('.ch-ask-sk__pills > .ch-skel')];
@@ -164,8 +167,7 @@ describe('the skeleton waits in the new home’s shape, so nothing jumps on land
     for (const c of chips) expect(c.style.height).toBe('44px');
     expect(home.querySelectorAll('.ch-ask-sk__cards > .ch-skel')).toHaveLength(3);
     // The phone's shape leads the same way: the greeting's line, then one card, then the question rows.
-    expect([...container.querySelector('.ch-ask-sk__ph.is-lead')!.children].map((el) => el.className.split(' ')[0])).toEqual(['ch-ask-sk__lead', 'ch-skel', 'ch-ask-sk__phrows', 'ch-skel']);
-    expect(container.querySelector('.ch-ask-scroll.is-home > .ch-ask-foot.is-home')).not.toBeNull();
+    expect([...container.querySelector('.ch-ask-sk__ph')!.children].map((el) => el.className.split(' ')[0])).toEqual(['ch-ask-sk__lead', 'ch-ask-sk__group', 'ch-ask-sk__phrows', 'ch-skel']);
     expect(container.querySelector('.ch-ask-caps, .ch-ask-home')).toBeNull();
   });
 
@@ -173,6 +175,12 @@ describe('the skeleton waits in the new home’s shape, so nothing jumps on land
     const { container } = render(<AskSkeleton chained player />);
     expect(container.querySelector('.ch-ask-body')!.className).toBe('ch-ask-body is-solo');
     expect(container.querySelector('.ch-ask-hist')).toBeNull();
-    expect(container.querySelectorAll('.ch-ak-home .foot > .pulse > .ch-skel-ln')).toHaveLength(3);
+    // 21 Dec 2026: the player's home wears the coach's look, so the wait does too: the line that says who reads it, their two focus
+    // lines (they were a list at the foot, `.foot > .pulse`) and the one question a player is offered.
+    expect(container.querySelector('main')).toHaveClass('ch-ask-a');
+    const home = container.querySelector('.ch-aka-home.is-desk')!;
+    expect([...home.children].map((el) => el.className.split(' ')[0])).toEqual(['ch-ask-sk__group', 'ch-skel', 'ch-ask-sk__group', 'ch-skel', 'ch-ask-sk__pills']);
+    expect(home.querySelectorAll('.ch-ask-sk__cards > .ch-skel')).toHaveLength(2);
+    expect(home.querySelectorAll('.ch-ask-sk__pills > .ch-skel')).toHaveLength(1);
   });
 });

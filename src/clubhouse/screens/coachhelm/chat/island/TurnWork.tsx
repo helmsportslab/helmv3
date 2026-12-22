@@ -58,7 +58,7 @@ export function TurnWork({ model, summary, meta, words, open, all = false, since
 
   const tally = !over && model.headStep ? (model.steps.find((s) => s.id === model.headStep)?.detail ?? null) : null;
   return (
-    <section ref={boxRef} className={'ch-ak-isl ch-aka-work' + (shown ? ' is-open' : '') + (model.live ? ' is-live' : '')} aria-label="What CoachHelm did" data-ch-code="CH-13860">
+    <section ref={boxRef} className={'ch-ak-isl ch-aka-work' + (shown ? ' is-open' : '') + (model.live ? ' is-live' : '')} role="group" aria-label="What CoachHelm did" data-ch-code="CH-13860">
       {/* One element for the turn's whole life, with the key laid over it: the ring never restarts when the first step makes the line a control. */}
       <div className="hd">
         <StepMark state={!over ? 'active' : model.stopped ? 'stopped' : 'done'} />

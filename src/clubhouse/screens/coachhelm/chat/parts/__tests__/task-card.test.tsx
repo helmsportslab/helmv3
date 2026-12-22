@@ -75,6 +75,19 @@ describe('the task card shell (chat v3, SPEC Moment 7)', () => {
     expect(hapticSpy).not.toHaveBeenCalledWith('success');
   });
 
+  it('says a hold once: the seconds it counts down are on the row, never in a live region', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-02T15:00:00Z'));
+    show(view({ status: 'confirmed', receipt: held() }));
+    const said = card().querySelector('[role="status"]')!;
+    const first = said.textContent;
+    expect(first).toMatch(/^Not saved yet\. Undo is available for \d+ seconds\.$/);
+    act(() => void vi.advanceTimersByTime(3000));
+    expect(card().querySelector('.receipt.is-hold .sub')?.textContent).toMatch(/in 5 seconds/);
+    expect(said.textContent).toBe(first);
+    expect(card().querySelector('.receipt.is-hold')?.closest('[role="status"], [aria-live]')).toBeNull();
+  });
+
   it('a write scheduled for a time (held_until far past the undo window) draws no ring and no seconds, and its timers never wrap', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-02T15:00:00Z'));

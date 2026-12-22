@@ -137,7 +137,7 @@ const pendingTurn = (id: string): AskAssistantTurn => ({ role: 'assistant', id, 
 export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedRestored = false, onArtifact, messages, busy, error, offline, queued, timezone, phone, players, onApprove, onDeny, onSend, rating = null, onRetry, onNewChat, evidenceFocus, onOpenEvidence, density = 'full', jumpHost, onCardPhase, onEditCard, onApproveAll, onOpenReceipt, island }: AskThreadProps) {
   const toast = useToast();
   const reduced = useChReducedMotion();
-  const turns = useMemo(() => buildTurns(messages, { busy }), [messages, busy]);
+  const turns = useMemo(() => buildTurns(messages, { busy, titles: viewer !== 'player' }), [messages, busy, viewer]);
   const planVersions = useMemo(() => turns.flatMap((t) => (t.role === 'assistant' ? t.blocks.flatMap((b) => (b.kind === 'plan' ? [b.plan] : [])) : [])), [turns]);
   const names = useMemo(() => players.map((p) => p.name), [players]);
   const playersByName = useMemo(() => Object.fromEntries(players.map((p) => [p.name, p.id])), [players]);
@@ -326,7 +326,8 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
                 if (turn.role === 'user') {
                   return (
                     <div key={turn.id} className={'ch-th-turn ch-th-user' + (fresh ? ' is-new' : '')}>
-                      <p>
+                      {/* Each question is a heading, so a long chat can be walked question by question (its sources and cards are level 3). */}
+                      <p role="heading" aria-level={2}>
                         <AskUserText text={turn.text} names={names} />
                       </p>
                     </div>

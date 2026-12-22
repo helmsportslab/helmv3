@@ -95,7 +95,9 @@ describe('the receipt', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Undo/ }));
     });
-    expect(screen.getByText('Couldn’t undo that. Try again.')).toBeTruthy();
+    // Seen on the row, and said once from the line a screen reader hears (21 Dec 2026).
+    expect(document.querySelector('.receipt.is-hold .sub')?.textContent).toBe('Couldn’t undo that. Try again.');
+    expect(screen.getByRole('status').textContent).toBe('Couldn’t undo that. Try again.');
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{}', { status: 200 }))));
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Undo/ }));
