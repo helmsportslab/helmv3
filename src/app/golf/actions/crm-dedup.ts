@@ -25,6 +25,8 @@
 // ============================================================================
 
 import { revalidatePath } from 'next/cache';
+import { requireAdmin } from '@/lib/crm/require-crm-admin';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { fetchAllRows } from '@/lib/supabase/fetch-all-rows';
 import { logServerException } from '@/lib/server-error-logger';
@@ -63,6 +65,19 @@ const COACH_CHILD_TABLES = [
   // Written by the log_crm_stage_transition trigger on every crm_coaches.status
   // change, keyed by coach_id, which is exactly the shape this loop re-points.
   'crm_stage_transitions',
+  // Demos and calls on the calendar.
+  'crm_events',
+] as const;
+
+// What else points at a coach, under other column names. Row security lets no signed-in admin change most of these
+// (an update there moves nothing and reports no error), so they go through the service role, after the admin check.
+// Without them a merge left the demo requests, demo visits and email events on the archived record.
+const COACH_LINKS = [
+  { table: 'demo_requests', column: 'crm_coach_id' },
+  { table: 'golf_demo_sessions', column: 'crm_coach_id' },
+  { table: 'baseball_demo_sessions', column: 'crm_coach_id' },
+  { table: 'crm_unmatched_inbound', column: 'promoted_coach_id' },
+  { table: 'email_events', column: 'coach_id' },
 ] as const;
 
 // Supabase typed client can't always narrow dynamic `.from(table)` calls; cast
@@ -300,14 +315,14 @@ export async function mergeCoaches(input: {
     //    until they both check out.
     const { data: endpoints, error: endpointsError } = await client
       .from('crm_coaches')
-      .select('id, is_archived')
+      .select('id, is_archived, last_contacted_at')
       .in('id', [keep_id, merge_id]);
 
     if (endpointsError) {
       throw new Error(`mergeCoaches: could not load the coaches to merge: ${endpointsError.message}`);
     }
 
-    const rows = (endpoints ?? []) as Array<{ id: string; is_archived: boolean | null }>;
+    const rows = (endpoints ?? []) as Array<{ id: string; is_archived: boolean | null; last_contacted_at: string | null }>;
     const keepRow = rows.find((row) => row.id === keep_id);
     const mergeRow = rows.find((row) => row.id === merge_id);
 
@@ -367,6 +382,21 @@ export async function mergeCoaches(input: {
       else repointed.push(table);
     }
 
+    // The kept coach was last contacted whenever either of them was. The log's own trigger only fires for new rows.
+    const lastContact = [keepRow.last_contacted_at, mergeRow.last_contacted_at].filter((at): at is string => !!at).sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+    if (lastContact && lastContact !== keepRow.last_contacted_at) {
+      const { error } = await client.from('crm_coaches').update({ last_contacted_at: lastContact }).eq('id', keep_id);
+      if (error) failures.push(`crm_coaches.last_contacted_at (${error.message})`);
+    }
+
+    await requireAdmin();
+    const admin = createAdminClient() as AnySupabase;
+    for (const { table, column } of COACH_LINKS) {
+      const { error } = await admin.from(table).update({ [column]: keep_id }).eq(column, merge_id);
+      if (error) failures.push(`${table} (${error.message})`);
+      else repointed.push(table);
+    }
+
     if (failures.length > 0) {
       // Deliberately NOT archived: the merged coach stays visible so the
       // operator can see the split and re-run the identical merge, which
@@ -413,8 +443,8 @@ export async function mergeCoaches(input: {
       kind: 'internal',
       body:
         `Merged duplicate coach record ${merge_id} into this one. Contact log, ` +
-        `sequence enrollments, replies, notes, tasks and stage transitions were ` +
-        `re-pointed here; the duplicate was archived.` +
+        `sequence enrollments, replies, notes, tasks, events, demo requests, demo visits, ` +
+        `email events and stage transitions were re-pointed here; the duplicate was archived.` +
         (collidingEnrollmentIds.length > 0
           ? ` ${collidingEnrollmentIds.length} sequence enrollment(s) stayed on the ` +
             `archived record because this coach was already enrolled in the same ` +

@@ -6,10 +6,9 @@
  */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { format, formatDistanceToNow } from 'date-fns';
-import { IconActivity, IconCalendar, IconMail, IconSend } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
-import { InlineNotice, SkeletonList, StatusPill, Surface } from '@/components/fairway';
+import { SkeletonList } from '@/components/fairway';
 import { getCrmSyncHealth, type CrmSyncHealth } from '@/app/golf/actions/crm-sync-health';
 import { importOlderMail, type ImportProgress } from './import-older-mail';
 import { connectGoogleCalendar, pushPendingEventsToGoogle } from '@/lib/crm/google-calendar-client';
@@ -17,6 +16,10 @@ import { STATUS_CONFIG, type CoachStatus } from '../../crm-config';
 import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { errorText } from '../error-text';
 import { gmailStopped } from './gmail-stopped';
+import { count } from '../results/parts';
+import { CrmNotice } from '../shell/CrmNotice';
+import { CrmAvatar, CrmCard } from '../shell/parts';
+import { cn } from '@/lib/utils';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -84,109 +87,91 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
     }
   };
 
+  if (error) {
+    return <CrmNotice tone="danger" title="Couldn’t read the sync status" action={<Button variant="ghost" onClick={() => void load()} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>{error}</CrmNotice>;
+  }
   return (
-    <section aria-labelledby="crm-sync-heading" className="space-y-3">
-      <div>
-        <h2 id="crm-sync-heading" className="text-h3 font-semibold text-text-primary">Sync</h2>
-        <p className="mt-0.5 text-sm text-text-secondary">Where the CRM&rsquo;s data comes from, and when each source last reported.</p>
-      </div>
-      {error ? (
-        <InlineNotice
-          tone="danger"
-          title="Couldn’t read the sync status"
-          action={<Button variant="ghost" onClick={() => void load()} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}
-        >
-          {error}
-        </InlineNotice>
-      ) : !health ? (
-        <SkeletonList rows={4} label="Loading sync status" />
-      ) : (
-        <Surface padding="none">
-          <ul className="divide-y divide-border-subtle">
-            <Row
-              icon={<IconMail size={16} aria-hidden />}
+    <>
+      <CrmCard title="Sync" note="Where the CRM’s data comes from, and when each source last reported.">
+        {!health ? (
+          <SkeletonList rows={4} label="Loading the sync status" />
+        ) : (
+          <ul className="divide-y divide-border-subtle border-t border-border-subtle">
+            <Source
               name="Gmail"
-              detail={`Replies, bounces and mail you send by hand, every hour. ${last('run', health.gmail.lastOkAt)}${
-                health.gmail.failuresThisWeek > 0 ? ` ${health.gmail.failuresThisWeek} failed this week.` : ''
-              }${
-                health.gmail.blockedReason ? ' Google is refusing to let the CRM read the mailbox, so nothing new is coming in.' : ''
-              }`}
-              late={gmailStopped(health.gmail)}
+              state={gmailStopped(health.gmail) ? 'Late' : 'Working'}
+              detail={[
+                'Replies, bounces and mail you send by hand, every hour.',
+                last('run', health.gmail.lastOkAt),
+                health.gmail.failuresThisWeek > 0 && `${health.gmail.failuresThisWeek} failed this week.`,
+                health.gmail.blockedReason && 'Google won’t let the CRM read the mailbox, so nothing new comes in.',
+              ]}
               action={
                 <Button variant="ghost" disabled={importing !== null} onClick={() => void importMail()} className={CRM_SECONDARY_ACTION_CLASS}>
-                  {importing ? `Reading ${importing.day ? format(importing.day, 'MMM d') : 'mail'}…` : 'Import older mail'}
+                  {importing ? `Reading ${importing.day ? format(importing.day, 'MMM d') : 'mail'}` : 'Import older mail'}
                 </Button>
               }
             />
-            <Row
-              icon={<IconSend size={16} aria-hidden />}
+            <Source
               name="Resend"
-              detail={`Deliveries, opens, clicks and bounces, as they happen. ${last('event', health.resendLastEventAt)}`}
-              late={isLate(health.resendLastEventAt, 72 * HOUR)}
+              state={isLate(health.resendLastEventAt, 72 * HOUR) ? 'Late' : 'Working'}
+              detail={['Deliveries, opens, clicks and bounces, as they happen.', last('event', health.resendLastEventAt)]}
             />
-            <Row
-              icon={<IconActivity size={16} aria-hidden />}
-              name="Engagement scores"
-              detail={`Recalculated every four hours. ${last('run', health.engagement.lastOkAt)}`}
-              late={isLate(health.engagement.lastOkAt, 9 * HOUR)}
+            <Source
+              name="Interest scores"
+              state={isLate(health.engagement.lastOkAt, 9 * HOUR) ? 'Late' : 'Working'}
+              detail={['Worked out again every four hours.', last('run', health.engagement.lastOkAt)]}
             />
-            <Row
-              icon={<IconCalendar size={16} aria-hidden />}
+            <Source
               name="Google Calendar"
-              detail={
-                health.calendar.connected
-                  ? `Demos and calls you schedule here are added to ${health.calendar.calendarName ?? 'your calendar'}.`
-                  : 'Not connected. Demos and calls you schedule stay in the CRM only.'
-              }
-              pill={health.calendar.connected ? undefined : <StatusPill tone="neutral" dot={false}>Not connected</StatusPill>}
+              state={health.calendar.connected ? 'Working' : 'Not connected'}
+              detail={[health.calendar.connected
+                ? `Demos and calls you schedule here are added to ${health.calendar.calendarName ?? 'your calendar'}.`
+                : 'Demos and calls you schedule stay in the CRM only.']}
               action={
                 !health.calendar.connected ? (
                   <Button variant="ghost" disabled={busy} onClick={() => void connect()} className={CRM_SECONDARY_ACTION_CLASS}>Connect</Button>
                 ) : health.calendar.pendingEvents > 0 ? (
-                  <Button variant="ghost" disabled={busy} onClick={() => void pushPending()} className={CRM_SECONDARY_ACTION_CLASS}>
-                    Send {health.calendar.pendingEvents} to Google
-                  </Button>
+                  <Button variant="ghost" disabled={busy} onClick={() => void pushPending()} className={CRM_SECONDARY_ACTION_CLASS}>Send {health.calendar.pendingEvents} to Google</Button>
                 ) : null
               }
             />
           </ul>
-        </Surface>
-      )}
+        )}
+      </CrmCard>
       {health && health.signedUp.length > 0 && (
-        <InlineNotice
-          tone="info"
-          title={`${health.signedUp.length} coach${health.signedUp.length === 1 ? ' has' : 'es have'} a Helm account but ${health.signedUp.length === 1 ? 'isn’t' : 'aren’t'} marked Won`}
-        >
-          <ul className="mt-1 space-y-1">
+        <CrmCard title="Signed up, not marked Customer" note={`${count(health.signedUp.length, 'coach has', 'coaches have')} a Helm account while the CRM still counts them as a lead.`}>
+          <ul className="crm-rows">
             {health.signedUp.map((c) => (
               <li key={c.id}>
-                <Button
-                  variant="ghost"
-                  onClick={() => onOpenCoach(c.id)}
-                  className="min-h-11 justify-start rounded-fw-sm px-2 text-left text-sm font-medium text-accent-700"
-                >
-                  {c.name} · {c.school} · {STATUS_CONFIG[c.status as CoachStatus]?.label ?? c.status}
+                <Button variant="ghost" onClick={() => onOpenCoach(c.id)} className="crm-person">
+                  <CrmAvatar name={c.name} />
+                  <span className="min-w-0 flex-1">
+                    <span className="crm-row-name block">{c.name}</span>
+                    <span className="crm-row-line">{c.school}</span>
+                  </span>
+                  <span className="crm-row-when">{STATUS_CONFIG[c.status as CoachStatus]?.label ?? c.status}</span>
                 </Button>
               </li>
             ))}
           </ul>
-        </InlineNotice>
+        </CrmCard>
       )}
-    </section>
+    </>
   );
 }
 
-function Row({ icon, name, detail, late = false, pill, action }: {
-  icon: ReactNode; name: string; detail: string; late?: boolean; pill?: ReactNode; action?: ReactNode;
-}) {
+/** One place the data comes from. */
+function Source({ name, state, detail, action }: { name: string; state: 'Working' | 'Late' | 'Not connected'; detail: ReadonlyArray<string | false | null>; action?: ReactNode }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
-      <span className="text-text-secondary">{icon}</span>
-      <div className="min-w-0 flex-1 basis-52">
-        <p className="text-sm font-semibold text-text-primary">{name}</p>
-        <p className="text-sm text-text-secondary">{detail}</p>
+    <li className="crm-setting">
+      <div className="min-w-0 flex-1 basis-60">
+        <p className="crm-row-name flex items-baseline gap-2">
+          {name}
+          <span className={cn('crm-row-when', state === 'Late' && 'crm-late')}>{state}</span>
+        </p>
+        <p className="text-[14px] leading-5 text-text-secondary">{detail.filter(Boolean).join(' ')}</p>
       </div>
-      {pill ?? <StatusPill tone={late ? 'warning' : 'accent'}>{late ? 'Late' : 'Working'}</StatusPill>}
       {action}
     </li>
   );

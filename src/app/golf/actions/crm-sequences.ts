@@ -229,6 +229,23 @@ export async function getSequenceEnrollmentCounts(
   }
 }
 
+export interface SequenceSummary extends CrmSequence {
+  steps: number;
+  counts: SequenceEnrollmentCounts;
+}
+
+/** Every sequence with its steps and how many coaches are in it, in one request. */
+export async function listSequencesWithCounts(): Promise<SequenceSummary[]> {
+  await getAuthedClient();
+  const sequences = await listSequences();
+  return Promise.all(
+    sequences.map(async (sequence) => {
+      const [detail, counts] = await Promise.all([getSequence(sequence.id), getSequenceEnrollmentCounts(sequence.id)]);
+      return { ...sequence, steps: detail.steps.length, counts };
+    }),
+  );
+}
+
 export async function createSequence(input: {
   name: string;
   description?: string;

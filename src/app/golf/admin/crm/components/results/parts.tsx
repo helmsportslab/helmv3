@@ -1,13 +1,14 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { InlineNotice, SkeletonList } from '@/components/fairway';
+import { SkeletonList } from '@/components/fairway';
 import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { CrmCard } from '../shell/parts';
 import type { Loaded } from './use-load';
+import { CrmNotice } from '../shell/CrmNotice';
 
 /** "45%". A share of nothing is a dash, and a few out of many is "<1%", never 0%. */
 export function share(part: number, whole: number): string {
@@ -45,7 +46,7 @@ export function LoadCard<T>({ title, note, action, from, empty, isEmpty, rows = 
     <CrmCard title={title} note={note} action={action} className={className}>
       {error ? (
         <div className="px-4 pb-4">
-          <InlineNotice tone="danger" title="This didn’t load" action={<Button variant="ghost" onClick={reload} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>{error}</InlineNotice>
+          <CrmNotice tone="danger" title="This didn’t load" action={<Button variant="ghost" onClick={reload} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>{error}</CrmNotice>
         </div>
       ) : data === undefined ? (
         <div className="px-4 pb-4"><SkeletonList rows={rows} label={`Loading ${title.toLowerCase()}`} /></div>

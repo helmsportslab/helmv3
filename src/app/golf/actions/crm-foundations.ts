@@ -18,6 +18,8 @@
 // ============================================================================
 
 import { revalidatePath } from 'next/cache';
+import { chunkIds } from '@/lib/supabase/chunk-ids';
+import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { createClient } from '@/lib/supabase/server';
 import { logServerException } from '@/lib/server-error-logger';
 import { wallClockInZone } from '@/lib/golf/timezone';
@@ -112,16 +114,25 @@ export async function getSuppressions(emails?: string[]): Promise<EmailSuppressi
   const { supabase } = await getAuthedClient();
   try {
     const client = supabase as AnySupabase;
-    let query = client
-      .from('crm_email_suppressions')
-      .select('*')
-      .order('suppressed_at', { ascending: false });
-
     if (emails && emails.length > 0) {
-      query = query.in('email', emails);
+      // The addresses travel in the URL, so a long list goes in parts. In one
+      // request, a big selection failed and nobody was held back.
+      const parts = await Promise.all(
+        chunkIds(emails).map((some) => client.from('crm_email_suppressions').select('*').in('email', some)),
+      );
+      const failed = parts.find((part) => part.error);
+      if (failed) throw new Error(`Failed to load suppressions: ${failed.error.message}`);
+      return parts.flatMap((part) => part.data ?? []) as EmailSuppression[];
     }
 
-    const { data, error } = await query;
+    const { data, error } = await fetchAllRowsResult<EmailSuppression>((from, to) =>
+      client
+        .from('crm_email_suppressions')
+        .select('*')
+        .order('suppressed_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    );
     if (error) {
       throw new Error(`Failed to load suppressions: ${error.message}`);
     }
@@ -180,13 +191,28 @@ export async function removeSuppression(id: string): Promise<{ ok: true }> {
   try {
     const client = supabase as AnySupabase;
 
-    const { error } = await client
+    const { data: removed, error } = await client
       .from('crm_email_suppressions')
       .delete()
-      .eq('id', id);
+      .eq('id', id)
+      .select('email')
+      .maybeSingle();
 
     if (error) {
       throw new Error(`Failed to remove suppression: ${error.message}`);
+    }
+
+    // The coach's own record holds them back too. Without this, taking someone
+    // off the list changed nothing: every send still skipped them.
+    if (removed?.email) {
+      const { error: coachError } = await client
+        .from('crm_coaches')
+        .update({ email_status: 'valid', updated_at: new Date().toISOString() })
+        .ilike('email', removed.email.replace(/[\\%_]/g, '\\$&'))
+        .in('email_status', ['bounced', 'complained', 'unsubscribed']);
+      if (coachError) {
+        throw new Error(`They are off the list, but their coach record still blocks email: ${coachError.message}`);
+      }
     }
 
     revalidatePath(CRM_REVALIDATE_PATH);

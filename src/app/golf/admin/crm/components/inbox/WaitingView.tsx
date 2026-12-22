@@ -9,12 +9,13 @@ import { format } from 'date-fns';
 import { IconCheck, IconMoreHorizontal } from '@/components/icons';
 import { Button, IconButton } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { EmptyState, InlineNotice, SkeletonList } from '@/components/fairway';
+import { EmptyState, SkeletonList } from '@/components/fairway';
 import type { WaitingItem } from '@/lib/crm/activity-model';
 import { CRM_ICON_ACTION_CLASS, CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { CoachHistory } from '../timeline/CoachHistory';
 import { MailFrame, MailRow, PaneHead } from './MailFrame';
 import { age, answerHref, useWaiting, waitingKey, WAITING_WORDS, whoIs, type InboxCoach, type WaitingList } from './use-waiting';
+import { CrmNotice } from '../shell/CrmNotice';
 
 interface WaitingViewProps {
   coaches: InboxCoach[];
@@ -38,13 +39,13 @@ export function WaitingView({ coaches, person = null, onOpenCoach, onLogContact,
 
   if (error) {
     return (
-      <InlineNotice
+      <CrmNotice
         tone="danger"
         title="Couldn’t work out who is waiting"
         action={<Button variant="ghost" onClick={reload} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}
       >
         {error}
-      </InlineNotice>
+      </CrmNotice>
     );
   }
   if (!waiting) return <div className="crm-card p-4"><SkeletonList rows={6} label="Loading who is waiting" /></div>;

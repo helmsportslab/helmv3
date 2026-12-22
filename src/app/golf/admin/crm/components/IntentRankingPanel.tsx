@@ -15,7 +15,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { IconMonitor } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import { InlineNotice, EmptyState, SkeletonList } from '@/components/fairway';
+import { EmptyState, SkeletonList } from '@/components/fairway';
 import {
   getIntentRanking,
   type IntentCoach,
@@ -23,6 +23,7 @@ import {
 } from '@/app/golf/actions/crm-intent';
 import { CRM_SECONDARY_ACTION_CLASS } from '../page-contracts';
 import { CrmAvatar, CrmCard } from './shell/parts';
+import { CrmNotice } from './shell/CrmNotice';
 
 interface IntentRankingPanelProps {
   onCoachClick: (coachId: string) => void;
@@ -75,7 +76,7 @@ export function IntentRankingPanel({ onCoachClick, exclude = NOBODY, onShown }: 
 
       {state === 'error' && (
         <div className="px-4 pb-4">
-          <InlineNotice
+          <CrmNotice
             tone="danger"
             title="Couldn't load who is showing interest"
             action={
@@ -85,7 +86,7 @@ export function IntentRankingPanel({ onCoachClick, exclude = NOBODY, onShown }: 
             }
           >
             {errorMessage}
-          </InlineNotice>
+          </CrmNotice>
         </div>
       )}
 

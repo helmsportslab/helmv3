@@ -10,7 +10,7 @@ import { IconMail } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
-import { EmptyState, InlineNotice, SkeletonList } from '@/components/fairway';
+import { EmptyState, SkeletonList } from '@/components/fairway';
 import { getActivity } from '@/app/golf/actions/crm-activity';
 import type { ActivityDirection, ActivityRow } from '@/lib/crm/activity-model';
 import { CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
@@ -19,6 +19,7 @@ import { CrmAvatar } from '../shell/parts';
 import { CoachHistory } from '../timeline/CoachHistory';
 import { MailFrame, MailRow, PaneHead } from './MailFrame';
 import type { InboxCoach } from './use-waiting';
+import { CrmNotice } from '../shell/CrmNotice';
 
 type Filter = 'all' | ActivityDirection;
 
@@ -75,13 +76,13 @@ export function ActivityView({ coaches, onOpenCoach, onLogContact, refreshKey }:
 
   if (error) {
     return (
-      <InlineNotice
+      <CrmNotice
         tone="danger"
         title="Couldn’t load the activity"
         action={<Button variant="ghost" onClick={load} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}
       >
         {error}
-      </InlineNotice>
+      </CrmNotice>
     );
   }
   if (!rows) return <div className="crm-card p-4"><SkeletonList rows={8} label="Loading activity" /></div>;

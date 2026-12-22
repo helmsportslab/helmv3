@@ -10,7 +10,7 @@ import { createClient } from '@/lib/supabase/client';
 import { buildGmailComposeUrl } from '@/lib/crm/gmail-compose';
 import { deleteCoachNote, updateCoachNote } from '@/app/golf/actions/crm-foundations';
 import { getCoachStageHistory, type StageHistoryRow } from '@/app/golf/actions/crm-stage-history';
-import { InlineNotice, Sheet } from '@/components/fairway';
+import { Sheet } from '@/components/fairway';
 import { IconChevronDown, IconMoreHorizontal, IconStar } from '@/components/icons';
 import { Button, IconButton } from '@/components/ui/button';
 import {
@@ -45,6 +45,7 @@ import { EditCoachDialog } from './EditCoachDialog';
 import { LogContactDialog } from './LogContactDialog';
 import type { ContactKind } from './log-contact';
 import { NextStepFact } from './NextStepFact';
+import { CrmNotice } from '../shell/CrmNotice';
 
 /** Columns the list leaves out because they are long and only read here. */
 const DETAIL_COLUMNS = 'internal_comments, budget_range, timezone, best_contact_method, best_contact_time, athletics_url, source';
@@ -213,9 +214,9 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onOpenSc
         />
 
         {blocked && coach.email && (
-          <InlineNotice tone="warning" title={coach.email_status === 'unsubscribed' ? 'They unsubscribed' : coach.email_status === 'bounced' ? 'Their email bounces' : 'They marked an email as spam'}>
+          <CrmNotice tone="warning" title={coach.email_status === 'unsubscribed' ? 'They unsubscribed' : coach.email_status === 'bounced' ? 'Their email bounces' : 'They marked an email as spam'}>
             {coach.email_status === 'bounced' ? 'Find a working address, or call them.' : 'Don’t email them again unless they write first.'}
-          </InlineNotice>
+          </CrmNotice>
         )}
 
         <div className="flex gap-2">

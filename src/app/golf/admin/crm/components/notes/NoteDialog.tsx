@@ -2,13 +2,13 @@
 
 import { useId, useState } from 'react';
 import { updateCoachNote } from '@/app/golf/actions/crm-foundations';
-import { InlineNotice } from '@/components/fairway';
 import { NativeSelect } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import type { NoteKind, TimelineItem } from '../../types/foundations';
 import { errorText } from '../error-text';
 import { CrmDialog, CrmDialogKeys, CrmField } from '../shell/CrmDialog';
 import { CrmCheck } from '../shell/parts';
+import { CrmNotice } from '../shell/CrmNotice';
 
 const KINDS: ReadonlyArray<[NoteKind, string]> = [
   ['note', 'Note'],
@@ -49,7 +49,7 @@ export function NoteDialog({ item, onClose, onSaved }: { item: TimelineItem; onC
       onSubmit={() => void save()}
       footer={<CrmDialogKeys onCancel={onClose} save="Save" busy={busy} disabled={!body.trim()} />}
     >
-      {error && <InlineNotice tone="danger" title="That didn’t save">{error}</InlineNotice>}
+      {error && <CrmNotice tone="danger" title="That didn’t save">{error}</CrmNotice>}
       <CrmField label="Note" htmlFor={`${uid}-body`}>
         <Textarea id={`${uid}-body`} rows={6} maxLength={8000} value={body} onChange={(e) => setBody(e.target.value)} />
       </CrmField>

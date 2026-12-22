@@ -3,7 +3,7 @@
 /** One email: what became of it, who opened it and what they clicked. */
 import { useCallback, type ReactNode } from 'react';
 import { getEmailClicks, getEmailDetail, type EmailClick, type EmailEventRow, type EmailRow } from '@/app/golf/actions/resend-activity';
-import { InlineNotice, Sheet, SkeletonList } from '@/components/fairway';
+import { Sheet, SkeletonList } from '@/components/fairway';
 import { IconMoreHorizontal } from '@/components/icons';
 import { Button, IconButton } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -14,6 +14,7 @@ import { Facts } from '../shell/Facts';
 import { CrmCard } from '../shell/parts';
 import { useLoad } from '../results/use-load';
 import { deriveStatus, EVENT_WORDS, formatFullTimestamp, formatRelative, STATUS_WORDS, type EmailStatus } from './shared';
+import { CrmNotice } from '../shell/CrmNotice';
 
 export type FollowupRecipient = { email: string; name?: string | null; coach_id?: string | null };
 
@@ -72,11 +73,11 @@ function Panel({ id, onClose, onSendFollowup }: { id: string; onClose: () => voi
       </div>
       <Sheet.Body className="crm-panel__body" data-vaul-no-drag="">
         {mail.error ? (
-          <InlineNotice tone="danger" title="Couldn’t load this email" action={tryAgain(mail.reload)}>{mail.error}</InlineNotice>
+          <CrmNotice tone="danger" title="Couldn’t load this email" action={tryAgain(mail.reload)}>{mail.error}</CrmNotice>
         ) : !mail.data ? (
           <SkeletonList rows={5} label="Loading the email" />
         ) : !email ? (
-          <InlineNotice tone="info" title="Nothing on file for this email yet">Resend’s report on a new email can take a few minutes.</InlineNotice>
+          <CrmNotice tone="info" title="Nothing on file for this email yet">Resend’s report on a new email can take a few minutes.</CrmNotice>
         ) : (
           <>
             <Outcome email={email} />
@@ -97,7 +98,7 @@ function Panel({ id, onClose, onSendFollowup }: { id: string; onClose: () => voi
             </div>
             <Events events={mail.data.events} />
             {clicks.error ? (
-              <InlineNotice tone="danger" title="Couldn’t load the clicks" action={tryAgain(clicks.reload)}>{clicks.error}</InlineNotice>
+              <CrmNotice tone="danger" title="Couldn’t load the clicks" action={tryAgain(clicks.reload)}>{clicks.error}</CrmNotice>
             ) : (clicks.data?.length ?? 0) > 0 || email.click_count > 0 ? (
               <Clicks clicks={clicks.data ?? []} />
             ) : null}

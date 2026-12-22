@@ -10,7 +10,7 @@ import { IconCheck, IconChevronDown } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/sonner';
-import { EmptyState, InlineNotice, SkeletonList } from '@/components/fairway';
+import { EmptyState, SkeletonList } from '@/components/fairway';
 import { cn } from '@/lib/utils';
 import {
   linkUnmatchedToCoach,
@@ -23,6 +23,7 @@ import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { errorText } from '../error-text';
 import { MailFrame, MailRow, PaneHead } from '../inbox/MailFrame';
 import { CrmAvatar } from '../shell/parts';
+import { CrmNotice } from '../shell/CrmNotice';
 
 export interface LinkableCoach extends SuggestedCoach {
   email: string | null;
@@ -85,13 +86,13 @@ export function OtherMailView({ coaches, onChanged }: OtherMailViewProps) {
 
   if (error) {
     return (
-      <InlineNotice
+      <CrmNotice
         tone="danger"
         title="Couldn’t load this mail"
         action={<Button variant="ghost" onClick={() => void load()} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}
       >
         {error}
-      </InlineNotice>
+      </CrmNotice>
     );
   }
   if (!mail) return <div className="crm-card p-4"><SkeletonList rows={6} label="Loading other mail" /></div>;

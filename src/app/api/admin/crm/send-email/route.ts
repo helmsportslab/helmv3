@@ -103,20 +103,24 @@ export async function POST(request: Request) {
 
       for (const recipient of recipients) {
         try {
-          await supabase.from('crm_contact_log').insert({
+          // Supabase returns its errors instead of throwing them. Unread, a row that never saved counted as logged.
+          const { error: logError } = await supabase.from('crm_contact_log').insert({
             coach_id: recipient.id,
             contact_type: 'email',
             notes: `Sent via Gmail (BCC): "${subject}"`,
             created_by: actorId,
           });
+          if (logError) throw new Error(logError.message);
           // Auto-advance new_lead → contacted on first outreach
-          await supabase.from('crm_coaches').update({
+          const { error: dateError } = await supabase.from('crm_coaches').update({
             last_contacted_at: now,
             updated_at: now,
           }).eq('id', recipient.id);
-          await supabase.from('crm_coaches').update({
+          if (dateError) throw new Error(dateError.message);
+          const { error: stageError } = await supabase.from('crm_coaches').update({
             status: 'contacted',
           }).eq('id', recipient.id).eq('status', 'new_lead');
+          if (stageError) throw new Error(stageError.message);
         } catch (error) {
           loggingFailures.push({
             recipientId: recipient.id,
@@ -144,7 +148,10 @@ export async function POST(request: Request) {
         }, 'warning');
       }
 
-      return NextResponse.json({ logged: recipients.length });
+      return NextResponse.json({
+        logged: recipients.length - loggingFailures.length,
+        failed: loggingFailures.map((f) => f.recipientEmail),
+      });
     }
 
     // ── Send mode (individual branded emails via Resend) ──

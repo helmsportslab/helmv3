@@ -16,7 +16,6 @@ import {
   getTimeToOpenDistribution,
   type InsightsWindow,
 } from '@/app/golf/actions/crm-insights';
-import { InlineNotice } from '@/components/fairway';
 import { IconChevronDown } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/select';
@@ -28,6 +27,7 @@ import { CrmCard } from '../shell/parts';
 import { mailings, outreachTotals, stepOf, type EmailStep, type Mailing, type OutreachEmail } from './outreach-math';
 import { Bars, count, Figures, Fold, LoadCard, share } from './parts';
 import { useLoad } from './use-load';
+import { CrmNotice } from '../shell/CrmNotice';
 
 const DAYS: Record<InsightsWindow, number> = { '7d': 7, '30d': 30, '90d': 90 };
 
@@ -95,15 +95,15 @@ export function EmailResults({ dates, onOpenCoach }: { dates: InsightsWindow; on
 
   if (outreach.error) {
     return (
-      <InlineNotice tone="danger" title="Couldn’t load the outreach emails" action={<Button variant="ghost" onClick={outreach.reload} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>
+      <CrmNotice tone="danger" title="Couldn’t load the outreach emails" action={<Button variant="ghost" onClick={outreach.reload} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>
         {outreach.error}
-      </InlineNotice>
+      </CrmNotice>
     );
   }
 
   const n = (value: number | undefined) => (value === undefined ? '…' : value.toLocaleString());
   return (
-    <div className="grid gap-4 lg:grid-cols-2" aria-busy={outreach.loading}>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-busy={outreach.loading}>
       <div className="lg:col-span-2">
         <Facts
           facts={[

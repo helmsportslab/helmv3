@@ -168,7 +168,7 @@ export function CoachTable({
       <EmptyState
         variant={error ? 'subtle' : 'search'}
         icon={<IconUsers size={24} />}
-        title={error ? 'Failed to load coaches' : 'No coaches found'}
+        title={error ? 'Couldn’t load the coaches' : 'Nobody matches'}
         description={error ? 'Something went wrong while reading the list. Try again.' : 'Change the search or the filters.'}
       />
     );

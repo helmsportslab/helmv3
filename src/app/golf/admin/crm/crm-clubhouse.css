@@ -237,6 +237,36 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
   outline: 2px solid #9fe0b6;
   outline-offset: 2px;
 }
+.crm-nav[aria-pressed='true'] {
+  background: rgb(244 238 221 / 0.16);
+}
+/* A saved list and its menu, which shows on hover, on focus, or always on a touch screen. */
+.crm-nav__row {
+  position: relative;
+}
+.crm-nav__row .crm-nav {
+  padding-right: 36px;
+}
+.crm-nav__more.crm-nav__more {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 32px;
+  width: 32px;
+  min-height: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--fw-color-nav-text);
+}
+@media (hover: hover) and (pointer: fine) {
+  .crm-nav__more.crm-nav__more:not(:focus-visible, [data-state='open']) {
+    opacity: 0;
+  }
+  .crm-nav__row:hover .crm-nav__more.crm-nav__more {
+    opacity: 1;
+  }
+}
 .crm-nav__n {
   margin-left: auto;
   font: 600 12px/1 var(--fw-font-sans);
@@ -600,7 +630,7 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
   background: var(--fw-color-surface);
   box-shadow: 0 0 0 1px rgb(28 25 18 / 0.08), var(--fw-shadow-card);
 }
-.crm-mail__list > ul {
+.crm-mail__list ul {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 2px;
@@ -626,6 +656,9 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
   text-align: left;
   white-space: normal;
 }
+.crm-mailrow--short {
+  min-height: 56px;
+}
 .crm-dot {
   width: 8px;
   height: 8px;
@@ -648,6 +681,12 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
   align-content: start;
   max-width: 672px;
   padding: 16px;
+}
+/* Facts inside the open item: part of the page it's on, not a card on a card. */
+.crm-mail__body .crm-facts {
+  border-radius: 12px;
+  background: var(--fw-color-surface-tint);
+  box-shadow: none;
 }
 .crm-mail__pane:focus {
   outline: none;
@@ -1467,4 +1506,472 @@ html:has([data-crm]) select.crm-select.crm-select {
 html:has([data-crm]) :is([data-crm], .crm-panel, .crm-dialog) .bg-skeleton.flex {
   padding-inline: 0;
   background: transparent;
+}
+
+/* ── Calendar ── */
+.crm-cal__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+@media (max-width: 767px) {
+  .crm-cal__bar > * {
+    width: 100%;
+  }
+}
+.crm-cal {
+  overflow: hidden;
+}
+.crm-cal__week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.crm-cal__week--names {
+  padding: 10px 0 8px;
+  color: var(--fw-color-text-tertiary);
+  font: 500 13px/18px var(--fw-font-sans);
+  text-align: center;
+}
+.crm-cal > .crm-cal__week--names {
+  padding-left: 12px;
+  text-align: left;
+}
+.crm-cal__days > div {
+  position: relative;
+  min-width: 0;
+  min-height: 116px;
+  padding: 6px;
+  border-top: 1px solid var(--fw-color-border-subtle);
+  border-left: 1px solid var(--fw-color-border-subtle);
+}
+.crm-cal__days > div:nth-child(7n + 1) {
+  border-left: 0;
+}
+.crm-cal__days > div[data-outside] {
+  background: var(--fw-color-canvas);
+}
+.crm-cal__days > div[data-outside] .crm-cal__date {
+  color: var(--fw-color-text-tertiary);
+  font-weight: 450;
+}
+.crm-cal__slot,
+.crm-hours__slot {
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.crm-cal__slot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.crm-cal__date {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 2px;
+  border-radius: 999px;
+  color: var(--fw-color-text-primary);
+  font: 600 14px/20px var(--fw-font-sans);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.crm-cal__date[data-today],
+.crm-cal__days > div[data-outside] .crm-cal__date[data-today] {
+  background: var(--fw-color-accent-700);
+  color: #fefdf9;
+}
+.crm-cal__line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fw-color-text-primary);
+  font: 500 13px/18px var(--fw-font-sans);
+  text-align: left;
+}
+.crm-cal__line[style]::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--kind);
+}
+.crm-cal__time {
+  flex: none;
+  color: var(--fw-color-text-tertiary);
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+.crm-cal__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--fw-color-border-subtle);
+  color: var(--fw-color-text-tertiary);
+  font: 450 13px/18px var(--fw-font-sans);
+}
+.crm-cal__key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.crm-cal__key i,
+.crm-cal__dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+}
+.crm-cal__pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-height: 48px;
+  padding: 2px 0;
+  border-radius: 12px;
+  background: transparent;
+}
+.crm-cal__pick[aria-pressed='true'] {
+  background: rgb(28 25 18 / 0.07);
+}
+.crm-cal__pick .crm-cal__date {
+  margin: 0;
+  font-size: 16px;
+}
+.crm-cal__dots {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+.crm-cal__dots i {
+  width: 5px;
+  height: 5px;
+}
+.crm-hours__head,
+.crm-hours__untimed,
+.crm-hours__body {
+  display: grid;
+  grid-template-columns: 64px repeat(var(--days), minmax(0, 1fr));
+}
+.crm-hours__head > * {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 6px;
+  color: var(--fw-color-text-tertiary);
+  font: 500 13px/18px var(--fw-font-sans);
+}
+.crm-hours__head .crm-cal__date {
+  margin: 0;
+}
+.crm-hours__untimed {
+  border-top: 1px solid var(--fw-color-border-subtle);
+}
+.crm-hours__untimed:first-child {
+  border-top: 0;
+}
+.crm-hours__untimed > * {
+  min-width: 0;
+  padding: 6px 4px;
+}
+.crm-hours__untimed > span,
+.crm-hours__hour {
+  color: var(--fw-color-text-tertiary);
+  font: 450 13px/18px var(--fw-font-sans);
+  text-align: right;
+}
+.crm-hours__untimed > span {
+  padding: 9px 8px 0 0;
+  white-space: nowrap;
+}
+.crm-hours__hour {
+  display: block;
+  height: var(--hour);
+  padding: 4px 10px 0 0;
+}
+.crm-hours__slot {
+  display: block;
+  width: 100%;
+  height: var(--hour);
+}
+.crm-hours__body > div,
+.crm-hours__untimed > div,
+.crm-hours__head > * + * {
+  border-left: 1px solid var(--fw-color-border-subtle);
+}
+.crm-hours__body > div:first-child {
+  border-left: 0;
+}
+.crm-hours__hour,
+.crm-hours__slot {
+  border-top: 1px solid var(--fw-color-border-subtle);
+}
+.crm-hours__event {
+  position: absolute;
+  display: block;
+  min-height: 0;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--kind) 16%, #fefdf9);
+  text-align: left;
+}
+.crm-hours__title {
+  display: block;
+  overflow: hidden;
+  color: var(--fw-color-text-primary);
+  font: 600 14px/19px var(--fw-font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crm-hours__event .crm-row-line {
+  color: var(--fw-color-text-secondary);
+}
+@media (hover: hover) {
+  .crm-cal__slot:hover,
+  .crm-hours__slot:hover,
+  .crm-cal__line:hover {
+    background: rgb(28 25 18 / 0.04);
+  }
+  .crm-hours__event:hover {
+    background: color-mix(in srgb, var(--kind) 24%, #fefdf9);
+  }
+}
+@media (max-width: 767px) {
+  .crm-hours__untimed .crm-cal__line {
+    min-height: 44px;
+  }
+}
+
+/* ── Work in progress: one bar that fills. ── */
+.crm-progress {
+  flex: 1;
+  height: 8px;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fw-color-surface-tint);
+}
+.crm-progress::-webkit-progress-bar {
+  background: transparent;
+}
+.crm-progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--fw-color-accent-700);
+  transition: inline-size 200ms ease-out;
+}
+.crm-progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--fw-color-accent-700);
+}
+
+/* ── A sequence's emails, in order. ── */
+.crm-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 -10px;
+}
+.crm-steps__row.crm-steps__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px;
+  border-radius: 12px;
+  background: transparent;
+  font: 450 13px/18px var(--fw-font-sans);
+  text-align: left;
+  white-space: normal;
+}
+.crm-steps__n {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  margin-top: 4px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--fw-color-surface-tint);
+  color: var(--fw-color-text-primary);
+  font: 600 13px/18px var(--fw-font-sans);
+}
+@media (hover: hover) and (pointer: fine) {
+  .crm-steps__row.crm-steps__row:hover {
+    background: rgb(28 25 18 / 0.03);
+  }
+}
+/* Outside a card there is no edge for the last row to meet. */
+:is(.crm-mail__body, .crm-dialog) .crm-more {
+  padding: 0;
+  border-radius: 0;
+}
+
+/* ── A notice: linen, with the colour in its title only. ── */
+.crm-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--fw-color-surface-tint);
+}
+.crm-notice__title {
+  color: var(--fw-color-text-primary);
+  font: 600 15px/20px var(--fw-font-sans);
+}
+.crm-notice[data-tone='warning'] .crm-notice__title {
+  color: var(--fw-color-warning-ink);
+}
+.crm-notice[data-tone='danger'] .crm-notice__title {
+  color: var(--fw-color-danger-ink);
+}
+.crm-notice__text {
+  margin-top: 2px;
+  color: var(--fw-color-text-secondary);
+  font: 450 14px/20px var(--fw-font-sans);
+  overflow-wrap: anywhere;
+}
+/* The dialog itself takes focus when it opens; its title says so, a ring round the page doesn't. */
+.crm-dialog.crm-dialog:focus,
+.crm-dialog.crm-dialog:focus-visible {
+  outline: none;
+}
+
+/* ── Settings: one row for each source, rule or address. ── */
+.crm-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 16px;
+}
+
+/* ── The parts of a form most people never open. ── */
+.crm-fold > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--fw-color-accent-700);
+  font: 600 14px/20px var(--fw-font-sans);
+  cursor: pointer;
+}
+
+/* ── Pick one record out of a few that look the same. ── */
+.crm-pick {
+  overflow: hidden;
+  border: 1px solid var(--fw-color-border-subtle);
+  border-radius: 12px;
+}
+.crm-pick label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+}
+.crm-pick label + label {
+  border-top: 1px solid var(--fw-color-border-subtle);
+}
+.crm-pick label:has(:checked) {
+  background: var(--fw-color-surface-tint);
+}
+.crm-pick input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--fw-color-accent-700);
+}
+
+/* ── Search: one field over what it finds. ── */
+.crm-find {
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--fw-color-elevated);
+  box-shadow: var(--fw-shadow-raise);
+  color: var(--fw-color-text-primary);
+}
+.crm-find__field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 8px 0 18px;
+  border-bottom: 1px solid var(--fw-color-border-subtle);
+}
+.crm-find [cmdk-input] {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 56px;
+  background: transparent;
+  outline: none;
+  font: 450 17px/24px var(--fw-font-sans);
+}
+.crm-find [cmdk-input]::placeholder {
+  color: var(--fw-color-text-tertiary);
+}
+.crm-find [cmdk-list] {
+  max-height: min(56dvh, 480px);
+  padding: 8px;
+  overflow-y: auto;
+}
+.crm-find [cmdk-group-heading] {
+  padding: 10px 10px 4px;
+  color: var(--fw-color-text-tertiary);
+  font: 600 13px/18px var(--fw-font-sans);
+}
+.crm-find [cmdk-item] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  font: 500 15px/20px var(--fw-font-sans);
+  cursor: pointer;
+}
+.crm-find [cmdk-item][data-selected='true'] {
+  background: var(--fw-color-surface-tint);
+}
+.crm-find [cmdk-empty] {
+  padding: 28px 10px;
+  color: var(--fw-color-text-secondary);
+  font: 450 15px/22px var(--fw-font-sans);
+  text-align: center;
+}
+.crm-findbox.crm-findbox {
+  top: max(12dvh, calc(env(safe-area-inset-top) + 12px));
+  width: calc(100vw - 32px);
+  max-width: 600px;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  box-shadow: none;
+  translate: -50% 0;
+  transform: none;
+}
+.crm-findbox.crm-findbox:focus-visible {
+  outline: none;
+}
+.crm-findbox > button.absolute {
+  display: none;
 }

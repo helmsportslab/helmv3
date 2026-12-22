@@ -8,7 +8,6 @@ import { pushEventToGoogle } from '@/lib/crm/google-calendar-client';
 import { format, addDays, addHours, parseISO } from 'date-fns';
 import type { Coach } from '../crm-config';
 import type { CRMEvent, CRMEventType } from './CalendarView';
-import { InlineNotice } from '@/components/fairway';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/select';
@@ -17,6 +16,7 @@ import { CRM_DANGER_ACTION_CLASS } from '../page-contracts';
 import { errorText } from './error-text';
 import { CrmDialog, CrmDialogKeys, CrmField } from './shell/CrmDialog';
 import { CrmAvatar } from './shell/parts';
+import { CrmNotice } from './shell/CrmNotice';
 
 // ============================================================================
 // TYPES
@@ -291,7 +291,7 @@ export function ScheduleEventModal({
         onClose={() => setRemoving(false)}
         footer={<CrmDialogKeys onCancel={() => setRemoving(false)} save="Delete" busy={submitting} onSave={() => void handleDelete()} />}
       >
-        {error && <InlineNotice tone="danger" title="That didn’t work">{error}</InlineNotice>}
+        {error && <CrmNotice tone="danger" title="That didn’t work">{error}</CrmNotice>}
       </CrmDialog>
     );
   }
@@ -306,7 +306,7 @@ export function ScheduleEventModal({
       start={isEditing && <Button variant="ghost" type="button" onClick={() => setRemoving(true)} className={CRM_DANGER_ACTION_CLASS}>Delete</Button>}
       footer={<CrmDialogKeys onCancel={onClose} save={isEditing ? 'Save changes' : 'Schedule'} busy={submitting} disabled={!form.title || !form.date || !form.time} />}
     >
-      {error && <InlineNotice tone="danger" title="That didn’t save">{error}</InlineNotice>}
+      {error && <CrmNotice tone="danger" title="That didn’t save">{error}</CrmNotice>}
 
       {!isEditing && (selectedCoach ? (
         <Button variant="ghost" type="button" onClick={() => { setSelectedCoach(null); set({ coachId: null }); }} className="crm-plain justify-self-start">Schedule it with someone else</Button>

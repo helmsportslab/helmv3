@@ -1,0 +1,106 @@
+'use client';
+
+/** Write or change a template, with the email beside it as a coach would read it. */
+import { useRef, useState } from 'react';
+import { createTemplate, updateTemplate, type CrmEmailTemplate, type TemplateCategory, type TemplateFormat } from '@/app/golf/actions/crm-templates';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
+import { Textarea } from '@/components/ui/textarea';
+import { errorText } from '../error-text';
+import { CrmDialog, CrmDialogKeys, CrmField } from '../shell/CrmDialog';
+import { CrmCheck } from '../shell/parts';
+import { DetailKeys } from './DetailKeys';
+import { EmailChecks } from './EmailChecks';
+import { EmailPreview } from './EmailPreview';
+import { FORMATS, insertAt, PURPOSES, purposeWords, tokensIn } from './template-words';
+import { CrmNotice } from '../shell/CrmNotice';
+
+export type TemplateDraft = Pick<CrmEmailTemplate, 'name' | 'category' | 'subject' | 'body' | 'format' | 'is_default'>;
+
+export const NEW_TEMPLATE: TemplateDraft = { name: '', category: 'cold_outreach', subject: '', body: '', format: 'text', is_default: false };
+
+export function TemplateDialog({ id, initial, onClose, onSaved }: {
+  /** Left out for a new one. */
+  id?: string;
+  initial: TemplateDraft;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [draft, setDraft] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const set = (change: Partial<TemplateDraft>) => setDraft((d) => ({ ...d, ...change }));
+
+  const insert = (text: string) => {
+    const box = bodyRef.current;
+    const next = insertAt(draft.body, text, box?.selectionStart ?? draft.body.length, box?.selectionEnd ?? draft.body.length);
+    set({ body: next.text });
+    requestAnimationFrame(() => { box?.focus(); box?.setSelectionRange(next.cursor, next.cursor); });
+  };
+
+  const save = async () => {
+    const missing = [!draft.name.trim() && 'a name', !draft.subject.trim() && 'a subject', !draft.body.trim() && 'a message'].filter(Boolean);
+    if (missing.length > 0) {
+      setError(`It still needs ${missing.join(' and ')}.`);
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      const values = { ...draft, name: draft.name.trim(), merge_tags: tokensIn(`${draft.subject} ${draft.body}`) };
+      if (id) await updateTemplate(id, values);
+      else await createTemplate(values);
+      toast.success(id ? 'Template saved' : 'Template added');
+      onSaved();
+    } catch (err) {
+      setError(errorText(err));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <CrmDialog
+      title={id ? 'Edit template' : 'New template'}
+      width="xl"
+      onClose={onClose}
+      unsaved={JSON.stringify(draft) !== JSON.stringify(initial)}
+      onSubmit={() => void save()}
+      footer={<CrmDialogKeys onCancel={onClose} save={id ? 'Save' : 'Add template'} busy={saving} />}
+    >
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="space-y-4">
+          <CrmField label="Name" htmlFor="tpl-name"><Input id="tpl-name" value={draft.name} onChange={(e) => set({ name: e.target.value })} placeholder="First email, fall" /></CrmField>
+          <div className="grid grid-cols-2 gap-3">
+            <CrmField label="For" htmlFor="tpl-category">
+              <NativeSelect id="tpl-category" value={draft.category} onChange={(e) => set({ category: e.target.value as TemplateCategory })}>
+                {PURPOSES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+              </NativeSelect>
+            </CrmField>
+            <CrmField label="Format" htmlFor="tpl-format">
+              <NativeSelect id="tpl-format" value={draft.format} onChange={(e) => set({ format: e.target.value as TemplateFormat })} aria-describedby="tpl-format-help">
+                {FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+              </NativeSelect>
+            </CrmField>
+          </div>
+          <p id="tpl-format-help" className="-mt-2 text-[13px] leading-[18px] text-text-tertiary">{FORMATS.find((f) => f.id === draft.format)?.help}</p>
+          <CrmField label="Subject" htmlFor="tpl-subject"><Input id="tpl-subject" value={draft.subject} onChange={(e) => set({ subject: e.target.value })} placeholder="A free semester for {school}" /></CrmField>
+          <CrmField label="Message" htmlFor="tpl-body">
+            <Textarea id="tpl-body" ref={bodyRef} rows={12} value={draft.body} onChange={(e) => set({ body: e.target.value })} placeholder={draft.format === 'html' ? '<!doctype html>' : 'Hi {first_name},'} className="resize-y" />
+          </CrmField>
+          <DetailKeys used={tokensIn(`${draft.subject} ${draft.body}`)} onInsert={insert} />
+          <CrmCheck label={`The usual one for ${purposeWords(draft.category).toLowerCase()}`} checked={draft.is_default} onChange={(on) => set({ is_default: on })} />
+          {error && <CrmNotice tone="danger" title="Not saved">{error}</CrmNotice>}
+        </div>
+        <div className="space-y-5">
+          <div>
+            <p className="crm-label">What a coach reads</p>
+            <EmailPreview subject={draft.subject} body={draft.body} format={draft.format} />
+          </div>
+          <EmailChecks subject={draft.subject} body={draft.body} format={draft.format} />
+        </div>
+      </div>
+    </CrmDialog>
+  );
+}

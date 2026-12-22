@@ -3,7 +3,6 @@
 import { useId, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { escapeLikePattern } from '@/lib/utils/escape-like';
-import { InlineNotice } from '@/components/fairway';
 import { NativeSelect } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { PRIORITY_CONFIG, STATUS_CONFIG, type CoachStatus } from '../crm-config';
@@ -11,6 +10,7 @@ import { clean, CoachFields, orNull, type CoachForm } from './coach/coach-fields
 import { ALL_STAGES } from './coaches/StageMenu';
 import { errorText } from './error-text';
 import { CrmDialog, CrmDialogKeys, CrmField } from './shell/CrmDialog';
+import { CrmNotice } from './shell/CrmNotice';
 
 const BLANK: CoachForm = { name: '', title: 'Head Coach', email: '', phone: '', school: '', conference: '', division: 'D3', program: 'both' };
 
@@ -56,7 +56,7 @@ export function AddCoachModal({ onClose, onSuccess }: { onClose: () => void; onS
       onSubmit={() => void save()}
       footer={<CrmDialogKeys onCancel={onClose} save="Add coach" busy={busy} disabled={!form.name.trim() || !form.school.trim()} />}
     >
-      {error && <InlineNotice tone="danger" title="Not added">{error}</InlineNotice>}
+      {error && <CrmNotice tone="danger" title="Not added">{error}</CrmNotice>}
       <CoachFields uid={uid} form={form} set={(change) => setForm((f) => ({ ...f, ...change }))} />
       <div className="grid grid-cols-2 gap-3">
         <CrmField label="Stage" htmlFor={`${uid}-stage`}>

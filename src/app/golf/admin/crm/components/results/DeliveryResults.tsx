@@ -63,7 +63,7 @@ export function DeliveryResults({ dates, coaches, onBlocked, onSendFollowup }: D
   const s = stats.data;
   const n = (value: number | undefined) => (stats.error ? 'Didn’t load' : value === undefined ? '…' : value.toLocaleString());
   return (
-    <div className="grid gap-4 lg:grid-cols-2" aria-busy={stats.loading}>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-busy={stats.loading}>
       <div className="lg:col-span-2">
         <Facts
           facts={[

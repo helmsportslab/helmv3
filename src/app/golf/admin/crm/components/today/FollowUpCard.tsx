@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { IconCheck, IconChevronDown } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { InlineNotice } from '@/components/fairway';
 import { toast } from '@/components/ui/sonner';
 import { cn } from '@/lib/utils';
 import { setNextFollowUp } from '@/app/golf/actions/crm-signals';
@@ -15,6 +14,7 @@ import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { errorText } from '../error-text';
 import { CrmAvatar, CrmCard } from '../shell/parts';
 import { lateness, morningIn } from './today-plan';
+import { CrmNotice } from '../shell/CrmNotice';
 
 const SHOWN = 5;
 const WHEN = [
@@ -121,9 +121,9 @@ export function FollowUpCard(props: FollowUpCardProps) {
     <CrmCard title="Follow up" note={rows.length > 0 ? `${rows.length} due` : undefined}>
       {tasksError && (
         <div className="px-4 pb-3">
-          <InlineNotice tone="danger" title="Couldn’t load your tasks" action={<Button variant="ghost" onClick={props.onRetryTasks} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>
+          <CrmNotice tone="danger" title="Couldn’t load your tasks" action={<Button variant="ghost" onClick={props.onRetryTasks} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>
             {tasksError}
-          </InlineNotice>
+          </CrmNotice>
         </div>
       )}
       {rows.length === 0 ? (

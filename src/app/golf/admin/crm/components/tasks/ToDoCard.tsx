@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { completeCrmTask, listCoachTasks } from '@/app/golf/actions/crm-foundations';
-import { InlineNotice } from '@/components/fairway';
 import { IconPlus } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
@@ -13,6 +12,7 @@ import { errorText } from '../error-text';
 import { CrmCard } from '../shell/parts';
 import { CreateTaskDialog } from './CreateTaskDialog';
 import { dueWords, sortOpenTasks, taskLine } from './task-words';
+import { CrmNotice } from '../shell/CrmNotice';
 
 /** What is still to do for one coach. A finished task moves to the history. */
 export function ToDoCard({ coachId, onFinished }: { coachId: string; onFinished: () => void }) {
@@ -54,7 +54,7 @@ export function ToDoCard({ coachId, onFinished }: { coachId: string; onFinished:
     >
       {error && (
         <div className="px-4 pb-4">
-          <InlineNotice tone="danger" title="Couldn’t load the tasks" action={<Button variant="ghost" onClick={load} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>{error}</InlineNotice>
+          <CrmNotice tone="danger" title="Couldn’t load the tasks" action={<Button variant="ghost" onClick={load} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>{error}</CrmNotice>
         </div>
       )}
       {!error && open.length === 0 && <p className="crm-card__empty">{tasks ? 'Nothing to do for this coach.' : 'Loading the tasks'}</p>}

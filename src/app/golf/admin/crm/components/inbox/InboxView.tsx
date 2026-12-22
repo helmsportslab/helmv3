@@ -9,7 +9,6 @@
 import { useEffect, useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { Button } from '@/components/ui/button';
-import { InlineNotice } from '@/components/fairway';
 import { getGmailHealth, type JobHealth } from '@/app/golf/actions/crm-sync-health';
 import type { InboxCounts } from '@/app/golf/actions/crm-unmatched';
 import { CRM_SECONDARY_ACTION_CLASS, INBOX_SECTIONS, type InboxSectionId } from '../../page-contracts';
@@ -19,6 +18,7 @@ import { gmailStopped } from '../sync/gmail-stopped';
 import { ActivityView } from './ActivityView';
 import type { InboxCoach } from './use-waiting';
 import { WaitingView } from './WaitingView';
+import { CrmNotice } from '../shell/CrmNotice';
 
 interface InboxViewProps {
   section: InboxSectionId;
@@ -47,13 +47,13 @@ export function InboxView(props: InboxViewProps) {
   return (
     <div className="space-y-4">
       {gmail && gmailStopped(gmail) && (
-        <InlineNotice
+        <CrmNotice
           tone="warning"
           title="New replies are not arriving"
           action={<Button variant="ghost" onClick={props.onOpenSettings} className={CRM_SECONDARY_ACTION_CLASS}>Open Settings</Button>}
         >
           {gmail.lastOkAt ? `Gmail was last read ${formatDistanceToNow(new Date(gmail.lastOkAt), { addSuffix: true })}.` : 'Gmail has not been read yet.'}
-        </InlineNotice>
+        </CrmNotice>
       )}
       <div className="crm-inbox-tools">
         <CrmSegmented

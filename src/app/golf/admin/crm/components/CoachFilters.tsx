@@ -8,42 +8,15 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { CRM_ASSIGNEES, type CoachStatus, type CrmAssignee } from '../crm-config';
-import { CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS } from '../page-contracts';
+import { CRM_ICON_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS } from '../page-contracts';
 import { divisionWords, programWords } from './coaches/coach-words';
-import { SaveSegmentDialog } from './segments/SaveSegmentDialog';
+import { DEFAULT_FILTERS, type Filters } from './filters';
+import { applySegmentDefinition, isApplied, SavedListMenu } from './segments/SavedSegmentsRail';
+import type { SavedLists } from './segments/use-saved-lists';
 
-export interface Filters {
-  status: CoachStatus | 'all';
-  // Mirrors the full ncaa_division DB enum (D1/D2/D3/NAIA/JUCO plus the
-  // JUCO_D1/JUCO_D2/JUCO_D3/CCCAA sub-divisions) — not just the 5-value
-  // Division app type — so every coach in the table is reachable by an
-  // exact-match division filter.
-  division: 'all' | 'D1' | 'D2' | 'D3' | 'NAIA' | 'JUCO' | 'JUCO_D1' | 'JUCO_D2' | 'JUCO_D3' | 'CCCAA';
-  conference: string;
-  program: 'all' | 'mens' | 'womens' | 'both';
-  priority: string;
-  search: string;
-  followUpDue: boolean;
-  starred: boolean;
-  hasNotes: boolean;
-  noContact30Days: boolean;
-  primaryOnly?: boolean;
-  // Outreach-queue state (from sequence enrollment): queued = not emailed yet,
-  // sent = in sequence, done = sequence complete.
-  queueStatus?: 'all' | 'queued' | 'sent' | 'done';
-  // Next-step follow-up tracking quick filters (mirror types/foundations.ts
-  // SegmentDefinition in lockstep — see that file's header comment).
-  overdueFollowUp?: boolean;
-  noNextStep?: boolean;
-}
+export type { Filters };
 
 export type OwnerScope = 'all' | 'unassigned' | CrmAssignee;
-
-const NO_FILTERS: Filters = {
-  status: 'all', division: 'all', conference: 'all', program: 'all', priority: 'all', search: '',
-  followUpDue: false, starred: false, hasNotes: false, noContact30Days: false,
-  primaryOnly: false, queueStatus: 'all', overdueFollowUp: false, noNextStep: false,
-};
 
 // Every value crm_coaches.division holds. A bare JUCO matches no JUCO D1 row, so the sub-divisions are here too.
 const DIVISIONS = ['D1', 'D2', 'D3', 'NAIA', 'JUCO', 'JUCO_D1', 'JUCO_D2', 'JUCO_D3', 'CCCAA'] as const;
@@ -67,14 +40,17 @@ interface CoachFiltersProps {
   statusConfig: Record<CoachStatus, { label: string; icon: ReactNode }>;
   owner?: OwnerScope;
   onOwnerChange?: (owner: OwnerScope) => void;
+  /** The saved lists. A phone has no side menu, so it finds them in Filters. */
+  saved?: SavedLists;
+  /** Keep what is on now as a list. */
+  onSave?: () => void;
   /** How the list looks: it sits at the end of the same row. */
   children?: ReactNode;
 }
 
 /** One row: search, filters, and how the list looks. What is filtering it is listed under the row, each with its own way out. */
-export function CoachFilters({ filters, setFilters, conferences, statusConfig, owner = 'all', onOwnerChange, children }: CoachFiltersProps) {
+export function CoachFilters({ filters, setFilters, conferences, statusConfig, owner = 'all', onOwnerChange, saved, onSave, children }: CoachFiltersProps) {
   const [search, setSearch] = useState(filters.search);
-  const [saving, setSaving] = useState(false);
   const set = (next: Partial<Filters>) => setFilters((f) => ({ ...f, ...next }));
   const pending = search !== filters.search;
 
@@ -105,7 +81,7 @@ export function CoachFilters({ filters, setFilters, conferences, statusConfig, o
 
   const clear = () => {
     setSearch('');
-    setFilters(NO_FILTERS);
+    setFilters(DEFAULT_FILTERS);
     onOwnerChange?.('all');
   };
 
@@ -131,6 +107,21 @@ export function CoachFilters({ filters, setFilters, conferences, statusConfig, o
             </Button>
           </PopoverTrigger>
           <PopoverContent align="start" aria-label="Filter coaches" className="crm-filters">
+            {saved?.lists && saved.lists.length > 0 && (
+              <div className="lg:hidden" role="group" aria-label="Saved lists">
+                <p className="crm-label">Saved lists</p>
+                <ul>
+                  {saved.lists.map((list) => (
+                    <li key={list.id} className="flex items-center gap-2">
+                      <Button variant="ghost" aria-pressed={isApplied(list, filters)} onClick={() => { setSearch(''); setFilters(applySegmentDefinition(list.definition)); }} className={cn(CRM_TERTIARY_ACTION_CLASS, '-ml-3 min-w-0 flex-1 justify-start')}>
+                        <span className="truncate">{list.name}</span>
+                      </Button>
+                      <SavedListMenu saved={saved} list={list} className={CRM_ICON_ACTION_CLASS} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <Choices label="Division" options={DIVISIONS.map((d) => [d, divisionWords(d)!])} value={filters.division} onChange={(v) => set({ division: v as Filters['division'] })} />
             <Choices label="Program" options={PROGRAMS.map((p) => [p, programWords(p)!])} value={filters.program} onChange={(v) => set({ program: v as Filters['program'] })} />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -164,10 +155,9 @@ export function CoachFilters({ filters, setFilters, conferences, statusConfig, o
             </Button>
           ))}
           <Button variant="ghost" onClick={clear} className={CRM_TERTIARY_ACTION_CLASS}>Clear all</Button>
-          {saveable && <Button variant="ghost" onClick={() => setSaving(true)} className={CRM_TERTIARY_ACTION_CLASS}>Save as a list</Button>}
+          {saveable && onSave && <Button variant="ghost" onClick={onSave} className={CRM_TERTIARY_ACTION_CLASS}>Save as a list</Button>}
         </div>
       )}
-      <SaveSegmentDialog open={saving} onOpenChange={setSaving} filters={filters} />
     </div>
   );
 }

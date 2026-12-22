@@ -1,10 +1,10 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
+import { CRM_DANGER_ACTION_CLASS, CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 
 const WIDTH = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-5xl' } as const;
 
@@ -12,7 +12,7 @@ const WIDTH = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-5xl'
  * Every dialog in the CRM: a title, a body that scrolls, and its keys along the bottom. A phone gets it as a bottom
  * sheet. It is open while it is mounted. Radix owns the focus trap, Escape and a click outside.
  */
-export function CrmDialog({ title, note, onClose, children, footer, start, width = 'md', onSubmit, bare }: {
+export function CrmDialog({ title, note, onClose, children, footer, start, width = 'md', onSubmit, bare, unsaved, locked }: {
   title: ReactNode;
   note?: ReactNode;
   onClose: () => void;
@@ -26,11 +26,23 @@ export function CrmDialog({ title, note, onClose, children, footer, start, width
   onSubmit?: () => void;
   /** The body lays itself out, edge to edge. */
   bare?: boolean;
+  /** There is something to lose: Escape or a click outside asks first. Cancel still means cancel. */
+  unsaved?: boolean;
+  /** Work is running that closing would hide. */
+  locked?: boolean;
 }) {
+  const [leaving, setLeaving] = useState(false);
+  const asking = leaving && !!unsaved;
   const parts = (
     <>
       <div className={bare ? 'min-h-0 flex-auto overflow-hidden' : 'crm-dialog__body'}>{children}</div>
-      {(footer || start) && (
+      {asking ? (
+        <div className="crm-dialog__foot" role="alert">
+          <p className="mr-auto text-[15px] leading-5 text-text-primary">Close without saving?</p>
+          <Button type="button" variant="ghost" onClick={onClose} className={CRM_DANGER_ACTION_CLASS}>Discard</Button>
+          <Button type="button" variant="ghost" onClick={() => setLeaving(false)} className={CRM_SECONDARY_ACTION_CLASS}>Keep editing</Button>
+        </div>
+      ) : (footer || start) && (
         <div className="crm-dialog__foot">
           {start && <div className="mr-auto">{start}</div>}
           {footer}
@@ -39,7 +51,7 @@ export function CrmDialog({ title, note, onClose, children, footer, start, width
     </>
   );
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+    <Dialog open onOpenChange={(open) => { if (open || locked) return; if (unsaved && !leaving) setLeaving(true); else onClose(); }}>
       <DialogContent className={cn('crm-dialog crm-dialog--parts', WIDTH[width])} {...(note ? {} : { 'aria-describedby': undefined })}>
         <div className="crm-dialog__head">
           <DialogTitle>{title}</DialogTitle>

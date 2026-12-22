@@ -2,11 +2,12 @@
 
 import { IconCheckCircle2, IconChevronRight } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import { InlineNotice, SkeletonList } from '@/components/fairway';
+import { SkeletonList } from '@/components/fairway';
 import type { WaitingItem } from '@/lib/crm/activity-model';
 import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { age, answerHref, waitingKey, WAITING_WORDS, whoIs, type InboxCoach, type WaitingList } from '../inbox/use-waiting';
 import { CrmAvatar, CrmCard } from '../shell/parts';
+import { CrmNotice } from '../shell/CrmNotice';
 
 /** Rows beside the green card; everyone else is one press away in the Inbox. */
 const ALSO = 4;
@@ -23,13 +24,13 @@ export function AnswerNext({ list, coachById, onOpenCoach, onOpenInbox }: Answer
   const { waiting, error, reload } = list;
   if (error) {
     return (
-      <InlineNotice
+      <CrmNotice
         tone="danger"
         title="Couldn’t work out who is waiting"
         action={<Button variant="ghost" onClick={reload} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}
       >
         {error}
-      </InlineNotice>
+      </CrmNotice>
     );
   }
   if (!waiting) return <div className="crm-card p-4"><SkeletonList rows={3} label="Loading who is waiting" /></div>;

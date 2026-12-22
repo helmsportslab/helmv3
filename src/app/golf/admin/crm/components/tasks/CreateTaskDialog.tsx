@@ -11,9 +11,9 @@ import type {
   TaskKind,
   TaskPriority,
 } from '@/app/golf/admin/crm/types/foundations';
-import { InlineNotice } from '@/components/fairway';
 import { errorText } from '../error-text';
 import { CrmDialog, CrmDialogKeys, CrmField } from '../shell/CrmDialog';
+import { CrmNotice } from '../shell/CrmNotice';
 
 // ============================================================================
 // CreateTaskDialog — capture a new CrmTask against a coach, or edit one.
@@ -214,7 +214,7 @@ export function CreateTaskDialog({
       onSubmit={() => void handleSubmit()}
       footer={<CrmDialogKeys onCancel={() => onOpenChange(false)} save={isEdit ? 'Save changes' : 'Create task'} busy={submitting} disabled={!title.trim()} />}
     >
-      {error && <InlineNotice tone="danger" title="That didn’t save">{error}</InlineNotice>}
+      {error && <CrmNotice tone="danger" title="That didn’t save">{error}</CrmNotice>}
       <CrmField label="Title" htmlFor="task-title">
         <Input id="task-title" type="text" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Call about the demo" />
       </CrmField>

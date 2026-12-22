@@ -94,7 +94,7 @@ export function PipelineResults({ coaches, loading, onOpenStages, onOpenNewLeads
   );
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2" aria-busy={loading}>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-busy={loading}>
       <div className="lg:col-span-2">
         <Facts
           facts={[
