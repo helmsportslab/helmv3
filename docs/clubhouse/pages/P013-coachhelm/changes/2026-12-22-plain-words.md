@@ -3,7 +3,7 @@
 ## 2026-12-22 — Small words said plainly
 
 ```text
-Design package: none (root causes EAR-C47, STAT-C5)
+Design package: none (root causes EAR-C47, STAT-C5, ALL-C34)
 PR/commit:      agent/coachhelm-words
 Contract IDs:   none
 Actions:        coachhelm-practice-plans, coachhelm-plan-format (words only)
@@ -25,10 +25,12 @@ Held items:     none
   still GIR.
 - Ask is shown how to count greens hit from the rough as one approach a hole,
   as Stats does.
-
+- Open on a saved Ask draft goes straight to the Team Hub's Docs tab, without
+  loading the app again (ALL-C34).
 
 ### Verification
 
 - `src/clubhouse/screens/coachhelm/__tests__/plain-words.test.tsx`,
+  `src/clubhouse/screens/coachhelm/__tests__/saved-draft-link.test.tsx`,
   `src/test/coachhelm/core/mining/greens-hit-words.test.ts`,
   `src/lib/coachhelm/v3/chat/work-out/__tests__/tool.test.ts`.
