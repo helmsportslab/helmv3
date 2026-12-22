@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1969 controls in 447 files; 20 forward their caller's id.
+1971 controls in 448 files; 20 forward their caller's id.
 
 ## P001 Shell
 
@@ -1467,31 +1467,31 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/sheets.tsx`
 
-- CTL-P010-026 107 `button` "{name}" (button, onClick)
-- CTL-P010-027 135 `button` "{Clear all|Select all}" (button, onClick)
-- CTL-P010-028 204 `button` "Remove {title}" (button, onClick)
-- CTL-P010-029 213 `Button` "Attach from Documents" (button, onClick)
-- CTL-P010-030 222 `button` "{title}, {type}" (button, onClick)
-- CTL-P010-031 395 `Button` "Cancel" (button, onClick)
-- CTL-P010-032 398 `Button` "{{Saving…|Posting…}|{Save chang…" (button, onClick)
-- CTL-P010-034 654 `Button` "Back" (button, onClick)
-- CTL-P010-035 658 `Button` "Cancel" (button, onClick)
-- CTL-P010-036 663 `Button` "{Saving…|{Update travelers|Publ…" (button, onClick)
-- CTL-P010-037 667 `Button` "Next: {TRIP_STEPS}" (button, onClick)
-- CTL-P010-038 696 `button` "{title} {join}" (button, onClick)
-- CTL-P010-039 701 `button` "No calendar event A trip on its…" (button, onClick)
-- CTL-P010-041 786 `button` "Next (Enter) (ledger)" (button)
-- CTL-P010-042 882 `Button` "Cancel" (button, onClick)
-- CTL-P010-043 885 `Button` "{Assigning…|Assign}" (button, onClick)
-- CTL-P010-044 923 `button` "Assign task (Enter) (ledger)" (button)
-- CTL-P010-045 971 `Button` "Cancel" (button, onClick)
-- CTL-P010-046 975 `Button` "{Deleting…|{action}}" (button, onClick)
+- CTL-P010-026 108 `button` "{name}" (button, onClick)
+- CTL-P010-027 136 `button` "{Clear all|Select all}" (button, onClick)
+- CTL-P010-028 205 `button` "Remove {title}" (button, onClick)
+- CTL-P010-029 214 `Button` "Attach from Documents" (button, onClick)
+- CTL-P010-030 223 `button` "{title}, {type}" (button, onClick)
+- CTL-P010-031 401 `Button` "Cancel" (button, onClick)
+- CTL-P010-032 404 `Button` "{{Saving…|Posting…}|{Save chang…" (button, onClick)
+- CTL-P010-034 662 `Button` "Back" (button, onClick)
+- CTL-P010-035 666 `Button` "Cancel" (button, onClick)
+- CTL-P010-036 671 `Button` "{Saving…|{Update travelers|Publ…" (button, onClick)
+- CTL-P010-037 675 `Button` "Next: {TRIP_STEPS}" (button, onClick)
+- CTL-P010-038 704 `button` "{title} {join}" (button, onClick)
+- CTL-P010-039 709 `button` "No calendar event A trip on its…" (button, onClick)
+- CTL-P010-041 794 `button` "Next (Enter) (ledger)" (button)
+- CTL-P010-042 890 `Button` "Cancel" (button, onClick)
+- CTL-P010-043 893 `Button` "{Assigning…|Assign}" (button, onClick)
+- CTL-P010-044 931 `button` "Assign task (Enter) (ledger)" (button)
+- CTL-P010-045 979 `Button` "Cancel" (button, onClick)
+- CTL-P010-046 983 `Button` "{Deleting…|{action}}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/trip-edit.tsx`
 
-- CTL-P010-047 134 `Button` "Cancel" (button, onClick)
-- CTL-P010-048 137 `Button` "{Saving…|Save changes}" (button, onClick)
-- CTL-P010-050 163 `button` "Save trip (Enter) (ledger)" (button)
+- CTL-P010-047 149 `Button` "Cancel" (button, onClick)
+- CTL-P010-048 152 `Button` "{Saving…|Save changes}" (button, onClick)
+- CTL-P010-050 178 `button` "Save trip (Enter) (ledger)" (button)
 
 ## P011 Rounds
 
@@ -3242,7 +3242,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## Shared (no page manifest claims these files)
 
-75 controls.
+77 controls.
 
 ### `src/clubhouse/ui/Button.tsx`
 
@@ -3271,6 +3271,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P000-007 209 `button` "{formatDate}" (button, onClick)
 - CTL-P000-008 231 `button` "Today" (button, onClick)
 - CTL-P000-009 236 `button` "Clear" (button, onClick)
+
+### `src/clubhouse/ui/DiscardAsk.tsx`
+
+- CTL-P000-061 70 `Button` "Keep editing" (button, onClick) CH-8509
+- CTL-P000-062 73 `Button` "Discard" (button, onClick) CH-8509
 
 ### `src/clubhouse/ui/DraftOffer.tsx`
 
