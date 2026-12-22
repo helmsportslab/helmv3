@@ -1501,15 +1501,11 @@ CREATE POLICY "golf_user_blocks_select_own" ON "public"."golf_user_blocks" FOR S
 
 CREATE POLICY "golf_user_blocks_delete_own" ON "public"."golf_user_blocks" FOR DELETE TO "authenticated" USING (("blocker_id" = ( SELECT "auth"."uid"() AS "uid")));
 
-CREATE POLICY "admin_read_all" ON "public"."golf_trip_travelers" FOR SELECT TO "authenticated" USING (( SELECT "public"."is_admin"() AS "is_admin"));
-
-CREATE POLICY "golf_trip_travelers_select_coach" ON "public"."golf_trip_travelers" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
-   FROM "public"."golf_travel_itineraries" "t"
-  WHERE (("t"."id" = "golf_trip_travelers"."trip_id") AND "public"."is_golf_team_coach"("t"."team_id")))));
-
-CREATE POLICY "golf_trip_travelers_select_own" ON "public"."golf_trip_travelers" FOR SELECT TO "authenticated" USING (("player_id" IN ( SELECT "p"."id"
+CREATE POLICY "golf_trip_travelers_select" ON "public"."golf_trip_travelers" FOR SELECT TO "authenticated" USING ((("player_id" IN ( SELECT "p"."id"
    FROM "public"."golf_players" "p"
-  WHERE ("p"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
+  WHERE ("p"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR (EXISTS ( SELECT 1
+   FROM "public"."golf_travel_itineraries" "t"
+  WHERE (("t"."id" = "golf_trip_travelers"."trip_id") AND "public"."is_golf_team_coach"("t"."team_id")))) OR ( SELECT "public"."is_admin"() AS "is_admin")));
 
 CREATE POLICY "golf_trip_travelers_insert_coach" ON "public"."golf_trip_travelers" FOR INSERT TO "authenticated" WITH CHECK ((EXISTS ( SELECT 1
    FROM ("public"."golf_travel_itineraries" "t"

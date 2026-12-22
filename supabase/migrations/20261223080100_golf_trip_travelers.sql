@@ -29,7 +29,7 @@
 -- VERIFY:   and (select relrowsecurity from pg_class where oid =
 -- VERIFY:   'public.golf_trip_travelers'::regclass)
 -- VERIFY:   and (select count(*) from pg_policies where schemaname = 'public'
--- VERIFY:   and tablename = 'golf_trip_travelers') = 5
+-- VERIFY:   and tablename = 'golf_trip_travelers') = 3
 -- VERIFY:   and not has_table_privilege('anon',
 -- VERIFY:   'public.golf_trip_travelers', 'select')
 -- VERIFY:   and not has_function_privilege('anon',
@@ -62,22 +62,20 @@ REVOKE ALL ON public.golf_trip_travelers FROM anon, public, authenticated;
 GRANT SELECT, INSERT, DELETE ON public.golf_trip_travelers TO authenticated;
 GRANT ALL ON public.golf_trip_travelers TO service_role;
 
-CREATE POLICY golf_trip_travelers_select_coach ON public.golf_trip_travelers
-FOR SELECT TO authenticated
-USING (
-    EXISTS (
-        SELECT 1 FROM public.golf_travel_itineraries AS t
-        WHERE t.id = trip_id AND public.is_golf_team_coach(t.team_id)
-    )
-);
-
-CREATE POLICY golf_trip_travelers_select_own ON public.golf_trip_travelers
+-- One rule for every reader (the team's coaches, the player's own row, an
+-- admin): the advisors flag a table with several read rules for one role.
+CREATE POLICY golf_trip_travelers_select ON public.golf_trip_travelers
 FOR SELECT TO authenticated
 USING (
     player_id IN (
         SELECT p.id FROM public.golf_players AS p
         WHERE p.user_id = (SELECT auth.uid())
     )
+    OR EXISTS (
+        SELECT 1 FROM public.golf_travel_itineraries AS t
+        WHERE t.id = trip_id AND public.is_golf_team_coach(t.team_id)
+    )
+    OR (SELECT public.is_admin())
 );
 
 -- The player has to be on the trip's own team: the list can't be used to show
@@ -105,10 +103,6 @@ USING (
         WHERE t.id = trip_id AND public.is_golf_team_coach(t.team_id)
     )
 );
-
-CREATE POLICY admin_read_all ON public.golf_trip_travelers
-FOR SELECT TO authenticated
-USING ((SELECT public.is_admin()));
 
 -- Both halves in one transaction, so a trip is never "these players" with
 -- nobody on it because the second write failed.

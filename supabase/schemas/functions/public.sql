@@ -19319,7 +19319,6 @@ CREATE OR REPLACE FUNCTION "public"."golf_trip_has_me"("p_trip_id" "uuid") RETUR
     JOIN public.golf_players p ON p.id = m.player_id
     WHERE t.id = p_trip_id
       AND p.user_id = (SELECT auth.uid())
-      AND m.status = 'active'
       AND CASE
         WHEN t.whole_team THEN true
         WHEN t.whole_team IS FALSE THEN EXISTS (
