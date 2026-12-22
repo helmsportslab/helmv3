@@ -43,7 +43,7 @@ const DRILL_RESULTS = 20;
 
 /**
  * The results with their practices' start times (PRAC-C17), from `golf_practice_drill_result_dates`. Unread, or before migration
- * 20261223030100, they go by when they were entered, as they always did.
+ * 20261223070200, they go by when they were entered, as they always did.
  */
 async function withPracticeDates(sb: Awaited<ReturnType<typeof createClient>>, results: DrillResult[]): Promise<DrillResult[]> {
   if (!results.length) return results;

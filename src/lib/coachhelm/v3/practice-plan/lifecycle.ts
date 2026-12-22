@@ -127,7 +127,7 @@ export interface TeamDrillFreezeRow {
   tags: unknown;
   media_url: unknown;
   diagram: unknown;
-  /** Read only for a card that froze its scoring (migration 20261223030100). */
+  /** Read only for a card that froze its scoring (migration 20261223070200). */
   score_format?: unknown;
 }
 /** A library drill's row: the columns the same publish freezes. */

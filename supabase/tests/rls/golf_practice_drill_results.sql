@@ -1,7 +1,7 @@
 -- Practice F5, scored drills (20261201140000): the score format's shape, who records a result and for whom,
 -- that a player reads only their own results (never a teammate's), and that nothing crosses teams. The record
 -- function is 20261203090100's body (replayed after 20261201140000): a coach's score is guarded in the conflict update.
--- 20261223030100 (practice audit 2026-12-22): a player's score waits for the practice to start (section 8), a published plan
+-- 20261223070200 (practice audit 2026-12-22): a player's score waits for the practice to start (section 8), a published plan
 -- keeps the score format it was published with (section 9), and a result can be placed by its practice's date (section 10).
 BEGIN;
 \ir _helpers.sql

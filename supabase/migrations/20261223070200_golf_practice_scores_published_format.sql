@@ -38,7 +38,7 @@
 --   plan went out must publish again for players to score it; the plan says
 --   the drill was updated since publish.
 -- ROLLBACK: supabase/rollbacks/
---   20261223030100_golf_practice_scores_published_format.rollback.sql
+--   20261223070200_golf_practice_scores_published_format.rollback.sql
 -- TEST: supabase/tests/rls/golf_practice_drill_results.sql, sections 8 to 10
 -- VERIFY: SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid =
 -- VERIFY: 'public.golf_practice_plan_versions'::regclass AND tgname =

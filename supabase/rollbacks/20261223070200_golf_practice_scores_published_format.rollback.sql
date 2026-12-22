@@ -1,4 +1,4 @@
--- Rolls back 20261223030100: puts back the bodies 20261201140000 and
+-- Rolls back 20261223070200: puts back the bodies 20261201140000 and
 --   20261203090100 left, and drops the freeze and the dates read. Versions
 --   published in between keep scoreFormat in their cards; the old read
 --   ignores it. No score is changed.
