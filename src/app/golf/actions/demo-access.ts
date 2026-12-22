@@ -12,6 +12,7 @@ import {
   countsAsHumanEngagement,
   type EngagementClassification,
 } from '@/lib/crm/engagement-quality';
+import { LEAD_EMAIL } from '@/lib/crm/lead-email';
 import { checkRateLimit, RATE_LIMITS, formatTimeRemaining } from '@/lib/auth/rate-limit';
 import { isTransientAuthError, signInWithPasswordResilient } from '@/lib/auth/resilient-get-user';
 import { resetSessionIdleMarker } from '@/lib/auth/session-idle-server';
@@ -46,8 +47,6 @@ function trimmed(value: string): string {
   return value.trim();
 }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 function validateInput(input: EnterDemoInput): string | null {
   const name = trimmed(input.name);
   const email = trimmed(input.email);
@@ -57,7 +56,7 @@ function validateInput(input: EnterDemoInput): string | null {
   if (name.length > 120) return 'Name must be 120 characters or fewer.';
 
   if (!email) return 'Please enter your email address.';
-  if (!EMAIL_RE.test(email)) return 'Please enter a valid email address.';
+  if (!LEAD_EMAIL.test(email)) return 'Please enter a valid email address.';
   if (email.length > 254) return 'Email address is too long.';
 
   if (!school) return 'Please enter your school or program.';

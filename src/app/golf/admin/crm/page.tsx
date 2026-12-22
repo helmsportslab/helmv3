@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { buildCsv } from '@/lib/csv/safe-cell';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
+import { chunkIds } from '@/lib/supabase/chunk-ids';
 import {
   IconChevronRight,
   IconPlus,
@@ -40,6 +41,7 @@ import {
 import {
   TABS,
   OUTREACH_SUBTABS,
+  INBOX_SECTIONS,
   COACH_VIEWS,
   LEGACY_TAB_ALIASES,
   MOBILE_BAR_TABS,
@@ -47,16 +49,19 @@ import {
   isSuppressedEmailStatus,
   SEGMENTED_TABLIST_CLASS,
   CRM_PRIMARY_ACTION_CLASS,
+  CRM_SECONDARY_ACTION_CLASS,
   segmentedTabClass,
   segmentedTabIconClass,
   type TabId,
   type OutreachSubTabId,
+  type InboxSectionId,
   type CoachViewId,
 } from './page-contracts';
 import { CRMDashboard } from './components/CRMDashboard';
 import { TodayQueue } from './components/TodayQueue';
 import { IntentRankingPanel } from './components/IntentRankingPanel';
 import { CoachTable } from './components/CoachTable';
+import { SchoolPanel } from './components/school/SchoolPanel';
 import { PipelineView } from './components/PipelineView';
 import { ConferenceGroupView } from './components/ConferenceGroupView';
 import { CoachFilters, type Filters } from './components/CoachFilters';
@@ -73,14 +78,22 @@ import { QuickActionsPanel } from './components/QuickActionsPanel';
 import { ScheduleEventModal } from './components/ScheduleEventModal';
 import { EventDetailModal } from './components/EventDetailModal';
 import { SavedSegmentsRail } from './components/segments/SavedSegmentsRail';
-import { InboxView } from './components/replies/InboxView';
+import { InboxView } from './components/inbox/InboxView';
 import { SequencesList } from './components/sequences/SequencesList';
 import { SequenceBuilder } from './components/sequences/SequenceBuilder';
 import { TemplateManager } from './components/TemplateManager';
 import { AutomationsList } from './components/automations/AutomationsList';
 import { SuppressionsAdminPanel } from './components/suppressions/SuppressionsAdminPanel';
+import { SyncStatusPanel } from './components/sync/SyncStatusPanel';
 import { CalendarView, type CRMEvent } from './components/CalendarView';
 import { getCoachEngagement } from '@/app/golf/actions/crm-engagement';
+import { getCalendarConnection } from '@/app/golf/actions/crm-sync-health';
+import { getInboxCounts, type InboxCounts } from '@/app/golf/actions/crm-unmatched';
+import {
+  connectGoogleCalendar,
+  googleConnectErrorMessage,
+  pushPendingEventsToGoogle,
+} from '@/lib/crm/google-calendar-client';
 import {
   getCoachSequenceEnrollmentStatuses,
   type CoachEnrollmentSummary,
@@ -108,7 +121,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 // Fairway primitives — the CRM shell paints on the Fairway design system
 // (bg-canvas + `.fairway-ds` scope below), so chrome comes from here rather
 // than the pre-Fairway `@/components/ui` shells.
-import { Skeleton, EmptyState, StatusPill, Surface } from '@/components/fairway';
+import { Skeleton, EmptyState, InlineNotice, StatusPill, Surface } from '@/components/fairway';
 import { nextStepLabel } from './components/next-step-label';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
 import { fairwayScope } from '@/lib/redesign/flag';
@@ -180,6 +193,8 @@ export default function CRMPage() {
   // mirrored to the URL via ?outreach= (same history.replaceState pattern as
   // the main tab) so deep links land on the right surface.
   const [outreachSubTab, setOutreachSubTabState] = useState<OutreachSubTabId>('email');
+  /** Mirrored to ?inbox=, like ?outreach=. */
+  const [inboxSection, setInboxSectionState] = useState<InboxSectionId>('needs');
 
   const [filters, setFilters] = useState<Filters>({
     status: 'all',
@@ -228,6 +243,7 @@ export default function CRMPage() {
     [allCoaches, selectedCoachId],
   );
   const [detailPanelOpen, setDetailPanelOpen] = useState(false);
+  const [selectedSchool, setSelectedSchool] = useState<string | null>(null);
   const [quickActionsCoach, setQuickActionsCoach] = useState<Coach | null>(null);
   const [scheduleModalCoach, setScheduleModalCoach] = useState<Coach | null>(null);
   const [scheduleModalDate, setScheduleModalDate] = useState<Date | undefined>(undefined);
@@ -266,6 +282,13 @@ export default function CRMPage() {
   // SPF/DKIM/DMARC self-check for the sending domain (fetched once when direct
   // send is configured) — surfaced as an "email auth" indicator in the bar.
   const [domainAuth, setDomainAuth] = useState<DomainAuthResult | null>(null);
+
+  // Google Calendar connection of the signed-in admin; null until known.
+  const [calendarConnected, setCalendarConnected] = useState<boolean | null>(null);
+  const [eventsVersion, setEventsVersion] = useState(0);
+  // What is waiting in the Inbox, for the navigation badge.
+  const [inboxCounts, setInboxCounts] = useState<InboxCounts | null>(null);
+  const [inboxVersion, setInboxVersion] = useState(0);
 
   const [supabase] = useState(() => createClient());
   // Starts TRUE. /golf/admin/layout.tsx has already verified the session and
@@ -360,6 +383,13 @@ export default function CRMPage() {
     }
   }, []);
 
+  const setInboxSection = useCallback((section: InboxSectionId) => {
+    setInboxSectionState(section);
+    const params = new URLSearchParams(window.location.search);
+    params.set('inbox', section);
+    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+  }, []);
+
   // Switch the coach view (table / board / conferences) inside the 'list'
   // destination, mirrored to ?view= for deep links.
   const setCoachView = useCallback((view: CoachViewId) => {
@@ -390,6 +420,7 @@ export default function CRMPage() {
       showAddModal ||
       showImportModal ||
       detailPanelOpen ||
+      !!selectedSchool ||
       !!quickActionsCoach ||
       showScheduleModal ||
       !!selectedEvent ||
@@ -400,6 +431,7 @@ export default function CRMPage() {
     showAddModal,
     showImportModal,
     detailPanelOpen,
+    selectedSchool,
     quickActionsCoach,
     showScheduleModal,
     selectedEvent,
@@ -412,6 +444,8 @@ export default function CRMPage() {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
       if (anyModalOpenRef.current) return;
+      // ⌘C, ⌘S and ⌘1 belong to the browser, not to the tab shortcuts.
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       // Match against each tab's declared shortcut (case-insensitive for the
       // letter shortcut, e.g. "S" for Settings).
       const match = TABS.find((t) => t.shortcut.toLowerCase() === e.key.toLowerCase());
@@ -466,6 +500,8 @@ export default function CRMPage() {
     if (urlSub && OUTREACH_SUBTABS.some((s) => s.id === urlSub)) {
       setOutreachSubTabState(urlSub);
     }
+    const urlInbox = INBOX_SECTIONS.find((s) => s.id === searchParams.get('inbox'));
+    if (urlInbox) setInboxSectionState(urlInbox.id);
     const urlView = searchParams.get('view') as CoachViewId | null;
     if (urlView && COACH_VIEWS.some((v) => v.id === urlView)) {
       setCoachViewState(urlView);
@@ -572,6 +608,8 @@ export default function CRMPage() {
         last_contacted_at: c.last_contacted_at ?? null,
         next_follow_up_at: c.next_follow_up_at ?? null,
         email_status: (c.email_status ?? 'unknown') as Coach['email_status'],
+        last_email_event_type: c.last_email_event_type ?? null,
+        last_email_event_at: c.last_email_event_at ?? null,
         created_at: c.created_at ?? '',
         updated_at: c.updated_at ?? '',
         // fields we deliberately didn't fetch — null/default them.
@@ -885,6 +923,64 @@ export default function CRMPage() {
     return () => { cancelled = true; };
   }, [sessionReady]);
 
+  // Inbox badge: loaded once, then again when the Inbox is opened, left or acted on.
+  const inboxOpen = activeTab === 'inbox';
+  const refreshInboxCounts = useCallback(() => {
+    getInboxCounts().then(setInboxCounts).catch(() => {
+      // Logged by the action. No badge is better than a wrong one.
+      setInboxCounts(null);
+    });
+  }, []);
+  useEffect(() => {
+    if (sessionReady) refreshInboxCounts();
+  }, [sessionReady, inboxOpen, refreshInboxCounts]);
+  // A call or email logged in the coach panel answers someone on these lists.
+  const refreshInboxBehindPanel = () => {
+    if (activeTab !== 'inbox' && activeTab !== 'today') return;
+    refreshInboxCounts();
+    setInboxVersion((n) => n + 1);
+  };
+
+  useEffect(() => {
+    if (!sessionReady || activeTab !== 'calendar') return;
+    let cancelled = false;
+    getCalendarConnection()
+      .then((c) => { if (!cancelled) setCalendarConnected(c.connected); })
+      .catch(() => { /* logged by the action; the button stays available */ });
+    return () => { cancelled = true; };
+  }, [sessionReady, activeTab]);
+
+  // Google returns here with ?gcal_connected=true or ?gcal_error=<code>.
+  const calendarReturnHandled = useRef(false);
+  useEffect(() => {
+    const failed = searchParams.get('gcal_error');
+    if (calendarReturnHandled.current || (!failed && !searchParams.get('gcal_connected'))) return;
+    calendarReturnHandled.current = true;
+    const params = new URLSearchParams(window.location.search);
+    params.delete('gcal_error');
+    params.delete('gcal_connected');
+    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+    setActiveTab('calendar');
+    if (failed) {
+      toast.error('Google Calendar', googleConnectErrorMessage(failed));
+      return;
+    }
+    setCalendarConnected(true);
+    toast.success('Google Calendar connected');
+    pushPendingEventsToGoogle().then(
+      ({ failed: refused }) => {
+        if (refused > 0) toast.error('Google Calendar', `${refused} upcoming event${refused === 1 ? '' : 's'} could not be sent.`);
+      },
+      (err) => toast.error('Google Calendar', err instanceof Error ? err.message : 'Upcoming events were not sent.'),
+    );
+  }, [searchParams, setActiveTab]);
+
+  const handleConnectGoogle = useCallback(() => {
+    connectGoogleCalendar().catch((err) => {
+      toast.error('Google Calendar', err instanceof Error ? err.message : 'Please try again.');
+    });
+  }, []);
+
   // ============================================================================
   // ACTIONS
   // ============================================================================
@@ -961,11 +1057,13 @@ export default function CRMPage() {
     }
 
     try {
-      const { error: updateError } = await supabase
-        .from('crm_coaches')
-        .update(finalUpdates as Omit<Partial<Coach>, 'assigned_to'>)
-        .in('id', ids);
-      if (updateError) throw updateError;
+      for (const batch of chunkIds(ids)) {
+        const { error: updateError } = await supabase
+          .from('crm_coaches')
+          .update(finalUpdates as Omit<Partial<Coach>, 'assigned_to'>)
+          .in('id', batch);
+        if (updateError) throw updateError;
+      }
       const idSet = new Set(ids);
       const touchesSearchable =
         'name' in finalUpdates ||
@@ -1001,8 +1099,15 @@ export default function CRMPage() {
   }, []);
 
   const handleCoachClick = useCallback((coach: Coach) => {
+    setSelectedSchool(null);
     setSelectedCoachId(coach.id);
     setDetailPanelOpen(true);
+  }, []);
+  // One side panel at a time: a school replaces the coach it was opened from.
+  const handleSchoolClick = useCallback((school: string) => {
+    setDetailPanelOpen(false);
+    setSelectedCoachId(null);
+    setSelectedSchool(school);
   }, []);
 
   // Stable handlers for list/pipeline/conferences views — avoid creating
@@ -1217,7 +1322,17 @@ export default function CRMPage() {
             `archived coaches can be recovered.`,
         );
         if (!confirmed) return;
-        await supabase.from('crm_coaches').update({ is_archived: true }).in('id', ids);
+        for (const batch of chunkIds(ids)) {
+          const { error: archiveError } = await supabase
+            .from('crm_coaches')
+            .update({ is_archived: true, archived_at: new Date().toISOString() })
+            .in('id', batch);
+          if (archiveError) {
+            // Earlier batches are already archived, so the list must show that.
+            void fetchAllCoaches();
+            throw archiveError;
+          }
+        }
         fetchAllCoaches();
       }
       setSelectedIds(new Set());
@@ -1258,6 +1373,12 @@ export default function CRMPage() {
   };
 
   const refreshData = () => { fetchAllCoaches(); };
+  // An event was saved, completed or deleted: reload the schedule as well, or
+  // the calendar keeps showing the old one until its month changes.
+  const refreshEvents = () => {
+    fetchAllCoaches();
+    setEventsVersion((v) => v + 1);
+  };
 
   // Paced batch send via Gmail (head/primary decision-maker, one-per-school,
   // capped server-side). Confirmed first because it sends several real cold
@@ -1357,6 +1478,13 @@ export default function CRMPage() {
 
     return s;
   }, [allCoaches]);
+
+  // What is waiting on the operator, shown beside the destination that holds it.
+  const navBadge = (id: TabId): number => {
+    if (id === 'today') return stats.followUpsDue;
+    if (id === 'inbox' && inboxCounts) return inboxCounts.waiting + inboxCounts.tasks + inboxCounts.other;
+    return 0;
+  };
 
   // Error state is NOT an early return anymore — it used to blank the entire
   // shell (sidebar, mobile bar, every tab) whenever the initial crm_coaches
@@ -1484,10 +1612,18 @@ export default function CRMPage() {
                         {isActive && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-nav-accent rounded-r-full" />}
                         <TabIcon size={20} className={cn('shrink-0', isActive ? 'text-nav-accent' : 'text-nav-text-dim group-hover:text-nav-text')} />
                         {!sidebarCollapsed && <span className="text-sm font-medium flex-1 text-left">{tab.label}</span>}
-                        {!sidebarCollapsed && (
-                          <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', isActive ? 'bg-accent-500/20 text-nav-accent' : 'bg-nav-surface text-nav-text-dim')}>
-                            {tab.shortcut}
+                        {!sidebarCollapsed && navBadge(tab.id) > 0 && (
+                          <span
+                            aria-label={`${navBadge(tab.id)} waiting`}
+                            className="rounded-full bg-accent-500/20 px-2 py-0.5 text-xs font-semibold tabular-nums text-nav-accent"
+                          >
+                            {navBadge(tab.id)}
                           </span>
+                        )}
+                        {!sidebarCollapsed && (
+                          <kbd aria-hidden className="font-sans text-xs text-nav-text-dim opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+                            {tab.shortcut}
+                          </kbd>
                         )}
                         {sidebarCollapsed && (
                           <div aria-hidden className="absolute left-full ml-3 px-3 py-1.5 bg-nav-bg text-nav-text text-sm rounded-fw-sm opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-[opacity,visibility] duration-200 whitespace-nowrap z-50 shadow-raise">
@@ -1542,7 +1678,7 @@ export default function CRMPage() {
           aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-expanded={!sidebarCollapsed}
           title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="absolute -right-3 top-20 w-6 h-6 rounded-full bg-nav-bg border border-nav-text/20 flex items-center justify-center text-nav-text-dim hover:text-nav-text transition duration-200 shadow-soft"
+          className="absolute -right-3 top-20 h-6 min-h-0 w-6 min-w-0 rounded-full border border-nav-text/20 bg-nav-bg p-0 flex items-center justify-center text-nav-text-dim hover:text-nav-text transition duration-200 shadow-soft"
         >
           {sidebarCollapsed ? <IconChevronRight size={14} /> : <ChevronLeft size={14} />}
         </Button>
@@ -1612,6 +1748,23 @@ export default function CRMPage() {
               <CoachLoadErrorCard error={error} onRetry={() => { setError(null); fetchAllCoaches(); }} />
             ) : (
               <div className="space-y-4">
+                {inboxCounts && inboxCounts.waiting > 0 && (
+                  <InlineNotice
+                    tone="warning"
+                    title={inboxCounts.waiting === 1 ? '1 person is waiting for an answer' : `${inboxCounts.waiting} people are waiting for an answer`}
+                    action={
+                      <Button
+                        variant="ghost"
+                        onClick={() => { setInboxSection('needs'); setActiveTab('inbox'); }}
+                        className={CRM_SECONDARY_ACTION_CLASS}
+                      >
+                        See who
+                      </Button>
+                    }
+                  >
+                    They asked for a demo, wrote back or toured the demo, and got nothing personal since.
+                  </InlineNotice>
+                )}
                 <ManualGmailTemplateBar
                   templates={emailTemplates}
                   active={activeManualTemplate}
@@ -1696,7 +1849,7 @@ export default function CRMPage() {
                   <div
                     role="tablist"
                     aria-label="Coach views"
-                    className={cn('ml-auto', SEGMENTED_TABLIST_CLASS)}
+                    className={cn('sm:ml-auto', SEGMENTED_TABLIST_CLASS)}
                   >
                     {COACH_VIEWS.map((v) => {
                       const isActive = coachView === v.id;
@@ -1732,6 +1885,7 @@ export default function CRMPage() {
                       onStatusChange={handleStatusChange}
                       onToggleStar={toggleStar}
                       onCoachClick={handleCoachClick}
+                      onSchoolClick={handleSchoolClick}
                       onLogContact={handleLogContact}
                       statusConfig={STATUS_CONFIG}
                       priorityConfig={PRIORITY_CONFIG}
@@ -1769,6 +1923,7 @@ export default function CRMPage() {
                     selectedIds={selectedIds}
                     onSelectionChange={setSelectedIds}
                     onCoachClick={handleCoachClick}
+                    onSchoolClick={handleSchoolClick}
                     onStatusChange={handleStatusChange}
                     onToggleStar={toggleStar}
                     onLogContact={handleLogContact}
@@ -1815,10 +1970,16 @@ export default function CRMPage() {
             </div>
           )}
 
-          {/* ── Inbox Tab ── everything incoming: replies + tasks due, and
-              demo requests (moved here from the Outreach sub-tabs). */}
+          {/* ── Inbox Tab ── who is waiting, and everything sent and received. */}
           {activeTab === 'inbox' && (
             <InboxView
+              section={inboxSection}
+              onSectionChange={setInboxSection}
+              onCoachAdded={() => { void fetchAllCoaches(); }}
+              coaches={allCoaches}
+              counts={inboxCounts}
+              onChanged={refreshInboxCounts}
+              refreshKey={inboxVersion}
               onCoachClick={(coachId) => {
                 const coach = allCoaches.find((c) => c.id === coachId);
                 if (coach) handleCoachClick(coach);
@@ -1843,6 +2004,9 @@ export default function CRMPage() {
               own range changes. */}
           {activeTab === 'calendar' && (
             <CalendarView
+              refreshKey={eventsVersion}
+              googleConnected={calendarConnected === true}
+              onConnectGoogle={handleConnectGoogle}
               onEventClick={(event) => setSelectedEvent(event)}
               onSlotClick={(date) => {
                 setScheduleModalDate(date);
@@ -1858,9 +2022,15 @@ export default function CRMPage() {
           {activeTab === 'templates' && <TemplateManager />}
 
           {/* ── Settings Tab (NEW — Phase 1.5 + Phase 4) ──
-              Two-section settings page: automations rules + suppression list. */}
+              Sync status, automation rules and the suppression list. */}
           {activeTab === 'settings' && (
             <div className="space-y-6">
+              <SyncStatusPanel
+                onOpenCoach={(coachId) => {
+                  const coach = allCoaches.find((c) => c.id === coachId);
+                  if (coach) handleCoachClick(coach);
+                }}
+              />
               <AutomationsList />
               <SuppressionsAdminPanel />
             </div>
@@ -1898,7 +2068,15 @@ export default function CRMPage() {
                   isActive ? 'bg-accent-50 text-accent-700' : 'text-text-tertiary hover:text-text-primary',
                 )}
               >
-                <TabIcon size={22} className="shrink-0" />
+                <span className="relative">
+                  <TabIcon size={22} className="shrink-0" />
+                  {navBadge(id) > 0 && (
+                    <span className="absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-accent-650 px-1 text-center text-caption font-semibold leading-4 tabular-nums text-text-on-accent">
+                      {navBadge(id) > 99 ? '99+' : navBadge(id)}
+                      <span className="sr-only"> waiting</span>
+                    </span>
+                  )}
+                </span>
                 <span className="text-caption font-medium leading-none">{tab.label}</span>
               </Button>
             );
@@ -2011,9 +2189,15 @@ export default function CRMPage() {
         onNavigate={(id) => setActiveTab(id as TabId)}
         onNewCoach={() => setShowAddModal(true)}
         onCompose={() => {
-          // Mirror the bulk "email" action: seed the composer with all coaches
-          // (BulkEmailModal only renders when it has recipients), then open it.
-          setBulkEmailCoaches(allCoaches);
+          // Only ever the coaches the operator picked. This used to open the
+          // bulk composer addressed to the whole CRM.
+          if (selectedIds.size === 0) {
+            setCoachView('table');
+            setActiveTab('list');
+            toast('Select the coaches to email, then choose Email');
+            return;
+          }
+          setBulkEmailCoaches(allCoaches.filter((c) => selectedIds.has(c.id)));
           setShowBulkEmailModal(true);
         }}
         onImport={() => setShowImportModal(true)}
@@ -2038,12 +2222,21 @@ export default function CRMPage() {
       {detailPanelOpen && selectedCoach && (
         <CoachDetailPanel
           coach={selectedCoach}
-          onClose={() => { setDetailPanelOpen(false); setSelectedCoachId(null); }}
+          onClose={() => { setDetailPanelOpen(false); setSelectedCoachId(null); refreshInboxBehindPanel(); }}
           onUpdate={(updates) => updateCoach(selectedCoach.id, updates)}
           statusConfig={STATUS_CONFIG}
           priorityConfig={PRIORITY_CONFIG}
           onOpenInGmail={openInGmail}
           gmailDirectSend={gmailDirectEnabled}
+          onOpenSchool={handleSchoolClick}
+        />
+      )}
+      {selectedSchool && (
+        <SchoolPanel
+          school={selectedSchool}
+          coaches={allCoaches}
+          onClose={() => setSelectedSchool(null)}
+          onCoachClick={handleCoachClick}
         />
       )}
 
@@ -2051,9 +2244,9 @@ export default function CRMPage() {
       {quickActionsCoach && (
         <QuickActionsPanel
           coach={quickActionsCoach}
-          onClose={() => setQuickActionsCoach(null)}
+          onClose={() => { setQuickActionsCoach(null); refreshInboxBehindPanel(); }}
           onUpdate={(updates) => updateCoach(quickActionsCoach.id, updates)}
-          onRefreshEvents={refreshData}
+          onRefreshEvents={refreshEvents}
           statusConfig={STATUS_CONFIG}
         />
       )}
@@ -2067,7 +2260,7 @@ export default function CRMPage() {
           event={editingEvent}
           initialDate={scheduleModalDate}
           onClose={() => { setShowScheduleModal(false); setScheduleModalCoach(null); setScheduleModalDate(undefined); setEditingEvent(null); }}
-          onSuccess={refreshData}
+          onSuccess={refreshEvents}
         />
       )}
       {selectedEvent && !editingEvent && (
@@ -2075,7 +2268,7 @@ export default function CRMPage() {
           event={selectedEvent}
           onClose={() => setSelectedEvent(null)}
           onEdit={() => { setEditingEvent(selectedEvent); setShowScheduleModal(true); setSelectedEvent(null); }}
-          onRefresh={refreshData}
+          onRefresh={refreshEvents}
         />
       )}
       {showAddModal && (
@@ -2150,6 +2343,7 @@ function SequencesTabWrapper() {
   // real numbers instead of always "0 steps / 0 active".
   const [stepCounts, setStepCounts] = useState<Record<string, number>>({});
   const [activeEnrollmentCounts, setActiveEnrollmentCounts] = useState<Record<string, number>>({});
+  const [stalledCounts, setStalledCounts] = useState<Record<string, number>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -2162,18 +2356,21 @@ function SequencesTabWrapper() {
               getSequence(seq.id).catch(() => null),
               getSequenceEnrollmentCounts(seq.id).catch(() => null),
             ]);
-            return { id: seq.id, steps: detail?.steps.length ?? 0, active: counts?.active ?? 0 };
+            return { id: seq.id, steps: detail?.steps.length ?? 0, active: counts?.active ?? 0, stalled: counts?.stalled ?? 0 };
           }),
         );
         if (cancelled) return;
         const nextSteps: Record<string, number> = {};
         const nextActive: Record<string, number> = {};
+        const nextStalled: Record<string, number> = {};
         for (const r of results) {
           nextSteps[r.id] = r.steps;
           nextActive[r.id] = r.active;
+          nextStalled[r.id] = r.stalled;
         }
         setStepCounts(nextSteps);
         setActiveEnrollmentCounts(nextActive);
+        setStalledCounts(nextStalled);
       } catch (err) {
         logError(
           err instanceof Error ? err : new Error(String(err)),
@@ -2194,6 +2391,7 @@ function SequencesTabWrapper() {
         onSelect={setSelectedId}
         stepCounts={stepCounts}
         activeEnrollmentCounts={activeEnrollmentCounts}
+        stalledCounts={stalledCounts}
         refreshKey={refreshKey}
       />
       {selectedId && (

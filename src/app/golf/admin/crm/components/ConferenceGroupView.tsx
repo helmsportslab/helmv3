@@ -25,6 +25,7 @@ interface ConferenceGroupViewProps {
   selectedIds: Set<string>;
   onSelectionChange: (ids: Set<string>) => void;
   onCoachClick: (coach: Coach) => void;
+  onSchoolClick?: (school: string) => void;
   onStatusChange: (coachId: string, status: CoachStatus) => void;
   onToggleStar: (coachId: string, currentStarred: boolean) => void;
   onLogContact: (coach: Coach) => void;
@@ -70,6 +71,7 @@ export function ConferenceGroupView({
   selectedIds,
   onSelectionChange,
   onCoachClick,
+  onSchoolClick,
   onStatusChange,
   onToggleStar,
   onLogContact,
@@ -413,7 +415,15 @@ export function ConferenceGroupView({
                             <div className="mt-1"><SequenceEnrollmentBadge summary={coachEnrollments?.[coach.id]} /></div>
                           </td>
                           <td className="px-4 py-2.5">
-                            <p className="text-sm text-text-secondary truncate">{coach.school}</p>
+                            {onSchoolClick ? (
+                              <Button
+                                variant="ghost"
+                                onClick={(e) => { e.stopPropagation(); onSchoolClick(coach.school); }}
+                                className="-mx-1 max-w-full justify-start truncate px-1 text-left text-sm font-normal text-text-secondary hover:text-accent-700 hover:underline"
+                              >
+                                {coach.school}
+                              </Button>
+                            ) : <p className="text-sm text-text-secondary truncate">{coach.school}</p>}
                           </td>
                           <td className="hidden sm:table-cell px-4 py-2.5">
                             <span className={cn(

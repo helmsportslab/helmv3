@@ -4251,6 +4251,10 @@
         "definedIn": "supabase/migrations/20261108100000_golf_division_cohort.sql"
       },
       {
+        "id": "crm_contact_log_touch_coach",
+        "definedIn": "supabase/migrations/20261221230000_crm_contact_log_touches_coach.sql"
+      },
+      {
         "id": "find_baseball_player_by_email_for_roster",
         "definedIn": "supabase/migrations/20260729000100_baseball_tenant_isolation_rls_a_additive.sql"
       },
@@ -4332,7 +4336,7 @@
       },
       {
         "id": "get_crm_weekly_kpis",
-        "definedIn": "supabase/migrations/20260720170000_crm_metric_alignment.sql"
+        "definedIn": "supabase/migrations/20261221230000_crm_contact_log_touches_coach.sql"
       },
       {
         "id": "get_feature_health",
@@ -7487,11 +7491,6 @@
         },
         {
           "kind": "import_graph",
-          "path": "src/app/golf/actions/crm-demo-sessions.ts",
-          "anchor": "src/lib/supabase/server"
-        },
-        {
-          "kind": "import_graph",
           "path": "src/app/golf/actions/crm-engagement.ts",
           "anchor": "src/lib/supabase/server"
         },
@@ -7527,11 +7526,6 @@
         },
         {
           "kind": "import_graph",
-          "path": "src/app/golf/actions/crm-replies.ts",
-          "anchor": "src/lib/supabase/server"
-        },
-        {
-          "kind": "import_graph",
           "path": "src/app/golf/actions/crm-sequences.ts",
           "anchor": "src/lib/supabase/server"
         },
@@ -7539,6 +7533,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-sequences.ts",
           "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-sequences.ts",
+          "anchor": "src/lib/supabase/chunk-ids"
         },
         {
           "kind": "import_graph",
@@ -7557,6 +7556,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-sync-health.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/crm-templates.ts",
           "anchor": "src/lib/supabase/server"
         },
@@ -7564,6 +7568,16 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-timeline.ts",
           "anchor": "src/lib/supabase/server"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-timeline.ts",
+          "anchor": "src/lib/supabase/chunk-ids"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-unmatched.ts",
+          "anchor": "src/lib/supabase/chunk-ids"
         },
         {
           "kind": "import_graph",
@@ -7930,6 +7944,31 @@
       "evidence": [
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-activity.ts",
+          "anchor": "src/lib/crm/lead-email"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-activity.ts",
+          "anchor": "src/lib/crm/load-activity"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-activity.ts",
+          "anchor": "src/lib/crm/require-crm-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-activity.ts",
+          "anchor": "src/lib/crm/unmatched-mail"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-activity.ts",
+          "anchor": "src/lib/crm/activity-model"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/crm-automations.ts",
           "anchor": "src/lib/crm/automations-engine"
         },
@@ -7975,30 +8014,33 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-sync-health.ts",
+          "anchor": "src/lib/crm/require-crm-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-timeline.ts",
+          "anchor": "src/lib/crm/activity-model"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-timeline.ts",
+          "anchor": "src/lib/crm/ingest-batching"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/crm-timeline.ts",
           "anchor": "src/app/golf/admin/crm/types/foundations"
-        }
-      ]
-    },
-    {
-      "source": "admin_platform",
-      "target": "crm_stage_transitions",
-      "kind": "feature_table",
-      "evidence": [
+        },
         {
-          "kind": "migration_schema",
-          "path": "supabase/migrations/20260720150000_crm_stage_tracking.sql"
-        }
-      ]
-    },
-    {
-      "source": "admin_platform",
-      "target": "crm_unmatched_inbound",
-      "kind": "feature_table",
-      "evidence": [
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-unmatched.ts",
+          "anchor": "src/lib/crm/require-crm-admin"
+        },
         {
-          "kind": "migration_schema",
-          "path": "supabase/migrations/20260724000000_crm_inbound_signal_capture.sql"
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-unmatched.ts",
+          "anchor": "src/lib/crm/unmatched-mail"
         }
       ]
     },
@@ -10227,6 +10269,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/demo-access.ts",
           "anchor": "src/lib/crm/engagement-quality"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/demo-access.ts",
+          "anchor": "src/lib/crm/lead-email"
         }
       ]
     },
@@ -17543,13 +17590,35 @@
     },
     {
       "source": "crm_outreach",
+      "target": "admin_platform",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/crm/load-activity.ts",
+          "anchor": "src/lib/supabase/admin"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
       "target": "auth_onboarding_join",
       "kind": "feature_relation",
       "evidence": [
         {
           "kind": "import_graph",
+          "path": "src/lib/crm/load-activity.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/crm/personalize.ts",
           "anchor": "src/lib/supabase/client"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/crm/require-crm-admin.ts",
+          "anchor": "src/lib/supabase/server"
         }
       ]
     },

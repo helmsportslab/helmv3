@@ -38,13 +38,31 @@ products. One feature doc must never answer for both.
 
 Architecturally it is a **single-page shell**: one route renders everything, and
 the "tabs" are client state plus `history.replaceState` (`?tab=`, `?outreach=`,
-`?view=`), not distinct Next.js routes.
+`?view=`, `?inbox=`), not distinct Next.js routes.
+
+**Inbox is the one place for who got in touch and what was sent.** Needs you lists
+demo requests, replies and demo visits with no personal email, call or meeting
+since; All activity lists everything sent, received and toured; Other mail is mail
+from addresses that match no coach. The rules are pure and live in
+`src/lib/crm/activity-model.ts`: "waiting" comes from what was sent, never from a
+read flag or a request's status, and a mass email does not count as an answer. A
+mass email is one whose note says so, or one subject that went to five or more
+coaches on one day (Gmail and the template sender log those like personal mail).
+A won, lost or archived coach comes back only by writing or asking after that date.
+The morning email (`admin-digest`) counts with the same loader, `load-activity.ts`.
+
+**The coach panel and the school panel show all contact on record**, read by
+`getCoachHistory` (`crm-timeline.ts`) and folded by
+`components/timeline/build-history.ts`. A school is every coach whose school name
+matches after trimming and ignoring case (`sameGroupKey`).
 
 Sending is **human-triggered by design.** The sequence-processing route is fully
 wired but deliberately absent from `vercel.json`, so nothing sends on a
 schedule; an operator runs `scripts/crm/process-sequence-batch.mjs [N] --apply` to
 send the next batch (without `--apply` it is a dry run that lists who would be
-emailed and writes nothing). Enabling automation is a one-line `vercel.json` addition — treat that as
+emailed and writes nothing). Neither sender emails a coach someone contacted
+personally since enrolling: the script takes only `new_lead`, and the route stops
+the enrollment. Enabling automation is a one-line `vercel.json` addition — treat that as
 a product decision, not a config tidy-up.
 
 ## Primary Entry Points
@@ -68,7 +86,7 @@ consumes only Fairway primitives and `src/components/ui/*`.
 
 ### Actions
 
-Eighteen `'use server'` files under `src/app/golf/actions/crm-*.ts`, plus two
+Twenty `'use server'` files under `src/app/golf/actions/crm-*.ts`, plus two
 that break the naming convention and are easy to miss:
 
 - `src/app/golf/actions/resend-activity.ts` — the Resend activity dashboard;
@@ -115,16 +133,47 @@ Touched but **not owned**: `users` (role check), `admin_events`,
 `demo_requests` (written upstream by `src/app/actions/demo-request.ts`; CRM only
 reads it), `background_job_logs`.
 
+## How data gets in
+
+| Data | Path |
+| --- | --- |
+| Coaches | CSV import (`ImportModal`, `scripts/crm/*`), Add Coach, and website demo requests (`src/app/actions/demo-request.ts`) |
+| Replies | Gmail → `ingest-gmail-replies` → `crm_replies` when the sender is a known coach |
+| Mail from anyone else | same job → `crm_unmatched_inbound`, worked in Inbox → Other mail (`crm-unmatched.ts`): file under a coach, which inserts the `crm_replies` row, or clear |
+| Mail sent by hand | Gmail Sent folder → same job → `crm_contact_log` (`metadata.source = 'gmail_sent_sync'`) |
+| Mail sent by the app | `crm-gmail-send.ts`, `send-email` route, `process-sequences` → `crm_contact_log` |
+| Deliveries, opens, clicks, bounces | Resend webhook → `email_events`. This includes product mail: outreach figures must filter on `contact_log_id` |
+| Demo requests | website form → `demo_requests` (`status`, `crm_coach_id`), worked in Inbox → Needs you |
+| Demo visits | demo gate → `golf_demo_sessions`; `traffic_quality = 'automated'` is a mail filter opening the link, and is left out everywhere |
+| Mail older than a week | Settings → Sync → Import older mail (`/api/crm/import-mail`): the same Gmail job, a week at a time from 1 March 2026. It skips old bounces, and a coach who wrote back leaves their sequence, as with new mail. The hourly run only looks back seven days |
+| Scores | `refresh-engagement` every four hours → `crm_coach_engagement` |
+
+**The contact log owns "contacted".** Inserting any `crm_contact_log` row that is
+not a note and not in the future moves `crm_coaches.last_contacted_at` forward and
+takes an unarchived `new_lead` to `contacted`, with a follow-up three days later
+(`trg_crm_contact_log_touch_coach`). A new sender only has to write the log.
+
+Settings → Sync (`crm-sync-health.ts`) shows when each feed last reported, and
+lists coaches who have a Helm account but are not marked Won.
+
+**An `active` enrollment is not proof that anything is sending.** Sequences run by
+hand, so one whose `next_send_at` passed more than 14 days ago is *stalled*
+(`components/enrollment-state.ts`): it no longer hides the school from Today.
+
 ## Integrations
 
 - **Resend** — bulk send, inbound receiving, and the outbound event webhook
 - **Gmail API, send** — Workspace domain-wide delegation, true 1:1 text/plain
   for Primary-inbox placement (`src/lib/crm/gmail-send.ts`)
-- **Gmail API, read** — polls the admin mailbox every 30 minutes and mirrors
-  replies, deliberately not through Resend so Reply-To stays the real mailbox
+- **Gmail API, read** — polls the admin mailbox hourly (`20 * * * *`) and
+  mirrors replies, bounces and mail sent by hand, deliberately not through
+  Resend so Reply-To stays the real mailbox
 - **Gmail compose** — a pure URL builder for "Open in Gmail"; no API call
 - **Google Calendar** — OAuth2 with an HMAC-signed `state` parameter
-  (`src/lib/crm/oauth-state.ts`), added after a CSRF/account-linking fix
+  (`src/lib/crm/oauth-state.ts`), added after a CSRF/account-linking fix. Each
+  admin connects their own calendar from Calendar or Settings → Sync. Events
+  then go CRM → Google on create, edit, cancel and delete
+  (`src/lib/crm/google-calendar-client.ts`); nothing is read back from Google
 - **`deep-email-validator`** — pre-send deliverability checks; SMTP probing is
   deliberately disabled
 - **DNS TXT** — SPF/DKIM/DMARC self-check (`src/lib/crm/domain-auth-check.ts`)
@@ -155,11 +204,9 @@ Background work is **Vercel Cron** only.
   opened/clicked), never that the coach replied.** There is no
   `last_email_event_type` value for "replied", so any dashboard or digest
   phrasing that reads "engaged" as "replied" is overstating the signal — call
-  it "delivered"/"opened"/"clicked" instead. As of the source note
-  `crm_replies` was empty because the ingestion cron's service-account
-  credentials were not configured; check whether that ops gap has since
-  closed before assuming the inbound-reply pipeline has any data flowing
-  through it. Unverified since 2026-07-24. (STU, source:
+  it "delivered"/"opened"/"clicked" instead. The ingestion cron runs:
+  on 2026-12-21 production had 2,172 completed runs and 2 failures since
+  22 September, and 6 rows in `crm_replies`. (STU, source:
   `coach-reply-digest-routine.md` dated 2026-07-24, sanitized of the
   specific coach identities and Notion page ids in the original note; verified
   2026-09-05 that `crm_coaches` and `demo_requests` exist in

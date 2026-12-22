@@ -5,6 +5,7 @@ import { useState, useId } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from '@/components/ui/sonner';
 import { logError } from '@/lib/error-logging';
+import { pushEventToGoogle } from '@/lib/crm/google-calendar-client';
 import { cn } from '@/lib/utils';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import {
@@ -116,7 +117,7 @@ export function QuickActionsPanel({
       const startTime = new Date(`${scheduleForm.date}T${scheduleForm.time}`);
       const endTime = addHours(startTime, scheduleForm.duration / 60);
 
-      const { error } = await supabase.from('crm_events').insert({
+      const { data: created, error } = await supabase.from('crm_events').insert({
         title: scheduleForm.title,
         event_type: scheduleForm.type,
         start_time: startTime.toISOString(),
@@ -125,9 +126,12 @@ export function QuickActionsPanel({
         location: scheduleForm.location || null,
         meeting_url: scheduleForm.meetingUrl || null,
         notes: scheduleForm.notes || null,
-      });
+      }).select('id').single();
 
       if (error) throw error;
+      void pushEventToGoogle(created.id).then((ok) => {
+        if (!ok) toast.error('Google Calendar', 'Saved in the CRM, but Google Calendar did not update.');
+      });
 
       // Update coach status if scheduling demo
       if (scheduleForm.type === 'demo') {
@@ -153,13 +157,14 @@ export function QuickActionsPanel({
   const handleLogContact = async () => {
     setSubmitting(true);
     try {
-      await supabase.from('crm_contact_log').insert({
+      const { error } = await supabase.from('crm_contact_log').insert({
         coach_id: coach.id,
         contact_type: logForm.type,
         notes: logForm.notes || null,
         next_action: logForm.nextAction || null,
         next_action_date: logForm.nextActionDate || null,
       });
+      if (error) throw error;
 
       const updates: Partial<Coach> = { last_contacted_at: new Date().toISOString() };
       if (logForm.nextActionDate) {

@@ -97,7 +97,7 @@ export interface DigestData {
    * exists to avoid.
    */
   coachMail: {
-    unread: number;
+    unanswered: number;
     recent: Array<{ from: string; subject: string; ageHours: number }>;
   } | null;
   /** CRM follow-ups that are due or already overdue. */
@@ -302,11 +302,11 @@ export function buildDigestEmail(data: DigestData): DigestEmail {
   lines.push('COACHES & CRM');
   if (mail === null) {
     lines.push('  Inbound mail: could not check.');
-  } else if (mail.unread > 0) {
-    lines.push(`  ${mail.unread} unread coach repl${mail.unread === 1 ? 'y' : 'ies'}:`);
+  } else if (mail.unanswered > 0) {
+    lines.push(`  ${mail.unanswered} unanswered coach repl${mail.unanswered === 1 ? 'y' : 'ies'}:`);
     for (const m of mail.recent) lines.push(`    - ${m.from}: ${m.subject} (${shortAge(m.ageHours)} ago)`);
   } else {
-    lines.push('  No unread coach replies.');
+    lines.push('  No unanswered coach replies.');
   }
   lines.push(
     data.demoRequests.pendingTotal > 0
@@ -381,7 +381,7 @@ export function buildDigestEmail(data: DigestData): DigestEmail {
               )
               .join(''),
           )
-        : quiet('No unread coach replies.');
+        : quiet('No unanswered coach replies.');
 
   const waitingBlock =
     waiting.length > 0
@@ -524,7 +524,7 @@ export function buildDigestEmail(data: DigestData): DigestEmail {
     <div style="padding-top:18px">${statStrip}</div>
   </td></tr>
   ${section('Needs you today', attention)}
-  ${section('Coaches & CRM', crmBody, mail && mail.unread > 0 ? `${mail.unread} unread` : undefined)}
+  ${section('Coaches & CRM', crmBody, mail && mail.unanswered > 0 ? `${mail.unanswered} unanswered` : undefined)}
   ${section('Overnight errors', errorBody, `${data.errors24h.critical} critical`)}
   ${section('Activity, last 24h', activityBody, `${activityTotal} total`)}
   ${section('Shipped yesterday', shippedBody)}

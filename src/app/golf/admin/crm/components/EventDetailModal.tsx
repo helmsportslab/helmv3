@@ -4,12 +4,14 @@ import { describeError } from '@/lib/utils/describe-error';
 import { useState, useId } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
+import { pushEventToGoogle } from '@/lib/crm/google-calendar-client';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import { format, parseISO, differenceInMinutes } from 'date-fns';
 import type { CRMEvent, CRMEventType } from './CalendarView';
 import { IconX, IconVideo, IconPhone, IconUsers, IconMail, IconMapPin, IconCalendar, IconCheck, IconEdit, IconTrash, IconUser, IconLink, IconClock } from '@/components/icons';
 import { Button, IconButton } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { toast } from '@/components/ui/sonner';
 
 // ============================================================================
 // TYPES
@@ -78,15 +80,25 @@ export function EventDetailModal({
 
     setSubmitting(true);
     try {
-      await supabase
+      const { error } = await supabase
         .from('crm_events')
         .update({ status: newStatus })
         .eq('id', event.id);
+      if (error) throw error;
+      // A cancelled demo must not stay on the calendar.
+      if (newStatus === 'cancelled') {
+        if (!(await pushEventToGoogle(event.id, 'delete'))) {
+          toast.error('Google Calendar', 'It may still be on your Google calendar. Delete it there too.');
+        }
+      } else if (status === 'cancelled' && !(await pushEventToGoogle(event.id))) {
+        toast.error('Google Calendar', 'It is back in the CRM but not on your Google calendar.');
+      }
 
       setStatus(newStatus);
       onRefresh();
     } catch (err) {
       console.error('Failed to update status:', describeError(err));
+      toast.error('Couldn’t update the event', 'Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -96,7 +108,7 @@ export function EventDetailModal({
   const handleComplete = async () => {
     setSubmitting(true);
     try {
-      await supabase
+      const { error: completeError } = await supabase
         .from('crm_events')
         .update({
           status: 'completed',
@@ -104,14 +116,16 @@ export function EventDetailModal({
           outcome: outcome || null,
         })
         .eq('id', event.id);
+      if (completeError) throw completeError;
 
       // Log contact to coach if linked
       if (event.coach_id) {
-        await supabase.from('crm_contact_log').insert({
+        const { error: logError } = await supabase.from('crm_contact_log').insert({
           coach_id: event.coach_id,
           contact_type: event.event_type === 'demo' ? 'demo' : event.event_type === 'call' ? 'call' : 'meeting',
           notes: `${typeConfig.label}: ${outcome || 'No notes'}`,
         });
+        if (logError) throw logError;
 
         // Update coach last contacted + auto-advance new_lead -> contacted
         const completedNow = new Date().toISOString();
@@ -130,6 +144,7 @@ export function EventDetailModal({
       onClose();
     } catch (err) {
       console.error('Failed to complete event:', describeError(err));
+      toast.error('Couldn’t complete the event', 'Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -141,11 +156,17 @@ export function EventDetailModal({
 
     setSubmitting(true);
     try {
-      await supabase.from('crm_events').delete().eq('id', event.id);
+      // Always asked: `event` can be older than the id Google gave it.
+      if (!(await pushEventToGoogle(event.id, 'delete'))) {
+        toast.error('Google Calendar', 'It may still be on your Google calendar. Delete it there too.');
+      }
+      const { error } = await supabase.from('crm_events').delete().eq('id', event.id);
+      if (error) throw error;
       onRefresh();
       onClose();
     } catch (err) {
       console.error('Failed to delete:', describeError(err));
+      toast.error('Couldn’t delete the event', 'Please try again.');
     } finally {
       setSubmitting(false);
     }

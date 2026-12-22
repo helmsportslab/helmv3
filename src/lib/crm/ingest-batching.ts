@@ -1,4 +1,5 @@
 import 'server-only';
+import { describeError } from '@/lib/utils/describe-error';
 
 /**
  * Batched database helpers for the Gmail ingest cron
@@ -64,8 +65,7 @@ export function ilikeAnyList(patterns: readonly string[]): string {
  * request per `CASE_INSENSITIVE_CHUNK` senders (it was one `.ilike()` request
  * per sender). Every hit is re-verified with an exact lowercase `===` compare,
  * as before, so a wide pattern can never produce a wrong match. A failed chunk
- * leaves its senders unmatched, as a failed per-sender lookup did; unmatched
- * mail is still captured in crm_unmatched_inbound.
+ * throws: going on would file those coaches' replies as mail from strangers.
  */
 export async function resolveCoachIdsCaseInsensitive(
   supabase: CoachLookupClient,
@@ -83,7 +83,8 @@ export async function resolveCoachIdsCaseInsensitive(
         .select('id, email')
         .filter('email', 'ilike(any)', ilikeAnyList(chunk.map(escapeLikePattern)))
         .limit(1000);
-      return { chunk, rows: error ? [] : (data ?? []) };
+      if (error) throw new Error(`Coach lookup failed: ${describeError(error)}`);
+      return { chunk, rows: data ?? [] };
     }),
   );
   for (const { chunk, rows } of results) {

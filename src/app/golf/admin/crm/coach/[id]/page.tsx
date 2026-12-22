@@ -131,14 +131,13 @@ export default async function CoachDetailPage({ params }: PageProps) {
           <div className="lg:col-span-2">
             <div className="rounded-card border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] overflow-hidden">
               <div className="px-5 py-4 border-b border-border-subtle/60">
-                <h2 className="text-sm font-semibold text-text-primary">Timeline</h2>
-                <p className="text-xs text-text-tertiary mt-0.5">
-                  Combined activity from outreach, email events, notes, tasks,
-                  and scheduled events.
+                <h2 className="text-sm font-semibold text-text-primary">Contact history</h2>
+                <p className="mt-0.5 text-xs text-text-tertiary">
+                  Every email, call, reply, demo visit, note and task on record.
                 </p>
               </div>
               <div className="px-5 py-5">
-                <CoachTimeline coachId={coach.id} />
+                <CoachTimeline coachId={coach.id} initialRows={25} />
               </div>
             </div>
           </div>

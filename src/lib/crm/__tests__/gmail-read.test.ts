@@ -6,6 +6,7 @@ import {
   parseAddress,
   parseAddressPreserveCase,
   readContactLogGmailId,
+  resolveDateRange,
   resolveLookbackWindow,
   DEFAULT_LOOKBACK_DAYS,
   MAX_LOOKBACK_DAYS,
@@ -227,6 +228,19 @@ describe('classifyInboundAutomation — sender fallback and ordering', () => {
         failedRecipients: null,
       }),
     ).toBeNull();
+  });
+});
+
+describe('resolveDateRange', () => {
+  it('takes a pair of dates up to 31 days apart', () => {
+    expect(resolveDateRange('2026-03-01', '2026-03-08')).toEqual({ after: Date.UTC(2026, 2, 1), before: Date.UTC(2026, 2, 8) });
+  });
+
+  it('refuses half a pair, a backwards pair, and one too wide to read in full', () => {
+    expect(resolveDateRange('2026-03-01', null)).toBeNull();
+    expect(resolveDateRange('2026-03-08', '2026-03-01')).toBeNull();
+    expect(resolveDateRange('2026-03-01', '2026-06-01')).toBeNull();
+    expect(resolveDateRange('soon', '2026-03-01')).toBeNull();
   });
 });
 
