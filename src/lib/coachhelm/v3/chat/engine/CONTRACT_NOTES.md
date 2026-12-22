@@ -20,12 +20,12 @@ Changes to `tool.ts` against the contract in the rebuild brief, with the reason 
 
 (Rewritten 2026-11-10 late, for Claude Haiku 5.5. This is what `loop.ts` does now.)
 
-- read, called directly, citations on (the default): the `tool_result` content is ONE `search_result` block:
+- read, called directly, with `citations` on (off on every surface since 21 Dec 2026): the `tool_result` content is ONE `search_result` block:
   `source: "read:<evidence_ref>"`, `title:` the envelope's `summary` (the progress label when there is none),
   `content:` one text block per line of `model_text` (the envelope's JSON as one block when a read sets no
   `model_text`), `citations: { enabled: true }`. A text block is the smallest thing the API can cite, so one figure a
   line gives a citation that points at one figure.
-- read with citations off, or called from the model's code (programmatic calling can only be handed text):
+- read with `citations` off (what every surface sends now), or called from the model's code (programmatic calling can only be handed text):
   `[<evidence_ref>] <model_text>`, or `JSON.stringify({ ...envelope, evidence_ref })` when there is no `model_text`.
 - read with `evidence: false` (find_in_app, the note tools): `model_text`, or the envelope's JSON. No ref, nothing to cite.
 - read whose `coverage` is `unavailable`: text as above, never a search result (there is nothing to cite).
@@ -327,7 +327,8 @@ E5. Hold release (TOOLS item 6, decided by the lead): Confirm waits the Undo win
     `startConfirm` (was `confirmTask`) returns `held` with the receipt to show at once and `finish()`, which waits,
     takes the row only if it is still held, commits, and answers with what happened. The held card is stored before the
     wait, so a reload during the window draws it. The wait does not stop when the browser goes away (`after()` keeps the
-    function alive until the turn has finished); the card's GET and the sweep are unchanged. A second Confirm while the
+    function alive until the turn has finished); it does end early when the coach presses Undo (looked for every 750 ms,
+    `undo-hold.ts`, 2026-12-22); the card's GET and the sweep are unchanged. A second Confirm while the
     first is waiting changes nothing and calls no model. A card left behind for a new question is asked of the ledger
     first (`settleAbandonedTask`): only a card that is still `proposed` is declined.
     Not changed, and worth a look by whoever owns the card: after an Undo the stored receipt part is still the `held`
@@ -741,8 +742,8 @@ deploy: it answers `card_out_of_date` with "This card was made before an update 
 writes nothing. The four planned tasks (focus area, task, announcement, repeating practice) still run an old card.
 
 P7. For ENGINE, on E-25 and E-27 (yours; PLANS built neither):
-- E-27: PLANS's tasks never return `cancelled`; `staleReceipt` is `failed`. The engine's `undoneReceipt` is the only
-  source of `cancelled`.
+- E-27: PLANS's tasks never return `cancelled`; `staleReceipt` is `failed`. The engine's `undoneReceipt`
+  (`engine/protocol.ts`) is the only source of `cancelled`.
 - E-25: nothing in a task or reader marks a computed answer. `summarise_data` is still the server's arithmetic over
   rows already read and is an ordinary read with its own evidence chip.
 - E-26 is built: `ToolEnvelope.coverage` may now be `'not_tracked'` (the envelope only; a measurement's coverage is
@@ -1402,7 +1403,8 @@ over all strict tools). A coach's request held 33 strict tools and 72 unions; a 
 
 E34. **After the first live run: the close listeners, the cost of the first turn, the two held migrations (11 Nov 2026).**
 - **`MaxListenersExceededWarning: 11 close listeners added to [ServerResponse]`.** Not the chat code. The chat never
-  sees the response: the only thing it listens to is the request's abort signal, one listener a request, removed when
+  sees the response: the only thing it listens to is the request's abort signal (since 2026-12-22 a player's turn only;
+  a coach's does not listen to it), one listener a request, removed when
   the turn ends (`engine/turn.ts`; pinned by "what a turn hangs on the request" in the route suite: one listener for
   nine model calls, for a rejected-and-retried call, and for a request the browser left). The `close` listeners on a
   dev response are each added once per response: Next 16.3.8's dev stack adds about seven (`router-server.js:262`,
@@ -1696,3 +1698,149 @@ E39. **After the reruns at a863b56cc1 (11 Nov 2026).** Again outside the engine,
   - The recent-rounds window reads "every round on the Rounds page, the
     newest 10 listed", which is what its averages cover.
 - **Mark.** Shown only when every read of the turn is the verified one.
+
+## 2026-12-21 (ENGINE, KNOWLEDGE): Claude Sonnet 5.6, the app's note, thinking titles, our own read markers, a new answer shape
+
+Where an earlier section disagrees with this one, this one is current.
+
+- **Model.** `ask`, `quick_chat` and `practice_helper` run on `claude-sonnet-5-6`, effort `medium`, same price as 5.5. The
+  5.5 profile stays in `model.ts` for a before-and-after eval run. The player stays on Haiku 5.5.
+- **The app's note** (`turn.ts`, `appNote`). Date, screen, tone and standing notes are the first text block of the coach's
+  message, inside `<app_note>`, and the coach's own words are the block after it. They were a system message after the
+  question; Anthropic's guide for Sonnet 5.6 says instructions there can cause a wrong answer. A conversation stored
+  before today is replayed exactly as stored. The only system message after a question is now the empty one that sets effort.
+- **Thinking titles** (`features.thinkingTitles`, beta `thinking-display-titles-2026-12-01`). Sent to the browser as
+  `{ type: 'note', id: 'thinking-title', text }`: the words change in place, there may be none, and they are never folded
+  into the stored turn. Off for a player: a teammate's name typed in a question could appear in one.
+- **Read markers** (`marks.ts`). `citations` is false on every surface. ` [eN]` is placed after a sentence when its figures
+  are found in read N. Citations are suspected of delivering all words at once; only a live run can prove it.
+- **`schema_enforcement_failed`**: the response is thrown away, none of its calls run, and the call is made once more. A
+  second one ends the turn as an error.
+- **Cache diagnosis** (`features.cacheDiagnosis`): the API says why a prompt prefix missed the cache; it is on the usage row.
+- **The answer's shape** (`instructions.ts`, "What a good answer is"). It replaces "at most four sentences in one
+  paragraph". The eval marks seven questions `style.judgement` and checks them with `judgementFaults`, which fails an
+  answer of more than 145 words. The prompt gives no number: it says who reads the answer and where.
+- **`show_visual` repairs a design instead of refusing it.** 14 of the 22 visuals asked for in production between 15 Nov and
+  18 Dec were refused, each costing another model call: a number in the title ("last 10 rounds"), one read or measure named in
+  the plural field, five measures where four were allowed, or an axis and split that named the same thing. The server now
+  settles these (`toBlockSpecs`, `settleSplit`, `withoutTypedFigures`), draws the same figures and tells the model what
+  changed (`adjusted`). One bad block no longer takes the good ones with it, and a refusal names the field that is wrong. No
+  number the model typed is ever drawn, as before.
+
+Looked at and not adopted: code tool `20260521` (nothing gained, and stored calls name the older caller type); message
+threads (cannot be combined with compaction); the memory tool (the coach's notes do this); the advisor tool (Opus 5.6 needs
+30-day retention, and there is nothing to measure it against yet); Managed Agents (tools must run as the signed-in coach);
+`strict` tools (needs a live request with the exact set); warming the cache as the coach starts typing (possible later).
+
+## 2026-12-21 (TOOLS): round types and last season, the team's distance table, a plan's contents
+
+- **`ToolContext.open?: { plan_id?: string }`** (new, optional). What the
+  coach has open where they ask. The route sets it for a message from
+  `turnContext`'s resolved screen, never from the browser's raw id, so another
+  team's plan is never there. It is absent for a decision. `get_practice` part
+  `plan` falls back to it when the model names no id. `engine/loop.ts` passes
+  the tool context through unread, so nothing there changed.
+- **`ScreenLoaders`.** `playerStats` and `teamStats` take an optional third
+  argument, `StatsScope` (`round_type`, `from`, `to`). A caller that passes
+  none gets the call it always got. `teamDistance` is new and is bound for
+  coaches only.
+- **Player's Ask.** Unchanged: the same tools and the same inputs. Its prompt
+  is close to its 10,000 ceiling (`registry-tools.test.ts`), and offering the
+  filters there took it past. A player's round types are in section `splits`.
+- **Sizes** (characters / 4): Ask's own tools and rules 12,201 to 12,522 of
+  12,720.
+
+## 2026-12-21 (WORK OUT): `work_out_stat`, a stat the app does not keep
+
+- **What it is.** One read, last in the coach's list and in the player's. The
+  model brings the golf (which holes or shots are the chances, what counts as
+  done, how to split it); the server reads the rows and counts. The model never
+  sees a row and never does the arithmetic, so rule 3 still holds.
+- **Not a query language.** Fields, comparisons and measures come from closed
+  lists (`work-out/fields.ts`, `compute.ts`). No SQL, no code, no formula. An
+  unknown field is refused with the list, and is not evidence.
+- **One number, one source.** The rounds are the ones Stats counts (completed,
+  not a test, practice left out unless asked for). Totals come from the app's
+  own rule and strokes gained from the app's own function, ported and checked:
+  on staging 150 of 150 rounds agreed with the database function in all four
+  areas (worst difference 0.001), and putts, greens, fairways, penalties and
+  score agreed on 269 of 269. `stats-ask-splits.test.ts` holds bounce-back and
+  birdie conversion to the Stats page's own count. A stat another read has
+  comes from that read: the tool's description and rule 10 say so.
+- **Not logged is not a miss.** A hole or shot without the field is left out
+  and said, with how many. A field a hole cannot have (a fairway on a par 3) is
+  not called a gap.
+- **None is a figure.** A count or a total looks through every hole or shot
+  asked about, so a player, month or band with none is in the answer at 0. When
+  nothing they logged can say, there is no figure, and they are named as such.
+  Per 18 holes is spread only over the holes that can say.
+- **How far back.** Last 5, 10 and 20 stop a year back, the same day as the
+  Stats page (`newestRoundsFloor`, held to `lastTenFloor` by `season.test.ts`).
+- **Access.** `ctx.sb`, the caller's session, so row-level security applies.
+  The coach's list has no player outside the roster; a player's has no player
+  ids and no split by player, and reads their own rounds only.
+- **Limits.** 400 rounds, 60 groups, two splits. Under 10 chances, or 3 rounds
+  for a figure per 18 holes, a figure is called an early read.
+- **The card.** `detail.kind` `worked_stat`, drawn by shape, with the server's
+  sentence on how it was counted under it. Its measures are `worked_<name>`,
+  with `_to_par` when signed against par, and print two decimals.
+- **Speed.** Staging, service key: 300 rounds and 20,176 shots in 2.6 seconds;
+  single questions 0.3 to 2.4. Not measured under a coach's own session.
+- **Sizes** (characters / 4), raised on purpose: Ask's own tools and rules
+  12,720 to 14,600 (measured 14,421); the player's prefix 10,500 to 11,700
+  (measured 11,553). The whole Ask prefix is under its 24,000.
+
+## 2026-12-22 (REHEARSAL): Stop, coming back, and what a refused card says
+
+Found by running Ask for real on staging in WebKit against a stand-in for the
+API. No live model call has been made with any of it.
+
+- **Stop is a request of its own.** `DELETE` on the stream route takes the
+  turn's `client_turn_id` (and the keys of cards still counting down) and
+  answers `{ stopped, undone }`. The browser leaving no longer ends a coach's
+  turn: the answer is finished and stored, because a locked phone and a closed
+  tab look the same from here. A player's turn still ends with its browser: it
+  is not stored, so nobody could come back to it.
+- **Which process answers Stop is not promised.** The turn is found in this
+  process (`engine/running.ts`); if it is not here, the word is left on the
+  question's own row (`data-turn-stop`) and the turn looks there every 2
+  seconds. Known limit: a Stop in the first second that reaches another process
+  before the question is stored is lost. A player's turn has no row, so there
+  only the same process can stop it.
+- **A stopped answer keeps its words** and its note, "Stopped before it
+  finished." The next request tells the model once, in an `<app_note>` after
+  the cut-off answer, that the person saw no more of it (`leftBehind`,
+  `engine/turn.ts`). Append-only: nothing earlier is edited.
+- **Coming back.** `GET` on the stream route returns the stored answer as its
+  own event stream (200), says it is still being written (202), or that there is
+  none (404 `lost` or `gone`). `ANSWERING_WINDOW_MS` (115 s) is how long a
+  question without an answer is taken to be running. The only 409 left is a new
+  question in a chat whose last one is still running.
+- **Undo ends the wait.** The hold looks for an Undo every 750 ms and closes
+  the turn, instead of sitting out the 8 seconds. Stop during a hold is an Undo
+  for the cards it names, decided in the ledger.
+- **A retry pays for a cache hit again.** The database keeps an object's keys
+  in an order of its own, so a replayed tool call no longer matched the text the
+  cache held and that turn was written twice. Every request now sends its
+  messages in the stored order (`engine/key-order.ts`). Proven on the bytes; the
+  billing needs a live call.
+- **A refused tool call says what was wrong** (`chat/input-problems.ts`):
+  the field and the rule, not "Invalid input", so the model can correct it.
+- **Cards are shown in the order the model asked for them** (`engine/loop.ts`),
+  which is also the order a batch writes them in.
+- **A failed card has two more answers.** `error: 'card_out_of_date'` is
+  offered "Ask again", never "Try again". `outcome_unknown: true` (the write may
+  have gone through) never says "nothing was saved": the receipt points at the
+  place to look, and the model is told "Not known whether it went through."
+- **A drill name the bank already has** is refused before the card, and again
+  at the save, because a retry could never work.
+- **`work_out_stat` asks for no team.** Which rounds a coach may see is row-level
+  security's to say, as it is for Stats. With the team filter a coach of two
+  teams got fewer rounds than their own Stats page. 56 figures agreed with
+  separate SQL on staging.
+- **The instructions match the app** (`instructions.ts`). An answer stops when
+  its parts are said; the 130-word limit is gone. A team average is one a read
+  returned for the same window. A card is approved, not "Confirmed or
+  Cancelled", and its buttons are not named. The list of tasks to search for is
+  the one the app has. A player is told that each question stands alone, because
+  a player's Ask is not stored.

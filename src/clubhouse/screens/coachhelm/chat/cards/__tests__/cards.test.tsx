@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ActionProposal } from '@/lib/coachhelm/v3/chat/action-types';
 import { CAP_ROSTER, CAP_ROSTER_40, CAP_TASKS, type CapTask } from '../../../../../preview/fixtures-chat-capabilities';
 import { BODY_TOOLS, CARD_PHASES, CARD_TOOLS, CardBody, cardCopy, isOutOfDate, type CardDensity, type CardPerson, type CardPhase } from '..';
@@ -21,14 +21,14 @@ const CASES: Array<{ id: string; cap: CapTask; proposal: ActionProposal; roster:
   ...Object.entries(cap.variants ?? {}).map(([name, v]) => ({ id: `${cap.tool} (${name})`, cap, proposal: v.proposal, roster: v.roster ?? CAP_ROSTER })),
 ]);
 
-const receiptFor = (cap: CapTask, phase: CardPhase) => (phase === 'saved' ? cap.saved : phase === 'partial' ? (cap.partial ?? cap.saved) : phase === 'failed' ? cap.failed : phase === 'held' || phase === 'undoing' || phase === 'committing' ? { ...cap.saved, status: 'held' as const } : null);
+const receiptFor = (cap: CapTask, phase: CardPhase) => (phase === 'saved' ? cap.saved : phase === 'partial' ? (cap.partial ?? cap.saved) : phase === 'failed' || phase === 'unclear' ? cap.failed : phase === 'held' || phase === 'undoing' || phase === 'committing' ? { ...cap.saved, status: 'held' as const } : null);
 const draw = (c: (typeof CASES)[number], phase: CardPhase = 'proposed', density: CardDensity = 'full', roster = c.roster) => render(<CardBody tool={c.cap.tool} proposal={c.proposal} receipt={receiptFor(c.cap, phase)} phase={phase} density={density} roster={roster} onAsk={() => undefined} />);
 
 const SOURCE = join(process.cwd(), 'src/lib/coachhelm/v3/chat');
 /** The task tools' names, read from the files that define them, so this lane needs no server module to know the list. */
 function registeredTasks(): string[] {
-  const names = (file: string, pattern: RegExp) => [...readFileSync(join(SOURCE, file), 'utf8').matchAll(pattern)].map((m) => m[1]!);
-  return [...new Set([...names('create-tools.ts', /^\s+name: '([a-z_]+)',$/gm), ...names('tasks.ts', /^\s+name: '([a-z_]+)',$/gm), ...names('practice-draft.ts', /^\s+name: '(publish_[a-z_]+)',$/gm), ...['event-tasks.ts', 'event-edit-tasks.ts', 'development-tasks.ts', 'qualifier-tasks.ts', 'task-tasks.ts', 'qualifier-flow-tasks.ts', 'lineup-tasks.ts', 'message-tasks.ts', 'edit-tasks.ts', 'player-tasks.ts'].flatMap((f) => names(`tasks/${f}`, /^\s+name: '([a-z_]+)',$/gm))])];
+  const names = (file: string, pattern: RegExp) => [...readFileSync(join(SOURCE, file), 'utf8').matchAll(pattern)].map((m) => (m[1] ?? m[2])!);
+  return [...new Set([...names('create-tools.ts', /^\s+name: '([a-z_]+)',$/gm), ...names('tasks.ts', /^\s+name: '([a-z_]+)',$/gm), ...names('practice-draft.ts', /^\s+name: '(publish_[a-z_]+)',$/gm), ...['event-tasks.ts', 'event-edit-tasks.ts', 'development-tasks.ts', 'qualifier-tasks.ts', 'task-tasks.ts', 'qualifier-flow-tasks.ts', 'lineup-tasks.ts', 'message-tasks.ts', 'edit-tasks.ts', 'player-tasks.ts', 'tournament-tasks.ts', 'tournament-edit-tasks.ts'].flatMap((f) => names(`tasks/${f}`, /^\s+name: '([a-z_]+)',$|^const NAME = '([a-z_]+)';$/gm))])];
 }
 
 describe('the catalogue covers the registry', () => {
@@ -38,10 +38,21 @@ describe('the catalogue covers the registry', () => {
     // unpublish_practice_plan and update_recruit_stage were added on purpose, each with a row, a body and a fixture.
     // 40 since the same day (owner, 11 Dec 2026: a player's Ask may act): the player's rsvp_event and
     // acknowledge_announcement (`tasks/player-tasks.ts`), each with a row, a body and a fixture.
-    expect(tasks.length).toBe(40);
+    // 43 since 21 Dec 2026: create_tournament, update_tournament and cancel_tournament (`tasks/tournament-tasks.ts`,
+    // `tournament-edit-tasks.ts`), each with a row, a body and a fixture.
+    expect(tasks.length).toBe(43);
     expect([...CARD_TOOLS].sort()).toEqual(tasks);
     expect([...BODY_TOOLS].sort()).toEqual(tasks);
     expect(CAP_TASKS.map((t) => t.tool).sort()).toEqual(tasks);
+  });
+
+  it('says of every task how things stand once its card is set aside, in the words Undo uses', () => {
+    for (const t of CAP_TASKS) {
+      const copy = cardCopy(t.tool, t.proposal);
+      expect(copy.undone, t.tool).toBe(`Undone. ${copy.asItWas}`);
+      expect(copy.asItWas, t.tool).toMatch(/^[A-Z].*\.$/);
+    }
+    expect(cardCopy('archive_season', { action: 'Archive the season', summary: 'Fall 2026', facts: [], affects: [], notifications: [], missing: [], idempotency_key: 'k' }).asItWas).toBe('Nothing was saved, and nobody was told.');
   });
 
   it('gives a tool it has not met the plan’s own words and every fact', () => {
@@ -72,6 +83,49 @@ describe('every body draws every state, from the real plan and receipt types', (
         unmount();
       }
     }
+  });
+});
+
+describe('a card that sends nothing', () => {
+  const quiet = CASES.filter((c) => cardCopy(c.cap.tool, c.proposal).reach !== 'sends');
+
+  it('says who sees it while that is still to come, and once it is saved', () => {
+    expect(quiet.map((c) => c.cap.tool)).toEqual(expect.arrayContaining(['rsvp_event', 'acknowledge_announcement', 'create_drill', 'close_poll', 'add_round_note']));
+    for (const c of quiet) {
+      for (const phase of ['proposed', 'saved'] as const) {
+        const { container, unmount } = draw(c, phase);
+        expect(container.querySelector('.ch-akc-told')?.textContent?.length ?? 0, `${c.id} ${phase}`).toBeGreaterThan(5);
+        unmount();
+      }
+    }
+  });
+
+  it('says nothing about who sees it when it was undone, set aside or refused, and draws no empty foot', () => {
+    for (const c of quiet) {
+      for (const phase of ['undone', 'cancelled', 'superseded', 'failed', 'expired'] as const) {
+        const { container, unmount } = draw(c, phase);
+        expect(container.querySelector('.ch-akc-told'), `${c.id} ${phase}`).toBeNull();
+        if (c.proposal.visible_note) expect(container.querySelector('.ch-akc-foot > p')?.textContent ?? '', `${c.id} ${phase}`).not.toContain(c.proposal.visible_note);
+        const foot = container.querySelector('.ch-akc-foot');
+        if (foot) expect(foot.children.length, `${c.id} ${phase}: an empty foot`).toBeGreaterThan(0);
+        // Still named for a screen reader, by what the card was about.
+        expect(container.querySelector('[data-ch-card-body]')!.getAttribute('aria-label')!.length, `${c.id} ${phase}`).toBeGreaterThan(8);
+        unmount();
+      }
+    }
+  });
+
+  it('a line about what cannot be taken back reads on its own', () => {
+    for (const c of CASES) {
+      const { container, unmount } = draw(c);
+      expect(container.querySelector('.ch-akc-final')?.textContent ?? '', c.id).not.toMatch(/^(None|No|Not|Never)\b/);
+      unmount();
+    }
+    const ack = CASES.find((c) => c.id === 'acknowledge_announcement')!;
+    const { container } = draw(ack);
+    expect(container.querySelector('.ch-akc-final')!.textContent).toBe('Once saved, an acknowledgement cannot be taken back in the app.');
+    // What the player says by pressing, and no more: Home's own key is "Got it".
+    expect(container.querySelector('.ch-akc-subject')!.textContent).toBe('You have read it.');
   });
 });
 
@@ -464,6 +518,63 @@ describe('edit mode: only what the plan declares, each in the app’s own contro
     expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
   });
 
+  describe('the coach’s place in the card', () => {
+    const scrolled = vi.fn();
+    const real = Element.prototype.scrollIntoView;
+    beforeEach(() => {
+      scrolled.mockClear();
+      Element.prototype.scrollIntoView = function (this: Element, arg?: boolean | ScrollIntoViewOptions) {
+        scrolled(this, arg);
+      };
+    });
+    afterEach(() => {
+      Element.prototype.scrollIntoView = real;
+    });
+    const key = () => screen.getByRole('button', { name: 'Edit' });
+    const open = (c: (typeof CASES)[number]) => {
+      const drawn = edit(c);
+      key().focus();
+      fireEvent.click(key());
+      return drawn;
+    };
+
+    it('the form comes into view and takes the focus the Edit key gave up, itself and not a field (no keyboard over it)', () => {
+      open(of('create_task'));
+      const form = screen.getByRole('form', { name: 'Change this card' });
+      expect(document.activeElement).toBe(form);
+      expect(scrolled).toHaveBeenCalledWith(form, expect.objectContaining({ block: 'nearest' }));
+    });
+
+    it('closed by its own key, Edit has the focus back', () => {
+      open(of('create_task'));
+      const close = screen.getByRole('button', { name: 'Close' });
+      close.focus();
+      fireEvent.click(close);
+      expect(screen.queryByRole('form')).toBeNull();
+      expect(document.activeElement).toBe(key());
+    });
+
+    it('closed by the server’s re-planned card, Edit has the focus back; not when the coach has moved on', () => {
+      const c = of('send_message');
+      const planAgain = (rerender: ReturnType<typeof edit>['rerender']) => rerender(<CardBody tool={c.cap.tool} proposal={{ ...c.proposal, revision: 1 } as typeof c.proposal} receipt={null} phase="proposed" density="full" roster={c.roster} onEdit={() => undefined} />);
+      planAgain(open(c).rerender);
+      expect(document.activeElement).toBe(key());
+      cleanup();
+      const box = document.body.appendChild(document.createElement('textarea'));
+      const second = open(c);
+      box.focus();
+      planAgain(second.rerender);
+      expect(document.activeElement).toBe(box);
+      box.remove();
+    });
+
+    it('a card that was never edited does not take the focus', () => {
+      edit(of('create_task'));
+      expect(document.activeElement).toBe(document.body);
+      expect(scrolled).not.toHaveBeenCalled();
+    });
+  });
+
   it('gives each kind of field the app’s own control', () => {
     edit(of('create_event'));
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
@@ -527,5 +638,39 @@ describe('the small forms', () => {
     expect(clockRange('11:00', '13:00')).toBe('11 AM to 1 PM');
     expect(dayWords('2026-11-12')).toMatch(/Thu.*12.*Nov|Thu.*Nov.*12/);
     expect(dayWords('Fri, Nov 14')).toBe('Fri, Nov 14');
+  });
+});
+
+describe('the tournament cards', () => {
+  const caseOf = (id: string) => CASES.find((c) => c.id === id)!;
+
+  it('puts what to check first right under who it is for, once, and never behind Details', () => {
+    for (const id of ['create_tournament (bare)', 'update_tournament (clash)']) {
+      const c = caseOf(id);
+      const check = c.proposal.facts.find((f) => f.label === 'Check first')!.value;
+      const { container, unmount } = draw(c);
+      expect(container.querySelector('.ch-akc-who + .ch-akc-warn')?.textContent, id).toBe(check);
+      expect(container.textContent!.split(check).length - 1, id).toBe(1);
+      unmount();
+    }
+  });
+
+  it('says every round’s start, and a one-day event’s day once', () => {
+    const { container } = draw(caseOf('create_tournament'));
+    expect([...container.querySelectorAll('.ch-akc-rounds li')].map((li) => li.textContent)).toEqual(['Round 1: Sat 14 Nov, 8:00 AM shotgun', 'Round 2: Sun 15 Nov, 8:00 AM shotgun', 'Round 3: Mon 16 Nov, no time yet']);
+    expect(container.querySelector('.ch-akc-lineup ol')!.children).toHaveLength(5);
+    cleanup();
+    const one = draw(caseOf('create_tournament (bare)')).container;
+    expect(one.querySelector('.ch-akc-rounds')).toBeNull();
+    expect(one.querySelector('.ch-akc-thing')!.textContent!.split('21 Nov').length - 1).toBe(1);
+  });
+
+  it('says under its title only what the title leaves out, and what a cancellation does', () => {
+    const change = draw(caseOf('update_tournament')).container;
+    expect(change.querySelector('.ch-akc-subject')!.textContent).toBe('Sat 14 to Mon 16 Nov 2026');
+    cleanup();
+    const cancel = draw(caseOf('cancel_tournament')).container;
+    expect(cancel.querySelector('.ch-akc-subject')).toBeNull();
+    expect(cancel.textContent).toContain('Nothing is deleted');
   });
 });

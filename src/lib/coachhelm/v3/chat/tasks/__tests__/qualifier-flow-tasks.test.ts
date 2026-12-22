@@ -68,6 +68,22 @@ describe('confirm_qualifier_selection', () => {
       golf_tournaments: { rows: [{ id: T, name: 'Sandhills Invitational' }] },
     });
 
+  // The link is to round 1's calendar event (its foreign key is golf_events), not to the tournament's own row.
+  it('names the tournament it picks for through the round the link points at, and a plain event by its title', async () => {
+    a.workspace.mockResolvedValue(ws());
+    const R1 = '80000000-0000-4000-8000-000000000001';
+    const linked = (over: Record<string, { rows: Array<Record<string, unknown>> }>) => fakeSb({ golf_qualifiers: { rows: [qrow({ target_tournament_id: R1 })] }, golf_qualifier_selections: { rows: [] }, golf_players: { rows: [{ id: AVERY, user_id: 'u-avery' }] }, ...over }).sb;
+    const next = async (sb: unknown) => fact(await confirmQualifierSelectionTool.plan(toolCtx(sb, coachWho()), { qualifier_id: Q, confirm_with_rounds_owed: false }), 'Next');
+    expect(await next(linked({ golf_tournament_rounds: { rows: [{ round_event_id: R1, tournament_id: T }] }, golf_tournaments: { rows: [{ id: T, name: 'Sandhills Invitational' }] } }))).toBe('This qualifier picks the squad for Sandhills Invitational. Set and publish its lineup next.');
+    expect(await next(linked({ golf_events: { rows: [{ id: R1, title: 'Lakeside Cup' }] } }))).toBe('This qualifier picks the squad for Lakeside Cup. Set and publish its lineup next.');
+    expect(await next(linked({}))).toBeUndefined();
+    // A read that fails is said, not told as "picks for nothing", and it does not hold the squad back.
+    const down = { rows: [], error: { message: 'timeout' } };
+    for (const table of ['golf_tournament_rounds', 'golf_tournaments', 'golf_events']) {
+      expect(await next(linked({ [table]: down })), table).toBe('This qualifier picks the squad for a tournament whose name could not be read just now. Set and publish its lineup next.');
+    }
+  });
+
   it('says why a squad cannot be confirmed yet, in the service’s order', () => {
     expect(confirmBlocker(ws({ selection_state: 'selected' }), false)).toMatch(/already confirmed/);
     expect(confirmBlocker(ws({ selection_state: 'scoring' }), false)).toMatch(/still open for scoring\. Close it for selection first \(update_qualifier, start_selecting\)/);

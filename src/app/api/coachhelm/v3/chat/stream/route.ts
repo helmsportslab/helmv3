@@ -10,6 +10,8 @@
  *   auth + ownership   the coach comes from the session; the conversation must be theirs; RLS backs both.
  *   gates              CoachHelm on for the coach, the rate limit, and the daily budget before anything is created.
  *   idempotency        a retried `client_turn_id` that already has an answer is sent that answer, not a second run.
+ *   leaving            a coach's answer is finished and stored whether or not their browser is still listening; `GET` picks it up again.
+ *                      Only Stop (`DELETE`) ends it early.
  *   cost               reported tokens go to `golf_coachhelm_llm_calls` and the day's spend, after the response.
  *   errors             the coach reads a sentence they can act on; provider text never reaches the browser.
  *
@@ -20,12 +22,17 @@ import type { NextRequest } from 'next/server';
 import { after, NextResponse } from 'next/server';
 import { z } from 'zod';
 import * as Sentry from '@sentry/nextjs';
-import { filterForFigureWindow, loadPlayerPuttBands, loadPlayersFigures } from '@/clubhouse/data/player-figures';
+import { getDetailedStats } from '@/app/golf/actions/stats-data';
+import { filterForFigureWindow, loadPlayerPuttBands, loadPlayersFigures, playerFiguresOver, playerWindow, puttScopeRounds, teamFiguresOver } from '@/clubhouse/data/player-figures';
 import { loadQualifierDetail, loadQualifierList } from '@/clubhouse/data/qualifiers';
 import { loadRoster } from '@/clubhouse/data/roster';
 import { loadRoundReview } from '@/clubhouse/data/round-review';
+import { holeRounds } from '@/clubhouse/data/round-scope';
 import { loadRoundsLibrary } from '@/clubhouse/data/rounds';
-import { loadPlayerProfile } from '@/clubhouse/data/stats-player';
+import { groupByPlayer, loadSeasonRounds, seasonStartDate } from '@/clubhouse/data/season';
+import { loadRoundCache, loadSgRounds, loadSince } from '@/clubhouse/data/stats-common';
+import { withRange, withTypes, type ChFilter } from '@/clubhouse/data/stats-filter';
+import { isRoundLevelFallback, loadPlayerProfile } from '@/clubhouse/data/stats-player';
 import { loadTeamStats } from '@/clubhouse/data/stats-team';
 import { loadTeamRounds } from '@/clubhouse/data/team-rounds';
 import { loadTeamStrokesGained } from '@/clubhouse/data/team-sg';
@@ -35,13 +42,15 @@ import { drainCollapsedCount, shouldEmit } from '@/lib/admin/emit-throttle';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/auth/rate-limit';
 import { AI_CONSENT_REFUSAL, hasAiConsent } from '@/lib/coachhelm/ai-consent';
 import { isCoachHelmEnabledForCoach } from '@/lib/coachhelm/core/gate';
-import { linkProposalsToMessage } from '@/lib/coachhelm/v3/chat/action-runs';
+import { linkProposalsToMessage, runOwnerFor } from '@/lib/coachhelm/v3/chat/action-runs';
+import { chatCoachOf } from '@/lib/coachhelm/v3/chat/chat-coach';
 import { CoachContextError, resolveCoachChatContext, type CoachChatContext } from '@/lib/coachhelm/v3/chat/context';
 import { firstTurnNotes, readStandingNotes, toneSentence } from '@/lib/coachhelm/v3/chat/context/notes';
 import { turnContext } from '@/lib/coachhelm/v3/chat/context/screen-context';
 import { CHAT_MAX_STEPS, MissingModelKeyError, anthropicModelClient, callPromptTokens, chatFeatures, onLongCard, profileFor, promptTokens, turnCostUsd, type UsageTotals } from '@/lib/coachhelm/v3/chat/engine/model';
-import { CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, eventsForStoredParts, pendingDecisionKeys, type ChatErrorKind, type ChatEvent, type ChatScreenEcho } from '@/lib/coachhelm/v3/chat/engine/protocol';
-import { loadConversation, type LoadedConversation, type TurnRow } from '@/lib/coachhelm/v3/chat/engine/store';
+import { CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, eventsForStoredParts, pendingDecisionKeys, retryBegan, stillAnswering, type ChatErrorKind, type ChatEvent, type ChatScreenEcho } from '@/lib/coachhelm/v3/chat/engine/protocol';
+import { stopTurn } from '@/lib/coachhelm/v3/chat/engine/running';
+import { loadConversation, loadTurn, markRetried, markStopped, stopWasAsked, type LoadedConversation, type TurnRow } from '@/lib/coachhelm/v3/chat/engine/store';
 import { chatTurnResponse, type TurnInput, type TurnSummary } from '@/lib/coachhelm/v3/chat/engine/turn';
 import type { ChatSurface, PlayerChatContext, ScreenLoaders } from '@/lib/coachhelm/v3/chat/engine/tool';
 import { groundingCheck } from '@/lib/coachhelm/v3/chat/grounding';
@@ -50,10 +59,12 @@ import { instructionBlocks } from '@/lib/coachhelm/v3/chat/instructions';
 import { titleFromAnswer, titleFromQuestion } from '@/lib/coachhelm/v3/chat/conversation-title';
 import { claimUserTurn, conversationIdForTurn, createConversation, isUniqueViolation, discardEmptyConversation, getConversation, retitleConversation, touchConversation } from '@/lib/coachhelm/v3/chat/persistence';
 import { runPlayerDecision, runPlayerTurn } from '@/lib/coachhelm/v3/chat/player-turn';
+import { TEAM_FIGURES_KEY, type PlayerFigures } from '@/lib/coachhelm/v3/chat/read-tools';
+import type { StatsScope, StatsWindow, TeamDistancePart } from '@/lib/coachhelm/v3/chat/screen-loaders';
 import { toolsFor } from '@/lib/coachhelm/v3/chat/registry';
 import { describeTurnError } from '@/lib/coachhelm/v3/chat/turn-error';
 import { matchVerified, verifiedHint, type VerifiedMatch } from '@/lib/coachhelm/v3/chat/verified-answers';
-import { sweepHeld } from '@/lib/coachhelm/v3/chat/undo-hold';
+import { sweepHeld, undoStopped } from '@/lib/coachhelm/v3/chat/undo-hold';
 import { reserveBudget, settleSpend, recordSpend, type BudgetReservation } from '@/lib/coachhelm/v3/llm/budget';
 import { buildChatLlmCallRow, ledgerMeasure } from '@/lib/coachhelm/v3/llm/chat-call-row';
 import { CHAT_SUGGESTIONS_TASK, estimateCostUsd } from '@/lib/coachhelm/v3/llm/types';
@@ -63,6 +74,7 @@ import { recordAi } from '@/lib/observability/metrics';
 import { logServerError, logServerEvent } from '@/lib/server-error-logger';
 import { costNotesOf, reportUnpriced } from '@/lib/coachhelm/v3/chat/cost-notes';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { mapWithConcurrency } from '@/lib/supabase/bounded-query';
 import { createClient } from '@/lib/supabase/server';
 import type { Database } from '@/lib/types/database';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -86,16 +98,66 @@ const orNull = <A extends unknown[], R>(load: (...args: A) => Promise<R>) => asy
   }
 };
 
+/** The Stats page's filter for a window, with the sheet's own filters laid over it when the coach asked for a kind of round or a stretch of days. */
+function statsFilter(window: StatsWindow, scope?: StatsScope): ChFilter {
+  const f = filterForFigureWindow(window);
+  if (!scope) return f;
+  const ranged = scope.from || scope.to ? withRange(f, scope.from ?? null, scope.to ?? null) : f;
+  return scope.round_type ? withTypes(ranged, [scope.round_type]) : ranged;
+}
+
+/** `loadPlayersFigures` with the filter on. That loader takes a window and no filter, so this makes its reads and hands them to its own calculation. */
+async function filteredFigures(sb: Sb, timezone: string, ids: string[], window: StatsWindow, scope: StatsScope): Promise<Map<string, PlayerFigures> | null> {
+  if (ids.length === 0) return new Map();
+  const f = statsFilter(window, scope);
+  const start = seasonStartDate(new Date(), timezone);
+  const loaded = await loadSgRounds(sb, ids, { surface: 'ask.player_figures', since: loadSince(f, start, timezone) });
+  if (loaded.error) return null;
+  const byPlayer = groupByPlayer(loaded.rounds);
+  const cache = await loadRoundCache(sb, ids.flatMap((id) => holeRounds(playerWindow(byPlayer.get(id) ?? [], f, start)).map((r) => r.id)), 'ask.player_figures');
+  if (cache.error) return null;
+  const figures = new Map(ids.map((id) => [id, playerFiguresOver(byPlayer.get(id) ?? [], f, start, cache.byRound)]));
+  if (ids.length >= 2) figures.set(TEAM_FIGURES_KEY, teamFiguresOver(loaded.rounds, ids, f, start, cache.byRound));
+  return figures;
+}
+
+/** How many players' shots are read at once for a team table: a roster side by side would be a dozen seasons of shots in one go. */
+const TEAM_SHOTS_AT_ONCE = 4;
+
+/**
+ * Every active player's strokes-to-hole-out cells: the rounds cut as the Stats page cuts the ones whose shots it reads (`puttScopeRounds`),
+ * then the same `getDetailedStats` run over exactly those rounds. That action checks for itself that the signed-in coach may read each player.
+ */
+async function teamDistance(sb: Sb, who: { timezone: string; roster: ReadonlyArray<{ id: string }> }, window: StatsWindow, scope?: StatsScope): Promise<TeamDistancePart[] | null> {
+  const f = statsFilter(window, scope);
+  const start = seasonStartDate(new Date(), who.timezone);
+  const ids = who.roster.map((p) => p.id);
+  if (ids.length === 0) return [];
+  const loaded = await loadSeasonRounds(sb, ids, { surface: 'ask.team_distance', since: loadSince(f, start, who.timezone) });
+  if (loaded.error) return null;
+  const byPlayer = groupByPlayer(loaded.rounds);
+  return mapWithConcurrency(ids, TEAM_SHOTS_AT_ONCE, async (id): Promise<TeamDistancePart> => {
+    const rounds = puttScopeRounds(byPlayer.get(id) ?? [], f, start);
+    const days = rounds.map((r) => r.round_date.slice(0, 10)).sort();
+    const part = { player_id: id, rounds: rounds.length, window_start: days[0] ?? null, window_end: days[days.length - 1] ?? null };
+    if (rounds.length === 0) return { ...part, stats: {} };
+    const stats = await getDetailedStats(id, rounds.map((r) => r.id)).catch(() => null);
+    // The action answers a failed read with zeroed or round-level Stats, as the Stats page knows: neither is a player with no shots.
+    return { ...part, stats: !stats || stats.roundsPlayed === 0 || isRoundLevelFallback(stats, rounds.length) ? null : stats };
+  });
+}
+
 /** A coach's loaders: every screen of their team. */
 function coachScreenLoaders(sb: Sb, who: { team_id: string; coach_id: string; timezone: string; roster: ReadonlyArray<{ id: string }> }): ScreenLoaders {
   const teamId = who.team_id;
   const timezone = who.timezone;
   return {
-    playerFigures: orNull((ids, window) => loadPlayersFigures(sb, { timezone }, ids, window)),
+    playerFigures: orNull((ids, window, scope) => (scope ? filteredFigures(sb, timezone, ids, window, scope) : loadPlayersFigures(sb, { timezone }, ids, window))),
     puttBands: orNull((id, window) => loadPlayerPuttBands(sb, { timezone }, id, window)),
     teamStrokesGained: orNull((window) => loadTeamStrokesGained(sb, { timezone, playerIds: who.roster.map((p) => p.id) }, window)),
-    playerStats: orNull((playerId, w) => loadPlayerProfile({ viewer: 'coach', teamId, playerId, window: w === 'season' ? 'season' : 'last10', filter: filterForFigureWindow(w) })),
-    teamStats: orNull((w) => loadTeamStats({ teamId, window: w === 'season' ? 'season' : 'last10', filter: filterForFigureWindow(w) })),
+    playerStats: orNull((playerId, w, scope) => loadPlayerProfile({ viewer: 'coach', teamId, playerId, window: w === 'season' ? 'season' : 'last10', filter: statsFilter(w, scope) })),
+    teamStats: orNull((w, scope) => loadTeamStats({ teamId, window: w === 'season' ? 'season' : 'last10', filter: statsFilter(w, scope) })),
+    teamDistance: orNull((w, scope) => teamDistance(sb, who, w, scope)),
     roster: orNull(() => loadRoster({ teamId, coachId: who.coach_id })),
     teamRounds: orNull(() => loadTeamRounds({ teamId })),
     qualifierList: orNull(() => loadQualifierList({ role: 'coach', teamId, playerId: null })),
@@ -116,9 +178,9 @@ function playerScreenLoaders(sb: Sb, who: { team_id: string; player_id: string; 
   const timezone = who.timezone;
   const own = (id: string) => id === who.player_id;
   return {
-    playerFigures: orNull((ids, window) => loadPlayersFigures(sb, { timezone }, ids.filter(own), window)),
+    playerFigures: orNull((ids, window, scope) => (scope ? filteredFigures(sb, timezone, ids.filter(own), window, scope) : loadPlayersFigures(sb, { timezone }, ids.filter(own), window))),
     puttBands: orNull(async (id, window) => (own(id) ? loadPlayerPuttBands(sb, { timezone }, id, window) : null)),
-    playerStats: orNull(async (playerId, w) => (own(playerId) ? loadPlayerProfile({ viewer: 'player', teamId, playerId, window: w === 'season' ? 'season' : 'last10', filter: filterForFigureWindow(w) }) : null)),
+    playerStats: orNull(async (playerId, w, scope) => (own(playerId) ? loadPlayerProfile({ viewer: 'player', teamId, playerId, window: w === 'season' ? 'season' : 'last10', filter: statsFilter(w, scope) }) : null)),
     qualifierList: orNull(() => loadQualifierList({ role: 'player', teamId, playerId: who.player_id })),
     qualifierBoard: orNull((qualifierId) => loadQualifierDetail({ role: 'player', teamId, playerId: who.player_id, qualifierId })),
     myRounds: orNull(() => loadRoundsLibrary({ playerId: who.player_id, teamId })),
@@ -130,9 +192,6 @@ function playerScreenLoaders(sb: Sb, who: { team_id: string; player_id: string; 
 
 /** Worst-case one-turn spend at the rates of the model the surface runs on, for the pre-flight gate only. What is billed is what the API reports. */
 const turnCostEstimateUsd = (ledgerId: string): number => estimateCostUsd(ledgerId, 12000, 2500);
-
-/** A stored question with no answer yet is still being answered for this long: the turn's own deadline is 108 s and the route's cap 120 s. */
-const IN_FLIGHT_WINDOW_MS = 100_000;
 
 const Body = z
   .object({
@@ -271,24 +330,25 @@ function storedTurnResponse(row: TurnRow, conversationId: string): Response {
 
 /**
  * What a request for a turn that already has rows should do. An answer that is stored is sent again (no model call). A question stored a
- * moment ago with no answer yet is the first request's, still working: this one is refused. A question stored long ago and never answered,
- * or one whose answer failed, is a request that is over: its retry runs.
+ * moment ago with no answer yet is the first request's, still working (so is one whose failed answer is being tried again): this one is
+ * refused. A question stored long ago and never answered, or one whose answer failed, is a request that is over: its retry runs.
  */
 function turnVerdict(rows: readonly TurnRow[], clientTurnId: string): { kind: 'replay'; row: TurnRow } | { kind: 'in_flight' } | { kind: 'run' } {
-  const answered = rows.find((r) => r.role === 'assistant' && r.client_turn_id === clientTurnId && r.status !== 'failed');
-  if (answered) return { kind: 'replay', row: answered };
-  const asking = rows.find((r) => r.role === 'user' && r.client_turn_id === clientTurnId);
-  const answering = rows.some((r) => r.role === 'assistant' && r.client_turn_id === clientTurnId);
-  if (asking && !answering && Date.now() - Date.parse(asking.created_at) < IN_FLIGHT_WINDOW_MS) return { kind: 'in_flight' };
-  return { kind: 'run' };
+  const answer = rows.find((r) => r.role === 'assistant' && r.client_turn_id === clientTurnId);
+  if (answer && answer.status !== 'failed') return { kind: 'replay', row: answer };
+  const began = answer ? retryBegan(answer.ui_parts) : rows.find((r) => r.role === 'user' && r.client_turn_id === clientTurnId)?.created_at;
+  return { kind: stillAnswering(began) ? 'in_flight' : 'run' };
 }
 
-const IN_FLIGHT_REFUSAL = 'That question is already being answered.';
+/** The same question is being answered by an earlier request. The browser is told which chat that is, so it can pick the answer up. */
+const inFlightRefusal = (conversationId: string): Response =>
+  NextResponse.json({ error: 'That question is already being answered.', kind: 'rate' satisfies ChatErrorKind, reason: 'turn_in_flight' }, { status: 409, headers: { 'x-conversation-id': conversationId } });
 
 /** No grant to send this person's data to Anthropic: nothing is read, created or sent. The screen offers the consent sheet. */
 const consentRefusal = () => refuse(403, AI_CONSENT_REFUSAL, 'consent');
 
 export async function POST(req: NextRequest) {
+  const arrivedAt = Date.now();
   const supabase = await createClient();
   // One `getUser` (the auth server, not the cookie's copy) serves both the context and the person's own permission to send
   // their data to Anthropic (App Store 5.1.2(i)). A failed read is no user: the context then answers 401, and the consent is
@@ -311,7 +371,7 @@ export async function POST(req: NextRequest) {
       const loaders = (who: PlayerChatContext) => playerScreenLoaders(supabase, who);
       // The player's answer to one of their own cards (owner, 11 Dec 2026): no model, their own ledger row, their own Confirm.
       if (body.data.input.kind !== 'message') return runPlayerDecision(supabase, body.data.input, loaders);
-      return runPlayerTurn(supabase, { text: body.data.input.text, clientTurnId: body.data.client_turn_id, screen: body.data.screen }, req.signal, loaders);
+      return runPlayerTurn(supabase, { text: body.data.input.text, clientTurnId: body.data.client_turn_id, screen: body.data.screen, arrivedAt }, req.signal, loaders);
     }
     if (err instanceof CoachContextError) return refuse(err.status, err.message, kindForStatus(err.status));
     await logServerError('chat/stream: context resolution failed', { action: 'v3.chat.stream.ctx' });
@@ -357,7 +417,7 @@ export async function POST(req: NextRequest) {
       // time; this early look only saves the claim below, which is what settles a race.
       const verdict = turnVerdict(loaded.rows, clientTurnId);
       if (verdict.kind === 'replay') return storedTurnResponse(verdict.row, conversationId);
-      if (verdict.kind === 'in_flight') return refuse(409, IN_FLIGHT_REFUSAL, 'rate', { reason: 'turn_in_flight' });
+      if (verdict.kind === 'in_flight') return inFlightRefusal(conversationId);
     }
   } else if (input.kind !== 'message') {
     return refuse(404, 'Conversation not found', 'gone');
@@ -435,7 +495,11 @@ export async function POST(req: NextRequest) {
           firstAnswer = !loaded.rows.some((r) => r.role === 'assistant' && r.status !== 'failed');
           const verdict = turnVerdict(loaded.rows, clientTurnId);
           if (verdict.kind === 'replay') turnRefusal = storedTurnResponse(verdict.row, conversationId);
-          else if (verdict.kind === 'in_flight') turnRefusal = refuse(409, IN_FLIGHT_REFUSAL, 'rate', { reason: 'turn_in_flight' });
+          else if (verdict.kind === 'in_flight') turnRefusal = inFlightRefusal(conversationId);
+          else {
+            const failedTry = loaded.rows.find((r) => r.role === 'assistant' && r.client_turn_id === clientTurnId);
+            if (failedTry) await markRetried(supabase, failedTry).catch(() => undefined);
+          }
         }
       }
     }
@@ -461,7 +525,7 @@ export async function POST(req: NextRequest) {
 
     // Nothing that changes during a conversation's life is in the prompt: the policy block is the same for every team, the team block changes
     // only with the roster. Today's date, the screen the chat was opened from, the conversation's tone and (on a conversation's first
-    // answered turn) the coach's standing notes go to the model as a system message after the coach's own, and are stored with the turn.
+    // answered turn) the coach's standing notes open the coach's message as the app's note, and are stored with the turn.
     // A decision request sends none: its turn already has its line.
     const blocks = instructionBlocks(surface, ctx);
     // One tool list per surface, the same bytes on every request, so it is cached.
@@ -470,11 +534,14 @@ export async function POST(req: NextRequest) {
     // (which answers with Clubhouse addresses) is offered to every team.
     let turnNote: string | null = null;
     let screenEcho: ChatScreenEcho | null = null;
+    // The plan on the coach's screen, once the resolver has found it to be their team's: what "this plan" means to the practice read.
+    let openPlan: string | null = null;
     // One of the questions coaches ask most, matched from the words alone: the turn is told to read the saved answer first.
     let verified: VerifiedMatch | null = null;
     if (input.kind === 'message') {
       // Neither read throws; without the notes migration there are simply no notes and no tone.
       const [where, knows] = await Promise.all([turnContext(supabase, ctx, parsed.data.screen), readStandingNotes(supabase, ctx, isNewConversation ? null : convId)]);
+      openPlan = where.screen?.plan?.id ?? null;
       screenEcho = where.screen?.place ? { screen: where.screen.screen, label: where.screen.place.name } : null;
       // "First" is the first turn that stays in the stored history: a failed first attempt leaves only its question behind, so its retry
       // still carries the notes.
@@ -512,14 +579,17 @@ export async function POST(req: NextRequest) {
         model: anthropicModelClient,
         tools,
         system: { stable: blocks.policy, team: blocks.team },
-        toolContext: { sb: supabase, who: ctx, conversationId: convId, surface, loaders: coachScreenLoaders(supabase, ctx) },
+        toolContext: { sb: supabase, who: ctx, conversationId: convId, surface, loaders: coachScreenLoaders(supabase, ctx), ...(openPlan ? { open: { plan_id: openPlan } } : {}) },
         tasks: { coachId: ctx.coach_id, teamId: ctx.team_id, timezone: ctx.timezone, defer: later },
         maxSteps: CHAT_MAX_STEPS,
         profile,
         features: chatFeatures(surface),
         turnNote,
         screen: screenEcho,
-        requestSignal: req.signal,
+        // Not the request's signal: a phone that locks part-way comes back to the whole answer (`GET`). Stop is a request of its own.
+        requestSignal: undefined,
+        // A card's request has no question of its own to leave word on. Its card is taken back in the ledger, whichever process holds it.
+        stoppable: { userId: ctx.user_id, arrivedAt, ...(input.kind === 'message' ? { askedToStop: () => stopWasAsked(supabase, { conversationId: convId, clientTurnId, since: arrivedAt }) } : {}) },
         store: { loaded, coachId: ctx.coach_id },
         clientTurnId,
         describeError: describeTurnError,
@@ -536,6 +606,84 @@ export async function POST(req: NextRequest) {
     await settleOnce(0);
     if (createdHere) await discardEmptyConversation(supabase, convId).catch(() => undefined);
     await logServerError(`chat/stream: the turn could not start: ${describeError(err)}`, { action: 'v3.chat.stream.start' });
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
+  }
+}
+
+const TurnKey = z.string().min(1).max(128);
+
+const StopBody = z.object({
+  client_turn_id: TurnKey,
+  conversation_id: z.string().uuid().nullish(),
+  /** The cards the request was confirming, when it was a Confirm. */
+  cards: z.array(z.string().min(1).max(200)).max(20).optional(),
+});
+
+/**
+ * Stop: the person pressed it while their answer was being written. The turn ends where it is and what had arrived is stored. When this
+ * process is not the one writing it, word is left on the question, and the one that is finds it there within a couple of seconds.
+ * `stopped: false`: nothing was being written under that key (it had just finished, or it is a player's in another process, which is
+ * not stored and so has nowhere to leave word).
+ *
+ * Stop while a card is going through takes the card back, as its Undo does (`undone` lists the ones it reached in time). It is done here,
+ * in the ledger, and not by the browser one card at a time: the hold may not have begun yet, and a phone can lock the moment after.
+ */
+export async function DELETE(req: NextRequest) {
+  const body = StopBody.safeParse(withoutPlayerThread(await req.json().catch(() => null)));
+  if (!body.success) return refuse(400, 'Bad request', null);
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) return refuse(401, 'Unauthorized', 'signed_out');
+  const { client_turn_id: turn, conversation_id: named, cards = [] } = body.data;
+  const here = stopTurn(data.user.id, turn) !== null;
+  if (here && cards.length === 0) return NextResponse.json({ stopped: true, undone: [] });
+  try {
+    const owner = await runOwnerFor(supabase, data.user.id);
+    if (!owner) return NextResponse.json({ stopped: here, undone: [] });
+    if (cards.length > 0) return NextResponse.json({ stopped: here, undone: await undoStopped(supabase, owner, cards) });
+    return NextResponse.json({ stopped: owner.coach_id !== undefined && (await leaveWordToStop(supabase, owner.coach_id, turn, named ?? null)), undone: [] });
+  } catch (err) {
+    await logServerError(`chat/stream: Stop could not be carried out: ${describeError(err)}`, { action: 'v3.chat.stream.stop' });
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
+  }
+}
+
+/** The rows are read and written as the coach, so a key that is not in a chat of theirs finds nothing. */
+async function leaveWordToStop(sb: Sb, coachId: string, turn: string, named: string | null): Promise<boolean> {
+  // A first question stopped before its chat had a name in this browser: the name is made from the coach and the key.
+  const conversationId = named ?? conversationIdForTurn(coachId, turn);
+  const rows = await loadTurn(sb, conversationId, turn);
+  const question = rows.find((r) => r.role === 'user');
+  return question && turnVerdict(rows, turn).kind === 'in_flight' ? markStopped(sb, question) : false;
+}
+
+/**
+ * What became of a question whose answer this browser stopped hearing: its line dropped, the phone was locked, the page was opened again.
+ *
+ *   200  the answer, as the stream that rebuilds it.
+ *   202  still being written: ask again in a moment.
+ *   404  nothing is coming. It was never stored, or its answer failed, and Try again asks it again.
+ *
+ * `turn` is the question's own key, `conversation` its chat; left out, the chat that a first question under that key makes. It reads the
+ * turn's own rows and nothing else: no model is called, nothing is written, and it is not a question for the rate limit.
+ */
+export async function GET(req: NextRequest) {
+  const asked = new URL(req.url).searchParams;
+  const query = z.object({ turn: TurnKey, conversation: z.string().uuid().nullable() }).safeParse({ turn: asked.get('turn'), conversation: asked.get('conversation') });
+  if (!query.success) return refuse(400, 'Bad request', null);
+  const supabase = await createClient();
+  const who = await chatCoachOf(supabase);
+  if (who instanceof NextResponse) return who;
+  const conversationId = query.data.conversation ?? conversationIdForTurn(who.coach_id, query.data.turn);
+  try {
+    const [chat, rows] = await Promise.all([getConversation(supabase, conversationId), loadTurn(supabase, conversationId, query.data.turn)]);
+    if (!chat || chat.coach_id !== who.coach_id || chat.archived_at) return refuse(404, 'Conversation not found', 'gone');
+    const verdict = turnVerdict(rows, query.data.turn);
+    if (verdict.kind === 'replay') return storedTurnResponse(verdict.row, conversationId);
+    if (verdict.kind === 'in_flight') return NextResponse.json({ answering: true }, { status: 202, headers: { 'cache-control': 'no-store', 'x-conversation-id': conversationId } });
+    return refuse(404, 'No answer is coming.', 'lost');
+  } catch (err) {
+    await logServerError(`chat/stream: the turn could not be read: ${describeError(err)}`, { action: 'v3.chat.stream.pick_up' });
     return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
 }

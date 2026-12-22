@@ -67,7 +67,7 @@ const show = (load: ChAskLoad, chat = fakeChat()) => {
           {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
           <ClubhouseMarker role="coach">
             <div className="ch-root" data-ui="clubhouse">
-              <Ask load={load} chat={chat.hook} />
+              <Ask load={load} look={undefined} chat={chat.hook} />
             </div>
           </ClubhouseMarker>
         </PhoneChromeProvider>

@@ -45,7 +45,7 @@ export function peopleOf(p: ActionProposal, roster: readonly CardPerson[] = [], 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const noon = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`);
 
-/** "Thu 12 Nov" from an ISO day. Anything else comes back as it is: a planner that already wrote words is not rewritten. */
+/** "Thu, Nov 12" from an ISO day. Anything else comes back as it is: a planner that already wrote words is not rewritten. */
 export function dayWords(iso: string | null | undefined, long = false): string {
   if (!iso) return '';
   if (!DAY.test(iso.slice(0, 10))) return iso;

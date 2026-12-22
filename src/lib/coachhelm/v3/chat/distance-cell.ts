@@ -18,6 +18,8 @@ export interface CellHole {
   course: string | null;
   hole: number;
   strokes: number;
+  /** On a team read: whose hole it was. */
+  player?: string;
 }
 
 export interface CellHoles {
@@ -36,7 +38,8 @@ export interface CellHoles {
 
 export type CellRequest = { from_yards: number; to_yards: number; lie: DistanceLie };
 
-export function cellHolesOf(stats: DistanceStats, req: CellRequest): CellHoles | { error: string } {
+/** `whose`: on a team read, the player a round belongs to. */
+export function cellHolesOf(stats: DistanceStats, req: CellRequest, whose?: (roundId: string) => string | undefined): CellHoles | { error: string } {
   const band = DISTANCE_BANDS.find((b) => b.from_yards === req.from_yards && b.to_yards === req.to_yards);
   if (!band) return { error: `There is no ${req.from_yards} to ${req.to_yards} yard row; the rows are ${DISTANCE_BANDS.map((b) => `${b.from_yards} to ${b.to_yards}`).join(', ')}.` };
   if (!DISTANCE_LIES.includes(req.lie)) return { error: `There is no ${req.lie} column.` };
@@ -54,7 +57,7 @@ export function cellHolesOf(stats: DistanceStats, req: CellRequest): CellHoles |
     lie: req.lie,
     n: cell.n,
     mean: Math.round((cell.sum / cell.n) * 100) / 100,
-    holes: all.slice(0, CELL_HOLES_CAP).map((h) => ({ round_id: h.r, date: rounds[h.r]?.date ?? '', course: rounds[h.r]?.course ?? null, hole: h.h, strokes: h.s })),
+    holes: all.slice(0, CELL_HOLES_CAP).map((h) => ({ round_id: h.r, date: rounds[h.r]?.date ?? '', course: rounds[h.r]?.course ?? null, hole: h.h, strokes: h.s, ...(whose?.(h.r) ? { player: whose(h.r) } : {}) })),
     more: Math.max(0, all.length - CELL_HOLES_CAP),
     reconciles: held.length === cell.n && Math.abs(total - cell.sum) < 1e-9,
   };
@@ -66,7 +69,7 @@ export function cellHolesLines(c: CellHoles): string[] {
   if (!c.reconciles) return [`${where}: ${c.n} shots, average ${c.mean}. The holes behind this cell were not part of this read, so none are listed.`];
   return [
     `The ${c.n} holes behind ${where} (average ${c.mean} strokes to hole out), most strokes first:`,
-    ...c.holes.map((h) => `  ${h.date}${h.course ? `, ${h.course}` : ''}, hole ${h.hole}: ${h.strokes} strokes [round ${h.round_id}]`),
+    ...c.holes.map((h) => `  ${h.date}${h.player ? `, ${h.player}` : ''}${h.course ? `, ${h.course}` : ''}, hole ${h.hole}: ${h.strokes} strokes [round ${h.round_id}]`),
     ...(c.more ? [`  and ${c.more} more, none worse than the last one listed.`] : []),
     'Each is the strokes from the approach to the hole, penalties included; it does not say why the hole went the way it did.',
   ];

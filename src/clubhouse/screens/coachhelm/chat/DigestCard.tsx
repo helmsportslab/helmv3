@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, ChevronDown } from 'lucide-react';
+import { useState } from 'react';
 import type { ChAskDigest } from '../../../data/coachhelm-chat-shape';
 import { haptic } from '../../../lib/haptics';
 import { Icon } from '../../../ui/Icon';
@@ -14,7 +15,10 @@ export function fillAsk(question: string): void {
   window.dispatchEvent(new CustomEvent('ch-ask-fill', { detail: question }));
 }
 
-export function AskDigestCard({ digest }: { digest: ChAskDigest }) {
+export function AskDigestCard({ digest, show }: { digest: ChAskDigest; /** How many lines show before "N more" (option A's home); all of them when absent, or when only one would be left over. */ show?: number }) {
+  const [all, setAll] = useState(false);
+  const folded = !all && show !== undefined && digest.lines.length > show + 1;
+  const lines = folded ? digest.lines.slice(0, show) : digest.lines;
   const kind = digest.eventKind === 'qualifier' ? 'Qualifier' : 'Tournament';
   return (
     <section className="ch-ak-digest" aria-label={`${digest.eventName} digest`} data-ch="ask-digest" data-ch-code="CH-13901">
@@ -25,7 +29,7 @@ export function AskDigestCard({ digest }: { digest: ChAskDigest }) {
         </small>
       </header>
       <ul>
-        {digest.lines.map((l) => (
+        {lines.map((l) => (
           <li key={l.id}>
             <button data-ctl="CTL-P013-311"
               type="button"
@@ -41,6 +45,23 @@ export function AskDigestCard({ digest }: { digest: ChAskDigest }) {
             </button>
           </li>
         ))}
+        {folded && (
+          <li>
+            <button
+              data-ctl="CTL-P013-344"
+              type="button"
+              className="ch-ak-digest__more"
+              aria-expanded={false}
+              onClick={() => {
+                haptic('select');
+                setAll(true);
+              }}
+            >
+              <span>{digest.lines.length - lines.length} more</span>
+              <Icon icon={ChevronDown} size={16} />
+            </button>
+          </li>
+        )}
       </ul>
       <small className="ch-ak-digest__foot">Computed from your team&rsquo;s rounds · tap a line to ask about it</small>
     </section>

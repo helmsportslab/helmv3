@@ -61,6 +61,8 @@ export interface CardCopy {
   hold: (seconds: number) => string;
   /** After Undo. */
   undone: string;
+  /** How things stand when the card is set aside: `undone` without its first word ("The event is still on, and nobody was told."). */
+  asItWas: string;
   /** What a failure leaves behind, when the receipt does not say. */
   untouched: string;
   /** Where Open goes, in the app's words. Null: the receipt has no link yet (CAPABILITIES E-12). */
@@ -135,6 +137,10 @@ const ROWS: Record<string, Row> = {
   close_poll: { head: 'Close the poll', icon: Vote, primary: 'Close the poll', busy: 'Closing…', badge: 'Closed', reach: 'visible', undone: 'Undone. The poll is still open.', home: 'the thread', dismiss: 'Keep it open' },
   unpublish_practice_plan: { head: 'Take the plan down', icon: ClipboardX, primary: 'Take it down', busy: 'Taking down…', badge: 'Taken down', reach: sendsWhenTold, told: (p) => p.recipients?.length ?? 0, undone: 'Undone. The plan is still published, and nobody was told.', home: 'the plan', dismiss: 'Keep it up' },
   update_recruit_stage: { head: 'Recruit', icon: UserCog, primary: 'Save', busy: 'Saving…', badge: 'Saved', reach: 'private', mark: 'Coaches only', undone: 'Undone. The recruit is as it was.', home: 'Recruiting' },
+  // Tournaments, 21 Dec 2026 (tasks/tournament-tasks.ts, tournament-edit-tasks.ts). Cancelling one round, or putting one back, is the same tool.
+  create_tournament: { head: 'New tournament', icon: Trophy, primary: (_p, told) => (told ? `Add and invite ${told}` : 'Add the tournament'), busy: 'Adding…', badge: 'Added', reach: sendsWhenTold, told: (p) => p.recipients?.length ?? 0, undone: 'Undone. The tournament was not added, and nobody was told.', home: 'the tournament' },
+  update_tournament: { head: 'Change the tournament', icon: Trophy, primary: (_p, told) => (told ? `Save and tell ${plural(told, 'player')}` : 'Save changes'), busy: 'Saving…', badge: 'Saved', reach: sendsWhenTold, told: (p) => p.recipients?.length ?? 0, undone: 'Undone. The tournament is as it was, and nobody was told.', home: 'the tournament' },
+  cancel_tournament: { head: 'Tournament', icon: CalendarX, primary: (p, told) => (/^Restore/.test(p.action) ? 'Put it back on' : `${p.action.replace(' a ', ' the ')}${told ? ` and tell ${told}` : ''}`), busy: 'Saving…', badge: 'Saved', reach: sendsWhenTold, told: (p) => p.recipients?.length ?? 0, undone: 'Undone. The tournament is as it was, and nobody was told.', home: 'the tournament', dismiss: 'Not now' },
   // A player's own Ask (11 Dec 2026, tasks/player-tasks.ts). Nothing goes to a teammate; their coaches see the answer.
   rsvp_event: { head: 'Your reply', icon: CalendarCheck, primary: 'Send reply', busy: 'Replying…', badge: 'Replied', reach: 'private', mark: 'Your coaches see it', undone: 'Undone. Your reply is as it was.', home: 'Calendar' },
   acknowledge_announcement: { head: 'Acknowledge', icon: BookCheck, primary: 'Acknowledge', busy: 'Saving…', badge: 'Acknowledged', reach: 'private', mark: 'Your coaches see it', undone: 'Undone. It is not acknowledged.', home: 'Team Hub' },
@@ -149,6 +155,9 @@ const PAST: Record<NonNullable<Row['verb']>, { not: string; soon: string }> = {
   published: { not: 'Not published yet', soon: 'Publishes' },
 };
 
+const NOTHING_DONE = 'Undone. Nothing was saved, and nobody was told.';
+const asItWas = (undone: string): string => undone.replace(/^Undone\.\s*/, '');
+
 /** The tools this table knows: every `kind: 'task'` tool in the registry (a test holds the two lists together). */
 export const CARD_TOOLS: readonly string[] = Object.keys(ROWS);
 
@@ -158,7 +167,7 @@ export function cardCopy(tool: string, proposal: ActionProposal): CardCopy {
     // A task this table has not met: the plan's own words, and the cautious reading of its reach.
     const truth = reachOf(proposal, tellsSomebody(proposal) ? 'sends' : 'private');
     const told = truth.reach === 'sends' ? (proposal.recipients?.length ?? toldInLine(proposal)) : 0;
-    return { head: proposal.action, icon: ClipboardCheck, primary: 'Confirm', busy: 'Working…', badge: 'Done', reach: truth.reach, mark: truth.mark ?? (truth.reach === 'sends' ? 'Sends' : truth.reach === 'visible' ? MARK.visible : 'Nobody is told'), told, hold: holdLine('saved', told), undone: 'Undone. Nothing was saved, and nobody was told.', untouched: 'Nothing was saved.', home: null, immediate: proposal.undo?.window === false, dismiss: 'Not now' };
+    return { head: proposal.action, icon: ClipboardCheck, primary: 'Confirm', busy: 'Working…', badge: 'Done', reach: truth.reach, mark: truth.mark ?? (truth.reach === 'sends' ? 'Sends' : truth.reach === 'visible' ? MARK.visible : 'Nobody is told'), told, hold: holdLine('saved', told), undone: NOTHING_DONE, asItWas: asItWas(NOTHING_DONE), untouched: 'Nothing was saved.', home: null, immediate: proposal.undo?.window === false, dismiss: 'Not now' };
   }
   // The plan's own word on who is sent something and who can see it outranks the catalogue's reading of an older card.
   const read = typeof row.reach === 'function' ? row.reach(proposal) : row.reach;
@@ -176,7 +185,8 @@ export function cardCopy(tool: string, proposal: ActionProposal): CardCopy {
     mark: truth.mark ?? (reach === 'private' ? (row.mark ?? MARK.private) : MARK[reach]),
     told,
     hold: holdLine(verb, told),
-    undone: row.undone ?? 'Undone. Nothing was saved, and nobody was told.',
+    undone: row.undone ?? NOTHING_DONE,
+    asItWas: asItWas(row.undone ?? NOTHING_DONE),
     untouched: verb === 'saved' ? 'Nothing was saved.' : `Nothing was ${verb}.`,
     home: row.home,
     immediate: proposal.undo ? !proposal.undo.window : !!row.immediate,

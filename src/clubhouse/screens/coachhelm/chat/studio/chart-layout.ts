@@ -2,6 +2,7 @@ import type { Measurement, MeasurementSeries } from '@/lib/coachhelm/v3/chat/pro
 import type { ChartBlock } from '@/lib/coachhelm/v3/chat/visuals/composition';
 import { fmtDay, formatValue, isToPar, type AskTable } from '../../../../data/coachhelm-chat-thread';
 import type { StudioTone } from './types';
+import { fewCount, fewOf, type Few } from '../../../../lib/few-sample';
 import { changeTone } from '../../../../lib/format';
 import { plural } from '../../../../lib/plural';
 import { rebuiltHref } from '../../../../shell/nav';
@@ -28,6 +29,8 @@ export interface ChartValue {
   value: number;
   display: string;
   sample: string | null;
+  /** It rests on too few to read (lib/few-sample.ts): its mark is hollow and its sample is always said beside it. */
+  few: Few | null;
   tone: StudioTone;
 }
 export interface ChartRow {
@@ -46,6 +49,8 @@ export interface ChartPoint {
   display: string;
   /** Milliseconds, for a line over dates; null over bands. */
   t: number | null;
+  /** The count beside a point that rests on too few to read ("0 of 2"); null when the point can be read. */
+  few: string | null;
   note: string | null;
 }
 export interface ChartLine {
@@ -193,7 +198,7 @@ function figurePanels(block: ChartBlock, on: Set<string>, pins: Pins): { panels:
         key: rid,
         label: block.by === 'player' ? head.entity.label : metricLabel(head),
         href: block.by === 'player' && head.entity.kind === 'player' ? playerStatsHref(head.entity.id) : null,
-        values: cells.map((m) => ({ key: several ? groupKey(m) : rid, label: block.by === 'player' ? metricLabel(m) : m.entity.label, value: m.value, display: formatValue(m.value, m.unit, m), sample: sampleOf(m), tone: toneOf(m.unit, m.value) })),
+        values: cells.map((m) => ({ key: several ? groupKey(m) : rid, label: block.by === 'player' ? metricLabel(m) : m.entity.label, value: m.value, display: formatValue(m.value, m.unit, m), sample: sampleOf(m), few: fewOf(m.sample_size, m.sample_unit), tone: toneOf(m.unit, m.value) })),
         on: on.has(rid),
         note: pins.take(rid),
       };
@@ -261,7 +266,7 @@ function seriesPanels(block: ChartBlock, on: Set<string>, pins: Pins): { panels:
         label: lineLabel(s),
         on: on.has(s.entity.id) || on.has(s.metric_id),
         note: null,
-        points: s.points.map((p) => ({ key: pointKey(p), label: pointLabel(p), value: p.value, display: formatValue(p.value, s.unit, s), t: p.bucket === null ? Date.parse(p.at) : null, note: null })),
+        points: s.points.map((p) => ({ key: pointKey(p), label: pointLabel(p), value: p.value, display: formatValue(p.value, s.unit, s), t: p.bucket === null ? Date.parse(p.at) : null, few: s.unit === 'percent' && fewOf(p.sample_size, 'attempts') ? fewCount(p.value, p.sample_size, true) : null, note: null })),
       }));
       // A note is pinned to a round or a band (on the first line that has it), else to a whole line.
       for (const l of lines) for (const p of l.points) p.note = pins.take(p.key);
@@ -282,7 +287,7 @@ function seriesPanels(block: ChartBlock, on: Set<string>, pins: Pins): { panels:
       key: k,
       label: labels.get(k)!,
       href: null,
-      values: mine.flatMap((s) => s.points.filter((p) => pointKey(p) === k).map((p) => ({ key: several ? lineKey(s) : k, label: lineLabel(s), value: p.value, display: formatValue(p.value, s.unit, s), sample: p.sample_size > 0 && s.unit === 'percent' ? plural(p.sample_size, 'attempt') : null, tone: toneOf(s.unit, p.value) }))),
+      values: mine.flatMap((s) => s.points.filter((p) => pointKey(p) === k).map((p) => ({ key: several ? lineKey(s) : k, label: lineLabel(s), value: p.value, display: formatValue(p.value, s.unit, s), sample: p.sample_size > 0 && s.unit === 'percent' ? plural(p.sample_size, (s.sample_unit ?? 'attempts').replace(/s$/, '')) : null, few: s.unit === 'percent' ? fewOf(p.sample_size, 'attempts') : null, tone: toneOf(s.unit, p.value) }))),
       on: on.has(k),
       note: pins.take(k),
     }));
@@ -300,10 +305,10 @@ export function chartLayout(block: ChartBlock): ChartLayout {
   // The table: every value the chart draws, one row each.
   const rows: Array<Array<string | number>> = [];
   for (const p of panels) {
-    for (const r of p.rows ?? []) for (const v of r.values) rows.push([p.title ?? '', r.label, v.key === r.key ? '' : v.label, v.display]);
-    for (const l of p.lines ?? []) for (const pt of l.points) rows.push([p.title ?? '', l.label, pt.label, pt.display]);
+    for (const r of p.rows ?? []) for (const v of r.values) rows.push([p.title ?? '', r.label, v.key === r.key ? '' : v.label, v.display, v.few ? (v.sample ?? '') : '']);
+    for (const l of p.lines ?? []) for (const pt of l.points) rows.push([p.title ?? '', l.label, pt.label, pt.display, pt.few ?? '']);
   }
-  const columns = ['Panel', 'Row', 'Series', 'Value'];
+  const columns = ['Panel', 'Row', 'Series', 'Value', 'Small sample'];
   const keep = columns.map((_, i) => i === 3 || rows.some((r) => r[i] !== ''));
   return {
     title: block.title,

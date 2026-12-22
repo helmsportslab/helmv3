@@ -47,3 +47,8 @@ export function channelWords(channels: readonly string[]): string {
 
 /** A receipt that failed because the card is no longer true: asking again is the only way on, so there is no Try again. */
 export const isOutOfDate = (r: ActionReceipt | null): boolean => r?.error === 'card_out_of_date';
+
+/** What the server's sentence says when it could not look, for a receipt stored before it said so in a field (22 Dec 2026). */
+const COULD_NOT_CHECK = /\bI could not check (?:whether|which)\b|\bmay or may not have gone\b|\binterrupted before it finished\b|^Could not finish that\.$/;
+/** A receipt whose write may have landed and could not be looked for: the card says that, and never that nothing was saved. */
+export const isUnclear = (r: ActionReceipt | null): boolean => r?.status === 'failed' && !isOutOfDate(r) && (r.outcome_unknown === true || COULD_NOT_CHECK.test(r.summary));

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../../lib/haptics', () => ({ haptic: vi.fn() }));
 
-import { restoredStop } from '../../../../data/coachhelm-chat-thread';
+import { stoppedTurnOf } from '../../../../data/coachhelm-chat-thread';
 import { TurnNotice } from '../parts/TurnNotice';
 import { TURN_ERROR_COPY } from '@/lib/coachhelm/v3/chat/turn-error';
 
@@ -37,19 +37,26 @@ describe('the turn notice', () => {
     expect(screen.getByRole('status').querySelector('.t')?.textContent).toBe('Ask it again for the whole answer.');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
+
+  it('one the coach stopped on an earlier visit, with its words above, says how it ended in its own words', () => {
+    render(<TurnNotice end={{ kind: 'stopped', restored: true, note: 'Stopped before it finished.' }} offline={false} changed={changed} onRetry={noop} onNewChat={noop} />);
+    expect(screen.getByRole('status').textContent).toContain('Stopped before it finished.');
+    // Said of this visit's Stop only: whether an earlier one saved anything is not known here.
+    expect(screen.getByRole('status').textContent).not.toContain('Nothing was saved.');
+  });
 });
 
 const user = (id: string, text: string) => ({ id, role: 'user', parts: [{ type: 'text', text }] }) as unknown as UIMessage;
 const cut = (id: string, data: Record<string, unknown>) => ({ id, role: 'assistant', parts: [{ type: 'data-turn-incomplete', id: 'turn-verdict', data }] }) as unknown as UIMessage;
 
-describe('restoredStop', () => {
+describe('stoppedTurnOf', () => {
   it('names the cut-off last turn and the question it was answering', () => {
-    expect(restoredStop([user('u1', 'How is Cole putting?'), cut('a1', { note: 'Stopped before it finished.' })])).toEqual({ turnId: 'a1', question: 'How is Cole putting?' });
+    expect(stoppedTurnOf([user('u1', 'How is Cole putting?'), cut('a1', { note: 'Stopped before it finished.' })])).toEqual({ turnId: 'a1', question: 'How is Cole putting?' });
   });
   it('is null for a turn that failed with a kind (its own notice says what to do), and for a finished one', () => {
-    expect(restoredStop([user('u1', 'q'), cut('a1', { note: 'x', kind: 'model' })])).toBeNull();
-    expect(restoredStop([user('u1', 'q'), { id: 'a1', role: 'assistant', parts: [{ type: 'text', text: 'Fine.' }] } as unknown as UIMessage])).toBeNull();
-    expect(restoredStop([])).toBeNull();
+    expect(stoppedTurnOf([user('u1', 'q'), cut('a1', { note: 'x', kind: 'model' })])).toBeNull();
+    expect(stoppedTurnOf([user('u1', 'q'), { id: 'a1', role: 'assistant', parts: [{ type: 'text', text: 'Fine.' }] } as unknown as UIMessage])).toBeNull();
+    expect(stoppedTurnOf([])).toBeNull();
   });
 });
 

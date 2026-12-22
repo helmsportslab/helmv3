@@ -127,6 +127,14 @@ describe('Undo and the receipt', () => {
     expect(await late.json()).toEqual({ status: 'late' });
   });
 
+  it('a card taken back a moment ago some other way (Stop, another tab) is undone, never “too late”', async () => {
+    hold.receiptFor.mockResolvedValueOnce(held()).mockResolvedValue({ status: 'cancelled', run_at: null });
+    hold.cancelHeld.mockResolvedValue('late');
+    const res = await DELETE(req('', 'DELETE'), params);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ status: 'cancelled' });
+  });
+
   it('a receipt inside the window does not commit; one past its run_at finishes as due-only', async () => {
     hold.receiptFor.mockResolvedValue(held());
     await GET(req('', 'GET'), params);

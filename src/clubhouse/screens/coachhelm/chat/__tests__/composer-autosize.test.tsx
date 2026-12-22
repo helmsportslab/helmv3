@@ -86,6 +86,24 @@ describe('the Ask composer fits its text again when it wraps differently', () =>
     expect(disconnect).toHaveBeenCalled();
   });
 
+  it('says when it holds more than a line, whoever sized it, so its box can be a box and not an oval', () => {
+    show();
+    const cs = window.getComputedStyle(box());
+    vi.spyOn(window, 'getComputedStyle').mockReturnValue(new Proxy(cs, {
+      get: (t, k) => (k === 'lineHeight' ? '22px' : k === 'paddingTop' || k === 'paddingBottom' ? '8px' : k === 'minHeight' ? '44px' : Reflect.get(t, k)),
+    }));
+    // One line, drawn on the field's 44 px floor.
+    scrollH = 44;
+    resized?.();
+    expect(box().hasAttribute('data-tall')).toBe(false);
+    scrollH = 60;
+    resized?.();
+    expect(box().hasAttribute('data-tall')).toBe(true);
+    scrollH = 44;
+    resized?.();
+    expect(box().hasAttribute('data-tall')).toBe(false);
+  });
+
   it('a player out of Ask keeps the box, paused, saying why (E-OUT)', () => {
     const onSend = vi.fn();
     render(

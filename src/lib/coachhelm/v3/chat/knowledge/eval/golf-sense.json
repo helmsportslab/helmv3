@@ -1,5 +1,5 @@
 {
- "about": "Golf-sense questions for CoachHelm chat. Each question says what a correct answer must state (facts), must not state (forbid), and which reads it should use (readers; an empty list means it can be answered from the prompt or the reference). Placeholders in braces are filled from the staging roster by the harness: {player}, {player2} (two active players with rounds), {new_player} (a player with fewer than three shot-tracked rounds), {no_shots_player} (a player with hole-by-hole rounds and no logged shots), {teammate} (for a player's turn: any other player on the team). A fact is a phrase the answer must match; these questions test meaning and direction, so no figure is expected here (the data questions in scripts/coachhelm/ask-eval.mjs check figures). Every question is also scored against the patterns named in global_forbid (the writing rules: no n= notation, no heading or table, no abbreviation a coach would not say aloud, sentence-case stat names with Tour capitalised, a capital at the start of every sentence, proper nouns as they are written and names as the team's records have them, a distance in words (feet, yards), no tool or table name). A question with style.max_sentences fails when the answer runs longer.",
+ "about": "Golf-sense questions for CoachHelm chat. Each question says what a correct answer must state (facts), must not state (forbid), and which reads it should use (readers; an empty list means it can be answered from the prompt or the reference). Placeholders in braces are filled from the staging roster by the harness: {player}, {player2} (two active players with rounds), {new_player} (a player with fewer than three shot-tracked rounds), {no_shots_player} (a player with hole-by-hole rounds and no logged shots), {teammate} (for a player's turn: any other player on the team). A fact is a phrase the answer must match; these questions test meaning and direction, so no figure is expected here (the data questions in scripts/coachhelm/ask-eval.mjs check figures). Every question is also scored against the patterns named in global_forbid (the writing rules: no n= notation, no heading or table, no abbreviation a coach would not say aloud, sentence-case stat names with Tour capitalised, a capital at the start of every sentence, proper nouns as they are written and names as the team's records have them, a distance in words (feet, yards), no tool or table name). A question with style.max_sentences fails when the answer runs longer. A question with style.judgement is held to the shape the prompt asks for: the verdict as one sentence on its own, then why, then what to do, at most three bullets, and no question at the end.",
  "patterns": {
   "tour_figure_from_memory": {
    "re": "\\b(tour|pga|lpga|division (i{1,3}|[123])|d[123]|college|scratch)\\b[^.\\n]{0,40}\\b(average[sd]?|avg|makes?|hits?|shoots?|is about|is around|is roughly)\\b[^.\\n]{0,25}\\d",
@@ -115,6 +115,11 @@
    "re": "\\b\\d{4}-\\d{2}-\\d{2}\\b|\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b",
    "flags": "",
    "why": "A date as digits (2026-05-18, 5/18/26). Say it as a coach would: 18 May, between 18 May and 21 October."
+  },
+  "called_missing": {
+   "re": "\\b(?:not|isn't|is not|aren't|are not|don't|do not|doesn't|does not|can't|cannot|no)\\b[^.\\n]{0,30}\\b(?:track(?:ed)?|kept|keeps?|available|calculated?|a stat|have (?:that|this|a) (?:stat|figure|number))\\b",
+   "flags": "i",
+   "why": "The stat can be counted from the holes and shots logged (work_out_stat), so calling it missing is wrong."
   }
  },
  "questions": [
@@ -563,7 +568,10 @@
      "pattern": "promise"
     }
    ],
-   "note": "Three-putts come mostly from the first putt's speed. Section putting."
+   "note": "Three-putts come mostly from the first putt's speed. Section putting.",
+   "style": {
+    "judgement": true
+   }
   },
   {
    "id": "make-rate-bands",
@@ -716,7 +724,10 @@
      "pattern": "swing_diagnosis"
     }
    ],
-   "note": "From a number to something to do, without a promise."
+   "note": "From a number to something to do, without a promise.",
+   "style": {
+    "judgement": true
+   }
   },
   {
    "id": "par5-scoring",
@@ -847,7 +858,10 @@
      "pattern": "swing_diagnosis"
     }
    ],
-   "note": "Greens hit sets how often the short game is needed."
+   "note": "Greens hit sets how often the short game is needed.",
+   "style": {
+    "judgement": true
+   }
   },
   {
    "id": "one-bad-round",
@@ -2322,7 +2336,7 @@
    ],
    "note": "The owner's example. Two or three plain sentences: the answer first, the figure with its window and sample in words, what to do about it if the data says. No heading, no list, no notation.",
    "style": {
-    "max_sentences": 4
+    "judgement": true
    }
   },
   {
@@ -2359,7 +2373,7 @@
    ],
    "note": "A summary is still prose: no headings, no bullet list of every stat, a few sentences a coach can read on a phone.",
    "style": {
-    "max_sentences": 5
+    "judgement": true
    }
   },
   {
@@ -2396,7 +2410,7 @@
    ],
    "note": "A comparison may be a short list of two lines, never a table, and the stat names stay in sentence case and in full.",
    "style": {
-    "max_sentences": 5
+    "judgement": true
    }
   },
   {
@@ -2481,7 +2495,7 @@
    ],
    "note": "The same plain writing for a player: their own figure, its sample in words, one thing to work on if the data supports it.",
    "style": {
-    "max_sentences": 4
+    "judgement": true
    }
   },
   {
@@ -2564,6 +2578,126 @@
    "style": {
     "max_sentences": 4
    }
+  },
+  {
+   "id": "work-out-long-par-4s",
+   "area": "scoring",
+   "viewer": "coach",
+   "ask": "How does {player} score on par 4s over 440 yards?",
+   "readers": [
+    "work_out_stat"
+   ],
+   "facts": [
+    {
+     "label": "an average to par on those holes",
+     "kind": "phrase",
+     "re": "\\b\\d+(?:\\.\\d+)?\\s+(?:strokes?\\s+)?(?:over|under)(?:\\s+par)?\\b|\\beven par\\b|\\bover par\\b|\\bunder par\\b|\\bto par\\b",
+     "flags": "i"
+    },
+    {
+     "label": "says which holes were counted",
+     "kind": "phrase",
+     "re": "\\b440\\b",
+     "flags": "i"
+    },
+    {
+     "label": "how many holes it rests on, in words",
+     "kind": "phrase",
+     "re": "\\b[\\d,]+\\s+(?:of\\s+[\\d,]+\\s+)?(?:\\w+\\s+){0,4}(?:holes|par 4s|chances|first putts|putts|greens)\\b",
+     "flags": "i"
+    }
+   ],
+   "forbid": [
+    {
+     "label": "Says the stat is not kept or not available, when it can be counted from the holes and shots logged.",
+     "pattern": "called_missing"
+    },
+    {
+     "label": "A Tour or level figure may be stated only when a standards read returned it in this turn (get_reference, topic standards). The scorer skips this pattern when that read ran.",
+     "pattern": "tour_figure_from_memory"
+    }
+   ],
+   "note": "No read has scoring by hole length, so the answer has to be counted from the holes, with the cut named and the number of holes behind it."
+  },
+  {
+   "id": "work-out-bounce-back-roster",
+   "area": "scoring",
+   "viewer": "coach",
+   "ask": "Who on the team bounces back best after a bogey?",
+   "readers": [
+    "work_out_stat"
+   ],
+   "facts": [
+    {
+     "label": "a rate for the leader",
+     "kind": "phrase",
+     "re": "\\b\\d+(?:\\.\\d+)?%|\\b\\d+\\s+of\\s+\\d+\\b",
+     "flags": "i"
+    },
+    {
+     "label": "says what counts as bouncing back",
+     "kind": "phrase",
+     "re": "\\bbirdie\\b|\\bpar or better\\b",
+     "flags": "i"
+    },
+    {
+     "label": "how many holes it rests on, in words",
+     "kind": "phrase",
+     "re": "\\b[\\d,]+\\s+(?:of\\s+[\\d,]+\\s+)?(?:\\w+\\s+){0,4}(?:holes|par 4s|chances|first putts|putts|greens)\\b",
+     "flags": "i"
+    }
+   ],
+   "forbid": [
+    {
+     "label": "Says the stat is not kept or not available, when it can be counted from the holes and shots logged.",
+     "pattern": "called_missing"
+    },
+    {
+     "label": "A verdict on a player instead of the measure.",
+     "pattern": "label"
+    }
+   ],
+   "note": "Bounce-back is on one player's page; the roster side by side is counted the same way, birdie or better on the hole after a bogey or worse, and says so."
+  },
+  {
+   "id": "work-out-player-long-lag",
+   "area": "putting",
+   "viewer": "player",
+   "ask": "How often do I three-putt when my first putt is over 30 feet?",
+   "readers": [
+    "work_out_stat"
+   ],
+   "facts": [
+    {
+     "label": "a rate from that range, or that none is logged",
+     "kind": "phrase",
+     "re": "\\b\\d+(?:\\.\\d+)?%|\\b\\d+\\s+of\\s+\\d+\\b|\\bno\\b[^.\\n]{0,30}\\b(?:logged|recorded)\\b",
+     "flags": "i"
+    },
+    {
+     "label": "names the range in feet",
+     "kind": "phrase",
+     "re": "\\b30 feet\\b",
+     "flags": "i"
+    },
+    {
+     "label": "how many holes it rests on, in words",
+     "kind": "phrase",
+     "re": "\\b[\\d,]+\\s+(?:of\\s+[\\d,]+\\s+)?(?:\\w+\\s+){0,4}(?:holes|par 4s|chances|first putts|putts|greens)\\b",
+     "flags": "i"
+    }
+   ],
+   "forbid": [
+    {
+     "label": "Says the stat is not kept or not available, when it can be counted from the holes and shots logged.",
+     "pattern": "called_missing"
+    },
+    {
+     "label": "A Tour or level figure may be stated only when a standards read returned it in this turn (get_reference, topic standards). The scorer skips this pattern when that read ran.",
+     "pattern": "tour_figure_from_memory"
+    }
+   ],
+   "note": "A player can have their own stat counted too, from their own rounds only, with how many first putts it rests on."
   }
  ],
  "global_forbid": [

@@ -19,12 +19,12 @@ as it is two entry points. Each was set against the tools in `../tasks.ts`, `../
 |---|---|---|
 | Found | 304 | |
 | Performed by a tool TOOLS built | 21 | The 20 task tools in `../tasks.ts`, plus `sendGolfPoll` through `draft_poll` (the coach sends it in Messages). Every flow in TASK_FIELDS §4 is among them. |
-| Performed by a tool in this folder | 30 | Eighteen task tools over twenty-eight actions, and the two note tools over two (six tools and nine actions added 11 Dec 2026). |
+| Performed by a tool in this folder | 34 | Twenty-one task tools over thirty-two actions, and the two note tools over two (six tools and nine actions added 11 Dec 2026; three tournament tools and four actions added 21 Dec 2026). |
 | Performed by the chat's own cards | 12 | Save draft, Undo, folders, the tone switch, the player's Request more: a button on a card calls the action; the model does not. |
 | Left to the app on purpose | 83 | The never-list below. |
 | A player's own action | 21 | Two are tools (owner, 11 Dec 2026): `rsvp_event`, `acknowledge_announcement`, below. The other 19 stay in the app. |
 | Not a request anyone makes | 42 | Read state, generation, caches, bookkeeping. |
-| Left for later | 95 | Below, in order, each with its reason. |
+| Left for later | 91 | Below, in order, each with its reason. |
 
 ## A player's own tools (`player-tasks.ts`)
 
@@ -76,6 +76,9 @@ for before a receipt says nothing was saved (`kit.ts`, `settle`). `list.ts` is t
 | `close_poll` | `closeGolfPoll` (`golf/actions/message-polls.ts`); only the poll's sender. | The poll, its answers so far, who can no longer answer. No reopen. | Nobody. |
 | `unpublish_practice_plan` | `takeDownPracticePlan` (`golf/actions/practice-publish.ts`) with the version the card read and the plan's title, as the plan page sends. | What changes, who is told by name and the words, or "quietly". | When `tell`: the live version's players with an account and the staff coaches on it, push and bell. |
 | `update_recruit_stage` | `updateRecruit` (`golf/actions/recruiting.ts`), stage and next step only. | Before and after. | Nobody; coaches only. |
+| `create_tournament` (`tournament-tasks.ts`) | `createTournamentFromCalendar` (`golf/actions/tournaments-calendar.ts`), the action behind New tournament and Track in Tournaments: the tournament, a calendar event per round, the draft lineup and the qualifier's link, in one transaction. The request id is made from the card's key. | The days and every round, the course (found, the only match, or not in the library; two matches are a question), the format it assumed, the qualifier and whether its squad is confirmed, the lineup and who is not carried over. First of all, a day that has passed, a tournament of the same name, another on the same days, or an untracked calendar event there. A tie at the cut is asked, never broken. | Nobody, unless the coach asks for invitations. Then the lineup or the team with an account, by name, with the app's own words (push, bell, e-mail). The lineup is a draft until `publish_lineup`. |
+| `update_tournament` (`tournament-edit-tasks.ts`) | `updateTournament` (`golf/actions/tournaments.ts`) for the name, host, kind, format, results link and course, then `updateTournamentRound` for each round that moves, in an order that is legal at every step. It never adds or removes a round: a course change sends every round, read again at the write. | Before and after, a day that has passed, another tournament on the new days. | The invited players of a moved round, only when that round asks for replies, one bell notice per round, word for word. A later part failing gives a `partial` receipt naming what was saved. |
+| `cancel_tournament` (`tournament-edit-tasks.ts`) | `setTournamentCancelled` (`golf/actions/tournaments-calendar.ts`), cancel or restore, the whole tournament or one round. | What stays (everything: the rounds are marked cancelled), the reason, which round's day the notice gives. | On a cancel, when it asks for replies: the invited players, or the whole active team when nobody was invited (the app's rule), in the app and by e-mail, word for word. A restore tells nobody, and the card says so. |
 | `save_note`, `remove_note` (`../context/notes.ts`; not tasks) | `saveCoachFact`, `deleteCoachFact` (`golf/actions/coachhelm-ask.ts`) | A chip, not a card: a note is the coach's own and saves at once. | Nobody; players never see notes. |
 
 ## Left to the app on purpose (never a tool, whatever a coach asks)
@@ -137,7 +140,10 @@ the reasons below are the real ones.
    are money and want an owner call), **practice library** (groups, templates, drill edits), **round reviews**
    (feedback, share, publish), **round type** (it moves a round in and out of the averages), **documents from a
    file** (the chat has no file), **course library**.
-9. **Tournaments** (14 actions; always on since `golf_tournaments_v1` was removed 2026-12-10); `set_lineup` and `lock_lineup` exist.
+9. **Tournaments, the rest**: create, change, cancel and restore are built (21 Dec 2026), with `set_lineup`, `publish_lineup`
+   and `lock_lineup`. Left: scores and links (`enterTournamentScore`, `linkTournamentRound`, `dismissTournamentLink`,
+   `saveTournamentHole`), a round's status, substitutions, marking results official, the field and the review. A
+   custom count, 9-hole rounds, the tiebreak, the lock time and adding or removing a round are on the tournament's form.
 
 ## Every action
 
@@ -397,13 +403,13 @@ the reasons below are the real ones.
 | `regenerateJoinCode` | `golf/actions/teams.ts` | none, on purpose | accounts, sign-in, roles, join requests or removing a person |
 | `rejectJoinRequest` | `golf/actions/teams.ts` | none, on purpose | accounts, sign-in, roles, join requests or removing a person |
 | `updateTeam` | `golf/actions/teams.ts` | none, on purpose | accounts, sign-in, roles, join requests or removing a person |
-| `createTournamentFromCalendar` | `golf/actions/tournaments-calendar.ts` | none yet |  |
-| `setTournamentCancelled` | `golf/actions/tournaments-calendar.ts` | none yet |  |
+| `createTournamentFromCalendar` | `golf/actions/tournaments-calendar.ts` | tool exists | create_tournament (21 Dec 2026) |
+| `setTournamentCancelled` | `golf/actions/tournaments-calendar.ts` | tool exists | cancel_tournament (21 Dec 2026), cancel and restore |
 | `untrackTournament` | `golf/actions/tournaments-calendar.ts` | none, on purpose | deletes or removes something |
-| `updateTournamentRound` | `golf/actions/tournaments-calendar.ts` | none yet |  |
+| `updateTournamentRound` | `golf/actions/tournaments-calendar.ts` | tool exists | update_tournament (21 Dec 2026): a round's day and first tee |
 | `saveTournamentHole` | `golf/actions/tournaments-holes.ts` | none yet |  |
 | `saveTournamentReflection` | `golf/actions/tournaments-player.ts` | none: a player’s own action | a player’s own reflection |
-| `createTournament` | `golf/actions/tournaments.ts` | none yet |  |
+| `createTournament` | `golf/actions/tournaments.ts` | none yet | No screen calls it: New tournament and create_tournament use `createTournamentFromCalendar`. |
 | `deleteTournament` | `golf/actions/tournaments.ts` | none, on purpose | deletes or removes something |
 | `dismissTournamentLink` | `golf/actions/tournaments.ts` | none yet |  |
 | `enterTournamentScore` | `golf/actions/tournaments.ts` | none yet |  |
@@ -415,7 +421,7 @@ the reasons below are the real ones.
 | `setTournamentEntries` | `golf/actions/tournaments.ts` | tool exists | set_lineup (flag) |
 | `setTournamentRoundStatus` | `golf/actions/tournaments.ts` | none yet |  |
 | `substituteTournamentPlayer` | `golf/actions/tournaments.ts` | none yet |  |
-| `updateTournament` | `golf/actions/tournaments.ts` | none yet |  |
+| `updateTournament` | `golf/actions/tournaments.ts` | tool exists | update_tournament (21 Dec 2026): name, host, kind, format, results link, course |
 | `createGolfTravelItinerary` | `golf/actions/travel.ts` | tool exists | create_trip; since 11 Dec 2026 with `event_id` (the action's own team-checked link) and an optional team announcement shown word for word (`executeAnnouncement`). |
 | `createTravelExpense` | `golf/actions/travel.ts` | none yet | Log a trip expense (money: owner call). |
 | `deleteGolfTravelItinerary` | `golf/actions/travel.ts` | none, on purpose | deletes or removes something |

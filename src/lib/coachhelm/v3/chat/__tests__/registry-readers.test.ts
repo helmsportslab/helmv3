@@ -393,6 +393,11 @@ describe('get_round: the Round page\'s round, with its counting done here', () =
     expect((await tool().run(ctxFor(coach), { round_id: 'r' })).coverage).toBe('unavailable');
   });
 
+  it('a round posted as a total says so to the model, so it is not taken for one that failed to load', async () => {
+    const out = await tool().run(ctxFor(coach, { roundReview: async () => ({ kind: 'ok', review: roundPage({ holes: [] }) }) }), { round_id: 'round-1' });
+    expect(textOf(out)).toContain('This round was posted as a total, with no holes.');
+  });
+
   it('holes that failed leave the totals standing and say so', async () => {
     const out = await tool().run(ctxFor(coach, { roundReview: async () => ({ kind: 'ok', review: roundPage({ holes: [], holesError: true }) }) }), { round_id: 'round-1' });
     expect(out.coverage).toBe('partial');
@@ -454,8 +459,10 @@ describe('what each surface is offered', () => {
   it('a coach keeps every capability, on fewer tools', () => {
     const ask = toolsFor('ask', coach);
     // 11 Dec 2026 (actions): six deferred tasks and two reads (Messages back, recruits) join the end of the list on purpose.
+    // 21 Dec 2026: the three tournament tasks (deferred) go after the other tasks, where tasks/list.ts puts them.
     // 11 Dec 2026 (depth): the verified answers read joins after them, last, for the same reason.
-    expect(names(ask)).toEqual(['get_player_stats', 'get_distance_report', 'get_team_stats', 'get_rounds', 'get_round', 'get_shots', 'get_season', 'get_qualifiers', 'get_tournaments', 'get_schedule', 'get_coachhelm', 'get_practice', 'get_reference', 'query_team_data', 'summarise_data', 'show_visual', 'find_thread', 'explain_change', 'find_in_app', 'save_note', 'remove_note', 'write_artifact', 'ask_practice_brief', 'draft_practice_plan', 'draft_message', 'draft_poll', 'draft_board', 'create_event', 'create_trip', 'create_qualifier', 'create_goal', 'add_round_note', 'add_blocked_time', 'add_team_break', 'save_team_term', 'set_availability_note', 'create_recruit', 'create_recurring_practice', 'create_focus_area', 'create_task', 'create_team_announcement', 'create_drill', 'publish_practice_plan', 'publish_artifact', 'set_lineup', 'lock_lineup', 'send_event_reminder', 'record_attendance', 'update_event', 'cancel_event', 'set_focus_area_status', 'set_goal_state', 'mark_signal_handled', 'set_qualifier_coach_pick', 'set_task_reminder', 'dismiss_signal', 'log_focus_progress', 'record_focus_outcome', 'update_qualifier', 'confirm_qualifier_selection', 'publish_lineup', 'close_poll', 'unpublish_practice_plan', 'update_recruit_stage', 'get_messages', 'get_recruits', 'get_verified_answer']);
+    // 21 Dec 2026: work_out_stat, the calculator for a stat no read has, joins after that, for the same reason.
+    expect(names(ask)).toEqual(['get_player_stats', 'get_distance_report', 'get_team_stats', 'get_rounds', 'get_round', 'get_shots', 'get_season', 'get_qualifiers', 'get_tournaments', 'get_schedule', 'get_coachhelm', 'get_practice', 'get_reference', 'query_team_data', 'summarise_data', 'show_visual', 'find_thread', 'explain_change', 'find_in_app', 'save_note', 'remove_note', 'write_artifact', 'ask_practice_brief', 'draft_practice_plan', 'draft_message', 'draft_poll', 'draft_board', 'create_event', 'create_trip', 'create_qualifier', 'create_goal', 'add_round_note', 'add_blocked_time', 'add_team_break', 'save_team_term', 'set_availability_note', 'create_recruit', 'create_recurring_practice', 'create_focus_area', 'create_task', 'create_team_announcement', 'create_drill', 'publish_practice_plan', 'publish_artifact', 'set_lineup', 'lock_lineup', 'send_event_reminder', 'record_attendance', 'update_event', 'cancel_event', 'set_focus_area_status', 'set_goal_state', 'mark_signal_handled', 'set_qualifier_coach_pick', 'set_task_reminder', 'dismiss_signal', 'log_focus_progress', 'record_focus_outcome', 'update_qualifier', 'confirm_qualifier_selection', 'publish_lineup', 'close_poll', 'unpublish_practice_plan', 'update_recruit_stage', 'create_tournament', 'update_tournament', 'cancel_tournament', 'get_messages', 'get_recruits', 'get_verified_answer', 'work_out_stat']);
     expect(new Set(names(ask)).size).toBe(ask.length);
   });
 
@@ -469,7 +476,7 @@ describe('what each surface is offered', () => {
   // tasks (tasks/player-tasks.ts) come last, and they are the only tools that write. Nothing ranks or reads the team.
   it('a player is offered reads of their own data, then only their own two tasks, and nothing that ranks or reads the team', () => {
     const tools = toolsFor('player', maya);
-    expect(names(tools)).toEqual(['get_player_stats', 'get_distance_report', 'get_rounds', 'get_round', 'get_shots', 'get_season', 'get_schedule', 'get_coachhelm', 'get_reference', 'summarise_data', 'show_visual', 'explain_change', 'find_in_app', 'rsvp_event', 'acknowledge_announcement']);
+    expect(names(tools)).toEqual(['get_player_stats', 'get_distance_report', 'get_rounds', 'get_round', 'get_shots', 'get_season', 'get_schedule', 'get_coachhelm', 'get_reference', 'summarise_data', 'show_visual', 'explain_change', 'find_in_app', 'rsvp_event', 'acknowledge_announcement', 'work_out_stat']);
     expect(tools.filter((t) => t.kind !== 'read').map((t) => t.name)).toEqual(['rsvp_event', 'acknowledge_announcement']);
     // get_rounds here is the player's own Rounds page (`my-rounds.ts`), not the team's: it takes no player id at all.
     const rounds = tools.find((t) => t.name === 'get_rounds')!;

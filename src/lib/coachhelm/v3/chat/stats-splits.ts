@@ -15,7 +15,7 @@ import { chunkIds } from '@/lib/supabase/chunk-ids';
 import type { ToolContext } from './engine/tool';
 import { nowIso, readFigure, type Measurement, type MeasurementSeries } from './provenance';
 import { round, say } from './reader-kit';
-import type { PlayerStatsScreen, StatsCount, StatsRoundRow } from './screen-loaders';
+import type { PlayerStatsScreen, StatsCount, StatsRoundRow, StatsScope } from './screen-loaders';
 
 type Entity = { kind: 'player'; id: string; label: string };
 type Dates = { start: string | null; end: string | null };
@@ -57,7 +57,7 @@ export function trendParts(page: PlayerStatsScreen, entity: Entity, dates: Dates
   const out: Parts = { lines: [], measurements: [], series: [], detail: {} };
   const name = entity.label;
   const c = page.extra.compare;
-  if (c === null) out.lines.push(`${name}, against the window before: Stats has no earlier window to compare ${windowWords} with${windowWords === 'this season' ? ' (a season has none)' : ' (fewer than three earlier rounds)'}.`);
+  if (c === null) out.lines.push(`${name}, against the window before: Stats has no earlier window to compare ${windowWords} with${/season$/.test(windowWords) ? ' (a season has none)' : /^last \d/.test(windowWords) ? ' (fewer than three earlier rounds)' : ''}.`);
   else if (c) {
     const rows = c.rows.filter((r) => r.last !== null && r.previous !== null);
     out.detail.trend = { last_rounds: c.lastRounds, previous_rounds: c.previousRounds, rows: rows.map((r) => ({ metric: r.label, last: r.last, previous: r.previous, change: round((r.last as number) - (r.previous as number), r.digits), clear_change: r.se === null ? null : Math.abs((r.last as number) - (r.previous as number)) > r.se })) };
@@ -217,8 +217,8 @@ const BREAKS = [
 const groupWords = (g: GroupSplit): string =>
   `${g.label}: ${g.rounds} ${g.rounds === 1 ? 'round' : 'rounds'}${g.avg === null ? '' : `, scoring average ${say(g.avg, '', 1)}`}${g.toPar === null ? '' : `, ${say(g.toPar, '', 1, true)} to par`}${g.gir ? `, greens ${round(pct(g.gir), 0)}% (${countWords(g.gir, 'greens')})` : ''}`;
 
-/** The splits section. `eventRounds` is the read above, made by the caller (null: it failed). */
-export function splitParts(page: PlayerStatsScreen, entity: Entity, dates: Dates, windowWords: string, eventRounds: ReadonlyMap<string, number> | null): Parts {
+/** The splits section. `eventRounds` is the read above, made by the caller (null: it failed). `only`: the one kind of round the page was filtered to. */
+export function splitParts(page: PlayerStatsScreen, entity: Entity, dates: Dates, windowWords: string, eventRounds: ReadonlyMap<string, number> | null, only?: StatsScope['round_type']): Parts {
   const out: Parts = { lines: [], measurements: [], series: [], detail: {} };
   const name = entity.label;
   // A split's figure is the same stat over part of the window, so its id says which part: two figures never share an id and a value.
@@ -231,7 +231,7 @@ export function splitParts(page: PlayerStatsScreen, entity: Entity, dates: Dates
   const types = page.extra.byType;
   if (types?.length) {
     out.detail.by_round_type = types;
-    out.lines.push(`${name}, ${windowWords} by kind of round (practice included here, though the Stats figures above leave it out):`);
+    out.lines.push(`${name}, ${windowWords} by kind of round (${only ? `${only} rounds only, as asked` : 'practice included here, though the Stats figures above leave it out'}):`);
     for (const t of types) {
       const what = TYPE_WORDS[t.type];
       out.lines.push(
