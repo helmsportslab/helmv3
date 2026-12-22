@@ -1006,9 +1006,14 @@ describe('Settings · opening and permission', () => {
     expect(code('CH-8217')).toBeNull();
   });
 
-  it('80805 an assistant coach still gets the team cards; a write the database refuses reads as that card failing', async () => {
-    const { user } = setup({ data: assistantData(), section: 'team', writes: { saveTeam: vi.fn(() => fail('permission denied for table golf_teams')) } });
+  it('80805 an assistant coach still gets the team cards', () => {
+    setup({ data: assistantData(), section: 'team' });
     for (const name of ['Team details', 'Invite players', 'Scoring and format', 'Event reminders']) expect(card(name)).toBeTruthy();
+  });
+
+  // settings-07: a known assistant has no Save here. A coach whose check failed still does, so the refusal has to read well.
+  it('80805 a team write the database refuses reads as that card failing', async () => {
+    const { user } = setup({ data: teamFailedData(), section: 'team', writes: { saveTeam: vi.fn(() => fail('permission denied for table golf_teams')) } });
     await user.type(screen.getByLabelText('Team name'), ' A');
     await user.click(within(card('Team details')).getByRole('button', { name: 'Save changes' }));
     await expectCode('CH-8011', /Couldn.t save team details/);
@@ -2605,6 +2610,20 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       await expectCode('CH-8017', /leave the team/);
     });
 
+    it('settings-07 an assistant reads the team name and school, and can share the code but not replace it', async () => {
+      const { user, writes } = phone({ data: assistantData() });
+      await openRow(user, /^Team/);
+      const details = await screen.findByRole('region', { name: 'Team details' });
+      expect(within(details).getByText('Varsity')).toBeTruthy();
+      expect(within(details).getByText('Only the head coach can change this.')).toBeTruthy();
+      expect(within(details).getByText('School')).toBeTruthy();
+      expect(within(details).queryByRole('button', { name: /^Team name/ })).toBeNull();
+      const invite = screen.getByRole('region', { name: 'Invite players' });
+      expect(within(invite).getByRole('button', { name: 'Copy code' })).toBeTruthy();
+      expect(within(invite).queryByRole('button', { name: 'New code' })).toBeNull();
+      expect(writes.saveTeam).not.toHaveBeenCalled();
+    });
+
     it('81901 CH-8503 New code asks first; Cancel keeps the code, Replace makes a new one', async () => {
       const { user, writes } = phone();
       await openRow(user, /^Team/);
@@ -3309,5 +3328,32 @@ describe('Settings · P-10 Hold during class (CH-8030, CH-8216)', () => {
     expect(group!.textContent).not.toContain('Quiet mode');
     window.matchMedia = real;
     window.history.replaceState(null, '', '/');
+  });
+});
+
+describe('settings-07: the team name, school and code are the head coach’s to change', () => {
+  const fields = ['Team name', 'Name', 'City', 'State', 'Division', 'Conference'];
+
+  it('an assistant reads them, says who can change them, and can still copy the code', () => {
+    setup({ data: assistantData(), section: 'team' });
+    const details = card('Team details');
+    for (const label of fields) expect(within(details).getByLabelText(label)).toHaveAttribute('readonly');
+    expect(within(details).getByText(/Only the head coach can change this\./)).toBeTruthy();
+    expect(within(details).queryByRole('button', { name: /save/i })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /copy/i }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Make a new code' })).toBeNull();
+  });
+
+  it.each([
+    ['the head coach', coachData],
+    ['a coach whose check failed', teamFailedData],
+  ])('%s keeps the fields and the new code button', async (_who, data) => {
+    setup({ data: data(), section: 'team' });
+    const details = card('Team details');
+    await waitFor(() => {
+      for (const label of fields) expect(within(details).getByLabelText(label)).not.toHaveAttribute('readonly');
+    });
+    expect(within(details).queryByText(/Only the head coach/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Make a new code' })).toBeTruthy();
   });
 });

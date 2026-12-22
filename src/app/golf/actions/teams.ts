@@ -612,6 +612,21 @@ export async function processGolfTeamInvitation(joinCode: string, playerId: stri
 // TEAM CRUD OPERATIONS
 // ============================================================================
 
+/** What someone who isn't the head coach is told when the database refuses their change to the team. */
+const HEAD_COACH_ONLY = 'Only the head coach can change this.';
+
+/**
+ * Remove the team a create step has just made, when its next step failed.
+ *
+ * As the service role: until the staff row exists the read rule hides the new team from its own coach, so a delete as the
+ * coach matched no row and gave no error. The half-made team stayed, and the next try was told the program already has
+ * that team. Only ever pass the id the same call has just created.
+ */
+async function undoNewTeam(teamId: string, action: string) {
+  const { error } = await createAdminClient().from('golf_teams').delete().eq('id', teamId);
+  if (error) await logServerError(`[${action}] could not remove the half-made team ${teamId}: ${describeError(error)}`, { action: `teams.${action}` });
+}
+
 /**
  * Create a new team and link it to the current coach's organization
  */
@@ -702,7 +717,7 @@ async function createTeamImpl(
 
   if (staffError) {
     // Clean up the team we just created since the coach can't manage it without staff record
-    await supabase.from('golf_teams').delete().eq('id', newTeam.id);
+    await undoNewTeam(newTeam.id, 'createTeam');
     return { success: false, error: 'Failed to create team. Please try again.' };
   }
 
@@ -791,15 +806,17 @@ async function updateTeamImpl(
   if (updates.season !== undefined) updateData.season = updates.season;
 
   // Update team
+  // An update the rules filter to no row is not an error, so no row back is the refusal.
   const { data: updatedTeam, error: updateError } = await fromUntyped(supabase, 'golf_teams')
     .update(updateData)
     .eq('id', teamId)
     .select('id, name, season, join_code, created_at')
-    .single();
+    .maybeSingle();
 
   if (updateError) {
     return { success: false, error: 'Failed to update team. Please try again.' };
   }
+  if (!updatedTeam) return { success: false, error: HEAD_COACH_ONLY };
 
   // Revalidate relevant paths
   revalidatePath('/golf/dashboard');
@@ -1998,7 +2015,7 @@ async function addSecondTeamImpl(
   // so assert the team we are about to grant head-coach on really belongs to the
   // caller's own organization before crossing the RLS-bypass boundary.
   if (newTeam.organization_id !== coach.organization_id) {
-    await supabase.from('golf_teams').delete().eq('id', newTeam.id);
+    await undoNewTeam(newTeam.id, 'addSecondTeam');
     await logServerError(
       `[addSecondTeam] org mismatch: team ${newTeam.organization_id} vs coach ${coach.organization_id}`,
       { action: 'teams.addSecondTeam' }
@@ -2025,7 +2042,7 @@ async function addSecondTeamImpl(
       { action: 'teams.addSecondTeam' }
     );
     // Rollback the team we just created
-    await supabase.from('golf_teams').delete().eq('id', newTeam.id);
+    await undoNewTeam(newTeam.id, 'addSecondTeam');
     return { success: false, error: 'Failed to add team. Please try again.' };
   }
 

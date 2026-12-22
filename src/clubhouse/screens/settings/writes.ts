@@ -21,7 +21,7 @@ import { tsToDb } from '@/lib/coachhelm/philosophy-map';
 import { isNativeApp } from '@/lib/utils/capacitor';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import { chEndSession, chSignOut } from '../../lib/sign-out';
-import { parseHcp, type ChResult, type ChSettingsWrites, type ChStaffWrites } from './model';
+import { HEAD_COACH_ONLY, parseHcp, type ChResult, type ChSettingsWrites, type ChStaffWrites } from './model';
 
 /**
  * The live writes. Each keeps the table, columns and server action the
@@ -37,6 +37,9 @@ const res = <T = unknown,>(error: { message?: string } | null | undefined): ChRe
  */
 const changed = <T = unknown,>(error: { message?: string } | null | undefined, count: number | null, what: string): ChResult<T> =>
   error ? res<T>(error) : count === 0 ? { success: false, error: `Nothing was saved. ${what} was not found, or you are not allowed to change it.` } : { success: true };
+/** The team's name and school are the head coach's to change, so a save that changed no row says that. */
+const headCoachChange = (error: { message?: string } | null | undefined, count: number | null): ChResult =>
+  !error && count === 0 ? { success: false, error: HEAD_COACH_ONLY } : res(error);
 const num = (s: string) => (s.trim() === '' ? null : Number(s));
 
 /**
@@ -180,11 +183,11 @@ export function createLiveWrites(ctx: {
             { count: 'exact' },
           )
           .eq('id', t.org.id);
-        const school = changed(error, count, 'The school');
+        const school = headCoachChange(error, count);
         if (!school.success) return school;
       }
       const { error, count } = await sb.from('golf_teams').update({ name: t.name.trim(), season: t.season.trim() || null, updated_at: at }, { count: 'exact' }).eq('id', t.id);
-      return changed(error, count, 'The team');
+      return headCoachChange(error, count);
     },
 
     regenerateCode: () => regenerateJoinCode(ctx.teamId!),
