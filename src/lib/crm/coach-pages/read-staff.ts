@@ -116,7 +116,7 @@ const SPORT = /\b(?:(?:wo)?men['’‘]?s|soccer|tennis|(?:basket|volley|foot|ba
 export function looksLikeName(shown: string): boolean {
   const text = tidyName(shown);
   if (text.length > 60 || /[@\d/]/.test(text) || SPORT.test(text)) return false;
-  if (/\b(?:golf|coach(?:es|ing)?|staff|office|department|athletics?|sports?|team|vacant|tba|tbd|director|university|college|room|roster|schedule|news|more|view|bio|email|phone|open position|recruit(?:s|ing)?|questionnaire|camps?|facilit(?:y|ies)|history|records|click here)\b/i.test(text)) return false;
+  if (/\b(?:golf|coach(?:es|ing)?|staff|office|department|athletics?|sports?|team|vacant|tba|tbd|director|university|college|room|roster|schedule|news|more|view|bio|email|phone|open position|recruit(?:s|ing)?|questionnaire|camps?|facilit(?:y|ies)|history|records|click here|program|overview|summary|mission|philosophy|information|contacts?|directions|social media)\b/i.test(text)) return false;
   const words = text.split(' ').filter(Boolean);
   return words.length >= 2 && words.length <= 6 && /^\p{Lu}/u.test(text) && personName(text) !== null;
 }
@@ -151,7 +151,7 @@ function peopleInTable(table: El): StaffPerson[] {
     const own = at('section');
     people.push({
       name,
-      title: titleCell ? textOf(titleCell) : '',
+      title: titleCell ? titleIn(titleCell) : '',
       email: emailIn(row),
       phone: office.phone,
       cell: (cellCell && numbersIn(cellCell, true).cell) ?? office.cell,
@@ -169,6 +169,11 @@ function closestTable(el: El): El | null {
 }
 
 /** The last heading before it, when there is one inside the same part of the page. */
+/** The job. Some pages put the school's name on a line of its own below it. */
+function titleIn(cell: El): string {
+  return linesOf(cell).filter((line, i) => i === 0 || /coach|director/i.test(line) || !/\b(?:college|university)\b/i.test(line)).join(' ') || textOf(cell);
+}
+
 function headingBefore(el: El): string {
   const caption = byTag(el, 'caption')[0];
   const captioned = caption ? textOf(caption) : '';
@@ -289,6 +294,8 @@ export type Rank = 'head' | 'associate' | 'assistant' | 'director' | 'other';
 
 export function rankOf(title: string): Rank {
   if (/graduate|student|volunteer|\bGA\b|intern\b/i.test(title)) return 'other';
+  // Runs the travel and the budget. “Director of Golf Operations” is who some pages list alone.
+  if (/operations/i.test(title) && !/coach/i.test(title)) return /^director\b/i.test(title) ? 'director' : 'other';
   if (/associate/i.test(title) && !/associate (?:athletic|ad\b|director of athletics)/i.test(title)) return 'associate';
   if (/assistant|asst/i.test(title) && !/assistant (?:athletic|ad\b|director of athletics)/i.test(title)) return 'assistant';
   if (/head/i.test(title)) return 'head';

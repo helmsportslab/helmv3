@@ -3,7 +3,7 @@ import { baseDomain, domainOf } from '@/lib/crm/unmatched-mail';
 import { homepageSite, linkedSite, ncaaSite, type FoundSite } from './find-site';
 import { byTag, linesOf, parseHtml, textOf } from './html-tree';
 import { compareNames, personName } from './names';
-import { digitsOf, numbersIn, ownNumbers, readNumbers } from './phone';
+import { digitsOf, numbersIn, ownNumbers, placeNumbers, readNumbers } from './phone';
 import type { PageReader, WhyNot } from './polite-fetch';
 import { golfCoaches, isGolf, readStaff, teamsIn, type GolfCoach, type StaffPerson, type Team } from './read-staff';
 
@@ -62,6 +62,8 @@ export interface SchoolRead {
   golf: SeenCoach[];
   /** Everyone else on the same pages. A golf coach may be there as the athletic director. */
   others: SeenPerson[];
+  /** Numbers the pages give to a team or an office, by their digits. */
+  places: ReadonlySet<string>;
   /** Every page that could list a golf coach answered. Only then does a missing name mean anything. */
   complete: boolean;
   /** Teams whose own coaches page was read, or that the site has no page for. Only then does it mean anything that somebody isn't with them. */
@@ -72,7 +74,7 @@ const DIRECTORIES = ['/staff-directory', '/information/directory/index'];
 /** A page a coach, and most schools have two or three. */
 const OWN_PAGES = 4;
 
-const nothing = (result: ReadResult, site: FoundSite | null = null): SchoolRead => ({ result, site, page: null, golf: [], others: [], complete: false, settled: [] });
+const nothing = (result: ReadResult, site: FoundSite | null = null): SchoolRead => ({ result, site, page: null, golf: [], others: [], places: new Set(), complete: false, settled: [] });
 /** The site may be the wrong one: an old address, or the college's own front page. The next place to look may have the right one. */
 const LOOK_ON: ReadonlySet<ReadResult> = new Set<ReadResult>(['missing', 'no_coaches', 'not_confirmed', 'unreachable']);
 
@@ -93,6 +95,7 @@ async function readSite(school: SchoolOnFile, site: FoundSite, reader: PageReade
   const golf: SeenCoach[] = [];
   const others: SeenPerson[] = [];
   const numbers = new Set<string>();
+  const places = new Set<string>();
   const settled = new Set<Team>();
   let complete = true;
   let answered = false;
@@ -115,7 +118,9 @@ async function readSite(school: SchoolOnFile, site: FoundSite, reader: PageReade
     host = at.host;
     html = page.html;
     answered = true;
-    for (const number of numbersIn(textOf(parseHtml(page.html)))) numbers.add(number);
+    const root = parseHtml(page.html);
+    for (const number of numbersIn(textOf(root))) numbers.add(number);
+    for (const number of placeNumbers(linesOf(root))) places.add(number);
     // Where it ended up counts, not what was asked for: some sites send the women's page to the men's.
     const team = isCoachesPage ? teamOf(at.pathname) : null;
     const everyone = readStaff(page.html).map((person) => ({
@@ -153,7 +158,7 @@ async function readSite(school: SchoolOnFile, site: FoundSite, reader: PageReade
   if (!isTheirs(school, site, golf, others)) return nothing('not_confirmed', site);
 
   // Whatever their own pages don't say changes nothing about who is listed, so these don't touch `complete`.
-  const isOwn = ownNumbers([...golf, ...others]);
+  const isOwn = ownNumbers([...golf, ...others], places);
   for (const person of golf) if (!person.cell && isOwn(person.phone)) person.likelyCell = person.phone;
   const hasCell = (person: SeenCoach) => school.coaches.some((coach) => coach.cell_phone && isSame(coach, person));
   for (const person of golf.filter((p) => !p.cell && !p.likelyCell && p.link && !hasCell(p)).slice(0, OWN_PAGES)) {
@@ -161,7 +166,7 @@ async function readSite(school: SchoolOnFile, site: FoundSite, reader: PageReade
     if ('html' in page) addOwnPage(person, page, numbers, isOwn);
     else if (stop(page.why)) break;
   }
-  return { result: 'read', site: { ...site, host }, page: golf[0]!.page, golf, others, complete, settled: [...settled] };
+  return { result: 'read', site: { ...site, host }, page: golf[0]!.page, golf, others, places, complete, settled: [...settled] };
 }
 
 /** Where to look, best first. Each is only worked out when the one before it had no golf coaches. */

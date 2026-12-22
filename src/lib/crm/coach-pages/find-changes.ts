@@ -57,7 +57,7 @@ export function findChanges(school: SchoolOnFile, read: SchoolRead): { changes: 
   if (read.result !== 'read' || !read.page) return { changes, checks };
 
   const active = school.coaches.filter((coach) => !coach.is_archived);
-  const isOwn = ownNumbers([...read.golf, ...read.others]);
+  const isOwn = ownNumbers([...read.golf, ...read.others], read.places);
   for (const coach of active) {
     const golf = pick(coach, read.golf);
     const person = golf ?? pick(coach, read.others);

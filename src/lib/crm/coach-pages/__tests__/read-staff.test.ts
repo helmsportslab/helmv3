@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { linesOf, parseHtml, textOf } from '../html-tree';
 import { compareNames, schoolCore, schoolWords } from '../names';
-import { digitsOf, readNumbers } from '../phone';
+import { digitsOf, ownNumbers, placeNumbers, readNumbers } from '../phone';
 import { golfCoaches, looksLikeName, rankOf, readStaff } from '../read-staff';
 
 // Everyone here is invented. The shapes are the ones the common makers of college sites use.
@@ -49,6 +49,10 @@ describe('a staff table', () => {
     expect(["Men's Soccer", 'Track Field', 'Sally Field', 'Ed Bowling'].map(looksLikeName)).toEqual([false, false, true, true]);
   });
 
+  it('leaves the school’s name off a title', () => {
+    expect(golf(`<table><tr><th>Name</th><th>Title</th></tr><tr><td>Lee Bunker</td><td>Head Golf Coach<br>Example College</td></tr></table>`)[0]!.title).toBe('Head Golf Coach');
+  });
+
   it('keeps a cell apart when a column says cell', () => {
     const [coach] = golf('<table><tr><th>Name</th><th>Position</th><th>Office</th><th>Cell</th></tr><tr><td>Sam Fairway</td><td>Golf Coach</td><td>555-255-0111 x204</td><td>555.255.0112</td></tr></table>');
     expect(coach).toMatchObject({ phone: '555-255-0111 ext. 204', cell: '555-255-0112' });
@@ -88,13 +92,20 @@ it('leaves out golf course staff and other people’s sports', () => {
 it.each([['Office: 555-255-0111', '555-255-0111', null], ['Cell 555-255-0112', null, '555-255-0112'], ['555-255-0112 (cell)', null, '555-255-0112'], ['555-255-0111 / 555-255-0114', '555-255-0111', null], ['C: 555-255-0112', '555-255-0112', null], ['Fax: 555-255-0199', null, null], ['+1 (555) 255-0111, ext 7', '555-255-0111 ext. 7', null], ['Room 555, 2024-2025', null, null]])('reads %s', (text, phone, cell) => {
   expect(readNumbers(text)).toEqual({ phone, cell });
 });
+it('doesn’t take a team’s own line for the cell of whoever answers it', () => {
+  const places = placeNumbers(['Golf (M) 555-333-0100', 'Jo Green', 'Director of Golf Operations', '555-333-0100', 'Head Golf Coach', '555-444-0100', 'Pro Shop:', '555-222-0100']);
+  expect([...places]).toEqual(['5553330100', '5552220100']);
+  const office = ['A', 'B', 'C', 'D', 'E'].map((name, i) => ({ name, phone: `555-255-010${i}` }));
+  const isOwn = ownNumbers([...office, { name: 'Jo Green', phone: '555-333-0100' }, { name: 'Lee Bunker', phone: '555-444-0100' }], places);
+  expect(['555-333-0100', '555-444-0100', '555-255-0100'].map(isOwn)).toEqual([false, true, false]);
+});
 it('compares numbers by their digits', () => expect(digitsOf('+1 (555) 255-0111 ext. 7')).toBe(digitsOf('555.255.0111')));
 
 it.each([['Bill Tee', 'William Tee', 'same'], ['Dr. Ana Lee-Ruiz, PGA', 'Ana Lee Ruiz', 'different'], ['Ana Lee-Ruiz, PGA', 'Ana Leeruiz', 'same'], ['Lee, Ana', 'Ana Lee', 'same'], ['J.J. Tee', 'JJ Tee', 'same'], ['José Tee', 'Jose Tee Jr.', 'same'], ['Ana Lee', 'Tom Lee', 'maybe'], ['Ana Lee', 'Ana Leigh', 'different']])('%s and %s: %s', (a, b, result) => {
   expect(compareNames(a, b)).toBe(result);
 });
-it.each([['Men’s Golf Office', false], ['Vacant', false], ['TBA', false], ['Recruit Questionnaire', false], ['Ana Lee', true], ['Ana Lee \'14', true], ['ana lee', false]])('a name? %s', (text, is) => expect(looksLikeName(text)).toBe(is));
-it.each([['Head Men\'s Golf Coach', 'head'], ['Associate Head Coach', 'associate'], ['Assistant Athletic Director / Head Golf Coach', 'head'], ['Volunteer Assistant Coach', 'other'], ['Graduate Assistant', 'other'], ['Director of Golf', 'director'], ['Golf Coach', 'head']])('%s is %s', (title, rank) => expect(rankOf(title)).toBe(rank));
+it.each([['Men’s Golf Office', false], ['Vacant', false], ['TBA', false], ['Recruit Questionnaire', false], ['Program Overview', false], ['Ana Lee', true], ['Ana Lee \'14', true], ['ana lee', false]])('a name? %s', (text, is) => expect(looksLikeName(text)).toBe(is));
+it.each([['Head Men\'s Golf Coach', 'head'], ['Associate Head Coach', 'associate'], ['Assistant Athletic Director / Head Golf Coach', 'head'], ['Volunteer Assistant Coach', 'other'], ['Graduate Assistant', 'other'], ['Director of Golf', 'director'], ['Golf Coach', 'head'], ['Director of Golf Operations', 'director'], ['Associate Director of Golf Operations', 'other'], ['Director of Operations/Assistant Coach', 'assistant']])('%s is %s', (title, rank) => expect(rankOf(title)).toBe(rank));
 it.each([
   ['California State University, Example', 'Cal State-Example', 0], ['State University of New York at Example', 'SUNY, Example', 0], ['The University of North Carolina at Example', 'UNC Example', 0],
   ['Example University (South Carolina)', 'Example College (S.C.)', 0], ['Example Institute of Technology', 'Example Tech', 0], ['Example University of Pennsylvania', 'Example University', 1],

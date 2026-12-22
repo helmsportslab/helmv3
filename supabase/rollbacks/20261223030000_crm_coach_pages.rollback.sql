@@ -16,7 +16,7 @@
 -- VERIFY:   and column_name = 'cell_phone')
 SET LOCAL lock_timeout = '5s';
 
-DROP FUNCTION public.crm_decide_coach_proposals(uuid [], boolean);
+DROP FUNCTION public.crm_decide_coach_proposals(uuid[], boolean);
 DROP FUNCTION public.crm_save_school_read(jsonb);
 DROP TABLE public.crm_coach_proposals;
 DROP TABLE public.crm_coach_page_checks;

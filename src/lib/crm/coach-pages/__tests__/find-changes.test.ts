@@ -141,6 +141,10 @@ describe('whose page it is', () => {
     const pages = { 'https://www.example.edu/': '<a href="/sports/mens-golf">Golf</a><a href="https://fund.example.org/sports/">Athletics Fund</a>', 'https://www.example.edu/staff-directory': page(SAM) };
     expect((await read([coach({ school: 'Unlisted' })], pages)).site).toEqual({ host: 'www.example.edu', from: 'homepage' });
   });
+  it('follows a college’s link to a golf team that is on another site', async () => {
+    const pages = { 'https://www.example.edu/': '<a href="https://teams.example.org/sports/mens-golf">Men’s Golf</a>', 'https://teams.example.org/staff-directory': page(SAM) };
+    expect((await read([coach({ school: 'Unlisted' })], pages)).site).toMatchObject({ host: 'teams.example.org' });
+  });
   it('looks under the players when no other page has a golf coach', async () => {
     const roster = 'https://golf.example.com/sports/mens-golf/roster';
     expect(await read([coach()], { [DIRECTORY]: '<p>Athletics</p>', [roster]: page(SAM) })).toMatchObject({ result: 'read', page: roster });
@@ -251,7 +255,7 @@ describe('the hourly run', () => {
   });
   it('keeps a site only when it proved to be theirs, and leaves one that refused for a season', () => {
     const site = { host: 'golf.example.com', from: 'ncaa' as const };
-    const nothing = { site, page: null, golf: [], others: [], complete: false, settled: [] };
+    const nothing = { site, page: null, golf: [], others: [], places: new Set<string>(), complete: false, settled: [] };
     expect(asSaved(schools[0]!, { ...nothing, result: 'refused' }, 0)).toMatchObject({ site: null, page: 'https://golf.example.com/', due_at: '1970-04-01T00:00:00.000Z', checks: [], changes: [] });
     expect(asSaved(schools[0]!, { ...nothing, result: 'read', page: DIRECTORY }, 0)).toMatchObject({ site: 'golf.example.com', site_from: 'ncaa' });
   });

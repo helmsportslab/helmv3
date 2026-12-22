@@ -32,12 +32,24 @@ export function readNumbers(text: string, columnIsCell = false): PageNumbers {
 /** Every number in a text, by its digits. */
 export const numbersIn = (text: string): Set<string> => new Set([...text.matchAll(NUMBER)].map((m) => `${m[1]}${m[2]}${m[3]}`));
 
+/** Numbers a page gives to a place: “Golf (M) 555-255-0100”, or “Main office:” with the number on the next line. */
+export function placeNumbers(lines: readonly string[]): Set<string> {
+  const places = new Set<string>();
+  for (const [i, line] of lines.entries()) {
+    const at = line.search(NUMBER);
+    if (at < 0) continue;
+    const label = line.slice(0, at).replace(/[^a-z]+/gi, ' ').trim() || (lines[i - 1] ?? '');
+    if (label.length < 40 && /\b(?:golf|main|department|athletics|pro shop|course|clubhouse|cent(?:er|re)|front desk)\b/i.test(label) && !/coach|director|assistant|manager|coordinator|trainer|@/i.test(label)) for (const number of numbersIn(line)) places.add(number);
+  }
+  return places;
+}
+
 /**
  * Whether a number is somebody's own, which is nearly always a cell. A college's office lines share their first six
  * digits, so where five or more people do, a number that shares its own with nobody is not one of them. It stays
  * "probably": a page that says cell is the only proof.
  */
-export function ownNumbers(people: ReadonlyArray<{ name: string; phone: string | null }>): (phone: string | null) => boolean {
+export function ownNumbers(people: ReadonlyArray<{ name: string; phone: string | null }>, places: ReadonlySet<string> = new Set()): (phone: string | null) => boolean {
   const users = new Map<string, Set<string>>();
   for (const { name, phone } of people) {
     const digits = digitsOf(phone);
@@ -46,6 +58,6 @@ export function ownNumbers(people: ReadonlyArray<{ name: string; phone: string |
   const hasOffice = [...users.values()].some((names) => names.size >= 5);
   return (phone) => {
     const digits = digitsOf(phone);
-    return hasOffice && digits.length === 10 && !/x|ext/i.test(phone!) && !/^8(?:00|33|44|55|66|77|88)/.test(digits) && (users.get(digits.slice(0, 6))?.size ?? 0) <= 1;
+    return hasOffice && digits.length === 10 && !places.has(digits) && !/x|ext/i.test(phone!) && !/^8(?:00|33|44|55|66|77|88)/.test(digits) && (users.get(digits.slice(0, 6))?.size ?? 0) <= 1;
   };
 }

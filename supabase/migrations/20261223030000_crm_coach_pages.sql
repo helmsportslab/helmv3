@@ -284,7 +284,7 @@ GRANT EXECUTE ON FUNCTION public.crm_save_school_read(jsonb) TO service_role;
 
 -- 6. --------------------------------------------------------------------------
 CREATE FUNCTION public.crm_decide_coach_proposals(
-    p_ids uuid [], p_approve boolean
+    p_ids uuid[], p_approve boolean
 )
 RETURNS TABLE (proposal_id uuid, outcome text)
 LANGUAGE plpgsql
@@ -383,11 +383,11 @@ BEGIN
 END;
 $$;
 
-COMMENT ON FUNCTION public.crm_decide_coach_proposals(uuid [], boolean) IS
+COMMENT ON FUNCTION public.crm_decide_coach_proposals(uuid[], boolean) IS
 'Approves or skips suggestions. "changed": the CRM no longer holds the value '
 'it was made against, so nothing was written.';
 
-REVOKE ALL ON FUNCTION public.crm_decide_coach_proposals(uuid [], boolean)
+REVOKE ALL ON FUNCTION public.crm_decide_coach_proposals(uuid[], boolean)
 FROM public, anon;
-GRANT EXECUTE ON FUNCTION public.crm_decide_coach_proposals(uuid [], boolean)
+GRANT EXECUTE ON FUNCTION public.crm_decide_coach_proposals(uuid[], boolean)
 TO authenticated, service_role;

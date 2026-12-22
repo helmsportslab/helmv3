@@ -67,13 +67,21 @@ function athleticsLink(html: string, page: string): { url: URL; score: number } 
   return links.sort((x, y) => y.score - x.score)[0] ?? null;
 }
 
+/** Its own menu has a golf team. A college's page may link to one on the athletics site. */
+function hasGolfTeam(html: string, page: string): boolean {
+  return byTag(parseHtml(html), 'a').some((link) => {
+    const url = URL.canParse(link.attrs.href ?? '', page) ? new URL(link.attrs.href ?? '', page) : null;
+    return url?.host === new URL(page).host && /^\/sports\/[a-z-]*golf/i.test(url.pathname);
+  });
+}
+
 /** The Athletics link on the page of the college whose email its coaches use, or on the page that one leads to. */
 export async function homepageSite(reader: PageReader, domain: string, until: number): Promise<FoundSite | null> {
   let page = await reader.read(`https://www.${domain}/`, until);
   if ('why' in page && page.why !== 'refused' && page.why !== 'robots') page = await reader.read(`https://${domain}/`, until);
   for (let step = 0; step < 2 && 'html' in page; step += 1) {
     // Where coaches write from the teams' own domain, this is the athletics site already.
-    if (/\/sports\/[a-z-]*golf/i.test(page.html)) return { host: new URL(page.url).host, from: 'homepage' };
+    if (hasGolfTeam(page.html, page.url)) return { host: new URL(page.url).host, from: 'homepage' };
     const link = athleticsLink(page.html, page.url);
     if (!link) return null;
     if (link.score >= 3) return { host: link.url.host, from: 'homepage' };
